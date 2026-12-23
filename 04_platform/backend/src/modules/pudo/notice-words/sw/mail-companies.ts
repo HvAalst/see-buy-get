@@ -25,9 +25,9 @@ export const SW_MAIL_COMPANIES: Record<keyof typeof EN_MAIL_COMPANIES, string> =
   'mail.fleet-signup.refused.next': 'Fungua usajili, ingia kwa nambari yako ya simu na PIN, kisha utume hati tena. Hakuna kingine cha kuandika upya.',
   'mail.fleet-signup.refused.button': 'Tuma hati tena',
   'mail.fleet-signup.active.subject': '{company} inatumika kwenye SeeBuyGet',
-  'mail.fleet-signup.active.preheader': 'Fungua programu ya Fleet kwa nambari yako ya simu na PIN.',
+  'mail.fleet-signup.active.preheader': 'Fungua programu ya Fleet kwa njia uliyojisajili nayo.',
   'mail.fleet-signup.active.heading': 'Kampuni yako ya magari inatumika',
-  'mail.fleet-signup.active.lede': 'Dhamana imerekodiwa na {company} inatumika. Fungua programu ya Fleet na uingie kwa nambari ya simu na PIN ulizojisajili nazo: ongeza magari yako na madereva wako, nawe unaweza kuchukua mizigo.',
+  'mail.fleet-signup.active.lede': 'Dhamana imerekodiwa na {company} inatumika. Fungua programu ya Fleet na uingie kwa njia uliyojisajili nayo, kwa nambari ya simu na PIN au kwa barua pepe na nenosiri: ongeza magari yako na madereva wako, nawe unaweza kuchukua mizigo.',
   'mail.fleet-signup.active.button': 'Fungua {app}',
 
   // fleet-code-issued

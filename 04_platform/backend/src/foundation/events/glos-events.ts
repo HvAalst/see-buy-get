@@ -303,6 +303,8 @@ export const GlosEvent = {
     PersonPinReplaced: 'pudo.person_pin_replaced',
     /** A phone or browser this person's PIN had never worked on was confirmed by a code. Their PIN works there now, and they are told. */
     PersonDeviceConfirmed: 'pudo.person_device_confirmed',
+    /** 2026-12-23 — five wrong passwords for one person's email address: the sign-in is locked for a while, and its holder is told. */
+    PersonPasswordLocked: 'pudo.person_password_locked',
     DepartureDelivered: 'pudo.departure_delivered', // one booking reached its destination and was handed over
     DepartureCancelled: 'pudo.departure_cancelled', // the run is not happening, and everybody aboard has to be told
     DepartureClaimOpened: 'pudo.departure_claim_opened', // the shipper says something went wrong; the carrier is told, and nobody adjudicates

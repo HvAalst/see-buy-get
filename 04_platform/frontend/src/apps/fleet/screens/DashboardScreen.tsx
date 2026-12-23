@@ -32,6 +32,8 @@ export interface DashboardScreenProps {
   sbg?: SbgClient | null;
   /** 2026-12-15 — a lesson asked for by a link (a practice round coming back): Learn opens at it. */
   lessonAsk?: LessonAsk | null;
+  /** 2026-12-23 — signed in with an email address and a password, and no PIN: there is none to change. The password is changed in Settings. */
+  noPin?: boolean;
 }
 
 /**
@@ -44,7 +46,7 @@ export function FleetStoppedNote({ stop }: { stop: { reason: string; at: string 
 }
 
 /** The live fleet: counts, GPS positions, working hours and cargo in motion. */
-export function DashboardScreen({ state, actions, sbg, lessonAsk = null }: DashboardScreenProps) {
+export function DashboardScreen({ state, actions, sbg, lessonAsk = null, noPin = false }: DashboardScreenProps) {
   const t = useT();
   const [bigMap, setBigMap] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -142,7 +144,7 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null }: Dashb
           ring named for the place, which opens who is heading there. Red
           diamonds are what drivers reported on the roads around the vehicles. It reads itself again every
           45 seconds while this screen is open. */}
-      <FleetCodeCard state={state} actions={actions} />
+      <FleetCodeCard state={state} actions={actions} noPin={noPin} />
 
       <Card title={t('fleet.dash.mapTitle')} label={t('fleet.dash.mapLabel')}>
         <p class="card__note">{pins.length === 0 ? t('fleet.dash.mapNoneNote') : t('fleet.dash.mapNote')}</p>
@@ -520,7 +522,7 @@ function Tile({ value, label }: { value: string; label: string }) {
  * shoulder is a code somebody else has. Rotate it whenever it may have been seen; it only names the fleet, so
  * nobody is signed out. And the manager's own PIN, changed with the current one.
  */
-function FleetCodeCard({ actions }: DashboardScreenProps) {
+function FleetCodeCard({ actions, noPin }: DashboardScreenProps) {
   const t = useT();
   const [code, setCode] = useState<string | null>(null);
   const [changedAt, setChangedAt] = useState<string | undefined>(undefined);
@@ -588,21 +590,23 @@ function FleetCodeCard({ actions }: DashboardScreenProps) {
           )}
         </div>
         {confirm ? <p class="card__note">{t('fleet.code.rotateWarn')}</p> : null}
-        <div class="btnrow">
-          <Button
-            variant="link"
-            icon="key"
-            full={false}
-            onClick={() => {
-              setPhone('');
-              setCurrent('');
-              setNext('');
-              setPinOpen(true);
-            }}
-          >
-            {t('fleet.code.changePin')}
-          </Button>
-        </div>
+        {noPin ? null : (
+          <div class="btnrow">
+            <Button
+              variant="link"
+              icon="key"
+              full={false}
+              onClick={() => {
+                setPhone('');
+                setCurrent('');
+                setNext('');
+                setPinOpen(true);
+              }}
+            >
+              {t('fleet.code.changePin')}
+            </Button>
+          </div>
+        )}
       </Card>
 
       <Sheet open={pinOpen} onClose={() => setPinOpen(false)} title={t('fleet.code.pinTitle')}>

@@ -16,6 +16,7 @@ import { shownPairCode, typedPairCode } from './pairing';
 import { EmailStep } from './EmailStep';
 import { IdDisputeCase } from './IdDisputeCase';
 import { settingsIdSays } from './idDispute';
+import { PASSWORD_MIN, PasswordField } from './EmailSignIn';
 import { pinChangeBlocker } from './password';
 import { PIN_LENGTH } from './pin';
 import { PinGuessHint } from './PinGuessHint';
@@ -30,7 +31,7 @@ import type { AccountApi, ClosingStanding } from './useAccount';
 import type { SettingsPage } from '../launch';
 import { ShiftsDownload, type ShiftsDownloadApi } from './ShiftsDownload';
 
-type View = 'list' | 'pin' | 'email' | 'phone' | 'phone-done' | 'old-number' | 'id' | 'contract' | 'devices' | 'passkey' | 'car' | 'payout' | 'mollie' | 'mute' | 'close' | 'closed';
+type View = 'list' | 'pin' | 'password' | 'email' | 'phone' | 'phone-done' | 'old-number' | 'id' | 'contract' | 'devices' | 'passkey' | 'car' | 'payout' | 'mollie' | 'mute' | 'close' | 'closed';
 
 export interface SettingsSheetProps {
   open: boolean;
@@ -55,6 +56,8 @@ export interface SettingsSheetProps {
    * the Play app, to a driver whose PIN works on this phone (CarSettings.tsx).
    */
   car?: CarApi;
+  /** 2026-12-23 — an app that opens with an email address and a password too (the Fleet app): somebody who has none may choose one here. */
+  emailPassword?: boolean;
   /** 2026-11-19 — back from Mollie's sign-in: the sheet opens on Mollie, saying how it ended (AccountMenu reads the address). */
   mollieBack?: MollieBack | null;
   /** 2026-11-26 — a page a link asked for (`?settings=payout|mollie`): opened there, where this account has that page. */
@@ -80,7 +83,7 @@ export function firstView(api: AccountApi, mollieBack: MollieBack | null | undef
 
 /** True when there is anything to put in Settings for this person — the row that opens it is omitted otherwise. */
 export function hasSettings(api: AccountApi, onChangePassword?: () => void, devices?: PinDevicesApi): boolean {
-  return Boolean(api.account?.hasPin || onChangePassword || devices || api.account?.idDispute || hasContract(api.contract) || hasPayoutNumber(api.payout) || showsMollie(api.mollie));
+  return Boolean(api.account?.hasPin || api.account?.hasPassword || onChangePassword || devices || api.account?.idDispute || hasContract(api.contract) || hasPayoutNumber(api.payout) || showsMollie(api.mollie));
 }
 
 /**
@@ -94,10 +97,11 @@ export function hasSettings(api: AccountApi, onChangePassword?: () => void, devi
  * One sheet whose face changes, not a sheet over a sheet: the list, then the thing chosen, with Back to the list.
  *
  * The recovery email and the phone number need a PIN — the PIN is what proves, a second time, that the person
- * holding a signed-in phone is its owner. Somebody who signs in with a password only has no PIN and is not shown
- * rows that could do nothing for them but refuse.
+ * holding a signed-in phone is its owner. Somebody who signs in with a shop's or a hub's password only has no PIN and is
+ * not shown rows that could do nothing for them but refuse. 2026-12-23 — somebody whose OWN account was made with an
+ * email address and a password has the same rows, and is asked for that password where the PIN would be.
  */
-export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword, pin, devices, car, mollieBack, startAt, children, shifts }: SettingsSheetProps) {
+export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword, pin, devices, car, emailPassword, mollieBack, startAt, children, shifts }: SettingsSheetProps) {
   const t = useT();
   const [view, setView] = useState<View>('list');
   const [saved, setSaved] = useState(false);
@@ -108,6 +112,8 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
   // Kept from the moment it is opened: once it is settled the account stops saying it, and the sheet must not go blank under the reader.
   const [idRef, setIdRef] = useState<string | null>(null);
   const [payoutSaved, setPayoutSaved] = useState<PayoutNumberSaved | null>(null);
+  /** 2026-12-23 — what was just added to the account, said once on the list: its first phone number, or a password for its address. */
+  const [added, setAdded] = useState<'phone' | 'password' | null>(null);
   useEffect(() => {
     if (open) {
       const first = firstView(api, mollieBack, startAt);
@@ -119,6 +125,7 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
       setStopError(null);
       setBlocked(false);
       setPayoutSaved(null);
+      setAdded(null);
     }
   }, [open]);
   const stopMove = async () => {
@@ -130,6 +137,9 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
   };
 
   const me = api.account;
+  // What proves, a second time, that it is them: the PIN, or the password of an account that has none (2026-12-23).
+  const proves = Boolean(me?.hasPin || me?.hasPassword);
+  const byPassword = noPin(api);
   // 2026-11-02 — UNLOCK WITH FINGERPRINT OR FACE, in place of the sign-in this app has: a person's PIN, or — where its
   // phones are an account's own (a shop's, a hub's, a store's) — the account's password (`devices.passkey`). Only where
   // this phone can check a fingerprint or face itself. Asked when Settings opens.
@@ -141,7 +151,7 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
   const carSub = car ? carRowSub(carState, t as never) : null;
   // Once the number has moved the token is dead: every way out of the sheet is the sign-in screen.
   const close = view === 'phone-done' || view === 'closed' ? () => { onClose(); onSignOut(); } : onClose;
-  const title = view === 'close' || view === 'closed' ? t('account.close.title') : view === 'mute' ? t('account.mute.title') : view === 'payout' ? t(payoutTitleKey(api.payout)) : view === 'mollie' ? t('account.mollie.title') : view === 'devices' ? t('account.devices.title') : view === 'passkey' ? t('account.passkey.title') : view === 'car' ? t('account.car.title') : view === 'contract' ? t('account.contract.title') : view === 'old-number' ? t('account.settings.oldNumber.title') : view === 'id' ? t('account.settings.id.viewTitle') : view === 'pin' ? t('account.menu.pin') : view === 'email' ? t('account.settings.email') : view === 'phone' || view === 'phone-done' ? t('account.settings.phone') : t('account.settings.title');
+  const title = view === 'close' || view === 'closed' ? t('account.close.title') : view === 'mute' ? t('account.mute.title') : view === 'payout' ? t(payoutTitleKey(api.payout)) : view === 'mollie' ? t('account.mollie.title') : view === 'devices' ? t('account.devices.title') : view === 'passkey' ? t('account.passkey.title') : view === 'car' ? t('account.car.title') : view === 'contract' ? t('account.contract.title') : view === 'old-number' ? t('account.settings.oldNumber.title') : view === 'id' ? t('account.settings.id.viewTitle') : view === 'pin' ? t('account.menu.pin') : view === 'password' ? t(me?.hasPassword ? 'account.menu.password' : 'account.settings.passwordAdd') : view === 'email' ? t(byPassword ? 'account.password.email' : 'account.settings.email') : view === 'phone' && me?.noPhone ? t('account.settings.phoneAdd') : view === 'phone' || view === 'phone-done' ? t('account.settings.phone') : t('account.settings.title');
   const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
   const old = oldNumberSays(me, t as never, when);
 
@@ -153,6 +163,7 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
           {/* A live fact about the account, said for as long as it is true: it rests, and nothing new reaches it. */}
           {me?.mutedAt ? <Note tone="info" icon="info" title={t('account.mute.mutedTitle')} detail={t('account.mute.mutedSince', { when: when(me.mutedAt) })} /> : null}
           {saved ? <Note tone="ok" icon="check" title={t('account.settings.emailSaved')} /> : null}
+          {added ? <Note tone="ok" icon="check" title={t(added === 'phone' ? 'account.settings.phoneAdded' : 'account.settings.passwordSaved')} /> : null}
           {/* SOMEBODY ASKED STAFF TO MOVE THIS ACCOUNT. Its holder is the one person who knows whether that was them,
               and being signed in is the proof the asker said they could not give. One press ends it. */}
           {me?.moveAsked ? (
@@ -188,7 +199,7 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
             </>
           ) : null}
           {/* A live fact about the account, said for as long as it is true — never something to dismiss. */}
-          {me?.hasPin && recoveryEmailSays(me, t as never).bounced ? <Note tone="warn" icon="warning" title={t('account.settings.emailBounced.title')} detail={t('account.settings.emailBounced.detail', { email: me.email ?? '' })} /> : null}
+          {proves && recoveryEmailSays(me, t as never).bounced ? <Note tone="warn" icon="warning" title={t('account.settings.emailBounced.title')} detail={t('account.settings.emailBounced.detail', { email: me?.email ?? '' })} /> : null}
           {/* 2026-11-03 — the app's language, in every app's Settings: English and the languages written in. */}
           <LanguageSwitcher />
           <div class="rows" role="list">
@@ -198,10 +209,16 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
               </Row>
             ) : null}
             {onChangePassword ? <Row icon="lock" label={t('account.menu.password')} sub={t('account.menu.passwordSub')} onClick={() => { onClose(); onChangePassword(); }} /> : null}
-            {me?.hasPin ? <Row icon="mail" label={t('account.settings.email')} sub={recoveryEmailSays(me, t as never).sub} onClick={() => setView('email')} /> : null}
-            {me?.hasPin ? <Row icon="phone" label={t('account.settings.phone')} sub={t('account.settings.phoneSub')} onClick={() => setView('phone')} /> : null}
+            {/* 2026-12-23 — THEIR OWN PASSWORD, for signing in with the email address: changed here, or chosen, where the app opens with one. */}
+            {proves && !onChangePassword && (me?.hasPassword || emailPassword) ? (
+              <Row icon="lock" label={t(me?.hasPassword ? 'account.menu.password' : 'account.settings.passwordAdd')} sub={me?.hasPassword ? (me.passwordChangedAt ? undefined : t('account.menu.passwordSub')) : t('account.settings.passwordAddSub')} onClick={() => setView('password')}>
+                {me?.passwordChangedAt ? <CredentialAge iso={me.passwordChangedAt} class="row__s" /> : null}
+              </Row>
+            ) : null}
+            {proves ? <Row icon="mail" label={t(byPassword ? 'account.password.email' : 'account.settings.email')} sub={recoveryEmailSays(me, t as never).sub} onClick={() => setView('email')} /> : null}
+            {proves ? <Row icon="phone" label={t(me?.noPhone ? 'account.settings.phoneAdd' : 'account.settings.phone')} sub={t(me?.noPhone ? 'account.settings.phoneAddSub' : 'account.settings.phoneSub')} onClick={() => setView('phone')} /> : null}
             {/* WHERE THE PIN WORKS: every phone and browser a code to the number was typed on. Seen, and forgotten, here. */}
-            {devices ? <Row icon="lock" label={t('account.devices.title')} sub={t('account.shopDevices.sub', { party: t(PARTY_WORD[devices.party ?? 'shop']) })} onClick={() => setView('devices')} /> : me?.hasPin ? <Row icon="lock" label={t('account.devices.title')} sub={t('account.devices.sub')} onClick={() => setView('devices')} /> : null}
+            {devices ? <Row icon="lock" label={t('account.devices.title')} sub={t('account.shopDevices.sub', { party: t(PARTY_WORD[devices.party ?? 'shop']) })} onClick={() => setView('devices')} /> : proves ? <Row icon="lock" label={t('account.devices.title')} sub={t('account.devices.sub')} onClick={() => setView('devices')} /> : null}
             {/* UNLOCK WITH FINGERPRINT OR FACE (the owner, 2026-11-02): which is on, here — and the way back to the PIN. */}
             {passkeySub ? <Row icon="key" label={t('account.passkey.title')} sub={passkeySub} onClick={() => setView('passkey')} /> : null}
             {/* MESSAGES IN THE CAR (the owner, 2026-11-02): read aloud and answered by voice — only inside the Play app. */}
@@ -252,12 +269,38 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
         />
       ) : null}
       {view === 'email' ? <EmailForm api={api} onDone={() => { setSaved(true); setView('list'); }} /> : null}
-      {view === 'phone' ? <PhoneForm api={api} onDone={() => setView('phone-done')} /> : null}
+      {view === 'password' ? (
+        <PasswordForm
+          api={api}
+          onEmail={() => setView('email')}
+          onDone={(replaced) => {
+            // Replaced: every session is over, this one too, and they sign back in with it. A first one signs nobody out.
+            if (replaced) {
+              onClose();
+              onSignOut();
+              return;
+            }
+            setAdded('password');
+            setView('list');
+          }}
+        />
+      ) : null}
+      {view === 'phone' ? (
+        <PhoneForm
+          api={api}
+          onDone={(first) => {
+            if (!first) return setView('phone-done');
+            setAdded('phone');
+            setView('list');
+            void api.reload();
+          }}
+        />
+      ) : null}
       {view === 'contract' ? <ContractCompany api={api} /> : null}
       {view === 'payout' && api.payout?.paysTo === 'bank' ? <PayoutBankForm api={api} party={devices ? t(PARTY_WORD[devices.party ?? 'shop']) : null} onDone={(saved) => { setPayoutSaved(saved); setView('list'); }} /> : null}
       {view === 'payout' && api.payout?.paysTo !== 'bank' ? <PayoutForm api={api} onDone={(saved) => { setPayoutSaved(saved); setView('list'); }} /> : null}
       {view === 'mollie' ? <MollieForm api={api} back={mollieBack ?? null} /> : null}
-      {view === 'devices' ? <DevicesForm devices={devices ?? api.devices} onSignedOut={() => { onClose(); onSignOut(); }} /> : null}
+      {view === 'devices' ? <DevicesForm devices={devices ?? api.devices} ownPassword={!devices && byPassword} onSignedOut={() => { onClose(); onSignOut(); }} /> : null}
       {view === 'passkey' ? <PasskeyForm api={passkeyApi} state={passkey} /> : null}
       {view === 'car' && car ? <CarForm api={car} state={carState} /> : null}
       {view === 'old-number' ? <OldNumberForm api={api} onDone={() => { setBlocked(true); setView('list'); }} /> : null}
@@ -307,6 +350,89 @@ function Row({ icon, label, sub, onClick, children }: { icon: IconName; label: s
         <Icon name="chevronRight" size={20} />
       </span>
     </button>
+  );
+}
+
+/** 2026-12-23 — an account made with an email address: a password, and no PIN. */
+function noPin(api: AccountApi): boolean {
+  return Boolean(api.account?.hasPassword && !api.account.hasPin);
+}
+
+/** Typed in full: five digits of a PIN, or any password — whether it is right is the server's to say. */
+function secretTyped(byPassword: boolean, secret: string): boolean {
+  return byPassword ? secret.length > 0 : secret.length === PIN_LENGTH;
+}
+
+/** WHAT PROVES, A SECOND TIME, THAT IT IS THEM: the PIN in its boxes — or the password, for an account that has no PIN (2026-12-23). */
+function SecretField({ id, byPassword, label, value, onInput, disabled }: { id: string; byPassword: boolean; label?: string; value: string; onInput: (v: string) => void; disabled: boolean }) {
+  const t = useT();
+  const pin = label ?? t('account.settings.pinToConfirm');
+  return (
+    <div class="field">
+      {byPassword ? (
+        <PasswordField id={id} label={t('account.settings.passwordToConfirm')} value={value} onInput={onInput} disabled={disabled} />
+      ) : (
+        <>
+          <span class="field__label">{pin}</span>
+          <CodeBoxes id={id} label={pin} length={PIN_LENGTH} value={value} onInput={onInput} disabled={disabled} mask />
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 2026-12-23 — A PASSWORD FOR THE EMAIL ADDRESS (the owner: "we give both Sign up and Sign In options"): chosen by somebody who opens the Fleet
+ * app with a phone number and a PIN, so that it opens with the address too — or changed by somebody who has one. The PIN again first,
+ * or the password it replaces. An account with no address adds that first: it is what they would sign in with.
+ */
+function PasswordForm({ api, onDone, onEmail }: { api: AccountApi; onDone: (replaced: boolean) => void; onEmail: () => void }) {
+  const t = useT();
+  const has = Boolean(api.account?.hasPassword);
+  const byPassword = noPin(api);
+  const [secret, setSecret] = useState('');
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<SbgError | null>(null);
+
+  if (!api.account?.email) {
+    return (
+      <>
+        <p class="t-body">{t('account.settings.passwordNeedsEmail')}</p>
+        <Button chevron={false} onClick={onEmail}>
+          {t('account.settings.email')}
+        </Button>
+      </>
+    );
+  }
+
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    const r = await api.choosePassword(secret, next);
+    setBusy(false);
+    if (r.error || !r.data) return setError(r.error ?? null);
+    onDone(r.data.signedOutEverywhere);
+  };
+  const short = next.length < PASSWORD_MIN;
+  return (
+    <>
+      <p class="t-body">{has ? t('account.settings.passwordChangeBody') : t('account.settings.passwordAddBody', { email: api.account.email })}</p>
+      <SecretField id="acct-password-secret" byPassword={byPassword} value={secret} onInput={(v) => { setSecret(v); setError(null); }} disabled={busy} />
+      <div class="field">
+        <PasswordField id="acct-password-new" label={t('account.password.new')} value={next} onInput={(v) => { setNext(v); setError(null); }} isNew disabled={busy} />
+        {next && short ? <p class="hint">{t('account.password.tooShort')}</p> : null}
+      </div>
+      <div class="field">
+        <PasswordField id="acct-password-again" label={t('account.password.again')} value={again} onInput={setAgain} isNew disabled={busy} />
+        {again && again !== next ? <p class="hint">{t('account.password.mismatch')}</p> : null}
+      </div>
+      <Refused error={error} />
+      <Button chevron={false} busy={busy} disabled={!secretTyped(byPassword, secret) || short || again !== next} onClick={() => void save()}>
+        {t(has ? 'account.password.save' : 'account.settings.passwordFirstSave')}
+      </Button>
+    </>
   );
 }
 
@@ -361,7 +487,7 @@ function PinForm({ api, own, onDone }: { api: AccountApi; own?: SettingsSheetPro
  * the person signed out: forget all the others (the PIN again — a phone left unlocked is not its owner), or sign out
  * of this one and forget it (no PIN: it only takes something away from whoever is holding it).
  */
-function DevicesForm({ devices, onSignedOut }: { devices: PinDevicesApi; onSignedOut: () => void }) {
+function DevicesForm({ devices, ownPassword = false, onSignedOut }: { devices: PinDevicesApi; ownPassword?: boolean; onSignedOut: () => void }) {
   const t = useT();
   const byPassword = devices.secret === 'password';
   // Whose phones: the shop's, the hub's or the store's — said in every sentence about them.
@@ -406,13 +532,10 @@ function DevicesForm({ devices, onSignedOut }: { devices: PinDevicesApi; onSigne
             <input id="acct-devices-password" class="input" type="password" autocomplete="current-password" value={pin} disabled={busy} onInput={(e) => { setPin(e.currentTarget.value); setError(null); }} />
           </div>
         ) : (
-          <div class="field">
-            <span class="field__label">{t('account.settings.pinToConfirm')}</span>
-            <CodeBoxes id="acct-devices-pin" label={t('account.settings.pinToConfirm')} length={PIN_LENGTH} value={pin} onInput={(v) => { setPin(v); setError(null); }} disabled={busy} mask />
-          </div>
+          <SecretField id="acct-devices-pin" byPassword={ownPassword} value={pin} onInput={(v) => { setPin(v); setError(null); }} disabled={busy} />
         )}
         <Refused error={error} />
-        <Button chevron={false} busy={busy} disabled={byPassword ? !pin : pin.length !== PIN_LENGTH} onClick={() => void done(devices.forgetOthers(pin))}>
+        <Button chevron={false} busy={busy} disabled={!secretTyped(byPassword || ownPassword, pin)} onClick={() => void done(devices.forgetOthers(pin))}>
           {t('account.devices.forgetOthersSave')}
         </Button>
         <Button variant="link" icon="close" full={false} onClick={() => { setStep('list'); setPin(''); setError(null); }}>
@@ -570,6 +693,7 @@ function EmailForm({ api, onDone }: { api: AccountApi; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<SbgError | null>(null);
 
+  const byPassword = noPin(api);
   const save = async () => {
     setBusy(true);
     const r = await api.setEmail(pin, email.trim(), code);
@@ -580,16 +704,13 @@ function EmailForm({ api, onDone }: { api: AccountApi; onDone: () => void }) {
 
   return (
     <>
-      <p class="t-body">{t('account.settings.emailBody')}</p>
+      <p class="t-body">{t(byPassword ? 'account.settings.emailSignInBody' : 'account.settings.emailBody')}</p>
       {api.account?.emailBounced ? <Note tone="warn" icon="warning" title={t('account.settings.emailBounced.title')} detail={t('account.settings.emailBounced.how')} /> : null}
-      <EmailStep id="acct" email={email} code={code} onEmail={setEmail} onCode={setCode} send={api.sendEmailCode} disabled={busy} label={api.account?.email ? t('account.settings.emailNew') : undefined} />
-      <div class="field">
-        <span class="field__label">{t('account.settings.pinToConfirm')}</span>
-        <CodeBoxes id="acct-email-pin" label={t('account.settings.pinToConfirm')} length={PIN_LENGTH} value={pin} onInput={(v) => { setPin(v); setError(null); }} disabled={busy} mask />
-      </div>
+      <EmailStep id="acct" email={email} code={code} onEmail={setEmail} onCode={setCode} send={api.sendEmailCode} disabled={busy} label={api.account?.email && !byPassword ? t('account.settings.emailNew') : undefined} />
+      <SecretField id="acct-email-pin" byPassword={byPassword} value={pin} onInput={(v) => { setPin(v); setError(null); }} disabled={busy} />
       <Refused error={error} />
-      <Button chevron={false} busy={busy} disabled={!email.trim() || code.length !== 6 || pin.length !== PIN_LENGTH} onClick={() => void save()}>
-        {t('account.settings.emailSave')}
+      <Button chevron={false} busy={busy} disabled={!email.trim() || code.length !== 6 || !secretTyped(byPassword, pin)} onClick={() => void save()}>
+        {t(byPassword ? 'common.save' : 'account.settings.emailSave')}
       </Button>
     </>
   );
@@ -621,12 +742,9 @@ function OldNumberForm({ api, onDone }: { api: AccountApi; onDone: () => void })
   return (
     <>
       <p class="t-body">{t('account.settings.oldNumber.blockBody')}</p>
-      <div class="field">
-        <span class="field__label">{t('account.settings.pinToConfirm')}</span>
-        <CodeBoxes id="acct-old-pin" label={t('account.settings.pinToConfirm')} length={PIN_LENGTH} value={pin} onInput={(v) => { setPin(v); setError(null); }} disabled={busy} mask />
-      </div>
+      <SecretField id="acct-old-pin" byPassword={noPin(api)} value={pin} onInput={(v) => { setPin(v); setError(null); }} disabled={busy} />
       <Refused error={error} />
-      <Button chevron={false} busy={busy} disabled={pin.length !== PIN_LENGTH} onClick={() => void block()}>
+      <Button chevron={false} busy={busy} disabled={!secretTyped(noPin(api), pin)} onClick={() => void block()}>
         {t('account.settings.oldNumber.blockSave')}
       </Button>
     </>
@@ -720,12 +838,9 @@ function CloseForm({ api, onClosed }: { api: AccountApi; onClosed: () => void })
       ) : null}
       {standing && !open.length ? (
         <>
-          <div class="field">
-            <span class="field__label">{t('account.close.pin')}</span>
-            <CodeBoxes id="acct-close-pin" label={t('account.close.pin')} length={PIN_LENGTH} value={pin} onInput={(v) => { setPin(v); setError(null); }} disabled={busy} mask />
-          </div>
+          <SecretField id="acct-close-pin" byPassword={noPin(api)} label={t('account.close.pin')} value={pin} onInput={(v) => { setPin(v); setError(null); }} disabled={busy} />
           <Refused error={error} />
-          <Button chevron={false} busy={busy} disabled={pin.length !== PIN_LENGTH} onClick={() => void go()}>
+          <Button chevron={false} busy={busy} disabled={!secretTyped(noPin(api), pin)} onClick={() => void go()}>
             {t('account.close.go')}
           </Button>
         </>
@@ -752,7 +867,7 @@ export function PayoutBankForm({ api, party, onDone }: { api: AccountApi; party:
   const [secret, setSecret] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<SbgError | null>(null);
-  const proven = party ? secret.length > 0 : secret.length === PIN_LENGTH;
+  const proven = secretTyped(Boolean(party) || noPin(api), secret);
   const ready = account.replace(/\s/g, '').length >= 15 && holder.trim().length >= 2 && proven;
   const save = async () => {
     setBusy(true);
@@ -785,10 +900,7 @@ export function PayoutBankForm({ api, party, onDone }: { api: AccountApi; party:
           <input id="acct-payout-password" class="input" type="password" autocomplete="current-password" value={secret} disabled={busy} onInput={(e) => { setSecret((e.target as HTMLInputElement).value); setError(null); }} />
         </div>
       ) : (
-        <div class="field">
-          <span class="field__label">{t('account.settings.pinToConfirm')}</span>
-          <CodeBoxes id="acct-payout-pin" label={t('account.settings.pinToConfirm')} length={PIN_LENGTH} value={secret} onInput={(v) => { setSecret(v); setError(null); }} disabled={busy} mask />
-        </div>
+        <SecretField id="acct-payout-pin" byPassword={noPin(api)} value={secret} onInput={(v) => { setSecret(v); setError(null); }} disabled={busy} />
       )}
       <Refused error={error} />
       <Button chevron={false} busy={busy} disabled={!ready} onClick={() => void save()}>
@@ -870,12 +982,15 @@ function PayoutForm({ api, onDone }: { api: AccountApi; onDone: (saved: PayoutNu
  * A new number may be saved once it is proven — by a code sent and typed, or (2026-11-17) confirmed by Truecaller with no
  * code sent — and the PIN is typed.
  */
-export function phoneMoveReady({ sent, verified, code, pin }: { sent: boolean; verified: boolean; code: string; pin: string }): boolean {
-  return (verified || (sent && code.length === 6)) && pin.length === PIN_LENGTH;
+export function phoneMoveReady({ sent, verified, code, pin, byPassword = false }: { sent: boolean; verified: boolean; code: string; pin: string; byPassword?: boolean }): boolean {
+  return (verified || (sent && code.length === 6)) && secretTyped(byPassword, pin);
 }
 
-function PhoneForm({ api, onDone }: { api: AccountApi; onDone: () => void }) {
+/** `first` (2026-12-23): the first number of an account made with an email address — added, and nobody is signed out. */
+function PhoneForm({ api, onDone }: { api: AccountApi; onDone: (first: boolean) => void }) {
   const t = useT();
+  const byPassword = noPin(api);
+  const first = Boolean(api.account?.noPhone);
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [testCode, setTestCode] = useState('');
@@ -914,16 +1029,22 @@ function PhoneForm({ api, onDone }: { api: AccountApi; onDone: () => void }) {
     const r = await api.changeNumber(pin, phone.trim());
     setBusy(false);
     if (r.error) return setError(r.error);
-    onDone();
+    onDone(first);
   };
 
   return (
     <>
-      <p class="t-body">{t('account.settings.phoneBody')}</p>
-      <p class="t-body">{t('account.settings.phoneParcels')}</p>
+      {first ? (
+        <p class="t-body">{t('account.settings.phoneAddBody')}</p>
+      ) : (
+        <>
+          <p class="t-body">{t('account.settings.phoneBody')}</p>
+          <p class="t-body">{t('account.settings.phoneParcels')}</p>
+        </>
+      )}
       <div class="field">
         <label class="field__label" for="acct-new-phone">
-          {t('account.settings.phoneNew')}
+          {t(first ? 'account.settings.phone' : 'account.settings.phoneNew')}
         </label>
         <PhoneField
           id="acct-new-phone"
@@ -956,13 +1077,10 @@ function PhoneForm({ api, onDone }: { api: AccountApi; onDone: () => void }) {
           <OtherWays config={api.phoneWays} phone={phone} busy={busy} onSend={(w) => send(w)} />
         </div>
       ) : null}
-      <div class="field">
-        <span class="field__label">{t('account.settings.pinToConfirm')}</span>
-        <CodeBoxes id="acct-phone-pin" label={t('account.settings.pinToConfirm')} length={PIN_LENGTH} value={pin} onInput={(v) => { setPin(v); setError(null); }} disabled={busy} mask />
-      </div>
+      <SecretField id="acct-phone-pin" byPassword={byPassword} value={pin} onInput={(v) => { setPin(v); setError(null); }} disabled={busy} />
       <Refused error={error} />
-      <Button chevron={false} busy={busy} disabled={!phoneMoveReady({ sent, verified, code, pin })} onClick={() => void move()}>
-        {t('account.settings.phoneSave')}
+      <Button chevron={false} busy={busy} disabled={!phoneMoveReady({ sent, verified, code, pin, byPassword })} onClick={() => void move()}>
+        {t(first ? 'account.settings.phoneAddSave' : 'account.settings.phoneSave')}
       </Button>
     </>
   );

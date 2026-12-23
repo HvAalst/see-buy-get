@@ -975,6 +975,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/account/email': 'none',
   'POST sbg/account/id-disputes/own-id': 'none',
   'POST sbg/account/move-requests/stop': 'none',
+  // 2026-12-23 — a person's own password, for signing in with their email address. Staff choose nobody's.
+  'POST sbg/account/password': 'none',
   'POST sbg/account/phone/change': 'none',
   'POST sbg/account/phone/old/block': 'none',
   'POST sbg/account/pin-devices': 'none',

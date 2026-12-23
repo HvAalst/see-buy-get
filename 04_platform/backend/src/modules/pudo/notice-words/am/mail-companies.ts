@@ -25,9 +25,9 @@ export const AM_MAIL_COMPANIES: Record<keyof typeof EN_MAIL_COMPANIES, string> =
   'mail.fleet-signup.refused.next': 'ምዝገባውን ይክፈቱ፣ በስልክ ቁጥርዎና በPINዎ ይግቡና ሰነዶቹን እንደገና ይላኩ። ሌላ ምንም እንደገና መጻፍ አያስፈልግም።',
   'mail.fleet-signup.refused.button': 'ሰነዶቹን እንደገና ይላኩ',
   'mail.fleet-signup.active.subject': '{company} በ SeeBuyGet ላይ ንቁ ነው',
-  'mail.fleet-signup.active.preheader': 'የ Fleet መተግበሪያን በስልክ ቁጥርዎና በPINዎ ይክፈቱ።',
+  'mail.fleet-signup.active.preheader': 'የ Fleet መተግበሪያን በተመዘገቡበት መንገድ ይክፈቱ።',
   'mail.fleet-signup.active.heading': 'የተሽከርካሪ ድርጅትዎ ንቁ ነው',
-  'mail.fleet-signup.active.lede': 'ዋስትናው ተመዝግቧል፤ {company} ንቁ ነው። የ Fleet መተግበሪያን ይክፈቱና ለመመዝገብ በተጠቀሙበት የስልክ ቁጥርና PIN ይግቡ፦ ተሽከርካሪዎችዎንና አሽከርካሪዎችዎን ይጨምሩ፤ ጭነቶችንም መውሰድ ይችላሉ።',
+  'mail.fleet-signup.active.lede': 'ዋስትናው ተመዝግቧል፤ {company} ንቁ ነው። የ Fleet መተግበሪያን ይክፈቱና በተመዘገቡበት መንገድ፣ በስልክ ቁጥርዎና በPINዎ ወይም በኢሜይል አድራሻዎና በይለፍ ቃልዎ ይግቡ፦ ተሽከርካሪዎችዎንና አሽከርካሪዎችዎን ይጨምሩ፤ ጭነቶችንም መውሰድ ይችላሉ።',
   'mail.fleet-signup.active.button': '{app}ን ይክፈቱ',
 
   // fleet-code-issued

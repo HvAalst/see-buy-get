@@ -9,6 +9,9 @@ export const EN_SERVICES_C = {
   'accountRecovery.waiting.many': ' {n} parcels of yours are waiting to be collected.',
   'accountRecovery.codesChanged': ' Because it was moved without your PIN, the collection codes of your parcels were changed, and they are not shown for 24 hours.',
   'accountRecovery.changed.title': 'Your phone number was changed',
+  'accountRecovery.firstNumber.title': 'Your account has a phone number now',
+  'accountRecovery.firstNumber.what': 'A phone number was added to your SeeBuyGet account and confirmed by a code. You can use it to sign in to every SeeBuyGet app, after choosing a PIN.',
+  'accountRecovery.firstNumber.next': 'If it was you, there is nothing to do. If it was not: change your password in Settings straight away, and write to us from the help.',
   'accountRecovery.changed.what': '{moved}{parcels}{codes} For seven days, a parcel sent to your old number still reaches the account.',
   'accountRecovery.changed.next':
     'If it was you, there is nothing to do. If it was NOT you: within 24 hours, open any SeeBuyGet app, choose “Trouble signing in?” and then “Undo a number change” — with your old number and PIN, or with a code to this address. The account goes back to your number and the PIN is locked until you choose a new one.',

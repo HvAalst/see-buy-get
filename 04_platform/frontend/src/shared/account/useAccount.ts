@@ -1,6 +1,6 @@
 import { offeredWaysOf, type CodeWay, type OfferedWay } from './CodeWays';
 import type { TruecallerDoors } from './Truecaller';
-import { saveDeviceKey } from './pin';
+import { allDeviceKeys, saveDeviceKey } from './pin';
 import type { AddressFormat, AddressParts } from './address';
 import { pinDevicesApi, type PinDevicesApi } from './devices';
 import { passkeyApi, type PasskeyApi } from './passkey';
@@ -23,6 +23,11 @@ import type { MollieConnectedView, MollieInvoiceRow, MollieView } from './mollie
 export interface AccountView {
   personId: string;
   hasPin: boolean;
+  /** 2026-12-23 — it opens the Fleet app with its email address and a password too, chosen then. Absent: it does not. */
+  hasPassword?: boolean;
+  passwordChangedAt?: string;
+  /** Made with an email address, and no phone number added yet. */
+  noPhone?: boolean;
   displayName?: string;
   avatarMediaId?: string;
   address?: string;
@@ -123,7 +128,15 @@ export interface AccountApi {
   /** 2026-11-17 — a new number confirmed by Truecaller instead of a code, through this sign-in. */
   truecaller?: TruecallerDoors;
   confirmPhoneCode: (phone: string, code: string) => Promise<Result<unknown>>;
-  /** Move the account to a number already confirmed by code. On success EVERY session is over, this one included. */
+  /**
+   * 2026-12-23 — A PASSWORD FOR THE EMAIL ADDRESS, chosen or changed, with the PIN again (or the password it replaces, where there is no
+   * PIN). `signedOutEverywhere` once one was replaced: the caller signs out.
+   */
+  choosePassword: (secret: string, newPassword: string) => Promise<Result<{ signedOutEverywhere: boolean }>>;
+  /**
+   * Move the account to a number already confirmed by code. On success EVERY session is over, this one included — except for the
+   * first number of an account made with an email address: that one is added, and nobody is signed out.
+   */
   changeNumber: (pin: string, newPhone: string) => Promise<Result<unknown>>;
   /** "The old number is not mine any more": the PIN again. From then a parcel sent to it does not reach this account. */
   blockOldNumber: (pin: string) => Promise<Result<unknown>>;
@@ -196,6 +209,7 @@ const IDLE: AccountApi = {
   sendPhoneCode: async () => NO_CLIENT,
   phoneWays: async () => [],
   confirmPhoneCode: async () => NO_CLIENT,
+  choosePassword: async () => NO_CLIENT,
   changeNumber: async () => NO_CLIENT,
   blockOldNumber: async () => NO_CLIENT,
   stopMove: async () => NO_CLIENT,
@@ -359,7 +373,26 @@ export function useAccount(client: SbgClient | null, enabled = true, opts: { mol
     async (pin: string, email: string, code: string) => {
       const r = await post<unknown>('/v1/sbg/account/email', { pin, email, code });
       // The response is the person's self-view; what belongs to the token (acting as, handle) is kept, as in `save`.
-      if (!r.error && r.data) setAccount((prev) => ({ ...narrow<AccountView>(r.data), actingAs: prev?.actingAs, actingDid: prev?.actingDid, handle: prev?.handle }));
+      if (!r.error && r.data) {
+        const fresh = narrow<AccountView>(r.data);
+        setAccount((prev) => ({ ...fresh, actingAs: prev?.actingAs, actingDid: prev?.actingDid, handle: prev?.handle }));
+        // 2026-12-23 — somebody who signs in with the address signs in with the new one from now: this phone or browser stays known,
+        // under it. The server says which of the keys kept here is theirs.
+        if (fresh.hasPassword) {
+          const kept = allDeviceKeys();
+          const here = await post<{ which: number }>('/v1/sbg/account/passkey', { devices: kept.map((k) => k.key) });
+          saveDeviceKey(email, kept[here.data?.which ?? -1]?.key);
+        }
+      }
+      return r;
+    },
+    [post],
+  );
+  const choosePassword = useCallback(
+    async (secret: string, newPassword: string) => {
+      const r = await post<AccountView & { signedOutEverywhere: boolean }>('/v1/sbg/account/password', { secret, newPassword });
+      // A first one: the row in Settings says "change" from now. A changed one ends this session, and there is nothing to redraw.
+      if (!r.error && r.data && !r.data.signedOutEverywhere) setAccount((prev) => (prev ? { ...prev, hasPassword: true, passwordChangedAt: new Date().toISOString() } : prev));
       return r;
     },
     [post],
@@ -394,7 +427,7 @@ export function useAccount(client: SbgClient | null, enabled = true, opts: { mol
   const confirmPhoneCode = useCallback((phone: string, code: string) => post<unknown>('/v1/sbg/auth/phone/verify', { phone, code }), [post]);
   const changeNumber = useCallback(
     async (pin: string, newPhone: string) => {
-      const r = await post<{ device?: string }>('/v1/sbg/account/phone/change', { pin, newPhone });
+      const r = await post<{ device?: string; signedOutEverywhere?: boolean }>('/v1/sbg/account/phone/change', { pin, newPhone });
       // No device goes with a number that moves — except this one: the code to the new number was typed here, so the
       // server hands it its key and the person signs back in on the new number with their PIN.
       saveDeviceKey(newPhone, r.data?.device);
@@ -516,5 +549,5 @@ export function useAccount(client: SbgClient | null, enabled = true, opts: { mol
   );
 
   if (!client) return IDLE;
-  return { account, contract, reportContractPaper, loading, error, busy, reload, save, addressFormat, countries, changePin, saveAvatar, myInvites, createInvite, loadMedia, sendEmailCode, carry, setEmail, sendPhoneCode, phoneWays, truecaller, confirmPhoneCode, changeNumber, blockOldNumber, stopMove, setMuted, closing, closeAccount, idDispute, ownId, devices, passkey, car, payout, sendPayoutCode, savePayoutNumber, savePayoutBank, mollie, connectMollie, disconnectMollie, mollieInvoices, mollieInvoice };
+  return { account, contract, reportContractPaper, loading, error, busy, reload, save, addressFormat, countries, changePin, saveAvatar, myInvites, createInvite, loadMedia, sendEmailCode, carry, setEmail, choosePassword, sendPhoneCode, phoneWays, truecaller, confirmPhoneCode, changeNumber, blockOldNumber, stopMove, setMuted, closing, closeAccount, idDispute, ownId, devices, passkey, car, payout, sendPayoutCode, savePayoutNumber, savePayoutBank, mollie, connectMollie, disconnectMollie, mollieInvoices, mollieInvoice };
 }

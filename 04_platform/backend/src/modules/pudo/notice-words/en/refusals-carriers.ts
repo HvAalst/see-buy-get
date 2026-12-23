@@ -144,6 +144,7 @@ export const EN_REFUSALS_CARRIERS = {
   'refuse.fleetRoster.aStartNamesAShift': 'A start names a shift that is not one of that site’s',
   'refuse.fleetSignupDoor.chooseYourPinFirstIt': 'Choose your PIN first: it is how you open the Fleet app',
   'refuse.fleetSignupDoor.signAFleetUpWith': 'Sign a fleet up with the phone number you signed in with',
+  'refuse.fleetSignupDoor.givePhone': 'Give a phone number for the office: we call it when something about your fleet cannot wait',
   'refuse.fleetSignupDoor.giveAnEmailAddressFor': 'Give an email address for the company: we write to it when your papers have been checked',
   'refuse.fleetSignupDoor.youAlreadyHaveFleetsWaiting': 'You already have {length} fleets waiting for SeeBuyGet. Wait for one to be checked before signing up another.',
   'refuse.fleetSignupDoor.noFleetOfYoursHas': 'No fleet of yours has signed up with that id',

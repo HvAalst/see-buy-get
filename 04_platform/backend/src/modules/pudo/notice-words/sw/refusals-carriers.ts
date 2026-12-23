@@ -142,6 +142,7 @@ export const SW_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fleetRoster.aStartNamesAShift': 'Mwanzo unataja zamu ambayo si moja ya zamu za eneo hilo',
   'refuse.fleetSignupDoor.chooseYourPinFirstIt': 'Chagua PIN yako kwanza: ndiyo inayofungua programu ya Fleet',
   'refuse.fleetSignupDoor.signAFleetUpWith': 'Sajili kampuni ya magari kwa namba ya simu uliyoingia nayo',
+  'refuse.fleetSignupDoor.givePhone': 'Weka nambari ya simu ya ofisi: tunaipigia jambo kuhusu fleet yako lisipoweza kusubiri',
   'refuse.fleetSignupDoor.giveAnEmailAddressFor': 'Weka anwani ya barua pepe ya kampuni: tutaiandikia nyaraka zako zikishakaguliwa',
   'refuse.fleetSignupDoor.youAlreadyHaveFleetsWaiting': 'Tayari una kampuni {length} za magari zinazosubiri SeeBuyGet. Subiri moja ikaguliwe kabla ya kusajili nyingine.',
   'refuse.fleetSignupDoor.noFleetOfYoursHas': 'Hakuna kampuni yako ya magari iliyojisajili kwa kitambulisho hicho',

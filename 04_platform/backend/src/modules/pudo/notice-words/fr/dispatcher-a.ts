@@ -107,6 +107,8 @@ export const FR_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.pinReplaced.body': 'Votre code PIN a été remplacé par un code envoyé à votre numéro de téléphone. Il ne fonctionne désormais que sur le téléphone ou le navigateur où il a été remplacé. Si ce n’était pas vous, remplacez-le de nouveau tout de suite : “Code PIN oublié ?” sur l’écran de connexion.',
   'dispatch.deviceConfirmed.title': 'Un nouveau téléphone ou navigateur peut utiliser votre code PIN',
   'dispatch.deviceConfirmed.body': 'Un code envoyé à votre numéro a été saisi sur un téléphone ou un navigateur qui ne s’était jamais connecté à votre compte. Votre code PIN y fonctionne désormais aussi. Si ce n’était pas vous, remplacez votre code PIN tout de suite : “Code PIN oublié ?” sur l’écran de connexion.',
+  'dispatch.deviceConfirmedByEmail.title': 'Un nouveau téléphone ou navigateur peut utiliser votre mot de passe',
+  'dispatch.deviceConfirmedByEmail.body': 'Un code envoyé à votre adresse e-mail a été saisi sur un téléphone ou un navigateur qui ne s’était jamais connecté à votre compte. Votre mot de passe y fonctionne désormais aussi. Si ce n’était pas vous, changez votre mot de passe tout de suite.',
   'dispatch.bookingRefunded.waiting.title': 'Votre argent pour {parcelId} sera bientôt remboursé',
   'dispatch.bookingRefunded.waiting.body': '{amount} retourne sur le compte qui a payé dès que le service de paiement répond. Vous n’avez rien à faire.',
   'dispatch.bookingRefunded.asked.title': 'Votre argent pour {parcelId} est en cours de remboursement',

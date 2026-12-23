@@ -136,7 +136,7 @@ export class FleetManagerService {
    * `signedUp`: the fleet itself filled in the front page's form (FleetSignupController), rather than a member of staff
    * the console's. Everything else is the same record, refused for the same reasons.
    */
-  register(input: RegisterManagerInput, opts: { signedUp?: boolean } = {}): FleetManager {
+  register(input: RegisterManagerInput, opts: { signedUp?: boolean; phoneAsTold?: boolean } = {}): FleetManager {
     const unmet = this.unmetRequirementsSaid(input);
     if (unmet.length) throw refused('REQUIREMENTS_NOT_MET', said('refuse.fleetManager.doesNotMeetFleetManagerRequirements', { unmet: listOf(unmet, '; ') }));
     // Where this company is incorporated decides which sister contracts it. It used to REFUSE a country with no
@@ -177,6 +177,7 @@ export class FleetManagerService {
       ...(entity ? { entityId: entity.entityId } : {}),
       tradingName: input.tradingName,
       contactPhone: input.contactPhone,
+      ...(opts.phoneAsTold ? { contactPhoneAsTold: true as const } : {}),
       contactEmail: input.contactEmail,
       // 2026-12-09 — who typed it: the fleet itself (its sign-up) or staff (the console). Only the fleet's may carry a code.
       ...(input.contactEmail ? { contactEmailSetBy: opts.signedUp ? ('fleet' as const) : ('staff' as const) } : {}),
@@ -761,6 +762,7 @@ export class FleetManagerService {
         status: m.status,
         ...(m.jurisdiction ? { jurisdiction: m.jurisdiction } : {}),
         contactPhone: m.contactPhone,
+        ...(m.contactPhoneAsTold ? { contactPhoneAsTold: true as const } : {}),
         ...(m.depotAddress ? { depotAddress: m.depotAddress } : {}),
         requirements: m.requirements,
         createdAt: m.createdAt,

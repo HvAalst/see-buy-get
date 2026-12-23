@@ -226,6 +226,7 @@ function FleetRow({ row, state, actions, marked = false, askedAt }: { row: Fleet
             {row.contactPhone}
             {row.jurisdiction ? ` · ${row.jurisdiction}` : ''}
           </div>
+          {row.contactPhoneAsTold ? <div class="ctbl__sub">{t('tower.fleets.phoneAsTold')}</div> : null}
           {row.depotAddress ? <div class="ctbl__sub">{row.depotAddress}</div> : null}
           {row.signedUpAt ? <div class="ctbl__sub">{t('tower.fleets.signedUp', { date: row.signedUpAt.slice(0, 10) })}</div> : null}
         </td>

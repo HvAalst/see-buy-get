@@ -105,6 +105,12 @@ describe('every door anybody can knock on', () => {
     'sbg/identity/account-code': 10,
     'sbg/identity/phone/undo': 10,
     'sbg/identity/email/request': 20,
+    // 2026-12-23 — an email address and a password, as the number and the PIN above: sixty where an office of people signs in, twenty where a
+    // code to the inbox is typed.
+    'sbg/identity/email/login': 60,
+    'sbg/identity/email/verify': 20,
+    'sbg/identity/email/device': 20,
+    'sbg/identity/email/reset': 20,
   };
 
   it.each(Object.entries(SECRET_DOORS))('%s counts one caller’s tries: %i in a quarter of an hour, and the count is read', (path, limit) => {
@@ -129,7 +135,7 @@ describe('every door anybody can knock on', () => {
   });
 
   it('the doors that MAKE an account, or send a code to a phone, are counted as well — widely, because a market’s worth of people can stand behind one address', () => {
-    for (const path of ['sbg/auth/phone/request', 'sbg/auth/signup', 'sbg/identity/enroll']) {
+    for (const path of ['sbg/auth/phone/request', 'sbg/auth/signup', 'sbg/identity/enroll', 'sbg/identity/email/enroll']) {
       expect([path, door(path)?.open, door(path)?.limit, door(path)?.guarded]).toEqual([path, true, { limit: 120, windowSec: QUARTER_HOUR }, true]);
     }
   });

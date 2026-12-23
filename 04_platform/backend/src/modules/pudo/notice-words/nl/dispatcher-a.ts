@@ -109,6 +109,8 @@ export const NL_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.pinReplaced.body': 'Je pincode is vervangen met een code die naar je telefoonnummer is gestuurd. Hij werkt nu alleen op de telefoon of browser waarop hij is vervangen. Als jij het niet was, vervang hem meteen opnieuw: “pincode vergeten” op het inlogscherm.',
   'dispatch.deviceConfirmed.title': 'Een nieuwe telefoon of browser kan je pincode gebruiken',
   'dispatch.deviceConfirmed.body': 'Een code die naar je nummer is gestuurd, is ingetypt op een telefoon of browser die nog niet eerder was ingelogd op je account. Je pincode werkt nu ook daar. Als jij het niet was, vervang je pincode meteen: “pincode vergeten” op het inlogscherm.',
+  'dispatch.deviceConfirmedByEmail.title': 'Een nieuwe telefoon of browser kan je wachtwoord gebruiken',
+  'dispatch.deviceConfirmedByEmail.body': 'Een code die naar je e-mailadres is gestuurd, is ingetypt op een telefoon of browser die nog niet eerder was ingelogd op je account. Je wachtwoord werkt nu ook daar. Als jij het niet was, wijzig je wachtwoord dan meteen.',
 
   'dispatch.bookingRefunded.waiting.title': 'Je geld voor {parcelId} gaat binnenkort terug',
   'dispatch.bookingRefunded.waiting.body': '{amount} gaat terug naar de rekening waarmee is betaald zodra de betaaldienst antwoordt. Je hoeft niets te doen.',

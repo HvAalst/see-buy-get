@@ -43,7 +43,10 @@ export function joinRestored(saved: JoinMemory | null, kind: (roleId: string) =>
   const k = kind(saved.roleId);
   if (!k) return null;
   const afterPin = (k === 'fleet' && ['about', 'where', 'papers'].includes(saved.step)) || (k === 'driver' && saved.step === 'papers');
-  return { roleId: saved.roleId, step: afterPin ? 'pin' : saved.step, form: saved.form, pinEmail: saved.pinEmail, samePin: Boolean(saved.samePin) };
+  const step = afterPin ? 'pin' : saved.step;
+  // 2026-12-23 — signing up with an email address, the code goes with the password: it was not kept, so it is typed again first.
+  const typeCode = Boolean(saved.form.byEmail) && step === 'pin' && !saved.samePin;
+  return { roleId: saved.roleId, step: typeCode ? 'code' : step, form: saved.form, pinEmail: saved.pinEmail, samePin: Boolean(saved.samePin) };
 }
 
 /** Read and write this tab's copy — quietly nothing where storage is not to be had (a private window, a build). */

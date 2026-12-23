@@ -264,7 +264,7 @@ export function AccountMenu({ api, app, onSignOut, onOpenHandle, onInvite, onCha
       {installs ? <InstallGuideSheet open={sheet === 'install'} onClose={() => setSheet(null)} app={installs} /> : null}
       <AddressSheet open={sheet === 'address'} onClose={() => setSheet(null)} api={api} />
       {/* 2026-11-02 — messages in the car are the Driver app's alone (shown there only inside the Play app). */}
-      <SettingsSheet open={sheet === 'settings'} onClose={() => { setSheet(null); setMollieBack(null); setStartAt(null); }} api={api} onSignOut={onSignOut} onChangePassword={onChangePassword} devices={devices} car={app === 'driver' ? api.car : undefined} mollieBack={mollieBack} startAt={startAt} shifts={app === 'driver' ? shifts : undefined} />
+      <SettingsSheet open={sheet === 'settings'} onClose={() => { setSheet(null); setMollieBack(null); setStartAt(null); }} api={api} onSignOut={onSignOut} onChangePassword={onChangePassword} devices={devices} car={app === 'driver' ? api.car : undefined} emailPassword={app === 'fleet'} mollieBack={mollieBack} startAt={startAt} shifts={app === 'driver' ? shifts : undefined} />
     </div>
   );
 }

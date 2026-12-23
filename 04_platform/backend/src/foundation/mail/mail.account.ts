@@ -13,8 +13,11 @@ export interface AccountMailParams {
   /** Five wrong passwords at one account locked its sign-in. Sent to the holder by the try that locked it. */
   'password-locked': { email: string; app: MailApp; when: string; until: string; recovery: 'self-reset' | 'ask-admin' };
   welcome: { name: string; email: string; role: 'shop' | 'hub' | 'driver' | 'store' };
-  /** A code to an address: to confirm it is theirs, to get back into the account, or to undo a number change. */
-  'email-code': { code: string; minutes: number; why: 'confirm' | 'recover' | 'undo' };
+  /**
+   * A code to an address: to confirm it is theirs, to get back into the account, to undo a number change — or, 2026-12-23, to sign
+   * in with it on a new phone or browser, or to choose a new password.
+   */
+  'email-code': { code: string; minutes: number; why: 'confirm' | 'recover' | 'undo' | 'device' | 'password' };
   /** Something happened to the way somebody signs in. Always sent; cannot be turned off. */
   'account-safety': {
     /** 2026-11-27 — phrases (the bell's own, notice-words/), so the email is written in the reader's language too. */
@@ -177,7 +180,7 @@ export const ACCOUNT_MAILS: MailTemplates<keyof AccountMailParams> = {
   },
   'email-code': {
     title: 'A code for your email address',
-    sentWhen: 'Somebody confirms a recovery email, recovers an account whose number is gone, or undoes a number change.',
+    sentWhen: 'Somebody confirms an email address, signs in with it on a new phone or browser, forgot its password, recovers an account whose number is gone, or undoes a number change.',
     wired: true,
     // A code is asked for by somebody waiting at a screen. Late, it has run out or been replaced by the one they asked for next.
     sendLater: false,
@@ -189,6 +192,8 @@ export const ACCOUNT_MAILS: MailTemplates<keyof AccountMailParams> = {
         confirm: { heading: 'mail.email-code.why.confirm.heading', lead: 'mail.email-code.why.confirm.lead' },
         recover: { heading: 'mail.email-code.why.recover.heading', lead: 'mail.email-code.why.recover.lead' },
         undo: { heading: 'mail.email-code.why.undo.heading', lead: 'mail.email-code.why.undo.lead' },
+        device: { heading: 'mail.email-code.why.device.heading', lead: 'mail.email-code.why.device.lead' },
+        password: { heading: 'mail.email-code.why.password.heading', lead: 'mail.email-code.why.password.lead' },
       };
       const why = WHY[p.why];
       return {

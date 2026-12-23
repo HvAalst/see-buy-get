@@ -10,6 +10,9 @@ export const SW_SERVICES_C: Record<keyof typeof EN_SERVICES_C, string> = {
   'accountRecovery.waiting.many': ' Vifurushi {n} vyako vinasubiri kuchukuliwa.',
   'accountRecovery.codesChanged': ' Kwa kuwa ilihamishwa bila PIN yako, misimbo ya kuchukulia vifurushi vyako ilibadilishwa, na haionyeshwi kwa saa 24.',
   'accountRecovery.changed.title': 'Nambari yako ya simu ilibadilishwa',
+  'accountRecovery.firstNumber.title': 'Akaunti yako sasa ina nambari ya simu',
+  'accountRecovery.firstNumber.what': 'Nambari ya simu iliongezwa kwenye akaunti yako ya SeeBuyGet na kuthibitishwa kwa msimbo. Unaweza kuitumia kuingia kwenye kila programu ya SeeBuyGet, baada ya kuchagua PIN.',
+  'accountRecovery.firstNumber.next': 'Ikiwa ni wewe, hakuna cha kufanya. Ikiwa si wewe: badilisha nenosiri lako mara moja kwenye Mipangilio, na utuandikie kupitia msaada.',
   'accountRecovery.changed.what': '{moved}{parcels}{codes} Kwa siku saba, kifurushi kinachotumwa kwa nambari yako ya zamani bado kinafika kwenye akaunti.',
   'accountRecovery.changed.next':
     'Ikiwa ni wewe, huna cha kufanya. Ikiwa SIO wewe: ndani ya saa 24, fungua programu yoyote ya SeeBuyGet, chagua “Unatatizika kuingia?” kisha “Tendua mabadiliko ya nambari” — kwa nambari yako ya zamani na PIN, au kwa msimbo unaotumwa kwa anwani hii. Akaunti inarudi kwenye nambari yako na PIN inafungwa hadi uchague mpya.',

@@ -109,6 +109,8 @@ export const SW_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.pinReplaced.body': 'PIN yako imebadilishwa kwa msimbo uliotumwa kwenye nambari yako ya simu. Sasa inafanya kazi tu kwenye simu au kivinjari ilichobadilishiwa. Kama si wewe, ibadilishe tena mara moja: “nimesahau PIN” kwenye skrini ya kuingia.',
   'dispatch.deviceConfirmed.title': 'Simu au kivinjari kipya kinaweza kutumia PIN yako',
   'dispatch.deviceConfirmed.body': 'Msimbo uliotumwa kwenye nambari yako uliandikwa kwenye simu au kivinjari ambacho hakikuwahi kuingia kwenye akaunti yako. PIN yako sasa inafanya kazi huko pia. Kama si wewe, badilisha PIN yako mara moja: “nimesahau PIN” kwenye skrini ya kuingia.',
+  'dispatch.deviceConfirmedByEmail.title': 'Simu au kivinjari kipya kinaweza kutumia nenosiri lako',
+  'dispatch.deviceConfirmedByEmail.body': 'Msimbo uliotumwa kwa barua pepe yako uliandikwa kwenye simu au kivinjari ambacho hakikuwahi kuingia kwenye akaunti yako. Nenosiri lako sasa linafanya kazi huko pia. Kama si wewe, badilisha nenosiri lako mara moja.',
 
   'dispatch.bookingRefunded.waiting.title': 'Pesa zako za {parcelId} zitarudi hivi karibuni',
   'dispatch.bookingRefunded.waiting.body': '{amount} zitarudi kwenye akaunti iliyolipa mara tu huduma ya malipo itakapojibu. Hakuna unachohitaji kufanya.',

@@ -7,8 +7,9 @@ import { Public } from '../../foundation/auth/public.decorator';
 import { addressFormatFor } from '../../foundation/countries/address-format';
 import { AddressFormatView } from './pudo.types';
 import { PersonService } from './person.service';
+import { hasNoPhone } from './person.types';
 import { HandleService } from '../../foundation/handle/handle.service';
-import { AccountCloseDto, AccountProfileDto, AccountPinDto, AccountEmailDto, BlockOldNumberDto, ChangeNumberDto, ForgetOtherDevicesDto, PinDevicesDto, ShopDevicesDto, ShopForgetOthersDto, HandOverDto, ApprovePairingDto, CarryOutDto, CarryPersonDto } from './pudo.dto';
+import { AccountCloseDto, AccountProfileDto, AccountPinDto, AccountPasswordDto, AccountEmailDto, BlockOldNumberDto, ChangeNumberDto, ForgetOtherDevicesDto, PinDevicesDto, ShopDevicesDto, ShopForgetOthersDto, HandOverDto, ApprovePairingDto, CarryOutDto, CarryPersonDto } from './pudo.dto';
 import { AccountService } from './account.service';
 import { AccountMoveService } from './account-move.service';
 import { IdDisputeService } from './id-dispute.service';
@@ -386,6 +387,18 @@ export class AccountController {
   }
 
   /**
+   * 2026-12-23 — A PASSWORD FOR THE EMAIL ADDRESS, chosen or changed: the second way into the Fleet app, beside the phone number and the PIN
+   * or in their place. The PIN again, or the password it replaces where there is no PIN. A first one signs nobody out; a changed one
+   * signs everybody out, this session too, and the app signs back in with it.
+   */
+  @SignedIn()
+  @Post('password')
+  choosePassword(@Body() dto: AccountPasswordDto, @Actor() actor: IntrospectionResult) {
+    const { person, replaced } = this.recovery.choosePassword(actingPerson(actor), dto.secret, dto.newPassword);
+    return { ...this.persons.view(person), signedOutEverywhere: replaced };
+  }
+
+  /**
    * MOVE THIS ACCOUNT TO ANOTHER PHONE NUMBER — by the person themselves, signed in. The PIN again, and a code
    * already confirmed on the new number (auth/phone/request + verify). No staff and no ID: the PIN already opens
    * the whole account. Keyed to the token, never to a number in the body.
@@ -396,7 +409,12 @@ export class AccountController {
   @SignedIn()
   @Post('phone/change')
   changeNumber(@Body() dto: ChangeNumberDto, @Actor() actor: IntrospectionResult) {
-    const person = this.recovery.changeNumber(actingPerson(actor), dto.pin, dto.newPhone);
+    const did = actingPerson(actor);
+    // 2026-12-23 — a first number, on an account made with an email address: nothing to undo, nobody signed out, and this device
+    // knows the number from now, for the code to it was just typed here.
+    const first = hasNoPhone(this.persons.requireByDid(did));
+    const person = this.recovery.changeNumber(did, dto.pin, dto.newPhone);
+    if (first) return { changed: true, signedOutEverywhere: false, device: this.persons.trustDevice(dto.newPhone) };
     // No device goes with a number that moves — except the one this was done on: the code to the NEW number was
     // typed here, a moment ago. It is handed its key for the new number, so the person signs back in with their PIN.
     return { changed: true, undoUntil: person.phoneChange?.undoUntil, signedOutEverywhere: true, device: this.persons.trustDevice(dto.newPhone) };

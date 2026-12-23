@@ -40523,6 +40523,130 @@
         ]
       }
     },
+    "/v1/sbg/identity/email/verify": {
+      "post": {
+        "operationId": "Identity.emailVerify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailVerifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
+    "/v1/sbg/identity/email/enroll": {
+      "post": {
+        "operationId": "Identity.emailEnroll",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailEnrollDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "SIGN UP WITH AN EMAIL ADDRESS AND A PASSWORD, or come back to that account with ITS password. The code comes with it: the inbox is\nthe whole proof here, so it is asked of whoever is making the account and not of whoever read a code some minutes ago. A new\naccount agrees to what counts now, as every sign-up does — the country is the one they say, there being no number to read it off.",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
+    "/v1/sbg/identity/email/login": {
+      "post": {
+        "operationId": "Identity.emailLogin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Email address and password, on a device a code was once typed on. Anywhere else: DEVICE_NOT_KNOWN, and the password is not looked at.",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
+    "/v1/sbg/identity/email/device": {
+      "post": {
+        "operationId": "Identity.emailDevice",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailDeviceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "THIS DEVICE, CONFIRMED BY THE CODE TO THE INBOX, with the password in the same breath. The account is as it was.",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
+    "/v1/sbg/identity/email/reset": {
+      "post": {
+        "operationId": "Identity.emailReset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailResetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "The password forgotten: the code to the inbox and a new one. Everybody else is signed out.",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
     "/v1/sbg/identity/account-code": {
       "post": {
         "operationId": "Identity.accountCode",
@@ -42375,6 +42499,31 @@
         ]
       }
     },
+    "/v1/sbg/account/password": {
+      "post": {
+        "operationId": "Account.choosePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-23 — A PASSWORD FOR THE EMAIL ADDRESS, chosen or changed: the second way into the Fleet app, beside the phone number and the PIN\nor in their place. The PIN again, or the password it replaces where there is no PIN. A first one signs nobody out; a changed one\nsigns everybody out, this session too, and the app signs back in with it.",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
     "/v1/sbg/account/phone/change": {
       "post": {
         "operationId": "Account.changeNumber",
@@ -42391,7 +42540,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           }
         },
         "summary": "MOVE THIS ACCOUNT TO ANOTHER PHONE NUMBER — by the person themselves, signed in. The PIN again, and a code\nalready confirmed on the new number (auth/phone/request + verify). No staff and no ID: the PIN already opens\nthe whole account. Keyed to the token, never to a number in the body.\n\nEvery session ends, this one included; they sign in again with the new number and the same PIN. It can be\nundone for 24 hours, and the old number is held for them until then.",
@@ -98782,6 +98938,10 @@
           "contactPhone": {
             "type": "string"
           },
+          "contactPhoneAsTold": {
+            "type": "boolean",
+            "description": "2026-12-23 — no code went to it: whoever holds this number is not this fleet's manager for holding it (managerLookup)."
+          },
           "contactEmail": {
             "type": "string"
           },
@@ -98902,7 +99062,16 @@
             "type": "string"
           },
           "phone": {
-            "type": "string"
+            "type": "string",
+            "description": "2026-12-23 — or the email address and its password in place of the number and the PIN."
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200
           },
           "pin": {
             "type": "string",
@@ -98917,16 +99086,22 @@
             "description": "The key this device was handed when a code to the phone was typed on it. Without it the PIN is not looked at.",
             "maxLength": 120
           }
-        },
-        "required": [
-          "phone"
-        ]
+        }
       },
       "ManagerChoicesDto": {
         "type": "object",
         "properties": {
           "phone": {
-            "type": "string"
+            "type": "string",
+            "description": "2026-12-23 — or the email address and its password in place of the number and the PIN."
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200
           },
           "pin": {
             "type": "string",
@@ -98941,10 +99116,7 @@
             "description": "The key this device was handed when a code to the phone was typed on it. Without it the PIN is not looked at.",
             "maxLength": 120
           }
-        },
-        "required": [
-          "phone"
-        ]
+        }
       },
       "FleetAssignDto": {
         "type": "object",
@@ -109681,6 +109853,126 @@
           "email"
         ]
       },
+      "EmailVerifyDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 12
+          }
+        },
+        "required": [
+          "email",
+          "code"
+        ]
+      },
+      "EmailEnrollDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "emailCode": {
+            "type": "string",
+            "maxLength": 12
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "agreement": {
+            "description": "The versions of the terms of use, the data notice and the cookie statement read and agreed to, and the country.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgreementDto"
+              }
+            ]
+          },
+          "device": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "email",
+          "emailCode",
+          "password"
+        ]
+      },
+      "EmailLoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "device": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "EmailDeviceDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "emailCode": {
+            "type": "string",
+            "maxLength": 12
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "emailCode"
+        ]
+      },
+      "EmailResetDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "emailCode": {
+            "type": "string",
+            "maxLength": 12
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "device": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "email",
+          "emailCode",
+          "password"
+        ]
+      },
       "AccountCodeDto": {
         "type": "object",
         "properties": {
@@ -109691,7 +109983,9 @@
           "why": {
             "enum": [
               "recover",
-              "undo"
+              "undo",
+              "device",
+              "password"
             ],
             "type": "string"
           }
@@ -110820,7 +111114,7 @@
         "properties": {
           "pin": {
             "type": "string",
-            "maxLength": 8
+            "maxLength": 200
           },
           "email": {
             "type": "string",
@@ -110837,12 +111131,30 @@
           "code"
         ]
       },
+      "AccountPasswordDto": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "newPassword": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "secret",
+          "newPassword"
+        ]
+      },
       "ChangeNumberDto": {
         "type": "object",
         "properties": {
           "pin": {
             "type": "string",
-            "maxLength": 8
+            "description": "The PIN — or, where the account has none, its password (2026-12-23). So too in the two bodies below.",
+            "maxLength": 200
           },
           "newPhone": {
             "type": "string",
@@ -110859,7 +111171,7 @@
         "properties": {
           "pin": {
             "type": "string",
-            "maxLength": 8
+            "maxLength": 200
           }
         },
         "required": [

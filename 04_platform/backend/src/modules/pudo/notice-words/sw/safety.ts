@@ -13,6 +13,9 @@ export const SW_SAFETY: Record<keyof typeof EN_SAFETY, string> = {
   'accountSafety.newDevice.title': 'Simu au kivinjari kipya kinaweza kutumia PIN yako',
   'accountSafety.newDevice.what': 'Msimbo uliotumwa kwa nambari yako ya simu uliandikwa kwenye simu au kivinjari ambacho hakikuwahi kuingia kwenye akaunti yako ya SeeBuyGet. PIN yako sasa inafanya kazi huko pia.',
   'accountSafety.newDevice.next': 'Ikiwa ni wewe, hakuna cha kufanya. Ikiwa si wewe: badilisha PIN yako mara moja (“Umesahau PIN yako?” kwenye skrini ya kuingia). Hilo linazuia kila simu na kivinjari kingine. Hakuna anayeingia bila PIN yako — lakini mtu anaweza kusoma ujumbe unaotumwa kwa nambari yako.',
+  'accountSafety.passwordChosen.title': 'Akaunti yako ina nenosiri jipya',
+  'accountSafety.passwordChosen.what': 'Nenosiri lilichaguliwa kwa akaunti yako ya SeeBuyGet. Barua pepe yako na nenosiri hilo hufungua programu ya Fleet.',
+  'accountSafety.passwordChosen.next': 'Ikiwa ni wewe, hakuna cha kufanya. Ikiwa si wewe: chagua “Umesahau nenosiri?” kwenye skrini ya kuingia ya programu ya Fleet, au ingia na ulibadilishe kwenye Mipangilio. Wengine wote watatolewa hapo.',
 
   'accountSafety.emailChanged.title': 'Barua pepe yako ya kurejesha ilibadilishwa',
   'accountSafety.emailChanged.what': 'Anwani ya barua pepe ya akaunti yako ya SeeBuyGet sasa ni {email}. Anwani hii haipokei tena arifa zake.',

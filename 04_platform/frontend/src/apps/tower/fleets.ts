@@ -30,6 +30,8 @@ export interface FleetSetupRow {
   status: FleetStatus;
   jurisdiction?: string;
   contactPhone: string;
+  /** 2026-12-23 — it signed up with an email address: no code went to this number, so it is called before anybody relies on it. */
+  contactPhoneAsTold?: boolean;
   depotAddress?: string;
   requirements: { businessRegistrationNo: string; transportOperatorLicence: string; taxId: string };
   createdAt: string;

@@ -27,6 +27,10 @@ import {
   type StoreReputation,
   registerStore,
   requestCode,
+  requestEmailCode,
+  verifyEmailCode,
+  enrollByEmail,
+  openWithEmail,
   signup,
   verifyCode,
   type NetworkPoint,
@@ -41,9 +45,11 @@ import { infoPageOf, type InfoPage } from './pages';
 import { directoryPageOf, type DirectoryPage } from './directory';
 import { readLinkKey } from '../../shared/archive/documentLink';
 import { readReportKey } from '../../shared/damage/damageReport';
-import { carriedForm, carriedStep, countriesOf, driverSendsPapers, EMPTY_JOIN, fleetSignupBody, nextStep, readDeepLink, MARKET_REACH_KM, normalizePhone, numberKnownHere, onlyJoinable, prevStep, roleById, signupBody, stepBlocker, type JoinForm, type JoinStep, type RoleSpec } from './logic';
+import { carriedForm, carriedStep, countriesOf, codeLooksValid, driverSendsPapers, emailKnownHere, EMPTY_JOIN, fleetSignupBody, nextStep, readDeepLink, MARKET_REACH_KM, normalizePhone, numberKnownHere, onlyJoinable, prevStep, roleById, signupBody, stepBlocker, type JoinForm, type JoinStep, type RoleSpec } from './logic';
 import { saveShopDeviceKey } from '../../shared/account/shopDevice';
 import { isPinReset } from '../../shared/account/recovery';
+import { isNewDevice } from '../../shared/account/pin';
+import { rememberSent } from '../../shared/account/sentCode';
 import { captureInvite } from '../../shared/invite';
 import { readEmailLink } from './emailLink';
 import { takeCarry, type Carried, enrollPerson, openWithPin, mySignups, sendPapersAgain, sendShopPapers as sendShopPapersApi, signUpDriver, signUpFleet, uploadPaper, uploadShopPaper as uploadShopPaperApi, type FleetSignupView, type PersonSession } from './api';
@@ -144,6 +150,8 @@ export interface HomeState {
    * this phone or browser, or said so by the server once its code was typed (2026-12-23).
    */
   samePin: boolean;
+  /** 2026-12-23 — the email address typed is on an account that opens with a phone number: said at the number, which is asked instead. */
+  emailHeld: boolean;
   /** The fleets this person signed up before, read after the PIN. Null until then. */
   fleetSignups: FleetSignupView[] | null;
   /** They have a sign-up already and chose to sign up another fleet. */
@@ -202,6 +210,7 @@ const INITIAL: HomeState = {
   shopPapersSent: false,
   pinEmail: null,
   samePin: false,
+  emailHeld: false,
   fleetSignups: null,
   fleetAnother: false,
   resendFor: null,
@@ -212,7 +221,7 @@ const INITIAL: HomeState = {
 type HomeUpdate = HomeState | ((s: HomeState) => HomeState);
 
 /** Everything a fleet's sign-up holds, cleared whenever a join starts again. */
-const NO_FLEET = { person: null, pinEmail: null, fleetSignups: null, fleetAnother: false, resendFor: null, fleetSignup: null } as const;
+const NO_FLEET = { person: null, pinEmail: null, emailHeld: false, fleetSignups: null, fleetAnother: false, resendFor: null, fleetSignup: null } as const;
 
 /**
  * The front door's state. No session, no phases, no toasts — every call is a public POST
@@ -536,7 +545,10 @@ export function useHomeApp() {
     const back = joinRestored(readJoinMemory(), (id) => roleById(id)?.kind ?? null, Date.now());
     const role = back ? roleById(back.roleId) : undefined;
     if (!back || !role) return;
-    setState((st) => ({ ...st, screen: 'join', role, step: back.step, form: { ...EMPTY_JOIN, ...back.form }, ...NO_FLEET, pinEmail: back.pinEmail, samePin: back.samePin, issuedCode: null, error: null }));
+    // 2026-12-23 — signed up with an email address, and further than the password: this browser knows the address, so that password is asked.
+    const known = Boolean(back.form.byEmail) && emailKnownHere(role, back.form.email ?? '');
+    const step = known && back.step === 'code' ? 'pin' : back.step;
+    setState((st) => ({ ...st, screen: 'join', role, step, form: { ...EMPTY_JOIN, ...back.form }, ...NO_FLEET, pinEmail: back.pinEmail, samePin: back.samePin || known, issuedCode: null, error: null }));
     void loadPoints();
     void loadCountries();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -731,10 +743,45 @@ export function useHomeApp() {
     }
   }, []);
 
+  /**
+   * 2026-12-23 — THE OTHER WAY TO SIGN A FLEET UP: with an email address and a password, or with a number and a PIN. What was refused, sent or
+   * typed for the one goes; the address and the number typed stay, for somebody who changes their mind.
+   */
+  const signUpBy = useCallback((way: 'email' | 'phone') => {
+    setState((s) => ({ ...s, error: null, samePin: false, emailHeld: false, pinEmail: null, issuedCode: null, step: 'phone', form: { ...s.form, byEmail: way === 'email', code: '', pin: '', password: '' } }));
+  }, []);
+
+  /** The code to the inbox, sent; or why it was not. */
+  const sendEmailCode = useCallback(async () => {
+    const email = stateRef.current.form.email.trim();
+    const r = await requestEmailCode(email);
+    if (r.error) {
+      setState((s) => ({ ...s, error: r.error }));
+      return;
+    }
+    // For "Forgot your password?" two steps on: the same code, while it is good.
+    rememberSent(email);
+    const code = r.data?.code ?? null;
+    setState((s) => ({ ...s, issuedCode: code, step: 'code', form: { ...s.form, code: code ?? '' }, error: null }));
+  }, []);
+
   /** Step 1 → 2: ask the backend to send (and, in the sandbox, echo) the code. */
   const sendCode = useCallback(async (via?: CodeWay) => {
     const { role, form } = stateRef.current;
     if (!role || stepBlocker(role, 'phone', form, t)) return;
+    if (form.byEmail) {
+      // A phone or browser that signs in with this address already: its password, and no code.
+      // Asked for again from the code's own step, it is sent: there the server has just said it does not know this browser.
+      if (stateRef.current.step !== 'code' && emailKnownHere(role, form.email)) {
+        setState((s) => ({ ...s, error: null, samePin: true, form: { ...s.form, password: '' }, step: nextStep(role.kind, 'code') }));
+        return;
+      }
+      await run('code', async () => {
+        setState((s) => ({ ...s, samePin: false }));
+        await sendEmailCode();
+      });
+      return;
+    }
     // 2026-12-23 — a driver's or a fleet's number this phone or browser already signed in with: their PIN is asked, and no code sent.
     if (numberKnownHere(role, form.phone)) {
       setState((s) => ({ ...s, error: null, samePin: true, pinEmail: null, form: { ...s.form, pin: '' }, step: nextStep(role.kind, 'code') }));
@@ -748,9 +795,9 @@ export function useHomeApp() {
       }
       const code = r.data?.code ?? r.data?.otp ?? r.data?.verificationCode ?? null;
       if (via) rememberWay(via);
-      setState((s) => ({ ...s, issuedCode: code, samePin: false, step: 'code', form: { ...s.form, code: code ?? '' }, codeSentAt: Date.now(), codeVia: via ?? 'sms' }));
+      setState((s) => ({ ...s, issuedCode: code, samePin: false, emailHeld: false, step: 'code', form: { ...s.form, code: code ?? '' }, codeSentAt: Date.now(), codeVia: via ?? 'sms' }));
     });
-  }, [run]);
+  }, [run, sendEmailCode]);
 
   /** 2026-11-17 — step 1 → 3: the number confirmed by Truecaller instead of a code, so the code step is passed. */
   const phoneConfirmed = useCallback(() => {
@@ -764,6 +811,17 @@ export function useHomeApp() {
     const { role, form } = stateRef.current;
     if (!role || stepBlocker(role, 'code', form, t)) return;
     await run('verify', async () => {
+      if (form.byEmail) {
+        const r = await verifyEmailCode(form.email.trim(), form.code.trim());
+        if (r.error) {
+          setState((s) => ({ ...s, error: r.error }));
+          return;
+        }
+        // The address is on an account that opens with a phone number: that number is asked for, for the account is theirs already.
+        if (r.data?.account === 'phone') setState((s) => ({ ...s, error: null, emailHeld: true, samePin: false, issuedCode: null, step: 'phone', form: { ...s.form, byEmail: false, code: '' } }));
+        else setState((s) => ({ ...s, error: null, samePin: r.data?.account === 'password', step: nextStep(role.kind, 'code') }));
+        return;
+      }
       const r = await verifyCode(normalizePhone(form.phone), form.code.trim());
       if (r.error) {
         setState((s) => ({ ...s, error: r.error }));
@@ -793,9 +851,9 @@ export function useHomeApp() {
    * person does it before the papers (they are uploaded under this sign-in), and then the fleets they signed up before
    * are read, so somebody coming back is shown those. A driver does it last, and the driver is made under it.
    */
-  const choosePin = useCallback(async (now?: { phone: string; pin: string }) => {
+  const choosePin = useCallback(async (now?: { phone: string; pin: string } | { email: string; password: string }) => {
     const { role, pinEmail, person: signedIn, samePin } = stateRef.current;
-    // `now`: a new PIN just chosen under "Forgot your PIN?", not on this page's form until it is drawn again.
+    // `now`: a new PIN or password just chosen under "Forgot your …?", not on this page's form until it is drawn again.
     const form = now ? { ...stateRef.current.form, ...now } : stateRef.current.form;
     if (!role || stepBlocker(role, 'pin', form, t, undefined, samePin)) return;
     if (now) setState((s) => ({ ...s, form: { ...s.form, ...now } }));
@@ -807,6 +865,24 @@ export function useHomeApp() {
         // On a motorcycle or larger the photographs come first; the driver is made with them.
         if (driverSendsPapers(role.kind, form)) setState((s) => ({ ...s, step: 'papers', error: null }));
         else await makeDriver(signedIn);
+        return;
+      }
+      if (form.byEmail) {
+        const email = form.email.trim();
+        // The password they have, where this browser knows the address; else it goes with the code they typed, and this browser is known after.
+        let r = samePin && emailKnownHere(role, email) ? await openWithEmail(email, form.password) : null;
+        if (!r || isNewDevice(r.error)) r = codeLooksValid(form.code) ? await enrollByEmail(email, form.code.trim(), form.password, form.agreement, form.country) : null;
+        // A browser the address was forgotten on, and no code typed: it is sent, and asked for first.
+        if (!r) return sendEmailCode();
+        if (r.error || !r.data) {
+          const again = r.error?.code === 'OTP_INVALID' || r.error?.code === 'OTP_LOCKED';
+          setState((s) => ({ ...s, error: r.error, ...(again ? { step: 'code' as JoinStep, form: { ...s.form, code: '' } } : {}) }));
+          return;
+        }
+        const person = r.data;
+        const mine = await mySignups(person);
+        // The address they sign in with is where the company is written to, until they type another.
+        setState((s) => ({ ...s, person, fleetSignups: mine.data?.items ?? [], step: 'about', form: { ...s.form, code: '', contactEmail: s.form.contactEmail || email }, error: null }));
         return;
       }
       const phone = normalizePhone(form.phone);
@@ -840,7 +916,7 @@ export function useHomeApp() {
       const mine = await mySignups(person);
       setState((s) => ({ ...s, person, pinEmail: null, fleetSignups: mine.data?.items ?? [], step: 'about', error: null }));
     });
-  }, [run, makeDriver]);
+  }, [run, makeDriver, sendEmailCode]);
 
   /** A paper photographed and uploaded as the person: one of a fleet's four, or a driver's ID card or licence. */
   const uploadFleetPaper = useCallback(async (kind: string, file: File): Promise<Uploaded> => {
@@ -1058,7 +1134,7 @@ export function useHomeApp() {
     state,
     /** Every address the page was opened at has been read: the screen showing is the first, and moves from here are steps. */
     opened: linksRead,
-    actions: { go, goBack, checkCopy, openStore, openProfile, findAgentsBy, loadAgentCountries, startJoin, setForm, back, revisit, sendCode, phoneConfirmed, confirmCode, advance, submit, restart, loadPoints, loadTruckSubtypes, setMarketQuery, lookUpMarket, setMarketReach, setMarketView, loadSeries, choosePin, uploadFleetPaper, sendDriverPapers, uploadShopPaper, sendShopPapers, signUpAnother, resendPapers, submitFleet },
+    actions: { go, goBack, checkCopy, openStore, openProfile, findAgentsBy, loadAgentCountries, startJoin, setForm, back, revisit, signUpBy, sendCode, phoneConfirmed, confirmCode, advance, submit, restart, loadPoints, loadTruckSubtypes, setMarketQuery, lookUpMarket, setMarketReach, setMarketView, loadSeries, choosePin, uploadFleetPaper, sendDriverPapers, uploadShopPaper, sendShopPapers, signUpAnother, resendPapers, submitFleet },
   };
 }
 

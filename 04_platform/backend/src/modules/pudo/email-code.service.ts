@@ -50,6 +50,9 @@ export class EmailCodeService {
   private readonly verified = new Map<string, number>(); // address -> expiry
   private readonly rates = new Map<string, { lastAt: number; windowStart: number; count: number }>();
 
+  /** 2026-12-23 — the code each confirmed address was confirmed with, for the doors that ask whoever is there for it again (`prove`). */
+  private readonly provedBy = new Map<string, { code: string; misses: number }>();
+
   /** Addresses confirmed with the review code, not a mailed one. */
   private readonly byReview = new Set<string>();
 
@@ -82,6 +85,14 @@ export class EmailCodeService {
     return { code, minutes: CODE_TTL_MS / 60_000 };
   }
 
+  /**
+   * 2026-12-23 — ASKED FOR AT AN ADDRESS NOBODY HAS AN ACCOUNT WITH: nothing is sent, and the asking counts all the same. Uncounted, a second
+   * asking within the minute was refused for an account's address and not for any other, which said who has one.
+   */
+  countAsking(email: string, now: number = Date.now()): void {
+    if (isPlausibleEmail(email)) this.assertWithinRate(normalizeEmail(email), now);
+  }
+
   /** An address held by somebody now, confirmed by the review code: proves nothing about them, so counts for nothing. */
   private reviewVoid(e: string, review: boolean | undefined): boolean {
     return Boolean(review) && (!this.persons || Boolean(this.persons.findByEmail(e)));
@@ -105,6 +116,7 @@ export class EmailCodeService {
     }
     this.codes.delete(e);
     this.verified.set(e, now + VERIFIED_TTL_MS);
+    this.provedBy.set(e, { code: entry.code, misses: 0 });
     if (entry.review) this.byReview.add(e);
     else this.byReview.delete(e);
     // Somebody read what we sent there: whatever came back from this address before, it works now.
@@ -124,8 +136,28 @@ export class EmailCodeService {
     return true;
   }
 
+  /**
+   * 2026-12-23 — THE CODE, FROM WHOEVER IS ASKING NOW. `isVerified` says somebody read that inbox within the half hour, not that it
+   * is the one at this door. Where the inbox alone opens an account, or makes one, the code comes with the request: the one the
+   * address was confirmed with a step ago, or one not used yet. Five wrong, and the confirmation is gone.
+   */
+  prove(email: string, code: string | undefined, now: number = Date.now()): void {
+    const e = normalizeEmail(email);
+    const proof = this.provedBy.get(e);
+    if (proof && this.isVerified(e, now)) {
+      if (safeEqual(proof.code, (code ?? '').trim())) return;
+      proof.misses += 1;
+      if (proof.misses >= MAX_ATTEMPTS) {
+        this.consume(e);
+        throw refused('OTP_LOCKED', said('refuse.emailCode.locked'));
+      }
+    }
+    this.verify(e, code ?? '', now);
+  }
+
   /** One confirmation, one use. */
   consume(email: string): void {
+    this.provedBy.delete(normalizeEmail(email));
     this.verified.delete(normalizeEmail(email));
     this.byReview.delete(normalizeEmail(email));
   }

@@ -13,6 +13,9 @@ export const AM_SAFETY: Record<keyof typeof EN_SAFETY, string> = {
   'accountSafety.newDevice.title': 'አዲስ ስልክ ወይም አሳሽ PINዎን መጠቀም ይችላል',
   'accountSafety.newDevice.what': 'ወደ ስልክ ቁጥርዎ የተላከ ኮድ ከዚህ በፊት ወደ SeeBuyGet መለያዎ ባልገባ ስልክ ወይም አሳሽ ላይ ገብቷል። PINዎ አሁን እዚያም ይሠራል።',
   'accountSafety.newDevice.next': 'እርስዎ ከሆኑ፣ ምንም ማድረግ አያስፈልግም። እርስዎ ካልሆኑ፦ PINዎን ወዲያውኑ ይተኩ (በመግቢያ ገጹ ላይ “PINዎን ረሱት?”)። ይህ ሌላውን ስልክና አሳሽ ሁሉ ያስወጣል። ያለ PINዎ ማንም አይገባም — ነገር ግን አንድ ሰው ወደ ቁጥርዎ የሚላኩ መልዕክቶችን ማንበብ ይችላል።',
+  'accountSafety.passwordChosen.title': 'መለያዎ አዲስ የይለፍ ቃል አለው',
+  'accountSafety.passwordChosen.what': 'ለ SeeBuyGet መለያዎ የይለፍ ቃል ተመርጧል። የኢሜይል አድራሻዎ እና ያ የይለፍ ቃል የFleet መተግበሪያውን ይከፍታሉ።',
+  'accountSafety.passwordChosen.next': 'እርስዎ ከሆኑ፣ ምንም ማድረግ አያስፈልግም። እርስዎ ካልሆኑ፦ በFleet መተግበሪያው የመግቢያ ገጽ ላይ “የይለፍ ቃልዎን ረሱት?” ይምረጡ፣ ወይም ይግቡና በቅንብሮች ውስጥ ይቀይሩት። ከዚያ ሌላው ሁሉ ይወጣል።',
 
   'accountSafety.emailChanged.title': 'የመልሶ ማግኛ ኢሜይልዎ ተቀይሯል',
   'accountSafety.emailChanged.what': 'የ SeeBuyGet መለያዎ የኢሜይል አድራሻ አሁን {email} ነው። ይህ አድራሻ ማሳወቂያዎቹን ከእንግዲህ አይቀበልም።',

@@ -13,6 +13,9 @@ export const NL_SAFETY: Record<keyof typeof EN_SAFETY, string> = {
   'accountSafety.newDevice.title': 'Een nieuwe telefoon of browser kan je pincode gebruiken',
   'accountSafety.newDevice.what': 'Een code die naar je telefoonnummer is gestuurd, is ingetypt op een telefoon of browser waarop nog niet eerder in je SeeBuyGet-account was ingelogd. Je pincode werkt nu ook daar.',
   'accountSafety.newDevice.next': 'Was jij het, dan hoef je niets te doen. Was jij het niet: vervang je pincode meteen (“PIN vergeten” op het inlogscherm). Dat sluit elke andere telefoon en browser uit. Niemand komt binnen zonder je pincode — maar iemand kan wel de berichten lezen die naar je nummer worden gestuurd.',
+  'accountSafety.passwordChosen.title': 'Je account heeft een nieuw wachtwoord',
+  'accountSafety.passwordChosen.what': 'Er is een wachtwoord gekozen voor je SeeBuyGet-account. Je e-mailadres en dat wachtwoord openen de Fleet-app.',
+  'accountSafety.passwordChosen.next': 'Was jij het, dan hoef je niets te doen. Was jij het niet: kies “Wachtwoord vergeten?” op het inlogscherm van de Fleet-app, of log in en wijzig het onder Instellingen. Iedereen anders wordt dan uitgelogd.',
 
   'accountSafety.emailChanged.title': 'Je herstel-e-mailadres is gewijzigd',
   'accountSafety.emailChanged.what': 'Het e-mailadres van je SeeBuyGet-account is nu {email}. Dit adres ontvangt de meldingen niet meer.',

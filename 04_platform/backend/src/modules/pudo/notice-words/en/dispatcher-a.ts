@@ -118,6 +118,8 @@ export const EN_DISPATCHER_A = {
   'dispatch.pinReplaced.body': 'Your PIN was replaced with a code sent to your phone number. It now works only on the phone or browser it was replaced on. If it was not you, replace it again straight away: “forgot your PIN” on the sign-in screen.',
   'dispatch.deviceConfirmed.title': 'A new phone or browser can use your PIN',
   'dispatch.deviceConfirmed.body': 'A code sent to your number was typed on a phone or browser that had not signed in to your account before. Your PIN now works there too. If it was not you, replace your PIN straight away: “forgot your PIN” on the sign-in screen.',
+  'dispatch.deviceConfirmedByEmail.title': 'A new phone or browser can use your password',
+  'dispatch.deviceConfirmedByEmail.body': 'A code sent to your email address was typed on a phone or browser that had not signed in to your account before. Your password now works there too. If it was not you, change your password straight away.',
 
   // Money back, a label paid for.
   'dispatch.bookingRefunded.waiting.title': 'Your money for {parcelId} goes back soon',

@@ -27,9 +27,9 @@ export const EN_MAIL_COMPANIES = {
   'mail.fleet-signup.refused.next': 'Open the sign-up, sign in with your phone number and PIN, and send the papers again. Nothing else has to be typed again.',
   'mail.fleet-signup.refused.button': 'Send the papers again',
   'mail.fleet-signup.active.subject': '{company} is active on SeeBuyGet',
-  'mail.fleet-signup.active.preheader': 'Open the Fleet app with your phone number and PIN.',
+  'mail.fleet-signup.active.preheader': 'Open the Fleet app the way you signed up.',
   'mail.fleet-signup.active.heading': 'Your fleet is active',
-  'mail.fleet-signup.active.lede': 'The bond is recorded and {company} is active. Open the Fleet app and sign in with the phone number and PIN you signed up with: add your vehicles and your drivers, and you can take loads.',
+  'mail.fleet-signup.active.lede': 'The bond is recorded and {company} is active. Open the Fleet app and sign in the way you signed up, with your phone number and PIN or with your email address and password: add your vehicles and your drivers, and you can take loads.',
   'mail.fleet-signup.active.button': 'Open the {app}',
 
   // fleet-code-issued

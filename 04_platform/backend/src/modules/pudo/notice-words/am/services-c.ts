@@ -10,6 +10,9 @@ export const AM_SERVICES_C: Record<keyof typeof EN_SERVICES_C, string> = {
   'accountRecovery.waiting.many': ' {n} የእርስዎ ጥቅሎች ለመወሰድ እየጠበቁ ነው።',
   'accountRecovery.codesChanged': ' ያለ PINዎ ስለተዛወረ፣ የጥቅሎችዎ መውሰጃ ኮዶች ተቀይረዋል፤ ለ24 ሰዓት አይታዩም።',
   'accountRecovery.changed.title': 'የስልክ ቁጥርዎ ተቀይሯል',
+  'accountRecovery.firstNumber.title': 'መለያዎ አሁን የስልክ ቁጥር አለው',
+  'accountRecovery.firstNumber.what': 'ወደ SeeBuyGet መለያዎ የስልክ ቁጥር ተጨምሮ በኮድ ተረጋግጧል። PIN ከመረጡ በኋላ ወደ እያንዳንዱ የ SeeBuyGet መተግበሪያ ለመግባት ሊጠቀሙበት ይችላሉ።',
+  'accountRecovery.firstNumber.next': 'እርስዎ ከሆኑ፣ ምንም ማድረግ አያስፈልግም። እርስዎ ካልሆኑ፦ የይለፍ ቃልዎን ወዲያውኑ በቅንብሮች ውስጥ ይቀይሩ፣ ከእርዳታውም ይጻፉልን።',
   'accountRecovery.changed.what': '{moved}{parcels}{codes} ለሰባት ቀናት ወደ አሮጌው ቁጥርዎ የተላከ ጥቅል አሁንም መለያው ላይ ይደርሳል።',
   'accountRecovery.changed.next':
     'እርስዎ ከሆኑ፣ የሚያደርጉት ነገር የለም። እርስዎ ካልሆኑ፦ በ24 ሰዓት ውስጥ ማንኛውንም የ SeeBuyGet መተግበሪያ ይክፈቱ፣ “ለመግባት ተቸግረዋል?” ከዚያም “የቁጥር ለውጥን መቀልበስ” ይምረጡ — በአሮጌው ቁጥርዎና PINዎ፣ ወይም ወደዚህ አድራሻ በሚላክ ኮድ። መለያው ወደ ቁጥርዎ ይመለሳል፤ PINውም አዲስ እስኪመርጡ ድረስ ይቆለፋል።',

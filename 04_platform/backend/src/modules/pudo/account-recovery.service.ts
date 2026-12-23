@@ -15,9 +15,10 @@ import { NotificationService } from './notification.service';
 import { OtpService } from './otp.service';
 import { ParcelService } from './parcel.service';
 import { PersonService } from './person.service';
-import type { Person, PhoneChange } from './person.types';
+import { hasNoPhone, type Person, type PhoneChange } from './person.types';
 import { noticeOf, said, sayEnglish, type Said } from './notice-words/say';
 import { refused } from './notice-words/refuse';
+import { assertPassword } from '../../foundation/auth/password-rules';
 import { countriesOfRegistrations, refuseBsnForAny } from './id-numbers';
 import { ReaderLanguageService, addresseeOf, screenLanguage, type ScreenLanguage } from './reader-language.service';
 
@@ -109,10 +110,17 @@ export class AccountRecoveryService implements OnModuleInit, OnModuleDestroy {
         next: said('accountSafety.pinReplaced.next'),
       });
     });
-    this.events.subscribe<{ personDid: string }>(GlosEvent.Pudo.PersonDeviceConfirmed, (e) => {
+    this.events.subscribe<{ personDid: string; by?: 'email' }>(GlosEvent.Pudo.PersonDeviceConfirmed, (e) => {
       const person = this.persons.findByDid(e.payload.personDid);
-      if (!person) return;
+      // 2026-12-23 — confirmed by a code to this very inbox: the email with the code said what it was for.
+      if (!person || e.payload.by === 'email') return;
       this.tellByMail(person, { headline: said('accountSafety.newDevice.title'), what: said('accountSafety.newDevice.what'), next: said('accountSafety.newDevice.next') });
+    });
+    // 2026-12-23 — five wrong passwords at somebody's email address: the holder reads until when it is locked, and what opens it.
+    this.events.subscribe<{ personDid: string; until: string }>(GlosEvent.Pudo.PersonPasswordLocked, (e) => {
+      const person = this.persons.findByDid(e.payload.personDid);
+      const email = person ? this.persons.emailOf(person) : undefined;
+      if (email) void this.mail?.send('password-locked', addresseeOf(this.readers, e.payload.personDid, email), { email, app: 'fleet', when: new Date().toISOString(), until: e.payload.until, recovery: 'self-reset' });
     });
     this.timer = setInterval(() => {
       this.settle();
@@ -149,14 +157,42 @@ export class AccountRecoveryService implements OnModuleInit, OnModuleDestroy {
    * Send a code to the address ON AN ACCOUNT — to recover it, or to undo a number change. Says nothing about
    * whether there is such an account: an address nobody holds is answered exactly as one somebody does.
    */
-  sendAccountCode(email: string, why: 'recover' | 'undo', screen?: ScreenLanguage): { code?: string } {
+  sendAccountCode(email: string, why: 'recover' | 'undo' | 'device' | 'password', screen?: ScreenLanguage): { code?: string } {
     const person = this.persons.findByEmail(email);
-    if (!person) return {};
+    if (!person) {
+      this.emailCodes.countAsking(email);
+      return {};
+    }
     const standIn = standInCode(email, Boolean(this.mail?.connection().sends));
     if (standIn) return { code: this.emailCodes.request(email, Date.now(), { standIn }).code };
     const { code, minutes } = this.emailCodes.request(email);
     void this.mail?.send('email-code', { address: normalizeEmail(email), ...screenLanguage(screen) }, { code, minutes, why });
     return { code };
+  }
+
+  /**
+   * 2026-12-23 — A NEW PASSWORD FOR AN EMAIL ADDRESS, its old one forgotten: the code to the inbox, checked in the same breath, for an
+   * account that is that address and nothing else — or on a device already the account's (PersonService.resetPassword).
+   */
+  resetPassword(email: string, code: string, password: string, device?: string, now: number = Date.now()): { person: Person; device: string } {
+    // What nobody may choose is said first: a code is good once.
+    assertPassword(password, [normalizeEmail(email)]);
+    this.emailCodes.prove(email, code, now);
+    const done = this.persons.resetPassword(email, password, device);
+    this.emailCodes.consume(email);
+    this.tellPassword(done.person);
+    return done;
+  }
+
+  /** …and chosen or changed under Settings, signed in: the PIN again, or the password it replaces. */
+  choosePassword(personDid: string, secret: string, password: string): { person: Person; replaced: boolean } {
+    const done = this.persons.setPasswordForPerson(personDid, secret, password);
+    this.tellPassword(done.person);
+    return done;
+  }
+
+  private tellPassword(person: Person): void {
+    this.tell(person, { headline: said('accountSafety.passwordChosen.title'), what: said('accountSafety.passwordChosen.what'), next: said('accountSafety.passwordChosen.next') });
   }
 
   /** The signed-in person replaces their recovery email: the PIN again, and a code to the NEW address. The old one is told. */
@@ -188,6 +224,13 @@ export class AccountRecoveryService implements OnModuleInit, OnModuleDestroy {
   changeNumber(personDid: string, pin: string, newPhone: string, now: number = Date.now()): Person {
     this.persons.confirmPin(personDid, pin);
     if (!this.otp.isVerified(newPhone)) throw refused('PHONE_NOT_VERIFIED', said('refuse.recovery.verifyNewNumber'));
+    // 2026-12-23 — the FIRST number of an account made with an email address: added, not moved. Nobody is signed out.
+    if (hasNoPhone(this.persons.requireByDid(personDid))) {
+      const added = this.persons.addPhone(personDid, newPhone, now);
+      this.otp.consume(newPhone);
+      this.tell(added, { headline: said('accountRecovery.firstNumber.title'), what: said('accountRecovery.firstNumber.what'), next: said('accountRecovery.firstNumber.next') });
+      return added;
+    }
     const person = this.move(personDid, newPhone, 'self', now);
     this.otp.consume(newPhone);
     return person;

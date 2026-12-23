@@ -143,6 +143,7 @@ export const AR_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fleetRoster.aStartNamesAShift': 'يذكر البدء وردية ليست من ورديات ذلك الموقع',
   'refuse.fleetSignupDoor.chooseYourPinFirstIt': 'اختر رمز PIN أولًا: به تفتح تطبيق Fleet',
   'refuse.fleetSignupDoor.signAFleetUpWith': 'سجّل شركة نقل برقم الهاتف الذي سجّلت به الدخول',
+  'refuse.fleetSignupDoor.givePhone': 'أعطِ رقم هاتف للمكتب: نتصل به عندما لا يحتمل أمر يخص أسطولك الانتظار',
   'refuse.fleetSignupDoor.giveAnEmailAddressFor': 'أدخل عنوان بريد إلكتروني للشركة: سنكتب إليه عند التحقق من أوراقك',
   'refuse.fleetSignupDoor.youAlreadyHaveFleetsWaiting': 'لديك {length} شركات نقل بانتظار SeeBuyGet. انتظر التحقق من إحداها قبل تسجيل أخرى.',
   'refuse.fleetSignupDoor.noFleetOfYoursHas': 'لا توجد شركة نقل لك سُجّلت بهذا المعرّف',

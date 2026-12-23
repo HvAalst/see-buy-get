@@ -146,7 +146,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "console"
     ],
     title: "Setting up a fleet",
-    summary: "A fleet signs itself up on the front page with its four papers, and one member of staff looks at them. Or network staff register it here and put its four papers on record, and a second member of staff approves them. Either way its bond is then recorded, and its people sign in with their own phone number and PIN.",
+    summary: "A fleet signs itself up on the front page with its four papers, and one member of staff looks at them. Or network staff register it here and put its four papers on record, and a second member of staff approves them. Either way its bond is then recorded, and its people sign in with their own phone number and PIN — or with the email address and password a fleet signed itself up with.",
     steps: [
       "Checks and approvals, then Joining the network, then Fleets. Open “Register a fleet” and fill in the company, its country, its depot, its owner, its three numbers (business registration, transport operator’s licence, tax) and the phone number of its first manager. Press Register the fleet.",
       "On the fleet’s row, choose a photograph or scan of each of the four papers: the certificate of registration, the transport operator’s licence, the owner’s ID and a proof of address. Press Put on record.",
@@ -156,6 +156,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     ],
     notes: [
       "Papers that are not right are sent back with the reason, by either of you. The row then asks for the four pictures again, and shows who sent them back and why.",
+      "“Not confirmed by a code” under a fleet’s phone number: it signed up with an email address, and no code went to that number. Call it and ask for the owner named on the papers before you approve them. Whoever holds the number cannot open the fleet with it: only the email address it signed up with does.",
       "Why it takes two: one person entering a company’s papers and approving them is one person letting a carrier onto the network alone. The number beside Joining the network counts a fleet whose papers are waiting for you, and not one that is waiting for a colleague.",
       "A fleet can be registered only in a country that is switched on. Once it is active, the fleet keeps its own papers and people in the Fleet app; staff who hold vetting issue a new code under At a glance (under Overview), then The fleets, then New code.",
       "To stop an active fleet from taking new work: under Checks and approvals, then Joining the network, then Fleets, on the fleet’s row press “Stop this fleet”, write why under “Why the fleet is stopped”, and press “Stop the fleet”. From then on it takes on nothing new, and it finishes what is under way: loads aboard, runs already sold and orders already placed. Its office reads your words at the top of its home screen and in the bell; its drivers read only that it is stopped. Your name is kept in the fleet’s “History”, which only staff read. On a live server this needs your own staff sign-in. To lift the stop, on the same row press “Let it work again”, write why under “Why it may work again”, and press “Lift the stop”. Orders taken back from it at the stop are not offered to it again by themselves."

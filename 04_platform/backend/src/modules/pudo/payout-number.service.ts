@@ -260,8 +260,9 @@ export class PayoutNumberService implements OnModuleInit {
    */
   private proveSignIn(actor: IntrospectionResult | undefined, input: { pin?: string; password?: string }): void {
     const byPassword = actor?.role === 'agent' || actor?.role === 'mdp';
-    const pin = input.pin?.trim();
-    if (pin && actor?.personDid) {
+    // As typed (2026-12-23): somebody with no PIN gives their password here, and a password may begin or end in a space.
+    const pin = input.pin;
+    if (pin?.trim() && actor?.personDid) {
       if (!this.persons) throw refused('INVALID_STATE', said('refuse.payoutNumber.pinNotChecked'));
       this.persons.confirmPin(actor.personDid, pin);
       return;

@@ -3,7 +3,7 @@ import { AgreementService } from '../../foundation/documents/agreement.service';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
-import { hashPhone } from '../../foundation/identity/phone';
+import { hashPhone, isPlausiblePhone } from '../../foundation/identity/phone';
 import { MailService } from '../../foundation/mail/mail.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { FleetSignupView } from './fleet.types';
@@ -54,11 +54,17 @@ export class FleetSignupController {
   @Post('fleet/signups')
   signUp(@Body() dto: FleetSignupDto, @Actor() actor: IntrospectionResult): FleetSignupView {
     const person = this.persons.requireByDid(personOf(actor));
-    // The Fleet app opens with a phone and a PIN, so a fleet nobody can sign in to is not signed up.
-    if (!person.pinHash) throw refused('INVALID_STATE', said('refuse.fleetSignupDoor.chooseYourPinFirstIt'));
-    if (!dto.phone?.trim() || hashPhone(dto.phone) !== person.phoneHash) {
-      throw refused('FORBIDDEN', said('refuse.fleetSignupDoor.signAFleetUpWith'), { field: 'phone' });
-    }
+    // The Fleet app opens with a phone and a PIN, or with an email address and a password (2026-12-23), so a fleet nobody can sign in
+    // to is not signed up.
+    if (!person.pinHash && !person.passwordHash) throw refused('INVALID_STATE', said('refuse.fleetSignupDoor.chooseYourPinFirstIt'));
+    /*
+     * THE NUMBER WE CALL. Theirs, confirmed by a code, for somebody who signs in with one. Somebody who signed up with an email address
+     * gives the office's: no code went to it, so it is kept as told and not as proved, staff read that beside it when they check the
+     * papers, and nobody is ever made this fleet's manager for holding it.
+     */
+    const own = Boolean(dto.phone?.trim()) && hashPhone(dto.phone) === person.phoneHash;
+    if (!own && !person.passwordHash) throw refused('FORBIDDEN', said('refuse.fleetSignupDoor.signAFleetUpWith'), { field: 'phone' });
+    if (!own && !isPlausiblePhone(dto.phone ?? '')) throw refused('PHONE_INVALID', said('refuse.fleetSignupDoor.givePhone'), { field: 'phone' });
     if (!dto.contactEmail?.includes('@')) throw refused('EMAIL_INVALID', said('refuse.fleetSignupDoor.giveAnEmailAddressFor'), { field: 'contactEmail' });
     this.agreements?.assertFor(actor, dto.agreement, 'fleet/signups', dto.jurisdiction);
     const waiting = this.signupsOf(person.roles).filter((s) => s.status === 'DRAFT' || s.status === 'KYC_PENDING');
@@ -83,9 +89,10 @@ export class FleetSignupController {
         ...(dto.location ? { location: { lat: dto.location.lat, lng: dto.location.lng } } : {}),
         requirements: dto.requirements,
       },
-      { signedUp: true },
+      { signedUp: true, phoneAsTold: !own },
     );
-    this.persons.attachRole(dto.phone.trim(), 'fleet_manager', manager.did, manager.did);
+    // By who they are, never by the number: that is the office's, and may be on somebody else's account.
+    this.persons.attachRoleTo(person.personDid, 'fleet_manager', manager.did, manager.did);
     this.sendPapers(manager.did, dto.papers, person.personDid);
     if (manager.contactEmail) {
       void this.mail?.send('fleet-signup', { address: manager.contactEmail, name: manager.companyName }, { company: manager.companyName, stage: 'received', when: new Date().toISOString() });

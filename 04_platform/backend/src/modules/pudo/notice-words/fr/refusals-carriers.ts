@@ -143,6 +143,7 @@ export const FR_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fleetRoster.aStartNamesAShift': 'Un début nomme un service qui n’est pas l’un de ceux de ce site',
   'refuse.fleetSignupDoor.chooseYourPinFirstIt': 'Choisissez d’abord votre code PIN : c’est ainsi que vous ouvrez l’application Fleet',
   'refuse.fleetSignupDoor.signAFleetUpWith': 'Inscrivez un transporteur avec le numéro de téléphone avec lequel vous vous êtes connecté',
+  'refuse.fleetSignupDoor.givePhone': 'Indiquez un numéro de téléphone du bureau : nous l’appelons quand une question sur votre flotte ne peut pas attendre',
   'refuse.fleetSignupDoor.giveAnEmailAddressFor': 'Indiquez une adresse e-mail pour l’entreprise : nous y écrivons quand vos documents ont été vérifiés',
   'refuse.fleetSignupDoor.youAlreadyHaveFleetsWaiting': 'Vous avez déjà {length} transporteurs en attente de SeeBuyGet. Attendez que l’un soit vérifié avant d’en inscrire un autre.',
   'refuse.fleetSignupDoor.noFleetOfYoursHas': 'Aucun de vos transporteurs ne s’est inscrit avec cet identifiant',

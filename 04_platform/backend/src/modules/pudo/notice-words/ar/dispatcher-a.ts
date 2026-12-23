@@ -107,6 +107,8 @@ export const AR_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.pinReplaced.body': 'تم استبدال رمز PIN الخاص بك برمز أُرسل إلى رقم هاتفك. وهو يعمل الآن فقط على الهاتف أو المتصفح الذي تم الاستبدال عليه. إذا لم تكن أنت، فاستبدله من جديد فورًا: “نسيت رمز PIN” في شاشة تسجيل الدخول.',
   'dispatch.deviceConfirmed.title': 'يمكن لهاتف أو متصفح جديد استخدام رمز PIN الخاص بك',
   'dispatch.deviceConfirmed.body': 'أُدخل رمز أُرسل إلى رقمك على هاتف أو متصفح لم يسجّل الدخول إلى حسابك من قبل. يعمل رمز PIN الخاص بك الآن هناك أيضًا. إذا لم تكن أنت، فاستبدل رمز PIN فورًا: “نسيت رمز PIN” في شاشة تسجيل الدخول.',
+  'dispatch.deviceConfirmedByEmail.title': 'يمكن لهاتف أو متصفح جديد استخدام كلمة المرور الخاصة بك',
+  'dispatch.deviceConfirmedByEmail.body': 'أُدخل رمز أُرسل إلى بريدك الإلكتروني على هاتف أو متصفح لم يسبق تسجيل الدخول منه إلى حسابك. تعمل كلمة المرور الخاصة بك الآن هناك أيضًا. إذا لم تكن أنت، فغيّر كلمة المرور فورًا.',
   'dispatch.bookingRefunded.waiting.title': 'سيعود مالك عن {parcelId} قريبًا',
   'dispatch.bookingRefunded.waiting.body': 'يعود {amount} إلى الحساب الذي دفع فور رد خدمة الدفع. لا شيء مطلوب منك.',
   'dispatch.bookingRefunded.asked.title': 'مالك عن {parcelId} في طريقه إليك',

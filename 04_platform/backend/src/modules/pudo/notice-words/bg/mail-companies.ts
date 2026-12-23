@@ -25,9 +25,9 @@ export const BG_MAIL_COMPANIES: Record<keyof typeof EN_MAIL_COMPANIES, string> =
   'mail.fleet-signup.refused.next': 'Отворете регистрацията, влезте с телефонния си номер и ПИН и изпратете документите отново. Нищо друго не се въвежда повторно.',
   'mail.fleet-signup.refused.button': 'Изпрати документите отново',
   'mail.fleet-signup.active.subject': '{company} е активен в SeeBuyGet',
-  'mail.fleet-signup.active.preheader': 'Отворете приложението Fleet с телефонния си номер и ПИН.',
+  'mail.fleet-signup.active.preheader': 'Отворете приложението Fleet така, както сте се регистрирали.',
   'mail.fleet-signup.active.heading': 'Вашият превозвач е активен',
-  'mail.fleet-signup.active.lede': 'Гаранцията е записана и {company} е активен. Отворете приложението Fleet и влезте с телефонния номер и ПИН, с които сте се регистрирали: добавете превозните си средства и шофьорите си и можете да вземате товари.',
+  'mail.fleet-signup.active.lede': 'Гаранцията е записана и {company} е активен. Отворете приложението Fleet и влезте така, както сте се регистрирали, с телефонния си номер и ПИН или с имейла и паролата си: добавете превозните си средства и шофьорите си и можете да поемате товари.',
   'mail.fleet-signup.active.button': 'Отвори {app}',
 
   // fleet-code-issued

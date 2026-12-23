@@ -6,10 +6,11 @@ import { Button, Card, Checklist, CodeBoxes, ErrorNote, PhoneField } from '../..
 import { useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import type { FleetActions } from '../useFleetApp';
+import { EmailDeviceSheet, EmailPasswordSheet, PasswordField } from '../../../shared/account/EmailSignIn';
 import { NewDeviceSheet } from '../../../shared/account/NewDeviceSheet';
 import { ChoosePinSheet } from '../../../shared/account/ChoosePinSheet';
 import { PIN_LENGTH, isNewDevice, pinReady } from '../../../shared/account/pin';
-import { recoveryApi } from '../../../shared/account/recovery';
+import { looksLikeEmail, recoveryApi } from '../../../shared/account/recovery';
 import { UnlockFirst, useUnlockFirst } from '../../../shared/account/UnlockFirst';
 import { fleetConfig } from '../api';
 
@@ -49,6 +50,10 @@ export interface SignInScreenProps {
  *
  * And because the code only NAMES the fleet, nobody needs it to get in: the phone and PIN are the first door.
  *
+ * 2026-12-23 — AN EMAIL ADDRESS AND A PASSWORD ARE THE SECOND (the owner: "Yes, we give both Sign up and Sign In options"): one link under the
+ * phone's form. The same list of fleets, the same step on a new phone or browser (a code, here to the inbox), the same way back for
+ * somebody who forgot. The phone and PIN stay first: a person added to a fleet's office is added by their number.
+ *
  * A PIN can be CHOSEN here too — "Forgot your PIN?" (`ChoosePinSheet`). It could not: somebody
  * added to a fleet's office by their number had to go and choose a PIN in another app before this one would let
  * them in, and the screen did not say so.
@@ -56,10 +61,13 @@ export interface SignInScreenProps {
 export function SignInScreen({ actions, error, busy, company }: SignInScreenProps) {
   const t = useT();
   // The person first, as every other app opens (the user, 2026-10-25); the fleet's code is the other way in.
-  const [mode, setMode] = useState<'code' | 'phone'>('phone');
+  const [mode, setMode] = useState<'code' | 'phone' | 'email'>('phone');
   const [code, setCode] = useState('');
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [resetting, setResetting] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [fleets, setFleets] = useState<Array<{ did: string; companyName: string; status: string }> | null>(null);
   // A PIN typed on a phone or browser no code was ever typed on: not an error, a step — the code, once. What was
@@ -74,7 +82,9 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
    */
   const unlock = useUnlockFirst(phone);
   const [ticket, setTicket] = useState('');
-  const secret = ticket || pin;
+  const byEmail = mode === 'email';
+  const who = byEmail ? email : phone;
+  const secret = byEmail ? password : ticket || pin;
   /**
    * Their fleets, found by phone and PIN. One fleet, and active: it opens at once, as every other app opens on a phone
    * and PIN. Several, or one not active yet: they are listed, each with where it stands.
@@ -85,7 +95,21 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
       if (only && only.status === 'ACTIVE') void actions.signInToFleet(only.did, p, n);
       else setFleets(found);
     });
-  const findFleets = () => open(phone, pin);
+  const findFleets = () => (byEmail ? open(email, password) : open(phone, pin));
+  /** The other way in: what the last one was refused for goes with it. */
+  const goTo = (way: 'code' | 'phone' | 'email') => {
+    setMode(way);
+    setFleets(null);
+    actions.clearCompany();
+  };
+  /** The email address and its password, right on this phone or browser now — confirmed, or just chosen: signed in with them. */
+  const openByEmail = (e: string, p: string) => {
+    setResetting(false);
+    setClosedFor(error);
+    setEmail(e);
+    setPassword(p);
+    attempt(() => open(e, p));
+  };
   const attempt = (what: () => void) => {
     again.current = what;
     what();
@@ -109,8 +133,10 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
   // device was answered with nothing at all.
   const sheets = (
     <>
+      <EmailDeviceSheet open={confirming && byEmail} onClose={() => setClosedFor(error)} api={recovery} email={email} password={password} onConfirmed={(p) => openByEmail(email, p)} />
+      <EmailPasswordSheet open={resetting} onClose={() => setResetting(false)} api={recovery} email={email} onChosen={openByEmail} />
       <NewDeviceSheet
-        open={confirming}
+        open={confirming && !byEmail}
         onClose={() => setClosedFor(error)}
         api={recovery}
         phone={phone}
@@ -125,7 +151,7 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
 
   const submit = (e: JSX.TargetedEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (mode === 'phone') {
+    if (mode !== 'code') {
       attempt(findFleets);
       return;
     }
@@ -182,29 +208,58 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
     </>
   );
 
-  if (mode === 'phone') {
+  const emailFields = (
+    <>
+      <div class="field">
+        <label class="field__label" for="mgr-email">
+          {t('account.safety.emailLabel')}
+        </label>
+        <input
+          id="mgr-email"
+          class="input"
+          type="email"
+          inputMode="email"
+          autocomplete="username"
+          autocapitalize="off"
+          spellcheck={false}
+          enterkeyhint="next"
+          placeholder="name@example.com"
+          value={email}
+          onInput={(e) => setEmail(e.currentTarget.value)}
+        />
+      </div>
+      <div class="field">
+        <PasswordField id="mgr-password" label={t('account.byEmail.password')} value={password} onInput={setPassword} disabled={busy} />
+        <Button variant="link" icon="key" full={false} class="field__aside" onClick={() => setResetting(true)}>
+          {t('account.byEmail.forgot')}
+        </Button>
+      </div>
+    </>
+  );
+
+  if (mode !== 'code') {
     return (
       <>
       <form class="scr" onSubmit={submit}>
         <h1 class="scr__title">{t('fleet.signin.title')}</h1>
-        <p class="scr__lede">{t('fleet.signin.phoneLede')}</p>
+        <p class="scr__lede">{t(byEmail ? 'fleet.signin.emailLede' : 'fleet.signin.phoneLede')}</p>
         {error && !confirming ? <ErrorNote error={error} /> : null}
 
         {fleets === null ? (
           <Card>
-            {phoneFields}
-            <p class="card__note">{t('fleet.signin.pinNote')}</p>
+            {byEmail ? emailFields : phoneFields}
+            <p class="card__note">{t(byEmail ? 'fleet.signin.emailNote' : 'fleet.signin.pinNote')}</p>
           </Card>
         ) : fleets.length === 0 ? (
           <Card>
-            <p class="card__note">{t('fleet.signin.noFleets')}</p>
+            <p class="card__note">{t(byEmail ? 'fleet.signin.noFleetsEmail' : 'fleet.signin.noFleets')}</p>
           </Card>
         ) : (
           <Card title={t('fleet.signin.chooseFleet')}>
             <div class="rows">
               {/* A fleet that signed itself up is listed before it is active — said in words, and not a door yet. */}
               {fleets.map((f) => (
-                <button key={f.did} type="button" class="row" disabled={busy || f.status !== 'ACTIVE'} onClick={() => attempt(() => void actions.signInToFleet(f.did, phone, secret))}>
+                <button key={f.did} type="button" class="row" disabled={busy || f.status !== 'ACTIVE'} onClick={() => attempt(() => void actions.signInToFleet(f.did, who, secret))}>
                   <span class="row__body">
                     <span class="row__t">{f.companyName}</span>
                     <span class="row__s">{t(FLEET_STANDS[f.status] ?? 'fleet.signin.stands.other')}</span>
@@ -215,9 +270,9 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
           </Card>
         )}
 
-        {fleets === null && !unlock.offered ? (
+        {fleets === null && (byEmail || !unlock.offered) ? (
           <div class="scr__cta">
-            <Button type="submit" disabled={!phone.trim() || !pinReady(pin)} busy={busy}>
+            <Button type="submit" disabled={byEmail ? !looksLikeEmail(email) || !password : !phone.trim() || !pinReady(pin)} busy={busy}>
               {t('fleet.signin.submit')}
             </Button>
           </div>
@@ -225,14 +280,16 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
         {/* The call for somebody with no account yet, with the form it stands beside. */}
         <div class="linkcol">
           <SignUpLink role="fleet" />
-          <Button
-            variant="link"
-            icon="keypad"
-            onClick={() => {
-              setMode('code');
-              setFleets(null);
-            }}
-          >
+          {byEmail ? (
+            <Button variant="link" icon="phone" onClick={() => goTo('phone')}>
+              {t('fleet.signin.forgot')}
+            </Button>
+          ) : (
+            <Button variant="link" icon="mail" onClick={() => goTo('email')}>
+              {t('account.byEmail.link')}
+            </Button>
+          )}
+          <Button variant="link" icon="keypad" onClick={() => goTo('code')}>
             {t('fleet.signin.backToCode')}
           </Button>
         </div>
@@ -306,14 +363,7 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
             {t('fleet.signin.otherCompany')}
           </Button>
         ) : (
-          <Button
-            variant="link"
-            icon="phone"
-            onClick={() => {
-              setMode('phone');
-              setFleets(null);
-            }}
-          >
+          <Button variant="link" icon="phone" onClick={() => goTo('phone')}>
             {t('fleet.signin.forgot')}
           </Button>
         )}

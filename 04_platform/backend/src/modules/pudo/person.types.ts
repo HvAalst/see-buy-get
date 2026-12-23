@@ -55,6 +55,14 @@ export interface Person {
   pinLockedUntil?: number;
   /** When the PIN was last set or changed. */
   pinChangedAt?: string;
+  /**
+   * 2026-12-23 — A PASSWORD, FOR SIGNING IN WITH THE EMAIL ADDRESS (the owner: a fleet's office signs up and in with an email
+   * address and a password, or with a phone number and a PIN). scrypt(password, passwordSalt). Absent until one is chosen; it
+   * opens nothing without the confirmed address beside it, and only on a phone or browser a code was typed on.
+   */
+  passwordHash?: string;
+  passwordSalt?: string;
+  passwordChangedAt?: string;
   /** Identity Vault reference for the person's cleartext PII (phone + displayName; later address). */
   vaultRef?: string;
   /** Opaque handle to the person's avatar image (S29). The bytes are owner-gated in MediaService; the
@@ -147,11 +155,27 @@ export interface OldNumber {
   remindedOn?: string;
 }
 
+/**
+ * 2026-12-23 — NO PHONE NUMBER: an account made with an email address is kept under a key that is nobody's number, until its
+ * holder adds one. Written from the account's own id, never from its address, so a changed address leaves it where it is.
+ */
+const NO_PHONE = 'email:';
+export const noPhoneKey = (personDid: string): string => `${NO_PHONE}${personDid}`;
+export function hasNoPhone(person: Pick<Person, 'phoneHash'>): boolean {
+  return person.phoneHash.startsWith(NO_PHONE);
+}
+
 /** The safe, PII-free projection returned to a signed-in person (no hashes, no vault ref, no PIN). */
 export interface PersonView {
   personId: string; // the personDid
   roles: Array<{ role: PersonRole; entityDid: string; status: RoleStatus }>;
   hasPin: boolean;
+  /** Self-view only: it signs in with its email address and a password too. Absent: it does not. */
+  hasPassword?: true;
+  /** Self-view only: when that password was chosen. */
+  passwordChangedAt?: string;
+  /** Self-view only: it was made with an email address and no phone number was added yet. */
+  noPhone?: true;
   createdAt: string;
   /** Self-view profile (S29). `displayName` is revealed from the vault; both are shown only to the
    *  person themselves, never in any counterparty projection. Absent until the person sets a profile. */
@@ -203,6 +227,8 @@ export function toView(person: Person): PersonView {
     personId: person.personDid,
     roles: person.roles.map((r) => ({ role: r.role, entityDid: r.entityDid, status: r.status })),
     hasPin: Boolean(person.pinHash),
+    ...(person.passwordHash ? { hasPassword: true as const, ...(person.passwordChangedAt ? { passwordChangedAt: person.passwordChangedAt } : {}) } : {}),
+    ...(hasNoPhone(person) ? { noPhone: true as const } : {}),
     createdAt: person.createdAt,
     // avatarMediaId is opaque + self-view, so it rides the pure projection; displayName lives in the
     // vault and is grafted on by PersonService.view() (a reveal), never here.

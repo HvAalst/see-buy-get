@@ -13,6 +13,7 @@ import type { Agreement, AgreementHere } from '../../shared/documents/documents'
 import type { MessageKey, Translate } from '../../shared/i18n';
 import { THIN_MARKET_LOADS } from '../../shared/market';
 import { pinGuessable, readDeviceKey } from '../../shared/account/pin';
+import { looksLikeEmail } from '../../shared/account/recovery';
 import { energyFits, energyMissing } from '../../shared/vehicleEnergy';
 import { readerLocale } from '../../shared/i18n';
 import { criminalRecordAsked } from '../../shared/criminalRecordAsked';
@@ -270,6 +271,11 @@ export interface JoinForm {
    * console for them: the company, its three numbers, an address to write to, and the four papers.
    */
   pin: string;
+  /**
+   * 2026-12-23 — A FLEET SIGNS UP WITH AN EMAIL ADDRESS AND A PASSWORD (the owner: "we give both Sign up and Sign In options"): `email` and
+   * `password` take the place of the number and the PIN, the code goes to the inbox, and `phone` is the office's, asked with the company.
+   */
+  byEmail: boolean;
   recoveryEmail: string;
   recoveryCode: string;
   tradingName: string;
@@ -364,6 +370,7 @@ export const EMPTY_JOIN: JoinForm = {
   bagPlaces: String(HUB_BAG_PLACES_DEFAULT),
   sortPerDay: String(HUB_SORT_PER_DAY_DEFAULT),
   pin: '',
+  byEmail: false,
   recoveryEmail: '',
   recoveryCode: '',
   tradingName: '',
@@ -417,8 +424,11 @@ export function stepsFor(kind: JoinKind, papers = false, shop = false): JoinStep
  * shows a couple of dots but you don't read what is gonna come next"). Named for the role: a driver's "about" is about
  * them, a hub's about the hub.
  */
-export function stepName(role: RoleSpec, step: JoinStep, t: Translate): string {
+export function stepName(role: RoleSpec, step: JoinStep, t: Translate, byEmail = false): string {
   const kind = role.kind;
+  if (byEmail && step === 'phone') return t('account.safety.emailLabel');
+  if (byEmail && step === 'code') return t('home.join.steps.emailCode');
+  if (byEmail && step === 'pin') return t('account.byEmail.password');
   switch (step) {
     case 'phone':
       return t('home.join.steps.phone');
@@ -440,7 +450,8 @@ export function stepName(role: RoleSpec, step: JoinStep, t: Translate): string {
 }
 
 /** WHAT TO HAVE READY, said on the first step: the sign-ups are not alike, and each says what it will ask (2026-11-01). */
-export function readyLine(role: RoleSpec, t: Translate): string {
+export function readyLine(role: RoleSpec, t: Translate, byEmail = false): string {
+  if (byEmail && role.id === 'fleet') return t('home.join.ready.fleetEmail');
   const key: Record<RoleSpec['id'], MessageKey> = { pudo: 'home.join.ready.pudo', mdp: 'home.join.ready.mdp', vendor: 'home.join.ready.vendor', driver: 'home.join.ready.driver', fleet: 'home.join.ready.fleet' };
   return t(key[role.id]);
 }
@@ -486,6 +497,9 @@ export function prevStep(kind: JoinKind, step: JoinStep, papers = false, shop = 
  */
 export const numberKnownHere = (role: RoleSpec, phone: string): boolean => (role.kind === 'driver' || role.kind === 'fleet') && phoneLooksValid(phone) && Boolean(readDeviceKey(normalizePhone(phone)));
 
+/** 2026-12-23 — the same for an email address: only a fleet's sign-up has that way, beside the phone's. */
+export const emailKnownHere = (role: RoleSpec, email: string): boolean => role.kind === 'fleet' && looksLikeEmail(email) && Boolean(readDeviceKey(email));
+
 /**
  * What still blocks THIS step. Returning the blocker (not a boolean) lets the CTA say the
  * next thing to do — the pattern every wizard in this product uses.
@@ -497,10 +511,17 @@ export function stepBlocker(role: RoleSpec, step: JoinStep, f: JoinForm, t: Tran
       // should come first"): one we do not reach is said here, before a code is sent or anything else is typed.
       if (!f.country.trim()) return t('home.block.country');
       if (notJoinable?.includes(f.country)) return t('home.block.countryNotActive');
+      if (f.byEmail) return looksLikeEmail(f.email) ? null : t('home.block.email');
       return phoneLooksValid(f.phone) ? null : t('home.block.phone');
     case 'code':
       return codeLooksValid(f.code) ? null : t('home.block.code');
     case 'pin':
+      if (f.byEmail) {
+        // The one they have, of any length; a new one, eight characters. What is too easy to guess is the server's to say.
+        if (samePin) return f.password ? null : t('home.block.passwordYours');
+        if (f.password.length < 8) return t('home.block.password');
+        return f.agreement ? null : t('agreement.needed');
+      }
       if (!/^\d{5}$/.test(f.pin)) return t('home.block.pin');
       // Too easy to guess: said before anything is sent — the server refuses the same PINs (2026-10-25).
       // Not of the PIN they already have (2026-12-23): that one is typed to sign in, not chosen.
@@ -524,6 +545,8 @@ export function stepBlocker(role: RoleSpec, step: JoinStep, f: JoinForm, t: Tran
         if (!f.operatorLicence.trim()) return t('home.block.operatorLicence');
         if (!f.taxId.trim()) return t('home.block.taxId');
         if (!f.contactEmail.includes('@')) return t('home.block.contactEmail');
+        // Signed up with an email address: the number we call about the papers is asked here, for none was typed before.
+        if (f.byEmail && !phoneLooksValid(f.phone)) return t('home.block.officePhone');
         return null;
       }
       if (!f.displayName.trim()) return role.id === 'pudo' ? t('home.block.nameShop') : role.id === 'mdp' ? t('home.block.nameHub') : t('home.block.nameGeneric');
@@ -771,7 +794,10 @@ export function welcomeSpoken(t: Translate): string {
   return t('home.welcome.spoken');
 }
 
-export function joinSpoken(role: RoleSpec, step: JoinStep, t: Translate): string {
+export function joinSpoken(role: RoleSpec, step: JoinStep, t: Translate, byEmail = false): string {
+  if (byEmail && step === 'phone') return t('home.join.spoken.email', { role: roleMeta(role, t).label });
+  if (byEmail && step === 'code') return t('home.join.spoken.emailCode');
+  if (byEmail && step === 'pin') return t('home.join.spoken.password');
   switch (step) {
     case 'phone':
       return t('home.join.spoken.phone', { role: roleMeta(role, t).label });

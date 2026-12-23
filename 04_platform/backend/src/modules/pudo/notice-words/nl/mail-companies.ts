@@ -25,9 +25,9 @@ export const NL_MAIL_COMPANIES: Record<keyof typeof EN_MAIL_COMPANIES, string> =
   'mail.fleet-signup.refused.next': 'Open de aanmelding, log in met je telefoonnummer en pincode, en stuur de papieren opnieuw. Verder hoef je niets opnieuw in te typen.',
   'mail.fleet-signup.refused.button': 'Stuur de papieren opnieuw',
   'mail.fleet-signup.active.subject': '{company} is actief bij SeeBuyGet',
-  'mail.fleet-signup.active.preheader': 'Open de Fleet-app met je telefoonnummer en pincode.',
+  'mail.fleet-signup.active.preheader': 'Open de Fleet-app op de manier waarop je je hebt aangemeld.',
   'mail.fleet-signup.active.heading': 'Je vervoerder is actief',
-  'mail.fleet-signup.active.lede': 'De borg is vastgelegd en {company} is actief. Open de Fleet-app en log in met het telefoonnummer en de pincode waarmee je je hebt aangemeld: voeg je voertuigen en je chauffeurs toe, en je kunt ladingen aannemen.',
+  'mail.fleet-signup.active.lede': 'De borg is vastgelegd en {company} is actief. Open de Fleet-app en log in zoals je je hebt aangemeld, met je telefoonnummer en pincode of met je e-mailadres en wachtwoord: voeg je voertuigen en je chauffeurs toe, en je kunt ladingen aannemen.',
   'mail.fleet-signup.active.button': 'Open de {app}',
 
   // fleet-code-issued

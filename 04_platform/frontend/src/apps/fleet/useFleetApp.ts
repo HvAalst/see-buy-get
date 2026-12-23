@@ -511,11 +511,11 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
    * The app used to mint its own fleet_manager token for whatever DID the code resolved to, which made
    * the sign-in screen decoration: anything holding the code had access, and nothing recorded who.
    */
-  const signIn = useCallback(async (phone: string, pin: string) => {
+  const signIn = useCallback(async (who: string, secret: string) => {
     const company = stateRef.current.company;
-    if (!company || !phone.trim() || !pin.trim()) return;
+    if (!company || !who.trim() || !secret.trim()) return;
     setState((s) => ({ ...s, busy: 'signin', error: null }));
-    const r = await managerSession(company.code, phone.trim(), pin.trim());
+    const r = await managerSession(company.code, who.trim(), secret);
     if (r.error) {
       setState((s) => ({ ...s, busy: null, error: r.error }));
       return;
@@ -528,11 +528,11 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
     setManagerDid(m.did);
   }, []);
 
-  /** Forgot the code: phone + PIN name the fleets this person manages. Nothing is stored and nothing is minted. */
-  const findMyFleets = useCallback(async (phone: string, pin: string) => {
-    if (!phone.trim() || !pin.trim()) return null;
+  /** Forgot the code: phone + PIN — or, 2026-12-23, email + password — name the fleets this person manages. Nothing is stored or minted. */
+  const findMyFleets = useCallback(async (who: string, secret: string) => {
+    if (!who.trim() || !secret.trim()) return null;
     setState((s) => ({ ...s, busy: 'signin', error: null }));
-    const r = await managerChoices(phone.trim(), pin.trim());
+    const r = await managerChoices(who.trim(), secret);
     if (r.error) {
       setState((s) => ({ ...s, busy: null, error: r.error }));
       return null;
@@ -541,10 +541,10 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
     return r.data!.fleets;
   }, []);
 
-  /** Sign in to the fleet CHOSEN from that list — the server checks the PIN and the manager role again. */
-  const signInToFleet = useCallback(async (did: string, phone: string, pin: string) => {
+  /** Sign in to the fleet CHOSEN from that list — the server checks who they are, and the manager role, again. */
+  const signInToFleet = useCallback(async (did: string, who: string, secret: string) => {
     setState((s) => ({ ...s, busy: 'signin', error: null }));
-    const r = await managerSessionByFleet(did, phone.trim(), pin.trim());
+    const r = await managerSessionByFleet(did, who.trim(), secret);
     if (r.error) {
       setState((s) => ({ ...s, busy: null, error: r.error }));
       return;

@@ -216,6 +216,8 @@ export class FleetSetupRow {
   status: FleetManagerStatus;
   jurisdiction?: string;
   contactPhone: string;
+  /** 2026-12-23 — signed up with an email address: no code went to this number. Staff call it before they rely on it. */
+  contactPhoneAsTold?: true;
   depotAddress?: string;
   requirements: FleetManagerRequirements;
   createdAt: string;
@@ -264,6 +266,8 @@ export class FleetManager {
   entityId?: string;
   tradingName?: string;
   contactPhone: string;
+  /** 2026-12-23 — no code went to it: whoever holds this number is not this fleet's manager for holding it (managerLookup). */
+  contactPhoneAsTold?: true;
   contactEmail?: string;
   depotAddress?: string; // physical depot/office (pin and/or address)
   location: GeoPoint;

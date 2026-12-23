@@ -31,8 +31,15 @@ export interface RecoveryApi {
   choosePin: (phone: string, pin: string, recovery?: { email: string; code: string }) => Promise<Result<{ hasPin?: boolean; device?: string }>>;
   /** A code to an email address, to CONFIRM it as a recovery address. */
   emailCode: (email: string) => Promise<Result<{ sent: boolean; code?: string }>>;
-  /** A code to the address ON an account — to get back in, or to undo a number change. Answers the same for any address. */
-  accountCode: (email: string, why: 'recover' | 'undo') => Promise<Result<{ sent: boolean; code?: string }>>;
+  /**
+   * A code to the address ON an account — to get back in, to undo a number change, or (2026-12-23) to use its password on this phone or
+   * browser, or to choose a new one. Answers the same for any address.
+   */
+  accountCode: (email: string, why: 'recover' | 'undo' | 'device' | 'password') => Promise<Result<{ sent: boolean; code?: string }>>;
+  /** 2026-12-23 — THIS DEVICE, CONFIRMED FOR AN EMAIL ADDRESS AND ITS PASSWORD, with the code from the inbox. Its key is kept here. */
+  emailDevice: (email: string, password: string, code: string) => Promise<Result<{ device: string }>>;
+  /** …and the password forgotten: the code from the inbox, and a new one. This phone or browser is confirmed by it too. */
+  emailReset: (email: string, code: string, password: string) => Promise<Result<{ reset: boolean; device: string }>>;
   undo: (body: { phone?: string; pin?: string; email?: string; code?: string }) => Promise<Result<{ undone: boolean }>>;
   recover: (body: { email: string; code: string; nationalId?: string; foreignDocument?: boolean; newPhone: string; pin: string }) => Promise<Result<{ recovered: boolean; undoUntil?: string; device?: string }>>;
   /** No number, no PIN, no inbox: ask two members of staff to move the account. The new number is already confirmed by a code. */
@@ -63,6 +70,16 @@ export function recoveryApi(config: SbgConfig): RecoveryApi {
     },
     emailCode: (email) => post('/v1/sbg/identity/email/request', { email }),
     accountCode: (email, why) => post('/v1/sbg/identity/account-code', { email, why }),
+    emailDevice: async (email, password, emailCode) => {
+      const r = await post<{ device: string }>('/v1/sbg/identity/email/device', { email, password, emailCode });
+      saveDeviceKey(email, r.data?.device);
+      return r;
+    },
+    emailReset: async (email, emailCode, password) => {
+      const r = await post<{ reset: boolean; device: string }>('/v1/sbg/identity/email/reset', { email, emailCode, password, device: readDeviceKey(email) });
+      saveDeviceKey(email, r.data?.device);
+      return r;
+    },
     undo: (body) => post('/v1/sbg/identity/phone/undo', body),
     // The code to the NEW number was typed on this device: the server hands it its key, and the new PIN works here.
     recover: async (body) => {

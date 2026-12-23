@@ -384,6 +384,7 @@ describe('who the door lets in', () => {
         'POST sbg/account/pin-devices/forget-others',
         'POST sbg/account/pin-devices/forget-this',
         'POST sbg/account/email',
+        'POST sbg/account/password',
         'POST sbg/account/phone/change',
         'POST sbg/account/phone/old/block',
         'GET sbg/conversations',
@@ -444,9 +445,9 @@ describe('who the door lets in', () => {
 
   // 2026-12-09 — one fewer: `vehicles/:id/ground` gave way to staff's out-of-service order, staff's alone (w2-fleet 1, above);
   // and the shop's and the hub's own rename (P3) — 124; and the shop's own address, placed again when it changes (w6-hub round 2) — 125; and a driver’s road said done, at its end (2026-12-22) — 126.
-  it('…and that is 126 of them, none listed twice', () => {
+  it('…and that is 127 of them, none listed twice', () => {
     const listed = OWN.flatMap(([, , routes]) => routes);
-    expect(listed).toHaveLength(126);
+    expect(listed).toHaveLength(127);
     expect(new Set(listed).size).toBe(listed.length);
   });
 

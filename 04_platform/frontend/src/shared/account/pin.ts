@@ -44,7 +44,10 @@ export function pinGuessable(pin: string): boolean {
  * the session, not the fact that this phone once showed it holds the number.
  */
 const SLOT = 'sbg-device:';
-const keyFor = (phone: string): string => `${SLOT}${phone.replace(/\D/g, '').slice(-9)}`;
+/** 2026-12-23 — does somebody sign in with this as an email address, rather than as a phone number? */
+export const isEmailAddress = (who: string): boolean => who.includes('@');
+/** …and then the key is kept under the whole address: two addresses may share an ending, as two numbers do not. */
+const keyFor = (who: string): string => (isEmailAddress(who) ? `${SLOT}@${who.trim().toLowerCase()}` : `${SLOT}${who.replace(/\D/g, '').slice(-9)}`);
 
 export function readDeviceKey(phone: string): string | undefined {
   try {

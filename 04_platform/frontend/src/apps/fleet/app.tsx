@@ -183,7 +183,7 @@ export function App() {
           {state.screen === 'orders' ? (
             <OrdersScreen sbg={sbg} managerDid={state.manager?.did} who={state.manager?.did} onWide={setWide} />
           ) : (
-            <ScreenRouter screen={state.screen} state={state} actions={actions} archive={archive} destination={destination} sbg={sbg} careAsk={careAsk} onCareShown={() => setCareAsk(null)} lessonAsk={lessonAsk} />
+            <ScreenRouter screen={state.screen} state={state} actions={actions} archive={archive} destination={destination} sbg={sbg} careAsk={careAsk} onCareShown={() => setCareAsk(null)} lessonAsk={lessonAsk} noPin={account.account?.hasPin === false} />
           )}
         </NavScreen>
       </main>
@@ -197,7 +197,7 @@ export function App() {
   );
 }
 
-function ScreenRouter({ screen, state, actions, archive, destination, sbg, careAsk, onCareShown, lessonAsk }: { screen: Screen; state: FleetState; actions: FleetActions; archive: ArchiveApiState; destination: DestinationApiState; sbg: SbgClient | null; careAsk: { vehicleId: string; at: number } | null; onCareShown: () => void; lessonAsk: LessonAsk | null }) {
+function ScreenRouter({ screen, state, actions, archive, destination, sbg, careAsk, onCareShown, lessonAsk, noPin }: { screen: Screen; state: FleetState; actions: FleetActions; archive: ArchiveApiState; destination: DestinationApiState; sbg: SbgClient | null; careAsk: { vehicleId: string; at: number } | null; onCareShown: () => void; lessonAsk: LessonAsk | null; noPin: boolean }) {
   switch (screen) {
     case 'notes':
       return (
@@ -225,7 +225,7 @@ function ScreenRouter({ screen, state, actions, archive, destination, sbg, careA
     case 'system':
       return <SystemScreen sbg={sbg} managerDid={state.manager?.did} />;
     default:
-      return <DashboardScreen state={state} actions={actions} sbg={sbg} lessonAsk={lessonAsk} />;
+      return <DashboardScreen state={state} actions={actions} sbg={sbg} lessonAsk={lessonAsk} noPin={noPin} />;
   }
 }
 

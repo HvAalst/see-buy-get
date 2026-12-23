@@ -8161,7 +8161,8 @@ export class SbgController {
     const m = this.managers.lookup(dto.code);
     // S20: resolve this fleet to the registered operator's person (idempotent with registration), so a
     // company signing in for the first time has somebody who can complete step two.
-    this.persons.tryAttachRole(m.contactPhone, 'fleet_manager', m.did, m.did);
+    // 2026-12-23 — never by a number no code went to: its sign-up made the person who signed it up its manager already.
+    if (!m.contactPhoneAsTold) this.persons.tryAttachRole(m.contactPhone, 'fleet_manager', m.did, m.did);
     return { did: m.did, companyName: m.companyName, status: m.status };
   }
 
@@ -8182,8 +8183,9 @@ export class SbgController {
   @Post('fleet/managers/session')
   managerSession(@Body() dto: ManagerSessionDto) {
     const m = dto.code ? this.managers.login(dto.code) : this.managers.requireSignInByDid(dto.did);
-    // The PIN — or, 2026-11-02, the ticket a fingerprint or face on this device was just checked for, taken in its place.
-    const { person } = this.persons.loginWithPin(dto.phone, dto.pin, dto.device, dto.unlock);
+    // The PIN — or, 2026-11-02, the ticket a fingerprint or face on this device was just checked for, taken in its place; or,
+    // 2026-12-23, the email address and its password.
+    const { person } = this.persons.signIn(dto);
     const holds = person.roles.some((r) => r.role === 'fleet_manager' && r.entityDid === m.did && r.status === 'active');
     // Not FORBIDDEN: telling somebody "right PIN, wrong company" confirms both the account and the code.
     if (!holds) throw refused('AUTH_FAILED', said('refuse.controller.thatAccountCannotManageThisFleet'));
@@ -8236,7 +8238,7 @@ export class SbgController {
   @RateLimit(20, 15 * 60)
   @Post('fleet/managers/mine')
   managerChoices(@Body() dto: ManagerChoicesDto) {
-    const { person, unlocked } = this.persons.loginWithPin(dto.phone, dto.pin, dto.device, dto.unlock);
+    const { person, unlocked } = this.persons.signIn(dto);
     const fleets = person.roles
       .filter((r) => r.role === 'fleet_manager' && r.status === 'active')
       .flatMap((r) => {

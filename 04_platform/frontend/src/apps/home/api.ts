@@ -172,6 +172,38 @@ export async function openWithPin(phone: string, pin: string): Promise<Result<Pe
   return { data: { token: r.data.token.access_token }, error: null, status: r.status };
 }
 
+/* 2026-12-23 — THE SAME PERSON BY EMAIL ADDRESS AND PASSWORD: the second way a fleet signs up, beside the number and the PIN. */
+
+/** A code to an address, to show it is read. */
+export function requestEmailCode(email: string): Promise<Result<OtpRequestView>> {
+  return publicRequest<OtpRequestView>(homeConfig(), '/v1/sbg/identity/email/request', { body: { email } });
+}
+
+/** That code, typed. `account`: how the account that has this address signs in already, where one does. */
+export function verifyEmailCode(email: string, code: string): Promise<Result<{ verified: true; account?: 'password' | 'phone' }>> {
+  return publicRequest(homeConfig(), '/v1/sbg/identity/email/verify', { body: { email, code } });
+}
+
+/**
+ * The address, its code and a password: a new account, or the one that has the address, signed in to with its own password. The device key
+ * is kept for the address, so the Fleet app on this browser is one the password works on. The country is said: there is no number to read it off.
+ */
+export async function enrollByEmail(email: string, code: string, password: string, agreement: Agreement | null, country: string): Promise<Result<PersonSession>> {
+  const r = await publicRequest<{ token: { access_token: string }; device?: string }>(homeConfig(), '/v1/sbg/identity/email/enroll', {
+    body: { email, emailCode: code, password, device: readDeviceKey(email), ...(agreement ? { agreement: { ...agreement, ...(country ? { country } : {}) } } : {}) },
+  });
+  if (r.error || !r.data) return { data: null, error: r.error, status: r.status };
+  saveDeviceKey(email, r.data.device);
+  return { data: { token: r.data.token.access_token }, error: null, status: r.status };
+}
+
+/** The password they already have, on a phone or browser that knows the address: no code. Not known: `isNewDevice`, and the code is asked. */
+export async function openWithEmail(email: string, password: string): Promise<Result<PersonSession>> {
+  const r = await publicRequest<{ token: { access_token: string } }>(homeConfig(), '/v1/sbg/identity/email/login', { body: { email, password, device: readDeviceKey(email) } });
+  if (r.error || !r.data) return { data: null, error: r.error, status: r.status };
+  return { data: { token: r.data.token.access_token }, error: null, status: r.status };
+}
+
 /**
  * One paper, downscaled and stripped on this device, uploaded as the person: its id — or why it did not go, in words for
  * under the photo (2026-11-02: it used to be null, shown as nothing but "upload failed", whatever the reason).

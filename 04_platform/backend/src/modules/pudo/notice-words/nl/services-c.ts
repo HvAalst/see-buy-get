@@ -10,6 +10,9 @@ export const NL_SERVICES_C: Record<keyof typeof EN_SERVICES_C, string> = {
   'accountRecovery.waiting.many': ' {n} pakketten van jou wachten om opgehaald te worden.',
   'accountRecovery.codesChanged': ' Omdat het zonder je pincode is verplaatst, zijn de ophaalcodes van je pakketten veranderd en worden ze 24 uur niet getoond.',
   'accountRecovery.changed.title': 'Je telefoonnummer is gewijzigd',
+  'accountRecovery.firstNumber.title': 'Je account heeft nu een telefoonnummer',
+  'accountRecovery.firstNumber.what': 'Er is een telefoonnummer aan je SeeBuyGet-account toegevoegd en met een code bevestigd. Je kunt er in elke SeeBuyGet-app mee inloggen, nadat je een pincode hebt gekozen.',
+  'accountRecovery.firstNumber.next': 'Was jij het, dan hoef je niets te doen. Was jij het niet: wijzig je wachtwoord meteen onder Instellingen en schrijf ons via de hulp.',
   'accountRecovery.changed.what': '{moved}{parcels}{codes} Zeven dagen lang bereikt een pakket dat naar je oude nummer is gestuurd nog steeds het account.',
   'accountRecovery.changed.next':
     'Was jij het, dan hoef je niets te doen. Was jij het NIET: open binnen 24 uur een SeeBuyGet-app, kies “Problemen met inloggen?” en daarna “Een nummerwijziging ongedaan maken” — met je oude nummer en pincode, of met een code naar dit adres. Het account gaat terug naar je nummer en de pincode wordt geblokkeerd tot je een nieuwe kiest.',

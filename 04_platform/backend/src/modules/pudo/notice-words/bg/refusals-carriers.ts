@@ -142,6 +142,7 @@ export const BG_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fleetRoster.aStartNamesAShift': 'Начало посочва смяна, която не е сред смените на този обект',
   'refuse.fleetSignupDoor.chooseYourPinFirstIt': 'Първо изберете своя PIN: с него отваряте приложението Fleet',
   'refuse.fleetSignupDoor.signAFleetUpWith': 'Регистрирайте автопарка с телефонния номер, с който сте влезли',
+  'refuse.fleetSignupDoor.givePhone': 'Дайте телефонен номер на офиса: обаждаме се на него, когато нещо за автопарка Ви не може да чака',
   'refuse.fleetSignupDoor.giveAnEmailAddressFor': 'Посочете имейл адрес на фирмата: пишем на него, когато документите Ви бъдат проверени',
   'refuse.fleetSignupDoor.youAlreadyHaveFleetsWaiting': 'Вече имате {length} автопарка, които чакат SeeBuyGet. Изчакайте единия да бъде проверен, преди да регистрирате друг.',
   'refuse.fleetSignupDoor.noFleetOfYoursHas': 'Никой Ваш автопарк не се е регистрирал с тази самоличност',

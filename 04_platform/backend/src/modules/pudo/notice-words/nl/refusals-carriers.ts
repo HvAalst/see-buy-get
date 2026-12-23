@@ -142,6 +142,7 @@ export const NL_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fleetRoster.aStartNamesAShift': 'Een start noemt een dienst die niet een van die locatie is',
   'refuse.fleetSignupDoor.chooseYourPinFirstIt': 'Kies eerst je PIN: daarmee open je de Fleet-app',
   'refuse.fleetSignupDoor.signAFleetUpWith': 'Meld een wagenpark aan met het telefoonnummer waarmee je je hebt aangemeld',
+  'refuse.fleetSignupDoor.givePhone': 'Geef een telefoonnummer van het kantoor: we bellen het als iets over je fleet niet kan wachten',
   'refuse.fleetSignupDoor.giveAnEmailAddressFor': 'Geef een e-mailadres voor het bedrijf: we schrijven ernaar als je papieren zijn gecontroleerd',
   'refuse.fleetSignupDoor.youAlreadyHaveFleetsWaiting': 'Je hebt al {length} wagenparken die op SeeBuyGet wachten. Wacht tot er een is gecontroleerd voordat je er nog een aanmeldt.',
   'refuse.fleetSignupDoor.noFleetOfYoursHas': 'Geen wagenpark van jou is met dat id aangemeld',

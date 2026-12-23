@@ -142,6 +142,7 @@ export const AM_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fleetRoster.aStartNamesAShift': 'መነሻ የዚያ ጣቢያ ያልሆነ ፈረቃ ይሰይማል',
   'refuse.fleetSignupDoor.chooseYourPinFirstIt': 'መጀመሪያ PINዎን ይምረጡ፦ የFleet መተግበሪያን የሚከፍቱበት ነው',
   'refuse.fleetSignupDoor.signAFleetUpWith': 'የመኪና ኩባንያን የገቡበትን ስልክ ቁጥር ተጠቅመው ያስመዝግቡ',
+  'refuse.fleetSignupDoor.givePhone': 'የቢሮውን የስልክ ቁጥር ይስጡ፦ ስለ ፍሊትዎ የማይቆይ ነገር ሲኖር በእሱ እንደውላለን',
   'refuse.fleetSignupDoor.giveAnEmailAddressFor': 'ለኩባንያው የኢሜይል አድራሻ ይስጡ፦ ሰነዶችዎ ሲረጋገጡ ወደዚያ እንጽፋለን',
   'refuse.fleetSignupDoor.youAlreadyHaveFleetsWaiting': 'አስቀድመው {length} የመኪና ኩባንያዎች SeeBuyGet እየጠበቁ ነው። ሌላ ከማስመዝገብዎ በፊት አንዱ እስኪረጋገጥ ይጠብቁ።',
   'refuse.fleetSignupDoor.noFleetOfYoursHas': 'በዚያ መታወቂያ የተመዘገበ የእርስዎ የመኪና ኩባንያ የለም',

@@ -6,6 +6,7 @@ import { Button, Card, Checklist, Choice, CodeBoxes, ErrorNote, Icon, Listing, N
 import { AddressFields } from '../../../shared/account/AddressFields';
 import { addressFormatOf } from '../api';
 import { EmailStep } from '../../../shared/account/EmailStep';
+import { EmailPasswordSheet, PasswordField } from '../../../shared/account/EmailSignIn';
 import { AgreementBlock, AgreementCheck } from '../../../shared/documents/Agreement';
 import { countryOfNumber, HOME_COUNTRY } from '../../../shared/phone/dial';
 import { canLocate, currentPosition } from '../../../shared/position';
@@ -34,7 +35,7 @@ import { pageNameFor } from '../../../shared/handle';
 import { SignedOutBar } from '../../../shared/ui/SignedOutBar';
 import { JoinHelp } from './JoinHelp';
 
-import { addressCountry, fromAddressForNow, placedFromAddressMay, readyLine, stepName, driverSendsPapers, ANDROID_CHOICES, DRIVER_CLASSES, FLEET_PAPERS, fleetSignupWords, joinSpoken, joiningCountry, fixVerdict, joinPins, needsLicence, numberKnownHere, pickedClasses, pickedVehicle, roleMeta, stepBlocker, stepsFor, vehicleClassFor, type FleetPaper } from '../logic';
+import { addressCountry, fromAddressForNow, placedFromAddressMay, readyLine, stepName, driverSendsPapers, emailKnownHere, ANDROID_CHOICES, DRIVER_CLASSES, FLEET_PAPERS, fleetSignupWords, joinSpoken, joiningCountry, fixVerdict, joinPins, needsLicence, numberKnownHere, pickedClasses, pickedVehicle, roleMeta, stepBlocker, stepsFor, vehicleClassFor, type FleetPaper } from '../logic';
 import { INTEREST_KINDS, MAX_INTEREST_MESSAGE, leaveInterest, type OperatingCountry } from '../api';
 import type { HomeActions, HomeState } from '../useHomeApp';
 
@@ -46,7 +47,8 @@ export interface JoinScreenProps {
 /**
  * The join wizard — one decision per screen, the only place in the product where an
  * account is BORN. Every role signs itself up from a checked phone number: a shop, a hub and
- * a store choose an email and a password at the end; a driver and a fleet office a PIN.
+ * a store choose an email and a password at the end; a driver and a fleet office a PIN. A fleet office has a second way
+ * (2026-12-23, the owner: "we give both Sign up and Sign In options"): its person's email address and a password.
  */
 export function JoinScreen({ state, actions }: JoinScreenProps) {
   const t = useT();
@@ -56,6 +58,7 @@ export function JoinScreen({ state, actions }: JoinScreenProps) {
 
   const steps = stepsFor(role.kind, driverSendsPapers(role.kind, state.form), role.id === 'pudo');
   const fleet = role.kind === 'fleet';
+  const byEmail = fleet && state.form.byEmail;
   // Somebody coming back to a fleet they signed up is shown it, not an empty form for a second one.
   const showSignups = fleet && state.step === 'about' && Boolean(state.fleetSignups?.length) && !state.fleetAnother;
   const at = steps.indexOf(state.step) + 1;
@@ -65,7 +68,7 @@ export function JoinScreen({ state, actions }: JoinScreenProps) {
     <div class="scr">
       {/* Every step by name — done, now, still to come (the owner, 2026-11-01: "you don't read what is gonna come next"). */}
       {state.step !== 'done' ? (
-        <StepList title={t('home.join.signingUpAs', { role: roleMeta(role, t).labelLower })} steps={steps.slice(0, -1).map((s) => stepName(role, s, t))} at={at - 1} pinned />
+        <StepList title={t('home.join.signingUpAs', { role: roleMeta(role, t).labelLower })} steps={steps.slice(0, -1).map((s) => stepName(role, s, t, byEmail))} at={at - 1} pinned />
       ) : null}
 
       {/* A phone or browser the PIN never worked on is a step to take, not an error: the PIN step's own sheet asks the code. */}
@@ -74,9 +77,9 @@ export function JoinScreen({ state, actions }: JoinScreenProps) {
       {state.step !== 'about' && bsnRefused(state.error) ? <IdNumberNote plain error={state.error} foreign={state.form.foreignDocument} onForeign={(yes) => actions.setForm({ foreignDocument: yes })} /> : null}
       <TestingAsk error={state.error} kind={askKindOf(role?.id)} config={homeConfig()} />
 
-      {state.step === 'phone' ? <PhoneStep state={state} actions={actions} /> : null}
+      {state.step === 'phone' ? byEmail ? <EmailFirstStep state={state} actions={actions} /> : <PhoneStep state={state} actions={actions} /> : null}
       {state.step === 'code' ? <CodeStep state={state} actions={actions} /> : null}
-      {state.step === 'pin' ? <PinStep state={state} actions={actions} /> : null}
+      {state.step === 'pin' ? byEmail ? <PasswordStep state={state} actions={actions} /> : <PinStep state={state} actions={actions} /> : null}
       {state.step === 'about' ? showSignups ? <FleetSignups state={state} actions={actions} /> : fleet ? <FleetAboutStep state={state} actions={actions} /> : <AboutStep state={state} actions={actions} /> : null}
       {state.step === 'where' ? <WhereStep state={state} actions={actions} /> : null}
       {state.step === 'papers' ? fleet ? <PapersStep state={state} actions={actions} /> : role.id === 'pudo' ? <ShopPapersStep state={state} actions={actions} /> : <DriverPapersStep state={state} actions={actions} /> : null}
@@ -90,7 +93,7 @@ export function JoinScreen({ state, actions }: JoinScreenProps) {
         onBack={state.step !== 'done' ? actions.back : undefined}
         backKey={state.step}
         help={{ open: () => setHelping(true) }}
-        aloud={() => `${joinSpoken(role, state.step, t)} ${blocker ?? ''}`}
+        aloud={() => `${joinSpoken(role, state.step, t, byEmail)} ${blocker ?? ''}`}
         allApps={false}
       />
       <JoinHelp open={helping} onClose={() => setHelping(false)} roleId={role.id} role={roleMeta(role, t).labelLower} />
@@ -140,7 +143,7 @@ function AlreadyRegistered({ state, actions }: JoinScreenProps) {
           {t('home.join.done.openApp', { name: roleMeta(role, t).appNoun })}
         </Button>
         {isIdentityDocument(field) || field === 'email' ? (
-          <Button variant="link" icon="check" full={false} onClick={() => actions.revisit(field === 'email' ? 'login' : 'about')}>
+          <Button variant="link" icon="check" full={false} onClick={() => actions.revisit(field !== 'email' ? 'about' : role.kind === 'driver' || role.kind === 'fleet' ? 'pin' : 'login')}>
             {t('home.dup.checkTyped')}
           </Button>
         ) : null}
@@ -187,6 +190,7 @@ function PhoneStep({ state, actions }: JoinScreenProps) {
               : // A shop's and a hub's app signs in with an email and a password: the number only confirms new phones (2026-11-01).
                 t('home.join.phone.ledePlace', { place: roleMeta(role, t).appNoun })}
       </p>
+      {state.emailHeld ? <Note tone="info" icon="phone" title={t('home.join.email.heldTitle')} detail={t('home.join.email.held')} /> : null}
       <Note tone="info" icon="info" title={t('home.join.ready.title')} detail={readyLine(role, t)} />
 
       <Card>
@@ -217,6 +221,119 @@ function PhoneStep({ state, actions }: JoinScreenProps) {
         </Button>
         {blocker ? <p class="hint" style="margin-top:8px">{blocker}</p> : null}
       </div>
+      {role.kind === 'fleet' ? (
+        <Button variant="link" icon="mail" full={false} onClick={() => actions.signUpBy('email')}>
+          {t('home.join.phone.byEmail')}
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+/* ----------------------------------------------------- fleet: by email address -- */
+
+/**
+ * 2026-12-23 — A FLEET, SIGNED UP WITH AN EMAIL ADDRESS: the same first step with an inbox where the number was. An office often has a shared
+ * computer and no phone of its own. The number is one tap away, and what was typed there is kept.
+ */
+function EmailFirstStep({ state, actions }: JoinScreenProps) {
+  const t = useT();
+  const role = state.role!;
+  const blocker = stepBlocker(role, 'phone', state.form, t, notJoinable(state));
+  const known = emailKnownHere(role, state.form.email);
+  return (
+    <>
+      <h1 class="scr__title">{t('home.join.joinAs', { role: roleMeta(role, t).labelLower })}</h1>
+      <p class="scr__lede">{t('home.join.email.lede')}</p>
+      <Note tone="info" icon="info" title={t('home.join.ready.title')} detail={readyLine(role, t, true)} />
+
+      <Card>
+        <CountryField id="join-country" state={state} actions={actions} />
+        <div class="field" style="margin-top:12px">
+          <label class="field__label" for="join-email">
+            {t('account.safety.emailLabel')}
+          </label>
+          <input
+            id="join-email"
+            class="input"
+            type="email"
+            inputMode="email"
+            autocomplete="email"
+            autocapitalize="off"
+            spellcheck={false}
+            enterkeyhint="send"
+            placeholder="name@example.com"
+            value={state.form.email}
+            onInput={(e) => actions.setForm({ email: e.currentTarget.value })}
+          />
+        </div>
+        {known ? (
+          <p class="hint" data-email-known style="margin-top:8px">
+            {t('home.join.email.known')}
+          </p>
+        ) : null}
+      </Card>
+
+      <div class="scr__cta">
+        <Button onClick={() => void actions.sendCode()} disabled={Boolean(blocker)} busy={state.busy === 'code'}>
+          {t(known ? 'home.join.pin.cta' : 'home.join.phone.cta')}
+        </Button>
+        {blocker ? <p class="hint" style="margin-top:8px">{blocker}</p> : null}
+      </div>
+      <Button variant="link" icon="phone" full={false} onClick={() => actions.signUpBy('phone')}>
+        {t('home.join.email.byPhone')}
+      </Button>
+    </>
+  );
+}
+
+/**
+ * …AND ITS PASSWORD, WHERE THE PIN WAS: a new one, or the one their account has. Forgotten, a new one is chosen here with a code to the inbox.
+ * The country's own documents are agreed to for the country they chose: there is no number to read one off.
+ */
+function PasswordStep({ state, actions }: JoinScreenProps) {
+  const t = useT();
+  const role = state.role!;
+  const f = state.form;
+  const same = state.samePin;
+  const busy = state.busy === 'pin';
+  const [forgot, setForgot] = useState(false);
+  const blocker = stepBlocker(role, 'pin', f, t, undefined, same);
+  return (
+    <>
+      <h1 class="scr__title">{t(same ? 'home.join.password.titleSame' : 'home.join.password.title')}</h1>
+      <p class="scr__lede">{t(same ? 'account.byEmail.same' : 'home.join.password.lede')}</p>
+
+      <Card>
+        <div class="field">
+          <PasswordField id="fleet-password" label={t('account.byEmail.password')} value={f.password} onInput={(password) => actions.setForm({ password })} isNew={!same} disabled={busy} />
+          {same ? (
+            <Button variant="link" icon="key" full={false} class="field__aside" onClick={() => setForgot(true)}>
+              {t('account.byEmail.forgot')}
+            </Button>
+          ) : (
+            <p class="hint">{t('home.join.login.passwordPh')}</p>
+          )}
+        </div>
+        {same ? null : <AgreementBlock agreed={f.agreement} onChange={(agreement) => actions.setForm({ agreement })} countries={[f.country]} />}
+      </Card>
+
+      <div class="scr__cta">
+        <Button onClick={() => void actions.choosePin()} disabled={Boolean(blocker)} busy={busy}>
+          {t('home.join.pin.cta')}
+        </Button>
+        {blocker ? <p class="hint" style="margin-top:8px">{blocker}</p> : null}
+      </div>
+      <EmailPasswordSheet
+        open={forgot}
+        onClose={() => setForgot(false)}
+        api={recovery}
+        email={f.email}
+        onChosen={(email, password) => {
+          setForgot(false);
+          void actions.choosePin({ email, password });
+        }}
+      />
     </>
   );
 }
@@ -227,17 +344,18 @@ function CodeStep({ state, actions }: JoinScreenProps) {
   const t = useT();
   const role = state.role!;
   const blocker = stepBlocker(role, 'code', state.form, t);
+  const byEmail = role.kind === 'fleet' && state.form.byEmail;
   return (
     <>
       <h1 class="scr__title">{t('home.join.code.title')}</h1>
-      <p class="scr__lede">{t('home.join.code.lede', { phone: state.form.phone })}</p>
+      <p class="scr__lede">{t('home.join.code.lede', { phone: byEmail ? state.form.email.trim() : state.form.phone })}</p>
 
       <Card>
         <div class="field">
           <span class="field__label">{t('home.join.code.label')}</span>
           <CodeBoxes
             id="otp"
-            label={t('home.join.code.boxLabel')}
+            label={t(byEmail ? 'account.safety.emailCodeLabel' : 'home.join.code.boxLabel')}
             // Six, as every code to a phone is (2026-10-30: four boxes, widening only past four digits, let nobody type one).
             length={6}
             value={state.form.code}
@@ -245,7 +363,16 @@ function CodeStep({ state, actions }: JoinScreenProps) {
           />
         </div>
         {state.issuedCode ? <p class="hint" style="margin-top:10px">{t('home.join.code.sandbox', { code: state.issuedCode })}</p> : null}
-        <OtherWays config={homeConfig()} phone={state.form.phone} sentAt={state.codeSentAt ?? 0} sentVia={state.codeVia ?? 'sms'} busy={state.busy === 'code'} onSend={(w) => void actions.sendCode(w)} />
+        {byEmail ? (
+          <>
+            <p class="hint" style="margin-top:10px">{t('home.join.code.emailHint')}</p>
+            <Button variant="link" icon="refresh" full={false} disabled={Boolean(state.busy)} onClick={() => void actions.sendCode()}>
+              {t('account.device.again')}
+            </Button>
+          </>
+        ) : (
+          <OtherWays config={homeConfig()} phone={state.form.phone} sentAt={state.codeSentAt ?? 0} sentVia={state.codeVia ?? 'sms'} busy={state.busy === 'code'} onSend={(w) => void actions.sendCode(w)} />
+        )}
       </Card>
 
       <div class="scr__cta">
@@ -611,6 +738,16 @@ function FleetAboutStep({ state, actions }: JoinScreenProps) {
         {field('fleet-trading', t('home.fleet.about.tradingName'), 'tradingName')}
         {field('fleet-email', t('home.fleet.about.contactEmail'), 'contactEmail', { type: 'email', autocomplete: 'email', autocapitalize: 'none', spellcheck: false, placeholder: 'office@example.com' })}
         <p class="card__note">{t('home.fleet.about.contactEmailNote')}</p>
+        {/* Signed up with an email address: nobody has given us a number to call yet (2026-12-23). */}
+        {f.byEmail ? (
+          <div class="field" style="margin-top:12px">
+            <label class="field__label" for="fleet-phone">
+              {t('home.fleet.about.phone')}
+            </label>
+            <PhoneField id="fleet-phone" value={f.phone} onInput={(phone) => actions.setForm({ phone })} />
+            <p class="card__note">{t('home.fleet.about.phoneNote')}</p>
+          </div>
+        ) : null}
       </Card>
 
       <Card title={t('home.fleet.about.numbers')}>
@@ -785,11 +922,11 @@ function FleetDone({ state, actions }: JoinScreenProps) {
           items={[
             state.form.contactEmail ? t('home.fleet.done.next1', { email: state.form.contactEmail }) : t('home.fleet.done.next1Plain'),
             t('home.fleet.done.next2'),
-            t('home.fleet.done.next3'),
+            t(state.form.byEmail ? 'home.fleet.done.next3Email' : 'home.fleet.done.next3'),
           ]}
         />
       </Card>
-      <p class="card__note">{t('home.fleet.done.comeBack')}</p>
+      <p class="card__note">{t(state.form.byEmail ? 'home.fleet.done.comeBackEmail' : 'home.fleet.done.comeBack')}</p>
       <Button variant="link" icon="chevronLeft" onClick={actions.restart}>
         {t('home.join.done.restart')}
       </Button>

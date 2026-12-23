@@ -831,8 +831,9 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       const n = noticeOf(said('dispatch.pinReplaced.title'), said('dispatch.pinReplaced.body'));
       return this.onSignInChanged(e.payload, 'pin-replaced', n.title, n.body, n.say);
     });
-    this.events.subscribe<{ personDid: string; driverDids: string[] }>(GlosEvent.Pudo.PersonDeviceConfirmed, (e) => {
-      const n = noticeOf(said('dispatch.deviceConfirmed.title'), said('dispatch.deviceConfirmed.body'));
+    this.events.subscribe<{ personDid: string; driverDids: string[]; by?: 'email' }>(GlosEvent.Pudo.PersonDeviceConfirmed, (e) => {
+      // 2026-12-23 — by the code to the inbox, for the email address and its password: said of those, not of a number and a PIN.
+      const n = e.payload.by === 'email' ? noticeOf(said('dispatch.deviceConfirmedByEmail.title'), said('dispatch.deviceConfirmedByEmail.body')) : noticeOf(said('dispatch.deviceConfirmed.title'), said('dispatch.deviceConfirmed.body'));
       return this.onSignInChanged(e.payload, 'device-confirmed', n.title, n.body, n.say);
     });
     // The fleet's own licence or cover: a document it sent was recorded, or turned down with a reason.

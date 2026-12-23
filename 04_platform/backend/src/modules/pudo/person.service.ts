@@ -12,13 +12,15 @@ import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { MailBounces } from '../../foundation/mail/mail-bounces.service';
 import { hashEmail, hashPhone, isPlausiblePhone, normalizePhone } from '../../foundation/identity/phone';
+import { PASSWORD_WORDS, PasswordTries, keptLocks, spendTime } from '../../foundation/auth/password-tries';
+import { assertPassword } from '../../foundation/auth/password-rules';
 import { isPlausibleEmail, normalizeEmail } from './email-code.service';
 import { IdentityVault } from '../../foundation/data-firewall/identity-vault.service';
 import { MediaService } from './media.service';
 import { DEVICE_UNUSED_DAYS, DeviceBook, DeviceSeen, KnownDevice } from './person-devices';
 import { DevicePasskey, UNLOCK_TTL_MS, UnlockGrant, UnlockTickets, deviceHashOf } from './passkeys';
 import type { CarKeyFound, DeviceCarKey } from './car-keys';
-import { OldNumber, Person, PersonRole, PersonView, PhoneChange, ROLE_TO_ACTOR, RoleLink, toView } from './person.types';
+import { OldNumber, Person, PersonRole, PersonView, PhoneChange, ROLE_TO_ACTOR, RoleLink, hasNoPhone, noPhoneKey, toView } from './person.types';
 import { codeSaid } from './notice-words/codes';
 
 /** Wrong-PIN attempts before the PIN locks. From then on only a code sent to the phone opens it again. */
@@ -73,6 +75,9 @@ function maskEmail(email: string): string {
   return at > 0 ? `${email[0]}…${email.slice(at)}` : '…';
 }
 
+/** What a DID made for an account with no phone number names as its controller: no number, and no address either. */
+const NOBODYS_NUMBER = 'no-number';
+
 /** Locked — by the five wrong guesses, or by the old fifteen-minute window while it still runs. */
 function pinLocked(person: Person, now: number = Date.now()): boolean {
   return Boolean(person.pinLockedAt) || Boolean(person.pinLockedUntil && person.pinLockedUntil > now);
@@ -96,6 +101,8 @@ export class PersonService {
   private readonly persons = new PersistentMap<string, Person>('sbg-persons'); // keyed by phoneHash
   /** The devices each person's PIN works on: the ones a code to their phone was typed on. Durable. */
   private readonly devices = new DeviceBook(new PersistentMap<string, KnownDevice>('person-devices'));
+  /** 2026-12-23 — wrong passwords at an email address, counted and locked as at every other email door (password-tries.ts). */
+  private readonly tries = new PasswordTries(PASSWORD_WORDS, keptLocks('persons'));
   /** 2026-11-02 — what a fingerprint or face unlocked: one use, two minutes, redeemed where the PIN is checked (passkeys.ts). */
   private readonly unlocks = new UnlockTickets();
   // Derived index personDid → phoneHash, so an authenticated request (token.did = personDid) resolves
@@ -199,7 +206,19 @@ export class PersonService {
     // Guard BEFORE creating the person: a non-consumer role must name a real entity, or we would leave an
     // orphan person carrying a link to nothing (which would only fail later, at switch time).
     if (role !== 'consumer' && !entityDid) throw refused('FIELD_REQUIRED', said('refuse.person.roleEntityRequired'));
-    const person = this.ensurePerson(phone);
+    return this.link(this.ensurePerson(phone), role, entityDid, tenant, status);
+  }
+
+  /**
+   * 2026-12-23 — A ROLE GIVEN TO SOMEBODY WHO IS SIGNED IN, by who they are and not by a number: a fleet signed up with an email
+   * address has an office's number to call, which is nobody's sign-in and must open nothing.
+   */
+  attachRoleTo(personDid: string, role: PersonRole, entityDid: string, tenant?: string): Person {
+    if (role !== 'consumer' && !entityDid) throw refused('FIELD_REQUIRED', said('refuse.person.roleEntityRequired'));
+    return this.link(this.requireByDid(personDid), role, entityDid, tenant, 'active');
+  }
+
+  private link(person: Person, role: PersonRole, entityDid: string, tenant: string | undefined, status: RoleLink['status']): Person {
     const linkedDid = role === 'consumer' ? person.personDid : entityDid;
     const existing = person.roles.find((r) => r.role === role && r.entityDid === linkedDid);
     if (existing) {
@@ -380,6 +399,137 @@ export class PersonService {
     if (replaced) this.tellSignIn(GlosEvent.Pudo.PersonPinReplaced, person, { newDevice: !known });
     else if (hadPin && !known) this.tellSignIn(GlosEvent.Pudo.PersonDeviceConfirmed, person, {});
     return { person: this.requireByDid(person.personDid), isNew, token: this.mintConsumerToken(person), device };
+  }
+
+  /* ------------------------------------------- 2026-12-23: signing up and in with an email address -- */
+
+  /**
+   * HOW THE HOLDER OF THIS ADDRESS SIGNS IN: with it and a password, or with a phone number and a PIN. Nothing where nobody
+   * holds it. Told only to somebody who has just typed a code sent to that very inbox (identity/email/verify).
+   */
+  signsInWith(email: string): 'password' | 'phone' | undefined {
+    const person = this.findByEmail(email);
+    return person ? (person.passwordHash ? 'password' : 'phone') : undefined;
+  }
+
+  /**
+   * SIGN UP WITH AN EMAIL ADDRESS AND A PASSWORD — or come back with them. The caller has proved the inbox by a code. A new
+   * address is a new account, with no phone number until its holder adds one. An account that has the address already is
+   * signed in to with ITS password (a wrong one counts, as at the door) and is never given another here; one that signs in
+   * with a phone number is told so, for nobody but the person reading its inbox gets this far.
+   */
+  enrollWithEmail(email: string, password: string, deviceKey?: string): { person: Person; isNew: boolean; token: AccessToken; device: string } {
+    const address = normalizeEmail(email);
+    const holder = this.findByEmail(address);
+    if (holder) {
+      this.checkPassword(address, holder, password);
+      const device = this.devices.knows(holder.personDid, deviceKey) ? (deviceKey as string) : this.devices.add(holder.personDid);
+      this.devices.used(holder.personDid, device);
+      return { person: holder, isNew: false, token: this.mintConsumerToken(holder), device };
+    }
+    this.assertEmailFree(address);
+    assertPassword(password, [address]);
+    const personDid = this.dids.generate(`person:${NOBODYS_NUMBER}`, { role: 'person' }).id;
+    const person: Person = { personDid, phoneHash: noPhoneKey(personDid), roles: [], createdAt: new Date().toISOString() };
+    this.link(person, 'consumer', '', undefined, 'active');
+    this.setEmail(personDid, address);
+    this.keepPassword(person, password);
+    this.tries.forget(address);
+    return { person, isNew: true, token: this.mintConsumerToken(person), device: this.devices.add(personDid) };
+  }
+
+  /**
+   * EMAIL ADDRESS AND PASSWORD, ON A PHONE OR BROWSER THIS PERSON CONFIRMED BY A CODE. The device first, as for a PIN: anywhere
+   * else the password is not looked at, whoever types it and whether or not anybody holds the address, so nobody guesses at it
+   * from afar, nobody locks somebody else out, and nothing here says who has an account.
+   */
+  loginWithPassword(email: string, password: string | undefined, device?: string): { person: Person; token: AccessToken } {
+    const address = normalizeEmail(email);
+    const person = this.findByEmail(address);
+    if (!this.devices.knows(person?.personDid, device)) throw refused('DEVICE_NOT_KNOWN', said('refuse.person.deviceNotKnownEmail'));
+    this.checkPassword(address, person, password);
+    const known = person as Person;
+    this.devices.used(known.personDid, device);
+    return { person: known, token: this.mintConsumerToken(known) };
+  }
+
+  /** ONE DOOR, TWO WAYS THROUGH IT: the email address and its password where an address was given, else the phone number and its PIN. */
+  signIn(dto: { phone?: string; pin?: string; unlock?: string; email?: string; password?: string; device?: string }): { person: Person; token: AccessToken; unlocked?: UnlockGrant } {
+    if (dto.email?.trim()) return this.loginWithPassword(dto.email, dto.password, dto.device);
+    return this.loginWithPin(dto.phone ?? '', dto.pin, dto.device, dto.unlock);
+  }
+
+  /** THIS DEVICE, CONFIRMED BY THE CODE TO THE INBOX — and the password asked in the same breath, so the inbox alone opens nothing. */
+  trustDeviceByEmail(email: string, password: string): string {
+    const address = normalizeEmail(email);
+    const person = this.findByEmail(address);
+    this.checkPassword(address, person, password);
+    const known = person as Person;
+    const device = this.devices.add(known.personDid);
+    this.tellSignIn(GlosEvent.Pudo.PersonDeviceConfirmed, known, { by: 'email' });
+    return device;
+  }
+
+  /**
+   * THE PASSWORD FORGOTTEN. The caller has proved the inbox. Where the account is the address and nothing else, the inbox is the
+   * way back in: a new password, every phone and browser forgotten but this one, everybody signed out. An account that has a
+   * phone number has a second way in, and that one is asked for: on a device it never used, the inbox alone does not replace its
+   * password — signing in with the number and the PIN does, under Settings.
+   */
+  resetPassword(email: string, password: string, deviceKey?: string): { person: Person; device: string } {
+    const address = normalizeEmail(email);
+    assertPassword(password, [address]);
+    const person = this.findByEmail(address);
+    const known = this.devices.knows(person?.personDid, deviceKey);
+    if (!person || !person.passwordHash || (!hasNoPhone(person) && !known)) throw refused('INVALID_STATE', said('refuse.person.passwordInSettings'), { field: 'email' });
+    this.keepPassword(person, password);
+    this.tries.forget(address);
+    this.devices.forgetAll(person.personDid, known ? deviceKey : undefined);
+    this.auth.revokeAll(person.personDid);
+    return { person, device: known ? (deviceKey as string) : this.devices.add(person.personDid) };
+  }
+
+  /**
+   * CHOOSE A PASSWORD, OR ANOTHER ONE, SIGNED IN — the PIN again, or the password it replaces where there is no PIN. The first one
+   * opens a second door and ends nobody's sign-in; replacing one signs everybody out, for that is why it is done.
+   */
+  setPasswordForPerson(personDid: string, secret: string, password: string): { person: Person; replaced: boolean } {
+    this.confirmPin(personDid, secret);
+    const person = this.requireByDid(personDid);
+    const address = this.emailOf(person);
+    if (!address) throw refused('FIELD_REQUIRED', said('refuse.identity.addEmailFirst'), { field: 'email' });
+    assertPassword(password, [address, this.profile(person).displayName]);
+    const replaced = Boolean(person.passwordHash);
+    if (replaced && this.matches(password, person.passwordHash, person.passwordSalt)) throw refused('PASSWORD_GUESSABLE', said('refuse.account.passwordDifferent'), { field: 'newPassword' });
+    this.keepPassword(person, password);
+    this.tries.forget(address);
+    if (replaced) this.auth.revokeAll(personDid);
+    return { person, replaced };
+  }
+
+  private keepPassword(person: Person, password: string): void {
+    person.passwordSalt = randomBytes(16).toString('hex');
+    person.passwordHash = this.hashPin(password, person.passwordSalt);
+    person.passwordChangedAt = new Date().toISOString();
+    this.save(person);
+  }
+
+  /**
+   * THE CHECK EVERY PASSWORD OF A PERSON'S GOES THROUGH, counted against the address it is typed at. Nobody at that address, or
+   * somebody with no password, takes as long and is answered the same. `signedIn`: a wrong one is a 403 there, never the 401 an
+   * app reads as "your sign-in ended".
+   */
+  private checkPassword(address: string, person: Person | undefined, password: string | undefined, signedIn = false): void {
+    this.tries.check(address);
+    if (!person?.passwordHash) spendTime(password);
+    if (person?.passwordHash && this.matches(password ?? '', person.passwordHash, person.passwordSalt)) {
+      this.tries.forget(address);
+      return;
+    }
+    const { error, locked } = this.tries.wrong(address);
+    if (locked && person) this.tellSignIn(GlosEvent.Pudo.PersonPasswordLocked, person, { until: new Date(locked.until).toISOString() });
+    if (signedIn && !locked) throw refused('PASSWORD_WRONG', said('refuse.person.notYourPassword'));
+    throw error;
   }
 
   /** Is this the key of a device this person's PIN already works on? */
@@ -643,6 +793,8 @@ export class PersonService {
    */
   confirmPin(personDid: string, pin: string): void {
     const person = this.requireByDid(personDid);
+    // 2026-12-23 — somebody who signed up with an email address has no PIN: their password is what they are asked for again.
+    if (!person.pinHash && person.passwordHash) return this.checkPassword(this.emailOf(person) ?? personDid, person, pin, true);
     if (!person.pinHash || !person.pinSalt) throw refused('PIN_INVALID', said('refuse.person.noPinYet'));
     this.checkPin(person, pin, 'PIN_WRONG', said('refuse.person.notYourPin'));
   }
@@ -883,6 +1035,25 @@ export class PersonService {
     return { person, fromHash, freed };
   }
 
+  /**
+   * 2026-12-23 — THE FIRST NUMBER of an account made with an email address. Nothing is moved: there is no number to go back to, to
+   * keep for a week or to block, and every phone and browser its password works on still does. The caller has proved who is
+   * asking and that the number is theirs.
+   */
+  addPhone(personDid: string, phone: string, now: number = Date.now()): Person {
+    if (!isPlausiblePhone(phone)) throw refused('PHONE_INVALID', said('refuse.person.phoneInvalid'), { field: 'phone' });
+    const person = this.requireByDid(personDid);
+    const toHash = hashPhone(phone);
+    if (!hasNoPhone(person)) throw refused('INVALID_STATE', said('refuse.person.phoneSame'), { field: 'phone' });
+    if (this.persons.get(toHash)) throw refused('DUPLICATE', said('refuse.person.phoneTaken'), { field: 'phone', register: 'person' });
+    if (this.keptFor(toHash, now)) throw refused('INVALID_STATE', keptForAnother(), { field: 'phone' });
+    this.persons.delete(person.phoneHash);
+    person.phoneHash = toHash;
+    this.mergeVault(person, { phone: normalizePhone(phone) }, 'number-change');
+    this.save(person);
+    return person;
+  }
+
   /** Note the register prints still held on the old number, so the sweep can free them when the window closes. */
   holdPrints(personDid: string, held: PhoneChange['held']): void {
     const person = this.requireByDid(personDid);
@@ -1120,7 +1291,7 @@ export class PersonService {
     delete person.avatarMediaId;
     this.devices.forgetAll(personDid);
     if (person.emailHash) this.byEmail.delete(person.emailHash);
-    for (const field of ['emailHash', 'emailMasked', 'emailVerifiedAt', 'pinHash', 'pinSalt', 'pinAttempts', 'pinLockedAt', 'pinLockedUntil', 'pinUsedAt', 'pinChangedAt', 'phoneChange', 'oldNumber', 'mutedAt', 'closableNoticeAt'] as const) delete person[field];
+    for (const field of ['emailHash', 'emailMasked', 'emailVerifiedAt', 'pinHash', 'pinSalt', 'pinAttempts', 'pinLockedAt', 'pinLockedUntil', 'pinUsedAt', 'pinChangedAt', 'passwordHash', 'passwordSalt', 'passwordChangedAt', 'phoneChange', 'oldNumber', 'mutedAt', 'closableNoticeAt'] as const) delete person[field];
     person.roles = person.roles.map((r) => ({ ...r, status: 'suspended' }));
     person.closedAt = new Date(now).toISOString();
     this.persons.delete(person.phoneHash);
@@ -1179,9 +1350,13 @@ export class PersonService {
   }
 
   private verifyPin(pin: string, person: Person): boolean {
-    if (!person.pinHash || !person.pinSalt) return false;
-    const candidate = Buffer.from(this.hashPin(pin || '', person.pinSalt), 'hex');
-    const known = Buffer.from(person.pinHash, 'hex');
+    return this.matches(pin, person.pinHash, person.pinSalt);
+  }
+
+  private matches(typed: string, hash: string | undefined, salt: string | undefined): boolean {
+    if (!hash || !salt) return false;
+    const candidate = Buffer.from(this.hashPin(typed || '', salt), 'hex');
+    const known = Buffer.from(hash, 'hex');
     return candidate.length === known.length && timingSafeEqual(candidate, known);
   }
 }

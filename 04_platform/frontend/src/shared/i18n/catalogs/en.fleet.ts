@@ -856,10 +856,11 @@ export const enFleet = {
   'fleet.readAloud': 'Read this aloud',
 
   // Sign-in screen.
-  'fleet.signin.aloud': 'Sign in with your phone number and PIN, or with your fleet’s sign-in code. New fleet? Sign it up on the SeeBuyGet front page.',
+  'fleet.signin.aloud': 'Sign in with your phone number and PIN, with your email address and password, or with your fleet’s sign-in code. New fleet? Sign it up on the SeeBuyGet front page.',
   'fleet.signin.title': 'Open your fleet',
   'fleet.signin.lede': 'Type your fleet’s sign-in code, then your own phone number and PIN.',
   'fleet.signin.phoneLede': 'Your own phone number and PIN. If you manage more than one fleet, you choose which to open.',
+  'fleet.signin.emailLede': 'Your email address and your password. If you manage more than one fleet, you choose which to open.',
   'fleet.signin.codeLabel': 'Sign-in code',
   'fleet.signin.next': 'Next',
   'fleet.signin.atCompany': 'Signing in to {company}',
@@ -868,10 +869,12 @@ export const enFleet = {
   // Says why it is personal, because a manager handed a shared code for years will otherwise assume
   // this is the same code again and try to type it here.
   'fleet.signin.pinNote': 'No PIN yet? Choose “Forgot your PIN?” to set one. Your own PIN, not the company code — so the fleet can see who did what, and one person leaving does not change everybody else’s sign-in.',
+  'fleet.signin.emailNote': 'Signed up with a phone number? Sign in with it once, then choose a password for your email address in Settings.',
   'fleet.signin.otherCompany': 'Different company',
   'fleet.signin.forgot': 'Sign in with your phone number instead',
   'fleet.signin.chooseFleet': 'Your fleets',
   'fleet.signin.noFleets': 'This phone does not manage a fleet yet. Signing up a new fleet? Use “New here? Sign up” below. Joining one that is here already? Ask its office to add your number.',
+  'fleet.signin.noFleetsEmail': 'This account does not manage a fleet yet. Signing up a new fleet? Use “New here? Sign up” below. Joining one that is here already? Its office adds people by their phone number: sign in with yours.',
   // A fleet that signed itself up is on this list before it is active (the user, 2026-10-23). Only an active one opens.
   'fleet.signin.stands.active': 'Active',
   'fleet.signin.stands.draft': 'Signed up — its papers came back: send them again from the sign-up',

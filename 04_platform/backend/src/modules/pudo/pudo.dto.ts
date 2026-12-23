@@ -2540,9 +2540,12 @@ export class ManagerSessionDto {
   /** The fleet code — or `did`, the fleet chosen after phone + PIN (fleet/managers/mine). Either only names the fleet. */
   @IsOptional() @IsString() code?: string;
   @IsOptional() @IsString() did?: string;
-  @IsString() phone!: string;
+  /** 2026-12-23 — or the email address and its password in place of the number and the PIN. */
+  @ValidateIf((o: { email?: string }) => !o.email) @IsString() phone?: string;
+  @IsOptional() @IsString() @MaxLength(254) email?: string;
+  @ValidateIf((o: { email?: string }) => Boolean(o.email)) @IsString() @MaxLength(200) password?: string;
   /** Or the unlock ticket in its place, which a fingerprint or face on this device was just checked for (passkeys.ts, 2026-11-02). */
-  @ValidateIf((o: { unlock?: string }) => !o.unlock) @IsString() pin?: string;
+  @ValidateIf((o: { unlock?: string; email?: string }) => !o.unlock && !o.email) @IsString() pin?: string;
   @IsOptional() @IsString() @MaxLength(80) unlock?: string;
   /** The key this device was handed when a code to the phone was typed on it. Without it the PIN is not looked at. */
   @IsOptional() @IsString() @MaxLength(120) device?: string;
@@ -2550,9 +2553,12 @@ export class ManagerSessionDto {
 
 /** Forgot the fleet code: phone + PIN name the fleets this person manages. */
 export class ManagerChoicesDto {
-  @IsString() phone!: string;
+  /** 2026-12-23 — or the email address and its password in place of the number and the PIN. */
+  @ValidateIf((o: { email?: string }) => !o.email) @IsString() phone?: string;
+  @IsOptional() @IsString() @MaxLength(254) email?: string;
+  @ValidateIf((o: { email?: string }) => Boolean(o.email)) @IsString() @MaxLength(200) password?: string;
   /** Or the unlock ticket in its place, which a fingerprint or face on this device was just checked for (passkeys.ts, 2026-11-02). */
-  @ValidateIf((o: { unlock?: string }) => !o.unlock) @IsString() pin?: string;
+  @ValidateIf((o: { unlock?: string; email?: string }) => !o.unlock && !o.email) @IsString() pin?: string;
   @IsOptional() @IsString() @MaxLength(80) unlock?: string;
   /** The key this device was handed when a code to the phone was typed on it. Without it the PIN is not looked at. */
   @IsOptional() @IsString() @MaxLength(120) device?: string;
@@ -3119,10 +3125,56 @@ export class EmailCodeDto {
   @IsString() @MaxLength(254) email!: string;
 }
 
-/** Ask for a code at the address ON an account — to get back in, or to undo a number change. */
+/** Ask for a code at the address ON an account — to get back in, to undo a number change, to use its password on a new device, or for a new password. */
 export class AccountCodeDto {
   @IsString() @MaxLength(254) email!: string;
-  @IsIn(['recover', 'undo']) why!: 'recover' | 'undo';
+  @IsIn(['recover', 'undo', 'device', 'password']) why!: 'recover' | 'undo' | 'device' | 'password';
+}
+
+/* 2026-12-23 — SIGNING UP AND IN WITH AN EMAIL ADDRESS AND A PASSWORD (the owner: both ways, for a fleet's office). */
+
+/** The code sent to an address, typed: it is confirmed, and its reader told how the account that has it signs in, if one does. */
+export class EmailVerifyDto {
+  @IsString() @MaxLength(254) email!: string;
+  @IsString() @MaxLength(12) code!: string;
+}
+
+/** Make an account with an email address and a password, or come back to it: the code its address was confirmed with comes along. */
+export class EmailEnrollDto {
+  @IsString() @MaxLength(254) email!: string;
+  @IsString() @MaxLength(12) emailCode!: string;
+  @IsString() @MaxLength(200) password!: string;
+  /** The versions of the terms of use, the data notice and the cookie statement read and agreed to, and the country. */
+  @IsOptional() @ValidateNested() @Type(() => AgreementDto) agreement?: AgreementDto;
+  @IsOptional() @IsString() @MaxLength(120) device?: string;
+}
+
+/** Email address and password, on a device a code was once typed on. */
+export class EmailLoginDto {
+  @IsString() @MaxLength(254) email!: string;
+  @IsString() @MaxLength(200) password!: string;
+  @IsOptional() @IsString() @MaxLength(120) device?: string;
+}
+
+/** Confirm THIS device for an email address and its password: the code to the inbox has just been typed on it. */
+export class EmailDeviceDto {
+  @IsString() @MaxLength(254) email!: string;
+  @IsString() @MaxLength(200) password!: string;
+  @IsString() @MaxLength(12) emailCode!: string;
+}
+
+/** The password forgotten: the code to the inbox, and a new one. */
+export class EmailResetDto {
+  @IsString() @MaxLength(254) email!: string;
+  @IsString() @MaxLength(12) emailCode!: string;
+  @IsString() @MaxLength(200) password!: string;
+  @IsOptional() @IsString() @MaxLength(120) device?: string;
+}
+
+/** Choose or change the password for the email address, signed in: the PIN again, or the password it replaces. */
+export class AccountPasswordDto {
+  @IsString() @MaxLength(200) secret!: string;
+  @IsString() @MaxLength(200) newPassword!: string;
 }
 
 /** Undo a number change: the OLD number and the PIN as it was, or the account's email and a code sent to it. */
@@ -3146,18 +3198,19 @@ export class RecoverAccountDto {
 
 /** The signed-in person moves their own account to another number: the PIN again, and a code already confirmed on the new number. */
 export class ChangeNumberDto {
-  @IsString() @MaxLength(8) pin!: string;
+  /** The PIN — or, where the account has none, its password (2026-12-23). So too in the two bodies below. */
+  @IsString() @MaxLength(200) pin!: string;
   @IsString() @MaxLength(40) newPhone!: string;
 }
 
 /** The signed-in person blocks the number their account used to have: the PIN again, as for everything else under Settings. */
 export class BlockOldNumberDto {
-  @IsString() @MaxLength(8) pin!: string;
+  @IsString() @MaxLength(200) pin!: string;
 }
 
 /** The signed-in person sets or replaces their recovery email: the PIN again, and the code sent to the new address. */
 export class AccountEmailDto {
-  @IsString() @MaxLength(8) pin!: string;
+  @IsString() @MaxLength(200) pin!: string;
   @IsString() @MaxLength(254) email!: string;
   @IsString() @MaxLength(12) code!: string;
 }

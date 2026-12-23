@@ -20,6 +20,7 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { requireNothingForbidden } from './forbidden-goods';
 import { refused } from './notice-words/refuse';
+import { assertPassword } from '../../foundation/auth/password-rules';
 import { number, said, type Said } from './notice-words/say';
 import { hashPhone, isPlausiblePhone } from '../../foundation/identity/phone';
 import { PersonService } from './person.service';
@@ -33,7 +34,7 @@ import { RoutingService } from './routing.service';
 import { classifySize, measuredFactor } from './pudo.config';
 import { InviteService } from './invite.service';
 import { toInviteView } from './invite.types';
-import { BuyerDisputeDto, CollectionResponseDto, PickupShopChoiceDto, RateMerchantDto, ConsumerSendDto, CreateInviteDto, EnrollDto, EmailCodeDto, AccountCodeDto, UndoNumberDto, RecoverAccountDto, NominateCollectorDto, PinLoginDto, PodDto, ProfileDto, SetPinDto, ChangePinDto, SwitchRoleDto } from './pudo.dto';
+import { BuyerDisputeDto, CollectionResponseDto, PickupShopChoiceDto, RateMerchantDto, ConsumerSendDto, CreateInviteDto, EnrollDto, EmailCodeDto, EmailVerifyDto, EmailEnrollDto, EmailLoginDto, EmailDeviceDto, EmailResetDto, AccountCodeDto, UndoNumberDto, RecoverAccountDto, NominateCollectorDto, PinLoginDto, PodDto, ProfileDto, SetPinDto, ChangePinDto, SwitchRoleDto } from './pudo.dto';
 import { UnclaimedService } from './unclaimed.service';
 import { ShopChoiceService } from './shop-choice.service';
 import { MerchantRatingService } from './merchant-rating.service';
@@ -163,7 +164,8 @@ export class IdentityController {
      * THE ACCOUNT'S: a code to an inbox proves the inbox, not whose it is. Checked before anything changes and
      * before the phone's confirmation is spent, so a refusal costs the person nothing.
      */
-    const resetElsewhere = verified && dto.pin !== undefined && Boolean(known?.pinHash) && Boolean(known?.emailVerifiedAt) && (tester || !this.persons.knowsDevice(known?.personDid, dto.device));
+    // 2026-12-23 — and an account that opens with a password has a door already: a first PIN is another, so the inbox is asked too.
+    const resetElsewhere = verified && dto.pin !== undefined && Boolean(known?.pinHash || known?.passwordHash) && Boolean(known?.emailVerifiedAt) && (tester || !this.persons.knowsDevice(known?.personDid, dto.device));
     if (resetElsewhere) {
       if (!dto.email?.trim()) {
         throw refused('FIELD_REQUIRED', said('refuse.identity.newPhoneNeedsEmail'), { field: 'email', why: 'pin-reset' });
@@ -203,6 +205,77 @@ export class IdentityController {
     // The review code is shown: everybody knows it, and nothing was mailed (foundation/runtime/review-code.ts).
     if (review) return { sent: false, review, code };
     return isSandbox() ? { sent: true, code } : { sent: true };
+  }
+
+  /* ------------------------------------------- 2026-12-23: an email address and a password -- */
+
+  /**
+   * THE CODE TO THE INBOX, TYPED — signing up with an email address, step two. `account`: how the account that has this address signs in,
+   * where one does — with a password, or with a phone number — so the person is asked for what they have instead of being told no at
+   * the end of the form. Said to nobody but whoever reads the inbox.
+   */
+  @Public()
+  @UseGuards(RateLimitGuard)
+  @RateLimit(20, 15 * 60)
+  @Post('email/verify')
+  emailVerify(@Body() dto: EmailVerifyDto): { verified: true; account?: 'password' | 'phone' } {
+    this.emailCodes.prove(dto.email, dto.code);
+    const account = this.persons.signsInWith(dto.email);
+    return { verified: true, ...(account ? { account } : {}) };
+  }
+
+  /**
+   * SIGN UP WITH AN EMAIL ADDRESS AND A PASSWORD, or come back to that account with ITS password. The code comes with it: the inbox is
+   * the whole proof here, so it is asked of whoever is making the account and not of whoever read a code some minutes ago. A new
+   * account agrees to what counts now, as every sign-up does — the country is the one they say, there being no number to read it off.
+   */
+  @Public()
+  @UseGuards(RateLimitGuard)
+  @RateLimit(120, 15 * 60)
+  @Post('email/enroll')
+  emailEnroll(@Body() dto: EmailEnrollDto) {
+    const signingUp = !this.persons.findByEmail(dto.email);
+    // What nobody may choose is said first, before the agreement and before the code is spent.
+    if (signingUp) assertPassword(dto.password, [dto.email]);
+    const country = dto.agreement?.country;
+    const agreed = this.agreements && (signingUp || dto.agreement) ? this.agreements.require(dto.agreement, country) : undefined;
+    this.emailCodes.prove(dto.email, dto.emailCode);
+    const { person, isNew, token, device } = this.persons.enrollWithEmail(dto.email, dto.password, dto.device);
+    if (agreed) this.agreements?.recordIfNew([`person:${person.personDid}`], agreed, 'identity/email/enroll', country);
+    this.emailCodes.consume(dto.email);
+    return { ...this.persons.view(person), isNew, token, device };
+  }
+
+  /** Email address and password, on a device a code was once typed on. Anywhere else: DEVICE_NOT_KNOWN, and the password is not looked at. */
+  @Public()
+  @UseGuards(RateLimitGuard)
+  @RateLimit(60, 15 * 60)
+  @Post('email/login')
+  emailLogin(@Body() dto: EmailLoginDto) {
+    const { person, token } = this.persons.loginWithPassword(dto.email, dto.password, dto.device);
+    return { ...this.persons.view(person), token };
+  }
+
+  /** THIS DEVICE, CONFIRMED BY THE CODE TO THE INBOX, with the password in the same breath. The account is as it was. */
+  @Public()
+  @UseGuards(RateLimitGuard)
+  @RateLimit(20, 15 * 60)
+  @Post('email/device')
+  emailDevice(@Body() dto: EmailDeviceDto) {
+    this.emailCodes.prove(dto.email, dto.emailCode);
+    const device = this.persons.trustDeviceByEmail(dto.email, dto.password);
+    this.emailCodes.consume(dto.email);
+    return { device };
+  }
+
+  /** The password forgotten: the code to the inbox and a new one. Everybody else is signed out. */
+  @Public()
+  @UseGuards(RateLimitGuard)
+  @RateLimit(20, 15 * 60)
+  @Post('email/reset')
+  emailReset(@Body() dto: EmailResetDto) {
+    const { device } = this.recovery.resetPassword(dto.email, dto.emailCode, dto.password, dto.device);
+    return { reset: true, device };
   }
 
   /**

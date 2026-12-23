@@ -109,6 +109,8 @@ export const AM_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.pinReplaced.body': 'ፒንዎ ወደ ስልክ ቁጥርዎ በተላከ ኮድ ተተክቷል። አሁን የሚሠራው በተተካበት ስልክ ወይም ብራውዘር ላይ ብቻ ነው። እርስዎ ካልሆኑ፣ ወዲያውኑ እንደገና ይተኩት፦ በመግቢያ ገጹ ላይ “ፒኔን ረሳሁ”።',
   'dispatch.deviceConfirmed.title': 'አዲስ ስልክ ወይም ብራውዘር ፒንዎን መጠቀም ይችላል',
   'dispatch.deviceConfirmed.body': 'ወደ ቁጥርዎ የተላከ ኮድ ከዚህ በፊት ወደ አካውንትዎ ገብቶ በማያውቅ ስልክ ወይም ብራውዘር ላይ ተጽፏል። ፒንዎ አሁን እዚያም ይሠራል። እርስዎ ካልሆኑ፣ ወዲያውኑ ፒንዎን ይተኩ፦ በመግቢያ ገጹ ላይ “ፒኔን ረሳሁ”።',
+  'dispatch.deviceConfirmedByEmail.title': 'አዲስ ስልክ ወይም አሳሽ የይለፍ ቃልዎን መጠቀም ይችላል',
+  'dispatch.deviceConfirmedByEmail.body': 'ወደ ኢሜይል አድራሻዎ የተላከ ኮድ ከዚህ በፊት ወደ መለያዎ ባልገባ ስልክ ወይም አሳሽ ላይ ተጽፏል። የይለፍ ቃልዎ አሁን እዚያም ይሠራል። እርስዎ ካልሆኑ፣ የይለፍ ቃልዎን ወዲያውኑ ይቀይሩ።',
 
   'dispatch.bookingRefunded.waiting.title': 'ለ{parcelId} የከፈሉት ገንዘብ በቅርቡ ይመለሳል',
   'dispatch.bookingRefunded.waiting.body': '{amount} የክፍያ አገልግሎቱ እንደመለሰ ወደ ከፈለበት አካውንት ይመለሳል። ምንም ማድረግ አያስፈልግዎትም።',
