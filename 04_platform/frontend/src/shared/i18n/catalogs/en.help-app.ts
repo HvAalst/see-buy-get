@@ -1647,6 +1647,7 @@ export const enHelpApp = {
   'help.find-work.note1': '“Take a break” on your shift’s screen gives you 15, 30 or 45 minutes with no new offers, or “No new offers until I start again” while you drive on. What you already carry is not touched.',
   'help.find-work.note2': 'Naming a price needs your position: the price is worked out from the empty run to reach the load.',
   'help.find-work.note3': 'An offer lives ten minutes. One you could not see without signal went to somebody else and is not held against you.',
+  'help.find-work.note4': 'A price is in the money of the country the load is picked up in. Where SeeBuyGet pays you and your account is in another money, you are paid the same worth in yours, at the exchange rate of the moment the load became yours. Once it is yours, the load says what you earn, in your own money.',
   'help.at-pickup.title': 'Collect a load: the checks at pickup',
   'help.at-pickup.summary': 'At pickup the app asks for what the consignment note needs before the goods are yours: the load-safety check and a photo of the secured load, and where they apply, the inspection, the seals and the count.',
   'help.at-pickup.step1': 'Before you drive there, look at the load’s card. A load whose Romanian or Bulgarian codes its sender has not yet certified says “Waits for the sender’s word”: it is not taken over until the sender gives that word in their own app, so ask them first.',

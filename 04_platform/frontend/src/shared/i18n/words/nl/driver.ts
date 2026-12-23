@@ -743,6 +743,7 @@ export const words: Record<string, string> = {
   "driver.board.proposeLede": "De verlader wil een prijs afspreken voordat iemand zich vastlegt. Zeg hun je getal — het legt niets vast, en ze kunnen nog steeds nee zeggen.",
   "driver.board.proposePrice": "Je prijs",
   "driver.board.proposePriceIn": "Je prijs, in {currency}",
+  "driver.board.paidInYours": "SeeBuyGet betaalt je in {currency}, tegen de wisselkoers van het moment waarop je prijs wordt aangenomen.",
   "driver.board.proposeNote": "Waarom (optioneel)",
   "driver.board.proposeNotePlaceholder": "bijv. ik rijd donderdag leeg langs je hek",
   "driver.board.proposeSend": "Mijn prijs versturen",

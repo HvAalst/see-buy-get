@@ -25,6 +25,7 @@ export const AM_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.onDutyHOverThe': 'በሥራ ላይ {onDuty} ሰዓት — ከ{limit} ሰዓት ገደብ አልፏል። ሌላ ጭነት ከመውሰድዎ በፊት ፈረቃውን ጨርሰው ያርፉ',
   'refuse.dispatch.theShipperHasRuledOut': 'ላኪው ለዚህ ጭነት የተሽከርካሪዎን የአካል ዓይነት አግልሏል — ይህ የእሱ ምርጫ ነው፣ የተሽከርካሪዎ ገደብ አይደለም',
   'refuse.dispatch.thisLoadSPriceNow': 'የዚህ ጭነት ዋጋ አሁን ከላኪው በጀት አልፏል — ለርካሽ ተሽከርካሪ ወይም ለቀዝቃዛ ገበያ ክፍት ሆኖ ይቆያል',
+  'refuse.dispatch.noRateForThisLoad': 'የዚህ ጭነት ዋጋ በ{load} ነው፤ አሽከርካሪው ደግሞ የሚከፈለው በ{driver} ነው። በሁለቱ መካከል የምንዛሪ ተመን ገና ስለሌለ ጭነቱን መውሰድ አይቻልም',
   'refuse.dispatch.thisLoadIsTakenAt': 'ይህ ጭነት በቀረበው ዋጋ ይወሰዳል — ዋጋ ከመጠቆም ይልቅ ይውሰዱት',
   'refuse.dispatch.nameAPriceAboveZero': 'ከዜሮ በላይ የሆነ ዋጋ ይጥቀሱ',
   'refuse.dispatch.coupleToAVehicleBefore': 'ጭነት ለመሸከም ከማቅረብዎ በፊት ከተሽከርካሪ ጋር ይያያዙ',

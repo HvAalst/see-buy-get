@@ -99709,6 +99709,35 @@
           "txId"
         ]
       },
+      "DriverPay": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "rate": {
+            "type": "number",
+            "description": "One of the load's money buys this much of `currency`: the market rate at the claim."
+          },
+          "rateAt": {
+            "type": "string",
+            "description": "When that rate was taken, and who said it."
+          },
+          "rateSource": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency",
+          "rate",
+          "rateAt",
+          "rateSource"
+        ]
+      },
       "PaidDirect": {
         "type": "object",
         "properties": {
@@ -100350,6 +100379,9 @@
       "PriceBreakdown": {
         "type": "object",
         "properties": {
+          "currency": {
+            "type": "string"
+          },
           "baseFee": {
             "type": "number"
           },
@@ -100900,6 +100932,14 @@
             "items": {
               "$ref": "#/components/schemas/CustodyAnchor"
             }
+          },
+          "driverPay": {
+            "description": "2026-12-23 — WHAT THE DRIVER IS PAID, where SeeBuyGet pays them in another money than the load's: fixed at the claim, with the\nexchange rate it was changed at (load-money.ts priceToLock). Absent where the two are one money, or the shipper pays the driver:\nthen `lockedPrice` is what they are paid. Read through driverPayOf.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DriverPay"
+              }
+            ]
           },
           "priceOrigin": {
             "description": "FB0c — where lockedPrice came from. 'computed' (or absent, for anything locked before FB0c) means it IS\n priceBreakdown.total. 'negotiated' means two parties agreed a number, so lockedPrice is authoritative and\n may differ from the breakdown — which is kept anyway, because its distances are real and are what the\n market series reads. Every money path already reads lockedPrice; nothing bills off the breakdown.",
@@ -105609,6 +105649,10 @@
       "BoardRow": {
         "type": "object",
         "properties": {
+          "currency": {
+            "type": "string",
+            "description": "2026-12-23 — THE LOAD'S OWN MONEY: a price named for it, and the poster's answer, are in this, whatever money the driver is paid in.\nIts `price` (from the driver's own rates) is not: that is in the driver's. Absent where the load says none."
+          },
           "mollieFirst": {
             "description": "2026-11-26 — A LOAD PAID UPFRONT IN EUROS, whose pay would go straight into the carrier's own Mollie account once connected —\nand it is not: `connect`, the courier connects its own before naming a price (Mollie routes only to an account connected\nbefore the sender pays); `office`, its fleet's office does. Absent where it would be routed, or never could be.",
             "enum": [

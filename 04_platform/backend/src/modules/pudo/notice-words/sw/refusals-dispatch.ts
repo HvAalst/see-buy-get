@@ -25,6 +25,7 @@ export const SW_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.onDutyHOverThe': 'Uko kazini saa {onDuty} — zaidi ya kikomo cha saa {limit}. Maliza zamu na upumzike kabla ya kuchukua mzigo mwingine',
   'refuse.dispatch.theShipperHasRuledOut': 'Mtumaji ameondoa aina ya mwili wa gari lako kwa mzigo huu — ni chaguo lake, si kikomo cha gari lako',
   'refuse.dispatch.thisLoadSPriceNow': 'Bei ya mzigo huu sasa imezidi bajeti ya mtumaji — unabaki wazi kwa gari la bei nafuu zaidi au soko lenye utulivu zaidi',
+  'refuse.dispatch.noRateForThisLoad': 'Bei ya mzigo huu ni kwa {load} na dereva wake hulipwa kwa {driver}. Bado hakuna kiwango cha kubadilisha fedha kati ya hizo mbili, kwa hiyo hauwezi kuchukuliwa',
   'refuse.dispatch.thisLoadIsTakenAt': 'Mzigo huu unachukuliwa kwa bei iliyotolewa — uukubali badala ya kupendekeza bei',
   'refuse.dispatch.nameAPriceAboveZero': 'Taja bei iliyo zaidi ya sifuri',
   'refuse.dispatch.coupleToAVehicleBefore': 'Jiunganishe na gari kabla ya kutoa ofa ya kubeba mzigo',

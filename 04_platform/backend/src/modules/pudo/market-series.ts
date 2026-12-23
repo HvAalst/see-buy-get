@@ -302,6 +302,7 @@ export function priceVsStackOf(freights: Freight[], window: { from: number; to: 
     const computed = f.priceBreakdown?.total;
     const agreed = f.lockedPrice;
     if (!(typeof computed === 'number' && computed > 0)) continue;
+    if (f.priceBreakdown?.currency) continue; // in another money than the one agreed: no ratio to read
     if (!(typeof agreed === 'number' && agreed > 0)) continue;
     ratios.push(agreed / computed);
   }

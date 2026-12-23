@@ -4,7 +4,7 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { auditActor } from '../../foundation/auth/acting';
 import { SignedIn } from '../../foundation/auth/scopes.decorator';
-import { NETWORK_CURRENCY } from './pudo.config';
+import { carriageCurrencyOf } from './load-money';
 import { DispatchService } from './dispatch.service';
 import { DepartureService } from './departure.service';
 import { DriverService } from './driver.service';
@@ -142,7 +142,8 @@ export class QuoteController {
           issuer: this.carrierParty(carrierDid),
           payer: this.payerParty(f.postedByDid!, actor),
           amount,
-          currency: dto.currency ?? NETWORK_CURRENCY,
+          // The load's own money: the price it stands in for was agreed in it (2026-12-23 — it said the network's).
+          currency: dto.currency ?? carriageCurrencyOf(f),
           note: dto.note,
           reference: dto.reference,
           agreed: true,

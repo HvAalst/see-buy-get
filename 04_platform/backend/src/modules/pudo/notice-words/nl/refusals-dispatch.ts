@@ -25,6 +25,7 @@ export const NL_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.onDutyHOverThe': 'Je bent {onDuty} uur in dienst — boven de grens van {limit} uur. Beëindig je dienst en rust uit voordat je nog een lading neemt',
   'refuse.dispatch.theShipperHasRuledOut': 'De afzender heeft jouw type opbouw uitgesloten voor deze lading — dat is hun keuze, geen grens van je voertuig',
   'refuse.dispatch.thisLoadSPriceNow': 'De prijs van deze lading is nu hoger dan het budget van de afzender — hij blijft open voor een goedkoper voertuig of een rustigere markt',
+  'refuse.dispatch.noRateForThisLoad': 'De prijs van deze lading is in {load} en de chauffeur wordt betaald in {driver}. Er is nog geen wisselkoers tussen die twee, dus de lading kan niet worden aangenomen',
   'refuse.dispatch.thisLoadIsTakenAt': 'Deze lading wordt genomen voor de geboden prijs — neem hem aan in plaats van een prijs voor te stellen',
   'refuse.dispatch.nameAPriceAboveZero': 'Noem een prijs hoger dan nul',
   'refuse.dispatch.coupleToAVehicleBefore': 'Koppel aan een voertuig voordat je aanbiedt een lading te vervoeren',

@@ -25,6 +25,7 @@ export const BG_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.onDutyHOverThe': 'На смяна {onDuty} ч — над границата от {limit} ч. Приключете смяната и си починете, преди да поемете друг товар',
   'refuse.dispatch.theShipperHasRuledOut': 'Изпращачът е изключил типа на Вашата каросерия за този товар — това е негов избор, не ограничение на Вашето превозно средство',
   'refuse.dispatch.thisLoadSPriceNow': 'Цената на този товар вече надвишава бюджета на изпращача — остава отворен за по-евтино превозно средство или по-спокоен пазар',
+  'refuse.dispatch.noRateForThisLoad': 'Цената на този товар е в {load}, а шофьорът му получава плащане в {driver}. Между двете валути още няма обменен курс, затова товарът не може да бъде поет',
   'refuse.dispatch.thisLoadIsTakenAt': 'Този товар се поема на предложената цена — поемете го, вместо да предлагате друга',
   'refuse.dispatch.nameAPriceAboveZero': 'Посочете цена над нула',
   'refuse.dispatch.coupleToAVehicleBefore': 'Свържете се с превозно средство, преди да предложите да превозите товар',

@@ -289,19 +289,19 @@ export function BoardCard({ row, currency, onPropose, onAsk, onTakeCounter, taki
       {/* 2026-11-13 — the driver's own price, and the poster's price back: take it, or name another (unusual loads, U4). */}
       {row.mine ? (
         <div class="board__mine">
-          <p class="meta">{t('driver.board.yourPrice', { amount: cash(row.mine.price, currency) })}</p>
+          <p class="meta">{t('driver.board.yourPrice', { amount: cash(row.mine.price, row.currency ?? currency) })}</p>
           {/* 2026-11-13 — a load paid first: accepted and being paid, or the sender's price taken back (part 3b). */}
           {row.mine.awaitingPayment ? <p class="t-body">{t('driver.board.awaitingPayment', { time: new Date(row.mine.awaitingPayment).toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' }) })}</p> : null}
           {row.mine.counterTaken && !row.mine.awaitingPayment ? <p class="t-body">{t('driver.board.counterTakenPaying')}</p> : null}
           {row.mine.counter ? (
             <>
               <p class="t-body">
-                <b>{t('driver.board.counter', { amount: cash(row.mine.counter.price, currency) })}</b>
+                <b>{t('driver.board.counter', { amount: cash(row.mine.counter.price, row.currency ?? currency) })}</b>
               </p>
               {row.mine.counter.note ? <p class="meta">“{row.mine.counter.note}”</p> : null}
               {onTakeCounter ? (
                 <Button variant="outline" busy={taking} onClick={onTakeCounter}>
-                  {t('driver.board.takeCounter', { amount: cash(row.mine.counter.price, currency) })}
+                  {t('driver.board.takeCounter', { amount: cash(row.mine.counter.price, row.currency ?? currency) })}
                 </Button>
               ) : null}
               <Button variant="link" icon="wallet" full={false} onClick={onPropose}>
@@ -457,6 +457,9 @@ function ProposeSheet({ row, state, actions, onClose }: { row: BoardRow | null; 
   const [note, setNote] = useState('');
   const amount = Number(price);
   const valid = Number.isFinite(amount) && amount > 0;
+  // 2026-12-23 — the load's own money: the poster reads the number in it. The driver's own stood here, so a 7 meant as shillings was 7 euros.
+  const money = row?.currency ?? state.session.currency;
+  const paidIn = state.session.currency;
 
   return (
     <Sheet open={!!row} onClose={onClose} title={t('driver.board.proposeTitle')}>
@@ -472,7 +475,7 @@ function ProposeSheet({ row, state, actions, onClose }: { row: BoardRow | null; 
           <MollieFirst row={row} onGo={onClose} />
           <div class="field">
             <label class="field__label" for="propose-price">
-              {state.session.currency ? t('driver.board.proposePriceIn', { currency: state.session.currency }) : t('driver.board.proposePrice')}
+              {money ? t('driver.board.proposePriceIn', { currency: money }) : t('driver.board.proposePrice')}
             </label>
             <input
               id="propose-price"
@@ -484,6 +487,7 @@ function ProposeSheet({ row, state, actions, onClose }: { row: BoardRow | null; 
               value={price}
               onInput={(e) => setPrice(e.currentTarget.value)}
             />
+            {money && paidIn && money !== paidIn && !row.paidByShipper ? <p class="hint">{t('driver.board.paidInYours', { currency: paidIn })}</p> : null}
           </div>
           <div class="field">
             <label class="field__label" for="propose-note">

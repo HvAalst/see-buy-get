@@ -354,7 +354,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'saved-trips', apps: ['driver', 'fleet'], group: 'daily', steps: 5, notes: ['note', 'note', 'note'] },
   { id: 'trailers', apps: ['driver', 'fleet'], group: 'daily', steps: 6, notes: ['careful', 'note'] },
   { id: 'what-your-vehicle-takes', apps: ['driver'], group: 'daily', steps: 6, notes: ['note', 'note'] },
-  { id: 'find-work', apps: ['driver'], group: 'daily', steps: 6, notes: ['note', 'note', 'why'] },
+  { id: 'find-work', apps: ['driver'], group: 'daily', steps: 6, notes: ['note', 'note', 'why', 'note'] },
   { id: 'at-pickup', apps: ['driver'], group: 'freight', steps: 7, notes: ['careful', 'note'] },
   { id: 'paid-at-the-door', apps: ['driver'], group: 'freight', steps: 6, notes: ['careful', 'note', 'note'] },
   { id: 'connect-mollie', apps: ['driver', 'fleet'], group: 'account', steps: 4, notes: ['note', 'note', 'careful'] },

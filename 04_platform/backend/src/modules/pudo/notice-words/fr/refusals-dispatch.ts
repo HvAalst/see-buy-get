@@ -26,6 +26,7 @@ export const FR_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.onDutyHOverThe': 'En service depuis {onDuty} h — au-delà de la limite de {limit} h. Terminez votre service et reposez-vous avant de prendre un autre chargement',
   'refuse.dispatch.theShipperHasRuledOut': 'Le chargeur a exclu votre type de carrosserie pour ce chargement — c’est son choix, pas une limite de votre véhicule',
   'refuse.dispatch.thisLoadSPriceNow': 'Le prix de ce chargement dépasse maintenant le budget du chargeur — il reste ouvert pour un véhicule moins cher ou un marché plus calme',
+  'refuse.dispatch.noRateForThisLoad': 'Le prix de ce chargement est en {load} et son chauffeur est payé en {driver}. Il n’y a pas encore de taux de change entre les deux : il ne peut donc pas être pris',
   'refuse.dispatch.thisLoadIsTakenAt': 'Ce chargement est pris au prix proposé — prenez-le au lieu d’en proposer un autre',
   'refuse.dispatch.nameAPriceAboveZero': 'Indiquez un prix supérieur à zéro',
   'refuse.dispatch.coupleToAVehicleBefore': 'Associez-vous à un véhicule avant de proposer de transporter un chargement',

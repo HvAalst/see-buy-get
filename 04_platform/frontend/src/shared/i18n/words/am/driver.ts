@@ -743,6 +743,7 @@ export const words: Record<string, string> = {
   "driver.board.proposeLede": "ጭነት ላኪው ማንም ከመወሰኑ በፊት በዋጋ መስማማት ይፈልጋል። ቁጥርዎን ይንገሩት — ምንም አያስይዝም፣ እሱም አሁንም አይሆንም ሊል ይችላል።",
   "driver.board.proposePrice": "ዋጋዎ",
   "driver.board.proposePriceIn": "ዋጋዎ፣ በ{currency}",
+  "driver.board.paidInYours": "SeeBuyGet የሚከፍልዎ በ{currency} ነው፤ ዋጋዎ በተቀባይነት ባገኘበት ጊዜ ባለው የምንዛሪ ተመን።",
   "driver.board.proposeNote": "ለምን (አማራጭ)",
   "driver.board.proposeNotePlaceholder": "ለምሳሌ፦ ሐሙስ ባዶ ሆኜ በበርዎ በኩል እያለፍኩ ነው",
   "driver.board.proposeSend": "ዋጋዬን ይላኩ",

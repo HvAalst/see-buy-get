@@ -67,6 +67,19 @@ export class PriceBreakdown {
   multiplier: number; // M — already clamped to the driver's bounds
   effectiveRate: number; // R_base × M
   total: number; // B + D × effectiveRate — the driver's earning (the offer price)
+  /** 2026-12-23 — set only where these sums are NOT in the load's money: the driver's own, there being no rate between the two. */
+  @ApiPropertyOptional() currency?: string;
+}
+
+/** 2026-12-23 — what SeeBuyGet pays a load's driver in another money than the load's, and the exchange rate it was changed at. */
+export class DriverPay {
+  @ApiProperty() amount: number;
+  @ApiProperty() currency: string;
+  /** One of the load's money buys this much of `currency`: the market rate at the claim. */
+  @ApiProperty() rate: number;
+  /** When that rate was taken, and who said it. */
+  @ApiProperty() rateAt: string;
+  @ApiProperty() rateSource: string;
 }
 
 export class RoutePlan {
@@ -947,6 +960,12 @@ export class Freight {
    *  move to a fleet in another country, and a price read in today's money would change its meaning after the fact.
    *  Read through lockedCurrencyOf, and the note's box 20 through carriageCurrencyOf. */
   lockedCurrency?: string;
+  /**
+   * 2026-12-23 — WHAT THE DRIVER IS PAID, where SeeBuyGet pays them in another money than the load's: fixed at the claim, with the
+   * exchange rate it was changed at (load-money.ts priceToLock). Absent where the two are one money, or the shipper pays the driver:
+   * then `lockedPrice` is what they are paid. Read through driverPayOf.
+   */
+  @ApiPropertyOptional({ type: DriverPay }) driverPay?: DriverPay;
   priceBreakdown?: PriceBreakdown;
   /** FB0c — where lockedPrice came from. 'computed' (or absent, for anything locked before FB0c) means it IS
    *  priceBreakdown.total. 'negotiated' means two parties agreed a number, so lockedPrice is authoritative and
@@ -1308,6 +1327,11 @@ export class BoardMine {
 /** FB1 — one load as the board shows it: the market's facts, this driver's price, and every reason why not. */
 export class BoardRow {
   freightId: string;
+  /**
+   * 2026-12-23 — THE LOAD'S OWN MONEY: a price named for it, and the poster's answer, are in this, whatever money the driver is paid in.
+   * Its `price` (from the driver's own rates) is not: that is in the driver's. Absent where the load says none.
+   */
+  @ApiPropertyOptional() currency?: string;
   /**
    * 2026-11-26 — A LOAD PAID UPFRONT IN EUROS, whose pay would go straight into the carrier's own Mollie account once connected —
    * and it is not: `connect`, the courier connects its own before naming a price (Mollie routes only to an account connected
@@ -2128,6 +2152,8 @@ export class Claimable {
   /** S34 — once a freight is claimed its price is locked; a claimed load carries the driver's agreed earning
    *  (and its breakdown) so "my loads" always shows what the job pays. Undefined for a tote / an unclaimed load. */
   lockedPrice?: number;
+  /** 2026-12-23 — the money `lockedPrice` is in for this driver: the load's own where its shipper pays them, else what SeeBuyGet pays them in. */
+  currency?: string;
   priceBreakdown?: PriceBreakdown;
   /** S34c — the shipper's spend cap for this freight (the all-in charge), so suggest can skip a load whose price
    *  at this vehicle's rate would blow the shipper's budget. Undefined for a tote / an uncapped freight. */

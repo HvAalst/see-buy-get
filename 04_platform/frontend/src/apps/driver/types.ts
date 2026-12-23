@@ -441,6 +441,7 @@ export interface Claimable {
   bulk?: boolean;
   status?: string; // S32b — freight status (claimed | in_transit | …) drives the pickup/deliver control
   lockedPrice?: number; // S34 — the driver's agreed earning on a claimed freight (locked at claim)
+  currency?: string; // 2026-12-23 — the money `lockedPrice` is in: the load's own where its shipper pays, else the driver's
   priceBreakdown?: PriceBreakdown; // S34 — the breakdown behind lockedPrice
   cargoClass?: string; // S33 — P4/P5/P6 (heavy badge)
   natureCode?: string; // S33 — the commodity nature (GEN…HUM)
@@ -481,6 +482,8 @@ import type { BoardBlocker } from '../../shared/board';
 /** FB1 — one load on the open board: the market's facts, this vehicle's price, and every reason why not. */
 export interface BoardRow {
   freightId: string;
+  /** 2026-12-23 — the load's own money: the price named for it and the poster's answer are in it. Its `price` is in the driver's. */
+  currency?: string;
   /**
    * 2026-11-26 — paid upfront in euros, and the pay would go straight into the carrier's own Mollie account once connected — it is
    * not: `connect` (the courier connects its own, before naming a price) or `office` (its fleet's office does).

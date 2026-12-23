@@ -743,6 +743,7 @@ export const words: Record<string, string> = {
   "driver.board.proposeLede": "Mtumaji wa mzigo anataka mkubaliane bei kabla ya mtu yeyote kujifunga. Mwambie kiasi chako — hakikufungi chochote, na bado anaweza kukataa.",
   "driver.board.proposePrice": "Bei yako",
   "driver.board.proposePriceIn": "Bei yako, kwa {currency}",
+  "driver.board.paidInYours": "SeeBuyGet inakulipa kwa {currency}, kwa kiwango cha kubadilisha fedha cha wakati bei yako inapokubaliwa.",
   "driver.board.proposeNote": "Kwa nini (si lazima)",
   "driver.board.proposeNotePlaceholder": "k.m. Nitapita karibu na lango lako bila mzigo Alhamisi",
   "driver.board.proposeSend": "Tuma bei yangu",

@@ -158,7 +158,7 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
                   <span class="load__ref">{c.code ?? c.ref}</span>
                   <span class="load__meta">{t('driver.loads.meta', { pickup: c.pickupLabel, dest: c.destLabel, kg: c.weightKg })}</span>
                   {/* S34 — the locked earning rides on the claimed freight, so a driver always sees what this job pays. */}
-                  {c.lockedPrice != null ? <span class="load__earn">{t('driver.loads.youEarn', { amount: cash(c.lockedPrice, state.session.currency) })}</span> : null}
+                  {c.lockedPrice != null ? <span class="load__earn">{t('driver.loads.youEarn', { amount: cash(c.lockedPrice, c.currency ?? state.session.currency) })}</span> : null}
                   {/* FP5 — not their choice: said plainly, with whose it was. */}
                   {c.assignedBy ? <span class="load__meta">{t('driver.loads.assignedBy', { name: c.assignedBy.name ?? t('driver.loads.theOffice') })}</span> : null}
                   {/* 2026-11-03 — a load kept cold, before it is collected: the range, so the body is cooled to it first. On the
@@ -190,7 +190,7 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
                   {c.collectAtHub && !c.collectAtHub.handed ? <span class="load__warn">{t('driver.loads.collectAtHub', { parcel: c.collectAtHub.parcelId, hub: c.collectAtHub.hubName })}</span> : null}
                   {c.returnOf ? <span class="load__meta">{t('driver.loads.returnOf', { code: c.returnOf.code })}</span> : null}
                   {/* A match: the shipper pays the driver directly — and, once said, that it did (2026-10-27). */}
-                  {c.paidByShipper ? <span class="load__meta">{c.paidDirect ? paidDirectLine(c.paidDirect, t, state.session.currency) : t('driver.paidByShipper')}</span> : null}
+                  {c.paidByShipper ? <span class="load__meta">{c.paidDirect ? paidDirectLine(c.paidDirect, t, c.currency ?? state.session.currency) : t('driver.paidByShipper')}</span> : null}
                   {/* What drivers say of this shipper: loads not paid, still unpaid a week after they said so (2026-10-27). */}
                   {c.shipperUnpaid && !c.paidDirect ? <span class="load__warn">{t('common.paidDirect.shipperUnpaid', { n: c.shipperUnpaid })}</span> : null}
                   {c.shipperDisputed && !c.paidDirect ? <span class="load__meta">{t('common.paidDirect.shipperDisputed', { n: c.shipperDisputed })}</span> : null}
@@ -377,7 +377,7 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
       <PaidDirectSheet
         open={!!paidFor}
         code={paidFor?.code ?? paidFor?.ref ?? ''}
-        amount={paidFor ? cash(paidFor.lockedPrice, state.session.currency) : ''}
+        amount={paidFor ? cash(paidFor.lockedPrice, paidFor.currency ?? state.session.currency) : ''}
         busy={Boolean(paidFor) && state.busy === `paid:${paidFor?.ref}`}
         onYes={() => {
           const c = paidFor;
@@ -797,7 +797,7 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
                     <div class="field" style="margin-top:14px">
                       <label class="checkline">
                         <input type="checkbox" checked={paidSeen} disabled={busy} onChange={(e) => setPaidSeen(e.currentTarget.checked)} />
-                        <span>{t('driver.loads.paidSeen', { amount: cash(claim.lockedPrice, state.session.currency) })}</span>
+                        <span>{t('driver.loads.paidSeen', { amount: cash(claim.lockedPrice, claim.currency ?? state.session.currency) })}</span>
                       </label>
                       <p class="hint">{t('driver.loads.paidSeenHint')}</p>
                     </div>

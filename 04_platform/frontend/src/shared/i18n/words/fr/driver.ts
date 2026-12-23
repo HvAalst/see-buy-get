@@ -743,6 +743,7 @@ export const words: Record<string, string> = {
   "driver.board.proposeLede": "Le chargeur veut convenir d’un prix avant que quiconque s’engage. Donnez-lui votre chiffre — il n’engage à rien, et il peut encore dire non.",
   "driver.board.proposePrice": "Votre prix",
   "driver.board.proposePriceIn": "Votre prix, en {currency}",
+  "driver.board.paidInYours": "SeeBuyGet vous paie en {currency}, au taux de change du moment où votre prix est accepté.",
   "driver.board.proposeNote": "Pourquoi (facultatif)",
   "driver.board.proposeNotePlaceholder": "p. ex. je passe à vide devant chez vous jeudi",
   "driver.board.proposeSend": "Envoyer mon prix",

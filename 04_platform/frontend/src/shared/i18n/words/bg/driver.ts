@@ -743,6 +743,7 @@ export const words: Record<string, string> = {
   "driver.board.proposeLede": "Товародателят иска да се уговори за цена, преди някой да се ангажира. Кажете му Вашата цифра — тя не обвързва с нищо и той все още може да откаже.",
   "driver.board.proposePrice": "Вашата цена",
   "driver.board.proposePriceIn": "Вашата цена, в {currency}",
+  "driver.board.paidInYours": "SeeBuyGet Ви плаща в {currency}, по обменния курс в момента, в който цената Ви бъде приета.",
   "driver.board.proposeNote": "Защо (по желание)",
   "driver.board.proposeNotePlaceholder": "напр. в четвъртък минавам празен покрай портала Ви",
   "driver.board.proposeSend": "Изпрати цената ми",

@@ -60,7 +60,8 @@ import { Router, ROUTER } from './router';
 import { groupOf, laneDrive, lanesOf, tripKmh, type LaneDrive, type LaneTrip } from './lane-times';
 import { handedAt } from './observed-at';
 import { BAG_CLAIM_NOSHOW_H, coverFor, DEFAULT_PACKAGING, MARKET_SUPPLY_STALE_MIN, DEFAULT_PRICE_PER_KM, DOOR_GUIDE_DEADHEAD_KM, PAID_DIRECT_ASK_H, UNPAID_SHOWN_AFTER_D, DEFAULT_WORK_RADIUS_KM, DISPATCH_MAX_DETOUR_KM, DISPATCH_MAX_PICKUP_MIN, FREIGHT_NOSHOW_GRACE_H, MARKET_MIN_DEMAND, MAX_WORK_RADIUS_KM, NETWORK_JURISDICTION, NUDGE_RADIUS_KM, OFFER_TTL_MIN, PLATFORM_FEE_PCT, taxOn, TOTE_MAX_WAIT_H, VEHICLE_SPEED_KMH } from './pudo.config';
-import { carriageCurrencyOf, jobCurrencyOf, lockedCurrencyOf, moneyToLock } from './load-money';
+import { FxService } from '../../foundation/money/fx.service';
+import { carriageCurrencyOf, driverPayOf, inDriverMoney, inLoadMoney, jobCurrencyOf, lockedCurrencyOf, moneyToLock, ownMoneyOf, priceToLock, requireRate } from './load-money';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { hashPhone } from '../../foundation/identity/phone';
 import { Vehicle } from './fleet.types';
@@ -256,7 +257,7 @@ function jobDate(f: Freight): string {
 }
 
 export function driverJobRowOf(f: Freight): DriverJobRow {
-  return { freightId: f.freightId, code: f.code, description: f.description, destLabel: f.destLabel, status: f.status, cargoClass: f.cargoClass, weightKg: f.weightKg, earning: f.status === 'cancelled' ? undefined : f.lockedPrice, ...(jobCurrencyOf(f) ? { currency: jobCurrencyOf(f) } : {}), paid: Boolean(f.driverPaid), ...(f.settlement === 'between_parties' ? { direct: true } : {}), ...(f.paidDirect ? { paidDirectAt: f.paidDirect.at } : {}), ...(f.notPaidDirect && !f.paidDirect ? { notPaidDirectAt: f.notPaidDirect.at } : {}), ...(f.paidDirectAnswer && !f.paidDirect ? { shipperAnswer: { at: f.paidDirectAnswer.at, reference: f.paidDirectAnswer.reference } } : {}), ...(f.clawback ? { clawback: f.clawback.amount } : {}), claimedAt: f.claimedAt, deliveredAt: f.deliveredAt, createdAt: f.createdAt };
+  return { freightId: f.freightId, code: f.code, description: f.description, destLabel: f.destLabel, status: f.status, cargoClass: f.cargoClass, weightKg: f.weightKg, earning: f.status === 'cancelled' ? undefined : driverPayOf(f), ...(jobCurrencyOf(f) ? { currency: jobCurrencyOf(f) } : {}), paid: Boolean(f.driverPaid), ...(f.settlement === 'between_parties' ? { direct: true } : {}), ...(f.paidDirect ? { paidDirectAt: f.paidDirect.at } : {}), ...(f.notPaidDirect && !f.paidDirect ? { notPaidDirectAt: f.notPaidDirect.at } : {}), ...(f.paidDirectAnswer && !f.paidDirect ? { shipperAnswer: { at: f.paidDirectAnswer.at, reference: f.paidDirectAnswer.reference } } : {}), ...(f.clawback ? { clawback: f.clawback.amount } : {}), claimedAt: f.claimedAt, deliveredAt: f.deliveredAt, createdAt: f.createdAt };
 }
 
 export interface DriverJobsSummary {
@@ -277,7 +278,7 @@ export function driverJobsSummaryOf(rows: Freight[]): DriverJobsSummary {
   let direct = 0;
   let delivered = 0;
   for (const f of rows) {
-    const e = f.status === 'cancelled' ? 0 : (f.lockedPrice ?? 0) - (f.clawback?.amount ?? 0); // FP3 — a withdrawn load pays nothing; FP8 — an upheld claim takes back
+    const e = f.status === 'cancelled' ? 0 : (driverPayOf(f) ?? 0) - (f.clawback?.amount ?? 0); // FP3 — a withdrawn load pays nothing; FP8 — an upheld claim takes back
     earned += e;
     if (f.driverPaid) paid += e;
     else if (f.settlement === 'between_parties') direct += e;
@@ -296,9 +297,9 @@ function driverJobSort(sort?: DriverJobsQuery['sort']): (a: Freight, b: Freight)
     case 'oldest':
       return (a, b) => jobDate(a).localeCompare(jobDate(b));
     case 'earn_desc':
-      return (a, b) => (b.lockedPrice ?? 0) - (a.lockedPrice ?? 0);
+      return (a, b) => (driverPayOf(b) ?? 0) - (driverPayOf(a) ?? 0);
     case 'earn_asc':
-      return (a, b) => (a.lockedPrice ?? 0) - (b.lockedPrice ?? 0);
+      return (a, b) => (driverPayOf(a) ?? 0) - (driverPayOf(b) ?? 0);
     default:
       return (a, b) => jobDate(b).localeCompare(jobDate(a)); // newest first
   }
@@ -351,7 +352,7 @@ export function fleetEarningsSummaryOf(rows: Freight[], nameOf: (did: string) =>
     const d = drivers.get(did) ?? { driverDid: did, driverName: nameOf(did), earned: 0, delivered: 0, count: 0 };
     const month = jobDate(f).slice(0, 7);
     const m = months.get(month) ?? { month, earned: 0, delivered: 0, count: 0 };
-    const e = f.status === 'cancelled' ? 0 : (f.lockedPrice ?? 0) - (f.clawback?.amount ?? 0); // FP3 — a withdrawn load pays nothing; FP8 — an upheld claim takes back
+    const e = f.status === 'cancelled' ? 0 : (driverPayOf(f) ?? 0) - (f.clawback?.amount ?? 0); // FP3 — a withdrawn load pays nothing; FP8 — an upheld claim takes back
     d.earned += e;
     m.earned += e;
     d.count += 1;
@@ -406,7 +407,7 @@ function paidWord(f: Freight): string {
 export function fleetJobsToCsv(rows: Freight[], nameOf: (did: string) => string): string {
   return toCsv(
     ['Driver', 'Job', 'Description', 'Destination', 'Status', 'Class', 'Weight kg', 'Earning', 'Currency', 'Booked', 'Claimed', 'Delivered'],
-    rows.map((f) => [nameOf(f.claimedBy ?? ''), f.code, f.description, f.destLabel, f.status, f.cargoClass, f.weightKg, f.lockedPrice ?? '', f.lockedPrice == null ? '' : lockedCurrencyOf(f), paidWord(f), f.claimedAt ?? '', f.deliveredAt ?? '']),
+    rows.map((f) => [nameOf(f.claimedBy ?? ''), f.code, f.description, f.destLabel, f.status, f.cargoClass, f.weightKg, driverPayOf(f) ?? '', f.lockedPrice == null ? '' : lockedCurrencyOf(f), paidWord(f), f.claimedAt ?? '', f.deliveredAt ?? '']),
   );
 }
 
@@ -423,7 +424,7 @@ function filterJobsFor(rows: Freight[], mine: (f: Freight) => boolean, q: Driver
 export function driverJobsToCsv(rows: Freight[]): string {
   return toCsv(
     ['Job', 'Description', 'Destination', 'Status', 'Class', 'Weight kg', 'Earning', 'Currency', 'Paid', 'Claimed', 'Delivered'],
-    rows.map((f) => [f.code, f.description, f.destLabel, f.status, f.cargoClass, f.weightKg, f.lockedPrice ?? '', f.lockedPrice == null ? '' : lockedCurrencyOf(f), paidWord(f), f.claimedAt ?? '', f.deliveredAt ?? '']),
+    rows.map((f) => [f.code, f.description, f.destLabel, f.status, f.cargoClass, f.weightKg, driverPayOf(f) ?? '', f.lockedPrice == null ? '' : lockedCurrencyOf(f), paidWord(f), f.claimedAt ?? '', f.deliveredAt ?? '']),
   );
 }
 
@@ -624,6 +625,9 @@ export class DispatchService {
     // 2026-11-23 — the road routes between EU countries (step 3c): who alone carries a bag across one.
     // 2026-11-23 — the road routes, looked up when first needed and never at construction (see road-routes.token.ts).
     @Optional() private readonly moduleRef?: ModuleRef,
+    // 2026-12-23 — the exchange rate between a load's money and its driver's. Optional for the specs; without it a load in another
+    // money than its driver's is refused rather than read as theirs.
+    @Optional() private readonly fx?: FxService,
   ) {
     // The manifest reads a load's carrier, seals and steps from here; it never reaches back into dispatch.
     this.manifests?.useFacts((freightId) => {
@@ -1057,6 +1061,7 @@ export class DispatchService {
         f.claimedAt = undefined;
         f.lockedPrice = undefined;
         f.lockedCurrency = undefined;
+        f.driverPay = undefined;
         f.priceBreakdown = undefined;
         f.lockedAt = undefined;
         f.paidStatus = undefined;
@@ -1215,7 +1220,7 @@ export class DispatchService {
       // whose all-in charge would exceed what the shipper agreed to pay (a cheaper vehicle may still get it);
       // (2) the driver's own minimum-earning filter. Both apply to freight only (totes settle on a different model).
       if (price && load.kind === 'freight') {
-        if (load.maxSpend != null && this.shipperBillFor(price.total, load.ref).gross > load.maxSpend) continue;
+        if (this.budgetSays(driverDid, price.total, load) !== 'fits') continue;
         if (floor != null && price.total < floor) continue;
       }
       out.push(this.makeOffer(driverDid, load, { detour, minutesAway, price, ratePerKm: profile.ratePerKm, time: this.timeCost(vehicle, route, load), now }));
@@ -1331,7 +1336,7 @@ export class DispatchService {
           })
         : undefined;
       if (price && load.kind === 'freight') {
-        if (load.maxSpend != null && this.shipperBillFor(price.total, load.ref).gross > load.maxSpend) continue;
+        if (this.budgetSays(driverDid, price.total, load) !== 'fits') continue;
         if (floor != null && price.total < floor) continue;
       }
       // No declared road here — this is the "near me" search, where there is no "on the way" to be extra to.
@@ -1393,10 +1398,9 @@ export class DispatchService {
       // The shipper's budget still binds — an interruption offering a price nobody will pay is worse than
       // silence. Counted, though: priced above what shippers will pay is the OTHER way a phone goes quiet,
       // and a driver who cannot tell it apart from "no work about" has no idea which lever to reach for.
-      if (price && load.kind === 'freight' && load.maxSpend != null && this.shipperBillFor(price.total, load.ref).gross > load.maxSpend) {
-        overBudget += 1;
-        continue;
-      }
+      const budget = price && load.kind === 'freight' ? this.budgetSays(driverDid, price.total, load) : 'fits';
+      if (budget === 'over') overBudget += 1;
+      if (budget !== 'fits') continue;
 
       if (floor != null) {
         // The ALL-IN figure, for BOTH kinds. The old filter compared a freight price and let every bag
@@ -1806,7 +1810,11 @@ export class DispatchService {
       // shifted pulse, is honoured here); the corridor clamp still guarantees the driver's floor and ceiling.
       multiplier: freightMultiplier(new Date(now), { min: profile.min, max: profile.max }, this.market.factorFor(f.pickupLocation, now)),
     });
-    const earning = agreedPrice ?? breakdown.total;
+    // 2026-12-23 — in the load's own money, and in the driver's where SeeBuyGet pays them in another (load-money.ts): refused
+    // here, before anything changes, where there is no rate between the two.
+    const paidIn = this.drivers.rateCurrencyForDriver(driverDid);
+    const fixed = priceToLock(f, breakdown, agreedPrice, paidIn, this.fx);
+    const earning = fixed.price;
     // S34c — the shipper's budget gate, checked BEFORE any mutation so a refused claim leaves the freight
     // untouched and available. suggest() already skips over-budget offers; this re-check catches a driver who
     // re-coupled to a pricier vehicle (or a surge) after the offer was made (the S31 mirror-at-claim lesson).
@@ -1826,11 +1834,13 @@ export class DispatchService {
     // its own history is not a series, and this one is meant to be invested against.
     f.carriedBy = { vehicleClass: vehicle.vehicleClass, truckSubtype: vehicle.truckSubtype as TruckSubtype | undefined };
     f.claimedAt = new Date(now).toISOString(); // stamp the injected clock — the no-show deadline is anchored to this
-    f.priceBreakdown = breakdown;
+    f.priceBreakdown = fixed.breakdown;
     f.lockedPrice = earning;
-    const lockedIn = moneyToLock(f, this.drivers.rateCurrencyForDriver(driverDid));
+    const lockedIn = moneyToLock(f, paidIn);
     if (lockedIn) f.lockedCurrency = lockedIn;
     else delete f.lockedCurrency;
+    if (fixed.pay) f.driverPay = fixed.pay;
+    else delete f.driverPay;
     f.priceOrigin = agreedPrice == null ? 'computed' : 'negotiated';
     f.lockedAt = f.claimedAt;
     f.driverPaid = false;
@@ -1921,6 +1931,12 @@ export class DispatchService {
             multiplier: freightMultiplier(new Date(now), { min: profile.min, max: profile.max }, this.market.factorFor(f.pickupLocation, now)),
           })
         : undefined;
+      // The driver's own figure, in the money of the budget it is held against (2026-12-23).
+      const paidIn = price && input.driverDid ? this.drivers.rateCurrencyForDriver(input.driverDid) : undefined;
+      const priced = price ? inLoadMoney(f, price.total, paidIn, this.fx) : undefined;
+      const ownMoney = ownMoneyOf(f);
+      // …and where there is no rate between the two, what the take would answer — save a price named and paid between the two of them.
+      const noRate = price && priced == null && !(f.settlement === 'between_parties' && commitModeOf(f) === 'negotiate') ? said('refuse.dispatch.noRateForThisLoad', { load: ownMoney!, driver: paidIn! }) : undefined;
       const blockers = blockersFor(
         {
           weightKg: f.weightKg,
@@ -1956,7 +1972,8 @@ export class DispatchService {
           work: input.driverDid ? this.workRefusalSaid(input.driverDid, f, vehicle) : undefined,
           volume: volumeRefusalSaid(f.volumeM3, vehicle),
           volumeUnknown: f.volumeM3 && vehicle && vehicle.volumeM3 == null ? said('board.volumeUnknown', { volume: numberShown(String(f.volumeM3), f.volumeM3) }) : undefined,
-          indicativeCharge: price ? this.shipperBill(price.total, f).gross : undefined,
+          noRate,
+          indicativeCharge: priced == null ? undefined : this.shipperBill(priced, f).gross,
           // The road, as drivers reported it.
           //
           // A HEIGHT IS PASSED AT LAST, and only when BOTH halves are known. What matters at a bridge is
@@ -1990,6 +2007,7 @@ export class DispatchService {
       const mollieFirst = input.driverDid && f.escrow ? this.prepaid?.mollieFirst?.(f, input.driverDid) : undefined;
       rows.push({
         freightId: f.freightId,
+        ...(ownMoney ? { currency: ownMoney } : {}),
         ...(f.settlement === 'between_parties' ? { paidByShipper: true } : {}),
         ...(mollieFirst ? { mollieFirst } : {}),
         ...this.shipperUnpaidOf(f, now),
@@ -2216,6 +2234,8 @@ export class DispatchService {
     const cold = this.coldRefusalSaid(input.driverDid, 'freight', f.freightId);
     if (cold) throw refused('CARGO_INCOMPATIBLE', cold);
     this.requireBorderAllows(vehicle, input.driverDid, 'freight', f.freightId);
+    // 2026-12-23 — a load SeeBuyGet pays for, in another money than this driver's, with no rate between the two: the accept would refuse it.
+    requireRate(f, this.drivers.rateCurrencyForDriver(input.driverDid), this.fx);
     if (belowFloor(this.ratings.driverRating(input.driverDid))) throw refused('REPUTATION_BELOW_FLOOR', said('refuse.dispatch.yourRatingIsBelowThe2'));
 
     // One live proposal per driver per load: a driver changing their mind REPLACES their number rather than
@@ -2247,8 +2267,13 @@ export class DispatchService {
    * is its sister’s; a store’s is its sister’s; a fleet’s is the company that settles work in it. None where no company of
    * ours settles the poster — a country we only match in — and none for a load nobody posted.
    */
-  /** The money a load's prices are in: its poster's — or, for a person (2026-11-13), the company paid first, or the pickup country's. */
-  private postedCurrencyFor(input: { postedByDid?: string; sellerEntityId?: string; betweenParties?: boolean; pickupCountry?: string }): string | undefined {
+  /**
+   * The money a load's prices are in: its poster's — or, for a person (2026-11-13), the company paid first, or the pickup country's.
+   * 2026-12-23 — a load billed to a store's balance first: in that balance's money, whoever typed the load in and wherever it is taken over.
+   */
+  private postedCurrencyFor(input: { postedByDid?: string; shipperDid?: string; sellerEntityId?: string; betweenParties?: boolean; pickupCountry?: string }): string | undefined {
+    const billed = input.shipperDid && this.vendors.has(input.shipperDid) ? this.vendors.currencyOf(this.vendors.get(input.shipperDid)) : undefined;
+    if (billed) return billed;
     const poster = this.posterCurrencyOf(input.postedByDid);
     if (poster) return poster;
     if (input.sellerEntityId) return this.entities.find(input.sellerEntityId)?.currency;
@@ -3620,7 +3645,7 @@ export class DispatchService {
     if (f.destLocation) this.fleet.deriveLegFromLoad(driverDid, { fromLabel: f.pickupLabel, from: f.pickupLocation, toLabel: f.destLabel, to: f.destLocation });
     void this.events.publish(GlosEvent.Pudo.LoadClaimed, { driverDid, kind: 'freight', ref: f.freightId, weightKg: f.weightKg }, { source: 'pudo' }).catch(() => undefined);
     void this.events
-      .publish(GlosEvent.Pudo.FreightAssigned, { freightId: f.freightId, code: f.code, driverDid, managerDid: by.managerDid, byName: by.name, pickupLabel: f.pickupLabel, destLabel: f.destLabel, weightKg: f.weightKg, earning: freight.lockedPrice, currency: lockedCurrencyOf(freight) }, { source: 'pudo' })
+      .publish(GlosEvent.Pudo.FreightAssigned, { freightId: f.freightId, code: f.code, driverDid, managerDid: by.managerDid, byName: by.name, pickupLabel: f.pickupLabel, destLabel: f.destLabel, weightKg: f.weightKg, earning: driverPayOf(freight), currency: lockedCurrencyOf(freight) }, { source: 'pudo' })
       .catch(() => undefined);
     return freight;
   }
@@ -3831,10 +3856,16 @@ export class DispatchService {
     }
   }
 
-  /** The same bill, from a load's ref — for the gates, which hold a Claimable. `shipperDid` deliberately
-   *  does NOT ride on Claimable: that shape reaches drivers, and who pays is not a driver's business. */
-  private shipperBillFor(driverTotal: number, ref: string): { gross: number } {
-    return this.shipperBill(driverTotal, this.freights.get(ref));
+  /**
+   * WHETHER THIS DRIVER'S PRICE FITS THE LOAD'S BUDGET — for the gates, which hold a Claimable. `shipperDid` deliberately does NOT ride
+   * on Claimable: that shape reaches drivers, and who pays is not a driver's business. 2026-12-23 — their price is in the money they are
+   * paid in and the budget in the load's: compared in the load's; `no_rate` where the two cannot be, which the claim refuses.
+   */
+  private budgetSays(driverDid: string, driverTotal: number, load: { ref: string; maxSpend?: number }): 'fits' | 'over' | 'no_rate' {
+    const f = this.freights.get(load.ref);
+    const total = f ? inLoadMoney(f, driverTotal, this.drivers.rateCurrencyForDriver(driverDid), this.fx) : driverTotal;
+    if (total == null) return 'no_rate';
+    return load.maxSpend != null && this.shipperBill(total, f).gross > load.maxSpend ? 'over' : 'fits';
   }
 
   /** The same rate, from a load's ref — for the gates, which hold a Claimable. `shipperDid` deliberately
@@ -4349,7 +4380,7 @@ export class DispatchService {
     );
     const at = new Date(now).toISOString();
     const profile = this.pricingProfile(vehicle);
-    const breakdown = computeFreightPrice({
+    const computed = computeFreightPrice({
       baseFee: profile.baseFee,
       ratePerKm: profile.ratePerKm,
       deadheadKm: 0,
@@ -4363,13 +4394,16 @@ export class DispatchService {
     ret.carriedBy = f.carriedBy ?? { vehicleClass: vehicle.vehicleClass, truckSubtype: vehicle.truckSubtype as TruckSubtype | undefined };
     ret.claimedAt = at;
     ret.lockedAt = at;
-    ret.priceBreakdown = breakdown;
-    ret.lockedPrice = breakdown.total;
-    const lockedIn = moneyToLock(ret, this.drivers.rateCurrencyForDriver(holder));
+    const paidIn = this.drivers.rateCurrencyForDriver(holder);
+    const fixed = priceToLock(ret, computed, undefined, paidIn, this.fx);
+    ret.priceBreakdown = fixed.breakdown;
+    ret.lockedPrice = fixed.price;
+    const lockedIn = moneyToLock(ret, paidIn);
     if (lockedIn) ret.lockedCurrency = lockedIn;
+    if (fixed.pay) ret.driverPay = fixed.pay;
     ret.priceOrigin = 'computed';
     ret.driverPaid = false;
-    this.settleShipper(ret, breakdown.total);
+    this.settleShipper(ret, fixed.price);
     // Taken over where they were refused, without leaving the vehicle: the same driver, in the vehicle they are in now.
     ret.pickedUpAt = at;
     ret.carriage = { vehicleId: vehicle.vehicleId, plate: vehicle.plate, vehicleClass: vehicle.vehicleClass, driverDid: holder, ...(f.carriage?.managerDid ? { managerDid: f.carriage.managerDid } : {}), at };
@@ -4528,10 +4562,12 @@ export class DispatchService {
       // weeks later takes the money back from this party, not from a fleet the driver has joined since.
       const payee = this.drivers.payeeOrNone(f.claimedBy);
       // Billed by a company of ours: never owed by a partner where none of ours pays this driver (3a).
-      if (this.gate.driverPayout(f.claimedBy, f.lockedPrice, { ours: true }) && payee.entityId) f.driverPayee = { payeeDid: payee.payeeDid, entityId: payee.entityId };
+      // 2026-12-23 — in the money that company pays in: what the price came to at the claim, never the load's own number.
+      if (this.gate.driverPayout(f.claimedBy, driverPayOf(f) as number, { ours: true }) && payee.entityId) f.driverPayee = { payeeDid: payee.payeeDid, entityId: payee.entityId };
       f.driverPaid = true;
       // 2026-11-25 — in the same turn it was owed: a load paid first through Mollie pays its carrier there (route plan part 9b, step 2).
-      if (f.driverPayee) this.prepaid?.roadPaid?.(f, f.driverPayee, f.lockedPrice);
+      // Never one paid in another money than the person paid in: that payment cannot be routed to them.
+      if (f.driverPayee && !f.driverPay) this.prepaid?.roadPaid?.(f, f.driverPayee, f.lockedPrice);
     }
   }
 
@@ -4768,7 +4804,8 @@ export class DispatchService {
     // FP8 — the carrier bears what was awarded, up to what they were paid for the haul. Only where the network
     // actually paid them (accrued at delivery); a haul settled between the parties has nothing here to take back.
     if (award > 0 && f.claimedBy && f.driverPaid && (f.lockedPrice ?? 0) > 0) {
-      const back = Math.round(Math.min(award, f.lockedPrice!) * 100) / 100;
+      // The award is in the load's money; what is taken back is in the money they were paid in.
+      const back = inDriverMoney(f, Math.min(award, f.lockedPrice!));
       if (this.gate.driverClawback(f.claimedBy, back, f.freightId, f.driverPayee)) f.clawback = { amount: back, at, note: `claim upheld · ${f.code}` };
     }
     f.claim = { ...c, state: 'resolved', decision: input.decision, award, note: note.slice(0, 1000), ...(input.by ? { decidedBy: input.by } : {}), decidedAt: at, ...(funding ? { funding } : {}), ...(paidTo ? { paidTo } : {}) };
@@ -4923,7 +4960,7 @@ export class DispatchService {
     f.handBacks = [...(f.handBacks ?? []), { driverDid, ...(carrierDid ? { carrierDid } : {}), reason: why.slice(0, 500), at }];
     // Back on the market as if untouched: a booked-for-later load whose day has not come goes back to waiting for it.
     f.status = f.scheduledPickupAt && new Date(f.scheduledPickupAt).getTime() > now ? 'scheduled' : 'available';
-    for (const k of ['claimedBy', 'carrierDid', 'claimedAt', 'lockedPrice', 'priceBreakdown', 'priceOrigin', 'lockedAt', 'paidStatus', 'billed', 'assignedBy', 'carriedBy', 'driverPaid'] as const) delete (f as unknown as Record<string, unknown>)[k];
+    for (const k of ['claimedBy', 'carrierDid', 'claimedAt', 'lockedPrice', 'lockedCurrency', 'driverPay', 'priceBreakdown', 'priceOrigin', 'lockedAt', 'paidStatus', 'billed', 'assignedBy', 'carriedBy', 'driverPaid'] as const) delete (f as unknown as Record<string, unknown>)[k];
     this.freights.set(f.freightId, f);
     void this.events
       .publish(GlosEvent.Pudo.FreightHandedBack, { freightId: f.freightId, code: f.code, driverDid, driverName: this.driverNameOf(driverDid), reason: why, posterDid: this.senderDidOf(f), managerDid: assignedBy?.managerDid, destLabel: f.destLabel }, { source: 'pudo' })
@@ -5912,7 +5949,7 @@ export class DispatchService {
     const borderManifest = this.manifests?.pairOf(f) && (f.status === 'claimed' || f.status === 'in_transit') ? this.manifestCard(f) : undefined;
     // 2026-12-22 — who it is for, once it is this driver's: with several small packages aboard, which goes to whom.
     const forName = f.status === 'claimed' || f.status === 'in_transit' ? namedReceiverOf(f) : undefined;
-    return { ...(forName ? { forName } : {}), ...(f.labelled ? { labelled: true } : {}), ...(invoiceMissing ? { invoiceMissing: true } : {}), ...(invoiceToShow ? { invoiceToShow: true } : {}), ...(borderManifest ? { borderManifest } : {}), ...(sealMissing ? { sealMissing } : {}), ...(inspectionAsk ? { inspection: inspectionAsk } : {}), ...(desks.length ? { desks } : {}), ...(heldByAuthority ? { heldByAuthority } : {}), ...(passage ? { passage } : {}), ...(sealsToFind ? { seals: sealsToFind } : {}), ...(f.held ? { held: f.held } : {}), ...(f.status === 'in_transit' && this.tamper?.reportedAt(f.freightId, 'delivery') ? { doorReported: true } : {}), ...(f.settlement === 'between_parties' ? { paidByShipper: true } : {}), ...this.shipperUnpaidOf(f, Date.now()), ...(f.paidDirect ? { paidDirect: f.paidDirect } : {}), kind: 'freight', ref: f.freightId, code: f.code, pickupLocation: f.pickupLocation, pickupLabel: f.pickupLabel, destLabel: f.destLabel, destLocation: f.destLocation, weightKg: f.weightKg, ...(f.packages ? { packages: f.packages } : {}), ...(f.packaging ? { packaging: f.packaging } : {}), fragile: f.fragile, bulk: f.bulk, status: f.status, scheduledPickupAt: f.scheduledPickupAt, requiredCapabilities: f.requiredCapabilities, requiredEquipment: f.requiredEquipment, lockedPrice: f.lockedPrice, priceBreakdown: f.priceBreakdown, maxSpend: f.maxSpend, cargoClass: f.cargoClass, natureCode: f.natureCode, loadChecklist: loadSafetyItems({ bulk: f.bulk, fragile: f.fragile, requiredCapabilities: f.requiredCapabilities, ...(f.liveAnimals ? { animalKind: f.liveAnimals.kind } : {}) }), unloadChecklist: unloadSafetyItems(), tempBand: bandOf(f) ?? undefined, lastTempC: f.tempReadings?.length ? f.tempReadings[f.tempReadings.length - 1].celsius : undefined, tempBreached: f.tempBreached, pickupCountry: f.pickupCountry, destCountry: f.destCountry, bonded: f.bonded, bondCountry: f.bondCountry, ...(f.assignedBy ? { assignedBy: { ...(f.assignedBy.name ? { name: f.assignedBy.name } : {}), at: f.assignedBy.at } } : {}), ...(instructionsViewOf(f) ? { instructions: instructionsViewOf(f) } : {}), ...(workViewOf(f.work, f.dimensionsCm) ? { work: workViewOf(f.work, f.dimensionsCm) } : {}), ...(f.refusal && !f.refusal.decision ? { refusedUntil: f.refusal.decideBy } : {}), ...(f.refusal?.part && !f.refusal.decision ? { refusedPart: f.refusal.part.packages } : {}), ...(f.returnOf ? { returnOf: f.returnOf } : {}), ...(f.bringsBack ? { collectAtHub: { parcelId: f.bringsBack.parcelId, hubName: f.bringsBack.hubName, handed: Boolean(f.bringsBack.handedAt) } } : f.deliversParcel ? { collectAtHub: { parcelId: f.deliversParcel.parcelId, hubName: f.deliversParcel.shopName, handed: Boolean(f.deliversParcel.handedAt) } } : {}), ...(f.airTerminal ? { airTerminal: { side: f.airTerminal.side, awb: f.airTerminal.awb, airline: f.airTerminal.airline, handler: f.airTerminal.handler, pieces: f.airTerminal.pieces } } : {}), ...(f.truckFlight ? { truckFlight: truckFlightWords(f.truckFlight) } : {}), ...(f.fiscalCodes?.length ? { fiscalCodes: fiscalCardOf(f.fiscalCodes, Date.now()), fiscalCompliance: fiscalComplianceOf(f.fiscalCodes) } : {}), ...(f.status === 'claimed' && fiscalWordPending(f) ? { fiscalWordAwaited: true } : {}), ...(f.volumeM3 ? { volumeM3: f.volumeM3 } : {}), ...(f.deliveryCode && !f.posterConfirmedAt ? { deliveryCodeNeeded: true, ...(f.codeEmailedAt && f.receiverName ? { checkName: f.receiverName } : {}) } : {}) };
+    return { ...(forName ? { forName } : {}), ...(f.labelled ? { labelled: true } : {}), ...(invoiceMissing ? { invoiceMissing: true } : {}), ...(invoiceToShow ? { invoiceToShow: true } : {}), ...(borderManifest ? { borderManifest } : {}), ...(sealMissing ? { sealMissing } : {}), ...(inspectionAsk ? { inspection: inspectionAsk } : {}), ...(desks.length ? { desks } : {}), ...(heldByAuthority ? { heldByAuthority } : {}), ...(passage ? { passage } : {}), ...(sealsToFind ? { seals: sealsToFind } : {}), ...(f.held ? { held: f.held } : {}), ...(f.status === 'in_transit' && this.tamper?.reportedAt(f.freightId, 'delivery') ? { doorReported: true } : {}), ...(f.settlement === 'between_parties' ? { paidByShipper: true } : {}), ...this.shipperUnpaidOf(f, Date.now()), ...(f.paidDirect ? { paidDirect: f.paidDirect } : {}), kind: 'freight', ref: f.freightId, code: f.code, pickupLocation: f.pickupLocation, pickupLabel: f.pickupLabel, destLabel: f.destLabel, destLocation: f.destLocation, weightKg: f.weightKg, ...(f.packages ? { packages: f.packages } : {}), ...(f.packaging ? { packaging: f.packaging } : {}), fragile: f.fragile, bulk: f.bulk, status: f.status, scheduledPickupAt: f.scheduledPickupAt, requiredCapabilities: f.requiredCapabilities, requiredEquipment: f.requiredEquipment, lockedPrice: driverPayOf(f), ...(f.lockedPrice == null ? {} : { currency: lockedCurrencyOf(f) }), ...(f.driverPay ? {} : { priceBreakdown: f.priceBreakdown }), maxSpend: f.maxSpend, cargoClass: f.cargoClass, natureCode: f.natureCode, loadChecklist: loadSafetyItems({ bulk: f.bulk, fragile: f.fragile, requiredCapabilities: f.requiredCapabilities, ...(f.liveAnimals ? { animalKind: f.liveAnimals.kind } : {}) }), unloadChecklist: unloadSafetyItems(), tempBand: bandOf(f) ?? undefined, lastTempC: f.tempReadings?.length ? f.tempReadings[f.tempReadings.length - 1].celsius : undefined, tempBreached: f.tempBreached, pickupCountry: f.pickupCountry, destCountry: f.destCountry, bonded: f.bonded, bondCountry: f.bondCountry, ...(f.assignedBy ? { assignedBy: { ...(f.assignedBy.name ? { name: f.assignedBy.name } : {}), at: f.assignedBy.at } } : {}), ...(instructionsViewOf(f) ? { instructions: instructionsViewOf(f) } : {}), ...(workViewOf(f.work, f.dimensionsCm) ? { work: workViewOf(f.work, f.dimensionsCm) } : {}), ...(f.refusal && !f.refusal.decision ? { refusedUntil: f.refusal.decideBy } : {}), ...(f.refusal?.part && !f.refusal.decision ? { refusedPart: f.refusal.part.packages } : {}), ...(f.returnOf ? { returnOf: f.returnOf } : {}), ...(f.bringsBack ? { collectAtHub: { parcelId: f.bringsBack.parcelId, hubName: f.bringsBack.hubName, handed: Boolean(f.bringsBack.handedAt) } } : f.deliversParcel ? { collectAtHub: { parcelId: f.deliversParcel.parcelId, hubName: f.deliversParcel.shopName, handed: Boolean(f.deliversParcel.handedAt) } } : {}), ...(f.airTerminal ? { airTerminal: { side: f.airTerminal.side, awb: f.airTerminal.awb, airline: f.airTerminal.airline, handler: f.airTerminal.handler, pieces: f.airTerminal.pieces } } : {}), ...(f.truckFlight ? { truckFlight: truckFlightWords(f.truckFlight) } : {}), ...(f.fiscalCodes?.length ? { fiscalCodes: fiscalCardOf(f.fiscalCodes, Date.now()), fiscalCompliance: fiscalComplianceOf(f.fiscalCodes) } : {}), ...(f.status === 'claimed' && fiscalWordPending(f) ? { fiscalWordAwaited: true } : {}), ...(f.volumeM3 ? { volumeM3: f.volumeM3 } : {}), ...(f.deliveryCode && !f.posterConfirmedAt ? { deliveryCodeNeeded: true, ...(f.codeEmailedAt && f.receiverName ? { checkName: f.receiverName } : {}) } : {}) };
   }
 
   /**

@@ -1570,6 +1570,7 @@ export const words: Record<string, string> = {
   "help.find-work.note1": "“Pumzika” kwenye skrini ya zamu yako inakupa dakika 15, 30 au 45 bila ofa mpya, au “Hakuna ofa mpya hadi nianze tena” unapoendelea kuendesha. Kile unachobeba tayari hakiguswi.",
   "help.find-work.note2": "Kutaja bei kunahitaji mahali ulipo: bei inakokotolewa kutoka safari tupu ya kufikia mzigo.",
   "help.find-work.note3": "Ofa inaishi dakika kumi. Ile ambayo hukuweza kuiona bila mtandao ilikwenda kwa mwingine na haikuhesabiwi dhidi yako.",
+  "help.find-work.note4": "Bei ni kwa fedha ya nchi ambako mzigo unachukuliwa. Pale SeeBuyGet inapokulipa na akaunti yako ni ya fedha nyingine, unalipwa thamani ile ile kwa fedha yako, kwa kiwango cha ubadilishaji cha wakati mzigo ulipokuwa wako. Ukishakuwa wako, mzigo unaonyesha unachopata, kwa fedha yako mwenyewe.",
   "help.at-pickup.title": "Chukua mzigo: ukaguzi wakati wa kuchukua",
   "help.at-pickup.summary": "Wakati wa kuchukua programu inaomba kile hati ya mzigo inachohitaji kabla bidhaa hazijawa zako: ukaguzi wa usalama wa mzigo na picha ya mzigo uliofungwa vizuri, na pale unapohusika, ukaguzi, mihuri na hesabu.",
   "help.at-pickup.step1": "Kabla ya kwenda huko, angalia kadi ya mzigo. Mzigo ambao mtumaji bado hajathibitisha misimbo yake ya Romania au Bulgaria unasema “Inasubiri neno la mtumaji”: haupokelewi hadi mtumaji atoe neno hilo katika programu yake mwenyewe, kwa hiyo muulize kwanza.",

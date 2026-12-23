@@ -169,6 +169,8 @@ export function blockersFor(
     /** 2026-11-01 — a load bigger than the vehicle's declared load space; and the space not on record at all. */
     volume?: string | Said;
     volumeUnknown?: string | Said;
+    /** 2026-12-23 — priced in one money, its driver paid in another, and no exchange rate between the two: the take's words. */
+    noRate?: string | Said;
     indicativeCharge?: number;
     /**
      * What the crowd-sourced constraint map says about this road, computed by the caller.
@@ -228,6 +230,7 @@ export function blockersFor(
   if (ctx.pallets) out.push(blockerOf('physical', 'PALLETS_VEHICLE', ctx.pallets));
   if (ctx.work) out.push(blockerOf('resolvable', 'WORK_NOT_COVERED', ctx.work));
   if (ctx.volume) out.push(blockerOf('physical', 'OVER_VEHICLE_VOLUME', ctx.volume));
+  if (ctx.noRate) out.push(blockerOf('resolvable', 'NO_EXCHANGE_RATE', ctx.noRate));
   if (ctx.volumeUnknown) out.push(blockerOf('unknown', 'VOLUME_UNKNOWN', ctx.volumeUnknown));
   // Secured air cargo: carried only by a driver whose ID was seen (2026-10-29).
   if (ctx.secured) out.push(blockerOf('resolvable', 'SECURED_CARGO', ctx.secured));

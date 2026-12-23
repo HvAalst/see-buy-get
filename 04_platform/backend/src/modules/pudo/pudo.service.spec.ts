@@ -220,6 +220,7 @@ describe('PUDO Light', () => {
   let dids: DidService;
   let entities: EntityService;
   let books: BooksService;
+  let fx: FxService;
   let bagPlans: BagPlanService;
   let vault: IdentityVault;
   let core: OperationalStore;
@@ -296,7 +297,8 @@ describe('PUDO Light', () => {
     shopChoices = moduleRef.get(ShopChoiceService);
     unclaimedSvc = moduleRef.get(UnclaimedService);
     journeyPlans.onModuleInit();
-    moduleRef.get(FxService).seed(); // same reason as the entity seed: compile() runs no lifecycle hooks
+    fx = moduleRef.get(FxService);
+    fx.seed(); // same reason as the entity seed: compile() runs no lifecycle hooks
     books = moduleRef.get(BooksService);
     bagPlans = moduleRef.get(BagPlanService);
     books.reset(); // each test starts on clean books — the money is derived from them now
@@ -8602,14 +8604,125 @@ describe('PUDO Light', () => {
       const from = { lat: 0.31, lng: 32.58 };
       const to = { lat: 0.33, lng: 32.6 };
       const f = dispatch.registerFreight({ description: 'Shoes', pickupLocation: from, pickupLabel: 'Depot', pickupCountry: 'UG', betweenParties: true, destLabel: 'Shop', destLocation: to, weightKg: 5, packaging: 'bagged' });
+      // Their rates are in shillings of Kenya and the load in Uganda's: not offered while nobody has said what one is in the other.
+      expect(dispatch.suggest(ke.driver.did, { from, to }).filter((o) => o.ref === f.freightId)).toEqual([]);
+      thirtyToOne();
       const [offer] = dispatch.suggest(ke.driver.did, { from, to }).filter((o) => o.ref === f.freightId);
       dispatch.claim(offer.offerId);
       const locked = dispatch.findFreight(f.freightId)!;
       expect(locked).toMatchObject({ settlement: 'between_parties', lockedCurrency: 'UGX' });
-      expect(driverJobRowOf(locked).currency).toBe('UGX');
+      expect(locked.lockedPrice).toBeCloseTo(offer.price!.total * 30 * 1.015, 0);
+      expect(locked.driverPay).toBeUndefined(); // nothing of ours to pay out
+      expect(driverJobRowOf(locked)).toMatchObject({ earning: locked.lockedPrice, currency: 'UGX' });
       expect(fleetJobsToCsv([locked], () => 'Rate D').split('\n')[1]).toContain(',UGX,');
       const claim = { state: 'open', kind: 'damaged', description: 'Torn', raisedBy: 'did:x', raisedAt: locked.claimedAt! } as never;
       expect(dispatch.freightClaimRowOf({ ...locked, claim }, { sender: 'Somebody' })).toMatchObject({ carriage: locked.lockedPrice, currency: 'UGX' });
+    });
+
+    /** One Kenyan shilling is thirty Ugandan ones. */
+    const thirtyToOne = () => {
+      fx.setRate('KES', 130, 'test');
+      fx.setRate('UGX', 3900, 'test');
+    };
+
+    describe('where SeeBuyGet pays the driver in another money than the load’s (2026-12-23)', () => {
+      const from = { lat: 0.31, lng: 32.58 };
+      const to = { lat: 0.33, lng: 32.6 };
+      /** A Ugandan store's load, billed to its balance in Ugandan shillings, and a Kenyan fleet's driver, paid in Kenyan ones. */
+      const world = (more: { maxSpend?: number; commitMode?: 'negotiate' } = {}) => {
+        const ug = entities.forJurisdiction('UG') ?? uganda();
+        const ke = fleetIn('KE', [40]);
+        const store = vendors.register({ name: 'Kampala Store', country: 'UG' });
+        vendors.topUp(store.vendorId, 1_000_000);
+        const f = dispatch.registerFreight({ description: 'Shoes', pickupLocation: from, pickupLabel: 'Depot', pickupCountry: 'UG', shipperDid: store.vendorId, destLabel: 'Shop', destLocation: to, weightKg: 5, packaging: 'bagged', ...more });
+        const offers = () => dispatch.suggest(ke.driver.did, { from, to }).filter((o) => o.ref === f.freightId);
+        const owed = () => -books.balance(entities.requireForJurisdiction('KE').entityId, ACCOUNT_CODES.PAYABLE_PROVIDER, undefined, ke.manager.did) || 0;
+        const carry = () => {
+          dispatch.pickupFreight(f.freightId, ke.driver.did, { confirmed: requiredLoadKeys(f), securementPhotoId: photoBy(ke.driver.did) });
+          dispatch.deliverFreight(f.freightId, ke.driver.did, { confirmed: requiredUnloadKeys(), receiverName: 'At the gate', podPhotoId: photoBy(ke.driver.did) });
+        };
+        return { ug, ke, store, f, offers, owed, carry, now: () => dispatch.findFreight(f.freightId)! };
+      };
+
+      it('a price from the driver’s own rates is what they are paid, and the store is billed what it comes to in its own', () => {
+        thirtyToOne();
+        const w = world();
+        const [offer] = w.offers();
+        const theirs = offer.price!.total;
+        const before = vendors.balanceOf(w.store.vendorId)!;
+        dispatch.claim(offer.offerId);
+        const f = w.now();
+        expect(f).toMatchObject({ postedCurrency: 'UGX', lockedCurrency: 'KES', paidStatus: 'billed', driverPay: { amount: theirs, currency: 'KES', rateSource: 'test/test' } });
+        expect(f.lockedPrice).toBeCloseTo(theirs * 30 * 1.015, 0);
+        expect(f.priceBreakdown).toMatchObject({ total: f.lockedPrice, loadedKm: offer.price!.loadedKm });
+        expect(before - vendors.balanceOf(w.store.vendorId)!).toBeCloseTo(f.billed!.gross, 2);
+        expect(f.billed!.gross).toBeGreaterThanOrEqual(f.lockedPrice!);
+        // Every place the driver reads it: their pay, in their money.
+        expect(driverJobRowOf(f)).toMatchObject({ earning: theirs, currency: 'KES' });
+        expect(dispatch.claimsFor(w.ke.driver.did).find((c) => c.ref === f.freightId)).toMatchObject({ lockedPrice: theirs, currency: 'KES' });
+        expect(dispatch.driverJobsSummary(w.ke.driver.did, {} as never).earned).toBeCloseTo(theirs, 2);
+        expect(fleetJobsToCsv([f], () => 'Rate D').split('\n')[1]).toContain(`,${theirs},KES,`);
+        expect(driverJobsToCsv([f]).split('\n')[1]).toContain(`,${theirs},KES,`);
+        w.carry();
+        expect(w.owed()).toBeCloseTo(theirs, 2);
+      });
+
+      it('a price agreed for the load is what the store pays, and the driver is paid it at that day’s rate — taken back at the same one', () => {
+        thirtyToOne();
+        const w = world({ commitMode: 'negotiate' });
+        entities.setInsurance(w.ug.entityId, { lane: 'dedicated', freeLimit: 500_000 }, 'Amina Otieno');
+        const asked = dispatch.propose({ freightId: w.f.freightId, driverDid: w.ke.driver.did, from, price: 60_000 });
+        dispatch.acceptProposal(asked.proposalId);
+        expect(w.now()).toMatchObject({ lockedPrice: 60_000, lockedCurrency: 'KES', priceOrigin: 'negotiated', driverPay: { amount: 2_000, currency: 'KES' } });
+        fx.setRate('UGX', 7800, 'later'); // the rate moves on the road: what was agreed does not
+        w.carry();
+        expect(w.owed()).toBeCloseTo(2_000, 2); // it was 60,000 Kenyan shillings
+        dispatch.openFreightClaim(w.f.freightId, w.store.vendorId, { kind: 'damaged', description: 'Crushed' });
+        expect(dispatch.resolveFreightClaim(w.f.freightId, { decision: 'upheld', award: 15_000, note: 'The photo shows it' }).clawback).toMatchObject({ amount: 500 });
+        expect(w.owed()).toBeCloseTo(1_500, 2);
+        expect(dispatch.driverJobsSummary(w.ke.driver.did, {} as never).earned).toBeCloseTo(1_500, 2);
+      });
+
+      it('the assignment notice says the driver’s own pay, and a load given back keeps nothing of it', () => {
+        thirtyToOne();
+        const w = world();
+        const said = jest.spyOn(events, 'publish');
+        dispatch.assign(w.f.freightId, w.ke.driver.did, { managerDid: w.ke.manager.did, name: 'Office' });
+        const pay = w.now().driverPay!;
+        expect(said.mock.calls.find((c) => c[0] === GlosEvent.Pudo.FreightAssigned)![1]).toMatchObject({ earning: pay.amount, currency: 'KES' });
+        said.mockRestore();
+        const back = dispatch.handBack(w.f.freightId, w.ke.driver.did, 'A flat tyre');
+        expect(back).not.toHaveProperty('driverPay');
+        expect(back).not.toHaveProperty('lockedCurrency');
+      });
+
+      it('the load’s budget is held against their price in the load’s money, and the board says which money that is', () => {
+        thirtyToOne();
+        const w = world({ maxSpend: 1_000 }); // about 33 Kenyan shillings: the bare number of their price is under it, their price is not
+        expect(w.offers()).toEqual([]);
+        const row = dispatch.board({ driverDid: w.ke.driver.did, from }).find((r) => r.freightId === w.f.freightId)!;
+        expect(row.currency).toBe('UGX');
+        expect(row.price!.total).toBeLessThan(1_000);
+        expect(row.blockers.map((b) => b.code)).toContain('OVER_BUDGET');
+      });
+
+      it('is neither offered nor priced where nobody has said what one money is in the other', () => {
+        const w = world();
+        expect(w.offers()).toEqual([]);
+        expect(() => dispatch.assign(w.f.freightId, w.ke.driver.did, { managerDid: w.ke.manager.did })).toThrow(/priced in UGX and its driver is paid in KES/);
+        expect(w.now()).toMatchObject({ status: 'available' });
+        expect(w.now().lockedPrice).toBeUndefined();
+        // The board says so before anybody taps, in the take's own words.
+        const rowOf = (freightId: string, driverDid: string) => dispatch.board({ driverDid, from }).find((r) => r.freightId === freightId)!;
+        expect(rowOf(w.f.freightId, w.ke.driver.did)).toMatchObject({ canTake: false, blockers: expect.arrayContaining([expect.objectContaining({ code: 'NO_EXCHANGE_RATE', message: expect.stringMatching(/priced in UGX and its driver is paid in KES/) })]) });
+        const asked = world({ commitMode: 'negotiate' });
+        const direct = dispatch.registerFreight({ description: 'Bags', pickupLocation: from, pickupLabel: 'Depot', pickupCountry: 'UG', betweenParties: true, commitMode: 'negotiate', destLabel: 'Shop', destLocation: to, weightKg: 5, packaging: 'bagged' });
+        expect(rowOf(asked.f.freightId, asked.ke.driver.did).blockers.map((b) => b.code)).toContain('NO_EXCHANGE_RATE');
+        expect(rowOf(direct.freightId, asked.ke.driver.did).blockers.map((b) => b.code)).not.toContain('NO_EXCHANGE_RATE'); // a price in the load's money, paid between the two
+        expect(() => dispatch.propose({ freightId: asked.f.freightId, driverDid: asked.ke.driver.did, from, price: 60_000 })).toThrow(/priced in UGX and its driver is paid in KES/);
+        thirtyToOne();
+        expect(rowOf(w.f.freightId, w.ke.driver.did).blockers.map((b) => b.code)).not.toContain('NO_EXCHANGE_RATE');
+      });
     });
   });
 
@@ -12020,6 +12133,7 @@ describe('PUDO Light', () => {
     const domesticTz = dispatch.registerFreight({ description: 'Cement', pickupLocation: pickup, pickupLabel: 'Arusha yard', destLabel: 'Moshi site', destLocation: pickup, weightKg: 200, packaging: 'palletised', pickupCountry: 'TZ', destCountry: 'TZ' });
     expect(offered(domesticTz.freightId)).toBeUndefined();
 
+    fx.setRate('TZS', 2600, 'test'); // priced in Tanzania's money, by a truck priced in Kenya's (2026-12-23)
     borders.set({ from: 'KE', to: 'TZ', cabotage: 'allowed', crossings: [{ name: 'Namanga', hours: '06:00–22:00' }], regionalInsurance: ['COMESA Yellow Card'], maxWeightKg: 150 }, 'Amina');
     expect(offered(domesticTz.freightId)).toBeDefined();
 

@@ -27,6 +27,7 @@ export const EN_REFUSALS_DISPATCH = {
   'refuse.dispatch.onDutyHOverThe': 'On duty {onDuty} h — over the {limit} h limit. End the shift and rest before taking another load',
   'refuse.dispatch.theShipperHasRuledOut': 'The shipper has ruled out your body type for this load — it is their choice, not a limit of your vehicle',
   'refuse.dispatch.thisLoadSPriceNow': 'This load\'s price now exceeds the shipper\'s budget — it stays open for a cheaper vehicle or a cooler market',
+  'refuse.dispatch.noRateForThisLoad': 'This load is priced in {load} and its driver is paid in {driver}. There is no exchange rate between the two yet, so it cannot be taken',
   'refuse.dispatch.thisLoadIsTakenAt': 'This load is taken at the offered price — claim it instead of proposing one',
   'refuse.dispatch.nameAPriceAboveZero': 'Name a price above zero',
   'refuse.dispatch.coupleToAVehicleBefore': 'Couple to a vehicle before offering to carry a load',

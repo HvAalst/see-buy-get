@@ -1570,6 +1570,7 @@ export const words: Record<string, string> = {
   "help.find-work.note1": "“Pauze nemen” op het scherm van je dienst geeft je 15, 30 of 45 minuten zonder nieuwe aanbiedingen, of “Geen nieuwe aanbiedingen tot ik weer begin” terwijl je doorrijdt. Wat je al meeneemt blijft ongemoeid.",
   "help.find-work.note2": "Een prijs noemen heeft je positie nodig: de prijs wordt berekend uit de lege rit om de lading te bereiken.",
   "help.find-work.note3": "Een aanbieding leeft tien minuten. Eentje die je zonder bereik niet kon zien, ging naar iemand anders en wordt je niet aangerekend.",
+  "help.find-work.note4": "Een prijs is in het geld van het land waar de lading wordt opgehaald. Betaalt SeeBuyGet je en is je rekening in ander geld, dan krijg je dezelfde waarde in jouw geld, tegen de wisselkoers van het moment waarop de lading van jou werd. Is de lading van jou, dan staat erbij wat je verdient, in je eigen geld.",
   "help.at-pickup.title": "Een lading ophalen: de controles bij het ophalen",
   "help.at-pickup.summary": "Bij het ophalen vraagt de app wat de vrachtbrief nodig heeft voordat de goederen van jou zijn: de veiligheidscontrole van de lading en een foto van de vastgezette lading, en waar die gelden, de inspectie, de zegels en het aantal.",
   "help.at-pickup.step1": "Kijk voordat je erheen rijdt naar de kaart van de lading. Een lading waarvan de afzender de Roemeense of Bulgaarse codes nog niet heeft verklaard, zegt “Wacht op het woord van de afzender”: hij wordt pas overgenomen als de afzender dat woord in de eigen app geeft, dus vraag het eerst.",

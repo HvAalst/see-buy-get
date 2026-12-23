@@ -26,6 +26,7 @@ export const AR_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.onDutyHOverThe': 'ساعات العمل {onDuty} h: تجاوزت الحد {limit} h. أنهِ الوردية واسترح قبل أخذ حمولة أخرى',
   'refuse.dispatch.theShipperHasRuledOut': 'استبعد الشاحن نوع هيكل مركبتك لهذه الحمولة: هذا اختياره وليس قيدًا في مركبتك',
   'refuse.dispatch.thisLoadSPriceNow': 'سعر هذه الحمولة تجاوز الآن ميزانية الشاحن: تبقى مفتوحة لمركبة أرخص أو سوق أهدأ',
+  'refuse.dispatch.noRateForThisLoad': 'سعر هذه الحمولة بعملة {load} وسائقها يتقاضى أجره بعملة {driver}. لا يوجد بعد سعر صرف بين العملتين، لذلك لا يمكن أخذها',
   'refuse.dispatch.thisLoadIsTakenAt': 'هذه الحمولة تُؤخذ بالسعر المعروض: خذها بدلًا من اقتراح سعر',
   'refuse.dispatch.nameAPriceAboveZero': 'حدّد سعرًا أكبر من صفر',
   'refuse.dispatch.coupleToAVehicleBefore': 'اربط مركبة قبل عرض نقل حمولة',
