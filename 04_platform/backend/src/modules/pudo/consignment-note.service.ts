@@ -8,11 +8,8 @@ import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { positionWords } from './handover-position';
-import { gsinHumanReadable } from '../../foundation/gs1/gs1';
-import { qrSvgGroup } from '../../foundation/label/qr';
-import { COPY_CHECK_CAPTION, copyCheckLink, copyCheckQr, fingerprintInFours } from './copy-check';
 import { MailService } from '../../foundation/mail/mail.service';
-import { appUrl, helpUrl } from '../../foundation/mail/mail.templates';
+import { appUrl } from '../../foundation/mail/mail.templates';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { AccountService } from './account.service';
 import { AgentService } from './agent.service';
@@ -32,10 +29,9 @@ import { NETWORK_CURRENCY } from './pudo.config';
 import { VendorService } from './vendor.service';
 import { BusinessService } from './business.service';
 import { ConsignmentNote, NoteParty } from './consignment-note.types';
+import { consignmentNotePage, noteTime as when } from './consignment-note.page';
 import { CommercialInvoiceService } from './commercial-invoice.service';
 import { ShipperCodesService } from './shipper-codes.service';
-import { noteFingerprint } from './note-archive.types';
-import { retentionFor, retentionWords } from './retention';
 import { exceptionsInWords } from './receiving';
 import { said, type Said } from './notice-words/say';
 import { TelemetryService } from './telemetry.service';
@@ -645,95 +641,9 @@ export class ConsignmentNoteService implements OnModuleInit {
 
   /* ------------------------------------------------------------------ the page -- */
 
+  /** The note as a page to read and to print, on one A4 (consignment-note.page.ts). */
   htmlFor(n: ConsignmentNote): string {
-    const e = escapeHtml;
-    const party = (p: NoteParty | undefined, extra?: string) =>
-      p ? `<b>${e(p.name)}</b>${p.address ? `<br>${e(p.address)}` : '<br><span class="empty">Address not recorded</span>'}${p.country ? `<br>${e(p.country)}` : ''}${p.gln ? `<br>GLN ${e(p.gln)}` : ''}${extra ? `<br>${extra}` : ''}${p.did ? `<br><span class="did">${e(p.did)}</span>` : ''}` : '<span class="empty">—</span>';
-    const list = (xs: string[]) => (xs.length ? xs.map((x) => `<div>${e(x)}</div>`).join('') : '<span class="empty">None</span>');
-    const box = (no: number | string, label: string, body: string, cls = '') => `<div class="box ${cls}"><div class="box__h"><span class="no">${no}</span>${e(label)}</div><div class="box__b">${body}</div></div>`;
-    const conf = (c: ConsignmentNote['confirmations']['sender'] | undefined, missing: string) =>
-      c ? `<b>${e(c.by)}</b><br>${e(when(c.at))}<br><span class="how">${e(c.how)}</span>${c.reservations ? `<br><b>${e(c.reservations)}</b>` : ''}${c.remarks ? `<br>${e(c.remarks)}` : ''}` : `<span class="empty">${e(missing)}</span>`;
-    const cancelledLine = n.cancelled ? `Cancelled by the ${n.cancelled.by} ${when(n.cancelled.at)} — ${n.cancelled.reason}` : '';
-    // Box 24 before delivery: every failed attempt, then the honest gap. After: the confirmation, then the claim.
-    const box24missing = n.cancelled ? cancelledLine : n.refused ? n.refused.line : n.attempts.length ? `Not yet delivered — ${n.attempts.length} attempt(s), see box 18` : 'Not yet delivered';
-    const claimLines = n.claim ? `<div class="claim"><b>${e(n.claim.line)}</b>${n.claim.decision ? `<br>${e(n.claim.decision)}` : '<br><span class="empty">Not yet decided</span>'}</div>` : '';
-    const sha = noteFingerprint(n);
-    const qr = n.trackingUrl ? `<svg viewBox="0 0 120 120" width="120" height="120" aria-label="Tracking code">${qrSvgGroup(n.trackingUrl, 0, 0, 120)}</svg>` : '';
-    const g = n.goods;
-    // The driver and the vehicle belong to whoever carried it: under box 17 when that is a successive carrier.
-    const carrierExtra = [n.carrier?.cover ? e(n.carrier.cover) : '', n.successive?.length ? 'Contracted with the sender; carried by the carrier in box 17' : [n.carrier?.driverName ? `Driver: ${e(n.carrier.driverName)}` : '', n.carrier?.plate ? `Vehicle: ${e(n.carrier.plate)}${n.carrier.vehicleClass ? ` (${e(n.carrier.vehicleClass)})` : ''}` : ''].filter(Boolean).join('<br>')].filter(Boolean).join('<br>');
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${e(n.number)} — ${e(n.title)}</title>
-<style>
-  @page { size: A4; margin: 12mm; }
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 16px; font: 12px/1.45 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #111; background: #fff; }
-  .sheet { max-width: 800px; margin: 0 auto; }
-  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 10px; }
-  h1 { font-size: 18px; margin: 0; letter-spacing: .02em; }
-  .sub { color: #444; margin: 4px 0 0; font-size: 11px; max-width: 60ch; }
-  .num { font: 700 16px/1.2 ui-monospace, Menlo, Consolas, monospace; text-align: right; }
-  .num small { display: block; font: 11px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; color: #444; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid #111; }
-  .box { border: 1px solid #111; margin: -1px 0 0 -1px; padding: 6px 8px; min-height: 58px; break-inside: avoid; }
-  .box.wide { grid-column: 1 / -1; }
-  .box__h { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #444; margin-bottom: 4px; }
-  .no { display: inline-block; min-width: 18px; font-weight: 700; color: #111; margin-right: 6px; }
-  .box__b { font-size: 12px; }
-  .empty { color: #777; }
-  .did, .how { color: #555; font-size: 10px; word-break: break-all; }
-  .claim { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #999; }
-  table.goods { width: 100%; border-collapse: collapse; }
-  table.goods th, table.goods td { text-align: left; padding: 3px 6px; border-bottom: 1px solid #ccc; vertical-align: top; font-size: 12px; }
-  table.goods th { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #444; }
-  footer { margin-top: 10px; font-size: 10px; color: #555; display: flex; justify-content: space-between; gap: 12px; }
-  /* The fingerprint of this exact copy. Four parties holding four printed sheets can compare one line
-     and know whether they are holding the same document — which is the thing paper did by being paper. */
-  .fp { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8px; color: #777; word-break: break-all; }
-  /* The same fingerprint, scannable: the code carries the whole check link, so nobody types 64 characters.
-     Beside it the fingerprint in groups of four, for comparing two sheets by eye. */
-  .check { display: flex; gap: 8px; align-items: flex-start; flex: 0 0 310px; }
-  .check__code { display: flex; flex-direction: column; align-items: center; flex: none; width: 100px; font-size: 9px; font-weight: 700; color: #111; text-align: center; line-height: 1.2; }
-  .fp4 { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; color: #222; word-spacing: 1px; }
-  @media (max-width: 560px) { footer { flex-direction: column; } .check { flex-basis: auto; } }
-  .status { display: inline-block; padding: 1px 8px; border: 1px solid #111; border-radius: 10px; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
-  /* On paper only: which original this sheet is, and a line for a signature by hand. */
-  .paper { display: none; }
-  @media print { body { padding: 0; } .paper { display: block; } .hand { display: block; margin-top: 10px; border-top: 1px dotted #555; padding-top: 2px; font-size: 9px; color: #555; } }
-</style></head><body><div class="sheet">
-<header>
-  <div>
-    <h1>${e(n.title)}</h1>
-    <p class="sub">${e(lawStatement(n))}</p>
-    <p class="sub paper">Original for: ☐ the sender &nbsp; ☐ the goods &nbsp; ☐ the carrier</p>
-    <p class="sub"><span class="status">${e(n.status.replace('_', ' '))}</span></p>
-  </div>
-  <div class="num">${e(n.number)}<small>Load ${e(n.code)}${n.trackingKey ? ` · Tracking ${e(n.trackingKey)}` : ''}${n.gsin ? ` · Shipment GSIN ${e(gsinHumanReadable(n.gsin))}` : ''}</small>${qr}</div>
-</header>
-<div class="grid">
-  ${box(1, 'Sender (name, address, country)', party(n.sender) + (n.agent ? `<br><span class="how">Booked by ${e(n.agent.name)} as agent for the sender</span>` : ''))}
-  ${box(16, 'Carrier (name, address, country)', party(n.carrier, carrierExtra) || '')}
-  ${box(2, 'Consignee (name, address, country)', party(n.consignee))}
-  ${box(17, 'Successive carriers', n.successive?.length ? n.successive.map((s) => party(s, [s.driverName ? `Driver: ${e(s.driverName)}` : '', s.plate ? `Vehicle: ${e(s.plate)}${s.vehicleClass ? ` (${e(s.vehicleClass)})` : ''}` : '', s.takenOverAt ? `Took the goods over ${e(when(s.takenOverAt))}` : 'Has not yet taken the goods over', s.via ? `Passed on by ${e(s.via)}` : '', s.cover ? e(s.cover) : ''].filter(Boolean).join('<br>'))).join('<hr>') : '<span class="empty">None</span>')}
-  ${box(3, 'Place of delivery of the goods (place, country)', `<b>${e(n.delivery.place)}</b>${n.delivery.country ? `<br>${e(n.delivery.country)}` : ''}${n.delivery.gln ? `<br>GLN ${e(n.delivery.gln)}` : ''}${n.delivery.at ? `<br>Delivered ${e(when(n.delivery.at))}` : ''}${n.delivery.position ? `<br><small>${e(n.delivery.position)}</small>` : ''}`)}
-  ${box(18, 'Carrier’s reservations and observations', list(n.reservations))}
-  ${box(4, 'Place and date of taking over the goods (place, country, date)', `<b>${e(n.takingOver.place)}</b>${n.takingOver.country ? `<br>${e(n.takingOver.country)}` : ''}<br>${n.takingOver.at ? e(when(n.takingOver.at)) : '<span class="empty">Not yet taken over</span>'}${n.takingOver.position ? `<br><small>${e(n.takingOver.position)}</small>` : ''}`)}
-  ${box(19, 'Special agreements', (n.agreements?.length ? list(n.agreements) : '') + (n.kind === 'national' ? 'Carried under the network’s terms; this note stands as the consignment note where no national form applies.' : n.agreements?.length ? '' : '<span class="empty">None</span>'))}
-  ${box(5, 'Documents attached', list(n.documents))}
-  ${box(20, 'To be paid by', `${n.carriage.amount != null ? `<b>${e(String(n.carriage.amount))} ${e(n.carriage.currency ?? '')}</b><br>` : ''}${e(n.carriage.note)}`)}
-  ${box('6–12', 'Goods', `<table class="goods"><tr><th>Marks / description</th><th>Packages</th><th>Method of packing</th><th>Nature of the goods</th><th>Gross weight</th><th>Volume</th></tr><tr><td>${e(g.description)}${g.marks?.length ? `<br><span class="did">${g.marks.map((m) => e(m)).join('<br>')}</span>` : ''}${g.fragile ? '<br><i>Fragile</i>' : ''}${g.dangerous ? `<br><b>${e(dangerousWords(g))}</b>` : ''}</td><td>${g.packages == null ? (g.packaging === 'loose' ? 'In bulk' : '<span class="empty">Not stated by the sender</span>') : g.packages}</td><td>${g.packaging ? e(g.packaging) : '<span class="empty">—</span>'}</td><td>${e(g.natureWords ?? g.nature)}${g.temperatureBand ? `<br>${e(g.temperatureBand)}` : ''}</td><td>${e(String(g.grossKg))} kg</td><td>${g.volumeM3 != null ? `${e(String(g.volumeM3))} m³` : '<span class="empty">—</span>'}</td></tr></table>`, 'wide')}
-  ${n.seals?.length ? box('', 'Seals on the load — their numbers and what became of each', list(n.seals), 'wide') : ''}
-  ${n.gpsWatch?.length ? box('', 'Positions for RO e-Transport — the GPS watch of each vehicle that carried it', list(n.gpsWatch), 'wide') : ''}
-  ${box(13, 'Sender’s instructions', list(n.instructions))}
-  ${box(14, 'Instructions as to payment for carriage', e(n.carriage.paidBy === 'sender' ? 'Carriage paid' : n.carriage.paidBy === 'between-parties' ? 'Carriage settled between the parties' : 'Not yet agreed'))}
-  ${box(21, 'Established in / on', `<b>${e(n.established.place)}</b><br>${e(when(n.established.at))}`)}
-  ${box(15, 'Cash on delivery', '<span class="empty">None — the network never collects cash on delivery</span>')}
-  ${box(22, 'Signature and stamp of the sender', conf(n.confirmations.sender, '') + HAND)}
-  ${box(23, 'Signature and stamp of the carrier', conf(n.confirmations.carrier, n.cancelled ? 'Never taken over — the load was cancelled' : 'Not yet taken over') + HAND)}
-  ${box(24, 'Goods received — signature and stamp of the consignee', (n.confirmations.consignee ? conf(n.confirmations.consignee, '') + (n.refused ? `<div class="claim"><b>${e(n.refused.line)}</b></div>` : '') : `<span class="empty">${box24missing}</span>`) + claimLines + HAND, 'wide')}
-</div>
-<footer><span>Issued by the SeeBuyGet network from its records of this load. Every box is filled from a recorded act; a box that says it is not recorded is not recorded.<br>${e(electronicLine(n))}<br>How this electronic note is made out, kept intact, read, confirmed at delivery, added to and replaced by paper: ${e(helpUrl('electronic-note'))}<br>Box numbers as on the classic CMR form; the IRU’s 2007 model numbers them differently.<br>${e(retentionWords(retentionFor({ finishedAt: n.delivery.at, hasClaim: Boolean(n.claim) })))}</span><span class="check"><span class="check__code">${copyCheckQr(sha, 100)}${e(COPY_CHECK_CAPTION)}</span><span>${e(n.number)}<br><span class="fp4">${e(fingerprintInFours(sha))}</span><br><span class="fp">Check this copy: ${e(copyCheckLink(sha))}</span></span></span></footer>
-</div></body></html>`;
+    return consignmentNotePage(n);
   }
 }
 
@@ -781,16 +691,6 @@ const NATURE_WORDS: Record<string, string> = {
   HUM: 'Medicines and aid',
 };
 
-/**
- * DANGEROUS GOODS AS THE NOTE SAYS THEM (box 9): "UN1263 Paint, class 3, packing group III" — or, where the sender
- * declared none, that it did not: a box that says "dangerous" and nothing more is not the recognised description.
- */
-export function dangerousWords(g: Pick<ConsignmentNote['goods'], 'dangerousGoods'>): string {
-  const d = g.dangerousGoods;
-  if (!d) return 'Dangerous goods — UN number, proper shipping name, class and packing group not given by the sender';
-  return `Dangerous goods: ${d.unNumber} ${d.properShippingName}, class ${d.hazardClass}${d.packingGroup ? `, packing group ${d.packingGroup}` : ''}`;
-}
-
 /** The note's title, by the law it is under. */
 export const NOTE_TITLE: Record<RoadRegime, string> = {
   cmr: 'CMR — International consignment note',
@@ -798,35 +698,6 @@ export const NOTE_TITLE: Record<RoadRegime, string> = {
   contract: 'International road consignment note',
   national: 'Consignment note (CMR layout)',
 };
-
-/** A line for a signature by hand, shown on paper only: a printed note signed as the paper originals are. */
-const HAND = '<span class="hand paper">Signed on paper:</span>';
-
-/**
- * THE STATEMENT OF THE LAW (CMR Art. 6(1)(k); Northern Corridor Protocol No. 6, Art. 21): the convention the carriage is
- * under, in its own words — or, between two countries no convention joins, that none does. Which national law then
- * governs is not for the note to say.
- */
-export function lawStatement(n: Pick<ConsignmentNote, 'kind' | 'takingOver' | 'delivery'>): string {
-  if (n.kind === 'cmr') return 'This carriage is subject, notwithstanding any clause to the contrary, to the Convention on the Contract for the International Carriage of Goods by Road (CMR).';
-  if (n.kind === 'northern_corridor') return 'This carriage is subject, notwithstanding any clause to the contrary, to the provisions of Protocol No. 6 (road transport) of the Northern Corridor Transit and Transport Agreement.';
-  if (n.kind === 'contract') {
-    const from = n.takingOver.country ?? 'the country of taking over';
-    const to = n.delivery.country ?? 'the country of delivery';
-    return `No international convention on the carriage of goods by road applies between ${from} and ${to}: neither is a party to the CMR, and they are not both members of the Northern Corridor agreement. This carriage is under its contract and the national law that governs it.`;
-  }
-  return 'Same layout and numbering as the CMR note, used for every consignment on the network — including where no national form exists.';
-}
-
-/**
- * WHAT AN ELECTRONIC NOTE IS WORTH HERE (e-CMR Protocol, Arts. 2 and 5): equal to the CMR note between two of its parties;
- * elsewhere, the record the parties agreed — from which a printed note is signed where paper is asked for.
- */
-export function electronicLine(n: Pick<ConsignmentNote, 'kind' | 'electronic' | 'takingOver' | 'delivery'>): string {
-  if (n.kind === 'cmr' && n.electronic) return 'Made out electronically under the Additional Protocol to the CMR concerning the electronic consignment note (e-CMR, 2008), in force between these two countries.';
-  if (n.kind === 'cmr') return `Made out electronically. The e-CMR Protocol is not in force between ${n.takingOver.country ?? 'these countries'} and ${n.delivery.country ?? 'the country of delivery'}: where a paper note is asked for, this one is printed and signed by hand by the sender and the carrier.`;
-  return 'Made out electronically, confirmed by each party from its own sign-in. Where a paper note is asked for, this one is printed and signed by hand by the sender and the carrier.';
-}
 
 /**
  * Who confirmed it for the sender: the person, for the business — and, where an expeditor booked it, as agent for the
@@ -868,16 +739,6 @@ export function gpsWatchLine(s: TransportTelemetrySession): string {
   const silences = s.longestGapMin ? `longest silence ${s.longestGapMin} min; ${long === 1 ? '1 silence' : `${long} silences`} of ${RO_SIGNAL_LOST_MIN} min or more` : 'no silence over 2 minutes';
   const ended = s.closedAt ? `watch ended ${when(s.closedAt)}: ${CLOSED_WORDS[s.closedBy ?? ''] ?? s.closedBy}` : 'watch still open';
   return `Vehicle ${vehicle}, positions from ${PROVIDER_WORDS[s.provider] ?? s.provider} (watch ${s.sessionId}): ${romania}; ${s.pings} positions; ${silences}; ${ended}`;
-}
-
-function when(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return `${d.getUTCDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]} ${d.getUTCFullYear()}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
-}
-
-export function escapeHtml(value: string): string {
-  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 /**

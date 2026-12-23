@@ -17,12 +17,12 @@ import { ownTouch } from './sheetDrag';
 /** A note as the server draws it: its own page rule, its boxes that must not split, and what it says for paper only. */
 const NOTE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>CMR-FRT-001 — Consignment note</title>
 <style>
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4; margin: 8mm; }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 16px; font: 12px/1.45 sans-serif; color: #111; background: #fff; }
-  .box { border: 1px solid #111; padding: 6px 8px; min-height: 58px; break-inside: avoid; }
+  body { margin: 0; padding: 16px; font: 12px/1.3 sans-serif; color: #111; background: #fff; }
+  .box { border: 1px solid #111; padding: 3px 6px 4px; break-inside: avoid; }
   .paper { display: none; }
-  @media print { body { padding: 0; } .paper { display: block; } .hand { display: block; margin-top: 10px; } }
+  @media print { body { padding: 0; } .sheet { min-height: 280mm; } .second { min-height: 0; break-before: page; } .paper { display: block; } }
 </style></head><body><div class="sheet"><p class="paper">Original for: the sender</p><div class="box">1 Sender</div></div></body></html>`;
 
 const LABELS = `<!doctype html><html><head><style>
@@ -45,8 +45,8 @@ afterEach(() => {
 
 describe('the page as the paper asks for it', () => {
   it('reads the paper’s own size and margins: an A4 note, a 100 × 150 mm label with none, A4 where nothing is said', () => {
-    expect(paperPageOf(NOTE)).toEqual({ width: 210, height: 297, margin: [12, 12, 12, 12], said: true });
-    expect(printedArea(paperPageOf(NOTE))).toEqual({ width: 703, height: 1032 });
+    expect(paperPageOf(NOTE)).toEqual({ width: 210, height: 297, margin: [8, 8, 8, 8], said: true });
+    expect(printedArea(paperPageOf(NOTE))).toEqual({ width: 733, height: 1062 });
     expect(paperPageOf(LABELS)).toMatchObject({ width: 100, height: 150, margin: [0, 0, 0, 0] });
     expect(printedArea(paperPageOf(LABELS))).toEqual({ width: 378, height: 567 });
     expect(paperPageOf('<style>@page { size: A4 landscape; margin: 1cm 2cm; }</style>')).toMatchObject({ width: 297, height: 210, margin: [10, 20, 10, 20] });
@@ -54,10 +54,19 @@ describe('the page as the paper asks for it', () => {
   });
 
   it('the fixture is the server’s note: its page rule and its print-only lines are the renderer’s own', () => {
-    const server = readFileSync(join('..', 'backend', 'src', 'modules', 'pudo', 'consignment-note.service.ts'), 'utf8');
-    expect(server).toContain('@page { size: A4; margin: 12mm; }');
-    expect(server).toContain('.box { border: 1px solid #111; margin: -1px 0 0 -1px; padding: 6px 8px; min-height: 58px; break-inside: avoid; }');
-    expect(server).toContain('@media print { body { padding: 0; } .paper { display: block; }');
+    const server = readFileSync(join('..', 'backend', 'src', 'modules', 'pudo', 'consignment-note.page.ts'), 'utf8');
+    expect(server).toContain('@page { size: A4; margin: 8mm; }');
+    expect(server).toMatch(/\.box \{ padding: 3px 6px 4px; min-width: 0; break-inside: avoid;/);
+    expect(server).toMatch(/@media print \{\s+body \{ padding: 0;/);
+    expect(server).toContain('    .paper { display: block; }');
+  });
+
+  it('2026-12-23 — the note is made to fill one A4: its sheet is no taller than the page the preview cuts, and its second page begins a page', () => {
+    const server = readFileSync(join('..', 'backend', 'src', 'modules', 'pudo', 'consignment-note.page.ts'), 'utf8');
+    const tall = Number(/\.sheet \{ max-width: none; min-height: (\d+)mm;/.exec(server)?.[1]);
+    expect(tall).toBeGreaterThan(270);
+    expect(tall * (96 / 25.4)).toBeLessThan(printedArea(paperPageOf(NOTE)).height);
+    expect(columnBreaks(printRules(server))).toContain('.second { break-before: column; }');
   });
 });
 
@@ -76,13 +85,13 @@ describe('the preview leaves the print untouched', () => {
   });
 
   it('shows what the paper says for paper only, and cuts it into pages one printed area wide and tall', () => {
-    const doc = previewDoc(NOTE, 1, { width: 703, height: 1032 });
+    const doc = previewDoc(NOTE, 1, { width: 733, height: 1062 });
     expect(doc).toContain('.paper { display: block; }');
-    expect(doc).toContain('columns: 703px !important');
-    expect(doc).toContain('height: 1032px !important');
+    expect(doc).toContain('columns: 733px !important');
+    expect(doc).toContain('height: 1062px !important');
     // Page 2 is the same paper shifted one page to the left.
-    expect(doc).toContain('translateX(-703px)');
-    expect(previewDoc(NOTE, 0, { width: 703, height: 1032 })).toContain('translateX(0px)');
+    expect(doc).toContain('translateX(-733px)');
+    expect(previewDoc(NOTE, 0, { width: 733, height: 1062 })).toContain('translateX(0px)');
   });
 
   it('says a page break the paper asks for again as a column break, and keeps a box whole', () => {
@@ -94,7 +103,7 @@ describe('the preview leaves the print untouched', () => {
   });
 
   it('drawn whole where the columns do not take: nothing shifted, so nothing is hidden', () => {
-    const doc = previewDoc(NOTE, 0, { width: 703, height: 1032 }, true);
+    const doc = previewDoc(NOTE, 0, { width: 733, height: 1062 }, true);
     expect(doc).not.toContain('columns:');
     expect(doc).not.toContain('translateX');
     expect(withoutPreview(doc)).toBe(NOTE);
@@ -111,14 +120,14 @@ const fakeDoc = (columnWidth: string, rects: Array<{ left: number; bottom: numbe
 
 describe('how many pages it came to', () => {
   it('counts the columns the paper reached: its last box on the second page is two pages', () => {
-    expect(paperLayoutOf(fakeDoc('703px', [{ left: 16, bottom: 900 }, { left: 703 + 16, bottom: 300 }]), { width: 703, height: 1032 })).toEqual({ pages: 2 });
+    expect(paperLayoutOf(fakeDoc('733px', [{ left: 16, bottom: 900 }, { left: 733 + 16, bottom: 300 }]), { width: 733, height: 1062 })).toEqual({ pages: 2 });
     expect(paperLayoutOf(fakeDoc('378px', [{ left: 0, bottom: 567 }, { left: 378, bottom: 567 }, { left: 756, bottom: 567 }]), { width: 378, height: 567 })).toEqual({ pages: 3 });
-    expect(paperLayoutOf(fakeDoc('703px', [{ left: 16, bottom: 400 }]), { width: 703, height: 1032 })).toEqual({ pages: 1 });
+    expect(paperLayoutOf(fakeDoc('733px', [{ left: 16, bottom: 400 }]), { width: 733, height: 1062 })).toEqual({ pages: 1 });
   });
 
   it('a browser that did not lay it out in columns shows it whole, as one long page — never cut at the first page’s foot', () => {
-    expect(paperLayoutOf(fakeDoc('auto', [{ left: 16, bottom: 400 }]), { width: 703, height: 1032 })).toEqual({ tall: true });
-    expect(paperLayoutOf(fakeDoc('703px', [{ left: 16, bottom: 2400 }]), { width: 703, height: 1032 })).toEqual({ tall: true });
+    expect(paperLayoutOf(fakeDoc('auto', [{ left: 16, bottom: 400 }]), { width: 733, height: 1062 })).toEqual({ tall: true });
+    expect(paperLayoutOf(fakeDoc('733px', [{ left: 16, bottom: 2400 }]), { width: 733, height: 1062 })).toEqual({ tall: true });
   });
 });
 
@@ -128,8 +137,8 @@ describe('the sheet draws the pages, scaled to fit', () => {
     const html = renderToString(<PaperSheet state={shown(page())} startsAs={{ pages: 2 }} />);
     // 390 less the sheet's padding, give back the ground's bleed, less its own padding: 350 px for a 794 px page.
     expect(html).toContain(`transform:scale(${(350 / 794).toFixed(4)})`);
-    expect(html).toContain('width:794px;height:1123px;padding:45px 45px 45px 45px');
-    expect(html).toContain('width="703" height="1032"');
+    expect(html).toContain('width:794px;height:1123px;padding:30px 30px 30px 30px');
+    expect(html).toContain('width="733" height="1062"');
     expect((html.match(/<iframe/g) ?? []).length).toBe(2);
     expect(html).toContain(t('common.doc.page', { n: 1, of: 2 }));
     expect(html).toContain(t('common.doc.page', { n: 2, of: 2 }));
@@ -137,7 +146,7 @@ describe('the sheet draws the pages, scaled to fit', () => {
     // Larger, to read from the phone.
     expect(html).toContain(t('common.doc.actualSize'));
     // The second frame is the same paper shifted: hidden from a screen reader, which reads it once from the first.
-    expect(html).toContain('style="width:703px;height:1032px" aria-hidden="true" tabindex="-1"></iframe>');
+    expect(html).toContain('style="width:733px;height:1062px" aria-hidden="true" tabindex="-1"></iframe>');
     expect((html.match(/aria-hidden="true" tabindex="-1"><\/iframe>/g) ?? []).length).toBe(1);
   });
 

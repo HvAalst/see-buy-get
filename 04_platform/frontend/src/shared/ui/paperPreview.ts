@@ -6,7 +6,7 @@
  * its own paper size (`@page`). Shown as it was, in a frame the phone's width, it reflowed to the phone and nobody could
  * see what would come out of the printer. So each page is now drawn as the printer will draw it:
  *
- *   - the frame is the width of the paper's printed area (A4 less its margins: 186 mm), never the phone's, so the
+ *   - the frame is the width of the paper's printed area (A4 less its margins: 194 mm for the note), never the phone's, so the
  *     paper's own layout — and any rule it keys to a width — is the printed one;
  *   - what the paper says only for print (`@media print`: the "Original for" line, the lines for a signature by hand)
  *     is shown too, copied into a style for the SCREEN alone;

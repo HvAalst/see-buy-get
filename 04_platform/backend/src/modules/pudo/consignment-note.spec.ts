@@ -203,7 +203,7 @@ describe('the consignment note', () => {
     expect(n.instructions.slice(0, 2)).toEqual(['For customs: Cleared at Malaba by Pwani Clearing', 'Uncleared goods, carried in bond: the carrier needs a transit licence of Kenya']);
     const html = service.htmlFor(n);
     expect(html).toContain('Dangerous goods: UN1263 Paint, class 3, packing group III');
-    expect(html).toContain('<td>Chemicals</td>');
+    expect(html).toContain('<br>Chemicals<br>'); // box 9: the goods in common words, under what the sender called them
     expect(html).not.toContain('HAZ-CHEM ·');
     // Dangerous, and nothing declared: the note says what is missing rather than "dangerous" alone.
     const bare = service.htmlFor(service.build(base({ natureCode: 'HAZ-FLAM', requiredCapabilities: ['hazmat'] } as never)));
