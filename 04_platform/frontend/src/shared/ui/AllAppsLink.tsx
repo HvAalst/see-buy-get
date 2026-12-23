@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import { useT } from '../i18n';
 import { frontDoorLink } from '../frontDoor';
 import { AppsSheet } from './AppLauncher';
+import { Icon } from './Icon';
 import type { MyAppsApi } from '../account/myApps';
 import { keptCarry, withCarry } from '../account/carry';
 
@@ -24,7 +25,8 @@ export function AllAppsLink({ buttonClass = 'btn btn--link', myApps, carry }: { 
   return (
     <>
       <button type="button" class={buttonClass} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        {t('common.allApps')}
+        <Icon name="grid" size={20} class="btn__ic" />
+        <span>{t('common.allApps')}</span>
       </button>
       <AppsSheet open={open} onClose={() => setOpen(false)} myApps={myApps} carry={carry} />
     </>
@@ -43,7 +45,8 @@ export function SignUpLink({ role }: { role: 'pudo' | 'driver' | 'mdp' | 'fleet'
   const [carry] = useState(() => keptCarry());
   return (
     <a class="btn btn--link" {...door} href={withCarry(`${door.href}?join=${role}`, carry)}>
-      {t('common.signUp')}
+      <Icon name="plus" size={20} class="btn__ic" />
+      <span>{t('common.signUp')}</span>
     </a>
   );
 }

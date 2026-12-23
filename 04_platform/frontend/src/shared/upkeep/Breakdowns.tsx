@@ -106,13 +106,13 @@ export function OpenBreakdown({ care, api, act, busy, office = true }: { care: V
               <Button full={false} chevron={false} busy={busy} disabled={busy} onClick={() => void byPhone(h.at)}>
                 {t('fleet.brk.byPhoneYes')}
               </Button>
-              <Button variant="link" full={false} onClick={() => setPhoning(null)}>
+              <Button variant="link" icon="close" full={false} onClick={() => setPhoning(null)}>
                 {t('fleet.care.cancel')}
               </Button>
             </div>
           </div>
         ) : (
-          <Button key={h.at} variant="link" full={false} onClick={() => setPhoning(h.at)}>
+          <Button key={h.at} variant="link" icon="phone" full={false} onClick={() => setPhoning(h.at)}>
             {waiting.length > 1 ? `${t('fleet.brk.byPhone')} · ${h.toDriverName}` : t('fleet.brk.byPhone')}
           </Button>
         ),
@@ -135,7 +135,7 @@ export function OpenBreakdown({ care, api, act, busy, office = true }: { care: V
                     <span class="row__s">{t('fleet.brk.room', { kg: k.roomKg.toLocaleString(readerLocale()) })}</span>
                   </span>
                   <span class="row__end">
-                    <Button variant="link" full={false} disabled={busy} onClick={() => void moveTo(k.driverDid)}>
+                    <Button variant="link" icon="pin" full={false} disabled={busy} onClick={() => void moveTo(k.driverDid)}>
                       {t('fleet.brk.moveHere')}
                     </Button>
                   </span>
@@ -143,14 +143,14 @@ export function OpenBreakdown({ care, api, act, busy, office = true }: { care: V
               ))}
             </ul>
             <p class="hint">{t('fleet.brk.moveHint')}</p>
-            <Button variant="link" full={false} onClick={() => setTakers(null)}>
+            <Button variant="link" icon="close" full={false} onClick={() => setTakers(null)}>
               {t('fleet.care.cancel')}
             </Button>
           </>
         ) : (
           <>
             <p class="hint">{t('fleet.brk.takeOverHint')}</p>
-            <Button variant="link" full={false} onClick={() => void findTakers()}>
+            <Button variant="link" icon="repeat" full={false} onClick={() => void findTakers()}>
               {t('fleet.brk.move')}
             </Button>
           </>
@@ -177,17 +177,17 @@ export function OpenBreakdown({ care, api, act, busy, office = true }: { care: V
             <Button full={false} chevron={false} busy={busy} disabled={busy || !note.trim()} onClick={() => void resolve()}>
               {t(outcome === 'workshop' ? 'fleet.brk.saveWorkshop' : 'fleet.brk.saveBack')}
             </Button>
-            <Button variant="link" full={false} onClick={() => setOutcome(null)}>
+            <Button variant="link" icon="close" full={false} onClick={() => setOutcome(null)}>
               {t('fleet.care.cancel')}
             </Button>
           </div>
         </>
       ) : (
         <span style="display:flex;gap:2px 16px;flex-wrap:wrap">
-          <Button variant="link" full={false} onClick={() => { setOutcome('back_on_road'); setNote(''); }}>
+          <Button variant="link" icon="check" full={false} onClick={() => { setOutcome('back_on_road'); setNote(''); }}>
             {t('fleet.brk.back')}
           </Button>
-          <Button variant="link" full={false} onClick={() => { setOutcome('workshop'); setNote(''); }}>
+          <Button variant="link" icon="settings" full={false} onClick={() => { setOutcome('workshop'); setNote(''); }}>
             {t('fleet.brk.workshop')}
           </Button>
         </span>
@@ -247,13 +247,13 @@ export function RecordBreakdown({ care, api, act, busy }: { care: VehicleCare; a
             <Button full={false} chevron={false} busy={busy} disabled={busy || !cause || !note.trim()} onClick={() => void record()}>
               {t('fleet.brk.recordSave')}
             </Button>
-            <Button variant="link" full={false} onClick={() => setRecording(false)}>
+            <Button variant="link" icon="close" full={false} onClick={() => setRecording(false)}>
               {t('fleet.care.cancel')}
             </Button>
           </div>
         </>
       ) : (
-        <Button variant="link" full={false} onClick={() => setRecording(true)}>
+        <Button variant="link" icon="warning" full={false} onClick={() => setRecording(true)}>
           {t('fleet.brk.record')}
         </Button>
       )}

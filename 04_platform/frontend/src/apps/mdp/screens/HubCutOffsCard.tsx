@@ -87,11 +87,11 @@ export function HubCutOffsCard({ sbg, mdpId, staff, owner = false, clockAsk = nu
         {/* 2026-12-10 — the owner: in place of the explaining text, "learn more"; its last step opens a stop's week. */}
         <div class="btnrow">
           {mayChoose && view.zone ? (
-            <Button variant="link" full={false} chevron={false} onClick={openChoice}>
+            <Button variant="link" icon="clock" full={false} chevron={false} onClick={openChoice}>
               {t('mdp.cutOffs.changeClock')}
             </Button>
           ) : null}
-          <Button variant="link" full={false} chevron={false} onClick={() => setLearning(true)}>
+          <Button variant="link" icon="help" full={false} chevron={false} onClick={() => setLearning(true)}>
             {t('mdp.cutOffsGuide.learnMore')}
           </Button>
         </div>
@@ -212,7 +212,7 @@ function ClockSheet({ clocks, current, save, onClose, onSaved }: { clocks: HubCl
           </div>
         ))}
       </div>
-      <Button variant="link" disabled={busy !== null} onClick={onClose}>
+      <Button variant="link" icon="close" disabled={busy !== null} onClick={onClose}>
         {t('mdp.cutOffs.keep')}
       </Button>
     </Sheet>
@@ -257,11 +257,11 @@ function CutOffSheet({ stop, save, onClose, onSaved }: { stop: HubCutOffStop; sa
         {t('mdp.cutOffs.save')}
       </Button>
       {any ? (
-        <Button variant="link" disabled={busy} onClick={() => void send(cutOffForm(undefined))}>
+        <Button variant="link" icon="trash" disabled={busy} onClick={() => void send(cutOffForm(undefined))}>
           {t('mdp.cutOffs.remove')}
         </Button>
       ) : null}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('mdp.cutOffs.keep')}
       </Button>
     </Sheet>

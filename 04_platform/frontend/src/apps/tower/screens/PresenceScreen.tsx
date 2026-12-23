@@ -1431,8 +1431,8 @@ function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state
     const r = await client.api.presenceTesterCode(jurisdiction, phoneHash);
     setBusy(false);
     if (r.error) return setFailed(refusalSentence(r.error));
-    const made = r.data as unknown as { code: string; until: string };
-    setShown({ name, code: made.code, until: made.until });
+    const made = r.data as unknown as { code: string; until: string; hasPin?: boolean };
+    setShown({ name, code: made.code, until: made.until, ...(made.hasPin ? { hasPin: true } : {}) });
     await load();
   };
   const message = shown ? t('tower.presence.testers.codeMessage', { code: shown.code }) : '';
@@ -1494,7 +1494,7 @@ function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state
         <div class="twr-presedit__effect" data-tester-code>
           <span class="cfield__label">{t('tower.presence.testers.codeFor', { name: shown.name })}</span>
           <div class="ctbl__strong" style="font-size:1.6em;letter-spacing:0.15em">{shown.code}</div>
-          <p class="chint">{t('tower.presence.testers.codeHint', { when: when(shown.until) })}</p>
+          <p class="chint">{t(shown.hasPin ? 'tower.presence.testers.codeHintPin' : 'tower.presence.testers.codeHint', { when: when(shown.until) })}</p>
           <div class="twr-presedit__act">
             <a class="cbtn cbtn--primary cbtn--sm" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer">
               {t('tower.presence.testers.codeWhatsApp')}

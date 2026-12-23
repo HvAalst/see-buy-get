@@ -161,7 +161,7 @@ export function AgentsScreen({ state, actions }: { state: HomeState; actions: Ho
                       ) : null}
 
                       {a.handle ? (
-                        <Button variant="link" full={false} onClick={() => void actions.openProfile(a.handle!)}>
+                        <Button variant="link" icon="home" full={false} onClick={() => void actions.openProfile(a.handle!)}>
                           {t('home.agents.open', { handle: a.handle })}
                         </Button>
                       ) : null}
@@ -179,7 +179,7 @@ export function AgentsScreen({ state, actions }: { state: HomeState; actions: Ho
         </section>
       ) : null}
 
-      <Button variant="link" onClick={() => actions.go('welcome')}>
+      <Button variant="link" icon="chevronLeft" onClick={() => actions.go('welcome')}>
         {t('home.agents.back')}
       </Button>
     </div>

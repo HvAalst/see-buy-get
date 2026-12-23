@@ -72,7 +72,7 @@ export function HubLevelCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; mdp
               {t('mdp.level.change')}
             </Button>
           ) : null}
-          <Button variant="link" full={false} chevron={false} onClick={() => setLearning(true)}>
+          <Button variant="link" icon="help" full={false} chevron={false} onClick={() => setLearning(true)}>
             {t('mdp.levelGuide.learnMore')}
           </Button>
         </div>
@@ -164,7 +164,7 @@ function LevelSheet({ view, onClose, save, onSaved }: { view: HubLevelView; onCl
       <Button chevron={false} busy={busy} disabled={!fine} onClick={() => void send()}>
         {t('mdp.level.save')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('mdp.level.keep')}
       </Button>
     </Sheet>

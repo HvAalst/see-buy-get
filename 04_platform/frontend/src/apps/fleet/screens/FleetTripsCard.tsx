@@ -85,19 +85,19 @@ function FleetTripRow({ trip, actions, today, busy }: { trip: SavedTrip; actions
       {trip.postError ? <p class="hint hint--danger" role="alert">{t('fleet.trips.postError', { why: trip.postError })}</p> : null}
       <div class="linkcol">
         {trip.next && !trip.paused ? (
-          <Button variant="link" full={false} disabled={busy} onClick={() => void actions.skipTrip(trip.tripId, trip.next!.day, true)}>
+          <Button variant="link" icon="refresh" full={false} disabled={busy} onClick={() => void actions.skipTrip(trip.tripId, trip.next!.day, true)}>
             {t('fleet.trips.skipNext')}
           </Button>
         ) : null}
         {trip.skips.length ? (
-          <Button variant="link" full={false} disabled={busy} onClick={() => void actions.skipTrip(trip.tripId, trip.skips[0], false)}>
+          <Button variant="link" icon="refresh" full={false} disabled={busy} onClick={() => void actions.skipTrip(trip.tripId, trip.skips[0], false)}>
             {t('fleet.trips.unskip')}
           </Button>
         ) : null}
-        <Button variant="link" full={false} disabled={busy} onClick={() => void actions.pauseTrip(trip.tripId, !trip.paused)}>
+        <Button variant="link" icon={trip.paused ? 'play' : 'pause'} full={false} disabled={busy} onClick={() => void actions.pauseTrip(trip.tripId, !trip.paused)}>
           {t(trip.paused ? 'fleet.trips.resume' : 'fleet.trips.pause')}
         </Button>
-        <Button variant="link" full={false} danger disabled={busy} onClick={() => void actions.removeTrip(trip.tripId)}>
+        <Button variant="link" icon="trash" full={false} danger disabled={busy} onClick={() => void actions.removeTrip(trip.tripId)}>
           {t('fleet.trips.delete')}
         </Button>
       </div>
@@ -223,7 +223,7 @@ function AddTrip({ state, actions, onDone }: { state: FleetState; actions: Fleet
       <Button chevron={false} busy={busy} disabled={!bodies} onClick={() => void save()}>
         {t('fleet.trips.save')}
       </Button>
-      <Button variant="link" onClick={onDone}>
+      <Button variant="link" icon="close" onClick={onDone}>
         {t('fleet.trips.keep')}
       </Button>
     </div>

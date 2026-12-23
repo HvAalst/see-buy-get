@@ -6,7 +6,6 @@ import { useT } from '../i18n';
 import { useMapOrWords } from '../mapOrWords';
 import { toPlaceWords } from '../placewords';
 import { Button } from './Button';
-import { Icon } from './Icon';
 import { OpenInMaps } from './OpenInMaps';
 import { ReadAloud } from './ReadAloud';
 import { StaticMap } from './StaticMap';
@@ -91,11 +90,8 @@ export function PlaceView({ point, country, mapLabel, openInMaps = true, ...word
       <PlaceWords {...words} point={point} under={showMap}>
         {showMap && openInMaps ? <OpenInMaps point={point} label={t('common.place.openInMaps')} show /> : null}
         {!showMap && online ? (
-          <Button variant="link" full={false} onClick={() => setAsked(true)}>
-            <span class="btn__row">
-              <Icon name="pin" size={20} />
-              {t('common.place.showMap')}
-            </span>
+          <Button variant="link" icon="pin" full={false} onClick={() => setAsked(true)}>
+            {t('common.place.showMap')}
           </Button>
         ) : null}
       </PlaceWords>

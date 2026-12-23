@@ -107,7 +107,7 @@ export function OrderHandOn({ order, api, hasPartners, lists, onDone }: { order:
               </div>
             </div>
           ) : (
-            <Button variant="link" chevron={false} onClick={() => setGivingBack(true)}>
+            <Button variant="link" icon="refresh" chevron={false} onClick={() => setGivingBack(true)}>
               {t('fleet.handOn.handBackCta', { fleet: order.fromFleetName ?? '' })}
             </Button>
           )
@@ -161,7 +161,7 @@ export function OrderHandOn({ order, api, hasPartners, lists, onDone }: { order:
         ) : (
           <p class="hint">{t('fleet.handOn.noPartners')}</p>
         )}
-        <Button variant="link" chevron={false} disabled={busy} onClick={() => void run(() => api.releaseOrders([order.freightId]))}>
+        <Button variant="link" icon="home" chevron={false} disabled={busy} onClick={() => void run(() => api.releaseOrders([order.freightId]))}>
           {t('fleet.handOn.releaseCta')}
         </Button>
         <p class="hint">{t('fleet.handOn.releaseHint')}</p>
@@ -241,7 +241,7 @@ export function PartnersCard({ api, lists, onChanged }: { api: Api | null; lists
                             {t('fleet.partners.newCode')}
                           </Button>
                         ) : null}
-                        <Button variant="link" chevron={false} disabled={busy} onClick={() => void run(() => api!.endPartner(p.partnershipId))}>
+                        <Button variant="link" icon="close" chevron={false} disabled={busy} onClick={() => void run(() => api!.endPartner(p.partnershipId))}>
                           {t('fleet.partners.end')}
                         </Button>
                       </span>
@@ -326,7 +326,7 @@ export function PartnersCard({ api, lists, onChanged }: { api: Api | null; lists
                       <span class="row__s">{t(p.mayPassOn ? 'fleet.partners.theyAllow' : 'fleet.partners.theyDoNotAllow')}</span>
                     </span>
                     <span class="row__end">
-                      <Button variant="link" chevron={false} disabled={busy} onClick={() => void run(() => api!.endPartner(p.partnershipId))}>
+                      <Button variant="link" icon="close" chevron={false} disabled={busy} onClick={() => void run(() => api!.endPartner(p.partnershipId))}>
                         {t('fleet.partners.end')}
                       </Button>
                     </span>

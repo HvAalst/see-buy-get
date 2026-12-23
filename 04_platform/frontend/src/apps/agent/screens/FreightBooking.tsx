@@ -375,7 +375,7 @@ function FreightCheck({ state, onChange }: { state: AgentState; onChange: (step:
         title={title}
         aside={
           <button type="button" class="linkbtn" aria-label={t('agent.freightSteps.changeAria', { part: title })} onClick={() => onChange(key)}>
-            {t('agent.freightSteps.change')}
+            <Icon name="edit" size={18} class="btn__ic" />{t('agent.freightSteps.change')}
           </button>
         }
       >

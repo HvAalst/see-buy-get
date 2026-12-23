@@ -89,7 +89,7 @@ export function HandOversView({ sbg, did }: { sbg: SbgClient; did: string }) {
                   <Button variant="outline" chevron={false} busy={busy === o.manifestId} onClick={() => void answer(o.manifestId, t('agent.handovers.handed'))}>
                     {t('agent.handovers.handed')}
                   </Button>
-                  <Button variant="link" onClick={() => (setOther(o.manifestId), setWords(''))}>
+                  <Button variant="link" icon="chat" onClick={() => (setOther(o.manifestId), setWords(''))}>
                     {t('agent.handovers.other')}
                   </Button>
                 </>

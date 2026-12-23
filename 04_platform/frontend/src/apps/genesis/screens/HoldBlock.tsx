@@ -95,7 +95,7 @@ export function HoldBlock({ freightId, hold, client, upload, onChanged }: { frei
         <Button chevron={false} disabled={!kind || words.trim().length < 3 || (needsPhoto && !photo)} busy={busy} onClick={() => void send()}>
           {t('send.hold.send')}
         </Button>
-        <Button variant="link" onClick={() => setOpen(false)}>
+        <Button variant="link" icon="close" onClick={() => setOpen(false)}>
           {t('common.cancel')}
         </Button>
       </Sheet>

@@ -72,7 +72,7 @@ export function ZonesServedCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; 
                       <b>{z.name}</b> <span class="hint">{[km(z), z.how ? t(`mdp.zones.how.${z.how}` as MessageKey) : ''].filter(Boolean).join(' · ')}</span>
                     </span>
                     {!staff ? (
-                      <Button variant="link" full={false} busy={busy === z.code} onClick={() => void change(z, false)}>
+                      <Button variant="link" icon="close" full={false} busy={busy === z.code} onClick={() => void change(z, false)}>
                         {t('mdp.zones.stop')}
                       </Button>
                     ) : null}
@@ -98,7 +98,7 @@ export function ZonesServedCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; 
                       <span>
                         {z.name} <span class="hint">{km(z)}</span>
                       </span>
-                      <Button variant="link" full={false} busy={busy === z.code} onClick={() => void change(z, true)}>
+                      <Button variant="link" icon="check" full={false} busy={busy === z.code} onClick={() => void change(z, true)}>
                         {t('mdp.zones.serve')}
                       </Button>
                     </li>
@@ -110,7 +110,7 @@ export function ZonesServedCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; 
         ) : null}
         {/* 2026-12-10 — the owner: in place of the explaining text, "learn more"; its last step brings the reader to the zones near. */}
         <div class="btnrow">
-          <Button variant="link" full={false} chevron={false} onClick={() => setLearning(true)}>
+          <Button variant="link" icon="help" full={false} chevron={false} onClick={() => setLearning(true)}>
             {t('mdp.zonesGuide.learnMore')}
           </Button>
         </div>

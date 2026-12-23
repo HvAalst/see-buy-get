@@ -27,6 +27,10 @@ describe('a sign-up kept through a reload', () => {
     const kept = joinSnapshot({ screen: 'join', roleId: 'driver', step: 'pin', form: { ...EMPTY_JOIN, recoveryEmail: 'me@example.com' }, pinEmail: 'first' }, T0);
     expect(joinRestored(kept, kindOf, T0 + 5 * 60_000)).toMatchObject({ roleId: 'driver', step: 'pin', pinEmail: 'first', form: { recoveryEmail: 'me@example.com' } });
     expect(joinRestored(kept, kindOf, T0 + JOIN_KEPT_MS + 1)).toBeNull();
+    // 2026-12-23 — a number that has its PIN is asked for that one again, never for a new one, after a reload.
+    expect(joinRestored(kept, kindOf, T0)?.samePin).toBe(false);
+    const known = joinSnapshot({ screen: 'join', roleId: 'fleet', step: 'about', form: EMPTY_JOIN, pinEmail: null, samePin: true }, T0);
+    expect(joinRestored(known, kindOf, T0 + 60_000)).toMatchObject({ step: 'pin', samePin: true });
     expect(joinRestored(null, kindOf, T0)).toBeNull();
   });
 

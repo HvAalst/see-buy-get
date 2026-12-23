@@ -12,7 +12,7 @@ import { countryOfNumber } from '../../shared/phone/dial';
 import type { Agreement, AgreementHere } from '../../shared/documents/documents';
 import type { MessageKey, Translate } from '../../shared/i18n';
 import { THIN_MARKET_LOADS } from '../../shared/market';
-import { pinGuessable } from '../../shared/account/pin';
+import { pinGuessable, readDeviceKey } from '../../shared/account/pin';
 import { energyFits, energyMissing } from '../../shared/vehicleEnergy';
 import { readerLocale } from '../../shared/i18n';
 import { criminalRecordAsked } from '../../shared/criminalRecordAsked';
@@ -481,10 +481,16 @@ export function prevStep(kind: JoinKind, step: JoinStep, papers = false, shop = 
 }
 
 /**
+ * 2026-12-23 — does this phone or browser already sign in with this number (the key it was handed when a code was typed on it)? Only
+ * a driver and a fleet sign in with a number and a PIN; a shop, a hub and a store have an email address and a password.
+ */
+export const numberKnownHere = (role: RoleSpec, phone: string): boolean => (role.kind === 'driver' || role.kind === 'fleet') && phoneLooksValid(phone) && Boolean(readDeviceKey(normalizePhone(phone)));
+
+/**
  * What still blocks THIS step. Returning the blocker (not a boolean) lets the CTA say the
  * next thing to do — the pattern every wizard in this product uses.
  */
-export function stepBlocker(role: RoleSpec, step: JoinStep, f: JoinForm, t: Translate, notJoinable?: string[]): string | null {
+export function stepBlocker(role: RoleSpec, step: JoinStep, f: JoinForm, t: Translate, notJoinable?: string[], samePin = false): string | null {
   switch (step) {
     case 'phone':
       // THE COUNTRY FIRST (the owner, 2026-10-30, refused at the map after a pin and a message: "the country selector
@@ -497,7 +503,10 @@ export function stepBlocker(role: RoleSpec, step: JoinStep, f: JoinForm, t: Tran
     case 'pin':
       if (!/^\d{5}$/.test(f.pin)) return t('home.block.pin');
       // Too easy to guess: said before anything is sent — the server refuses the same PINs (2026-10-25).
-      if (pinGuessable(f.pin)) return t('account.pin.guessable');
+      // Not of the PIN they already have (2026-12-23): that one is typed to sign in, not chosen.
+      if (!samePin && pinGuessable(f.pin)) return t('account.pin.guessable');
+      // Signed in, a fleet's person is asked on the papers step, where they have not agreed to what counts now.
+      if (samePin && role.kind === 'fleet') return null;
       // The PIN is where a person's account is made: every sign-up agrees first (2026-10-25).
       return f.agreement ? null : t('agreement.needed');
     case 'papers':

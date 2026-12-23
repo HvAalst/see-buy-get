@@ -286,7 +286,7 @@ export function PlacePicker({
             <Button chevron={false} onClick={close}>
               {t('place.sheet.use')}
             </Button>
-            <Button variant="link" busy={here.state === 'asking'} onClick={() => void locate(true)}>
+            <Button variant="link" icon="pin" busy={here.state === 'asking'} onClick={() => void locate(true)}>
               {t('place.sheet.here')}
             </Button>
           </>

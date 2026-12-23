@@ -114,11 +114,11 @@ export function PaymentsToYouSheet({ read, onClose }: { read: ReadPayouts; onClo
       <PayoutRows rows={rows} t={t} />
       {total ? <p class="hint">{t('payouts.shown', { shown: rows.length, total })}</p> : null}
       {rows.length < total ? (
-        <Button variant="link" full={false} busy={busy} onClick={() => void more(rows.length)}>
+        <Button variant="link" icon="chevronDown" full={false} busy={busy} onClick={() => void more(rows.length)}>
           {t('payouts.more')}
         </Button>
       ) : null}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="check" onClick={onClose}>
         {t('common.done')}
       </Button>
     </Sheet>

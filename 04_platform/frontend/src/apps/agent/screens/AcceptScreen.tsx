@@ -224,7 +224,7 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
             {pm.papers && papersSeen !== pm.parcelId ? <p class="hint" style="margin-top:8px">{t('agent.accept.papersFirst')}</p> : null}
             {pm.status === 'Created' && booked ? (
               <>
-                <Button variant="link" onClick={() => setRefusing(true)}>
+                <Button variant="link" icon="close" onClick={() => setRefusing(true)}>
                   {t('agent.refuse.open')}
                 </Button>
                 <RefuseAtCounterSheet
@@ -449,7 +449,7 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
             {state.acceptedLabel.cash ? <Note tone="info" icon="wallet" title={t('agent.accept.walkInCash', { amount: money(state.acceptedLabel.cash.amount, state.acceptedLabel.cash.currency) })} detail="" /> : null}
             <PlaceNote place={state.acceptedLabel.place} />
             <TakenInLabel label={state.acceptedLabel} onThermal={(id) => void actions.thermalLabel(id)} busy={state.busy === 'thermal'} />
-            <Button variant="link" onClick={actions.dismissAcceptedLabel}>
+            <Button variant="link" icon="check" onClick={actions.dismissAcceptedLabel}>
               {t('agent.accept.doneAnother')}
             </Button>
           </>
@@ -530,9 +530,11 @@ export function DestinationCard({ state, actions }: { state: AgentState; actions
       ) : null}
       {/* Ticked, the map and the other shops fold away (the owner, 2026-11-05): one link brings them back. */}
       {here ? (
-        <button type="button" class="linkbtn" style="margin-top:12px" onClick={() => actions.pickDest({ did: '', zone: '', shopName: '' })}>
-          {t('agent.accept.hereOther')}
-        </button>
+        <div class="linkcol">
+          <Button variant="link" icon="home" onClick={() => actions.pickDest({ did: '', zone: '', shopName: '' })}>
+            {t('agent.accept.hereOther')}
+          </Button>
+        </div>
       ) : (
         <OtherShops state={state} actions={actions} />
       )}

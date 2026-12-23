@@ -19,7 +19,7 @@ export function PaidDirectSheet({ open, code, amount, office = false, notPaid = 
       <Button busy={busy} onClick={onYes}>
         {words.yes}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon={notPaid ? 'chevronLeft' : 'close'} onClick={onClose}>
         {notPaid ? t('common.paidDirect.back') : t('common.paidDirect.notYet')}
       </Button>
     </Sheet>

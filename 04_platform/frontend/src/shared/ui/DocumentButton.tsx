@@ -1,7 +1,6 @@
 import type { Result, SbgClient } from '../../lib/sbg';
 import { useNoteLinks } from '../archive/useNoteLinks';
 import { Button } from './Button';
-import { Icon } from './Icon';
 import { fetchPaper, PaperSheet, usePaper, type KeptDocument, type PaperLook } from './PaperSheet';
 
 export type { KeptDocument } from './PaperSheet';
@@ -31,8 +30,8 @@ export function DocumentButton({ label, title, fetch, variant = 'link', kept, lo
           {label}
         </button>
       ) : (
-        <Button variant={variant} full={false} chevron={false} busy={paper.loading} onClick={open}>
-          <Icon name="paper" size={20} /> {label}
+        <Button variant={variant} icon="paper" full={false} chevron={false} busy={paper.loading} onClick={open}>
+          {label}
         </Button>
       )}
       <PaperSheet state={paper} look={look} share={shares ? { links, title: note!.title } : undefined} />

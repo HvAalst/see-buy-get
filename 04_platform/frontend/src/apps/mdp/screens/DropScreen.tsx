@@ -92,7 +92,7 @@ export function DropScreen({ state, actions, sbg }: DropScreenProps) {
                 <Note tone="warn" icon="warning" title={t('common.bag.mismatchTitle')} detail={t('common.bag.mismatchBody')} />
                 {/* 2026-12-04 — as the server counted them: the third holds the bag. */}
                 {state.drop.tries ? <p class="hint">{t('common.bag.wrongSoFar', { wrong: state.drop.tries.wrong, holdsAt: state.drop.tries.holdsAt })}</p> : null}
-                <Button variant="link" full={false} onClick={() => setReporting(true)}>
+                <Button variant="link" icon="warning" full={false} onClick={() => setReporting(true)}>
                   {t('common.bag.mismatchReport')}
                 </Button>
               </>

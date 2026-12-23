@@ -41,12 +41,12 @@ import { infoPageOf, type InfoPage } from './pages';
 import { directoryPageOf, type DirectoryPage } from './directory';
 import { readLinkKey } from '../../shared/archive/documentLink';
 import { readReportKey } from '../../shared/damage/damageReport';
-import { carriedForm, carriedStep, countriesOf, driverSendsPapers, EMPTY_JOIN, fleetSignupBody, nextStep, readDeepLink, MARKET_REACH_KM, normalizePhone, onlyJoinable, prevStep, roleById, signupBody, stepBlocker, type JoinForm, type JoinStep, type RoleSpec } from './logic';
+import { carriedForm, carriedStep, countriesOf, driverSendsPapers, EMPTY_JOIN, fleetSignupBody, nextStep, readDeepLink, MARKET_REACH_KM, normalizePhone, numberKnownHere, onlyJoinable, prevStep, roleById, signupBody, stepBlocker, type JoinForm, type JoinStep, type RoleSpec } from './logic';
 import { saveShopDeviceKey } from '../../shared/account/shopDevice';
 import { isPinReset } from '../../shared/account/recovery';
 import { captureInvite } from '../../shared/invite';
 import { readEmailLink } from './emailLink';
-import { takeCarry, type Carried, enrollPerson, mySignups, sendPapersAgain, sendShopPapers as sendShopPapersApi, signUpDriver, signUpFleet, uploadPaper, uploadShopPaper as uploadShopPaperApi, type FleetSignupView, type PersonSession } from './api';
+import { takeCarry, type Carried, enrollPerson, openWithPin, mySignups, sendPapersAgain, sendShopPapers as sendShopPapersApi, signUpDriver, signUpFleet, uploadPaper, uploadShopPaper as uploadShopPaperApi, type FleetSignupView, type PersonSession } from './api';
 import { refusalSentence } from '../../shared/ui/ErrorNote';
 
 export type Screen = 'welcome' | 'roles' | 'join' | 'signin' | 'market' | 'store' | 'profile' | 'agents' | 'verify' | 'document' | 'report' | 'link' | 'town' | 'help' | 'info' | 'directory' | 'zones';
@@ -139,8 +139,11 @@ export interface HomeState {
   shopPapersSent: boolean;
   /** The PIN step asks for a recovery email too: a first PIN (`first`), or a PIN replaced on a new device (`reset`). */
   pinEmail: 'first' | 'reset' | null;
-  /** 2026-11-04 — a carried sign-up whose number already opens with a PIN: that PIN is asked, not a new one. */
-  carriedPin: boolean;
+  /**
+   * The number already opens with a PIN, and that one is asked, not a new one: carried from a signed-in app (2026-11-04), known on
+   * this phone or browser, or said so by the server once its code was typed (2026-12-23).
+   */
+  samePin: boolean;
   /** The fleets this person signed up before, read after the PIN. Null until then. */
   fleetSignups: FleetSignupView[] | null;
   /** They have a sign-up already and chose to sign up another fleet. */
@@ -198,7 +201,7 @@ const INITIAL: HomeState = {
   shopSession: null,
   shopPapersSent: false,
   pinEmail: null,
-  carriedPin: false,
+  samePin: false,
   fleetSignups: null,
   fleetAnother: false,
   resendFor: null,
@@ -533,15 +536,15 @@ export function useHomeApp() {
     const back = joinRestored(readJoinMemory(), (id) => roleById(id)?.kind ?? null, Date.now());
     const role = back ? roleById(back.roleId) : undefined;
     if (!back || !role) return;
-    setState((st) => ({ ...st, screen: 'join', role, step: back.step, form: { ...EMPTY_JOIN, ...back.form }, ...NO_FLEET, pinEmail: back.pinEmail, issuedCode: null, error: null }));
+    setState((st) => ({ ...st, screen: 'join', role, step: back.step, form: { ...EMPTY_JOIN, ...back.form }, ...NO_FLEET, pinEmail: back.pinEmail, samePin: back.samePin, issuedCode: null, error: null }));
     void loadPoints();
     void loadCountries();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (!joinKeptRef.current) return;
-    writeJoinMemory(joinSnapshot({ screen: state.screen, roleId: state.role?.id, step: state.step, form: state.form, pinEmail: state.pinEmail }, Date.now()));
-  }, [state.screen, state.role, state.step, state.form, state.pinEmail]);
+    writeJoinMemory(joinSnapshot({ screen: state.screen, roleId: state.role?.id, step: state.step, form: state.form, pinEmail: state.pinEmail, samePin: state.samePin }, Date.now()));
+  }, [state.screen, state.role, state.step, state.form, state.pinEmail, state.samePin]);
 
   /*
    * `/?join=driver`, `/?go=market` — every card on the front page is a real address (shareable, opens in a new tab,
@@ -563,7 +566,7 @@ export function useHomeApp() {
           return;
         }
         carriedRef.current = carried;
-        setState((s) => (s.screen === 'join' && s.role ? { ...s, form: carriedForm(s.form, carried), step: carriedStep(s.role.kind, s.step, carried, s.role.id === 'pudo'), carriedPin: Boolean(carried.hasPin) } : { ...s, carriedPin: Boolean(carried.hasPin) }));
+        setState((s) => (s.screen === 'join' && s.role ? { ...s, form: carriedForm(s.form, carried), step: carriedStep(s.role.kind, s.step, carried, s.role.id === 'pudo'), samePin: Boolean(carried.hasPin) } : { ...s, samePin: Boolean(carried.hasPin) }));
       });
     }
     const link = readDeepLink(globalThis.location?.search ?? '');
@@ -663,6 +666,7 @@ export function useHomeApp() {
         step: carried ? carriedStep(role.kind, 'phone', carried, role.id === 'pudo') : 'phone',
         form: carried ? carriedForm({ ...EMPTY_JOIN }, carried) : { ...EMPTY_JOIN },
         ...NO_FLEET,
+        samePin: Boolean(carried?.hasPin),
         issuedCode: null,
         account: null,
         store: null,
@@ -699,7 +703,9 @@ export function useHomeApp() {
       }
       // A shop's account is made by now: its papers step goes forward, to done, never back into a sign-up already sent.
       if (s.role.id === 'pudo' && s.step === 'papers') return s;
-      return { ...s, step: prevStep(s.role.kind, s.step, driverSendsPapers(s.role.kind, s.form), s.role.id === 'pudo'), error: null };
+      const prev = prevStep(s.role.kind, s.step, driverSendsPapers(s.role.kind, s.form), s.role.id === 'pudo');
+      // Somebody who signs in with the PIN they have was sent no code, or has spent it: back is to the number.
+      return { ...s, step: prev === 'code' && s.samePin ? 'phone' : prev, error: null };
     }, 'pop');
   }, [moveTo]);
 
@@ -729,6 +735,11 @@ export function useHomeApp() {
   const sendCode = useCallback(async (via?: CodeWay) => {
     const { role, form } = stateRef.current;
     if (!role || stepBlocker(role, 'phone', form, t)) return;
+    // 2026-12-23 — a driver's or a fleet's number this phone or browser already signed in with: their PIN is asked, and no code sent.
+    if (numberKnownHere(role, form.phone)) {
+      setState((s) => ({ ...s, error: null, samePin: true, pinEmail: null, form: { ...s.form, pin: '' }, step: nextStep(role.kind, 'code') }));
+      return;
+    }
     await run('code', async () => {
       const r = await requestCode(normalizePhone(form.phone), via);
       if (r.error) {
@@ -737,7 +748,7 @@ export function useHomeApp() {
       }
       const code = r.data?.code ?? r.data?.otp ?? r.data?.verificationCode ?? null;
       if (via) rememberWay(via);
-      setState((s) => ({ ...s, issuedCode: code, step: 'code', form: { ...s.form, code: code ?? '' }, codeSentAt: Date.now(), codeVia: via ?? 'sms' }));
+      setState((s) => ({ ...s, issuedCode: code, samePin: false, step: 'code', form: { ...s.form, code: code ?? '' }, codeSentAt: Date.now(), codeVia: via ?? 'sms' }));
     });
   }, [run]);
 
@@ -745,7 +756,7 @@ export function useHomeApp() {
   const phoneConfirmed = useCallback(() => {
     const { role, form } = stateRef.current;
     if (!role || stepBlocker(role, 'phone', form, t)) return;
-    setState((s) => ({ ...s, error: null, step: nextStep(role.kind, 'code') }));
+    setState((s) => ({ ...s, error: null, samePin: false, step: nextStep(role.kind, 'code') }));
   }, []);
 
   /** Step 2 → 3: the backend marks the number verified, which signup then requires. */
@@ -758,8 +769,8 @@ export function useHomeApp() {
         setState((s) => ({ ...s, error: r.error }));
         return;
       }
-      // A fleet's person chooses their PIN next; everybody else goes on to say who they are.
-      setState((s) => ({ ...s, step: nextStep(role.kind, 'code') }));
+      // A fleet's person chooses their PIN next — or types the one the number has already; everybody else goes on to say who they are.
+      setState((s) => ({ ...s, samePin: Boolean(r.data?.hasPin), step: nextStep(role.kind, 'code') }));
     });
   }, [run]);
 
@@ -782,9 +793,12 @@ export function useHomeApp() {
    * person does it before the papers (they are uploaded under this sign-in), and then the fleets they signed up before
    * are read, so somebody coming back is shown those. A driver does it last, and the driver is made under it.
    */
-  const choosePin = useCallback(async () => {
-    const { role, form, pinEmail, person: signedIn } = stateRef.current;
-    if (!role || stepBlocker(role, 'pin', form, t)) return;
+  const choosePin = useCallback(async (now?: { phone: string; pin: string }) => {
+    const { role, pinEmail, person: signedIn, samePin } = stateRef.current;
+    // `now`: a new PIN just chosen under "Forgot your PIN?", not on this page's form until it is drawn again.
+    const form = now ? { ...stateRef.current.form, ...now } : stateRef.current.form;
+    if (!role || stepBlocker(role, 'pin', form, t, undefined, samePin)) return;
+    if (now) setState((s) => ({ ...s, form: { ...s.form, ...now } }));
     if (pinEmail && (!form.recoveryEmail.includes('@') || !/^\d{6}$/.test(form.recoveryCode))) return;
     await run('pin', async () => {
       // A driver whose details were refused (already registered) puts them right and comes back here signed in: the
@@ -796,7 +810,9 @@ export function useHomeApp() {
         return;
       }
       const phone = normalizePhone(form.phone);
-      const r = await enrollPerson(phone, form.pin, pinEmail ? { email: form.recoveryEmail.trim(), code: form.recoveryCode } : undefined, form.agreement);
+      const r = samePin
+        ? await openWithPin(phone, form.pin)
+        : await enrollPerson(phone, form.pin, pinEmail ? { email: form.recoveryEmail.trim(), code: form.recoveryCode } : undefined, form.agreement);
       if (r.error || !r.data) {
         const field = (r.error?.params as { field?: string } | undefined)?.field;
         // Not an error: the server wants a recovery email behind a first PIN, or the account's own on a new device.

@@ -98,7 +98,7 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
                       <span class="row__s">{t('fleet.card.read', { date: formatDate(d.licenceRenewal!.sentAt), expires: paperDay(d.licenceRenewal!.expiresAt) })}</span>
                     </span>
                     <span class="row__end">
-                      <Button variant="link" full={false} onClick={() => setLicenceDid(d.did)}>
+                      <Button variant="link" icon="scan" full={false} onClick={() => setLicenceDid(d.did)}>
                         {t('fleet.card.readBtn')}
                       </Button>
                     </span>
@@ -266,7 +266,7 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
                         {t(`fleet.offers.pill.${o.status}` as MessageKey)}
                       </Pill>
                       {o.status === 'open' ? (
-                        <Button variant="link" full={false} busy={state.busy === 'offer:' + o.offerId} onClick={() => void actions.withdrawOffer(o.offerId)}>
+                        <Button variant="link" icon="refresh" full={false} busy={state.busy === 'offer:' + o.offerId} onClick={() => void actions.withdrawOffer(o.offerId)}>
                           {t('fleet.offers.withdraw')}
                         </Button>
                       ) : null}
@@ -364,22 +364,22 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
                             ? t('fleet.drivers.beingChecked')
                             : d.status.replace(/_/g, ' ').toLowerCase()}
                     </Pill>
-                    <Button variant="link" full={false} onClick={() => setLicenceDid(d.did)}>
+                    <Button variant="link" icon={d.licenceRenewal ? 'scan' : 'badge'} full={false} onClick={() => setLicenceDid(d.did)}>
                       {t(d.licenceRenewal ? 'fleet.card.readBtn' : 'fleet.drivers.licenceBtn')}
                     </Button>
                     {moyale ? (
-                      <Button variant="link" full={false} onClick={() => setPassportDid(d.did)}>
+                      <Button variant="link" icon="paper" full={false} onClick={() => setPassportDid(d.did)}>
                         {t('fleet.passport.btn')}
                       </Button>
                     ) : null}
-                    <Button variant="link" full={false} onClick={() => setBadgeDid(d.did)}>
+                    <Button variant="link" icon="badge" full={false} onClick={() => setBadgeDid(d.did)}>
                       {t('fleet.badgePhoto.btn')}
                     </Button>
-                    <Button variant="link" full={false} onClick={() => setRemoving(d)}>
+                    <Button variant="link" icon="close" full={false} onClick={() => setRemoving(d)}>
                       {t('fleet.remove.btn')}
                     </Button>
                     {action === 'submit-kyc' ? (
-                      <Button variant="link" full={false} onClick={() => actions.setKyc({ for: d.did, idCopyRef: '', licenceCopyRef: '', photoRef: '' })}>
+                      <Button variant="link" icon="mail" full={false} onClick={() => actions.setKyc({ for: d.did, idCopyRef: '', licenceCopyRef: '', photoRef: '' })}>
                         {t('fleet.drivers.sendPapers')}
                       </Button>
                     ) : null}
@@ -439,7 +439,7 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
         >
           {t('fleet.kyc.send')}
         </Button>
-        <Button variant="link" onClick={() => actions.setKyc({ for: null })}>
+        <Button variant="link" icon="close" onClick={() => actions.setKyc({ for: null })}>
           {t('fleet.kyc.later')}
         </Button>
       </Sheet>
@@ -533,7 +533,7 @@ function RemoveSheet({ driver, onClose, state, actions }: { driver: DriverRow | 
       >
         {t('fleet.remove.cta', { name })}
       </Button>
-      <Button variant="link" onClick={close}>
+      <Button variant="link" icon="close" onClick={close}>
         {t('common.cancel')}
       </Button>
     </Sheet>
@@ -612,7 +612,7 @@ function PassportSheet({ driver, onClose, state, actions }: { driver: DriverRow 
       >
         {t('fleet.passport.save')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('common.cancel')}
       </Button>
     </Sheet>
@@ -697,7 +697,7 @@ function LicenceSheet({ driver, onClose, state, actions }: { driver: DriverRow |
           >
             {t('fleet.card.refuseSend')}
           </Button>
-          <Button variant="link" onClick={() => setRefusing(false)}>
+          <Button variant="link" icon="close" onClick={() => setRefusing(false)}>
             {t('common.cancel')}
           </Button>
         </>
@@ -734,11 +734,11 @@ function LicenceSheet({ driver, onClose, state, actions }: { driver: DriverRow |
             {t(card ? 'fleet.card.record' : 'fleet.drivers.saveLicence')}
           </Button>
           {card ? (
-            <Button variant="link" danger onClick={() => setRefusing(true)}>
+            <Button variant="link" icon="close" danger onClick={() => setRefusing(true)}>
               {t('fleet.card.refuse')}
             </Button>
           ) : null}
-          <Button variant="link" onClick={close}>
+          <Button variant="link" icon="close" onClick={close}>
             {t('common.cancel')}
           </Button>
         </>

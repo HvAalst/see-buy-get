@@ -430,7 +430,8 @@ function CourierSheet({ row, state, actions, countryName }: { row: CourierPaperR
               {contact.contact.phone ? (
                 <Fig label={t('tower.papers.phone')}>
                   <a class="twr-link" href={`tel:${contact.contact.phone.replace(/\s+/g, '')}`}>
-                    {contact.contact.phone}
+                    <Icon name="phone" size={16} />
+                    <span>{contact.contact.phone}</span>
                   </a>
                 </Fig>
               ) : null}

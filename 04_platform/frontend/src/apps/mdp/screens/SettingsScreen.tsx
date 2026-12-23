@@ -108,7 +108,7 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
         <Card title={t('mdp.name.card')}>
           <p class="card__note">{hub?.name ?? ''}</p>
           {hub?.formerly ? <p class="card__note">{t('shop.formerly', { name: hub.formerly })}</p> : null}
-          <Button variant="link" full={false} onClick={() => setNameOpen(true)}>
+          <Button variant="link" icon="edit" full={false} onClick={() => setNameOpen(true)}>
             {t('mdp.name.open')}
           </Button>
         </Card>
@@ -143,10 +143,10 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
           {hubTownOf(hub) ? <p class="card__note">{t('mdp.address.townNow', { town: hubTownOf(hub)! })}</p> : null}
           {state.staff ? null : (
             <div class="btnrow">
-              <Button variant="link" full={false} onClick={() => setPinOpen(true)}>
+              <Button variant="link" icon="pin" full={false} onClick={() => setPinOpen(true)}>
                 {t(hub.locatedBy === 'address' ? 'mdp.pin.drop' : 'mdp.pin.move')}
               </Button>
-              <Button variant="link" full={false} onClick={() => setAddressOpen(true)}>
+              <Button variant="link" icon="edit" full={false} onClick={() => setAddressOpen(true)}>
                 {t('mdp.address.open')}
               </Button>
             </div>
@@ -173,7 +173,7 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
       {runs ? (
         <Card title={t('mdp.people.row')}>
           <p class="card__note">{t(hand === 'supervisor' ? 'mdp.people.rowSubSupervisor' : 'mdp.people.rowSub')}</p>
-          <Button variant="link" full={false} onClick={() => setPeopleOpen(true)}>
+          <Button variant="link" icon="person" full={false} onClick={() => setPeopleOpen(true)}>
             {t('mdp.people.open')}
           </Button>
         </Card>
@@ -196,10 +196,10 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
           </p>
         ))}
         <div class="btnrow">
-          <Button variant="link" full={false} onClick={() => actions.go('rates')}>
+          <Button variant="link" icon="wallet" full={false} onClick={() => actions.go('rates')}>
             {t('mdp.home.feesNear')}
           </Button>
-          <Button variant="link" full={false} onClick={() => setPriceOpen(true)}>
+          <Button variant="link" icon="wallet" full={false} onClick={() => setPriceOpen(true)}>
             {t('mdp.home.changeFee')}
           </Button>
         </div>
@@ -266,7 +266,7 @@ export function HubPinSheet({ open, onClose, state, actions }: { open: boolean; 
           {t('mdp.pin.save')}
         </Button>
       </div>
-      <Button variant="link" onClick={onClose}>{t('mdp.wallScreens.done')}</Button>
+      <Button variant="link" icon="check" onClick={onClose}>{t('mdp.wallScreens.done')}</Button>
     </Sheet>
   );
 }
@@ -328,7 +328,7 @@ export function HubAddressSheet({ open, onClose, state, actions }: { open: boole
           {t('mdp.address.save')}
         </Button>
       </div>
-      <Button variant="link" onClick={onClose}>{t('mdp.wallScreens.done')}</Button>
+      <Button variant="link" icon="check" onClick={onClose}>{t('mdp.wallScreens.done')}</Button>
     </Sheet>
   );
 }
@@ -378,7 +378,7 @@ function PriceSheet({ open, onClose, state, actions }: { open: boolean; onClose:
       >
         {t('mdp.home.feeSheetSave')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('mdp.home.feeSheetKeep')}
       </Button>
     </Sheet>

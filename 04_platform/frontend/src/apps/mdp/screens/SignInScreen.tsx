@@ -87,7 +87,7 @@ export function SignInScreen({ actions, error, busy, deviceAsk }: SignInScreenPr
               enterkeyhint="go"
             />
             {/* 2026-11-02 — the password's own way round, under the password (it stood in the foot with four other links). */}
-            <Button variant="link" full={false} class="field__aside" onClick={() => setHelp(true)}>
+            <Button variant="link" icon="key" full={false} class="field__aside" onClick={() => setHelp(true)}>
               {t('mdp.signin.forgot')}
             </Button>
           </div>
@@ -102,7 +102,9 @@ export function SignInScreen({ actions, error, busy, deviceAsk }: SignInScreenPr
         </div>
       )}
       {/* The call for somebody with no account yet, with the form it stands beside. */}
-      <SignUpLink role="mdp" />
+      <div class="linkcol">
+        <SignUpLink role="mdp" />
+      </div>
 
       {/* Not the hub's password: the people on its floor sign in as themselves — the same row as the shop's counter. */}
       <button type="button" class="row" onClick={() => setAsStaff(true)}>

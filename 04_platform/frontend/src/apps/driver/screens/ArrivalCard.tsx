@@ -37,7 +37,7 @@ export function ArrivalCard({
         <Button variant="outline" onClick={onEndShift}>
           {t('driver.arrived.endShift')}
         </Button>
-        <Button variant="link" onClick={onLater}>
+        <Button variant="link" icon="close" onClick={onLater}>
           {t('driver.arrived.later')}
         </Button>
       </div>

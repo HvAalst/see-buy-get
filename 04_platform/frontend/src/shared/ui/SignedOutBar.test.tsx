@@ -122,6 +122,22 @@ describe('the bar before signing in', () => {
       expect(pinned(html), name).toBe(true);
       expect(items(html), name).toEqual(HELP);
     }
+    // 2026-12-23 — a link has its sign before its words (the owner), and links under each other start on one line.
+    for (const [name, html] of [
+      ['shop', shop()],
+      ['hub', hub()],
+      ['store', store_()],
+      ['driver', driver()],
+      ['fleet by phone', fleet()],
+      ['fleet by code', fleet({ code: 'FM-1', did: 'did:fleet', name: 'Kilima Haulage' })],
+    ] as const) {
+      const links = html.match(/<(a|button)[^>]*class="btn btn--link[^>]*>(?:(?!<\/\1>).)*/g) ?? [];
+      expect(links.length, name).toBeGreaterThan(0);
+      for (const link of links) expect(link, name).toMatch(/^<(?:a|button)[^>]*><svg/);
+      const signUp = html.indexOf(t('common.signUp'));
+      expect(signUp, name).toBeGreaterThan(-1);
+      expect(html.lastIndexOf('class="linkcol"', signUp), name).toBeGreaterThan(-1);
+    }
     // A new phone for the shop, the hub, the store: still signed out, and Back goes to the password.
     for (const [name, html] of [
       ['shop', shop(ask)],

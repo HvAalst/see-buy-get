@@ -23,7 +23,7 @@ function SealInput({ id, label, hint, value, onInput, disabled }: { id: string; 
       </label>
       <input id={id} class="input" inputMode={letters ? 'text' : 'numeric'} autocomplete="off" autocapitalize="characters" maxLength={40} value={value} disabled={disabled} onInput={(e) => onInput(e.currentTarget.value)} />
       {hint ? <p class="hint">{hint}</p> : null}
-      <Button variant="link" full={false} onClick={() => setLetters((x) => !x)}>
+      <Button variant="link" icon={letters ? 'keypad' : 'edit'} full={false} onClick={() => setLetters((x) => !x)}>
         {t(letters ? 'common.bag.digitsOnly' : 'common.bag.lettersToo')}
       </Button>
     </div>
@@ -107,7 +107,7 @@ export function BagReceiptFields({
       {value.asClosed === false ? (
         <>
           <Note tone="warn" icon="warning" title={t(take ? 'common.bag.notAsClosedTakeTitle' : 'common.bag.notAsClosedTitle')} detail={t(take ? 'common.bag.notAsClosedTakeBody' : 'common.bag.notAsClosedBody')} />
-          <Button variant="link" full={false} disabled={disabled} onClick={onReport}>
+          <Button variant="link" icon="warning" full={false} disabled={disabled} onClick={onReport}>
             {t('common.bag.report')}
           </Button>
         </>
@@ -175,7 +175,7 @@ export function BagReportSheet({
           <Button chevron={false} busy={busy} disabled={!reportReady(form)} onClick={() => onSend(reportBody(form))}>
             {t('common.bag.report')}
           </Button>
-          <Button variant="link" onClick={onClose}>
+          <Button variant="link" icon="close" onClick={onClose}>
             {t('common.bag.reportCancel')}
           </Button>
         </>

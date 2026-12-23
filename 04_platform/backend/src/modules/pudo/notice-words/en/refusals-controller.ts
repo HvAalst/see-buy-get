@@ -19,7 +19,7 @@ export const EN_REFUSALS_CONTROLLER = {
   'refuse.controller.loadFitsParcelNetwork': 'A {kind} load fits the parcel network — take it in as a normal parcel, not freight.',
   'refuse.controller.orderGoesAsLoadOfItsOwn': 'This order is {kind}: it goes as a load of its own, from a drop-off shop — not handed in at a hub as a parcel',
   'refuse.controller.managerIsExpectedDraft': 'Manager is {status}, expected DRAFT',
-  'refuse.controller.codeNotSent': 'We could not send the code just now. Try again in a little while.',
+  'refuse.controller.codesNotTexted': 'We cannot text codes yet. If you already use a SeeBuyGet app on this phone, start from there: tap your picture, then “All SeeBuyGet apps”. If not, ask SeeBuyGet for a code.',
   'refuse.controller.reviewCodeHeld': 'This already belongs to an account, and the review code 000000 only makes new ones: signing in to it on a new phone or browser waits until codes can be texted. To try another sign-up, use another number.',
   'refuse.controller.claimNoReceiverWeKnow': '{why}, and this load records no receiver we can identify. A claim here is settled between the sender and the receiver directly.',
   'refuse.controller.claimSignInAsReceiver': '{why}. Sign in as the receiver of these goods to claim for them.',

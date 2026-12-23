@@ -167,13 +167,13 @@ export function SitesScreen({ state, sbg }: { state: FleetState; sbg: SbgClient 
                   </label>
                   <input id={`shift-hours-${i}`} class="input input--mono" inputMode="decimal" value={x.hours} onInput={(e) => { const v = e.currentTarget.value; setShifts((was) => was.map((y, k) => (k === i ? { ...y, hours: v } : y))); }} />
                 </div>
-                <Button variant="link" full={false} onClick={() => setShifts((was) => was.filter((_, k) => k !== i))}>
+                <Button variant="link" icon="trash" full={false} onClick={() => setShifts((was) => was.filter((_, k) => k !== i))}>
                   {t('fleet.sites.shiftRemove')}
                 </Button>
               </div>
             ))}
             {shifts.length < 6 ? (
-              <Button variant="link" full={false} onClick={() => setShifts((was) => [...was, { name: '', start: '06:00', hours: '8' }])}>
+              <Button variant="link" icon="plus" full={false} onClick={() => setShifts((was) => [...was, { name: '', start: '06:00', hours: '8' }])}>
                 {t('fleet.sites.shiftAdd')}
               </Button>
             ) : null}
@@ -181,7 +181,7 @@ export function SitesScreen({ state, sbg }: { state: FleetState; sbg: SbgClient 
               <Button full={false} chevron={false} busy={busy} disabled={busy || !name.trim() || !(point ?? pointOf(typed))} onClick={() => void save()}>
                 {t(editing === 'new' ? 'fleet.sites.add' : 'fleet.sites.save')}
               </Button>
-              <Button variant="link" full={false} onClick={() => setEditing(null)}>
+              <Button variant="link" icon="close" full={false} onClick={() => setEditing(null)}>
                 {t('fleet.care.cancel')}
               </Button>
             </div>
@@ -199,11 +199,11 @@ export function SitesScreen({ state, sbg }: { state: FleetState; sbg: SbgClient 
                 {loadsLine(s, t) ? <span class="row__s">{loadsLine(s, t)}</span> : null}
                 {s.shifts.length ? <span class="row__s">{t('fleet.sites.shiftsLine', { list: [...s.shifts].sort((a, b) => a.start.localeCompare(b.start)).map((x) => t('fleet.sites.shiftItem', { name: x.name, start: x.start, hours: x.hours })).join(' · ') })}</span> : null}
                 <span style="display:flex;gap:2px 16px;flex-wrap:wrap">
-                  <Button variant="link" full={false} disabled={busy} onClick={() => open(s)}>
+                  <Button variant="link" icon="edit" full={false} disabled={busy} onClick={() => open(s)}>
                     {t('fleet.sites.change')}
                   </Button>
                   {many ? (
-                    <Button variant="link" full={false} disabled={busy} onClick={() => void act(() => api!.close(s.siteId))}>
+                    <Button variant="link" icon="close" full={false} disabled={busy} onClick={() => void act(() => api!.close(s.siteId))}>
                       {t('fleet.sites.close')}
                     </Button>
                   ) : null}

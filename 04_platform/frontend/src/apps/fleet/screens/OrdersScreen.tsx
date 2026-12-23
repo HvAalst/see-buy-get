@@ -445,7 +445,7 @@ function OrderSheet({ order, api, hasPartners, lists, onClose, onChanged }: { or
           </div>
         ) : (
           <div style="margin-top:16px">
-            <Button variant="link" chevron={false} onClick={() => setWithdrawing(true)}>
+            <Button variant="link" icon="close" chevron={false} onClick={() => setWithdrawing(true)}>
               {t('fleet.orders.withdraw')}
             </Button>
             <p class="hint">{t('fleet.orders.withdrawHint')}</p>
@@ -537,7 +537,7 @@ function ContractsCard({ api, contracts, onChanged }: { api: ReturnType<typeof o
                         {t(c.inviteExpiresAt ? 'fleet.contracts.newCode' : 'fleet.contracts.sendCode')}
                       </Button>
                     ) : null}
-                    <Button variant="link" chevron={false} disabled={busy} onClick={() => void run(() => api!.endContract(c.contractId))}>
+                    <Button variant="link" icon="close" chevron={false} disabled={busy} onClick={() => void run(() => api!.endContract(c.contractId))}>
                       {t('fleet.contracts.end')}
                     </Button>
                   </span>

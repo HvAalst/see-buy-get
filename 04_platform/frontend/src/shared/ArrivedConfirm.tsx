@@ -34,7 +34,7 @@ export function ArrivedConfirm({ who, busy = false, look = 'app', onConfirm, onC
           <Button chevron={false} disabled={!spoke} busy={busy} onClick={onConfirm}>
             {t('nowWith.arrived.confirm')}
           </Button>
-          <Button variant="link" onClick={onCancel}>
+          <Button variant="link" icon="close" onClick={onCancel}>
             {t('nowWith.arrived.cancel')}
           </Button>
         </>

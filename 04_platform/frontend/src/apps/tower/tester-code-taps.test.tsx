@@ -22,12 +22,14 @@ describe('a tester’s sign-in code, on a country’s test list', () => {
   let asked: string[];
   let made: boolean;
   let refuse: boolean;
+  let hasPin: boolean;
   beforeEach(() => {
     host = document.createElement('div');
     document.body.appendChild(host);
     asked = [];
     made = false;
     refuse = false;
+    hasPin = false;
     const list = (): PresenceTesterList => ({
       testers: [{ phoneHash: 'h-1', ending: '567', name: 'Wanjiru', role: 'shop', addedBy: 'Amina', addedAt: '2026-12-20T09:00:00.000Z', ...(made ? { codeUntil: UNTIL } : {}) }],
       log: [],
@@ -38,9 +40,9 @@ describe('a tester’s sign-in code, on a country’s test list', () => {
       presenceTesters: async () => ({ data: list() }),
       presenceTesterCode: async (country: string, phoneHash: string) => {
         asked.push(`${country}/${phoneHash}`);
-        if (refuse) return { error: { status: 400, code: 'INVALID_STATE', detail: 'This tester already has an account: they sign in with their PIN' } };
+        if (refuse) return { error: { status: 400, code: 'INVALID_STATE', detail: 'No such tester' } };
         made = true;
-        return { data: { code: '482913', until: UNTIL } };
+        return { data: { code: '482913', until: UNTIL, ...(hasPin ? { hasPin: true } : {}) } };
       },
     };
     const api = new Proxy({}, { get: (_o, k) => answers[k as string] ?? (() => new Promise(() => undefined)) });
@@ -64,6 +66,7 @@ describe('a tester’s sign-in code, on a country’s test list', () => {
     const box = host.querySelector('[data-tester-code]')!;
     expect(box.textContent).toContain('482913');
     expect(box.textContent).toContain(t('tower.presence.testers.codeFor', { name: 'Wanjiru' }));
+    expect(box.textContent).toContain(t('tower.presence.testers.codeHint', { when: '|' }).split('|')[0].slice(0, 60));
     const wa = withText(box, 'a', t('tower.presence.testers.codeWhatsApp')) as HTMLAnchorElement;
     expect(wa.getAttribute('href')).toBe(whatsAppLink(t('tower.presence.testers.codeMessage', { code: '482913' })));
     expect(wa.getAttribute('href')).toContain('482913');
@@ -78,13 +81,25 @@ describe('a tester’s sign-in code, on a country’s test list', () => {
     expect(host.textContent).not.toContain('482913');
   });
 
-  it('a number that already has an account gets no code, and is told why', async () => {
+  it('2026-12-23 — a number that has its account gets one too, and staff are told what it does there: once, with the PIN they use', async () => {
+    hasPin = true;
+    await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
+    await settle();
+    await tap(withText(host, 'button', t('tower.presence.testers.codeMake')));
+    await settle();
+    const said = host.querySelector('[data-tester-code]')!.textContent;
+    expect(said).toContain('482913');
+    expect(said).toMatch(/already has an account.*the PIN they use.*works once/);
+    expect(said).not.toContain('choose their own PIN');
+  });
+
+  it('a refusal is said in words, and no code is shown', async () => {
     refuse = true;
     await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
     await settle();
     await tap(withText(host, 'button', t('tower.presence.testers.codeMake')));
     await settle();
     expect(host.querySelector('[data-tester-code]')).toBeNull();
-    expect(host.querySelector('.cerr')?.textContent).toMatch(/already has an account/);
+    expect(host.querySelector('.cerr')?.textContent).toBeTruthy();
   });
 });

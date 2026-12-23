@@ -81,13 +81,13 @@ export function PapersCard({ quote, papers, onChange }: { quote: QuoteView; pape
           </div>
           {field(`papers-${i}-hs`, t('vendor.papers.hs'), l.hsCode, (v) => setLine(i, { hsCode: v }), { maxLength: 16, inputMode: 'numeric' })}
           {papers.lines.length > 1 ? (
-            <Button variant="link" full={false} onClick={() => set({ lines: papers.lines.filter((_, j) => j !== i) })}>
+            <Button variant="link" icon="trash" full={false} onClick={() => set({ lines: papers.lines.filter((_, j) => j !== i) })}>
               {t('vendor.papers.removeLine')}
             </Button>
           ) : null}
         </div>
       ))}
-      <Button variant="link" full={false} onClick={() => set({ lines: [...papers.lines, { ...EMPTY_LINE }] })}>
+      <Button variant="link" icon="plus" full={false} onClick={() => set({ lines: [...papers.lines, { ...EMPTY_LINE }] })}>
         {t('vendor.papers.addLine')}
       </Button>
 

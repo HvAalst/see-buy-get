@@ -173,7 +173,7 @@ function RoadRow({
           {/* "It's gone" now ASKS, where "still there" does not. The asymmetry, carried into the interface:
               agreeing costs a tap because being wrong costs a detour, and claiming a hazard has gone is the
               direction that kills somebody, so it is the one we ask to see. */}
-          <Button variant="link" full={false} busy={busy === mine} onClick={() => setGone(true)}>
+          <Button variant="link" icon="warning" full={false} busy={busy === mine} onClick={() => setGone(true)}>
             {t('driver.road.itsGone')}
           </Button>
         </div>
@@ -207,7 +207,7 @@ function RoadPhotos({ accounts, actions, t }: { accounts: RoadAccount[]; actions
 
   return (
     <>
-      <Button variant="link" full={false} onClick={() => setOpen(!open)}>
+      <Button variant="link" icon={open ? 'chevronUp' : 'camera'} full={false} onClick={() => setOpen(!open)}>
         {open ? t('driver.road.photosHide') : t('driver.road.photosShow', { count: shots.length })}
       </Button>
       {open ? (
@@ -304,7 +304,7 @@ function GoneSheet({
       >
         {t('driver.road.goneSend')}
       </Button>
-      <Button variant="link" onClick={close}>
+      <Button variant="link" icon="chevronLeft" onClick={close}>
         {t('driver.road.back')}
       </Button>
     </Sheet>
@@ -409,7 +409,7 @@ function ReportSheet({
           <Button disabled={!ready} busy={busy} onClick={() => void send(kind, wire)}>
             {t('driver.road.send')}
           </Button>
-          <Button variant="link" onClick={() => setKind(null)}>
+          <Button variant="link" icon="chevronLeft" onClick={() => setKind(null)}>
             {t('driver.road.back')}
           </Button>
         </>

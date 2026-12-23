@@ -16386,7 +16386,7 @@
             }
           }
         },
-        "summary": "2026-12-20 — A SIGN-IN CODE FOR A TESTER (foundation/presence/tester-code.ts): shown once here, for staff to send the tester\nthemselves (WhatsApp) while texts cannot go. A number that already has an account gets none: it signs in with its PIN.",
+        "summary": "2026-12-20 — A SIGN-IN CODE FOR A TESTER (foundation/presence/tester-code.ts): shown once here, for staff to send the tester\nthemselves (WhatsApp) while texts cannot go. For a number that already has its account (2026-12-23) it confirms the phone or\nbrowser they are on, once; their own PIN is still asked.",
         "tags": [
           "Sbg"
         ]
@@ -81563,6 +81563,10 @@
           },
           "until": {
             "type": "string"
+          },
+          "hasPin": {
+            "type": "boolean",
+            "description": "2026-12-23 — the number already opens with a PIN: after the code they type that one, never a new one."
           }
         },
         "required": [
@@ -126766,6 +126770,10 @@
           },
           "until": {
             "type": "string"
+          },
+          "ended": {
+            "type": "boolean",
+            "description": "2026-12-23 — still set, but their day has passed: none of them works any more."
           }
         },
         "required": [

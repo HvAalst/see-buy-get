@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, narrow, type SbgClient, type SbgError } from '../../../lib/sbg';
 import { openNowLine, type HubReachView } from '../../../shared/hubReach';
 import { useT } from '../../../shared/i18n';
-import { Button, Card, ErrorNote, Note, Pill, refusalSentence, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Icon, Note, Pill, refusalSentence, Sheet } from '../../../shared/ui';
 import { hoursLine, weekForm, type SiteWeek, type WeekForm } from '../../fleet/sites';
 import { openingHoursProblem } from '../arrivals';
 import { WeekRows } from './WeekRows';
@@ -58,7 +58,8 @@ export function HubReachCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; mdp
           )}
           {page ? (
             <a class="btn btn--link" href={page} target="_blank" rel="noopener noreferrer">
-              {t('mdp.reach.pageLink')}
+              <Icon name="globe" size={20} class="btn__ic" />
+              <span>{t('mdp.reach.pageLink')}</span>
             </a>
           ) : null}
         </div>
@@ -151,7 +152,7 @@ function ReachSheet({ view, onClose, save, onSaved }: { view: HubContactView; on
       <Button chevron={false} busy={busy} onClick={() => void submit()}>
         {t('mdp.reach.save')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('mdp.reach.notNow')}
       </Button>
     </Sheet>

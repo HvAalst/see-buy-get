@@ -88,7 +88,7 @@ export function App() {
           title={t('vendor.appTitle')}
           subtitle={t('vendor.dev.subtitle', { store: state.vendor?.name ?? state.developer.store })}
           end={
-            <Button variant="link" full={false} onClick={actions.signOut}>
+            <Button variant="link" icon="power" full={false} onClick={actions.signOut}>
               {t('vendor.dev.signOut')}
             </Button>
           }

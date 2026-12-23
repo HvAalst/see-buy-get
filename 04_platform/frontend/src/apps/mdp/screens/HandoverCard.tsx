@@ -54,7 +54,7 @@ export function HandoverCard({ state, actions }: { state: MdpState; actions: Mdp
         )}
       </Listing>
       {aside ? (
-        <Button variant="link" onClick={actions.dismissAside}>
+        <Button variant="link" icon="check" onClick={actions.dismissAside}>
           {t('mdp.relabel.done')}
         </Button>
       ) : null}

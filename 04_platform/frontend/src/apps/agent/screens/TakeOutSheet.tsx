@@ -145,7 +145,7 @@ export function TakeOutSheet({
       {view.standing === 'asked_today' ? <Note tone="info" icon="clock" title={t('agent.takeOut.onceADayNote', { date: view.until ? when(view.until) : '' })} /> : null}
       {view.standing === 'nothing' ? <Note tone="info" icon="wallet" title={t('agent.takeOut.nothingNote')} /> : null}
       {view.standing === 'below_least' ? <Note tone="info" icon="wallet" title={t('agent.takeOut.belowLeastNote', { amount: money(view.least ?? 0, view.currency) })} /> : null}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('agent.home.notNow')}
       </Button>
     </Sheet>

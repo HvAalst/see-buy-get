@@ -181,7 +181,7 @@ export function PeopleSheet({
               )}
             </Listing>
           )}
-          <Button variant="link" onClick={() => setView('people')}>
+          <Button variant="link" icon="chevronLeft" onClick={() => setView('people')}>
             {t('common.back')}
           </Button>
         </>
@@ -212,16 +212,16 @@ export function PeopleSheet({
                       {mayRemove(r) ? (
                         <span class="row__end">
                           {roles && owner ? (
-                            <Button variant="link" full={false} disabled={busy} onClick={() => void changeRole(r.memberId, r.role === 'supervisor' ? 'clerk' : 'supervisor')}>
+                            <Button variant="link" icon="person" full={false} disabled={busy} onClick={() => void changeRole(r.memberId, r.role === 'supervisor' ? 'clerk' : 'supervisor')}>
                               {r.role === 'supervisor' ? roles.said.makeClerk : roles.said.makeSupervisor}
                             </Button>
                           ) : null}
                           {mayLetSee(r) ? (
-                            <Button variant="link" full={false} disabled={busy} onClick={() => void changeSees(r.memberId, !r.seesEarnings)}>
+                            <Button variant="link" icon="wallet" full={false} disabled={busy} onClick={() => void changeSees(r.memberId, !r.seesEarnings)}>
                               {r.seesEarnings ? roles!.said.stopSeeEarnings : roles!.said.letSeeEarnings}
                             </Button>
                           ) : null}
-                          <Button variant="link" full={false} disabled={busy} onClick={() => void remove(r.memberId)}>
+                          <Button variant="link" icon="trash" full={false} disabled={busy} onClick={() => void remove(r.memberId)}>
                             {t('agent.people.remove')}
                           </Button>
                         </span>
@@ -273,7 +273,7 @@ export function PeopleSheet({
               {t('agent.people.logCta')}
             </Button>
           ) : null}
-          <Button variant="link" onClick={onClose}>
+          <Button variant="link" icon="close" onClick={onClose}>
             {t('agent.home.notNow')}
           </Button>
         </>

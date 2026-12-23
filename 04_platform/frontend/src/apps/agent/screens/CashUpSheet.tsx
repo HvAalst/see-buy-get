@@ -182,17 +182,17 @@ export function CashUpSheet({ read, staff, onClose }: { read: ReadCashUp; staff:
       {view ? <CashUpBody view={view} t={t} /> : null}
       {view ? (
         <div class="home__shopactions">
-          <Button variant="link" full={false} busy={busy} onClick={() => void load(shiftDay(view.day, -1))}>
+          <Button variant="link" icon="chevronLeft" full={false} busy={busy} onClick={() => void load(shiftDay(view.day, -1))}>
             {t('agent.cashUp.prevDay')}
           </Button>
           {view.day < view.today ? (
-            <Button variant="link" full={false} busy={busy} onClick={() => void load(shiftDay(view.day, 1))}>
+            <Button variant="link" icon="chevronRight" full={false} busy={busy} onClick={() => void load(shiftDay(view.day, 1))}>
               {t('agent.cashUp.nextDay')}
             </Button>
           ) : null}
         </div>
       ) : null}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="check" onClick={onClose}>
         {t('common.done')}
       </Button>
     </Sheet>

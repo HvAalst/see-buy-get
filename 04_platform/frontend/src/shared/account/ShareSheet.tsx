@@ -153,7 +153,7 @@ export function ShareSheet({ open, onClose, api, app, who: asked }: { open: bool
           {note}
         </p>
       ) : null}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('common.close')}
       </Button>
     </Sheet>

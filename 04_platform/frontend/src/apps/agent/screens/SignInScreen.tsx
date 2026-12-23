@@ -145,7 +145,7 @@ function EmailAndPassword({ actions, error, busy, onStaff }: { actions: AgentAct
               enterkeyhint="go"
             />
             {/* 2026-11-02 — the password's own way round, under the password (it stood in the foot with four other links). */}
-            <Button variant="link" full={false} class="field__aside" onClick={() => setHelp(true)}>
+            <Button variant="link" icon="key" full={false} class="field__aside" onClick={() => setHelp(true)}>
               {t('agent.signin.forgot')}
             </Button>
           </div>
@@ -160,7 +160,9 @@ function EmailAndPassword({ actions, error, busy, onStaff }: { actions: AgentAct
         </div>
       )}
       {/* The call for somebody with no account yet, with the form it stands beside. */}
-      <SignUpLink role="pudo" />
+      <div class="linkcol">
+        <SignUpLink role="pudo" />
+      </div>
 
       {/* Not the shop's password: the people at its counter sign in as themselves. */}
       <button type="button" class="row" onClick={onStaff}>

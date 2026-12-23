@@ -38,12 +38,12 @@ export function UseCard({ api }: { api: SitesApi }) {
     <Card title={t('fleet.use.title')}>
       <p class="card__note">{t('fleet.use.lead')}</p>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <Button variant="link" full={false} onClick={() => setEnd(shiftDay(end, -7))}>
+        <Button variant="link" icon="chevronLeft" full={false} onClick={() => setEnd(shiftDay(end, -7))}>
           {t('fleet.use.earlier')}
         </Button>
         <span class="t-body">{t('fleet.use.span', { from, to })}</span>
         {end < today ? (
-          <Button variant="link" full={false} onClick={() => setEnd(shiftDay(end, 7) > today ? today : shiftDay(end, 7))}>
+          <Button variant="link" icon="chevronRight" full={false} onClick={() => setEnd(shiftDay(end, 7) > today ? today : shiftDay(end, 7))}>
             {t('fleet.use.later')}
           </Button>
         ) : null}

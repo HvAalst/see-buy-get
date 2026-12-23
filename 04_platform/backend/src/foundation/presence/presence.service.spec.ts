@@ -343,6 +343,10 @@ describe('presence', () => {
       expect(presence.testerCodeFor(TESTER)).toBeUndefined();
       expect(() => presence.issueTesterCode('ZM', again.phoneHash, ' ')).toThrow();
       presence.issueTesterCode('ZM', again.phoneHash, 'Amina');
+      expect(presence.testerCodeFor(TESTER)).not.toHaveProperty('forAccount');
+      // 2026-12-23 — made for a number that has its account, it says so to the door that takes it.
+      presence.issueTesterCode('ZM', again.phoneHash, 'Amina', Date.now(), true);
+      expect(presence.testerCodeFor(TESTER)?.forAccount).toBe(true);
       presence.dropTesterCode(TESTER);
       expect(presence.testerCodeFor(TESTER)).toBeUndefined();
     });

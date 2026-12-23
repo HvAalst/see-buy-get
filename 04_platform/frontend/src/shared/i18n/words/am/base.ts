@@ -602,6 +602,7 @@ export const words: Record<string, string> = {
   "apiChanges.unavailable": "የለውጦቹ ዝርዝር አሁን ሊነበብ አይችልም።",
   "apiChanges.comingTag": "የሚመጣ",
   "common.close": "ይዝጉ",
+  "common.shop.navigate": "ወደዚያ ይሂዱ",
   "common.back": "ይመለሱ",
   "common.allApps": "ሁሉም የSeeBuyGet መተግበሪያዎች",
   "launcher.app.home": "SeeBuyGet",

@@ -45,7 +45,7 @@ export function ExplainerBlock({ who, id, children }: { who: string | null | und
     <div class="explainbk">
       {children}
       <button type="button" class="linkbtn explainbk__x" onClick={() => tips.hide(id)}>
-        {t('common.tips.dismissBlock')}
+        <Icon name="close" size={18} class="btn__ic" />{t('common.tips.dismissBlock')}
       </button>
     </div>
   );
@@ -67,8 +67,9 @@ export function ExplainerReset({ who }: { who: string | null | undefined }) {
   if (tips.count === 0) return null;
 
   return (
-    <button type="button" class="linkbtn" onClick={tips.restore}>
-      {tips.count === 1 ? t('common.tips.restoreOne') : t('common.tips.restore', { count: String(tips.count) })}
+    <button type="button" class="btn btn--link" onClick={tips.restore}>
+      <Icon name="info" size={20} class="btn__ic" />
+      <span>{tips.count === 1 ? t('common.tips.restoreOne') : t('common.tips.restore', { count: String(tips.count) })}</span>
     </button>
   );
 }

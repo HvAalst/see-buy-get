@@ -75,11 +75,17 @@ export function standInCode(phoneOrEmail: string, channelSends: boolean, now: nu
   return key ? standInEntries(env).find((e) => e.key === key)?.code : undefined;
 }
 
-/** For the console and the boot log: how many numbers and addresses stand in, and until when — never which, never a code. */
-export function standInState(now: number = Date.now(), env: NodeJS.ProcessEnv = process.env): { numbers: number; addresses: number; until: string } | null {
-  if (!on(now, env)) return null;
+/**
+ * For the console and the boot log: how many numbers and addresses stand in, and until when — never which, never a code.
+ *
+ * 2026-12-23 — `ended`: they are still set, and their day has passed. Said, because the codes simply stopped working on 30 November
+ * and nothing told the owner why theirs was refused three weeks later.
+ */
+export function standInState(now: number = Date.now(), env: NodeJS.ProcessEnv = process.env): { numbers: number; addresses: number; until: string; ended?: true } | null {
+  const end = standInUntil(env);
+  if (isSandbox() || !end) return null;
   const entries = standInEntries(env);
   if (!entries.length) return null;
   const addresses = entries.filter((e) => e.key.includes('@')).length;
-  return { numbers: entries.length - addresses, addresses, until: (env.GLOS_STANDIN_CODES_UNTIL as string).trim() };
+  return { numbers: entries.length - addresses, addresses, until: (env.GLOS_STANDIN_CODES_UNTIL as string).trim(), ...(on(now, env) ? {} : { ended: true as const }) };
 }

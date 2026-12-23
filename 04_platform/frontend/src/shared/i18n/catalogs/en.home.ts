@@ -397,6 +397,7 @@ export const enHome = {
   'home.join.phone.ledeFleet': 'The phone number of the person who runs the fleet. You open the Fleet app with it, and a PIN you choose next. We send a code now to check it works.',
   'home.join.phone.label': 'Phone number',
   'home.join.phone.cta': 'Send me the code',
+  'home.join.phone.known': 'This phone already signs in to SeeBuyGet with this number: no code is needed, only the PIN you use.',
 
   /*
    * A FLEET SIGNS ITSELF UP (the user, 2026-10-23: "it should give a clear sign up form that can be checked by sbg
@@ -404,6 +405,7 @@ export const enHome = {
    */
   'home.join.about.storeAddress': 'Address (optional)',
   'home.join.pin.title': 'Choose your PIN',
+  'home.join.pin.titleSame': 'Type your PIN',
   'home.join.pin.lede': 'Five digits. You open the {app} app with your phone number and this PIN.',
   'home.join.pin.label': 'Your PIN',
   'home.join.pin.note': 'It is the same PIN in every SeeBuyGet app you open with your phone number. Already have one? Choosing a new one here replaces it, and your other phones ask for a code once.',

@@ -107,7 +107,7 @@ export const PICTURES: PictureSet = {
         <Button variant="outline" chevron={false} onClick={nothing}>
           {t('fleet.vehicles.printSticker')}
         </Button>
-        <Button variant="link" full={false} onClick={nothing}>
+        <Button variant="link" icon="badge" full={false} onClick={nothing}>
           {t('common.sticker.renew')}
         </Button>
       </Card>
@@ -150,7 +150,7 @@ export const PICTURES: PictureSet = {
         </div>
         <p class="hint">
           {t('fleet.still.silenceOn', { minutes: '30 min' })}{' '}
-          <Button variant="link" full={false} onClick={nothing}>
+          <Button variant="link" icon="edit" full={false} onClick={nothing}>
             {t('fleet.still.change')}
           </Button>
         </p>

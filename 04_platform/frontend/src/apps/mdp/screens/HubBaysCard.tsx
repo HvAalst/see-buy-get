@@ -53,7 +53,7 @@ export function HubBaysCard({ sbg, mdpId, hubName, staff, onPrint }: { sbg: SbgC
               {t('mdp.bays.print')}
             </Button>
           ) : null}
-          <Button variant="link" full={false} chevron={false} onClick={() => setLearning(true)}>
+          <Button variant="link" icon="help" full={false} chevron={false} onClick={() => setLearning(true)}>
             {t('mdp.baysGuide.learnMore')}
           </Button>
         </div>
@@ -149,11 +149,11 @@ function BaySheet({ stop, onClose, save, onSaved }: { stop: HubBayView; onClose:
         {t('mdp.bays.save')}
       </Button>
       {stop.bay ? (
-        <Button variant="link" disabled={busy} onClick={() => void send('')}>
+        <Button variant="link" icon="trash" disabled={busy} onClick={() => void send('')}>
           {t('mdp.bays.remove')}
         </Button>
       ) : null}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('mdp.bays.keep')}
       </Button>
     </Sheet>

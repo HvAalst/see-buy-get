@@ -452,4 +452,16 @@ describe('the owner’s stand-in codes on the Connections screen (2026-10-30)', 
     expect(smsSays(plain, true, '2026-10-30T08:00:00', t, null, owner).line).not.toContain('Stand-in');
     expect(smsSays(plain, false, '2026-10-30T08:00:00', t, null, null).tag).not.toBe('Stand-in codes');
   });
+
+  it('says so once their day has passed: a code that no longer works is never shown as one that does', () => {
+    const over = { numbers: 1, addresses: 1, until: '2026-11-30', ended: true };
+    const s = smsSays(plain, false, '2026-12-23T08:00:00', t, null, over);
+    expect(s.tone).toBe('danger');
+    expect(s.tag).toBe('No code can be sent');
+    expect(s.line.startsWith(t('tower.conn.sms.ownerCodesEnded', { until: '2026-11-30' }))).toBe(true);
+    expect(s.line).not.toContain('Stand-in codes are on');
+    // Beside the review code as well; never on a sandbox, which hands the code to the app.
+    expect(smsSays(plain, false, '2026-12-23T08:00:00', t, { until: '2027-01-31' }, over).line).toContain('2026-11-30');
+    expect(smsSays(plain, true, '2026-12-23T08:00:00', t, null, over).line).not.toContain('2026-11-30');
+  });
 });

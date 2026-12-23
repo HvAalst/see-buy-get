@@ -21,27 +21,29 @@ export interface JoinMemory {
   step: JoinStep;
   form: Partial<JoinForm>;
   pinEmail: 'first' | 'reset' | null;
+  /** 2026-12-23 — the number already opens with a PIN: put back, the step asks for that one again. */
+  samePin?: true;
   at: number;
 }
 
 /** What is kept of a sign-up under way; nothing once it is done or left. */
-export function joinSnapshot(input: { screen: string; roleId?: string; step: JoinStep; form: JoinForm; pinEmail: 'first' | 'reset' | null }, now: number): JoinMemory | null {
+export function joinSnapshot(input: { screen: string; roleId?: string; step: JoinStep; form: JoinForm; pinEmail: 'first' | 'reset' | null; samePin?: boolean }, now: number): JoinMemory | null {
   if (input.screen !== 'join' || !input.roleId || input.step === 'done') return null;
   const form: Partial<JoinForm> = { ...input.form };
   for (const key of SECRET) delete form[key];
-  return { roleId: input.roleId, step: input.step, form, pinEmail: input.pinEmail, at: now };
+  return { roleId: input.roleId, step: input.step, form, pinEmail: input.pinEmail, ...(input.samePin ? { samePin: true as const } : {}), at: now };
 }
 
 /**
  * Where to put somebody back. A step that needs them signed in (after the PIN, for a fleet and for a driver's papers)
  * starts at the PIN again: the sign-in lived in memory only, and is never kept.
  */
-export function joinRestored(saved: JoinMemory | null, kind: (roleId: string) => JoinKind | null, now: number): { roleId: string; step: JoinStep; form: Partial<JoinForm>; pinEmail: 'first' | 'reset' | null } | null {
+export function joinRestored(saved: JoinMemory | null, kind: (roleId: string) => JoinKind | null, now: number): { roleId: string; step: JoinStep; form: Partial<JoinForm>; pinEmail: 'first' | 'reset' | null; samePin: boolean } | null {
   if (!saved || now - saved.at > JOIN_KEPT_MS || now < saved.at) return null;
   const k = kind(saved.roleId);
   if (!k) return null;
   const afterPin = (k === 'fleet' && ['about', 'where', 'papers'].includes(saved.step)) || (k === 'driver' && saved.step === 'papers');
-  return { roleId: saved.roleId, step: afterPin ? 'pin' : saved.step, form: saved.form, pinEmail: saved.pinEmail };
+  return { roleId: saved.roleId, step: afterPin ? 'pin' : saved.step, form: saved.form, pinEmail: saved.pinEmail, samePin: Boolean(saved.samePin) };
 }
 
 /** Read and write this tab's copy — quietly nothing where storage is not to be had (a private window, a build). */

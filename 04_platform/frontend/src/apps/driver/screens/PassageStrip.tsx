@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Icon, Sheet } from '../../../shared/ui';
+import { Button, Icon, Sheet, type IconName } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { passageWords, waitWords, type PassageKind } from '../../../shared/passages';
 import { nextSteps, passageNow, placeOk } from '../passage';
@@ -15,6 +15,9 @@ const SAY: Record<PassageKind, 'driver.passage.say.at_border' | 'driver.passage.
   at_hub: 'driver.passage.say.at_hub',
 };
 
+/** The sign before each: at a post, past it, at a hub. */
+const SIGN: Record<PassageKind, IconName> = { at_border: 'pin', cleared_border: 'check', at_hub: 'home' };
+
 /**
  * ROUND 14 — under a load on the road: where it is, as last said, and the steps the driver may say next — at the border,
  * cleared it, at a hub. At a post it says how long the crossing is allowed and what that rests on, so the driver reads
@@ -29,8 +32,8 @@ export function PassageStrip({ claim, state, onSay, onBroken }: { claim: Claimab
   // 2026-12-22 — nothing said yet and one thing to say: the question itself is the line to tap, as the other lines on the card are.
   if (!p.atPost && !p.last && !p.crosses && steps.length === 1 && !broken)
     return (
-      <Button variant="link" disabled={state.busy === `passage:${claim.ref}`} onClick={() => onSay(steps[0])}>
-        <Icon name="pin" size={20} /> {t('driver.passage.sayHub')}
+      <Button variant="link" icon="pin" disabled={state.busy === `passage:${claim.ref}`} onClick={() => onSay(steps[0])}>
+        {t('driver.passage.sayHub')}
       </Button>
     );
   return (
@@ -48,13 +51,13 @@ export function PassageStrip({ claim, state, onSay, onBroken }: { claim: Claimab
       )}
       <span class="passage-strip__acts">
         {steps.map((k) => (
-          <Button key={k} variant="link" full={false} disabled={state.busy === `passage:${claim.ref}`} onClick={() => onSay(k)}>
+          <Button key={k} variant="link" icon={SIGN[k]} full={false} disabled={state.busy === `passage:${claim.ref}`} onClick={() => onSay(k)}>
             {t(SAY[k])}
           </Button>
         ))}
         {/* Round 15 — a seal on it found broken on the road. */}
         {broken ? (
-          <Button variant="link" full={false} disabled={state.busy === `seal:${claim.ref}`} onClick={onBroken}>
+          <Button variant="link" icon="warning" full={false} disabled={state.busy === `seal:${claim.ref}`} onClick={onBroken}>
             {t('driver.seal.brokenOpen')}
           </Button>
         ) : null}
@@ -127,7 +130,7 @@ export function PassageSheet({ claim, kind, state, actions, onClose }: { claim: 
               {kind === 'at_border' ? t('driver.passage.sayAt', { place: placeOk(place) ? place.trim() : t('driver.passage.thePost') }) : kind === 'cleared_border' ? t('driver.passage.sayCleared') : t('driver.passage.sayHere')}
             </Button>
           </div>
-          <Button variant="link" onClick={onClose}>
+          <Button variant="link" icon="close" onClick={onClose}>
             {t('driver.cancel')}
           </Button>
         </>

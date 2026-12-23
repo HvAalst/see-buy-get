@@ -132,7 +132,7 @@ export function SelfBilledCard({ api, look = 'app', sought = null }: { api: Pick
       <Card title={t('selfBilled.title')}>
         <div class="note note--warn" role="alert">
           <p class="note__t">{t('common.listFailed')}</p>
-          <Button variant="link" full={false} onClick={read}>
+          <Button variant="link" icon="refresh" full={false} onClick={read}>
             {t('common.retry')}
           </Button>
         </div>
@@ -209,7 +209,7 @@ export function SelfBilledCard({ api, look = 'app', sought = null }: { api: Pick
         </button>
       ))}
       {!all && rows.length > SHOWN ? (
-        <Button variant="link" full={false} onClick={() => setAll(true)}>
+        <Button variant="link" icon="chevronDown" full={false} onClick={() => setAll(true)}>
           {t('invoices.showAll', { n: rows.length })}
         </Button>
       ) : null}
@@ -245,7 +245,7 @@ export function SelfBilledCard({ api, look = 'app', sought = null }: { api: Pick
               <p class="hint">
                 <Abbreviated text={t('selfBilled.details.vatWhy')} />
               </p>
-              <Button variant="link" full={false} onClick={() => setEditing(true)}>
+              <Button variant="link" icon="paper" full={false} onClick={() => setEditing(true)}>
                 {t('selfBilled.details.change')}
               </Button>
             </>

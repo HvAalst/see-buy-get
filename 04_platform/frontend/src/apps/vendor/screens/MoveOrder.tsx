@@ -34,13 +34,13 @@ export function MoveBlock({ d, state, actions }: { d: OrderDetail; state: Vendor
   const asked = state.move?.parcelId === d.parcelId ? state.move : null;
   if (!asked) {
     return (
-      <Button variant="link" onClick={() => actions.startMove(d.parcelId)}>
+      <Button variant="link" icon="home" onClick={() => actions.startMove(d.parcelId)}>
         {t('vendor.move.open')}
       </Button>
     );
   }
   const keep = (
-    <Button variant="link" onClick={actions.cancelMove}>
+    <Button variant="link" icon="close" onClick={actions.cancelMove}>
       {t('vendor.move.keep')}
     </Button>
   );
@@ -62,7 +62,7 @@ export function MoveBlock({ d, state, actions }: { d: OrderDetail; state: Vendor
           {t('vendor.move.confirm', { shop: view.to.shopName, amount: money(view.now, view.currency) })}
         </Button>
       ) : null}
-      <Button variant="link" onClick={() => actions.startMove(d.parcelId)}>
+      <Button variant="link" icon="home" onClick={() => actions.startMove(d.parcelId)}>
         {t('vendor.move.pickAgain')}
       </Button>
       {keep}

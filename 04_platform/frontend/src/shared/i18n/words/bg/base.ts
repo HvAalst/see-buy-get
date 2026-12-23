@@ -602,6 +602,7 @@ export const words: Record<string, string> = {
   "apiChanges.unavailable": "Списъкът с промени не може да се прочете в момента.",
   "apiChanges.comingTag": "Предстои",
   "common.close": "Затвори",
+  "common.shop.navigate": "Навигирайте дотам",
   "common.back": "Назад",
   "common.allApps": "Всички приложения на SeeBuyGet",
   "launcher.app.home": "SeeBuyGet",

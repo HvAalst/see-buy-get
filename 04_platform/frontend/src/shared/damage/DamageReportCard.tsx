@@ -167,16 +167,16 @@ export function DamageReportCard({ client, parcelId, number, canAddNote, uploadP
                   <span class="row__s">{asking === l.linkId ? t('archive.links.cancelAsk') : says.detail}</span>
                 </span>
                 {says.working && asking !== l.linkId ? (
-                  <Button variant="link" danger full={false} onClick={() => setAsking(l.linkId)}>
+                  <Button variant="link" icon="trash" danger full={false} onClick={() => setAsking(l.linkId)}>
                     {t('archive.links.cancel')}
                   </Button>
                 ) : null}
                 {says.working && asking === l.linkId ? (
                   <span class="row__end">
-                    <Button variant="link" danger full={false} busy={r.cancelling === l.linkId} onClick={() => void r.cancelLink(l.linkId).then(() => setAsking(''))}>
+                    <Button variant="link" icon="check" danger full={false} busy={r.cancelling === l.linkId} onClick={() => void r.cancelLink(l.linkId).then(() => setAsking(''))}>
                       {t('archive.links.cancelYes')}
                     </Button>
-                    <Button variant="link" full={false} onClick={() => setAsking('')}>
+                    <Button variant="link" icon="close" full={false} onClick={() => setAsking('')}>
                       {t('archive.links.cancelNo')}
                     </Button>
                   </span>

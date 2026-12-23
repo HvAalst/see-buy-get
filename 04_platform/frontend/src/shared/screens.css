@@ -252,6 +252,13 @@
   text-decoration: underline;
 }
 
+/* 2026-12-23 — the sign before a link that stands on a line of its own. Inside a sentence a link is words only. */
+.linkbtn > .btn__ic {
+  display: inline-block;
+  vertical-align: -4px;
+  margin-inline-end: 6px;
+}
+
 /* ------------------------------------------------------------- list rows -- */
 
 .rows {
@@ -807,6 +814,27 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+}
+
+/* A link begins where the words above it begin: its padding, which is the thumb's, hangs outside the line of the text.
+   2026-12-23 — in every app, as in the Driver app: a link on a card, on the screen itself and at its foot too. */
+.card > .btn--link,
+.scr > .btn--link,
+.scr__foot > .btn--link,
+.linkcol > .btn--link {
+  margin-inline: -8px 8px;
+}
+.scr > .btn--link {
+  align-self: flex-start;
+}
+/* The one way out of a sheet stands in the middle, under its main button. Two or more links under each other are a list: they start
+   on one line, or their signs would each stand somewhere else. */
+@supports selector(:has(*)) {
+  .sheet__body > .btn--link:has(+ .btn--link),
+  .sheet__body > .btn--link + .btn--link {
+    align-self: flex-start;
+    margin-inline: -8px 8px;
+  }
 }
 
 /* -------------------------------------------------------- WeightInput -- */

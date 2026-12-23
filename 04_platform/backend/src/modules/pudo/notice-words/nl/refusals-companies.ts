@@ -64,7 +64,6 @@ export const NL_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.presence.sayWhoTheTesterIs': 'Zeg wie de tester is',
   'refuse.presence.sayWhoYouAre': 'Zeg wie je bent',
   'refuse.presence.noSuchTester': 'Die tester bestaat niet',
-  'refuse.presence.testerHasAccount': 'Deze tester heeft al een account: die meldt zich aan met de eigen pincode',
   'refuse.presence.isNotACountryIn': '{jurisdiction} is geen land in de catalogus',
   'refuse.presence.sayWhoYouAreEvery': 'Zeg wie je bent — bij elke wijziging aan een land staat de naam van degene die haar heeft gedaan',
   'refuse.presence.aChangeToProposedBy': 'Een wijziging van {key}, voorgesteld door {proposedBy}, wacht al op een tweede persoon — keur haar eerst goed of wijs haar af',

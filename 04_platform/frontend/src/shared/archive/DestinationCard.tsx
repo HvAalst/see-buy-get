@@ -66,7 +66,7 @@ export function DestinationCard({ api }: { api: DestinationApiState }) {
             <Button variant="outline" busy={api.busy === 'test'} onClick={() => void api.test()}>
               {t('dest.test')}
             </Button>
-            <Button variant="link" full={false} busy={api.busy === 'disconnect'} onClick={() => void api.disconnect()}>
+            <Button variant="link" icon="close" full={false} busy={api.busy === 'disconnect'} onClick={() => void api.disconnect()}>
               {t('dest.disconnect')}
             </Button>
 

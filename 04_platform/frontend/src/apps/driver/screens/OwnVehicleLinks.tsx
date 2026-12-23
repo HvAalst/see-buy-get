@@ -23,12 +23,12 @@ export function OwnVehicleLinks<V extends { vehicleId: string; plate: string; ow
       {vehicles
         .filter((v) => v.own)
         .map((v) => (
-          <Button key={`own-${v.vehicleId}`} variant="link" full={false} onClick={() => onOpen(v)}>
+          <Button key={`own-${v.vehicleId}`} variant="link" icon="edit" full={false} onClick={() => onOpen(v)}>
             {t('driver.own.open', { plate: v.plate })}
           </Button>
         ))}
       {adds ? (
-        <Button variant="link" full={false} onClick={onAdd}>
+        <Button variant="link" icon="plus" full={false} onClick={onAdd}>
           {t('driver.own.add')}
         </Button>
       ) : null}

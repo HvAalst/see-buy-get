@@ -70,7 +70,7 @@ export function WallScreensCard({ sbg, owner: isOwner = false }: { sbg: SbgClien
               {t('mdp.wallScreens.pair')}
             </Button>
           ) : null}
-          <Button variant="link" full={false} chevron={false} onClick={() => setLearning(true)}>
+          <Button variant="link" icon="help" full={false} chevron={false} onClick={() => setLearning(true)}>
             {t('mdp.wallGuide.learnMore')}
           </Button>
         </div>
@@ -87,7 +87,7 @@ export function WallScreensCard({ sbg, owner: isOwner = false }: { sbg: SbgClien
                   {s.lastSeenAt ? <span class="row__s">{t('mdp.wallScreens.seenLine', { when: whenOf(s.lastSeenAt) })}</span> : null}
                 </span>
                 <span class="row__end">
-                  <Button variant="link" full={false} aria-label={t('mdp.wallScreens.removeAria', { name: s.name })} onClick={() => setRemoving(s)}>
+                  <Button variant="link" icon="trash" full={false} aria-label={t('mdp.wallScreens.removeAria', { name: s.name })} onClick={() => setRemoving(s)}>
                     {t('mdp.wallScreens.remove')}
                   </Button>
                 </span>
@@ -101,7 +101,7 @@ export function WallScreensCard({ sbg, owner: isOwner = false }: { sbg: SbgClien
         <p class="hint">{view.reloadHour !== undefined ? t('mdp.wallScreens.reloadAt', { hour: hourOf(view.reloadHour) }) : t('mdp.wallScreens.reloadAuto')}</p>
         {hourSaved ? <Note tone="ok" icon="check" title={t('mdp.wallReload.saved')} /> : null}
         {isOwner && api ? (
-          <Button variant="link" full={false} chevron={false} onClick={() => setHourOpen(true)}>
+          <Button variant="link" icon="clock" full={false} chevron={false} onClick={() => setHourOpen(true)}>
             {t('mdp.wallScreens.reloadChange')}
           </Button>
         ) : (
@@ -214,7 +214,7 @@ function ReloadHourSheet({ hour, save, onClose, onSaved }: { hour?: number; save
       <Button chevron={false} busy={busy} onClick={() => void send()}>
         {t('mdp.wallReload.save')}
       </Button>
-      <Button variant="link" disabled={busy} onClick={onClose}>
+      <Button variant="link" icon="close" disabled={busy} onClick={onClose}>
         {t('mdp.cutOffs.keep')}
       </Button>
     </Sheet>
@@ -273,7 +273,7 @@ function PairSheet({ ask, onClose }: { ask: (name: string) => ReturnType<Api['pa
       <Button chevron={false} busy={busy} disabled={name.trim().length < 2} onClick={() => void send()}>
         {t('mdp.wallScreens.getCode')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('mdp.wall.openNo')}
       </Button>
     </Sheet>
@@ -300,7 +300,7 @@ function RemoveSheet({ screen, remove, onClose, onDone }: { screen: WallScreenVi
       <Button chevron={false} busy={busy} onClick={() => void send()}>
         {t('mdp.wallScreens.removeYes')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('mdp.wallScreens.removeNo')}
       </Button>
     </Sheet>

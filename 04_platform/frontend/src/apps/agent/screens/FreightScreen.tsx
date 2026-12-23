@@ -170,7 +170,7 @@ function PostedRow({ f, onOpen }: { f: PostedFreight; onOpen: () => void }) {
         </span>
         {/* Offered even with nothing waiting: a shop looking at a load wants to see who declined and why it
             is still sitting there, not just be told there is nothing to do. */}
-        <Button variant="link" full={false} onClick={onOpen}>
+        <Button variant="link" icon="wallet" full={false} onClick={onOpen}>
           {f.openProposals > 0 ? t('agent.freight.open') : t('agent.freight.noneWaiting')}
         </Button>
       </span>
@@ -246,7 +246,7 @@ function Prices({ load, state, actions, sbg }: { load: PostedFreight } & Freight
       ) : null}
       {/* FP7 — box 13: what the driver is told at the door, and the door to change it while it still can be. */}
       {hasInstructions(load.instructions) || load.instructionsMode !== 'none' ? (
-        <Card title={t('common.instructions.title')} aside={load.instructionsMode !== 'none' ? <Button variant="link" full={false} onClick={() => setInstructing(true)}>{t(load.instructionsMode === 'amend' ? 'agent.freight.instructAdd' : hasInstructions(load.instructions) ? 'agent.freight.instructEdit' : 'agent.freight.instructOpen')}</Button> : undefined}>
+        <Card title={t('common.instructions.title')} aside={load.instructionsMode !== 'none' ? <Button variant="link" icon="plus" full={false} onClick={() => setInstructing(true)}>{t(load.instructionsMode === 'amend' ? 'agent.freight.instructAdd' : hasInstructions(load.instructions) ? 'agent.freight.instructEdit' : 'agent.freight.instructOpen')}</Button> : undefined}>
           {hasInstructions(load.instructions) ? <InstructionsBlock view={load.instructions} /> : <p class="card__note">{t('common.instructions.none')}</p>}
         </Card>
       ) : null}
@@ -267,23 +267,23 @@ function Prices({ load, state, actions, sbg }: { load: PostedFreight } & Freight
         {/* FP3 — withdrawing is possible only until the goods are on a truck; the server says the same. A quiet
             link, not a button: it is the exception, and it is confirmed with a reason in a sheet. */}
         {load.canCancel ? (
-          <Button variant="link" danger full={false} onClick={() => setWithdraw(true)}>
+          <Button variant="link" icon="close" danger full={false} onClick={() => setWithdraw(true)}>
             {t('agent.freight.cancelOpen')}
           </Button>
         ) : null}
         {load.canClaim ? (
-          <Button variant="link" full={false} onClick={() => setClaiming(true)}>
+          <Button variant="link" icon="warning" full={false} onClick={() => setClaiming(true)}>
             {t('agent.freight.claimOpen')}
           </Button>
         ) : null}
         {/* FP6 — the same link the consignment note carries as a QR, here so a shop can send it on WhatsApp. */}
         {load.trackingUrl ? (
-          <Button variant="link" full={false} onClick={() => setSharing(true)}>
+          <Button variant="link" icon="route" full={false} onClick={() => setSharing(true)}>
             {t('agent.freight.trackOpen')}
           </Button>
         ) : null}
         {load.canRate ? (
-          <Button variant="link" full={false} onClick={() => setRating(true)}>
+          <Button variant="link" icon="star" full={false} onClick={() => setRating(true)}>
             {load.rating ? t('agent.freight.rateChange') : t('agent.freight.rateOpen')}
           </Button>
         ) : null}
@@ -299,7 +299,7 @@ function Prices({ load, state, actions, sbg }: { load: PostedFreight } & Freight
             asking ? (
               <ArrivedConfirm who={arrivedWho(load, t)} busy={state.busy === `arrived:${load.freightId}`} onCancel={() => setAsking(false)} onConfirm={() => void actions.loadArrived(load.freightId).then(() => setAsking(false))} />
             ) : (
-              <Button variant="link" full={false} onClick={() => setAsking(true)}>
+              <Button variant="link" icon="check" full={false} onClick={() => setAsking(true)}>
                 {t('agent.freight.arrived')}
               </Button>
             )
@@ -376,7 +376,7 @@ function Prices({ load, state, actions, sbg }: { load: PostedFreight } & Freight
           >
             {t('agent.freight.cancelConfirm')}
           </Button>
-          <Button variant="link" onClick={() => setWithdraw(false)}>
+          <Button variant="link" icon="close" onClick={() => setWithdraw(false)}>
             {t('agent.cancel')}
           </Button>
         </div>
@@ -422,7 +422,7 @@ function Prices({ load, state, actions, sbg }: { load: PostedFreight } & Freight
           >
             {t('agent.freight.claimConfirm')}
           </Button>
-          <Button variant="link" onClick={() => setClaiming(false)}>
+          <Button variant="link" icon="close" onClick={() => setClaiming(false)}>
             {t('agent.cancel')}
           </Button>
         </div>
@@ -452,7 +452,7 @@ function Prices({ load, state, actions, sbg }: { load: PostedFreight } & Freight
             >
               {t('agent.freight.accept')}
             </Button>
-            <Button variant="link" onClick={() => setConfirm(null)}>
+            <Button variant="link" icon="close" onClick={() => setConfirm(null)}>
               {t('agent.cancel')}
             </Button>
           </>
@@ -497,13 +497,13 @@ function PriceRow({ p, load, state, actions, onTake }: { p: FreightPrice; load: 
             <span class="freight__acts">
               {/* Link-weight, because the screen's one solid CTA belongs in the confirming sheet — a list of
                   blue buttons would make eight equivalent prices look like eight recommendations. */}
-              <Button variant="link" full={false} disabled={overBudget} onClick={onTake}>
+              <Button variant="link" icon="check" full={false} disabled={overBudget} onClick={onTake}>
                 {t('agent.freight.accept')}
               </Button>
-              <Button variant="link" full={false} busy={state.busy === `decline-price:${p.proposalId}`} onClick={() => void actions.declinePrice(p)}>
+              <Button variant="link" icon="close" full={false} busy={state.busy === `decline-price:${p.proposalId}`} onClick={() => void actions.declinePrice(p)}>
                 {t('agent.freight.decline')}
               </Button>
-              <Button variant="link" full={false} onClick={() => setAnswering(!answering)}>
+              <Button variant="link" icon="wallet" full={false} onClick={() => setAnswering(!answering)}>
                 {t('agent.freight.counter')}
               </Button>
             </span>
@@ -599,7 +599,7 @@ function TrackingSheet({ load, open, onClose }: { load: PostedFreight; open: boo
       <Button chevron={false} onClick={() => void send()}>
         {t('agent.freight.trackShare')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('agent.freight.close')}
       </Button>
     </Sheet>
@@ -663,7 +663,7 @@ function RatingSheet({ load, open, onClose, state, actions }: { load: PostedFrei
         >
           {t('agent.freight.rateConfirm')}
         </Button>
-        <Button variant="link" onClick={onClose}>
+        <Button variant="link" icon="close" onClick={onClose}>
           {t('agent.cancel')}
         </Button>
       </div>
@@ -731,7 +731,7 @@ function InstructionsSheet({ load, open, onClose, state, actions }: { load: Post
         >
           {t(amend ? 'agent.freight.instructAddConfirm' : 'agent.freight.instructConfirm')}
         </Button>
-        <Button variant="link" onClick={onClose}>
+        <Button variant="link" icon="close" onClick={onClose}>
           {t('agent.cancel')}
         </Button>
       </div>

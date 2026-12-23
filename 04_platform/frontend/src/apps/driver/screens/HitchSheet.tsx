@@ -76,7 +76,7 @@ export function HitchSheet({ open, onClose, sbg, driverDid, towing, onDone }: { 
         </div>
         <p class="hint">{t('trailer.licenceHint')}</p>
       </div>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('trailer.cancel')}
       </Button>
       <TrailerSheet open={hiring} onClose={() => setHiring(false)} mode="hire" onSave={(hire) => hitch({ hire })} />

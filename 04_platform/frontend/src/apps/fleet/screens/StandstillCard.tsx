@@ -72,7 +72,7 @@ export function StandstillCard({ sbg, did }: { sbg: SbgClient | null; did?: stri
       <p class="hint">{watchLine(view.settings, t)}</p>
       <p class="hint">
         {silenceLine(view.settings.silent, t)}{' '}
-        <Button variant="link" full={false} onClick={() => setSetting(!setting)}>
+        <Button variant="link" icon={setting ? 'close' : 'edit'} full={false} onClick={() => setSetting(!setting)}>
           {setting ? t('common.cancel') : t('fleet.still.change')}
         </Button>
       </p>
@@ -151,7 +151,7 @@ function StandstillRow({ c, api, when, onAnswered }: { c: StandstillCase; api: R
               <Button chevron={false} danger full={false} disabled={!note.trim()} busy={busy === 'problem'} onClick={() => void say('problem')}>
                 {t('fleet.still.sayWrong')}
               </Button>
-              <Button variant="link" full={false} onClick={() => setWrong(false)}>
+              <Button variant="link" icon="close" full={false} onClick={() => setWrong(false)}>
                 {t('common.cancel')}
               </Button>
             </div>

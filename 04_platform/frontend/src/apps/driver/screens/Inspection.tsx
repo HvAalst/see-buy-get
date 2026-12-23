@@ -51,7 +51,7 @@ export function InspectionSection({
         );
       })}
       <p class="hint" style="margin-top:12px">{t('driver.inspection.done', { n: inspectionDone(claim, looks), of: points.length })}</p>
-      <Button variant="link" onClick={onReport}>
+      <Button variant="link" icon="warning" onClick={onReport}>
         {t('driver.inspection.found')}
       </Button>
     </Card>

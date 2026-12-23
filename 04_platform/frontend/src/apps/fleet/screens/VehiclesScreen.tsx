@@ -463,34 +463,34 @@ export function VehiclesScreen({ state, actions, sbg = null, careAsk = null, onC
                   {/* The three things you do to a vehicle, under its name rather than beside it: the trailing
                       column never shrinks, and three links plus a pill there left the plate two letters wide. */}
                   <span style="display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:6px">
-                    <Button variant="link" full={false} onClick={() => setQrFor(v)}>
+                    <Button variant="link" icon="badge" full={false} onClick={() => setQrFor(v)}>
                       {t('fleet.vehicles.qrBtn')}
                     </Button>
-                    <Button variant="link" full={false} onClick={() => setPapersFor(v)}>
+                    <Button variant="link" icon="paper" full={false} onClick={() => setPapersFor(v)}>
                       {t('fleet.vehicles.papersBtn')}
                     </Button>
-                    <Button variant="link" full={false} onClick={() => setPlateFor(v)}>
+                    <Button variant="link" icon="edit" full={false} onClick={() => setPlateFor(v)}>
                       {t('fleet.vehicles.plateBtn')}
                     </Button>
-                    <Button variant="link" full={false} onClick={() => setSoldFor(v)}>
+                    <Button variant="link" icon="trash" full={false} onClick={() => setSoldFor(v)}>
                       {t('fleet.vehicles.soldBtn')}
                     </Button>
-                    <Button variant="link" full={false} onClick={() => setPriceFor(v)}>
+                    <Button variant="link" icon="star" full={false} onClick={() => setPriceFor(v)}>
                       {t('fleet.vehicles.rateBtn')}
                     </Button>
-                    <Button variant="link" full={false} onClick={() => setCareFor(v)}>
+                    <Button variant="link" icon="settings" full={false} onClick={() => setCareFor(v)}>
                       {t('fleet.vehicles.careBtn')}
                     </Button>
-                    <Button variant="link" full={false} onClick={() => setEnergyFor(v)}>
+                    <Button variant="link" icon="edit" full={false} onClick={() => setEnergyFor(v)}>
                       {v.energy ? t('vehicle.energy.change') : t('vehicle.energy.add')}
                     </Button>
                     {equipmentFits(v.vehicleClass).length ? (
-                      <Button variant="link" full={false} onClick={() => setEquipmentFor(v)}>
+                      <Button variant="link" icon="box" full={false} onClick={() => setEquipmentFor(v)}>
                         {t('equipment.change')}
                       </Button>
                     ) : null}
                     {v.vehicleClass === 'van' || v.vehicleClass === 'car' ? (
-                      <Button variant="link" full={false} onClick={() => setTowFor(v)}>
+                      <Button variant="link" icon="truck" full={false} onClick={() => setTowFor(v)}>
                         {t('trailer.mayTow')}
                       </Button>
                     ) : null}
@@ -531,7 +531,7 @@ export function VehiclesScreen({ state, actions, sbg = null, careAsk = null, onC
               printLabel={t('fleet.vehicles.printSticker')}
               printBlocked={t('common.sticker.printBlocked')}
             />
-            <Button variant="link" onClick={() => setQrFor(null)}>
+            <Button variant="link" icon="close" onClick={() => setQrFor(null)}>
               {t('fleet.vehicles.close')}
             </Button>
           </>
@@ -555,7 +555,7 @@ export function VehiclesScreen({ state, actions, sbg = null, careAsk = null, onC
           >
             {t('fleet.vehicles.soldYes')}
           </Button>
-          <Button variant="link" onClick={() => setSoldFor(null)}>
+          <Button variant="link" icon="close" onClick={() => setSoldFor(null)}>
             {t('common.cancel')}
           </Button>
         </Sheet>
@@ -728,7 +728,7 @@ function PapersSheet({ vehicle, onClose, state, actions }: { vehicle: VehicleRow
       >
         {t('fleet.vehicles.savePapers')}
       </Button>
-      <Button variant="link" onClick={close}>
+      <Button variant="link" icon="close" onClick={close}>
         {t('common.cancel')}
       </Button>
     </Sheet>
@@ -760,7 +760,7 @@ function EnergySheet({ vehicle, onClose, state, actions }: { vehicle: VehicleRow
       >
         {t('vehicle.energy.save')}
       </Button>
-      <Button variant="link" onClick={close}>
+      <Button variant="link" icon="close" onClick={close}>
         {t('common.cancel')}
       </Button>
     </Sheet>
@@ -796,7 +796,7 @@ function PlateSheet({ vehicle, onClose, state, actions }: { vehicle: VehicleRow;
       >
         {t('fleet.vehicles.plateSave')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('common.cancel')}
       </Button>
     </Sheet>
@@ -845,7 +845,7 @@ function TowSheet({ vehicle, onClose, sbg, onSaved }: { vehicle: VehicleRow; onC
       <Button chevron={false} busy={busy} disabled={!braked.trim() || !unbraked.trim()} onClick={() => void save()}>
         {t('equipment.save')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('common.cancel')}
       </Button>
     </Sheet>
@@ -886,7 +886,7 @@ function EquipmentSheet({ vehicle, onClose, state, actions }: { vehicle: Vehicle
       >
         {t('equipment.save')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('common.cancel')}
       </Button>
     </Sheet>
@@ -921,7 +921,7 @@ function PriceSheet({ vehicle, onClose, state, actions }: { vehicle: VehicleRow 
       >
         {t('fleet.vehicles.saveRate')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('fleet.vehicles.keepRate')}
       </Button>
     </Sheet>

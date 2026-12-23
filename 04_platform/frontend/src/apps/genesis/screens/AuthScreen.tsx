@@ -78,7 +78,7 @@ function PhoneField({ id, state, actions, hint }: { id: string; state: SendState
       <label class="field__label" for={id}>{t('send.auth.yourPhone')}</label>
       <CountryPhoneField id={id} value={state.authPhone} onInput={(v) => actions.setAuthPhone(v)} enterKeyHint={hint} />
       {canPickContact() ? (
-        <Button variant="link" chevron={false} onClick={() => void actions.pickContact()}>{t('send.pickContacts')}</Button>
+        <Button variant="link" icon="person" chevron={false} onClick={() => void actions.pickContact()}>{t('send.pickContacts')}</Button>
       ) : null}
     </div>
   );
@@ -107,7 +107,7 @@ function LoginView({ state, actions, busy }: { state: SendState; actions: SendAc
           <div class="field">
             <span class="field__label">{t('send.auth.yourPhone')}</span>
             <p class="signedas">{state.authPhone}</p>
-            <Button variant="link" chevron={false} onClick={() => actions.setAuthPhone('')}>{t('send.auth.notYou')}</Button>
+            <Button variant="link" icon="refresh" chevron={false} onClick={() => actions.setAuthPhone('')}>{t('send.auth.notYou')}</Button>
           </div>
         ) : (
           <PhoneField id="auth-phone" state={state} actions={actions} hint="next" />
@@ -117,7 +117,7 @@ function LoginView({ state, actions, busy }: { state: SendState; actions: SendAc
             <span class="field__label">{t('send.auth.pin')}</span>
             <CodeBoxes id="auth-pin" label={t('send.auth.pin')} length={PIN_LENGTH} value={state.authPin} onInput={actions.setAuthPin} disabled={busy} mask />
             {/* 2026-11-02 — the PIN's own way round, under the PIN (it stood in the foot with the other links). */}
-            <Button variant="link" full={false} class="field__aside" onClick={() => actions.setAuthMode('enroll')}>{t('send.auth.forgot')}</Button>
+            <Button variant="link" icon="key" full={false} class="field__aside" onClick={() => actions.setAuthMode('enroll')}>{t('send.auth.forgot')}</Button>
           </div>
         </UnlockFirst>
       </Card>
@@ -132,7 +132,7 @@ function LoginView({ state, actions, busy }: { state: SendState; actions: SendAc
 
       {/* Forgot-PIN and sign-up are the same step here — a code, then a PIN — but they are two questions, so two links: the
           first under the PIN, this one with the form, as the call it is for somebody with no account yet. */}
-      <Button variant="link" onClick={() => actions.setAuthMode('enroll')}>{t('send.auth.newHere')}</Button>
+      <Button variant="link" icon="plus" onClick={() => actions.setAuthMode('enroll')}>{t('send.auth.newHere')}</Button>
       <NewDeviceSheet
         open={confirming}
         onClose={() => setClosedFor(state.authError)}
@@ -163,7 +163,7 @@ function EnrollView({ state, actions, busy }: { state: SendState; actions: SendA
             <span class="field__label">{t('send.auth.codeLabel')}</span>
             <CodeBoxes id="auth-otp" label={t('send.auth.codeLabel')} length={6} value={state.authCode} onInput={actions.setAuthCode} disabled={busy} />
             {/* 2026-11-02 — the code's own way round, under the code. Changing the number is Back, in the bar below. */}
-            <Button variant="link" full={false} class="field__aside" onClick={() => void actions.requestCode(state.authVia)}>{t('send.auth.newCode')}</Button>
+            <Button variant="link" icon="refresh" full={false} class="field__aside" onClick={() => void actions.requestCode(state.authVia)}>{t('send.auth.newCode')}</Button>
           </div>
           {state.authDevCode ? <p class="hint">{t('send.auth.testCode', { code: state.authDevCode })}</p> : null}
           <OtherWays config={sendConfig()} phone={state.authPhone} sentAt={state.authSentAt ?? 0} sentVia={state.authVia ?? 'sms'} busy={busy} onSend={(w) => void actions.requestCode(w)} />
@@ -242,7 +242,7 @@ function EnrollView({ state, actions, busy }: { state: SendState; actions: SendA
         </Button>
       </div>
       {/* The other door, with the form it stands in for. */}
-      <Button variant="link" onClick={() => actions.setAuthMode('login')}>{t('send.auth.haveAccount')}</Button>
+      <Button variant="link" icon="person" onClick={() => actions.setAuthMode('login')}>{t('send.auth.haveAccount')}</Button>
       <Card tone="soft">
         <Checklist items={[t('send.auth.perk1'), t('send.auth.perk2'), t('send.auth.perk3')]} />
       </Card>

@@ -90,7 +90,7 @@ export function DoorBlock({ parcel, state, actions }: { parcel: ConsumerParcelVi
           <Button chevron={false} busy={busy} onClick={() => void actions.openParcel(parcel.parcelId)}>
             {t('send.door.checkAgain')}
           </Button>
-          <Button variant="link" onClick={() => void act(() => actions.cancelDoor(parcel.parcelId))}>
+          <Button variant="link" icon="home" onClick={() => void act(() => actions.cancelDoor(parcel.parcelId))}>
             {t('send.door.giveUp')}
           </Button>
         </>
@@ -112,7 +112,7 @@ export function DoorBlock({ parcel, state, actions }: { parcel: ConsumerParcelVi
         </Button>
       ) : null}
       {d?.state === 'posted' && d.canSendToShop ? (
-        <Button variant="link" busy={busy} onClick={() => void act(() => actions.cancelDoor(parcel.parcelId))}>
+        <Button variant="link" icon="home" busy={busy} onClick={() => void act(() => actions.cancelDoor(parcel.parcelId))}>
           {t('send.door.toShop', { shop: d.shopName ?? t('send.door.theShop') })}
         </Button>
       ) : null}
@@ -177,7 +177,7 @@ function RaiseSheet({ parcel, door, actions, onClose }: { parcel: ConsumerParcel
       <Button chevron={false} busy={busy} disabled={!ready} onClick={() => void pay()}>
         {t('send.door.pay', { amount: formatMoney(ready ? diff : 0, door.currency) })}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('send.door.notNow')}
       </Button>
     </Sheet>
@@ -259,7 +259,7 @@ function DoorSheet({ parcel, state, actions, onClose }: { parcel: ConsumerParcel
       <Button chevron={false} busy={busy} disabled={!ready} onClick={() => void pay()}>
         {t('send.door.pay', { amount: formatMoney(amount || 0, preview?.currency) })}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('send.door.notNow')}
       </Button>
     </Sheet>

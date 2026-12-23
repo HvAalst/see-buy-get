@@ -126,7 +126,7 @@ export function VehicleCheckSheet({ open, pick, actions, onClose }: { open: bool
           </Button>
         </>
       )}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('driver.close')}
       </Button>
     </Sheet>
@@ -203,7 +203,7 @@ export function ReportDefectSheet({ open, actions, onClose }: { open: boolean; a
       <Button chevron={false} busy={busy} disabled={busy || !item || !note.trim() || safe === null} onClick={() => void send()}>
         {t('driver.defect.send')}
       </Button>
-      <Button variant="link" onClick={close}>
+      <Button variant="link" icon="close" onClick={close}>
         {t('driver.close')}
       </Button>
     </Sheet>

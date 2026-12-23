@@ -103,7 +103,7 @@ export function MyParcelsScreen({ state, actions, client = null }: MyParcelsScre
       {state.parcelsState === 'loading' && !state.parcels ? <p class="hint">{t('send.parcels.loading')}</p> : null}
 
       <div class="scr__foot">
-        <Button variant="link" onClick={() => void actions.loadParcels()} busy={state.parcelsState === 'loading'}>
+        <Button variant="link" icon="refresh" onClick={() => void actions.loadParcels()} busy={state.parcelsState === 'loading'}>
           {t('send.parcels.refresh')}
         </Button>
         <ReadAloud text={() => (empty ? t('send.parcels.aloudEmpty') : t('send.parcels.aloudSome'))} label={t('send.readAloud')} />
@@ -236,8 +236,8 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
   return (
     <div class="scr">
       <div class="scr__back">
-        <Button variant="link" chevron={false} onClick={() => actions.closeParcel()}>
-          <Icon name="chevronLeft" size={20} /> {t('send.parcels.allParcels')}
+        <Button variant="link" icon="chevronLeft" chevron={false} onClick={() => actions.closeParcel()}>
+          {t('send.parcels.allParcels')}
         </Button>
       </div>
 
@@ -398,10 +398,10 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
               {/* Giving it up and saying it was never yours are DIFFERENT ANSWERS, and separated here on
                   purpose: "I never ordered this" is the one answer after which disposing of it is the
                   last thing anybody may do. */}
-              <Button variant="link" busy={state.noticeBusy === 'relinquish'} onClick={() => void actions.respondToNotice('relinquish')}>
+              <Button variant="link" icon="close" busy={state.noticeBusy === 'relinquish'} onClick={() => void actions.respondToNotice('relinquish')}>
                 {t('send.notice.relinquish')}
               </Button>
-              <Button variant="link" busy={state.noticeBusy === 'not-mine'} onClick={() => void actions.respondToNotice('not-mine')}>
+              <Button variant="link" icon="close" busy={state.noticeBusy === 'not-mine'} onClick={() => void actions.respondToNotice('not-mine')}>
                 {t('send.notice.notMine')}
               </Button>
             </div>
@@ -629,7 +629,8 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
           {/* Its public record, beside the card that adds to it: what we measured, and what its receivers said. */}
           {parcel.store ? (
             <a class="btn btn--link" href={`${frontDoorUrl()}?store=${encodeURIComponent(parcel.store.vendorId)}`}>
-              {t('send.rate.record', { store: parcel.store.name })}
+              <Icon name="star" size={20} class="btn__ic" />
+              <span>{t('send.rate.record', { store: parcel.store.name })}</span>
             </a>
           ) : null}
         </Card>
@@ -690,7 +691,7 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
         <Button chevron={false} disabled={!reason.trim() || !photo} busy={state.disputeBusy} onClick={() => void actions.submitDispute(reason, photo)}>
           {t('send.parcels.disputeSend')}
         </Button>
-        <Button variant="link" onClick={() => setDisputeOpen(false)}>{t('common.cancel')}</Button>
+        <Button variant="link" icon="close" onClick={() => setDisputeOpen(false)}>{t('common.cancel')}</Button>
       </Sheet>
     </div>
   );

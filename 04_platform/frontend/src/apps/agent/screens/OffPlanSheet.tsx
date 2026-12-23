@@ -80,7 +80,7 @@ export function OffPlanSheet({
           ))}
         </div>
       )}
-      <Button variant="link" onClick={onKeep}>
+      <Button variant="link" icon="close" onClick={onKeep}>
         {t('agent.offPlan.keep')}
       </Button>
     </Sheet>

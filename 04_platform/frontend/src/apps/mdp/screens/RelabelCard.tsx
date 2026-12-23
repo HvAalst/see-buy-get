@@ -35,7 +35,7 @@ export function RelabelCard({ state, actions }: { state: MdpState; actions: MdpA
                 <Button variant="outline" full={false} chevron={false} onClick={() => void actions.printNewLabel(r.newId)}>
                   {t('mdp.relabel.print')}
                 </Button>
-                <Button variant="link" full={false} busy={state.busy === `thermal:${r.newId}`} onClick={() => void actions.thermalNewLabel(r.newId)}>
+                <Button variant="link" icon="download" full={false} busy={state.busy === `thermal:${r.newId}`} onClick={() => void actions.thermalNewLabel(r.newId)}>
                   {t('mdp.relabel.thermal')}
                 </Button>
               </li>
@@ -44,7 +44,7 @@ export function RelabelCard({ state, actions }: { state: MdpState; actions: MdpA
         )}
       </Listing>
       {scanned ? (
-        <Button variant="link" onClick={actions.dismissRelabel}>
+        <Button variant="link" icon="check" onClick={actions.dismissRelabel}>
           {t('mdp.relabel.done')}
         </Button>
       ) : null}

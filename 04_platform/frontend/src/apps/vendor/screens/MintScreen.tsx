@@ -301,7 +301,7 @@ function ParcelStep({ state, actions }: MintScreenProps) {
       {f.checkoutId && f.destDid ? <Note tone="info" icon="pin" title={t('vendor.mint.buyerChose')} /> : null}
 
       <div class="scr__foot">
-        <Button variant="link" full={false} onClick={() => actions.toStep('source')}>
+        <Button variant="link" icon="chevronLeft" full={false} onClick={() => actions.toStep('source')}>
           {t('vendor.goBackStep')}
         </Button>
       </div>
@@ -342,7 +342,7 @@ function DestStep({ state, actions }: MintScreenProps) {
       />
 
       <div class="scr__foot">
-        <Button variant="link" full={false} onClick={() => actions.toStep('parcel')}>
+        <Button variant="link" icon="chevronLeft" full={false} onClick={() => actions.toStep('parcel')}>
           {t('vendor.goBackStep')}
         </Button>
       </div>
@@ -441,7 +441,7 @@ function OriginStep({ state, actions }: MintScreenProps) {
       ) : null}
 
       <div class="scr__foot">
-        <Button variant="link" full={false} onClick={() => actions.toStep(state.form.checkoutId ? 'parcel' : 'dest')}>
+        <Button variant="link" icon="chevronLeft" full={false} onClick={() => actions.toStep(state.form.checkoutId ? 'parcel' : 'dest')}>
           {t('vendor.goBackStep')}
         </Button>
       </div>
@@ -561,7 +561,7 @@ function PriceStep({ state, actions }: MintScreenProps) {
       ) : null}
 
       <div class="scr__foot">
-        <Button variant="link" full={false} onClick={() => actions.toStep('origin')}>
+        <Button variant="link" icon="pin" full={false} onClick={() => actions.toStep('origin')}>
           {t('vendor.mint.changeDropoff')}
         </Button>
       </div>
@@ -596,7 +596,7 @@ function LabelStep({ state, actions }: MintScreenProps) {
           <div class="scr__cta">
             <Button onClick={openLabel}>{t('vendor.mint.openPrint')}</Button>
             {/* Round 27 — the same label for a thermal label printer (ZPL), 100 × 150 mm. */}
-            <Button variant="link" busy={state.busy === `thermal:${m.parcel.parcelId}`} onClick={() => void actions.thermalOrderLabel(m.parcel.parcelId)}>
+            <Button variant="link" icon="download" busy={state.busy === `thermal:${m.parcel.parcelId}`} onClick={() => void actions.thermalOrderLabel(m.parcel.parcelId)}>
               {t('vendor.mint.thermal')}
             </Button>
           </div>
@@ -677,7 +677,7 @@ function LabelStep({ state, actions }: MintScreenProps) {
       </Button>
 
       <div class="scr__foot">
-        <Button variant="link" full={false} onClick={() => actions.go('orders')}>
+        <Button variant="link" icon="chevronLeft" full={false} onClick={() => actions.go('orders')}>
           {t('vendor.backToOrders')}
         </Button>
       </div>

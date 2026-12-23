@@ -11,7 +11,7 @@ import type { MadeLink } from '../archive/documentLink';
 import { day } from '../archive/words';
 import { Button } from './Button';
 import { ErrorNote, Note, refusalSentence } from './ErrorNote';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { Sheet } from './Sheet';
 import {
   isIos,
@@ -178,7 +178,7 @@ export function PaperSheet({ state, look = 'app', share, startsAs }: { state: Pa
           <PaperView paper={got.paper} keptAt={got.keptAt} title={state.title} look={look} share={share} onClose={state.close} startsAs={startsAs} />
         ) : (
           <Acts look={look}>
-            <Act look={look} kind="quiet" onClick={state.close}>
+            <Act look={look} kind="quiet" icon="close" onClick={state.close}>
               {t('common.close')}
             </Act>
           </Acts>
@@ -217,17 +217,17 @@ function Acts({ look, children }: { look: PaperLook; children: ComponentChildren
 }
 
 /** One button of that row, in the app's dress or the console's: `main` is the paper's one call, `second` the next. */
-function Act({ look, kind, onClick, disabled, children }: { look: PaperLook; kind: 'main' | 'second' | 'quiet'; onClick: () => void; disabled?: boolean; children: ComponentChildren }) {
+function Act({ look, kind, icon, onClick, disabled, children }: { look: PaperLook; kind: 'main' | 'second' | 'quiet'; icon: IconName; onClick: () => void; disabled?: boolean; children: ComponentChildren }) {
   if (look === 'console') {
     return (
       <button type="button" class={`cbtn ${kind === 'main' ? 'cbtn--primary' : 'cbtn--ghost'}`} disabled={disabled} onClick={onClick}>
-        {children}
+        <Icon name={icon} size={18} /> {children}
       </button>
     );
   }
   return (
-    <Button variant={kind === 'main' ? 'primary' : kind === 'second' ? 'outline' : 'link'} full={false} chevron={false} disabled={disabled} onClick={onClick}>
-      <span class="btn__row">{children}</span>
+    <Button variant={kind === 'main' ? 'primary' : kind === 'second' ? 'outline' : 'link'} icon={icon} full={false} chevron={false} disabled={disabled} onClick={onClick}>
+      {children}
     </Button>
   );
 }
@@ -312,25 +312,25 @@ function PaperView({ paper, keptAt, title, look, share, onClose, startsAs }: { p
       <Acts look={look}>
         {html !== null || pdfHere ? (
           framePrints ? (
-            <Act look={look} kind="main" onClick={print}>
-              <Icon name="printer" size={18} /> {t('common.doc.print')}
+            <Act look={look} kind="main" icon="printer" onClick={print}>
+              {t('common.doc.print')}
             </Act>
           ) : (
-            <Act look={look} kind="main" onClick={openOwn}>
-              <Icon name="printer" size={18} /> {t('common.doc.openToPrint')}
+            <Act look={look} kind="main" icon="printer" onClick={openOwn}>
+              {t('common.doc.openToPrint')}
             </Act>
           )
         ) : (
-          <Act look={look} kind="main" onClick={openOwn}>
+          <Act look={look} kind="main" icon="paper" onClick={openOwn}>
             {t('common.doc.open')}
           </Act>
         )}
         {share ? (
-          <Act look={look} kind="second" disabled={share.links.making || share.links.phase !== 'ready'} onClick={() => void sharePaper(share).then((went) => went && setPassed(went))}>
-            <Icon name="send" size={18} /> {t('common.doc.share')}
+          <Act look={look} kind="second" icon="send" disabled={share.links.making || share.links.phase !== 'ready'} onClick={() => void sharePaper(share).then((went) => went && setPassed(went))}>
+            {t('common.doc.share')}
           </Act>
         ) : null}
-        <Act look={look} kind="quiet" onClick={onClose}>
+        <Act look={look} kind="quiet" icon="close" onClick={onClose}>
           {t('common.close')}
         </Act>
       </Acts>
@@ -443,7 +443,8 @@ export function Preview({ html, title, frameRef, look, startsAs }: { html: strin
           <span class={look === 'console' ? 'chint' : 'paper__count'}>{tall ? t('common.doc.noBreaks') : pages > 1 ? t('common.doc.pages', { n: pages }) : ''}</span>
           {fit < 0.9 ? (
             <button type="button" class={look === 'console' ? 'cbtn cbtn--ghost paper__zoom' : 'btn btn--link paper__zoom'} aria-pressed={actual} onClick={() => setActual((v) => !v)}>
-              {t(actual ? 'common.doc.fitPage' : 'common.doc.actualSize')}
+              <Icon name="search" size={20} class="btn__ic" />
+              <span>{t(actual ? 'common.doc.fitPage' : 'common.doc.actualSize')}</span>
             </button>
           ) : null}
         </div>

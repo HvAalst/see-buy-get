@@ -66,6 +66,8 @@ export class OtpService {
   private readonly refusals = new Map<string, number>(); // phone -> sign-ups refused on this verification
   /** Numbers verified with the review code, not a texted one. */
   private readonly byReview = new Set<string>();
+  /** 2026-12-23 — numbers whose person typed a tester's code made for an account that was already there. */
+  private readonly byTester = new Set<string>();
 
   // Optional so the specs that build this by hand keep compiling; the review code's last guard reads it.
   constructor(
@@ -157,6 +159,8 @@ export class OtpService {
     this.refusals.delete(p); // a fresh verification, a fresh allowance
     if (entry.review) this.byReview.add(p);
     else this.byReview.delete(p);
+    if (entry.tester?.forAccount) this.byTester.add(p);
+    else this.byTester.delete(p);
     return { verified: true };
   }
 
@@ -169,6 +173,18 @@ export class OtpService {
     this.verified.set(p, Date.now() + VERIFIED_TTL_MS);
     this.refusals.delete(p);
     this.byReview.delete(p);
+    this.byTester.delete(p);
+  }
+
+  /**
+   * 2026-12-23 — A TESTER'S CODE, TYPED FOR AN ACCOUNT THAT WAS THERE (foundation/presence/tester-code.ts). `isVerified` stays no:
+   * a code staff can make opens no account. The two doors that ask this one too give it no more than it is worth: a phone or
+   * browser confirmed, where the PIN is still asked (identity/device), and a new PIN behind the code to the account's own
+   * email (identity/enroll).
+   */
+  testerConfirms(phone: string): boolean {
+    const p = this.norm(phone);
+    return this.byTester.has(p) && (this.verified.get(p) ?? 0) >= Date.now();
   }
 
   isVerified(phone: string): boolean {
@@ -194,6 +210,7 @@ export class OtpService {
     this.verified.delete(p);
     this.refusals.delete(p);
     this.byReview.delete(p);
+    this.byTester.delete(p);
   }
 
   /**

@@ -107,7 +107,7 @@ function DevelopersCard({ state, actions }: { state: VendorState; actions: Vendo
                   <span class="hint">{d.removedAt ? t('vendor.dev.removed', { date: day(d.removedAt) }) : d.lastSignInAt ? t('vendor.dev.lastIn', { date: day(d.lastSignInAt) }) : t('vendor.dev.invited', { date: day(d.invitedAt) })}</span>
                 </span>
                 {d.removedAt ? null : (
-                  <Button variant="link" full={false} busy={state.busy === `dev-remove:${d.devId}`} onClick={() => void actions.removeDeveloper(d.devId)}>
+                  <Button variant="link" icon="trash" full={false} busy={state.busy === `dev-remove:${d.devId}`} onClick={() => void actions.removeDeveloper(d.devId)}>
                     {t('vendor.dev.remove')}
                   </Button>
                 )}

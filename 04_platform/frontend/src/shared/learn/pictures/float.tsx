@@ -37,7 +37,7 @@ function Balance() {
         // 2026-12-14 — and its credit line under it, nothing drawn on it yet (example: twenty parcels at the example price).
         also={t('agent.home.creditLeft', { left: kes(700), limit: kes(700) })}
         aside={
-          <Button variant="link" full={false} onClick={nothing}>
+          <Button variant="link" icon="wallet" full={false} onClick={nothing}>
             {t('agent.home.topUp')}
           </Button>
         }

@@ -79,7 +79,7 @@ export function Gs1Card({ state, api }: { state: VendorState; api: StoreGs1Api |
         title={t('vendor.gs1.title')}
         aside={
           api ? (
-            <Button variant="link" full={false} onClick={start}>
+            <Button variant="link" icon="edit" full={false} onClick={start}>
               {t(gs1 ? 'vendor.gs1.change' : 'vendor.gs1.set')}
             </Button>
           ) : undefined
@@ -90,7 +90,7 @@ export function Gs1Card({ state, api }: { state: VendorState; api: StoreGs1Api |
           <Abbreviated text={gs1 ? storeGs1Line(gs1, t) : t('vendor.gs1.none')} />
         </p>
         {gs1 ? (
-          <Button variant="link" full={false} busy={busy && !open} onClick={() => void giveUp()}>
+          <Button variant="link" icon="close" full={false} busy={busy && !open} onClick={() => void giveUp()}>
             {t('vendor.gs1.remove')}
           </Button>
         ) : null}
@@ -130,7 +130,7 @@ export function Gs1Card({ state, api }: { state: VendorState; api: StoreGs1Api |
         <Button chevron={false} busy={busy} onClick={() => void save()}>
           {t('vendor.gs1.save')}
         </Button>
-        <Button variant="link" onClick={() => setOpen(false)}>
+        <Button variant="link" icon="close" onClick={() => setOpen(false)}>
           {t('common.cancel')}
         </Button>
         {taken && api ? (
@@ -242,7 +242,7 @@ function DisputeLine({ d, api, onChanged }: { d: Gs1DisputeView; api: StoreGs1Ap
         </div>
       ) : null}
       {api && mayTakeBack(d) ? (
-        <Button variant="link" full={false} busy={busy} onClick={() => void after(api.withdraw(d.disputeId))}>
+        <Button variant="link" icon="refresh" full={false} busy={busy} onClick={() => void after(api.withdraw(d.disputeId))}>
           {t('vendor.gs1.takeBack')}
         </Button>
       ) : null}

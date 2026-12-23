@@ -39,7 +39,8 @@ async function bootstrap() {
   // The review code is said at boot: a live server confirming new accounts with 000000 is not to be found out by accident.
   const review = reviewCodeState();
   const standIn = standInState();
-  if (standIn) Logger.warn(`Stand-in codes are ON until the end of ${standIn.until} (UTC) for ${standIn.numbers} number(s) and ${standIn.addresses} address(es) named in GLOS_STANDIN_CODES: while no text (or mail) can leave, their codes are the ones set there. Remove GLOS_STANDIN_CODES to turn them off.`, 'Bootstrap');
+  if (standIn?.ended) Logger.warn(`Stand-in codes ENDED on ${standIn.until} (UTC): the ${standIn.numbers} number(s) and ${standIn.addresses} address(es) named in GLOS_STANDIN_CODES get no code that way any more. Set a later GLOS_STANDIN_CODES_UNTIL, or remove both lines.`, 'Bootstrap');
+  else if (standIn) Logger.warn(`Stand-in codes are ON until the end of ${standIn.until} (UTC) for ${standIn.numbers} number(s) and ${standIn.addresses} address(es) named in GLOS_STANDIN_CODES: while no text (or mail) can leave, their codes are the ones set there. Remove GLOS_STANDIN_CODES to turn them off.`, 'Bootstrap');
   if (review) Logger.warn(`The review code is ON until the end of ${review.until} (UTC): where no text or mail can leave, a NEW account's phone code and recovery-email code are 000000. It never signs in to an account that exists. Remove GLOS_REVIEW_CODE_UNTIL to turn it off.`, 'Bootstrap');
   if (trustProxy) {
     (app.getHttpAdapter().getInstance() as { set: (k: string, v: unknown) => void }).set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy === 'true' ? true : trustProxy);

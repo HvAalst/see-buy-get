@@ -107,6 +107,8 @@ export class StandInCodesState {
   @ApiProperty() numbers: number;
   @ApiProperty() addresses: number;
   @ApiProperty() until: string;
+  /** 2026-12-23 — still set, but their day has passed: none of them works any more. */
+  @ApiPropertyOptional() ended?: boolean;
 }
 
 export class ConnectionsView {

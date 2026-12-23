@@ -264,7 +264,7 @@ function WaitingCustomers({ state, actions }: ReleaseScreenProps) {
                   {failed?.parcelId === x.parcelId ? <span class="row__s">{failed.text}</span> : null}
                 </span>
                 <span class="row__end">
-                  <Button variant="link" full={false} chevron={false} busy={busy === x.parcelId} onClick={() => void message(x.parcelId)}>
+                  <Button variant="link" icon="chat" full={false} chevron={false} busy={busy === x.parcelId} onClick={() => void message(x.parcelId)}>
                     {t('agent.counter.message')}
                   </Button>
                 </span>

@@ -1,4 +1,4 @@
-import { Button, Sheet } from '../../../shared/ui';
+import { Button, Icon, Sheet } from '../../../shared/ui';
 import { useHelpWords, useT } from '../../../shared/i18n';
 import { siteArticles, type GuideApp, type GuideArticle } from '../../../shared/guide/articles';
 import { GuideArticles } from '../../../shared/guide/GuideArticles';
@@ -44,14 +44,16 @@ export function JoinHelp({ open, onClose, roleId, role }: { open: boolean; onClo
       {helpHere ? (
         <p class="guide__more">
           <a class="btn btn--link" href={`${frontDoorUrl()}help/${reader ? `?for=${reader}` : ''}`} target="_blank" rel="noopener">
-            {t('help.ui.allHelp')}
+            <Icon name="help" size={20} class="btn__ic" />
+            <span>{t('help.ui.allHelp')}</span>
           </a>
           <a class="btn btn--link" href={`${frontDoorUrl()}help/contact/?from=home`} target="_blank" rel="noopener">
-            {t('help.ui.stuckCta')}
+            <Icon name="chat" size={20} class="btn__ic" />
+            <span>{t('help.ui.stuckCta')}</span>
           </a>
         </p>
       ) : null}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('common.close')}
       </Button>
     </Sheet>

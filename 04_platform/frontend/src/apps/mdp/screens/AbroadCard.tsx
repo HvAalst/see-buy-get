@@ -139,7 +139,7 @@ export function AbroadCard({ sbg, mdpId, onChanged }: { sbg: SbgClient | null; m
                     >
                       {t('mdp.abroad.saveHold')}
                     </Button>
-                    <Button variant="link" onClick={() => setHolding(null)}>
+                    <Button variant="link" icon="close" onClick={() => setHolding(null)}>
                       {t('mdp.abroad.cancel')}
                     </Button>
                   </>

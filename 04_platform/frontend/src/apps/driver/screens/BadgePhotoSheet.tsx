@@ -72,6 +72,7 @@ export function BadgePhotoSheet({ state, actions, onClose }: { state: DriverStat
       </Button>
       <Button
         variant="link"
+        icon="close"
         onClick={() => {
           setAsking(false);
           setNotMeRefused(null);
@@ -146,7 +147,7 @@ export function BadgePhotoSheet({ state, actions, onClose }: { state: DriverStat
           </Button>
         </>
       )}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('common.close')}
       </Button>
     </Sheet>

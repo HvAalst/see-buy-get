@@ -18,6 +18,9 @@ import { bsnRefused } from '../../../shared/idNumbers';
 import { criminalRecordAsked } from '../../../shared/criminalRecordAsked';
 import { useFiscalAsked } from '../../../shared/fiscalAsked';
 import { recoveryApi } from '../../../shared/account/recovery';
+import { ChoosePinSheet } from '../../../shared/account/ChoosePinSheet';
+import { NewDeviceSheet } from '../../../shared/account/NewDeviceSheet';
+import { isNewDevice } from '../../../shared/account/pin';
 import { geocode, homeConfig, myAgreement, zoneAt } from '../api';
 import { AskToOpen, type AskKind } from '../../../shared/opening/AskToOpen';
 import { TestingAsk } from '../../../shared/opening/TestingAsk';
@@ -31,7 +34,7 @@ import { pageNameFor } from '../../../shared/handle';
 import { SignedOutBar } from '../../../shared/ui/SignedOutBar';
 import { JoinHelp } from './JoinHelp';
 
-import { addressCountry, fromAddressForNow, placedFromAddressMay, readyLine, stepName, driverSendsPapers, ANDROID_CHOICES, DRIVER_CLASSES, FLEET_PAPERS, fleetSignupWords, joinSpoken, joiningCountry, fixVerdict, joinPins, needsLicence, pickedClasses, pickedVehicle, roleMeta, stepBlocker, stepsFor, vehicleClassFor, type FleetPaper } from '../logic';
+import { addressCountry, fromAddressForNow, placedFromAddressMay, readyLine, stepName, driverSendsPapers, ANDROID_CHOICES, DRIVER_CLASSES, FLEET_PAPERS, fleetSignupWords, joinSpoken, joiningCountry, fixVerdict, joinPins, needsLicence, numberKnownHere, pickedClasses, pickedVehicle, roleMeta, stepBlocker, stepsFor, vehicleClassFor, type FleetPaper } from '../logic';
 import { INTEREST_KINDS, MAX_INTEREST_MESSAGE, leaveInterest, type OperatingCountry } from '../api';
 import type { HomeActions, HomeState } from '../useHomeApp';
 
@@ -65,7 +68,8 @@ export function JoinScreen({ state, actions }: JoinScreenProps) {
         <StepList title={t('home.join.signingUpAs', { role: roleMeta(role, t).labelLower })} steps={steps.slice(0, -1).map((s) => stepName(role, s, t))} at={at - 1} pinned />
       ) : null}
 
-      {state.error ? duplicateField(state.error) ? <AlreadyRegistered state={state} actions={actions} /> : <ErrorNote error={state.error} /> : null}
+      {/* A phone or browser the PIN never worked on is a step to take, not an error: the PIN step's own sheet asks the code. */}
+      {state.error && !(state.step === 'pin' && isNewDevice(state.error)) ? duplicateField(state.error) ? <AlreadyRegistered state={state} actions={actions} /> : <ErrorNote error={state.error} /> : null}
       {/* 2026-12-05 — refused as a Dutch BSN on a later step: whether it is a card from another country is asked here too. */}
       {state.step !== 'about' && bsnRefused(state.error) ? <IdNumberNote plain error={state.error} foreign={state.form.foreignDocument} onForeign={(yes) => actions.setForm({ foreignDocument: yes })} /> : null}
       <TestingAsk error={state.error} kind={askKindOf(role?.id)} config={homeConfig()} />
@@ -136,12 +140,12 @@ function AlreadyRegistered({ state, actions }: JoinScreenProps) {
           {t('home.join.done.openApp', { name: roleMeta(role, t).appNoun })}
         </Button>
         {isIdentityDocument(field) || field === 'email' ? (
-          <Button variant="link" full={false} onClick={() => actions.revisit(field === 'email' ? 'login' : 'about')}>
+          <Button variant="link" icon="check" full={false} onClick={() => actions.revisit(field === 'email' ? 'login' : 'about')}>
             {t('home.dup.checkTyped')}
           </Button>
         ) : null}
         {disputable ? (
-          <Button variant="link" full={false} onClick={() => setDisputing(true)}>
+          <Button variant="link" icon="warning" full={false} onClick={() => setDisputing(true)}>
             {t('home.dup.dispute')}
           </Button>
         ) : null}
@@ -163,6 +167,7 @@ function PhoneStep({ state, actions }: JoinScreenProps) {
   // 2026-11-16 — how the code comes: by text, or an app offered for this number (the plan's D2 and D3).
   const [way, setWay] = useState<CodeWay>(rememberedWay());
   const blocker = stepBlocker(role, 'phone', state.form, t, notJoinable(state));
+  const known = numberKnownHere(role, state.form.phone);
   // The country, from the number typed, where none is chosen yet — offered, never forced: the list stays open to change.
   useEffect(() => {
     if (state.form.country) return;
@@ -193,13 +198,22 @@ function PhoneStep({ state, actions }: JoinScreenProps) {
           </label>
           <PhoneField id="phone" value={state.form.phone} onInput={(v) => actions.setForm({ phone: v })} enterKeyHint="send" />
         </div>
-        <CodeWayChoice config={homeConfig()} phone={state.form.phone} value={way} onChange={setWay} />
-        <TruecallerOffer config={homeConfig()} phone={state.form.phone} disabled={Boolean(blocker) || state.busy === 'code'} onConfirmed={actions.phoneConfirmed} onFallback={() => actions.sendCode('sms')} />
+        {/* 2026-12-23 — a number this phone already signs in with: no code to send, only their PIN next. */}
+        {known ? (
+          <p class="hint" data-number-known style="margin-top:8px">
+            {t('home.join.phone.known')}
+          </p>
+        ) : (
+          <>
+            <CodeWayChoice config={homeConfig()} phone={state.form.phone} value={way} onChange={setWay} />
+            <TruecallerOffer config={homeConfig()} phone={state.form.phone} disabled={Boolean(blocker) || state.busy === 'code'} onConfirmed={actions.phoneConfirmed} onFallback={() => actions.sendCode('sms')} />
+          </>
+        )}
       </Card>
 
       <div class="scr__cta">
         <Button onClick={() => void actions.sendCode(way)} disabled={Boolean(blocker)} busy={state.busy === 'code'}>
-          {t('home.join.phone.cta')}
+          {t(known ? 'home.join.pin.cta' : 'home.join.phone.cta')}
         </Button>
         {blocker ? <p class="hint" style="margin-top:8px">{blocker}</p> : null}
       </div>
@@ -434,7 +448,7 @@ function InterestForm({ country }: { country: OperatingCountry }) {
       <Button chevron={false} disabled={!ready} busy={busy} onClick={() => void send()}>
         {t('home.join.interest.send')}
       </Button>
-      <Button variant="link" full={false} onClick={() => setOpen(false)}>
+      <Button variant="link" icon="chevronLeft" full={false} onClick={() => setOpen(false)}>
         {t('home.goBack')}
       </Button>
     </Card>
@@ -453,20 +467,28 @@ function PinStep({ state, actions }: JoinScreenProps) {
   const role = state.role!;
   const f = state.form;
   const driver = role.kind === 'driver';
-  const blocker = stepBlocker(role, 'pin', f, t) ?? (state.pinEmail && (!f.recoveryEmail.includes('@') || !/^\d{6}$/.test(f.recoveryCode)) ? t('home.block.recoveryEmail') : null);
+  // 2026-12-23 — the PIN they have: typed, with its own way round, on a phone or browser that may first need a code.
+  const same = state.samePin;
+  const [forgot, setForgot] = useState(false);
+  const [closedFor, setClosedFor] = useState<unknown>(null);
+  const newDevice = same && isNewDevice(state.error) && closedFor !== state.error;
+  const blocker = stepBlocker(role, 'pin', f, t, undefined, same) ?? (state.pinEmail && (!f.recoveryEmail.includes('@') || !/^\d{6}$/.test(f.recoveryCode)) ? t('home.block.recoveryEmail') : null);
   return (
     <>
-      <h1 class="scr__title">{t(state.pinEmail === 'reset' ? 'account.safety.resetTitle' : state.pinEmail ? 'home.join.pin.emailTitle' : driver ? 'home.join.pin.titleDriver' : 'home.join.pin.title')}</h1>
-      <p class="scr__lede">{state.pinEmail === 'reset' ? t('account.safety.resetLede') : state.pinEmail ? t('home.join.pin.emailLede') : t('home.join.pin.lede', { app: roleMeta(role, t).appNoun })}</p>
-      {/* 2026-11-04 — came from another app of theirs: the PIN they use, not a new one. */}
-      {state.carriedPin && !state.pinEmail ? <p class="hint">{t('account.carry.samePin')}</p> : null}
+      <h1 class="scr__title">{t(state.pinEmail === 'reset' ? 'account.safety.resetTitle' : state.pinEmail ? 'home.join.pin.emailTitle' : same ? 'home.join.pin.titleSame' : driver ? 'home.join.pin.titleDriver' : 'home.join.pin.title')}</h1>
+      <p class="scr__lede">{state.pinEmail === 'reset' ? t('account.safety.resetLede') : state.pinEmail ? t('home.join.pin.emailLede') : same ? t('account.carry.samePin') : t('home.join.pin.lede', { app: roleMeta(role, t).appNoun })}</p>
 
       <Card>
         <div class="field">
           <span class="field__label">{t('home.join.pin.label')}</span>
           <CodeBoxes id="fleet-pin" label={t('home.join.pin.label')} length={5} value={f.pin} onInput={(pin) => actions.setForm({ pin })} mask disabled={Boolean(state.pinEmail)} />
+          {same ? (
+            <Button variant="link" icon="key" full={false} class="field__aside" onClick={() => setForgot(true)}>
+              {t('account.choosePin.link')}
+            </Button>
+          ) : null}
         </div>
-        {!state.pinEmail ? <p class="card__note">{t('home.join.pin.note')}</p> : null}
+        {!state.pinEmail && !same ? <p class="card__note">{t('home.join.pin.note')}</p> : null}
         {state.pinEmail ? (
           <div class="field" style="margin-top:12px">
             <EmailStep
@@ -481,8 +503,9 @@ function PinStep({ state, actions }: JoinScreenProps) {
           </div>
         ) : null}
         {/* Where the person's account is made: everybody signing up agrees here (2026-10-25) — to the general documents,
-            their phone's country's own, and (a driver, who chose it already) the own of the country they drive in. */}
-        <AgreementBlock agreed={f.agreement} onChange={(agreement) => actions.setForm({ agreement })} countries={[countryOfNumber(f.phone), driver ? f.country : undefined]} />
+            their phone's country's own, and (a driver, who chose it already) the own of the country they drive in. A fleet's
+            person who signs in with the PIN they have agreed then; anything newer is asked on the papers step. */}
+        {same && !driver ? null : <AgreementBlock agreed={f.agreement} onChange={(agreement) => actions.setForm({ agreement })} countries={[countryOfNumber(f.phone), driver ? f.country : undefined]} />}
       </Card>
 
       <div class="scr__cta">
@@ -492,6 +515,26 @@ function PinStep({ state, actions }: JoinScreenProps) {
         </Button>
         {blocker ? <p class="hint" style="margin-top:8px">{blocker}</p> : null}
       </div>
+      <NewDeviceSheet
+        open={newDevice}
+        onClose={() => setClosedFor(state.error)}
+        api={recovery}
+        phone={f.phone}
+        onConfirmed={() => {
+          setClosedFor(state.error);
+          void actions.choosePin();
+        }}
+      />
+      <ChoosePinSheet
+        open={forgot}
+        onClose={() => setForgot(false)}
+        api={recovery}
+        phone={f.phone}
+        onChosen={(phone, pin) => {
+          setForgot(false);
+          void actions.choosePin({ phone, pin });
+        }}
+      />
     </>
   );
 }
@@ -534,7 +577,7 @@ function FleetSignups({ state, actions }: JoinScreenProps) {
           </>
         )}
       </Listing>
-      <Button variant="link" onClick={actions.signUpAnother}>
+      <Button variant="link" icon="plus" onClick={actions.signUpAnother}>
         {t('home.fleet.mine.another')}
       </Button>
     </>
@@ -718,7 +761,7 @@ function ShopPapersStep({ state, actions }: JoinScreenProps) {
           {t('home.join.shopPapers.send')}
         </Button>
         {blocker ? <p class="hint" style="margin-top:8px">{blocker}</p> : null}
-        <Button variant="link" onClick={() => void actions.sendShopPapers(true)}>
+        <Button variant="link" icon="clock" onClick={() => void actions.sendShopPapers(true)}>
           {t('home.join.shopPapers.skip')}
         </Button>
         <p class="card__note">{t('home.join.shopPapers.skipNote')}</p>
@@ -747,7 +790,7 @@ function FleetDone({ state, actions }: JoinScreenProps) {
         />
       </Card>
       <p class="card__note">{t('home.fleet.done.comeBack')}</p>
-      <Button variant="link" onClick={actions.restart}>
+      <Button variant="link" icon="chevronLeft" onClick={actions.restart}>
         {t('home.join.done.restart')}
       </Button>
     </>
@@ -1196,7 +1239,7 @@ function WhereStep({ state, actions }: JoinScreenProps) {
       {here.fix === 'off' && !f.location ? (
         <div>
           <Note tone="info" icon="pin" title={t('home.join.where.locOff')} />
-          <Button variant="link" full={false} onClick={here.ask}>
+          <Button variant="link" icon="pin" full={false} onClick={here.ask}>
             {t('home.join.where.locUse')}
           </Button>
         </div>
@@ -1406,7 +1449,7 @@ function DoneStep({ state, actions }: JoinScreenProps) {
         </a>
       </div>
 
-      <Button variant="link" onClick={actions.restart}>
+      <Button variant="link" icon="chevronLeft" onClick={actions.restart}>
         {t('home.join.done.restart')}
       </Button>
     </>

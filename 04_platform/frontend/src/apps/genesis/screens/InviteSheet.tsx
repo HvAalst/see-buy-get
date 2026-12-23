@@ -69,7 +69,7 @@ export function InviteSheet({ open, onClose, state, actions }: InviteSheetProps)
           <input class="input" value={mName} onInput={(e) => setMName(e.currentTarget.value)} placeholder={t('send.invite.namePh')} aria-label={t('send.invite.friendName')} />
           <input class="input" value={mTel} onInput={(e) => setMTel(e.currentTarget.value)} placeholder={t('send.invite.numberPh')} inputMode="tel" aria-label={t('send.invite.friendNumber')} />
         </div>
-        <Button variant="link" onClick={addManual}>{t('send.invite.addFriend')}</Button>
+        <Button variant="link" icon="plus" onClick={addManual}>{t('send.invite.addFriend')}</Button>
       </div>
 
       <div class="field" style="margin-top:8px">
@@ -136,7 +136,7 @@ export function InviteSheet({ open, onClose, state, actions }: InviteSheetProps)
         </div>
       ) : null}
 
-      <Button variant="link" onClick={onClose}>{t('common.done')}</Button>
+      <Button variant="link" icon="check" onClick={onClose}>{t('common.done')}</Button>
     </Sheet>
   );
 }

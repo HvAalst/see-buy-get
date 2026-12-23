@@ -90,7 +90,7 @@ export function SignInScreen({ state, actions, error }: SignInScreenProps) {
               </label>
               <input id="vpass" class="input" type="password" value={password} onInput={(e) => setPassword(e.currentTarget.value)} autocomplete="current-password" enterkeyhint="go" />
               {/* 2026-11-02 — the password's own way round, under the password (it stood in the foot with four other links). */}
-              <Button variant="link" full={false} class="field__aside" onClick={() => setForgetting(true)}>
+              <Button variant="link" icon="key" full={false} class="field__aside" onClick={() => setForgetting(true)}>
                 {t('vendor.signin.forgot')}
               </Button>
             </div>
@@ -107,11 +107,13 @@ export function SignInScreen({ state, actions, error }: SignInScreenProps) {
       )}
       {/* One form makes a store: the front page's, like every other sign-up (the user, 2026-10-23) — the call for somebody
           with no account yet, with the form it stands beside. */}
-      <SignUpLink role="vendor" />
-      {/* The other door, with the form it stands in for: a store registered before stores had an email and password. */}
-      <Button variant="link" onClick={() => setBySecret(!bySecret)}>
-        {t(bySecret ? 'vendor.signin.byEmail' : 'vendor.signin.bySecret')}
-      </Button>
+      <div class="linkcol">
+        <SignUpLink role="vendor" />
+        {/* The other door, with the form it stands in for: a store registered before stores had an email and password. */}
+        <Button variant="link" icon={bySecret ? 'mail' : 'lock'} onClick={() => setBySecret(!bySecret)}>
+          {t(bySecret ? 'vendor.signin.byEmail' : 'vendor.signin.bySecret')}
+        </Button>
+      </div>
 
       {/* 2026-11-02 — Help ("Trouble signing in?"), Read aloud and All apps, pinned to the bottom until signed in (the owner:
           "that clutter would be better off in a sticky footer for as long as the page goes. It changes after the sign in"). */}
@@ -214,7 +216,7 @@ function ForgotSheet({ open, onClose, actions, email: initial }: { open: boolean
           </Button>
         </>
       )}
-      <Button variant="link" onClick={close}>
+      <Button variant="link" icon="chevronLeft" onClick={close}>
         {t('vendor.signin.goBack')}
       </Button>
     </Sheet>

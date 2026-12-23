@@ -323,6 +323,8 @@ export interface TesterCodeShown {
   name: string;
   code: string;
   until: string;
+  /** 2026-12-23 — the number already opens with a PIN: the code confirms their phone, and that PIN follows. */
+  hasPin?: boolean;
 }
 
 /** The WhatsApp link that opens a chat with the message ready: the contact is chosen in WhatsApp (the console keeps no number). */

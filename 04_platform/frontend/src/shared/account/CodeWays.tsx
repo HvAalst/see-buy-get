@@ -199,7 +199,7 @@ export function OtherWays({
               {label(way)}
             </button>
           ) : (
-            <Button key={way} variant="link" full={false} disabled={busy || left > 0} onClick={() => void ask(way)}>
+            <Button key={way} variant="link" icon={way === 'sms' ? 'phone' : 'chat'} full={false} disabled={busy || left > 0} onClick={() => void ask(way)}>
               {label(way)}
             </Button>
           ),

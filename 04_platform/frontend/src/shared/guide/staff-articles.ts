@@ -1267,16 +1267,17 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "console"
     ],
     title: "A tester’s sign-in code, sent by WhatsApp",
-    summary: "While texts cannot go out, a tester on a country’s test list signs up with a code you make in the console and send them yourself.",
+    summary: "While texts cannot go out, a tester on a country’s test list signs up with a code you make in the console and send them yourself. One who has an account already confirms a new phone or browser with it.",
     steps: [
       "Open Where we operate, then the country’s Change. Under its test list, add the tester: their number with its country code, their name, and what they test.",
       "Press “Sign-in code” on their row. The code is shown once, with how long it is good for.",
       "Press “Open WhatsApp”: the message is ready; choose the tester and send it. Or press “Copy message” and send it another way.",
-      "Tell the tester: in their app, type their number, then the code, then choose their own PIN.",
+      "Tell the tester: in their app, type their number, then the code, then choose their own PIN. One who has an account already types the PIN they use, then this code when their new phone or browser asks for one: the console says which it is under the code.",
       "Press “Done”. The row says a code waits, and until when, never which."
     ],
     notes: [
-      "A code is good for 72 hours and only until the number has its account; after that they sign in with their PIN. A number that already has an account gets no code.",
+      "A code is good for 72 hours. Made for somebody new, it is done with once their account is made. Made for somebody who has an account, it works once, on one phone or browser.",
+      "A code never opens an account by itself: the tester’s own PIN is still asked, and a new PIN in place of a forgotten one also needs the code sent to their email. The tester is told that their PIN now works on another phone.",
       "“New code” replaces the one before. Taking the tester off the list ends their code too.",
       "Only numbers on the test list can be given a code, so the country stays closed to everybody else. Who made each code is kept in the list’s changes; the code itself is never kept or shown again."
     ]

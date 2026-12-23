@@ -58,7 +58,7 @@ export function AccountSetup({ state, actions }: { state: VendorState; actions: 
         <Button chevron={false} busy={busy} disabled={blocker !== null} onClick={() => void save()}>
           {t('vendor.account.save')}
         </Button>
-        <Button variant="link" onClick={() => setOpen(false)}>
+        <Button variant="link" icon="chevronLeft" onClick={() => setOpen(false)}>
           {t('vendor.signin.goBack')}
         </Button>
       </Sheet>

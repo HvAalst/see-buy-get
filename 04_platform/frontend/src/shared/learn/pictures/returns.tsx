@@ -52,7 +52,7 @@ function Waiting() {
                 </span>
               </span>
               <span class="row__end">
-                <Button variant="link" full={false} chevron={false} onClick={() => undefined}>
+                <Button variant="link" icon="chat" full={false} chevron={false} onClick={() => undefined}>
                   {t('agent.counter.message')}
                 </Button>
               </span>
@@ -126,7 +126,7 @@ function Refused() {
           <Button variant="outline" full={false} onClick={() => undefined}>
             {t('refusal.elsewhere')}
           </Button>
-          <Button variant="link" full={false} onClick={() => undefined}>
+          <Button variant="link" icon="refresh" full={false} onClick={() => undefined}>
             {t('refusal.giveUp')}
           </Button>
         </div>

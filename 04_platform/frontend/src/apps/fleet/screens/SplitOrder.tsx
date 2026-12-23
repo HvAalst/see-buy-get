@@ -89,7 +89,7 @@ export function RejoinOrder({ freightId, api, onDone }: { freightId: string; api
   };
   return (
     <>
-      <Button variant="link" chevron={false} busy={busy} onClick={() => void rejoin()}>
+      <Button variant="link" icon="refresh" chevron={false} busy={busy} onClick={() => void rejoin()}>
         {t('fleet.split.rejoinCta')}
       </Button>
       <p class="hint">{t('fleet.split.rejoinHint')}</p>

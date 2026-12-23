@@ -214,7 +214,7 @@ function Booking({ row, state, actions, sought = false }: { row: MyBookingRow; s
             once the truck has gone there is nothing to give back. */}
         {row.bookingStatus === 'delivered' && row.claimable ? <ClaimIt row={row} state={state} actions={actions} /> : null}
         {row.cancellable ? (
-          <Button variant="link" full={false} busy={state.busy === `unbook:${row.bookingId}`} onClick={() => void actions.cancelMyBooking(row.departureId, row.bookingId)}>
+          <Button variant="link" icon="refresh" full={false} busy={state.busy === `unbook:${row.bookingId}`} onClick={() => void actions.cancelMyBooking(row.departureId, row.bookingId)}>
             {t('agent.mine.giveBack')}
           </Button>
         ) : null}
@@ -262,7 +262,7 @@ function ClaimIt({ row, state, actions }: { row: MyBookingRow; state: AgentState
 
   return (
     <>
-      <Button variant="link" full={false} onClick={() => setOpen(true)}>
+      <Button variant="link" icon="warning" full={false} onClick={() => setOpen(true)}>
         {t('agent.mine.claim')}
       </Button>
 
@@ -324,7 +324,7 @@ function ClaimIt({ row, state, actions }: { row: MyBookingRow; state: AgentState
         </Button>
         {!what.trim() ? <p class="hint" style="margin-top:8px">{t('agent.mine.claimNeedWords')}</p> : null}
 
-        <Button variant="link" onClick={() => setOpen(false)}>
+        <Button variant="link" icon="close" onClick={() => setOpen(false)}>
           {t('common.cancel')}
         </Button>
       </Sheet>

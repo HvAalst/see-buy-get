@@ -40,7 +40,7 @@ export function TrailersCard({ sbg, upload, canAdd = true }: { sbg: SbgClient | 
             <div key={tr.trailerId} class="kv">
               <span>{trailerLine(tr, t)}</span>
               {canAdd ? (
-                <Button variant="link" full={false} onClick={() => void remove(tr.trailerId)}>
+                <Button variant="link" icon="trash" full={false} onClick={() => void remove(tr.trailerId)}>
                   {t('trailer.remove')}
                 </Button>
               ) : null}

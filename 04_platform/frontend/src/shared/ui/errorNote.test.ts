@@ -43,6 +43,14 @@ describe('errorSentence — identity codes resolve to specific guidance (not the
     for (const said of [errorSentence(notSent), errorSentence(abroad)]) expect(said.toLowerCase()).not.toMatch(/check|not right|wrong/);
   });
 
+  it('2026-12-23 — where no code can be texted at all, the server’s way on is the message; without one, or for another reason, the app’s own', () => {
+    const none = { ...mk('SMS_NOT_SENT'), status: 503, retryable: true, detail: 'We cannot text codes yet. Start from another app.', params: { reason: 'no_texts' } };
+    expect(errorSentence(none)).toBe(none.detail);
+    const own = errorSentence(mk('SMS_NOT_SENT'));
+    expect(errorSentence({ ...none, detail: ' ' })).toBe(own);
+    expect(errorSentence({ ...none, params: { reason: 'paused' } })).toBe(own);
+  });
+
   it('a locked password sign-in says how long is left: the server’s sentence is the message, and a bare one still says what to do', () => {
     const locked = { ...mk('PASSWORD_LOCKED'), status: 403, detail: 'Too many wrong passwords. This sign-in is locked: try again in 15 minutes, or reset the password.' };
     expect(errorSentence(locked)).toContain('try again in 15 minutes');

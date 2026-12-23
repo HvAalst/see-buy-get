@@ -48,7 +48,7 @@ export function NoBadgePhotoCard({ drivers, onOpen }: { drivers: DriverRow[]; on
     <Card
       title={t('fleet.badgePhoto.homeTitle')}
       aside={
-        <Button variant="link" full={false} onClick={onOpen}>
+        <Button variant="link" icon="person" full={false} onClick={onOpen}>
           {t('fleet.nav.drivers')}
         </Button>
       }
@@ -119,7 +119,7 @@ export function BadgePhotoSheet({ driver, onClose, state, actions }: { driver: D
       >
         {t(sent ? 'fleet.badgePhoto.sendAgain' : 'fleet.badgePhoto.send')}
       </Button>
-      <Button variant="link" onClick={close}>
+      <Button variant="link" icon="close" onClick={close}>
         {t('common.close')}
       </Button>
     </Sheet>

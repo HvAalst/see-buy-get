@@ -287,7 +287,7 @@ function NearSheet({ state, actions, onShift, onClose, onGo }: { state: DriverSt
         ) : (
           <p class="card__note">{t('driver.routes.nearOffShift')}</p>
         )}
-        <Button variant="link" onClick={onClose}>
+        <Button variant="link" icon="check" onClick={onClose}>
           {t('common.done')}
         </Button>
       </div>
@@ -318,7 +318,7 @@ function EarnSheet({ trip, onClose, onSave }: { trip: SavedTrip; onClose: () => 
         <Button chevron={false} busy={busy} onClick={() => void save()}>
           {amount ? t('driver.trips.saveGo') : t('driver.routes.earnAny')}
         </Button>
-        <Button variant="link" onClick={onClose}>
+        <Button variant="link" icon="close" onClick={onClose}>
           {t('driver.trips.keep')}
         </Button>
       </div>
@@ -416,54 +416,41 @@ function RouteCard({
         </div>
         {trip.mine ? (
           <div class="linkcol routecard__acts">
-            <Button variant="link" full={false} disabled={busy} onClick={onChange}>
-              <span class="btn__row">
-                <Icon name="edit" size={20} /> {t('driver.routes.change')}
-              </span>
+            <Button variant="link" icon="edit" full={false} disabled={busy} onClick={onChange}>
+              {t('driver.routes.change')}
             </Button>
             {fleetDriver ? null : (
-              <Button variant="link" full={false} disabled={busy} onClick={onTimes}>
-                <span class="btn__row">
-                <Icon name="clock" size={20} /> {t(trip.days.length ? 'driver.routes.times' : 'driver.routes.timesAdd')}
-              </span>
+              <Button variant="link" icon="clock" full={false} disabled={busy} onClick={onTimes}>
+                {t(trip.days.length ? 'driver.routes.times' : 'driver.routes.timesAdd')}
               </Button>
             )}
-            <Button variant="link" full={false} disabled={busy} onClick={onEarn}>
-              <span class="btn__row">
-                <Icon name="wallet" size={20} /> {t(trip.minEarn ? 'driver.routes.earnChange' : 'driver.routes.earnSet')}
-              </span>
+            <Button variant="link" icon="wallet" full={false} disabled={busy} onClick={onEarn}>
+              {t(trip.minEarn ? 'driver.routes.earnChange' : 'driver.routes.earnSet')}
             </Button>
             {!trip.fromHere && !hasWayBack(trip, all) ? (
-              <Button variant="link" full={false} disabled={busy} onClick={onBack}>
-                <span class="btn__row">
-                <Icon name="repeat" size={20} /> {t('driver.trips.addBack')}
-              </span>
+              <Button variant="link" icon="repeat" full={false} disabled={busy} onClick={onBack}>
+                {t('driver.trips.addBack')}
               </Button>
             ) : null}
             {trip.next && !trip.paused ? (
-              <Button variant="link" full={false} disabled={busy} onClick={() => void actions.skipTrip(trip, trip.next!.day, true)}>
-                <span class="btn__row">
-                <Icon name="block" size={20} /> {t('driver.trips.skipNext')}
-              </span>
+              <Button variant="link" icon="block" full={false} disabled={busy} onClick={() => void actions.skipTrip(trip, trip.next!.day, true)}>
+                {t('driver.trips.skipNext')}
               </Button>
             ) : null}
             {trip.skips.length ? (
-              <Button variant="link" full={false} disabled={busy} onClick={() => void actions.skipTrip(trip, trip.skips[0], false)}>
-                <span class="btn__row">
-                <Icon name="refresh" size={20} /> {t('driver.trips.unskip')}
-              </span>
+              <Button variant="link" icon="refresh" full={false} disabled={busy} onClick={() => void actions.skipTrip(trip, trip.skips[0], false)}>
+                {t('driver.trips.unskip')}
               </Button>
             ) : null}
             {trip.days.length ? (
-              <Button variant="link" full={false} disabled={busy} onClick={() => void actions.pauseTrip(trip, !trip.paused)}>
-                <span class="btn__row">
-                <Icon name={trip.paused ? 'play' : 'pause'} size={20} /> {t(trip.paused ? 'driver.trips.resume' : 'driver.trips.pause')}
-              </span>
+              <Button variant="link" icon={trip.paused ? 'play' : 'pause'} full={false} disabled={busy} onClick={() => void actions.pauseTrip(trip, !trip.paused)}>
+                {t(trip.paused ? 'driver.trips.resume' : 'driver.trips.pause')}
               </Button>
             ) : null}
             <Button
               class="routecard__delete"
               variant="link"
+              icon="trash"
               full={false}
               danger
               disabled={busy}
@@ -472,9 +459,7 @@ function RouteCard({
                 void actions.removeTrip(trip);
               }}
             >
-              <span class="btn__row">
-                <Icon name="trash" size={20} /> {t('driver.trips.delete')}
-              </span>
+              {t('driver.trips.delete')}
             </Button>
           </div>
         ) : null}
@@ -583,7 +568,7 @@ export function RouteSheet({ onClose, actions, trip, goes, onSaved, given }: { o
                   </Button>
                 </>
               ) : null}
-              <Button variant="link" full={false} onClick={() => setFromHere(false)}>
+              <Button variant="link" icon="pin" full={false} onClick={() => setFromHere(false)}>
                 {t('driver.routes.elsewhere')}
               </Button>
             </>
@@ -606,6 +591,7 @@ export function RouteSheet({ onClose, actions, trip, goes, onSaved, given }: { o
               />
               <Button
                 variant="link"
+                icon="pin"
                 full={false}
                 onClick={() => {
                   setFromHere(true);
@@ -649,7 +635,7 @@ export function RouteSheet({ onClose, actions, trip, goes, onSaved, given }: { o
         <Button chevron={false} busy={busy} disabled={!body} onClick={() => void save()}>
           {t('driver.routes.save')}
         </Button>
-        <Button variant="link" onClick={onClose}>
+        <Button variant="link" icon="close" onClick={onClose}>
           {t('driver.trips.keep')}
         </Button>
       </div>
@@ -708,7 +694,7 @@ export function TimesSheet({ title, line, days: first, time: firstTime, mayBeNon
         <Button chevron={false} busy={busy} disabled={!ready} onClick={() => void save()}>
           {t('driver.trips.saveGo')}
         </Button>
-        <Button variant="link" onClick={onClose}>
+        <Button variant="link" icon="close" onClick={onClose}>
           {t('driver.trips.keep')}
         </Button>
       </div>

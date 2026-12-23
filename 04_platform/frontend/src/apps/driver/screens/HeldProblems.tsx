@@ -96,7 +96,7 @@ function AnswerSheet({ problem, state, actions, onClose }: { problem: HeldProble
       <Button chevron={false} disabled={words.trim().length < 3} busy={busy} onClick={() => void actions.answerHeldProblem(problem.freightId, words.trim(), photo ? [photo] : []).then((ok) => ok && onClose())}>
         {t('driver.hold.answerSend')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('common.cancel')}
       </Button>
     </Sheet>

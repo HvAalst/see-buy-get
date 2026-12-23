@@ -39,6 +39,7 @@ export function BringsBackLine({ load, state, actions }: { load: VendorLoad; sta
         <span class="raise__acts">
           <Button
             variant="link"
+            icon="wallet"
             full={false}
             onClick={() => {
               setAmount(String(Math.ceil(now * 1.25)));
@@ -47,7 +48,7 @@ export function BringsBackLine({ load, state, actions }: { load: VendorLoad; sta
           >
             {t('vendor.loads.raise')}
           </Button>
-          <Button variant="link" full={false} busy={state.busy === `switch-ask:${load.freightId}`} onClick={() => void actions.askSwitch(load.freightId)}>
+          <Button variant="link" icon="home" full={false} busy={state.busy === `switch-ask:${load.freightId}`} onClick={() => void actions.askSwitch(load.freightId)}>
             {t('vendor.loads.toShop')}
           </Button>
         </span>
@@ -67,7 +68,7 @@ export function BringsBackLine({ load, state, actions }: { load: VendorLoad; sta
             <Button full={false} chevron={false} busy={state.busy === `raise:${load.freightId}`} disabled={!(value > now)} onClick={() => void save()}>
               {t('vendor.loads.raiseSave')}
             </Button>
-            <Button variant="link" full={false} onClick={() => setOpen(false)}>
+            <Button variant="link" icon="close" full={false} onClick={() => setOpen(false)}>
               {t('vendor.loads.raiseCancel')}
             </Button>
           </span>
@@ -103,13 +104,13 @@ export function SwitchToShopSheet({ state, actions }: { state: VendorState; acti
           <Button chevron={false} busy={state.busy === `switch:${load.freightId}`} onClick={() => void actions.confirmSwitch(load.freightId)}>
             {t('vendor.loads.toShopConfirm', { shop: view.backTo ?? '', amount: money(view.amount ?? 0, view.currency) })}
           </Button>
-          <Button variant="link" onClick={() => void actions.askSwitch(load.freightId)}>
+          <Button variant="link" icon="home" onClick={() => void actions.askSwitch(load.freightId)}>
             {t('vendor.loads.pickAgain')}
           </Button>
         </>
       ) : null}
       {no ? <Note tone="warn" icon="block" title={t('vendor.loads.toShopNo')} detail={view.why ?? ''} /> : null}
-      <Button variant="link" onClick={actions.cancelSwitch}>
+      <Button variant="link" icon={no ? 'check' : 'home'} onClick={actions.cancelSwitch}>
         {t(no ? 'vendor.callOff.ok' : 'vendor.loads.keepDoor')}
       </Button>
     </Sheet>

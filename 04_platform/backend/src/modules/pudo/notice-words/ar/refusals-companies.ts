@@ -65,7 +65,6 @@ export const AR_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.presence.sayWhoTheTesterIs': 'اذكر من هو المختبِر',
   'refuse.presence.sayWhoYouAre': 'اذكر من أنت',
   'refuse.presence.noSuchTester': 'لا يوجد مختبِر كهذا',
-  'refuse.presence.testerHasAccount': 'لدى هذا المختبِر حساب بالفعل: يسجّل الدخول برمز PIN',
   'refuse.presence.isNotACountryIn': '{jurisdiction} ليست بلدًا في الفهرس',
   'refuse.presence.sayWhoYouAreEvery': 'اذكر من أنت، فكل تغيير في بلد يحمل اسم الشخص الذي أجراه',
   'refuse.presence.aChangeToProposedBy': 'هناك تغيير في {key} اقترحه {proposedBy} ينتظر شخصًا ثانيًا بالفعل. وافق عليه أو ارفضه أولًا',

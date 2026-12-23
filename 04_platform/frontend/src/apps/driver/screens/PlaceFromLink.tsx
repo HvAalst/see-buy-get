@@ -71,7 +71,7 @@ export function PlaceFromLinkSheet({ link, name, actions, onChoose, onClose }: {
             </div>
           </>
         ) : null}
-        <Button variant="link" onClick={onClose}>
+        <Button variant="link" icon="close" onClick={onClose}>
           {t('driver.trips.keep')}
         </Button>
       </div>

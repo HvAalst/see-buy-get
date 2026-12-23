@@ -102,7 +102,7 @@ export function SpaceSheet({ bagPlaces, sortPerDay, onClose, save, onSaved }: { 
       <Button chevron={false} busy={busy} onClick={() => void submit()}>
         {t('mdp.space.save')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('mdp.space.notNow')}
       </Button>
     </Sheet>

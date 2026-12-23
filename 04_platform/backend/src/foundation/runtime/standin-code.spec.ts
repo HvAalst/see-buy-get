@@ -49,4 +49,14 @@ describe('the owner’s stand-in codes', () => {
     expect(JSON.stringify(standInState(day, live))).not.toMatch(/123456|654321|31600000000|owner/);
     expect(standInState(day, { GLOS_STANDIN_CODES_UNTIL: '2026-11-30' })).toBeNull();
   });
+
+  // 2026-12-23 — the owner's code was refused three weeks after its day, and nothing said why.
+  it('says they have ended, once their day has passed while they are still set — and nothing on a sandbox', () => {
+    const after = Date.parse('2026-12-01T00:00:01Z');
+    expect(standInState(after, live)).toEqual({ numbers: 1, addresses: 1, until: '2026-11-30', ended: true });
+    expect(standInState(after, { GLOS_STANDIN_CODES: live.GLOS_STANDIN_CODES })).toBeNull();
+    process.env.GLOS_ENV = 'sandbox';
+    expect(standInState(after, live)).toBeNull();
+    expect(standInState(day, live)).toBeNull();
+  });
 });

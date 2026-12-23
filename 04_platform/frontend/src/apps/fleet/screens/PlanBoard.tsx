@@ -137,8 +137,8 @@ export function PlanBoard({ day, api, accepted, newSince, hasPartners, onClose, 
   return (
     <div class="scr plan">
       <div class="scr__back">
-        <Button variant="link" chevron={false} onClick={onClose}>
-          <Icon name="chevronLeft" size={20} /> {t('fleet.plan.back')}
+        <Button variant="link" icon="chevronLeft" chevron={false} onClick={onClose}>
+          {t('fleet.plan.back')}
         </Button>
       </div>
       <h1 class="scr__title">{t('fleet.plan.title', { day: dayWord(day, now, t) })}</h1>
@@ -191,7 +191,8 @@ export function PlanBoard({ day, api, accepted, newSince, hasPartners, onClose, 
                     <>
                       {' '}
                       <button type="button" class="btn btn--link" onClick={() => setChoosing(true)}>
-                        {t('fleet.plan.clock.change')}
+                        <Icon name="clock" size={20} class="btn__ic" />
+                        <span>{t('fleet.plan.clock.change')}</span>
                       </button>
                     </>
                   ) : null}
@@ -298,7 +299,7 @@ export function PlanBoard({ day, api, accepted, newSince, hasPartners, onClose, 
                   <li key={`${r.kind}:${r.freightId}:${r.vehicleId}`}>
                     <span class="plan__stopt">{ruleLine(r, t)}</span>
                     {plan.accepted ? null : (
-                      <Button variant="link" chevron={false} full={false} disabled={busy !== null} onClick={() => change(withoutRule(rules, r))}>
+                      <Button variant="link" icon="trash" chevron={false} full={false} disabled={busy !== null} onClick={() => change(withoutRule(rules, r))}>
                         {t('fleet.plan.rules.remove')}
                       </Button>
                     )}
@@ -564,7 +565,7 @@ export function PlanBoard({ day, api, accepted, newSince, hasPartners, onClose, 
                             {/* A RULE BY HAND, while the office is changing its day: this order, not on this vehicle. */}
                             {tune && !plan.accepted ? (
                               <span class="plan__byhand">
-                                <Button variant="link" chevron={false} full={false} disabled={busy !== null} onClick={() => change(keptOff(rules, { freightId: stop.freightId, vehicleId: r.vehicleId }))}>
+                                <Button variant="link" icon="truck" chevron={false} full={false} disabled={busy !== null} onClick={() => change(keptOff(rules, { freightId: stop.freightId, vehicleId: r.vehicleId }))}>
                                   {t('fleet.plan.rules.keepOffCta')}
                                 </Button>
                                 {going.length > 1 ? (

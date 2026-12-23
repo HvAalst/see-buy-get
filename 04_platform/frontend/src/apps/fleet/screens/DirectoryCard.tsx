@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
-import { Button, Card, ErrorNote } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Icon } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { cleanLine, listingLink, listingState, listingWhy, websiteOf, type DirectoryListingView } from '../../../shared/directoryListing';
 
@@ -58,7 +58,8 @@ export function DirectoryCard({ sbg, did }: { sbg: SbgClient | null; did?: strin
       title={t('directory.app.title')}
       aside={
         <a class="btn btn--link" href={listingLink(view)} target="_blank" rel="noopener">
-          {t('directory.app.view')}
+          <Icon name="globe" size={20} class="btn__ic" />
+          <span>{t('directory.app.view')}</span>
         </a>
       }
     >
@@ -88,7 +89,7 @@ export function DirectoryCard({ sbg, did }: { sbg: SbgClient | null; did?: strin
           <Button type="submit" busy={busy}>
             {t('directory.app.save')}
           </Button>
-          <Button variant="link" onClick={() => setEditing(false)}>
+          <Button variant="link" icon="close" onClick={() => setEditing(false)}>
             {t('directory.app.cancel')}
           </Button>
         </form>
@@ -113,7 +114,7 @@ export function DirectoryCard({ sbg, did }: { sbg: SbgClient | null; did?: strin
             {t('directory.app.edit')}
           </Button>
           {state === 'shown' ? (
-            <Button variant="link" busy={busy} onClick={() => void save({ listed: false })}>
+            <Button variant="link" icon="close" busy={busy} onClick={() => void save({ listed: false })}>
               {t('directory.app.takeOff')}
             </Button>
           ) : state === 'off' ? (

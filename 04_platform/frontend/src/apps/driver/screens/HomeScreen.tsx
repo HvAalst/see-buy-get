@@ -360,19 +360,19 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
             * sticker is a physical thing and handing its code to a phone is a coupling from anywhere.
             */}
           {mine.length ? (
-            <Button variant="link" full={false} onClick={() => setSticker(mine[0])}>
+            <Button variant="link" icon="badge" full={false} onClick={() => setSticker(mine[0])}>
               {t(mine.length === 1 ? 'driver.home.stickerOne' : 'driver.home.stickerMany', { vehicle })}
             </Button>
           ) : null}
           {/* Its upkeep, for each vehicle that is the courier's own — the same sheet a fleet's office has. */}
           {mine.map((v) => (
-            <Button key={`care-${v.vehicleId}`} variant="link" full={false} onClick={() => openCare(v)}>
+            <Button key={`care-${v.vehicleId}`} variant="link" icon="settings" full={false} onClick={() => openCare(v)}>
               {t('driver.home.upkeep', { plate: v.plate })}
             </Button>
           ))}
           {/* 2026-11-13 — what each of their own takes and carries, before a shift too (the owner: "build loading equipment"). */}
           {state.vehicles.filter((v) => v.own).map((v) => (
-            <Button key={`load-${v.vehicleId}`} variant="link" full={false} onClick={() => setLoadFor(v)}>
+            <Button key={`load-${v.vehicleId}`} variant="link" icon="box" full={false} onClick={() => setLoadFor(v)}>
               {t('driver.load.openFor', { plate: v.plate })}
             </Button>
           ))}
@@ -418,7 +418,7 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
               ))}
             </div>
           ) : null}
-          <Button variant="link" onClick={() => setSticker(null)}>
+          <Button variant="link" icon="close" onClick={() => setSticker(null)}>
             {t('driver.close')}
           </Button>
         </Sheet>
@@ -498,7 +498,7 @@ function Clearance({ state, actions }: HomeScreenProps) {
           >
             {t('driver.clearance.submit')}
           </Button>
-          <Button variant="link" onClick={() => setOpen(false)}>
+          <Button variant="link" icon="close" onClick={() => setOpen(false)}>
             {t('driver.notYet')}
           </Button>
         </Sheet>
@@ -542,7 +542,7 @@ function LicenceRenewal({ state, actions, needed, reader }: HomeScreenProps & { 
         // The reason is the own sentence of whoever read the card, written for this driver — shown as it was written.
         <Note tone="warn" icon="warning" title={t('driver.licence.refusedTitle')} detail={refusal.reason} />
       ) : null}
-      <Button variant={pending ? 'link' : 'outline'} full={!pending} onClick={() => setOpen(true)}>
+      <Button variant={pending ? 'link' : 'outline'} icon="camera" full={!pending} onClick={() => setOpen(true)}>
         {t(pending ? 'driver.licence.sendAgain' : refusal ? 'driver.licence.sendNew' : 'driver.licence.send')}
       </Button>
 
@@ -573,7 +573,7 @@ function LicenceRenewal({ state, actions, needed, reader }: HomeScreenProps & { 
           >
             {t('driver.licence.submit')}
           </Button>
-          <Button variant="link" onClick={() => setOpen(false)}>
+          <Button variant="link" icon="close" onClick={() => setOpen(false)}>
             {t('driver.notYet')}
           </Button>
         </Sheet>
@@ -677,13 +677,13 @@ function WorkCard({ state, actions }: HomeScreenProps) {
       {/* The way back, for a driver who switched it off and changed their mind. Only shown once it IS off,
           so it is never a control looking for a problem. */}
       {state.session.assignment?.derivedLegOff ? (
-        <Button variant="link" full={false} busy={state.busy === 'derived-leg'} onClick={() => void actions.setDerivedLeg(true)}>
+        <Button variant="link" icon="refresh" full={false} busy={state.busy === 'derived-leg'} onClick={() => void actions.setDerivedLeg(true)}>
           {t('driver.home.headingDerivedOn')}
         </Button>
       ) : null}
       {/* 2026-12-02 — the way there, in the phone's own maps app, the destination already in it (the owner). */}
       {saidRoute(state) ? <OpenInMaps point={saidRoute(state)!.to} label={t('driver.navigateTo', { label: saidRoute(state)!.toLabel })} /> : null}
-      <Button variant="link" full={false} onClick={() => actions.go('route')}>
+      <Button variant="link" icon="route" full={false} onClick={() => actions.go('route')}>
         {work ? t('driver.home.headingChange') : t('driver.home.headingSet')}
       </Button>
       {/* FP8 — the shift clock, where the shift is. A limit nobody can see coming is a refusal nobody understands. */}
@@ -721,6 +721,7 @@ function WorkCard({ state, actions }: HomeScreenProps) {
       ) : null}
       <Button
         variant="link"
+        icon="wallet"
         full={false}
         onClick={() => {
           setFloorDraft(quiet?.floor ? String(quiet.floor) : '');
@@ -729,7 +730,7 @@ function WorkCard({ state, actions }: HomeScreenProps) {
       >
         {quiet?.floor ? t('driver.home.minEarnChange') : t('driver.home.minEarnSetCta')}
       </Button>
-      <Button variant="link" full={false} onClick={() => setAsk(true)}>
+      <Button variant="link" icon="pause" full={false} onClick={() => setAsk(true)}>
         {t('driver.home.snoozeNew')}
       </Button>
 
@@ -794,7 +795,7 @@ function WorkCard({ state, actions }: HomeScreenProps) {
           ))}
         </div>
         <p class="card__note">{t('driver.home.snoozeSheetNote')}</p>
-        <Button variant="link" onClick={() => setAsk(false)}>{t('driver.notYet')}</Button>
+        <Button variant="link" icon="close" onClick={() => setAsk(false)}>{t('driver.notYet')}</Button>
       </Sheet>
     </Card>
   );
@@ -913,32 +914,32 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
           {equipmentWords(v.equipment, t) ? <p class="card__note">{t('equipment.line', { list: equipmentWords(v.equipment, t) })}</p> : null}
           {/* Each opens its own sheet in this one's place: one sheet at a time on a phone. */}
           <div class="linkcol">
-            <Button variant="link" full={false} onClick={() => fromVehicle(() => setLoadOpen(true))}>
+            <Button variant="link" icon="edit" full={false} onClick={() => fromVehicle(() => setLoadOpen(true))}>
               {t('driver.load.open')}
             </Button>
             {towed ? (
-              <Button variant="link" full={false} onClick={() => fromVehicle(() => void (sbg ? trailerApi(sbg).unhitch(state.driver!.did).then(() => actions.refresh()) : undefined))}>
+              <Button variant="link" icon="truck" full={false} onClick={() => fromVehicle(() => void (sbg ? trailerApi(sbg).unhitch(state.driver!.did).then(() => actions.refresh()) : undefined))}>
                 {t('trailer.unhitch', { plate: towed.plate })}
               </Button>
             ) : v.vehicleClass === 'van' || v.vehicleClass === 'car' ? (
-              <Button variant="link" full={false} onClick={() => fromVehicle(() => setHitchOpen(true))}>
+              <Button variant="link" icon="truck" full={false} onClick={() => fromVehicle(() => setHitchOpen(true))}>
                 {t('trailer.hitch')}
               </Button>
             ) : null}
             {/* 2026-11-24 — everything aboard, with its codes and totals (corridor compliance, slice 2). */}
-            <Button variant="link" full={false} onClick={() => fromVehicle(() => setAboardOpen(true))}>
+            <Button variant="link" icon="box" full={false} onClick={() => fromVehicle(() => setAboardOpen(true))}>
               {t('common.aboard.open')}
             </Button>
-            <Button variant="link" full={false} onClick={() => fromVehicle(() => setDefectOpen(true))}>
+            <Button variant="link" icon="warning" full={false} onClick={() => fromVehicle(() => setDefectOpen(true))}>
               {t('driver.defect.open')}
             </Button>
-            <Button variant="link" full={false} onClick={() => fromVehicle(() => setBreakdownOpen(true))}>
+            <Button variant="link" icon="warning" full={false} onClick={() => fromVehicle(() => setBreakdownOpen(true))}>
               {t('driver.brk.open')}
             </Button>
-            <Button variant="link" full={false} onClick={() => fromVehicle(() => setHandOverOpen(true))}>
+            <Button variant="link" icon="repeat" full={false} onClick={() => fromVehicle(() => setHandOverOpen(true))}>
               {t('driver.hov.open')}
             </Button>
-            <Button variant="link" full={false} danger onClick={() => fromVehicle(() => onEndShift?.())}>
+            <Button variant="link" icon="power" full={false} danger onClick={() => fromVehicle(() => onEndShift?.())}>
               {t('driver.home.endMyShift')}
             </Button>
           </div>
@@ -956,7 +957,7 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
           <p class="t-body">{band.headline}</p>
           <p class="card__note">{band.detail}</p>
           {band.showMatch ? (
-            <Button variant="link" full={false} onClick={() => setConfirm('rate')}>
+            <Button variant="link" icon="wallet" full={false} onClick={() => setConfirm('rate')}>
               {t('driver.home.matchPerKm', { label: band.matchLabel })}
             </Button>
           ) : null}
@@ -1030,7 +1031,7 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
           <QrBlock value={qrPayload('badge', shown.qr)} size={188} caption={shown.pass} label={t('driver.home.badgeQrLabel', { id: shown.pass })} />
         ) : null}
         <Checklist items={[t('driver.home.badgeShift'), t('driver.home.badge1'), t('driver.home.badge2')]} />
-        <Button variant="link" onClick={() => setBadgeOpen(false)}>
+        <Button variant="link" icon="close" onClick={() => setBadgeOpen(false)}>
           {t('driver.close')}
         </Button>
       </Sheet>
@@ -1050,7 +1051,7 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
             >
               {t('driver.home.setPerKm', { price: band.matchText })}
             </Button>
-            <Button variant="link" onClick={() => setConfirm(null)}>
+            <Button variant="link" icon="close" onClick={() => setConfirm(null)}>
               {t('driver.home.leavePrice')}
             </Button>
           </>

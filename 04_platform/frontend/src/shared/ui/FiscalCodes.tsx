@@ -140,7 +140,7 @@ export function FiscalNewCode({ cards, idPrefix, save, awaited = false }: { card
       <>
         {given ? <p class="card__note">{t('common.fiscal.wordGiven')}</p> : null}
         {saved ? <p class="card__note">{t('common.fiscal.newSaved')}</p> : null}
-        <Button variant="link" full={false} onClick={() => (setForm({}), setProblem(null), setSaved(false), setOpen(true))}>
+        <Button variant="link" icon="key" full={false} onClick={() => (setForm({}), setProblem(null), setSaved(false), setOpen(true))}>
           {t('common.fiscal.newCode')}
         </Button>
       </>
@@ -170,7 +170,7 @@ export function FiscalNewCode({ cards, idPrefix, save, awaited = false }: { card
       >
         {t('common.fiscal.newSave')}
       </Button>
-      <Button variant="link" full={false} onClick={() => setOpen(false)}>
+      <Button variant="link" icon="close" full={false} onClick={() => setOpen(false)}>
         {t('common.fiscal.cancel')}
       </Button>
     </>

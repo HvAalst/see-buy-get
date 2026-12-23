@@ -284,7 +284,7 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
       {/* 2026-11-29 — whose the apps are, and that they may not be taken apart (the owner): at the foot of every app's Settings. */}
       {view === 'list' ? <p class="hint">{t('account.settings.copyright', { year: new Date().getFullYear() })}</p> : null}
       {view === 'phone-done' || view === 'closed' ? null : (
-        <Button variant="link" onClick={view === 'list' ? onClose : () => setView('list')}>
+        <Button variant="link" icon={view === 'list' ? 'close' : 'chevronLeft'} onClick={view === 'list' ? onClose : () => setView('list')}>
           {t(view === 'list' ? 'account.trouble.close' : 'common.back')}
         </Button>
       )}
@@ -415,7 +415,7 @@ function DevicesForm({ devices, onSignedOut }: { devices: PinDevicesApi; onSigne
         <Button chevron={false} busy={busy} disabled={byPassword ? !pin : pin.length !== PIN_LENGTH} onClick={() => void done(devices.forgetOthers(pin))}>
           {t('account.devices.forgetOthersSave')}
         </Button>
-        <Button variant="link" full={false} onClick={() => { setStep('list'); setPin(''); setError(null); }}>
+        <Button variant="link" icon="close" full={false} onClick={() => { setStep('list'); setPin(''); setError(null); }}>
           {t('common.cancel')}
         </Button>
       </>
@@ -445,7 +445,7 @@ function DevicesForm({ devices, onSignedOut }: { devices: PinDevicesApi; onSigne
         <Button chevron={false} busy={busy} onClick={() => void done(devices.forgetThis())}>
           {t('account.devices.forgetThisSave')}
         </Button>
-        <Button variant="link" full={false} onClick={() => { setStep('list'); setError(null); }}>
+        <Button variant="link" icon="close" full={false} onClick={() => { setStep('list'); setError(null); }}>
           {t('common.cancel')}
         </Button>
       </>
@@ -521,7 +521,7 @@ function LinkNewPhone({ party, pair, onDone, onBack }: { party: string; pair: No
     return (
       <>
         <Note tone="ok" icon="check" title={t('account.pair.linked', { party })} />
-        <Button variant="link" full={false} onClick={onBack}>
+        <Button variant="link" icon="chevronLeft" full={false} onClick={onBack}>
           {t('account.pair.backToPhones')}
         </Button>
       </>
@@ -543,7 +543,7 @@ function LinkNewPhone({ party, pair, onDone, onBack }: { party: string; pair: No
       <Button variant="outline" chevron={false} busy={busy && Boolean(typed)} disabled={!typedPairCode(typed)} onClick={() => void link(typed)}>
         {t('account.pair.link')}
       </Button>
-      <Button variant="link" full={false} onClick={onBack}>
+      <Button variant="link" icon="close" full={false} onClick={onBack}>
         {t('common.cancel')}
       </Button>
       <Scanner

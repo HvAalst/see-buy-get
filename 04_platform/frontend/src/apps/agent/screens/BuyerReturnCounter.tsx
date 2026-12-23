@@ -74,7 +74,7 @@ export function BuyerReturnCounter({ did, api, upload }: { did: string | undefin
           <Button chevron={false} busy={busy} disabled={!photo} onClick={() => void takeIn()}>
             {t('returns.counter.takeIn')}
           </Button>
-          <Button variant="link" onClick={reset}>
+          <Button variant="link" icon="close" onClick={reset}>
             {t('returns.buyer.cancel')}
           </Button>
         </>

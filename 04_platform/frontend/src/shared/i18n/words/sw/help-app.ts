@@ -1137,7 +1137,7 @@ export const words: Record<string, string> = {
   "help.fleet-sites.step2": "Chini ya eneo, “Zamu”: “Ongeza zamu” pamoja na jina lake, linapoanza na saa zake, zisizozidi 13. Zamu ya mapema na ya jioni zinaruhusu lori kutoka mara mbili, na madereva wawili.",
   "help.fleet-sites.step3": "“Sehemu za kupakia (acha wazi: hazihesabiwi)”: malori mangapi yanaweza kupakia hapo kwa wakati mmoja. Weka tiki “Lina saa za kufunguliwa kwa upakiaji” ili kutoa saa zake.",
   "help.fleet-sites.step4": "Chini ya “Nani anafanya kazi kutoka wapi”, chagua eneo la kila gari na dereva.",
-  "help.fleet-sites.step5": "“Jinsi magari yalivyotumika”: kwa kundi lote la magari na kila eneo, siku za kutoka, saa kwenye zamu, km zilizoendeshwa, mizigo iliyofikishwa na siku nje ya barabara. “‹ Awali” na “Baadaye ›” zinasogeza tarehe.",
+  "help.fleet-sites.step5": "“Jinsi magari yalivyotumika”: kwa kundi lote la magari na kila eneo, siku za kutoka, saa kwenye zamu, km zilizoendeshwa, mizigo iliyofikishwa na siku nje ya barabara. “Awali” na “Baadaye” zinasogeza tarehe.",
   "help.fleet-sites.note1": "Mpango haupeleki malori zaidi kutoka eneo kuliko madereva wanaoanzia hapo. Ratiba ya madereva inaweza kusema dereva anaanzia mahali pengine kwa siku moja.",
   "help.fleet-sites.note2": "Jinsi magari yalivyotumika inasomwa kutoka kilichorekodiwa, kamwe si kutoka jinsi mtu alivyoendesha.",
   "help.fleet-yards.title": "Tafuta yadi yenye makontena matupu, na useme ulichokuta",

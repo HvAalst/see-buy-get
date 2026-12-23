@@ -28,7 +28,7 @@ export function LockScreen({ actions, name, error, busy }: LockScreenProps) {
           <Icon name="lock" size={20} /> {t('mdp.lock.unlock')}
         </Button>
       </Card>
-      <Button variant="link" full={false} onClick={actions.signInInstead}>
+      <Button variant="link" icon="person" full={false} onClick={actions.signInInstead}>
         {t('mdp.lock.other')}
       </Button>
     </div>

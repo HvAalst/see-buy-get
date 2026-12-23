@@ -252,7 +252,7 @@ export function AccountScreen({ state, actions, account, guideAsked = 0, onGuide
         >
           {t('send.account.saveName')}
         </Button>
-        <Button variant="link" onClick={() => setProfileOpen(false)}>{t('common.done')}</Button>
+        <Button variant="link" icon="check" onClick={() => setProfileOpen(false)}>{t('common.done')}</Button>
       </Sheet>
 
       <InviteSheet open={inviteOpen} onClose={() => setInviteOpen(false)} state={state} actions={actions} />

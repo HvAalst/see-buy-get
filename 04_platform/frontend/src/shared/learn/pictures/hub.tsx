@@ -79,10 +79,10 @@ function feeCard(waits?: number) {
       <p class="card__note">{t('mdp.home.passOnFee', { fee: KES(30) })}</p>
       {waits ? <p class="card__note">{t('mdp.home.feeWaiting', { fee: KES(waits) })}</p> : null}
       <div class="btnrow">
-        <Button variant="link" full={false} onClick={nothing}>
+        <Button variant="link" icon="wallet" full={false} onClick={nothing}>
           {t('mdp.home.feesNear')}
         </Button>
-        <Button variant="link" full={false} onClick={nothing}>
+        <Button variant="link" icon="wallet" full={false} onClick={nothing}>
           {t('mdp.home.changeFee')}
         </Button>
       </div>
@@ -196,7 +196,7 @@ export const PICTURES: PictureSet = {
         <Button chevron={false} onClick={nothing}>
           {t('mdp.home.feeSheetSave')}
         </Button>
-        <Button variant="link" onClick={nothing}>
+        <Button variant="link" icon="close" onClick={nothing}>
           {t('mdp.home.feeSheetKeep')}
         </Button>
       </Card>
@@ -210,7 +210,7 @@ export const PICTURES: PictureSet = {
       <p class="scr__title">{t('mdp.arrivals.title')}</p>
       <Card title={t('mdp.bulk.title')} aside={<Pill tone="ok">{t('mdp.bulk.taking')}</Pill>}>
         <p class="card__note">{t('mdp.bulk.fees', { fees: t('mdp.bulk.feeEach.pallet', { price: KES(200) }) })}</p>
-        <Button variant="link" full={false} onClick={nothing}>
+        <Button variant="link" icon="clock" full={false} onClick={nothing}>
           {t('mdp.bulk.change')}
         </Button>
       </Card>

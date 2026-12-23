@@ -66,7 +66,7 @@ export function PhoneVerify({ config, verified, onVerified, label }: { config: S
             {t('account.phoneVerify.check')}
           </Button>
           {/* A number typed wrong is changed here, not by closing the form. */}
-          <Button variant="link" full={false} disabled={busy} onClick={() => { setSent(null); setCode(''); setError(null); }}>
+          <Button variant="link" icon="refresh" full={false} disabled={busy} onClick={() => { setSent(null); setCode(''); setError(null); }}>
             {t('account.phoneVerify.another')}
           </Button>
         </>

@@ -35,7 +35,7 @@ export function TamperScreen({ state, actions }: TamperScreenProps) {
             <Button chevron={false} onClick={() => actions.setTamper({ parcelId: '', photoRef: '', note: '', done: null })}>
               {t('agent.tamper.another')}
             </Button>
-            <Button variant="link" onClick={() => actions.go('home')}>
+            <Button variant="link" icon="chevronLeft" onClick={() => actions.go('home')}>
               {t('agent.tamper.backHome')}
             </Button>
           </div>

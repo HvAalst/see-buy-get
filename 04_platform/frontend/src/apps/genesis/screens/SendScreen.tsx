@@ -77,7 +77,7 @@ function ParcelStep({ state, actions }: SendScreenProps) {
       {noShops ? (
         <>
           <Note tone="warn" icon="home" title={t('send.parcel.noShopsTitle')} detail={t('send.parcel.noShopsDetail')} />
-          <Button variant="link" full={false} onClick={() => location.assign('/for/shops/')}>
+          <Button variant="link" icon="home" full={false} onClick={() => location.assign('/for/shops/')}>
             {t('send.parcel.noShopsJoin')}
           </Button>
         </>
@@ -137,11 +137,11 @@ function ParcelStep({ state, actions }: SendScreenProps) {
           </Button>
         </>
       ) : (
-        <p class="hint">
-          <button type="button" class="linkbtn" onClick={() => actions.go('load')}>
+        <div class="linkcol">
+          <Button variant="link" icon="truck" onClick={() => actions.go('load')}>
             {t('send.load.entry')}
-          </button>
-        </p>
+          </Button>
+        </div>
       )}
 
       {state.deriveError ? <ErrorNote error={state.deriveError} onRetry={() => void actions.submitParcel()} /> : null}
@@ -250,11 +250,11 @@ function PointStep({ state, actions, kind }: SendScreenProps & { kind: 'from' | 
       <p class="scr__lede">{from ? t('send.point.ledeFrom') : t('send.point.ledeTo')}</p>
       {/* 2026-11-24 — always beside the shops (route plan part 9; the owner: "Always, beside shops"): a load instead, picked up and
           delivered where the person says — to another EU country too, where no shop or hub is near. */}
-      <p class="hint">
-        <button type="button" class="linkbtn" onClick={() => actions.go('load')}>
+      <div class="linkcol">
+        <Button variant="link" icon="truck" onClick={() => actions.go('load')}>
           {t('send.point.asLoad')}
-        </button>
-      </p>
+        </Button>
+      </div>
       {inTown.length ? (
         <p class="hint" role="status">
           {t('send.point.inTown', { town: inTown[0].zone, count: inTown.length })}{' '}
@@ -357,7 +357,7 @@ function PointStep({ state, actions, kind }: SendScreenProps & { kind: 'from' | 
       </Listing>
 
       <div class="scr__foot">
-        <Button variant="link" full={false} onClick={() => actions.backTo(from ? 'parcel' : 'from')}>
+        <Button variant="link" icon="chevronLeft" full={false} onClick={() => actions.backTo(from ? 'parcel' : 'from')}>
           {t('send.point.back')}
         </Button>
         <ReadAloud
@@ -561,10 +561,10 @@ function QuoteStep({ state, actions }: SendScreenProps) {
       ) : null}
 
       <div class="scr__foot">
-        <Button variant="link" full={false} onClick={() => actions.backTo('to')}>
+        <Button variant="link" icon="home" full={false} onClick={() => actions.backTo('to')}>
           {t('send.quote.changeShop')}
         </Button>
-        <Button variant="link" full={false} onClick={actions.startAgain}>
+        <Button variant="link" icon="wallet" full={false} onClick={actions.startAgain}>
           {t('send.quote.another')}
         </Button>
         <ReadAloud text={() => (q ? quoteSummary(q, t) : t('send.quote.aloudLoading'))} label={t('send.readAloud')} />
@@ -595,7 +595,7 @@ function BookStep({ state, actions }: SendScreenProps) {
           </label>
           <PhoneField id="rcv-phone" value={state.receiverMobile} onInput={(v) => actions.setReceiver(v)} autoComplete="off" />
         </div>
-        <Button variant="link" full={false} onClick={() => void actions.pickReceiverContact()}>
+        <Button variant="link" icon="person" full={false} onClick={() => void actions.pickReceiverContact()}>
           {t('send.pickContacts')}
         </Button>
       </Card>
@@ -647,7 +647,7 @@ function BookStep({ state, actions }: SendScreenProps) {
       </div>
 
       <div class="scr__foot">
-        <Button variant="link" full={false} onClick={() => actions.backTo('quote')}>
+        <Button variant="link" icon="wallet" full={false} onClick={() => actions.backTo('quote')}>
           {t('send.book.backToPrice')}
         </Button>
         <ReadAloud text={() => t('send.book.aloud', { price: q ? money(lockedPrice(q, t).total, q.currency) : t('send.book.thePrice'), shop: from?.shopName ?? t('send.book.theShop') })} label={t('send.readAloud')} />
@@ -718,7 +718,7 @@ function DoneStep({ state, actions }: SendScreenProps) {
       </div>
 
       <div class="scr__foot">
-        <Button variant="link" full={false} onClick={actions.startAgain}>
+        <Button variant="link" icon="plus" full={false} onClick={actions.startAgain}>
           {t('send.done.another')}
         </Button>
         <ReadAloud text={() => t('send.done.aloud', { shop: fromName, price: money(m.price.total, m.price.currency) })} label={t('send.readAloud')} />

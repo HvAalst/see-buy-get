@@ -109,7 +109,7 @@ export function AnotherWaySheet({
           </div>
         </>
       )}
-      <Button variant="link" onClick={close}>
+      <Button variant="link" icon="close" onClick={close}>
         {t('anotherWay.keep')}
       </Button>
     </Sheet>

@@ -602,6 +602,7 @@ export const words: Record<string, string> = {
   "apiChanges.unavailable": "تعذّرت قراءة قائمة التغييرات الآن.",
   "apiChanges.comingTag": "قادمة",
   "common.close": "إغلاق",
+  "common.shop.navigate": "الملاحة إلى هناك",
   "common.back": "رجوع",
   "common.allApps": "كل تطبيقات SeeBuyGet",
   "launcher.app.home": "SeeBuyGet",

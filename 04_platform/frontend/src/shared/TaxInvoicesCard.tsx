@@ -72,7 +72,7 @@ export function TaxInvoicesCard({ load, page, title, taxNumber }: { load: () => 
               </div>
             ) : null}
             <Button type="submit">{t('fiscal.number.save')}</Button>
-            <Button variant="link" full={false} onClick={() => setEditing(false)}>
+            <Button variant="link" icon="close" full={false} onClick={() => setEditing(false)}>
               {t('fiscal.number.cancel')}
             </Button>
           </form>
@@ -85,6 +85,7 @@ export function TaxInvoicesCard({ load, page, title, taxNumber }: { load: () => 
             <p class="hint"><Abbreviated text={num.number ? t('fiscal.number.carried', { name: num.name }) : t('fiscal.number.why', { name: num.name })} /></p>
             <Button
               variant="link"
+              icon="edit"
               full={false}
               onClick={() => {
                 setDraft(num.number ?? '');
@@ -119,7 +120,7 @@ export function TaxInvoicesCard({ load, page, title, taxNumber }: { load: () => 
           <span class="row__end">
             <b>{formatMoney(row.line.gross, row.currency)}</b>
             {printable(row) ? (
-              <Button variant="link" full={false} onClick={() => print(row)}>
+              <Button variant="link" icon="printer" full={false} onClick={() => print(row)}>
                 {t('fiscal.print')}
               </Button>
             ) : (
@@ -129,7 +130,7 @@ export function TaxInvoicesCard({ load, page, title, taxNumber }: { load: () => 
         </div>
       ))}
       {!all && rows.length > SHOWN ? (
-        <Button variant="link" full={false} onClick={() => setAll(true)}>
+        <Button variant="link" icon="chevronDown" full={false} onClick={() => setAll(true)}>
           {t('fiscal.showAll', { n: rows.length })}
         </Button>
       ) : null}

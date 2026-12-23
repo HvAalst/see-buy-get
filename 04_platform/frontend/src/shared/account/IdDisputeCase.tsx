@@ -262,7 +262,7 @@ export function IdDisputeCase({ api, reference, initial, ownId, onChanged }: IdD
       {error ? <RefusalNote error={error} /> : null}
 
       {can.withdraw ? (
-        <Button variant="link" busy={busy === 'withdraw'} onClick={() => void act('withdraw', () => api.withdraw(status.reference))}>
+        <Button variant="link" icon="close" busy={busy === 'withdraw'} onClick={() => void act('withdraw', () => api.withdraw(status.reference))}>
           {t('account.id.withdraw')}
         </Button>
       ) : null}

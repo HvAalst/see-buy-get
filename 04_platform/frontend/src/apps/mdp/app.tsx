@@ -266,7 +266,7 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
           {/* 2026-12-09 — a screen for the floor's wall, paired by a code from the Hub app: nobody signs in on it (weakness A2). */}
           {onWallScreen ? (
             <p class="wallpair__offer">
-              <Button variant="link" full={false} onClick={onWallScreen}>
+              <Button variant="link" icon="grid" full={false} onClick={onWallScreen}>
                 {t('mdp.wallScreen.offer')}
               </Button>
             </p>
@@ -419,7 +419,7 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
         >
           {t('mdp.wall.openYes')}
         </Button>
-        <Button variant="link" onClick={() => setWallAsk(false)}>
+        <Button variant="link" icon="close" onClick={() => setWallAsk(false)}>
           {t('mdp.wall.openNo')}
         </Button>
       </Sheet>

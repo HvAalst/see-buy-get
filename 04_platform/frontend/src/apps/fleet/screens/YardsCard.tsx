@@ -242,7 +242,7 @@ function YardSheet({
       >
         {t('fleet.yards.save')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('common.close')}
       </Button>
     </Sheet>

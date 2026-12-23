@@ -60,6 +60,7 @@ export function MoveDropOff({
     return (
       <Button
         variant="link"
+        icon="home"
         onClick={() => {
           setOpen(true);
           onOpen?.();
@@ -72,6 +73,7 @@ export function MoveDropOff({
   const keep = (
     <Button
       variant="link"
+      icon="close"
       onClick={() => {
         setOpen(false);
         setView(null);
@@ -152,7 +154,7 @@ export function MoveDropOff({
           {t('send.move.confirm', { shop: view.to.shopName, amount: money(view.now, view.currency) })}
         </Button>
       ) : null}
-      <Button variant="link" onClick={() => setView(null)}>
+      <Button variant="link" icon="home" onClick={() => setView(null)}>
         {t('send.move.pickAgain')}
       </Button>
       {keep}

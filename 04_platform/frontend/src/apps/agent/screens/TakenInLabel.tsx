@@ -28,7 +28,7 @@ export function TakenInLabel({ label, onThermal, busy }: { label: TakenIn; onThe
           </Button>
           {/* Round 27 — the same label for a thermal label printer (ZPL), 100 × 150 mm. */}
           {onThermal ? (
-            <Button variant="link" busy={busy} onClick={() => onThermal(label.parcelId)}>
+            <Button variant="link" icon="download" busy={busy} onClick={() => onThermal(label.parcelId)}>
               {t('agent.accept.thermalLabel')}
             </Button>
           ) : null}
@@ -86,7 +86,7 @@ export function LateTakeInSheet({ state, actions }: { state: AgentState; actions
           ) : null}
           <TakenInLabel label={late} onThermal={(id) => void actions.thermalLabel(id)} busy={state.busy === 'thermal'} />
           {late.releaseCode && late.senderMobile ? <p class="hint">{t('agent.accept.lateCall', { phone: late.senderMobile })}</p> : null}
-          <Button variant="link" onClick={actions.dismissLateTakeIn}>
+          <Button variant="link" icon="check" onClick={actions.dismissLateTakeIn}>
             {state.lateTakeIns.length > 1 ? t('agent.accept.lateNext', { n: state.lateTakeIns.length - 1 }) : t('agent.accept.lateDone')}
           </Button>
         </>

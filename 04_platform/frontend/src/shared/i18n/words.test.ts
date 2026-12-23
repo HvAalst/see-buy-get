@@ -76,6 +76,14 @@ describe('the word files', () => {
    * each of its words is one its language writes as English does, listed below by language where a reviewer sees it.
    * Anything else is translated, or its word added to its language's list here, on purpose.
    */
+  // 2026-12-23 — thirty-nine letters of the Arabic console were lost in a write (the sign a program puts where it could not read one):
+  // "Sign-in code for" ended in it. Seen by nobody, because every test compared keys and places, not letters.
+  it('no word in any language holds the sign of a lost letter', () => {
+    const lost = Object.entries(files).flatMap(([path, file]) => Object.entries(file.words).filter(([, w]) => w.includes('\uFFFD')).map(([key]) => `${path}: ${key}`));
+    expect(lost).toEqual([]);
+    expect(Object.entries(english).filter(([, w]) => w.includes('\uFFFD'))).toEqual([]);
+  });
+
   it('no phrase is left in English: one that is its English is a name, a code or a unit, or made of words its language shares', () => {
     // The apps' own names, as the owner named them; the full names of abbreviations; and examples written into a field
     // (a shop, a place, an address, a policy), the same in every language.

@@ -64,7 +64,7 @@ export function TrailerSheet({ open, onClose, mode, onSave, upload }: { open: bo
       <Button chevron={false} busy={busy} disabled={!('body' in made)} onClick={() => void save()}>
         {t(mode === 'hire' ? 'trailer.hireSave' : 'trailer.addSave')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('trailer.cancel')}
       </Button>
     </Sheet>

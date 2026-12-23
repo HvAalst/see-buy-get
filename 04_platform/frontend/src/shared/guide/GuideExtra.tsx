@@ -1,6 +1,7 @@
 import { useT } from '../i18n';
 import { ARTICLE_EXTRAS } from './articles';
 import { FREIGHT_BOXES, FREIGHT_WAYS, GROW_WAYS, NOTE_BOXES } from './extras';
+import { Icon } from '../ui/Icon';
 import './guide.css';
 
 /**
@@ -55,9 +56,10 @@ function FreightInApp() {
       {/* The apps' buttons as they rank: one solid, one outlined, the rest plain links. In the Business app itself, "Open
           the Business app" would open the app the reader is in: it is left out there. */}
       <div class="guide__ways">
-        {FREIGHT_WAYS.filter(([href]) => !(href === '/business/' && inBusinessApp())).map(([href, word], i) => (
+        {FREIGHT_WAYS.filter(([href]) => !(href === '/business/' && inBusinessApp())).map(([href, word, sign], i) => (
           <a key={href} class={i === 0 ? 'btn btn--primary' : i === 1 ? 'btn btn--outline' : 'btn btn--link'} href={href} target="_blank" rel="noopener">
-            {t(word)}
+            <Icon name={sign} size={20} class="btn__ic" />
+            <span>{t(word)}</span>
           </a>
         ))}
       </div>

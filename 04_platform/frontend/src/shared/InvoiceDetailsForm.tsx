@@ -104,7 +104,7 @@ export function InvoiceDetailsForm({
         {t(first ? 'selfBilled.first.save' : 'selfBilled.details.save')}
       </Button>
       {onCancel ? (
-        <Button variant="link" full={false} onClick={onCancel}>
+        <Button variant="link" icon="close" full={false} onClick={onCancel}>
           {t('common.cancel')}
         </Button>
       ) : null}

@@ -152,7 +152,7 @@ export function TruecallerOffer({
               {t('account.truecaller.instead')}
             </button>
           ) : (
-            <Button variant="link" full={false} onClick={instead}>
+            <Button variant="link" icon="chat" full={false} onClick={instead}>
               {t('account.truecaller.instead')}
             </Button>
           )}

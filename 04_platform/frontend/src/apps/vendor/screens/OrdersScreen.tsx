@@ -246,10 +246,10 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
                   ) : null}
                 </span>
                 <span class="row__end">
-                  <Button variant="link" full={false} busy={state.busy === `return:${r.offerId}`} onClick={() => void actions.answerReturn(r.offerId, true)}>
+                  <Button variant="link" icon="refresh" full={false} busy={state.busy === `return:${r.offerId}`} onClick={() => void actions.answerReturn(r.offerId, true)}>
                     {t('vendor.returns.accept')}
                   </Button>
-                  <Button variant="link" full={false} busy={state.busy === `return:${r.offerId}`} onClick={() => void actions.answerReturn(r.offerId, false)}>
+                  <Button variant="link" icon="close" full={false} busy={state.busy === `return:${r.offerId}`} onClick={() => void actions.answerReturn(r.offerId, false)}>
                     {t('vendor.returns.decline')}
                   </Button>
                 </span>
@@ -279,7 +279,7 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
                 : t('vendor.orders.balanceSubPaid')
           }
           aside={
-            <Button variant="link" full={false} onClick={() => setTopupOpen(true)}>
+            <Button variant="link" icon="wallet" full={false} onClick={() => setTopupOpen(true)}>
               {t('vendor.orders.topUp')}
             </Button>
           }
@@ -397,7 +397,7 @@ export function OrdersScreen({ state, actions, client = null }: OrdersScreenProp
 
         {state.ordersTotal > 0 ? (
           <div class="reg__export">
-            <Button variant="link" full={false} busy={state.busy === 'export'} onClick={() => void actions.exportOrders()}>
+            <Button variant="link" icon="download" full={false} busy={state.busy === 'export'} onClick={() => void actions.exportOrders()}>
               {t('vendor.exportAll', { count: state.ordersTotal })}
             </Button>
           </div>
@@ -550,7 +550,7 @@ function FilterSheet({ open, onClose, query, points, onApply, onClearAll }: { op
       <Button chevron={false} onClick={() => onApply({ status: draft.status, pudo: draft.pudo, paid: draft.paid, from: draft.from, to: draft.to, sort: draft.sort })}>
         {t('vendor.orders.showShipments')}
       </Button>
-      <Button variant="link" onClick={onClearAll}>
+      <Button variant="link" icon="filter" onClick={onClearAll}>
         {t('vendor.clearAllFilters')}
       </Button>
     </Sheet>
@@ -605,7 +605,7 @@ export function TopUpSheet({ open, onClose, state, actions }: { open: boolean; o
         <Button variant="outline" chevron={false} busy={state.refreshing} onClick={() => void actions.refresh()}>
           {t('vendor.topup.check')}
         </Button>
-        <Button variant="link" onClick={onClose}>
+        <Button variant="link" icon="close" onClick={onClose}>
           {t('vendor.topup.notNow')}
         </Button>
       </Sheet>
@@ -649,7 +649,7 @@ export function TopUpSheet({ open, onClose, state, actions }: { open: boolean; o
       <Button chevron={false} busy={state.busy === 'topup'} disabled={!(value > 0) || (state.topUpNeedsAddress && !address.trim())} onClick={() => void actions.topUp(value, (state.topUpNeedsPhone && phone.trim()) || undefined, (state.topUpNeedsAddress && address.trim()) || undefined)}>
         {value > 0 ? t(state.topUpNeedsPhone && phone.trim() ? 'vendor.topup.askPush' : 'vendor.topup.ask', { amount: money(value, state.vendor?.currency) }) : t('vendor.topup.addMoney')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('vendor.topup.notNow')}
       </Button>
     </Sheet>
@@ -684,7 +684,7 @@ function OrderSheet({ state, actions, client }: { state: VendorState; actions: V
           {d.returnParcelId ? (
             <div class="kv">
               <span>{t('vendor.order.comingBack')}</span>
-              <Button variant="link" full={false} onClick={() => void actions.openOrder(d.returnParcelId!)}>
+              <Button variant="link" icon="parcel" full={false} onClick={() => void actions.openOrder(d.returnParcelId!)}>
                 {d.returnParcelId}
               </Button>
             </div>
@@ -699,7 +699,7 @@ function OrderSheet({ state, actions, client }: { state: VendorState; actions: V
             <>
               <div class="kv">
                 <span>{t('vendor.order.bringsBackLabel')}</span>
-                <Button variant="link" full={false} onClick={() => void actions.openOrder(d.returnOf!)}>
+                <Button variant="link" icon="parcel" full={false} onClick={() => void actions.openOrder(d.returnOf!)}>
                   {d.returnOf}
                 </Button>
               </div>
@@ -762,10 +762,10 @@ function OrderSheet({ state, actions, client }: { state: VendorState; actions: V
           {/* Round 27 — its label, to print again once paid: on paper, or on a thermal label printer (ZPL). */}
           {d.paidStatus === 'ParcelPaid' ? (
             <div class="kv">
-              <Button variant="link" full={false} onClick={() => void actions.printOrderLabel(d.parcelId)}>
+              <Button variant="link" icon="printer" full={false} onClick={() => void actions.printOrderLabel(d.parcelId)}>
                 {t('vendor.order.printLabel')}
               </Button>
-              <Button variant="link" full={false} busy={state.busy === `thermal:${d.parcelId}`} onClick={() => void actions.thermalOrderLabel(d.parcelId)}>
+              <Button variant="link" icon="download" full={false} busy={state.busy === `thermal:${d.parcelId}`} onClick={() => void actions.thermalOrderLabel(d.parcelId)}>
                 {t('vendor.mint.thermal')}
               </Button>
             </div>
@@ -792,7 +792,7 @@ function OrderSheet({ state, actions, client }: { state: VendorState; actions: V
           {/* 2026-11-06 — handed in at another shop instead, re-priced, the store's own choice. */}
           <MoveBlock d={d} state={state} actions={actions} />
           <CallOffBlock d={d} state={state} actions={actions} />
-          <Button variant="link" onClick={actions.closeOrder}>
+          <Button variant="link" icon="close" onClick={actions.closeOrder}>
             {t('vendor.close')}
           </Button>
         </>

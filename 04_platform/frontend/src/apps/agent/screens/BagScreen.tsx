@@ -168,7 +168,7 @@ export function BagScreen({ state, actions }: BagScreenProps) {
               if (bag.sealed && (e.code === 'FORBIDDEN' || e.code === 'NOT_FOUND')) actions.clearBag();
             }}
           />
-          <Button variant="link" full={false} onClick={() => actions.clearBag()}>{t('agent.bag.backToPlan')}</Button>
+          <Button variant="link" icon="chevronLeft" full={false} onClick={() => actions.clearBag()}>{t('agent.bag.backToPlan')}</Button>
 
           {bag.sealed ? (
             <>
@@ -198,10 +198,10 @@ export function BagScreen({ state, actions }: BagScreenProps) {
                   >
                     {t('agent.bag.renewYes')}
                   </Button>
-                  <Button variant="link" onClick={() => setRenewing(false)}>{t('agent.cancel')}</Button>
+                  <Button variant="link" icon="close" onClick={() => setRenewing(false)}>{t('agent.cancel')}</Button>
                 </>
               ) : (
-                <Button variant="link" full={false} onClick={() => setRenewing(true)}>{t('agent.bag.renew')}</Button>
+                <Button variant="link" icon="badge" full={false} onClick={() => setRenewing(true)}>{t('agent.bag.renew')}</Button>
               )}
               <div class="scr__cta">
                 <Button chevron={false} onClick={() => actions.clearBag()}>{t('agent.bag.startAnother')}</Button>
@@ -289,7 +289,7 @@ export function BagScreen({ state, actions }: BagScreenProps) {
                   {t('agent.bag.seal')}
                 </Button>
                 {bag.missed.length ? (
-                  <Button variant="link" full={false} disabled={!closeReady(closing)} onClick={() => setLeaveOpen(true)}>
+                  <Button variant="link" icon="close" full={false} disabled={!closeReady(closing)} onClick={() => setLeaveOpen(true)}>
                     {t('agent.bag.leaveBehind')}
                   </Button>
                 ) : null}
@@ -323,7 +323,7 @@ export function BagScreen({ state, actions }: BagScreenProps) {
             </button>
           ))}
         </div>
-        <Button variant="link" onClick={() => setLeaveOpen(false)}>{t('agent.cancel')}</Button>
+        <Button variant="link" icon="close" onClick={() => setLeaveOpen(false)}>{t('agent.cancel')}</Button>
       </Sheet>
 
       {/* 2026-11-06 — its plan sends it elsewhere next: kept out of this bag, or put in with why. */}

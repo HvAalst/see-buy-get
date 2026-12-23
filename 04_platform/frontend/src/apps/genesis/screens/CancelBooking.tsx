@@ -14,7 +14,7 @@ export function CancelBooking({ paidOnline, cancel, open = false }: { paidOnline
   const [failed, setFailed] = useState<string | null>(null);
   if (!asking) {
     return (
-      <Button variant="link" onClick={() => setAsking(true)}>
+      <Button variant="link" icon="close" onClick={() => setAsking(true)}>
         {t('send.cancel.open')}
       </Button>
     );

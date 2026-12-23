@@ -53,6 +53,7 @@ export function RecordCheckCard({ drivers, busy, check }: { drivers: DriverRow[]
                 <>
                   <Button
                     variant="link"
+                    icon="check"
                     full={false}
                     busy={busy === 'record:' + d.did}
                     onClick={async () => {
@@ -63,13 +64,14 @@ export function RecordCheckCard({ drivers, busy, check }: { drivers: DriverRow[]
                   >
                     {t('fleet.record.yes')}
                   </Button>
-                  <Button variant="link" full={false} onClick={() => setAsking(null)}>
+                  <Button variant="link" icon="close" full={false} onClick={() => setAsking(null)}>
                     {t('fleet.record.notYet')}
                   </Button>
                 </>
               ) : (
                 <Button
                   variant="link"
+                  icon="check"
                   full={false}
                   onClick={() => {
                     setRefused(null);

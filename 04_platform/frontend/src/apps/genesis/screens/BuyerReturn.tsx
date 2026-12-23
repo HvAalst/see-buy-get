@@ -82,7 +82,7 @@ export function BuyerReturn({ parcelId, client, upload }: { parcelId: string; cl
             <Button chevron={false} busy={busy} disabled={reason.trim().length < 3} onClick={() => void send()}>
               {t('returns.buyer.send')}
             </Button>
-            <Button variant="link" onClick={() => setAsking(false)}>
+            <Button variant="link" icon="close" onClick={() => setAsking(false)}>
               {t('returns.buyer.cancel')}
             </Button>
           </div>

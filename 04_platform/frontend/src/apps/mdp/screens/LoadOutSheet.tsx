@@ -60,7 +60,7 @@ export function LoadOutSheet({ o, onClose, onPrint }: { o: HubLoadOutView; onClo
       <Button chevron={false} onClick={print}>
         {t('mdp.loadOut.print')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="check" onClick={onClose}>
         {t('mdp.loadOut.done')}
       </Button>
     </Sheet>

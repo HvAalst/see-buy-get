@@ -55,7 +55,7 @@ export function BrokenDownCard({ sbg, fleetDid, reload, onOpen }: { sbg: SbgClie
                 </span>
                 <span class="row__end">
                   {b.status === 'open' ? null : <Pill tone="idle">{t('fleet.brk.ended')}</Pill>}
-                  <Button variant="link" full={false} onClick={() => onOpen(b.vehicleId)}>
+                  <Button variant="link" icon="settings" full={false} onClick={() => onOpen(b.vehicleId)}>
                     {t('fleet.vehicles.careBtn')}
                   </Button>
                 </span>

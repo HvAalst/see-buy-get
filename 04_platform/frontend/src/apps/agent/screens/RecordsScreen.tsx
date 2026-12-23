@@ -158,7 +158,7 @@ function ParcelHistory({ state, actions }: RecordsScreenProps) {
         <OlderRecords older={state.parcelHistOlder} shown={Boolean(q.older)} busy={state.parcelHistState === 'loading'} onShow={(older) => actions.queryHistory({ older })} />
         {state.parcelHistTotal > 0 ? (
           <div class="reg__export">
-            <Button variant="link" full={false} busy={state.busy === 'export-history'} onClick={() => void actions.exportHistory()}>
+            <Button variant="link" icon="download" full={false} busy={state.busy === 'export-history'} onClick={() => void actions.exportHistory()}>
               {t('agent.records.exportCsv', { count: state.parcelHistTotal })}
             </Button>
           </div>
@@ -244,7 +244,7 @@ function HistFilterSheet({ open, onClose, query, onApply, onClearAll }: { open: 
       <Button chevron={false} onClick={() => onApply({ status: draft.status, role: draft.role, from: draft.from, to: draft.to, sort: draft.sort })}>
         {t('agent.records.showParcels')}
       </Button>
-      <Button variant="link" onClick={onClearAll}>
+      <Button variant="link" icon="filter" onClick={onClearAll}>
         {t('agent.records.clearAll')}
       </Button>
     </Sheet>
@@ -335,7 +335,7 @@ function Earnings({ state, actions }: RecordsScreenProps) {
         <Pager offset={q.offset} limit={EARN_LIMIT} total={state.ledgerTotal} busy={state.ledgerState === 'loading'} onOffset={(offset) => actions.queryLedger({ offset })} />
         {state.ledgerTotal > 0 ? (
           <div class="reg__export">
-            <Button variant="link" full={false} busy={state.busy === 'export-ledger'} onClick={() => void actions.exportLedger()}>
+            <Button variant="link" icon="download" full={false} busy={state.busy === 'export-ledger'} onClick={() => void actions.exportLedger()}>
               {t('agent.records.exportCsv', { count: state.ledgerTotal })}
             </Button>
           </div>
@@ -428,7 +428,7 @@ function EarnFilterSheet({ open, onClose, query, onApply, onClearAll }: { open: 
       <Button chevron={false} onClick={() => onApply({ type: draft.type, direction: draft.direction, from: draft.from, to: draft.to, sort: draft.sort })}>
         {t('agent.records.showEntries')}
       </Button>
-      <Button variant="link" onClick={onClearAll}>
+      <Button variant="link" icon="filter" onClick={onClearAll}>
         {t('agent.records.clearAll')}
       </Button>
     </Sheet>

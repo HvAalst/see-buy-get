@@ -64,7 +64,6 @@ export const AM_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.presence.sayWhoTheTesterIs': 'ሞካሪው ማን እንደሆነ ይናገሩ',
   'refuse.presence.sayWhoYouAre': 'እርስዎ ማን እንደሆኑ ይናገሩ',
   'refuse.presence.noSuchTester': 'እንዲህ ያለ ሞካሪ የለም',
-  'refuse.presence.testerHasAccount': 'ይህ ሞካሪ መለያ አለው፤ በራሱ ፒን ይገባል',
   'refuse.presence.isNotACountryIn': '{jurisdiction} በመዝገቡ ውስጥ ያለ አገር አይደለም',
   'refuse.presence.sayWhoYouAreEvery': 'እርስዎ ማን እንደሆኑ ይናገሩ — በአገር ላይ የሚደረግ እያንዳንዱ ለውጥ ያደረገውን ሰው ይሰይማል',
   'refuse.presence.aChangeToProposedBy': '{proposedBy} ያቀረበው በ{key} ላይ የሚደረግ ለውጥ ሁለተኛ ሰው እየጠበቀ ነው — መጀመሪያ ያጽድቁት ወይም ውድቅ ያድርጉት',

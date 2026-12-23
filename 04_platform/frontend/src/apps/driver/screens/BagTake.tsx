@@ -57,7 +57,7 @@ export function BagTakeFields({ claim, take, actions, busy, onReport, refused, s
         <>
           <Note tone="warn" icon="warning" title={t('common.bag.mismatchTitle')} detail={t('common.bag.mismatchBody')} />
           {tries ? <p class="hint">{t('common.bag.wrongSoFar', { wrong: tries.wrong, holdsAt: tries.holdsAt })}</p> : null}
-          <Button variant="link" full={false} disabled={busy} onClick={() => onReport(take.form.sealNumber.trim())}>
+          <Button variant="link" icon="warning" full={false} disabled={busy} onClick={() => onReport(take.form.sealNumber.trim())}>
             {t('common.bag.mismatchReport')}
           </Button>
         </>
@@ -94,7 +94,7 @@ export function BagTakeSheet({ claim, state, actions, onClose, onReport }: { cla
           >
             {t('driver.bag.send')}
           </Button>
-          <Button variant="link" onClick={onClose}>
+          <Button variant="link" icon="close" onClick={onClose}>
             {t('driver.notYet')}
           </Button>
         </>

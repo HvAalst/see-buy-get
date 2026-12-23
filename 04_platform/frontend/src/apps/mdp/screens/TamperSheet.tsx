@@ -37,7 +37,7 @@ export function TamperSheet({ state, actions }: { state: MdpState; actions: MdpA
           <Button chevron={false} busy={state.busy === 'tamper'} disabled={!tamper.parcelId.trim() || !tamper.photoRef} onClick={() => void actions.submitTamper()}>
             {t('mdp.tamper.send')}
           </Button>
-          <Button variant="link" onClick={() => actions.openTamper(null)}>
+          <Button variant="link" icon="close" onClick={() => actions.openTamper(null)}>
             {t('mdp.tamper.cancel')}
           </Button>
         </>

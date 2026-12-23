@@ -107,16 +107,16 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null }: Dashb
       <NoBadgePhotoCard drivers={state.drivers} onOpen={() => actions.go('drivers')} />
 
       {/* FP5 — the office puts a load on a driver. Reached from here and from a shift row, never a sixth tab. */}
-      <Card title={t('fleet.dispatch.cardTitle')} aside={<Button variant="link" full={false} onClick={() => actions.openDispatch()}>{t('fleet.dispatch.cardOpen')}</Button>}>
+      <Card title={t('fleet.dispatch.cardTitle')} aside={<Button variant="link" icon="chevronRight" full={false} onClick={() => actions.openDispatch()}>{t('fleet.dispatch.cardOpen')}</Button>}>
         <p class="card__note">{t('fleet.dispatch.cardBody', { n: d?.drivers.onShift ?? 0 })}</p>
       </Card>
 
       {/* FP1 — the one thing a fleet owner asks first, and the one screen this app never had. */}
-      <Card title={t('fleet.notes.cardTitle')} aside={<Button variant="link" full={false} onClick={() => actions.go('notes')}>{t('fleet.notes.cardOpen')}</Button>}>
+      <Card title={t('fleet.notes.cardTitle')} aside={<Button variant="link" icon="chevronRight" full={false} onClick={() => actions.go('notes')}>{t('fleet.notes.cardOpen')}</Button>}>
         <p class="hint">{t('fleet.notes.cardHint')}</p>
       </Card>
 
-      <Card title={t('fleet.earn.cardTitle')} aside={<Button variant="link" full={false} onClick={() => actions.go('earnings')}>{t('fleet.earn.cardOpen')}</Button>}>
+      <Card title={t('fleet.earn.cardTitle')} aside={<Button variant="link" icon="chevronRight" full={false} onClick={() => actions.go('earnings')}>{t('fleet.earn.cardOpen')}</Button>}>
         <p class="card__note">{t('fleet.earn.cardBody')}</p>
       </Card>
 
@@ -212,7 +212,7 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null }: Dashb
                 ))}
               </ul>
             )}
-            <Button variant="link" onClick={() => setPicked(null)}>
+            <Button variant="link" icon="close" onClick={() => setPicked(null)}>
               {t('common.close')}
             </Button>
           </>
@@ -236,7 +236,7 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null }: Dashb
                 </button>
               ))}
             </div>
-            <Button variant="link" onClick={() => setPicked(null)}>
+            <Button variant="link" icon="close" onClick={() => setPicked(null)}>
               {t('common.close')}
             </Button>
           </>
@@ -248,7 +248,7 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null }: Dashb
             <p class="t-body">{t('fleet.map.hazardReported', { day: formatDate(hazard.reportedAt), agree: hazard.confirmations })}</p>
             {hazard.status === 'disputed' ? <p class="hint">{t('fleet.map.hazardDisputedDetail', { count: hazard.refutations })}</p> : null}
             <p class="hint">{t('fleet.map.hazardBasis')}</p>
-            <Button variant="link" onClick={() => setPicked(null)}>
+            <Button variant="link" icon="close" onClick={() => setPicked(null)}>
               {t('common.close')}
             </Button>
           </>
@@ -266,7 +266,7 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null }: Dashb
             <Button variant="outline" chevron={false} onClick={() => { setPicked(null); actions.go('vehicles'); }}>
               {t('fleet.map.downSheetOpen')}
             </Button>
-            <Button variant="link" onClick={() => setPicked(null)}>
+            <Button variant="link" icon="close" onClick={() => setPicked(null)}>
               {t('common.close')}
             </Button>
           </>
@@ -427,7 +427,7 @@ function CompanyPapersCard({ own, state, actions }: { own: OwnPapers; state: Fle
                   // The staff member's own sentence, written for this office — shown as it was written.
                   <span class="row__s row__s--warn">{t('fleet.ownPapers.refused', { reason: refused.reason })}</span>
                 ) : null}
-                <Button variant="link" onClick={() => setSending(kind)}>
+                <Button variant="link" icon="paper" onClick={() => setSending(kind)}>
                   {t(sent ? 'fleet.ownPapers.sendAgain' : refused ? 'fleet.ownPapers.sendNew' : 'fleet.ownPapers.send')}
                 </Button>
               </span>
@@ -498,7 +498,7 @@ function SendPaperSheet({ kind, state, actions, onClose }: { kind: OwnPaperKind;
       >
         {t('fleet.ownPapers.submit')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('fleet.ownPapers.notNow')}
       </Button>
     </Sheet>
@@ -551,13 +551,14 @@ function FleetCodeCard({ actions }: DashboardScreenProps) {
         {note ? <p class="card__note">{note}</p> : null}
         <CredentialAge iso={changedAt} machine />
         <div class="btnrow">
-          <Button variant="link" full={false} disabled={code === null} onClick={() => setShown((s) => !s)}>
+          <Button variant="link" icon={shown ? 'chevronUp' : 'chevronDown'} full={false} disabled={code === null} onClick={() => setShown((s) => !s)}>
             {t(shown ? 'fleet.code.hide' : 'fleet.code.show')}
           </Button>
           {confirm ? (
             <>
               <Button
                 variant="link"
+                icon="key"
                 full={false}
                 busy={rotating}
                 onClick={async () => {
@@ -575,12 +576,12 @@ function FleetCodeCard({ actions }: DashboardScreenProps) {
               >
                 {t('fleet.code.rotateConfirm')}
               </Button>
-              <Button variant="link" full={false} onClick={() => setConfirm(false)}>
+              <Button variant="link" icon="close" full={false} onClick={() => setConfirm(false)}>
                 {t('common.cancel')}
               </Button>
             </>
           ) : (
-            <Button variant="link" full={false} onClick={() => setConfirm(true)}>
+            <Button variant="link" icon="key" full={false} onClick={() => setConfirm(true)}>
               {t('fleet.code.rotate')}
             </Button>
           )}
@@ -589,6 +590,7 @@ function FleetCodeCard({ actions }: DashboardScreenProps) {
         <div class="btnrow">
           <Button
             variant="link"
+            icon="key"
             full={false}
             onClick={() => {
               setPhone('');
@@ -638,7 +640,7 @@ function FleetCodeCard({ actions }: DashboardScreenProps) {
         >
           {t('fleet.code.savePin')}
         </Button>
-        <Button variant="link" onClick={() => setPinOpen(false)}>
+        <Button variant="link" icon="close" onClick={() => setPinOpen(false)}>
           {t('common.cancel')}
         </Button>
       </Sheet>
@@ -658,7 +660,7 @@ function SystemCard({ sbg, did, onOpen }: { sbg: SbgClient | null; did?: string;
   }, [sbg, did]);
   const line = systemSummary(view, t);
   return (
-    <Card title={t('fleet.system.cardTitle')} aside={<Button variant="link" full={false} onClick={onOpen}>{t('fleet.system.cardOpen')}</Button>}>
+    <Card title={t('fleet.system.cardTitle')} aside={<Button variant="link" icon="chevronRight" full={false} onClick={onOpen}>{t('fleet.system.cardOpen')}</Button>}>
       {line.warn ? <Note tone="warn" icon="warning" title={line.text} /> : <p class="card__note">{line.text}</p>}
     </Card>
   );

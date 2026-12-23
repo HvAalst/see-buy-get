@@ -105,7 +105,7 @@ export function CoverSheet({ state, actions, sbg, onClose, withStatus = false }:
       <Button chevron={false} disabled={!ready || busy} busy={busy} onClick={() => void send()}>
         {t('driver.cover.submit')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('driver.notYet')}
       </Button>
     </Sheet>
@@ -125,7 +125,7 @@ export function DriverCoverCard({ state, actions, sbg }: { state: DriverState; a
     <Card title={t('driver.cover.title')}>
       <CoverStatus driver={driver} />
       <p class="t-body">{coverLine(driver, t, today)}</p>
-      <Button variant={proven || cover?.sent ? 'link' : 'outline'} full={!(proven || cover?.sent)} onClick={() => setOpen(true)}>
+      <Button variant={proven || cover?.sent ? 'link' : 'outline'} icon="refresh" full={!(proven || cover?.sent)} onClick={() => setOpen(true)}>
         {t(cover?.sent ? 'driver.cover.sendAgain' : proven ? 'driver.cover.sendRenewed' : 'driver.cover.send')}
       </Button>
       {open ? <CoverSheet state={state} actions={actions} sbg={sbg} onClose={() => setOpen(false)} /> : null}

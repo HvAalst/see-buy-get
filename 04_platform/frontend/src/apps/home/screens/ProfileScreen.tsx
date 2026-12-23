@@ -1,4 +1,4 @@
-import { CallButton, Card, Note, OpenInMaps, Pill, ReadAloud, SkeletonCards } from '../../../shared/ui';
+import { CallButton, Card, Icon, Note, OpenInMaps, Pill, ReadAloud, SkeletonCards } from '../../../shared/ui';
 import { HUB_WEEK, openNowLine } from '../../../shared/hubReach';
 import { clockTime, spanSaid, weekDayName } from '../../../shared/shopWeek';
 import { visitSpans } from '../../../shared/visitHours';
@@ -385,12 +385,14 @@ function ContactOnPage({ contact, name }: { contact: NonNullable<ProfileView['co
         {contact.phoneAlt ? <CallButton phone={contact.phoneAlt} label={t('home.profile.callSecond')} /> : null}
         {contact.email ? (
           <a class="btn btn--link" href={`mailto:${contact.email}`}>
-            {t('home.profile.writeTo', { name })}
+            <Icon name="mail" size={20} class="btn__ic" />
+            <span>{t('home.profile.writeTo', { name })}</span>
           </a>
         ) : null}
         {contact.website ? (
           <a class="btn btn--link" href={siteOf(contact.website)} target="_blank" rel="noopener noreferrer nofollow">
-            {t('home.profile.website')}
+            <Icon name="globe" size={20} class="btn__ic" />
+            <span>{t('home.profile.website')}</span>
           </a>
         ) : null}
       </div>

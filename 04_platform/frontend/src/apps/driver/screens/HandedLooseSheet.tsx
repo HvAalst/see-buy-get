@@ -74,7 +74,7 @@ export function HandedLooseSheet({ sbg, onClose }: { sbg: SbgClient | null; onCl
               <Button chevron={false} busy={busy === o.manifestId} disabled={!missing.length} onClick={() => void answer(o.manifestId, missing)}>
                 {t('driver.handedLoose.sendMissing')}
               </Button>
-              <Button variant="link" onClick={() => (setPicking(null), setMissing([]))}>
+              <Button variant="link" icon="chevronLeft" onClick={() => (setPicking(null), setMissing([]))}>
                 {t('driver.handedLoose.back')}
               </Button>
             </>
@@ -83,14 +83,14 @@ export function HandedLooseSheet({ sbg, onClose }: { sbg: SbgClient | null; onCl
               <Button chevron={false} busy={busy === o.manifestId} onClick={() => void answer(o.manifestId, [])}>
                 {t('driver.handedLoose.allWithMe')}
               </Button>
-              <Button variant="link" onClick={() => (setPicking(o.manifestId), setMissing([]))}>
+              <Button variant="link" icon="close" onClick={() => (setPicking(o.manifestId), setMissing([]))}>
                 {t('driver.handedLoose.someNot')}
               </Button>
             </>
           )}
         </section>
       ))}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('driver.handedLoose.close')}
       </Button>
     </Sheet>

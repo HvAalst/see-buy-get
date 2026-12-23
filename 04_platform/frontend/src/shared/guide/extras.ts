@@ -1,4 +1,5 @@
 import type { MessageKey } from '../i18n';
+import type { IconName } from '../ui/Icon';
 
 /*
  * 2026-12-10 — WHAT THE FRONT PAGE CARRIED, AS THE HELP CARRIES IT (rounds 16 and 17): the consignment note's example on
@@ -25,10 +26,10 @@ export const NOTE_BOXES: ReadonlyArray<{ n: string; label: MessageKey; value: Me
 ];
 
 /** Its three ways, each a real address: the Business app, checking a note, finding a clearing agent. The first leads. */
-export const FREIGHT_WAYS: ReadonlyArray<readonly [string, MessageKey]> = [
-  ['/business/', 'help.electronic-note.freightOpen'],
-  ['/?go=verify', 'help.electronic-note.freightCheck'],
-  ['/?go=agents', 'help.electronic-note.freightAgents'],
+export const FREIGHT_WAYS: ReadonlyArray<readonly [string, MessageKey, IconName]> = [
+  ['/business/', 'help.electronic-note.freightOpen', 'box'],
+  ['/?go=verify', 'help.electronic-note.freightCheck', 'scan'],
+  ['/?go=agents', 'help.electronic-note.freightAgents', 'person'],
 ];
 
 /** Where a SeeBuyGet company runs, and where SeeBuyGet only matches (the second is told apart by its edge). */

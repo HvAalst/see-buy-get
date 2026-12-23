@@ -36,7 +36,7 @@ export function ParcelsComing({ ahead, busy, onTake, onLetGo }: { ahead: AheadVi
                   a.mine.state === 'given' ? (
                     <Pill tone="ok">{t('driver.ahead.bagYours')}</Pill>
                   ) : (
-                    <Button variant="link" full={false} busy={busy === `ahead-${a.mine.promiseId}`} onClick={() => onLetGo(a.mine!.promiseId)}>
+                    <Button variant="link" icon="close" full={false} busy={busy === `ahead-${a.mine.promiseId}`} onClick={() => onLetGo(a.mine!.promiseId)}>
                       {t('driver.ahead.letGo')}
                     </Button>
                   )

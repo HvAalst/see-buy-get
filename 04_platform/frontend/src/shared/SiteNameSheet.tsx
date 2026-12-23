@@ -72,7 +72,7 @@ export function SiteNameSheet({
           </div>
         </>
       )}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="check" onClick={onClose}>
         {doneLabel}
       </Button>
     </Sheet>

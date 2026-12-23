@@ -196,7 +196,7 @@ function CheckInSheet({ api, mdpId, checkIn, onClose, onClosed }: { api: MdpApi;
       <Button variant="outline" chevron={false} busy={busy} onClick={() => void close()}>
         {left.length ? t('mdp.checkIn.closeShort', { count: left.length }) : t('mdp.checkIn.closeNone')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="clock" onClick={onClose}>
         {t('mdp.checkIn.later')}
       </Button>
     </Sheet>

@@ -311,7 +311,7 @@ export function PairedWall({ onLeave, asked, api, liveUrl, liveFetch, update }: 
                 {t('mdp.wallScreen.pair')}
               </Button>
             </div>
-            <Button variant="link" onClick={onLeave}>
+            <Button variant="link" icon="power" onClick={onLeave}>
               {t('mdp.wallScreen.back')}
             </Button>
           </form>

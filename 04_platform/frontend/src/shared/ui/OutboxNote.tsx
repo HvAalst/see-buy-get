@@ -66,7 +66,8 @@ export function OutboxNote({ fix }: { fix?: (item: OutboxItem) => OutboxFix | nu
           {outboxActor() ? (
             <div class="outbox__acts">
               <button type="button" class="btn btn--link" onClick={() => sendAsMine(g.by.key)}>
-                {t('common.outbox.sendAsMine')}
+                <Icon name="send" size={20} class="btn__ic" />
+                <span>{t('common.outbox.sendAsMine')}</span>
               </button>
             </div>
           ) : null}
@@ -89,15 +90,18 @@ export function OutboxNote({ fix }: { fix?: (item: OutboxItem) => OutboxFix | nu
             <div class="outbox__acts">
               {fixed ? (
                 <button type="button" class="btn btn--link" onClick={fixed.onClick}>
-                  {fixed.label}
+                  <Icon name="edit" size={20} class="btn__ic" />
+                  <span>{fixed.label}</span>
                 </button>
               ) : (
                 <button type="button" class="btn btn--link" onClick={() => retry(item.id)}>
-                  {t('common.outbox.retry')}
+                  <Icon name="refresh" size={20} class="btn__ic" />
+                  <span>{t('common.outbox.retry')}</span>
                 </button>
               )}
               <button type="button" class="btn btn--link btn--danger-link" onClick={() => discard(item.id)}>
-                {t('common.outbox.discard')}
+                <Icon name="trash" size={20} class="btn__ic" />
+                <span>{t('common.outbox.discard')}</span>
               </button>
             </div>
           </div>

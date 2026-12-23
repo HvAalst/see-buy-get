@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
-import { Sheet } from '../ui';
+import { Icon, Sheet } from '../ui';
 import { useHelpWords, useT, type MessageKey } from '../i18n';
 import { HELP_GROUPS, articlesFor, type GuideApp, type GuideArticle } from './articles';
 import { frontDoorUrl } from '../frontDoor';
@@ -41,7 +41,8 @@ export function HelpLink({
     <>
       {controlled ? null : (
         <button type="button" class={buttonClass} onClick={() => setOpen(true)}>
-          {t('guide.link')}
+          <Icon name="help" size={20} class="btn__ic" />
+          <span>{t('guide.link')}</span>
         </button>
       )}
       {/* Into the page, not where the link stands: a header that sticks keeps its own stack, and a bar fixed at the bottom
@@ -55,7 +56,8 @@ export function HelpLink({
         {app === 'console' || !helpHere ? null : (
           <p class="guide__more">
             <a class="btn btn--link" href={`${frontDoorUrl()}help/contact/?from=${app}`} target="_blank" rel="noopener">
-              {t('help.ui.stuckCta')}
+              <Icon name="chat" size={20} class="btn__ic" />
+              <span>{t('help.ui.stuckCta')}</span>
             </a>
           </p>
         )}

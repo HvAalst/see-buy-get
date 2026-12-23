@@ -54,7 +54,7 @@ export function CarriersCard({ sbg, mdpId, staff }: { sbg: SbgClient | null; mdp
               {t('mdp.carriers.add')}
             </Button>
           ) : null}
-          <Button variant="link" full={false} chevron={false} onClick={() => setLearning(true)}>
+          <Button variant="link" icon="help" full={false} chevron={false} onClick={() => setLearning(true)}>
             {t('mdp.carriersGuide.learnMore')}
           </Button>
         </div>
@@ -186,11 +186,11 @@ function CarrierSheet({ carrier, onClose, save, onSaved }: { carrier?: HubCarrie
         {t('mdp.carriers.save')}
       </Button>
       {carrier ? (
-        <Button variant="link" disabled={busy} onClick={() => void send({ drop: carrier.carrierId })}>
+        <Button variant="link" icon="trash" disabled={busy} onClick={() => void send({ drop: carrier.carrierId })}>
           {t('mdp.carriers.remove')}
         </Button>
       ) : null}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('mdp.carriers.keep')}
       </Button>
     </Sheet>

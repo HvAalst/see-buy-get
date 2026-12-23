@@ -155,7 +155,7 @@ export function LiveBagTag({ code, read, label, sayLabel, carried = false, conso
               {t('common.retry')}
             </button>
           ) : (
-            <Button variant="link" full={false} onClick={() => setAsked((n) => n + 1)}>
+            <Button variant="link" icon="refresh" full={false} onClick={() => setAsked((n) => n + 1)}>
               {t('common.retry')}
             </Button>
           )}

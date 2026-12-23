@@ -44,7 +44,7 @@ export function FiledPhotoCard({ photo, who, onOpen }: { photo: FiledPhotoRef; w
         {t(source.key, source.params)} · {who} · {t('common.chat.photo.print', { print: shortPrint(photo.fingerprint) })}
       </span>
       <button type="button" class="linkbtn filedphoto__open" onClick={onOpen}>
-        {t(recordKey(photo.subject))}
+        <Icon name="chevronRight" size={18} class="btn__ic" />{t(recordKey(photo.subject))}
       </button>
     </div>
   );
@@ -141,7 +141,7 @@ export function PhotoFilingView({
         <Button full={false} chevron={false} busy={busy} disabled={!choice} onClick={onFile}>
           {t('common.chat.photo.file')}
         </Button>
-        <Button variant="link" full={false} disabled={busy} onClick={onCancel}>
+        <Button variant="link" icon="close" full={false} disabled={busy} onClick={onCancel}>
           {t('common.cancel')}
         </Button>
       </div>
@@ -169,7 +169,7 @@ export function PhotoPicker({ busy, onPicked }: { busy: boolean; onPicked: (file
           <Icon name="camera" size={18} /> {t('common.chat.photo.take')}
         </Button>
       ) : null}
-      <Button variant={live ? 'link' : 'outline'} full={false} chevron={false} disabled={busy} onClick={gallery}>
+      <Button variant={live ? 'link' : 'outline'} icon="camera" full={false} chevron={false} disabled={busy} onClick={gallery}>
         {t('common.chat.photo.gallery')}
       </Button>
       <input

@@ -84,7 +84,7 @@ export function PushPrompt({ api, reason, title, turnOn, notNow, storageKey }: P
           <Button variant="outline" full={false} busy={push.busy === 'enable'} onClick={() => void push.enable()}>
             {turnOn}
           </Button>
-          <Button variant="link" full={false} onClick={dismiss}>
+          <Button variant="link" icon="close" full={false} onClick={dismiss}>
             {notNow}
           </Button>
         </div>

@@ -71,7 +71,7 @@ export function LoadOutsSheet({ sbg, onClose }: { sbg: SbgClient | null; onClose
           )}
         </section>
       ))}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('driver.loadOut.close')}
       </Button>
     </Sheet>

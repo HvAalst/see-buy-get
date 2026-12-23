@@ -248,7 +248,7 @@ export function StaffSignIn({
                       <Button full={false} chevron={false} disabled={busy} onClick={() => void answer(p, true)}>
                         {t('agent.staff.yes')}
                       </Button>
-                      <Button variant="link" full={false} disabled={busy} onClick={() => void answer(p, false)}>
+                      <Button variant="link" icon="close" full={false} disabled={busy} onClick={() => void answer(p, false)}>
                         {t('agent.staff.no')}
                       </Button>
                     </>
@@ -260,7 +260,7 @@ export function StaffSignIn({
            )}
           </Listing>
         )}
-        <Button variant="link" onClick={leave}>
+        <Button variant="link" icon="power" onClick={leave}>
           {t('agent.staff.notMe')}
         </Button>
       </div>
@@ -292,7 +292,7 @@ export function StaffSignIn({
             {step === 'pin' ? <PinGuessHint pin={pin} /> : null}
             {/* 2026-11-02 — the PIN's own way round, under the PIN (it stood in the foot with the other links). */}
             {step === 'login' ? (
-              <Button variant="link" full={false} class="field__aside" onClick={() => go('phone')}>
+              <Button variant="link" icon="key" full={false} class="field__aside" onClick={() => go('phone')}>
                 {t('agent.staff.firstTime')}
               </Button>
             ) : null}
@@ -306,7 +306,7 @@ export function StaffSignIn({
             {testCode ? <p class="hint">{t('account.safety.testCode', { code: testCode })}</p> : null}
             {/* 2026-11-16 — another way for the code, after a minute (the owner: "the same choice"). */}
             <OtherWays config={cfg} phone={phone} busy={busy} onSend={(w) => sendCode(w)} />
-            <Button variant="link" full={false} class="field__aside" onClick={() => void sendCode()}>
+            <Button variant="link" icon="refresh" full={false} class="field__aside" onClick={() => void sendCode()}>
               {t('agent.staff.newCode')}
             </Button>
           </div>
@@ -320,7 +320,7 @@ export function StaffSignIn({
         </Button>
       </div>
       {/* The other door, with the form it stands in for: the shop's (or the hub's) own sign-in. */}
-      <Button variant="link" onClick={onBack}>
+      <Button variant="link" icon="key" onClick={onBack}>
         {t('agent.staff.ownerInstead')}
       </Button>
 

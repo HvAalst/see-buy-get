@@ -124,6 +124,9 @@ export function errorSentence(error: SbgError): string {
   const file = refusalWords(error);
   if (file) return file;
   if (SERVER_SAYS.has(error.code) && error.detail?.trim()) return error.detail.trim();
+  // 2026-12-23 — no code can be texted here at all: the server says what works meanwhile. "Try again in a little while" sent people round
+  // in a circle for a text that was not coming.
+  if (error.code === 'SMS_NOT_SENT' && (error.params as { reason?: unknown } | undefined)?.reason === 'no_texts' && error.detail?.trim()) return error.detail.trim();
   // 2026-12-05 — a number refused as a Dutch citizen service number: what to type instead is the server's sentence.
   if (bsnRefused(error) && error.detail?.trim()) return error.detail.trim();
   const say = presentationFor(error.code).say;
@@ -164,7 +167,7 @@ export function ErrorNote({ error, onRetry, retryLabel, showDetail = false, asSa
         {showDetail && detail && detail !== sentence ? <p class="note__d">{detail}</p> : null}
         {onRetry && error.retryable ? (
           <div class="note__retry">
-            <Button variant="link" full={false} onClick={onRetry}>
+            <Button variant="link" icon="refresh" full={false} onClick={onRetry}>
               {retryLabel ?? t('common.retry')}
             </Button>
           </div>

@@ -202,7 +202,7 @@ export function HandoverScreen({ state, actions, sbg = null, did = null }: Hando
             </button>
           ))}
         </div>
-        <Button variant="link" onClick={() => setLeaveOpen(false)}>{t('agent.cancel')}</Button>
+        <Button variant="link" icon="close" onClick={() => setLeaveOpen(false)}>{t('agent.cancel')}</Button>
       </Sheet>
     </div>
   );

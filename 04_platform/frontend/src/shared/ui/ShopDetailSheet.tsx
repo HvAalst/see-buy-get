@@ -4,6 +4,7 @@ import { Sheet } from './Sheet';
 import { Checklist } from './Checklist';
 import { Button } from './Button';
 import { OpenInMaps } from './OpenInMaps';
+import { useT } from '../i18n';
 
 export interface ShopDetailSheetProps {
   open: boolean;
@@ -31,6 +32,7 @@ export interface ShopDetailSheetProps {
  * Navigate is an outline link, Close is a link). No `onChoose` → an information-only sheet.
  */
 export function ShopDetailSheet({ open, title, subtitle, lines, extra, location, onChoose, chooseLabel = 'Choose', chooseDisabled, onClose }: ShopDetailSheetProps) {
+  const t = useT();
   return (
     <Sheet open={open} onClose={onClose} title={title}>
       {subtitle ? <p class="scr__lede">{subtitle}</p> : null}
@@ -38,7 +40,7 @@ export function ShopDetailSheet({ open, title, subtitle, lines, extra, location,
       {extra}
       {location ? (
         <div style="margin:12px 0">
-          <OpenInMaps point={location} label="Navigate there" />
+          <OpenInMaps point={location} label={t('common.shop.navigate')} />
         </div>
       ) : null}
       {onChoose ? (
@@ -46,8 +48,8 @@ export function ShopDetailSheet({ open, title, subtitle, lines, extra, location,
           {chooseLabel}
         </Button>
       ) : null}
-      <Button variant="link" onClick={onClose}>
-        Close
+      <Button variant="link" icon="close" onClick={onClose}>
+        {t('common.close')}
       </Button>
     </Sheet>
   );

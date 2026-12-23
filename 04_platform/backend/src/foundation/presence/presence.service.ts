@@ -160,7 +160,7 @@ export class PresenceService implements OnApplicationBootstrap {
    * 2026-12-20 — A SIGN-IN CODE FOR A TESTER, made in the console and sent by staff themselves (see tester-code.ts). One member
    * of staff is enough, as for the list: it only lets a number already on the list make its account. Logged, never the code.
    */
-  issueTesterCode(jurisdiction: string, phoneHash: string, by: string, now = Date.now()): { code: string; until: string } {
+  issueTesterCode(jurisdiction: string, phoneHash: string, by: string, now = Date.now(), forAccount = false): { code: string; until: string } {
     const key = this.checkCountry(jurisdiction);
     const tester = (this.testerLists.get(key) ?? []).find((t) => t.phoneHash === phoneHash);
     if (!tester) throw refused('NOT_FOUND', said('refuse.presence.noSuchTester'));
@@ -168,7 +168,7 @@ export class PresenceService implements OnApplicationBootstrap {
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const salt = randomBytes(16).toString('hex');
     const until = new Date(now + TESTER_CODE_HOURS * 3600_000).toISOString();
-    this.testerCodes.set(phoneHash, { salt, digest: testerDigest(salt, code), country: key, until });
+    this.testerCodes.set(phoneHash, { salt, digest: testerDigest(salt, code), country: key, until, ...(forAccount ? { forAccount: true as const } : {}) });
     this.logTester(key, by, `made a sign-in code for ${tester.name} (…${tester.ending})`, now);
     return { code, until };
   }
@@ -182,10 +182,10 @@ export class PresenceService implements OnApplicationBootstrap {
       this.testerCodes.delete(hash);
       return undefined;
     }
-    return { salt: held.salt, digest: held.digest };
+    return { salt: held.salt, digest: held.digest, ...(held.forAccount ? { forAccount: true as const } : {}) };
   }
 
-  /** The number has its account: its code is done with. */
+  /** The number has its account, or the code made for it was typed: its code is done with. */
   dropTesterCode(phone: string): void {
     const hash = hashPhone(phone);
     if (hash) this.testerCodes.delete(hash);

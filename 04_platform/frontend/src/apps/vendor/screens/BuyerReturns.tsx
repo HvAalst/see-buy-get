@@ -138,7 +138,7 @@ function ReturnRow({ row: r, vendorId, api, shops, onChanged }: { row: StoreRetu
               <Button chevron={false} busy={busy} disabled={!r.backTo && !backTo} onClick={() => void act(() => api.accept(vendorId, r.returnId, r.backTo ? undefined : backTo?.did))}>
                 {t('returns.store.accept')}
               </Button>
-              <Button variant="link" onClick={() => setDeclining(true)}>
+              <Button variant="link" icon="close" onClick={() => setDeclining(true)}>
                 {t('returns.store.decline')}
               </Button>
             </>

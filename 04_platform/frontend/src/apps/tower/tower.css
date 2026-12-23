@@ -475,6 +475,9 @@
 }
 
 .twr-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: var(--c-fs-sm);
   font-weight: 600;
 }

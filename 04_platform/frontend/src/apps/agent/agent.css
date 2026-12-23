@@ -11,6 +11,10 @@
   flex-wrap: wrap;
   margin-top: 4px;
 }
+/* A link begins where the photo and the name above it begin, as on every card (screens.css). */
+.home__shopactions > .btn--link {
+  margin-inline: -8px 8px;
+}
 
 /* ------------------------------------------------------------ size chips -- */
 

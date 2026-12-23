@@ -68,13 +68,19 @@ export type IconName =
   | 'help'
   // "Add new route" (2026-12-03): the sign for adding one more to a list.
   | 'plus'
-  | 'minus';
+  | 'minus'
+  // A file to take with you: a spreadsheet, a template, your own data (2026-12-23, every link has its sign).
+  | 'download'
+  // Words to paste elsewhere: a key, a link (CopyButton.tsx).
+  | 'copy';
 
 const PATHS: Record<IconName, JSX.Element> = {
   chevronRight: <path d="m9 5 7 7-7 7" />,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
   chevronLeft: <path d="m15 5-7 7 7 7" />,
+  download: <path d="M12 4v11m0 0-5-5m5 5 5-5M5 20h14" />,
+  copy: <path d="M9.5 8.5h9A1.5 1.5 0 0 1 20 10v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 8 19v-9a1.5 1.5 0 0 1 1.5-1.5ZM5 15.5A1.5 1.5 0 0 1 3.8 14V5a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 15.8 5" />,
   // The account drop-down's own arrow, and the same stroke turned through a right angle.
   chevronDown: <path d="m5 9 7 7 7-7" />,
   chevronUp: <path d="m5 15 7-7 7 7" />,

@@ -142,7 +142,8 @@ function HazardRow({ row, now, state, actions }: { row: ConstraintView; now: num
           <div class="ctbl__mono">{pointLabel(row.at)}</div>
           {href ? (
             <a class="twr-link" href={href} target="_blank" rel="noopener noreferrer">
-              {t('tower.hazards.openMap')}
+              <Icon name="pin" size={16} />
+              <span>{t('tower.hazards.openMap')}</span>
             </a>
           ) : null}
         </td>

@@ -59,7 +59,7 @@ export function LoadScreen({ state, actions, sbg }: LoadScreenProps) {
         {/* 2026-12-04 — who the pass is: the face and name to match with the driver at the bay. */}
         <BadgeHolder shown={f.badge} read={actions.readBadge} checkId={actions.checkBadgeId} />
         {f.badge.trim() && !state.loaded.length ? (
-          <Button variant="link" full={false} onClick={actions.otherDriver}>
+          <Button variant="link" icon="repeat" full={false} onClick={actions.otherDriver}>
             {t('mdp.load.otherPass')}
           </Button>
         ) : null}

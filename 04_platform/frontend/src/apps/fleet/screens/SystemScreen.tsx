@@ -95,7 +95,7 @@ export function SystemScreen({ sbg, managerDid }: { sbg: SbgClient | null; manag
               <Button type="submit" full={false} busy={busy === 'address'}>
                 {t('fleet.system.save')}
               </Button>
-              <Button variant="link" full={false} onClick={() => setEditing(false)}>
+              <Button variant="link" icon="close" full={false} onClick={() => setEditing(false)}>
                 {t('common.cancel')}
               </Button>
             </div>
@@ -115,6 +115,7 @@ export function SystemScreen({ sbg, managerDid }: { sbg: SbgClient | null; manag
             <div class="btnrow">
               <Button
                 variant={view.url ? 'link' : 'primary'}
+                icon={view.url ? 'edit' : 'globe'}
                 full={false}
                 onClick={() => {
                   setUrl(view.url ?? '');
@@ -126,6 +127,7 @@ export function SystemScreen({ sbg, managerDid }: { sbg: SbgClient | null; manag
               {view.url ? (
                 <Button
                   variant="link"
+                  icon="mail"
                   full={false}
                   busy={busy === 'test'}
                   onClick={() =>
@@ -139,7 +141,7 @@ export function SystemScreen({ sbg, managerDid }: { sbg: SbgClient | null; manag
                 </Button>
               ) : null}
               {view.hasSecret ? (
-                <Button variant="link" full={false} onClick={() => setConfirmTurn((c) => !c)}>
+                <Button variant="link" icon="key" full={false} onClick={() => setConfirmTurn((c) => !c)}>
                   {t('fleet.system.turnSecret')}
                 </Button>
               ) : null}
@@ -161,7 +163,7 @@ export function SystemScreen({ sbg, managerDid }: { sbg: SbgClient | null; manag
                   >
                     {t('fleet.system.turnSecretConfirm')}
                   </Button>
-                  <Button variant="link" full={false} onClick={() => setConfirmTurn(false)}>
+                  <Button variant="link" icon="close" full={false} onClick={() => setConfirmTurn(false)}>
                     {t('common.cancel')}
                   </Button>
                 </div>
@@ -207,6 +209,7 @@ export function SystemScreen({ sbg, managerDid }: { sbg: SbgClient | null; manag
               {view.url ? (
                 <Button
                   variant="link"
+                  icon="refresh"
                   full={false}
                   busy={busy === m.id}
                   onClick={() =>
@@ -223,7 +226,7 @@ export function SystemScreen({ sbg, managerDid }: { sbg: SbgClient | null; manag
           );
         })}
         {!all && view.messages.length > 10 ? (
-          <Button variant="link" full={false} onClick={() => setAll(true)}>
+          <Button variant="link" icon="chevronDown" full={false} onClick={() => setAll(true)}>
             {t('fleet.system.showAll', { n: view.messages.length })}
           </Button>
         ) : null}
@@ -346,7 +349,7 @@ function KeysCard({ api }: { api: ReturnType<typeof systemApi> }) {
         <Button full={false} busy={busy === 'live'} disabled={busy !== null} onClick={() => void make('live')}>
           {t('fleet.keys.makeLive')}
         </Button>
-        <Button variant="link" full={false} busy={busy === 'test'} disabled={busy !== null} onClick={() => void make('test')}>
+        <Button variant="link" icon="key" full={false} busy={busy === 'test'} disabled={busy !== null} onClick={() => void make('test')}>
           {t('fleet.keys.makeTest')}
         </Button>
       </div>
@@ -369,13 +372,13 @@ function KeysCard({ api }: { api: ReturnType<typeof systemApi> }) {
                   <Button full={false} busy={busy === k.keyId} disabled={busy !== null} onClick={() => void revoke(k.keyId)}>
                     {t('fleet.keys.revokeConfirm')}
                   </Button>
-                  <Button variant="link" full={false} onClick={() => setConfirm(null)}>
+                  <Button variant="link" icon="close" full={false} onClick={() => setConfirm(null)}>
                     {t('common.cancel')}
                   </Button>
                 </div>
               </>
             ) : (
-              <Button variant="link" full={false} disabled={busy !== null} onClick={() => setConfirm(k.keyId)}>
+              <Button variant="link" icon="trash" full={false} disabled={busy !== null} onClick={() => setConfirm(k.keyId)}>
                 {t('fleet.keys.revoke')}
               </Button>
             )

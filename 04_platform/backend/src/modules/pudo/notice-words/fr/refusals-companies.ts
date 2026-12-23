@@ -65,7 +65,6 @@ export const FR_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.presence.sayWhoTheTesterIs': 'Indiquez qui est le testeur',
   'refuse.presence.sayWhoYouAre': 'Indiquez qui vous êtes',
   'refuse.presence.noSuchTester': 'Aucun testeur de ce type',
-  'refuse.presence.testerHasAccount': 'Ce testeur a déjà un compte : il se connecte avec son code PIN',
   'refuse.presence.isNotACountryIn': '{jurisdiction} n’est pas un pays du catalogue',
   'refuse.presence.sayWhoYouAreEvery': 'Indiquez qui vous êtes — chaque modification d’un pays indique la personne qui l’a faite',
   'refuse.presence.aChangeToProposedBy': 'Une modification de {key} proposée par {proposedBy} attend déjà une deuxième personne — approuvez-la ou refusez-la d’abord',

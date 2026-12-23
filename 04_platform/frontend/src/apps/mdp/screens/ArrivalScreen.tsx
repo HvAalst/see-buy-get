@@ -89,7 +89,7 @@ export function ArrivalScreen({ state, actions }: { state: MdpState; actions: Md
             </Button>
           </Card>
           {canSayMissed(a) ? (
-            <Button variant="link" onClick={() => setConfirm('missed')}>
+            <Button variant="link" icon="close" onClick={() => setConfirm('missed')}>
               {t('mdp.arrival.missedTitle')}
             </Button>
           ) : null}
@@ -123,7 +123,7 @@ export function ArrivalScreen({ state, actions }: { state: MdpState; actions: Md
                 {t('mdp.arrival.scanCta')}
               </Button>
             </div>
-            <Button variant="link" onClick={() => actions.openTamper(scan && !scan.already ? scan.parcelId : '')}>
+            <Button variant="link" icon="warning" onClick={() => actions.openTamper(scan && !scan.already ? scan.parcelId : '')}>
               {t('mdp.arrival.tamper')}
             </Button>
             {left.length ? (
@@ -214,7 +214,7 @@ export function ArrivalScreen({ state, actions }: { state: MdpState; actions: Md
             >
               {t('mdp.arrival.finishYes')}
             </Button>
-            <Button variant="link" onClick={() => setConfirm(null)}>
+            <Button variant="link" icon="scan" onClick={() => setConfirm(null)}>
               {t('mdp.arrival.finishNo')}
             </Button>
           </>
@@ -232,7 +232,7 @@ export function ArrivalScreen({ state, actions }: { state: MdpState; actions: Md
             >
               {t('mdp.arrival.missedYes')}
             </Button>
-            <Button variant="link" onClick={() => setConfirm(null)}>
+            <Button variant="link" icon="close" onClick={() => setConfirm(null)}>
               {t('mdp.bulk.notNow')}
             </Button>
           </>

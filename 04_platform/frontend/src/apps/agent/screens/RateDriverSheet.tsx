@@ -48,7 +48,7 @@ export function RateDriverSheet({ state, actions }: { state: AgentState; actions
           {t('agent.saveRating')}
         </Button>
       </div>
-      <Button variant="link" onClick={actions.dismissRateDriver}>
+      <Button variant="link" icon="chevronRight" onClick={actions.dismissRateDriver}>
         {t('agent.rateDriver.skip')}
       </Button>
     </Sheet>

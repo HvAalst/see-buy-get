@@ -108,11 +108,11 @@ export function ServiceSection({ care, api, act, busy, uploadPhoto }: { care: Ve
               {t('fleet.svc.savePlan')}
             </Button>
             {due.plan.source === 'office' ? (
-              <Button variant="link" full={false} disabled={busy} onClick={() => void savePlan({ useClassUsual: true })}>
+              <Button variant="link" icon="refresh" full={false} disabled={busy} onClick={() => void savePlan({ useClassUsual: true })}>
                 {t('fleet.svc.usualBack')}
               </Button>
             ) : null}
-            <Button variant="link" full={false} onClick={() => setPlanning(false)}>
+            <Button variant="link" icon="close" full={false} onClick={() => setPlanning(false)}>
               {t('fleet.care.cancel')}
             </Button>
           </div>
@@ -163,7 +163,7 @@ export function ServiceSection({ care, api, act, busy, uploadPhoto }: { care: Ve
             <Button full={false} chevron={false} busy={busy} disabled={busy || !day} onClick={() => void record()}>
               {t('fleet.svc.save')}
             </Button>
-            <Button variant="link" full={false} onClick={() => setRecording(false)}>
+            <Button variant="link" icon="close" full={false} onClick={() => setRecording(false)}>
               {t('fleet.care.cancel')}
             </Button>
           </div>
@@ -172,10 +172,10 @@ export function ServiceSection({ care, api, act, busy, uploadPhoto }: { care: Ve
 
       {!planning && !recording ? (
         <span style="display:flex;gap:2px 16px;flex-wrap:wrap">
-          <Button variant="link" full={false} onClick={() => setRecording(true)}>
+          <Button variant="link" icon="plus" full={false} onClick={() => setRecording(true)}>
             {t('fleet.svc.record')}
           </Button>
-          <Button variant="link" full={false} onClick={openPlan}>
+          <Button variant="link" icon="clock" full={false} onClick={openPlan}>
             {t('fleet.svc.change')}
           </Button>
         </span>

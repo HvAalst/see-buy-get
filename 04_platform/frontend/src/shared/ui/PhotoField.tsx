@@ -111,7 +111,7 @@ export function PhotoField({ value, onCapture, upload, label, id, disabled, docu
             }}
           />
           <button type="button" class="linkbtn" disabled={disabled || busy} onClick={() => fileInput.current?.click()}>
-            {t('photo.chooseFile')}
+            <Icon name="paper" size={18} class="btn__ic" />{t('photo.chooseFile')}
           </button>
           <p class="card__note">{uploadHint('document')}</p>
         </>

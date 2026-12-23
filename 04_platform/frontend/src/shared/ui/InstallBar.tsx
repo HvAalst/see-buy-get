@@ -197,7 +197,7 @@ export function InstallSheet({ open, onClose, app: key, install }: { open: boole
           {t('install.done')}
         </Button>
       ) : null}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('common.close')}
       </Button>
     </Sheet>

@@ -95,6 +95,7 @@ export function StoreRecordCard({ vendorId, reply }: { vendorId?: string; reply?
             {answer ? (
               <Button
                 variant="link"
+                icon="refresh"
                 full={false}
                 onClick={() =>
                   void reply.clear().then((e) => {
@@ -110,10 +111,8 @@ export function StoreRecordCard({ vendorId, reply }: { vendorId?: string; reply?
       ) : null}
 
       <a class="btn btn--link" href={page} target="_blank" rel="noopener">
-        <span class="btn__row">
-          {t('vendor.record.open')}
-          <Icon name="chevronRight" size={18} />
-        </span>
+        <Icon name="star" size={20} class="btn__ic" />
+        <span>{t('vendor.record.open')}</span>
       </a>
       {/* The one setting that puts the link at the checkout — the widget is the store's to place, the record is not theirs to hide. */}
       <p class="card__note">{t('vendor.record.widgetLead')}</p>

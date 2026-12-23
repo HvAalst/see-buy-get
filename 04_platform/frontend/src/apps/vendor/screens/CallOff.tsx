@@ -95,7 +95,7 @@ export function CallOffBlock({ d, state, actions }: { d: OrderDetail; state: Ven
   const asked = state.callOff?.parcelId === d.parcelId ? state.callOff : null;
   if (!asked) {
     return (
-      <Button variant="link" busy={state.busy === `calloff-ask:${d.parcelId}`} onClick={() => void actions.askCallOff(d.parcelId)}>
+      <Button variant="link" icon="close" busy={state.busy === `calloff-ask:${d.parcelId}`} onClick={() => void actions.askCallOff(d.parcelId)}>
         {t('vendor.callOff.open')}
       </Button>
     );
@@ -106,13 +106,13 @@ export function CallOffBlock({ d, state, actions }: { d: OrderDetail; state: Ven
     void actions.askCallOff(d.parcelId, backTo);
   };
   const keep = (
-    <Button variant="link" onClick={actions.cancelCallOff}>
+    <Button variant="link" icon={view.outcome === 'no' ? 'check' : 'close'} onClick={actions.cancelCallOff}>
       {t(view.outcome === 'no' ? 'vendor.callOff.ok' : 'vendor.callOff.keep')}
     </Button>
   );
   // It was picked, not given: another place may be picked instead.
   const pickAgain = asked.backTo ? (
-    <Button variant="link" onClick={() => ask()}>
+    <Button variant="link" icon="pin" onClick={() => ask()}>
       {t('vendor.callOff.pickAgain')}
     </Button>
   ) : null;
@@ -184,7 +184,7 @@ export function CallOffBlock({ d, state, actions }: { d: OrderDetail; state: Ven
       )}
       {/* Back to the shop it was handed in at — or its own door, where it has one (2026-10-27). */}
       {view.outcome === 'bring_back' && view.door && !asked.backTo ? (
-        <Button variant="link" onClick={() => ask('door')}>
+        <Button variant="link" icon="home" onClick={() => ask('door')}>
           {t('vendor.callOff.orDoor', { door: view.door })}
         </Button>
       ) : null}

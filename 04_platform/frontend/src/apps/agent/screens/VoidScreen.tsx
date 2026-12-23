@@ -119,7 +119,7 @@ export function VoidScreen({ state, actions }: VoidScreenProps) {
                 </Button>
               </>
             )}
-            <Button variant="link" onClick={() => actions.openVoid(null)}>
+            <Button variant="link" icon="close" onClick={() => actions.openVoid(null)}>
               {t('agent.void.keepParcel')}
             </Button>
           </>

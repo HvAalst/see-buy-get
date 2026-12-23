@@ -137,7 +137,7 @@ export function ClosuresSheet({ open, onClose, state, actions }: { open: boolean
       ) : (
         <Note tone="info" icon="info" title={t('agent.closures.notYet')} />
       )}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="check" onClick={onClose}>
         {t('agent.done')}
       </Button>
     </Sheet>
@@ -189,7 +189,7 @@ function ClosureRow({
           <Button chevron={false} busy={busy} disabled={!shorten || shorten >= c.to} onClick={saveShorter}>
             {t('agent.closures.saveShorter')}
           </Button>
-          <Button variant="link" onClick={() => onShorten(null)}>
+          <Button variant="link" icon="close" onClick={() => onShorten(null)}>
             {t('agent.closures.keep')}
           </Button>
         </>
@@ -199,7 +199,7 @@ function ClosureRow({
           <Button chevron={false} busy={busy} onClick={confirmCallOff}>
             {t('agent.closures.callOffYes')}
           </Button>
-          <Button variant="link" onClick={() => onCallOff(false)}>
+          <Button variant="link" icon="close" onClick={() => onCallOff(false)}>
             {t('agent.closures.keep')}
           </Button>
         </>

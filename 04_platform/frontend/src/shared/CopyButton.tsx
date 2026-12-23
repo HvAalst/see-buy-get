@@ -23,7 +23,7 @@ export function CopyButton({ text, label, copied, share = false, variant = 'outl
     }
   };
   return (
-    <Button variant={variant} full={false} chevron={false} onClick={() => void run()}>
+    <Button variant={variant} icon={done ? 'check' : share ? 'send' : 'copy'} full={false} chevron={false} onClick={() => void run()}>
       {done ? copied : label}
     </Button>
   );

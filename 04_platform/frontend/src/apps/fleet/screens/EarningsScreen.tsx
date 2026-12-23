@@ -83,8 +83,8 @@ export function EarningsScreen({ state, actions, sbg = null }: EarningsScreenPro
   return (
     <div class="scr">
       <div class="scr__back">
-        <Button variant="link" chevron={false} onClick={() => actions.go('dash')}>
-          <Icon name="chevronLeft" size={20} /> {t('fleet.earn.back')}
+        <Button variant="link" icon="chevronLeft" chevron={false} onClick={() => actions.go('dash')}>
+          {t('fleet.earn.back')}
         </Button>
       </div>
       <h1 class="scr__title">{t('fleet.earn.title')}</h1>
@@ -198,13 +198,14 @@ export function EarningsScreen({ state, actions, sbg = null }: EarningsScreenPro
         <Pager offset={q.offset} limit={EARN_LIMIT} total={state.earnTotal} busy={state.earnState === 'loading'} onOffset={(offset) => actions.queryEarnings({ offset })} />
         <div class="reg__export">
           {state.earnTotal > 0 ? (
-            <Button variant="link" full={false} busy={state.busy === 'export-earnings'} onClick={() => void actions.exportEarnings()}>
+            <Button variant="link" icon="download" full={false} busy={state.busy === 'export-earnings'} onClick={() => void actions.exportEarnings()}>
               {t('fleet.earn.exportAll', { count: state.earnTotal })}
             </Button>
           ) : null}
           {/* 2026-12-18 — the drivers' shifts beside the earnings, as a spreadsheet file (the owner: "1 to 4 it is"). */}
           <Button
             variant="link"
+            icon="download"
             full={false}
             onClick={() => {
               actions.clearError(); // an earlier refusal is not the sheet's own
@@ -292,11 +293,11 @@ function JobRow({ j, currency, actions, onSayPaid, onSayNotPaid }: { j: FleetJob
         {j.shipperAnswer ? <span class="row__meta">{shipperAnswerLine(j.shipperAnswer, t)}</span> : null}
         {maySayPaid(j) ? (
           <span class="row__meta">
-            <Button variant="link" full={false} onClick={onSayPaid}>
+            <Button variant="link" icon="check" full={false} onClick={onSayPaid}>
               {t('common.paidDirect.askOffice')}
             </Button>
             {maySayNotPaid(j) ? (
-              <Button variant="link" full={false} onClick={onSayNotPaid}>
+              <Button variant="link" icon="close" full={false} onClick={onSayNotPaid}>
                 {t('common.paidDirect.notYetPaid')}
               </Button>
             ) : null}
@@ -383,7 +384,7 @@ export function ShiftsSheet({ open, onClose, state, actions }: { open: boolean; 
       >
         {t('fleet.shifts.download')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('common.cancel')}
       </Button>
     </Sheet>
@@ -465,7 +466,7 @@ function FilterSheet({ open, onClose, query, drivers, onApply, onClearAll }: { o
       <Button chevron={false} onClick={() => onApply({ driver: draft.driver, status: draft.status, paid: draft.paid, from: draft.from, to: draft.to, sort: draft.sort })}>
         {t('fleet.earn.show')}
       </Button>
-      <Button variant="link" onClick={onClearAll}>
+      <Button variant="link" icon="filter" onClick={onClearAll}>
         {t('fleet.earn.clearAllFilters')}
       </Button>
     </Sheet>

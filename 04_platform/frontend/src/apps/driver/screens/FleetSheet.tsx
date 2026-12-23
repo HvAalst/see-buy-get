@@ -126,7 +126,7 @@ export function FleetSheet({ open, onClose, state, actions, sbg = null }: { open
             </div>
           </Card>
         ) : (
-          <Button variant="link" onClick={() => setLeaving(true)}>
+          <Button variant="link" icon="power" onClick={() => setLeaving(true)}>
             {t('driver.fleet.leave', { company: driver.fleetName })}
           </Button>
         )
@@ -181,7 +181,7 @@ export function FleetSheet({ open, onClose, state, actions, sbg = null }: { open
       {/* No offer waiting: say how one arrives, because the old answer — "type the fleet's code" — is gone. */}
       {state.fleetOffers.length === 0 ? <Note tone="info" icon="info" title={t('driver.fleet.howTitle')} detail={t('driver.fleet.how')} /> : null}
 
-      <Button variant="link" onClick={close}>
+      <Button variant="link" icon="close" onClick={close}>
         {t('driver.fleet.notNow')}
       </Button>
     </Sheet>

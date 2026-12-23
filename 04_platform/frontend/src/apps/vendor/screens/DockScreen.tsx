@@ -218,7 +218,7 @@ function DockWork({ state, actions }: { state: VendorState; actions: VendorActio
                 <span class="dockrow__sub">{t('vendor.dock.parcelsWaiting', { n: String(g.parcelIds.length) })}</span>
                 {/* 2026-11-06 — no driver going their way, the hub on it full: through another hub, the reason said. */}
                 {plan.ways?.length ? (
-                  <Button variant="link" onClick={() => setAnother({ key: g.key, parcelIds: g.parcelIds })}>
+                  <Button variant="link" icon="repeat" onClick={() => setAnother({ key: g.key, parcelIds: g.parcelIds })}>
                     {t('anotherWay.open')}
                   </Button>
                 ) : null}
@@ -271,7 +271,7 @@ function DockWork({ state, actions }: { state: VendorState; actions: VendorActio
                 {t('vendor.dock.seal')}
               </Button>
               {b.status !== 'filling' ? (
-                <Button variant="link" full={false} onClick={() => setTagOf(b.code)}>
+                <Button variant="link" icon="badge" full={false} onClick={() => setTagOf(b.code)}>
                   {t('common.sticker.showTag')}
                 </Button>
               ) : null}
@@ -293,7 +293,7 @@ function DockWork({ state, actions }: { state: VendorState; actions: VendorActio
             <p class="t-body">{t('common.sticker.tagLede')}</p>
             {/* 2026-12-04 — typing closed (five wrong check codes) is said under it; a bag gone from the dock closes this. */}
             <LiveBagTag key={tagBag.code} code={tagBag.code} read={actions.dockBagSticker} label={t('common.sticker.tagFor', { code: tagBag.code })} onRefused={() => void actions.loadDock()} />
-            <Button variant="link" onClick={() => setTagOf(null)}>
+            <Button variant="link" icon="close" onClick={() => setTagOf(null)}>
               {t('common.close')}
             </Button>
           </>
@@ -318,7 +318,7 @@ function DockWork({ state, actions }: { state: VendorState; actions: VendorActio
             >
               {t('vendor.dock.seal')}
             </Button>
-            <Button variant="link" onClick={() => setClosingBag(null)}>
+            <Button variant="link" icon="close" onClick={() => setClosingBag(null)}>
               {t('vendor.dock.closeCancel')}
             </Button>
           </>
@@ -328,7 +328,7 @@ function DockWork({ state, actions }: { state: VendorState; actions: VendorActio
       <DockRoom state={state} actions={actions} />
 
       <div class="scr__foot">
-        <Button variant="link" busy={state.busy === 'dock-disable'} onClick={() => void actions.disableDock()}>
+        <Button variant="link" icon="close" busy={state.busy === 'dock-disable'} onClick={() => void actions.disableDock()}>
           {t('vendor.dock.stop')}
         </Button>
         <p class="card__note">{t('vendor.dock.stopNote')}</p>

@@ -154,7 +154,7 @@ export function EarningsScreen({ state, actions, sbg = null }: EarningsScreenPro
         <Pager offset={q.offset} limit={JOBS_LIMIT} total={state.jobsTotal} busy={state.jobsState === 'loading'} onOffset={(offset) => actions.queryJobs({ offset })} />
         {state.jobsTotal > 0 ? (
           <div class="reg__export">
-            <Button variant="link" full={false} busy={state.busy === 'export-jobs'} onClick={() => void actions.exportJobs()}>
+            <Button variant="link" icon="download" full={false} busy={state.busy === 'export-jobs'} onClick={() => void actions.exportJobs()}>
               {t('driver.earn.exportAll', { count: state.jobsTotal })}
             </Button>
           </div>
@@ -237,11 +237,11 @@ function JobRow({ j, currency, onSayPaid, onSayNotPaid }: { j: DriverJobRow; cur
         {j.shipperAnswer ? <span class="row__meta">{shipperAnswerLine(j.shipperAnswer, t)}</span> : null}
         {maySayPaid(j) ? (
           <span class="row__meta">
-            <Button variant="link" full={false} onClick={onSayPaid}>
+            <Button variant="link" icon="check" full={false} onClick={onSayPaid}>
               {t('common.paidDirect.ask')}
             </Button>
             {maySayNotPaid(j) ? (
-              <Button variant="link" full={false} onClick={onSayNotPaid}>
+              <Button variant="link" icon="close" full={false} onClick={onSayNotPaid}>
                 {t('common.paidDirect.notYetPaid')}
               </Button>
             ) : null}
@@ -318,7 +318,7 @@ function JobFilterSheet({ open, onClose, query, onApply, onClearAll }: { open: b
       <Button chevron={false} onClick={() => onApply({ status: draft.status, paid: draft.paid, from: draft.from, to: draft.to, sort: draft.sort })}>
         {t('driver.earn.showJobs')}
       </Button>
-      <Button variant="link" onClick={onClearAll}>
+      <Button variant="link" icon="filter" onClick={onClearAll}>
         {t('driver.earn.clearAllFilters')}
       </Button>
     </Sheet>

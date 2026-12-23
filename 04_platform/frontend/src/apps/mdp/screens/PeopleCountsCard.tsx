@@ -50,11 +50,11 @@ export function PeopleCountsCard({ sbg, mdpId }: { sbg: SbgClient | null; mdpId:
         <Note tone="info" icon="info" title={t('mdp.counts.none')} />
       )}
       <div class="btnrow">
-        <Button variant="link" full={false} onClick={() => setDay(dayMoved(view.day, -1))}>
+        <Button variant="link" icon="chevronLeft" full={false} onClick={() => setDay(dayMoved(view.day, -1))}>
           {t('mdp.counts.dayBefore')}
         </Button>
         {today && view.day < today ? (
-          <Button variant="link" full={false} onClick={() => setDay(dayMoved(view.day, 1) >= today ? undefined : dayMoved(view.day, 1))}>
+          <Button variant="link" icon="chevronRight" full={false} onClick={() => setDay(dayMoved(view.day, 1) >= today ? undefined : dayMoved(view.day, 1))}>
             {t('mdp.counts.dayAfter')}
           </Button>
         ) : null}

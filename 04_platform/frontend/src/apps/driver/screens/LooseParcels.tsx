@@ -1,4 +1,4 @@
-import { Button, Card, Icon, Listing, Note } from '../../../shared/ui';
+import { Button, Card, Listing, Note } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import type { LooseParcel } from '../types';
 import { shopChoiceLine } from './ShopClosedSheet';
@@ -32,13 +32,13 @@ export function LooseParcels({ loose, onFind }: { loose: LooseParcel[]; onFind: 
                   <div class="loadcard__part">
                   <Note tone="warn" icon="warning" title={t('driver.shopClosed.title', { shop: p.destShop.name })} detail={t('driver.loose.closedDetail')} />
                   </div>
-                  <Button variant="link" onClick={() => onFind(p, false)}>
-                    <Icon name="search" size={20} /> {t('driver.shopClosed.find')}
+                  <Button variant="link" icon="search" onClick={() => onFind(p, false)}>
+                    {t('driver.shopClosed.find')}
                   </Button>
                 </>
               ) : (
-                <Button variant="link" onClick={() => onFind(p, true)}>
-                  <Icon name="home" size={20} /> {t('driver.shopClosed.shut')}
+                <Button variant="link" icon="home" onClick={() => onFind(p, true)}>
+                  {t('driver.shopClosed.shut')}
                 </Button>
               )
             ) : null}

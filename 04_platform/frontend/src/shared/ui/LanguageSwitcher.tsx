@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { LOCALE_ENDONYMS, getLocale, localesOfCountry, localesWithWords, setLocale, t, useLocale, type Locale } from '../i18n';
 import { firstGuess } from '../phone/dial';
 import { Choice } from './Choice';
+import { Icon } from './Icon';
 
 /**
  * The language picker — in every app's Settings (shared/account/SettingsSheet.tsx). Each language is named in itself (an
@@ -29,7 +30,7 @@ export function LanguageSwitcher() {
       )}
       {far.length && !all ? (
         <button type="button" class="linkbtn" onClick={() => setAll(true)}>
-          {t('common.otherLanguages')}
+          <Icon name="globe" size={18} class="btn__ic" />{t('common.otherLanguages')}
         </button>
       ) : null}
     </div>

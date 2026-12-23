@@ -126,7 +126,7 @@ function BulkCard({ bulk, currency, staff, onEdit }: { bulk?: HubBulk; currency?
       {staff ? (
         <p class="hint">{t('mdp.bulk.ownerDecides')}</p>
       ) : (
-        <Button variant="link" full={false} onClick={onEdit}>
+        <Button variant="link" icon="clock" full={false} onClick={onEdit}>
           {t('mdp.bulk.change')}
         </Button>
       )}
@@ -194,7 +194,7 @@ function BulkSheet({
           <Button chevron={false} busy={busy} onClick={() => void stop()}>
             {t('mdp.bulk.stopYes')}
           </Button>
-          <Button variant="link" onClick={() => setStopping(false)}>
+          <Button variant="link" icon="check" onClick={() => setStopping(false)}>
             {t('mdp.bulk.stopNo')}
           </Button>
         </>
@@ -236,11 +236,11 @@ function BulkSheet({
             {t('mdp.bulk.save')}
           </Button>
           {bulk ? (
-            <Button variant="link" onClick={() => setStopping(true)}>
+            <Button variant="link" icon="close" onClick={() => setStopping(true)}>
               {t('mdp.bulk.stop')}
             </Button>
           ) : null}
-          <Button variant="link" onClick={onClose}>
+          <Button variant="link" icon="close" onClick={onClose}>
             {t('mdp.bulk.notNow')}
           </Button>
         </>

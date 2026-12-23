@@ -210,14 +210,14 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
                   <Button variant="outline" full={false} chevron={false} onClick={() => set({ senderConfirmed: true })}>
                     {t('send.load.senderYes')}
                   </Button>
-                  <Button variant="link" full={false} onClick={() => { setChanging(true); set({ senderConfirmed: true }); }}>
+                  <Button variant="link" icon="repeat" full={false} onClick={() => { setChanging(true); set({ senderConfirmed: true }); }}>
                     {t('send.load.senderChange')}
                   </Button>
                 </span>
               </>
             )}
             {form.senderConfirmed ? (
-              <Button variant="link" full={false} onClick={() => setChanging(true)}>
+              <Button variant="link" icon="repeat" full={false} onClick={() => setChanging(true)}>
                 {t('send.load.senderChange')}
               </Button>
             ) : null}
@@ -238,7 +238,7 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
             </div>
             <p class="hint">{t(saved ? 'send.load.senderOnlyThisLoad' : 'send.load.senderSettingsHint')}</p>
             {saved && saved.name && saved.address.length >= 3 ? (
-              <Button variant="link" full={false} onClick={() => { setChanging(false); set({ senderName: saved.name, senderAddress: saved.address, senderConfirmed: true }); }}>
+              <Button variant="link" icon="check" full={false} onClick={() => { setChanging(false); set({ senderName: saved.name, senderAddress: saved.address, senderConfirmed: true }); }}>
                 {t('send.load.senderUseSaved')}
               </Button>
             ) : null}
@@ -337,24 +337,24 @@ function OfferRow({ offer, currency, api, onChanged, escrow = false, freightId, 
         <span class="freight__acts">
           {escrow ? (
             needsPhone ? (
-              <Button variant="link" full={false} onClick={() => setPaying(!paying)}>
+              <Button variant="link" icon="wallet" full={false} onClick={() => setPaying(!paying)}>
                 {t('send.load.pay', { amount: formatMoney(offer.charge ?? offer.price, currency) })}
               </Button>
             ) : (
               // 2026-11-24 — paid on the country's payment page (iDEAL in the Netherlands): no number asked; the page opens (part 9).
-              <Button variant="link" full={false} busy={busy} onClick={() => void payOnPage()}>
+              <Button variant="link" icon="wallet" full={false} busy={busy} onClick={() => void payOnPage()}>
                 {t('send.load.pay', { amount: formatMoney(offer.charge ?? offer.price, currency) })}
               </Button>
             )
           ) : (
-            <Button variant="link" full={false} busy={busy} onClick={() => void act(() => api.accept(offer.proposalId))}>
+            <Button variant="link" icon="check" full={false} busy={busy} onClick={() => void act(() => api.accept(offer.proposalId))}>
               {t('send.load.accept')}
             </Button>
           )}
-          <Button variant="link" full={false} onClick={() => setAnswering(!answering)}>
+          <Button variant="link" icon="wallet" full={false} onClick={() => setAnswering(!answering)}>
             {t('send.load.counter')}
           </Button>
-          <Button variant="link" full={false} disabled={busy} onClick={() => void act(() => api.decline(offer.proposalId))}>
+          <Button variant="link" icon="close" full={false} disabled={busy} onClick={() => void act(() => api.decline(offer.proposalId))}>
             {t('send.load.decline')}
           </Button>
         </span>
@@ -475,7 +475,7 @@ function LoadCard({ load, api, onChanged, phone, client, upload }: { load: Perso
               ) : null}
             </>
           )}
-          <Button variant="link" full={false} onClick={() => void readPayment().then(onChanged)}>
+          <Button variant="link" icon="refresh" full={false} onClick={() => void readPayment().then(onChanged)}>
             {t('send.load.checkAgain')}
           </Button>
         </>
@@ -489,7 +489,7 @@ function LoadCard({ load, api, onChanged, phone, client, upload }: { load: Perso
             asking ? (
               <ArrivedConfirm who={arrivedWho(load, t)} onCancel={() => setAsking(false)} onConfirm={() => void api.arrived(load.freightId).then((r) => { if (!r.error) { setArrived(true); setAsking(false); } })} />
             ) : (
-              <Button variant="link" full={false} onClick={() => setAsking(true)}>
+              <Button variant="link" icon="check" full={false} onClick={() => setAsking(true)}>
                 {t('send.load.arrived')}
               </Button>
             )

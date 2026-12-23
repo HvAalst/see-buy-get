@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { useT } from '../../shared/i18n';
 import { useInstall } from '../../shared/install';
 import { hide, isHidden, subscribe } from '../../shared/tips';
+import { Icon } from '../../shared/ui/Icon';
 import { InstallBar, InstallGuideSheet } from '../../shared/ui/InstallBar';
 
 /**
@@ -49,7 +50,8 @@ export function InstallAgain() {
   return (
     <>
       <button type="button" class="pub__install" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        {t('install.bar.again', { app: t('install.app.home') })}
+        <Icon name="download" size={18} />
+        <span>{t('install.bar.again', { app: t('install.app.home') })}</span>
       </button>
       <InstallGuideSheet open={open} onClose={() => setOpen(false)} app="home" />
     </>

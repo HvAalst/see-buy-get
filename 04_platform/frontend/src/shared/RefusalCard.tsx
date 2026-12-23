@@ -33,7 +33,7 @@ export function RefusalCard({ title, refusal, pickupLabel, canDecide, decide, ge
             <Button variant="outline" full={false} onClick={() => setOpen('elsewhere')}>
               {t('refusal.elsewhere')}
             </Button>
-            <Button variant="link" full={false} onClick={() => setOpen('give_up')}>
+            <Button variant="link" icon="refresh" full={false} onClick={() => setOpen('give_up')}>
               {t('refusal.giveUp')}
             </Button>
           </div>
@@ -109,7 +109,7 @@ function DecideSheet({ choice, pickupLabel, decide, geocode, near, onClose }: { 
       <Button chevron={false} busy={busy} onClick={submit}>
         {t(choice === 'back' ? 'refusal.backYes' : choice === 'elsewhere' ? 'refusal.send' : 'refusal.giveUpYes')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('refusal.notNow')}
       </Button>
     </Sheet>

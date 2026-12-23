@@ -191,7 +191,7 @@ function HandOver({ run, booking, state, actions }: { run: DepartureView; bookin
         >
           {t('driver.run.handOverCta')}
         </Button>
-        <Button variant="link" onClick={() => setOpen(false)}>
+        <Button variant="link" icon="close" onClick={() => setOpen(false)}>
           {t('common.cancel')}
         </Button>
       </Sheet>
@@ -368,7 +368,7 @@ function Secure({ run, booking, state, actions }: { run: DepartureView; booking:
           {t('driver.run.secureCta')}
         </Button>
 
-        <Button variant="link" onClick={() => setOpen(false)}>
+        <Button variant="link" icon="close" onClick={() => setOpen(false)}>
           {t('common.cancel')}
         </Button>
       </Sheet>

@@ -80,7 +80,7 @@ export function HubCounterCard({ sbg, mdpId, staff, currency }: { sbg: SbgClient
                 {t('mdp.counter.toHandOut')}
               </Button>
             )}
-          <Button variant="link" full={false} chevron={false} onClick={() => setLearning(true)}>
+          <Button variant="link" icon="help" full={false} chevron={false} onClick={() => setLearning(true)}>
             {t('mdp.counterGuide.learnMore')}
           </Button>
         </div>

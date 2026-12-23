@@ -238,18 +238,18 @@ export function AccountMenu({ api, app, onSignOut, onOpenHandle, onInvite, onCha
             {/* 2026-12-01 — HELP IS A SHEET OF ITS OWN, like every other row's (the owner: "the help page closes immediately
                 after I try to open a btn"). It was drawn from inside this menu while its sheet stood in the page: a tap on an
                 article was a tap outside the menu, the menu closed, and the help went with it. */}
-            <Button variant="link" full={false} onClick={() => { setOpen(false); setSheet('help'); }}>
+            <Button variant="link" icon="help" full={false} onClick={() => { setOpen(false); setSheet('help'); }}>
               {t('guide.link')}
             </Button>
             {/* An installed app has no address bar: this is its way to the other apps — their icons, the front page first. */}
-            <Button variant="link" full={false} onClick={() => { setOpen(false); setSheet('apps'); }}>
+            <Button variant="link" icon="grid" full={false} onClick={() => { setOpen(false); setSheet('apps'); }}>
               {t('common.allApps')}
             </Button>
             {/* Restoring dismissed teaching belongs to the person, not to a screen — and it renders
                 nothing at all when they have not put anything away. */}
             <ExplainerReset who={tips ?? me?.personId} />
             {extra}
-            <Button variant="link" full={false} onClick={() => { setOpen(false); onSignOut(); }}>
+            <Button variant="link" icon="power" full={false} onClick={() => { setOpen(false); onSignOut(); }}>
               {t('account.menu.signOut')}
             </Button>
           </div>
@@ -408,7 +408,7 @@ function ProfileSheet({ open, onClose, api }: { open: boolean; onClose: () => vo
       <Button chevron={false} busy={api.busy} disabled={!name.trim()} onClick={async () => { if (await api.save({ displayName: name.trim() })) onClose(); }}>
         {t('common.save')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('common.cancel')}
       </Button>
     </Sheet>
@@ -455,11 +455,11 @@ function AddressSheet({ open, onClose, api }: { open: boolean; onClose: () => vo
       </Button>
       {/* Taking it back is a real act with its own control, not something you discover by clearing a box. */}
       {api.account?.address ? (
-        <Button variant="link" onClick={async () => { if (await api.save({ address: '' })) onClose(); }}>
+        <Button variant="link" icon="trash" onClick={async () => { if (await api.save({ address: '' })) onClose(); }}>
           {t('account.menu.addressClear')}
         </Button>
       ) : null}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('common.cancel')}
       </Button>
     </Sheet>

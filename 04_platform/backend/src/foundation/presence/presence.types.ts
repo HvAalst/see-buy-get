@@ -160,6 +160,8 @@ export class PresenceTester {
 export class PresenceTesterCode {
   @ApiProperty() code: string;
   @ApiProperty() until: string;
+  /** 2026-12-23 — the number already opens with a PIN: after the code they type that one, never a new one. */
+  @ApiPropertyOptional() hasPin?: boolean;
 }
 
 /** 2026-11-13 — one change to a test list, as kept: when, by whom, what. */

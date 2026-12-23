@@ -12,15 +12,12 @@
   margin-top: 12px;
 }
 
-/* A link begins where the words above it begin: its padding, which is the thumb's, hangs outside the line of the text. */
-.card > .btn--link,
+/* A link begins where the words above it begin (screens.css, for a card's and a foot's own links): the same in this app's own boxes. */
 .card > .parts > .btn--link,
-.linkcol > .btn--link,
 .routes__start > .btn--link,
 .routeset > .btn--link,
 .board__mine > .btn--link,
-.board__foot > .btn--link,
-.scr__foot > .btn--link {
+.board__foot > .btn--link {
   margin-inline: -8px 8px;
 }
 
@@ -479,24 +476,10 @@
   color: var(--navy);
 }
 
+/* Links, not filled buttons: changing where you look is a cheap, reversible act, and giving it a button's weight next to Claim
+   would misprice the decision. Under the place and under each other, their signs below its pin (2026-12-23). */
 .board__origin-acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* Underlined text, not a filled button: changing where you look is a cheap, reversible act, and giving it a
-   button's weight next to Claim would misprice the decision. Still a full tap target. */
-.board__origin-btn {
-  min-height: var(--tap);
-  padding: 0 4px;
-  border: 0;
-  background: none;
-  color: var(--org-ink);
-  font-size: 15px;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
+  flex: 1 1 100%;
 }
 
 .board__reach {

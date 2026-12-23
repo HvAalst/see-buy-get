@@ -138,7 +138,7 @@ export function SharedPhotosView(p: SharedPhotosViewProps) {
       <>
         <Note tone="warn" icon="camera" title={t(p.phase === 'lost' ? 'sharedIn.photos.lost' : 'sharedIn.photos.gone')} />
         <div class="sharedin__acts">
-          <Button variant="link" full={false} onClick={p.onClose}>
+          <Button variant="link" icon="check" full={false} onClick={p.onClose}>
             {t('common.done')}
           </Button>
         </div>
@@ -186,7 +186,7 @@ export function SharedPhotosView(p: SharedPhotosViewProps) {
             <Button variant="outline" full={false} chevron={false} onClick={() => p.onOpenChat(p.last!)}>
               {t('sharedIn.openChat')}
             </Button>
-            <Button variant="link" full={false} onClick={p.onClose}>
+            <Button variant="link" icon="check" full={false} onClick={p.onClose}>
               {t('common.done')}
             </Button>
           </div>

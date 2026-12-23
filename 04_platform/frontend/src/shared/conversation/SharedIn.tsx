@@ -75,7 +75,7 @@ export function SharedInLayer({ app, chats, onSignIn, onPlace }: { app: InstallA
                 {t('sharedIn.held.signIn')}
               </Button>
             ) : null}
-            <Button variant="link" full={false} onClick={close}>
+            <Button variant="link" icon="close" full={false} onClick={close}>
               {t('sharedIn.held.forget')}
             </Button>
           </div>
@@ -90,7 +90,7 @@ export function SharedInLayer({ app, chats, onSignIn, onPlace }: { app: InstallA
                 {t('sharedIn.held.signIn')}
               </Button>
             ) : null}
-            <Button variant="link" full={false} onClick={closePhotos}>
+            <Button variant="link" icon="close" full={false} onClick={closePhotos}>
               {t('sharedIn.held.forget')}
             </Button>
           </div>
@@ -300,7 +300,7 @@ export function SharedInView(p: SharedInViewProps) {
           {t('sharedIn.copy')}
         </Button>
         {p.editing ? null : (
-          <Button variant="link" full={false} onClick={p.onStartEditing}>
+          <Button variant="link" icon="edit" full={false} onClick={p.onStartEditing}>
             {t('sharedIn.edit')}
           </Button>
         )}
@@ -325,7 +325,7 @@ export function SharedInView(p: SharedInViewProps) {
             <Button variant="outline" full={false} chevron={false} onClick={() => p.onOpenChat(p.last!)}>
               {t('sharedIn.openChat')}
             </Button>
-            <Button variant="link" full={false} onClick={p.onClose}>
+            <Button variant="link" icon="check" full={false} onClick={p.onClose}>
               {t('common.done')}
             </Button>
           </div>

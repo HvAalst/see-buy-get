@@ -121,7 +121,7 @@ export function VehicleCareSheet({
                       <span class="row__s">{t('fleet.care.setBy', { who: s.setBy })}</span>
                     </span>
                     <span class="row__end">
-                      <Button variant="link" full={false} chevron={false} disabled={busy} onClick={() => void act(() => api!.endSpell(care.vehicleId, s.spellId))}>
+                      <Button variant="link" icon="close" full={false} chevron={false} disabled={busy} onClick={() => void act(() => api!.endSpell(care.vehicleId, s.spellId))}>
                         {t(spellBegun(s, today) ? 'fleet.care.end' : 'fleet.care.callOff')}
                       </Button>
                     </span>
@@ -179,18 +179,18 @@ export function VehicleCareSheet({
                       >
                         {t(deciding.decision === 'fixed' ? 'fleet.care.saveFixed' : 'fleet.care.saveCleared')}
                       </Button>
-                      <Button variant="link" full={false} onClick={() => setDeciding(null)}>
+                      <Button variant="link" icon="close" full={false} onClick={() => setDeciding(null)}>
                         {t('fleet.care.cancel')}
                       </Button>
                     </div>
                   </div>
                 ) : (
                   <span style="display:flex;gap:2px 16px;flex-wrap:wrap;width:100%">
-                    <Button variant="link" full={false} onClick={() => { setDeciding({ defectId: d.defectId, decision: 'fixed' }); setWhy(''); }}>
+                    <Button variant="link" icon="check" full={false} onClick={() => { setDeciding({ defectId: d.defectId, decision: 'fixed' }); setWhy(''); }}>
                       {t('fleet.care.fixed')}
                     </Button>
                     {d.safety ? (
-                      <Button variant="link" full={false} onClick={() => { setDeciding({ defectId: d.defectId, decision: 'cleared' }); setWhy(''); }}>
+                      <Button variant="link" icon="check" full={false} onClick={() => { setDeciding({ defectId: d.defectId, decision: 'cleared' }); setWhy(''); }}>
                         {t('fleet.care.cleared')}
                       </Button>
                     ) : null}
@@ -296,7 +296,7 @@ export function VehicleCareSheet({
           </Button>
         </>
       )}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('common.close')}
       </Button>
     </Sheet>

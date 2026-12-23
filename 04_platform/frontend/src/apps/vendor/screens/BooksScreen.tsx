@@ -151,7 +151,7 @@ export function BooksScreen({ state, actions, client }: BooksScreenProps) {
 
         {state.ledgerTotal > 0 ? (
           <div class="reg__export">
-            <Button variant="link" full={false} busy={state.busy === 'export-ledger'} onClick={() => void actions.exportLedger()}>
+            <Button variant="link" icon="download" full={false} busy={state.busy === 'export-ledger'} onClick={() => void actions.exportLedger()}>
               {t('vendor.exportAll', { count: state.ledgerTotal })}
             </Button>
           </div>
@@ -300,7 +300,7 @@ function LedgerFilterSheet({ open, onClose, query, onApply, onClearAll }: { open
       <Button chevron={false} onClick={() => onApply({ type: draft.type, direction: draft.direction, from: draft.from, to: draft.to, sort: draft.sort })}>
         {t('vendor.books.showEntries')}
       </Button>
-      <Button variant="link" onClick={onClearAll}>
+      <Button variant="link" icon="filter" onClick={onClearAll}>
         {t('vendor.clearAllFilters')}
       </Button>
     </Sheet>

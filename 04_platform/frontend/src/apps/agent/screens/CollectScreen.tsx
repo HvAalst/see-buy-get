@@ -126,7 +126,7 @@ export function CollectBody({ state, actions }: CollectScreenProps) {
         >
           {t('agent.collect.sendReport')}
         </Button>
-        <Button variant="link" onClick={() => actions.setCollect({ disputing: false })}>
+        <Button variant="link" icon="chevronLeft" onClick={() => actions.setCollect({ disputing: false })}>
           {t('agent.collect.goBack')}
         </Button>
       </Sheet>

@@ -4,7 +4,7 @@ import { SignUpLink } from '../../../shared/ui/AllAppsLink';
 import { SignedOutBar } from '../../../shared/ui/SignedOutBar';
 import { useState } from 'preact/hooks';
 import type { JSX } from 'preact';
-import { Button, Card, Checklist, CodeBoxes, ErrorNote, NeedsSignalNote, Note, RefusalNote, PhoneField } from '../../../shared/ui';
+import { Button, Card, Checklist, CodeBoxes, ErrorNote, Icon, NeedsSignalNote, Note, RefusalNote, PhoneField } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import { EmailStep } from '../../../shared/account/EmailStep';
@@ -175,7 +175,8 @@ export function SignInScreen({ onSignIn, onSendCode, onSetPin, onPhoneConfirmed,
               <CodeBoxes id="drv-pin" label={t('driver.signin.pinLabel')} length={PIN_LENGTH} value={pin} onInput={setPin} disabled={busy} mask />
               {/* 2026-11-02 — the PIN's own way round, under the PIN (it stood in the foot with four other links). */}
               <button type="button" class="btn btn--link field__aside" onClick={() => setStep('phone')} disabled={busy}>
-                {t('driver.signin.firstTime')}
+                <Icon name="key" size={20} class="btn__ic" />
+                <span>{t('driver.signin.firstTime')}</span>
               </button>
             </div>
           </UnlockFirst>
@@ -223,7 +224,11 @@ export function SignInScreen({ onSignIn, onSendCode, onSetPin, onPhoneConfirmed,
         </div>
       )}
       {/* The call for somebody with no account yet, with the form — not in the middle of choosing a PIN. */}
-      {step === 'pin' || step === 'phone' ? <SignUpLink role="driver" /> : null}
+      {step === 'pin' || step === 'phone' ? (
+        <div class="linkcol">
+          <SignUpLink role="driver" />
+        </div>
+      ) : null}
 
       {step === 'pin' ? (
         <Card title={t('driver.signin.whyTitle')} tone="soft">

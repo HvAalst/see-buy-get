@@ -362,7 +362,7 @@ export function NotificationBell({ api, shared, act }: NotificationBellProps & {
           {/* …and the older ones a page at a time: the bell opens on the newest 50. */}
           {push.items.length > 0 && push.total > push.items.length ? (
             <button type="button" class="linkbtn" disabled={push.inboxState === 'loading'} onClick={() => void push.loadOlder()}>
-              {t('notify.older')}
+              <Icon name="chevronDown" size={18} class="btn__ic" />{t('notify.older')}
             </button>
           ) : null}
         </div>

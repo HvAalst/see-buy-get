@@ -149,7 +149,7 @@ export function MonthlyInvoices({ load, page, statement, look = 'app', now }: { 
       {failed ? (
         <div class="note note--warn" role="alert">
           <p class="note__t">{t('common.listFailed')}</p>
-          <Button variant="link" full={false} onClick={read}>
+          <Button variant="link" icon="refresh" full={false} onClick={read}>
             {t('common.retry')}
           </Button>
         </div>
@@ -174,7 +174,7 @@ export function MonthlyInvoices({ load, page, statement, look = 'app', now }: { 
             </button>
           ))}
           {!all && rows.length > SHOWN ? (
-            <Button variant="link" full={false} onClick={() => setAll(true)}>
+            <Button variant="link" icon="chevronDown" full={false} onClick={() => setAll(true)}>
               {t('invoices.showAll', { n: rows.length })}
             </Button>
           ) : null}
@@ -193,7 +193,7 @@ export function MonthlyInvoices({ load, page, statement, look = 'app', now }: { 
         </button>
       ))}
       {!earlier ? (
-        <Button variant="link" full={false} onClick={() => setEarlier(true)}>
+        <Button variant="link" icon="clock" full={false} onClick={() => setEarlier(true)}>
           {t('invoices.earlier')}
         </Button>
       ) : null}

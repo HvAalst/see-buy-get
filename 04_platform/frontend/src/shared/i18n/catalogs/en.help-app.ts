@@ -1214,7 +1214,7 @@ export const enHelpApp = {
   'help.fleet-sites.step2': 'Under a site, “Shifts”: “Add a shift” with its name, when it starts and its hours, 13 at most. An early and a late shift let a truck go out twice, with two drivers.',
   'help.fleet-sites.step3': '“Loading bays (blank: not counted)”: how many trucks can load there at once. Tick “Keeps opening hours for loading” to give its hours.',
   'help.fleet-sites.step4': 'Under “Who works from where”, choose each vehicle’s and driver’s site.',
-  'help.fleet-sites.step5': '“How the vehicles were used”: for the whole fleet and each site, the days out, hours on shift, km driven, loads delivered and days off the road. “‹ Earlier” and “Later ›” move the dates.',
+  'help.fleet-sites.step5': '“How the vehicles were used”: for the whole fleet and each site, the days out, hours on shift, km driven, loads delivered and days off the road. “Earlier” and “Later” move the dates.',
   'help.fleet-sites.note1': 'The plan sends no more trucks out of a site than drivers start there. The roster can say a driver starts somewhere else for a day.',
   'help.fleet-sites.note2': 'How the vehicles were used is read from what was recorded, never from how anybody drove.',
   'help.fleet-yards.title': 'Find a yard with empty containers, and say what you found',

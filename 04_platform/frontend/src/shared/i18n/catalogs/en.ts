@@ -733,6 +733,7 @@ export const en = {
   'apiChanges.unavailable': 'The list of changes cannot be read just now.',
   'apiChanges.comingTag': 'Coming',
   'common.close': 'Close',
+  'common.shop.navigate': 'Navigate there',
   'common.back': 'Back',
   'common.allApps': 'All SeeBuyGet apps',
   // 2026-11-04 — the apps under "All SeeBuyGet apps", each as its icon (shared/ui/AppLauncher.tsx). App names stay as on the phone.

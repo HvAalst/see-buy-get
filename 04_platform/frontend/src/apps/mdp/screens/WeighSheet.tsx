@@ -57,7 +57,7 @@ export function WeighSheet({ open, onClose, sbg, mdpId }: { open: boolean; onClo
       <Button chevron={false} busy={busy} disabled={!parcelId.trim() || !(value > 0)} onClick={() => void weigh()}>
         {t('mdp.weigh.save')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="check" onClick={onClose}>
         {t('mdp.weigh.done')}
       </Button>
     </Sheet>

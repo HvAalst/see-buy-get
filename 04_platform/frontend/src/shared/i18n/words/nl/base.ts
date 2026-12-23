@@ -602,6 +602,7 @@ export const words: Record<string, string> = {
   "apiChanges.unavailable": "De lijst met wijzigingen kan nu niet worden gelezen.",
   "apiChanges.comingTag": "Komt eraan",
   "common.close": "Sluiten",
+  "common.shop.navigate": "Navigeer erheen",
   "common.back": "Terug",
   "common.allApps": "Alle SeeBuyGet-apps",
   "launcher.app.home": "SeeBuyGet",

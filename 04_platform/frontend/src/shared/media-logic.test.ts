@@ -33,16 +33,16 @@ describe('media-library logic (S27)', () => {
 
   it('turns machine state into a plain-language retention chip', () => {
     const linked = { type: 'parcel', id: 'P-1' };
-    expect(retentionLabel(m({ status: 'expired' }), NOW)).toEqual({ text: 'Removed', tone: 'idle' });
+    expect(retentionLabel(m({ status: 'expired' }), NOW)).toEqual({ text: 'send.photos.removed', tone: 'idle' });
     // Active, no clock yet, but LINKED: asset is Saved; open-case evidence warns.
-    expect(retentionLabel(m({ retentionClass: 'vehicle-asset', expiresAt: undefined, link: linked }), NOW).text).toBe('Saved');
-    expect(retentionLabel(m({ retentionClass: 'dispute-evidence', expiresAt: undefined, link: linked }), NOW).text).toBe('Kept — case open');
+    expect(retentionLabel(m({ retentionClass: 'vehicle-asset', expiresAt: undefined, link: linked }), NOW).text).toBe('send.photos.saved');
+    expect(retentionLabel(m({ retentionClass: 'dispute-evidence', expiresAt: undefined, link: linked }), NOW).text).toBe('send.photos.caseOpen');
     // Active, no clock, NOT linked → an abandoned upload the reaper will remove; never claim it's saved.
-    expect(retentionLabel(m({ expiresAt: undefined, link: undefined }), NOW)).toEqual({ text: 'Not saved yet', tone: 'warn' });
+    expect(retentionLabel(m({ expiresAt: undefined, link: undefined }), NOW)).toEqual({ text: 'send.photos.notSaved', tone: 'warn' });
     // A running clock counts down; the last week warns; a far date is calm.
-    expect(retentionLabel(m({ expiresAt: inDays(40) }), NOW)).toEqual({ text: 'Kept 40 more days', tone: 'ok' });
+    expect(retentionLabel(m({ expiresAt: inDays(40) }), NOW)).toEqual({ text: 'send.photos.days', days: 40, tone: 'ok' });
     expect(retentionLabel(m({ expiresAt: inDays(5) }), NOW).tone).toBe('warn');
-    expect(retentionLabel(m({ expiresAt: inDays(1) }), NOW).text).toBe('Kept 1 more day');
-    expect(retentionLabel(m({ expiresAt: inDays(-1) }), NOW).text).toBe('Removing…');
+    expect(retentionLabel(m({ expiresAt: inDays(1) }), NOW)).toEqual({ text: 'send.photos.days', days: 1, tone: 'warn' });
+    expect(retentionLabel(m({ expiresAt: inDays(-1) }), NOW).text).toBe('send.photos.going');
   });
 });

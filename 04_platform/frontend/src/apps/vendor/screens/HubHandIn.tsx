@@ -201,7 +201,7 @@ export function HubHandIn({ api, vendorId, onWork, onMoney, lead = false }: { ap
                   <Button busy={busy} disabled={!bookingReady(open)} onClick={() => void book(w.hubName)}>
                     {t('vendor.hub.send')}
                   </Button>
-                  <Button variant="link" onClick={() => setBooking(null)}>
+                  <Button variant="link" icon="close" onClick={() => setBooking(null)}>
                     {t('vendor.hub.cancel')}
                   </Button>
                 </div>

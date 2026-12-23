@@ -50,12 +50,12 @@ export function LapsedChoice({ parcelId, choices, client, onDone }: { parcelId: 
           <Button variant="outline" chevron={false} busy={busy} onClick={() => void send({ choice: 'give_up' })}>
             {t('send.parcels.abroad.giveUpYes')}
           </Button>
-          <Button variant="link" onClick={() => setGivingUp(false)}>
+          <Button variant="link" icon="close" onClick={() => setGivingUp(false)}>
             {t('send.parcels.abroad.cancel')}
           </Button>
         </>
       ) : (
-        <Button variant="link" onClick={() => setGivingUp(true)}>
+        <Button variant="link" icon="refresh" onClick={() => setGivingUp(true)}>
           {t('send.parcels.abroad.giveUp')}
         </Button>
       )}

@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, Note } from '../../../shared/ui';
+import { Button, Card, Icon, Note } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { geocode, zoneAt, type ZoneAnswer } from '../api';
 
@@ -80,7 +80,7 @@ export function ZonesScreen() {
           {t('home.zones.look')}
         </Button>
       </form>
-      <Button variant="link" onClick={here} disabled={busy}>
+      <Button variant="link" icon="pin" onClick={here} disabled={busy}>
         {t('home.zones.useHere')}
       </Button>
 
@@ -100,7 +100,8 @@ export function ZonesScreen() {
 
       <p class="hint">{t('home.zones.how')}</p>
       <a class="btn btn--link" href="/send/">
-        {t('home.zones.send')}
+        <Icon name="parcel" size={20} class="btn__ic" />
+        <span>{t('home.zones.send')}</span>
       </a>
     </div>
   );

@@ -299,7 +299,7 @@ export function LearnPlayer({ api, who, app, facts, ask, onHelp }: LearnPlayerPr
                 ) : null}
               </span>
               {p.part !== next && (p.part !== 'test' || (row.open && !waits)) ? (
-                <Button variant="link" onClick={() => go(p.part)} disabled={busy}>
+                <Button variant="link" icon="play" onClick={() => go(p.part)} disabled={busy}>
                   {start[p.part]}
                 </Button>
               ) : null}
@@ -372,7 +372,7 @@ export function LearnPlayer({ api, who, app, facts, ask, onHelp }: LearnPlayerPr
           <p class="train__label">{t('learn.page.remember')}</p>
           <p class="train__rule">{page.remember}</p>
           {page.help && onHelp ? (
-            <Button variant="link" onClick={() => onHelp(page.help!)}>
+            <Button variant="link" icon="help" onClick={() => onHelp(page.help!)}>
               {t('learn.scene.help')}
             </Button>
           ) : null}
@@ -434,7 +434,7 @@ export function LearnPlayer({ api, who, app, facts, ask, onHelp }: LearnPlayerPr
                 <p class="train__label">{t('learn.scene.rule')}</p>
                 <p class="train__rule">{scene.rule}</p>
                 {scene.help && onHelp ? (
-                  <Button variant="link" onClick={() => onHelp(scene.help!)}>
+                  <Button variant="link" icon="help" onClick={() => onHelp(scene.help!)}>
                     {t('learn.scene.help')}
                   </Button>
                 ) : null}

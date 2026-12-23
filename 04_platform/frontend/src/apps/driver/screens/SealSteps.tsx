@@ -64,7 +64,7 @@ export function PickupSeals({
                 <>
                   <p class="seal-steps__no">{t('driver.seal.mismatch')}</p>
                   {onReport ? (
-                    <Button variant="link" disabled={busy} onClick={() => onReport(s, r.number.trim())}>
+                    <Button variant="link" icon="warning" disabled={busy} onClick={() => onReport(s, r.number.trim())}>
                       {t('driver.tamper.notAsWritten')}
                     </Button>
                   ) : null}
@@ -115,7 +115,7 @@ export function DeliverySeals({
         ) : (
           <>
             <Note tone="warn" icon="warning" title={t('driver.tamper.doorTitle')} detail={t('driver.tamper.doorFirst')} />
-            <Button variant="link" disabled={busy} onClick={onReport}>
+            <Button variant="link" icon="warning" disabled={busy} onClick={onReport}>
               {t('driver.tamper.doorReport')}
             </Button>
           </>
@@ -273,7 +273,7 @@ export function TamperSheet({ target, state, actions, onClose }: { target: Tampe
           >
             {t('driver.tamper.send')}
           </Button>
-          <Button variant="link" onClick={onClose}>
+          <Button variant="link" icon="close" onClick={onClose}>
             {t('driver.cancel')}
           </Button>
         </>
@@ -358,7 +358,7 @@ export function BrokenSealSheet({ claim, state, actions, onClose }: { claim: Cla
           >
             {t('driver.seal.brokenSend')}
           </Button>
-          <Button variant="link" onClick={onClose}>
+          <Button variant="link" icon="close" onClick={onClose}>
             {t('driver.cancel')}
           </Button>
         </>

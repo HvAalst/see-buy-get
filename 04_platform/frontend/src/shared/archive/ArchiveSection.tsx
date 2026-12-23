@@ -131,10 +131,10 @@ export function ArchiveSection({ archive, destination }: { archive: ArchiveApiSt
 
         {archive.total > 0 ? (
           <div class="reg__export">
-            <Button variant="link" full={false} busy={archive.busy === 'csv'} onClick={() => void archive.exportCsv()}>
+            <Button variant="link" icon="download" full={false} busy={archive.busy === 'csv'} onClick={() => void archive.exportCsv()}>
               {t('archive.exportCsv', { count: archive.total })}
             </Button>
-            <Button variant="link" full={false} busy={archive.busy === 'bundles'} onClick={() => void archive.exportAll()}>
+            <Button variant="link" icon="download" full={false} busy={archive.busy === 'bundles'} onClick={() => void archive.exportAll()}>
               {t('archive.exportAll')}
             </Button>
           </div>
@@ -242,7 +242,7 @@ function NoteSheet({ archive }: { archive: ArchiveApiState }) {
                     {day(v.at)} · <span class="mono-t">{shortPrint(v.sha256)}</span>
                   </span>
                 </span>
-                <Button variant="link" full={false} onClick={() => archive.printCopy(doc.docId, v.seq, `${doc.number} · ${stageWord(v.stage, t)}`)}>
+                <Button variant="link" icon="chevronRight" full={false} onClick={() => archive.printCopy(doc.docId, v.seq, `${doc.number} · ${stageWord(v.stage, t)}`)}>
                   {t('archive.openCopy')}
                 </Button>
               </div>
@@ -359,7 +359,7 @@ function NoteLinks({ archive }: { archive: ArchiveApiState }) {
                 <span class="row__meta">{says.used}</span>
               </span>
               {says.canCancel && asking !== l.linkId ? (
-                <Button variant="link" danger full={false} onClick={() => setAsking(l.linkId)}>
+                <Button variant="link" icon="trash" danger full={false} onClick={() => setAsking(l.linkId)}>
                   {t('archive.links.cancel')}
                 </Button>
               ) : null}
@@ -367,6 +367,7 @@ function NoteLinks({ archive }: { archive: ArchiveApiState }) {
                 <span class="row__end">
                   <Button
                     variant="link"
+                    icon="check"
                     danger
                     full={false}
                     busy={archive.cancelling === l.linkId}
@@ -374,7 +375,7 @@ function NoteLinks({ archive }: { archive: ArchiveApiState }) {
                   >
                     {t('archive.links.cancelYes')}
                   </Button>
-                  <Button variant="link" full={false} onClick={() => setAsking('')}>
+                  <Button variant="link" icon="close" full={false} onClick={() => setAsking('')}>
                     {t('archive.links.cancelNo')}
                   </Button>
                 </span>
@@ -384,7 +385,7 @@ function NoteLinks({ archive }: { archive: ArchiveApiState }) {
         })}
       </div>
       {stopped.length > 0 ? (
-        <Button variant="link" full={false} onClick={() => setShowStopped((v) => !v)}>
+        <Button variant="link" icon="chevronUp" full={false} onClick={() => setShowStopped((v) => !v)}>
           {showStopped ? t('archive.links.hideStopped') : stopped.length === 1 ? t('archive.links.showStoppedOne') : t('archive.links.showStoppedMany', { n: stopped.length })}
         </Button>
       ) : null}

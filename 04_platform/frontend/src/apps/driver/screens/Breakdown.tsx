@@ -111,6 +111,7 @@ export function BreakdownSheet({ open, actions, onClose, courier = false, onHand
           {done.aboard.length && onHandOver ? (
             <Button
               variant="link"
+              icon="repeat"
               onClick={() => {
                 close();
                 onHandOver();
@@ -149,7 +150,7 @@ export function BreakdownSheet({ open, actions, onClose, courier = false, onHand
           <Button chevron={false} busy={busy} disabled={busy || !cause || !note.trim()} onClick={() => void send()}>
             {t(courier ? 'driver.brk.sendCourier' : 'driver.brk.send')}
           </Button>
-          <Button variant="link" onClick={close}>
+          <Button variant="link" icon="close" onClick={close}>
             {t('driver.close')}
           </Button>
         </>
@@ -183,7 +184,7 @@ export function TakeOverLink({ actions, courier = false, badge = null }: { actio
   if (!list.length && !open) return null;
   return (
     <>
-      <Button variant="link" full={false} onClick={() => setOpen(true)}>
+      <Button variant="link" icon="repeat" full={false} onClick={() => setOpen(true)}>
         {t(courier ? 'driver.tko.openCourier' : 'driver.tko.open')}
       </Button>
       <TakeOverSheet
@@ -223,7 +224,7 @@ export function HandOverWaitingLine({ actions, onOpen, again = 0 }: { actions: D
   return (
     <>
       {list.map((w) => (
-        <Button key={`${w.breakdownId}|${w.at}`} variant="link" full={false} onClick={onOpen}>
+        <Button key={`${w.breakdownId}|${w.at}`} variant="link" icon="badge" full={false} onClick={onOpen}>
           {t('driver.hov.waitLine', { taker: w.takerName })}
         </Button>
       ))}
@@ -315,7 +316,7 @@ function TakeOverSheet({ open, list, actions, onClose, courier, badge }: { open:
               </Button>
             </>
           ) : null}
-          <Button variant="link" onClick={close}>
+          <Button variant="link" icon="close" onClick={close}>
             {t('driver.close')}
           </Button>
         </>
@@ -390,7 +391,7 @@ export function HandOverSheet({ open, actions, onClose, badge }: { open: boolean
           <Button chevron={false} busy={busy} disabled={busy || !passWhole(pass)} onClick={() => void confirm()}>
             {t('driver.hov.confirm')}
           </Button>
-          <Button variant="link" onClick={close}>
+          <Button variant="link" icon="close" onClick={close}>
             {t('driver.close')}
           </Button>
         </>

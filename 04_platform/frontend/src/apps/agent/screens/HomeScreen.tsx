@@ -231,7 +231,7 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
           </div>
         </div>
         <div class="home__shopactions">
-          <Button variant="link" full={false} onClick={() => (open ? setSheet('close') : void actions.setOpen(true))} busy={state.busy === 'open'}>
+          <Button variant="link" icon={open ? 'close' : 'home'} full={false} onClick={() => (open ? setSheet('close') : void actions.setOpen(true))} busy={state.busy === 'open'}>
             {open ? t('agent.home.closeForNow') : t('agent.home.reopen')}
           </Button>
         </div>
@@ -395,7 +395,7 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
         >
           {t('agent.home.closeConfirm')}
         </Button>
-        <Button variant="link" onClick={() => setSheet(null)}>
+        <Button variant="link" icon="check" onClick={() => setSheet(null)}>
           {t('agent.home.stayOpen')}
         </Button>
       </Sheet>
@@ -422,7 +422,7 @@ export function ShopMoney({ agent, staff, onTopUp }: { agent: AgentView | null; 
       sub={agent ? t('agent.home.chargePer', { price: money(agent.pricePerParcel, agent.currency) }) : undefined}
       also={agent?.credit ? t('agent.home.creditLeft', { left: money(agent.credit.left, agent.currency), limit: money(agent.credit.limit, agent.currency) }) : undefined}
       aside={
-        <Button variant="link" full={false} onClick={onTopUp}>
+        <Button variant="link" icon="wallet" full={false} onClick={onTopUp}>
           {t('agent.home.topUp')}
         </Button>
       }
@@ -506,7 +506,7 @@ export function TopUpSheet({ open, onClose, state, actions }: { open: boolean; o
         <Button variant="outline" chevron={false} busy={state.refreshing} onClick={() => void actions.refresh()}>
           {t('agent.home.topUpCheck')}
         </Button>
-        <Button variant="link" onClick={onClose}>
+        <Button variant="link" icon="close" onClick={onClose}>
           {t('agent.home.notNow')}
         </Button>
       </Sheet>
@@ -560,7 +560,7 @@ export function TopUpSheet({ open, onClose, state, actions }: { open: boolean; o
       >
         {value > 0 ? t(state.topUpNeedsPhone && phone.trim() ? 'agent.home.askAmountPush' : 'agent.home.askAmount', { amount: money(value, currency) }) : t('agent.home.addMoney')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('agent.home.notNow')}
       </Button>
     </Sheet>
@@ -592,7 +592,7 @@ function PriceSheet({ open, onClose, state, actions }: { open: boolean; onClose:
       >
         {t('agent.home.savePrice')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('agent.home.keepPrice')}
       </Button>
     </Sheet>
@@ -626,7 +626,7 @@ function PhotoSheet({ open, onClose, state, actions }: { open: boolean; onClose:
         {agent?.shopfrontMediaId ? t('agent.home.changePhoto') : t('agent.home.addPhoto')}
       </Button>
       <p class="hint" style="margin-top:6px">{t('agent.home.photoHint')}</p>
-      <Button variant="link" onClick={onClose}>{t('agent.done')}</Button>
+      <Button variant="link" icon="check" onClick={onClose}>{t('agent.done')}</Button>
     </Sheet>
   );
 }
@@ -748,7 +748,7 @@ export function LocationSheet({ open, onClose, state, actions }: { open: boolean
       >
         {t(moved ? 'agent.loc.save' : cityChanged ? 'agent.loc.saveCity' : 'agent.loc.save')}
       </Button>
-      <Button variant="link" busy={here === 'asking'} onClick={() => void hereNow()}>
+      <Button variant="link" icon="pin" busy={here === 'asking'} onClick={() => void hereNow()}>
         {t('place.sheet.here')}
       </Button>
     </MapSearchSheet>
@@ -797,7 +797,7 @@ export function AddressSheet({ open, onClose, state, actions }: { open: boolean;
           {t('agent.address.save')}
         </Button>
       </div>
-      <Button variant="link" onClick={onClose}>{t('agent.done')}</Button>
+      <Button variant="link" icon="check" onClick={onClose}>{t('agent.done')}</Button>
     </Sheet>
   );
 }
@@ -901,7 +901,7 @@ export function HoursSheet({ open, onClose, state, actions, onClosures }: { open
                   <span class="hoursrow__dash">–</span>
                   <input class="input input--time" type="time" value={p.close} aria-label={t('agent.hours.to')} aria-invalid={problem ? 'true' : undefined} onInput={(e) => setPeriod(key, k, { open: p.open, close: e.currentTarget.value })} />
                   {k > 0 ? (
-                    <Button variant="link" chevron={false} onClick={() => removePeriod(key, k)}>
+                    <Button variant="link" icon="trash" chevron={false} onClick={() => removePeriod(key, k)}>
                       {t('agent.hours.removePeriod')}
                     </Button>
                   ) : null}
@@ -914,7 +914,7 @@ export function HoursSheet({ open, onClose, state, actions, onClosures }: { open
                 </p>
               ))}
               {isOpen && periods.length < MOST_PERIODS ? (
-                <Button variant="link" chevron={false} onClick={() => addPeriod(key)}>
+                <Button variant="link" icon="plus" chevron={false} onClick={() => addPeriod(key)}>
                   {t('agent.hours.addPeriod')}
                 </Button>
               ) : null}
@@ -947,7 +947,7 @@ export function HoursSheet({ open, onClose, state, actions, onClosures }: { open
           {t('agent.hours.save')}
         </Button>
       </div>
-      <Button variant="link" onClick={onClose}>{t('agent.done')}</Button>
+      <Button variant="link" icon="check" onClick={onClose}>{t('agent.done')}</Button>
     </Sheet>
   );
 }
@@ -1004,7 +1004,7 @@ function Licence({ state, actions }: HomeScreenProps) {
           >
             {t('agent.papers.submit')}
           </Button>
-          <Button variant="link" onClick={() => setOpen(false)}>
+          <Button variant="link" icon="close" onClick={() => setOpen(false)}>
             {t('agent.papers.notNow')}
           </Button>
         </Sheet>
@@ -1108,7 +1108,7 @@ export function Papers({ state, actions, onSetUp, sbg }: HomeScreenProps & { onS
           >
             {t('agent.papers.submit')}
           </Button>
-          <Button variant="link" onClick={() => setOpen(false)}>
+          <Button variant="link" icon="close" onClick={() => setOpen(false)}>
             {t('agent.papers.notNow')}
           </Button>
           </InvoiceDetailsFirst>

@@ -267,8 +267,8 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
                   {control === 'deliver' ? <HeldStrip claim={c} state={state} actions={actions} onSay={() => setHeldFor(c)} /> : null}
                   {/* A match (the user, 2026-10-27: "Driver ticks 'paid'"): once the shipper has paid, the driver says so — on the record for both. */}
                   {c.paidByShipper && !c.paidDirect && c.lockedPrice != null ? (
-                    <Button variant="link" onClick={() => setPaidFor(c)}>
-                      <Icon name="wallet" size={20} /> {t('common.paidDirect.ask')}
+                    <Button variant="link" icon="wallet" onClick={() => setPaidFor(c)}>
+                      {t('common.paidDirect.ask')}
                     </Button>
                   ) : null}
                   {/* FP2 — the consignment note travels with the load; the driver can show it at any gate. */}
@@ -283,8 +283,8 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
                     ) : null}
                   {/* Round 35 — the wrap cut, the load opened: held where it is, operations told. */}
                   {!c.held ? (
-                    <Button variant="link" onClick={() => setTamper({ claim: c, finding: 'wrap_cut' })}>
-                      <Icon name="warning" size={20} /> {t('driver.tamper.open')}
+                    <Button variant="link" icon="warning" onClick={() => setTamper({ claim: c, finding: 'wrap_cut' })}>
+                      {t('driver.tamper.open')}
                     </Button>
                   ) : null}
                   </div>
@@ -318,18 +318,18 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
                 {c.kind === 'tote' && !c.held && (c.bagSeal || control === 'onboard') ? (
                   <>
                     {c.bagSeal && !c.bagSeal.taken ? (
-                      <Button variant="link" onClick={() => setReadFor(c)}>
-                        <Icon name="scan" size={20} /> {t('driver.bag.read')}
+                      <Button variant="link" icon="scan" onClick={() => setReadFor(c)}>
+                        {t('driver.bag.read')}
                       </Button>
                     ) : null}
                     {control === 'onboard' ? (
-                      <Button variant="link" onClick={() => setTagOf(c.code ?? c.ref)}>
-                        <Icon name="badge" size={20} /> {t('common.sticker.showTag')}
+                      <Button variant="link" icon="badge" onClick={() => setTagOf(c.code ?? c.ref)}>
+                        {t('common.sticker.showTag')}
                       </Button>
                     ) : null}
                     {c.bagSeal ? (
-                      <Button variant="link" onClick={() => setBagReport({ claim: c })}>
-                        <Icon name="warning" size={20} /> {t('driver.bag.report')}
+                      <Button variant="link" icon="warning" onClick={() => setBagReport({ claim: c })}>
+                        {t('driver.bag.report')}
                       </Button>
                     ) : null}
                   </>
@@ -343,13 +343,13 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
                       <div class="loadcard__part">
                         <Note tone="warn" icon="warning" title={t('driver.shopClosed.title', { shop: c.destShop.name })} detail={t('driver.shopClosed.detail')} />
                       </div>
-                      <Button variant="link" onClick={() => setShopFor({ kind: 'bag', ref: c.code ?? c.ref, shop: c.destShop!.name, shut: false })}>
-                        <Icon name="search" size={20} /> {t('driver.shopClosed.find')}
+                      <Button variant="link" icon="search" onClick={() => setShopFor({ kind: 'bag', ref: c.code ?? c.ref, shop: c.destShop!.name, shut: false })}>
+                        {t('driver.shopClosed.find')}
                       </Button>
                     </>
                   ) : (
-                      <Button variant="link" onClick={() => setShopFor({ kind: 'bag', ref: c.code ?? c.ref, shop: c.destShop!.name, shut: true })}>
-                        <Icon name="home" size={20} /> {t('driver.shopClosed.shut')}
+                      <Button variant="link" icon="home" onClick={() => setShopFor({ kind: 'bag', ref: c.code ?? c.ref, shop: c.destShop!.name, shut: true })}>
+                        {t('driver.shopClosed.shut')}
                       </Button>
                   )
                 ) : null}
@@ -437,7 +437,7 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
             >
               {t('driver.loads.pickConfirm')}
             </Button>
-            <Button variant="link" onClick={() => setPick(null)}>
+            <Button variant="link" icon="close" onClick={() => setPick(null)}>
               {t('driver.notYet')}
             </Button>
           </>
@@ -504,7 +504,7 @@ function BagTagSheet({ code, ask, onClose }: { code: string | null; ask: LiveTag
           <LiveBagTag key={code} code={code} read={ask} label={t('common.sticker.tagFor', { code })} carried />
         </>
       ) : null}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('driver.close')}
       </Button>
     </Sheet>
@@ -525,7 +525,7 @@ function TempStrip({ claim, onLog }: { claim: Claimable; onLog: () => void }) {
           {claim.lastTempC != null ? t('driver.loads.tempLast', { temp: claim.lastTempC }) : ''}
         </span>
       </span>
-      <Button variant="link" full={false} onClick={onLog}>
+      <Button variant="link" icon="edit" full={false} onClick={onLog}>
         {t('driver.loads.logTemp')}
       </Button>
     </div>
@@ -566,7 +566,7 @@ function TempSheet({ claim, state, actions, onClose }: { claim: Claimable | null
               {t('driver.loads.logReading')}
             </Button>
           </div>
-          <Button variant="link" onClick={onClose}>
+          <Button variant="link" icon="close" onClick={onClose}>
             {t('driver.cancel')}
           </Button>
         </>
@@ -870,7 +870,7 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
           </div>
           {/* Round 35 — the wrap cut, the load opened, at the gate or at the door: held where it is, operations told. */}
           {!held ? (
-            <Button variant="link" onClick={() => onTamper({ claim, finding: 'wrap_cut' })}>
+            <Button variant="link" icon="warning" onClick={() => onTamper({ claim, finding: 'wrap_cut' })}>
               {t('driver.tamper.open')}
             </Button>
           ) : null}
@@ -879,7 +879,7 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
               way out is delivery or the sender's withdrawal. The reason travels to the sender and the office. */}
           {isPickup ? (
             !handing ? (
-              <Button variant="link" onClick={() => setHanding(true)}>
+              <Button variant="link" icon="close" onClick={() => setHanding(true)}>
                 {t('driver.loads.handBackOpen')}
               </Button>
             ) : (
@@ -905,7 +905,7 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
                   >
                     {t('driver.loads.handBackConfirm')}
                   </Button>
-                  <Button variant="link" onClick={() => setHanding(false)}>
+                  <Button variant="link" icon="close" onClick={() => setHanding(false)}>
                     {t('driver.loads.handBackKeep')}
                   </Button>
                 </div>
@@ -917,7 +917,7 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
               who can do something about it. */}
           {!isPickup ? (
             !failing ? (
-              <Button variant="link" onClick={() => setFailing(true)}>
+              <Button variant="link" icon="warning" onClick={() => setFailing(true)}>
                 {t('driver.loads.couldNotDeliver')}
               </Button>
             ) : (
@@ -955,14 +955,14 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
                   >
                     {t('driver.loads.failConfirm')}
                   </Button>
-                  <Button variant="link" onClick={() => setFailing(false)}>
+                  <Button variant="link" icon="truck" onClick={() => setFailing(false)}>
                     {t('driver.loads.failBack')}
                   </Button>
                 </div>
               </div>
             )
           ) : null}
-          <Button variant="link" onClick={onClose}>
+          <Button variant="link" icon="close" onClick={onClose}>
             {t('driver.notYet')}
           </Button>
         </>

@@ -226,7 +226,7 @@ export function StartShiftSheet({ open, onClose, state, actions, sbg }: StartShi
                   ),
                 )}
               </div>
-              <Button variant="link" full={false} onClick={() => setAdding(true)}>
+              <Button variant="link" icon="route" full={false} onClick={() => setAdding(true)}>
                 {t('driver.shiftSheet.another')}
               </Button>
               <p class="card__note">{t('driver.home.whereTodayNote')}</p>
@@ -285,7 +285,7 @@ export function StartShiftSheet({ open, onClose, state, actions, sbg }: StartShi
               {t('driver.home.startShift')}
             </Button>
           )}
-          <Button variant="link" onClick={() => (back ? setAt(back) : onClose())}>
+          <Button variant="link" icon={back ? 'chevronLeft' : 'close'} onClick={() => (back ? setAt(back) : onClose())}>
             {back ? t('common.back') : t('driver.close')}
           </Button>
         </div>

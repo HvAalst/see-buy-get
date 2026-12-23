@@ -36,7 +36,7 @@ export function TransferFields({ fromCountry, value, onChange, upload, disabled,
           </label>
           <textarea id={`drop-wrong-${i}`} class="input" rows={2} maxLength={500} value={e.note} disabled={disabled} onInput={(ev) => set(i, { note: ev.currentTarget.value })} />
           <PhotoField id={`drop-wrong-${i}-photo`} value={e.photoRef ?? ''} upload={upload} onCapture={(photoRef) => set(i, { photoRef })} label={t('mdp.transfer.wrongPhoto')} disabled={disabled} />
-          <Button variant="link" full={false} onClick={() => onChange({ ...value, exceptions: value.exceptions.filter((_, j) => j !== i) })} disabled={disabled}>
+          <Button variant="link" icon="trash" full={false} onClick={() => onChange({ ...value, exceptions: value.exceptions.filter((_, j) => j !== i) })} disabled={disabled}>
             {t('mdp.transfer.remove')}
           </Button>
         </div>

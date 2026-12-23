@@ -559,7 +559,7 @@ export function ConversationSheet({
                         <Button full={false} chevron={false} busy={busy === `accept:${m.proposal.proposalId}`} onClick={() => decide(m.proposal!.proposalId, 'accept')}>
                           {t('common.chat.deal.accept')}
                         </Button>
-                        <Button variant="link" full={false} onClick={() => setConfirmAccept(null)}>
+                        <Button variant="link" icon="close" full={false} onClick={() => setConfirmAccept(null)}>
                           {t('common.cancel')}
                         </Button>
                       </>
@@ -568,7 +568,7 @@ export function ConversationSheet({
                         <Button variant="outline" full={false} chevron={false} onClick={() => setConfirmAccept(m.proposal!.proposalId)}>
                           {t('common.chat.deal.accept')}
                         </Button>
-                        <Button variant="link" full={false} busy={busy === `decline:${m.proposal.proposalId}`} onClick={() => decide(m.proposal!.proposalId, 'decline')}>
+                        <Button variant="link" icon="close" full={false} busy={busy === `decline:${m.proposal.proposalId}`} onClick={() => decide(m.proposal!.proposalId, 'decline')}>
                           {t('common.chat.deal.decline')}
                         </Button>
                       </>
@@ -671,6 +671,7 @@ export function ConversationSheet({
               </Button>
               <Button
                 variant="link"
+                icon="close"
                 full={false}
                 onClick={() => {
                   setSelecting(false);
@@ -731,7 +732,7 @@ export function ConversationSheet({
                       <Button full={false} chevron={false} onClick={() => stopRecording(false)}>
                         {t('common.chat.voice.stopListen')}
                       </Button>
-                      <Button variant="link" full={false} onClick={() => stopRecording(true)}>
+                      <Button variant="link" icon="close" full={false} onClick={() => stopRecording(true)}>
                         {t('common.cancel')}
                       </Button>
                     </>
@@ -756,7 +757,7 @@ export function ConversationSheet({
                         >
                           {t('common.chat.voice.again')}
                         </Button>
-                        <Button variant="link" full={false} disabled={busy === 'voice'} onClick={discardDraft}>
+                        <Button variant="link" icon="close" full={false} disabled={busy === 'voice'} onClick={discardDraft}>
                           {t('common.chat.voice.discard')}
                         </Button>
                       </div>
@@ -870,6 +871,7 @@ export function ConversationSheet({
               {!selecting && messages.length > 0 ? (
                 <Button
                   variant="link"
+                  icon="chat"
                   full={false}
                   onClick={() => {
                     setSelecting(true);
@@ -880,11 +882,11 @@ export function ConversationSheet({
                 </Button>
               ) : null}
               {current?.blockedByMe ? (
-                <Button variant="link" full={false} onClick={() => void setBlocked(false)}>
+                <Button variant="link" icon="block" full={false} onClick={() => void setBlocked(false)}>
                   {t('common.chat.unblock')}
                 </Button>
               ) : !closed && !confirmBlock && !selecting ? (
-                <Button variant="link" full={false} danger onClick={() => setConfirmBlock(true)}>
+                <Button variant="link" icon="block" full={false} danger onClick={() => setConfirmBlock(true)}>
                   {t('common.chat.block')}
                 </Button>
               ) : null}
@@ -894,7 +896,7 @@ export function ConversationSheet({
                   <Button variant="outline" full={false} chevron={false} danger onClick={() => void setBlocked(true)}>
                     {t('common.chat.block')}
                   </Button>
-                  <Button variant="link" full={false} onClick={() => setConfirmBlock(false)}>
+                  <Button variant="link" icon="close" full={false} onClick={() => setConfirmBlock(false)}>
                     {t('common.cancel')}
                   </Button>
                 </>
@@ -951,7 +953,7 @@ function VoicePlayer({ api, conversationId, voiceId, durationSec }: { api: Conve
         setState('idle');
       }}
     >
-      <Icon name="speaker" size={18} /> {state === 'failed' ? t('common.chat.voice.failed') : t('common.chat.voice.play', { duration: formatDuration(durationSec) })}
+      <Icon name="speaker" size={18} class="btn__ic" />{state === 'failed' ? t('common.chat.voice.failed') : t('common.chat.voice.play', { duration: formatDuration(durationSec) })}
     </button>
   );
 }

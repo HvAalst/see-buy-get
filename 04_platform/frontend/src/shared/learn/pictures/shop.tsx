@@ -89,7 +89,7 @@ function PriceOnScreen() {
       <Booked label={t('agent.accept.bookedInApp')} />
       <div class="scr__cta">
         <Button onClick={() => undefined}>{t('agent.accept.collectAndTakeIn', { amount: price() })}</Button>
-        <Button variant="link" onClick={() => undefined}>
+        <Button variant="link" icon="close" onClick={() => undefined}>
           {t('agent.refuse.open')}
         </Button>
       </div>

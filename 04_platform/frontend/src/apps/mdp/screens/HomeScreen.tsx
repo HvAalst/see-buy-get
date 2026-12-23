@@ -103,7 +103,7 @@ export function HubPapers({ state, actions, sbg }: HomeScreenProps) {
           >
             {t('mdp.papers.submit')}
           </Button>
-          <Button variant="link" onClick={() => setOpen(false)}>
+          <Button variant="link" icon="close" onClick={() => setOpen(false)}>
             {t('mdp.papers.notNow')}
           </Button>
           </InvoiceDetailsFirst>
@@ -260,15 +260,17 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
 
       {/* 2026-12-08 — the hub's settings, on a screen of their own (hub plan part 1): read when it is opened, not on every visit
           to the floor. Also in the account menu. */}
-      <Button variant="link" full={false} onClick={() => actions.go('settings')}>
-        {t('mdp.settings.open')}
-      </Button>
-      {/* 2026-12-09 — bag tags, bay cards and load-out lists chosen and printed at once (hub plan part 8, D10). Also in the menu. */}
-      {open ? (
-        <Button variant="link" full={false} onClick={() => actions.go('print')}>
-          {t('mdp.print.open')}
+      <div class="linkcol">
+        <Button variant="link" icon="settings" full={false} onClick={() => actions.go('settings')}>
+          {t('mdp.settings.open')}
         </Button>
-      ) : null}
+        {/* 2026-12-09 — bag tags, bay cards and load-out lists chosen and printed at once (hub plan part 8, D10). Also in the menu. */}
+        {open ? (
+          <Button variant="link" icon="printer" full={false} onClick={() => actions.go('print')}>
+            {t('mdp.print.open')}
+          </Button>
+        ) : null}
+      </div>
 
       {/* Signing out lives in the account menu, with the account's other actions (the owner, 2026-11-02: "that could
           live in the settings only"): a start screen is the hub's work, not a door out of it. */}

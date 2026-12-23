@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { DEFAULT_LOCALE, LOCALES as LOCALES_ALL, isLocale, isRTL, type Locale } from './locales';
 import { resolveBaseUrl } from '../../lib/sbg/config';
 import { firstGuess } from '../phone/dial';
@@ -398,7 +398,9 @@ export function useHelpWords(wanted = true): boolean {
 /** Reactive hook — the component re-renders when the language changes, and returns the current locale. */
 export function useLocale(): Locale {
   const [, setTick] = useState(0);
-  useEffect(() => {
+  // Listening from the moment it is drawn, not a frame later (2026-12-23): words that arrived in that frame were told to nobody, and
+  // the strip over a practice round stayed in English for every reader of another language with a quick connection.
+  useLayoutEffect(() => {
     const fn = () => setTick((n) => n + 1);
     subscribers.add(fn);
     return () => {

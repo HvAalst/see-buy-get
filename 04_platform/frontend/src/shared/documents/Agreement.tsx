@@ -89,7 +89,7 @@ export function AgreementBlock({
     return failed ? (
       <div class="agree">
         <Note tone="warn" icon="offline" title={t('agreement.unavailable')} />
-        <Button variant="link" full={false} onClick={() => load(true)}>
+        <Button variant="link" icon="refresh" full={false} onClick={() => load(true)}>
           {t('agreement.retry')}
         </Button>
       </div>
@@ -207,7 +207,7 @@ export function AgreementCheck({
     return (
       <div class="agree">
         <Note tone="warn" icon="offline" title={t('agreement.unavailable')} />
-        <Button variant="link" full={false} onClick={() => setTries((n) => n + 1)}>
+        <Button variant="link" icon="refresh" full={false} onClick={() => setTries((n) => n + 1)}>
           {t('agreement.retry')}
         </Button>
       </div>
@@ -312,7 +312,7 @@ export function AgreementGate({ sbg, onSignOut }: { sbg: SbgClient | null; onSig
           {t('agreement.gate.agree')}
         </Button>
         {onSignOut ? (
-          <Button variant="link" full={false} onClick={onSignOut}>
+          <Button variant="link" icon="power" full={false} onClick={onSignOut}>
             {t('agreement.gate.signOut')}
           </Button>
         ) : null}

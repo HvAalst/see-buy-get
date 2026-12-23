@@ -106,7 +106,7 @@ export function ChangePasswordSheet({
           <Button chevron={false} disabled={blocker !== null || !mail.trim()} busy={busy} onClick={() => void submit()}>
             {t('account.password.save')}
           </Button>
-          <Button variant="link" onClick={onClose}>
+          <Button variant="link" icon="close" onClick={onClose}>
             {t('common.cancel')}
           </Button>
         </>

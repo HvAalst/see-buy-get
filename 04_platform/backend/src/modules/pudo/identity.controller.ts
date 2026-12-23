@@ -113,7 +113,14 @@ export class IdentityController {
   @RateLimit(120, 15 * 60)
   @Post('enroll')
   enroll(@Body() dto: EnrollDto) {
-    const verified = this.otp.isVerified(dto.phone);
+    /*
+     * 2026-12-23 — A TESTER'S CODE STAFF MADE FOR AN ACCOUNT THAT WAS THERE (foundation/presence/tester-code.ts) counts here only for
+     * somebody with no PIN yet, or for a new PIN behind the code to the email ON the account — asked on every phone, their own
+     * too. A PIN with no confirmed email behind it is not replaced on a code staff can make.
+     */
+    const holder = this.persons.findByPhone(dto.phone);
+    const tester = this.otp.testerConfirms(dto.phone) && Boolean(holder && (!holder.pinHash || holder.emailVerifiedAt));
+    const verified = tester || this.otp.isVerified(dto.phone);
     // A PIN NOBODY MAY CHOOSE IS SAID FIRST, before an email is asked for. It was said last: somebody was sent on to
     // the email step, typed an address and its code, and was only then told that 12345 will not do — on a screen
     // with no PIN field on it, and no way back to one but to start again with a minute's wait for a new code.
@@ -156,7 +163,7 @@ export class IdentityController {
      * THE ACCOUNT'S: a code to an inbox proves the inbox, not whose it is. Checked before anything changes and
      * before the phone's confirmation is spent, so a refusal costs the person nothing.
      */
-    const resetElsewhere = verified && dto.pin !== undefined && Boolean(known?.pinHash) && Boolean(known?.emailVerifiedAt) && !this.persons.knowsDevice(known?.personDid, dto.device);
+    const resetElsewhere = verified && dto.pin !== undefined && Boolean(known?.pinHash) && Boolean(known?.emailVerifiedAt) && (tester || !this.persons.knowsDevice(known?.personDid, dto.device));
     if (resetElsewhere) {
       if (!dto.email?.trim()) {
         throw refused('FIELD_REQUIRED', said('refuse.identity.newPhoneNeedsEmail'), { field: 'email', why: 'pin-reset' });
@@ -251,7 +258,8 @@ export class IdentityController {
   @RateLimit(20, 15 * 60)
   @Post('device')
   confirmDevice(@Body() dto: ConfirmDeviceDto) {
-    if (!this.otp.isVerified(dto.phone)) throw refused('PHONE_NOT_VERIFIED', said('refuse.identity.verifyPhoneFirst'));
+    // 2026-12-23 — or by a tester's code staff made for this account: the PIN is still asked, on this phone or browser from now.
+    if (!this.otp.isVerified(dto.phone) && !this.otp.testerConfirms(dto.phone)) throw refused('PHONE_NOT_VERIFIED', said('refuse.identity.verifyPhoneFirst'));
     const device = this.persons.trustDevice(dto.phone);
     this.otp.consume(dto.phone);
     return { device };

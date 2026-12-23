@@ -1137,7 +1137,7 @@ export const words: Record<string, string> = {
   "help.fleet-sites.step2": "Onder een locatie, “Diensten”: “Voeg een dienst toe” met zijn naam, wanneer hij begint en zijn uren, maximaal 13. Met een vroege en een late dienst kan een vrachtwagen twee keer uit, met twee chauffeurs.",
   "help.fleet-sites.step3": "“Laadplaatsen (leeg: niet geteld)”: hoeveel vrachtwagens er tegelijk kunnen laden. Vink “Heeft openingstijden voor het laden” aan om de uren op te geven.",
   "help.fleet-sites.step4": "Kies onder “Wie werkt waarvandaan” de locatie van elk voertuig en elke chauffeur.",
-  "help.fleet-sites.step5": "“Hoe de voertuigen zijn gebruikt”: voor de hele vloot en elke locatie de dagen onderweg, uren in dienst, gereden km, bezorgde ladingen en dagen uit de roulatie. “‹ Eerder” en “Later ›” verschuiven de data.",
+  "help.fleet-sites.step5": "“Hoe de voertuigen zijn gebruikt”: voor de hele vloot en elke locatie de dagen onderweg, uren in dienst, gereden km, bezorgde ladingen en dagen uit de roulatie. “Eerder” en “Later” verschuiven de data.",
   "help.fleet-sites.note1": "Het plan stuurt niet meer vrachtwagens van een locatie weg dan er chauffeurs beginnen. Het rooster kan zeggen dat een chauffeur een dag ergens anders begint.",
   "help.fleet-sites.note2": "Hoe de voertuigen zijn gebruikt, wordt gelezen uit wat is vastgelegd, nooit uit hoe iemand reed.",
   "help.fleet-yards.title": "Vind een depot met lege containers, en zeg wat je aantrof",

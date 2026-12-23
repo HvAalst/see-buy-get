@@ -33,8 +33,8 @@ export function HeldStrip({ claim, state, actions, onSay }: { claim: Claimable; 
   // 2026-12-22 — not held: one line on the load's card, as the others are.
   if (!held)
     return (
-      <Button variant="link" disabled={busy} onClick={onSay}>
-        <Icon name="block" size={20} /> {t('driver.held.open')}
+      <Button variant="link" icon="block" disabled={busy} onClick={onSay}>
+        {t('driver.held.open')}
       </Button>
     );
   return (
@@ -116,7 +116,7 @@ export function HeldSheet({ claim, state, actions, onClose }: { claim: Claimable
           >
             {t('driver.held.send')}
           </Button>
-          <Button variant="link" onClick={onClose}>
+          <Button variant="link" icon="close" onClick={onClose}>
             {t('driver.notYet')}
           </Button>
         </div>

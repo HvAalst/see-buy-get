@@ -91,13 +91,13 @@ export function WallBoard({ sbg, hub, onLeave, live = 'off' }: { sbg: SbgClient 
               <Button full={false} chevron={false} onClick={onLeave}>
                 {t('mdp.wall.leaveYes')}
               </Button>
-              <Button variant="link" full={false} onClick={() => setAsking(false)}>
+              <Button variant="link" icon="check" full={false} onClick={() => setAsking(false)}>
                 {t('mdp.wall.leaveNo')}
               </Button>
             </div>
           </div>
         ) : (
-          <Button variant="link" full={false} onClick={() => setAsking(true)}>
+          <Button variant="link" icon="power" full={false} onClick={() => setAsking(true)}>
             {t('mdp.wall.leave')}
           </Button>
         )}

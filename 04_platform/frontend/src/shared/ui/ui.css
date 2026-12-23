@@ -29,6 +29,16 @@
   margin-block-start: -2px;
 }
 
+/* 2026-12-23 — a button's own sign, before its words (Button.tsx `icon`): beside them, whole, however many lines the words take. */
+.btn > .btn__ic {
+  flex: none;
+}
+/* …and a link's words are read from the start where they run to a second line, beside its sign. */
+.btn--link {
+  gap: 8px;
+  text-align: start;
+}
+
 /* An icon beside the label INSIDE a button. The button is already a flex row, but its children go
    into one inline span, so an icon and a word in there stack — the svg is block-level. */
 .btn__row {
@@ -4914,6 +4924,9 @@ a.btn {
   font-weight: 700;
 }
 .practice__stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 36px;
   padding: 0 4px;
   border: 0;

@@ -156,11 +156,11 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
           </Button>
         </div>
         {putAsk ? (
-          <Button variant="link" full={false} onClick={actions.skipPut}>
+          <Button variant="link" icon="close" full={false} onClick={actions.skipPut}>
             {t('mdp.put.skip', { id: putAsk.parcelId })}
           </Button>
         ) : null}
-        <Button variant="link" onClick={() => actions.openTamper(state.form.sortId.trim().toUpperCase())}>
+        <Button variant="link" icon="warning" onClick={() => actions.openTamper(state.form.sortId.trim().toUpperCase())}>
           {t('mdp.tamper.open')}
         </Button>
         {sortable.length ? (
@@ -229,7 +229,7 @@ export function SortScreen({ state, actions, sbg }: SortScreenProps) {
 
       {/* 2026-11-13 — weigh a parcel on the floor, on a scale that counts (site tools, T2). */}
       {sbg && state.hub ? (
-        <Button variant="link" full={false} onClick={() => setWeighing(true)}>
+        <Button variant="link" icon="weight" full={false} onClick={() => setWeighing(true)}>
           {t('mdp.weigh.open')}
         </Button>
       ) : null}

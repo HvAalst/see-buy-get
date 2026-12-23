@@ -317,11 +317,11 @@ export function PaidListSheet({ title, heading, read, onClose }: { title: string
       </div>
       {total ? <p class="hint">{t('mdp.paid.shown', { shown: lines.length, total })}</p> : null}
       {lines.length < total ? (
-        <Button variant="link" full={false} busy={busy} onClick={() => void more(lines.length)}>
+        <Button variant="link" icon="chevronDown" full={false} busy={busy} onClick={() => void more(lines.length)}>
           {t('mdp.paid.more')}
         </Button>
       ) : null}
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="check" onClick={onClose}>
         {t('mdp.wallScreens.done')}
       </Button>
     </Sheet>

@@ -157,7 +157,7 @@ export function EndShiftSheet({ open, onClose, state, actions, sbg, kept }: { op
         >
           {t('driver.home.endConfirm')}
         </Button>
-        <Button variant="link" onClick={onClose}>
+        <Button variant="link" icon="truck" onClick={onClose}>
           {t('driver.home.keepDriving')}
         </Button>
       </div>

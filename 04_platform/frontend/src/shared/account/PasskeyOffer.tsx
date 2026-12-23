@@ -99,7 +99,7 @@ export function PasskeyOffer({ api, look = 'app' }: { api: PasskeyApi; look?: 'a
       <Button variant="outline" busy={step === 'busy'} onClick={() => void turnOn()}>
         {t('account.passkeyOffer.turnOn')}
       </Button>
-      <Button variant="link" onClick={() => setStep('quiet')}>
+      <Button variant="link" icon="close" onClick={() => setStep('quiet')}>
         {t('account.passkeyOffer.notNow')}
       </Button>
     </Card>

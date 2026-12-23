@@ -79,7 +79,7 @@ export function SignInScreen({ actions }: SignInScreenProps) {
       </div>
 
       {/* Signing up is the call on this screen for somebody with no account: with the doors, not in the bar. */}
-      <Button variant="link" onClick={() => actions.go('roles')}>
+      <Button variant="link" icon="plus" onClick={() => actions.go('roles')}>
         {t('home.signin.noAccountYet')}
       </Button>
 

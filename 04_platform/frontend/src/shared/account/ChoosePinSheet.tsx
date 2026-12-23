@@ -134,7 +134,7 @@ export function ChoosePinSheet({ open, onClose, api, phone: typed, onChosen }: C
           <Button chevron={false} busy={busy} disabled={code.length !== 6} onClick={() => void checkCode()}>
             {t('account.choosePin.checkCode')}
           </Button>
-          <Button variant="link" full={false} onClick={() => void sendCode()}>
+          <Button variant="link" icon="refresh" full={false} onClick={() => void sendCode()}>
             {t('account.device.again')}
           </Button>
         </>
@@ -175,7 +175,7 @@ export function ChoosePinSheet({ open, onClose, api, phone: typed, onChosen }: C
           </Button>
         </>
       ) : (
-        <Button variant="link" full={false} onClick={onClose}>
+        <Button variant="link" icon="close" full={false} onClick={onClose}>
           {t('common.cancel')}
         </Button>
       )}

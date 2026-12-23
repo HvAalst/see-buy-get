@@ -46,7 +46,7 @@ export function CutOffHomeCard({ sbg, mdpId, staff, go }: { sbg: SbgClient | nul
       {view.missing ? <Note tone="warn" icon="clock" title={t('mdp.cutOffs.missingTitle')} detail={t(staff ? 'mdp.cutOffs.missingStaff' : 'mdp.cutOffs.missingBody')} /> : null}
       {view.missing && !staff ? (
         <div class="btnrow">
-          <Button variant="link" full={false} onClick={() => go('settings')}>
+          <Button variant="link" icon="clock" full={false} onClick={() => go('settings')}>
             {t('mdp.cutOffs.set')}
           </Button>
         </div>

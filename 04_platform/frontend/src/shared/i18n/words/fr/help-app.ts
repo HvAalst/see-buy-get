@@ -1137,7 +1137,7 @@ export const words: Record<string, string> = {
   "help.fleet-sites.step2": "Sous un site, “Services” : “Ajouter un service” avec son nom, son heure de début et sa durée, 13 heures au plus. Un service du matin et un du soir permettent à un camion de sortir deux fois, avec deux chauffeurs.",
   "help.fleet-sites.step3": "“Quais de chargement (vide : non compté)” : combien de camions peuvent charger en même temps. Cochez “A des heures d’ouverture pour le chargement” pour donner ses horaires.",
   "help.fleet-sites.step4": "Sous “Qui travaille d’où”, choisissez le site de chaque véhicule et de chaque chauffeur.",
-  "help.fleet-sites.step5": "“Comment les véhicules ont été utilisés” : pour tout le transporteur et chaque site, les jours de sortie, les heures de service, les km parcourus, les chargements livrés et les jours hors route. “‹ Avant” et “Après ›” font avancer les dates.",
+  "help.fleet-sites.step5": "“Comment les véhicules ont été utilisés” : pour tout le transporteur et chaque site, les jours de sortie, les heures de service, les km parcourus, les chargements livrés et les jours hors route. “Avant” et “Après” font avancer les dates.",
   "help.fleet-sites.note1": "Le planning ne fait pas sortir d’un site plus de camions qu’il n’y a de chauffeurs qui y commencent. Le tableau de service peut dire qu’un chauffeur commence ailleurs pour une journée.",
   "help.fleet-sites.note2": "L’utilisation des véhicules est lue d’après ce qui a été enregistré, jamais d’après la façon dont quelqu’un a conduit.",
   "help.fleet-yards.title": "Trouver un dépôt avec des conteneurs vides, et dire ce que vous avez trouvé",

@@ -1455,6 +1455,10 @@ html:has(.pub__top) {
 /* "Add SeeBuyGet to your home screen", in the foot once the call at the top was put away (HomeInstall.tsx): a link's look,
    underlined, so it reads as a way somewhere and not by its colour. */
 .pub__install {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-align: start;
   min-height: 44px;
   padding: 0;
   border: 0;

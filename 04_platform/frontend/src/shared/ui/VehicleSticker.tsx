@@ -150,12 +150,12 @@ export function VehicleSticker({ sbg, vehicleId, plate, printNote, qrLabel, prin
           <Button chevron={false} busy={busy} onClick={() => void renew()}>
             {t('common.sticker.renewYes')}
           </Button>
-          <Button variant="link" onClick={() => setAsking(false)}>
+          <Button variant="link" icon="close" onClick={() => setAsking(false)}>
             {t('common.cancel')}
           </Button>
         </>
       ) : (
-        <Button variant="link" full={false} onClick={() => setAsking(true)}>
+        <Button variant="link" icon="badge" full={false} onClick={() => setAsking(true)}>
           {t('common.sticker.renew')}
         </Button>
       )}

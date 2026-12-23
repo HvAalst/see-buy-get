@@ -279,7 +279,7 @@ function StaffChip({ who, onSignOut, tips }: { who: StaffAtCounter; onSignOut: (
         </Button>
         {/* 2026-12-23 — the tips put away on this shop's screens come back here too: a person of the shop has no account menu. */}
         <ExplainerReset who={tips} />
-        <Button variant="link" onClick={() => setOpen(false)}>
+        <Button variant="link" icon="close" onClick={() => setOpen(false)}>
           {t('agent.home.notNow')}
         </Button>
       </Sheet>

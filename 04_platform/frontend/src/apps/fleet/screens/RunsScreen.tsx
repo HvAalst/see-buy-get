@@ -274,6 +274,7 @@ function Run({ run, state, actions }: { run: DepartureRow; state: FleetState; ac
                   ) : run.status !== 'cancelled' ? (
                     <Button
                       variant="link"
+                      icon="check"
                       full={false}
                       busy={state.busy === `deliver:${b.bookingId}`}
                       onClick={() => void actions.markDelivered(run.departureId, b.bookingId)}
@@ -315,7 +316,7 @@ function Run({ run, state, actions }: { run: DepartureRow; state: FleetState; ac
             <Button variant="outline" full={false} chevron={false} onClick={() => void actions.setRunStatus(run.departureId, 'departed')}>
               {t('fleet.runs.depart')}
             </Button>
-            <Button variant="link" full={false} onClick={() => setConfirmCancel(true)}>
+            <Button variant="link" icon="close" full={false} onClick={() => setConfirmCancel(true)}>
               {t('fleet.runs.cancel')}
             </Button>
           </>
@@ -379,7 +380,7 @@ function Wait({
       </span>
       {!record.waivedReason && record.amount > 0 ? (
         <span class="row__end">
-          <Button variant="link" full={false} onClick={() => setOpen(true)}>
+          <Button variant="link" icon="close" full={false} onClick={() => setOpen(true)}>
             {t('fleet.runs.waive')}
           </Button>
         </span>
@@ -413,7 +414,7 @@ function Wait({
         >
           {t('fleet.runs.waiveCta')}
         </Button>
-        <Button variant="link" onClick={() => setOpen(false)}>
+        <Button variant="link" icon="close" onClick={() => setOpen(false)}>
           {t('common.cancel')}
         </Button>
       </Sheet>
@@ -757,7 +758,7 @@ function OwnLoad({ run, state, actions }: { run: DepartureRow; state: FleetState
           </p>
         ) : null}
 
-        <Button variant="link" onClick={() => setOpen(false)}>
+        <Button variant="link" icon="close" onClick={() => setOpen(false)}>
           {t('common.cancel')}
         </Button>
       </Sheet>
@@ -893,7 +894,7 @@ function CallOffSheet({ run, state, actions, onClose }: { run: DepartureRow; sta
           <PinOnMap id={`${labelId}-where`} title={t('fleet.callOff.whereTitle')} mapLabel={t('fleet.callOff.whereMap')} pin={pin} onPin={setPin} />
           <p class="hint">{t(reason === 'border_closed' ? 'fleet.callOff.whereBorderHint' : 'fleet.callOff.whereRoadHint')}</p>
           {pin ? (
-            <Button variant="link" full={false} onClick={() => setPin(null)}>
+            <Button variant="link" icon="trash" full={false} onClick={() => setPin(null)}>
               {t('fleet.callOff.wherePinClear')}
             </Button>
           ) : null}
@@ -943,7 +944,7 @@ function CallOffSheet({ run, state, actions, onClose }: { run: DepartureRow; sta
       >
         {kinder ? t('fleet.callOff.anywayCta') : shippers ? t('fleet.callOff.cta', { count: shippers }) : t('fleet.callOff.ctaEmpty')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('fleet.callOff.notNow')}
       </Button>
     </Sheet>
@@ -978,7 +979,7 @@ function GiveBack({ run, booking, state, actions }: { run: DepartureRow; booking
 
   return (
     <>
-      <Button variant="link" full={false} onClick={() => setOpen(true)}>
+      <Button variant="link" icon="refresh" full={false} onClick={() => setOpen(true)}>
         {t('fleet.giveBack.open')}
       </Button>
 
@@ -1022,7 +1023,7 @@ function GiveBack({ run, booking, state, actions }: { run: DepartureRow; booking
         >
           {t('fleet.giveBack.send')}
         </Button>
-        <Button variant="link" onClick={close}>
+        <Button variant="link" icon="close" onClick={close}>
           {t('common.cancel')}
         </Button>
       </Sheet>
@@ -1057,7 +1058,7 @@ function ClaimRow({ run, booking, state, actions }: { run: DepartureRow; booking
           {t(claim.answer === 'accepted' ? 'fleet.runs.claimYouAccepted' : 'fleet.runs.claimYouRefused', { note: claim.answerNote ? `: ${claim.answerNote}` : '.' })}
         </span>
       ) : (
-        <Button variant="link" full={false} onClick={() => setOpen(true)}>
+        <Button variant="link" icon="chat" full={false} onClick={() => setOpen(true)}>
           {t('fleet.runs.claimAnswer')}
         </Button>
       )}
@@ -1098,7 +1099,7 @@ function ClaimRow({ run, booking, state, actions }: { run: DepartureRow; booking
           {t('fleet.runs.claimSend')}
         </Button>
 
-        <Button variant="link" onClick={() => setOpen(false)}>
+        <Button variant="link" icon="close" onClick={() => setOpen(false)}>
           {t('common.cancel')}
         </Button>
       </Sheet>

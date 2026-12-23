@@ -10,6 +10,38 @@ describe('OtpService (S0 hardening)', () => {
     expect(otp.verify('+254712000111', '482913')).toEqual({ verified: true });
     // Treated as the review code: with no register to ask whether the number is held, it proves nothing.
     expect(otp.isVerified('+254712000111')).toBe(false);
+    expect(otp.testerConfirms('+254712000111')).toBe(false);
+  });
+
+  it('2026-12-23 — one made for an account that was there confirms its person, never the number itself, until it is spent', () => {
+    const otp = new OtpService({ findByPhone: () => ({ personDid: 'p' }) } as never);
+    const salt = 'a1b2';
+    const made = () => {
+      (otp as unknown as { rates: Map<string, unknown> }).rates.clear();
+      otp.request('+254712000112', { tester: { salt, digest: testerDigest(salt, '482913'), forAccount: true } });
+    };
+    made();
+    expect(otp.testerConfirms('+254712000112')).toBe(false);
+    otp.verify('0712 000 112', '482913');
+    expect([otp.testerConfirms('+254712000112'), otp.isVerified('+254712000112')]).toEqual([true, false]);
+    otp.consume('+254712000112');
+    expect(otp.testerConfirms('+254712000112')).toBe(false);
+    // Half an hour, as every confirmation.
+    made();
+    otp.verify('+254712000112', '482913');
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 31 * 60_000);
+    expect(otp.testerConfirms('+254712000112')).toBe(false);
+    clock.mockRestore();
+    // A texted code after it is a texted code.
+    (otp as unknown as { rates: Map<string, unknown> }).rates.clear();
+    const { code } = otp.request('+254712000112');
+    otp.verify('+254712000112', code);
+    expect([otp.testerConfirms('+254712000112'), otp.isVerified('+254712000112')]).toEqual([false, true]);
+    // And a number vouched for by a signed-in app is no tester's.
+    made();
+    otp.verify('+254712000112', '482913');
+    otp.vouch('+254712000112');
+    expect([otp.testerConfirms('+254712000112'), otp.isVerified('+254712000112')]).toEqual([false, true]);
   });
 
   let otp: OtpService;

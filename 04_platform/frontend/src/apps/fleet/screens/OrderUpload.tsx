@@ -189,7 +189,7 @@ export function OrderUpload({ contract, api, onClose, onImported }: { contract: 
           {fileName ? `${t(workbook ? 'fleet.upload.fromWorkbook' : 'fleet.upload.fromFile', { name: fileName })} ` : ''}
           {t('fleet.upload.columns')}
         </p>
-        <Button variant="link" chevron={false} onClick={() => void template()}>
+        <Button variant="link" icon="download" chevron={false} onClick={() => void template()}>
           {t('fleet.upload.template')}
         </Button>
       </div>

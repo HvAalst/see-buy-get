@@ -2,7 +2,7 @@ import { OtherWays, rememberWay, rememberedWay, type CodeWay } from './CodeWays'
 import { TruecallerOffer } from './Truecaller';
 import { useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
-import { Button, CodeBoxes, CodeCard, Note, RefusalNote, Sheet, PhoneField } from '../ui';
+import { Button, CodeBoxes, CodeCard, Icon, Note, RefusalNote, Sheet, PhoneField } from '../ui';
 import { useHelpWords, useT, readerLocale } from '../i18n';
 import type { SbgError } from '../../lib/sbg';
 import { EmailStep } from './EmailStep';
@@ -37,7 +37,8 @@ export function SignInHelp({ app, api, articles, buttonClass = 'btn btn--link' }
   return (
     <>
       <button type="button" class={buttonClass} onClick={() => setOpen(true)}>
-        {t('account.trouble.link')}
+        <Icon name="help" size={20} class="btn__ic" />
+        <span>{t('account.trouble.link')}</span>
       </button>
       {/* Into the page, not beside the button: on most screens the button sits inside the sign-in form, and Enter in
           one of the sheet's fields would submit the sign-in behind it. */}
@@ -150,10 +151,12 @@ export function TroubleSheet({
       {mode === 'choose' && helpHere && app && app !== 'console' ? (
         <p class="guide__more">
           <a class="btn btn--link" href={`${frontDoorUrl()}help/`} target="_blank" rel="noopener">
-            {t('help.ui.allHelp')}
+            <Icon name="help" size={20} class="btn__ic" />
+            <span>{t('help.ui.allHelp')}</span>
           </a>
           <a class="btn btn--link" href={`${frontDoorUrl()}help/contact/?from=${app}`} target="_blank" rel="noopener">
-            {t('help.ui.stuckCta')}
+            <Icon name="chat" size={20} class="btn__ic" />
+            <span>{t('help.ui.stuckCta')}</span>
           </a>
         </p>
       ) : null}
@@ -164,7 +167,7 @@ export function TroubleSheet({
       {api && mode === 'status' ? <MoveOutcome api={api} onAskAgain={() => setMode('staff')} /> : null}
       {mode === 'done-gone' ? <Note tone="ok" icon="check" title={t('account.trouble.goneDoneTitle')} detail={t('account.trouble.goneDone')} /> : null}
       {mode === 'done-undo' ? <Note tone="ok" icon="check" title={t('account.trouble.undoDoneTitle')} detail={t('account.trouble.undoDone')} /> : null}
-      <Button variant="link" onClick={mode === 'gone' || mode === 'undo' || mode === 'staff' || mode === 'id' || mode === 'status' ? () => setMode('choose') : close}>
+      <Button variant="link" icon={mode === 'gone' || mode === 'undo' || mode === 'staff' || mode === 'id' || mode === 'status' ? 'chevronLeft' : 'close'} onClick={mode === 'gone' || mode === 'undo' || mode === 'staff' || mode === 'id' || mode === 'status' ? () => setMode('choose') : close}>
         {t(mode === 'gone' || mode === 'undo' || mode === 'staff' || mode === 'id' || mode === 'status' ? 'common.back' : 'account.trouble.close')}
       </Button>
     </Sheet>

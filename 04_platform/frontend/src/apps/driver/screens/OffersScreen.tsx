@@ -119,7 +119,7 @@ export function OffersScreen({ state, actions }: OffersScreenProps) {
       <ComingSoon expected={state.expected} />
 
       <div class="scr__foot">
-        <Button variant="link" full={false} onClick={() => actions.go('route')}>
+        <Button variant="link" icon="chevronRight" full={false} onClick={() => actions.go('route')}>
           {t('driver.offers.tryAnother')}
         </Button>
       </div>
@@ -147,7 +147,7 @@ export function OffersScreen({ state, actions }: OffersScreenProps) {
             >
               {t('driver.offers.claimConfirm')}
             </Button>
-            <Button variant="link" onClick={() => setConfirm(false)}>
+            <Button variant="link" icon="close" onClick={() => setConfirm(false)}>
               {t('driver.notYet')}
             </Button>
           </>

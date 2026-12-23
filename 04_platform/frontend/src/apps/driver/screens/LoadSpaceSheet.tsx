@@ -178,7 +178,7 @@ export function LoadSpaceSheet({ open, onClose, actions, vehicle, word, own, sbg
       <Button chevron={false} busy={busy} disabled={!('body' in made) || 'error' in lengthMade} onClick={() => void save()}>
         {t('driver.load.save')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('driver.load.keep')}
       </Button>
     </Sheet>

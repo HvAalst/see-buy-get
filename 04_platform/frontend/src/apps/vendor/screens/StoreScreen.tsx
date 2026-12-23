@@ -35,7 +35,7 @@ export function StoreScreen({ state, actions }: StoreScreenProps) {
         <p class="card__note">{v ? `${v.country}${v.address ? ` · ${v.address}` : ''}` : ''}</p>
       </Card>
 
-      <Card title={t('vendor.store.buyerPaysTitle')} aside={<Button variant="link" full={false} onClick={() => setPolicyOpen(true)}>{t('vendor.store.change')}</Button>}>
+      <Card title={t('vendor.store.buyerPaysTitle')} aside={<Button variant="link" icon="edit" full={false} onClick={() => setPolicyOpen(true)}>{t('vendor.store.change')}</Button>}>
         <p class="t-body">{v ? policyLine(v.shippingPolicy, t, v.currency) : ''}</p>
         {/* The insurer, on the same policy: where every damage claim report on this store's orders is emailed. */}
         <p class="card__note">{v ? insurerLine(v.shippingPolicy, t) : ''}</p>
@@ -94,7 +94,7 @@ export function StoreScreen({ state, actions }: StoreScreenProps) {
 
       <div class="scr__foot">
         <ReadAloud text={() => `${v?.balance === null ? t('vendor.noTillSpoken') : t('vendor.store.balanceSpoken', { balance: money(v?.balance, v?.currency) })}${v ? policyLine(v.shippingPolicy, t, v.currency) : ''}`} label={t('vendor.readAloud')} />
-        <Button variant="link" full={false} onClick={actions.signOut}>
+        <Button variant="link" icon="power" full={false} onClick={actions.signOut}>
           {t('vendor.store.signOut')}
         </Button>
       </div>
@@ -175,7 +175,7 @@ export function CallbacksCard({ state, actions }: { state: VendorState; actions:
                   </div>
                   {line.warn ? <Note tone="warn" icon="warning" title={line.text} /> : <p class="hint">{line.text}</p>}
                   {v?.callbackUrl ? (
-                    <Button variant="link" full={false} busy={state.busy === `callback-resend:${c.id}`} onClick={() => void actions.sendCallback(c.id)}>
+                    <Button variant="link" icon="refresh" full={false} busy={state.busy === `callback-resend:${c.id}`} onClick={() => void actions.sendCallback(c.id)}>
                       {t('vendor.store.sendAgain')}
                     </Button>
                   ) : null}
@@ -183,7 +183,7 @@ export function CallbacksCard({ state, actions }: { state: VendorState; actions:
               );
             })}
             {!allMessages && state.callbacks.length > 6 ? (
-              <Button variant="link" full={false} onClick={() => setAllMessages(true)}>
+              <Button variant="link" icon="chevronDown" full={false} onClick={() => setAllMessages(true)}>
                 {t('vendor.store.showAllMessages', { n: state.callbacks.length })}
               </Button>
             ) : null}
@@ -219,7 +219,7 @@ export function KeysCard({ state, actions }: { state: VendorState; actions: Vend
       <Card
         title={t('vendor.keys.title')}
         aside={
-          <Button variant="link" full={false} onClick={() => setOpen(true)}>
+          <Button variant="link" icon="key" full={false} onClick={() => setOpen(true)}>
             {t('vendor.keys.new')}
           </Button>
         }
@@ -329,7 +329,7 @@ export function KeysCard({ state, actions }: { state: VendorState; actions: Vend
         >
           {t('vendor.keys.revokeConfirm')}
         </Button>
-        <Button variant="link" onClick={() => setConfirm(null)}>
+        <Button variant="link" icon="close" onClick={() => setConfirm(null)}>
           {t('common.cancel')}
         </Button>
       </Sheet>
@@ -381,7 +381,7 @@ function PinCard({ state, actions }: { state: VendorState; actions: VendorAction
           <Button chevron={false} full={false} busy={state.busy === 'location'} onClick={() => void actions.saveLocation(draft).then(() => setDraft(null))}>
             {t('vendor.store.savePin')}
           </Button>
-          <Button variant="link" full={false} onClick={() => setDraft(null)}>
+          <Button variant="link" icon="refresh" full={false} onClick={() => setDraft(null)}>
             {t('vendor.store.undo')}
           </Button>
         </div>
@@ -498,7 +498,7 @@ function PolicySheet({ open, onClose, state, actions }: { open: boolean; onClose
       >
         {t('vendor.store.savePolicy')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('vendor.store.keepPolicy')}
       </Button>
     </Sheet>
@@ -592,7 +592,7 @@ export function SecretCard({ state, actions }: { state: VendorState; actions: Ve
             >
               {t('vendor.secret.confirm')}
             </Button>
-            <Button variant="link" onClick={() => setOpen(false)}>
+            <Button variant="link" icon="close" onClick={() => setOpen(false)}>
               {t('common.cancel')}
             </Button>
           </>

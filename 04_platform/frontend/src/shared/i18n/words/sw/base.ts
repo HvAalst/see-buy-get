@@ -602,6 +602,7 @@ export const words: Record<string, string> = {
   "apiChanges.unavailable": "Orodha ya mabadiliko haiwezi kusomwa kwa sasa.",
   "apiChanges.comingTag": "Inakuja",
   "common.close": "Funga",
+  "common.shop.navigate": "Pata maelekezo ya kufika",
   "common.back": "Rudi",
   "common.allApps": "Programu zote za SeeBuyGet",
   "launcher.app.home": "SeeBuyGet",

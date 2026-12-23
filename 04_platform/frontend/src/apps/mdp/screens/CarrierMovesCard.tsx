@@ -209,7 +209,7 @@ function SendSheet({ api, mdpId, kinds, onClose, onSent }: { api: Api; mdpId: st
       <Button chevron={false} busy={busy} onClick={() => void send()}>
         {t('mdp.moves.sendYes')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('mdp.moves.notNow')}
       </Button>
     </Sheet>
@@ -243,7 +243,7 @@ function CountOutSheet({ move, onClose, countOut }: { move: CarrierMoveView; onC
       <Button chevron={false} busy={busy} onClick={() => void save()}>
         {t('mdp.moves.countOutYes')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('mdp.moves.notNow')}
       </Button>
     </Sheet>
@@ -279,7 +279,7 @@ function JobSheet({ api, mdpId, move, onClose, onPosted }: { api: Api; mdpId: st
       <Button chevron={false} busy={busy} onClick={() => void post()}>
         {t('mdp.moves.jobYes')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('mdp.moves.notNow')}
       </Button>
     </Sheet>

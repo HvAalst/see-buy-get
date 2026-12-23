@@ -129,7 +129,7 @@ export function UnlockFirst({ state, phone, config, onTicket, busy, look = 'app'
               {t('account.unlock.useFace')}
             </button>
           ) : (
-            <Button variant="link" onClick={state.useFace}>
+            <Button variant="link" icon="lock" onClick={state.useFace}>
               {t('account.unlock.useFace')}
             </Button>
           )
@@ -161,7 +161,7 @@ export function UnlockFirst({ state, phone, config, onTicket, busy, look = 'app'
           {t(state.account ? 'account.unlock.usePassword' : 'account.unlock.usePin')}
         </button>
       ) : (
-        <Button variant="link" disabled={working} onClick={state.usePin}>
+        <Button variant="link" icon={state.account ? 'key' : 'keypad'} disabled={working} onClick={state.usePin}>
           {t(state.account ? 'account.unlock.usePassword' : 'account.unlock.usePin')}
         </Button>
       )}

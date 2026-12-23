@@ -44,13 +44,13 @@ describe('another way, after a code was sent', () => {
   it('waits a minute, then offers the apps not used yet and a text; never asks for the code', () => {
     const waiting = renderToString(<OtherWays config={config} phone="+254712345678" sentAt={Date.now()} sentVia="sms" onSend={noop} ways={['whatsapp', 'telegram']} />);
     expect(waiting).toMatch(/Didn.t get it\? In \d+ seconds/);
-    expect(waiting).toMatch(/<button[^>]*disabled[^>]*><span>By WhatsApp/);
+    expect(waiting).toMatch(/<button[^>]*disabled[^>]*><svg(?:(?!<\/svg>).)*<\/svg><span>By WhatsApp/);
     expect(waiting).toContain(t('account.ways.never'));
     const ready = renderToString(<OtherWays config={config} phone="+254712345678" sentAt={Date.now() - 61_000} sentVia="sms" onSend={noop} ways={['whatsapp', 'telegram']} />);
     expect(ready).toContain(t('account.ways.ready'));
     expect(ready).toContain(t('account.ways.byApp', { app: 'Telegram' }));
     expect(ready).toContain(t('account.ways.byTextAgain'));
-    expect(ready).not.toMatch(/<button[^>]*disabled[^>]*><span>By WhatsApp/);
+    expect(ready).not.toMatch(/<button[^>]*disabled[^>]*><svg(?:(?!<\/svg>).)*<\/svg><span>By WhatsApp/);
   });
 
   it('a code sent by an app says so, and offers a text instead — in the console’s look too', () => {
@@ -78,7 +78,7 @@ describe('a new phone’s code, another way', () => {
     const html = renderToString(<DeviceCodeAgain config={config} challenge="dc_1" ways={['whatsapp', 'telegram']} via="whatsapp" />);
     expect(html).toContain(t('account.ways.sentBy', { app: 'WhatsApp' }));
     expect(html).toContain(t('account.ways.byApp', { app: 'Telegram' }));
-    expect(html).toMatch(/<button[^>]*disabled[^>]*><span>By Telegram/);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*><svg(?:(?!<\/svg>).)*<\/svg><span>By Telegram/);
   });
 });
 

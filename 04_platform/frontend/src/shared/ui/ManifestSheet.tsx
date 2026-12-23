@@ -104,7 +104,7 @@ export function ManifestSheet({ open, onClose, fetchManifest, fetchCsv }: { open
           >
             {t('common.aboard.csv')}
           </Button>
-          <Button variant="link" full={false} onClick={() => triggerDownload(`manifest-${m.truckPlate}.json`, JSON.stringify(m, null, 2), 'application/json')}>
+          <Button variant="link" icon="download" full={false} onClick={() => triggerDownload(`manifest-${m.truckPlate}.json`, JSON.stringify(m, null, 2), 'application/json')}>
             {t('common.aboard.json')}
           </Button>
         </div>

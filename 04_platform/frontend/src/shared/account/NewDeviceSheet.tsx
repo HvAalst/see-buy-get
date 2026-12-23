@@ -94,10 +94,10 @@ export function NewDeviceSheet({ open, onClose, api, phone, onConfirmed }: NewDe
         {t('account.device.confirm')}
       </Button>
       <p class="card__note">{t('account.device.why')}</p>
-      <Button variant="link" full={false} onClick={() => void send()}>
+      <Button variant="link" icon="refresh" full={false} onClick={() => void send()}>
         {t('account.device.again')}
       </Button>
-      <Button variant="link" full={false} onClick={onClose}>
+      <Button variant="link" icon="close" full={false} onClick={onClose}>
         {t('common.cancel')}
       </Button>
     </Sheet>

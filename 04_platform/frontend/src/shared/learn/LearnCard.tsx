@@ -25,7 +25,7 @@ export function LearnCard({ sbg, who, app, country, currency, ask = null }: { sb
     <>
       <Card title={t('learn.title')}>
         <p class="card__note">{t('learn.rowSub')}</p>
-        <Button variant="link" full={false} onClick={() => setOpen(true)}>
+        <Button variant="link" icon="help" full={false} onClick={() => setOpen(true)}>
           {t('learn.open')}
         </Button>
       </Card>

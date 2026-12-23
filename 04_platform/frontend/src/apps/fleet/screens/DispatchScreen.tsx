@@ -35,8 +35,8 @@ export function DispatchScreen({ state, actions }: { state: FleetState; actions:
   return (
     <div class="scr">
       <div class="scr__back">
-        <Button variant="link" chevron={false} onClick={() => actions.go('dash')}>
-          <Icon name="chevronLeft" size={20} /> {t('fleet.dispatch.back')}
+        <Button variant="link" icon="chevronLeft" chevron={false} onClick={() => actions.go('dash')}>
+          {t('fleet.dispatch.back')}
         </Button>
       </div>
       <h1 class="scr__title">{t('fleet.dispatch.title')}</h1>

@@ -155,7 +155,7 @@ export function PinOnMap({ title, mapLabel, pin, onPin, lookUp, countries, refer
             <Button chevron={false} onClick={() => setOpen(false)}>
               {t('place.sheet.use')}
             </Button>
-            <Button variant="link" busy={here === 'asking'} onClick={() => void hereNow()}>
+            <Button variant="link" icon="pin" busy={here === 'asking'} onClick={() => void hereNow()}>
               {t('place.sheet.here')}
             </Button>
           </>

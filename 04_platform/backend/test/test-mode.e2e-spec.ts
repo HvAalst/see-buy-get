@@ -170,10 +170,15 @@ describe('a country in test mode, over the wire', () => {
     expect(wrong.body.code).toBe('OTP_INVALID');
     await must(http().post('/v1/sbg/auth/phone/verify').send({ phone: TESTER2, code: made.code }));
     await must(signUp(TESTER2, `mphatso.${tag}@example.com`));
-    // The number has its account now: no code is made for it, and the one it had is done with.
-    const held = await http().post(`/v1/sbg/presence/MW/testers/${added.phoneHash}/code`).set(bearer(amina)).send({});
-    expect([held.status, held.body.code]).toEqual([400, 'INVALID_STATE']);
-    expect(held.body.message).toMatch(/already has an account/);
+    // The number has its account now: the code that made it is done with. 2026-12-23 — another can be made, for the account: it confirms
+    // a new phone or browser and opens nothing by itself (tester-account-code.e2e-spec.ts); until then none was, and none could be texted.
+    await http().post('/v1/sbg/auth/phone/request').send({ phone: TESTER2 });
+    const spent = await must(http().get('/v1/sbg/presence/MW/testers').set(bearer(brian)), 200);
+    expect(spent.testers.find((t: { phoneHash: string }) => t.phoneHash === added.phoneHash).codeUntil).toBeUndefined();
+    const again = await must(http().post(`/v1/sbg/presence/MW/testers/${added.phoneHash}/code`).set(bearer(amina)).send({}));
+    expect(again.code).toMatch(/^\d{6}$/);
+    // A shop signs in with an email address and a password: nobody is told it has a PIN.
+    expect(again.hasPin).toBeUndefined();
     // Off the list again, so the steps after this one see the list as they did.
     await must(http().delete(`/v1/sbg/presence/MW/testers/${added.phoneHash}`).set(bearer(amina)), 200);
   });

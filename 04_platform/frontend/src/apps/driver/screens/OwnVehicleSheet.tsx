@@ -64,7 +64,7 @@ export function OwnVehicleSheet({ vehicle, onClose, actions, sbg = null }: { veh
           </Button>
         )}
       </Card>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('driver.close')}
       </Button>
     </Sheet>
@@ -167,7 +167,7 @@ export function AddOwnVehicleSheet({ classes, onClose, actions, sbg = null }: { 
         </Button>
         {missing ? <p class="hint">{t(missing)}</p> : null}
       </div>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('driver.close')}
       </Button>
     </Sheet>

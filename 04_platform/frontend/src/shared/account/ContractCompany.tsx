@@ -167,7 +167,7 @@ function ReportForm({ paper, api, onSent, onCancel }: { paper: ContractPaper; ap
       <Button chevron={false} busy={busy} disabled={blocker !== null || reading} onClick={() => void send()}>
         {t('account.contract.form.send')}
       </Button>
-      <Button variant="link" onClick={onCancel}>
+      <Button variant="link" icon="close" onClick={onCancel}>
         {t('common.cancel')}
       </Button>
     </div>

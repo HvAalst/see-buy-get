@@ -68,7 +68,7 @@ export function NewToteScreen({ state, actions }: NewToteScreenProps) {
           ) : (
             <>
               <Note tone="warn" icon="offline" title={t('common.sticker.tagNotLoaded')} />
-              <Button variant="link" full={false} onClick={() => void actions.reloadNewToteTag()}>
+              <Button variant="link" icon="refresh" full={false} onClick={() => void actions.reloadNewToteTag()}>
                 {t('common.retry')}
               </Button>
             </>
@@ -84,7 +84,7 @@ export function NewToteScreen({ state, actions }: NewToteScreenProps) {
             </Button>
           </div>
           <div style="margin-top:8px">
-            <Button variant="link" full={false} busy={state.busy === `tag:${tote.code}`} onClick={() => void actions.thermalBagTag(tote.code)}>
+            <Button variant="link" icon="download" full={false} busy={state.busy === `tag:${tote.code}`} onClick={() => void actions.thermalBagTag(tote.code)}>
               {t('mdp.newtote.thermalTag')}
             </Button>
           </div>
@@ -102,7 +102,7 @@ export function NewToteScreen({ state, actions }: NewToteScreenProps) {
           </Button>
         </div>
         <div style="margin-top:8px">
-          <Button variant="link" full={false} disabled={!againCode} busy={state.busy === `tag:${againCode}`} onClick={() => void actions.thermalBagTag(againCode)}>
+          <Button variant="link" icon="download" full={false} disabled={!againCode} busy={state.busy === `tag:${againCode}`} onClick={() => void actions.thermalBagTag(againCode)}>
             {t('mdp.newtote.thermalTag')}
           </Button>
         </div>
@@ -124,13 +124,13 @@ export function NewToteScreen({ state, actions }: NewToteScreenProps) {
             >
               {t('mdp.newtote.renewYes')}
             </Button>
-            <Button variant="link" onClick={() => setRenewing(false)}>
+            <Button variant="link" icon="close" onClick={() => setRenewing(false)}>
               {t('common.cancel')}
             </Button>
           </>
         ) : (
           <div style="margin-top:8px">
-            <Button variant="link" full={false} disabled={!againCode} onClick={() => setRenewing(true)}>
+            <Button variant="link" icon="badge" full={false} disabled={!againCode} onClick={() => setRenewing(true)}>
               {t('mdp.newtote.renew')}
             </Button>
           </div>

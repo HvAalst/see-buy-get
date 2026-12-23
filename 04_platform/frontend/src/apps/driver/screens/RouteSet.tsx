@@ -35,7 +35,7 @@ export function RouteSetNote({ state, actions }: { state: DriverState; actions: 
           <Icon name="check" size={20} /> {t('driver.routes.nearSetTitle')}
         </p>
         <p class="routeset__line">{t('driver.home.workArea', { km })}</p>
-        <Button variant="link" full={false} onClick={() => actions.go('route')}>
+        <Button variant="link" icon="route" full={false} onClick={() => actions.go('route')}>
           {t('driver.routes.nearChange')}
         </Button>
       </div>
@@ -49,7 +49,7 @@ export function RouteSetNote({ state, actions }: { state: DriverState; actions: 
       </p>
       <p class="routeset__line">{t('driver.home.legLine', { from: route.fromLabel, to: route.toLabel })}</p>
       <OpenInMaps point={route.to} label={t('driver.navigateTo', { label: route.toLabel })} />
-      <Button variant="link" full={false} onClick={() => actions.go('route')}>
+      <Button variant="link" icon="route" full={false} onClick={() => actions.go('route')}>
         {t('driver.home.headingChange')}
       </Button>
     </div>

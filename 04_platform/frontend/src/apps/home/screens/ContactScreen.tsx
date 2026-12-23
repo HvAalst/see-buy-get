@@ -130,7 +130,8 @@ export function ContactScreen() {
             <span class="help__chosenk">{t('help.contact.topicsLabel')}</span>
             <span class="help__chosenv">{t(chosen.label)}</span>
             <button type="button" class="btn btn--link" onClick={() => setTopic(null)}>
-              {t('help.contact.change')}
+              <Icon name="edit" size={20} class="btn__ic" />
+              <span>{t('help.contact.change')}</span>
             </button>
           </div>
 

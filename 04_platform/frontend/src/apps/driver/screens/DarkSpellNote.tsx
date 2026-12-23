@@ -25,7 +25,7 @@ export function DarkSpellNote() {
   return (
     <div style="margin-bottom:12px">
       <Note tone="info" icon="offline" title={t('driver.home.darkTitle')} detail={t('driver.home.darkBody', { from: clock(spell.from), to: clock(spell.to) })} />
-      <Button variant="link" full={false} onClick={() => setDismissed(spell.to)}>
+      <Button variant="link" icon="check" full={false} onClick={() => setDismissed(spell.to)}>
         {t('driver.home.darkOk')}
       </Button>
     </div>

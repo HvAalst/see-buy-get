@@ -1,7 +1,7 @@
 import { render } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useT, type Translate } from '../i18n';
-import { Button } from '../ui';
+import { Button, Icon } from '../ui';
 import { lessonHref } from './learn';
 import { onOutside, type PracticeCall, type PracticeRun } from './practice-boot';
 
@@ -101,7 +101,8 @@ export function PracticeCoach({ run, steps }: { run: PracticeRun; steps: readonl
         <b class="practice__tag">{t('learn.practice.tag')}</b>
         <span class="practice__stepof">{done ? t('common.done') : t('learn.practice.step', { at: at + 1, total: steps.length })}</span>
         <button type="button" class="practice__stop" onClick={() => leave(false)}>
-          {t('learn.practice.stop')}
+          <Icon name="close" size={16} />
+          <span>{t('learn.practice.stop')}</span>
         </button>
       </div>
       <p class="practice__say" aria-live="polite">

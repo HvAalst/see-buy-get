@@ -10,7 +10,7 @@ import type { ProofAnswer } from '../../lib/sbg/personas/archive';
 import type { HubOpenNow, HubWeek } from '../../shared/hubReach';
 import type { WeekSpans } from '../../shared/shopWeek';
 import type { VisitPlace } from '../../shared/visitHours';
-import { readDeviceKey, saveDeviceKey } from '../../shared/account/pin';
+import { isNewDevice, readDeviceKey, saveDeviceKey } from '../../shared/account/pin';
 import { downscaleImage, paperForUpload } from '../../shared/media';
 import { uploadFailureSentence } from '../../shared/ui/ErrorNote';
 import type { Uploaded } from '../../shared/upload';
@@ -87,7 +87,8 @@ export async function takeReportLink(token: string): Promise<Blob | null> {
   return r.error || !r.data ? null : r.data;
 }
 
-export function verifyCode(phone: string, code: string): Promise<Result<{ verified?: boolean }>> {
+/** `hasPin` (2026-12-23): the number, just shown to be theirs, already opens with a PIN — the sign-up asks for that one. */
+export function verifyCode(phone: string, code: string): Promise<Result<{ verified?: boolean; hasPin?: boolean }>> {
   return publicRequest(homeConfig(), '/v1/sbg/auth/phone/verify', { body: { phone, code } });
 }
 
@@ -146,6 +147,28 @@ export async function enrollPerson(phone: string, pin: string, recovery?: { emai
   if (r.error || !r.data) return { data: null, error: r.error, status: r.status };
   dropInvite();
   saveDeviceKey(phone, r.data.device);
+  return { data: { token: r.data.token.access_token }, error: null, status: r.status };
+}
+
+/**
+ * 2026-12-23 — THE PIN THEY ALREADY HAVE (the owner, signing up a fleet with the number their other apps open with: "with my phone
+ * number I can't sign up now"): a number with its account signs in with its PIN, and no code, where this phone or browser knows
+ * it. A wrong PIN is refused — sent through `enrollPerson` it was taken as a new PIN in the old one's place.
+ *
+ * Where this browser has no key for the number, or an old one, but the number was confirmed a moment ago (a code typed, or carried
+ * from a signed-in app), it is given its key first. Not confirmed: the refusal comes back (`isNewDevice`), and the code is asked.
+ */
+export async function openWithPin(phone: string, pin: string): Promise<Result<PersonSession>> {
+  const ask = () => publicRequest<{ token: { access_token: string } }>(homeConfig(), '/v1/sbg/identity/login', { body: { phone, pin, device: readDeviceKey(phone) } });
+  let r = await ask();
+  if (isNewDevice(r.error)) {
+    const known = await publicRequest<{ device: string }>(homeConfig(), '/v1/sbg/identity/device', { body: { phone } });
+    if (known.data?.device) {
+      saveDeviceKey(phone, known.data.device);
+      r = await ask();
+    }
+  }
+  if (r.error || !r.data) return { data: null, error: r.error, status: r.status };
   return { data: { token: r.data.token.access_token }, error: null, status: r.status };
 }
 

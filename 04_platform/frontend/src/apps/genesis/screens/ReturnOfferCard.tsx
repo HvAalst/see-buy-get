@@ -70,7 +70,7 @@ export function ReturnOfferCard({ parcelId, offer, client, onDone }: { parcelId:
       <Button chevron={false} busy={busy} onClick={() => void answer(true)}>
         {t('send.returnOffer.yes', { amount })}
       </Button>
-      <Button variant="link" onClick={() => void answer(false)}>
+      <Button variant="link" icon="close" onClick={() => void answer(false)}>
         {t('send.returnOffer.no')}
       </Button>
     </div>

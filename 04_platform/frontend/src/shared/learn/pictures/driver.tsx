@@ -116,7 +116,7 @@ export const PICTURES: PictureSet = {
         <Button full={false} onClick={nothing}>
           {t('driver.bag.read')}
         </Button>
-        <Button variant="link" full={false} onClick={nothing}>
+        <Button variant="link" icon="warning" full={false} onClick={nothing}>
           {t('driver.bag.report')}
         </Button>
       </div>
@@ -155,7 +155,7 @@ export const PICTURES: PictureSet = {
       <Button chevron={false} onClick={nothing}>
         {t('driver.loads.confirmDelivery')}
       </Button>
-      <Button variant="link" onClick={nothing}>
+      <Button variant="link" icon="warning" onClick={nothing}>
         {t('driver.loads.couldNotDeliver')}
       </Button>
     </Screen>

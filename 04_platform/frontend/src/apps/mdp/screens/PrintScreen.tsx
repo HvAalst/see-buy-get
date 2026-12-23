@@ -33,10 +33,10 @@ function PickBar({ chosen, all, onAll, onNone }: { chosen: number; all: number; 
   return (
     <div class="btnrow">
       <span class="hint">{t('mdp.print.chosen', { count: chosen, all })}</span>
-      <Button variant="link" full={false} disabled={chosen === all} onClick={onAll}>
+      <Button variant="link" icon="check" full={false} disabled={chosen === all} onClick={onAll}>
         {t('mdp.print.all')}
       </Button>
-      <Button variant="link" full={false} disabled={chosen === 0} onClick={onNone}>
+      <Button variant="link" icon="close" full={false} disabled={chosen === 0} onClick={onNone}>
         {t('mdp.print.none')}
       </Button>
     </div>

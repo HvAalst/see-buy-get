@@ -114,7 +114,7 @@ describe('one filled button a screen, in the Driver app', () => {
     const at = [t('driver.passage.sayHub'), t('driver.held.open'), t('common.paidDirect.ask'), t('common.cmr.open'), t('driver.tamper.open')].map((words) => lines.indexOf(words));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    for (const button of lines.match(/<button.*?<\/button>/gs) ?? []) expect(button).toMatch(/<span><svg/);
+    for (const button of lines.match(/<button.*?<\/button>/gs) ?? []) expect(button).toMatch(/^<button[^>]*><svg[^>]*class="btn__ic"/);
     // Who it is for, and that its packages carry labels, on the load itself.
     expect(card).toContain(t('driver.loads.forWhom', { name: 'Noor Bakker' }));
     expect(card).toContain(t('driver.loads.labelled', { code: 'FRT-010' }));

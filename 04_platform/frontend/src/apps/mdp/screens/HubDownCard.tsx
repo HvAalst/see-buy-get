@@ -93,7 +93,7 @@ export function HubDownCard({ sbg, hub, staff, onChanged }: { sbg: SbgClient | n
             </div>
             {!down.collectable ? <p class="hint">{t('mdp.down.collectHint')}</p> : null}
             {!past ? (
-              <Button variant="link" busy={busy} onClick={() => void run(() => api.hubUp(hub.mdpId), () => setSent(null))}>
+              <Button variant="link" icon="refresh" busy={busy} onClick={() => void run(() => api.hubUp(hub.mdpId), () => setSent(null))}>
                 {t('mdp.down.open')}
               </Button>
             ) : null}
@@ -143,7 +143,7 @@ export function HubDownCard({ sbg, hub, staff, onChanged }: { sbg: SbgClient | n
         <Button chevron={false} busy={busy} disabled={!reason || !until} onClick={() => void sayDown()}>
           {t('mdp.down.confirm')}
         </Button>
-        <Button variant="link" onClick={() => setAsking(false)}>
+        <Button variant="link" icon="close" onClick={() => setAsking(false)}>
           {t('common.cancel')}
         </Button>
       </Sheet>

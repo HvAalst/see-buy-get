@@ -669,11 +669,11 @@ export class SbgController {
     const testing = this.presence.testingWithout(to);
     if (testing) this.presence.requireTester(testing, to, said('refuse.presence.what.signingInWithACode'));
     // 2026-12-20 — A TESTER'S CODE MADE IN THE CONSOLE (foundation/presence/tester-code.ts): staff sent it to the tester themselves,
-    // so nothing is texted and the answer is the one a delivered text gives. For a number with no account only: once the number
-    // has its account the code is done with, and the number gets what everybody gets.
+    // so nothing is texted and the answer is the one a delivered text gives. A code made before the number had its account is done
+    // with once the account is there; one made for the account (2026-12-23) confirms this phone or browser, and no more.
     const testerCode = this.presence.testerCodeFor(to);
     if (testerCode) {
-      if (this.persons.findByPhone(to)) this.presence.dropTesterCode(to);
+      if (!testerCode.forAccount && this.persons.findByPhone(to)) this.presence.dropTesterCode(to);
       else {
         this.otp.request(dto.phone, { tester: testerCode });
         return { sent: true };
@@ -688,7 +688,9 @@ export class SbgController {
       return { sent: true };
     }
     if (!texts && !isSandbox()) {
-      if (!reviewCodeOn()) throw refused('SMS_NOT_SENT', said('refuse.controller.codeNotSent'));
+      // 2026-12-23 — trying again later was the advice, and no text was coming: the ways on that work today are said instead, the
+      // same to every number, so nothing here says who has an account.
+      if (!reviewCodeOn()) throw refused('SMS_NOT_SENT', said('refuse.controller.codesNotTexted'), { reason: 'no_texts' });
       /*
        * THE REVIEW CODE (foundation/runtime/review-code.ts): nothing can be texted, so a number nobody holds is confirmed
        * with 000000, shown on the screen that asked. A number that already has an account gets none: a code to a number
@@ -772,8 +774,15 @@ export class SbgController {
   @UseGuards(RateLimitGuard)
   @RateLimit(60, 15 * 60)
   @Post('auth/phone/verify')
-  phoneVerify(@Body() dto: PhoneVerifyDto) {
-    return this.otp.verify(dto.phone, dto.code);
+  phoneVerify(@Body() dto: PhoneVerifyDto): { verified: boolean; hasPin?: true } {
+    const checked = this.otp.verify(dto.phone, dto.code);
+    const tester = this.otp.testerConfirms(dto.phone);
+    // A code made for an account is taken once: the next phone asks staff for one of its own.
+    if (tester) this.presence.dropTesterCode(this.otp.phoneFor(dto.phone));
+    // 2026-12-23 — whether this number already opens with a PIN, told only to who has just shown they hold it: a sign-up then asks
+    // for that PIN, and a wrong one is refused — it used to be taken as a new PIN in the old one's place.
+    const hasPin = (tester || this.otp.isVerified(dto.phone)) && Boolean(this.persons.findByPhone(dto.phone)?.pinHash);
+    return { ...checked, ...(hasPin ? { hasPin: true as const } : {}) };
   }
 
   // --- participant accounts: sign up / sign in / reset (PUDO field apps) ---
@@ -1591,13 +1600,14 @@ export class SbgController {
 
   /**
    * 2026-12-20 — A SIGN-IN CODE FOR A TESTER (foundation/presence/tester-code.ts): shown once here, for staff to send the tester
-   * themselves (WhatsApp) while texts cannot go. A number that already has an account gets none: it signs in with its PIN.
+   * themselves (WhatsApp) while texts cannot go. For a number that already has its account (2026-12-23) it confirms the phone or
+   * browser they are on, once; their own PIN is still asked.
    */
   @Roles('operator')
   @Post('presence/:jurisdiction/testers/:phoneHash/code')
   presenceTesterCode(@Param('jurisdiction') jurisdiction: string, @Param('phoneHash') phoneHash: string, @Actor() actor: IntrospectionResult): PresenceTesterCode {
-    if (this.persons.findByHash(phoneHash)) throw refused('INVALID_STATE', said('refuse.presence.testerHasAccount'));
-    return this.presence.issueTesterCode(jurisdiction, phoneHash, auditActor(actor));
+    const held = this.persons.findByHash(phoneHash);
+    return { ...this.presence.issueTesterCode(jurisdiction, phoneHash, auditActor(actor), Date.now(), Boolean(held)), ...(held?.pinHash ? { hasPin: true } : {}) };
   }
 
   /** Take somebody off the list, by the fingerprint the list shows. Their account stays; it waits for the country to open. */

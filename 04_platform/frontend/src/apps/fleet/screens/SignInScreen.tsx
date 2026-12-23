@@ -100,7 +100,7 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
   };
   // 2026-11-02 — the PIN's own way round, under the PIN wherever the PIN is asked (it stood in the foot with four other links).
   const choosePin = (
-    <Button variant="link" full={false} class="field__aside" onClick={() => setChoosing(true)}>
+    <Button variant="link" icon="key" full={false} class="field__aside" onClick={() => setChoosing(true)}>
       {t('account.choosePin.link')}
     </Button>
   );
@@ -224,16 +224,19 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
           </div>
         ) : null}
         {/* The call for somebody with no account yet, with the form it stands beside. */}
-        <SignUpLink role="fleet" />
-        <Button
-          variant="link"
-          onClick={() => {
-            setMode('code');
-            setFleets(null);
-          }}
-        >
-          {t('fleet.signin.backToCode')}
-        </Button>
+        <div class="linkcol">
+          <SignUpLink role="fleet" />
+          <Button
+            variant="link"
+            icon="keypad"
+            onClick={() => {
+              setMode('code');
+              setFleets(null);
+            }}
+          >
+            {t('fleet.signin.backToCode')}
+          </Button>
+        </div>
 
         {fleets === null ? (
           <Card title={t('fleet.signin.canDoTitle')} tone="soft">
@@ -297,22 +300,25 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
         </div>
       )}
       {/* The call for somebody with no account yet, with the form it stands beside. */}
-      <SignUpLink role="fleet" />
-      {company ? (
-        <Button variant="link" onClick={() => actions.clearCompany()}>
-          {t('fleet.signin.otherCompany')}
-        </Button>
-      ) : (
-        <Button
-          variant="link"
-          onClick={() => {
-            setMode('phone');
-            setFleets(null);
-          }}
-        >
-          {t('fleet.signin.forgot')}
-        </Button>
-      )}
+      <div class="linkcol">
+        <SignUpLink role="fleet" />
+        {company ? (
+          <Button variant="link" icon="refresh" onClick={() => actions.clearCompany()}>
+            {t('fleet.signin.otherCompany')}
+          </Button>
+        ) : (
+          <Button
+            variant="link"
+            icon="phone"
+            onClick={() => {
+              setMode('phone');
+              setFleets(null);
+            }}
+          >
+            {t('fleet.signin.forgot')}
+          </Button>
+        )}
+      </div>
 
       <Card title={t('fleet.signin.canDoTitle')} tone="soft">
         <Checklist items={[t('fleet.signin.can1'), t('fleet.signin.can2'), t('fleet.signin.can3')]} />

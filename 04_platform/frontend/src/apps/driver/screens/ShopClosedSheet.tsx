@@ -58,7 +58,7 @@ export function ShopClosedSheet({ target, actions, busy, onClose }: { target: Sh
       <Button chevron={false} busy={busy} disabled={!picked.length} onClick={() => target && void actions.askBuyers(target.kind, target.ref, picked, target.shut).then((ok) => ok && onClose())}>
         {t('driver.shopClosed.ask')}
       </Button>
-      <Button variant="link" onClick={onClose}>
+      <Button variant="link" icon="close" onClick={onClose}>
         {t('driver.shopClosed.cancel')}
       </Button>
     </Sheet>

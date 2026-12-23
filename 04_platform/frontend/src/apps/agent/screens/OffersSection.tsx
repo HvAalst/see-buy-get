@@ -254,7 +254,7 @@ function TakeSpace({ state, actions }: { state: AgentState; actions: AgentAction
       )}
       {blocker ? <p class="hint" style="margin-top:8px">{t(blocker)}</p> : null}
 
-      <Button variant="link" onClick={() => actions.openOffer(null)}>
+      <Button variant="link" icon="close" onClick={() => actions.openOffer(null)}>
         {t('common.cancel')}
       </Button>
     </Sheet>

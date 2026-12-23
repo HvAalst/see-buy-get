@@ -141,17 +141,17 @@ function Origin({ state, actions, onPick }: { state: DriverState; actions: Drive
     <div class="board__origin">
       <Icon name="pin" size={18} class="board__origin-ic" />
       <p class="board__origin-txt">{here ? t('driver.board.originHere') : t('driver.board.originThere', { where: state.boardOrigin!.label })}</p>
-      <div class="board__origin-acts">
+      <div class="board__origin-acts linkcol">
         {/* Offered only when it would change something. "Use where I am" while already there is a button
             that does nothing, which teaches an operator that the controls on this screen are decorative. */}
         {here ? null : (
-          <button type="button" class="board__origin-btn" onClick={actions.useMyPosition}>
+          <Button variant="link" icon="pin" full={false} onClick={actions.useMyPosition}>
             {t('driver.board.originHereBtn')}
-          </button>
+          </Button>
         )}
-        <button type="button" class="board__origin-btn" onClick={onPick}>
+        <Button variant="link" icon={here ? 'search' : 'edit'} full={false} onClick={onPick}>
           {here ? t('driver.board.originSet') : t('driver.board.originChange')}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -304,7 +304,7 @@ export function BoardCard({ row, currency, onPropose, onAsk, onTakeCounter, taki
                   {t('driver.board.takeCounter', { amount: cash(row.mine.counter.price, currency) })}
                 </Button>
               ) : null}
-              <Button variant="link" full={false} onClick={onPropose}>
+              <Button variant="link" icon="wallet" full={false} onClick={onPropose}>
                 {t('driver.board.nameAnother')}
               </Button>
             </>
@@ -414,7 +414,7 @@ export function BoardCard({ row, currency, onPropose, onAsk, onTakeCounter, taki
         ) : null}
         {/* CV1 — ask before you commit. Offered on every load, blocked or not: the question is often exactly
             about the thing in the way ("can you load it by hand?"). */}
-        <Button variant="link" full={false} onClick={onAsk}>
+        <Button variant="link" icon="chat" full={false} onClick={onAsk}>
           {t('common.chat.ask')}
         </Button>
       </div>
@@ -515,7 +515,7 @@ function ProposeSheet({ row, state, actions, onClose }: { row: BoardRow | null; 
             {t('driver.board.proposeSend')}
           </Button>
           {!valid && price !== '' ? <p class="card__note">{t('driver.board.proposeNeedsPrice')}</p> : null}
-          <Button variant="link" onClick={onClose}>
+          <Button variant="link" icon="close" onClick={onClose}>
             {t('driver.notYet')}
           </Button>
         </>
