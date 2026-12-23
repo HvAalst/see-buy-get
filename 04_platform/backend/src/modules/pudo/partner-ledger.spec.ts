@@ -176,7 +176,8 @@ describe('wired', () => {
   });
 
   it('a load billed by a company of ours says so: never the partner’s to owe — and no door books a driver’s pay by hand', () => {
-    expect(read('dispatch.service.ts')).toMatch(/this\.gate\.driverPayout\(f\.claimedBy, f\.lockedPrice, \{ ours: true \}\)/);
+    // 2026-12-23 — what the driver is paid, in the money they are paid in: the locked price, or its worth fixed at the claim.
+    expect(read('dispatch.service.ts')).toMatch(/this\.gate\.driverPayout\(f\.claimedBy, driverPayOf\(f\) as number, \{ ours: true \}\)/);
     // 2026-12-10 — staff's own settlement by hand (POST sbg/drivers/payout) is retired: an amount on one person's word, no name kept.
     expect(read('pudo.controller.ts')).not.toMatch(/@Post\('drivers\/payout'\)|dto\.driverId, dto\.amount/);
   });
