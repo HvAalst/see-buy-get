@@ -423,7 +423,7 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
         </Sheet>
       ) : null}
 
-      <StartShiftSheet open={startOpen} onClose={() => setStartOpen(false)} state={state} actions={actions} />
+      <StartShiftSheet open={startOpen} onClose={() => setStartOpen(false)} state={state} actions={actions} sbg={sbg ?? null} />
 
       <ExplainerBlock who={state.driver?.did} id="driver.shift.what">
         <Card title={t('driver.home.whatHappens')} tone="soft">

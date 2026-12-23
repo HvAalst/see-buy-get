@@ -68,4 +68,30 @@ describe('a store’s invoices and statements: who may read them', () => {
     ctl.statement(undefined, me);
     expect(calls).toEqual(['account:ent_biz', 'list:v_biz', 'account:ent_biz', 'html:si_2:v_biz', 'account:ent_biz', 'statement:v_biz:']);
   });
+
+  it('2026-12-23 — a business pays nothing in before its address: refused before anything is asked, and its account says so', async () => {
+    let needed = true;
+    const asked: number[] = [];
+    const businesses = { requireMember: () => ({ entity: { entityId: 'ent_biz' }, member: { name: 'Sanne' } }) } as unknown as BusinessService;
+    const parcels = {
+      requireAccount: () => ({ vendorId: 'v_biz' }),
+      account: () => ({ open: true, canOpen: true, sent: 0, unpaid: 0, moving: 0 }),
+      topUp: async (_: unknown, amount: number) => (asked.push(amount), { open: true }),
+    } as unknown as BusinessParcelService;
+    const invoices = {
+      addressNeeded: () => needed,
+      assertAddress: (v: string) => {
+        if (needed) throw Object.assign(new Error(v), { code: 'INVOICE_DETAILS_NEEDED' });
+      },
+    } as unknown as StoreInvoiceService;
+    const ctl = new BusinessParcelController(businesses, parcels, invoices);
+    const me = as({ did: 'did:glos:sanne', role: 'business' });
+    expect(ctl.account(me)).toMatchObject({ open: true, addressNeeded: true });
+    expect(() => ctl.topUp({ amount: 50 }, me)).toThrow(expect.objectContaining({ code: 'INVOICE_DETAILS_NEEDED', message: 'v_biz' }));
+    expect(asked).toEqual([]);
+    needed = false;
+    expect(ctl.account(me)).not.toHaveProperty('addressNeeded');
+    await ctl.topUp({ amount: 50 }, me);
+    expect(asked).toEqual([50]);
+  });
 });

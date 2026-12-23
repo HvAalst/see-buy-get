@@ -150,6 +150,14 @@
   gap: 8px;
 }
 
+/* 2026-12-23 — a short form of its own in a card or a sheet (InvoiceDetailsForm.tsx, and what is said above it): even space between its
+   parts, which a card and a sheet give only their own children. */
+.fieldform {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 /* 2026-11-02 — a field's own way round, right under the field it is about: "Forgot your PIN?" under the PIN, "Send a new
    code" under the code. It stood in the screen's foot with four other links (the owner: "that clutter would be better off
    in a sticky footer"), far from the box it was about. Its words line up with the field's edge; its full height to tap. */

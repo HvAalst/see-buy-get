@@ -395,6 +395,8 @@ export const words: Record<string, string> = {
   "vendor.topup.check": "Angalia tena",
   "vendor.topup.phone": "Nambari ya simu ya kutumiwa ombi la malipo",
   "vendor.topup.phoneHint": "Tutajaribu kutuma ombi la kulipa kwa simu hii. Lisipofika, bado unaweza kulipa kwa nambari ya kumbukumbu.",
+  "vendor.topup.address": "Anwani ya duka lako la mtandaoni",
+  "vendor.topup.addressHint": "Lazima iwe kwenye kila ankara tunayokutengenezea. Tunaiuliza mara moja.",
   "vendor.topup.askPush": "Tuma ombi la {amount}",
   "vendor.topup.pushTitle": "Angalia simu yako",
   "vendor.topup.pushNote": "Ombi la kulipa {amount} limetumwa kwa simu yako",

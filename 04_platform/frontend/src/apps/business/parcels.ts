@@ -27,6 +27,8 @@ export interface ParcelAccount {
   /** Where drivers collect its parcels: one of its own places (2026-10-29). */
   collection?: ParcelCollection;
   /** 2026-11-12 — its own rate, agreed with our company (the owner's D3): read here, never changed here. */
+  /** 2026-12-23 — its own address is wanted before it pays money in: its invoices must carry it. */
+  addressNeeded?: boolean;
   rate?: { kind: 'card' | 'discount'; steps?: number[]; prices?: number[]; perExtraKg?: number; discountPct?: number; since: string; idle: boolean };
 }
 

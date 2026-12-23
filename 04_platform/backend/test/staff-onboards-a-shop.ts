@@ -33,5 +33,13 @@ export async function staffOnboardsShop(
   await own('location', location ?? reg.body.location);
   if (openingHours) await own('hours', { openingHours });
   if (shelf) await own('shelf', shelf);
+  // 2026-12-23 — what its invoices must carry comes before its papers where its country asks it (self-billing.service.ts needed): the shop
+  // answers as its app asks it, here with the address it stands at and no VAT number.
+  const details = `/v1/sbg/self-billing/shop/${encodeURIComponent(did)}`;
+  const view = await (ask() as unknown as { get(url: string): Test }).get(details).set(shop);
+  if (view.body?.details?.needed) {
+    const r = await ask().post(`${details}/details`).set(shop).send({ vatNumber: '' });
+    if (r.status !== 201 || r.body.needed) throw new Error(`the shop could not give its invoice details: ${r.status} ${JSON.stringify(r.body)}`);
+  }
   return { status: 201, body: { ...reg.body, location: location ?? reg.body.location, locatedBy: 'pin', ...(openingHours ? { openingHours } : {}), ...(shelf ? { shelf } : {}) } };
 }

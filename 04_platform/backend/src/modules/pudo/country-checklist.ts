@@ -281,11 +281,22 @@ export function bagsOvernightOf(country: string | undefined): BagsOvernight {
  *   on   each month, the company of ours in this country makes the invoice of every hub, courier, fleet, shop and partner it owes for
  *        its work, on that party's behalf (on, from the day the country is switched on). Off: none is made, and each party invoices
  *        the company itself, as before; the ones already made stay.
+ *   detailsFirst   2026-12-23 (the owner: "we can make it mandatory right? like not being able to continue/start") — nobody starts paid
+ *        work, or pays money in, before the details its invoice must carry are in: an address, and for those we pay how they stand with
+ *        VAT. On from the start; an answer from before the switch leaves it out, and reads as on.
  */
 export interface SelfBilling {
   on: boolean;
+  detailsFirst?: boolean;
 }
-export const SELF_BILLING_DEFAULT: Readonly<SelfBilling> = Object.freeze({ on: true });
+export const SELF_BILLING_DEFAULT: Readonly<Required<SelfBilling>> = Object.freeze({ on: true, detailsFirst: true });
+
+/** 2026-12-23 — whether this country asks for invoice details before the first paid work or payment (SelfBilling.detailsFirst). */
+export function invoiceDetailsFirst(country: string | undefined): boolean {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'self_billing') : undefined;
+  return set?.detailsFirst ?? SELF_BILLING_DEFAULT.detailsFirst;
+}
 
 /** 2026-12-22 — whether this country's company makes the invoices for what it pays: as two members of staff confirmed it, else on. */
 export function selfBillingOn(country: string | undefined): boolean {

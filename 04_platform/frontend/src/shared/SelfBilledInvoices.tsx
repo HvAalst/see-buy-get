@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { SbgClient, SbgError } from '../lib/sbg';
-import { createSelfBillingApi, type SelfBilledKind, type SelfBillingApi, type SelfBillingDetailsPatch } from '../lib/sbg/personas/self-billing';
+import { createSelfBillingApi, type SelfBilledKind, type SelfBillingApi } from '../lib/sbg/personas/self-billing';
 import { formatMoney, useT, type MessageKey } from './i18n';
 import { onLaunch } from './launch';
+import { DETAIL_FIELDS, InvoiceDetailsForm, missingSaid, type SelfBillingDetails } from './InvoiceDetailsForm';
 import { monthSaid } from './MonthlyInvoices';
 import { useBringIntoSight } from './soughtBox';
 import { Button, Card, Icon } from './ui';
 import { Abbreviated } from './ui/Abbr';
-import { refusalSentence } from './ui/ErrorNote';
 import { pageGot, PaperSheet, usePaper } from './ui/PaperSheet';
 
 /** One invoice as the server lists it (self-billing.ts on the server). */
@@ -22,15 +22,7 @@ export interface SelfBilledRow {
   vat: 'included' | 'reverse' | 'none';
 }
 
-export interface SelfBillingDetails {
-  name: string;
-  address?: string;
-  vatNumber?: string;
-  registrationNumber?: string;
-  editable: boolean;
-  /** 2026-12-23 — what its invoices still lack (backend invoice-details.ts): a server before that says nothing. */
-  missing?: Array<'address' | 'vat_number'>;
-}
+export type { SelfBillingDetails };
 
 export interface SelfBillingView {
   on: boolean;
@@ -44,16 +36,7 @@ export const SELF_BILLED_VAT_WORDS: Record<SelfBilledRow['vat'], MessageKey> = {
   none: 'selfBilled.vat.none',
 };
 
-const FIELDS = [
-  { key: 'name', label: 'selfBilled.details.name', max: 120 },
-  { key: 'address', label: 'selfBilled.details.address', max: 200 },
-  { key: 'vatNumber', label: 'selfBilled.details.vatNumber', max: 30 },
-  { key: 'registrationNumber', label: 'selfBilled.details.registration', max: 40 },
-] as const satisfies ReadonlyArray<{ key: keyof SelfBillingDetailsPatch; label: MessageKey; max: number }>;
-
 const SHOWN = 6;
-
-const MISSING_WORDS: Record<NonNullable<SelfBillingDetails['missing']>[number], MessageKey> = { address: 'selfBilled.details.address', vat_number: 'selfBilled.details.vatNumber' };
 
 /** What on the card a notice asked for (`?invoices=`): `details`, opened to fill in, or one invoice by its id; and which link it was. */
 export interface SoughtInvoices {
@@ -90,9 +73,6 @@ export function SelfBilledCard({ api, look = 'app', sought = null }: { api: Pick
   const [state, setState] = useState<'reading' | 'shown' | 'failed' | 'hidden'>('reading');
   const [all, setAll] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<Required<SelfBillingDetailsPatch>>({ name: '', address: '', vatNumber: '', registrationNumber: '' });
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const paper = usePaper();
 
   const read = () => {
@@ -110,11 +90,6 @@ export function SelfBilledCard({ api, look = 'app', sought = null }: { api: Pick
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(read, []);
 
-  const startEdit = (d: SelfBillingDetails) => {
-    setDraft({ name: d.name ?? '', address: d.address ?? '', vatNumber: d.vatNumber ?? '', registrationNumber: d.registrationNumber ?? '' });
-    setSaveError(null);
-    setEditing(true);
-  };
   const open = (row: SelfBilledRow) => paper.show(t('invoices.titleOf', { number: row.number }), async () => pageGot(await api.page(row.invoiceId), t('invoices.gone')));
 
   // What a notice asked for, once the card is read; an invoice made since it was read is looked for once more.
@@ -124,7 +99,7 @@ export function SelfBilledCard({ api, look = 'app', sought = null }: { api: Pick
     if (!sought || state !== 'shown' || !view || done.current === sought.seq) return;
     if (sought.what === 'details') {
       done.current = sought.seq;
-      if (view.details.editable) startEdit(view.details);
+      if (view.details.editable) setEditing(true);
       return;
     }
     const row = view.invoices.find((i) => i.invoiceId === sought.what);
@@ -169,17 +144,7 @@ export function SelfBilledCard({ api, look = 'app', sought = null }: { api: Pick
   const rows = view.invoices;
   const d = view.details;
   const missing = view.on ? (d.missing ?? []) : [];
-  const missingWhat = missing.map((m) => t(MISSING_WORDS[m])).join(', ');
-  const save = async (e: Event) => {
-    e.preventDefault();
-    setBusy(true);
-    setSaveError(null);
-    const r = await api.save({ name: draft.name.trim(), address: draft.address.trim(), vatNumber: draft.vatNumber.trim(), registrationNumber: draft.registrationNumber.trim() });
-    setBusy(false);
-    if (r.error) return setSaveError(refusalSentence(r.error as SbgError));
-    setView({ ...view, details: r.data as SelfBillingDetails });
-    setEditing(false);
-  };
+  const missingWhat = missingSaid(missing, t);
 
   if (look === 'console') {
     // A partner's office, at a desk: its invoices and its company record as they carry it, read only.
@@ -212,7 +177,7 @@ export function SelfBilledCard({ api, look = 'app', sought = null }: { api: Pick
           {t('selfBilled.details.title')}
         </p>
         {missing.length ? <p class="cerr">{t('selfBilled.details.missingPartner', { what: missingWhat })}</p> : null}
-        {FIELDS.map((f) => (
+        {DETAIL_FIELDS.map((f) => (
           <p class="chint" key={f.key}>
             {t(f.label)}: <b>{d[f.key] || t('selfBilled.details.none')}</b>
           </p>
@@ -258,47 +223,18 @@ export function SelfBilledCard({ api, look = 'app', sought = null }: { api: Pick
         </div>
       ) : null}
       {editing ? (
-        <form onSubmit={(e) => void save(e)}>
-          {FIELDS.map((f) => (
-            <div class="field" key={f.key}>
-              <label class="field__label" for={`self-billed-${f.key}`}>
-                {t(f.label)}
-              </label>
-              <input
-                id={`self-billed-${f.key}`}
-                class={f.key === 'vatNumber' || f.key === 'registrationNumber' ? 'input input--mono' : 'input'}
-                value={draft[f.key]}
-                maxLength={f.max}
-                autocomplete="off"
-                spellcheck={false}
-                {...(f.key === 'vatNumber' ? { autocapitalize: 'characters' } : {})}
-                onInput={(e) => setDraft({ ...draft, [f.key]: e.currentTarget.value })}
-              />
-            </div>
-          ))}
-          <p class="hint">
-            <Abbreviated text={t('selfBilled.details.vatWhy')} />
-          </p>
-          {missing.includes('vat_number') ? (
-            <p class="hint">
-              <Abbreviated text={t('selfBilled.details.noVat')} />
-            </p>
-          ) : null}
-          {saveError ? (
-            <div class="note note--warn" role="alert">
-              <p class="note__t">{saveError}</p>
-            </div>
-          ) : null}
-          <Button type="submit" busy={busy}>
-            {t('selfBilled.details.save')}
-          </Button>
-          <Button variant="link" full={false} onClick={() => setEditing(false)}>
-            {t('common.cancel')}
-          </Button>
-        </form>
+        <InvoiceDetailsForm
+          save={api.save}
+          details={{ ...d, missing }}
+          onSaved={(details) => {
+            setView({ ...view, details });
+            setEditing(false);
+          }}
+          onCancel={() => setEditing(false)}
+        />
       ) : (
         <>
-          {FIELDS.map((f) => (
+          {DETAIL_FIELDS.map((f) => (
             <div class="kv" key={f.key}>
               <span>{t(f.label)}</span>
               <b class={f.key === 'name' || f.key === 'address' ? undefined : 'mono-t'}>{d[f.key] || t('selfBilled.details.none')}</b>
@@ -309,7 +245,7 @@ export function SelfBilledCard({ api, look = 'app', sought = null }: { api: Pick
               <p class="hint">
                 <Abbreviated text={t('selfBilled.details.vatWhy')} />
               </p>
-              <Button variant="link" full={false} onClick={() => startEdit(d)}>
+              <Button variant="link" full={false} onClick={() => setEditing(true)}>
                 {t('selfBilled.details.change')}
               </Button>
             </>

@@ -32,6 +32,7 @@ const SAYS: ReadonlySet<string> = new Set<MessageKey>([
   'error.not_a_tester',
   'error.site_too_small',
   'error.no_room',
+  'error.invoice_details',
   'error.carrier_not_trading',
   'error.reason_required',
   'error.already_registered',
@@ -116,7 +117,7 @@ const OVERRIDE: Partial<Record<string, MessageKey>> = {
 // DRIVER_OFF_ROAD (2026-12-07): why a driver takes on nothing new, in the reader's language and voice — the driver, their office
 // by name, or only "cannot now" across a counter.
 // SAID (2026-12-08): not the server's — a refusal the app has already said in the reader's words (saidError, lib/sbg/errors.ts).
-const SERVER_SAYS = new Set<string>(['PASSWORD_LOCKED', 'LINK_PENDING', 'LINK_EXPIRED','PARCEL_LOST', 'COUNTRY_NOT_OPEN', 'AGREEMENT_REQUIRED', 'NEW_LABEL', 'SET_ASIDE', 'NOT_NEAR', 'CHECK_CODE_WRONG', 'UNIT_HELD', 'DRIVER_OFF_ROAD', 'SAID']);
+const SERVER_SAYS = new Set<string>(['PASSWORD_LOCKED', 'LINK_PENDING', 'LINK_EXPIRED','PARCEL_LOST', 'COUNTRY_NOT_OPEN', 'AGREEMENT_REQUIRED', 'NEW_LABEL', 'SET_ASIDE', 'NOT_NEAR', 'CHECK_CODE_WRONG', 'UNIT_HELD', 'DRIVER_OFF_ROAD', 'INVOICE_DETAILS_NEEDED', 'SAID']);
 
 export function errorSentence(error: SbgError): string {
   // A FILE refused for its size or its kind: said with the size and the most where the server gave them (2026-11-02).

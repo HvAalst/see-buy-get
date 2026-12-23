@@ -200,6 +200,8 @@ export interface VendorState {
   topUpTerms: TopUpTerms | null;
   /** 2026-12-14 — whether the top-up sheet asks for a phone: false where the money goes through a payment page. True until read. */
   topUpNeedsPhone: boolean;
+  /** 2026-12-23 — the sheet asks the store's address first: its invoices must carry one, and none is given. */
+  topUpNeedsAddress: boolean;
   orders: OrderRow[];
   /** The damage claim reports on this store's orders, newest first. Read with the orders. */
   damageReports: DamageReportRow[];
@@ -279,6 +281,7 @@ const INITIAL: VendorState = {
   funding: null,
   topUpTerms: null,
   topUpNeedsPhone: true,
+  topUpNeedsAddress: false,
   orders: [],
   damageReports: [],
   ordersTotal: 0,
@@ -490,6 +493,8 @@ export function useVendorApp() {
         // leave the sheet quietly promising a free top-up it cannot honour.
         topUpTerms: fundingR.error ? s.topUpTerms : topUpTermsOf(narrow<{ terms?: unknown }>(fundingR.data)?.terms),
         topUpNeedsPhone: fundingR.error ? s.topUpNeedsPhone : narrow<{ needsPhone?: boolean | null }>(fundingR.data)?.needsPhone !== false,
+        // 2026-12-23 — its address first, where its invoices lack one: asked in the sheet.
+        topUpNeedsAddress: fundingR.error ? s.topUpNeedsAddress : narrow<{ needsAddress?: boolean }>(fundingR.data)?.needsAddress === true,
         error: null,
         stale: false,
         refreshing: false,
@@ -1394,11 +1399,20 @@ export function useVendorApp() {
    * reference to quote, and the balance moves when the provider confirms it.
    */
   const topUp = useCallback(
-    async (amount: number, phone?: string) => {
+    async (amount: number, phone?: string, address?: string) => {
       if (!client || !creds || !(amount > 0)) return;
       await run('topup', async () => {
+        // 2026-12-23 — the address its invoices must carry, kept before the money is asked: a payment refused after it asks it no more.
+        if (address) {
+          const kept = await client.api.update(creds.vendorId, { address });
+          if (kept.error) return fail(kept.error);
+          setState((s) => ({ ...s, topUpNeedsAddress: false, vendor: s.vendor ? { ...s.vendor, address } : s.vendor }));
+        }
         const r = await client.api.topUp(creds.vendorId, amount, phone);
-        if (r.error) return fail(r.error);
+        if (r.error) {
+          if (r.error.code === 'INVOICE_DETAILS_NEEDED') setState((s) => ({ ...s, topUpNeedsAddress: true }));
+          return fail(r.error);
+        }
         const funding = narrow<VendorFundingView>(r.data);
         setState((s) => ({ ...s, funding }));
         // 2026-12-22 — a rail with a payment page (Mollie's iDEAL, the Netherlands): it opens, and the page sends them back here.

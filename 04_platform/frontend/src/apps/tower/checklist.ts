@@ -156,8 +156,10 @@ export const BAGS_SWITCHES = ['allowed', 'askWhereKept'] as const;
  */
 export interface SelfBilling {
   on: boolean;
+  /** 2026-12-23 — what an invoice must carry is asked before the first shift, papers or payment in; an answer from before leaves it out: on. */
+  detailsFirst?: boolean;
 }
-export const SELF_BILLING_DEFAULT: SelfBilling = { on: true };
+export const SELF_BILLING_DEFAULT: Required<SelfBilling> = { on: true, detailsFirst: true };
 
 /**
  * 2026-12-20 — a country's capital city or cities (backend CapitalCities): one to four names — a capital and a seat of government where a
@@ -359,7 +361,10 @@ export function answerLine(item: ChecklistItem, value: ChecklistAnswer['value'],
     const cities = (value as Partial<CapitalCities>).cities ?? [];
     return cities.length ? t('tower.checklist.capitals.line', { cities: cities.join(', ') }) : t('tower.checklist.capitals.none');
   }
-  if (item === 'self_billing') return t((value as Partial<SelfBilling>).on === false ? 'tower.checklist.self.lineOff' : 'tower.checklist.self.lineOn');
+  if (item === 'self_billing') {
+    const v = { ...SELF_BILLING_DEFAULT, ...(value as Partial<SelfBilling>) };
+    return [t(v.on ? 'tower.checklist.self.lineOn' : 'tower.checklist.self.lineOff'), t(v.detailsFirst ? 'tower.checklist.self.lineFirst' : 'tower.checklist.self.lineNotFirst')].join(' ');
+  }
   if (item === 'bags_overnight') {
     // 2026-12-18 (L97) — both switches said, each time (a value leaving one out reads its default).
     const v = { ...BAGS_OVERNIGHT_DEFAULT, ...(value as Partial<BagsOvernight>) };
@@ -436,6 +441,8 @@ export interface ChecklistDraft {
   bags: BagsOvernight;
   /** 2026-12-22 — self-billing on or off. */
   selfBilling: boolean;
+  /** 2026-12-23 — invoice details asked before anyone starts. */
+  detailsFirst: boolean;
   /** 2026-12-20 — the capital cities, as typed: always CAPITAL_CITIES_MOST boxes, the empty ones left out. */
   capitals: string[];
   /** 2026-12-20 — the town names merged, as typed: those set and TOWN_ROWS_SPARE empty pairs (more on a tap), up to TOWN_MERGES_MOST. */
@@ -468,6 +475,7 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
     senderPaysHolding: v.senderPaysHolding !== false,
     bags: { allowed: v.allowed ?? BAGS_OVERNIGHT_DEFAULT.allowed, askWhereKept: v.askWhereKept ?? BAGS_OVERNIGHT_DEFAULT.askWhereKept },
     selfBilling: v.on ?? SELF_BILLING_DEFAULT.on,
+    detailsFirst: v.detailsFirst ?? SELF_BILLING_DEFAULT.detailsFirst,
     capitals: Array.from({ length: CAPITAL_CITIES_MOST }, (_, i) => v.cities?.[i] ?? ''),
     towns: Array.from({ length: Math.min(TOWN_MERGES_MOST, (v.merges?.length ?? 0) + TOWN_ROWS_SPARE) }, (_, i) => ({ from: v.merges?.[i]?.from ?? '', to: v.merges?.[i]?.to ?? '' })),
     correctTowns: Array.from({ length: Math.min(TOWN_CORRECT_MOST, (v.correct?.length ?? 0) + TOWN_ROWS_SPARE) }, (_, i) => v.correct?.[i] ?? ''),
@@ -534,7 +542,7 @@ export function valueOf(item: ChecklistItem, d: ChecklistDraft): Record<string, 
     };
   if (item === 'waiting_limits') return Object.fromEntries(LIMIT_FIELDS.map((f) => [f, Number(d.limits[f])]));
   if (item === 'bags_overnight') return { ...d.bags };
-  if (item === 'self_billing') return { on: d.selfBilling };
+  if (item === 'self_billing') return { on: d.selfBilling, detailsFirst: d.detailsFirst };
   if (item === 'town_names') return { merges: pairsTyped(d.towns), correct: correctTyped(d.correctTowns) };
   if (item === 'capital_cities') return { cities: d.capitals.map((c) => c.trim().replace(/\s+/g, ' ')).filter(Boolean) };
   if (item === 'unclaimed_goods') return { keptDays: Number(d.keptDays), notice: d.notice, after: d.after, shopDoes: d.shopDoes, returnToSender: d.returnToSender, senderPaysHolding: d.senderPaysHolding };

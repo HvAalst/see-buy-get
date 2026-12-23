@@ -88,6 +88,8 @@ export const SW_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'selfBilled.ask.body': 'Bado inakosekana: {what}. Iweke kabla ya mwezi kuisha, nayo itakuwa kwenye ankara tunayokutengenezea tarehe 1.',
   'selfBilled.ask.bodyVat': 'Bado inakosekana: {what}. Iweke kabla ya mwezi kuisha, nayo itakuwa kwenye ankara tunayokutengenezea tarehe 1. Huna namba ya VAT? Hifadhi bila hiyo, nasi hatutauliza tena.',
   'selfBilled.ask.bodyPartner': 'Bado inakosekana kwenye rekodi ya kampuni yako: {what}. Ipe ofisi ya nchi yako, kwenye Mipangilio, kabla ya mwezi kuisha, nayo itakuwa kwenye ankara tunayokutengenezea tarehe 1.',
+  'selfBilled.office.title': '{driver} hawezi kuanza zamu: taarifa zako za ankara hazijakamilika',
+  'selfBilled.office.body': 'Bado inakosekana: {what}. Hakuna dereva wako anayeanza zamu kabla ya kujazwa. Unaijaza mara moja tu.',
 
   'shopStaff.fingerprintOff.title': 'Kufungua kwa alama ya kidole kumezimwa kwenye moja ya simu zako',
   'shopStaff.fingerprintOff.body': 'Kufungua kwa alama ya kidole kumezimwa kwenye simu au kivinjari kilichothibitishwa tarehe {day} kwa sababu mwenzako aliingia {where} kwenye kifaa hicho: vinginevyo yeyote anayeweza kufungua simu hiyo angeweza kuingia kama {as}. Nenosiri linafanya kazi huko kama kawaida.',

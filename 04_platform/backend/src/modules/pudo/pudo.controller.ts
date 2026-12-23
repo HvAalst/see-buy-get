@@ -112,6 +112,8 @@ import { Roles, Scopes, SignedIn } from '../../foundation/auth/scopes.decorator'
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { ForTheDeveloper, isStoreDeveloper } from '../../foundation/auth/for-the-developer';
 import { StoreActivityService } from './store-activity.service';
+import { StoreInvoiceService } from './store-invoice.service';
+import { SelfBillingService } from './self-billing.service';
 import { actingDid, actingTenant, auditActor, auditHand } from '../../foundation/auth/acting';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { namedStaff, staffOf } from './staff-of';
@@ -551,6 +553,9 @@ export class SbgController {
     @Optional() private readonly leftAboard?: LeftAboardService,
     // 2026-12-20 — a place's days counted again when its town changes (fact-days.service.ts recountPlace).
     @Optional() private readonly facts?: FactDaysService,
+    // 2026-12-23 — what a party's invoices must carry comes before its paid work, and a store's address before it pays money in.
+    @Optional() private readonly selfBilling?: SelfBillingService,
+    @Optional() private readonly storeInvoices?: StoreInvoiceService,
   ) {}
 
   /** 2026-12-11 (part 6) — where a company stands with the code of conduct; nothing where it cannot be read. */
@@ -792,7 +797,9 @@ export class SbgController {
     const site = dto.role === 'pudo' ? { address: profile?.agent?.physicalAddress, country: profile?.agent?.country } : dto.role === 'mdp' ? { address: profile?.mdp?.address, country: profile?.mdp?.country } : null;
     const address = site?.address?.trim();
     const found = address && this.places ? await this.places.search(address, [requireCountryCode(site?.country)]) : null;
-    const made = this.accounts.signup(dto, placedFrom(found));
+    // 2026-12-23 — A SHOP'S PAPERS GO IN AT THEIR OWN DOOR (submitKyc), never along with its sign-up: sent here, no picture was asked
+    // to be the shop's own, and its invoice details were not asked at all. No app sends them here.
+    const made = this.accounts.signup(dto.role === 'pudo' ? { ...dto, profile: { ...dto.profile, kyc: undefined } } : dto, placedFrom(found));
     if (agreed) this.agreements?.record(`account:${made.did}`, agreed, 'auth/signup', country);
     return made;
   }
@@ -1027,6 +1034,8 @@ export class SbgController {
     this.assertAgentActs(did, actor);
     const shop = this.agents.get(did);
     if (shop.status !== 'DRAFT') throw refused('INVALID_STATE', said('refuse.controller.agentIsExpectedDraft', { status: codeSaid('agent', shop.status) }));
+    // 2026-12-23 — what its invoices must carry comes first (self-billing.service.ts): no shop starts without it.
+    this.selfBilling?.assertDetails('shop', did);
     // EACH PAPER IS A PICTURE THIS SHOP UPLOADED. A name with no file behind it was taken as a paper — the seeder sent
     // three — and staff were then asked to approve a shop on pictures nobody could open. Somebody else's picture is not
     // this shop's paper either. It also makes the sending the shop's own act: staff cannot supply what they then check.
@@ -6431,6 +6440,8 @@ export class SbgController {
   @Post('vendors/:id/top-up')
   topUpVendor(@Param('id') id: string, @Body() dto: TopUpDto, @Actor() actor: IntrospectionResult) {
     this.assertVendorSelf(id, actor);
+    // 2026-12-23 — its address first: the invoice for what it pays carries it.
+    this.storeInvoices?.assertAddress(id);
     return this.funding.open({ payerKind: 'vendor', payerDid: id, amount: dto.amount, payerPhone: dto.phone });
   }
 
@@ -6445,6 +6456,8 @@ export class SbgController {
       terms: this.entities.topUpFeeFor(this.vendors.entityIdOf(this.vendors.get(id)), 0),
       // 2026-12-14 — whether the sheet asks for a phone: false where the money goes through a payment page.
       needsPhone: this.funding.payerNeedsPhone('vendor', id),
+      // 2026-12-23 — and whether it asks the address its invoices carry, before the first payment in.
+      needsAddress: this.storeInvoices?.addressNeeded(id) ?? false,
     };
   }
 
@@ -10270,6 +10283,9 @@ export class SbgController {
     // 2026-12-04 — whose vehicle it is, before anything about it is said: another fleet's driver was told its last reading
     // and the company asking for its daily check (the review of 12-04).
     if (vehicleId) this.fleet.assertMayDrive(did, vehicleId);
+    // 2026-12-23 — what the invoices of whoever we pay for it must carry comes before a shift. Never held back with goods still in their
+    // hands: what is aboard is brought in first.
+    if (this.selfBilling && !this.stillInHands(did)) this.selfBilling.assertMayStart(did);
     // The daily check a fleet asks for comes first: no check today, no shift — with its own code, so the app opens it.
     const unchecked = vehicleId ? this.care?.checkBlockerSaid(vehicleId) : undefined;
     if (unchecked) throw refused('VEHICLE_CHECK_NEEDED', unchecked);
@@ -10279,6 +10295,12 @@ export class SbgController {
     const shift = dto.vehicleId?.trim() ? this.fleet.couple(did, dto.vehicleId.trim(), undefined, dto.leg) : this.fleet.startSession(did, dto.vehicleQr!, dto.leg, dto.check);
     if (dto.odometerKm !== undefined && this.care) this.care.recordReading(shift.vehicleId, dto.odometerKm, { by: this.drivers.get(did).displayName, byDid: did, source: 'shift_start' });
     return shift;
+  }
+
+  /** Anything still with the driver: a bag or a load they carry or are to collect, a parcel in their hands (as shift-keeping reads it). */
+  private stillInHands(driverDid: string): boolean {
+    const badge = this.drivers.get(driverDid).badgeId;
+    return this.dispatch.claimsFor(driverDid).length > 0 || this.parcels.inHandsOf([driverDid, ...(badge ? [badge] : [])]);
   }
 
   /** The vehicles this driver has driven before — the "which one today?" list, before they reach the yard. */

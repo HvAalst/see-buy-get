@@ -306,6 +306,8 @@ export class BusinessParcelAccountView {
   @ApiPropertyOptional({ type: () => OwnBusinessRate }) rate?: OwnBusinessRate;
   /** 2026-11-15 — the collection code is emailed to receivers who are given an email and a name (plan R3). */
   @ApiPropertyOptional() emailCode?: boolean;
+  /** 2026-12-23 — its address comes before money is paid in: the invoice carries it (StoreInvoiceService.addressNeeded). */
+  @ApiPropertyOptional() addressNeeded?: boolean;
 }
 
 /** 2026-11-15 — email the collection code to receivers, or stop (plan R3). */

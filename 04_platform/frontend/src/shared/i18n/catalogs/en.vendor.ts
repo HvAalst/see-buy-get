@@ -464,6 +464,8 @@ export const enVendor = {
      so each line here has a counterpart above it and the screen shows whichever actually happened. */
   'vendor.topup.phone': 'Phone to send the payment request to',
   'vendor.topup.phoneHint': 'We will try to send a request to pay to this phone. If it does not arrive, you can still pay with the reference.',
+  'vendor.topup.address': 'Your store’s address',
+  'vendor.topup.addressHint': 'Every invoice we make for you must carry it. We ask it once.',
   'vendor.topup.askPush': 'Send a request for {amount}',
   'vendor.topup.pushTitle': 'Check your phone',
   'vendor.topup.pushNote': 'A request to pay {amount} was sent to your phone',

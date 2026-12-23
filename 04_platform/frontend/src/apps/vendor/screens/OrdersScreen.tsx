@@ -566,6 +566,7 @@ export function TopUpSheet({ open, onClose, state, actions }: { open: boolean; o
   const t = useT();
   const [amount, setAmount] = useState('100');
   const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
   const value = Number(amount);
   const waiting = state.funding?.status === 'awaiting' ? state.funding : null;
   const refused = state.funding?.status === 'failed' ? state.funding : null;
@@ -614,6 +615,16 @@ export function TopUpSheet({ open, onClose, state, actions }: { open: boolean; o
   return (
     <Sheet open={open} onClose={onClose} title={t('vendor.topup.title')}>
       <p class="t-body">{t('vendor.topup.body')}</p>
+      {/* 2026-12-23 — the address its invoices must carry, before the first payment in: asked here, once, and kept with the store. */}
+      {state.topUpNeedsAddress ? (
+        <div class="field">
+          <label class="field__label" for="vtopup-address">
+            {t('vendor.topup.address')}
+          </label>
+          <input id="vtopup-address" class="input" autocomplete="street-address" maxLength={200} value={address} onInput={(e) => setAddress(e.currentTarget.value)} />
+          <p class="hint">{t('vendor.topup.addressHint')}</p>
+        </div>
+      ) : null}
       {refused?.failureReason ? <Note tone="warn" icon="clock" title={t('vendor.topup.refused')} detail={refused.failureReason} /> : null}
       <div class="field">
         <label class="field__label" for="vtopup">
@@ -635,7 +646,7 @@ export function TopUpSheet({ open, onClose, state, actions }: { open: boolean; o
           <p class="hint">{t('vendor.topup.phoneHint')}</p>
         </div>
       ) : null}
-      <Button chevron={false} busy={state.busy === 'topup'} disabled={!(value > 0)} onClick={() => void actions.topUp(value, (state.topUpNeedsPhone && phone.trim()) || undefined)}>
+      <Button chevron={false} busy={state.busy === 'topup'} disabled={!(value > 0) || (state.topUpNeedsAddress && !address.trim())} onClick={() => void actions.topUp(value, (state.topUpNeedsPhone && phone.trim()) || undefined, (state.topUpNeedsAddress && address.trim()) || undefined)}>
         {value > 0 ? t(state.topUpNeedsPhone && phone.trim() ? 'vendor.topup.askPush' : 'vendor.topup.ask', { amount: money(value, state.vendor?.currency) }) : t('vendor.topup.addMoney')}
       </Button>
       <Button variant="link" onClick={onClose}>

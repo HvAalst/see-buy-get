@@ -26,6 +26,7 @@ import type { GeoPoint } from '../../../shared/geo';
 import type { AgentView, DayHours, Weekday, WeeklyHours } from '../types';
 import { useConnectivity } from '../../../shared/connectivity';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
+import { InvoiceDetailsFirst, useDetailsFirst } from '../../../shared/InvoiceDetailsFirst';
 import { RecordDeclarationCard } from '../../../shared/RecordDeclarationCard';
 import type { SbgClient } from '../../../lib/sbg';
 import { ComingInCard } from './ComingInCard';
@@ -294,7 +295,7 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
 
       {/* 2026-12-09 (w2-shop) — what the shop has still to set itself, each one tap from where it is set: a live fact, never dismissed. */}
       {staff ? null : <SetUp agent={agent} onOpen={openSetting} />}
-      {staff ? null : <Papers state={state} actions={actions} onSetUp={openSetting} />}
+      {staff ? null : <Papers state={state} actions={actions} onSetUp={openSetting} sbg={sbg ?? null} />}
       {/* Round 38 — a new shop's custody cap: what it holds, the most it may now, how it grows. A live fact, never dismissed. */}
       <CapNote view={state.custodyCap} />
       {gate ? <Note tone={gate.tone} icon={gate.tone === 'danger' ? 'lock' : gate.tone === 'info' ? 'clock' : 'wallet'} title={gate.title} detail={gate.detail} /> : null}
@@ -1022,7 +1023,7 @@ function Licence({ state, actions }: HomeScreenProps) {
  *
  * Papers with staff show that they are, and no button: sending them twice is not an action.
  */
-export function Papers({ state, actions, onSetUp }: HomeScreenProps & { onSetUp: (item: SetUpItem) => void }) {
+export function Papers({ state, actions, onSetUp, sbg }: HomeScreenProps & { onSetUp: (item: SetUpItem) => void }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   // 2026-12-09 (w2-shop) — what the papers wait for (its hours, its shelf): said here, with the send held, before anything is sent
@@ -1035,6 +1036,8 @@ export function Papers({ state, actions, onSetUp }: HomeScreenProps & { onSetUp:
   const [waiting, setWaiting] = useState<{ count: number; until?: string } | null>(null);
   const step = papersStep(state.agent);
   const asks = Boolean(step && step.kind !== 'with_staff' && step.kind !== 'pay_in');
+  // 2026-12-23 — what its invoices must carry comes before its papers: asked in the same sheet, read with this card.
+  const detailsFirst = useDetailsFirst(sbg, 'shop', state.agent?.did, asks, state.error?.code === 'INVOICE_DETAILS_NEEDED' ? 1 : 0);
   useEffect(() => {
     if (!asks) return;
     let live = true;
@@ -1070,6 +1073,7 @@ export function Papers({ state, actions, onSetUp }: HomeScreenProps & { onSetUp:
 
       {open ? (
         <Sheet open onClose={() => setOpen(false)} title={t('agent.papers.send')}>
+          <InvoiceDetailsFirst first={detailsFirst}>
           <p class="t-body">{t('agent.papers.sheetBody')}</p>
           <BsnCoverNote country={state.agent?.country} />
           <PaperField id="papers-id" document value={idCopy} label={t('agent.papers.idPhoto')} upload={(file) => actions.uploadPaper('kyc_id', file)} onCapture={setIdCopy} />
@@ -1107,6 +1111,7 @@ export function Papers({ state, actions, onSetUp }: HomeScreenProps & { onSetUp:
           <Button variant="link" onClick={() => setOpen(false)}>
             {t('agent.papers.notNow')}
           </Button>
+          </InvoiceDetailsFirst>
         </Sheet>
       ) : null}
     </>

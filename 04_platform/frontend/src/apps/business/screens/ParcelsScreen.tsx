@@ -15,7 +15,7 @@ import { pageOfSvg } from '../../../shared/ui/paperPreview';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { SitePicker } from '../../tower/screens/SitePicker';
 import type { BusinessClient, BusinessView } from '../api';
-import { mayAct, sectionsFor, type Section } from '../logic';
+import { mayAct, mayManage, sectionsFor, type Section } from '../logic';
 import {
   bookWord,
   EMPTY_PARCEL,
@@ -61,6 +61,7 @@ const when = (iso: string) => formatDate(iso, { day: 'numeric', month: 'short', 
 export function ParcelsScreen({ business, client, onGo }: { business: BusinessView; client: BusinessClient | null; onGo?: (section: Section) => void }) {
   const t = useT();
   const works = mayAct(business.you.role);
+  const owner = mayManage(business.you.role);
   const api = client ? parcelsApi(client.client.sbg) : null;
   const [account, setAccount] = useState<ParcelAccount | null>(null);
   // 2026-11-30 — the list comes from the server a page at a time, searched there: every parcel the business ever sent
@@ -232,11 +233,19 @@ export function ParcelsScreen({ business, client, onGo }: { business: BusinessVi
           </div>
         ) : null}
         {account.terms?.freeAbove && account.terms.amount ? <p class="chint">{t('business.parcels.terms', { fee: money(account.terms.amount, currency), above: money(account.terms.freeAbove, currency) })}</p> : null}
+        {/* 2026-12-23 — its address before any money in: an owner's to give, under its details, one tap away. */}
+        {works && account.addressNeeded ? <p class="chint">{t(owner ? 'business.parcels.addressFirst' : 'business.parcels.addressOwner')}</p> : null}
         {works && !topping ? (
           <div class="twr-panelend">
-            <button type="button" class="cbtn cbtn--ghost" onClick={() => setTopping(true)}>
-              {t('business.parcels.topUp')}
-            </button>
+            {!account.addressNeeded ? (
+              <button type="button" class="cbtn cbtn--ghost" onClick={() => setTopping(true)}>
+                {t('business.parcels.topUp')}
+              </button>
+            ) : owner && onGo ? (
+              <button type="button" class="cbtn cbtn--primary" onClick={() => onGo('details')}>
+                {t('business.parcels.addressGo')}
+              </button>
+            ) : null}
             <button type="button" class="cbtn cbtn--ghost" onClick={() => setBookOpen(!bookOpen)}>
               {t(bookOpen ? 'business.parcels.bookHide' : 'business.parcels.bookShow')}
             </button>

@@ -293,6 +293,72 @@ describe('self-billing: details asked before the month ends', () => {
     expect(w.svc.detailsMissing(Date.parse('2026-11-02T09:30:00Z')).map((r) => r.kind)).toEqual(['fleet', 'hub', 'shop']);
   });
 
+  /*
+   * 2026-12-23 — THEY COME FIRST (the owner: "we can make it mandatory right? like not being able to continue/start"): no shift, and no
+   * papers to staff, before they are in — where a company of ours makes the invoice and its country asks it.
+   */
+  it('come first: a courier starts no shift and a hub or a shop sends no papers without them; once saved, they do', () => {
+    const w = aWorld();
+    const refusedFirst = (fn: () => void) => expect(fn).toThrow(expect.objectContaining({ code: 'INVOICE_DETAILS_NEEDED', params: { field: 'vatNumber' } }));
+    refusedFirst(() => w.svc.assertMayStart('did:glos:courier'));
+    refusedFirst(() => w.svc.assertDetails('hub', 'mdp_1'));
+    refusedFirst(() => w.svc.assertDetails('shop', 'did:glos:shop'));
+    expect(w.svc.viewFor('hub', 'mdp_1', 'NL').details.needed).toBe(true);
+    expect(w.svc.setDetails('hub', 'mdp_1', { vatNumber: '' }).needed).toBe(false);
+    w.svc.setDetails('courier', 'did:glos:courier', { vatNumber: 'NL001234567B01' });
+    w.svc.setDetails('shop', 'did:glos:shop', {});
+    expect(() => {
+      w.svc.assertDetails('hub', 'mdp_1');
+      w.svc.assertDetails('shop', 'did:glos:shop');
+      w.svc.assertMayStart('did:glos:courier');
+    }).not.toThrow();
+    // A partner's are its company record, which staff keep: never held here.
+    expect(w.svc.needed('partner', 'ent_partner')).toEqual([]);
+  });
+
+  it('come first: not where the country turned it off, or makes no such invoice, or has no company of ours', () => {
+    const w = aWorld();
+    const courier = COURIER as { jurisdiction?: string };
+    const was = courier.jurisdiction;
+    try {
+      for (const rule of [{ on: true, detailsFirst: false }, { on: false }]) {
+        useCountryRuleBook(ruleBookOf({ NL: { self_billing: rule } }));
+        expect(w.svc.needed('courier', 'did:glos:courier')).toEqual([]);
+      }
+      useCountryRuleBook(undefined);
+      expect(w.svc.needed('courier', 'did:glos:courier')).toEqual(['vat_number']);
+      for (const country of ['KE', 'FR', undefined]) {
+        courier.jurisdiction = country;
+        expect(w.svc.needed('courier', 'did:glos:courier')).toEqual([]);
+      }
+    } finally {
+      useCountryRuleBook(undefined);
+      courier.jurisdiction = was;
+    }
+  });
+
+  it('come first for a fleet: its driver is told the office has to, and the office who stood waiting, once a day', async () => {
+    const w = aWorld();
+    const courier = COURIER as { managerDid?: string };
+    try {
+      courier.managerDid = 'did:glos:fleet';
+      // What the driver cannot fill in never opens a form in the driver's app: another code, and nothing asked of the driver.
+      expect(w.svc.needed('courier', 'did:glos:courier')).toEqual([]);
+      const start = (at: number) => expect(() => w.svc.assertMayStart('did:glos:courier', at)).toThrow(expect.objectContaining({ code: 'CANNOT_COUPLE', message: expect.stringContaining('office') }));
+      start(OCT_27);
+      start(OCT_27 + HOUR);
+      await Promise.resolve();
+      expect(w.told).toEqual([expect.objectContaining({ did: 'did:glos:fleet', kind: 'invoice_details', title: 'Amos cannot start a shift: your invoice details are missing', link: '/?go=earnings&invoices=details' })]);
+      start(OCT_27 + 24 * HOUR);
+      await Promise.resolve();
+      expect(w.told).toHaveLength(2);
+      w.svc.setDetails('fleet', 'did:glos:fleet', { address: 'Depot 1', vatNumber: 'NL9' + '12345678' });
+      expect(() => w.svc.assertMayStart('did:glos:courier', OCT_27)).not.toThrow();
+    } finally {
+      delete courier.managerDid;
+    }
+  });
+
   it('reminded again the next month it is owed for, with how many months running', async () => {
     const more = [...OCTOBER, entry('ent_nl', 'sort-labour', '2026-11-03T10:00:00Z', [[acct('ent_nl', 'expense.provider_fees'), 121], [acct('ent_nl', 'payable.provider', 'mdp_1'), -121]], 'p_9')];
     const w = aWorld({ entries: more });

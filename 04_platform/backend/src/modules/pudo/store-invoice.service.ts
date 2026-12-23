@@ -7,6 +7,7 @@ import { fiscalWayOf } from '../../foundation/fiscal/fiscal-ways';
 import { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { companyParty, type FeeInvoiceParty } from './fee-invoice.service';
+import { invoiceDetailsFirst } from './country-checklist';
 import { counterScope, invoiceNumber } from './invoice-number';
 import { heldFor, senderOf, type InvoiceSender } from './invoice-sender';
 import { NotificationService } from './notification.service';
@@ -141,6 +142,23 @@ export class StoreInvoiceService implements OnApplicationBootstrap, OnModuleDest
     return inv;
   }
 
+  /**
+   * 2026-12-23 — WHETHER ITS ADDRESS COMES FIRST: the invoice for what it pays must carry the buyer's address, so where its country asks
+   * details first (country-checklist.ts invoiceDetailsFirst) no money is paid in before one is given. Not where the tax authority takes
+   * each sale itself, nor where no company of ours sells to it.
+   */
+  addressNeeded(vendorId: string): boolean {
+    const vendor = this.vendors.get(vendorId);
+    const sister = this.entities.find(this.vendors.entityIdOrNone(vendor));
+    const country = sister?.jurisdiction;
+    return Boolean(country && fiscalWayOf(country) !== 'etims' && invoiceDetailsFirst(country) && !this.buyerOf(vendor).address?.trim());
+  }
+
+  /** Before a payment in is asked for: refused while the address is missing; its app asks it in the same sheet. */
+  assertAddress(vendorId: string): void {
+    if (this.addressNeeded(vendorId)) throw refused('INVOICE_DETAILS_NEEDED', said('refuse.storeInvoice.addressFirst'), { field: 'address' });
+  }
+
   /** A store's or a business's invoices, newest month first; `perSale` where its country's tax authority invoices each sale. */
   listFor(vendorId: string): StoreInvoiceList {
     const vendor = this.vendors.get(vendorId);
@@ -209,7 +227,18 @@ export class StoreInvoiceService implements OnApplicationBootstrap, OnModuleDest
   /** Who the invoice is made out to: a business by its company record, a store by the name and address it gave. */
   private buyerOf(vendor: Vendor): FeeInvoiceParty {
     const company = vendor.business ? this.entities.find(vendor.business.entityId) : undefined;
-    if (company) return companyParty(company, vendor.name);
+    if (company) {
+      // 2026-12-23 — what the business says about itself under its own details (its registration, tax number and address), where a company
+      // record of ours does not say it: its invoices went out without any of them. A tax number is a VAT number where it is written as one.
+      const own = company.business;
+      const tax = own?.taxNo?.toUpperCase().replace(/[\s.-]/g, '');
+      return {
+        ...(own?.registrationNo ? { registrationNumber: own.registrationNo } : {}),
+        ...(tax && /^[A-Z]{2}[A-Z0-9]{6,18}$/.test(tax) ? { vatNumber: tax } : {}),
+        ...(own?.address?.trim() ? { address: own.address.trim() } : {}),
+        ...companyParty(company, vendor.name),
+      };
+    }
     return { name: vendor.name, ...(vendor.address ? { address: vendor.address } : {}) };
   }
 

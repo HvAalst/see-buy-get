@@ -88,6 +88,8 @@ export const NL_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'selfBilled.ask.body': 'Nog nodig: {what}. Vul het in voor het einde van de maand, dan staat het op de factuur die we op de 1e voor je maken.',
   'selfBilled.ask.bodyVat': 'Nog nodig: {what}. Vul het in voor het einde van de maand, dan staat het op de factuur die we op de 1e voor je maken. Geen btw-nummer? Sla op zonder, dan vragen we het niet meer.',
   'selfBilled.ask.bodyPartner': 'Ontbreekt nog in de gegevens van je bedrijf: {what}. Geef het voor het einde van de maand door aan het kantoor van je land, bij Instellingen, dan staat het op de factuur die we op de 1e voor je maken.',
+  'selfBilled.office.title': '{driver} kan geen dienst beginnen: je factuurgegevens ontbreken',
+  'selfBilled.office.body': 'Nog nodig: {what}. Geen van je chauffeurs kan een dienst beginnen voordat het is ingevuld. Je vult het één keer in.',
 
   'shopStaff.fingerprintOff.title': 'Ontgrendelen met vingerafdruk is uitgezet op een van je telefoons',
   'shopStaff.fingerprintOff.body': 'Ontgrendelen met vingerafdruk is uitgezet op de telefoon of browser die op {day} is bevestigd, omdat een collega {where} op dat toestel heeft ingelogd: wie die telefoon kan ontgrendelen, kon anders inloggen als {as}. Het wachtwoord werkt daar zoals voorheen.',

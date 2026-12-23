@@ -395,6 +395,8 @@ export const words: Record<string, string> = {
   "vendor.topup.check": "Opnieuw controleren",
   "vendor.topup.phone": "Telefoon om het betaalverzoek naartoe te sturen",
   "vendor.topup.phoneHint": "We proberen een betaalverzoek naar deze telefoon te sturen. Komt het niet aan, dan kun je nog steeds betalen met de referentie.",
+  "vendor.topup.address": "Het adres van je webwinkel",
+  "vendor.topup.addressHint": "Het moet op elke factuur staan die wij voor je maken. We vragen het één keer.",
   "vendor.topup.askPush": "Stuur een verzoek voor {amount}",
   "vendor.topup.pushTitle": "Kijk op je telefoon",
   "vendor.topup.pushNote": "Er is een betaalverzoek van {amount} naar je telefoon gestuurd",

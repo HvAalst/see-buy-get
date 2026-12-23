@@ -88,6 +88,8 @@ export const AM_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'selfBilled.ask.body': 'አሁንም የጎደለው፦ {what}። ወሩ ከማለቁ በፊት ይሙሉት፤ በ1ኛው ቀን በምናዘጋጅልዎ ደረሰኝ ላይ ይወጣል።',
   'selfBilled.ask.bodyVat': 'አሁንም የጎደለው፦ {what}። ወሩ ከማለቁ በፊት ይሙሉት፤ በ1ኛው ቀን በምናዘጋጅልዎ ደረሰኝ ላይ ይወጣል። የተ.እ.ታ ቁጥር የለዎትም? ያለ እሱ ያስቀምጡ፤ እንደገና አንጠይቅዎትም።',
   'selfBilled.ask.bodyPartner': 'በድርጅትዎ መዝገብ ላይ አሁንም የጎደለው፦ {what}። ወሩ ከማለቁ በፊት በቅንብሮች ውስጥ ላለው የአገርዎ ቢሮ ይስጡት፤ በ1ኛው ቀን በምናዘጋጅልዎ ደረሰኝ ላይ ይወጣል።',
+  'selfBilled.office.title': '{driver} ፈረቃ መጀመር አይችልም፦ የደረሰኝ መረጃዎ ይጎድላል',
+  'selfBilled.office.body': 'አሁንም የጎደለው፦ {what}። እስኪሞላ ድረስ ማንኛውም ሹፌርዎ ፈረቃ አይጀምርም። የሚሞሉት አንድ ጊዜ ብቻ ነው።',
 
   'shopStaff.fingerprintOff.title': 'የጣት አሻራ መክፈት ከስልኮችዎ በአንዱ ላይ ጠፍቷል',
   'shopStaff.fingerprintOff.body': 'በ{day} የተረጋገጠው ስልክ ወይም አሳሽ ላይ የጣት አሻራ መክፈት ጠፍቷል፤ ምክንያቱም አንድ የሥራ ባልደረባ በእሱ ላይ {where} ገብቷል፦ ያንን ስልክ መክፈት የሚችል ሰው አለዚያ እንደ {as} መግባት ይችል ነበር። የይለፍ ቃሉ እዚያ እንደ ቀድሞው ይሠራል።',

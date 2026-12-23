@@ -395,6 +395,8 @@ export const words: Record<string, string> = {
   "vendor.topup.check": "እንደገና ይፈትሹ",
   "vendor.topup.phone": "የክፍያ ጥያቄው የሚላክበት ስልክ",
   "vendor.topup.phoneHint": "ወደዚህ ስልክ የክፍያ ጥያቄ ለመላክ እንሞክራለን። ካልደረሰ፣ አሁንም በማጣቀሻው መክፈል ይችላሉ።",
+  "vendor.topup.address": "የመደብርዎ አድራሻ",
+  "vendor.topup.addressHint": "በምናዘጋጅልዎ በእያንዳንዱ ደረሰኝ ላይ መኖር አለበት። አንድ ጊዜ ብቻ እንጠይቃለን።",
   "vendor.topup.askPush": "የ{amount} ጥያቄ ይላኩ",
   "vendor.topup.pushTitle": "ስልክዎን ይመልከቱ",
   "vendor.topup.pushNote": "የ{amount} የክፍያ ጥያቄ ወደ ስልክዎ ተልኳል",

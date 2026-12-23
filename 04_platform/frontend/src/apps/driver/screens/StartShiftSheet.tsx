@@ -2,11 +2,12 @@ import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, CodeBoxes, Icon, Pill, RefusalNote, ErrorNote, Sheet } from '../../../shared/ui';
 import { StepList } from '../../../shared/ui/StepList';
 import { StickerField } from '../../../shared/ui/StickerField';
-import type { SbgError } from '../../../lib/sbg';
+import type { SbgClient, SbgError } from '../../../lib/sbg';
 import { PIN_LENGTH } from '../../../shared/account/pin';
 import { useT } from '../../../shared/i18n';
 import { stickerProof, stickerScanned } from '../../../shared/sticker';
 import { equipmentWords } from '../../../shared/equipment';
+import { InvoiceDetailsFirst, useDetailsFirst } from '../../../shared/InvoiceDetailsFirst';
 import { outOfServiceSince } from '../../../shared/upkeep/OutOfServiceNote';
 import { isRidden, namedVehicleClass, stickerPlace } from '../vehicle-words';
 import { odometerOf } from '../logic';
@@ -41,10 +42,15 @@ export interface StartShiftSheetProps {
   onClose: () => void;
   state: DriverState;
   actions: DriverActions;
+  /** 2026-12-23 — to ask what their invoices must carry first, where we pay them themselves (InvoiceDetailsFirst.tsx). */
+  sbg?: SbgClient | null;
 }
 
-export function StartShiftSheet({ open, onClose, state, actions }: StartShiftSheetProps) {
+export function StartShiftSheet({ open, onClose, state, actions, sbg }: StartShiftSheetProps) {
   const t = useT();
+  // Read as the sheet opens, and again where the start was refused for it (a phone that could not read it before).
+  const [detailsAgain, setDetailsAgain] = useState(0);
+  const detailsFirst = useDetailsFirst(sbg, 'courier', state.driver?.managerDid ? undefined : state.driver?.did, open, detailsAgain);
   const steps = shiftSteps(state.legs.length > 0 || Boolean(state.trips?.length));
   const [at, setAt] = useState<ShiftStep>('vehicle');
   // Which vehicle, before walking to it: the one they drove yesterday is one tap, the sticker the way a new one joins.
@@ -100,6 +106,8 @@ export function StartShiftSheet({ open, onClose, state, actions }: StartShiftShe
       setCheckOpen(true);
       return;
     }
+    // What their invoices must carry comes first: asked in this sheet, the shift's own steps kept as they were.
+    if ((failed as SbgError | null)?.code === 'INVOICE_DETAILS_NEEDED') setDetailsAgain((n) => n + 1);
     setRefused(failed);
     if (!failed) {
       setOdo('');
@@ -111,6 +119,8 @@ export function StartShiftSheet({ open, onClose, state, actions }: StartShiftShe
 
   return (
     <Sheet open={open} onClose={onClose} title={t('driver.home.startTitle')}>
+      {/* Saved, the refusal that asked for them is answered: it is not said again over the last step. */}
+      <InvoiceDetailsFirst first={{ ...detailsFirst, setDetails: (d) => (setRefused(null), detailsFirst.setDetails(d)) }}>
       <div class="parts" data-start-steps>
         <StepList title={t('driver.home.startTitle')} steps={steps.map((s) => t(STEP_NAME[s]))} at={i} />
 
@@ -280,6 +290,7 @@ export function StartShiftSheet({ open, onClose, state, actions }: StartShiftShe
           </Button>
         </div>
       </div>
+      </InvoiceDetailsFirst>
       {/* Which vehicle, by its number alone: the sticker's secret proves the start of a shift in its own POST. */}
       <VehicleCheckSheet open={checkOpen} pick={vehicleId ? { vehicleId } : { vehicleQr: vehicleShown.code }} actions={actions} onClose={() => setCheckOpen(false)} />
     </Sheet>

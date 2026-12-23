@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Optional, Param, Post } from '@nestjs/common';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
@@ -9,6 +9,7 @@ import { MediaService } from './media.service';
 import type { MediaKind } from './media.types';
 import { Mdp } from './pudo.types';
 import { hubShown } from './site-shown';
+import { SelfBillingService } from './self-billing.service';
 import { pinApartOf } from './shop-set-up';
 import { staffOf } from './staff-of';
 
@@ -23,6 +24,7 @@ export class HubVettingController {
   constructor(
     private readonly mdps: MdpService,
     private readonly media: MediaService,
+    @Optional() private readonly selfBilling?: SelfBillingService,
   ) {}
 
   /**
@@ -37,6 +39,8 @@ export class HubVettingController {
     const hub = this.mdps.require(id);
     if (!actor?.did || actor.did !== hub.did) throw new GlosError('FORBIDDEN', 'Only the hub itself sends its papers');
     this.mdps.assertCanSend(hub);
+    // 2026-12-23 — what its invoices must carry comes first: no hub starts without it.
+    this.selfBilling?.assertDetails('hub', hub.mdpId);
     const link = { type: 'hub' as const, id: hub.did };
     const papers: Array<[string, MediaKind]> = [[dto.idCopyRef, 'kyc_id'], [dto.licenceRef, 'kyc_licence'], ...dto.photoRefs.map((ref): [string, MediaKind] => [ref, 'shop'])];
     if (new Set(papers.map(([ref]) => ref)).size !== papers.length) throw new GlosError('PHOTO_REQUIRED', 'Each paper is a photograph of its own: take each one');

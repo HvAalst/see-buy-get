@@ -2,6 +2,7 @@ import type { BooksService } from '../../foundation/books/books.service';
 import { ACCOUNT_CODES } from '../../foundation/books/books.types';
 import type { EntityService } from '../../foundation/entity/entity.service';
 import type { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
+import { ruleBookOf, useCountryRuleBook } from './country-checklist';
 import type { NotificationService } from './notification.service';
 import { senderOf } from './invoice-sender';
 import type { ParcelService } from './parcel.service';
@@ -219,6 +220,50 @@ describe('a store’s monthly invoice: made once a month', () => {
     expect(inv.buyer).toEqual({ name: 'Bakkerij De Korst B.V.', registrationNumber: '81234567', vatNumber: 'NL812345678B01', address: 'Markt 4, 3511 AA Utrecht, NL' });
     expect(w.told).toEqual([expect.objectContaining({ did: 'did:glos:biz', kind: 'store_invoice' })]);
     expect(w.told[0].body).toContain('It is in Parcels, under Invoices.');
+  });
+
+  it('2026-12-23 — a business with no company record of ours: by what it says about itself; a tax number that is no VAT number is left out', async () => {
+    const was = { ...BIZ } as Record<string, unknown>;
+    const biz = BIZ as unknown as Record<string, unknown>;
+    const make = async () => {
+      const w = aWorld([row({ vendorId: 'v_biz', entryId: 'z1', parcelId: 'p_z', at: '2026-10-02T10:00:00Z' })], { z1: { entityId: 'ent_nl', kind: 'shipping', taxMinor: -210 } });
+      return (await w.svc.issueDue(NOV_15))[0].buyer;
+    };
+    try {
+      delete biz.record;
+      biz.business = { registrationNo: '81234567', taxNo: 'nl 8123.45678 b01', address: 'Markt 4, 3511 AA Utrecht' };
+      expect(await make()).toEqual({ name: was.name ?? 'Bakkerij De Korst', registrationNumber: '81234567', vatNumber: 'NL812345678B01', address: 'Markt 4, 3511 AA Utrecht' });
+      biz.business = { registrationNo: '81234567', taxNo: '12345' };
+      expect(await make()).not.toHaveProperty('vatNumber');
+    } finally {
+      delete biz.business;
+      Object.assign(biz, was);
+    }
+  });
+
+  it('2026-12-23 — no money in before the address its invoice carries; not in Kenya, not where the country turned it off, not with one', () => {
+    const w = aWorld([], {});
+    const store = STORE as unknown as { address?: string };
+    const had = store.address;
+    try {
+      delete store.address;
+      expect(w.svc.addressNeeded('v_store')).toBe(true);
+      expect(() => w.svc.assertAddress('v_store')).toThrow(expect.objectContaining({ code: 'INVOICE_DETAILS_NEEDED', params: { field: 'address' } }));
+      useCountryRuleBook(ruleBookOf({ NL: { self_billing: { on: true, detailsFirst: false } } }));
+      expect(w.svc.addressNeeded('v_store')).toBe(false);
+      // Not making the invoices of those we pay changes nothing for a store that pays us.
+      useCountryRuleBook(ruleBookOf({ NL: { self_billing: { on: false } } }));
+      expect(w.svc.addressNeeded('v_store')).toBe(true);
+      useCountryRuleBook(undefined);
+      store.address = 'Hoek 2, Utrecht';
+      expect(w.svc.addressNeeded('v_store')).toBe(false);
+      expect(() => w.svc.assertAddress('v_store')).not.toThrow();
+      expect(w.svc.addressNeeded('v_ke')).toBe(false);
+    } finally {
+      useCountryRuleBook(undefined);
+      if (had === undefined) delete store.address;
+      else store.address = had;
+    }
   });
 });
 

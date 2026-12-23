@@ -395,6 +395,8 @@ export const words: Record<string, string> = {
   "vendor.topup.check": "Vérifier de nouveau",
   "vendor.topup.phone": "Téléphone où envoyer la demande de paiement",
   "vendor.topup.phoneHint": "Nous essaierons d’envoyer une demande de paiement à ce téléphone. Si elle n’arrive pas, vous pouvez toujours payer avec la référence.",
+  "vendor.topup.address": "L’adresse de votre boutique en ligne",
+  "vendor.topup.addressHint": "Elle doit figurer sur chaque facture que nous établissons pour vous. Nous la demandons une seule fois.",
   "vendor.topup.askPush": "Envoyer une demande de {amount}",
   "vendor.topup.pushTitle": "Regardez votre téléphone",
   "vendor.topup.pushNote": "Une demande de paiement de {amount} a été envoyée à votre téléphone",

@@ -11,6 +11,7 @@ import { bagLine, fillPercent, fillingBags, floorOpen, freeBags, homeSummary, hu
 import type { MdpActions, MdpState } from '../useMdpApp';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
 import { RecordDeclarationCard } from '../../../shared/RecordDeclarationCard';
+import { InvoiceDetailsFirst, useDetailsFirst } from '../../../shared/InvoiceDetailsFirst';
 import type { SbgClient } from '../../../lib/sbg';
 import { HubSpaceCard } from './HubSpaceCard';
 import { HubDownCard } from './HubDownCard';
@@ -34,7 +35,7 @@ export interface HomeScreenProps {
  * shop's papers card, in a hub's words. Papers with staff show that they are, and no button: sending them twice is not an
  * action. The hub's people are told whose move it is; the papers are the owner's, signed in as the hub.
  */
-function HubPapers({ state, actions }: HomeScreenProps) {
+export function HubPapers({ state, actions, sbg }: HomeScreenProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [idCopy, setIdCopy] = useState('');
@@ -44,6 +45,8 @@ function HubPapers({ state, actions }: HomeScreenProps) {
   const [waiting, setWaiting] = useState<{ count: number; until?: string } | null>(null);
   const step = hubPapersStep(state.hub);
   const asks = Boolean(step && step.kind !== 'with_staff' && !state.staff);
+  // 2026-12-23 — what its invoices must carry comes before its papers: asked in the same sheet, read with this card.
+  const detailsFirst = useDetailsFirst(sbg, 'hub', state.hub?.mdpId, asks, state.error?.code === 'INVOICE_DETAILS_NEEDED' ? 1 : 0);
   useEffect(() => {
     if (!asks) return;
     let live = true;
@@ -78,6 +81,7 @@ function HubPapers({ state, actions }: HomeScreenProps) {
 
       {open ? (
         <Sheet open onClose={() => setOpen(false)} title={t('mdp.papers.send')}>
+          <InvoiceDetailsFirst first={detailsFirst}>
           <p class="t-body">{t('mdp.papers.sheetBody')}</p>
           {/* 2026-11-04 — taken, chosen from the phone, or a PDF (the owner: "to avoid the low memory issue"). */}
           <BsnCoverNote country={state.hub?.country} />
@@ -102,6 +106,7 @@ function HubPapers({ state, actions }: HomeScreenProps) {
           <Button variant="link" onClick={() => setOpen(false)}>
             {t('mdp.papers.notNow')}
           </Button>
+          </InvoiceDetailsFirst>
         </Sheet>
       ) : null}
     </>
@@ -153,7 +158,7 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
       {/* 2026-11-20 — where a partner company contracts and pays: what it owes this hub, named (the payments plan, 3a). */}
       {state.staff || !sbg ? null : <PartnerOwedCard fetchOwed={() => sbg.request((raw) => raw.GET(PARTNER_OWED_PATH as never, {} as never) as never)} />}
 
-      {hub && !open ? <HubPapers state={state} actions={actions} /> : null}
+      {hub && !open ? <HubPapers state={state} actions={actions} sbg={sbg ?? null} /> : null}
       {/* 2026-12-10 (w6-hub round 3) — placed from its address: its approval waits for its own pin, said beside its papers, with
           the pin one tap away for its owner (the sheet its settings open). Its people read why; the pin is the owner's. */}
       {hub && !open && hub.locatedBy === 'address' ? <PinHold state={state} actions={actions} /> : null}

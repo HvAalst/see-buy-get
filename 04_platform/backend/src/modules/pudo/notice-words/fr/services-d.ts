@@ -83,6 +83,8 @@ export const FR_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'selfBilled.ask.body': 'Il manque encore : {what}. Ajoutez-le avant la fin du mois, et ce sera sur la facture que nous établissons pour vous le 1er.',
   'selfBilled.ask.bodyVat': 'Il manque encore : {what}. Ajoutez-le avant la fin du mois, et ce sera sur la facture que nous établissons pour vous le 1er. Pas de numéro de TVA ? Enregistrez sans, et nous ne le demanderons plus.',
   'selfBilled.ask.bodyPartner': 'Il manque encore dans la fiche de votre société : {what}. Donnez-le au bureau de votre pays, dans Paramètres, avant la fin du mois, et ce sera sur la facture que nous établissons pour vous le 1er.',
+  'selfBilled.office.title': '{driver} ne peut pas commencer son service : vos informations de facturation manquent',
+  'selfBilled.office.body': 'Il manque encore : {what}. Aucun de vos chauffeurs ne commence un service avant que ce soit complété. Vous le remplissez une seule fois.',
   'shopStaff.fingerprintOff.title': 'Déverrouillage par empreinte désactivé sur un de vos téléphones',
   'shopStaff.fingerprintOff.body': 'Le déverrouillage par empreinte a été désactivé sur le téléphone ou le navigateur confirmé le {day} parce qu’un collègue s’est connecté {where} sur celui-ci : sinon, toute personne pouvant déverrouiller ce téléphone pourrait se connecter comme {as}. Le mot de passe fonctionne là comme avant.',
   'shopStaff.where.hub': 'sur le plateau du hub',

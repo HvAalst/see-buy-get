@@ -229,6 +229,8 @@ export const ERROR_CODES = {
   DRIVER_PASS_WRONG: { status: 403, title: 'That is not the code on the driver’s phone' },
   // The fleet asks for a daily check of a vehicle before a shift, and there is none today: the app opens the check.
   VEHICLE_CHECK_NEEDED: { status: 409, title: 'Check the vehicle first' },
+  // 2026-12-23 — what the party's invoices must carry is not in yet (an address; how it stands with VAT): the app opens the form.
+  INVOICE_DETAILS_NEEDED: { status: 409, title: 'Your invoice details come first' },
 
   // --- 403 Forbidden: media ---------------------------------------------------------------------
   MEDIA_LOCKED: { status: 403, title: 'This image is kept as evidence and cannot be removed yet' },

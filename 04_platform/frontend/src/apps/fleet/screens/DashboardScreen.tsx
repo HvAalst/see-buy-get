@@ -6,6 +6,7 @@ import { useState, useEffect, useMemo } from 'preact/hooks';
 import { Button, Card, ErrorNote, ExplainerReset, Icon, Listing, Note, PhotoField, PlaceMap, Pill, ReadAloud, Sheet, PhoneField } from '../../../shared/ui';
 import { formatDate, readerLocale, useT } from '../../../shared/i18n';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
+import { FleetDetailsFirst } from '../../../shared/InvoiceDetailsFirst';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
 import { systemApi, systemSummary, type SystemView } from '../system';
 import { DirectoryCard } from './DirectoryCard';
@@ -81,6 +82,8 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null }: Dashb
       {/* 2026-12-07 — stopped by SeeBuyGet staff (W5): since when and staff's words, at the top until they let the fleet work
           again. A live fact: it is not dismissed. */}
       {d?.stopped ? <FleetStoppedNote stop={d.stopped} /> : null}
+      {/* 2026-12-23 — its invoice details, before any driver of its starts a shift: a driver cannot fill them in. */}
+      <FleetDetailsFirst sbg={sbg ?? null} did={state.manager?.did} />
       {/* Round 39 — the security declaration, while it asks for their hand: at joining, and every year. */}
       <DeclarationCard sbg={sbg ?? null} />
 

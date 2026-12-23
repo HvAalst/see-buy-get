@@ -17,6 +17,7 @@ import {
   driverHoursBad,
   driverHoursOf,
   DRIVER_DAY_FIELDS,
+  invoiceDetailsFirst,
   RECORD_WHO,
   SETTING_ITEMS,
   SHOP_DOES,
@@ -334,9 +335,11 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
       return checked as ChecklistValues[K];
     }
     if (item === 'self_billing') {
-      // 2026-12-22 — one switch, a yes or a no.
+      // 2026-12-22 — a yes or a no; 2026-12-23 — and whether the details come first: left out, it stays as it is in force.
       if (typeof v.on !== 'boolean') throw bad('on');
-      return { on: v.on } as ChecklistValues[K];
+      const detailsFirst = v.detailsFirst === undefined ? invoiceDetailsFirst(country) : v.detailsFirst;
+      if (typeof detailsFirst !== 'boolean') throw bad('detailsFirst');
+      return { on: v.on, detailsFirst } as ChecklistValues[K];
     }
     if (item === 'bags_overnight') {
       // 2026-12-18 (L97) — the two switches, each a yes or a no; one left out is the one in force (else the default).

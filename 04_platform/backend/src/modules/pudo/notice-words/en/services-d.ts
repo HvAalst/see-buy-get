@@ -94,6 +94,8 @@ export const EN_SERVICES_D = {
   'selfBilled.ask.body': 'Still missing: {what}. Add it before the month ends, and it is on the invoice we make for you on the 1st.',
   'selfBilled.ask.bodyVat': 'Still missing: {what}. Add it before the month ends, and it is on the invoice we make for you on the 1st. No VAT number? Save without it, and we do not ask again.',
   'selfBilled.ask.bodyPartner': 'Still missing from your company’s record: {what}. Give it to your country’s office, under Settings, before the month ends, and it is on the invoice we make for you on the 1st.',
+  'selfBilled.office.title': '{driver} cannot start a shift: your invoice details are missing',
+  'selfBilled.office.body': 'Still missing: {what}. No shift of your drivers starts before it is in. You fill it in once.',
 
   // shop-staff.controller.ts
   'shopStaff.fingerprintOff.title': 'Fingerprint unlock turned off on one of your phones',

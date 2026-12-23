@@ -626,6 +626,7 @@ export const en = {
   'error.password_wrong': 'That is not the password. Try again.',
   'error.driver_pass': 'Scan the badge on the driver’s phone: their badge number on its own hands over nothing.',
   'error.vehicle_check': 'Check the vehicle first: your fleet asks for a daily check before a shift.',
+  'error.invoice_details': 'First fill in what your invoices carry.',
   // Five wrong passwords at one account. The server's own sentence says how long is left, and is what is shown
   // (`SERVER_SAYS`); this is the line for when it sent none.
   'error.password_locked': 'Too many wrong passwords. This sign-in is locked for now: wait, or reset the password.',
@@ -2379,6 +2380,12 @@ export const en = {
   'selfBilled.details.save': 'Save',
   'selfBilled.details.change': 'Change what your invoices carry',
   'selfBilled.details.partner': 'Your invoices carry your company’s record as we hold it. To change it, contact your country’s office in Settings.',
+  'selfBilled.first.title': 'First, your invoice details',
+  'selfBilled.first.why': 'Each month we make the invoice for what we owe you, and it must carry your address and how you stand with VAT. So we ask both before you start. You fill them in once.',
+  'selfBilled.first.still': 'Still missing: {what}.',
+  'selfBilled.first.save': 'Save and go on',
+  'selfBilled.first.fleetTitle': 'Your drivers cannot start a shift yet',
+  'selfBilled.first.go': 'Fill in the invoice details',
   // A business's own tax number, by the name its country gives it ("KRA PIN"). Shown only where the country has one.
   'fiscal.number.yours': 'Your {name}',
   'fiscal.number.none': 'Not given',

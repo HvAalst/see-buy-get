@@ -1,5 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { bagsOvernightOf, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, returnToSenderOn, selfBillingOn, senderPaysHoldingOn } from './country-checklist';
+import { bagsOvernightOf, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, returnToSenderOn, selfBillingOn, senderPaysHoldingOn } from './country-checklist';
 import { criminalRecordAsked, criminalRecordCountries, driverHoursBad, driverHoursOf, DRIVER_HOURS_DEFAULT, hoursForVehicle, ruleBookOf, vehicleIsHeavy, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 
 /*
@@ -352,6 +352,15 @@ describe('a country’s tick list', () => {
     list.confirm('NL', 'self_billing', boris, NOW);
     expect(selfBillingOn('nl')).toBe(false);
     expect(selfBillingOn('BG')).toBe(true);
+    // 2026-12-23 — invoice details first: on until turned off, whatever the other switch says; left out of an answer, as it stands.
+    expect([invoiceDetailsFirst('NL'), invoiceDetailsFirst('BG'), invoiceDetailsFirst(undefined)]).toEqual([true, true, true]);
+    expect(() => list.tick('NL', 'self_billing', { value: { on: true, detailsFirst: 'no' }, source: 'Our tax adviser asks it' }, amina, NOW)).toThrow();
+    list.tick('NL', 'self_billing', { value: { on: true, detailsFirst: false }, source: 'Our tax adviser asks it' }, amina, NOW);
+    list.confirm('NL', 'self_billing', boris, NOW);
+    expect([invoiceDetailsFirst('nl'), selfBillingOn('NL')]).toEqual([false, true]);
+    list.tick('NL', 'self_billing', { value: { on: false }, source: 'Our tax adviser asks it' }, amina, NOW);
+    list.confirm('NL', 'self_billing', boris, NOW);
+    expect(invoiceDetailsFirst('NL')).toBe(false);
     expect(list.view('NL').total).toBe(lines);
   });
 

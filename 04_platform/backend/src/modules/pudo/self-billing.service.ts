@@ -8,7 +8,7 @@ import { MollieConnectService } from '../../foundation/mollie/mollie-connect.ser
 import { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
-import { selfBillingOn } from './country-checklist';
+import { invoiceDetailsFirst, selfBillingOn } from './country-checklist';
 import { DriverService } from './driver.service';
 import { companyParty, type FeeInvoiceParty } from './fee-invoice.service';
 import { FleetManagerService } from './fleet-manager.service';
@@ -50,6 +50,7 @@ export class SelfBillingDetailsView {
   @ApiPropertyOptional() registrationNumber?: string;
   @ApiProperty({ description: 'Whether the party may change them here: a partner keeps its company record instead.' }) editable: boolean;
   @ApiProperty({ enum: DETAILS_MISSING, isArray: true, description: 'What its invoices still lack: an address, or a word on its VAT number (saved without one, it is said).' }) missing: DetailsMissing[];
+  @ApiProperty({ description: 'Whether they come first: no shift starts, and no papers go to staff, before what is missing is in.' }) needed: boolean;
 }
 
 export class SelfBillingView {
@@ -70,6 +71,8 @@ interface Payee {
 
 /** Where a notice about its invoices opens in each party's own app: the screen they are on, and (`invoices=`) what on it. */
 const OPENS: Record<SelfBilledPayee, string> = { hub: '/?go=settings', courier: '/?go=earnings', fleet: '/?go=earnings', shop: '/?go=earnings', partner: '/?go=money' };
+
+const whatMissing = (missing: DetailsMissing[]) => listOf(missing.map((m) => said(m === 'address' ? 'selfBilled.ask.address' : 'selfBilled.ask.vatNumber')));
 
 const clean = (s: unknown, max: number): string | undefined => {
   if (typeof s !== 'string') return undefined;
@@ -102,6 +105,8 @@ export class SelfBillingService implements OnApplicationBootstrap, OnModuleDestr
   private readonly details = new PersistentMap<string, PayeeInvoiceDetails>('payee-invoice-details');
   /** Who was reminded that its details are not complete, by `${entityId}|${kind}:${payeeId}`: the last month it was. */
   private readonly asked = new PersistentMap<string, DetailsAsked>('payee-invoice-details-asked');
+  /** The day a fleet's office was last told a driver stood waiting for its details. */
+  private readonly officeTold = new Map<string, string>();
   private timer?: ReturnType<typeof setInterval>;
   private running = false;
   private held = new Map<string, number>();
@@ -212,7 +217,7 @@ export class SelfBillingService implements OnApplicationBootstrap, OnModuleDestr
     const p = payee?.party;
     return {
       on: selfBillingOn(country ?? payee?.country),
-      details: { name: p?.name ?? '', ...(p?.address ? { address: p.address } : {}), ...(p?.vatNumber ? { vatNumber: p.vatNumber } : {}), ...(p?.registrationNumber ? { registrationNumber: p.registrationNumber } : {}), editable: kind !== 'partner', missing: payee ? detailsMissing(payee.party, payee.vatSaid) : [] },
+      details: { name: p?.name ?? '', ...(p?.address ? { address: p.address } : {}), ...(p?.vatNumber ? { vatNumber: p.vatNumber } : {}), ...(p?.registrationNumber ? { registrationNumber: p.registrationNumber } : {}), editable: kind !== 'partner', missing: payee ? detailsMissing(payee.party, payee.vatSaid) : [], needed: this.needed(kind, payeeId).length > 0 },
       invoices,
     };
   }
@@ -290,6 +295,53 @@ export class SelfBillingService implements OnApplicationBootstrap, OnModuleDestr
   private stillMissing(a: DetailsAsked): boolean {
     const payee = this.payeeOf(a.payeeId, a.kind);
     return Boolean(payee && detailsMissing(payee.party, payee.vatSaid).length);
+  }
+
+  /**
+   * WHAT COMES FIRST (2026-12-23, the owner: "we can make it mandatory right? like not being able to continue/start"): what a party's
+   * invoices still lack where its country asks it before paid work starts, and a company of ours there makes them. Nothing for a fleet's
+   * driver, whose fleet is paid, nor for a partner, whose company record staff keep.
+   */
+  needed(kind: SelfBilledPayee, payeeId: string): DetailsMissing[] {
+    if (kind === 'partner' || (kind === 'courier' && this.drivers.find(payeeId)?.managerDid)) return [];
+    const payee = this.payeeOf(payeeId, kind);
+    const country = payee?.country?.toUpperCase();
+    if (!payee || !country || !invoiceDetailsFirst(country) || !this.billing().some((c) => c.country === country)) return [];
+    return detailsMissing(payee.party, payee.vatSaid);
+  }
+
+  /** Before a shop or a hub sends its papers: refused while its details are missing, saying which; its app opens the form. */
+  assertDetails(kind: SelfBilledPayee, payeeId: string): void {
+    const missing = this.needed(kind, payeeId);
+    if (missing.length) throw refused('INVOICE_DETAILS_NEEDED', said('refuse.selfBilling.detailsFirst', { what: whatMissing(missing) }), { field: missing[0] === 'address' ? 'address' : 'vatNumber' });
+  }
+
+  /**
+   * Before a shift: a courier who works for themselves, or the fleet the driver drives for, since it is who we pay. A fleet's driver
+   * cannot fill it in, so is told the office has to, and the office is told who stood waiting: once a day, opening the form.
+   */
+  assertMayStart(driverDid: string, now: number = Date.now()): void {
+    const fleetDid = this.drivers.find(driverDid)?.managerDid;
+    if (!fleetDid) return this.assertDetails('courier', driverDid);
+    const missing = this.needed('fleet', fleetDid);
+    if (!missing.length) return;
+    void this.tellOffice(fleetDid, driverDid, missing, now);
+    throw refused('CANNOT_COUPLE', said('refuse.selfBilling.officeFirst'));
+  }
+
+  private async tellOffice(fleetDid: string, driverDid: string, missing: DetailsMissing[], now: number): Promise<void> {
+    const day = new Date(now).toISOString().slice(0, 10);
+    if (!this.notifications || this.officeTold.get(fleetDid) === day) return;
+    this.officeTold.set(fleetDid, day);
+    try {
+      await this.notifications.notify(
+        fleetDid,
+        { kind: 'invoice_details', ...noticeOf(said('selfBilled.office.title', { driver: this.drivers.find(driverDid)?.displayName ?? '' }), said('selfBilled.office.body', { what: whatMissing(missing) })), link: `${OPENS.fleet}&invoices=details`, tag: `invoice-details:${fleetDid}` },
+        { replaces: true },
+      );
+    } catch (err) {
+      this.logger.warn(`the fleet ${fleetDid} was not told its invoice details come first: ${(err as Error).message}`);
+    }
   }
 
   /** One invoice as a page, for the party it is made out from only. */
@@ -401,7 +453,7 @@ export class SelfBillingService implements OnApplicationBootstrap, OnModuleDestr
   /** The reminder itself, opening its details in one tap: what is missing, and that saving without a VAT number is an answer. */
   private async askDetails(payee: Payee, payeeId: string, missing: DetailsMissing[], month: string): Promise<void> {
     if (!this.notifications || !payee.tellDid) return;
-    const what = listOf(missing.map((m) => said(m === 'address' ? 'selfBilled.ask.address' : 'selfBilled.ask.vatNumber')));
+    const what = whatMissing(missing);
     const body = payee.kind === 'partner' ? said('selfBilled.ask.bodyPartner', { what }) : said(missing.includes('vat_number') ? 'selfBilled.ask.bodyVat' : 'selfBilled.ask.body', { what });
     try {
       await this.notifications.notify(

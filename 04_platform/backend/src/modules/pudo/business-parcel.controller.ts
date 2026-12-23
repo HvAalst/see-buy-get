@@ -55,7 +55,9 @@ export class BusinessParcelController {
   @Roles('business')
   @Get('business/me/parcels/account')
   account(@Actor() actor: IntrospectionResult): BusinessParcelAccountView {
-    return this.parcels.account(memberActor(this.businesses.requireMember(actor)));
+    const who = memberActor(this.businesses.requireMember(actor));
+    const account = this.parcels.account(who);
+    return account.open && this.storeInvoices.addressNeeded(this.parcels.requireAccount(who).vendorId) ? { ...account, addressNeeded: true } : account;
   }
 
   /** Open it. Asked again, it answers the one there is. */
@@ -69,7 +71,10 @@ export class BusinessParcelController {
   @Roles('business')
   @Post('business/me/parcels/top-up')
   topUp(@Body() dto: BusinessTopUpDto, @Actor() actor: IntrospectionResult): Promise<BusinessParcelAccountView> {
-    return this.parcels.topUp(memberActor(this.businesses.requireMember(actor)), dto.amount, dto.phone);
+    const who = memberActor(this.businesses.requireMember(actor));
+    // 2026-12-23 — its address first: the invoice for what it pays carries it.
+    this.storeInvoices.assertAddress(this.parcels.requireAccount(who).vendorId);
+    return this.parcels.topUp(who, dto.amount, dto.phone);
   }
 
   /** The account's book: top-ups, parcels paid, money back. */

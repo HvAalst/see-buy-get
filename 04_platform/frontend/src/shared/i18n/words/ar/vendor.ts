@@ -395,6 +395,8 @@ export const words: Record<string, string> = {
   "vendor.topup.check": "التحقق مرة أخرى",
   "vendor.topup.phone": "الهاتف الذي يُرسل إليه طلب الدفع",
   "vendor.topup.phoneHint": "سنحاول إرسال طلب دفع إلى هذا الهاتف. وإن لم يصل، فيمكنك الدفع بالمرجع.",
+  "vendor.topup.address": "عنوان متجرك",
+  "vendor.topup.addressHint": "يجب أن يظهر على كل فاتورة نُعدّها لك. نطلبه مرة واحدة.",
   "vendor.topup.askPush": "إرسال طلب بمبلغ {amount}",
   "vendor.topup.pushTitle": "تحقق من هاتفك",
   "vendor.topup.pushNote": "أُرسل إلى هاتفك طلب بدفع {amount}",

@@ -18,7 +18,7 @@ import type { TowerActions, TowerState } from './useTowerApp';
 const row: PresenceRow = { jurisdiction: 'NL', level: 'matched', capabilities: {} as PresenceRow['capabilities'], hasEntity: false, recorded: true };
 const open = (item: string) => ({ item, state: 'open' as const, changes: [] });
 const list = (): CountryChecklist =>
-  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
+  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
 
 describe('a country’s switches on the record and on bags overnight, under Where we operate', () => {
   let host: HTMLElement;
@@ -102,5 +102,19 @@ describe('a country’s switches on the record and on bags overnight, under Wher
     await tap(send());
     await settle();
     expect(ticked[0]).toEqual(['NL', 'bags_overnight', expect.objectContaining({ value: { allowed: false, askWhereKept: true } })]);
+  });
+
+  it('2026-12-23 — invoice details first: said as on while nothing is set; turned off on its own, the invoices still made', async () => {
+    await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
+    await settle();
+    const self = () => rowOf('tower.checklist.item.self_billing');
+    expect(self().textContent).toContain(t('tower.checklist.self.lineFirst'));
+    await tap(withText(self(), 'button', t('tower.checklist.tick')));
+    expect(self().textContent).toContain(t('tower.checklist.self.firstHint'));
+    await check(self(), 'tower.checklist.self.first');
+    await typeInto(inputOf(self(), 'tower.checklist.f.why'), 'Our tax adviser lets couriers start first');
+    await tap(withText(self(), 'button', t('tower.checklist.send')));
+    await settle();
+    expect(ticked[0]).toEqual(['NL', 'self_billing', expect.objectContaining({ value: { on: true, detailsFirst: false } })]);
   });
 });

@@ -20,7 +20,7 @@ export type SbgErrorCode =
   | 'BAG_MISADDRESSED' | 'ALREADY_IN_BAG' | 'STAGING_FULL' | 'BAG_WAITS_FOR_ROOM' | 'SHELF_FULL' | 'NO_CAPACITY_AVAILABLE' | 'OTP_INVALID' | 'OTP_LOCKED' | 'PIN_INVALID' | 'UNAUTHORIZED'
   | 'AUTH_FAILED' | 'AUTH_CODE_INVALID' | 'AUTH_NOT_ACTIVE' | 'PAYMENT_REQUIRED' | 'WALLET_INSUFFICIENT'
   | 'FORBIDDEN' | 'WRONG_PUDO' | 'AGENT_LOCKED' | 'PIN_LOCKED' | 'PIN_WRONG' | 'DEVICE_NOT_KNOWN' | 'UNLOCK_OFF' | 'UNLOCK_FAILED' |'PASSWORD_WRONG' | 'SECRET_WRONG' | 'PASSWORD_LOCKED' | 'LINK_PENDING' | 'LINK_EXPIRED' | 'PIN_GUESSABLE' | 'ROLE_NOT_HELD' | 'DRIVER_PASS_NEEDED' | 'DRIVER_PASS_WRONG' | 'VEHICLE_CHECK_NEEDED' | 'MEDIA_LOCKED' | 'CARGO_REQUIRES_DEDICATED' | 'SITE_TOO_SMALL' | 'NOT_A_TESTER' | 'CARGO_INCOMPATIBLE' | 'VEHICLE_MISSING_CAPABILITY' | 'NOT_FOUND' | 'CONFLICT' | 'DUPLICATE' | 'INCOMPLETE_MANIFEST' | 'INVITE_LIMIT'
-  | 'MEDIA_EXPIRED' | 'MEDIA_TOO_LARGE' | 'UNSUPPORTED_MEDIA' | 'RATE_LIMITED' | 'PRICE_CHANGED' | 'SMS_NOT_SENT' | 'COUNTRY_NOT_OPEN' | 'AGREEMENT_REQUIRED'
+  | 'MEDIA_EXPIRED' | 'MEDIA_TOO_LARGE' | 'UNSUPPORTED_MEDIA' | 'RATE_LIMITED' | 'PRICE_CHANGED' | 'SMS_NOT_SENT' | 'COUNTRY_NOT_OPEN' | 'AGREEMENT_REQUIRED' | 'INVOICE_DETAILS_NEEDED'
   | 'INTERNAL'
   | 'NETWORK' | 'TIMEOUT' | 'OFFLINE' | 'CLIENT_OUTDATED'; // client-synthesised (no HTTP response)
 
@@ -109,6 +109,8 @@ const PRESENTATION: Partial<Record<SbgErrorCode, ErrorPresentation>> = {
   DRIVER_PASS_WRONG: { icon: 'keypad', tone: 'warn', say: 'error.driver_pass' },
   // The fleet asks for a daily check before a shift: the app opens the check itself; elsewhere this is said.
   VEHICLE_CHECK_NEEDED: { icon: 'warning', tone: 'warn', say: 'error.vehicle_check' },
+  // 2026-12-23 — what their invoices must carry comes first: the app asks it there; elsewhere the server's sentence says what (ErrorNote).
+  INVOICE_DETAILS_NEEDED: { icon: 'warning', tone: 'warn', say: 'error.invoice_details' },
   PASSWORD_TOO_SHORT: { icon: 'lock', tone: 'warn', say: 'error.password_short' },
   PASSWORD_GUESSABLE: { icon: 'lock', tone: 'warn', say: 'error.password_guessable' },
   SECRET_WRONG: { icon: 'lock', tone: 'warn', say: 'error.secret_wrong' },
