@@ -38,6 +38,7 @@ import { FreightClearingDetail } from './screens/FreightClearing';
 import { ExportsScreen } from './screens/ExportsScreen';
 import { ParcelsScreen } from './screens/ParcelsScreen';
 import '../../shared/screens.css';
+import { BootScreen } from '../../shared/ui/BootScreen';
 import '../../shared/console.css';
 import '../tower/tower.css';
 import './business.css';
@@ -145,7 +146,7 @@ export function App() {
     if (panel && open && state.section !== 'details') actions.go('details');
   }, [panel, open]);
 
-  if (state.phase === 'boot') return <div class="twr-boot" aria-busy="true" />;
+  if (state.phase === 'boot') return <BootScreen text={t('business.loading')} />;
   if (state.phase === 'signin') return <SignInScreen state={state} actions={actions} />;
   // A business just signed up stays on its sign-up (2026-11-02) — the same screen, so the wizard keeps its place — until
   // its papers and the ask are done or left for later.

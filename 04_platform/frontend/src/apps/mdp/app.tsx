@@ -1,6 +1,7 @@
 import { AppLayer } from '../../shared/ui/AppLayer';
 import type { SbgClient } from '../../lib/sbg';
 import { AgreementGate } from '../../shared/documents/Agreement';
+import { BootScreen } from '../../shared/ui/BootScreen';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
 import { ExplainerReset, OutboxNote, ConnectivityNote, BottomNav, Button, Checklist, FeedbackFlash, Icon, NotificationBell, PaperSheet, Pill, Sheet, TopBar, type NavItem } from '../../shared/ui';
 import type { StaffAtCounter } from '../agent/staff';
@@ -553,12 +554,7 @@ function Toasts({ state, actions, noNav }: { state: MdpState; actions: MdpAction
 
 function Boot() {
   const t = useT();
-  return (
-    <div class="boot">
-      <span class="boot__spin" aria-hidden="true" />
-      <p>{t('mdp.boot')}</p>
-    </div>
-  );
+  return <BootScreen text={t('mdp.boot')} />;
 }
 
 function UpdateGate() {

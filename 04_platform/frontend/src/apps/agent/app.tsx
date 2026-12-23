@@ -1,6 +1,7 @@
 import { AppLayer } from '../../shared/ui/AppLayer';
 import type { SbgClient } from '../../lib/sbg';
 import { AgreementGate } from '../../shared/documents/Agreement';
+import { BootScreen } from '../../shared/ui/BootScreen';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
 import { ExplainerReset, ConnectivityNote, BottomNav, Button, Checklist, FeedbackFlash, Icon, NotificationBell, OutboxNote, Pill, Sheet, TopBar, type NavItem } from '../../shared/ui';
 import { useEffect, useMemo, useState } from 'preact/hooks';
@@ -306,12 +307,7 @@ function Toasts({ state, actions, noNav }: { state: AgentState; actions: AgentAc
 
 function Boot() {
   const t = useT();
-  return (
-    <div class="boot">
-      <span class="boot__spin" aria-hidden="true" />
-      <p>{t('agent.boot')}</p>
-    </div>
-  );
+  return <BootScreen text={t('agent.boot')} />;
 }
 
 function UpdateGate() {

@@ -1,6 +1,7 @@
 import { AppLayer } from '../../shared/ui/AppLayer';
 import { useState } from 'preact/hooks';
 import { AgreementGate } from '../../shared/documents/Agreement';
+import { BootScreen } from '../../shared/ui/BootScreen';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
 import { ConnectivityNote, BottomNav, Button, Checklist, Icon, NotificationBell, PaperSheet, Pill, TopBar, type NavItem } from '../../shared/ui';
 import { AccountMenu } from '../../shared/account/AccountMenu';
@@ -220,12 +221,7 @@ function Toasts({ state, actions, noNav }: { state: VendorState; actions: Vendor
 
 function Boot() {
   const t = useT();
-  return (
-    <div class="boot">
-      <span class="boot__spin" aria-hidden="true" />
-      <p>{t('vendor.boot')}</p>
-    </div>
-  );
+  return <BootScreen text={t('vendor.boot')} />;
 }
 
 function UpdateGate() {

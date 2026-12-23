@@ -2,6 +2,7 @@ import { AppLayer } from '../../shared/ui/AppLayer';
 import { EarningsScreen } from './screens/EarningsScreen';
 import { recordContractFor } from './contractAsk';
 import { AgreementGate } from '../../shared/documents/Agreement';
+import { BootScreen } from '../../shared/ui/BootScreen';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { onLaunch } from '../../shared/launch';
@@ -248,12 +249,7 @@ function Toasts({ state, actions, noNav }: { state: FleetState; actions: FleetAc
 
 function Boot() {
   const t = useT();
-  return (
-    <div class="boot">
-      <span class="boot__spin" aria-hidden="true" />
-      <p>{t('fleet.boot')}</p>
-    </div>
-  );
+  return <BootScreen text={t('fleet.boot')} />;
 }
 
 function UpdateGate() {

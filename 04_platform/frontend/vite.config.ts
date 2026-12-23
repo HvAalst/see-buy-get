@@ -5,6 +5,7 @@ import { defineConfig, type Plugin, type PluginOption } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA, type ManifestOptions } from 'vite-plugin-pwa';
 import { sendHead } from './scripts/send-head.mjs';
+import { bootShell } from './scripts/boot-shell.mjs';
 // 2026-12-10 — the site's language paths, from the one list (sitePaths.ts PAGE_LOCALES).
 import { OWN_PAGE, OWN_PAGE_DIRS, ownPageVisit } from './src/apps/home/sitePaths';
 
@@ -525,6 +526,14 @@ function sendHeadPlugin(): Plugin {
   return { name: 'sbg-send-head', transformIndexHtml: (html) => sendHead(html, process.env.SBG_PUBLIC_URL ?? '') };
 }
 
+/**
+ * 2026-12-24 — THE VAN IN THE PAGE until the app's script runs (scripts/boot-shell.mjs). Before Vite reads the page ('pre'), so
+ * its pictures get their hashed names there as they do in the app. Only when building: the dev server has no use for it.
+ */
+function bootShellPlugin(): Plugin {
+  return { name: 'sbg-boot-shell', transformIndexHtml: { order: 'pre', handler: (html, ctx) => (ctx.server ? html : bootShell(html, APP_ID)) } };
+}
+
 function cleanRootAssetsPlugin(): Plugin {
   return {
     name: 'sbg-clean-root-assets',
@@ -578,7 +587,8 @@ function installablePlugins(): PluginOption[] {
         // above and served at `${BASE}push-sw.js`, which is where importScripts resolves it.
         importScripts: ['push-sw.js'],
         cleanupOutdatedCaches: true,
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // 2026-12-24 — and the van of the opening screen, by name: it is there before anything else, so it is kept on the phone.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}', '**/assets/van-*.{avif,webp}'],
         /**
          * The root app (`home`) builds INTO dist/, so an unrestricted glob swept up all six
          * sibling apps — 97 entries / 1.5 MB, including their service workers. That is bloat
@@ -734,6 +744,7 @@ export default defineConfig({
       APP_ID === 'home' ? { prerender: { enabled: true, renderTarget: '#app', prerenderScript: resolve(APP_DIR, 'prerender.tsx').replace(/\\/g, '/') } } : undefined,
     ),
     cleanRootAssetsPlugin(),
+    bootShellPlugin(),
     ...(APP_ID === 'genesis' ? [sendHeadPlugin()] : []),
     ...(APP_ID === 'mdp' ? [versionFilePlugin()] : []),
     ...(INSTALLABLE ? installablePlugins() : NOTICES_ONLY ? noticesOnlyPlugins() : []),

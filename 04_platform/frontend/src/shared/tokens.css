@@ -432,9 +432,9 @@ strong {
    ========================================================================== */
 
 @media (prefers-reduced-motion: reduce) {
-  *:not([data-spin]):not(.btn__spin):not(.boot__spin),
-  *:not([data-spin]):not(.btn__spin):not(.boot__spin)::before,
-  *:not([data-spin]):not(.btn__spin):not(.boot__spin)::after {
+  *:not([data-spin]):not(.btn__spin),
+  *:not([data-spin]):not(.btn__spin)::before,
+  *:not([data-spin]):not(.btn__spin)::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

@@ -75,6 +75,7 @@ export function sendHead(html, site = '') {
   };
   const head = [...(SITE ? [`<link rel="canonical" href="${here}" />`] : []), `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`].map((l) => `    ${l}`).join('\n');
   out = swap(out, '  </head>', `${head}\n  </head>`);
-  out = swap(out, '<div id="app"></div>', `<div id="app">${SEND_SUMMARY}</div>`);
+  // Before what the page already shows in the installed app (the van, scripts/boot-shell.mjs).
+  out = swap(out, '<div id="app">', `<div id="app">${SEND_SUMMARY}`);
   return out;
 }

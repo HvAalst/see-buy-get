@@ -2,6 +2,7 @@ import { PasskeyOffer } from '../../shared/account/PasskeyOffer';
 import { AppLayer } from '../../shared/ui/AppLayer';
 import type { SbgClient } from '../../lib/sbg';
 import { AgreementGate } from '../../shared/documents/Agreement';
+import { BootScreen } from '../../shared/ui/BootScreen';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
 import { useMemo, useState } from 'preact/hooks';
 import { ConnectivityNote, BottomNav, Button, Checklist, FeedbackFlash, Icon, NotificationBell, OutboxNote, Pill, TopBar, type NavItem } from '../../shared/ui';
@@ -340,12 +341,7 @@ function Toasts({ state, actions, noNav }: { state: DriverState; actions: Driver
 
 function Boot() {
   const t = useT();
-  return (
-    <div class="boot">
-      <span class="boot__spin" aria-hidden="true" />
-      <p>{t('driver.boot')}</p>
-    </div>
-  );
+  return <BootScreen text={t('driver.boot')} />;
 }
 
 /**

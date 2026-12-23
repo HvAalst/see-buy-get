@@ -5,6 +5,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { onLaunch } from '../../shared/launch';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
 import { AgreementGate } from '../../shared/documents/Agreement';
+import { BootScreen } from '../../shared/ui/BootScreen';
 import { BottomNav, ConnectivityNote, Icon, NotificationBell, TopBar, type NavItem } from '../../shared/ui';
 import { useT } from '../../shared/i18n';
 import type { SbgClient } from '../../lib/sbg';
@@ -113,7 +114,7 @@ export function App() {
   );
 }
 
-/** The authenticated tabs gate on sign-in; a stored session restores silently (a brief boot spinner). */
+/** The authenticated tabs gate on sign-in; a stored session restores silently (the van, for a moment). */
 function Router({ state, actions, account, sbg, guideAsked = 0, onGuideShown, onChatRead }: { state: SendState; actions: SendActions; account: AccountApi; sbg: SbgClient | null; guideAsked?: number; onGuideShown?: () => void; onChatRead?: () => void }) {
   if (state.screen === 'track') return <TrackScreen state={state} actions={actions} />;
   if (state.screen === 'parcels' || state.screen === 'messages' || state.screen === 'account' || state.screen === 'load') {
@@ -129,10 +130,5 @@ function Router({ state, actions, account, sbg, guideAsked = 0, onGuideShown, on
 
 function Boot() {
   const t = useT();
-  return (
-    <div class="boot" role="status" aria-live="polite">
-      <span class="boot__spin" aria-hidden="true" />
-      <p>{t('send.boot')}</p>
-    </div>
-  );
+  return <BootScreen text={t('send.boot')} />;
 }
