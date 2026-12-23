@@ -22,7 +22,7 @@ function doors(opts: { readsEarnings?: boolean } = {}) {
   const selfBilling = {
     viewFor: (k: string, id: string, c?: string) => (calls.push(`view:${k}:${id}:${c ?? ''}`), { on: true, invoices: [] }),
     html: (inv: string, k: string, id: string) => (calls.push(`html:${inv}:${k}:${id}`), '<p>'),
-    setDetails: (k: string, id: string) => (calls.push(`set:${k}:${id}`), { name: 'x', editable: true }),
+    setDetails: (k: string, id: string) => (calls.push(`set:${k}:${id}`), { name: 'x', editable: true, missing: [] }),
   } as unknown as SelfBillingService;
   const mdps = { find: (id: string) => (id === 'mdp_1' ? { mdpId: 'mdp_1', did: 'did:glos:hub', country: 'NL' } : undefined) } as unknown as MdpService;
   const agents = { find: (did: string) => (did === 'did:glos:shop' ? { did, country: 'NL' } : undefined) } as unknown as AgentService;

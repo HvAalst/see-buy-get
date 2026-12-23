@@ -5,6 +5,7 @@ import { Roles } from '../../foundation/auth/scopes.decorator';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { fiscalWayOf } from '../../foundation/fiscal/fiscal-ways';
 import { FEE_TAX_RATE, FeeInvoiceService } from './fee-invoice.service';
+import { DetailsMissingRow } from './invoice-details';
 import { heldFor, InvoicingView, senderOf } from './invoice-sender';
 import { SelfBillingService } from './self-billing.service';
 import { StoreInvoiceService } from './store-invoice.service';
@@ -25,6 +26,16 @@ export class InvoicingController {
     private readonly feeInvoices: FeeInvoiceService,
     @Optional() private readonly selfBilling?: SelfBillingService,
   ) {}
+
+  /**
+   * 2026-12-23 — WHO WE PAY WHOSE INVOICE LACKS AN ADDRESS, OR A WORD ON ITS VAT NUMBER (invoice-details.ts): staff who keep the money,
+   * each row in the country of the company that owes it. The console's Money screen shows it, and the staff notice opens it.
+   */
+  @Roles('operator')
+  @Get('invoice-details/missing')
+  detailsMissing(): DetailsMissingRow[] {
+    return this.selfBilling?.detailsMissing() ?? [];
+  }
 
   @Roles('operator', 'entity_admin')
   @Get('entities/:entityId/invoicing')

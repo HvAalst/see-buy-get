@@ -128,4 +128,8 @@ export const FR_REFUSALS_PAYOUTS: Record<keyof typeof EN_REFUSALS_PAYOUTS, strin
   'staffNotice.takeOutsInLine.title': '{count, plural, one {Le retrait d’un point relais a été mis en accord avec son versement} other {Les retraits de # points relais ont été mis en accord avec leurs versements}}',
   'staffNotice.takeOutsInLine.bodyIn': 'En {country}, le contrôle de la nuit a corrigé {count, plural, one {# retrait} other {# retraits}} : chacun indiquait encore demandé alors que son versement avait été payé ou était revenu. Le serveur s’est peut-être arrêté entre les deux, ou l’étape qui suit un versement a échoué. Ouvrez-les dans Argent.',
   'staffNotice.takeOutsInLine.body': 'Le contrôle de la nuit a corrigé {count, plural, one {# retrait} other {# retraits}} : chacun indiquait encore demandé alors que son versement avait été payé ou était revenu. Le serveur s’est peut-être arrêté entre les deux, ou l’étape qui suit un versement a échoué. Ouvrez-les dans Argent.',
+  'staffNotice.detailsAsked.title': 'Informations de facture manquantes : {count} rappels',
+  'staffNotice.detailsAsked.body': 'En {country}, {count, plural, one {# de ceux que nous payons a reçu un rappel} other {# de ceux que nous payons ont reçu un rappel}} dans leur application : il manque une adresse ou un numéro de TVA à la facture que nous établissons pour eux le 1er. Argent montre qui doit encore répondre.',
+  'staffNotice.detailsLast.title': 'Informations de facture toujours manquantes : {count}',
+  'staffNotice.detailsLast.body': 'En {country}, {count, plural, one {# de ceux que nous payons n’a pas répondu} other {# de ceux que nous payons n’ont pas répondu}} au rappel, et leurs factures sont établies le 1er. Appelez-les : Argent montre qui.',
 };

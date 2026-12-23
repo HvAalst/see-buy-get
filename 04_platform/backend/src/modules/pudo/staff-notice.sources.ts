@@ -148,6 +148,8 @@ export interface NoticeReads {
    * (ShopTakeOutService.broughtInLine).
    */
   takeOutFixes?: { broughtInLine(now: number): Array<{ entityId: string; country: string; day: string; count: number }> };
+  /** 2026-12-23 — in a month's last days: how many we pay were reminded of their invoice details, then how many still lack some. */
+  invoiceDetails?: { detailsNotices(now: number): Array<{ entityId: string; country: string; month: string; step: 'asked' | 'last'; count: number }> };
 }
 
 /** The sources, from what this server has. */
@@ -358,6 +360,20 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'takeouts',
       screen: 'money',
       read: (now) => fixes.broughtInLine(now).map((f) => ({ id: `takeoutfix:${f.entityId}:${f.day}`, country: f.country, count: f.count, opens: f.entityId, alone: true })),
+    });
+  }
+
+  // 2026-12-23 — THE INVOICE DETAILS OF THOSE WE PAY, NOT COMPLETE AS THE MONTH ENDS (the owner: "automate the reminder and notify staff"):
+  // the parties are reminded first; the money staff of the company's country are told how many the same day, and once more two days
+  // before the month ends how many have still not answered, to call them. Each opens who they are on Money, marked, in one tap.
+  if (r.invoiceDetails) {
+    const details = r.invoiceDetails;
+    add({
+      key: 'invoice-details',
+      route: 'GET sbg/invoice-details/missing',
+      group: 'detailsasked',
+      screen: 'money',
+      read: (now) => details.detailsNotices(now).map((d) => ({ id: `invoicedetails:${d.entityId}:${d.month}:${d.step}`, country: d.country, count: d.count, opens: d.entityId, alone: true, ...(d.step === 'last' ? { group: 'detailslast' as const } : {}) })),
     });
   }
 

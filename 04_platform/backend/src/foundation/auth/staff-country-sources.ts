@@ -180,6 +180,8 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/record-declarations/missing': list({ at: 'items', row: { field: 'country' } }),
   // 2026-12-17 (y6) — the nights that brought shops' take-outs in line: each row in its company's country.
   'GET sbg/shop-take-outs/brought-in-line': list({ row: { field: 'country' } }),
+  // 2026-12-23 — whose invoice details are not complete: each in the country of the company that owes it.
+  'GET sbg/invoice-details/missing': list({ row: { field: 'country' } }),
   'POST sbg/fleet/drivers/:did/record-checked': record('driver', 'did'),
   // 2026-12-09 — the closed fleets with money held: each in its own country; a final settlement is the fleet’s, by its DID.
   'GET sbg/closed-fleets/held': list({ at: 'items', row: { field: 'country' } }),

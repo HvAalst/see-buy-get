@@ -9,6 +9,7 @@ import { ConsoleDetail } from '../ConsoleDetail';
 import { TaxInvoicesPanel } from './TaxInvoicesPanel';
 import { SiteStopLine } from './SiteStopStaff';
 import { ClosedFleetsHeld } from './ClosedFleetsHeld';
+import { InvoiceDetailsMissing, type SoughtDetails } from './InvoiceDetailsMissing';
 import { ShopTakeOutsWaiting, type SoughtTakeOuts } from './ShopTakeOutsWaiting';
 import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
@@ -29,7 +30,8 @@ import type { TowerActions, TowerState } from '../useTowerApp';
  * deployment it is the provider's callback, and it is deliberately the same door.
  */
 // 2026-12-17 (y6) — `askedTakeOuts`: the company whose take-outs a staff notice asked for (`?go=money&takeouts=`), marked when shown.
-export function MoneyScreen({ state, actions, askedTakeOuts }: { state: TowerState; actions: TowerActions; askedTakeOuts?: SoughtTakeOuts | null }) {
+// 2026-12-23 — `askedDetails`: the company whose missing invoice details one asked for (`?go=money&invoices=`), brought into sight.
+export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails }: { state: TowerState; actions: TowerActions; askedTakeOuts?: SoughtTakeOuts | null; askedDetails?: SoughtDetails | null }) {
   const t = useT();
   const pricing = state.pricing;
   const books = state.books;
@@ -225,6 +227,10 @@ export function MoneyScreen({ state, actions, askedTakeOuts }: { state: TowerSta
 
       {/* 2026-12-16 (G-3) — the shops' take-outs still waiting to be paid, why a run passed each by, and "Put back" with why. */}
       {isOperator && holds(state.who?.roles, 'money') && state.entityId ? <ShopTakeOutsWaiting entityId={state.entityId} api={actions.client()?.api} again={state.payouts} sought={askedTakeOuts} /> : null}
+
+      {/* 2026-12-23 — who this company pays whose invoice, made by us on the 1st, would lack an address or a VAT number: reminded in the
+          month's last days; whoever is left is called. */}
+      {isOperator && holds(state.who?.roles, 'money') && state.entityId ? <InvoiceDetailsMissing entityId={state.entityId} load={actions.client()?.api.invoiceDetailsMissing} sought={askedDetails} /> : null}
 
       {/* Money coming IN — the mirror of the panel above, and the reason the two KPIs at the top can be
           believed at all. Placed after the payouts because a company reads "can I pay everybody" first

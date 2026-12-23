@@ -47,6 +47,8 @@ const EVERY: Required<NoticeReads> = {
   unclaimedRule: { missing: none },
   // 2026-12-17 (y6) — the nights that brought shops' take-outs in line with their payouts.
   takeOutFixes: { broughtInLine: none },
+  // 2026-12-23 — those we pay whose invoice details are not complete as the month ends.
+  invoiceDetails: { detailsNotices: none },
 };
 
 describe('staff notice sources', () => {

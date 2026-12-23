@@ -74,3 +74,20 @@ export function useOpenTakeOutsFromLink<S extends string>(offered: readonly S[],
     });
   }, [reaches]);
 }
+
+/**
+ * 2026-12-23 — A NOTICE ABOUT THE INVOICE DETAILS OF THOSE WE PAY OPENS WHO THEY ARE: the link `?go=money&invoices=<company>` opens Money at
+ * that company, its list brought into sight. Only for somebody offered Money; anybody else is left where they are.
+ */
+export function useOpenInvoiceDetailsFromLink<S extends string>(offered: readonly S[], go: (screen: S) => void, open: (entityId: string) => void): void {
+  const latest = useRef({ go, open });
+  latest.current = { go, open };
+  const reaches = offered.includes('money' as S);
+  useEffect(() => {
+    if (!reaches) return undefined;
+    return onLaunch('invoices', (entityId) => {
+      latest.current.go('money' as S);
+      latest.current.open(entityId);
+    });
+  }, [reaches]);
+}

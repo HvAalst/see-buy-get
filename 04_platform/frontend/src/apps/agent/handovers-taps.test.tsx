@@ -104,6 +104,24 @@ describe('a shop reads its hand-over sheets and answers a short one', () => {
     expect(host.textContent).toContain(t('agent.handovers.lede'));
   });
 
+  // 2026-12-23 — the notices of the invoices we make for the shop open Records on Earnings, where they are, whichever was asked before.
+  it('opened from a notice of its invoices, Records shows Earnings; the notice tapped last wins', async () => {
+    const stand = standIn();
+    const state = { parcelHistState: 'ready', ledgerState: 'ready', ledger: [], ledgerTotal: 0, ledgerQuery: { q: '', offset: 0, sort: 'newest' } } as never;
+    const draw = (handOversAsk: number | null, earningsAsk: number | null) =>
+      act(async () => render(<RecordsScreen state={state} actions={{} as never} archive={{} as never} destination={{} as never} handOvers={{ sbg: stand.sbg, did: 'did:shop' }} handOversAsk={handOversAsk} earningsAsk={earningsAsk} />, host));
+    const shown = (key: 'agent.records.earnings' | 'agent.records.handovers') => withText(host, 'button', t(key))?.getAttribute('aria-pressed');
+    await draw(null, 5);
+    expect(shown('agent.records.earnings')).toBe('true');
+    await draw(6, 5);
+    expect(shown('agent.records.handovers')).toBe('true');
+    await draw(6, 7);
+    expect(shown('agent.records.earnings')).toBe('true');
+    const app = readFileSync(join(__dirname, 'app.tsx'), 'utf8').replace(/\r\n/g, '\n');
+    expect(app).toContain("if (key === 'earnings') {\n        actions.go('records');\n        setEarningsAsk(Date.now());");
+    expect(app).toContain('earningsAsk={earningsAsk}');
+  });
+
   it('the shop app sends that notice to Records, and asks it there', () => {
     const app = readFileSync(join(__dirname, 'app.tsx'), 'utf8').replace(/\r\n/g, '\n');
     expect(app).toContain("if (key === 'handovers') {\n        actions.go('records');\n        setHandOversAsk(Date.now());");

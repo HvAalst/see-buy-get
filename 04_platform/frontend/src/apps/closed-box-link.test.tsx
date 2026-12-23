@@ -78,6 +78,11 @@ describe('a box notice’s link', () => {
     expect(read('../backend/src/modules/pudo/staff-notice.types.ts')).toContain("{ presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts' }");
     // 2026-12-17 (y6) — and a company's take-outs brought in line, on Money (`takeouts`).
     expect(intentOf('/?go=money&takeouts=sbg-ke')).toEqual({ go: 'money', takeouts: 'sbg-ke' });
+    // 2026-12-23 — and the invoices we make for whoever we pay (`invoices`): theirs in their own app, a company's list on Money.
+    expect(intentOf('/?go=earnings&invoices=details')).toEqual({ go: 'earnings', invoices: 'details' });
+    expect(intentOf('/?go=earnings&invoices=<script>')).toEqual({ go: 'earnings' });
+    expect(withoutIntent('https://app.test/?go=money&invoices=sbg-nl&keep=1')).toBe('/?keep=1');
+    expect(read('../backend/src/modules/pudo/staff-notice.types.ts')).toMatch(/detailsasked: 'invoices', detailslast: 'invoices'/);
   });
 
   it('the driver: one tap opens “My loads” with the box marked “This one” and brought into sight', async () => {

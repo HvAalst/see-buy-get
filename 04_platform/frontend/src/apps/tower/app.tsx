@@ -1,7 +1,7 @@
 import { HelpLink } from '../../shared/guide/HelpLink';
 import { consoleArticles } from '../../shared/guide/staff-articles';
 import { useEffect, useState } from 'preact/hooks';
-import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenTakeOutsFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenTakeOutsFromLink } from './openFromLink';
 import { BrandMark, NotificationBell } from '../../shared/ui';
 import { useT } from '../../shared/i18n';
 import { countryNameOf } from './presence';
@@ -105,6 +105,8 @@ export function App() {
   const [askedCountry, setAskedCountry] = useState<string | null>(null);
   // 2026-12-17 (y6) — the company whose take-outs a notice asked for (`?takeouts=`): Money opens at that company, its take-outs marked.
   const [askedTakeOuts, setAskedTakeOuts] = useState<{ entityId: string; seq: number } | null>(null);
+  // 2026-12-23 — the company whose missing invoice details a notice asked for (`?invoices=`): Money opens at that company, the list in sight.
+  const [askedDetails, setAskedDetails] = useState<{ entityId: string; seq: number } | null>(null);
   // 2026-12-21 — what the console's bar asked a screen to open (ConsoleBar.tsx): each screen opens it once, by `seq`.
   const [askedSupport, setAskedSupport] = useState<SupportAsked | null>(null);
   const [askedShop, setAskedShop] = useState<{ name: string; seq: number } | null>(null);
@@ -246,6 +248,11 @@ export function App() {
   useOpenTakeOutsFromLink(available, actions.go, (entityId) => {
     if (state.entityId !== entityId) void actions.chooseEntity(entityId);
     setAskedTakeOuts((was) => ({ entityId, seq: (was?.seq ?? 0) + 1 }));
+  });
+  // 2026-12-23 — and a notice about the invoice details of those we pay opens Money at the company that owes them (openFromLink.ts).
+  useOpenInvoiceDetailsFromLink(available, actions.go, (entityId) => {
+    if (state.entityId !== entityId) void actions.chooseEntity(entityId);
+    setAskedDetails((was) => ({ entityId, seq: (was?.seq ?? 0) + 1 }));
   });
   // A member of staff's own notices: what waits on them, told even when the console is closed. Nobody else has any.
   const notices = actions.notices();
@@ -456,7 +463,7 @@ export function App() {
           ) : state.screen === 'figures' ? (
             <FiguresScreen state={state} actions={actions} asked={askedFigure} />
           ) : state.screen === 'money' ? (
-            <MoneyScreen state={state} actions={actions} askedTakeOuts={askedTakeOuts} />
+            <MoneyScreen state={state} actions={actions} askedTakeOuts={askedTakeOuts} askedDetails={askedDetails} />
           ) : state.screen === 'network' ? (
             <NetworkScreen state={state} actions={actions} askedHub={askedHub} onAskedHubSeen={() => setAskedHub(null)} askedShop={askedShop} />
           ) : state.screen === 'pilot' ? (

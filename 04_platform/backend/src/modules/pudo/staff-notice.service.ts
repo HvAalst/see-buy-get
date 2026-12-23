@@ -40,12 +40,14 @@ import { RISK_THREATS, RiskRegisterService } from './risk-register.service';
 import { RouteConstraintService } from './route-constraint.service';
 import { staffNoticeSources, type NoticeReads, type SourceRow, type StaffNoticeSource } from './staff-notice.sources';
 import { RecordDeclarationService } from './record-declaration.service';
+import { SelfBillingService } from './self-billing.service';
 import { ShopTakeOutService } from './shop-take-out.service';
 import {
   ESCALATE_AFTER_MIN,
   MORNING_HOUR,
   NOTICE_SCREENS,
   OPENS_PARAM,
+  OPENS_PARAM_OF_GROUP,
   ROUTINE_EVERY_MIN,
   STAFF_REMIND_H,
   SWEEP_EVERY_MS,
@@ -236,6 +238,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() records?: RecordDeclarationService,
     // 2026-12-17 (y6) — the nights that brought shops' take-outs in line with their payouts.
     @Optional() takeOuts?: ShopTakeOutService,
+    // 2026-12-23 — those we pay whose invoice details are not complete as the month ends.
+    @Optional() selfBilling?: SelfBillingService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -280,6 +284,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       shopHours: agents ? { watch: (now: number) => shopHoursWatch(agents, now) } : undefined,
       records: records ? { overdue: (now: number) => records.overdue(now) } : undefined,
       takeOutFixes: takeOuts ? { broughtInLine: (now: number) => takeOuts.broughtInLine(now) } : undefined,
+      invoiceDetails: selfBilling ? { detailsNotices: (now: number) => selfBilling.detailsNotices(now) } : undefined,
       businesses,
       licences,
       paymentReports,
@@ -561,6 +566,13 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     if (i.hub) return this.tell(key, ownTag(i), said('staffNotice.hubStop.title'), this.hubStopBody(i, now), i.screen, i.hub);
     const country = i.countries?.find((c) => c !== '*');
     const where = country ? countryName(catalogueEntry(country)?.name ?? country, country) : undefined;
+    // 2026-12-23 — the invoice details of those we pay, as the month ends: how many were reminded, or still lack some (a company of ours
+    // is always in a country).
+    if (i.group === 'detailsasked' || i.group === 'detailslast') {
+      const count = i.count ?? 0;
+      const [title, text] = i.group === 'detailsasked' ? (['staffNotice.detailsAsked.title', 'staffNotice.detailsAsked.body'] as const) : (['staffNotice.detailsLast.title', 'staffNotice.detailsLast.body'] as const);
+      return this.tell(key, ownTag(i), said(title, { count }), said(text, { count, country: where ?? country ?? '' }), i.screen, undefined, i.opens, OPENS_PARAM_OF_GROUP[i.group]);
+    }
     const body = where ? said('staffNotice.takeOutsInLine.bodyIn', { count: i.count ?? 0, country: where }) : said('staffNotice.takeOutsInLine.body', { count: i.count ?? 0 });
     return this.tell(key, ownTag(i), said('staffNotice.takeOutsInLine.title', { count: i.count ?? 0 }), body, i.screen, undefined, i.opens);
   }
@@ -635,11 +647,12 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
    * One notice to one member of staff: in their bell (taking the place of the last of its kind still unread), and pushed
    * with the bell's own count of what is unread for the console's icon.
    */
-  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen, hub?: string, row?: string): Promise<void> {
+  private async tell(key: string, tag: string, title: Said, body: Said, screen: NoticeScreen, hub?: string, row?: string, as?: 'invoices'): Promise<void> {
     // 2026-12-09 — a notice of one hub opens its card (w-stop 1): the screen, and the hub on it (the console's `?hub=`). 2026-12-16 — a
     // notice of one country's tick list opens it (`?checklist=<country>`, beside `?go=presence`). 2026-12-17 (q4 2) — and a notice of
     // one box (or parcel) on Awaiting disposal opens its row (`?box=<parcel>`, beside `?go=disposal`): the screen names the parameter.
-    const param = row && !hub ? OPENS_PARAM[screen] : undefined;
+    // 2026-12-23 — or the parameter its group names (`as`): a company's missing invoice details on Money, beside its take-outs.
+    const param = row && !hub ? (as ?? OPENS_PARAM[screen]) : undefined;
     const link = hub ? `/?go=${screen}&hub=${encodeURIComponent(hub)}` : param ? `/?go=${screen}&${param}=${encodeURIComponent(row!)}` : `/?go=${screen}`;
     await this.notifications.notify(key, { kind: 'staff_waiting', ...noticeOf(title, body), link, tag, data: { screen, ...(hub ? { hub } : {}), ...(param ? { [param]: row } : {}) } }, { replaces: true, countUnread: true });
   }

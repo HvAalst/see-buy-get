@@ -88,6 +88,12 @@ export const EN_SERVICES_D = {
   'storeInvoice.told.bodyBusiness': '{sum} tax included, {n, plural, one {# line} other {# lines}}. Nothing to pay: it was settled from your balance. It is in Parcels, under Invoices.',
   'selfBilled.told.title': '{kind} {number}, made for you: your work in {month}',
   'selfBilled.told.body': '{sum} for your work, made by us on your behalf. Nothing to do; if anything on it is wrong, tell us within 30 days. It is with your payments.',
+  'selfBilled.ask.title': 'Your invoice for {month}: details missing',
+  'selfBilled.ask.address': 'address',
+  'selfBilled.ask.vatNumber': 'VAT number',
+  'selfBilled.ask.body': 'Still missing: {what}. Add it before the month ends, and it is on the invoice we make for you on the 1st.',
+  'selfBilled.ask.bodyVat': 'Still missing: {what}. Add it before the month ends, and it is on the invoice we make for you on the 1st. No VAT number? Save without it, and we do not ask again.',
+  'selfBilled.ask.bodyPartner': 'Still missing from your company’s record: {what}. Give it to your country’s office, under Settings, before the month ends, and it is on the invoice we make for you on the 1st.',
 
   // shop-staff.controller.ts
   'shopStaff.fingerprintOff.title': 'Fingerprint unlock turned off on one of your phones',

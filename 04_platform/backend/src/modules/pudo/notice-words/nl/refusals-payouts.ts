@@ -134,4 +134,8 @@ export const NL_REFUSALS_PAYOUTS: Record<keyof typeof EN_REFUSALS_PAYOUTS, strin
   'staffNotice.takeOutsInLine.title': '{count, plural, one {Een opname van een winkel is gelijkgetrokken met haar uitbetaling} other {# opnames van winkels zijn gelijkgetrokken met hun uitbetalingen}}',
   'staffNotice.takeOutsInLine.bodyIn': 'In {country} heeft de nachtelijke controle {count, plural, one {# opname} other {# opnames}} rechtgezet: elke stond nog op gevraagd terwijl de uitbetaling al was betaald of was teruggekomen. De server is misschien tussen die twee gestopt, of de stap na een uitbetaling werkte niet. Open ze bij Geld.',
   'staffNotice.takeOutsInLine.body': 'De nachtelijke controle heeft {count, plural, one {# opname} other {# opnames}} rechtgezet: elke stond nog op gevraagd terwijl de uitbetaling al was betaald of was teruggekomen. De server is misschien tussen die twee gestopt, of de stap na een uitbetaling werkte niet. Open ze bij Geld.',
+  'staffNotice.detailsAsked.title': 'Factuurgegevens ontbreken: {count} herinnerd',
+  'staffNotice.detailsAsked.body': 'In {country} {count, plural, one {is # van wie we betalen} other {zijn # van wie we betalen}} in de eigen app herinnerd: op de factuur die we op de 1e voor hen maken, ontbreekt een adres of btw-nummer. Bij Geld staat wie nog moet antwoorden.',
+  'staffNotice.detailsLast.title': 'Factuurgegevens ontbreken nog steeds: {count}',
+  'staffNotice.detailsLast.body': 'In {country} {count, plural, one {heeft # van wie we betalen} other {hebben # van wie we betalen}} niet op de herinnering gereageerd, en hun facturen worden op de 1e gemaakt. Bel hen: bij Geld staat wie.',
 };

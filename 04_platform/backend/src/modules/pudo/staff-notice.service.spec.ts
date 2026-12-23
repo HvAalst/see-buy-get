@@ -173,6 +173,33 @@ describe('staff notices: who is told', () => {
     expect(other.bell(IMANI)[0]).toMatchObject({ title: 'A shop’s take-out was brought in line with its payout', body: expect.stringMatching(/^The night’s look put 1 take-out right/) });
   });
 
+  it('2026-12-23 — invoice details not complete as the month ends: how many were reminded, then how many are left, each once, to money staff of that country, opening who on Money', async () => {
+    const GRACE = person('op-grace', 'Grace Achieng', ['money'], ['KE']);
+    const HANS = person('op-hans', 'Hans Bakker', ['money'], ['NL']);
+    const { svc, bell } = setUp([GRACE, HANS, AMINA]);
+    let row: { step: 'asked' | 'last'; count: number } = { step: 'asked', count: 4 };
+    svc.useReads({ invoiceDetails: { detailsNotices: () => [{ entityId: 'sbg-nl', country: 'NL', month: '2026-12', ...row }] } });
+    await svc.sweep(T0);
+    expect(bell(HANS)).toHaveLength(1);
+    expect(bell(HANS)[0]).toMatchObject({
+      tag: 'staff:own:invoicedetails:sbg-nl:2026-12:asked',
+      title: 'Invoice details missing: 4 reminded',
+      body: expect.stringMatching(/^In the Netherlands, 4 of those we pay were reminded in their app|^In Netherlands, 4 of those we pay were reminded in their app/),
+      link: '/?go=money&invoices=sbg-nl',
+      data: expect.objectContaining({ screen: 'money', invoices: 'sbg-nl' }),
+    });
+    // Not another country's, nor staff without the money role; and not again the next hours or days.
+    for (const p of [GRACE, AMINA]) expect(bell(p)).toEqual([]);
+    for (const later of [T0 + 61 * MIN, T0 + 25 * 60 * MIN, T0 + 49 * 60 * MIN]) await svc.sweep(later);
+    expect(bell(HANS)).toHaveLength(1);
+    // Two days before the month ends: who is left, once.
+    row = { step: 'last', count: 1 };
+    await svc.sweep(T0 + 72 * 60 * MIN);
+    await svc.sweep(T0 + 73 * 60 * MIN);
+    expect(bell(HANS)).toHaveLength(2);
+    expect(bell(HANS).find((n) => n.tag?.endsWith(':last'))).toMatchObject({ title: 'Invoice details still missing: 1', body: expect.stringMatching(/1 of those we pay has not answered the reminder/), link: '/?go=money&invoices=sbg-nl' });
+  });
+
   it('2026-12-17 — Awaiting disposal is split by country: a Kenyan box is told to support in Kenya and of every country, not in the Netherlands', async () => {
     const { svc, bell } = setUp();
     svc.useReads({ unclaimed: { awaitingDisposal: () => [{ parcelId: 'P:KE1', box: { where: 'shop', waitingLong: true } }] } });

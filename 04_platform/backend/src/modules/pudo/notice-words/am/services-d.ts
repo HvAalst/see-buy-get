@@ -82,6 +82,12 @@ export const AM_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'storeInvoice.told.bodyBusiness': '{sum} ግብርን ጨምሮ፣ {n, plural, one {# መስመር} other {# መስመሮች}}። የሚከፈል የለም፦ ከቀሪ ሂሳብዎ ተከፍሏል። በ«ጥቅሎች» ውስጥ፣ በደረሰኞች ስር ይገኛል።',
   'selfBilled.told.title': '{kind} {number}፣ በእርስዎ ስም የተዘጋጀ፦ በ{month} የሠሩት ሥራ',
   'selfBilled.told.body': 'ለሥራዎ {sum}፣ በእርስዎ ስም በእኛ የተዘጋጀ። ምንም ማድረግ አያስፈልግዎትም፤ ስህተት ካለ በ30 ቀናት ውስጥ ይንገሩን። ከክፍያዎችዎ ጋር ይገኛል።',
+  'selfBilled.ask.title': 'የ{month} ደረሰኝዎ፦ የጎደለ መረጃ አለ',
+  'selfBilled.ask.address': 'አድራሻ',
+  'selfBilled.ask.vatNumber': 'የተ.እ.ታ ቁጥር',
+  'selfBilled.ask.body': 'አሁንም የጎደለው፦ {what}። ወሩ ከማለቁ በፊት ይሙሉት፤ በ1ኛው ቀን በምናዘጋጅልዎ ደረሰኝ ላይ ይወጣል።',
+  'selfBilled.ask.bodyVat': 'አሁንም የጎደለው፦ {what}። ወሩ ከማለቁ በፊት ይሙሉት፤ በ1ኛው ቀን በምናዘጋጅልዎ ደረሰኝ ላይ ይወጣል። የተ.እ.ታ ቁጥር የለዎትም? ያለ እሱ ያስቀምጡ፤ እንደገና አንጠይቅዎትም።',
+  'selfBilled.ask.bodyPartner': 'በድርጅትዎ መዝገብ ላይ አሁንም የጎደለው፦ {what}። ወሩ ከማለቁ በፊት በቅንብሮች ውስጥ ላለው የአገርዎ ቢሮ ይስጡት፤ በ1ኛው ቀን በምናዘጋጅልዎ ደረሰኝ ላይ ይወጣል።',
 
   'shopStaff.fingerprintOff.title': 'የጣት አሻራ መክፈት ከስልኮችዎ በአንዱ ላይ ጠፍቷል',
   'shopStaff.fingerprintOff.body': 'በ{day} የተረጋገጠው ስልክ ወይም አሳሽ ላይ የጣት አሻራ መክፈት ጠፍቷል፤ ምክንያቱም አንድ የሥራ ባልደረባ በእሱ ላይ {where} ገብቷል፦ ያንን ስልክ መክፈት የሚችል ሰው አለዚያ እንደ {as} መግባት ይችል ነበር። የይለፍ ቃሉ እዚያ እንደ ቀድሞው ይሠራል።',

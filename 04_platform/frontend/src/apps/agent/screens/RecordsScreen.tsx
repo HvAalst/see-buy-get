@@ -31,6 +31,8 @@ export interface RecordsScreenOuterProps extends RecordsScreenProps {
   handOvers?: { sbg: SbgClient; did: string } | null;
   /** Asked for by the shop's notice (`?go=handovers`): the view opened on its sheets. */
   handOversAsk?: number | null;
+  /** 2026-12-23 — asked for by a notice of the invoices we make for the shop (`?go=earnings`): the view opened on Earnings. */
+  earningsAsk?: number | null;
 }
 
 type View = 'parcels' | 'earnings' | 'notes' | 'handovers';
@@ -40,12 +42,18 @@ type View = 'parcels' | 'earnings' | 'notes' | 'handovers';
  * it earned — each searchable / filterable / paged / exportable, the persona-appropriate mirror of the
  * vendor's registers (an agent looks things up and exports; the vendor's bulk multi-select is not surfaced).
  */
-export function RecordsScreen({ state, actions, archive, destination, fiscal, handOvers, handOversAsk }: RecordsScreenOuterProps) {
+export function RecordsScreen({ state, actions, archive, destination, fiscal, handOvers, handOversAsk, earningsAsk }: RecordsScreenOuterProps) {
   const t = useT();
-  const [view, setView] = useState<View>(handOversAsk && handOvers ? 'handovers' : 'parcels');
+  const [view, setView] = useState<View>(
+    // Whichever was asked for last.
+    earningsAsk && earningsAsk > (handOversAsk ?? 0) ? 'earnings' : handOversAsk && handOvers ? 'handovers' : 'parcels',
+  );
   useEffect(() => {
-    if (handOversAsk && handOvers) setView('handovers');
+    if (handOversAsk && handOvers && handOversAsk > (earningsAsk ?? 0)) setView('handovers');
   }, [handOversAsk]);
+  useEffect(() => {
+    if (earningsAsk && earningsAsk > (handOversAsk ?? 0)) setView('earnings');
+  }, [earningsAsk]);
 
   useEffect(() => {
     if (view === 'parcels' && state.parcelHistState === 'idle') actions.loadHistory();

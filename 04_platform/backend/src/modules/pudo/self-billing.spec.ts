@@ -6,6 +6,7 @@ import type { AgentService } from './agent.service';
 import { ruleBookOf, useCountryRuleBook } from './country-checklist';
 import type { DriverService } from './driver.service';
 import type { FleetManagerService } from './fleet-manager.service';
+import { detailsMissing, monthBefore, reminderMoment } from './invoice-details';
 import type { MdpService } from './mdp.service';
 import type { NotificationService } from './notification.service';
 import { selfBilledLinesOf, selfBilledTotals, vatOf, type SelfBillingBooks } from './self-billing';
@@ -51,7 +52,7 @@ const OCTOBER: JournalEntry[] = [
 
 function aWorld(opts: { live?: boolean; nl?: Record<string, unknown>; entries?: JournalEntry[] } = {}) {
   const entries = opts.entries ?? OCTOBER;
-  const told: Array<{ did: string; kind: string; title: string }> = [];
+  const told: Array<{ did: string; kind: string; title: string; body: string; link?: string }> = [];
   const companies: Record<string, unknown> = { ent_nl: opts.nl ?? NL, ent_bg: BG, ent_ke: KE, ent_partner: PARTNER };
   const books = {
     journal: (f?: { entityId?: string }) => entries.filter((e) => !f?.entityId || e.entityId === f.entityId),
@@ -71,7 +72,7 @@ function aWorld(opts: { live?: boolean; nl?: Record<string, unknown>; entries?: 
     },
   } as unknown as FleetManagerService;
   const hub = { account: () => ({ live: opts.live ?? true }) } as unknown as PaymentHubService;
-  const notifications = { notify: async (did: string, x: { kind: string; title: string }) => void told.push({ did, kind: x.kind, title: x.title }) } as unknown as NotificationService;
+  const notifications = { notify: async (did: string, x: { kind: string; title: string; body: string; link?: string }) => void told.push({ did, kind: x.kind, title: x.title, body: x.body, link: x.link }) } as unknown as NotificationService;
   return { svc: new SelfBillingService(books, entities, mdps, agents, drivers, fleets, hub, undefined, notifications), told };
 }
 
@@ -128,6 +129,11 @@ describe('self-billing: made once a month', () => {
     expect(made.find((i) => i.payeeKind === 'partner')?.number).toBe('3000000001');
     expect(w.told.map((t) => t.did).sort()).toEqual(['did:glos:courier', 'did:glos:fleet', 'did:glos:hub', 'did:glos:partner', 'did:glos:shop']);
     expect(w.told.every((t) => t.kind === 'self_billed_invoice')).toBe(true);
+    // 2026-12-23 — each opens its invoice, in the party's own app, in one tap.
+    const linkTo = (kind: string) => made.find((i) => i.payeeKind === kind)!.invoiceId;
+    expect(w.told.find((t) => t.did === 'did:glos:hub')?.link).toBe(`/?go=settings&invoices=${linkTo('hub')}`);
+    expect(w.told.find((t) => t.did === 'did:glos:courier')?.link).toBe(`/?go=earnings&invoices=${linkTo('courier')}`);
+    expect(w.told.find((t) => t.did === 'did:glos:partner')?.link).toBe(`/?go=money&invoices=${linkTo('partner')}`);
     expect(w.told.find((t) => t.did === 'did:glos:hub')?.title).toMatch(/^Invoice NL-2026-SB0000\d, made for you: your work in October 2026$/);
     expect(await w.svc.issueDue(NOV_2 + 3_600_000)).toEqual([]);
     // December looks at November only: October is never made twice, September never at all.
@@ -184,5 +190,118 @@ describe('self-billing: made once a month', () => {
     const partner = made.find((i) => i.payeeKind === 'partner')!;
     expect(w.svc.html(partner.invoiceId, 'partner', 'ent_partner')).toContain('Самофактуриране / Self-billing');
     expect(w.svc.viewFor('shop', 'did:glos:shop', 'NL')).toMatchObject({ on: true, invoices: [expect.objectContaining({ number: shop.number, vat: 'none' })], details: { name: 'Winkel De Hoek', editable: true } });
+  });
+});
+
+/*
+ * 2026-12-23 — THE REMINDER BEFORE THE MONTH ENDS (the owner: "yes, automate the reminder and notify staff"). Held to here: only in
+ * the month's last five days, by day on the country's clock; only whoever is owed for this month and whose details are not complete;
+ * once a month each, however many of our companies owe it; "no VAT number" said once is an answer; a partner's is its record; not
+ * where the country makes no such invoice; staff are told a count, from the reminders kept, then of those left with two days to go.
+ */
+describe('self-billing: details asked before the month ends', () => {
+  const OCT_27 = Date.parse('2026-10-27T09:30:00Z');
+  const HOUR = 3_600_000;
+
+  it('the pure parts: what is lacking, and where in its month a country is, on its own clock', () => {
+    expect(detailsMissing({}, false)).toEqual(['address', 'vat_number']);
+    expect(detailsMissing({ address: ' ', vatNumber: 'NL1' }, false)).toEqual(['address']);
+    expect(detailsMissing({ address: 'Hoek 2' }, true)).toEqual([]);
+    expect(monthBefore('2026-01')).toBe('2025-12');
+    const at = (iso: string, country = 'NL') => reminderMoment(country, Date.parse(iso));
+    expect(at('2026-10-26T12:00:00Z')).toEqual({ month: '2026-10', remind: false, last: false });
+    expect(at('2026-10-27T07:59:00Z').remind).toBe(false); // 08:59 in Amsterdam
+    expect(at('2026-10-27T08:00:00Z')).toEqual({ month: '2026-10', remind: true, last: false });
+    expect(at('2026-10-27T19:00:00Z').remind).toBe(false); // 20:00
+    expect(at('2026-10-30T07:59:00Z').last).toBe(false);
+    expect(at('2026-10-30T08:00:00Z').last).toBe(true);
+    expect(at('2026-10-31T02:00:00Z').last).toBe(true);
+    // A short month, and one where it is already the next in the country while it is not yet here.
+    expect(at('2027-02-24T12:00:00Z').remind).toBe(true);
+    expect(at('2027-02-23T12:00:00Z').remind).toBe(false);
+    expect(at('2026-10-31T23:30:00Z').month).toBe('2026-11');
+  });
+
+  it('each party owed this month whose details are not complete, once, opening them in its own app; not the complete, not before', async () => {
+    const w = aWorld();
+    expect(await w.svc.remindDue(Date.parse('2026-10-26T09:30:00Z'))).toBe(0);
+    expect(await w.svc.remindDue(OCT_27)).toBe(4);
+    // The partner's record holds its VAT number and address: nothing to ask. Kenya makes no such invoice.
+    expect(w.told.map((t) => [t.did, t.kind, t.link]).sort()).toEqual([
+      ['did:glos:courier', 'invoice_details', '/?go=earnings&invoices=details'],
+      ['did:glos:fleet', 'invoice_details', '/?go=earnings&invoices=details'],
+      ['did:glos:hub', 'invoice_details', '/?go=settings&invoices=details'],
+      ['did:glos:shop', 'invoice_details', '/?go=earnings&invoices=details'],
+    ]);
+    expect(w.told[0].title).toBe('Your invoice for October 2026: details missing');
+    expect(w.told[0].body).toMatch(/^Still missing: VAT number\. .*No VAT number\? Save without it, and we do not ask again\.$/);
+    // Not again that month, nor for a second company that owes the same party.
+    for (const later of [OCT_27 + HOUR, OCT_27 + 24 * HOUR, OCT_27 + 4 * 24 * HOUR]) expect(await w.svc.remindDue(later)).toBe(0);
+    expect(w.told).toHaveLength(4);
+  });
+
+  it('one party owed by two of our companies: one reminder, and both companies’ staff count it', async () => {
+    const both = [...OCTOBER, entry('ent_bg', 'driver-payout', '2026-10-11T10:00:00Z', [[acct('ent_bg', 'expense.provider_fees'), 900], [acct('ent_bg', 'payable.provider', 'did:glos:courier'), -900]], 'drv_bg')];
+    const w = aWorld({ entries: both });
+    expect(await w.svc.remindDue(OCT_27)).toBe(4);
+    expect(w.told.filter((t) => t.did === 'did:glos:courier')).toHaveLength(1);
+    expect(w.svc.detailsNotices(OCT_27)).toEqual([
+      { entityId: 'ent_nl', country: 'NL', month: '2026-10', step: 'asked', count: 4 },
+      { entityId: 'ent_bg', country: 'BG', month: '2026-10', step: 'asked', count: 1 },
+    ]);
+  });
+
+  it('“no VAT number”, said by saving without one, is an answer: complete, not reminded, and off the staff list', async () => {
+    const w = aWorld();
+    expect(w.svc.viewFor('hub', 'mdp_1', 'NL').details.missing).toEqual(['vat_number']);
+    expect(w.svc.setDetails('hub', 'mdp_1', { vatNumber: '' }).missing).toEqual([]);
+    expect(await w.svc.remindDue(OCT_27)).toBe(3);
+    expect(w.told.some((t) => t.did === 'did:glos:hub')).toBe(false);
+    expect(w.svc.detailsMissing(OCT_27).map((r) => r.kind)).toEqual(['courier', 'fleet', 'shop']);
+  });
+
+  it('a partner is told its record lacks something, and where to give it; a tax number of any kind on it is its answer', async () => {
+    const had = PARTNER.record;
+    const w = aWorld();
+    try {
+      (PARTNER as { record: unknown }).record = { legalName: 'Partner BG ООД' };
+      expect(w.svc.detailsMissing(OCT_27).find((r) => r.kind === 'partner')).toEqual({ entityId: 'ent_bg', country: 'BG', kind: 'partner', payeeId: 'ent_partner', name: 'Partner BG ООД', missing: ['address', 'vat_number'] });
+      await w.svc.remindDue(OCT_27);
+      expect(w.told.find((t) => t.did === 'did:glos:partner')).toMatchObject({ link: '/?go=money&invoices=details', body: expect.stringMatching(/^Still missing from your company’s record: address, VAT number\. Give it to your country’s office/) });
+      (PARTNER as { record: unknown }).record = { ...had, taxRegistrations: [{ kind: 'other', number: '123' }] };
+      expect(w.svc.detailsMissing(OCT_27).some((r) => r.kind === 'partner')).toBe(false);
+    } finally {
+      (PARTNER as { record: unknown }).record = had;
+    }
+  });
+
+  it('staff: how many were reminded, then with two days to go how many are left; nothing once the month is over, or where it is off', async () => {
+    const w = aWorld();
+    expect(w.svc.detailsNotices(OCT_27)).toEqual([]);
+    await w.svc.remindDue(OCT_27);
+    expect(w.svc.detailsNotices(OCT_27)).toEqual([{ entityId: 'ent_nl', country: 'NL', month: '2026-10', step: 'asked', count: 4 }]);
+    expect(w.svc.detailsMissing(OCT_27).find((r) => r.kind === 'courier')).toEqual({ entityId: 'ent_nl', country: 'NL', kind: 'courier', payeeId: 'did:glos:courier', name: 'Amos', missing: ['vat_number'], askedAt: new Date(OCT_27).toISOString(), times: 1 });
+    w.svc.setDetails('courier', 'did:glos:courier', { vatNumber: 'NL001234567B01' });
+    const OCT_30 = Date.parse('2026-10-30T09:30:00Z');
+    expect(w.svc.detailsNotices(OCT_30)).toEqual([{ entityId: 'ent_nl', country: 'NL', month: '2026-10', step: 'last', count: 3 }]);
+    useCountryRuleBook(ruleBookOf({ NL: { self_billing: { on: false } } }));
+    expect(w.svc.detailsNotices(OCT_30)).toEqual([]);
+    expect(w.svc.detailsMissing(OCT_30)).toEqual([]);
+    useCountryRuleBook(undefined);
+    expect(w.svc.detailsNotices(Date.parse('2026-11-01T09:30:00Z'))).toEqual([]);
+    // Still on the staff list in the first days after: the month before is read too.
+    expect(w.svc.detailsMissing(Date.parse('2026-11-02T09:30:00Z')).map((r) => r.kind)).toEqual(['fleet', 'hub', 'shop']);
+  });
+
+  it('reminded again the next month it is owed for, with how many months running', async () => {
+    const more = [...OCTOBER, entry('ent_nl', 'sort-labour', '2026-11-03T10:00:00Z', [[acct('ent_nl', 'expense.provider_fees'), 121], [acct('ent_nl', 'payable.provider', 'mdp_1'), -121]], 'p_9')];
+    const w = aWorld({ entries: more });
+    await w.svc.remindDue(OCT_27);
+    expect(await w.svc.remindDue(Date.parse('2026-11-26T09:30:00Z'))).toBe(1);
+    expect(w.told.filter((t) => t.did === 'did:glos:hub')).toHaveLength(2);
+    expect(w.svc.detailsMissing(Date.parse('2026-11-26T09:30:00Z')).find((r) => r.kind === 'hub')).toMatchObject({ times: 2 });
+    // The hours after change neither the day it was reminded nor the count.
+    await w.svc.remindDue(Date.parse('2026-11-27T10:30:00Z'));
+    expect(w.svc.detailsMissing(Date.parse('2026-11-27T10:30:00Z')).find((r) => r.kind === 'hub')).toMatchObject({ askedAt: '2026-11-26T09:30:00.000Z', times: 2 });
   });
 });

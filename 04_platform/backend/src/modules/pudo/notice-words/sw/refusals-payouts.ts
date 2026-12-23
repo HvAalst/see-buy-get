@@ -134,4 +134,8 @@ export const SW_REFUSALS_PAYOUTS: Record<keyof typeof EN_REFUSALS_PAYOUTS, strin
   'staffNotice.takeOutsInLine.title': '{count, plural, one {Utoaji wa duka umelinganishwa na malipo yake} other {Utoaji # wa maduka umelinganishwa na malipo yake}}',
   'staffNotice.takeOutsInLine.bodyIn': 'Huko {country}, ukaguzi wa usiku umesahihisha {count, plural, one {utoaji mmoja} other {utoaji #}}: kila mmoja bado ulisema umeombwa wakati malipo yake yalikuwa yamelipwa au yamerudi. Huenda seva ilisimama kati ya hatua hizo mbili, au hatua inayofuata malipo iliharibika. Ifungue kwenye Pesa.',
   'staffNotice.takeOutsInLine.body': 'Ukaguzi wa usiku umesahihisha {count, plural, one {utoaji mmoja} other {utoaji #}}: kila mmoja bado ulisema umeombwa wakati malipo yake yalikuwa yamelipwa au yamerudi. Huenda seva ilisimama kati ya hatua hizo mbili, au hatua inayofuata malipo iliharibika. Ifungue kwenye Pesa.',
+  'staffNotice.detailsAsked.title': 'Taarifa za ankara zinakosekana: {count} wamekumbushwa',
+  'staffNotice.detailsAsked.body': 'Huko {country}, {count, plural, one {mmoja kati ya tunaowalipa amekumbushwa} other {# kati ya tunaowalipa wamekumbushwa}} kwenye programu yao: ankara tunayowatengenezea tarehe 1 haina anwani au namba ya VAT. Pesa inaonyesha nani bado hajajibu.',
+  'staffNotice.detailsLast.title': 'Taarifa za ankara bado zinakosekana: {count}',
+  'staffNotice.detailsLast.body': 'Huko {country}, {count, plural, one {mmoja kati ya tunaowalipa hajajibu} other {# kati ya tunaowalipa hawajajibu}} ukumbusho, na ankara zao zinatengenezwa tarehe 1. Wapigie simu: Pesa inaonyesha ni nani.',
 };

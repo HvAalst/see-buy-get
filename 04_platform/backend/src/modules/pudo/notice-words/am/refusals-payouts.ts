@@ -134,4 +134,8 @@ export const AM_REFUSALS_PAYOUTS: Record<keyof typeof EN_REFUSALS_PAYOUTS, strin
   'staffNotice.takeOutsInLine.title': '{count, plural, one {የአንድ ሱቅ ገንዘብ ማውጣት ከክፍያው ጋር ተስተካክሏል} other {የ# ሱቆች ገንዘብ ማውጣት ከክፍያዎቻቸው ጋር ተስተካክሏል}}',
   'staffNotice.takeOutsInLine.bodyIn': 'በ{country} የሌሊቱ ፍተሻ {count, plural, one {# ማውጣትን} other {# ማውጣቶችን}} አስተካክሏል፦ እያንዳንዱ ክፍያው ተከፍሎ ወይም ተመልሶ እያለ አሁንም “ተጠይቋል” ይል ነበር። አገልጋዩ በሁለቱ መካከል ቆሞ ሊሆን ይችላል፤ ወይም ከክፍያ በኋላ የሚመጣው እርምጃ ተበላሽቶ ሊሆን ይችላል። በገንዘብ ገጽ ላይ ይክፈቷቸው።',
   'staffNotice.takeOutsInLine.body': 'የሌሊቱ ፍተሻ {count, plural, one {# ማውጣትን} other {# ማውጣቶችን}} አስተካክሏል፦ እያንዳንዱ ክፍያው ተከፍሎ ወይም ተመልሶ እያለ አሁንም “ተጠይቋል” ይል ነበር። አገልጋዩ በሁለቱ መካከል ቆሞ ሊሆን ይችላል፤ ወይም ከክፍያ በኋላ የሚመጣው እርምጃ ተበላሽቶ ሊሆን ይችላል። በገንዘብ ገጽ ላይ ይክፈቷቸው።',
+  'staffNotice.detailsAsked.title': 'የደረሰኝ መረጃ ጎድሏል፦ {count} አስታውሰናል',
+  'staffNotice.detailsAsked.body': 'በ{country} ከምንከፍላቸው መካከል {count, plural, one {# በመተግበሪያው ተታውሷል} other {# በመተግበሪያቸው ተታውሰዋል}}፦ በ1ኛው ቀን በምናዘጋጅላቸው ደረሰኝ ላይ አድራሻ ወይም የተ.እ.ታ ቁጥር ይጎድላል። ገና ያልመለሰው ማን እንደሆነ በገንዘብ ላይ ይታያል።',
+  'staffNotice.detailsLast.title': 'የደረሰኝ መረጃ አሁንም ጎድሏል፦ {count}',
+  'staffNotice.detailsLast.body': 'በ{country} ከምንከፍላቸው መካከል {count, plural, one {# ለማስታወሻው አልመለሰም} other {# ለማስታወሻው አልመለሱም}}፤ ደረሰኞቻቸው በ1ኛው ቀን ይዘጋጃሉ። ይደውሉላቸው፦ እነማን እንደሆኑ በገንዘብ ላይ ይታያል።',
 };

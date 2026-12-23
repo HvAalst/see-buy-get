@@ -32,6 +32,8 @@ export const LAUNCH_QUERY: Readonly<Record<keyof LaunchKinds, readonly string[]>
   record: ['record'],
   // 2026-12-17 (y6) — a company's take-outs on the console's Money screen.
   takeouts: ['takeouts'],
+  // 2026-12-23 — the invoices we make for whoever we pay: in its own app, what on them; in the console, the company that makes them.
+  invoices: ['invoices'],
 };
 
 /**

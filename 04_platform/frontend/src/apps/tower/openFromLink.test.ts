@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { useState } from 'preact/hooks';
 import { runHook } from '../../shared/hookHarness';
 import { followLink, linkLeadsTo, onLaunch, resetLaunchForTests } from '../../shared/launch';
-import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink } from './openFromLink';
 
 /*
  * 2026-12-05 — A STAFF NOTICE OPENS THE CONSOLE AT ITS SCREEN (the owner: "We need notification of staff when they do not
@@ -119,6 +119,35 @@ describe('a staff notice’s link', () => {
     expect(go2).not.toHaveBeenCalled();
     expect(open2).not.toHaveBeenCalled();
     await run2.stop();
+  });
+
+  // 2026-12-23 — a notice of how many were reminded of their invoice details, or are left, opens who they are, in one tap.
+  it('a notice about missing invoice details opens Money at the company that pays them — only for somebody offered Money', async () => {
+    const go = vi.fn();
+    const open = vi.fn();
+    const run = await runHook(() => {
+      useOpenFromLink(['money', 'cases'], go);
+      useOpenInvoiceDetailsFromLink(['money', 'cases'], go, open);
+    });
+    expect(followLink('/?go=money&invoices=sbg-nl')).toBe(true);
+    expect(go).toHaveBeenCalledWith('money');
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(open).toHaveBeenCalledWith('sbg-nl');
+    await run.stop();
+    const go2 = vi.fn();
+    const open2 = vi.fn();
+    const run2 = await runHook(() => {
+      useOpenFromLink(['cases'], go2);
+      useOpenInvoiceDetailsFromLink(['cases'], go2, open2);
+    });
+    followLink('/?go=money&invoices=sbg-nl');
+    expect(go2).not.toHaveBeenCalled();
+    expect(open2).not.toHaveBeenCalled();
+    await run2.stop();
+    // The console listens with it, and hands the company to Money.
+    const app = readFileSync(join(__dirname, 'app.tsx'), 'utf8');
+    expect(app).toMatch(/\n {2}useOpenInvoiceDetailsFromLink\(available, actions\.go, /);
+    expect(app).toContain('askedDetails={askedDetails}');
   });
 
   // 2026-12-09 — w-stop 1: a notice about a hub stopped by staff that has held bags a day opens that hub's card, in one tap.

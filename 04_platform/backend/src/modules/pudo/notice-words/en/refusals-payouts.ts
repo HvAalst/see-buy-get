@@ -136,4 +136,8 @@ export const EN_REFUSALS_PAYOUTS = {
   'staffNotice.takeOutsInLine.title': '{count, plural, one {A shop’s take-out was brought in line with its payout} other {# shops’ take-outs were brought in line with their payouts}}',
   'staffNotice.takeOutsInLine.bodyIn': 'In {country}, the night’s look put {count, plural, one {# take-out} other {# take-outs}} right: each still said asked while its payout had been paid or had come back. The server may have stopped between the two, or the step that follows a payout broke. Open them on Money.',
   'staffNotice.takeOutsInLine.body': 'The night’s look put {count, plural, one {# take-out} other {# take-outs}} right: each still said asked while its payout had been paid or had come back. The server may have stopped between the two, or the step that follows a payout broke. Open them on Money.',
+  'staffNotice.detailsAsked.title': 'Invoice details missing: {count} reminded',
+  'staffNotice.detailsAsked.body': 'In {country}, {count, plural, one {# of those we pay was} other {# of those we pay were}} reminded in their app: the invoice we make for them on the 1st lacks an address or a VAT number. Money shows who still has to answer.',
+  'staffNotice.detailsLast.title': 'Invoice details still missing: {count}',
+  'staffNotice.detailsLast.body': 'In {country}, {count, plural, one {# of those we pay has} other {# of those we pay have}} not answered the reminder, and their invoices are made on the 1st. Call them: Money shows who.',
 } as const;

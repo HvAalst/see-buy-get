@@ -316,6 +316,11 @@ export const NOTIFICATION_KINDS = [
    */
   'store_invoice',
   'self_billed_invoice',
+  /**
+   * 2026-12-23 — the month is ending and the invoice we make for this party would lack its address, or its word on a VAT number
+   * (invoice-details.ts): once a month, to the party, opening its details.
+   */
+  'invoice_details',
   /** A fleet offered this driver a place, or took the offer back. Only the driver can answer it, so only they are told. */
   'fleet_offer',
   /**

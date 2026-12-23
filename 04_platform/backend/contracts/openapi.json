@@ -49653,6 +49653,31 @@
         ]
       }
     },
+    "/v1/sbg/invoice-details/missing": {
+      "get": {
+        "operationId": "Invoicing.detailsMissing",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DetailsMissingRow"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-23 — WHO WE PAY WHOSE INVOICE LACKS AN ADDRESS, OR A WORD ON ITS VAT NUMBER (invoice-details.ts): staff who keep the money,\neach row in the country of the company that owes it. The console's Money screen shows it, and the staff notice opens it.",
+        "tags": [
+          "Invoicing"
+        ]
+      }
+    },
     "/v1/sbg/entities/{entityId}/invoicing": {
       "get": {
         "operationId": "Invoicing.invoicing",
@@ -118263,6 +118288,61 @@
           }
         }
       },
+      "DetailsMissingRow": {
+        "type": "object",
+        "properties": {
+          "entityId": {
+            "type": "string",
+            "description": "The company of ours that owes it."
+          },
+          "country": {
+            "type": "string",
+            "description": "That company’s country."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hub",
+              "courier",
+              "fleet",
+              "shop",
+              "partner"
+            ]
+          },
+          "payeeId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "address",
+                "vat_number"
+              ]
+            }
+          },
+          "askedAt": {
+            "type": "string",
+            "description": "When it was last reminded."
+          },
+          "times": {
+            "type": "number",
+            "description": "How many months running it was reminded."
+          }
+        },
+        "required": [
+          "entityId",
+          "country",
+          "kind",
+          "payeeId",
+          "name",
+          "missing"
+        ]
+      },
       "InvoicingView": {
         "type": "object",
         "properties": {
@@ -118337,11 +118417,23 @@
           "editable": {
             "type": "boolean",
             "description": "Whether the party may change them here: a partner keeps its company record instead."
+          },
+          "missing": {
+            "type": "array",
+            "description": "What its invoices still lack: an address, or a word on its VAT number (saved without one, it is said).",
+            "items": {
+              "type": "string",
+              "enum": [
+                "address",
+                "vat_number"
+              ]
+            }
           }
         },
         "required": [
           "name",
-          "editable"
+          "editable",
+          "missing"
         ]
       },
       "SelfBilledRow": {

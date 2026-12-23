@@ -82,6 +82,12 @@ export const NL_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'storeInvoice.told.bodyBusiness': '{sum} inclusief btw, {n, plural, one {# regel} other {# regels}}. Niets te betalen: het is verrekend met je tegoed. Je vindt het in Pakketten, onder Facturen.',
   'selfBilled.told.title': '{kind} {number}, voor je gemaakt: je werk in {month}',
   'selfBilled.told.body': '{sum} voor je werk, door ons namens jou opgemaakt. Je hoeft niets te doen; klopt er iets niet, laat het ons dan binnen 30 dagen weten. Hij staat bij je betalingen.',
+  'selfBilled.ask.title': 'Je factuur voor {month}: er ontbreken gegevens',
+  'selfBilled.ask.address': 'adres',
+  'selfBilled.ask.vatNumber': 'btw-nummer',
+  'selfBilled.ask.body': 'Nog nodig: {what}. Vul het in voor het einde van de maand, dan staat het op de factuur die we op de 1e voor je maken.',
+  'selfBilled.ask.bodyVat': 'Nog nodig: {what}. Vul het in voor het einde van de maand, dan staat het op de factuur die we op de 1e voor je maken. Geen btw-nummer? Sla op zonder, dan vragen we het niet meer.',
+  'selfBilled.ask.bodyPartner': 'Ontbreekt nog in de gegevens van je bedrijf: {what}. Geef het voor het einde van de maand door aan het kantoor van je land, bij Instellingen, dan staat het op de factuur die we op de 1e voor je maken.',
 
   'shopStaff.fingerprintOff.title': 'Ontgrendelen met vingerafdruk is uitgezet op een van je telefoons',
   'shopStaff.fingerprintOff.body': 'Ontgrendelen met vingerafdruk is uitgezet op de telefoon of browser die op {day} is bevestigd, omdat een collega {where} op dat toestel heeft ingelogd: wie die telefoon kan ontgrendelen, kon anders inloggen als {as}. Het wachtwoord werkt daar zoals voorheen.',
