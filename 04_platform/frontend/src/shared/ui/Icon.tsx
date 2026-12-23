@@ -71,6 +71,9 @@ export type IconName =
   | 'minus'
   // A file to take with you: a spreadsheet, a template, your own data (2026-12-23, every link has its sign).
   | 'download'
+  // Beside the message field (2026-12-23, ChatIcon.tsx): a picture from the gallery, and a voice message.
+  | 'image'
+  | 'mic'
   // Words to paste elsewhere: a key, a link (CopyButton.tsx).
   | 'copy';
 
@@ -258,6 +261,19 @@ const PATHS: Record<IconName, JSX.Element> = {
     <>
       <path d="M3.4 9.4a1.9 1.9 0 0 1 1.9-1.9h2.2l1.3-2h6.4l1.3 2h2.2a1.9 1.9 0 0 1 1.9 1.9v8a1.9 1.9 0 0 1-1.9 1.9H5.3a1.9 1.9 0 0 1-1.9-1.9v-8Z" />
       <circle cx="12" cy="13.2" r="3.3" />
+    </>
+  ),
+  image: (
+    <>
+      <rect x="3.6" y="5" width="16.8" height="14" rx="2" />
+      <circle cx="8.6" cy="9.8" r="1.5" />
+      <path d="m4.2 17.2 4.6-4.4 3 2.8 3.6-4 4.6 4.8" />
+    </>
+  ),
+  mic: (
+    <>
+      <rect x="9" y="3.4" width="6" height="11" rx="3" />
+      <path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0M12 17.8v2.8M8.8 20.6h6.4" />
     </>
   ),
   search: (

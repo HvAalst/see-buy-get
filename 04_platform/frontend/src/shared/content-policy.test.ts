@@ -54,6 +54,20 @@ describe('the content policy that ships', () => {
     for (const one of allowed) expect(carried).toContain(one);
   });
 
+  it('lets a page of ours ask the phone for what it uses: what the header refuses, a phone never asks about', () => {
+    const allowed = caddyfile.match(/Permissions-Policy "([^"]+)"/)?.[1] ?? '';
+    const code = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? code(join(dir, e.name)) : /\.tsx?$/.test(e.name) && !e.name.includes('.test.') ? [readFileSync(join(dir, e.name), 'utf8')] : []));
+    const all = code('src').join('\n');
+    // 2026-12-23 — the microphone was refused here while the chats record voice messages: the button did nothing.
+    const asks: Array<[string, RegExp]> = [['camera', /getUserMedia\(\{\s*video/], ['microphone', /getUserMedia\(\{[^}]*audio: true/], ['geolocation', /geolocation/]];
+    for (const [what, used] of asks) {
+      expect(all, what).toMatch(used);
+      expect(allowed, what).toContain(`${what}=(self)`);
+    }
+    // And what is refused is still used nowhere.
+    expect(all).not.toMatch(/navigator\.(usb|serial|bluetooth)|requestMIDIAccess|new PaymentRequest/);
+  });
+
   it('fingerprints the text as a browser reads it, whatever the line ends on disk', async () => {
     expect(await fingerprint('a\r\nb')).toBe(await fingerprint('a\nb'));
   });

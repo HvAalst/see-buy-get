@@ -3,6 +3,7 @@ import { narrow, type ConversationsApi } from '../../lib/sbg';
 import { formatDate, useT, readerLocale } from '../i18n';
 import { AuthImage, Button, Chip, ErrorNote, Icon, Note, Sheet } from '../ui';
 import { CameraCapture, canCaptureLive } from '../ui/CameraCapture';
+import { ChatIcon } from './ChatIcon';
 import {
   byKey,
   FILED_AS,
@@ -151,7 +152,8 @@ export function PhotoFilingView({
 
 /**
  * THE TWO WAYS A PHOTO COMES IN: the app's own live camera (where the phone has one the app can open), or the gallery —
- * a plain file picker, with no `capture`, because a file is a file whichever app made it, and is labelled as one.
+ * a plain file picker, with no `capture`, because a file is a file whichever app made it, and is labelled as one. Two signs
+ * beside the message field (2026-12-23), so it stands in the composer's own row.
  */
 export function PhotoPicker({ busy, onPicked }: { busy: boolean; onPicked: (file: Blob, source: PhotoSource, takenAt?: string) => void }) {
   const t = useT();
@@ -163,15 +165,9 @@ export function PhotoPicker({ busy, onPicked }: { busy: boolean; onPicked: (file
     input.current?.click();
   };
   return (
-    <div class="sharedin__acts" style="margin-top:12px">
-      {live ? (
-        <Button variant="outline" full={false} chevron={false} busy={busy} onClick={() => setCamera(true)}>
-          <Icon name="camera" size={18} /> {t('common.chat.photo.take')}
-        </Button>
-      ) : null}
-      <Button variant={live ? 'link' : 'outline'} icon="camera" full={false} chevron={false} disabled={busy} onClick={gallery}>
-        {t('common.chat.photo.gallery')}
-      </Button>
+    <>
+      {live ? <ChatIcon icon="camera" label={t('common.chat.photo.take')} busy={busy} onClick={() => setCamera(true)} /> : null}
+      <ChatIcon icon="image" label={t('common.chat.photo.gallery')} busy={busy} onClick={gallery} />
       <input
         ref={input}
         type="file"
@@ -196,7 +192,7 @@ export function PhotoPicker({ busy, onPicked }: { busy: boolean; onPicked: (file
           onPicked(blob, 'app_camera', takenAt);
         }}
       />
-    </div>
+    </>
   );
 }
 

@@ -117,8 +117,9 @@ export function Sheet({ open, onClose, title, children, dismissible = true, full
     pageScroll.hold();
 
     const panel = panelRef.current;
-    // Its first control — not an underlined term in its sentences (shared/ui/Abbr.tsx), which a reader would hear first.
-    const first = Array.from(panel?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).find((n) => !n.classList.contains('abbr__term'));
+    // Its first control — not an underlined term in its sentences (shared/ui/Abbr.tsx), which a reader would hear first; nor a field
+    // marked data-waits (a chat's, 2026-12-23): the cursor in it brings up the keyboard, over the messages somebody came to read.
+    const first = Array.from(panel?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).find((n) => !n.classList.contains('abbr__term') && !n.hasAttribute('data-waits'));
     (first ?? panel)?.focus();
 
     const onKey = (e: KeyboardEvent) => {

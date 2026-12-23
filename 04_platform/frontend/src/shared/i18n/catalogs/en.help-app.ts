@@ -581,6 +581,7 @@ export const enHelpApp = {
   'help.load-on-the-road.note1': 'When it asks: an hour after the load was expected, and later than that on a long trip, with the driver’s rest counted. Two hours on with no answer, whoever sent it and the driver’s fleet are told. After a day, SeeBuyGet staff look into it.',
   'help.load-on-the-road.note2': 'The chat shows no phone number to either side.',
   'help.load-on-the-road.note3': 'Seven days after delivery a new chat cannot be begun by the sender; one already begun stays in the messages.',
+  'help.load-on-the-road.note4': 'A voice message: tap the microphone under the field where you write, speak, and tap “Stop and listen”. Then tap “Send voice message”. The first time, the phone asks whether the app may use the microphone: allow it.',
   // manager-dispatch
   'help.manager-dispatch.title': 'Put a load on a driver from the office',
   'help.manager-dispatch.summary': 'A load used to reach a fleet’s driver in two ways only: the driver claimed it, or the network offered it. Now the fleet office can put one on a driver on shift. The office sees the market exactly as that driver would — priced against their vehicle, judged from where they are, every reason it cannot be taken marked — so it can never assign what the driver could not have claimed.',
@@ -830,7 +831,7 @@ export const enHelpApp = {
   // chat-photos (2026-11-02): a photo in a chat is filed to its load or parcel first, then shown as a card.
   'help.chat-photos.title': 'Send a photo in a chat about a load or a parcel',
   'help.chat-photos.summary': 'A photo in a chat is filed first, then shown. It is kept with the load or the parcel the chat is about — as damage, a paper or proof — with its fingerprint, and the chat shows a card that points to it. A claim about that load or parcel then has it.',
-  'help.chat-photos.step1': 'In the chat, tap “Take a photo” to use the app’s own camera, or “Choose from the gallery” for a photo already on your phone.',
+  'help.chat-photos.step1': 'In the chat, under the field where you write, are three signs. Tap the camera (“Take a photo”) to use the app’s own camera, or the picture beside it (“Choose from the gallery”) for a photo already on your phone.',
   'help.chat-photos.step2': 'With the camera, hold the phone still and tap “Take the photo”. Camera blocked? Allow the camera for the app, or choose the photo from the gallery instead.',
   'help.chat-photos.step3': 'Say what it is under “What is this?”: “Damage”, “A paper” or “Proof”. Proof asks of what: “Loading”, “Handover” or “Delivery” — a parcel is handed over and delivered, never loaded.',
   'help.chat-photos.step4': 'Tap “File it”. The photo is filed to the load or the parcel with its fingerprint, and the chat shows a card saying where. Once filed, it cannot be taken back.',

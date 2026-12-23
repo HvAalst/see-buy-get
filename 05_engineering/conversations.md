@@ -124,5 +124,12 @@ when, between whom — in a form that can be shown to somebody later.
   the load in Send, Shop, Store and Business; "Message the sender" in the Driver app's My loads (`shared/LoadContact.tsx`).
   Beside it: the photos of the load open from the same place, and a load that should have arrived is asked about by the
   app itself (`modules/pudo/load-overdue.ts`: the driver, then the sender and the driver's office, then staff).
+- **CV7. The composer as every chat has it (2026-12-23).** The user: "Put all the pills under the send button and make it a
+  left to right scroll", "Take a photo and Choose from the gallery should follow common practice", "Voice message button is not
+  working". The field; under it the camera, the gallery and the microphone as signs (`ChatIcon.tsx`) with Send beside them; the
+  ready messages and the deal on one line below, moved sideways. A photo to be filed or a recording takes the composer's place
+  until it is sent or put away. The voice button had never worked on the live site: the Caddyfile's Permissions-Policy refused the
+  microphone, and the refusal was said at the top of the sheet, out of sight. It is said over the field now, and
+  `content-policy.test.ts` holds the header to what the pages use.
   **Not built (CV5):** a shop starting a thread with a customer who has no account (there is nobody to write to — the
   email and the invitation are the answer); SMS.

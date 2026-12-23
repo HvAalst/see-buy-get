@@ -4148,6 +4148,72 @@ a.btn {
   text-decoration: underline;
   word-break: break-all;
 }
+/* 2026-12-23 — WHERE A MESSAGE IS WRITTEN (Conversations.tsx): the field, its signs with Send beside them, and the ready messages on one
+   line. The line runs to the sheet's own edge, so the last one seen is cut: that there are more is seen, not said. */
+.chatbox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.chatbox__text {
+  resize: none;
+  field-sizing: content;
+  min-height: 76px;
+  max-height: 200px;
+}
+.chatbox__acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chatbox__acts > .btn:not(.btn--link) {
+  flex: 1;
+  width: auto;
+}
+.chatbox__ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: var(--blue);
+}
+.chatbox__ic:active {
+  background: var(--blue-soft);
+}
+.chatbox__ic:disabled {
+  opacity: 0.5;
+}
+.chatbox__pills {
+  display: flex;
+  gap: 8px;
+  margin-inline: -20px;
+  padding: 2px 20px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.chatbox__pills::-webkit-scrollbar {
+  display: none;
+}
+.chatbox__pills > .chip {
+  flex: none;
+  white-space: nowrap;
+}
+.chatbox__rec,
+.chatbox__said {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chatbox__rec {
+  font-weight: 700;
+}
+.chatbox__listen {
+  width: 100%;
+}
+
 .sharedin__acts,
 .sharedin__heldacts {
   display: flex;

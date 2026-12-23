@@ -53,8 +53,10 @@
 (api_edge_cloudflare) {
 }
 
-# On every answer. Permissions-Policy: the camera (papers, parcels, codes to scan) and where the phone is (a driver's
-# shift, "near me") for our own pages, and nothing a page here never uses — no microphone, no payments, no USB.
+# On every answer. Permissions-Policy: the camera (papers, parcels, codes to scan), where the phone is (a driver's shift,
+# "near me") and the microphone (a voice message in a chat) for our own pages, and nothing a page here never uses — no
+# payments, no USB. What is refused here a phone never even asks about: the microphone was, and "Record a voice message"
+# did nothing (2026-12-23). frontend/src/shared/content-policy.test.ts holds this to what the pages use.
 # Cross-Origin-Opener-Policy: a page opened from ours cannot reach back into it, nor ours into one we open.
 # NO Cross-Origin-Resource-Policy or -Embedder-Policy: stores load /embed/sbg-quote.js into their own pages, and map
 # tiles come from OpenStreetMap; either header would break one of them.
@@ -63,7 +65,7 @@
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
-		Permissions-Policy "camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), serial=(), bluetooth=(), midi=(), browsing-topics=()"
+		Permissions-Policy "camera=(self), geolocation=(self), microphone=(self), payment=(), usb=(), serial=(), bluetooth=(), midi=(), browsing-topics=()"
 		Cross-Origin-Opener-Policy same-origin
 		-Server
 	}
