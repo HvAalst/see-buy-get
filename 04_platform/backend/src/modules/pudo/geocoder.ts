@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { GeoPoint } from './pudo.types';
 import { addressWords, type AddressParts } from './address-words';
-import { geocodeAddress } from './geo';
+import { geocodeAddress, haversineKm } from './geo';
 import { lookupPlace } from './geo-gazetteer';
 
 /**
@@ -122,6 +122,16 @@ interface NominatimPlace {
   address?: { country_code?: string };
 }
 
+/** The address a pin stands at: its line as people write it, and whether that names the street or no more than the town. */
+export interface PinAddress {
+  address: string;
+  precision: 'street' | 'town';
+}
+/** A house further from the pin than this is a neighbour's: its number is left out, and the street stands. */
+const HOUSE_WITHIN_KM = 0.05;
+/** A street further than this is not where the pin is: the town alone is said. */
+const STREET_WITHIN_KM = 0.25;
+
 /** One hit of a Nominatim-compatible search (format=jsonv2, addressdetails=1) — only what is read. */
 interface NominatimHit {
   lat?: string;
@@ -156,6 +166,8 @@ export class AddressSearchService {
   private readonly kept = new Map<string, { at: number; found: GeocodeResult | null }>();
   /** The country a pin was found in, by the pin to four places (about ten metres) — none where the service found none. */
   private readonly countries = new Map<string, { at: number; country?: string }>();
+  /** The address a pin was found at, the same way — none where the service found none there. */
+  private readonly addresses = new Map<string, { at: number; found?: PinAddress }>();
   private nextAt = 0;
   private waiting = 0;
   /** The platform's fetch; a test puts its own here. */
@@ -213,6 +225,30 @@ export class AddressSearchService {
     return country;
   }
 
+  /**
+   * THE ADDRESS A PIN STANDS AT (2026-12-24 — the owner, of the Store app: "besides the three words, the address if available is
+   * preferred"), as the service reads it. Never more than it can say: a house some way off is a neighbour's, so its number is left
+   * out; with no street near, the town alone. Nothing where no service is set, where it cannot be reached or is busy, or where it
+   * finds no address: the three words then stand alone.
+   */
+  async addressAt(at: { lat: number; lng: number }, now: number = Date.now()): Promise<PinAddress | undefined> {
+    const pin = { lat: Number(at?.lat), lng: Number(at?.lng) };
+    if (!Number.isFinite(pin.lat) || !Number.isFinite(pin.lng)) return undefined;
+    const base = this.base();
+    if (!base) return undefined;
+    // To five places, about a metre: the house next door is another address.
+    const id = `${pin.lat.toFixed(5)},${pin.lng.toFixed(5)}`;
+    const kept = this.addresses.get(id);
+    if (kept && now - kept.at < KEEP_MS) return kept.found;
+    if (this.waiting >= MOST_WAITING) return undefined;
+    const hit = (await this.fetchJson(base, 'reverse', new URLSearchParams({ lat: String(pin.lat), lon: String(pin.lng), format: 'jsonv2', zoom: '18', addressdetails: '1' }))) as NominatimHit | undefined;
+    if (hit === undefined) return undefined; // no answer: kept nowhere, asked again next time
+    const found = pinAddressOf(hit, pin);
+    this.addresses.set(id, { at: now, ...(found ? { found } : {}) });
+    if (this.addresses.size > KEEP_MOST) this.addresses.delete(this.addresses.keys().next().value!);
+    return found;
+  }
+
   /** The gazetteer's answer when it is a real place — never its stand-in for a name it does not know. */
   private offlineHit(q: string, codes: string[] = []): GeocodeResult | null {
     const hit = this.offline.geocode(q, codes.map((c) => c.toUpperCase()));
@@ -266,4 +302,19 @@ export class AddressSearchService {
       this.waiting--;
     }
   }
+}
+
+/** What a reverse lookup found, as an address of this pin: how far the house or the street lies from it decides how much is said. */
+function pinAddressOf(hit: NominatimHit, pin: GeoPoint): PinAddress | undefined {
+  const { house_number, road, pedestrian, square, footway, cycleway, path, place, ...town } = hit?.address ?? {};
+  const street = road || pedestrian || square || footway || cycleway || path || place;
+  const lat = Number(hit?.lat);
+  const lng = Number(hit?.lon);
+  const away = Number.isFinite(lat) && Number.isFinite(lng) ? haversineKm(pin, { lat, lng }) : Infinity;
+  if (street && away <= STREET_WITHIN_KM) {
+    const address = addressWords({ ...town, road: street, ...(house_number && away <= HOUSE_WITHIN_KM ? { house_number } : {}) });
+    if (address) return { address, precision: 'street' };
+  }
+  const address = addressWords(town);
+  return address ? { address, precision: 'town' } : undefined;
 }

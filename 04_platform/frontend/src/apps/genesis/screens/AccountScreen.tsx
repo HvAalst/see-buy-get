@@ -4,7 +4,7 @@ import { AppsSheet } from '../../../shared/ui/AppLauncher';
 import { SettingsSheet } from '../../../shared/account/SettingsSheet';
 import type { AccountApi } from '../../../shared/account/useAccount';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { AuthImage, Button, ErrorNote, Icon, LanguageSwitcher, MediaLibrary, Note, Pill, ReadAloud, Sheet, type IconName } from '../../../shared/ui';
+import { AuthImage, Button, ErrorNote, Icon, LanguageSwitcher, MediaLibrary, Note, OpensRow, Pill, ReadAloud, Sheet } from '../../../shared/ui';
 import { LOCALE_ENDONYMS, getLocale, useT } from '../../../shared/i18n';
 import { roleMeta } from '../logic';
 import { ROLE_APPS } from '../api';
@@ -251,23 +251,6 @@ export function AccountScreen({ state, actions, account, guideAsked = 0, onGuide
 
       <InviteSheet open={inviteOpen} onClose={() => setInviteOpen(false)} state={state} actions={actions} />
     </div>
-  );
-}
-
-/** One thing on this tab that opens: its sign, its name, what is behind it, and how many where that says something. */
-function OpensRow({ icon, title, sub, count, onOpen }: { icon: IconName; title: string; sub: string; count?: number; onOpen: () => void }) {
-  return (
-    <button type="button" class="row" onClick={onOpen}>
-      <span class="row__ic"><Icon name={icon} size={24} /></span>
-      <span class="row__body">
-        <span class="row__t">{title}</span>
-        <span class="row__s">{sub}</span>
-      </span>
-      <span class="row__end">
-        {count ? <span class="row__count">{count}</span> : null}
-        <Icon name="chevronRight" size={22} />
-      </span>
-    </button>
   );
 }
 

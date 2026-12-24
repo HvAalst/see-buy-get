@@ -84,6 +84,12 @@ export interface VendorView {
   gs1?: Gs1View;
 }
 
+/** 2026-12-24 — the address its pin stands at, as the map service reads it: the street, or no more than the town. Empty: none known. */
+export interface PinAddress {
+  address?: string;
+  street?: boolean;
+}
+
 /** What the dock should be bagging right now: paid parcels grouped by where they are going, the bags
  *  already open, and how much floor is left. Mirrors DockService.plan(). */
 export interface DockPlan {

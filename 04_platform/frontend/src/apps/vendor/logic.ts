@@ -6,12 +6,13 @@
 
 import { EMPTY_PAPERS, type PapersForm } from './papers';
 import { EMPTY_DANGEROUS, dangerousGoodsValue, type DangerousGoodsFields, type DangerousNature } from '../../shared/dangerousGoods';
+import { addressLines } from '../../shared/addressLines';
 import { toCsv } from '../../shared/csv';
 import type { MessageKey, Translate } from '../../shared/i18n';
 import { cash } from '../../shared/money';
 import type { IconName } from '../../shared/ui/Icon';
 import type { Measure } from '../../lib/sbg/personas/vendor';
-import type { CallbackRow, CheckoutRow, NetworkPoint, OrderRow, OriginOption, ParcelStatus, QuoteLegPrice, QuoteView, SettlementRow, ShippingPolicy } from './types';
+import type { CallbackRow, CheckoutRow, NetworkPoint, OrderRow, OriginOption, ParcelStatus, PinAddress, QuoteLegPrice, QuoteView, SettlementRow, ShippingPolicy } from './types';
 import { readerLocale } from '../../shared/i18n';
 
 /* ------------------------------------------------------------------ money -- */
@@ -62,6 +63,27 @@ export function stagingTone(s: { capacity: number; used: number; free: number })
 export function policyLine(p: ShippingPolicy, t: Translate, currency?: string): string {
   if (p.mode === 'full') return t('vendor.logic.policyFull');
   return t('vendor.logic.policyCapped', { cap: money(p.buyerContributionCap, currency), free: money(p.freeOverSubtotal, currency) });
+}
+
+/**
+ * 2026-12-24 — WHAT THE STORE'S PLACE IS SAID WITH (the owner: "besides the three words, the address if available is preferred"): the
+ * store's own address, which is on its papers; where it gave none, the address its pin stands at; else the three words alone, with the
+ * town where that much is known. `offer`: the pin's address, where the store may want it for its own — it has none, or its pin stands in
+ * another street. It is never taken over by itself: that address is on invoices.
+ */
+export function storePlace(own: string | undefined, pin: PinAddress | null | undefined): { address?: string; from?: 'own' | 'pin'; offer?: string; near?: string } {
+  const mine = own?.trim();
+  const street = pin?.street ? pin.address?.trim() : undefined;
+  if (mine) return { address: mine, from: 'own', ...(street && !sameStreet(mine, street) ? { offer: street } : {}) };
+  if (street) return { address: street, from: 'pin', offer: street };
+  return pin?.address?.trim() ? { near: pin.address.trim() } : {};
+}
+
+/** Whether an address as somebody wrote it is in the street the map names, whatever its number, its accents or its commas. */
+function sameStreet(written: string, found: string): boolean {
+  const flat = (s: string) => ` ${s.normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+  const street = flat(addressLines(found).first.replace(/\b\d+\s?[a-z]?\b/gi, ' '));
+  return street.trim() !== '' && flat(written).includes(street);
 }
 
 /** 2026-12-15 — returns a buyer asks for, in a sentence: for how many days after collection, and at whose cost; or none. */

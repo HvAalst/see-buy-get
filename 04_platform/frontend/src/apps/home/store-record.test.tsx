@@ -9,7 +9,7 @@ import type { HomeActions, HomeState } from './useHomeApp';
 import { TrackScreen } from '../genesis/screens/TrackScreen';
 import type { SendActions, SendState } from '../genesis/useSendApp';
 import type { TrackView } from '../genesis/types';
-import { StoreRecordCard } from '../vendor/screens/StoreRecordCard';
+import { StoreRecordSheet } from '../vendor/screens/StoreRecordSheet';
 
 /*
  * 2026-11-05 — A STORE'S PUBLIC RECORD, picked up again ("Merchant reputation, from the widget": the measured half only,
@@ -74,16 +74,21 @@ describe('a store’s parcel, tracked', () => {
   });
 });
 
-describe('the store’s own card', () => {
+const own = (p: Partial<Parameters<typeof StoreRecordSheet>[0]> = {}) => renderToString(<StoreRecordSheet open onClose={() => undefined} {...p} />);
+
+describe('the store’s own sheet of it, opened from My store', () => {
   it('opens its public page and says the one widget setting that shows it at the checkout', () => {
-    const html = renderToString(<StoreRecordCard vendorId="ven_abc" />);
+    const html = own({ vendorId: 'ven_abc' });
     expect(html).toContain(t('vendor.record.title'));
     expect(html).toContain('?store=ven_abc');
     expect(html).toContain('store=&quot;ven_abc&quot;');
+    // …with one tap to copy the line, long as it is.
+    expect(html).toContain(`>${t('vendor.connect.copy')}<`);
   });
 
-  it('draws nothing before the store is known', () => {
-    expect(renderToString(<StoreRecordCard />)).toBe('');
+  it('draws nothing before the store is known, nor while it is closed', () => {
+    expect(own()).toBe('');
+    expect(own({ vendorId: 'ven_abc', open: false })).toBe('');
   });
 });
 
@@ -103,10 +108,10 @@ describe('the store’s answer', () => {
   });
 
   it('is the store’s to give from its own card', () => {
-    const html = renderToString(<StoreRecordCard vendorId="ven_abc" reply={{ set: async () => null, clear: async () => null }} />);
+    const html = own({ vendorId: 'ven_abc', reply: { set: async () => null, clear: async () => null } });
     // Nothing to answer from until the record is read; the sheet is there, closed.
     expect(html).toContain(t('vendor.record.title'));
-    expect(renderToString(<StoreRecordCard vendorId="ven_abc" />)).not.toContain(t('vendor.reply.title'));
+    expect(own({ vendorId: 'ven_abc' })).not.toContain(t('vendor.reply.title'));
   });
 
   it('is the same list and limit the server keeps, and says first what the server would refuse', () => {

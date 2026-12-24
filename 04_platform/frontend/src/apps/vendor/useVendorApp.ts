@@ -52,6 +52,7 @@ export interface VendorLoad {
 import {
   clearCreds,
   createVendorClient,
+  type VendorClient,
   fetchPlace,
   fetchPoints,
   purgeVendorTokens,
@@ -91,6 +92,7 @@ import type {
   OriginOption,
   PlaceFound,
   QuoteView, ReturnOfferView,
+  PinAddress,
   SettlementRow,
   VendorFundingView,
   VendorLoginView,
@@ -231,7 +233,8 @@ export interface VendorState {
   move: { parcelId: string; view?: MoveView } | null;
   /** 2026-10-27 — a load to its door no driver has taken, the store asking to send the box to a shop instead: said first. */
   switchTo: { freightId: string; view: CallOffView; backTo?: string } | null;
-  settlement: SettlementRow[];
+  /** 2026-12-24 — the address its pin stands at, read when My store opens; null until read, empty where none is known. */
+  pinAddress: PinAddress | null;
   callbacks: CallbackRow[];
   apiKeys: ApiKeyRow[];
   /** 2026-11-15 — signed in as the store's developer (by a link): the app holds only Connect. */
@@ -304,7 +307,7 @@ const INITIAL: VendorState = {
   callOff: null,
   move: null,
   switchTo: null,
-  settlement: [],
+  pinAddress: null,
   callbacks: [],
   apiKeys: [],
   developer: null,
@@ -343,11 +346,12 @@ export function phaseAfterFailure(phase: Phase, code: string): Phase {
   return phase === 'boot' ? 'ready' : phase;
 }
 
-export function useVendorApp() {
+/** `make`: the store's client, as the app makes it; a test hands in a stand-in server (hookHarness.ts). */
+export function useVendorApp(make: (vendorId: string) => VendorClient = createVendorClient) {
   const [state, setState] = useState<VendorState>(INITIAL);
   // WHICH STORE is open on this device — and nothing that could open it. The session holds the token a sign-in returned.
   const [creds, setCreds] = useState<{ vendorId: string } | null>(null);
-  const client = useMemo(() => (creds ? createVendorClient(creds.vendorId) : null), [creds]);
+  const client = useMemo(() => (creds ? make(creds.vendorId) : null), [creds, make]);
   // 2026-11-02 — the store's papers open in the slide-up, as they will print, never in the browser (the owner: "the
   // print function in slide up"): one sheet for the app, drawn in app.tsx.
   const paper = usePaper();
@@ -812,20 +816,28 @@ export function useVendorApp() {
 
   /* ----------------------------------------------------------- navigation */
 
+  /** The address its pin stands at. Not known, or no signal: the three words say where it is, and nobody is told of an error. */
+  const pinAsk = useRef(0);
+  const loadPinAddress = useCallback(async () => {
+    if (!client || !creds) return;
+    // Only the newest answer counts: one still on its way for the old pin would be offered as the address of the new one.
+    const mine = ++pinAsk.current;
+    const r = await client.api.pinAddress(creds.vendorId);
+    if (!r.error && mine === pinAsk.current) setState((s) => ({ ...s, pinAddress: narrow<PinAddress>(r.data) ?? {} }));
+  }, [client, creds]);
+
   const loadStore = useCallback(async () => {
     if (!client || !creds) return;
     setState((s) => ({ ...s, storeState: 'loading' }));
-    const [setR, cbR, keyR] = await Promise.all([client.api.settlement(creds.vendorId), client.api.callbacks(creds.vendorId), client.api.apiKeys(creds.vendorId)]);
+    void loadPinAddress();
+    const [cbR, keyR] = await Promise.all([client.api.callbacks(creds.vendorId), client.api.apiKeys(creds.vendorId)]);
     setState((s) => ({
       ...s,
       storeState: 'ready',
-      // The route answers { balance, entries } — reading the whole answer as the list made My store throw on .slice.
-      settlement: setR.error ? s.settlement : settlementRowsOf(setR.data),
       callbacks: cbR.error ? s.callbacks : (narrow<CallbackRow[]>(cbR.data) ?? []),
       apiKeys: keyR.error ? s.apiKeys : (narrow<ApiKeyRow[]>(keyR.data) ?? []),
     }));
-    if (setR.error) fail(setR.error);
-  }, [client, creds, fail]);
+  }, [client, creds, loadPinAddress]);
 
   /**
    * 2026-11-15 — CONNECT YOUR SHOP SYSTEM, read on its own: where order updates go and what became of them, the keys, and
@@ -1427,18 +1439,42 @@ export function useVendorApp() {
     [client, creds, run, fail, pushToast],
   );
 
-  /** Move the store's map pin — the origin ranking and "near your store" all key off it. */
+  /** Move the store's map pin — the origin ranking and "near your store" all key off it. True once it is kept. */
   const saveLocation = useCallback(
-    async (location: { lat: number; lng: number }) => {
-      if (!client || !creds) return;
+    async (location: { lat: number; lng: number }): Promise<boolean> => {
+      if (!client || !creds) return false;
+      let ok = false;
       await run('location', async () => {
         const r = await client.api.update(creds.vendorId, { location });
         if (r.error) return fail(r.error);
+        ok = true;
+        // The old pin's address goes with the old pin.
+        setState((s) => ({ ...s, pinAddress: null, vendor: s.vendor ? { ...s.vendor, location } : s.vendor }));
         pushToast({ tone: 'ok', icon: 'pin', title: t('vendor.toast.pinSaved') });
+        void loadPinAddress();
         await refresh();
       });
+      return ok;
     },
-    [client, creds, run, fail, pushToast, refresh],
+    [client, creds, run, fail, pushToast, refresh, loadPinAddress],
+  );
+
+  /** 2026-12-24 — the store's own address, as its invoices and transport notes carry it. True once it is kept. */
+  const saveAddress = useCallback(
+    async (address: string): Promise<boolean> => {
+      if (!client || !creds) return false;
+      let ok = false;
+      await run('address', async () => {
+        const said = address.trim();
+        const r = await client.api.update(creds.vendorId, { address: said });
+        if (r.error) return fail(r.error);
+        ok = true;
+        setState((s) => ({ ...s, vendor: s.vendor ? { ...s.vendor, address: said || undefined } : s.vendor }));
+        pushToast({ tone: 'ok', icon: 'check', title: t('vendor.toast.addressSaved') });
+      });
+      return ok;
+    },
+    [client, creds, run, fail, pushToast],
   );
 
   /* ---------------------------------------------------------------- orders */
@@ -1967,6 +2003,7 @@ export function useVendorApp() {
       thermalOrderLabel,
       topUp,
       saveLocation,
+      saveAddress,
       openOrder,
       answerWeight,
       closeOrder,
@@ -2009,13 +2046,6 @@ export function useVendorApp() {
       dismissToast,
     },
   };
-}
-
-/** The settlement book from GET vendors/:id/settlement — { balance, entries }, or a bare list from an older server. */
-function settlementRowsOf(data: unknown): SettlementRow[] {
-  if (Array.isArray(data)) return data as SettlementRow[];
-  const entries = (data as { entries?: unknown } | null)?.entries;
-  return Array.isArray(entries) ? (entries as SettlementRow[]) : [];
 }
 
 export type VendorActions = ReturnType<typeof useVendorApp>['actions'];

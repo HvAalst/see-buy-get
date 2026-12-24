@@ -316,7 +316,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'business-collect-from-your-place', apps: ['business'], group: 'daily', steps: 6, notes: ['note'] },
   { id: 'store-what-buyer-pays', apps: ['vendor'], group: 'start', steps: 5 },
   { id: 'store-how-buyers-see-you', apps: ['vendor'], group: 'start', steps: 4, notes: ['note', 'careful', 'note'] },
-  { id: 'store-where-you-are', apps: ['vendor'], group: 'start', steps: 3, notes: ['note'] },
+  { id: 'store-where-you-are', apps: ['vendor'], group: 'start', steps: 3, notes: ['note', 'note'] },
   { id: 'email-the-collection-code', apps: ['vendor', 'business'], group: 'daily', steps: 4, notes: ['careful', 'note'] },
   { id: 'store-your-developer', apps: ['vendor'], group: 'account', steps: 6, notes: ['careful'] },
   { id: 'take-in-a-parcel', apps: ['agent'], group: 'daily', steps: 7, notes: ['note', 'note', 'note', 'careful', 'rare', 'note', 'careful'] },

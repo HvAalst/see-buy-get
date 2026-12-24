@@ -73,8 +73,10 @@ describe('the sign-up’s where step has a search over its map', () => {
 
 describe('the Store app says its three words with the small speaker', () => {
   it('in the box that names them, not the wide pill', () => {
+    // 2026-12-24 — the box is every app's own (PlaceBox): the address first, the words under it.
     const src = readFileSync('src/apps/vendor/screens/StoreScreen.tsx', 'utf8');
-    expect(src).toMatch(/<PlaceWords compact point=\{current\}/);
-    expect(src).toContain("t('vendor.store.yourWords')");
+    expect(src).toMatch(/<PlaceBox\s+point=\{pin\}/);
+    expect(src).toContain("wordsLabel={t('vendor.store.yourWords')}");
+    expect(readFileSync('src/shared/ui/PlaceBox.tsx', 'utf8')).toMatch(/<PlaceWords compact /);
   });
 });

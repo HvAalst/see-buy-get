@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Icon, Sheet } from '../../../shared/ui';
+import { CopyButton } from '../../../shared/CopyButton';
+import { Button, ErrorNote, Icon, Sheet } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import { frontDoorUrl } from '../../../shared/frontDoor';
 import { STORE_REPLIES, STORE_REPLY_MAX, WAY_OUT, replyLine, type StoreReplyKind } from '../../../shared/storeReply';
@@ -16,7 +17,7 @@ export interface StoreReplyApi {
 }
 
 /**
- * 2026-11-05 — HOW BUYERS SEE YOU: a store's own public record, in its own app.
+ * 2026-11-05 — HOW BUYERS SEE YOU: a store's own public record, in its own app. 2026-12-24 — opened from its row on My store.
  *
  * The record had been public since October — measured by us, the same for every store, not the store's to switch off —
  * and the store itself was never shown it. Yet that is the sell the whole idea rests on: a store that ships fast earns
@@ -27,7 +28,7 @@ export interface StoreReplyApi {
  * WHAT IT MAY DO is answer — once, short (the owner, 2026-11-05: "a standing reply … short and snappy. a few standard
  * replies to choose like 'contact our customer service' and an optional other that opens a text input field").
  */
-export function StoreRecordCard({ vendorId, reply }: { vendorId?: string; reply?: StoreReplyApi | null }) {
+export function StoreRecordSheet({ open, onClose, vendorId, reply }: { open: boolean; onClose: () => void; vendorId?: string; reply?: StoreReplyApi | null }) {
   const t = useT();
   const [record, setRecord] = useState<StoreRecordView | null>(null);
   const [failed, setFailed] = useState(false);
@@ -35,8 +36,9 @@ export function StoreRecordCard({ vendorId, reply }: { vendorId?: string; reply?
   const [reading, setReading] = useState(0);
 
   useEffect(() => {
-    if (!vendorId) return;
+    if (!vendorId || !open) return;
     let live = true;
+    setFailed(false);
     void fetchStoreRecord(vendorId).then((r) => {
       if (!live) return;
       if (r.error) setFailed(true);
@@ -45,79 +47,87 @@ export function StoreRecordCard({ vendorId, reply }: { vendorId?: string; reply?
     return () => {
       live = false;
     };
-  }, [vendorId, reading]);
+  }, [vendorId, open, reading]);
 
   if (!vendorId) return null;
   const page = `${frontDoorUrl()}?store=${encodeURIComponent(vendorId)}`;
   const few = record ? record.shipments > 0 && record.shipments < FEW : false;
   const answer = record?.reply;
+  const widget = `store="${vendorId}"`;
 
   return (
-    <Card title={t('vendor.record.title')}>
-      <p class="card__note">{t('vendor.record.lede')}</p>
-      {failed ? (
-        <p class="hint">{t('vendor.record.error')}</p>
-      ) : !record ? (
-        <p class="hint">{t('vendor.record.loading')}</p>
-      ) : record.shipments === 0 ? (
-        <p class="t-body">{t('vendor.record.none')}</p>
-      ) : (
-        <>
-          <p class="t-body">
-            {few && record.nextDayCount != null
-              ? t('vendor.record.nextDayFew', { n: String(record.nextDayCount), m: String(record.shipments) })
-              : t('vendor.record.nextDay', { pct: `${Math.round((record.shipsNextDayRate ?? 0) * 100)}%` })}
-          </p>
-          <p class="card__note">
-            {record.rating.isNew
-              ? t('vendor.record.ratingNew', { count: record.rating.count })
-              : t('vendor.record.rating', { avg: record.rating.average.toFixed(1), count: record.rating.count })}
-          </p>
-        </>
-      )}
+    <>
+      <Sheet open={open} onClose={onClose} title={t('vendor.record.title')}>
+        <p class="card__note">{t('vendor.record.lede')}</p>
+        {failed ? (
+          <p class="hint">{t('vendor.record.error')}</p>
+        ) : !record ? (
+          <p class="hint">{t('vendor.record.loading')}</p>
+        ) : record.shipments === 0 ? (
+          <p class="t-body">{t('vendor.record.none')}</p>
+        ) : (
+          <>
+            <p class="t-body">
+              {few && record.nextDayCount != null
+                ? t('vendor.record.nextDayFew', { n: String(record.nextDayCount), m: String(record.shipments) })
+                : t('vendor.record.nextDay', { pct: `${Math.round((record.shipsNextDayRate ?? 0) * 100)}%` })}
+            </p>
+            <p class="card__note">
+              {record.rating.isNew
+                ? t('vendor.record.ratingNew', { count: record.rating.count })
+                : t('vendor.record.rating', { avg: record.rating.average.toFixed(1), count: record.rating.count })}
+            </p>
+          </>
+        )}
 
-      {/* The store's one answer to what was said — shown under the tags on its page, and the store's to change or take back. */}
-      {record && reply ? (
-        <div class="reply">
-          <p class="reply__t">{t('vendor.reply.title')}</p>
-          {answer ? (
-            <>
-              <p class="t-body">{answer.kind === 'OTHER' ? `“${answer.text ?? ''}”` : t(`common.storeReply.${answer.kind}` as 'common.storeReply.CONTACT_US')}</p>
-              <p class="card__note">{t('vendor.reply.since', { date: formatDate(answer.at) })}</p>
-            </>
-          ) : (
-            <p class="card__note">{t('vendor.reply.none')}</p>
-          )}
-          <div class="btnrow">
-            <Button variant="outline" full={false} chevron={false} onClick={() => setEditing(true)}>
-              {t(answer ? 'vendor.reply.change' : 'vendor.reply.add')}
-            </Button>
+        {/* The store's one answer to what was said — shown under the tags on its page, and the store's to change or take back. */}
+        {record && reply ? (
+          <div class="reply">
+            <p class="reply__t">{t('vendor.reply.title')}</p>
             {answer ? (
-              <Button
-                variant="link"
-                icon="refresh"
-                full={false}
-                onClick={() =>
-                  void reply.clear().then((e) => {
-                    if (!e) setReading((n) => n + 1);
-                  })
-                }
-              >
-                {t('vendor.reply.remove')}
+              <>
+                <p class="t-body">{answer.kind === 'OTHER' ? `“${answer.text ?? ''}”` : t(`common.storeReply.${answer.kind}` as 'common.storeReply.CONTACT_US')}</p>
+                <p class="card__note">{t('vendor.reply.since', { date: formatDate(answer.at) })}</p>
+              </>
+            ) : (
+              <p class="card__note">{t('vendor.reply.none')}</p>
+            )}
+            <div class="btnrow">
+              <Button variant="outline" full={false} chevron={false} onClick={() => setEditing(true)}>
+                {t(answer ? 'vendor.reply.change' : 'vendor.reply.add')}
               </Button>
-            ) : null}
+              {answer ? (
+                <Button
+                  variant="link"
+                  icon="refresh"
+                  full={false}
+                  onClick={() =>
+                    void reply.clear().then((e) => {
+                      if (!e) setReading((n) => n + 1);
+                    })
+                  }
+                >
+                  {t('vendor.reply.remove')}
+                </Button>
+              ) : null}
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      <a class="btn btn--link" href={page} target="_blank" rel="noopener">
-        <Icon name="star" size={20} class="btn__ic" />
-        <span>{t('vendor.record.open')}</span>
-      </a>
-      {/* The one setting that puts the link at the checkout — the widget is the store's to place, the record is not theirs to hide. */}
-      <p class="card__note">{t('vendor.record.widgetLead')}</p>
-      <p class="mono-t" style="word-break:break-all">{`store="${vendorId}"`}</p>
-      <p class="card__note">{t('vendor.record.widgetAfter')}</p>
+        <div class="linkcol">
+          <a class="btn btn--link" href={page} target="_blank" rel="noopener">
+            <Icon name="star" size={20} class="btn__ic" />
+            <span>{t('vendor.record.open')}</span>
+          </a>
+        </div>
+        {/* The one setting that puts the link at the checkout — the widget is the store's to place, the record is not theirs to hide. */}
+        <p class="card__note">{t('vendor.record.widgetLead')}</p>
+        <p class="mono-t" style="word-break:break-all">{widget}</p>
+        <div class="linkcol">
+          <CopyButton text={widget} label={t('vendor.connect.copy')} copied={t('vendor.connect.copied')} variant="link" />
+        </div>
+        <p class="card__note">{t('vendor.record.widgetAfter')}</p>
+      </Sheet>
 
       {reply ? (
         <ReplySheet
@@ -131,7 +141,7 @@ export function StoreRecordCard({ vendorId, reply }: { vendorId?: string; reply?
           }}
         />
       ) : null}
-    </Card>
+    </>
   );
 }
 

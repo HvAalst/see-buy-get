@@ -8,7 +8,8 @@ import { act } from 'preact/test-utils';
 import { t } from '../i18n';
 import type { GeoPoint } from '../geo';
 import { resetConnectivity } from '../connectivity';
-import { addressLines, PlacePicker, type PlacePickerProps } from './PlacePicker';
+import { addressLines } from '../addressLines';
+import { PlacePicker, type PlacePickerProps } from './PlacePicker';
 
 /*
  * 2026-12-21 — THE FULL-SCREEN MAP HAS ITS OWN SEARCH (the owner: "It reads; type the name, but nowhere to type. Also the

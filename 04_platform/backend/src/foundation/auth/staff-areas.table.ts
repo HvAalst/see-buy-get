@@ -855,6 +855,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/vendors/:id/orders/export': 'none',
   'GET sbg/vendors/:id/orders/stats': 'none',
   'GET sbg/vendors/:id/parcels/:parcelId/invoice': 'support',
+  // 2026-12-24 — the address a store's pin stands at: for the store's own page alone.
+  'GET sbg/vendors/:id/pin-address': 'none',
   'GET sbg/vendors/:id/parcels/:parcelId/invoice.html': 'support',
   'GET sbg/vendors/:id/returns': 'none',
   'GET sbg/vendors/:id/settlement': 'none',

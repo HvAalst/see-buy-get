@@ -105,9 +105,9 @@ describe('the shop places itself on the full-screen map', () => {
       body().querySelector('form.placesearch')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
   };
-  const open = async (geocodePlace = vi.fn(async () => null as unknown)) => {
+  const open = async (geocodePlace = vi.fn(async () => null as unknown), more: Record<string, unknown> = {}) => {
     const setLocationPin = vi.fn(async () => undefined);
-    const state = { agent: { did: 'did:shop:1', location: PIN, country: 'KE', city: 'Nairobi' }, busy: null } as never;
+    const state = { agent: { did: 'did:shop:1', location: PIN, country: 'KE', city: 'Nairobi', ...more }, busy: null } as never;
     await act(async () => render(<LocationSheet open onClose={() => undefined} state={state} actions={{ setLocationPin, geocodePlace } as never} />, host));
     return { setLocationPin, geocodePlace };
   };
@@ -129,6 +129,18 @@ describe('the shop places itself on the full-screen map', () => {
     const speaker = body().querySelector('[data-place-chosen] button.readaloud--icon') as HTMLButtonElement;
     expect(speaker.getAttribute('aria-label')).toBe(t('agent.loc.sayWords'));
     expect(speaker.textContent).toBe('');
+  });
+
+  // 2026-12-24 — the address before the three words, as in the Store app; a pin put elsewhere is not said to stand at it.
+  it('the shop’s address is said first, until its pin is put somewhere else', async () => {
+    await open(undefined, { physicalAddress: 'Moi Avenue 12, Nairobi' });
+    const box = () => body().querySelector('[data-place-chosen]')!;
+    expect(box().getAttribute('data-place-said')).toBe('address');
+    expect(box().querySelector('.placechosen__name')?.textContent).toBe('Moi Avenue 12');
+    expect(words()).toBe(toPlaceWords(PIN));
+    await look(toPlaceWords(THERE));
+    expect(box().getAttribute('data-place-said')).toBe('words');
+    expect(box().textContent).not.toContain('Moi Avenue');
   });
 
   it('three words typed move the pin there without asking the search, and the pin can be saved', async () => {

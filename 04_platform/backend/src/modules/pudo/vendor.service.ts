@@ -618,7 +618,7 @@ export class VendorService {
     if (patch.callbackCarriesCode !== undefined) vendor.callbackCarriesCode = patch.callbackCarriesCode;
     if (patch.emailCodeToBuyers !== undefined) vendor.emailCodeToBuyers = patch.emailCodeToBuyers;
     if (patch.location !== undefined) vendor.location = patch.location;
-    if (patch.address !== undefined) vendor.address = patch.address || undefined;
+    if (patch.address !== undefined) vendor.address = patch.address.trim() || undefined;
     if (patch.shippingPolicy !== undefined) vendor.shippingPolicy = VendorService.policy({ ...vendor.shippingPolicy, ...patch.shippingPolicy });
     this.vendors.set(vendor.vendorId, vendor);
     return vendor;

@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { GeoPoint } from '../geo';
 import { useT } from '../i18n';
@@ -50,6 +51,12 @@ export interface PinOnMapProps {
   pins?: PlaceMapPin[];
   /** The id of the search box, for a label or a test. */
   id: string;
+  /** 2026-12-24 — how the place now chosen is said, above its small map: what was found stands over the button that changes it. */
+  chosen?: ComponentChildren;
+  /** 2026-12-24 — a screen with no form around it keeps the pin here and then: told when "Use this place" is tapped… */
+  onUse?: () => void;
+  /** …and when the map is closed without it: the pin tapped on it was not chosen. */
+  onLeave?: () => void;
 }
 
 /**
@@ -58,7 +65,7 @@ export interface PinOnMapProps {
  * none yet, and one button. The button opens the map from edge to edge (MapSearchSheet), with no Map/Simple switch: a search on
  * it takes a street, a place or three words, a tap puts the pin, and "Use this place" brings it back to the form.
  */
-export function PinOnMap({ title, mapLabel, pin, onPin, lookUp, countries, reference, pins, id }: PinOnMapProps) {
+export function PinOnMap({ title, mapLabel, pin, onPin, lookUp, countries, reference, pins, id, chosen, onUse, onLeave }: PinOnMapProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -99,6 +106,7 @@ export function PinOnMap({ title, mapLabel, pin, onPin, lookUp, countries, refer
 
   return (
     <div class="pinonmap" data-pin-on-map={pin ? 'pinned' : 'none'}>
+      {chosen}
       {pin ? (
         <button type="button" class="pinonmap__preview" aria-label={t('place.pin.move')} onClick={show}>
           <StaticMap point={pin} label={mapLabel} />
@@ -114,7 +122,10 @@ export function PinOnMap({ title, mapLabel, pin, onPin, lookUp, countries, refer
 
       <MapSearchSheet
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          setOpen(false);
+          onLeave?.();
+        }}
         title={title}
         searchId={id}
         query={query}
@@ -141,7 +152,9 @@ export function PinOnMap({ title, mapLabel, pin, onPin, lookUp, countries, refer
             <Icon name="pin" size={22} />
             <div class="placechosen__words">
               <span class="placechosen__label">{t('place.sheet.chosen')}</span>
-              <strong class="placechosen__name">{found?.kind === 'near' ? found.where : t('place.sheet.pinnedName')}</strong>
+              <strong class="placechosen__name">
+                <bdi>{found?.kind === 'near' ? found.where : t('place.sheet.pinnedName')}</bdi>
+              </strong>
               {found?.kind === 'near' ? <span class="hint" data-pin-found="near">{t('place.pin.near', { where: found.where })}</span> : null}
             </div>
           </div>
@@ -152,7 +165,13 @@ export function PinOnMap({ title, mapLabel, pin, onPin, lookUp, countries, refer
         {here === 'off' ? <Note tone="info" icon="pin" title={t('place.sheet.locOff')} /> : null}
         {pin ? (
           <>
-            <Button chevron={false} onClick={() => setOpen(false)}>
+            <Button
+              chevron={false}
+              onClick={() => {
+                setOpen(false);
+                onUse?.();
+              }}
+            >
               {t('place.sheet.use')}
             </Button>
             <Button variant="link" icon="pin" busy={here === 'asking'} onClick={() => void hereNow()}>

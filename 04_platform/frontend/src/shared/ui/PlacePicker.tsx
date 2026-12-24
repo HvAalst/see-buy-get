@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { addressLines } from '../addressLines';
 import type { GeoPoint, PinSource } from '../geo';
 import { useT } from '../i18n';
 import { useMapOrWords } from '../mapOrWords';
@@ -71,16 +72,6 @@ export interface PlacePickerProps {
  * The component owns the mechanics only. What a match MEANS — money on a haul, a road on a shift — is the
  * caller's to say, through `noteText`.
  */
-/**
- * An address as an envelope has it: the street and the number first, the town and the country under them (2026-12-23). A map that
- * writes the house number apart ("12, Moi Avenue, Nairobi") keeps it with its street.
- */
-export function addressLines(where: string): { first: string; rest: string } {
-  const parts = where.split(',').map((p) => p.trim()).filter(Boolean);
-  const head = parts.length > 1 && /^\d+\s?[a-z]?$/i.test(parts[0]) ? 2 : 1;
-  return { first: parts.slice(0, head).join(', '), rest: parts.slice(head).join(', ') };
-}
-
 const samePoint = (a: GeoPoint, b: GeoPoint) => Math.abs(a.lat - b.lat) < 1e-7 && Math.abs(a.lng - b.lng) < 1e-7;
 
 /** What the last search said, and what it was about: the words it looked for, and the point it found. */
@@ -103,8 +94,15 @@ function ChosenPlace({ note, label, hint }: { note: PlaceNote | null; label: str
       <Icon name="pin" size={22} />
       <div class="placechosen__words">
         <span class="placechosen__label">{t('place.sheet.chosen')}</span>
-        <strong class="placechosen__name">{said.first || t('place.sheet.pinnedName')}</strong>
-        {said.rest ? <span class="placechosen__rest">{said.rest}</span> : null}
+        {/* Isolated: in an Arabic page an address in our letters keeps its own order (PlaceBox). */}
+        <strong class="placechosen__name">
+          <bdi>{said.first || t('place.sheet.pinnedName')}</bdi>
+        </strong>
+        {said.rest ? (
+          <span class="placechosen__rest">
+            <bdi>{said.rest}</bdi>
+          </span>
+        ) : null}
         {hint ? <span class="hint">{hint}</span> : null}
       </div>
     </div>

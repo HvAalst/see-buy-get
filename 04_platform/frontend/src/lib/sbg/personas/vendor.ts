@@ -56,6 +56,9 @@ export function createVendorApi(sbg: SbgClient) {
     /** 2026-11-13 — TEST MODE: the map as this account sees it — the public one, and a country being tested that lists it. */
     networkPointsMine: () => sbg.request((c) => c.GET('/v1/sbg/network/points/mine')),
 
+    /** 2026-12-24 — the address the store's pin stands at, where one is known; nothing of it is put on the store's papers. */
+    pinAddress: (vendorId: string) => sbg.request((c) => c.GET('/v1/sbg/vendors/{id}/pin-address', { params: { path: { id: vendorId } } })),
+
     /** Update pin / address / callback URL / split policy. */
     update: (
       vendorId: string,
@@ -244,9 +247,6 @@ export function createVendorApi(sbg: SbgClient) {
 
     /** What this store is waiting to have confirmed, and what was confirmed lately. */
     funding: (vendorId: string) => sbg.request((c) => c.GET('/v1/sbg/vendors/{id}/funding', { params: { path: { id: vendorId } } })),
-
-    /** The prepaid settlement book, newest first. */
-    settlement: (vendorId: string) => sbg.request((c) => c.GET('/v1/sbg/vendors/{id}/settlement', { params: { path: { id: vendorId } } })),
 
     /* --- merchant API keys: who the public shipping API sees when this store calls it --- */
 

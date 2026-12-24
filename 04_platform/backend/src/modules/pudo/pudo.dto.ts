@@ -1367,7 +1367,8 @@ export class UpdateVendorDto {
   /** 2026-11-15 — email the collection code to the buyer, where an order gives their email and name (plan R3). */
   @IsOptional() @IsBoolean() emailCodeToBuyers?: boolean;
   @IsOptional() @ValidateNested() @Type(() => GeoDto) location?: GeoDto;
-  @IsOptional() @IsString() address?: string;
+  /** The store's own address, as its invoices and transport notes carry it; empty takes it off. */
+  @IsOptional() @IsString() @MaxLength(200) address?: string;
   @IsOptional() @ValidateNested() @Type(() => ShippingPolicyDto) shippingPolicy?: ShippingPolicyDto;
 }
 
@@ -2596,6 +2597,13 @@ export class DriverOfferView {
   @ApiPropertyOptional() fromCompany?: string;
   /** Each thing to finish first, as a sentence the driver can act on. Empty means they can say yes now. */
   @ApiProperty({ type: [String] }) blockers!: string[];
+}
+
+/** 2026-12-24 — the address a store's pin stands at, as the map service reads it. Empty: none known, and its three words say where it is. */
+export class StorePinAddressView {
+  @ApiPropertyOptional() address?: string;
+  /** Whether it names the street; without it, no more than the town the pin is in. */
+  @ApiPropertyOptional() street?: boolean;
 }
 
 /** A bearer token as issued — the same shape every sign-in answers with. */

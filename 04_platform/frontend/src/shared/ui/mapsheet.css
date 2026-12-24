@@ -69,6 +69,19 @@
   overflow-wrap: anywhere;
 }
 
+/* 2026-12-24 — a place of one's own said both ways (PlaceBox): under its address and a line, its three words, a step smaller. */
+.placechosen__also {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--bd-soft);
+}
+.placechosen__also .words {
+  font-size: 16px;
+}
+
 /* 2026-12-23 — the place chosen, on the form it was opened from: its box, and a small map of it under it. */
 .placeset {
   display: grid;

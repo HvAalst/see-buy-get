@@ -266,6 +266,12 @@ describe('a question asked in the help', () => {
     await expect(ask('+254 712 345 678')).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
   });
 
+  it('a question with one word that only looks like ours is not passed off as answered', async () => {
+    // Asked on the live help on 2026-12-24: "plane" is near "plan", and four pages about shifts and vehicles were shown as the answer.
+    for (const q of ['Do you sell plane tickets?', 'how much does it cost to send a dog']) expect({ q, ...(await ask(q, { app: 'driver' })) }).toMatchObject({ q, outcome: 'none', kept: true });
+    for (const q of ['How do I change my PIN?', 'I did not get the sms', 'change my phone number', 'the shop is closed']) expect({ q, ...(await ask(q, { app: 'driver' })) }).toMatchObject({ q, outcome: 'pages', kept: false });
+  });
+
   it('with the AI: an answer that stands on its page is shown with it, and asked of it once', async () => {
     state = 'on';
     writes = [closing];

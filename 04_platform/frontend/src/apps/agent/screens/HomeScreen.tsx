@@ -2,7 +2,7 @@ import { AskToOpen } from '../../../shared/opening/AskToOpen';
 import { InviteRow } from '../../../shared/account/InviteRow';
 import { agentConfig } from '../api';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { AuthImage, Button, Card, ErrorNote, GlanceNumber, Icon, NeedsSignalNote, Note, Pill, PlaceWords, PushPrompt, ReadAloud, Sheet, TopUpCostNote, type IconName, PhoneField } from '../../../shared/ui';
+import { AuthImage, Button, Card, ErrorNote, GlanceNumber, Icon, NeedsSignalNote, Note, Pill, PlaceBox, PushPrompt, ReadAloud, Sheet, TopUpCostNote, type IconName, PhoneField } from '../../../shared/ui';
 import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
 import { capLine, type CustodyCapView } from '../../../shared/custodyCap';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -714,15 +714,18 @@ export function LocationSheet({ open, onClose, state, actions }: { open: boolean
     >
       {found?.kind === 'notFound' ? <p class="card__note" data-loc-found="none">{t('agent.loc.notFound')}</p> : null}
       {pin ? (
-        <div class="placechosen" data-place-chosen>
-          <Icon name="pin" size={22} />
-          <div class="placechosen__words">
-            <span class="placechosen__label">{t('agent.loc.yourWords')}</span>
-            {/* The words follow the pin on the map above — set there, not only shown (PlaceView, 2026-11-02). */}
-            <PlaceWords compact point={pin} aloud={(words) => t('agent.loc.wordsAloud', { words })} aloudLabel={t('agent.loc.sayWords')} />
-            {found?.kind === 'near' ? <span class="hint" data-loc-found="near">{t('agent.loc.foundNear', { where: found.where })}</span> : null}
-          </div>
-        </div>
+        // The words follow the pin on the map above — set there, not only shown (PlaceView, 2026-11-02). 2026-12-24 — an address first,
+        // where there is one: what the search found, or the shop's own while the pin is where it was.
+        <PlaceBox
+          point={pin}
+          address={found?.kind === 'near' ? found.where : moved ? null : agent?.physicalAddress}
+          label={t(found?.kind === 'near' ? 'place.sheet.chosen' : 'agent.address.title')}
+          wordsLabel={t('agent.loc.yourWords')}
+          aloud={(words) => t('agent.loc.wordsAloud', { words })}
+          aloudLabel={t('agent.loc.sayWords')}
+        >
+          {found?.kind === 'near' ? <span class="hint" data-loc-found="near">{t('agent.loc.foundNear', { where: found.where })}</span> : null}
+        </PlaceBox>
       ) : found ? null : (
         <p class="card__note">{t('agent.loc.noPin')}</p>
       )}

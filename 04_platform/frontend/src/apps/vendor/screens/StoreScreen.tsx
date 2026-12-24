@@ -1,16 +1,17 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { CredentialAge } from '../../../shared/account/CredentialAge';
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Choice, ErrorNote, Icon, Info, Listing, Note, PlaceWords, ReadAloud, Sheet } from '../../../shared/ui';
+import { Button, Card, Choice, ErrorNote, Icon, Info, Listing, Note, OpensRow, PlaceBox, ReadAloud, Sheet } from '../../../shared/ui';
 import { CopyButton } from '../../../shared/CopyButton';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { getLocale, useT, readerLocale } from '../../../shared/i18n';
+import { countryNameIn } from '../../../shared/documents/documents';
 import type { GeoPoint } from '../../../shared/geo';
 import type { SbgError } from '../../../lib/sbg';
-import { callbackLine, insurerLine, ledgerTypeWord, money, policyLine, returnsLine } from '../logic';
+import { callbackLine, insurerLine, money, policyLine, returnsLine, storePlace } from '../logic';
 import type { VendorActions, VendorState } from '../useVendorApp';
 import { CallbacksInfo, callbacksAloud } from './CallbacksInfo';
-import { Gs1Card } from './Gs1Card';
-import { StoreRecordCard } from './StoreRecordCard';
+import { Gs1Sheet, disputeLine, useGs1Disputes } from './Gs1Sheet';
+import { StoreRecordSheet } from './StoreRecordSheet';
 import { PinOnMap } from '../../../shared/ui/PinOnMap';
 
 export interface StoreScreenProps {
@@ -18,89 +19,140 @@ export interface StoreScreenProps {
   actions: VendorActions;
 }
 
-/** The store's settings and books: split policy, callback wiring, settlement history. */
+/**
+ * MY STORE: the store's own place, how it sells, what it is linked to and its money.
+ *
+ * 2026-12-24 — IN GROUPS (the owner, with a picture of this page: "The store app needs alignment, besides the three words, the address if
+ * available is preferred. Fix as before"). As the Send app's account since the day before: who the store is, then groups of rows under a
+ * heading of their own with a line between, each row one thing that opens and how it stands now. Where the store is stays on the page
+ * itself, the address first. The list of every entry on its balance was on this page and in Books both: the row opens Books.
+ */
 export function StoreScreen({ state, actions }: StoreScreenProps) {
   const t = useT();
-  const [policyOpen, setPolicyOpen] = useState(false);
+  const [open, setOpen] = useState<'policy' | 'record' | 'emailCode' | 'gs1' | null>(null);
+  const close = () => setOpen(null);
   const v = state.vendor;
-  const [emailOn, setEmailOn] = useState<boolean | null>(null);
-  useEffect(() => setEmailOn(null), [v?.emailCodeToBuyers]);
+  const gs1 = useGs1Disputes(actions.gs1);
+  const asked = gs1.disputes.map((d) => disputeLine(d, t)).find((l) => l.tone === 'warn' || l.tone === 'danger');
+  const place = storePlace(v?.address, state.pinAddress);
 
   return (
     <div class="scr">
+      <h1 class="scr__title">{t('vendor.nav.store')}</h1>
       {state.error ? <ErrorNote error={state.error} onRetry={() => actions.go('store')} /> : null}
 
-      <Card title={t('vendor.store.yourStore')} aside={<b class="mono-t">{v?.vendorId}</b>}>
-        <p class="t-body">{v?.name ?? '…'}</p>
-        <p class="card__note">{v ? `${v.country}${v.address ? ` · ${v.address}` : ''}` : ''}</p>
-      </Card>
+      <section class="sect" aria-label={t('vendor.store.yourStore')}>
+        <div class="rows">
+          <div class="row row--static">
+            <span class="row__ic">
+              <Icon name="home" size={24} />
+            </span>
+            <div class="row__body">
+              <span class="row__t">{v?.name ?? '…'}</span>
+              {v ? <span class="row__s">{countryNameIn(v.country, getLocale())}</span> : null}
+              {v ? <span class="row__s mono-t">{v.vendorId}</span> : null}
+              {/* Under the number it copies: at the row's end it fell on a line of its own on a phone. */}
+              {v ? (
+                <div class="linkcol">
+                  <CopyButton text={v.vendorId} label={t('vendor.connect.copy')} copied={t('vendor.connect.copied')} variant="link" />
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <Card title={t('vendor.store.buyerPaysTitle')} aside={<Button variant="link" icon="edit" full={false} onClick={() => setPolicyOpen(true)}>{t('vendor.store.change')}</Button>}>
-        <p class="t-body">{v ? policyLine(v.shippingPolicy, t, v.currency) : ''}</p>
-        {/* The insurer, on the same policy: where every damage claim report on this store's orders is emailed. */}
-        <p class="card__note">{v ? insurerLine(v.shippingPolicy, t) : ''}</p>
-        <p class="card__note">{v ? returnsLine(v.shippingPolicy, t) : ''}</p>
-      </Card>
+      <PlaceSection state={state} actions={actions} place={place} />
 
-      {/* 2026-11-05 — what a buyer sees of this store, and the setting that shows it at the checkout. */}
-      <StoreRecordCard vendorId={v?.vendorId} reply={actions.storeReply} />
+      <section class="sect">
+        <h2 class="sect__title">{t('vendor.store.group.selling')}</h2>
+        <div class="rows">
+          <OpensRow icon="wallet" title={t('vendor.store.buyerPaysTitle')} sub={v ? policyLine(v.shippingPolicy, t, v.currency) : ''} onOpen={() => setOpen('policy')} />
+          {/* 2026-11-05 — what a buyer sees of this store, and the setting that shows it at the checkout. */}
+          <OpensRow icon="star" title={t('vendor.record.title')} sub={t('vendor.record.rowSub')} onOpen={() => setOpen('record')} />
+          {/* 2026-11-15 — the collection code by email: the owner's choice, about the buyers (plan R3). */}
+          <OpensRow icon="mail" title={t('vendor.store.emailCodeTitle')} sub={t(v?.emailCodeToBuyers ? 'vendor.store.emailCodeRowOn' : 'vendor.store.emailCodeRowOff')} onOpen={() => setOpen('emailCode')} />
+        </div>
+      </section>
 
-      <PinCard state={state} actions={actions} />
+      <section class="sect">
+        <h2 class="sect__title">{t('vendor.store.group.systems')}</h2>
+        <div class="rows">
+          {/* 2026-11-15 — connecting a shop system has its own page, opened when the owner is ready for it (the owner). */}
+          <OpensRow icon="globe" title={t('vendor.connect.title')} sub={t('vendor.connect.rowSub')} onOpen={() => actions.go('connect')} />
+          {/* A prefix somebody else claims is said on the row: the answer is wanted within the week. */}
+          <OpensRow
+            icon="scan"
+            title={t('vendor.gs1.title')}
+            sub={<Abbreviated text={asked ? asked.text : v?.gs1 ? t('vendor.gs1.rowSet', { prefix: v.gs1.companyPrefix }) : t('vendor.gs1.rowNone')} />}
+            asks={Boolean(asked)}
+            onOpen={() => setOpen('gs1')}
+          />
+        </div>
+      </section>
 
-      <Gs1Card state={state} api={actions.gs1} />
+      <section class="sect">
+        <h2 class="sect__title">{t('vendor.store.group.money')}</h2>
+        <div class="rows">
+          <OpensRow icon="paper" title={t('vendor.store.settlementTitle')} sub={t('vendor.store.bookRowSub')} onOpen={() => actions.go('books')} />
+        </div>
+      </section>
 
-      {/* 2026-11-15 — the collection code by email: the owner's choice, about the buyers, so it stays here (plan R3). */}
-      <Card title={t('vendor.store.emailCodeTitle')}>
-      {/* 2026-11-15 — the code by email to buyers who give an email and a name; the shop then checks the name (plan R3). */}
-      <label class="checkline" style="margin-top:14px">
+      <section class="sect">
+        <Button variant="outline" chevron={false} onClick={actions.signOut}>
+          {t('vendor.store.signOut')}
+        </Button>
+        <div class="scr__foot">
+          <ReadAloud
+            text={() =>
+              [
+                place.from === 'own' ? `${place.address}.` : '',
+                v?.balance === null ? t('vendor.noTillSpoken') : t('vendor.store.balanceSpoken', { balance: money(v?.balance, v?.currency) }),
+                v ? policyLine(v.shippingPolicy, t, v.currency) : '',
+              ]
+                .map((s) => s.trim())
+                .filter(Boolean)
+                .join(' ')
+            }
+            label={t('vendor.readAloud')}
+          />
+        </div>
+      </section>
+
+      <PolicySheet open={open === 'policy'} onClose={close} state={state} actions={actions} />
+      <StoreRecordSheet open={open === 'record'} onClose={close} vendorId={v?.vendorId} reply={actions.storeReply} />
+      <EmailCodeSheet open={open === 'emailCode'} onClose={close} state={state} actions={actions} />
+      <Gs1Sheet open={open === 'gs1'} onClose={close} state={state} api={actions.gs1} disputes={gs1.disputes} reload={gs1.reload} />
+    </div>
+  );
+}
+
+/** 2026-11-15 — the code by email to buyers who give an email and a name; the shop then checks the name (plan R3). */
+function EmailCodeSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: VendorState; actions: VendorActions }) {
+  const t = useT();
+  const v = state.vendor;
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => setOn(null), [v?.emailCodeToBuyers]);
+  return (
+    <Sheet open={open} onClose={onClose} title={t('vendor.store.emailCodeTitle')}>
+      <label class="checkline">
         <input
           type="checkbox"
-          checked={emailOn ?? Boolean(v?.emailCodeToBuyers)}
+          checked={on ?? Boolean(v?.emailCodeToBuyers)}
           disabled={!v || state.busy === 'email-code'}
           onChange={(e) => {
-            setEmailOn(e.currentTarget.checked);
-            void actions.setEmailCode(e.currentTarget.checked);
+            setOn(e.currentTarget.checked);
+            // Refused or no signal: the tick goes back to what is kept.
+            void actions.setEmailCode(e.currentTarget.checked).then(() => setOn(null));
           }}
         />
         <span>{t('vendor.store.emailCode')}</span>
       </label>
       <p class="hint">{t('vendor.store.emailCodeNote')}</p>
-      </Card>
-
-      {/* 2026-11-15 — connecting a shop system has its own page, opened when the owner is ready for it (the owner). */}
-      <Card title={t('vendor.connect.title')}>
-        <p class="card__note">{t('vendor.connect.cardNote')}</p>
-        <Button chevron variant="outline" full={false} onClick={() => actions.go('connect')}>
-          {t('vendor.connect.open')}
-        </Button>
-      </Card>
-
-      <Card title={t('vendor.store.settlementTitle')}>
-        {state.storeState === 'loading' ? <p class="hint">{t('vendor.store.gettingBooks')}</p> : null}
-        {state.settlement.length === 0 && state.storeState === 'ready' ? <p class="hint">{t('vendor.noEntriesYet')}</p> : null}
-        <Listing rows={state.settlement} pageSize={10} words={(s) => [ledgerTypeWord(s.type, t, s.parcelId), s.parcelId, s.type]}>
-          {(shown) => (
-            <>
-              {shown.map((s) => (
-                <div key={s.id} class="kv">
-                  <span>{`${ledgerTypeWord(s.type, t, s.parcelId)}${s.parcelId ? ` · ${s.parcelId}` : ''}`}</span>
-                  <b>{`${s.sign}${money(s.amount, s.currency ?? v?.currency)}`}</b>
-                </div>
-              ))}
-            </>
-          )}
-        </Listing>
-      </Card>
-
-      <div class="scr__foot">
-        <ReadAloud text={() => `${v?.balance === null ? t('vendor.noTillSpoken') : t('vendor.store.balanceSpoken', { balance: money(v?.balance, v?.currency) })}${v ? policyLine(v.shippingPolicy, t, v.currency) : ''}`} label={t('vendor.readAloud')} />
-        <Button variant="link" icon="power" full={false} onClick={actions.signOut}>
-          {t('vendor.store.signOut')}
-        </Button>
-      </div>
-
-      <PolicySheet open={policyOpen} onClose={() => setPolicyOpen(false)} state={state} actions={actions} />
-    </div>
+      <Button variant="link" icon="check" onClick={onClose}>
+        {t('common.done')}
+      </Button>
+    </Sheet>
   );
 }
 
@@ -338,47 +390,57 @@ export function KeysCard({ state, actions }: { state: VendorState; actions: Vend
 }
 
 /**
- * The store's map pin — the thing an address cannot be relied on to provide here. Tap
- * the map to move the pin; the three place words update with it, so the store can SAY
- * where it is (on the phone, in a listing) with no street name at all.
+ * WHERE THE STORE IS, said both ways: its address first — the store's own, or the one its pin stands at — with the three words under it
+ * (PlaceBox), its small map, and one button that opens the map. "Use this place" on the map keeps it: there is no form here to save.
+ *
+ * The address on the store's invoices and transport notes is the store's to say. The pin's is offered for it, one tap away, and never
+ * taken over by itself.
  */
-function PinCard({ state, actions }: { state: VendorState; actions: VendorActions }) {
+function PlaceSection({ state, actions, place }: { state: VendorState; actions: VendorActions; place: ReturnType<typeof storePlace> }) {
   const t = useT();
   const [draft, setDraft] = useState<GeoPoint | null>(null);
-  const current = draft ?? state.vendor?.location ?? null;
+  const [typing, setTyping] = useState(false);
+  const saved = state.vendor?.location ?? null;
+  const pin = draft ?? saved;
+  const keep = () => {
+    if (draft) void actions.saveLocation(draft).then((ok) => (ok ? setDraft(null) : undefined));
+  };
+  const saving = state.busy === 'location';
 
   return (
-    <Card title={t('vendor.store.whereTitle')}>
-      <p class="card__note">{t('vendor.store.pinNote')}</p>
-      <div style="margin-top:10px">
-        <PinOnMap
-          id="store-pin-search"
-          title={t('vendor.store.whereTitle')}
-          mapLabel={t('vendor.store.pinMapLabel')}
-          pins={state.points.filter((p) => p.location).map((p) => ({ id: p.did, label: p.shopName, point: p.location! }))}
-          onPin={setDraft}
-          pin={current}
-        />
-      </div>
+    <section class="sect" data-store-place>
+      <h2 class="sect__title">{t('vendor.store.whereTitle')}</h2>
+      <PinOnMap
+        id="store-pin-search"
+        title={t('vendor.store.whereTitle')}
+        mapLabel={t('vendor.store.pinMapLabel')}
+        countries={state.vendor?.country ? [state.vendor.country] : undefined}
+        pins={state.points.filter((p) => p.location).map((p) => ({ id: p.did, label: p.shopName, point: p.location! }))}
+        onPin={setDraft}
+        onUse={keep}
+        onLeave={() => setDraft(null)}
+        pin={pin}
+        chosen={
+          pin ? (
+            <PlaceBox
+              point={pin}
+              // A pin not kept yet has no address of its own: the old one is not said for the new place.
+              address={draft ? null : place.address}
+              label={t(place.from === 'pin' ? 'vendor.store.pinAt' : 'vendor.store.addressLabel')}
+              wordsLabel={t('vendor.store.yourWords')}
+              aloud={(words) => t('vendor.store.wordsSpoken', { words })}
+              aloudLabel={t('vendor.store.sayWords')}
+            >
+              {!draft && place.near ? <span class="hint">{t('vendor.store.wordsNear', { place: place.near })}</span> : null}
+            </PlaceBox>
+          ) : null
+        }
+      />
 
-      {/* The words follow the pin on the map above — set here, not only shown (PlaceView, 2026-11-02). */}
-      {current ? (
-        <div class="placechosen" style="margin-top:10px" data-place-chosen>
-          <Icon name="pin" size={22} />
-          <div class="placechosen__words">
-            <span class="placechosen__label">{t('vendor.store.yourWords')}</span>
-            {/* 2026-12-21 — the small speaker beside the words, never the wide pill (the owner: "Read aloud only for three words is marginal"). */}
-            <PlaceWords compact point={current} aloud={(words) => t('vendor.store.wordsSpoken', { words })} aloudLabel={t('vendor.store.sayWords')} />
-          </div>
-        </div>
-      ) : (
-        <p class="hint" style="margin-top:10px">
-          {t('vendor.store.noPin')}
-        </p>
-      )}
-      {draft ? (
-        <div style="margin-top:10px">
-          <Button chevron={false} full={false} busy={state.busy === 'location'} onClick={() => void actions.saveLocation(draft).then(() => setDraft(null))}>
+      {/* Not kept — refused, or no signal: the pin stays as it was put, to be saved again or taken back. */}
+      {draft && !saving ? (
+        <div class="linkcol">
+          <Button chevron={false} onClick={keep}>
             {t('vendor.store.savePin')}
           </Button>
           <Button variant="link" icon="refresh" full={false} onClick={() => setDraft(null)}>
@@ -386,7 +448,60 @@ function PinCard({ state, actions }: { state: VendorState; actions: VendorAction
           </Button>
         </div>
       ) : null}
-    </Card>
+
+      {/* With an address and no pin the box above is not there: the address is said on its own. */}
+      {!pin && state.vendor?.address ? <p class="t-body">{state.vendor.address}</p> : null}
+      {!draft && place.from === 'own' && place.offer ? (
+        <p class="card__note">{t('vendor.store.pinAtOther', { address: place.offer })}</p>
+      ) : state.vendor && !state.vendor.address ? (
+        <p class="card__note">{t('vendor.store.addressNone')}</p>
+      ) : null}
+      <div class="linkcol">
+        {!draft && place.offer ? (
+          <Button variant="link" icon="check" full={false} busy={state.busy === 'address' && !typing} onClick={() => void actions.saveAddress(place.offer!)}>
+            {t('vendor.store.addressUse')}
+          </Button>
+        ) : null}
+        <Button variant="link" icon="edit" full={false} onClick={() => setTyping(true)}>
+          {t(state.vendor?.address ? 'vendor.store.addressChange' : 'vendor.store.addressType')}
+        </Button>
+      </div>
+      <AddressSheet open={typing} onClose={() => setTyping(false)} state={state} actions={actions} start={state.vendor?.address ?? place.offer ?? ''} />
+    </section>
+  );
+}
+
+/** The store's own address, typed: what its invoices and transport notes carry. Its pin stays where it is. */
+function AddressSheet({ open, onClose, state, actions, start }: { open: boolean; onClose: () => void; state: VendorState; actions: VendorActions; start: string }) {
+  const t = useT();
+  const [draft, setDraft] = useState(start);
+  useEffect(() => {
+    if (open) setDraft(start);
+    // The field starts from what is kept each time it opens, and is left alone while somebody types in it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  return (
+    <Sheet open={open} onClose={onClose} title={t('vendor.store.addressLabel')}>
+      {state.error ? <ErrorNote error={state.error} /> : null}
+      <div class="field">
+        <label class="field__label" for="store-own-address">
+          {t('vendor.store.addressField')}
+        </label>
+        <input id="store-own-address" class="input" value={draft} maxLength={200} autocomplete="street-address" onInput={(e) => setDraft(e.currentTarget.value)} />
+        <p class="hint">{t('vendor.store.addressHint')}</p>
+      </div>
+      <Button
+        chevron={false}
+        busy={state.busy === 'address'}
+        disabled={!draft.trim() || draft.trim() === (state.vendor?.address ?? '')}
+        onClick={() => void actions.saveAddress(draft).then((ok) => (ok ? onClose() : undefined))}
+      >
+        {t('vendor.store.addressSave')}
+      </Button>
+      <Button variant="link" icon="close" onClick={onClose}>
+        {t('common.cancel')}
+      </Button>
+    </Sheet>
   );
 }
 
@@ -409,7 +524,15 @@ function PolicySheet({ open, onClose, state, actions }: { open: boolean; onClose
 
   return (
     <Sheet open={open} onClose={onClose} title={t('vendor.store.buyerPaysTitle')}>
-      <div class="field">
+      {/* How it stands now, before it is changed: the split, who hears of damage, and the way back. */}
+      {p ? (
+        <>
+          <p class="t-body">{policyLine(p, t, state.vendor?.currency)}</p>
+          <p class="card__note">{insurerLine(p, t)}</p>
+          <p class="card__note">{returnsLine(p, t)}</p>
+        </>
+      ) : null}
+      <div class="field" style="margin-top:12px">
         <Choice
           id="p-mode"
           label={t('vendor.store.split')}

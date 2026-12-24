@@ -12974,6 +12974,36 @@ describe('PUDO Light', () => {
       expect(codes(controller.listTotes(staff, other.mdpId))).toEqual([]);
     });
 
+    it('the address its pin stands at is looked up for the store alone, and never put on its papers', async () => {
+      const store = vendors.register({ name: 'Pinned Store', address: 'Stall 4, the old market' });
+      const own = as('genesis', store.did);
+      const asked: unknown[] = [];
+      const held = (controller as unknown as { places: unknown }).places;
+      const places = (answer: unknown) => ((controller as unknown as { places: unknown }).places = { addressAt: async (p: unknown) => (asked.push(p), answer) });
+      try {
+        places({ address: 'Dorpsstraat 12, 3511 AB Utrecht, Nederland', precision: 'street' });
+        expect(await controller.vendorPinAddress(store.vendorId, own)).toEqual({}); // no pin, nothing asked
+        expect(asked).toEqual([]);
+        controller.updateVendor(store.vendorId, { location: { lat: 52.0907, lng: 5.1214 } } as never, own);
+        expect(await controller.vendorPinAddress(store.vendorId, own)).toEqual({ address: 'Dorpsstraat 12, 3511 AB Utrecht, Nederland', street: true });
+        expect(asked).toEqual([{ lat: 52.0907, lng: 5.1214 }]);
+        expect(vendors.get(store.vendorId).address).toBe('Stall 4, the old market');
+        places({ address: 'Utrecht, Nederland', precision: 'town' });
+        expect(await controller.vendorPinAddress(store.vendorId, own)).toEqual({ address: 'Utrecht, Nederland', street: false });
+        places(undefined);
+        expect(await controller.vendorPinAddress(store.vendorId, own)).toEqual({});
+        for (const who of [as('genesis'), as('agent', 'did:glos:somebody')]) await expect(controller.vendorPinAddress(store.vendorId, who)).rejects.toThrow('This store is not yours to view');
+        await expect(controller.vendorPinAddress(store.vendorId, staff)).rejects.toThrow(/Staff read a store under Stores/);
+        // The store says its own address, and takes it off again: spaces around it are not kept.
+        controller.updateVendor(store.vendorId, { address: '  Dorpsstraat 12, Utrecht ' } as never, own);
+        expect(vendors.get(store.vendorId).address).toBe('Dorpsstraat 12, Utrecht');
+        controller.updateVendor(store.vendorId, { address: '  ' } as never, own);
+        expect(vendors.get(store.vendorId).address).toBeUndefined();
+      } finally {
+        (controller as unknown as { places: unknown }).places = held;
+      }
+    });
+
     it('a store’s record, and the journey of a parcel it shipped, are read by that store', () => {
       const origin = onboardAgent('Read Origin', 'NorthTown', 50);
       const dest = onboardAgent('Read Dest', 'SouthTown', 50);

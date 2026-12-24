@@ -181,4 +181,60 @@ describe('finding an address', () => {
     expect(await unreachable.countryAt({ lat: Number.NaN, lng: 36.82 })).toBeUndefined();
     expect(calls).toBe(2);
   });
+
+  /*
+   * 2026-12-24 — THE ADDRESS A PIN STANDS AT (the owner, of the Store app: "besides the three words, the address if available is
+   * preferred"): the house where the pin is on it, the street where the house is a neighbour's, the town where no street is near.
+   */
+  const PIN = { lat: 52.0907, lng: 5.1214 };
+  const at = (address: Record<string, string>, metresNorth = 5, name?: string) => ({ lat: String(PIN.lat + metresNorth / 111_320), lon: String(PIN.lng), ...(name ? { name } : {}), address: { city: 'Utrecht', state: 'Utrecht', country: 'Nederland', country_code: 'nl', ...address } });
+
+  it('says the address a pin stands at, asked as the service asks to be, and once a day', async () => {
+    process.env.GLOS_GEOCODER_URL = 'https://geo.example.org';
+    delete process.env.GLOS_GEOCODER_KEY;
+    const { svc, asked } = serviceAnswering(at({ house_number: '12', road: 'Dorpsstraat', postcode: '3511AB' }, 5, 'Bakker Jansen'));
+    const now = Date.now();
+    // A shop that is on the map at that house is a neighbour or the store itself under another name: its name is no part of the address.
+    expect(await svc.addressAt(PIN, now)).toEqual({ address: 'Dorpsstraat 12, 3511 AB Utrecht, Nederland', precision: 'street' });
+    const url = new URL(asked[0].url);
+    expect(`${url.origin}${url.pathname}`).toBe('https://geo.example.org/reverse');
+    expect(Object.fromEntries(url.searchParams)).toEqual({ lat: '52.0907', lon: '5.1214', format: 'jsonv2', zoom: '18', addressdetails: '1' });
+    expect(await svc.addressAt(PIN, now + 3_600_000)).toMatchObject({ precision: 'street' });
+    expect(asked).toHaveLength(1);
+    // The house next door is another address: asked on its own.
+    await svc.addressAt({ lat: PIN.lat + 0.0001, lng: PIN.lng }, now + 3_600_000);
+    expect(asked).toHaveLength(2);
+    await svc.addressAt(PIN, now + 25 * 3_600_000);
+    expect(asked).toHaveLength(3);
+  });
+
+  it('never says more than it knows: a neighbour’s number is left out, and with no street near, the town alone', async () => {
+    process.env.GLOS_GEOCODER_URL = 'https://geo.example.org';
+    const house = { house_number: '12', road: 'Dorpsstraat', postcode: '3511AB' };
+    expect(await serviceAnswering(at(house, 49)).svc.addressAt(PIN)).toEqual({ address: 'Dorpsstraat 12, 3511 AB Utrecht, Nederland', precision: 'street' });
+    expect(await serviceAnswering(at(house, 51)).svc.addressAt(PIN)).toEqual({ address: 'Dorpsstraat, Utrecht, Nederland', precision: 'street' });
+    expect(await serviceAnswering(at(house, 249)).svc.addressAt(PIN)).toEqual({ address: 'Dorpsstraat, Utrecht, Nederland', precision: 'street' });
+    expect(await serviceAnswering(at(house, 251)).svc.addressAt(PIN)).toEqual({ address: 'Utrecht, Nederland', precision: 'town' });
+    expect(await serviceAnswering(at({})).svc.addressAt(PIN)).toEqual({ address: 'Utrecht, Nederland', precision: 'town' });
+    // Where the service does not say how far it is, the street is not taken for the pin's.
+    expect(await serviceAnswering({ address: at(house).address }).svc.addressAt(PIN)).toEqual({ address: 'Utrecht, Nederland', precision: 'town' });
+  });
+
+  it('says nothing where none is set, where it cannot be reached or refuses, or where nothing is there', async () => {
+    delete process.env.GLOS_GEOCODER_URL;
+    const none = serviceAnswering(at({ road: 'Dorpsstraat' }));
+    expect(await none.svc.addressAt(PIN)).toBeUndefined();
+    expect(none.asked).toHaveLength(0);
+    process.env.GLOS_GEOCODER_URL = 'https://geo.example.org';
+    expect(await serviceAnswering({ error: 'busy' }, false).svc.addressAt(PIN)).toBeUndefined();
+    const sea = serviceAnswering({ error: 'Unable to geocode' });
+    expect(await sea.svc.addressAt(PIN)).toBeUndefined();
+    expect(await sea.svc.addressAt(PIN)).toBeUndefined();
+    expect(sea.asked).toHaveLength(1); // nothing there is an answer, and is kept
+    expect(await sea.svc.addressAt({ lat: Number.NaN, lng: 5 })).toBeUndefined();
+    const refusing = serviceAnswering({}, false);
+    await refusing.svc.addressAt(PIN);
+    await refusing.svc.addressAt(PIN);
+    expect(refusing.asked).toHaveLength(2); // no answer is not kept
+  });
 });

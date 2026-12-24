@@ -1,12 +1,29 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import type { SbgError } from '../../../lib/sbg';
-import { formatDate, useT } from '../../../shared/i18n';
+import { formatDate, useT, type Translate } from '../../../shared/i18n';
 import { PREFIX_TAKEN, cleanPrefix, maySendLicence, mayTakeBack, stillWorthShowing, type Gs1DisputeView } from '../../../shared/gs1';
-import { Button, Card, Choice, Listing, Note, Pill, RefusalNote, Sheet } from '../../../shared/ui';
+import { Button, Choice, Listing, Note, Pill, RefusalNote, Sheet } from '../../../shared/ui';
 import { storeDisputeLine, storeGs1Line, type StoreGs1Api } from '../gs1';
 import { failedWords, mediaIdOf } from '../../../shared/upload';
 import type { VendorState } from '../useVendorApp';
+
+/** A dispute as this store reads it, its days written in the reader's language. */
+export const disputeLine = (d: Gs1DisputeView, t: Translate) => storeDisputeLine(d, t, (iso) => formatDate(iso, { day: 'numeric', month: 'long' }));
+
+/** The disputes over a prefix the store is in, read as My store opens: its row there says one that waits for an answer. */
+export function useGs1Disputes(api: StoreGs1Api | null): { disputes: Gs1DisputeView[]; reload: () => void } {
+  const [disputes, setDisputes] = useState<Gs1DisputeView[]>([]);
+  const load = useCallback(async () => {
+    if (!api) return;
+    const items = await api.disputes();
+    if (items) setDisputes(items.filter((d) => stillWorthShowing(d, Date.now())));
+  }, [api]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  return { disputes, reload: () => void load() };
+}
 
 /**
  * Round 29 — THE STORE'S GS1 COMPANY PREFIX ("A store's labels carry a GS1 code"; "In the Store app, as a business does").
@@ -16,7 +33,7 @@ import type { VendorState } from '../useVendorApp';
  * digit another prints under, the store may say the prefix is its own with its GS1 licence; using a prefix somebody
  * disputes, it is told at its bell and sends its own licence here. Two members of SeeBuyGet staff decide.
  */
-export function Gs1Card({ state, api }: { state: VendorState; api: StoreGs1Api | null }) {
+export function Gs1Sheet({ open: shown, onClose, state, api, disputes, reload }: { open: boolean; onClose: () => void; state: VendorState; api: StoreGs1Api | null; disputes: Gs1DisputeView[]; reload: () => void }) {
   const t = useT();
   const gs1 = state.vendor?.gs1;
   const [open, setOpen] = useState(false);
@@ -27,16 +44,6 @@ export function Gs1Card({ state, api }: { state: VendorState; api: StoreGs1Api |
   const [bad, setBad] = useState(false);
   /** Refused because another prints under it: what was asked, to say it is ours. */
   const [taken, setTaken] = useState<{ prefix: string; digit: number } | null>(null);
-  const [disputes, setDisputes] = useState<Gs1DisputeView[]>([]);
-
-  const load = useCallback(async () => {
-    if (!api) return;
-    const items = await api.disputes();
-    if (items) setDisputes(items.filter((d) => stillWorthShowing(d, Date.now())));
-  }, [api]);
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const start = () => {
     setPrefix(gs1?.companyPrefix ?? '');
@@ -75,36 +82,35 @@ export function Gs1Card({ state, api }: { state: VendorState; api: StoreGs1Api |
 
   return (
     <>
-      <Card
-        title={t('vendor.gs1.title')}
-        aside={
-          api ? (
-            <Button variant="link" icon="edit" full={false} onClick={start}>
-              {t(gs1 ? 'vendor.gs1.change' : 'vendor.gs1.set')}
-            </Button>
-          ) : undefined
-        }
-      >
+      <Sheet open={shown} onClose={onClose} title={t('vendor.gs1.title')}>
         <p class="card__note"><Abbreviated text={t('vendor.gs1.lede')} /></p>
         <p class="t-body" style="margin-top:8px">
           <Abbreviated text={gs1 ? storeGs1Line(gs1, t) : t('vendor.gs1.none')} />
         </p>
-        {gs1 ? (
-          <Button variant="link" icon="close" full={false} busy={busy && !open} onClick={() => void giveUp()}>
-            {t('vendor.gs1.remove')}
-          </Button>
-        ) : null}
+        {/* What can be done with it, each on a line of its own under it: beside the title it was cut into three. */}
+        <div class="linkcol">
+          {api ? (
+            <Button variant="link" icon="edit" full={false} onClick={start}>
+              {t(gs1 ? 'vendor.gs1.change' : 'vendor.gs1.set')}
+            </Button>
+          ) : null}
+          {gs1 ? (
+            <Button variant="link" icon="close" full={false} busy={busy && !open} onClick={() => void giveUp()}>
+              {t('vendor.gs1.remove')}
+            </Button>
+          ) : null}
+        </div>
         {refused && !open ? <RefusalNote error={refused} /> : null}
         <Listing rows={disputes} words={(d) => [d.disputeId, d.companyPrefix, d.state, d.claimantName, d.forClient, ...d.holderNames]}>
           {(shown) => (
             <>
               {shown.map((d) => (
-                <DisputeLine key={d.disputeId} d={d} api={api} onChanged={() => void load()} />
+                <DisputeLine key={d.disputeId} d={d} api={api} onChanged={reload} />
               ))}
             </>
           )}
         </Listing>
-      </Card>
+      </Sheet>
 
       <Sheet open={open} onClose={() => setOpen(false)} title={t('vendor.gs1.sheetTitle')}>
         <div class="field">
@@ -142,7 +148,7 @@ export function Gs1Card({ state, api }: { state: VendorState; api: StoreGs1Api |
               setTaken(null);
               setRefused(null);
               setOpen(false);
-              void load();
+              reload();
             }}
           />
         ) : null}
@@ -209,7 +215,7 @@ function DisputeLine({ d, api, onChanged }: { d: Gs1DisputeView; api: StoreGs1Ap
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [refused, setRefused] = useState<SbgError | null>(null);
-  const line = storeDisputeLine(d, t, (iso) => formatDate(iso, { day: 'numeric', month: 'long' }));
+  const line = disputeLine(d, t);
   const after = async (r: Promise<{ error: SbgError | null }>) => {
     setBusy(true);
     setRefused(null);

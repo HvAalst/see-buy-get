@@ -123,6 +123,9 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
 
       {hub?.location ? (
         <Card title={t('mdp.home.whereHub')}>
+          {/* 2026-12-24 — its address first, as in the Store app: the three words under the map say the same place without a street.
+              2026-12-10 (w6-hub round 3) — the one it typed, changed here by its owner and placed again as at sign-up. */}
+          {hub.address ? <p class="t-body">{t('mdp.address.now', { address: hub.address })}</p> : null}
           {/* The hub's three place words — what a new driver is told, address or not — under a small map of it where the
               connection can spare one (the owner, 2026-11-02: "I prefer the map if the connection is good"). */}
           <PlaceView
@@ -137,8 +140,6 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
           {hub.gln ? <p class="hubzone"><Abbreviated text={t('mdp.home.gln', { gln: hub.gln })} /></p> : null}
           {/* 2026-12-09 (w6-hub round 2) — placed from its address at sign-up: said, with its own pin one tap away (the owner's). */}
           {hub.locatedBy === 'address' ? <Note tone="info" icon="pin" title={t('mdp.pin.fromAddress')} /> : null}
-          {/* 2026-12-10 (w6-hub round 3) — the address it typed, changed here by its owner and placed again as at sign-up. */}
-          {hub.address ? <p class="card__note">{t('mdp.address.now', { address: hub.address })}</p> : null}
           {/* 2026-12-13 — the town it stands in: what senders and receivers read with its name on a parcel's way. */}
           {hubTownOf(hub) ? <p class="card__note">{t('mdp.address.townNow', { town: hubTownOf(hub)! })}</p> : null}
           {state.staff ? null : (

@@ -26778,6 +26778,37 @@
         ]
       }
     },
+    "/v1/sbg/vendors/{id}/pin-address": {
+      "get": {
+        "operationId": "Sbg.vendorPinAddress",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorePinAddressView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-24 — THE ADDRESS THE STORE'S PIN STANDS AT (the owner, of the Store app: \"besides the three words, the address if\navailable is preferred\"): looked up from its pin when its own page is opened, and kept nowhere but a day in memory. It is never\nput on the store's papers by itself: the address there is the one the store says (PATCH vendors/:id).",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/vendors/{id}/gs1": {
       "put": {
         "operationId": "Sbg.setVendorGs1",
@@ -96725,6 +96756,18 @@
           }
         }
       },
+      "StorePinAddressView": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "street": {
+            "type": "boolean",
+            "description": "Whether it names the street; without it, no more than the town the pin is in."
+          }
+        }
+      },
       "BusinessGs1Dto": {
         "type": "object",
         "properties": {
@@ -96899,7 +96942,9 @@
             "$ref": "#/components/schemas/GeoDto"
           },
           "address": {
-            "type": "string"
+            "type": "string",
+            "description": "The store's own address, as its invoices and transport notes carry it; empty takes it off.",
+            "maxLength": 200
           },
           "shippingPolicy": {
             "$ref": "#/components/schemas/ShippingPolicyDto"

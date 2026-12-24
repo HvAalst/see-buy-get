@@ -160,7 +160,8 @@ describe('every place’s three words go through the one rule', () => {
   });
 
   it('the words alone only under a map on screen to set the pin — the sign-up’s where step among them', () => {
-    const alone = files.filter((f) => f.startsWith('apps/') && /<PlaceWords\b/.test(text.get(f)!));
+    // 2026-12-24 — or in PlaceBox, with the address over them: the same rule holds for it.
+    const alone = files.filter((f) => f.startsWith('apps/') && /<Place(?:Words|Box)\b/.test(text.get(f)!));
     expect(alone).toEqual(expect.arrayContaining(['apps/home/screens/JoinScreen.tsx', 'apps/agent/screens/HomeScreen.tsx', 'apps/vendor/screens/StoreScreen.tsx']));
     // A PlaceMap whose props, up to where the tag closes, take a dropped pin.
     // 2026-12-21 — the full-screen map with its search (MapSearchSheet) is such a map: it draws a PlaceMap with onDrop.

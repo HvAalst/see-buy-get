@@ -20,8 +20,11 @@ export const ASK_KEPT_DAYS = 180;
 /** Kept at most: past it, the one asked longest ago goes first. */
 const KEPT_MOST = 2000;
 const WORDS_MOST = 300;
-/** How much of a question a page must cover before "these pages come closest" is all that is said, where no AI reads them. */
-const COVERS_ENOUGH = 0.5;
+/**
+ * How much of a question a page must cover before "these pages come closest" is all that is said, where no AI reads them. Under it the
+ * question is one our pages do not answer, and is kept: at half, a word that only looks like one of ours carried it ("plane" and "plan").
+ */
+const COVERS_ENOUGH = 0.6;
 /** The lessons, the directory and the countries are read again this often. */
 const LIVE_MS = 5 * 60_000;
 const ANSWER_MS = 6 * 3_600_000;
