@@ -60,7 +60,7 @@ describe('the codes on screens waiting to be connected', () => {
     const tv = new TvService();
     const walls = { connectedAs: (h: string) => (h === keyFingerprint('hub-secret-hub-secret-1') ? { screenId: 'wsc_1', place: 'Juja Hub', screenName: 'Dock' } : undefined) };
     const businesses = { connectedAs: (h: string) => (h === keyFingerprint('biz-secret-biz-secret-1') ? { screenId: 'bsc_1', place: 'Jenga', screenName: 'Office' } : undefined) };
-    const door = new TvController(tv, walls as never, businesses as never);
+    const door = new TvController(tv, walls as never, businesses as never, { connectedAs: () => undefined } as never);
     const waiting = tv.ask();
     expect(door.collect({ secret: waiting.secret })).toEqual({ state: 'waiting' });
     expect(door.collect({ secret: 'hub-secret-hub-secret-1' })).toEqual({ state: 'connected', kind: 'hub', key: 'wsc_1.hub-secret-hub-secret-1', place: 'Juja Hub', screenName: 'Dock' });

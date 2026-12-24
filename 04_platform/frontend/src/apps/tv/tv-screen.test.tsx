@@ -47,6 +47,11 @@ function server() {
       if (!state.up) return no(503);
       return state.off || key !== state.key ? no(401) : ok(state.board);
     },
+    // A shop's board has tests of its own (shop-board.test.tsx): no key opens one here.
+    shopBoard: (key) => {
+      calls.push(`shop ${key}`);
+      return no(401);
+    },
   };
   return { api, calls, state };
 }
@@ -82,6 +87,7 @@ describe('what the page is', () => {
     expect(pageOf('?off=1', none)).toEqual({ at: 'connect', off: true });
     expect(pageOf('', { hub: 'h', business: null })).toEqual({ at: 'hub' });
     expect(pageOf('', { hub: null, business: 'b' })).toEqual({ at: 'board', key: 'b' });
+    expect(pageOf('', { hub: null, business: null, shop: 's' })).toEqual({ at: 'shop', key: 's' });
     // The square code scanned with a phone's own camera — also a phone that keeps a key.
     expect(pageOf('?c=k7m2p9qx', { hub: null, business: 'b' })).toEqual({ at: 'phone', code: 'K7M2P9QX' });
     expect(pageOf('?c=nonsense', none)).toEqual({ at: 'connect', off: false });
@@ -199,7 +205,7 @@ describe('opened with a phone’s own camera', () => {
     const s = server();
     await open(s.api);
     expect(text()).toContain('K7M2-P9QX');
-    expect([...host.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/mdp/?screen=K7M2P9QX', '/business/?screen=K7M2P9QX']);
+    expect([...host.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/mdp/?screen=K7M2P9QX', '/business/?screen=K7M2P9QX', '/agent/?screen=K7M2P9QX']);
     expect(s.calls).toEqual([]);
   });
 });

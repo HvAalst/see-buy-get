@@ -35,6 +35,7 @@ import { WallBoard, keepWall, wallKept } from './screens/WallBoard';
 import { PairedWall } from './screens/PairedWall';
 import { wallPageOf, wallScreenKept } from './wallScreen';
 import { WALL_VERSION_ASK_MS } from './wallUpdate';
+import { takeVersion } from '../../shared/takeVersion';
 import { reloadWithSignal, useVersionFile } from '../../shared/versionFile';
 import { TV_BASE, TV_OFF } from '../../shared/tv/tvCode';
 import { DeskFloor, useDeskWidth } from './screens/DeskFloor';
@@ -84,6 +85,8 @@ export function HubOrWallScreen({ go = goTo }: { go?: (address: string) => void 
 function WallScreenUpdated(props: { onOff: () => void }) {
   // 2026-12-10 — a browser that keeps no service worker (a television's, or one that refused it) learns of a new version from the
   // app's version.json instead, and takes it by reloading — only once its page answers, so a wall never shows a browser's error page.
+  // 2026-12-24 — a board that fills the screen takes it in place, and goes on filling it (shared/takeVersion.ts): with a worker too,
+  // whose new version then waits until the page is closed, and is the one that answers when it opens again.
   const [noWorker, setNoWorker] = useState(() => typeof navigator === 'undefined' || !('serviceWorker' in navigator));
   const sw = useRegisterSW({
     onRegisteredSW(_url, registration) {
@@ -100,8 +103,8 @@ function WallScreenUpdated(props: { onOff: () => void }) {
   const update = useMemo(
     () =>
       noWorker
-        ? { waiting: fileWaits, apply: () => reloadWithSignal(base, (u, i) => fetch(u, i), () => window.location.reload()) }
-        : { waiting, apply: () => sw.updateServiceWorker(true) },
+        ? { waiting: fileWaits, apply: () => takeVersion(base, { reload: () => reloadWithSignal(base, (u, i) => fetch(u, i), () => window.location.reload()) }) }
+        : { waiting, apply: () => takeVersion(base, { reload: () => sw.updateServiceWorker(true) }) },
     [noWorker, fileWaits, waiting], // eslint-disable-line react-hooks/exhaustive-deps
   );
   return <PairedWall {...props} update={update} />;

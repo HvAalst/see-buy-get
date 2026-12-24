@@ -18,6 +18,16 @@ export function columnLetter(column: number): string {
   return String.fromCharCode(65 + column);
 }
 
+/**
+ * The parts of a place as it is stored ("Green-3"): its colour, its column counted from the first (0), and its row — or null where
+ * the label is no place of a shelf. For a picture of the shelf with the place marked on it (a shop's screen, apps/tv/ShopBoard.tsx).
+ */
+export function slotAt(label: string | undefined): { colour: string; column: number; row: number } | null {
+  const m = /^([A-Za-z]+)-(\d+)$/.exec(label ?? '');
+  const column = m ? SHELF_COLORS.indexOf(m[1]) : -1;
+  return m && column >= 0 ? { colour: m[1], column, row: Number(m[2]) } : null;
+}
+
 /** A colour's name in the reader's language. */
 export function colourName(colour: string, t: Translate): string {
   return SHELF_COLORS.includes(colour) ? t(`common.shelf.colour.${colour.toLowerCase()}` as MessageKey) : colour;

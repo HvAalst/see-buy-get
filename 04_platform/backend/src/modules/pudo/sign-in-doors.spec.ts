@@ -165,6 +165,8 @@ describe('every door anybody can knock on', () => {
     ['sbg/tv/ask', 60, TvController, 'sbg/tv/'],
     ['sbg/tv/collect', 1200, TvController, 'sbg/tv/'],
     ['sbg/tv/board', 900, TvController, 'sbg/tv/'],
+    // a shop's board is read every few seconds: the place of the parcel in the counter's hands is on it
+    ['sbg/tv/shop-board', 3600, TvController, 'sbg/tv/'],
   ] as const)('%s, a screen with no sign-in, counts one caller’s tries: %i in a quarter of an hour', (path, limit, controller, base) => {
     const d = doorsOf(controller, base).find((x) => x.path === path);
     expect(d).toMatchObject({ open: true, limit: { limit, windowSec: QUARTER_HOUR }, guarded: true });

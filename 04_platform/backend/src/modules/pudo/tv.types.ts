@@ -25,7 +25,7 @@ export class TvCollectDto {
 /** `waiting` nobody has scanned the code yet · `connected` it shows this board from now on · `gone` the code ran out: ask for another. */
 export const TV_STATES = ['waiting', 'connected', 'gone'] as const;
 export type TvState = (typeof TV_STATES)[number];
-export const TV_KINDS = ['hub', 'business'] as const;
+export const TV_KINDS = ['hub', 'business', 'shop'] as const;
 export type TvKind = (typeof TV_KINDS)[number];
 
 export class TvCollectedView {
@@ -33,7 +33,7 @@ export class TvCollectedView {
   @ApiPropertyOptional({ enum: TV_KINDS }) kind?: TvKind;
   /** The key the screen keeps: its id and its own secret. */
   @ApiPropertyOptional() key?: string;
-  /** Whose board: the hub's or the business's name. */
+  /** Whose board: the hub's, the business's or the shop's name. */
   @ApiPropertyOptional() place?: string;
   /** What the phone named this screen. */
   @ApiPropertyOptional() screenName?: string;

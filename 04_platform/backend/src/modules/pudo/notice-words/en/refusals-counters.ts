@@ -363,6 +363,10 @@ export const EN_REFUSALS_COUNTERS = {
   'refuse.businessScreen.full': 'This business has {most} screens connected, the most it can have. Take one off first.',
   'refuse.businessScreen.takenOff': 'This screen was taken off. Connect it again to show something on it.',
   'refuse.businessScreen.notFound': 'No such screen in this business.',
+  'refuse.shopScreen.sayItsName': 'Say which screen this is — for example “Counter”.',
+  'refuse.shopScreen.full': 'This shop has {most} screens connected, the most it can have. Take one off first.',
+  'refuse.shopScreen.notFound': 'No such screen in this shop.',
+  'refuse.shopScreen.keyGone': 'This screen was taken off. To show the board here again, connect it again from the Shop app.',
   'refuse.bagTags.tooMany': 'Print at most {most} tags at once.',
   'refuse.bagTags.none': 'Choose the bags whose tags to print.',
   // 2026-12-14 — training: what a person is told at its doors (training.service.ts).

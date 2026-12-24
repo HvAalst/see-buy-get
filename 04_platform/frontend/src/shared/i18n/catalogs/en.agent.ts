@@ -244,6 +244,16 @@ export const enAgent = {
   'agent.home.changePrice': 'Change my price',
   'agent.home.shelfLink': 'Set up shelves',
   'agent.home.shelfSub': 'Rows, colour columns and bundle slots',
+  'agent.screens.rowSub': 'A television that shows where each parcel goes',
+  'agent.screens.lede': 'A television in the shop shows by itself where the parcel you take in goes on the shelf, and where the one you hand out is taken from. It also lists what is coming in and what waits to leave.',
+  'agent.screens.connected': 'Connected: {count} of {most}',
+  'agent.screens.connectedLine': 'Connected {when}',
+  'agent.screens.removedLine': '{name}: connected {connected}, taken off {when}',
+  'agent.screens.what1': 'Where the parcel you just took in goes, and where the one you are handing out is taken from: the letter and row of the place, its colour in words, and a mark on a drawing of your shelf.',
+  'agent.screens.what2': 'What is on its way to the shop, and what waits to leave it: for a driver, or to be collected.',
+  'agent.screens.boardSaid': 'Put it on the shelf: D3',
+  'agent.screens.customers': 'Your customers can read it. So it shows only the end of a parcel’s number: never a name, a telephone number or a code.',
+  'agent.screens.ownerOnly': 'Only the shop’s owner connects a screen. Ask the owner to scan the code from the shop’s own sign-in.',
   'agent.home.jobBagSub': 'Pack one bag so the driver scans once',
 
   // Bagging for the bus — tote genesis at the shop.

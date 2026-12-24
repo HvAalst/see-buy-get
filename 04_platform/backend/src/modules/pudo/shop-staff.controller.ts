@@ -304,7 +304,7 @@ function refOf(req: Request, answer: unknown): string | undefined {
 }
 
 /** The shop an OWNER's sign-in speaks for. SeeBuyGet's staff are refused by name; the shop's own never reach here (the guard, at-the-counter.ts). */
-function ownerShopOf(actor: IntrospectionResult | undefined): string {
+export function ownerShopOf(actor: IntrospectionResult | undefined): string {
   if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.shopStaffDoor.aShopSPeopleAre'));
   if (actor?.role !== 'agent' || !actor.did) throw refused('FORBIDDEN', said('refuse.shopStaffDoor.signInAsTheShop'));
   return actor.did;

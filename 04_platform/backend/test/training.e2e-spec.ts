@@ -143,7 +143,7 @@ describe('training, over the wire', () => {
     expect(JSON.stringify(am)).toMatch(/[ሀ-፿]/);
 
     const released = (await http().post('/v1/sbg/training/check/shop.take-in/release').set(bearer(first)).send({}).expect(201)).body;
-    expect(released).toMatchObject({ id: 'shop.take-in', state: 'released', released: 2 });
+    expect(released).toMatchObject({ id: 'shop.take-in', state: 'released', released: 3 });
     expect(released.history[0]).toMatchObject({ what: 'released', by: `first ${tag}` });
     // Once per version.
     await http().post('/v1/sbg/training/check/shop.take-in/release').set(bearer(first)).send({}).expect(409);
@@ -189,7 +189,7 @@ describe('training, over the wire', () => {
     expect(again.attemptId).not.toBe(test.attemptId);
     const passed = (await send(addis.token, 'shop.take-in', again.attemptId, await answersTo('shop.take-in', again, 1)).expect(201)).body;
     expect(passed).toMatchObject({ passed: true, right: 7, of: 8, percent: 88 });
-    expect(passed.module).toMatchObject({ state: 'passed', pass: { right: 7, of: 8, version: 2 } });
+    expect(passed.module).toMatchObject({ state: 'passed', pass: { right: 7, of: 8, version: 3 } });
     expect((await lessons(addis.token))[0]).toMatchObject({ state: 'passed' });
     // The other shop's record is its own.
     expect((await lessons(nairobi.token))[0]).toMatchObject({ state: 'new' });

@@ -110,6 +110,9 @@ describe('the people at a shop’s counter, over the wire', () => {
       ['post', `/v1/sbg/agents/${shop.did}/name`, { shopName: 'Named By Staff' }],
       ['get', '/v1/sbg/shop/staff', undefined],
       ['post', '/v1/sbg/shop/staff', { phone: '+254700000999', name: 'Someone' }],
+      // 2026-12-24 — and the shop's screens: connected and taken off by its owner, as the shelves are set up.
+      ['get', '/v1/sbg/shop/screens', undefined],
+      ['post', '/v1/sbg/shop/screens', { code: 'ABC234', name: 'Counter' }],
       ['post', '/v1/sbg/account/shop-devices', {}],
       ['get', '/v1/sbg/account/me', undefined],
       ['post', '/v1/sbg/account/email', { email: 'taken@example.com', code: '000000', pin: PIN }],

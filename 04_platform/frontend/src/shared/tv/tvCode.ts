@@ -30,7 +30,7 @@ export const tvCodeSaid = (code: string): string => `${code.slice(0, 4)}-${code.
 export const tvLink = (origin: string, code: string): string => `${origin}${TV_BASE}?c=${code}`;
 
 /** The app opened at the code a television shows (shared/launch.ts `screen`). */
-export const appWithCode = (app: '/mdp/' | '/business/', code: string): string => `${app}?screen=${code}`;
+export const appWithCode = (app: '/mdp/' | '/business/' | '/agent/', code: string): string => `${app}?screen=${code}`;
 
 /** The address to type on the television, as short as it is: "seebuyget.com/tv". */
 export function tvAddress(): string {

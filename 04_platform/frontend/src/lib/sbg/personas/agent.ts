@@ -225,7 +225,17 @@ export function createAgentApi(sbg: SbgClient) {
       sbg.request((c) => c.GET('/v1/sbg/agents/{did}/ledger/export', { params: { path: { did }, query: query ?? {} }, parseAs: 'text' })),
 
     /** One parcel by sticker id (drives the release flow's state machine). */
-    parcel: (id: string) => sbg.request((c) => c.GET('/v1/sbg/parcels/{id}', { params: { path: { id } } })),
+    /**
+     * A parcel of this shop. 2026-12-24 — `fetching`: read to hand it out by its 4-digit code, so its shelf place goes large on the
+     * shop's screens (a television at the counter), as it does for one looked up by its collection code.
+     */
+    parcel: (id: string, fetching = false) => sbg.request((c) => c.GET('/v1/sbg/parcels/{id}', { params: { path: { id }, ...(fetching ? { query: { fetching: '1' } } : {}) } })),
+    /** 2026-12-24 — the shop's screens: those connected and those taken off, and how many it may have… */
+    screens: () => sbg.request((c) => c.GET('/v1/sbg/shop/screens')),
+    /** …the one whose code was scanned or typed (seebuyget.com/tv shows it), connected under the name it is known by… */
+    connectScreen: (code: string, name: string) => sbg.request((c) => c.POST('/v1/sbg/shop/screens', { body: { code, name } })),
+    /** …and one taken off: its board is gone at its next reading. */
+    removeScreen: (screenId: string) => sbg.request((c) => c.POST('/v1/sbg/shop/screens/{screenId}/remove', { params: { path: { screenId } } })),
 
     /** REP2 — rate a driver this shop just handed to / received from (stars + specific issue flags). Gated
      *  server-side on the real interaction. */

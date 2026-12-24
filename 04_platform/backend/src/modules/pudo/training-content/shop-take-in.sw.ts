@@ -93,6 +93,16 @@ export const sw: TrainingWords = {
       ],
       remember: 'Picha kwanza, pesa taslimu mkononi, kisha kitufe.',
     },
+    television: {
+      title: 'Televisheni inayoonyesha mahali',
+      body: 'Televisheni au kompyuta karibu na kaunta inaweza kuonyesha mahali pa kuweka kifurushi ulichopokea sasa hivi: herufi na rangi ya safu, nambari ya mstari na mchoro wa rafu wenye alama mahali hapo. Unapokabidhi kifurushi, huonyesha mahali pa kukichukua. Wateja wako wanaweza kuisoma, kwa hiyo haionyeshi kamwe jina, nambari ya simu wala msimbo. Mmiliki wa duka pekee ndiye huiunganisha, kwa simu.',
+      steps: [
+        'Kwenye televisheni, fungua kivinjari chake cha intaneti na uende seebuyget.com/tv. Itaonyesha msimbo wa mraba.',
+        'Mmiliki hufungua Duka langu, hugusa “Skrini”, kisha “Unganisha skrini”, na kuchanganua msimbo. Hakikisha televisheni inaonyesha msimbo uleule, ipe jina lake na uguse “Unganisha skrini hii”.',
+        'Pokea kifurushi: televisheni husema “Kiweke kwenye rafu” pamoja na mahali pake. Weka kifurushi hapo.',
+      ],
+      remember: 'Mahali palipo kwenye televisheni ndipo programu inapopataja: weka kifurushi hapo, si kwingine.',
+    },
   },
   scenes: {
     price: {

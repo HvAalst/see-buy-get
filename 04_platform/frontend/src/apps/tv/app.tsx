@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useT } from '../../shared/i18n';
-import { BUSINESS_SCREEN_KEY, keepScreenKey } from '../../shared/tv/screenKeys';
+import { BUSINESS_SCREEN_KEY, keepScreenKey, SHOP_SCREEN_KEY } from '../../shared/tv/screenKeys';
 import { appWithCode, HUB_WALL, TV_BASE, tvAddress, tvCodeSaid, tvLink } from '../../shared/tv/tvCode';
 import { BrandMark, Button, Icon, LanguageSwitcher, Note, QrBlock } from '../../shared/ui';
 import { useWakeLock } from '../../shared/wakeLock';
 import { tvApi, type TvApi } from './api';
-import { keepConnected, keysKept, pageOf, useConnect } from './connect';
+import { keepConnected, keysKept, pageOf, useConnect, type TvKind } from './connect';
 import { BusinessBoard } from './BusinessBoard';
+import { ShopBoard } from './ShopBoard';
 import './tv.css';
 
 /** To another of our addresses, in place of this page: Back never lands on a page that only sends on. */
@@ -15,7 +16,8 @@ const goTo = (address: string) => window.location.replace(address);
 /**
  * 2026-12-24 — A TELEVISION AT seebuyget.com/tv (the owner: "yes pls, build it"). One short address, typed once with a remote and
  * kept as a bookmark: not connected, it shows a square code and what to do with it; connected, the board it was connected to, each
- * time it opens. A hub's screen goes on to the Hub app's wall board; a business's board is here. Nobody ever signs in on it.
+ * time it opens. A hub's screen goes on to the Hub app's wall board; a business's board is here, and a shop's. Nobody ever signs in
+ * on it.
  */
 export function App({ api, go = goTo }: { api?: TvApi; go?: (address: string) => void }) {
   const calls = useMemo(() => api ?? tvApi(), [api]);
@@ -41,20 +43,32 @@ export function App({ api, go = goTo }: { api?: TvApi; go?: (address: string) =>
       />
     );
   }
+  if (page.at === 'shop') {
+    return (
+      <ShopBoard
+        api={calls}
+        boardKey={page.key}
+        onOff={() => {
+          keepScreenKey(SHOP_SCREEN_KEY, null);
+          setPage({ at: 'connect', off: true });
+        }}
+      />
+    );
+  }
   return (
     <ConnectPage
       api={calls}
       off={page.off}
       onConnected={(kind, key) => {
         keepConnected(kind, key);
-        setPage(kind === 'hub' ? { at: 'hub' } : { at: 'board', key });
+        setPage(kind === 'hub' ? { at: 'hub' } : kind === 'shop' ? { at: 'shop', key } : { at: 'board', key });
       }}
     />
   );
 }
 
 /** The code, large, and what to do with it: read from the middle of a room, with nothing to press but the language. */
-function ConnectPage({ api, off, onConnected }: { api: TvApi; off: boolean; onConnected: (kind: 'hub' | 'business', key: string) => void }) {
+function ConnectPage({ api, off, onConnected }: { api: TvApi; off: boolean; onConnected: (kind: TvKind, key: string) => void }) {
   const t = useT();
   const { code, noSignal, paused, again } = useConnect(api, onConnected);
   useWakeLock(!paused);
@@ -144,6 +158,10 @@ function OnAPhone({ code }: { code: string }) {
         <a class="btn btn--outline btn--full" href={appWithCode('/business/', code)}>
           <Icon name="box" size={22} class="btn__ic" />
           {t('tv.phone.business')}
+        </a>
+        <a class="btn btn--outline btn--full" href={appWithCode('/agent/', code)}>
+          <Icon name="home" size={22} class="btn__ic" />
+          {t('tv.phone.shop')}
         </a>
       </div>
     </main>

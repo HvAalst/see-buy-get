@@ -3,6 +3,8 @@ import { Public } from '../../foundation/auth/public.decorator';
 import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
 import { BusinessScreenService } from './business-screen.service';
 import { BusinessBoardView, ScreenKeyDto } from './business-screen.types';
+import { ShopScreenService } from './shop-screen.service';
+import { ShopBoardView } from './shop-screen.types';
 import { keyFingerprint, TvService } from './tv.service';
 import { TvAskedView, TvCollectDto, TvCollectedView } from './tv.types';
 import { WallScreenService } from './wall-screen.service';
@@ -11,7 +13,7 @@ const QUARTER_HOUR = 15 * 60;
 
 /**
  * 2026-12-24 — THE THREE DOORS OF A SCREEN AT seebuyget.com/tv, where nobody signs in (tv.types.ts). It asks for a code to show; it
- * asks after it until a hub or a business connected it; and, a business's, it reads its board with its key. A hub's opens the wall
+ * asks after it until a hub, a business or a shop connected it; and, a business's or a shop's, it reads its board with its key. A hub's opens the wall
  * board through its own doors (wall-screen.controller.ts). Each is counted per address — of a whole building of screens behind one
  * connection, so the counts are a building's: a screen asks after its code every three seconds, and reads its board twice a minute.
  */
@@ -21,6 +23,7 @@ export class TvController {
     private readonly tv: TvService,
     private readonly walls: WallScreenService,
     private readonly businesses: BusinessScreenService,
+    private readonly shops: ShopScreenService,
   ) {}
 
   /** A code to show on the screen for ten minutes, and the screen's own secret. */
@@ -44,6 +47,8 @@ export class TvController {
     if (hub) return { state: 'connected', kind: 'hub', key: `${hub.screenId}.${dto.secret}`, place: hub.place, screenName: hub.screenName };
     const business = this.businesses.connectedAs(mark);
     if (business) return { state: 'connected', kind: 'business', key: `${business.screenId}.${dto.secret}`, place: business.place, screenName: business.screenName };
+    const shop = this.shops.connectedAs(mark);
+    if (shop) return { state: 'connected', kind: 'shop', key: `${shop.screenId}.${dto.secret}`, place: shop.place, screenName: shop.screenName };
     return { state: this.tv.waits(mark) ? 'waiting' : 'gone' };
   }
 
@@ -55,5 +60,18 @@ export class TvController {
   @Post('board')
   board(@Body() dto: ScreenKeyDto): BusinessBoardView {
     return this.businesses.board(dto.key);
+  }
+
+  /**
+   * 2026-12-24 — the board of a shop's screen, for its key. Read every few seconds: the place of the parcel in the counter's hands is
+   * on it, and that is of use only while they still hold it.
+   */
+  @Public()
+  @UseGuards(RateLimitGuard)
+  @RateLimit(3600, QUARTER_HOUR)
+  @HttpCode(200)
+  @Post('shop-board')
+  shopBoard(@Body() dto: ScreenKeyDto): ShopBoardView {
+    return this.shops.board(dto.key);
   }
 }

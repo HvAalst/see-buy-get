@@ -664,6 +664,11 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/tv/ask': 'none',
   'POST sbg/tv/collect': 'none',
   'POST sbg/tv/board': 'none',
+  // 2026-12-24 — a shop's screens: its board for its key, and connected and taken off by the shop's owner. Staff see none of it.
+  'POST sbg/tv/shop-board': 'none',
+  'GET sbg/shop/screens': 'none',
+  'POST sbg/shop/screens': 'none',
+  'POST sbg/shop/screens/:screenId/remove': 'none',
   'GET sbg/business/me/screens': 'none',
   'POST sbg/business/me/screens': 'none',
   'PUT sbg/business/me/screens/:screenId': 'none',

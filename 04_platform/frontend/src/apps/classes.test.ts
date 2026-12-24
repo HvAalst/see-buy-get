@@ -86,6 +86,8 @@ const FAMILIES: Record<string, { from: string; values: Record<string, Look> }> =
   'road__row--': { from: 'a road report (roadTone)', values: { danger: 'look', info: 'look' } satisfies Record<ReturnType<typeof roadTone>, Look> },
   // SHELF_COLORS, said small (shared/shelfSlot.ts; checked below against the code).
   'shelfcell--': { from: 'a shelf column’s colour', values: { red: 'look', orange: 'look', amber: 'look', green: 'look', teal: 'look', blue: 'look', indigo: 'look', violet: 'look', pink: 'look', brown: 'look' } },
+  // SHELF_COLORS again, large, on a shop's television (apps/tv/ShopBoard.tsx; checked below against the code).
+  'tvcol--': { from: 'a shelf column’s colour on a shop’s television', values: { red: 'look', orange: 'look', amber: 'look', green: 'look', teal: 'look', blue: 'look', indigo: 'look', violet: 'look', pink: 'look', brown: 'look' } },
   'steps__item--': { from: 'a step done, now, or still to come', values: { done: 'look', now: 'look', next: 'plain' } },
   'steps__seg--': { from: 'a step’s piece of the bar', values: { done: 'look', now: 'look', next: 'plain' } },
   'swatch--': { from: 'a bag’s colour for where it goes', values: { 0: 'look', 1: 'look', 2: 'look', 3: 'look', 4: 'look', 5: 'look', 6: 'look', 7: 'look' } },
@@ -435,6 +437,7 @@ describe('every class on a screen has a look in the app that shows it', () => {
     const said = [...colours.matchAll(/'([^']+)'/g)].map((m) => m[1].toLowerCase());
     expect(said.length).toBeGreaterThan(5);
     expect(Object.keys(FAMILIES['shelfcell--'].values)).toEqual(said);
+    expect(Object.keys(FAMILIES['tvcol--'].values)).toEqual(said);
     // Every family on the list is still finished somewhere.
     const everyScreen = [...APPS.flatMap((a) => screens(`src/apps/${a}`)), ...screens('src/shared')];
     const used = new Set(everyScreen.flatMap((f) => familiesIn(readFileSync(f, 'utf8')).map((x) => x.prefix)));

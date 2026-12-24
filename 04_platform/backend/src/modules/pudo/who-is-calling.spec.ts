@@ -19,6 +19,7 @@ import { ShopStaffController } from './shop-staff.controller';
 import { WallScreenController } from './wall-screen.controller';
 import { TvController } from './tv.controller';
 import { BusinessScreenController } from './business-screen.controller';
+import { ShopScreenController } from './shop-screen.controller';
 import { RATE_LIMIT_KEY, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
 
 /**
@@ -36,7 +37,7 @@ import { RATE_LIMIT_KEY, RateLimitGuard } from '../../foundation/http/rate-limit
  * This reads the door itself — of every controller the product has — so that a role taken off one of these fails
  * here rather than in production.
  */
-const CONTROLLERS = [SbgController, QuoteController, DocumentLinkController, ConversationController, AccountController, MediaController, AccountMoveController, IdDisputeController, CarController, HubSpaceController, ShopStaffController, WallScreenController, TvController, BusinessScreenController];
+const CONTROLLERS = [SbgController, QuoteController, DocumentLinkController, ConversationController, AccountController, MediaController, AccountMoveController, IdDisputeController, CarController, HubSpaceController, ShopStaffController, WallScreenController, TvController, BusinessScreenController, ShopScreenController];
 const VERB: Record<number, string> = { [RequestMethod.GET]: 'GET', [RequestMethod.POST]: 'POST', [RequestMethod.PATCH]: 'PATCH', [RequestMethod.PUT]: 'PUT', [RequestMethod.DELETE]: 'DELETE' };
 
 interface Door {
@@ -138,8 +139,13 @@ describe('who the door lets in', () => {
   it.each(['GET sbg/hub/wall-screens', 'POST sbg/hub/wall-screens', 'POST sbg/hub/wall-screens/:screenId/remove', 'PUT sbg/hub/wall-screens/reload-hour', 'GET sbg/wall-screens/board', 'GET sbg/mdps/:id/bag-tags'])('%s is for a hub', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['mdp'] });
   });
-  it.each(['POST sbg/wall-screens/session', 'POST sbg/tv/ask', 'POST sbg/tv/collect', 'POST sbg/tv/board'])('%s needs no sign-in', (route) => {
+  it.each(['POST sbg/wall-screens/session', 'POST sbg/tv/ask', 'POST sbg/tv/collect', 'POST sbg/tv/board', 'POST sbg/tv/shop-board'])('%s needs no sign-in', (route) => {
     expect(door(route)).toMatchObject({ open: true });
+  });
+
+  /** 2026-12-24 — a shop's screens: its owner's; staff pass the role check and are refused by name inside (ownerShopOf), the shop's people at work by the guard. */
+  it.each(['GET sbg/shop/screens', 'POST sbg/shop/screens', 'POST sbg/shop/screens/:screenId/remove'])('%s is for a shop', (route) => {
+    expect(door(route)).toMatchObject({ open: false, roles: ['agent'] });
   });
 
   /** 2026-12-24 — a business's screens: its own people's; staff pass the role check and are refused by name inside (requireMember). */

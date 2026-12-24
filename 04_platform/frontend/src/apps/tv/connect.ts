@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { BUSINESS_SCREEN_KEY, HUB_SCREEN_KEY, keepScreenKey, screenKeyKept } from '../../shared/tv/screenKeys';
+import { BUSINESS_SCREEN_KEY, HUB_SCREEN_KEY, keepScreenKey, screenKeyKept, SHOP_SCREEN_KEY } from '../../shared/tv/screenKeys';
 import { tvCodeOf } from '../../shared/tv/tvCode';
 import type { TvApi } from './api';
 
@@ -13,26 +13,31 @@ export const CODES_MOST = 6;
 
 /**
  * WHAT THIS PAGE IS, by its address and by what the screen keeps. `phone`: the square code was scanned with a phone's own camera, and
- * the phone is asked which app it works with. `hub`: a hub's screen, whose board the Hub app shows. `board`: a business's. Else the
- * code to connect it — `off` where its key was just refused.
+ * the phone is asked which app it works with. `hub`: a hub's screen, whose board the Hub app shows. `board`: a business's. `shop`: a
+ * shop's. Else the code to connect it — `off` where its key was just refused.
  */
-export type TvPage = { at: 'phone'; code: string } | { at: 'hub' } | { at: 'board'; key: string } | { at: 'connect'; off: boolean };
+export type TvPage = { at: 'phone'; code: string } | { at: 'hub' } | { at: 'board'; key: string } | { at: 'shop'; key: string } | { at: 'connect'; off: boolean };
 
-export function pageOf(search: string, kept: { hub: string | null; business: string | null }): TvPage {
+/** Whose board a screen shows. */
+export type TvKind = 'hub' | 'business' | 'shop';
+
+export function pageOf(search: string, kept: { hub: string | null; business: string | null; shop?: string | null }): TvPage {
   const p = new URLSearchParams(search);
   const code = tvCodeOf(p.get('c'));
   if (code) return { at: 'phone', code };
   if (kept.hub) return { at: 'hub' };
   if (kept.business) return { at: 'board', key: kept.business };
+  if (kept.shop) return { at: 'shop', key: kept.shop };
   return { at: 'connect', off: p.get('off') === '1' };
 }
 
-export const keysKept = () => ({ hub: screenKeyKept(HUB_SCREEN_KEY), business: screenKeyKept(BUSINESS_SCREEN_KEY) });
+export const keysKept = () => ({ hub: screenKeyKept(HUB_SCREEN_KEY), business: screenKeyKept(BUSINESS_SCREEN_KEY), shop: screenKeyKept(SHOP_SCREEN_KEY) });
 
-/** One board a screen: connected to a hub it forgets the business it was of, and the other way round. */
-export function keepConnected(kind: 'hub' | 'business', key: string): void {
+/** One board a screen: connected to a hub it forgets the business or the shop it was of, and so for each. */
+export function keepConnected(kind: TvKind, key: string): void {
   keepScreenKey(HUB_SCREEN_KEY, kind === 'hub' ? key : null);
   keepScreenKey(BUSINESS_SCREEN_KEY, kind === 'business' ? key : null);
+  keepScreenKey(SHOP_SCREEN_KEY, kind === 'shop' ? key : null);
 }
 
 export interface Connecting {
@@ -49,7 +54,7 @@ export interface Connecting {
  * out is replaced by itself. The server says when one is gone — also when it was connected in the last second — so a screen never
  * goes by its own clock, which a television often has wrong.
  */
-export function useConnect(api: TvApi, onConnected: (kind: 'hub' | 'business', key: string) => void): Connecting {
+export function useConnect(api: TvApi, onConnected: (kind: TvKind, key: string) => void): Connecting {
   const [code, setCode] = useState<string | null>(null);
   const [noSignal, setNoSignal] = useState(false);
   const [paused, setPaused] = useState(false);

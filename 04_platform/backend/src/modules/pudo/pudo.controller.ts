@@ -142,6 +142,7 @@ import { RoutingService, publicQuote, type QuoteCarriers, type ShipmentQuote } f
 import { HubArrivalService } from './hub-arrival.service';
 import { HubContactService } from './hub-contact.service';
 import { DropOffHoldService } from './drop-off-hold.service';
+import { ShopScreenService } from './shop-screen.service';
 import { PickupAheadService } from './pickup-ahead.service';
 import { MorningPayoutRun } from './morning-payout.run';
 import { MdpService } from './mdp.service';
@@ -559,6 +560,8 @@ export class SbgController {
     // 2026-12-23 — what a party's invoices must carry comes before its paid work, and a store's address before it pays money in.
     @Optional() private readonly selfBilling?: SelfBillingService,
     @Optional() private readonly storeInvoices?: StoreInvoiceService,
+    // 2026-12-24 — a shop's screens: the place of the parcel being handed out goes large on them (shop-screen.service.ts).
+    @Optional() private readonly shopScreens?: ShopScreenService,
   ) {}
 
   /** 2026-12-11 (part 6) — where a company stands with the code of conduct; nothing where it cannot be read. */
@@ -5147,7 +5150,10 @@ export class SbgController {
   @Post('parcels/:id/pickup')
   @AtTheCounter()
   pickup(@Param('id') id: string, @Body() dto: PickupDto, @Actor() actor: IntrospectionResult) {
-    return this.parcels.pickup(id, actingDid(actor, dto.agentDid), dto.otp, dto.deliveredPhotoRef);
+    const shop = actingDid(actor, dto.agentDid);
+    const handed = this.parcels.pickup(id, shop, dto.otp, dto.deliveredPhotoRef);
+    this.shopScreens?.handedOut(shop, id);
+    return handed;
   }
 
   @Roles('agent', 'operator')
@@ -5216,12 +5222,15 @@ export class SbgController {
   @Roles('agent', 'operator')
   @Get('parcels/:id')
   @AtTheCounter()
-  getParcel(@Param('id') id: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {
+  getParcel(@Param('id') id: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn, @Query('fetching') fetching?: string) {
     // Staff read its way as well: its plan's stops and the steps it took off them (2026-11-06). A shop reads its history.
     // 2026-12-09 — each step's note in the reader's language (weakness C).
     if (actor?.role === 'operator') return this.monitor.parcelTimeline(id, { staff: true, say: sayWhyFor(req) });
     const shop = actingDid(actor);
     const p = this.parcels.get(id);
+    // 2026-12-24 — read at the counter to hand it out by its 4-digit code (`fetching`): its shelf place goes large on the shop's
+    // screens, as it does for a parcel looked up by its collection code. Kept for minutes, in memory; nothing is written.
+    if (fetching && p.destAgentDid === shop) this.shopScreens?.lookedUp(shop, p.parcelId);
     if (p.originAgentDid === shop || p.destAgentDid === shop) return this.monitor.parcelTimeline(id, { say: sayWhyFor(req) });
     if (p.status === 'On_Bus') return { parcelId: p.parcelId, status: p.status, size: p.size, origin: p.originZone, destination: p.destZone };
     throw refused('NOT_FOUND', said('refuse.controller.noParcelOfThisShopHas'));
@@ -7005,7 +7014,11 @@ export class SbgController {
   @Post('parcels/collect')
   @AtTheCounter()
   collect(@Body() dto: CollectDto, @Actor() actor: IntrospectionResult) {
-    return this.parcels.collect(dto.collectionCode, actingDid(actor, dto.agentDid));
+    const shop = actingDid(actor, dto.agentDid);
+    const found = this.parcels.collect(dto.collectionCode, shop);
+    // 2026-12-24 — its shelf place goes large on the shop's screens, until it is handed out: after the lookup, which may refuse.
+    this.shopScreens?.lookedUp(shop, found.parcel.parcelId);
+    return found;
   }
 
   /** Buyer confirms the parcel is correct → Delivered, order closed. */
@@ -7013,7 +7026,10 @@ export class SbgController {
   @Post('parcels/:id/collect-confirm')
   @AtTheCounter()
   collectConfirm(@Param('id') id: string, @Body() dto: CollectDto, @Actor() actor: IntrospectionResult) {
-    return this.parcels.collectConfirm(id, actingDid(actor, dto.agentDid), dto.collectionCode, dto.deliveredPhotoRef, dto.nameChecked);
+    const shop = actingDid(actor, dto.agentDid);
+    const handed = this.parcels.collectConfirm(id, shop, dto.collectionCode, dto.deliveredPhotoRef, dto.nameChecked);
+    this.shopScreens?.handedOut(shop, id);
+    return handed;
   }
 
   /**

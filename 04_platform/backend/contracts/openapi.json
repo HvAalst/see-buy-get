@@ -26316,6 +26316,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "fetching",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -54076,6 +54084,38 @@
         ]
       }
     },
+    "/v1/sbg/tv/shop-board": {
+      "post": {
+        "operationId": "Tv.shopBoard",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScreenKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopBoardView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-24 — the board of a shop's screen, for its key. Read every few seconds: the place of the parcel in the counter's hands is\non it, and that is of use only while they still hold it.",
+        "tags": [
+          "Tv"
+        ]
+      }
+    },
     "/v1/sbg/business/me/screens": {
       "get": {
         "operationId": "BusinessScreen.list",
@@ -54197,6 +54237,89 @@
         "summary": "Taken off: it shows the board no more. Kept in the list, with who took it off.",
         "tags": [
           "BusinessScreen"
+        ]
+      }
+    },
+    "/v1/sbg/shop/screens": {
+      "get": {
+        "operationId": "ShopScreen.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopScreensView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The shop's screens, and the most it may have.",
+        "tags": [
+          "ShopScreen"
+        ]
+      },
+      "post": {
+        "operationId": "ShopScreen.connect",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectScreenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopScreenView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The code on a screen, scanned or typed: that screen shows this shop's board from now on.",
+        "tags": [
+          "ShopScreen"
+        ]
+      }
+    },
+    "/v1/sbg/shop/screens/{screenId}/remove": {
+      "post": {
+        "operationId": "ShopScreen.remove",
+        "parameters": [
+          {
+            "name": "screenId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopScreenView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Taken off: it shows the board no more. Kept in the list.",
+        "tags": [
+          "ShopScreen"
         ]
       }
     },
@@ -124703,7 +124826,8 @@
           "kind": {
             "enum": [
               "hub",
-              "business"
+              "business",
+              "shop"
             ],
             "type": "string"
           },
@@ -124713,7 +124837,7 @@
           },
           "place": {
             "type": "string",
-            "description": "Whose board: the hub's or the business's name."
+            "description": "Whose board: the hub's, the business's or the shop's name."
           },
           "screenName": {
             "type": "string",
@@ -124860,6 +124984,253 @@
           "businessName",
           "screenName",
           "now"
+        ]
+      },
+      "ShopBoardShelf": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "number"
+          },
+          "cols": {
+            "type": "number"
+          },
+          "places": {
+            "type": "number"
+          },
+          "free": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "rows",
+          "cols",
+          "places",
+          "free"
+        ]
+      },
+      "ShopBoardNow": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "put",
+              "take"
+            ],
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          },
+          "bag": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ref",
+          "at"
+        ]
+      },
+      "ShopBoardInRow": {
+        "type": "object",
+        "properties": {
+          "way": {
+            "enum": [
+              "driver",
+              "hub",
+              "booked"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "enum": [
+              "S",
+              "M",
+              "L",
+              "HEAVY"
+            ],
+            "type": "string"
+          },
+          "late": {
+            "type": "boolean",
+            "description": "Later than it was promised."
+          },
+          "ref": {
+            "type": "string",
+            "description": "The end of the number on its sticker: enough for the person who holds it, of no use to somebody reading the wall."
+          }
+        },
+        "required": [
+          "way",
+          "size",
+          "ref"
+        ]
+      },
+      "ShopBoardIn": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopBoardInRow"
+            }
+          },
+          "more": {
+            "type": "number",
+            "description": "Parcels left off because the list is full."
+          },
+          "onTheWay": {
+            "type": "number",
+            "description": "With a driver or at a hub, on their way here."
+          },
+          "booked": {
+            "type": "number",
+            "description": "Booked to be handed in here, not brought yet."
+          },
+          "late": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "rows",
+          "more",
+          "onTheWay",
+          "booked",
+          "late"
+        ]
+      },
+      "ShopBoardOutRow": {
+        "type": "object",
+        "properties": {
+          "for": {
+            "enum": [
+              "driver",
+              "receiver"
+            ],
+            "type": "string"
+          },
+          "size": {
+            "enum": [
+              "S",
+              "M",
+              "L",
+              "HEAVY"
+            ],
+            "type": "string"
+          },
+          "slot": {
+            "type": "string",
+            "description": "Its shelf place as it is stored (Green-3): the screen says it in its reader's language, with the column's letter."
+          },
+          "bag": {
+            "type": "string",
+            "description": "In a bag, or going into the one that is filling: the bag's code."
+          },
+          "long": {
+            "type": "boolean",
+            "description": "Not collected within its days: it still waits for its receiver."
+          },
+          "ref": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string",
+            "description": "Since when it has waited here."
+          }
+        },
+        "required": [
+          "for",
+          "size",
+          "ref",
+          "since"
+        ]
+      },
+      "ShopBoardOut": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopBoardOutRow"
+            }
+          },
+          "more": {
+            "type": "number"
+          },
+          "drivers": {
+            "type": "number",
+            "description": "Waiting for a driver."
+          },
+          "receivers": {
+            "type": "number",
+            "description": "On the shelf for their receivers."
+          },
+          "long": {
+            "type": "number",
+            "description": "Of those, not collected within their days."
+          }
+        },
+        "required": [
+          "rows",
+          "more",
+          "drivers",
+          "receivers",
+          "long"
+        ]
+      },
+      "ShopBoardView": {
+        "type": "object",
+        "properties": {
+          "clock": {
+            "type": "string"
+          },
+          "shelf": {
+            "$ref": "#/components/schemas/ShopBoardShelf"
+          },
+          "doing": {
+            "description": "Newest first; empty when nothing was taken in or looked up in the last minutes.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopBoardNow"
+            }
+          },
+          "in": {
+            "$ref": "#/components/schemas/ShopBoardIn"
+          },
+          "out": {
+            "$ref": "#/components/schemas/ShopBoardOut"
+          },
+          "shopName": {
+            "type": "string"
+          },
+          "screenName": {
+            "type": "string"
+          },
+          "now": {
+            "type": "string",
+            "description": "The moment this was read, and the clock its hours are on (an IANA zone), where the shop's country or pin says one."
+          },
+          "doingMore": {
+            "type": "number",
+            "description": "Places named in `doing` beyond those shown."
+          }
+        },
+        "required": [
+          "shelf",
+          "doing",
+          "in",
+          "out",
+          "shopName",
+          "screenName",
+          "now",
+          "doingMore"
         ]
       },
       "BusinessScreenView": {
@@ -125013,6 +125384,59 @@
             "maxLength": 60
           }
         }
+      },
+      "ShopScreenView": {
+        "type": "object",
+        "properties": {
+          "lastSeenAt": {
+            "type": "string",
+            "description": "When it last read its board."
+          },
+          "removedAt": {
+            "type": "string"
+          },
+          "screenId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "connectedAt": {
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean",
+            "description": "It read its board within the last few minutes: it is on now."
+          }
+        },
+        "required": [
+          "screenId",
+          "name",
+          "connectedAt",
+          "on"
+        ]
+      },
+      "ShopScreensView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShopScreenView"
+            }
+          },
+          "connected": {
+            "type": "number"
+          },
+          "most": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "connected",
+          "most"
+        ]
       },
       "QuoteStatusDto": {
         "type": "object",

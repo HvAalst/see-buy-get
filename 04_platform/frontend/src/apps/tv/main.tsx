@@ -3,6 +3,7 @@ import { render } from 'preact';
 import '../../shared/tokens.css';
 import { App } from './app';
 import { initI18n } from '../../shared/i18n';
+import { startApp } from '../../shared/takeVersion';
 
 /**
  * 2026-12-24 — seebuyget.com/tv, the page a television opens (the owner, of their own: "It would be better … to open the sbg app and
@@ -11,4 +12,11 @@ import { initI18n } from '../../shared/i18n';
  */
 const host = document.getElementById('app');
 initI18n(); // the television's own language, or the one chosen on it, stamped onto <html> before first paint
-if (host) render(<App />, host);
+// 2026-12-24 — through startApp: a board that fills the screen takes a new version without the page being loaded again, and the
+// new version stops this one before it mounts itself (shared/takeVersion.ts).
+if (host) {
+  startApp(() => {
+    render(<App />, host);
+    return () => render(null, host);
+  });
+}

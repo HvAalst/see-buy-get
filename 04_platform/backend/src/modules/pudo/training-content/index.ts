@@ -24,7 +24,8 @@ export const TRAINING_MODULES: readonly TrainingModule[] = [
     def: {
       id: 'shop.take-in',
       audience: 'shop',
-      version: 2,
+      // 2026-12-24 — version 3: a television that shows the place on the shelf; nobody who passed is asked again.
+      version: 3,
       asksAgainFrom: 1,
       minutes: 8,
       practice: { app: 'agent', lesson: 'take-in' },
@@ -37,6 +38,7 @@ export const TRAINING_MODULES: readonly TrainingModule[] = [
         { id: 'papers', icon: 'globe', help: 'take-in-a-booked-parcel', picture: 'shop.papers' },
         { id: 'refuse', icon: 'block', help: 'take-in-a-booked-parcel', picture: 'shop.refuse' },
         { id: 'takein', icon: 'camera', help: 'take-in-a-booked-parcel' },
+        { id: 'television', icon: 'tv', help: 'shop-screens' },
       ],
       scenes: [
         { id: 'price', options: ['screen', 'offer', 'weight'], best: 'screen', help: 'take-in-a-booked-parcel' },

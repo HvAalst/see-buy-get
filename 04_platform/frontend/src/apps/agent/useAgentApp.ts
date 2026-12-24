@@ -3040,7 +3040,8 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     const id = (override ?? stateRef.current.release.stickerId).trim().toUpperCase();
     if (!id) return;
     await run('find', async () => {
-      const r = await client.api.parcel(id);
+      // 2026-12-24 — found to be handed out: where it stands goes large on the shop's screens (a television at the counter).
+      const r = await client.api.parcel(id, true);
       if (r.error) {
         setRelease({ parcel: null });
         return fail(r.error);

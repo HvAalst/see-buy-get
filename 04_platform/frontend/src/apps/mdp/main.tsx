@@ -6,6 +6,7 @@ import { render } from 'preact';
 import '../../shared/tokens.css';
 import { HubOrWallScreen } from './app';
 import { initI18n } from '../../shared/i18n';
+import { startApp } from '../../shared/takeVersion';
 
 /**
  * Hub (MDP) PWA entry.
@@ -23,7 +24,14 @@ initI18n(); // adopt the saved/device language + stamp <html lang/dir> before fi
 // 2026-12-09 — the Hub app, or a wall screen paired with a hub (weakness A2): nobody signs in on that one.
 // A practice round that could not put its stand-ins in place does not start: said in place of the app, and no call is answered.
 if (host && practice && !practice.safe) void import('../../shared/learn/PracticeCoach').then((m) => render(<m.PracticeBlocked />, host));
-else if (host) render(<HubOrWallScreen />, host);
+// 2026-12-24 — through startApp: a wall board that fills the screen takes a new version without the page being loaded again, and
+// the new version stops this one before it mounts itself (shared/takeVersion.ts).
+else if (host) {
+  startApp(() => {
+    render(<HubOrWallScreen />, host);
+    return () => render(null, host);
+  });
+}
 // The strip that says each step of the round, over the app (fetched only for a round).
 const round = practice;
 if (round?.safe) void import('./learn/coach').then((m) => m.startCoach(round));

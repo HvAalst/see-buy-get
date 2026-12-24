@@ -97,6 +97,16 @@ export const en: TrainingWords = {
       ],
       remember: 'Photo first, cash in your hand, then the button.',
     },
+    television: {
+      title: 'A television that shows the place',
+      body: 'A television or a computer by the counter can show where the parcel you just took in goes: the column’s letter and colour, the row’s number and a drawing of the shelf with the place marked. When you hand a parcel over, it shows where to take it from. Your customers can read it, so it never shows a name, a phone number or a code. Only the shop’s owner connects it, with the phone.',
+      steps: [
+        'On the television, open its internet browser and go to seebuyget.com/tv. It shows a square code.',
+        'The owner opens My shop, taps “Screens”, then “Connect a screen”, and scans the code. Check that the television shows the same code, give it its name and tap “Connect this screen”.',
+        'Take a parcel in: the television says “Put it on the shelf” with the place. Put the parcel there.',
+      ],
+      remember: 'The place on the television is the place the app names: put the parcel there and nowhere else.',
+    },
   },
   scenes: {
     price: {

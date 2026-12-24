@@ -23,6 +23,9 @@
 .tv .tvtile__l svg,
 .tv .tvb__read svg,
 .tv .linkbtn svg,
+.tv .tvref svg,
+.tv .tvplace svg,
+.tv .tvnow__act svg,
 .tv .tvfull svg {
   flex: none;
   width: 1.1em;
@@ -521,6 +524,264 @@
   white-space: nowrap;
 }
 
+/* ------------------------------------------------------------ a shop's board */
+
+/* What the counter is doing now: one or two cards side by side, above the two lists. */
+.tvnow {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: 1.2vw;
+}
+
+.tvnow__card {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 50%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.8vh;
+  padding: 1.3vh 1.1vw;
+  border: 3px solid var(--bd-soft);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+/* Taken from the shelf: a heavy edge, beside a sign and words of its own. */
+.tvnow__card--take {
+  border-color: var(--navy);
+  box-shadow: inset 0 0 0 2px var(--navy);
+}
+
+/* What to do, and to which parcel: one line where it fits. */
+.tvnow__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4vh 1.4vw;
+}
+
+.tvnow__act {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-family: var(--font-display);
+  font-size: 1.15em;
+  line-height: 1.15;
+  font-weight: 800;
+}
+
+.tvnow__where {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 1.1vw;
+}
+
+.tvnow__more {
+  flex: none;
+  align-self: center;
+  max-width: 9em;
+  font-size: 0.9em;
+  color: var(--tx2);
+}
+
+/* The end of a parcel's number, beside the sign of a parcel. */
+.tvref {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  font-size: 1.12em;
+  line-height: 1.2;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* A place on the shelf: the column's letter with the row on the column's colour, and the colour in words. */
+.tvplace {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  line-height: 1.15;
+  font-weight: 800;
+}
+
+.tvplace--none {
+  font-size: 0.92em;
+  font-weight: 700;
+  color: var(--tx2);
+}
+
+.tvplace__chip {
+  flex: none;
+  padding: 0.05em 0.35em;
+  border: 3px solid var(--navy);
+  border-radius: 10px;
+  color: var(--navy);
+  font-size: 1.15em;
+  line-height: 1.2;
+}
+
+.tvplace__words {
+  min-width: 0;
+  font-size: 0.86em;
+  font-weight: 700;
+}
+
+.tvplace--large {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5vh;
+}
+
+.tvplace--large .tvplace__chip {
+  border-width: 4px;
+  border-radius: 16px;
+  font-size: clamp(34px, 4.2vw, 100px);
+  line-height: 1.1;
+}
+
+.tvplace--large .tvplace__words {
+  font-size: 1.2em;
+}
+
+/* The ten colours of a shelf's columns (shared/shelfSlot.ts), as the Shop app paints them: the design system's (tokens.css). */
+.tvcol--red { background: var(--shelf-red-tint); border-color: var(--shelf-red); }
+.tvcol--orange { background: var(--shelf-orange-tint); border-color: var(--shelf-orange); }
+.tvcol--amber { background: var(--shelf-amber-tint); border-color: var(--shelf-amber); }
+.tvcol--green { background: var(--shelf-green-tint); border-color: var(--shelf-green); }
+.tvcol--teal { background: var(--shelf-teal-tint); border-color: var(--shelf-teal); }
+.tvcol--blue { background: var(--shelf-blue-tint); border-color: var(--shelf-blue); }
+.tvcol--indigo { background: var(--shelf-indigo-tint); border-color: var(--shelf-indigo); }
+.tvcol--violet { background: var(--shelf-violet-tint); border-color: var(--shelf-violet); }
+.tvcol--pink { background: var(--shelf-pink-tint); border-color: var(--shelf-pink); }
+.tvcol--brown { background: var(--shelf-brown-tint); border-color: var(--shelf-brown); }
+
+/* The shelf, drawn: as wide and as high as its card has room for, whatever its rows and columns. */
+.tvshelf {
+  --cell: max(9px, min(calc(20vw / var(--cols, 5)), calc(15vh / (var(--rows, 4) + 1)), 2.6vw));
+  flex: none;
+  display: grid;
+  grid-template-columns: auto repeat(var(--cols, 5), var(--cell));
+  grid-auto-rows: var(--cell);
+  gap: 3px;
+  font-size: calc(var(--cell) * 0.58);
+  line-height: 1;
+  font-weight: 800;
+}
+
+.tvshelf__corner {
+  min-width: 1em;
+}
+
+.tvshelf__head,
+.tvshelf__row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tvshelf__head {
+  box-sizing: border-box;
+  border: 2px solid var(--navy);
+  border-radius: 4px;
+  color: var(--navy);
+}
+
+.tvshelf__row {
+  padding: 0 0.25em;
+}
+
+.tvshelf__cell {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--bd-soft);
+  border-radius: 4px;
+}
+
+/* The place itself: a heavy edge and a dot, so it is found without its colour. */
+.tvshelf__cell--at {
+  border: 3px solid var(--navy);
+  box-shadow: 0 0 0 2px var(--navy);
+}
+
+.tvshelf__dot {
+  width: 46%;
+  height: 46%;
+  border-radius: 50%;
+  background: var(--navy);
+}
+
+.tvside__tiles--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* A shop's counts: the word and its number on one line, so the lists under them keep the height. */
+.tvside__tiles--slim {
+  align-items: stretch;
+}
+
+.tvside__tiles--slim .tvtile {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6vw;
+  padding: 0.8vh 0.8vw;
+}
+
+.tvside__tiles--slim .tvtile__v {
+  font-size: clamp(20px, 2.2vw, 54px);
+}
+
+/* A shop's rows say one parcel on one line: lower than a load's, so more of them fit under the large cards. */
+.tvrow--in,
+.tvrow--out {
+  height: clamp(34px, 5.8vh, 100px);
+}
+
+.tvrow--in {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+}
+
+.tvrow--out {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.95fr) minmax(0, 1.1fr);
+}
+
+/* Long words in a low row: a little smaller, on two close lines where one is not enough. */
+.tvrow--in .tvrow__word,
+.tvrow--out .tvrow__word,
+.tvrow--in .tvrow__late,
+.tvrow--out .tvrow__late {
+  font-size: 0.9em;
+  line-height: 1.05;
+}
+
+.tvrow--in .tvrow__what,
+.tvrow--out .tvrow__what {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.8em;
+}
+
+.tvrow--in .tvrow__how,
+.tvrow--out .tvrow__how {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.9em;
+}
+
+.tvrow__place {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
 /* A computer's narrow window, or a television stood on its side: one side under the other. */
 @media (max-aspect-ratio: 1/1) {
   .tvb__sides--two {
@@ -528,7 +789,32 @@
     grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 
-  .tvrow {
+  .tvrow,
+  .tvrow--in,
+  .tvrow--out {
     height: 72px;
+  }
+
+  /* Narrow: a parcel's row on two lines again. */
+  .tvrow--in .tvrow__what,
+  .tvrow--out .tvrow__what {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .tvrow--in .tvrow__how,
+  .tvrow--out .tvrow__how {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+
+  .tvnow {
+    flex-wrap: wrap;
+  }
+
+  .tvnow__card {
+    flex-basis: 40%;
   }
 }

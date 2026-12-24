@@ -92,6 +92,16 @@ export const fr: TrainingWords = {
         "Placez le colis dans le sac ou l’emplacement d’étagère que l’application indique."
       ],
       "remember": "D’abord la photo, les espèces en main, puis le bouton."
+    },
+    "television": {
+      "title": "Un téléviseur qui montre l’emplacement",
+      "body": "Un téléviseur ou un ordinateur près du comptoir peut montrer où va le colis que vous venez de prendre en charge : la lettre et la couleur de la colonne, le numéro de la rangée et un dessin de l’étagère où l’emplacement est marqué. Quand vous remettez un colis, il montre où le prendre. Vos clients peuvent le lire : il n’affiche donc jamais un nom, un numéro de téléphone ou un code. Seul le propriétaire du point relais le connecte, avec le téléphone.",
+      "steps": [
+        "Sur le téléviseur, ouvrez le navigateur internet et allez à seebuyget.com/tv. Un code carré s’affiche.",
+        "Le propriétaire ouvre Mon point relais, touche “Écrans” puis “Connecter un écran”, et scanne le code. Vérifiez que le téléviseur affiche le même code, donnez-lui son nom et touchez “Connecter cet écran”.",
+        "Prenez un colis en charge : le téléviseur indique “Posez-le sur l’étagère” avec l’emplacement. Posez-y le colis."
+      ],
+      "remember": "L’emplacement sur le téléviseur est celui que l’application indique : posez-y le colis, et nulle part ailleurs."
     }
   },
   "scenes": {

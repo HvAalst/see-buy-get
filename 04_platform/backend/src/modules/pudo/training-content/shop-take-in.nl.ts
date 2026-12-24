@@ -93,6 +93,16 @@ export const nl: TrainingWords = {
       ],
       remember: 'Eerst de foto, het geld in je hand, dan de knop.',
     },
+    television: {
+      title: 'Een televisie die het vak toont',
+      body: 'Een televisie of een computer bij de balie kan tonen waar het pakket dat je net hebt aangenomen hoort: de letter en de kleur van de kolom, het nummer van de rij en een tekening van het schap met het vak gemarkeerd. Geef je een pakket mee, dan staat erop waar je het vandaan haalt. Je klanten kunnen meelezen, dus er staat nooit een naam, een telefoonnummer of een code op. Alleen de eigenaar van de winkel koppelt het scherm, met de telefoon.',
+      steps: [
+        'Open op de televisie de internetbrowser en ga naar seebuyget.com/tv. Er verschijnt een vierkante code.',
+        'De eigenaar opent Mijn winkel, tikt op “Schermen” en dan op “Een scherm koppelen”, en scant de code. Kijk of de televisie dezelfde code toont, geef het scherm een naam en tik op “Dit scherm koppelen”.',
+        'Neem een pakket aan: op de televisie staat “Leg het op het schap” met het vak. Leg het pakket daar.',
+      ],
+      remember: 'Het vak op de televisie is het vak dat de app noemt: leg het pakket daar en nergens anders.',
+    },
   },
   scenes: {
     price: {

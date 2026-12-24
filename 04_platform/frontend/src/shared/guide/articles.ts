@@ -172,6 +172,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'quotations', apps: ['business', 'console'], group: 'freight', steps: 4, notes: ['why'] },
   // 2026-12-01 — the first article with a drawing: a shelf with its letters, colours and row numbers (HelpPicture).
   { id: 'shop-shelves', apps: ['agent'], group: 'start', steps: 5, notes: ['note', 'note', 'why', 'note', 'note', 'note', 'note'], picture: 'shelf' },
+  // 2026-12-24 — a television in the shop: where the parcel goes on the shelf, where one is taken from, what comes in and goes out.
+  { id: 'shop-screens', apps: ['agent'], group: 'start', steps: 4, notes: ['note', 'careful', 'note'] },
   { id: 'message-shop', apps: ['send', 'agent'], group: 'daily', steps: 3, notes: ['careful', 'note'] },
   { id: 'parcel-problem', apps: ['send', 'agent', 'vendor', 'console'], group: 'wrong', site: true, steps: 5, notes: ['why', 'why', 'why', 'note', 'note', 'note', 'why', 'note', 'note'] },
   { id: 'thermal-labels', apps: ['agent', 'vendor', 'business'], group: 'daily', steps: 4, notes: ['note', 'why'] },

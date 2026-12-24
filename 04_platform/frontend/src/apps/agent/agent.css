@@ -665,3 +665,20 @@
   font-size: 14px;
   letter-spacing: 0.07em;
 }
+
+/* -------------------------------------------- the shop's screens (2026-12-24) --
+   The owner's list of the televisions at the counter: those taken off, under the ones connected now. */
+.shopscreens__h {
+  margin: 16px 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.shopscreens__off {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
