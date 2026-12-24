@@ -15,6 +15,7 @@ import { useT } from '../../shared/i18n';
 import { vendorConfig } from './api';
 import { money, vendorWorkLine } from './logic';
 import { AccountSetup } from './screens/AccountSetup';
+import { AddressAsk } from './screens/AddressAsk';
 import { BooksScreen } from './screens/BooksScreen';
 import { DockScreen } from './screens/DockScreen';
 import { MintScreen } from './screens/MintScreen';
@@ -159,6 +160,8 @@ export function App() {
         <ConnectivityNote stale={state.stale} />
         {/* Said above every screen until it is done: a store still signing in with its secret sets its account up. */}
         <AccountSetup state={state} actions={actions} />
+        {/* 2026-12-24 — signed up before the address was asked: asked above every screen until it is given. */}
+        <AddressAsk state={state} actions={actions} />
         {/* Signed up before its country opened (COMING, 2026-10-25): said above every screen, as nothing ships yet. */}
         <OpensSoonNote country={state.vendor?.country} detail={t('opening.store')} ask={{ kind: 'store', config: vendorConfig() }} />
         <NavScreen nav={nav}>

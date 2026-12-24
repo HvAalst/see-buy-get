@@ -142,7 +142,7 @@ describe('a person posts a load, over the wire', () => {
     const row = async () => (await http().get('/v1/sbg/dispatch/posted').set(bearer(person)).expect(200)).body.items.find((r: { freightId: string }) => r.freightId === load.freightId);
     expect(await row()).toMatchObject({ labelsOpen: true });
     expect((await row()).labelled).toBeFalsy();
-    expect((await labels(person, true).expect(201)).body).toEqual({ freightId: load.freightId, code: load.code, labelled: true });
+    expect((await labels(person, true).expect(201)).body).toEqual({ freightId: load.freightId, code: load.code, labelled: true, marking: 'labels' });
     expect((await row()).labelled).toBe(true);
     const page = await http().get(`/v1/sbg/dispatch/freight/${load.freightId}/package-labels.html`).set(bearer(person)).expect(200);
     expect(page.text).toContain(load.code);

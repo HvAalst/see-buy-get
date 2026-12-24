@@ -40,6 +40,7 @@ import { said, type Said } from './notice-words/say';
 import { TelemetryService } from './telemetry.service';
 import { RO_SIGNAL_LOST_MIN, type TransportTelemetrySession } from './telemetry.types';
 import { refused } from './notice-words/refuse';
+import { KIND_ENGLISH, briefOf, volumeOf } from './packing';
 
 /**
  * Builds the consignment note for a load from what the network knows (see consignment-note.types.ts), renders it as
@@ -186,7 +187,8 @@ export class ConsignmentNoteService implements OnModuleInit {
     const successive = contracted && carried ? [{ ...carried, ...(f.pickedUpAt ? { takenOverAt: f.pickedUpAt } : {}), ...(f.handOn?.via ? { via: f.handOn.via.fleetName } : {}) }] : undefined;
     // Which law: from the two countries, as they stood on the day the note was made out.
     const lane = roadRegimeOf(f.pickupCountry, f.destCountry, f.createdAt.slice(0, 10));
-    const volume = f.dimensionsCm ? Math.round(((f.dimensionsCm[0] * f.dimensionsCm[1] * f.dimensionsCm[2]) / 1_000_000) * 1000) / 1000 : undefined;
+    // 2026-12-24 — of several packages, the space of them all: the load's own measurements are then the biggest one's, never the load's.
+    const volume = f.packageLines ? (volumeOf(f.packageLines) ?? f.volumeM3) : f.dimensionsCm ? Math.round(((f.dimensionsCm[0] * f.dimensionsCm[1] * f.dimensionsCm[2]) / 1_000_000) * 1000) / 1000 : undefined;
     // The range the shipper asked it kept in, where it asked one (2026-11-03) — the one its readings are judged against.
     const band = freightBand(f);
     const documents: string[] = [];
@@ -200,7 +202,8 @@ export class ConsignmentNoteService implements OnModuleInit {
     const invoiceLine = this.invoices?.noteLine(f.freightId);
     if (invoiceLine) documents.push(invoiceLine);
     // The container the goods ride in is the first mark: the seals on its door are recorded against its number (ISO 17712).
-    const marks = [...(f.containerNo ? [`Container ${f.containerNo}`] : []), ...(f.labelled ? [labelMark(f)] : []), ...(this.codes?.codesFor(f.freightId)?.codes.map((c) => `SSCC ${c}`) ?? [])];
+    const marks = [...(f.containerNo ? [`Container ${f.containerNo}`] : []), ...(f.labelled ? [labelMark(f)] : []), ...ownMarks(f), ...(this.codes?.codesFor(f.freightId)?.codes.map((c) => `SSCC ${c}`) ?? [])];
+    if (hasPackingList(f)) documents.push(`Packing list, ${f.packages} package${f.packages === 1 ? '' : 's'}`);
     if (f.loadSafety?.securementPhotoRef) documents.push(`Photo of the secured load (${f.loadSafety.securementPhotoRef})`);
     if (f.tempReadings?.length) documents.push(`Temperature log, ${f.tempReadings.length} reading(s)`);
     if (f.unloadReport) documents.push(`Unload report, ${f.unloadReport.confirmed.length} item(s) confirmed`);
@@ -301,6 +304,7 @@ export class ConsignmentNoteService implements OnModuleInit {
         cargoClass: f.cargoClass,
         ...(f.packaging ? { packaging: f.packaging } : {}),
         packages: f.packages ?? (f.indivisible ? 1 : null),
+        ...(f.packageLines ? { lines: f.packageLines.map((l) => ({ count: l.count, kind: KIND_ENGLISH[l.kind], kg: Math.round(l.count * l.weightKg * 100) / 100, ...(volumeOf([l]) ? { m3: volumeOf([l]) } : {}) })) } : {}),
         ...(marks?.length ? { marks } : {}),
         grossKg: f.weightKg,
         ...(volume ? { volumeM3: volume } : {}),
@@ -324,7 +328,7 @@ export class ConsignmentNoteService implements OnModuleInit {
       confirmations: {
         // B2 — for a business, the person who posted it, for the business: its DID is everybody's in it.
         sender: { by: agentConfirmation(f.postedByName, agent, sender), at: f.createdAt, how: 'Confirmed electronically at posting' },
-        ...(f.pickedUpAt && (carried ?? carrier) ? { carrier: { by: (carried ?? carrier)!.driverName ?? (carried ?? carrier)!.name, at: f.pickedUpAt, how: `Confirmed electronically at taking over, after the load-safety check${noSignal(f.pickupReceivedAt)}` } } : {}),
+        ...(f.pickedUpAt && (carried ?? carrier) ? { carrier: { by: (carried ?? carrier)!.driverName ?? (carried ?? carrier)!.name, at: f.pickedUpAt, how: `Confirmed electronically at taking over, after the load-safety check${f.countedAtPickup !== undefined && !f.airTerminal ? `; ${f.countedAtPickup} package${f.countedAtPickup === 1 ? '' : 's'} counted` : ''}${noSignal(f.pickupReceivedAt)}` } } : {}),
         ...(f.proofOfDelivery
           ? { consignee: { by: f.proofOfDelivery.receiverName, at: f.proofOfDelivery.at, how: `${f.proofOfDelivery.photoRef ? 'Received in person; name recorded by the driver at delivery, with a photo of the goods as delivered' : 'Received in person; name recorded by the driver at delivery'}${noSignal(f.deliveryReceivedAt)}`, ...(f.proofOfDelivery.remarks ? { remarks: `Receiver’s remarks: ${f.proofOfDelivery.remarks}` } : {}), ...(f.proofOfDelivery.exceptions?.length ? { reservations: `Received with reservations: ${exceptionsInWords(f.proofOfDelivery.exceptions)}` } : {}) } }
           : f.deliveredAt
@@ -373,6 +377,9 @@ export class ConsignmentNoteService implements OnModuleInit {
       status: f.contract && f.status === 'available' ? 'ordered' : f.status,
       description: f.description,
       weightKg: f.weightKg,
+      // 2026-12-24 — what whoever waits for it counts at the door: how many packages, and of what kind.
+      ...(f.packages ? { packages: f.packages } : {}),
+      ...(f.packageLines ? { packageLines: briefOf(f.packageLines) } : {}),
       pickupLabel: f.pickupLabel,
       destLabel: f.destLabel,
       ...(f.destLocation ? { destLocation: f.destLocation } : {}),
@@ -660,6 +667,18 @@ function reservationAnswer(a: { agreed: boolean; note?: string; at: string } | u
 /** 2026-12-22 — box 6, marks: our label on each package, by the load's code and how many there are (FreightLabelled). */
 export function labelMark(f: Pick<Freight, 'code' | 'packages'>): string {
   return f.packages && f.packages > 1 ? `SeeBuyGet label ${f.code}, packages 1 to ${f.packages}` : `SeeBuyGet label ${f.code}`;
+}
+
+/** 2026-12-24 — box 6 where the packages carry the receiver's name, or the sender's own labels: by their numbers, line by line, where it gave them. */
+function ownMarks(f: Freight): string[] {
+  const numbers = (f.packageLines ?? []).filter((l) => l.marks).map((l) => `${l.marks} (${l.count} × ${KIND_ENGLISH[l.kind]})`);
+  if (f.marked?.how === 'name') return [`“${namedReceiverOf(f) ?? ''}” on each package`, ...numbers];
+  return numbers.length ? numbers : f.marked?.how === 'own' ? ['The sender’s own label on each package'] : [];
+}
+
+/** 2026-12-24 — whether there is a list worth printing: several packages, or what is in the one there is. */
+export function hasPackingList(f: Pick<Freight, 'packageLines' | 'packages'>): boolean {
+  return Boolean(f.packageLines?.length && ((f.packages ?? 0) > 1 || f.packageLines.some((l) => l.contents)));
 }
 
 function money(v: { amount: number; currency: string }): string {

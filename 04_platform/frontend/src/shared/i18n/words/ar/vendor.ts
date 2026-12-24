@@ -282,6 +282,8 @@ export const words: Record<string, string> = {
   "vendor.store.pinAt": "دبّوسك عند",
   "vendor.store.pinAtOther": "دبّوسك عند عنوان آخر: {address}.",
   "vendor.store.addressNone": "لم تُعطِ عنوانًا لمتجرك بعد. يجب أن يظهر على فواتيرك وسندات الشحن الخاصة بك.",
+  "vendor.store.addressGive": "أعطِ عنوان متجرك",
+  "vendor.store.addressGiveDetail": "يجب أن يظهر على فواتيرك وسندات الشحن الخاصة بك، وهو غير موجود الآن.",
   "vendor.store.addressUse": "اجعل هذا عنوان متجري",
   "vendor.store.addressType": "كتابة عنوان متجري",
   "vendor.store.addressChange": "تغيير العنوان",

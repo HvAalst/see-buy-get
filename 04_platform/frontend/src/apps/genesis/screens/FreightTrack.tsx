@@ -2,6 +2,7 @@ import { Card, Icon } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { carrierLine, expectedLine, freightLadder, freightLadderIndex, freightStatusPresentation, freightWithdrawnLine, stepTime } from '../logic';
 import type { FreightTrackView } from '../types';
+import { packagesLine } from '../../../shared/packages/PackageList';
 import { utcMoment } from '../../../shared/refusal';
 import { arrivalWords, crossingWords, passageWords } from '../../../shared/passages';
 
@@ -30,6 +31,8 @@ export function FreightTrack({ view }: { view: FreightTrackView }) {
         <span class="now__body">
           <span class="now__word">{p.word}</span>
           <span class="now__sub">{t(run ? 'send.freight.runLine' : 'send.freight.line', { ref: view.ref, kg: view.weightKg, pickup: view.pickupLabel, dest: view.destLabel })}</span>
+          {/* 2026-12-24 — of how many packages, and what: what whoever waits for it counts at the door. */}
+          {packagesLine(view, t) ? <span class="now__sub">{packagesLine(view, t)}</span> : null}
         </span>
       </section>
 

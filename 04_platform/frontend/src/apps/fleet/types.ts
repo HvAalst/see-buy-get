@@ -24,6 +24,7 @@ export interface ManagerView {
 
 export type { PaperKind, PaperState, PaperView } from '../../shared/papers';
 import type { BoardBlocker } from '../../shared/board';
+import type { PackingView } from '../../shared/packageLines';
 import type { PaperKind, PaperView } from '../../shared/papers';
 
 /** A paper on the dashboard's list: which thing, and whether it is on a shift the sweep will end. */
@@ -351,7 +352,7 @@ export interface DispatchDriverRow {
 }
 
 /** One load on the market as THIS driver would see it — priced against their vehicle, every reason why not marked. */
-export interface DispatchRow {
+export interface DispatchRow extends PackingView {
   freightId: string;
   code: string;
   description: string;

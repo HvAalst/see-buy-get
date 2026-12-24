@@ -25,6 +25,7 @@ import { PersonService } from './person.service';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { ShipperCodesService, clientCoder } from './shipper-codes.service';
 import { refused } from './notice-words/refuse';
+import { withPacking } from './packing';
 import { countryName, said } from './notice-words/say';
 
 /**
@@ -85,6 +86,9 @@ export class LoadPostingService {
     // 2026-12-09 — S7: the sender's word on what it sends — its goods, its codes and why none is needed — is the sender's own. Its
     // doors refuse staff whole (the dispatch/freight door); here, as a second line, staff giving any of the word are refused first.
     refuseStaffWord(dto.fiscalCodes, actor, dto.noGoodsWithOwnRules);
+    // 2026-12-24 — several packages, a line for each kind: their count and weight are the load's from here on (packing.ts), so the
+    // codes given to its packages, the fiscal codes' threshold and the vehicle it needs are worked out from what it really is.
+    dto = withPacking(dto).load;
     // 2026-11-13 — A PERSON POSTS A LOAD FROM THE SEND APP (unusual loads, U5). Where SeeBuyGet only matches, they pay the driver
     // directly at the price they agree; where a company of ours takes the money, paying up front is coming (part 3b) and it is
     // refused until then — never a load nobody is billed for. Asked before anything is worked out.

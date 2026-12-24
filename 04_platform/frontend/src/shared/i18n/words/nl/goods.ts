@@ -23,6 +23,8 @@ export const words: Record<string, string> = {
   "agent.nature.hazFlamWhy": "Vat vlam — brandstof, gasflessen, sterke drank. Gecertificeerde vrachtwagen, en nooit samen met iets anders dat kan ontbranden.",
   "agent.accept.packaging": "Hoe is het verpakt?",
   "agent.accept.packagingNote": "Kijk naar de lading en geef aan wat je ziet. Zakken en pallets zijn dezelfde goederen maar niet hetzelfde werk — het ene wordt op een open laadvloer geladen en gelost, het andere gaat met een heftruck in een gesloten laadbak.",
+  "agent.accept.morePackages": "Het is meer dan één pakket",
+  "agent.accept.morePackagesNote": "Geboekt als één lading voor één ontvanger. De eerste regel is het pakket dat je hebt gemeten.",
   "agent.accept.packagingChoose": "Kies…",
   "agent.accept.packBagged": "In zakken of zakjes",
   "agent.accept.packPalletised": "Op pallets",

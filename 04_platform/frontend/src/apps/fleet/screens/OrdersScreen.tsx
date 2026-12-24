@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { useContractAsk, type ContractAsk } from '../contractAsk';
+import { packagesLine } from '../../../shared/packages/PackageList';
 import type { SbgClient } from '../../../lib/sbg';
 import { Button, Card, CodeCard, ErrorNote, Explainer, Listing, Note, Pill, ReadAloud, Sheet } from '../../../shared/ui';
 import { PlacePicker } from '../../../shared/ui/PlacePicker';
@@ -313,7 +314,7 @@ function OrderSheet({ order, api, hasPartners, lists, onClose, onChanged }: { or
         <Fact k={t('fleet.orders.f.from')} v={order.pickupLabel} />
         <Fact k={t('fleet.orders.f.to')} v={order.destLabel} />
         <Fact k={t('fleet.orders.f.arrives')} v={order.deliveryWindow ? `${order.deliverOn} · ${order.deliveryWindow}` : order.deliverOn} />
-        <Fact k={t('fleet.orders.f.weight')} v={`${weightWords(order.weightKg)} · ${t((PACKAGING_OPTIONS.find((p) => p.value === order.packaging)?.labelKey ?? "agent.accept.packPiece") as MessageKey)}`} />
+        <Fact k={t('fleet.orders.f.weight')} v={`${weightWords(order.weightKg)} · ${packagesLine(order, t) || t((PACKAGING_OPTIONS.find((p) => p.value === order.packaging)?.labelKey ?? "agent.accept.packPiece") as MessageKey)}`} />
         {order.postedByName ? <Fact k={t(order.uploaded ? 'fleet.orders.f.uploadedBy' : 'fleet.orders.f.orderedBy')} v={order.postedByName} /> : null}
         {order.driverName ? <Fact k={t('fleet.orders.f.driver')} v={`${order.driverName}${order.plate ? ` · ${order.plate}` : ''}`} /> : null}
         {order.receiverName ? <Fact k={t('fleet.orders.f.receivedBy')} v={order.receiverName} /> : null}

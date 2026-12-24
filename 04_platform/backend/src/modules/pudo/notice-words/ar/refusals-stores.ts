@@ -212,6 +212,7 @@ export const AR_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.shipperCodes.whoseAnotherBusiness': 'هي لنشاط تجاري آخر',
   'refuse.shipperCodes.upToPackagesAreLabelled': 'يُوضع حتى {MAX_LABELLED_PACKAGES} وحدة لوجستية ببطاقة لكل واحدة على الحمولة',
   'refuse.shippingPapersDoor.thisLoadHasNoCommercial': 'لا توجد فاتورة تجارية لهذه الحمولة بعد',
+  'refuse.shippingPapersDoor.thisLoadHasNoPackingList': 'حُجزت هذه الحمولة دون سطر لكل نوع من الطرود، لذلك لا توجد لها قائمة تعبئة',
   'refuse.storeDeveloperDoor.aStoreSOwnRecords': 'سجلات المتجر الإلكتروني ملك له: مشتروه ورموز الاستلام الخاصة به ورسائله إلى أنظمته. يقرأ الفريق المتجر تحت «Stores» والطرد تحت «Find a parcel»',
   'refuse.storeDeveloperDoor.thisStoreIsNotYours': 'ليس لك أن تطّلع على هذا المتجر الإلكتروني',
   'refuse.storeDeveloperDoor.theOwnerSeesWhoThe': 'المالك يرى من هم مطوّرو المتجر الإلكتروني',

@@ -28,6 +28,7 @@ import { HeldPay } from './pay-hold.types';
 import { NowWithView } from './now-with.types';
 import { TRUCK_SUBTYPES, TruckSubtype, VEHICLE_CLASSES, VehicleClass } from './fleet.config';
 import { PACKAGING, type Packaging } from './packaging';
+import { MARKINGS, PackageLine, PackageLineBrief, type Marking } from './packing';
 
 /**
  * FB0b — how much the body derivation actually had to work with. Carried alongside the answer because the
@@ -389,6 +390,17 @@ export class FreightInstructions {
  * Who switched it on, and when. The sender's to change until the goods are taken over; then it is what the note says.
  */
 export class FreightLabelled {
+  at: string;
+  by: string;
+}
+
+/**
+ * 2026-12-24 — …OR ANOTHER WAY OF TELLING THE PACKAGES APART (the owner: "Common is to write the receiver name on the packages or more
+ * advanced that companies put their packing list or even a label per pallet"): the receiver's name written on each, or the sender's own
+ * labels. Said to the driver and on the note as our label is; one of the three, or none.
+ */
+export class FreightMarked {
+  @ApiProperty({ enum: ['name', 'own'] }) how: 'name' | 'own';
   at: string;
   by: string;
 }
@@ -769,6 +781,10 @@ export class Freight {
    * prefix, each also gets an SSCC (shipper-codes.service.ts). Absent: not stated.
    */
   packages?: number;
+  /** 2026-12-24 — what the packages are, a line for each kind and weight (packing.ts): their count and weight are the load's. */
+  @ApiPropertyOptional({ type: [PackageLine] }) packageLines?: PackageLine[];
+  /** …and what they were before its carrier split the order into several loads: which load has which is not known. Restored when put back together. */
+  @ApiPropertyOptional() unsplit?: { packages?: number; packageLines?: PackageLine[] };
   /**
    * DERIVED from packaging (`loose`), and kept because vehicle matching is written against it.
    *
@@ -814,6 +830,8 @@ export class Freight {
   @ApiPropertyOptional() fiscalWordAwaited?: boolean;
   /** 2026-12-22 — the sender put our label on each package (FreightLabelled): named on the note, told to the driver. */
   @ApiPropertyOptional({ type: FreightLabelled }) labelled?: FreightLabelled;
+  /** 2026-12-24 — …or its packages are told apart another way: the receiver's name on each, or the sender's own labels. */
+  @ApiPropertyOptional({ type: FreightMarked }) marked?: FreightMarked;
   @ApiPropertyOptional({ type: [String] }) fiscalTold?: string[];
   /** 2026-11-30 — the national rules that were set aside when it was accepted: kept, and printed on its note. */
   @ApiPropertyOptional({ type: [FreightRuleMark] }) ruleMarks?: FreightRuleMark[];
@@ -872,7 +890,7 @@ export class Freight {
   @ApiPropertyOptional() volumeM3?: number;
   /** 2026-11-01 — a truck run as a flight: carried as a road load under road law, the waybill and flight a reference only. */
   @ApiPropertyOptional({ type: () => FreightTruckFlight }) truckFlight?: FreightTruckFlight;
-  /** 2026-11-01 — at collection from a cargo terminal: the pieces the driver counted, against the waybill's. */
+  /** The packages the driver counted as they took the goods over (CMR Art. 8(1)(a)): against the waybill's at a cargo terminal, else the note's. */
   @ApiPropertyOptional() countedAtPickup?: number;
   /** 2026-11-01 — at acceptance at a cargo terminal: the handler's receipt for the goods, as it gave it. */
   @ApiPropertyOptional() terminalReceipt?: string;
@@ -1244,6 +1262,9 @@ export class FleetOrderRow {
   @ApiPropertyOptional() windowOnCarrierClock?: boolean;
   description: string;
   weightKg: number;
+  @ApiPropertyOptional() packages?: number;
+  @ApiPropertyOptional({ type: [PackageLineBrief] }) packageLines?: PackageLineBrief[];
+  @ApiPropertyOptional() loadingMetres?: number;
   @ApiProperty({ enum: PACKAGING }) packaging: Packaging;
   pickupLabel: string;
   pickupLocation: GeoPoint;
@@ -1358,6 +1379,10 @@ export class BoardRow {
   destLabel: string;
   destLocation?: GeoPoint;
   weightKg: number;
+  /** 2026-12-24 — how many packages, of what kinds and sizes, and the loading floor they take side by side, in metres. */
+  @ApiPropertyOptional() packages?: number;
+  @ApiPropertyOptional({ type: [PackageLineBrief] }) packageLines?: PackageLineBrief[];
+  @ApiPropertyOptional() loadingMetres?: number;
   @ApiProperty({ enum: CARGO_CLASS_CODES })
   cargoClass: CargoClass;
   @ApiProperty({ enum: CARGO_NATURES })
@@ -1875,6 +1900,14 @@ export class PostedFreightRow {
   /** 2026-12-22 — our label on each package, as the sender chose; and whether it may still change (until the goods are taken over). */
   @ApiPropertyOptional() labelled?: boolean;
   @ApiPropertyOptional() labelsOpen?: boolean;
+  /** 2026-12-24 — how its packages are told apart: our label, the receiver's name on each, or the sender's own labels. Absent: not said. */
+  @ApiPropertyOptional({ enum: MARKINGS }) marking?: Marking;
+  /** Who receives it, where the load names them: the name its packages may carry. Absent, there is no name to write. */
+  @ApiPropertyOptional() receiverNamed?: string;
+  /** …and what the packages are: how many, a line for each kind, and the loading floor they take. */
+  @ApiPropertyOptional() packages?: number;
+  @ApiPropertyOptional({ type: [PackageLine] }) packageLines?: PackageLine[];
+  @ApiPropertyOptional() loadingMetres?: number;
   /** The carrier's reservations at taking over, and the sender's answer once given (CMR Art. 8(2)). */
   @ApiPropertyOptional() reservations?: { note: string; at: string; answer?: ReservationAnswer };
   /** 2026-12-23 — the photographs its note names, opened through the load (GET dispatch/freight/:id/photos/:mediaId): the sender sees them, not only that they exist. */
@@ -2029,6 +2062,13 @@ export class ClaimBorderRelease {
 
 export class Claimable {
   kind: ClaimableKind;
+  /** 2026-12-24 — how its packages are told apart, as the sender said (MARKINGS); `labelled` stays true for our label. */
+  @ApiPropertyOptional({ enum: MARKINGS }) marking?: Marking;
+  /** …what they are, a line for each kind — whole once the load is this driver's — and the loading floor they take side by side. */
+  @ApiPropertyOptional({ type: [PackageLine] }) packageLines?: PackageLine[];
+  @ApiPropertyOptional() loadingMetres?: number;
+  /** …and how many this driver counted as they took the goods over. */
+  @ApiPropertyOptional() countedAtPickup?: number;
   /** 2026-12-22 — each package carries our label with the load's code: give each to the receiver named on it. */
   @ApiPropertyOptional() labelled?: boolean;
   /** 2026-12-22 — who it is for, by the name the sender gave: said once the load is this driver's. */
@@ -2292,6 +2332,9 @@ export class FreightTrackView {
   status: FreightStatus;
   description: string;
   weightKg: number;
+  /** 2026-12-24 — how many packages, and of what: what whoever waits for it counts at the door. */
+  @ApiPropertyOptional() packages?: number;
+  @ApiPropertyOptional({ type: [PackageLineBrief] }) packageLines?: PackageLineBrief[];
   pickupLabel: string;
   destLabel: string;
   destLocation?: GeoPoint;

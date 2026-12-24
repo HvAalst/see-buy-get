@@ -269,6 +269,24 @@ describe('the package labels', () => {
     expect((html.match(/In the pouch/g) ?? []).length).toBe(1);
   });
 
+  // 2026-12-24 — two pallets and a roll cage under one consignment: each label says which of them it is on.
+  it('says on each label what that package is, holds and weighs, where the sender gave a line for each kind', () => {
+    const units = [
+      { kind: 'Euro pallet', kg: 480, contents: 'Red bricks' },
+      { kind: 'Roll cage', kg: 720 },
+    ];
+    const labels = packageLabelsHtml({ ...base, packages: 2, units, codes: [] }).split('<svg class="label"').slice(1);
+    expect(labels[0]).toContain('Euro pallet, 480 kg of 1,200 kg');
+    expect(labels[0]).toContain('Red bricks');
+    expect(labels[0]).not.toContain('Roll cage');
+    expect(labels[1]).toContain('Roll cage, 720 kg of 1,200 kg');
+    // Nothing said of what is in it: the load's own description.
+    expect(labels[1]).toContain('Clay bricks');
+    const zpl = packageLabelsZpl({ ...base, packages: 2, units, codes: [] });
+    for (const words of ['Euro pallet, 480 kg of 1,200 kg', 'Red bricks', 'Roll cage, 720 kg of 1,200 kg']) expect(zpl).toContain(words);
+    expect(packageLabelsHtml({ ...base, packages: 2, codes: [] })).toContain('Load gross 1,200 kg');
+  });
+
   it('carries the sender’s and receiver’s GLNs, and the ship-to as its own barcode above a shorter SSCC — both on the label (2026-11-09)', () => {
     const gln = (body: string) => `${body}${gs1CheckDigit(body)}`;
     const from = gln('871111111111');

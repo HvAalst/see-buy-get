@@ -7,6 +7,10 @@ import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { BODY_HINTS, EXCLUDABLE_BODIES, FREIGHT_STEPS, PACKAGING_HELP, chooseBodyHint, dangerousGoodsValue, freightStepMissing, isDangerousNature, money, natureLabel, parseBudget, parseDims, plannedPickupIso, toggleExcludedBody, type BodyHint, type FreightStep, type PackagingChoice } from '../logic';
 import type { AgentActions, AgentState } from '../useAgentApp';
 import { LoadWorkFields } from '../../../shared/load-work/LoadWorkFields';
+import { PackageLinesFields } from '../../../shared/packages/PackageLinesFields';
+import { lineWords } from '../../../shared/packages/PackageList';
+import { kindKey, lineGap, linesBody, totalsOf } from '../../../shared/packageLines';
+import { measuredLine, packagesBooked } from '../logic';
 import { GoodsWord } from '../../../shared/ui/GoodsWord';
 import { FiscalCodes } from '../../../shared/ui/FiscalCodes';
 import { fiscalReady } from '../../../shared/fiscal-codes';
@@ -139,6 +143,21 @@ export function FreightBooking({ state, actions, onTakeIn, start, now }: { state
               />
             </div>
             <p class="card__note">{t('agent.accept.packagingNote')}</p>
+            {/* 2026-12-24 — three pallets and a roll cage are one load for one receiver: a line for each kind, the first the one that was measured. */}
+            {f.packaging !== 'loose' ? (
+              <>
+                <label class="checkline" style="margin-top:12px">
+                  <input type="checkbox" checked={f.packageLines !== null} onChange={(e) => actions.setAccept({ packageLines: e.currentTarget.checked ? [measuredLine(f)] : null })} />
+                  <span>{t('agent.accept.morePackages')}</span>
+                </label>
+                {f.packageLines ? (
+                  <>
+                    <p class="card__note">{t('agent.accept.morePackagesNote')}</p>
+                    <PackageLinesFields id="freight-packages" title={false} value={f.packageLines} onChange={(packageLines) => actions.setAccept({ packageLines })} />
+                  </>
+                ) : null}
+              </>
+            ) : null}
           </Card>
 
           {/* CMR box 9: dangerous goods by their UN number, name and class — asked only of goods declared dangerous,
@@ -364,6 +383,8 @@ function FreightCheck({ state, onChange }: { state: AgentState; onChange: (step:
   const budget = parseBudget(f.budgetCap);
   const planned = plannedPickupIso(f);
   const dg = dangerousGoodsValue(f);
+  const lines = packagesBooked(f);
+  const together = lines ? totalsOf(lines) : null;
   const label = <T extends { value: string; labelKey: string }>(list: readonly T[], v: string) => {
     const k = list.find((x) => x.value === v)?.labelKey;
     return k ? t(k as MessageKey) : '';
@@ -380,8 +401,8 @@ function FreightCheck({ state, onChange }: { state: AgentState; onChange: (step:
         }
       >
         {shown.length ? (
-          shown.map(([k, v]) => (
-            <div class="kv" key={k}>
+          shown.map(([k, v], i) => (
+            <div class="kv" key={`${k}-${i}`}>
               <span>{k}</span>
               <b>{v}</b>
             </div>
@@ -411,6 +432,9 @@ function FreightCheck({ state, onChange }: { state: AgentState; onChange: (step:
       ])}
       {part('load', t(STEP_NAME.load), [
         [t('agent.freightSteps.k.packed'), label(PACKAGING_HELP, f.packaging)],
+        // 2026-12-24 — several packages: each kind on its line, then what they come to.
+        ...(lines ?? []).filter((l) => !lineGap(l)).map((l): [string, string] => [`${linesBody([l])[0].count} × ${t(kindKey(l.kind))}`, lineWords(linesBody([l])[0], t)]),
+        [t('packages.title'), together?.packages ? `${t('packages.n', { n: together.packages })} · ${together.weightKg.toLocaleString(readerLocale())} kg` : ''],
         [t('agent.accept.dangerousTitle'), isDangerousNature(f.natureCode) && dg ? [dg.unNumber, dg.properShippingName, dg.hazardClass, dg.packingGroup].filter(Boolean).join(' · ') : ''],
         [t('agent.freightSteps.k.split'), f.indivisible ? t('agent.accept.indivisible') : ''],
         [t('agent.freightSteps.k.truck'), f.bodyHint ? label(BODY_HINTS, f.bodyHint) : ''],

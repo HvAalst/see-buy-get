@@ -265,7 +265,7 @@ describe('the page', () => {
 
 describe('what the app does with the pin and the address', () => {
   it('reads the address its pin stands at when My store opens; one that cannot be read is no error', async () => {
-    const server = standInServer({ me: { data: storeRecord({ location: HERE }) }, pinAddress: { data: { address: PIN_AT, street: true } } });
+    const server = standInServer({ me: { data: storeRecord({ location: HERE, address: 'Stall 4' }) }, pinAddress: { data: { address: PIN_AT, street: true } } });
     const app = await runVendorApp(server);
     expect(server.called('pinAddress')).toEqual([]);
     await app.act((a) => a.go('store'));
@@ -274,6 +274,15 @@ describe('what the app does with the pin and the address', () => {
     server.answers.pinAddress = { error: { code: 'NETWORK', message: 'no signal' } as never };
     await app.act((a) => a.go('store'));
     expect(app.state.error).toBeNull();
+    expect(app.state.pinAddress).toEqual({ address: PIN_AT, street: true });
+    await app.stop();
+  });
+
+  // 2026-12-24 — a store that never gave an address is asked for it on every screen (AddressAsk), with its pin's address filled in.
+  it('of a store without an address of its own, reads it as the app opens', async () => {
+    const server = standInServer({ me: { data: storeRecord({ location: HERE }) }, pinAddress: { data: { address: PIN_AT, street: true } } });
+    const app = await runVendorApp(server);
+    expect(server.called('pinAddress')).toEqual([[STORE]]);
     expect(app.state.pinAddress).toEqual({ address: PIN_AT, street: true });
     await app.stop();
   });

@@ -33,6 +33,8 @@ export const enGoods = {
   // the one answer here that decides both the kind of truck and whether anything has to lift it.
   'agent.accept.packaging': 'How is it packed?',
   'agent.accept.packagingNote': 'Look at the load and say what you see. Sacks and pallets are the same goods and not the same job — one is worked on and off an open deck, the other is forklifted into a closed body.',
+  'agent.accept.morePackages': 'There is more than one package',
+  'agent.accept.morePackagesNote': 'Booked as one load for one receiver. The first line is the package you measured.',
   'agent.accept.packagingChoose': 'Choose…',
   'agent.accept.packBagged': 'In sacks or bags',
   'agent.accept.packPalletised': 'On pallets',

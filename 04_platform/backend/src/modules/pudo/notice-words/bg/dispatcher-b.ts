@@ -11,6 +11,8 @@ export const BG_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.loadNearYou.title': 'Има товар близо до вас',
 
   'dispatch2.freightDelivered.title': '{code} е доставен',
+  'dispatch2.freightCount.title': '{code}: шофьорът преброи {counted}, а товарителницата посочва {of}',
+  'dispatch2.freightCount.body': 'Шофьорът пое стоката при {place} и преброи {counted} пакета; товарителницата посочва {of}. Това е записано в нея като възражение на шофьора. Грешно ли е преброяването? Кажете на шофьора сега, докато е наблизо.',
   'dispatch2.freightDelivered.titleRefused': '{code} е доставен — {packages} от {total} колета са отказани',
   'dispatch2.freightDelivered.body': 'Предаден{when}{receiver}{place}{goods}.{timing}{found}{refused}',
   'dispatch2.freightDelivered.when': ' в {time}',

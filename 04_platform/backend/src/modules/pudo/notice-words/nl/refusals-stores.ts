@@ -211,6 +211,7 @@ export const NL_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.shipperCodes.whoseAnotherBusiness': 'het is van een ander bedrijf',
   'refuse.shipperCodes.upToPackagesAreLabelled': 'Tot {MAX_LABELLED_PACKAGES} colli worden op een lading één voor één gelabeld',
   'refuse.shippingPapersDoor.thisLoadHasNoCommercial': 'Deze lading heeft nog geen handelsfactuur',
+  'refuse.shippingPapersDoor.thisLoadHasNoPackingList': 'Deze lading is geboekt zonder regel per soort collo, dus er is geen paklijst',
   'refuse.storeDeveloperDoor.aStoreSOwnRecords': 'De eigen gegevens van een webwinkel zijn van de webwinkel: zijn kopers, zijn ophaalcodes, zijn berichten aan zijn systemen. Medewerkers lezen een webwinkel onder Webwinkels en een pakket onder ‘Een pakket vinden’',
   'refuse.storeDeveloperDoor.thisStoreIsNotYours': 'Deze webwinkel is niet van jou om te bekijken',
   'refuse.storeDeveloperDoor.theOwnerSeesWhoThe': 'De eigenaar ziet wie de ontwikkelaars van de webwinkel zijn',

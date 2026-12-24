@@ -282,6 +282,8 @@ export const words: Record<string, string> = {
   "vendor.store.pinAt": "ምልክትዎ ያለበት",
   "vendor.store.pinAtOther": "ምልክትዎ በሌላ አድራሻ ላይ ነው፦ {address}።",
   "vendor.store.addressNone": "እስካሁን ለመደብርዎ አድራሻ አልሰጡም። ደረሰኞችዎና የጭነት ሰነዶችዎ አድራሻ ሊኖራቸው ይገባል።",
+  "vendor.store.addressGive": "የመደብርዎን አድራሻ ይስጡ",
+  "vendor.store.addressGiveDetail": "ደረሰኞችዎና የጭነት ሰነዶችዎ ሊይዙት ይገባል፣ አሁን ግን የላቸውም።",
   "vendor.store.addressUse": "ይህን የመደብሬ አድራሻ ያድርጉት",
   "vendor.store.addressType": "የመደብሬን አድራሻ ልጻፍ",
   "vendor.store.addressChange": "አድራሻውን ይቀይሩ",

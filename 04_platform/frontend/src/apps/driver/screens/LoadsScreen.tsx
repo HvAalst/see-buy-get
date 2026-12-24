@@ -6,6 +6,8 @@ import { capLine } from '../../../shared/custodyCap';
 import { LoadFinderContext, useLoadFinder, type LoadFinder } from '../../../shared/loadFinder';
 import { InstructionsBlock } from '../../../shared/InstructionsBlock';
 import { LoadWorkSummary } from '../../../shared/load-work/LoadWorkSummary';
+import { PackageList, packagesLine } from '../../../shared/packages/PackageList';
+import { CountPackages, NOT_COUNTED, countAsked, countedOf } from './CountPackages';
 import { hasInstructions } from '../../../shared/instructions';
 import { readerLocale, useT, type Translate } from '../../../shared/i18n';
 import { canLoadBag, capacitySubLine, cash, claimControl, isFull, loadSignalSaid, loadsSummary, usedPercent } from '../logic';
@@ -170,10 +172,15 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
                   {hasInstructions(c.instructions) ? <InstructionsBlock view={c.instructions} compact /> : null}
                   {/* 2026-11-13 — what it takes to move it, before the drive (unusual loads). */}
                   <LoadWorkSummary work={c.work} />
+                  {/* 2026-12-24 — how many packages, of what kind, and the floor they take: what to look for, and room for. */}
+                  {packagesLine(c, t) ? <span class="load__meta">{packagesLine(c, t)}</span> : null}
                   {/* 2026-12-22 — who it is for: with several small packages aboard, which goes to whom. */}
-                  {c.forName ? <span class="load__meta">{t('driver.loads.forWhom', { name: c.forName })}</span> : null}
+                  {c.forName && c.marking !== 'name' ? <span class="load__meta">{t('driver.loads.forWhom', { name: c.forName })}</span> : null}
                   {/* 2026-12-22 — each package carries our label with this load's code: matched at the gate and at the door. */}
                   {c.labelled ? <span class="load__meta">{t('driver.loads.labelled', { code: c.code ?? '' })}</span> : null}
+                  {/* 2026-12-24 — …or told apart another way: the receiver's name on each, or the sender's own labels. */}
+                  {c.marking === 'name' && c.forName ? <span class="load__meta">{t('driver.loads.named', { name: c.forName })}</span> : null}
+                  {c.marking === 'own' ? <span class="load__meta">{t('driver.loads.ownLabels')}</span> : null}
                   {/* No papers, no loading: said on the card, before the drive to the gate. */}
                   {c.invoiceMissing ? <span class="load__warn">{t('driver.loads.invoiceMissingShort')}</span> : null}
                   {c.borderManifest?.missing.length ? <span class="load__warn">{t('driver.manifest.missingShort')}</span> : null}
@@ -613,6 +620,7 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
   const [looks, setLooks] = useState<Record<string, InspectionLook>>({});
   // 2026-11-01 — where road meets air: the pieces counted at the cargo shed, the handler's receipt at the cargo terminal.
   const [counted, setCounted] = useState('');
+  const [packageCount, setPackageCount] = useState(NOT_COUNTED); // 2026-12-24 — of a load of several packages (CMR Art. 8)
   const [receipt, setReceipt] = useState('');
   // 2026-11-13 — a load paid first: the code the sender gave whoever receives it (part 3b).
   const [deliveryCode, setDeliveryCode] = useState('');
@@ -626,6 +634,7 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
     setPaidSeen(false);
     setMolliePaid(false);
     setCounted('');
+    setPackageCount(NOT_COUNTED);
     setReceipt('');
     setSealReads({});
     setLooks({});
@@ -661,6 +670,9 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
   const shed = claim?.airTerminal;
   const countedN = counted.trim() === '' ? null : Number(counted);
   const countOk = !isPickup || shed?.side !== 'collection' || (countedN !== null && Number.isInteger(countedN) && countedN >= 0);
+  const several = countAsked(claim);
+  const packagesCounted = several ? countedOf(packageCount, several) : null;
+  const packagesOk = !several || packagesCounted !== null;
   const receiptOk = isPickup || shed?.side !== 'acceptance' || receipt.trim().length >= 3;
   const foundWrong = !isPickup && foundOpen ? foundProblem(found, claim?.packages) : null;
   const held = claim?.held;
@@ -691,6 +703,10 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
           {!isPickup && claim.refusedUntil ? <Note tone="warn" icon="warning" title={t('driver.loads.refusedTitle')} detail={t('driver.loads.refusedDetail', { by: utcMoment(claim.refusedUntil) })} /> : null}
           {/* 2026-12-22 — our label on each package: the packages with this code go to the receiver named on them. */}
           {claim.labelled ? <Note tone="info" icon="info" title={t('driver.loads.labelledTitle', { code: claim.code ?? '' })} detail={t(isPickup ? 'driver.loads.labelledPickup' : 'driver.loads.labelledDoor')} /> : null}
+          {/* 2026-12-24 — …or another way of telling them apart, and what they are. */}
+          {claim.marking === 'name' && claim.forName ? <Note tone="info" icon="info" title={t('driver.loads.named', { name: claim.forName })} detail={t('driver.loads.namedDetail')} /> : null}
+          {claim.marking === 'own' ? <Note tone="info" icon="info" title={t('driver.loads.ownLabels')} detail={t('driver.loads.ownLabelsDetail')} /> : null}
+          <PackageList load={claim} />
           {/* FP7 — the sender's instructions, at the gate where they are acted on. */}
           {hasInstructions(claim.instructions) ? (
             <Card title={t('common.instructions.title')} tone="soft">
@@ -732,6 +748,7 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
                   {countedN !== null && countOk && countedN !== shed.pieces ? <Note tone="warn" icon="warning" title={t('driver.air.countDiffers', { counted: countedN, pieces: shed.pieces })} detail={t('driver.air.countDiffersDetail')} /> : null}
                 </div>
               ) : null}
+              <CountPackages claim={claim} value={packageCount} onChange={setPackageCount} disabled={busy} />
               {/* FP3 — the carrier's reservations (CMR box 18). Optional, and the driver's protection: a sack torn
                   BEFORE taking over is on the note as such, not as damage in transit. */}
               <div class="field" style="margin-top:14px">
@@ -823,14 +840,14 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
             <Button
               chevron={false}
               busy={busy}
-              disabled={Boolean(held) || !allChecked || !photoOk || !receiverOk || !podOk || !sealsOk || !inspectionOk || !countOk || !receiptOk || foundWrong !== null || (!isPickup && Boolean(claim.deliveryCodeNeeded) && deliveryCode.length !== 6) || (!isPickup && Boolean(claim.checkName) && !nameChecked)}
+              disabled={Boolean(held) || !allChecked || !photoOk || !receiverOk || !podOk || !sealsOk || !inspectionOk || !countOk || !packagesOk || !receiptOk || foundWrong !== null || (!isPickup && Boolean(claim.deliveryCodeNeeded) && deliveryCode.length !== 6) || (!isPickup && Boolean(claim.checkName) && !nameChecked)}
               onClick={() => {
                 const ref = claim.ref;
                 if (isPickup) {
                   // Each seal as read off the door: only at pickup — at the door the receiver looks, nothing is read again.
                   const seals = (claim.seals ?? []).filter((s) => s.state === 'on').map((s) => ({ sealId: s.sealId, number: sealReads[s.sealId]?.number.trim() ?? '', photoRef: sealReads[s.sealId]?.photoRef ?? '' }));
                   const inspection = inspectionBody(claim, looks);
-                  void actions.pickupFreight(ref, { confirmed: checked, securementPhotoId: photoId, ...(reservations.trim() ? { reservations: reservations.trim() } : {}), ...(seals.length ? { seals } : {}), ...(inspection ? { inspection } : {}), ...(shed?.side === 'collection' && countedN !== null ? { countedPieces: countedN } : {}) });
+                  void actions.pickupFreight(ref, { confirmed: checked, securementPhotoId: photoId, ...(reservations.trim() ? { reservations: reservations.trim() } : {}), ...(seals.length ? { seals } : {}), ...(inspection ? { inspection } : {}), ...(shed?.side === 'collection' && countedN !== null ? { countedPieces: countedN } : packagesCounted !== null ? { countedPieces: packagesCounted } : {}) });
                 } else {
                   const exceptions = foundOpen ? foundBody(found) : undefined;
                   void actions.deliverFreight(ref, { confirmed: checked.filter((k) => items.some((i) => i.key === k)), receiverName: receiver.trim(), podPhotoId: podId, ...(remarks.trim() ? { remarks: remarks.trim() } : {}), ...(exceptions ? { exceptions } : {}), ...(sealsAtDoor ? { sealsAtDelivery: sealsAtDoor } : {}), ...(shed?.side === 'acceptance' ? { terminalReceipt: receipt.trim() } : {}), ...(claim.deliveryCodeNeeded ? { deliveryCode } : {}), ...(claim.checkName && nameChecked ? { nameChecked: true } : {}), ...(paidSeen && claim.paidByShipper && !claim.paidDirect ? { paidSeen: true } : {}) });
@@ -854,6 +871,8 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
               <p class="hint" style="margin-top:8px">{t(isPickup ? 'driver.seal.readAll' : doorOk ? 'driver.seal.doorAsk' : 'driver.tamper.doorFirst')}</p>
             ) : !countOk ? (
               <p class="hint" style="margin-top:8px">{t('driver.air.countFirst')}</p>
+            ) : !packagesOk ? (
+              <p class="hint" style="margin-top:8px">{t('driver.count.first')}</p>
             ) : !receiptOk ? (
               <p class="hint" style="margin-top:8px">{t('driver.air.receiptFirst')}</p>
             ) : !inspectionOk ? (

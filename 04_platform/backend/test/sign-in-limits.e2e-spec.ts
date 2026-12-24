@@ -166,7 +166,7 @@ describe('every password door counts its tries, over the wire', () => {
     const email = `soko.${u}@store.example`;
     const password = 'vitenge-vya-pwani-8';
     expect((await http().post('/v1/sbg/vendors').send({ ...AGREED, name: `Soko Letu ${u}`, email, password: 'SokoLetu2026' })).body.code).toBe('PASSWORD_GUESSABLE');
-    const made = (await http().post('/v1/sbg/vendors').send({ ...AGREED, name: `Soko Letu ${u}`, email, password, ownerPhone: await aVerifiedNumber(digits()) }).expect(201)).body;
+    const made = (await http().post('/v1/sbg/vendors').send({ ...AGREED, address: 'Biashara Street 12, Nairobi', name: `Soko Letu ${u}`, email, password, ownerPhone: await aVerifiedNumber(digits()) }).expect(201)).body;
     const token = made.token.access_token as string;
     const rotate = (pw: string) => http().post(`/v1/sbg/vendors/${made.vendorId}/secret/rotate`).set(bearer(token)).send({ password: pw });
     // Two wrong at the sign-in and three from inside are five at one account.
@@ -248,7 +248,7 @@ describe('every password door counts its tries, over the wire', () => {
     const phone = await aVerifiedNumber(u);
     await http().post('/v1/sbg/auth/signup').send(shopBody(u, shop, 'mahindi-ya-kuchoma-3', phone)).expect(201);
     const store = `kazi.${u}@store.example`;
-    await http().post('/v1/sbg/vendors').send({ ...AGREED, name: `Kazi Store ${u}`, email: store, password: 'mahindi-ya-kuchoma-3', ownerPhone: await aVerifiedNumber(digits()) }).expect(201);
+    await http().post('/v1/sbg/vendors').send({ ...AGREED, address: 'Biashara Street 12, Nairobi', name: `Kazi Store ${u}`, email: store, password: 'mahindi-ya-kuchoma-3', ownerPhone: await aVerifiedNumber(digits()) }).expect(201);
     const staff = `kazi-${u}@sbg.test`;
     await http().post('/v1/sbg/operators').set(bearer(operator)).send({ email: staff, name: `Kazi ${u}` }).expect(201);
     const admin = `kazi.${u}@sbg-ke.example`;

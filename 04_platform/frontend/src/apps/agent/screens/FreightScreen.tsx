@@ -12,6 +12,7 @@ import { ConversationList, ConversationSheet } from '../../../shared/conversatio
 import type { ChatThread } from '../../../shared/conversation/logic';
 import type { SbgClient } from '../../../lib/sbg';
 import { LoadLabels } from '../../../shared/LoadLabels';
+import { PackageList } from '../../../shared/packages/PackageList';
 import { LoadContact, loadMoment } from '../../../shared/LoadContact';
 import { MyBookingsSection } from './MyBookingsSection';
 import { RefusalCard } from '../../../shared/RefusalCard';
@@ -264,7 +265,9 @@ function Prices({ load, state, actions, sbg }: { load: PostedFreight } & Freight
       {/* 2026-12-23 — later than it should be, its photographs, and a message to its driver. */}
       <LoadContact load={load} sbg={sbg ?? null} />
       {/* 2026-12-22 — our label on each package, beside its consignment note: switched on until the goods are taken over. */}
-      <LoadLabels sbg={sbg ?? null} freightId={load.freightId} code={load.code} labelled={load.labelled} open={load.labelsOpen} onChanged={() => void actions.loadPosted()} />
+      {/* 2026-12-24 — what it is made of, with its packing list to print; and how each package is told from another's. */}
+      <PackageList load={load} paper={{ sbg: sbg ?? null, freightId: load.freightId, code: load.code }} />
+      <LoadLabels sbg={sbg ?? null} freightId={load.freightId} code={load.code} labelled={load.labelled} marking={load.marking} receiver={load.receiverNamed} open={load.labelsOpen} onChanged={() => void actions.loadPosted()} />
       <div class="btnrow">
         {/* Once the shop's archive keeps the note, its slide-up shares a link to it — the same links Records › Notes lists. */}
         <DocumentButton label={t('common.cmr.open')} title={t('common.cmr.title')} fetch={() => actions.freightNote(load.freightId)} note={{ client: sbg ?? null, noteId: load.noteId, title: `${load.code} · ${load.description}` }} />

@@ -235,6 +235,7 @@ export const GlosEvent = {
     NoteFrozen: 'pudo.note_frozen', // a copy of a consignment note was frozen — the trigger for delivering the bundle to a party's own storage
     NoteExpiringSoon: 'pudo.note_expiring_soon', // a consignment note reaches the end of its retention window — the parties are told while they can still export it
     FreightPickedUp: 'pudo.freight_picked_up', // the carrier took the goods over — the consignment note's first original is frozen here
+    FreightCountDiffers: 'pudo.freight_count_differs', // 2026-12-24 — the driver counted another number of packages than the note says as they took the goods over; the sender is told
     FreightDelivered: 'pudo.freight_delivered', // FP2 — the consignment closes: the sender is sent its receipt // a dedicated-freight load registered → ping drivers near its pickup
     FreightCancelled: 'pudo.freight_cancelled', // FP3 — the sender (or the network) withdrew a load before it was taken over; a driver who had claimed it is told
     FreightRefusalDecided: 'pudo.freight_refusal_decided', // refused at the door: the sender decided — or the 48 hours did — back, elsewhere or given up; the driver is told

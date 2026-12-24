@@ -293,7 +293,7 @@ export class VendorService {
     // key; the DID is what the vendors/login token binds to. No PII goes to the core.
     const did = this.dids.generate(`vendor:${input.name}`, { role: 'vendor' }).id;
     this.core.upsert({ did, tier: 2, status: 'active', capabilities: ['vendor'], metadata: { country } });
-    const vendor: Vendor = { vendorId: `ven_${randomBytes(6).toString('hex')}`, did, name: input.name, callbackUrl: input.callbackUrl, secret: input.secret ?? `whsec_${randomBytes(12).toString('hex')}`, location: input.location, address: input.address, country, ...(entity ? { entityId: entity.entityId } : {}), contactMobile: input.ownerPhone?.trim() || undefined, balance: entity ? 0 : null, shippingPolicy: VendorService.policy(input.shippingPolicy), createdAt: new Date().toISOString() };
+    const vendor: Vendor = { vendorId: `ven_${randomBytes(6).toString('hex')}`, did, name: input.name, callbackUrl: input.callbackUrl, secret: input.secret ?? `whsec_${randomBytes(12).toString('hex')}`, location: input.location, address: input.address?.trim() || undefined, country, ...(entity ? { entityId: entity.entityId } : {}), contactMobile: input.ownerPhone?.trim() || undefined, balance: entity ? 0 : null, shippingPolicy: VendorService.policy(input.shippingPolicy), createdAt: new Date().toISOString() };
     this.vendors.set(vendor.vendorId, vendor);
     return vendor;
   }

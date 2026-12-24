@@ -23,6 +23,8 @@ export const words: Record<string, string> = {
   "agent.nature.hazFlamWhy": "እሳት ይይዛል — ነዳጅ፣ የጋዝ ሲሊንደሮች፣ የአልኮል መጠጦች። ፈቃድ ያለው የጭነት መኪና፣ እና በፍጹም ሊቀጣጠል ከሚችል ሌላ ነገር ጋር አይጓጓዝም።",
   "agent.accept.packaging": "እንዴት ነው የታሸገው?",
   "agent.accept.packagingNote": "ጭነቱን ተመልክተው ያዩትን ይናገሩ። ጆንያና ፓሌት አንድ ዓይነት ዕቃ ቢሆኑም አንድ ዓይነት ሥራ አይደሉም — አንዱ በክፍት የጭነት ወለል ላይ ይጫናል ይራገፋል፤ ሌላው በፎርክሊፍት ወደ ዝግ የጭነት ክፍል ይገባል።",
+  "agent.accept.morePackages": "ከአንድ በላይ ጥቅል አለ",
+  "agent.accept.morePackagesNote": "ለአንድ ተቀባይ እንደ አንድ ጭነት ይመዘገባል። የመጀመሪያው መስመር የለኩት ጥቅል ነው።",
   "agent.accept.packagingChoose": "ይምረጡ…",
   "agent.accept.packBagged": "በጆንያ ወይም በከረጢት",
   "agent.accept.packPalletised": "በፓሌት ላይ",

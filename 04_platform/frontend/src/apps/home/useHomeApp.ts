@@ -45,6 +45,7 @@ import { infoPageOf, type InfoPage } from './pages';
 import { directoryPageOf, type DirectoryPage } from './directory';
 import { readLinkKey } from '../../shared/archive/documentLink';
 import { readReportKey } from '../../shared/damage/damageReport';
+import { addressBody } from '../../shared/account/address';
 import { carriedForm, carriedStep, countriesOf, codeLooksValid, driverSendsPapers, emailKnownHere, EMPTY_JOIN, fleetSignupBody, nextStep, readDeepLink, MARKET_REACH_KM, normalizePhone, numberKnownHere, onlyJoinable, prevStep, roleById, signupBody, stepBlocker, type JoinForm, type JoinStep, type RoleSpec } from './logic';
 import { saveShopDeviceKey } from '../../shared/account/shopDevice';
 import { isPinReset } from '../../shared/account/recovery';
@@ -1001,7 +1002,7 @@ export function useHomeApp() {
       await run('submit', async () => {
         const email = form.email.trim().toLowerCase();
         // Round 40 — with the number checked in the first steps: new phones and browsers are confirmed by a code to it.
-        const r = await registerStore({ name: form.displayName.trim(), country: form.country.trim() || undefined, address: form.storeAddress.trim() || undefined, email, password: form.password, ownerPhone: normalizePhone(form.phone), ...(form.agreement ? { agreement: form.agreement } : {}) });
+        const r = await registerStore({ name: form.displayName.trim(), country: form.country.trim() || undefined, addressParts: addressBody(form.country.trim(), form.address, form.addressFormat), email, password: form.password, ownerPhone: normalizePhone(form.phone), ...(form.agreement ? { agreement: form.agreement } : {}) });
         if (r.error) {
           // The check of the number is spent or gone: back to it, rather than a button that can only say no.
           const reverify = r.error.code === 'PHONE_NOT_VERIFIED';

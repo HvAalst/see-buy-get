@@ -8,11 +8,13 @@ import { BusinessMemberGuard } from './business-member.guard';
 import { BusinessService } from './business.service';
 import { carrierReadsInvoice, CommercialInvoiceService } from './commercial-invoice.service';
 import { CommercialInvoice, CommercialInvoiceView, OwnInvoicePaper } from './commercial-invoice.types';
-import { DispatchService } from './dispatch.service';
+import { DispatchService, markingOf } from './dispatch.service';
 import { ConsignmentNoteService } from './consignment-note.service';
 import { Freight } from './dispatch.types';
 import { freightBand } from './heavy-cargo';
 import { packageLabelsHtml, packageLabelsZpl, type PackageLabelInput } from './package-labels';
+import { KIND_ENGLISH, packagesOneByOne } from './packing';
+import { packingListPage } from './packing-list';
 import { CommercialInvoiceDto, OwnInvoicePaperDto } from './shipping-papers.dto';
 import { PackageLabelsView } from './shipping-papers.types';
 import { ShipperCodesService } from './shipper-codes.service';
@@ -107,6 +109,7 @@ export class ShippingPapersController {
       // 2026-11-09 — the ship-to (AI 410): the place's GLN where the receiver gave one, else the receiver's own.
       ...this.shipToOf(f),
       ...(f.packages ? { packages: f.packages } : {}),
+      ...(f.packageLines ? { units: packagesOneByOne(f.packageLines).map((l) => ({ kind: KIND_ENGLISH[l.kind], kg: l.weightKg, ...(l.contents ? { contents: l.contents } : {}) })) } : {}),
       codes: issued?.codes ?? [],
       ...(issued ? { companyPrefixLength: issued.companyPrefix.length } : {}),
       ...(issued?.gsin ? { gsin: issued.gsin } : {}),
@@ -114,6 +117,37 @@ export class ShippingPapersController {
       marks: [f.fragile ? 'Fragile' : '', band ? `Keep ${band.minC} °C to ${band.maxC} °C` : '', note.goods.dangerous ? 'Dangerous goods' : ''].filter(Boolean),
       ...(invoice ? { papers: `In the pouch: commercial invoice ${invoice.number}, ${invoice.copies} copies` } : {}),
     };
+  }
+
+  /**
+   * 2026-12-24 — THE LOAD'S PACKING LIST, printed from its lines (packing-list.ts): for whoever reads its consignment note, and for the
+   * business it was sent to. No price stands on it, so there is one list for all of them.
+   */
+  @SignedIn()
+  @Get('dispatch/freight/:id/packing-list.html')
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  @Header('Cache-Control', 'private, no-store')
+  @AtTheCounter()
+  packingList(@Param('id') id: string, @Actor() actor: IntrospectionResult): string {
+    const { f } = this.notes.readerOf(id, actor);
+    if (!f.packageLines?.length) throw refused('NOT_FOUND', said('refuse.shippingPapersDoor.thisLoadHasNoPackingList'));
+    const note = this.notes.noteFor(f.freightId);
+    const marking = markingOf(f);
+    return packingListPage({
+      code: f.code,
+      description: f.description,
+      ...(note.trackingUrl ? { trackingUrl: note.trackingUrl } : {}),
+      ...(f.orderRef ?? f.externalOrderId ? { reference: f.orderRef ?? f.externalOrderId } : {}),
+      sender: note.sender,
+      consignee: note.consignee,
+      from: note.takingOver.place,
+      to: note.delivery.place,
+      lines: f.packageLines,
+      grossKg: f.weightKg,
+      ...(note.goods.volumeM3 != null ? { volumeM3: note.goods.volumeM3 } : {}),
+      ...(marking ? { marking } : {}),
+      countries: [f.pickupCountry, f.destCountry].filter((c): c is string => Boolean(c)),
+    });
   }
 
   /** The load's commercial invoice: the one it travels with now, and the ones it replaced. */

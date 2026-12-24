@@ -329,6 +329,8 @@ export const enVendor = {
   'vendor.store.pinAt': 'Your pin stands at',
   'vendor.store.pinAtOther': 'Your pin stands at another address: {address}.',
   'vendor.store.addressNone': 'You have given no address for your store yet. Your invoices and consignment notes must carry one.',
+  'vendor.store.addressGive': 'Give your store’s address',
+  'vendor.store.addressGiveDetail': 'Your invoices and consignment notes must carry it, and now they do not.',
   'vendor.store.addressUse': 'Make this my store’s address',
   'vendor.store.addressType': 'Type my store’s address',
   'vendor.store.addressChange': 'Change the address',

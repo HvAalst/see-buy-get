@@ -31,6 +31,8 @@ export interface PackageLabelInput {
   gsin?: string;
   /** The number of packages; absent, one label for the whole load. */
   packages?: number;
+  /** 2026-12-24 — what each package is, in package order, where the sender gave a line for each kind (packing.ts): its own weight and contents. */
+  units?: Array<{ kind: string; kg: number; contents?: string }>;
   /** One SSCC a package, in package order, when the shipper's GS1 prefix gave them. */
   codes: string[];
   companyPrefixLength?: number;
@@ -91,8 +93,8 @@ function labelSvg(input: PackageLabelInput, no: number, count: number): string {
   parts.push(t(x, L.y[0], 2.6, 'LOAD', 'fill="#555" letter-spacing="0.3"'));
   parts.push(t(x, L.y[1], L.code, e(input.loadCode), 'font-family="monospace" font-weight="700"'));
   if (input.trackingKey) parts.push(t(x, L.y[2], 3.2, `Track: ${e(input.trackingKey)}`, 'font-family="monospace"'));
-  parts.push(t(x, L.y[3], 3, cut(input.description, 34)));
-  parts.push(t(x, L.y[4], 3, `Load gross ${input.grossKg.toLocaleString('en')} kg`));
+  parts.push(t(x, L.y[3], 3, cut(input.units?.[no - 1]?.contents ?? input.description, 34)));
+  parts.push(t(x, L.y[4], 3, e(weightLine(input, no))));
   const marks = input.marks.join(' · ');
   if (marks) parts.push(t(4, L.marks, 3.4, cut(marks, 50), 'font-weight="700"'));
   if (no === 1 && input.papers) parts.push(t(4, L.papers, 3, cut(input.papers, 58), 'font-weight="600"'));
@@ -159,8 +161,8 @@ function labelZpl(input: PackageLabelInput, no: number, count: number): string {
   f.push(zplText(x, L.y[0], 2.6, 'LOAD'));
   f.push(zplText(x, L.y[1], L.code, input.loadCode, { wide: true }));
   if (input.trackingKey) f.push(zplText(x, L.y[2], 3.2, `Track: ${input.trackingKey}`));
-  f.push(zplText(x, L.y[3], 3, cut(input.description, 34)));
-  f.push(zplText(x, L.y[4], 3, `Load gross ${input.grossKg.toLocaleString('en')} kg`));
+  f.push(zplText(x, L.y[3], 3, cut(input.units?.[no - 1]?.contents ?? input.description, 34)));
+  f.push(zplText(x, L.y[4], 3, weightLine(input, no)));
   const marks = input.marks.join(' · ');
   if (marks) f.push(zplText(4, L.marks, 3.4, cut(marks, 50)));
   if (no === 1 && input.papers) f.push(zplText(4, L.papers, 3, cut(input.papers, 58)));
@@ -189,6 +191,13 @@ function labelZpl(input: PackageLabelInput, no: number, count: number): string {
     } else f.push(zplText(W - 4, g.y, 2.8, `GSIN ${gsinHumanReadable(input.gsin)}`, { right: true }));
   }
   return zplLabel(f);
+}
+
+/** What this package is and weighs, of the whole load's weight — or, where the sender gave no lines, the load's weight alone. */
+function weightLine(input: PackageLabelInput, no: number): string {
+  const kg = (n: number) => `${n.toLocaleString('en')} kg`;
+  const unit = input.units?.[no - 1];
+  return unit ? `${unit.kind}, ${kg(unit.kg)} of ${kg(input.grossKg)}` : `Load gross ${kg(input.grossKg)}`;
 }
 
 /** The ship-to line under its barcode, the way GS1 writes it. */

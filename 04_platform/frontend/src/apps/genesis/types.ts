@@ -2,6 +2,7 @@ import type { AbroadView } from './abroad';
 import type { SenderReturnOffer } from './screens/ReturnOfferCard';
 import type { ArrivalView, CrossingView, PassageView } from '../../shared/passages';
 import type { NowWith } from '../../shared/nowWith';
+import type { PackingView } from '../../shared/packageLines';
 import type { ChargedBy } from '../../shared/sizePrice';
 import type { WeekSpans } from '../../shared/shopWeek';
 
@@ -157,7 +158,7 @@ export interface TrackStep {
  * now the page answered "no parcel" to it. The key names one thing: a freight answers with kind 'freight',
  * a parcel with none (the shape below, unchanged).
  */
-export interface FreightTrackView {
+export interface FreightTrackView extends PackingView {
   kind: 'freight';
   ref: string;
   status: 'scheduled' | 'available' | 'ordered' | 'claimed' | 'in_transit' | 'delivered' | 'refused' | 'cancelled';

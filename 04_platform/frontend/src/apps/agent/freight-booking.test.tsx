@@ -98,6 +98,9 @@ describe('booking a walk-up as freight, one part per screen', () => {
       "actions.setAccept({ noGoodsWithOwnRules })",
       // 2026-11-23 — and the UIT or UTN for a shop in Romania or Bulgaria, once the server asked it.
       "actions.setAccept({ fiscal })",
+      // 2026-12-24 — and a line for each kind of package, where there is more than one (several-packages.test.tsx).
+      "actions.setAccept({ packageLines: e.currentTarget.checked ? [measuredLine(f)] : null })",
+      "actions.setAccept({ packageLines })",
     ];
     const src = readFileSync(join(HERE, 'screens/FreightBooking.tsx'), 'utf8');
     const now = [...src.matchAll(/actions\.setAccept\((?:\{[^}]*\}|\w+\([^)]*\))\)/g)].map((m) => m[0]);

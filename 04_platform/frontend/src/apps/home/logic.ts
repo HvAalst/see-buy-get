@@ -280,8 +280,6 @@ export interface JoinForm {
   recoveryCode: string;
   tradingName: string;
   contactEmail: string;
-  /** A store's street address, if it has one — asked on the front page now that it is the only form that makes a store. */
-  storeAddress: string;
   businessRegistrationNo: string;
   operatorLicence: string;
   taxId: string;
@@ -374,7 +372,6 @@ export const EMPTY_JOIN: JoinForm = {
   recoveryEmail: '',
   recoveryCode: '',
   tradingName: '',
-  storeAddress: '',
   contactEmail: '',
   businessRegistrationNo: '',
   operatorLicence: '',
@@ -536,7 +533,8 @@ export function stepBlocker(role: RoleSpec, step: JoinStep, f: JoinForm, t: Tran
       return FLEET_PAPERS.every(([key]) => f.papers[key]) ? null : t('home.block.papers');
     case 'about':
       // A store never reaches the 'where' step; its country was asked on the first step, and is checked again here.
-      if (role.kind === 'vendor') return !f.displayName.trim() ? t('home.block.nameStore') : !f.country.trim() ? t('home.block.country') : null;
+      // 2026-12-24 — and its address, in its country's own parts: its invoices and consignment notes must carry one.
+      if (role.kind === 'vendor') return !f.displayName.trim() ? t('home.block.nameStore') : !f.country.trim() ? t('home.block.country') : !f.addressFormat || !anyPart(f.address) || missingPart(f.address, f.addressFormat) ? t('home.block.addressStore') : null;
       if (role.kind === 'fleet') {
         if (!f.displayName.trim()) return t('home.block.nameFleet');
         if (!f.fullName.trim()) return t('home.block.fullName');

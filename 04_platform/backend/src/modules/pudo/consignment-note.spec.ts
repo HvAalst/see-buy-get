@@ -85,6 +85,39 @@ describe('the consignment note', () => {
     expect(n.documents).toEqual(['Photo of the secured load (med_1)', 'Unload report, 2 item(s) confirmed']);
   });
 
+  // 2026-12-24 — one consignment, several packages of different kinds (packing.ts).
+  it('several packages: a line for each kind, their space together, a packing list among the papers, and the marks they carry', () => {
+    const packageLines = [
+      { count: 2, kind: 'euro_pallet' as const, weightKg: 240, lengthCm: 120, widthCm: 80, heightCm: 145, marks: 'P-001 to P-002', contents: 'Chairs' },
+      { count: 1, kind: 'roll_cage' as const, weightKg: 160, lengthCm: 80, widthCm: 70, heightCm: 180 },
+    ];
+    const several = { packages: 3, packageLines, weightKg: 640, dimensionsCm: [180, 120, 80] as [number, number, number], packaging: 'palletised' as const };
+    const n = service.build(base(several));
+    expect(n.goods.lines).toEqual([
+      { count: 2, kind: 'Euro pallet', kg: 480, m3: 2.784 },
+      { count: 1, kind: 'Roll cage', kg: 160, m3: 1.008 },
+    ]);
+    // Of them all — never the biggest one's, which is what the load's own measurements then are.
+    expect(n.goods).toMatchObject({ packages: 3, volumeM3: 3.792 });
+    expect(n.documents).toContain('Packing list, 3 packages');
+    expect(n.goods.marks).toContain('P-001 to P-002 (2 × Euro pallet)');
+    // How they are told apart, as the sender said.
+    const at = '2026-12-24T08:00:00Z';
+    const bare = packageLines.map(({ marks: _marks, ...l }) => l);
+    expect(service.build(base({ ...several, packageLines: bare, marked: { how: 'own', at, by: 'did:shop:a1' } })).goods.marks).toContain('The sender’s own label on each package');
+    expect(service.build(base({ ...several, packageLines: bare, receiverName: 'Noor Bakker', marked: { how: 'name', at, by: 'did:shop:a1' } })).goods.marks).toContain('“Noor Bakker” on each package');
+    // One package, and nothing said of what is in it: the note says all a list would.
+    const one = service.build(base({ packages: 1, packageLines: [bare[1]], weightKg: 160 }));
+    expect(one.documents.join()).not.toContain('Packing list');
+  });
+
+  it('the driver’s count at taking over is in their confirmation', () => {
+    const taken = { status: 'in_transit' as const, pickedUpAt: '2026-12-24T09:00:00Z', packages: 3 };
+    expect(service.build(base({ ...taken, countedAtPickup: 3 })).confirmations.carrier?.how).toContain('; 3 packages counted');
+    expect(service.build(base({ ...taken, countedAtPickup: 1 })).confirmations.carrier?.how).toContain('; 1 package counted');
+    expect(service.build(base(taken)).confirmations.carrier?.how).not.toContain('counted');
+  });
+
   it('FP7: box 13 carries what the sender wrote after what the load implies, and every subsequent instruction dated', () => {
     const note = service.build(base({ instructions: { text: 'Gate on the north side', contactName: 'Joseph', contactPhone: '+254700999888', deliveryWindow: 'before 10:00', at: '2026-09-14T07:30:00Z' }, instructionAmendments: [{ text: 'Leave it with the guard', at: '2026-09-14T10:00:00Z' }] }));
     expect(note.instructions).toEqual(['Deliver: before 10:00', 'Contact at delivery: Joseph, +254700999888', 'Gate on the north side', expect.stringMatching(/^Subsequent instruction, .*: Leave it with the guard$/)]);

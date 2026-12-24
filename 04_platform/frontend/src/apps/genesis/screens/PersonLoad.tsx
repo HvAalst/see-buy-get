@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
 import { Button, Card, DocumentButton, Listing, Note, OlderRecords, PhoneField, Pill, refusalSentence } from '../../../shared/ui';
 import { LoadLabels } from '../../../shared/LoadLabels';
+import { PackageLinesFields } from '../../../shared/packages/PackageLinesFields';
+import { PackageList } from '../../../shared/packages/PackageList';
 import { LoadContact, loadMoment } from '../../../shared/LoadContact';
 import { useBringIntoSight } from '../../../shared/soughtBox';
 import { PlacePicker, type PlaceNote } from '../../../shared/ui/PlacePicker';
@@ -115,7 +117,7 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
         {posted.freightId && client ? (
           <Card>
             <DocumentButton label={t('common.cmr.open')} title={t('common.cmr.title')} fetch={() => client.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/consignment-note.html', { params: { path: { id: posted.freightId } }, parseAs: 'text' }))} />
-            <LoadLabels sbg={client} freightId={posted.freightId} code={posted.code} open onChanged={() => undefined} />
+            <LoadLabels sbg={client} freightId={posted.freightId} code={posted.code} receiver={form.receiverName.trim() || undefined} open onChanged={() => undefined} />
           </Card>
         ) : null}
         <Button onClick={() => actions.go('parcels')}>{t('send.load.seeIt')}</Button>
@@ -133,19 +135,10 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
           </label>
           <input id="load-what" class="input" maxLength={200} placeholder={t('send.load.whatPh')} value={form.description} onInput={(e) => set({ description: e.currentTarget.value })} />
         </div>
-        <div class="field">
-          <label class="field__label" for="load-kg">
-            {t('send.load.kg')}
-          </label>
-          <input id="load-kg" class="input" type="number" inputMode="decimal" min="1" step="any" value={form.weightKg} onInput={(e) => set({ weightKg: e.currentTarget.value })} />
-        </div>
-        <div class="field">
-          <label class="field__label" for="load-packages">
-            {t('send.load.packages')}
-          </label>
-          <input id="load-packages" class="input" type="number" inputMode="numeric" min="1" max="99" step="1" value={form.packages} onInput={(e) => set({ packages: e.currentTarget.value })} />
-          <p class="hint">{t('send.load.packagesHint')}</p>
-        </div>
+      </Card>
+      {/* 2026-12-24 — one load may be several packages: a line for each kind, all to the one receiver. */}
+      <Card>
+        <PackageLinesFields id="load-pkg" value={form.lines} onChange={(lines) => set({ lines })} />
       </Card>
       <Card>
         <PlacePicker
@@ -431,12 +424,14 @@ function LoadCard({ load, api, onChanged, phone, client, upload, sought }: { loa
           photographs, and a message to its driver, stand with it: what a sender looks for once a driver has the load. */}
       {load.status === 'in_transit' && !load.late && expected ? <p class="hint">{t('common.load.late.expected', { when: loadMoment(expected) })}</p> : null}
       <LoadContact load={load} sbg={client} />
+      {/* 2026-12-24 — what it is made of, and its packing list to print. */}
+      <PackageList load={load} paper={{ sbg: client, freightId: load.freightId, code: load.code }} />
       <LoadWorkSummary work={load.work} forDriver={false} />
       {/* 2026-11-23 — its UIT (Romania) or UTN (Bulgaria), or the word that none is needed; a new one until it is delivered. */}
       <FiscalCodeLines cards={load.fiscalCodes} compliance={load.fiscalCompliance} />
       {/* 2026-12-22 — its consignment note, from the moment it is posted; and our label on each package, as they choose. */}
       {client ? <DocumentButton label={t('common.cmr.open')} title={t('common.cmr.title')} fetch={() => client.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/consignment-note.html', { params: { path: { id: load.freightId } }, parseAs: 'text' }))} /> : null}
-      <LoadLabels sbg={client} freightId={load.freightId} code={load.code} labelled={load.labelled} open={load.labelsOpen} onChanged={onChanged} />
+      <LoadLabels sbg={client} freightId={load.freightId} code={load.code} labelled={load.labelled} marking={load.marking} receiver={load.receiverNamed} open={load.labelsOpen} onChanged={onChanged} />
       {['scheduled', 'available', 'ordered', 'claimed', 'in_transit'].includes(load.status) ? (
         <FiscalNewCode
           cards={load.fiscalCodes}

@@ -36,6 +36,7 @@ import {
 } from './postLoad';
 import { PostLoad, type PostStart } from './screens/PostLoad';
 import { EMPTY_WORK } from '../../shared/loadWork';
+import { emptyLine, linesBody, type PackageLineForm } from '../../shared/packageLines';
 import { LoadDetail, LoadsScreen } from './screens/LoadsScreen';
 import type { PostedLoad } from './api';
 
@@ -86,7 +87,18 @@ const SITES = [
 const RECEIVING = { code: '7KQ3-PX9M', name: 'Tana Mills', siteName: 'Thika works', location: { lat: -1.04, lng: 37.08 } };
 const noop = () => undefined;
 
-const form = (over: Partial<PostForm> = {}): PostForm => ({ ...startForm('KE', NOW), ...over });
+/**
+ * 2026-12-24 — a load of packages says them line by line; the one page asked its weight, how it was packed and how many. The same answers,
+ * as the screens take them now: that many packages of one kind, each its share of the weight. A loose load keeps its weight as it was.
+ */
+const KIND = { palletised: 'pallet', bagged: 'bag', boxed: 'box' } as const;
+const asLines = (over: Partial<PostForm>): Partial<PostForm> => {
+  if (over.weightKg === undefined || over.packaging === 'loose') return over;
+  const { weightKg, packaging, packages, volumeM3: _space, ...rest } = over;
+  const count = packages || '1';
+  return { ...rest, lines: [{ ...emptyLine(KIND[packaging as keyof typeof KIND] ?? 'piece', String(Number(weightKg) / Number(count))), count }] };
+};
+const form = (over: Partial<PostForm> = {}): PostForm => ({ ...startForm('KE', NOW), ...asLines(over) });
 const at = (start: PostStart, b: BusinessView = business()) =>
   renderToString(<PostLoad business={b} client={null} start={{ now: NOW, contracts: [], clients: [], ...start }} onLeave={noop} onPosted={noop} onOpen={noop} onAnother={noop} />);
 const ctx = (f: PostForm, over: Partial<{ crossing: boolean; contract: boolean }> = {}) => ({ crossing: Boolean(f.destCountry && f.destCountry !== 'KE'), contract: Boolean(f.contractId), today: todayIn(NOW), ...over });
@@ -133,7 +145,7 @@ describe('posting a load, one step per screen, in an order that suits the load',
   it('asks dangerous goods their UN number, shipping name, class and packing group — straight under the kind of goods, and only then', () => {
     const dg = at({ step: 'goods', form: form({ natureCode: 'HAZ-FLAM' }) });
     for (const label of ['business.exports.sli.unNumber', 'business.exports.sli.shippingName', 'business.exports.sli.hazardClass', 'business.exports.sli.packingGroup'] as const) expect(dg).toContain(t(label));
-    expect(dg.indexOf(t('business.exports.sli.unNumber'))).toBeLessThan(dg.indexOf(t('business.loads.f.weight')));
+    expect(dg.indexOf(t('business.exports.sli.unNumber'))).toBeLessThan(dg.indexOf(t('packages.title')));
     expect(at({ step: 'goods', form: form() })).not.toContain(t('business.exports.sli.unNumber'));
     // No step of their own: the same steps as any load.
     expect(at({ step: 'goods', form: form({ natureCode: 'HAZ-FLAM' }) })).toContain('step 2 of 6');
@@ -146,7 +158,7 @@ describe('posting a load, one step per screen, in an order that suits the load',
     for (const words of ['business.post.temp.title', 'business.post.temp.hint', 'business.post.temp.between', 'business.post.temp.lowest', 'business.post.temp.highest'] as const) expect(cold).toContain(t(words));
     expect(cold).toContain('Chilled goods: between 2 and 8. Frozen: -18 or colder');
     expect(cold.indexOf(t('business.post.temp.title'))).toBeGreaterThan(cold.indexOf(t('business.loads.f.nature')));
-    expect(cold.indexOf(t('business.post.temp.title'))).toBeLessThan(cold.indexOf(t('business.loads.f.weight')));
+    expect(cold.indexOf(t('business.post.temp.title'))).toBeLessThan(cold.indexOf(t('packages.title')));
     // A phone's number pad has no minus sign, and frozen goods need one: the two boxes ask no number pad.
     expect(cold.match(/<input class="cinput" type="number" step="0.5" min="-30" max="30" aria-label="[^"]+"/g)).toHaveLength(2);
     for (const n of NATURES.filter((x) => x.key !== 'FOP')) expect(at({ step: 'goods', form: form({ natureCode: n.key }) }), n.key).not.toContain(t('business.post.temp.title'));
@@ -177,7 +189,7 @@ describe('posting a load, one step per screen, in an order that suits the load',
     expect(route).toContain(t('business.loads.f.consigneeHintCrossing'));
     expect(at({ step: 'route', form: form() })).not.toContain(t('business.loads.f.customs'));
     expect(stepGaps('route', abroad, ctx(abroad))).toEqual(['fromSiteId', 'toSiteId', 'consigneeName', 'consigneeAddress']);
-    expect(stepGaps('goods', abroad, ctx(abroad))).toEqual(['description', 'weightKg', 'packages']);
+    expect(stepGaps('goods', abroad, ctx(abroad))).toEqual(['description', 'lines']);
     expect(stepGaps('goods', { ...abroad, packaging: 'loose' }, ctx(abroad))).toEqual(['description', 'weightKg']);
   });
 });
@@ -225,10 +237,49 @@ describe('each step’s checks, said beside the field', () => {
     const f = form();
     const c = ctx(f);
     expect(stepGaps('route', f, c)).toEqual(['fromSiteId', 'toSiteId']);
-    expect(stepGaps('goods', f, c)).toEqual(['description', 'weightKg']);
+    expect(stepGaps('goods', f, c)).toEqual(['description', 'lines']);
     for (const s of ['when', 'value', 'day'] as const) expect(stepGaps(s, f, c)).toEqual([]);
     // The check stops on all of them.
-    expect(stepGaps('check', f, c)).toEqual(['description', 'fromSiteId', 'toSiteId', 'weightKg']);
+    expect(stepGaps('check', f, c)).toEqual(['description', 'fromSiteId', 'toSiteId', 'lines']);
+  });
+
+  // 2026-12-24 — the owner: "when a freight is booked it may consist of different pallets etc under one consignment".
+  it('takes a load of several kinds of packages, line by line, and weighs what they come to', () => {
+    const three: PackageLineForm = { ...emptyLine('euro_pallet', '240'), count: '3', heightCm: '145', contents: 'Tiles' };
+    const cage = emptyLine('roll_cage', '80');
+    const mixed = form({ description: 'Tiles and glue', fromSiteId: 's1', toSiteId: 's2', lines: [three, cage] });
+    expect(stepGaps('goods', mixed, ctx(mixed))).toEqual([]);
+    const ends = { country: 'KE', ...loadEnds(SITES, mixed, null)!, receiving: null, contract: null };
+    const body = loadBody(mixed, ends);
+    expect(body).toMatchObject({ weightKg: 800, packageLines: [{ count: 3, kind: 'euro_pallet', weightKg: 240, lengthCm: 120, widthCm: 80, heightCm: 145, contents: 'Tiles' }, { count: 1, kind: 'roll_cage', weightKg: 80 }] });
+    // How many there are and how they are packed follow from the lines, on the server: never said twice.
+    for (const key of ['packages', 'packaging', 'volumeM3']) expect(body).not.toHaveProperty(key);
+    // A line that is not finished says what it needs, in its own words; a load too light to weigh says so as before.
+    const unfinished = form({ description: 'Tiles', lines: [three, { ...cage, count: '0' }] });
+    expect(stepGaps('goods', unfinished, ctx(unfinished))).toEqual(['lines']);
+    expect(gapWords('lines', unfinished)).toBe('packages.needCount');
+    expect(at({ step: 'goods', form: unfinished, tried: true })).toContain(t('packages.needCount'));
+    expect(at({ step: 'goods', form: unfinished })).not.toContain(t('packages.needCount'));
+    expect(stepGaps('goods', form({ description: 'A letter', lines: [emptyLine('piece', '0,2')] }), ctx(mixed))).toEqual(['weightKg']);
+    // Read back on the check, a line for each kind and then the weight.
+    const check = at({ step: 'check', form: mixed, sites: SITES });
+    expect(check).toContain(`3 × ${t('packages.kind.euro_pallet')} · ${t('packages.each', { kg: '240' })} · 120 × 80 × 145 cm · Tiles`);
+    expect(check).toContain(`1 × ${t('packages.kind.roll_cage')} · 80 kg`);
+    expect(check).toContain('800 kg');
+  });
+
+  it('loose, in bulk: its weight and the space it takes, and no packages — told, typed and sent', () => {
+    const loose = form({ description: 'Sand', packaging: 'loose', weightKg: '18000', volumeM3: '12' });
+    const html = at({ step: 'goods', form: loose });
+    expect(html).toContain(t('business.loads.f.weight'));
+    expect(html).toContain(t('business.loads.f.volume'));
+    expect(html).not.toContain(t('packages.add'));
+    const packed = at({ step: 'goods', form: form() });
+    expect(packed).toContain(t('packages.add'));
+    expect(packed).not.toContain(t('business.loads.f.volume'));
+    const body = loadBody(loose, { country: 'KE', ...loadEnds(SITES, form({ fromSiteId: 's1', toSiteId: 's2' }), null)!, receiving: null, contract: null });
+    expect(body).toMatchObject({ weightKg: 18000, packaging: 'loose', volumeM3: 12 });
+    expect(body).not.toHaveProperty('packageLines');
   });
 
   it('keeps the page’s own rules — dangerous goods, a value in a money — and what the browser and the server checked', () => {
@@ -238,8 +289,8 @@ describe('each step’s checks, said beside the field', () => {
     expect(stepGaps('value', form({ declaredValue: '12500' }), ctx(f))).toEqual(['valueCurrency']);
     expect(stepGaps('value', form({ declaredValue: '12500', valueCurrency: 'KES' }), ctx(f))).toEqual([]);
     // The space it takes: more than nothing, at most 150 m³ — the box's own limits and the server's.
-    expect(stepGaps('goods', form({ description: 'Foam', weightKg: '80', volumeM3: '200' }), ctx(f))).toEqual(['volumeM3']);
-    expect(stepGaps('goods', form({ description: 'Foam', weightKg: '80', volumeM3: '2.5' }), ctx(f))).toEqual([]);
+    expect(stepGaps('goods', form({ description: 'Sand', packaging: 'loose', weightKg: '80', volumeM3: '200' }), ctx(f))).toEqual(['volumeM3']);
+    expect(stepGaps('goods', form({ description: 'Sand', packaging: 'loose', weightKg: '80', volumeM3: '2.5' }), ctx(f))).toEqual([]);
     // An order's day: needed, and not one that has gone (a load kept on the phone for days).
     const order = { ...ctx(f), contract: true };
     expect(stepGaps('carrier', form({ contractId: 'c1' }), order)).toEqual([]);
@@ -250,7 +301,10 @@ describe('each step’s checks, said beside the field', () => {
     expect(stepGaps('when', form({ pickupOn: '2026-11-03' }), ctx(f))).toEqual([]);
     // What loadGaps says, it still says: nothing of it dropped.
     const full = form({ destCountry: 'UG', natureCode: 'HAZ-BIO', declaredValue: '5' });
-    expect(postGaps(full, ctx(full)).filter((g) => g !== 'volumeM3')).toEqual(loadGaps({ ...full, crossing: true }));
+    const named = loadGaps({ ...full, crossing: true });
+    expect(postGaps(full, ctx(full))).toEqual([...named.filter((g) => g !== 'weightKg' && g !== 'packages'), 'lines']);
+    const poured = { ...full, packaging: 'loose' };
+    expect(postGaps(poured, ctx(poured))).toEqual(loadGaps({ ...poured, crossing: true }));
   });
 
   // 2026-11-03 — the server's own rules for a range (heavy-cargo.ts, tempRangeGap), said beside it before Next.
@@ -303,7 +357,7 @@ describe('each step’s checks, said beside the field', () => {
     expect(tried).toContain(t('business.loads.need.fromSiteId'));
     expect(tried).toContain(t('business.loads.need.toSiteId'));
     expect(at({ step: 'route', form: form() })).not.toContain(t('business.loads.need.fromSiteId'));
-    const goods = at({ step: 'goods', form: form({ volumeM3: '400' }), tried: true });
+    const goods = at({ step: 'goods', form: form({ packaging: 'loose', volumeM3: '400' }), tried: true });
     expect(goods).toContain(t('business.loads.need.description'));
     expect(goods).toContain(t('business.post.need.volumeM3'));
     expect(at({ step: 'carrier', form: form({ contractId: 'c1', deliverOn: '2026-11-01' }), contracts: [CONTRACT], tried: true })).toContain(t('business.post.need.deliverOnGone'));
@@ -378,6 +432,13 @@ function onePage(answers: Partial<OldForm>, env: { business: BusinessView; contr
     // Under a contract: the day it must arrive, and no pickup date of our own — the fleet plans when it collects.
     ...(contract ? { contractId: contract.contractId, deliverOn: form.deliverOn, ...(form.orderRef.trim() ? { orderRef: form.orderRef.trim() } : {}) } : {}),
   };
+}
+
+/** 2026-12-24 — the page's request, its packages said line by line: the lines in place of how it was packed, how many and the space they take. */
+function withLines(old: NewLoad, answers: Partial<PostForm>): NewLoad {
+  const { lines } = asLines(answers);
+  if (!lines) return old;
+  return Object.fromEntries(Object.entries(old).filter(([k]) => !['packaging', 'packages', 'volumeM3'].includes(k)).flatMap(([k, v]) => (k === 'weightKg' ? [[k, v], ['packageLines', linesBody(lines)]] : [[k, v]]))) as unknown as NewLoad;
 }
 
 /** The wizard, filled step by step: each step takes only the answers it asks, and Next only where that step needs nothing. */
@@ -469,10 +530,13 @@ const CASES: Array<{ name: string; answers: Partial<PostForm>; business?: Busine
 describe('the same request as the one page, for the same answers', () => {
   it('starts from the same answers the page started from — and the temperature and the work, which it never asked, empty', () => {
     // 2026-11-22 — and the word on what goes to another EU country, which it never asked (BG-2).
+    // 2026-12-24 — and its packages, a line for each kind: one line to begin with.
+    const { lines, ...asked } = EMPTY_POST;
+    expect(lines).toEqual([emptyLine()]);
     const added = { tempMinC: '', tempMaxC: '', work: EMPTY_WORK, receiverPhone: '', receiverEmail: '', receiverName: '', noGoodsWithOwnRules: false, fiscal: {} };
-    expect(EMPTY_POST).toEqual({ ...OLD_EMPTY, ...added });
-    expect(Object.keys(EMPTY_POST)).toEqual([...Object.keys(OLD_EMPTY), ...Object.keys(added)]);
-    expect(startForm('KE', NOW)).toEqual({ ...OLD_EMPTY, destCountry: 'KE', deliverOn: '2026-11-04', ...added });
+    expect(asked).toEqual({ ...OLD_EMPTY, ...added });
+    expect(Object.keys(asked)).toEqual([...Object.keys(OLD_EMPTY), ...Object.keys(added)]);
+    expect(startForm('KE', NOW)).toEqual({ ...OLD_EMPTY, destCountry: 'KE', deliverOn: '2026-11-04', ...added, lines });
   });
 
   // 2026-11-22 — to another EU country (BG-2): no customs, so the business's word on what it holds, asked where the country is.
@@ -527,8 +591,8 @@ describe('the same request as the one page, for the same answers', () => {
   it('sends a cold load the page’s request and its range — the range the one key more', () => {
     const env = { business: business(), contracts: [], clients: [], receiving: null };
     const answers = { description: 'Frozen tilapia', fromSiteId: 's1', toSiteId: 's2', weightKg: '900', natureCode: 'FOP', packaging: 'palletised', packages: '40', commitMode: 'instant' as const, tempMinC: '-25', tempMaxC: '-18' };
-    const old = onePage(answers as Partial<OldForm>, env)!;
-    const { body, walked } = stepByStep(answers, env);
+    const old = withLines(onePage(answers as Partial<OldForm>, env)!, answers);
+    const { body, walked } = stepByStep(asLines(answers), env);
     expect(walked).toEqual(['route', 'goods', 'when', 'value', 'day']);
     const { tempRange, ...rest } = body;
     expect(tempRange).toEqual({ minC: -25, maxC: -18 });
@@ -536,7 +600,7 @@ describe('the same request as the one page, for the same answers', () => {
     // Said with the goods, after what kind they are.
     expect(Object.keys(body).indexOf('tempRange')).toBe(Object.keys(body).indexOf('natureCode') + 1);
     // Under a contract as on the board: an order carries it too.
-    const order = stepByStep({ ...answers, contractId: 'c1', deliverOn: '2026-11-05' }, { ...env, contracts: [CONTRACT] });
+    const order = stepByStep({ ...asLines(answers), contractId: 'c1', deliverOn: '2026-11-05' }, { ...env, contracts: [CONTRACT] });
     expect(order.body).toMatchObject({ contractId: 'c1', tempRange: { minC: -25, maxC: -18 } });
   });
 
@@ -545,9 +609,9 @@ describe('the same request as the one page, for the same answers', () => {
       const env = { business: c.business ?? business(), contracts: c.contracts ?? [], clients: c.clients ?? [], receiving: c.receiving ?? null };
       const old = onePage(c.answers as Partial<OldForm>, env);
       expect(old).not.toBeNull();
-      const { body, walked } = stepByStep(c.answers, env);
+      const { body, walked } = stepByStep(asLines(c.answers), env);
       expect(walked).toEqual(c.walked);
-      expect(JSON.stringify(body)).toBe(JSON.stringify(old));
+      expect(JSON.stringify(body)).toBe(JSON.stringify(withLines(old!, c.answers)));
     });
   }
 
@@ -555,8 +619,8 @@ describe('the same request as the one page, for the same answers', () => {
     const env = { business: business(), contracts: [CONTRACT], clients: [], receiving: null };
     const answers = { description: 'Tea', fromSiteId: 's1', toSiteId: 's2', weightKg: '5000', commitMode: 'instant' as const, contractId: 'c1' };
     const old = onePage(answers, env)!;
-    const f = { ...startForm('KE', NOW), ...answers };
-    expect(JSON.stringify(loadBody(f, { country: 'KE', ...loadEnds(SITES, f, null)!, receiving: null, contract: CONTRACT }))).toBe(JSON.stringify(old));
+    const f = form(answers);
+    expect(JSON.stringify(loadBody(f, { country: 'KE', ...loadEnds(SITES, f, null)!, receiving: null, contract: CONTRACT }))).toBe(JSON.stringify(withLines(old, answers)));
     expect(old.commitMode).toBe('instant');
   });
 });
@@ -664,6 +728,7 @@ describe('the load kept on the phone', () => {
     const back = keptLoadDraft(owner, NOW.getTime() + 3600_000, store)!;
     expect(back.step).toBe('goods');
     expect(back.form.description).toBe('Coffee');
+    expect(back.form.lines).toEqual(started.lines);
     expect(back.typedCode).toBe('7kq3 px9m');
     // The point's code is looked up again when it is carried on: what it named is not on the phone.
     expect(back.form.receivingPoint).toBe('');
@@ -694,6 +759,8 @@ describe('the load kept on the phone', () => {
     expect(d.step).toBe('route');
     expect(d.form.description).toBe('Tea');
     expect(d.form.weightKg).toBe('');
+    // 2026-12-24 — kept from before a load had lines: one line to fill in.
+    expect(d.form.lines).toEqual([emptyLine()]);
     expect(d.form.commitMode).toBe('negotiate');
     expect('gone' in d.form).toBe(false);
     store.setItem(`sbg-load-draft:${owner}`, '{not json');

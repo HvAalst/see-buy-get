@@ -25,7 +25,7 @@ describe('when a person pays for a load', () => {
   });
 
   it('sends the way chosen, and nothing where the country’s own way stands; the parcel’s weight comes along', () => {
-    expect(EMPTY_PERSON_LOAD('+31612345678', '12').weightKg).toBe('12');
+    expect(EMPTY_PERSON_LOAD('+31612345678', '12').lines).toMatchObject([{ count: '1', weightKg: '12' }]);
     expect(personLoadBody(filled({ payWay: 'at_pickup' }))).toMatchObject({ payWay: 'at_pickup' });
     expect(personLoadBody(filled())).not.toHaveProperty('payWay');
   });

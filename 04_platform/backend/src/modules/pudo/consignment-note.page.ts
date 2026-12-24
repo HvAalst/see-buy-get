@@ -277,17 +277,23 @@ function marksBelow(g: ConsignmentNote['goods']): string[] {
   return lines;
 }
 
+/** 2026-12-24 — packages of up to so many kinds or weights stand line by line in boxes 7, 8, 11 and 12; more are on the packing list alone. */
+const PACKAGE_LINES_ON_NOTE = 6;
+
 function goodsCells(g: ConsignmentNote['goods']): Line[][] {
   const marks = g.marks ?? [];
   const italic = (text: string): Line => ({ text, html: `<i>${e(text)}</i>` });
+  // Each on one short line, so the count, the kind, the weight and the space of a line stand beside each other; then what they are together.
+  const lines = g.lines && g.lines.length > 1 && g.lines.length <= PACKAGE_LINES_ON_NOTE ? g.lines : undefined;
+  const packing = !g.lines ? (g.packaging ? plain(g.packaging) : empty('—')) : g.lines.length === 1 ? plain(g.lines[0].kind) : plain('Mixed: see the packing list');
   return [
     !marks.length ? [empty('—')] : marks.length > MARKS_IN_COLUMN ? [plain(`${marks.length} marks, listed below`)] : marks.map(plain),
-    [g.packages != null ? plain(String(g.packages)) : g.packaging === 'loose' ? plain('In bulk') : empty('Not stated by the sender')],
-    [g.packaging ? plain(g.packaging) : empty('—')],
+    lines ? [...lines.map((l) => plain(String(l.count))), bold(`${g.packages} together`)] : [g.packages != null ? plain(String(g.packages)) : g.packaging === 'loose' ? plain('In bulk') : empty('Not stated by the sender')],
+    lines ? lines.map((l) => plain(l.kind)) : [packing],
     [bold(g.description), plain(g.natureWords ?? g.nature), ...(g.temperatureBand ? [plain(g.temperatureBand)] : []), ...(g.fragile ? [italic('Fragile')] : []), ...(g.dangerous ? [bold(dangerousWords(g))] : [])],
     [empty('—')],
-    [plain(`${g.grossKg} kg`)],
-    [g.volumeM3 != null ? plain(`${g.volumeM3} m³`) : empty('—')],
+    lines ? [...lines.map((l) => plain(`${l.kg} kg`)), bold(`${g.grossKg} kg`)] : [plain(`${g.grossKg} kg`)],
+    lines && g.volumeM3 != null ? [...lines.map((l) => (l.m3 != null ? plain(`${l.m3} m³`) : empty('—'))), bold(`${g.volumeM3} m³`)] : [g.volumeM3 != null ? plain(`${g.volumeM3} m³`) : empty('—')],
   ];
 }
 

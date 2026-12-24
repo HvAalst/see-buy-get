@@ -23,6 +23,8 @@ export const words: Record<string, string> = {
   "agent.nature.hazFlamWhy": "Prend feu — carburant, bouteilles de gaz, alcools forts. Camion certifié, et jamais avec autre chose qui pourrait s’enflammer.",
   "agent.accept.packaging": "Comment est-il emballé ?",
   "agent.accept.packagingNote": "Regardez le chargement et dites ce que vous voyez. Des sacs et des palettes sont les mêmes marchandises, mais pas le même travail — les uns se chargent à la main sur un plateau ouvert, les autres se mettent au chariot élévateur dans une caisse fermée.",
+  "agent.accept.morePackages": "Il y a plus d’un colis",
+  "agent.accept.morePackagesNote": "Réservé comme un seul chargement pour un seul destinataire. La première ligne est le colis que vous avez mesuré.",
   "agent.accept.packagingChoose": "Choisir…",
   "agent.accept.packBagged": "En sacs",
   "agent.accept.packPalletised": "Sur palettes",

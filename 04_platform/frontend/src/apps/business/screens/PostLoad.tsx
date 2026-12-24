@@ -12,7 +12,7 @@ import { euPassage } from '../../../shared/eu';
 import { quoteFigure } from '../../../shared/quote';
 import { publicRequest } from '../../../lib/sbg';
 import { SitePicker, type SiteView } from '../../tower/screens/SitePicker';
-import { NATURES, PACKAGING_HELP, natureLabel } from '../../agent/logic';
+import { NATURES, natureLabel } from '../../agent/logic';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { CurrencySelect } from '../../tower/screens/CurrencySelect';
 import { CountrySelect, useCountryAtlas, type CountryOption } from '../../tower/screens/CountrySelect';
@@ -25,6 +25,7 @@ import {
   dropLoadDraft,
   gapStep,
   gapWords,
+  isLoose,
   keepLoadDraft,
   postBack,
   postGaps,
@@ -45,6 +46,9 @@ import {
 } from '../postLoad';
 import { SentFor } from './SentFor';
 import { LoadWorkFields } from '../../../shared/load-work/LoadWorkFields';
+import { PackageLinesFields } from '../../../shared/packages/PackageLinesFields';
+import { lineWords } from '../../../shared/packages/PackageList';
+import { kindKey, lineGap, linesBody, totalsOf, type PackageKind } from '../../../shared/packageLines';
 import { defaultReaderLanguage, readerLanguageChoices } from '../../../shared/readerLanguage';
 
 const atlasApi = { countryCatalogue: () => publicRequest(businessConfig(), '/v1/sbg/country-catalogue') };
@@ -186,7 +190,8 @@ export function PostLoad({
   const back = postBack(step, steps);
   const siteApi = client ? (client.api as never) : null;
   const set = (patch: Partial<PostForm>) => setForm((prev) => ({ ...prev, ...patch }));
-  const gap = (g: PostGap) => (tried && gaps.includes(g) ? <span class="cerr">{t(gapWords(g) as MessageKey)}</span> : null);
+  const loose = isLoose(form);
+  const gap = (g: PostGap) => (tried && gaps.includes(g) ? <span class="cerr">{t(gapWords(g, form) as MessageKey)}</span> : null);
 
   useEffect(() => {
     if (!client) return;
@@ -516,36 +521,34 @@ export function PostLoad({
               </div>
             </div>
           ) : null}
-          <div class="biz-two">
-            <label class="cfield">
-              <span class="cfield__label">{t('business.loads.f.weight')}</span>
-              <input class="cinput" type="number" inputMode="decimal" min={1} value={form.weightKg} onInput={(e) => set({ weightKg: (e.target as HTMLInputElement).value })} />
+          {/* 2026-12-24 — what it is made of, a line for each kind of package (one consignment, several colli) — or, poured or tipped, only its weight and the space it takes. */}
+          <label class="cfield--check">
+            <input id="load-loose" type="checkbox" checked={loose} onChange={() => set({ packaging: loose ? '' : 'loose' })} />
+            <span>{t('business.loads.f.loose')}</span>
+          </label>
+          <p class="chint">{t('business.loads.f.looseHint')}</p>
+          {loose ? (
+            <div class="biz-two">
+              <label class="cfield">
+                <span class="cfield__label">{t('business.loads.f.weight')}</span>
+                <input class="cinput" type="number" inputMode="decimal" min={1} value={form.weightKg} onInput={(e) => set({ weightKg: (e.target as HTMLInputElement).value })} />
+                {gap('weightKg')}
+              </label>
+              {/* 2026-11-01 — the space the load takes: light, bulky goods fill a truck before they weigh it down. */}
+              <label class="cfield">
+                <span class="cfield__label">{t('business.loads.f.volume')}</span>
+                <input class="cinput" type="number" inputMode="decimal" min="0.01" max="150" step="any" value={form.volumeM3} onInput={(e) => set({ volumeM3: (e.target as HTMLInputElement).value })} />
+                <span class="chint">{t('business.loads.f.volumeHint')}</span>
+                {gap('volumeM3')}
+              </label>
+            </div>
+          ) : (
+            <PackageLinesFields look="console" id="load-packages" value={form.lines} onChange={(lines) => set({ lines })} askGaps={tried} pickKind={(p) => <ConsolePick label={p.label} value={p.value} options={p.options} onChange={(kind) => p.onChange(kind as PackageKind)} />}>
+              <p class="chint">{t(form.forClientId ? 'business.loads.f.packagesHintClient' : business.gs1 ? 'business.loads.f.packagesHintGs1' : 'business.loads.f.packagesHint')}</p>
+              {form.lines.every((l) => !lineGap(l)) ? gap('lines') : null}
               {gap('weightKg')}
-            </label>
-            {/* Each packaging said with what it means for the truck, as the counter's help sheet says it. */}
-            <ConsolePick
-              label={t('business.loads.f.packaging')}
-              value={form.packaging}
-              placeholder={t('agent.accept.packagingChoose')}
-              options={PACKAGING_HELP.map((p) => ({ value: p.value, label: t(p.labelKey as MessageKey), sub: t(p.detailKey as MessageKey) }))}
-              onChange={(packaging) => set({ packaging })}
-            />
-          </div>
-          <div class="biz-two">
-            <label class="cfield">
-              <span class="cfield__label">{t('business.loads.f.packages')}</span>
-              <input id="load-packages" class="cinput" inputMode="numeric" maxLength={3} value={form.packages} onInput={(e) => set({ packages: (e.target as HTMLInputElement).value })} />
-              <span class="chint">{t(form.forClientId ? 'business.loads.f.packagesHintClient' : business.gs1 ? 'business.loads.f.packagesHintGs1' : 'business.loads.f.packagesHint')}</span>
-              {gap('packages')}
-            </label>
-            {/* 2026-11-01 — the space the load takes: light, bulky goods fill a truck before they weigh it down. */}
-            <label class="cfield">
-              <span class="cfield__label">{t('business.loads.f.volume')}</span>
-              <input class="cinput" type="number" inputMode="decimal" min="0.01" max="150" step="any" value={form.volumeM3} onInput={(e) => set({ volumeM3: (e.target as HTMLInputElement).value })} />
-              <span class="chint">{t('business.loads.f.volumeHint')}</span>
-              {gap('volumeM3')}
-            </label>
-          </div>
+            </PackageLinesFields>
+          )}
           <label class="cfield--check">
             <input type="checkbox" checked={form.fragile} onChange={() => set({ fragile: !form.fragile })} />
             <span>{t('business.loads.f.fragile')}</span>
@@ -826,7 +829,7 @@ function CheckStep({
   const crossing = Boolean(form.destCountry && form.destCountry !== business.country);
   const place = (id: string) => (sites === null ? t('business.loading') : sites.find((s) => s.siteId === id)?.name ?? '—');
   const country = (code: string) => countries.find((c) => c.code === code)?.name ?? countryNameIn(code, 'en');
-  const packages = Number(form.packages);
+  const together = totalsOf(form.lines);
   const money = (v: string) => quoteFigure({ amount: Number(v), currency: form.valueCurrency });
   const facts = (s: PostStep): Array<[string, string]> => {
     const out: Array<[string, string | false | null | undefined]> = [];
@@ -860,10 +863,16 @@ function CheckStep({
         const hi = form.tempMaxC.trim();
         out.push([t('business.post.k.temp'), kept ? t('business.post.v.temp', { min: String(kept.minC), max: String(kept.maxC) }) : lo || hi ? t('business.post.v.temp', { min: lo || '—', max: hi || '—' }) : t('business.post.v.tempUsual')]);
       }
-      out.push([t('business.post.k.weight'), Number(form.weightKg) >= 1 ? `${Number(form.weightKg).toLocaleString(readerLocale())} kg` : '']);
-      out.push([t('business.loads.f.packaging'), form.packaging ? t((PACKAGING_HELP.find((p) => p.value === form.packaging)?.labelKey ?? 'agent.accept.packagingChoose') as MessageKey) : '']);
-      out.push([t('business.loads.f.packages'), Number.isInteger(packages) && packages >= 1 && packages <= 500 ? String(packages) : '']);
-      out.push([t('business.post.k.volume'), Number(form.volumeM3) > 0 ? `${form.volumeM3.trim()} m³` : '']);
+      if (isLoose(form)) {
+        out.push([t('business.loads.f.packaging'), t('business.loads.f.loose')]);
+        out.push([t('business.post.k.weight'), Number(form.weightKg) >= 1 ? `${Number(form.weightKg).toLocaleString(readerLocale())} kg` : '']);
+        out.push([t('business.post.k.volume'), Number(form.volumeM3) > 0 ? `${form.volumeM3.trim()} m³` : '']);
+      } else {
+        // 2026-12-24 — each kind of package on a line of its own, then what they come to, as it will stand on the consignment note.
+        form.lines.forEach((l, i) => out.push([form.lines.length > 1 ? t('packages.line', { n: i + 1 }) : t('packages.title'), lineGap(l) ? '' : linesBody([l]).map((x) => `${x.count} × ${t(kindKey(x.kind))} · ${lineWords(x, t)}`)[0]]));
+        out.push([t('business.post.k.weight'), together.weightKg >= 1 ? `${together.weightKg.toLocaleString(readerLocale())} kg` : '']);
+        out.push([t('business.post.k.volume'), together.volumeM3 ? `${together.volumeM3.toLocaleString(readerLocale())} m³` : '']);
+      }
       if (form.fragile) out.push([t('business.post.k.handling'), t('business.loads.f.fragile')]);
     } else if (s === 'when') {
       out.push([t('business.post.k.collect'), form.pickupOn || t('business.post.v.asSoon')]);
@@ -921,7 +930,7 @@ function CheckStep({
               )}
               {needs.map((g) => (
                 <p class="cerr" key={g}>
-                  {t(gapWords(g) as MessageKey)}
+                  {t(gapWords(g, form) as MessageKey)}
                 </p>
               ))}
             </section>

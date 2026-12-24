@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { AgentService } from './agent.service';
+import type { PackageLine } from './packing';
 import { MdpService } from './mdp.service';
 import { BagClosureService } from './bag-closure.service';
 import { RoutingService } from './routing.service';
@@ -163,7 +164,7 @@ describe('a fleet’s plan for a day', () => {
     return vehicles.register({ plate, vehicleClass: 'truck', truckSubtype: 'flatbed', capacityKg, ownerName: 'X', equipment, baseFee: 10, pricePerKm: 0.5, minMultiplier: 0.8, maxMultiplier: 1.5, managerDid } as never);
   }
   const contractOf = (fleet: { did: string; companyName: string }): ContractRef => ({ contractId: 'ctr_plan', fleetDid: fleet.did, fleetName: fleet.companyName, shipperName: 'Jenga Bricks' });
-  function anOrder(fleet: { did: string; companyName: string }, over: { kg?: number; n?: number; day?: string; pinned?: boolean; ref?: string; window?: string; indivisible?: boolean; destCountry?: string; at?: { lat: number; lng: number } } = {}) {
+  function anOrder(fleet: { did: string; companyName: string }, over: { kg?: number; n?: number; day?: string; pinned?: boolean; ref?: string; window?: string; indivisible?: boolean; destCountry?: string; at?: { lat: number; lng: number }; packages?: number; packageLines?: PackageLine[] } = {}) {
     seq += 1;
     return dispatch.registerFreight({
       description: `Bricks ${seq}`, pickupLocation: yard, pickupLabel: 'Jenga yard', destLabel: `Site ${over.n ?? seq}`,
@@ -172,6 +173,7 @@ describe('a fleet’s plan for a day', () => {
       ...(over.window ? { deliveryWindow: over.window } : {}),
       ...(over.destCountry ? { destCountry: over.destCountry } : {}),
       ...(over.indivisible ? { indivisible: true } : {}),
+      ...(over.packageLines ? { packages: over.packages, packageLines: over.packageLines } : {}),
     });
   }
   /** A fleet with an 8 t and a 3 t truck and two drivers. */
@@ -832,6 +834,20 @@ describe('a fleet’s plan for a day', () => {
       dispatch.offerToPartners(fleet.did, again[2].freightId, [{ fleetDid: other.did, fleetName: other.companyName }], 'Amina');
       expect(() => dispatch.rejoinOrder(fleet.did, heavy.freightId, 'Amina')).toThrow('Load 3 (' + again[2].code + ') is handed on');
       expect(dispatch.loadsOf(heavy.freightId)).toHaveLength(3);
+    });
+
+    // 2026-12-24 — nobody said which package goes on which of the trucks, so no load claims a count it does not have.
+    it('of several packages keeps its packages with the order while it is split, and has them again when it is put back', () => {
+      const { fleet } = setUp();
+      const packageLines = [{ count: 2, kind: 'euro_pallet' as const, weightKg: 4000 }, { count: 4, kind: 'crate' as const, weightKg: 1000 }];
+      const heavy = anOrder(fleet, { kg: 12000, n: 1, packages: 6, packageLines });
+      expect(dispatch.loadsOf(heavy.freightId)[0]).toMatchObject({ packages: 6, packageLines });
+      const [, second] = dispatch.splitOrder(fleet.did, heavy.freightId, [7000, 5000], 'Amina');
+      dispatch.splitOrder(fleet.did, second.freightId, [3000, 2000], 'Amina');
+      expect(dispatch.loadsOf(heavy.freightId).map((l) => [l.packages, l.packageLines])).toEqual([[undefined, undefined], [undefined, undefined], [undefined, undefined]]);
+      const whole = dispatch.rejoinOrder(fleet.did, heavy.freightId, 'Amina');
+      expect(whole).toMatchObject({ weightKg: 12000, packages: 6, packageLines });
+      expect(whole.unsplit).toBeUndefined();
     });
 
     it('takes a split order out of the plan it was in: its loads are planned afresh', () => {

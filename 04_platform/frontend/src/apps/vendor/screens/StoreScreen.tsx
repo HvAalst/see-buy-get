@@ -472,7 +472,7 @@ function PlaceSection({ state, actions, place }: { state: VendorState; actions: 
 }
 
 /** The store's own address, typed: what its invoices and transport notes carry. Its pin stays where it is. */
-function AddressSheet({ open, onClose, state, actions, start }: { open: boolean; onClose: () => void; state: VendorState; actions: VendorActions; start: string }) {
+export function AddressSheet({ open, onClose, state, actions, start }: { open: boolean; onClose: () => void; state: VendorState; actions: VendorActions; start: string }) {
   const t = useT();
   const [draft, setDraft] = useState(start);
   useEffect(() => {

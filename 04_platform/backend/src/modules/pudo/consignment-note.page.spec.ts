@@ -57,6 +57,24 @@ describe('the consignment note as a page', () => {
     expect(lots.slice(lots.lastIndexOf('Marks and numbers')).split('<div class="box__h">')[0]).toContain('<div>A1 · A2 · A3 · A4</div><div>A5</div>');
   });
 
+  // 2026-12-24 — one consignment, packages of different kinds (packing.ts).
+  it('packages of different kinds stand line by line, and together under them', () => {
+    const lines = [
+      { count: 2, kind: 'Euro pallet', kg: 480, m3: 2.78 },
+      { count: 1, kind: 'Roll cage', kg: 160, m3: 1.01 },
+    ];
+    const cells = (over: Partial<ConsignmentNote['goods']>) => [...consignmentNotePage(note({ goods: { ...note().goods, grossKg: 640, packages: 3, volumeM3: 3.79, ...over } })).matchAll(/<div class="cell"><div class="box__h">.*?<\/div><div>(.*?)<\/div><\/div>/g)].map((m) => m[1]);
+    const [, count, kind, , , kg, m3] = cells({ lines });
+    expect([count, kind, kg, m3]).toEqual(['2<br>1<br><b>3 together</b>', 'Euro pallet<br>Roll cage', '480 kg<br>160 kg<br><b>640 kg</b>', '2.78 m³<br>1.01 m³<br><b>3.79 m³</b>']);
+    // One nobody measured: the space of the others is not the load's.
+    expect(cells({ lines: [lines[0], { ...lines[1], m3: undefined }], volumeM3: undefined })[6]).toBe('<span class="empty">—</span>');
+    // One kind of package: its word, in place of the way it is handled.
+    expect(cells({ lines: [{ count: 3, kind: 'Euro pallet', kg: 640 }] }).slice(1, 3)).toEqual(['3', 'Euro pallet']);
+    // More kinds than the boxes hold: the packing list says which.
+    const seven = cells({ lines: Array.from({ length: 7 }, (_, i) => ({ count: 1, kind: 'Box', kg: i + 1 })), packages: 7 });
+    expect(seven.slice(1, 3)).toEqual(['7', 'Mixed: see the packing list']);
+  });
+
   it('a note with more to say is set smaller before anything leaves the page', () => {
     const html = consignmentNotePage(note({ documents: many(8, 'Paper'), instructions: many(9, 'Instruction'), reservations: many(6, 'Reservation') }));
     expect(html).toContain('.sheet { --type: 8pt; }');

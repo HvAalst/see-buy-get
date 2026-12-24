@@ -1495,7 +1495,7 @@ describe('GLOS backend (e2e)', () => {
     const made = (await request(http).post('/v1/sbg/vendors').send({ ...AGREED, name: `Desk Store ${u}`, ownerPhone: await verified(OWNER), callbackUrl: 'https://desk.example/hook', address: 'Biashara St 12', email, password: 'vitenge-vya-pwani-8' }).expect(201)).body;
     const store = { Authorization: `Bearer ${made.token.access_token}` };
     // Another store, signed in as itself: no more staff than the first.
-    const rival = (await request(http).post('/v1/sbg/vendors').send({ ...AGREED, name: `Rival Store ${u}`, email: `rival.${u}@store.example`, password: 'vitenge-vya-bara-9', ownerPhone: await verified(`+25472${u}88`) }).expect(201)).body;
+    const rival = (await request(http).post('/v1/sbg/vendors').send({ ...AGREED, address: 'Biashara Street 12, Nairobi', name: `Rival Store ${u}`, email: `rival.${u}@store.example`, password: 'vitenge-vya-bara-9', ownerPhone: await verified(`+25472${u}88`) }).expect(201)).body;
     const shop = { Authorization: `Bearer ${rival.token.access_token}` };
 
     // THE LIST: staff's, and nobody else's.

@@ -826,6 +826,12 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
     if (!r.error && mine === pinAsk.current) setState((s) => ({ ...s, pinAddress: narrow<PinAddress>(r.data) ?? {} }));
   }, [client, creds]);
 
+  // 2026-12-24 — a store that never gave an address is asked for it on every screen (AddressAsk): the one its pin stands at is offered.
+  const noAddress = Boolean(state.vendor && state.vendor.location && !state.vendor.address?.trim());
+  useEffect(() => {
+    if (noAddress) void loadPinAddress();
+  }, [noAddress, loadPinAddress]);
+
   const loadStore = useCallback(async () => {
     if (!client || !creds) return;
     setState((s) => ({ ...s, storeState: 'loading' }));

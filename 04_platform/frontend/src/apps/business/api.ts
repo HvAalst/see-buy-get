@@ -1,5 +1,7 @@
 import type { CodeWay } from '../../shared/account/CodeWays';
 import type { LoadWork } from '../../shared/loadWork';
+import type { PackageLineView, PackingView } from '../../shared/packageLines';
+import type { Marking } from '../../shared/LoadLabels';
 import { dropInvite, inviteBody } from '../../shared/invite';
 import type { SystemMessage, SystemView } from './system';
 import type { NotPaidView, PaidAnswerView, PaidDirectView } from '../../shared/paidDirect';
@@ -208,12 +210,15 @@ export interface ClientRef {
 }
 
 /** B2 — a load the business posted, as its list reads it. */
-export interface PostedLoad {
+export interface PostedLoad extends PackingView {
   freightId: string;
   code: string;
   /** 2026-12-22 — our label on each package, as the business chose; and whether that may still change (until the goods are taken over). */
   labelled?: boolean;
   labelsOpen?: boolean;
+  /** 2026-12-24 — how its packages are told apart, and the receiver's name they may carry, where the load names one. */
+  marking?: Marking;
+  receiverNamed?: string;
   /** 2026-11-13 — what it takes to move it (unusual loads). */
   work?: import('../../shared/loadWork').LoadWorkView;
   /**
@@ -391,6 +396,8 @@ export interface NewLoad {
   tempRange?: { minC: number; maxC: number };
   /** How many packages: each gets a label, and an SSCC under the business's GS1 prefix. */
   packages?: number;
+  /** 2026-12-24 — what they are, a line for each kind: how many, the weight of one, its size. The number of packages follows from them. */
+  packageLines?: PackageLineView[];
   natureCode?: string;
   fragile?: boolean;
   /** 2026-11-13 — what it takes to move it (unusual loads): any extra work makes it negotiated. */

@@ -41,6 +41,9 @@ import { downloadZpl, triggerDownload } from '../../shared/download';
 import { topUpTermsOf, type TopUpTerms } from '../../shared/topup-fee';
 import type { CustodyCapView } from '../../shared/custodyCap';
 import type { ShopTakeOutView } from '../../lib/sbg/personas/agent';
+import { linesBody, totalsOf, type PackingView } from '../../shared/packageLines';
+import type { Marking } from '../../shared/LoadLabels';
+import { packagesBooked } from './logic';
 import { bagIsClosed, bodyHintValue, bookFreightMissing, claimSentWords, dangerousGoodsValue, isDangerousNature, busScan, EMPTY_ACCEPT, type BusList, excludedBodiesValue, handoverRoute, incotermValue, money, otpValid, packagingValue, parseBudget, parseDims, plannedPickupIso, putAwayList, termsBlock, weighedFor, storeWeighed, type AcceptForm, type DimsForm, abroadRouteFor, abroadBlock, abroadExtras, type AbroadForm } from './logic';
 import { labelGot, type PaperGot } from '../../shared/ui/PaperSheet';
 import type { GeoPoint } from '../../shared/geo';
@@ -91,12 +94,15 @@ const bagNumber = (box: string): string => stickerScanned(box).code.toUpperCase(
 export type Screen = 'home' | 'accept' | 'handover' | 'bag' | 'release' | 'collect' | 'receivebag' | 'rates' | 'void' | 'records' | 'consignments' | 'shelf' | 'freight' | 'tamper';
 
 /** FB2b — one of the shop's posted loads, plus the prices waiting on it. */
-export interface PostedFreight {
+export interface PostedFreight extends PackingView {
   freightId: string;
   code: string;
   /** 2026-12-22 — our label on each package, as the shop chose; and whether that may still change (until the goods are taken over). */
   labelled?: boolean;
   labelsOpen?: boolean;
+  /** 2026-12-24 — how its packages are told apart, and the receiver's name they may carry, where the load names one. */
+  marking?: Marking;
+  receiverNamed?: string;
   description: string;
   destLabel: string;
   weightKg: number;
@@ -2168,11 +2174,14 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     const cap = parseBudget(f.budgetCap);
     if (!dims || !cap || !f.destPudoDid || !stateRef.current.acceptDerived?.dedicated) return;
     if (bookFreightMissing(f, Date.now(), t)) return;
+    // 2026-12-24 — several packages, one load: its weight is what they come to, and the server works out the rest from the lines.
+    const packages = packagesBooked(f);
     await run('book-freight', async () => {
       const r = await client.api.bookFreight({
         agentDid: did,
         dimensionsCm: { l: dims.l, w: dims.w, h: dims.h },
-        weightKg: dims.kg,
+        weightKg: packages ? totalsOf(packages).weightKg : dims.kg,
+        ...(packages ? { packageLines: linesBody(packages) } : {}),
         natureCode: f.natureCode,
         fragile: f.fragile || undefined,
         destPudoDid: f.destPudoDid,

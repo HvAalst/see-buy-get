@@ -174,7 +174,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'parcel-problem', apps: ['send', 'agent', 'vendor', 'console'], group: 'wrong', site: true, steps: 5, notes: ['why', 'why', 'why', 'note', 'note', 'note', 'why', 'note', 'note'] },
   { id: 'thermal-labels', apps: ['agent', 'vendor', 'business'], group: 'daily', steps: 4, notes: ['note', 'why'] },
   // 2026-12-22 — our label on each package of a load, switched on by its sender (the owner: "create a label for this load").
-  { id: 'load-labels', apps: ['send', 'agent', 'business', 'driver'], group: 'freight', steps: 4, notes: ['note'] },
+  // 2026-12-24 — a load of several packages: its lines, how the packages are told apart, and the packing list.
+  { id: 'load-labels', apps: ['send', 'agent', 'business', 'driver'], group: 'freight', steps: 5, notes: ['note', 'why'] },
   { id: 'bag-seals', apps: ['agent', 'mdp', 'driver', 'vendor', 'console'], group: 'daily', steps: 8, notes: ['note'], picture: 'bag-seal' },
   { id: 'held-on-the-road', apps: ['driver', 'business', 'console'], group: 'wrong', steps: 4, notes: ['note'] },
   { id: 'load-seals', apps: ['business'], group: 'freight', steps: 5, notes: ['why', 'note'], picture: 'load-seal' },

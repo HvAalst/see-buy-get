@@ -291,6 +291,7 @@ export const enStart: Partial<Messages> = {
   'home.block.address': 'Give the shop’s address: every part it asks for.',
   'home.block.addressNoPin': 'Type your shop’s address in full: with no pin, it is placed from its address.',
   'home.block.addressNoPinHub': 'Type your hub’s address in full: with no pin, it is placed from its address.',
+  'home.block.addressStore': 'Give the store’s address: every part it asks for.',
   'home.block.android': 'Choose your phone',
   'home.block.androidOld': 'The counter app needs Android 10 or newer: a shop joins with a phone that runs it',
   'home.block.businessRegistrationNo': 'Type the company’s registration number.',

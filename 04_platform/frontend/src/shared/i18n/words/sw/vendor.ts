@@ -282,6 +282,8 @@ export const words: Record<string, string> = {
   "vendor.store.pinAt": "Pini yako iko",
   "vendor.store.pinAtOther": "Pini yako iko kwenye anwani nyingine: {address}.",
   "vendor.store.addressNone": "Bado hujatoa anwani ya duka lako. Ankara na hati zako za mzigo lazima ziwe nayo.",
+  "vendor.store.addressGive": "Weka anwani ya duka lako",
+  "vendor.store.addressGiveDetail": "Ankara na hati zako za mzigo lazima ziwe nayo, na sasa hazina.",
   "vendor.store.addressUse": "Ifanye hii kuwa anwani ya duka langu",
   "vendor.store.addressType": "Andika anwani ya duka langu",
   "vendor.store.addressChange": "Badilisha anwani",

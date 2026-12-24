@@ -23,6 +23,8 @@ export const words: Record<string, string> = {
   "agent.nature.hazFlamWhy": "Hushika moto — mafuta, mitungi ya gesi, pombe kali. Lori lililoidhinishwa, na kamwe visiwe pamoja na kitu kingine chochote kinachoweza kuwaka.",
   "agent.accept.packaging": "Umefungashwa vipi?",
   "agent.accept.packagingNote": "Tazama mzigo na useme unachokiona. Magunia na paleti ni bidhaa zilezile lakini si kazi ileile — moja hupakiwa na kupakuliwa kwenye sakafu wazi ya lori, nyingine huingizwa kwa forklift ndani ya bodi iliyofungwa.",
+  "agent.accept.morePackages": "Kuna zaidi ya kifurushi kimoja",
+  "agent.accept.morePackagesNote": "Inasajiliwa kama mzigo mmoja kwa mpokeaji mmoja. Mstari wa kwanza ni kifurushi ulichopima.",
   "agent.accept.packagingChoose": "Chagua…",
   "agent.accept.packBagged": "Katika magunia au mifuko",
   "agent.accept.packPalletised": "Juu ya paleti",

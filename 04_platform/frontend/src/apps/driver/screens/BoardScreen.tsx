@@ -8,6 +8,7 @@ import { ConversationList, ConversationSheet } from '../../../shared/conversatio
 import type { ChatThread } from '../../../shared/conversation/logic';
 import { blockerIcon, blockerTone, boardDistanceLine, boardSummary, cash, originReady, unlocks } from '../logic';
 import type { BoardRow } from '../types';
+import { packagesLine } from '../../../shared/packages/PackageList';
 import { LoadWorkSummary } from '../../../shared/load-work/LoadWorkSummary';
 import { ScreenTitle } from './ScreenTitle';
 import { followLink } from '../../../shared/launch';
@@ -336,6 +337,13 @@ export function BoardCard({ row, currency, onPropose, onAsk, onTakeCounter, taki
           <Icon name="weight" size={21} class="meta__ic" />
           <span>{t('driver.board.weight', { kg: row.weightKg, dest: row.destLabel })}</span>
         </p>
+        {/* 2026-12-24 — of how many packages, of what kind, and the floor they take: whether it goes in with what is aboard. */}
+        {packagesLine(row, t) ? (
+          <p class="meta">
+            <Icon name="box" size={21} class="meta__ic" />
+            <span>{packagesLine(row, t)}</span>
+          </p>
+        ) : null}
         {/* A match (the user, 2026-10-27): who pays, said before it is taken. */}
         {row.paidByShipper ? (
           <p class="meta">

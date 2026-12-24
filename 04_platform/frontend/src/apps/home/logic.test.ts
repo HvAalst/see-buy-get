@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n'; // English is the base catalog, so the real `t` yields the English literals
 import { setCriminalRecordAsked } from '../../shared/criminalRecordAsked';
+import type { AddressFormat } from '../../shared/account/address';
 import {
   fixVerdict,
   joinPins,
@@ -335,12 +336,23 @@ describe('stepBlocker', () => {
     expect(onlyJoinable([{ country: 'KE' }])).toBe('KE');
   });
 
-  it('a store needs its name and the country that will invoice it', () => {
+  it('a store needs its name, the country that will invoice it and the address its papers carry', () => {
     // A store never reaches the 'where' step, so its country is asked on this one — and it is not optional:
     // registering where the network has no company is refused, and the form should say so, not the server.
     expect(stepBlocker(role('vendor'), 'about', EMPTY_JOIN, t)).toContain('Name your store');
     expect(stepBlocker(role('vendor'), 'about', { ...EMPTY_JOIN, displayName: 'Nairobi Threads' }, t)).toContain('country');
-    expect(stepBlocker(role('vendor'), 'about', { ...EMPTY_JOIN, displayName: 'Nairobi Threads', country: 'KE' }, t)).toBeNull();
+    // 2026-12-24 — and its address, in its country's own parts: before they are known, and while a part it asks for is empty.
+    const store = { ...EMPTY_JOIN, displayName: 'Nairobi Threads', country: 'NL' };
+    const addressFormat: AddressFormat = { country: 'NL', fields: [{ key: 'street', required: true }, { key: 'number', required: true }, { key: 'addition', required: false }, { key: 'postcode', required: true }, { key: 'town', required: true }] };
+    expect(stepBlocker(role('vendor'), 'about', store, t)).toBe(t('home.block.addressStore'));
+    expect(stepBlocker(role('vendor'), 'about', { ...store, addressFormat }, t)).toBe(t('home.block.addressStore'));
+    const address = { country: 'NL', street: 'Kerkstraat', number: '12', postcode: '1017 GA' };
+    expect(stepBlocker(role('vendor'), 'about', { ...store, addressFormat, address }, t)).toBe(t('home.block.addressStore'));
+    expect(stepBlocker(role('vendor'), 'about', { ...store, addressFormat, address: { ...address, town: 'Amsterdam' } }, t)).toBeNull();
+    // Where no part is required (a landmark is how it is written there), something is still said.
+    const loose: AddressFormat = { country: 'KE', fields: [{ key: 'building', required: false }, { key: 'area', required: false }] };
+    expect(stepBlocker(role('vendor'), 'about', { ...store, addressFormat: loose, address: { country: 'KE' } }, t)).toBe(t('home.block.addressStore'));
+    expect(stepBlocker(role('vendor'), 'about', { ...store, addressFormat: loose, address: { country: 'KE', building: 'Biashara House' } }, t)).toBeNull();
   });
 
   it('a store’s account is an email and a password of at least eight characters', () => {

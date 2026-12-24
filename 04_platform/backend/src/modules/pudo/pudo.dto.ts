@@ -37,6 +37,7 @@ import { TRUCK_SUBTYPES, VEHICLE_ENERGIES, type VehicleEnergy } from './fleet.co
 import { CARRIER_PAPER_KINDS } from './papers';
 import { SITE_KINDS, type SiteKind } from './site.service';
 import { PACKAGING, type Packaging } from './packaging';
+import { MARKINGS, MAX_PACKAGE_LINES, PackageLineDto, type Marking } from './packing';
 import { FREIGHT_CLAIM_KINDS, RECEIVING_EXCEPTIONS, type FreightClaimKind, type ReceivingExceptionKind } from './dispatch.types';
 import { MEDIA_KINDS, MediaKind } from './media.types';
 import { CONSTRAINT_KINDS, ConstraintKind } from './route-constraint.types';
@@ -1270,6 +1271,8 @@ export class RateDriverDto {
 /** 2026-12-22 — our label on each package: on or off, the sender's to say until the goods are taken over. */
 export class FreightLabelsDto {
   @IsBoolean() on!: boolean;
+  /** 2026-12-24 — how the packages are told apart: our label (as `on` alone says), the receiver's name on each, or the sender's own labels. */
+  @IsOptional() @IsIn(MARKINGS) @ApiPropertyOptional({ enum: MARKINGS }) how?: Marking;
 }
 
 /** FP7 — CMR box 13: the sender's instructions for the door. All optional; blank clears. */
@@ -1335,7 +1338,10 @@ export class RegisterVendorDto {
   @IsOptional() @IsString() callbackUrl?: string;
   @IsOptional() @IsString() secret?: string;
   @IsOptional() @ValidateNested() @Type(() => GeoDto) location?: GeoDto;
-  @IsOptional() @IsString() address?: string;
+  /** The store's own address, as its invoices and consignment notes carry it: required of a store that signs up with an account. */
+  @IsOptional() @IsString() @MaxLength(200) address?: string;
+  /** …or in the parts its country writes one in (GET account/address-format/:country): checked, and kept as the one line they make. */
+  @IsOptional() @ValidateNested() @Type(() => AddressPartsDto) addressParts?: AddressPartsDto;
   @IsOptional() @IsString() country?: string;
   /** The store operator's phone (S20). When present, this vendor is linked to the operator's person
    *  identity so the same human can also send, receive or drive under one account — never a duplicate. */
@@ -3709,6 +3715,11 @@ export class RegisterFreightDto {
   @IsOptional() @IsIn(PACKAGING) @ApiPropertyOptional({ enum: PACKAGING }) packaging?: Packaging;
   /** How many packages the load is: each gets a label, and an SSCC under the shipper's GS1 prefix when it has one. */
   @IsOptional() @IsInt() @Min(1) @Max(500) packages?: number;
+  /**
+   * 2026-12-24 — WHAT THE PACKAGES ARE, a line for each kind and weight: 2 euro pallets of 250 kg, 1 roll cage of 140 kg. With them, `weightKg`
+   * is what they weigh together and `packages`, if given, how many they are; a load that says otherwise is refused.
+   */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_PACKAGE_LINES) @ValidateNested({ each: true }) @Type(() => PackageLineDto) @ApiPropertyOptional({ type: [PackageLineDto], maxItems: MAX_PACKAGE_LINES }) packageLines?: PackageLineDto[];
   /** Bodies the SHIPPER rules out (theft risk, an insurer's wording, a customer's requirement). A stated
    *  preference, not a physical constraint, and the board presents it as one. */
   @IsOptional() @IsArray() @IsIn([...TRUCK_SUBTYPES], { each: true }) @ApiPropertyOptional({ enum: TRUCK_SUBTYPES, isArray: true }) excludedBodies?: string[];
@@ -3798,6 +3809,8 @@ export class BookFreightDto {
   // explicit presence guard, else a missing dims 500s in the controller instead of returning a clean 400.
   @IsDefined() @ValidateNested() @Type(() => DimensionsDto) dimensionsCm!: DimensionsDto; // freight is always measured (no declared tier)
   @IsNumber() @Min(0.01) weightKg!: number;
+  /** 2026-12-24 — more than one package at the counter: a line for each kind and weight, and `weightKg` what they weigh together. */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_PACKAGE_LINES) @ValidateNested({ each: true }) @Type(() => PackageLineDto) @ApiPropertyOptional({ type: [PackageLineDto], maxItems: MAX_PACKAGE_LINES }) packageLines?: PackageLineDto[];
   @IsOptional() @IsIn(CARGO_NATURES) natureCode?: CargoNature;
   @IsOptional() @IsBoolean() fragile?: boolean;
   @IsString() destPudoDid!: string; // a network PUDO — its coordinates + equipment drive routing, pricing and the site-gap advisory

@@ -217,6 +217,7 @@ export const EN_REFUSALS_CONTROLLER = {
   'refuse.controller.aLoadIsPostedByItsSender': 'A load is posted by its sender, signed in as itself. Staff post no load in anybody’s name',
   'refuse.controller.instructionsAreTheSenders': 'The instructions on a consignment note are the sender’s to write, signed in as the sender. Staff write nothing in its name',
   'refuse.controller.labelsAreTheSenders': 'Whether its packages carry labels is the sender’s to say, signed in as the sender. Staff change nothing in its name',
+  'refuse.controller.storeAddressFirst': 'Give the store’s address: every invoice we make for it and every consignment note of what it sends must carry it',
   'refuse.controller.aRatingIsTheSenders': 'A carrier is rated by the sender, signed in as the sender. Staff rate nothing in its name',
   'refuse.controller.aCounterBooksItsOwnFreight': 'A shop’s own people book freight at its counter, for the sender standing there. Staff book none in its name',
   'refuse.controller.aShopSetsItsOwnSettings': 'A shop sets its own name, hours, shelf, bag room, map pin and photo, and opens and closes itself, signed in as the shop. Staff change nothing in its name',

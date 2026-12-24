@@ -2,6 +2,7 @@ import { fiscalBody, fiscalCountriesOf, fiscalReady, type FiscalCountry, type Fi
 import type { NewLoad } from './api';
 import { euPassage } from '../../shared/eu';
 import { EMPTY_WORK, cleanWorkForm, workBlocker, workBody, type LoadWorkForm } from '../../shared/loadWork';
+import { cleanLines, emptyLine, linesBody, linesGap, totalsOf, type PackageLineForm } from '../../shared/packageLines';
 import { isColdNature, isDangerousNature, loadGaps, nextDay, type LoadForm } from './logic';
 import { defaultReaderLanguage } from '../../shared/readerLanguage';
 import { refusalSentence } from '../../shared/ui/ErrorNote';
@@ -38,6 +39,8 @@ export type PostForm = LoadForm & {
   packingGroup: string;
   customsInstructions: string;
   receiverRef: string;
+  /** 2026-12-24 — what it is made of, a line for each kind of package. Loose, in bulk (`packaging: 'loose'`): `weightKg` and `volumeM3` instead. */
+  lines: PackageLineForm[];
   packaging: string;
   packages: string;
   destCountry: string;
@@ -70,7 +73,7 @@ export type PostForm = LoadForm & {
   work: LoadWorkForm;
 };
 
-export const EMPTY_POST: PostForm = { volumeM3: '', truckFlight: false, flightAwb: '', flightNo: '', flightAirline: '', declaredValue: '', specialInterest: '', valueCurrency: '', noTranshipment: false, coverRequired: false, consigneeName: '', consigneeAddress: '', unNumber: '', properShippingName: '', hazardClass: '', packingGroup: '', customsInstructions: '', description: '', fromSiteId: '', toSiteId: '', receivingPoint: '', receiverRef: '', weightKg: '', packaging: '', packages: '', destCountry: '', natureCode: 'GEN', fragile: false, commitMode: 'negotiate', instructions: '', contactName: '', contactPhone: '', deliveryWindow: '', pickupOn: '', forClientId: '', contractId: '', deliverOn: '', orderRef: '', tempMinC: '', tempMaxC: '', work: EMPTY_WORK, receiverPhone: '', receiverEmail: '', receiverName: '', noGoodsWithOwnRules: false, fiscal: {} };
+export const EMPTY_POST: PostForm = { volumeM3: '', truckFlight: false, flightAwb: '', flightNo: '', flightAirline: '', declaredValue: '', specialInterest: '', valueCurrency: '', noTranshipment: false, coverRequired: false, consigneeName: '', consigneeAddress: '', unNumber: '', properShippingName: '', hazardClass: '', packingGroup: '', customsInstructions: '', description: '', fromSiteId: '', toSiteId: '', receivingPoint: '', receiverRef: '', weightKg: '', lines: [emptyLine()], packaging: '', packages: '', destCountry: '', natureCode: 'GEN', fragile: false, commitMode: 'negotiate', instructions: '', contactName: '', contactPhone: '', deliveryWindow: '', pickupOn: '', forClientId: '', contractId: '', deliverOn: '', orderRef: '', tempMinC: '', tempMaxC: '', work: EMPTY_WORK, receiverPhone: '', receiverEmail: '', receiverName: '', noGoodsWithOwnRules: false, fiscal: {} };
 
 /** A new load's first answers, as the one page had them: going within the business's own country, arriving tomorrow. */
 export const startForm = (country: string, now: Date = new Date()): PostForm => ({ ...EMPTY_POST, destCountry: country, deliverOn: nextDay(now) });
@@ -130,7 +133,7 @@ export function postFields(step: PostStep, contract: boolean): Array<keyof PostF
     case 'route':
       return ['fromSiteId', 'toSiteId', 'receivingPoint', 'receiverRef', 'destCountry', 'noGoodsWithOwnRules', 'fiscal', 'consigneeName', 'consigneeAddress', 'customsInstructions'];
     case 'goods':
-      return ['description', 'natureCode', 'unNumber', 'hazardClass', 'properShippingName', 'packingGroup', 'tempMinC', 'tempMaxC', 'weightKg', 'packaging', 'packages', 'volumeM3', 'fragile', 'work'];
+      return ['description', 'natureCode', 'unNumber', 'hazardClass', 'properShippingName', 'packingGroup', 'tempMinC', 'tempMaxC', 'packaging', 'lines', 'weightKg', 'volumeM3', 'fragile', 'work'];
     case 'when':
       return ['pickupOn', 'deliveryWindow'];
     case 'value':
@@ -149,7 +152,7 @@ export function postFields(step: PostStep, contract: boolean): Array<keyof PostF
  * and at most 150 m³ (the box's `min`/`max`, and the server's); and a collection day gone, which the server would quietly
  * turn into "as soon as a carrier can". With a load kept on the phone for days, a day that has gone is likely.
  */
-export type PostGap = keyof LoadForm | 'deliverOn' | 'deliverOnGone' | 'pickupOnGone' | 'volumeM3' | 'noGoodsWithOwnRules' | 'fiscalCodes' | TempGap | WorkGap;
+export type PostGap = keyof LoadForm | 'deliverOn' | 'deliverOnGone' | 'pickupOnGone' | 'volumeM3' | 'lines' | 'noGoodsWithOwnRules' | 'fiscalCodes' | TempGap | WorkGap;
 
 /** 2026-11-13 — who helps at an end, not said (unless the sender loads or the receiver unloads it). */
 export type WorkGap = 'workPickup' | 'workDelivery';
@@ -181,6 +184,7 @@ const GAP_STEP: Record<PostGap, PostStep> = {
   deliverOnGone: 'carrier',
   pickupOnGone: 'when',
   volumeM3: 'goods',
+  lines: 'goods',
   tempRange: 'goods',
   tempBounds: 'goods',
   tempOrder: 'goods',
@@ -203,6 +207,9 @@ export interface PostCtx {
 
 const isDay = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 
+/** 2026-12-24 — poured or tipped, with no packages to count: its weight and the space it takes are asked instead of a line per kind. */
+export const isLoose = (form: Pick<PostForm, 'packaging'>): boolean => form.packaging === 'loose';
+
 /** Everything still needed: the order's day first, then the page's own rules in their order, then what was the browser's. */
 export function postGaps(form: PostForm, ctx: PostCtx): PostGap[] {
   const gaps: PostGap[] = [];
@@ -210,11 +217,16 @@ export function postGaps(form: PostForm, ctx: PostCtx): PostGap[] {
     if (!isDay(form.deliverOn)) gaps.push('deliverOn');
     else if (form.deliverOn < ctx.today) gaps.push('deliverOnGone');
   }
-  gaps.push(...loadGaps({ ...form, crossing: ctx.crossing }));
+  // 2026-12-24 — its weight and the number of its packages are what its lines come to; a line that is not finished says what it needs itself.
+  const loose = isLoose(form);
+  const together = totalsOf(form.lines);
+  const unfinished = !loose && linesGap(form.lines) !== null;
+  gaps.push(...loadGaps({ ...form, ...(loose ? {} : { weightKg: String(together.weightKg), packages: String(together.packages) }), crossing: ctx.crossing }).filter((g) => !unfinished || (g !== 'weightKg' && g !== 'packages')));
+  if (unfinished) gaps.push('lines');
   if (ctx.withinUnion && !form.noGoodsWithOwnRules) gaps.push('noGoodsWithOwnRules');
   if (ctx.fiscal?.length && !fiscalReady(form.fiscal, ctx.fiscal)) gaps.push('fiscalCodes');
   const m3 = Number(form.volumeM3);
-  if (form.volumeM3.trim() && !(m3 >= 0.01 && m3 <= 150)) gaps.push('volumeM3');
+  if (loose && form.volumeM3.trim() && !(m3 >= 0.01 && m3 <= 150)) gaps.push('volumeM3');
   gaps.push(...tempGaps(form));
   const work = workBlocker(form.work);
   if (work) gaps.push(work === 'work.needHandsPickup' ? 'workPickup' : 'workDelivery');
@@ -254,8 +266,8 @@ export function stepGaps(step: PostStep, form: PostForm, ctx: PostCtx): PostGap[
 
 export const gapStep = (gap: PostGap): PostStep => GAP_STEP[gap];
 
-/** The words a gap is said in, beside its field. */
-export const gapWords = (gap: PostGap): string => gap === 'fiscalCodes' ? 'common.fiscal.missing' : gap === 'workPickup' ? 'work.needHandsPickup' : gap === 'workDelivery' ? 'work.needHandsDelivery' : (gap === 'deliverOn' || gap === 'deliverOnGone' || gap === 'pickupOnGone' || gap === 'volumeM3' || gap === 'tempRange' || gap === 'tempBounds' || gap === 'tempOrder' ?`business.post.need.${gap}` : `business.loads.need.${gap}`);
+/** The words a gap is said in, beside its field. An unfinished package says which of its figures is missing. */
+export const gapWords = (gap: PostGap, form?: Pick<PostForm, 'lines'>): string => gap === 'lines' ? (form && linesGap(form.lines)) || 'packages.needWeight' : gap === 'fiscalCodes' ? 'common.fiscal.missing' : gap === 'workPickup' ? 'work.needHandsPickup' : gap === 'workDelivery' ? 'work.needHandsDelivery' : (gap === 'deliverOn' || gap === 'deliverOnGone' || gap === 'pickupOnGone' || gap === 'volumeM3' || gap === 'tempRange' || gap === 'tempBounds' || gap === 'tempOrder' ?`business.post.need.${gap}` : `business.loads.need.${gap}`);
 
 /** A place a load is collected from or delivered to, as the board and the consignment note carry it. */
 export interface LoadEnd {
@@ -276,11 +288,12 @@ export function loadEnds(sites: Array<LoadEnd & { siteId: string }>, form: Pick<
  *
  * 2026-11-03 — one key more than the page sent, and only when it is given: the range fresh or frozen food is kept in.
  * A load without one is the page's request still, byte for byte.
+ * 2026-12-24 — a load of packages says them line by line, and weighs what they come to; how many there are and how they are packed
+ * follows from the lines, on the server. A loose load is the page's request still.
  */
 export function loadBody(form: PostForm, at: { country: string; from: LoadEnd; to: LoadEnd; receiving: { code: string } | null; contract: { contractId: string } | null }): NewLoad {
   const { from, to, receiving, contract } = at;
-  const packages = Number(form.packages);
-  const counted = Number.isInteger(packages) && packages >= 1 && packages <= 500 ? packages : undefined;
+  const loose = isLoose(form);
   // Across a border the consignment note asks more of the form (the CMR check, 2026-10-28).
   const crossing = Boolean(form.destCountry && form.destCountry !== at.country);
   const dangerous = isDangerousNature(form.natureCode);
@@ -298,9 +311,8 @@ export function loadBody(form: PostForm, at: { country: string; from: LoadEnd; t
     ...(euPassage(at.country, form.destCountry) ? { noGoodsWithOwnRules: form.noGoodsWithOwnRules } : {}),
     // 2026-11-23 — taken over or delivered in Romania or Bulgaria: the UIT or UTN, or the word that none is needed.
     ...(fiscalBody(form.fiscal, fiscalCountriesOf(at.country, form.destCountry || at.country)) ? { fiscalCodes: fiscalBody(form.fiscal, fiscalCountriesOf(at.country, form.destCountry || at.country)) } : {}),
-    weightKg: Number(form.weightKg),
-    ...(form.packaging ? { packaging: form.packaging } : {}),
-    ...(counted ? { packages: counted } : {}),
+    weightKg: loose ? Number(form.weightKg) : totalsOf(form.lines).weightKg,
+    ...(loose ? { packaging: form.packaging } : { packageLines: linesBody(form.lines) }),
     natureCode: form.natureCode,
     ...(form.consigneeName.trim() && !receiving ? { consignee: { name: form.consigneeName.trim(), ...(form.consigneeAddress.trim() ? { address: form.consigneeAddress.trim() } : {}) } } : {}),
     ...(dangerous ? { dangerousGoods: { unNumber: form.unNumber.trim(), properShippingName: form.properShippingName.trim(), hazardClass: form.hazardClass.trim(), ...(form.packingGroup ? { packingGroup: form.packingGroup } : {}) } } : {}),
@@ -312,7 +324,7 @@ export function loadBody(form: PostForm, at: { country: string; from: LoadEnd; t
     ...(Number(form.declaredValue) > 0 && form.valueCurrency ? { declaredValue: { amount: Number(form.declaredValue), currency: form.valueCurrency } } : {}),
     ...(Number(form.specialInterest) > 0 && form.valueCurrency ? { specialInterest: { amount: Number(form.specialInterest), currency: form.valueCurrency } } : {}),
     ...(form.noTranshipment ? { noTranshipment: true } : {}),
-    ...(Number(form.volumeM3) > 0 ? { volumeM3: Number(form.volumeM3) } : {}),
+    ...(loose && Number(form.volumeM3) > 0 ? { volumeM3: Number(form.volumeM3) } : {}),
     ...(form.truckFlight && form.flightAwb.trim() && form.flightNo.trim() ? { truckFlight: { awb: form.flightAwb.trim(), flight: form.flightNo.trim(), ...(form.flightAirline.trim() ? { airline: form.flightAirline.trim() } : {}) } } : {}),
     commitMode: form.commitMode,
     ...(form.instructions.trim() ? { instructions: form.instructions.trim() } : {}),
@@ -443,6 +455,8 @@ export function keptLoadDraft(owner: string, now: number = Date.now(), store: St
     form.receivingPoint = '';
     // 2026-11-13 — what it takes to move it, read back only as this version asks it.
     form.work = cleanWorkForm(form.work);
+    // 2026-12-24 — and its packages, line by line.
+    form.lines = cleanLines(form.lines, emptyLine());
     return { step: STEPS.includes(d.step as PostStep) ? (d.step as PostStep) : 'route', form, toReceiver: d.toReceiver === true, typedCode: typeof d.typedCode === 'string' ? d.typedCode : '', savedAt: d.savedAt };
   } catch {
     return null;

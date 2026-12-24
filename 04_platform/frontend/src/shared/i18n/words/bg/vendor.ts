@@ -282,6 +282,8 @@ export const words: Record<string, string> = {
   "vendor.store.pinAt": "Маркерът Ви е на",
   "vendor.store.pinAtOther": "Маркерът Ви е на друг адрес: {address}.",
   "vendor.store.addressNone": "Още не сте посочили адрес на магазина си. Фактурите и товарителниците Ви трябва да го съдържат.",
+  "vendor.store.addressGive": "Посочете адреса на магазина си",
+  "vendor.store.addressGiveDetail": "Фактурите и товарителниците Ви трябва да го съдържат, а сега го няма.",
   "vendor.store.addressUse": "Това да е адресът на магазина ми",
   "vendor.store.addressType": "Ще напиша адреса на магазина си",
   "vendor.store.addressChange": "Промяна на адреса",

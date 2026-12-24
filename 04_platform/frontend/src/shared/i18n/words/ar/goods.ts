@@ -23,6 +23,8 @@ export const words: Record<string, string> = {
   "agent.nature.hazFlamWhy": "تشتعل — وقود، أسطوانات غاز، كحوليات. شاحنة معتمدة، ولا تُنقل أبدًا مع أي شيء آخر قد يشتعل.",
   "agent.accept.packaging": "كيف هي معبأة؟",
   "agent.accept.packagingNote": "انظر إلى الحمولة وقل ما تراه. الأكياس والمنصات بضائع واحدة لكنها ليست عملًا واحدًا — الأولى تُحمّل وتُنزّل على سطح مكشوف، والثانية تُرفع بالرافعة الشوكية إلى هيكل مغلق.",
+  "agent.accept.morePackages": "يوجد أكثر من طرد",
+  "agent.accept.morePackagesNote": "تُحجز كحمولة واحدة لمستلم واحد. السطر الأول هو الطرد الذي قسته.",
   "agent.accept.packagingChoose": "اختيار…",
   "agent.accept.packBagged": "في أكياس",
   "agent.accept.packPalletised": "على منصات",

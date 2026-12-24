@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { foundWords } from '../../../shared/found';
+import { packagesLine } from '../../../shared/packages/PackageList';
 import { formatDate, useT, readerLocale } from '../../../shared/i18n';
 import { ConsoleDetail } from '../../tower/ConsoleDetail';
 import type { BusinessClient } from '../api';
@@ -50,7 +51,7 @@ export function InboundDetail({ row, client, act, onClose, onChanged }: { row: I
             <dt class="cons__factk">{t('business.inbound.fact.goods')}</dt>
             <dd class="cons__factv">
               {row.description}
-              {row.packages ? ` · ${t('business.inbound.packages', { n: row.packages })}` : ''} · {row.weightKg.toLocaleString(readerLocale())} kg
+              {packagesLine(row, t) ? ` · ${packagesLine(row, t)}` : ''} · {row.weightKg.toLocaleString(readerLocale())} kg
             </dd>
           </div>
           <div class="cons__fact">

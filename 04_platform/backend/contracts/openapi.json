@@ -46809,6 +46809,37 @@
         ]
       }
     },
+    "/v1/sbg/dispatch/freight/{id}/packing-list.html": {
+      "get": {
+        "operationId": "ShippingPapers.packingList",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-24 — THE LOAD'S PACKING LIST, printed from its lines (packing-list.ts): for whoever reads its consignment note, and for the\nbusiness it was sent to. No price stands on it, so there is one list for all of them.",
+        "tags": [
+          "ShippingPapers"
+        ]
+      }
+    },
     "/v1/sbg/dispatch/freight/{id}/commercial-invoice": {
       "get": {
         "operationId": "ShippingPapers.invoice",
@@ -73874,6 +73905,47 @@
           "by"
         ]
       },
+      "PackageLineBrief": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "euro_pallet",
+              "pallet",
+              "roll_cage",
+              "crate",
+              "box",
+              "drum",
+              "bag",
+              "bale",
+              "ibc",
+              "bundle",
+              "piece"
+            ]
+          },
+          "weightKg": {
+            "type": "number"
+          },
+          "lengthCm": {
+            "type": "number"
+          },
+          "widthCm": {
+            "type": "number"
+          },
+          "heightCm": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "count",
+          "kind",
+          "weightKg"
+        ]
+      },
       "FreightTrackStep": {
         "type": "object",
         "properties": {
@@ -74503,6 +74575,16 @@
             ],
             "type": "string"
           },
+          "packages": {
+            "type": "number",
+            "description": "2026-12-24 — how many packages, and of what: what whoever waits for it counts at the door."
+          },
+          "packageLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackageLineBrief"
+            }
+          },
           "carrier": {
             "type": "object",
             "properties": {
@@ -74658,9 +74740,6 @@
           "reference": {
             "type": "string",
             "description": "The receiver's own number for the order, as the supplier wrote it."
-          },
-          "packages": {
-            "type": "number"
           },
           "packaging": {
             "type": "string"
@@ -95744,6 +95823,58 @@
           "routes"
         ]
       },
+      "PackageLineDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "How many packages of this kind"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "euro_pallet",
+              "pallet",
+              "roll_cage",
+              "crate",
+              "box",
+              "drum",
+              "bag",
+              "bale",
+              "ibc",
+              "bundle",
+              "piece"
+            ]
+          },
+          "weightKg": {
+            "type": "number",
+            "description": "What ONE of them weighs, packing included, in kg"
+          },
+          "lengthCm": {
+            "type": "number",
+            "description": "The size of one, in cm. Length and width go together; the height may be left out"
+          },
+          "widthCm": {
+            "type": "number"
+          },
+          "heightCm": {
+            "type": "number"
+          },
+          "contents": {
+            "type": "string"
+          },
+          "marks": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "kind",
+          "weightKg"
+        ]
+      },
       "LoadEnd": {
         "type": "object",
         "properties": {
@@ -95918,6 +96049,14 @@
       "BookFreightDto": {
         "type": "object",
         "properties": {
+          "packageLines": {
+            "description": "2026-12-24 — more than one package at the counter: a line for each kind and weight, and `weightKg` what they weigh together.",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackageLineDto"
+            }
+          },
           "receiverLanguage": {
             "type": "string",
             "description": "The language the receiver reads (en, sw, nl, am, bg, fr, ar): the emails to them are written in it. Left out: English, unless they have an account of their own.",
@@ -96590,6 +96729,58 @@
           "code"
         ]
       },
+      "AddressPartsDto": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2}$"
+          },
+          "building": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "street": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "number": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "addition": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "line": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "area": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "poBox": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "postcode": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "town": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "region": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "country"
+        ]
+      },
       "InsurerDto": {
         "type": "object",
         "properties": {
@@ -96685,7 +96876,17 @@
             "$ref": "#/components/schemas/GeoDto"
           },
           "address": {
-            "type": "string"
+            "type": "string",
+            "description": "The store's own address, as its invoices and consignment notes carry it: required of a store that signs up with an account.",
+            "maxLength": 200
+          },
+          "addressParts": {
+            "description": "…or in the parts its country writes one in (GET account/address-format/:country): checked, and kept as the one line they make.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddressPartsDto"
+              }
+            ]
           },
           "country": {
             "type": "string"
@@ -99934,6 +100135,58 @@
           "driverDid"
         ]
       },
+      "PackageLine": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "How many packages of this kind"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "euro_pallet",
+              "pallet",
+              "roll_cage",
+              "crate",
+              "box",
+              "drum",
+              "bag",
+              "bale",
+              "ibc",
+              "bundle",
+              "piece"
+            ]
+          },
+          "weightKg": {
+            "type": "number",
+            "description": "What ONE of them weighs, packing included, in kg"
+          },
+          "lengthCm": {
+            "type": "number",
+            "description": "The size of one, in cm. Length and width go together; the height may be left out"
+          },
+          "widthCm": {
+            "type": "number"
+          },
+          "heightCm": {
+            "type": "number"
+          },
+          "contents": {
+            "type": "string"
+          },
+          "marks": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "kind",
+          "weightKg"
+        ]
+      },
       "FreightWithinUnion": {
         "type": "object",
         "properties": {
@@ -100034,6 +100287,29 @@
           }
         },
         "required": [
+          "at",
+          "by"
+        ]
+      },
+      "FreightMarked": {
+        "type": "object",
+        "properties": {
+          "how": {
+            "enum": [
+              "name",
+              "own"
+            ],
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "how",
           "at",
           "by"
         ]
@@ -101566,6 +101842,28 @@
             ],
             "type": "string"
           },
+          "packageLines": {
+            "description": "2026-12-24 — what the packages are, a line for each kind and weight (packing.ts): their count and weight are the load's.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackageLine"
+            }
+          },
+          "unsplit": {
+            "type": "object",
+            "properties": {
+              "packages": {
+                "type": "number"
+              },
+              "packageLines": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PackageLine"
+                }
+              }
+            },
+            "required": []
+          },
           "cargoClass": {
             "enum": [
               "P0",
@@ -101638,6 +101936,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/FreightLabelled"
+              }
+            ]
+          },
+          "marked": {
+            "description": "2026-12-24 — …or its packages are told apart another way: the receiver's name on each, or the sender's own labels.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FreightMarked"
               }
             ]
           },
@@ -101838,7 +102144,7 @@
           },
           "countedAtPickup": {
             "type": "number",
-            "description": "2026-11-01 — at collection from a cargo terminal: the pieces the driver counted, against the waybill's."
+            "description": "The packages the driver counted as they took the goods over (CMR Art. 8(1)(a)): against the waybill's at a cargo terminal, else the note's."
           },
           "terminalReceipt": {
             "type": "string",
@@ -104407,6 +104713,15 @@
       "FreightLabelsDto": {
         "type": "object",
         "properties": {
+          "how": {
+            "description": "2026-12-24 — how the packages are told apart: our label (as `on` alone says), the receiver's name on each, or the sender's own labels.",
+            "enum": [
+              "labels",
+              "name",
+              "own"
+            ],
+            "type": "string"
+          },
           "on": {
             "type": "boolean"
           }
@@ -106140,6 +106455,14 @@
             ],
             "type": "string"
           },
+          "packageLines": {
+            "description": "2026-12-24 — WHAT THE PACKAGES ARE, a line for each kind and weight: 2 euro pallets of 250 kg, 1 roll cage of 140 kg. With them, `weightKg`\nis what they weigh together and `packages`, if given, how many they are; a load that says otherwise is refused.",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackageLineDto"
+            }
+          },
           "excludedBodies": {
             "type": "array",
             "description": "Bodies the SHIPPER rules out (theft risk, an insurer's wording, a customer's requirement). A stated\n preference, not a physical constraint, and the board presents it as one.",
@@ -106673,6 +106996,19 @@
           "shipperDisputed": {
             "type": "number",
             "description": "…and on how many of its loads said not paid the shipper answered that it paid, with a reference: disputed, not unpaid."
+          },
+          "packages": {
+            "type": "number",
+            "description": "2026-12-24 — how many packages, of what kinds and sizes, and the loading floor they take side by side, in metres."
+          },
+          "packageLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackageLineBrief"
+            }
+          },
+          "loadingMetres": {
+            "type": "number"
           },
           "cargoClass": {
             "enum": [
@@ -108446,6 +108782,32 @@
           },
           "labelsOpen": {
             "type": "boolean"
+          },
+          "marking": {
+            "description": "2026-12-24 — how its packages are told apart: our label, the receiver's name on each, or the sender's own labels. Absent: not said.",
+            "enum": [
+              "labels",
+              "name",
+              "own"
+            ],
+            "type": "string"
+          },
+          "receiverNamed": {
+            "type": "string",
+            "description": "Who receives it, where the load names them: the name its packages may carry. Absent, there is no name to write."
+          },
+          "packages": {
+            "type": "number",
+            "description": "…and what the packages are: how many, a line for each kind, and the loading floor they take."
+          },
+          "packageLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackageLine"
+            }
+          },
+          "loadingMetres": {
+            "type": "number"
           },
           "reservations": {
             "type": "object",
@@ -111616,58 +111978,6 @@
         "required": [
           "country",
           "fields"
-        ]
-      },
-      "AddressPartsDto": {
-        "type": "object",
-        "properties": {
-          "country": {
-            "type": "string",
-            "pattern": "^[A-Za-z]{2}$"
-          },
-          "building": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "street": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "number": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "addition": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "line": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "area": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "poBox": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "postcode": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "town": {
-            "type": "string",
-            "maxLength": 120
-          },
-          "region": {
-            "type": "string",
-            "maxLength": 120
-          }
-        },
-        "required": [
-          "country"
         ]
       },
       "AccountProfileDto": {
@@ -124394,6 +124704,18 @@
           "windowOnCarrierClock": {
             "type": "boolean",
             "description": "2026-12-10 — its window is read on the carrier's own clock: the country it goes to keeps more than one clock, and no pin at the\ndrop point says which (hub-clock.ts). Absent where the door's own clock is known, or the words are no window."
+          },
+          "packages": {
+            "type": "number"
+          },
+          "packageLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackageLineBrief"
+            }
+          },
+          "loadingMetres": {
+            "type": "number"
           },
           "packaging": {
             "enum": [

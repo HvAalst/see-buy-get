@@ -1,7 +1,7 @@
 import type { CodeWay } from '../../shared/account/CodeWays';
 import type { StoreReply } from '../../shared/storeReply';
 import { takeCarry as takeCarryShared, type Carried } from '../../shared/account/carry';
-import type { AddressFormat } from '../../shared/account/address';
+import type { AddressFormat, AddressParts } from '../../shared/account/address';
 import { makeConfig, publicDownload, publicRequest, type Result, type SbgConfig } from '../../lib/sbg';
 import type { Agreement, MyAgreement } from '../../shared/documents/documents';
 import type { DocumentLinkView, LinkAnswer } from '../../shared/archive/documentLink';
@@ -296,7 +296,7 @@ export interface VendorRegisteredView {
 }
 
 /** A store is registered WITH its account: the email and password its people sign in to the Store app with. */
-export function registerStore(body: { name: string; country?: string; address?: string; email: string; password: string; ownerPhone: string; agreement?: Agreement }): Promise<Result<VendorRegisteredView>> {
+export function registerStore(body: { name: string; country?: string; addressParts?: AddressParts; email: string; password: string; ownerPhone: string; agreement?: Agreement }): Promise<Result<VendorRegisteredView>> {
   return publicRequest<VendorRegisteredView>(homeConfig(), '/v1/sbg/vendors', { body });
 }
 

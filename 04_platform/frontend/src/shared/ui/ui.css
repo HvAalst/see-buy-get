@@ -4655,6 +4655,76 @@ a.btn {
   }
 }
 
+/* 2026-12-24 — the packages of one load, in the phone apps and in the consoles: each line set apart where there is more than one, how
+   many beside what they are, and the three sides of one on a single row. What they are together stands under them. */
+.pkgs {
+  display: grid;
+  gap: 10px;
+}
+
+.pkgs__line {
+  display: grid;
+  gap: 10px;
+}
+
+.pkgs__line--set {
+  padding: 12px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-ctl);
+}
+
+.pkgs__no {
+  font-size: 15px;
+  color: var(--navy);
+}
+
+.pkgs__what {
+  display: grid;
+  grid-template-columns: minmax(84px, 1fr) minmax(0, 2fr);
+  gap: 10px;
+  align-items: end;
+}
+
+/* In a console, a line's buttons side by side; in a phone app they are links under each other (.linkcol). */
+.pkgs__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pkgs__size {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pkgs__size > label > span {
+  display: block;
+  margin: 0 0 4px;
+}
+
+.pkgs__sum {
+  margin: 0;
+  font-size: 15px;
+  color: var(--navy);
+}
+
+.pkgs__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.pkgs__list > li {
+  padding-top: 6px;
+  border-top: 1px solid var(--bd-soft);
+  overflow-wrap: anywhere;
+}
+
 /* Codes read out at a counter, a job's or a parcel's: letters of one width. `mono` is the code itself, set heavier. */
 .mono,
 .mono-t {

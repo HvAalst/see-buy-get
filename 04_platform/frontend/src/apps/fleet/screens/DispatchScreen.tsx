@@ -6,6 +6,7 @@ import { blockerIcon, blockerTone } from '../../../shared/board';
 import { boardVsMarket } from '../../../shared/market';
 import { dispatchDistanceLine, dispatchRowState, dispatchSummary } from '../logic';
 import type { DispatchRow } from '../types';
+import { packagesLine } from '../../../shared/packages/PackageList';
 import type { FleetActions, FleetState } from '../useFleetApp';
 
 const RADII = [15, 50, 0] as const;
@@ -124,6 +125,7 @@ function LoadRow({ row, driver, state, actions }: { row: DispatchRow; driver: { 
           <span class="mono">{row.code}</span> · <Abbreviated text={row.description} />
         </span>
         <span class="row__s">{t('fleet.dispatch.meta', { kg: row.weightKg, pickup: row.pickupLabel, dest: row.destLabel })}</span>
+        {packagesLine(row, t) ? <span class="row__s">{packagesLine(row, t)}</span> : null}
         <span class="row__s">
           {dispatchDistanceLine(row, t)}
           {row.price ? ' · ' + t('fleet.dispatch.earns', { name: driver.name, amount: cash(row.price.total, state.dashboard?.currency) }) : ''}

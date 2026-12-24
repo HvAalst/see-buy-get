@@ -1,5 +1,6 @@
 import type { Result, SbgClient } from '../../lib/sbg';
 import type { FoundLine } from '../../shared/found';
+import type { PackingView } from '../../shared/packageLines';
 import { countryNameIn } from '../../shared/documents/documents';
 import { formatDate, getLocale, type MessageKey, type Translate } from '../../shared/i18n';
 
@@ -52,7 +53,7 @@ export interface InboundClosed {
 }
 
 /** A load coming in — the tracking link's view of it, and the receiver's own facts. */
-export interface InboundRow {
+export interface InboundRow extends PackingView {
   freightId: string;
   ref: string;
   trackingKey?: string;
@@ -61,7 +62,6 @@ export interface InboundRow {
   from: string;
   description: string;
   weightKg: number;
-  packages?: number;
   packaging?: string;
   status: string;
   scheduledPickupAt?: string;

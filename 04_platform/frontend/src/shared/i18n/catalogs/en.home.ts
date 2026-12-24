@@ -376,6 +376,7 @@ export const enHome = {
   'home.block.zone': 'Pick the area you serve.',
   'home.block.shopPapers': 'Add your ID, the trading licence and a photo of the shop — or skip for now.',
   'home.block.address': 'Give the shop’s address: every part it asks for.',
+  'home.block.addressStore': 'Give the store’s address: every part it asks for.',
   'home.block.email': 'Type an email you can open.',
   'home.block.password': 'Use at least 8 characters.',
   'home.block.passwordYours': 'Type your password.',
@@ -416,7 +417,8 @@ export const enHome = {
    * A FLEET SIGNS ITSELF UP (the user, 2026-10-23: "it should give a clear sign up form that can be checked by sbg
    * staff"). It used to be "joins by invite": the front page sent a fleet to a contact form.
    */
-  'home.join.about.storeAddress': 'Address (optional)',
+  'home.join.about.storeAddress': 'The store’s address',
+  'home.join.about.storeAddressHint': 'It goes on the store’s invoices and consignment notes.',
   'home.join.pin.title': 'Choose your PIN',
   'home.join.pin.titleSame': 'Type your PIN',
   'home.join.password.lede': 'You open the Fleet app with your email address and this password.',

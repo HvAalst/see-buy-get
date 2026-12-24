@@ -187,7 +187,7 @@ describe('unlock with fingerprint or face, for a shop, a hub and a store, over t
 
     const v = digits();
     const store = { email: `soko.${v}@store.example`, password: 'vitenge-vya-pwani-8' };
-    const madeStore = (await http().post('/v1/sbg/vendors').send({ ...AGREED, name: `Soko Letu ${v}`, email: store.email, password: store.password, ownerPhone: await verified(`+2547${digits()}7`) }).expect(201)).body;
+    const madeStore = (await http().post('/v1/sbg/vendors').send({ ...AGREED, address: 'Biashara Street 12, Nairobi', name: `Soko Letu ${v}`, email: store.email, password: store.password, ownerPhone: await verified(`+2547${digits()}7`) }).expect(201)).body;
     const storeApp = await turnOn(madeStore.token.access_token, madeStore.device, store.password);
     const opened = await http().post('/v1/sbg/vendors/session').send({ email: store.email, unlock: await ticket(store.email, madeStore.device, storeApp), device: madeStore.device }).expect(201);
     expect(opened.body).toMatchObject({ vendorId: madeStore.vendorId, hasAccount: true });

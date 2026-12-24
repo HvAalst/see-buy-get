@@ -1,5 +1,7 @@
 import type { BorderAdviceView } from './border';
 import type { LoadWorkView } from '../../shared/loadWork';
+import type { PackingView } from '../../shared/packageLines';
+import type { Marking } from '../../shared/LoadLabels';
 import type { PassageForDriver } from './passage';
 import type { SealToFind } from '../../shared/seals';
 import type { UnitHold } from '../../shared/tamper';
@@ -361,7 +363,7 @@ export interface PriceBreakdown {
   total: number;
 }
 
-export interface Claimable {
+export interface Claimable extends PackingView {
   kind: ClaimKind;
   /** 2026-11-06 — a bag on board going to a shop: which, and whether it is closed (find another for it). */
   destShop?: { did: string; name: string; closed: boolean };
@@ -437,8 +439,7 @@ export interface Claimable {
   /** A bag going to a hub: the same, for the door it is driven to. */
   destHub?: HubReachView;
   weightKg: number;
-  /** D9 — how many packages the note says, and of what: what the receiver counts against at the door. */
-  packages?: number;
+  /** D9 — how many packages the note says (`packages`), and of what: what the receiver counts against at the door. */
   packaging?: string;
   fragile?: boolean;
   bulk?: boolean;
@@ -465,6 +466,8 @@ export interface Claimable {
   checkName?: string;
   /** 2026-12-22 — each package carries our label with the load's code: give each to the receiver named on it. */
   labelled?: boolean;
+  /** 2026-12-24 — how its packages are told apart: our label, the receiver's name on each, or the sender's own labels. */
+  marking?: Marking;
   /** 2026-12-22 — who it is for, by the name the sender gave. */
   forName?: string;
 }
@@ -488,7 +491,7 @@ export type { BlockerKind, BoardBlocker } from '../../shared/board';
 import type { BoardBlocker } from '../../shared/board';
 
 /** FB1 — one load on the open board: the market's facts, this vehicle's price, and every reason why not. */
-export interface BoardRow {
+export interface BoardRow extends PackingView {
   freightId: string;
   /** 2026-12-23 — the load's own money: the price named for it and the poster's answer are in it. Its `price` is in the driver's. */
   currency?: string;

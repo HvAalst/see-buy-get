@@ -781,6 +781,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.events.subscribe<{ code: string; loads: number; rejoined: boolean; orderKg: number; deliverOn?: string; fleetName: string; shipperDid?: string }>(GlosEvent.Pudo.OrderSplit, (e) => this.onOrderSplit(e.payload));
     // A carrier's accepted plan leaves an order on no vehicle — or has it on one after all. Its shipper is told.
     this.events.subscribe<OrderLeftOut>(GlosEvent.Pudo.OrderLeftOut, (e) => this.onOrderLeftOut(e.payload));
+    // 2026-12-24 — the driver counted another number of packages than the note says: its sender hears it while the driver is near.
+    this.events.subscribe<{ freightId: string; code: string; posterDid: string; counted: number; of: number; pickupLabel: string }>(GlosEvent.Pudo.FreightCountDiffers, (e) => this.onFreightCountDiffers(e.payload));
     // A load reached the other end: whoever sent it is told, as the shipper of a run always was.
     this.events.subscribe<{ freightId: string; code: string; posterDid?: string; description?: string; destLabel?: string; receivedBy?: string; exceptions?: Array<{ kind: ReceivingExceptionKind; count: number }>; refusedPart?: { packages: number; of: number; decideBy: string; pickupLabel?: string } }>(GlosEvent.Pudo.FreightDelivered, (e) => this.onFreightDelivered(e.payload));
     // A carrier's plan for the day has an order outside the window its shipper asked for — or inside it after all.
@@ -2079,6 +2081,17 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         this.logger.warn(`${what === 'held' ? 'held-up' : 'on-the-road'} notice failed for ${parcelId}: ${(err as Error).message}`);
       }
     }
+  }
+
+  /** 2026-12-24 — the packages counted as the goods were taken over are not as many as the note says. */
+  private async onFreightCountDiffers(p: { freightId: string; code: string; posterDid: string; counted: number; of: number; pickupLabel: string }): Promise<void> {
+    await this.tell(p.posterDid, {
+      kind: 'freight_problem',
+      ...noticeOf(said('dispatch2.freightCount.title', { code: p.code, counted: p.counted, of: p.of }), said('dispatch2.freightCount.body', { place: p.pickupLabel, counted: p.counted, of: p.of })),
+      tag: `freight:${p.freightId}:count`,
+      data: { freightId: p.freightId },
+      link: loadLink(p.freightId),
+    });
   }
 
   /** A load reached the other end. Whoever sent it hears it once, with who signed for it — and (D9) what they found not as the note says. */

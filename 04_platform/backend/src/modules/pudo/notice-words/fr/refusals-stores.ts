@@ -212,6 +212,7 @@ export const FR_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.shipperCodes.whoseAnotherBusiness': 'c’est une autre entreprise',
   'refuse.shipperCodes.upToPackagesAreLabelled': 'Jusqu’à {MAX_LABELLED_PACKAGES} unités logistiques sont étiquetées une à une sur un chargement',
   'refuse.shippingPapersDoor.thisLoadHasNoCommercial': 'Ce chargement n’a pas encore de facture commerciale',
+  'refuse.shippingPapersDoor.thisLoadHasNoPackingList': 'Ce chargement a été réservé sans une ligne par type de colis : il n’a donc pas de liste de colisage',
   'refuse.storeDeveloperDoor.aStoreSOwnRecords': 'Les enregistrements d’une boutique en ligne lui appartiennent : ses acheteurs, ses codes de retrait, ses messages vers ses systèmes. L’équipe SeeBuyGet consulte une boutique en ligne sous Boutiques en ligne, et un colis sous Trouver un colis',
   'refuse.storeDeveloperDoor.thisStoreIsNotYours': 'Vous n’avez pas le droit de consulter cette boutique en ligne',
   'refuse.storeDeveloperDoor.theOwnerSeesWhoThe': 'Le propriétaire voit qui sont les développeurs de la boutique en ligne',

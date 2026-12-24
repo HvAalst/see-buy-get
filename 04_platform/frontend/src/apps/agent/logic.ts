@@ -14,6 +14,7 @@ import type { FiscalCountry, FiscalForm } from '../../shared/fiscal-codes';
 import { SHELF_COLORS, slotAloud } from '../../shared/shelfSlot';
 import { EMPTY_WORK, workBlocker, type LoadWorkForm } from '../../shared/loadWork';
 import { dangerousGoodsValue, isDangerousNature } from '../../shared/dangerousGoods';
+import { emptyLine, linesGap, type PackageKind, type PackageLineForm } from '../../shared/packageLines';
 import { distanceLabel, haversineKm, type GeoPoint } from '../../shared/geo';
 import type { MessageKey, Translate } from '../../shared/i18n';
 import { cash } from '../../shared/money';
@@ -500,6 +501,8 @@ export interface AcceptForm {
   // FB5 — how it is PACKED. Asked outright and required, because it is the one thing here the clerk can see
   // rather than judge, and the one whose default silently decides both the body and what has to lift it.
   packaging: PackagingChoice; // '' = not yet answered, which blocks the booking
+  /** 2026-12-24 — more packages than the one measured, booked as one load: a line for each kind. Null: one package, as it was measured. */
+  packageLines: PackageLineForm[] | null;
   // FB2d — the bodies the CUSTOMER rules out. The opposite direction of travel from `bodyHint`, and a
   // different kind of fact: the hint is the shop's guess at what would work and binds nothing, while this is
   // the shipper's own refusal and binds a claim. At a counter the walk-in customer IS the shipper, so it is
@@ -672,6 +675,7 @@ export const EMPTY_ACCEPT: AcceptForm = {
   bodyHint: '',
   work: EMPTY_WORK,
   packaging: '', // asked, never assumed — a fresh booking has no answer yet
+  packageLines: null,
   excludedBodies: [],
   instructions: '',
   contactName: '',
@@ -799,6 +803,28 @@ export function plannedPickupIso(f: Pick<AcceptForm, 'freightWhen' | 'freightDat
 /** The natures that are dangerous goods, and the goods as the clerk took them down: one copy for every app (2026-11-03). */
 export { DANGEROUS_NATURES, isDangerousNature, dangerousGoodsValue } from '../../shared/dangerousGoods';
 
+/** The kind of package a way of packing most often is: what the first line starts as, for the clerk to put right. */
+const KIND_OF: Partial<Record<PackagingChoice, PackageKind>> = { palletised: 'pallet', bagged: 'bag', drummed: 'drum', baled: 'bale', ibc: 'ibc' };
+
+/** 2026-12-24 — the first line of a load of several packages: the one that was measured, its size in whole centimetres and its weight. */
+export function measuredLine(f: Pick<AcceptForm, 'dims' | 'packaging'>): PackageLineForm {
+  const dims = parseDims(f.dims);
+  const line = emptyLine(KIND_OF[f.packaging] ?? 'piece');
+  if (!dims) return line;
+  const cm = (v: number) => String(Math.max(1, Math.round(v)));
+  return { ...line, weightKg: String(dims.kg), lengthCm: cm(dims.l), widthCm: cm(dims.w), heightCm: cm(dims.h) };
+}
+
+/** The packages as they are booked: none for one package, and none for a loose load, which has no packages to count. */
+export const packagesBooked = (f: Pick<AcceptForm, 'packageLines' | 'packaging'>): PackageLineForm[] | null => (f.packaging === 'loose' ? null : f.packageLines);
+
+/** What its packages still need, in words. */
+function packagesMissing(f: AcceptForm, t: Translate): string | null {
+  const lines = packagesBooked(f);
+  const gap = lines ? linesGap(lines) : null;
+  return gap ? t(gap) : null;
+}
+
 export function bookFreightMissing(f: AcceptForm, now: number, t: Translate): string | null {
   if (!parseDims(f.dims)) return t('agent.logic.freightMeasure');
   if (!f.destPudoDid) return t('agent.logic.acceptPickDest');
@@ -807,6 +833,8 @@ export function bookFreightMissing(f: AcceptForm, now: number, t: Translate): st
   // deployment default and stamps a body from it, so an unasked question becomes a recorded claim about a
   // load nobody looked at. The clerk is looking at it.
   if (!packagingValue(f.packaging)) return t('agent.logic.freightPackaging');
+  const packages = packagesMissing(f, t);
+  if (packages) return packages;
   // Dangerous goods come with their UN number, name and class — the server refuses them without (2026-10-29).
   if (isDangerousNature(f.natureCode) && !dangerousGoodsValue(f)) return t('agent.logic.freightDangerous');
   // 2026-11-13 — who helps at each end, once the clerk said what it takes to move it (unusual loads).
@@ -852,6 +880,8 @@ export function freightStepMissing(step: FreightStep | 'goods', f: AcceptForm, n
   }
   if (step === 'load') {
     if (!packagingValue(f.packaging)) return t('agent.logic.freightPackaging');
+    const packages = packagesMissing(f, t);
+    if (packages) return packages;
     if (isDangerousNature(f.natureCode) && !dangerousGoodsValue(f)) return t('agent.logic.freightDangerous');
     const work = workBlocker(f.work);
     if (work) return t(work);

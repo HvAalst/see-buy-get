@@ -31,6 +31,7 @@ import { NoteFile, NoteLinksPanel } from './LoadNote';
 import { LoadClaimPanel } from './LoadClaim';
 import { LoadPapers } from './LoadPapers';
 import { LoadLabels } from '../../../shared/LoadLabels';
+import { PackageList } from '../../../shared/packages/PackageList';
 import { LateLine, LoadContact } from '../../../shared/LoadContact';
 import { FreightAgentsPanel } from './FreightClearing';
 import { LoadSeals } from './LoadSeals';
@@ -531,7 +532,9 @@ export function LoadDetail({ row, start, business, client, act, onClose, onChang
                     {kept === 'kept' ? <NoteFile client={client} noteId={row.noteId!} code={row.code} /> : null}
                   </div>
                   {/* 2026-12-22 — our label on each package, beside its consignment note: switched on until the goods are taken over. */}
-                  {act || row.labelled ? <LoadLabels look="console" sbg={client ? client.client.sbg : null} freightId={row.freightId} code={row.code} labelled={row.labelled} open={act && row.labelsOpen} onChanged={() => void onChanged()} /> : null}
+                  {/* 2026-12-24 — what it is made of, with its packing list to print; and how each package is told from another's. */}
+                  <PackageList look="console" load={row} paper={{ sbg: client ? client.client.sbg : null, freightId: row.freightId, code: row.code }} />
+                  {act || row.labelled || row.marking ? <LoadLabels look="console" sbg={client ? client.client.sbg : null} freightId={row.freightId} code={row.code} labelled={row.labelled} marking={row.marking} receiver={row.receiverNamed} open={act && row.labelsOpen} onChanged={() => void onChanged()} /> : null}
                   {kept === 'not_yet' ? <p class="chint">{t('business.note.notYet')}</p> : null}
                 </section>
 

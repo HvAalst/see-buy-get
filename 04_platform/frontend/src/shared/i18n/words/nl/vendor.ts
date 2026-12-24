@@ -282,6 +282,8 @@ export const words: Record<string, string> = {
   "vendor.store.pinAt": "Je pin staat op",
   "vendor.store.pinAtOther": "Je pin staat op een ander adres: {address}.",
   "vendor.store.addressNone": "Je hebt nog geen adres voor je webwinkel opgegeven. Je facturen en vrachtbrieven moeten er een dragen.",
+  "vendor.store.addressGive": "Geef het adres van je webwinkel",
+  "vendor.store.addressGiveDetail": "Je facturen en vrachtbrieven moeten het dragen, en nu ontbreekt het.",
   "vendor.store.addressUse": "Maak dit het adres van mijn webwinkel",
   "vendor.store.addressType": "Typ het adres van mijn webwinkel",
   "vendor.store.addressChange": "Adres wijzigen",

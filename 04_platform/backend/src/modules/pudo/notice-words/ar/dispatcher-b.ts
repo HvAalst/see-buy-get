@@ -11,6 +11,8 @@ export const AR_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.span.hoursMinutes': '{hours} و{minutes} دقيقة',
   'dispatch2.loadNearYou.title': 'حمولة بالقرب منك',
   'dispatch2.freightDelivered.title': 'تم تسليم {code}',
+  'dispatch2.freightCount.title': '{code}: عدّ السائق {counted}، والوثيقة تذكر {of}',
+  'dispatch2.freightCount.body': 'استلم السائق البضاعة في {place} وعدّ {counted} من الطرود، والوثيقة تذكر {of}. سُجّل ذلك في الوثيقة تحفّظًا من السائق. هل العدد خاطئ؟ أخبر السائق الآن وهو قريب.',
   'dispatch2.freightDelivered.titleRefused': 'تم تسليم {code} — رُفضت {packages} من أصل {total} وحدة لوجستية',
   'dispatch2.freightDelivered.body': 'تم التسليم{when}{receiver}{place}{goods}.{timing}{found}{refused}',
   'dispatch2.freightDelivered.when': ' في {time}',

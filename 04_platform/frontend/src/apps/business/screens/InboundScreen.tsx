@@ -2,6 +2,7 @@ import { ctag, type CtagTone } from '../../../shared/ui/ctag';
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { foundPhotos, foundWords } from '../../../shared/found';
+import { packagesLine } from '../../../shared/packages/PackageList';
 import { formatDate, useT, readerLocale } from '../../../shared/i18n';
 import type { SiteView } from '../../tower/screens/SitePicker';
 import type { BusinessClient, BusinessView } from '../api';
@@ -287,7 +288,7 @@ function InboundLine({ row, children, onOpen }: { row: InboundRow; children?: Co
   const hour = (iso: string) => formatDate(iso, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const what = [
     t('business.inbound.from', { from: row.from }),
-    row.packages ? t('business.inbound.packages', { n: row.packages }) : null,
+    packagesLine(row, t) || null,
     `${row.weightKg.toLocaleString(readerLocale())} kg`,
     t('business.inbound.to', { place: row.site.name }),
   ].filter(Boolean);

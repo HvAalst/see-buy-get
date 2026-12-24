@@ -101,6 +101,7 @@ import { AgentFinderResponse, ClearanceOffer, ClearanceRecordResponse, Container
 import { CompanyReadinessService } from '../../foundation/entity/company-readiness.service';
 import type { Entity } from '../../foundation/entity/entity.types';
 import { COUNTRY_CATALOGUE, catalogueEntry, countryOfPhone } from '../../foundation/countries/catalogue';
+import { checkAddress, formatAddress } from '../../foundation/countries/address-format';
 import { ApiHeader, ApiQuery } from '@nestjs/swagger';
 import { GlosError } from '../../foundation/http/glos-error';
 import { HubPaymentView, PhonePaymentDto } from '../../foundation/payment-hub/hub.types';
@@ -150,7 +151,8 @@ import { VehicleService } from './vehicle.service';
 import { takeOffVehicle } from './vehicle-take-off';
 import { DriverService } from './driver.service';
 import { FleetService } from './fleet.service';
-import { DispatchService } from './dispatch.service';
+import { DispatchService, markingOf } from './dispatch.service';
+import { withPacking, type Marking } from './packing';
 import { isFor } from './addressed-to';
 import { RouteConstraintService } from './route-constraint.service';
 import { ConstraintView, ConstraintsResponse, RouteConstraintsResponse } from './route-constraint.types';
@@ -4874,12 +4876,15 @@ export class SbgController {
     const agentDid = actingDid(actor, dto.agentDid);
     const origin = this.agents.get(agentDid); // 404 if the acting id is not an agent
     if (dto.destPudoDid === agentDid) throw refused('INVALID_INPUT', said('refuse.controller.aShipmentCannotBeSentTo'));
+    // 2026-12-24 — several packages at the counter, a line for each kind: their weight together, and the biggest one's measurements.
+    const packed = withPacking(dto);
+    dto = packed.load;
     const dest = this.agents.get(dto.destPudoDid); // 404 on an unknown destination
     // Freight moves wherever the network operates: asked at the counter, of both ends, is only whether goods may be
     // taken in there. Where no sister stands the haul settles off-platform between shipper and carrier (the
     // conversation's settlement card records it) and the delivery books nothing for the driver — never a refusal.
     for (const end of [origin, dest]) this.presence.require(this.agents.countryOf(end), 'takeIn');
-    const dimsCm: [number, number, number] = [dto.dimensionsCm.l, dto.dimensionsCm.w, dto.dimensionsCm.h];
+    const dimsCm: [number, number, number] = packed.figures?.dimensionsCm ?? [dto.dimensionsCm.l, dto.dimensionsCm.w, dto.dimensionsCm.h];
     const cargoClass = this.cargo.classify({ kg: dto.weightKg, dimsCm });
     // Freight is the DEDICATED (P4+) lane only. A bus-sized load must be taken in as a normal parcel, not booked
     // as a truck haul — reject it so the counter can't turn an ordinary parcel into an (unpaid) freight job.
@@ -4909,6 +4914,7 @@ export class SbgController {
       // DEPLOYMENT default rather than to 'palletised': a walk-up in Nakuru arrives in sacks far more often
       // than on a pallet, and that is a fact about where the counter is, not about walk-ups.
       packaging: dto.packaging,
+      ...(dto.packageLines ? { packageLines: dto.packageLines } : {}),
       // shipperDid intentionally omitted: a cash counter booking settles OFF-PLATFORM (paidStatus 'unpaid'), so
       // no wallet is billed — the customer's cash cap is the money, held by the agent (the F2 model the user chose).
       originEquipment: origin.equipment,
@@ -5303,13 +5309,17 @@ export class SbgController {
     // EVERY SIGN-UP AGREES (the user, 2026-10-25), a store's through its own system included — refused before it is made.
     const country = catalogueEntry(dto.country)?.code ?? NETWORK_JURISDICTION;
     const agreed = this.agreements?.require(dto.agreement, country);
-    const { email, password, agreement: _agreement, ...store } = dto;
+    const { email, password, agreement: _agreement, addressParts, ...store } = dto;
     // A store may bring its own signing secret (its shop system may already have one). It is a machine's credential,
     // and for a store with no account yet it still opens the console: so it is long, or it is ours — never "1234".
     if (dto.secret !== undefined && dto.secret.length < 24) throw refused('VALIDATION_FAILED', said('refuse.controller.aSigningSecretYouChooseYourself'), { field: 'secret' });
     const withAccount = email !== undefined || password !== undefined;
     // The account is checked BEFORE the store is made: an email somebody already holds must not leave a store behind it.
     if (withAccount) this.accounts.checkNewAccount(email, password, dto.name);
+    // 2026-12-24 — AND ITS ADDRESS (the owner: "the weakness must be fixed"): a store that signs itself up gives it, as every invoice we make
+    // for it and every consignment note of what it sends must carry it. A store made by a system or by staff is asked in the Store app.
+    if (addressParts) store.address = formatAddress(checkAddress(addressParts)).slice(0, 200);
+    if (withAccount && (store.address?.trim().length ?? 0) < 5) throw refused('FIELD_REQUIRED', said('refuse.controller.storeAddressFirst'), { field: 'address' });
     // Round 40 — and its number, verified by a code: a new phone or browser of the store's is confirmed by a code to it.
     // Read ONCE, here, before the store's person is made: the review code's verification counts for nothing once its
     // number has an account (otp.service.ts) — and making the store gives it one.
@@ -9546,11 +9556,12 @@ export class SbgController {
    */
   @SignedIn()
   @Post('dispatch/freight/:id/labels')
-  setFreightLabels(@Param('id') id: string, @Body() dto: FreightLabelsDto, @Actor() actor: IntrospectionResult): { freightId: string; code: string; labelled: boolean } {
+  setFreightLabels(@Param('id') id: string, @Body() dto: FreightLabelsDto, @Actor() actor: IntrospectionResult): { freightId: string; code: string; labelled: boolean; marking?: Marking } {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.labelsAreTheSenders'));
     const by = this.assertFreightSender(id, actor);
-    const f = this.dispatch.setLabelled(id, by.did, dto.on);
-    return { freightId: f.freightId, code: f.code, labelled: Boolean(f.labelled) };
+    const f = this.dispatch.setMarking(id, by.did, dto.on ? (dto.how ?? 'labels') : undefined);
+    const marking = markingOf(f);
+    return { freightId: f.freightId, code: f.code, labelled: Boolean(f.labelled), ...(marking ? { marking } : {}) };
   }
 
   @SignedIn()

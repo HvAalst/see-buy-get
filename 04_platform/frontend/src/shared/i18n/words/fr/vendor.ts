@@ -282,6 +282,8 @@ export const words: Record<string, string> = {
   "vendor.store.pinAt": "Votre repère se trouve à",
   "vendor.store.pinAtOther": "Votre repère se trouve à une autre adresse : {address}.",
   "vendor.store.addressNone": "Vous n’avez pas encore indiqué l’adresse de votre boutique en ligne. Vos factures et vos lettres de voiture doivent en porter une.",
+  "vendor.store.addressGive": "Indiquez l’adresse de votre boutique en ligne",
+  "vendor.store.addressGiveDetail": "Vos factures et vos lettres de voiture doivent la porter, et elle y manque.",
   "vendor.store.addressUse": "En faire l’adresse de ma boutique en ligne",
   "vendor.store.addressType": "Saisir l’adresse de ma boutique en ligne",
   "vendor.store.addressChange": "Modifier l’adresse",

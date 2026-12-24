@@ -79,6 +79,8 @@ export interface ConsignmentNote {
     packaging?: string;
     /** Number of packages, when the network knows it (an indivisible load is one). Null = not stated. */
     packages: number | null;
+    /** 2026-12-24 — boxes 7, 8, 11 and 12 line by line, where the load is made of packages of different kinds or weights (packing.ts). */
+    lines?: Array<{ count: number; kind: string; kg: number; m3?: number }>;
     /** Box 6, marks and numbers: each package's SSCC, when the shipper's GS1 prefix gave them. */
     marks?: string[];
     grossKg: number;

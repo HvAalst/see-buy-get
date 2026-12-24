@@ -99,7 +99,7 @@ describe('the review code, over the wire', () => {
     await live(() => typeCode(phone, '000000').expect(201));
     const email = `review.${u}@store.example`;
     const password = 'duka-la-nguo-2026';
-    const store = await live(() => http().post('/v1/sbg/vendors').send({ ...AGREED, name: `Review Duka ${u}`, country: 'KE', email, password, ownerPhone: phone }));
+    const store = await live(() => http().post('/v1/sbg/vendors').send({ ...AGREED, address: 'Biashara Street 12, Nairobi', name: `Review Duka ${u}`, country: 'KE', email, password, ownerPhone: phone }));
     expect(store.status).toBe(201);
     // Read before the store's person was made: the store keeps its number, and this browser.
     expect(store.body.device).toMatch(/^dvc_/);

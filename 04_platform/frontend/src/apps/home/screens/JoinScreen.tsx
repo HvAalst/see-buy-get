@@ -970,11 +970,20 @@ function AboutStep({ state, actions }: JoinScreenProps) {
         {role.id === 'pudo' || role.id === 'mdp' ? <PagePreview name={f.displayName} country={joiningCountry(f)} /> : null}
 
         {role.id === 'vendor' ? (
-          <div class="field" style="margin-top:12px">
-            <label class="field__label" for="store-address">
-              {t('home.join.about.storeAddress')}
-            </label>
-            <input id="store-address" class="input" value={f.storeAddress} onInput={(e) => actions.setForm({ storeAddress: e.currentTarget.value })} placeholder="Biashara St 12" />
+          // 2026-12-24 — in the parts its country writes an address in, and never left out: an invoice and a consignment note must carry it.
+          <div style="display:grid;gap:12px;margin-top:16px" role="group" aria-labelledby="store-address-title">
+            <div>
+              <p class="field__label" id="store-address-title">{t('home.join.about.storeAddress')}</p>
+              <p class="card__note">{t('home.join.about.storeAddressHint')}</p>
+            </div>
+            <AddressFields
+              id="store-address"
+              value={{ ...f.address, country: f.country }}
+              onChange={(address) => actions.setForm({ address })}
+              loadFormat={(country) => addressFormatOf(country)}
+              loadCountries={async () => ({ data: [{ country: f.country, name: state.countries.find((c) => c.country === f.country)?.name ?? f.country }], error: null, status: 200 })}
+              onFormat={(addressFormat) => actions.setForm({ addressFormat })}
+            />
           </div>
         ) : null}
 
@@ -1435,7 +1444,7 @@ function WhereStep({ state, actions }: JoinScreenProps) {
         {/* 2026-11-03 — the owner: "A country like the Netherlands should be checked at first step … It would trigger the address
             field besides the map": the address in the country's own parts, asked where the country writes them with a postcode. */}
         {(role.id === 'pudo' || role.id === 'mdp') && f.country ? (
-          <div style="margin-top:12px">
+          <div style="display:grid;gap:12px;margin-top:12px">
             <AddressFields
               id="join-address"
               value={{ ...f.address, country: f.country }}

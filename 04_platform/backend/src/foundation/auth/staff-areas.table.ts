@@ -474,6 +474,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/dispatch/freight/:id/package-labels': 'support',
   'GET sbg/dispatch/freight/:id/package-labels.html': 'support',
   'GET sbg/dispatch/freight/:id/package-labels.zpl': 'support',
+  'GET sbg/dispatch/freight/:id/packing-list.html': 'support',
   'GET sbg/dispatch/freight/:id/proposals': 'support',
   'GET sbg/dispatch/freight/:id/quote': 'none',
   'GET sbg/dispatch/freight/:id/seals': 'support',

@@ -32,7 +32,7 @@ describe('a store’s developer, over the wire', () => {
     const phone = `+2547${digits()}`.slice(0, 13);
     const asked = await http().post('/v1/sbg/auth/phone/request').send({ phone }).expect(201);
     await http().post('/v1/sbg/auth/phone/verify').send({ phone, code: asked.body.code }).expect(201);
-    const made = (await http().post('/v1/sbg/vendors').send({ ...AGREED, name: `Duka ${digits()}`, email: ownerEmail, password: 'maziwa-lala-2026', ownerPhone: phone }).expect(201)).body;
+    const made = (await http().post('/v1/sbg/vendors').send({ ...AGREED, address: 'Biashara Street 12, Nairobi', name: `Duka ${digits()}`, email: ownerEmail, password: 'maziwa-lala-2026', ownerPhone: phone }).expect(201)).body;
     owner = made.token.access_token as string;
     vendorId = made.vendorId as string;
   });
@@ -114,7 +114,7 @@ describe('a store’s developer, over the wire', () => {
     const phone2 = `+2547${digits()}`.slice(0, 13);
     const asked2 = await http().post('/v1/sbg/auth/phone/request').send({ phone: phone2 }).expect(201);
     await http().post('/v1/sbg/auth/phone/verify').send({ phone: phone2, code: asked2.body.code }).expect(201);
-    const other = (await http().post('/v1/sbg/vendors').send({ ...AGREED, name: `Duka ${digits()}`, email: `other-${digits()}@duka.example`, password: 'maziwa-lala-2026', ownerPhone: phone2 }).expect(201)).body.token.access_token as string;
+    const other = (await http().post('/v1/sbg/vendors').send({ ...AGREED, address: 'Biashara Street 12, Nairobi', name: `Duka ${digits()}`, email: `other-${digits()}@duka.example`, password: 'maziwa-lala-2026', ownerPhone: phone2 }).expect(201)).body.token.access_token as string;
     await http().get(`/v1/sbg/vendors/${vendorId}/activity`).set(bearer(other)).expect(403);
     // The owner sees when they last signed in.
     const list = (await http().get(`/v1/sbg/vendors/${vendorId}/developers`).set(bearer(owner)).expect(200)).body.items;

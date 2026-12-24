@@ -211,6 +211,7 @@ export const BG_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.shipperCodes.whoseAnotherBusiness': 'той е на друг бизнес',
   'refuse.shipperCodes.upToPackagesAreLabelled': 'До {MAX_LABELLED_PACKAGES} опаковки се етикетират една по една в един товар',
   'refuse.shippingPapersDoor.thisLoadHasNoCommercial': 'Този товар още няма търговска фактура',
+  'refuse.shippingPapersDoor.thisLoadHasNoPackingList': 'Този товар е заявен без ред за всеки вид колет, затова няма опаковъчен лист',
   'refuse.storeDeveloperDoor.aStoreSOwnRecords': 'Собствените записи на онлайн магазина са негови: купувачите му, кодовете му за вземане, съобщенията му към системите му. Служителите четат онлайн магазин в „Онлайн магазини“, а пратка — в „Намери пратка“',
   'refuse.storeDeveloperDoor.thisStoreIsNotYours': 'Този онлайн магазин не е Ваш, за да го разглеждате',
   'refuse.storeDeveloperDoor.theOwnerSeesWhoThe': 'Собственикът вижда кои са разработчиците на онлайн магазина',

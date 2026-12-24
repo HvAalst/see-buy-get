@@ -63,12 +63,21 @@ describe('a store has an account of its own, over the wire', () => {
     // A password that is easy to guess, and a signing secret of its own choosing that is short, are refused the same way.
     expect((await http().post('/v1/sbg/vendors').send({ ...AGREED, name: `Duka Bora ${u}`, email, password: 'DukaBora2026' })).body.code).toBe('PASSWORD_GUESSABLE');
     expect((await http().post('/v1/sbg/vendors').send({ ...AGREED, name: `Duka ${u}`, email, password, secret: '1234' })).body).toMatchObject({ code: 'VALIDATION_FAILED', params: { field: 'secret' } });
+    // 2026-12-24 — nor without an address: every invoice we make for it, and every note of what it sends, must carry it.
+    for (const address of [undefined, '', '   x ']) {
+      expect((await http().post('/v1/sbg/vendors').send({ ...AGREED, address, name: `Duka ${u}`, email, password })).body).toMatchObject({ code: 'FIELD_REQUIRED', params: { field: 'address' } });
+    }
     // Round 40 — and a number, verified by its code: none, or one never verified, makes no store either.
-    expect((await http().post('/v1/sbg/vendors').send({ ...AGREED, name: `Duka ${u}`, email, password })).body).toMatchObject({ code: 'PHONE_REQUIRED', params: { field: 'ownerPhone' } });
-    expect((await http().post('/v1/sbg/vendors').send({ ...AGREED, name: `Duka ${u}`, email, password, ownerPhone: '+254711000999' })).body.code).toBe('PHONE_NOT_VERIFIED');
+    // In its country's own parts, it is checked as every address is: a postcode that is not one is said so, by its field.
+    const parts = { country: 'NL', street: 'Keizersgracht', number: '123', postcode: '10155', town: 'Amsterdam' };
+    expect((await http().post('/v1/sbg/vendors').send({ ...AGREED, addressParts: parts, name: `Duka ${u}`, email, password })).body).toMatchObject({ code: 'VALIDATION_FAILED', params: { field: 'postcode' } });
+    expect((await http().post('/v1/sbg/vendors').send({ ...AGREED, addressParts: { country: 'NL' }, name: `Duka ${u}`, email, password })).status).toBe(400);
+    const address = 'Biashara Street 12, Nairobi';
+    expect((await http().post('/v1/sbg/vendors').send({ ...AGREED, address, name: `Duka ${u}`, email, password })).body).toMatchObject({ code: 'PHONE_REQUIRED', params: { field: 'ownerPhone' } });
+    expect((await http().post('/v1/sbg/vendors').send({ ...AGREED, address, name: `Duka ${u}`, email, password, ownerPhone: '+254711000999' })).body.code).toBe('PHONE_NOT_VERIFIED');
     expect(await stores()).toBe(before);
 
-    const made = (await http().post('/v1/sbg/vendors').send({ ...AGREED, name: `Duka Bora ${u}`, email: `  ${email.toUpperCase()} `, password, ownerPhone: await verifiedPhone() }).expect(201)).body;
+    const made = (await http().post('/v1/sbg/vendors').send({ ...AGREED, address: 'Biashara Street 12, Nairobi', name: `Duka Bora ${u}`, email: `  ${email.toUpperCase()} `, password, ownerPhone: await verifiedPhone() }).expect(201)).body;
     expect(made).toMatchObject({ name: `Duka Bora ${u}`, email });
     // The phone or browser that signed the store up is its first.
     expect(made.device).toBeTruthy();
@@ -115,7 +124,10 @@ describe('a store has an account of its own, over the wire', () => {
     const u = digits();
     const email = `owner.${u}@kiosk.example`;
     const password = 'chai-na-mandazi-7';
-    const made = (await http().post('/v1/sbg/vendors').send({ ...AGREED, name: `Kiosk ${u}`, email, password, ownerPhone: await verifiedPhone() }).expect(201)).body;
+    const made = (await http().post('/v1/sbg/vendors').send({ ...AGREED, addressParts: { country: 'NL', street: 'Keizersgracht', number: '123', postcode: '1015cj', town: 'Amsterdam' }, name: `Kiosk ${u}`, email, password, ownerPhone: await verifiedPhone() }).expect(201)).body;
+    // 2026-12-24 — an address given in its parts is kept as the one line every paper prints, and the parts are not kept beside it.
+    expect(made.address).toBe('Keizersgracht 123, 1015 CJ Amsterdam');
+    expect(made).not.toHaveProperty('addressParts');
     const device = made.device as string;
     const token = (await session(email, password, device).expect(201)).body.token.access_token as string;
     const rotate = (body: Record<string, unknown>, as = token) => http().post(`/v1/sbg/vendors/${made.vendorId}/secret/rotate`).set(bearer(as)).send(body);
@@ -266,7 +278,7 @@ describe('a store has an account of its own, over the wire', () => {
     const u = digits();
     const email = `guess.${u}@target.example`;
     const password = 'samaki-wa-kupaka-9';
-    const made = (await http().post('/v1/sbg/vendors').send({ ...AGREED, name: `Target ${u}`, email, password, ownerPhone: await verifiedPhone() }).expect(201)).body;
+    const made = (await http().post('/v1/sbg/vendors').send({ ...AGREED, address: 'Biashara Street 12, Nairobi', name: `Target ${u}`, email, password, ownerPhone: await verifiedPhone() }).expect(201)).body;
     const token = made.token.access_token as string;
 
     /* ---- the sign-in door: one wrong try each at twenty-one stores, never enough to lock any one of them ---- */
