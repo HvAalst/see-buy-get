@@ -38,6 +38,8 @@ export const AM_VALUES_COUNTERS: Record<keyof typeof EN_VALUES_COUNTERS, string>
   'counterAct.bookFreight': 'ጭነት አስያዘ',
   'counterAct.opened': 'ሱቁን ከፈተ',
   'counterAct.closed': 'ሱቁን ዘጋ',
+  'counterAct.openLonger': 'የዛሬውን የመዝጊያ ሰዓት አራዘመ',
+  'counterAct.usualClose': 'የዛሬውን የመዝጊያ ሰዓት ወደ መደበኛው መለሰ',
   'counterAct.sortParcel': 'እሽግ ለየ',
   'counterAct.dropBag': 'ከመንገድ የመጣ ከረጢት ተቀበለ',
   'counterAct.registerTote': 'አዲስ ከረጢት ጨመረ',

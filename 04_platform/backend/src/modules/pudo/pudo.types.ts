@@ -13,6 +13,7 @@ import type { RoadRouteCard, RoadRouteRef } from './border-routes.types';
 import { UnitHold } from './tamper.types';
 import { ApiHideProperty } from '@nestjs/swagger';
 import type { FormerName, NameRefused } from './former-names';
+import type { OpenLonger } from './open-longer';
 import type { Said } from './notice-words/say';
 import { SiteStop } from './site-stop';
 import type { ShopClosure } from './shop-closure';
@@ -208,6 +209,11 @@ export class Agent {
    * one over or called off is kept CLOSURE_KEPT_DAYS, then forgotten. Absent: it never planned one.
    */
   closures?: ShopClosure[];
+  /**
+   * 2026-12-24 — OPEN LONGER TODAY (open-longer.ts): the one day its closing time moved later, and until when. Counts for that day
+   * only (hours.ts openSpans); absent or another day's: the week's hours.
+   */
+  openLonger?: OpenLonger;
   /**
    * 2026-12-16 (E11) — THE CLOSED DAYS OF THE CLOSURES ALREADY FORGOTTEN, by calendar year (YYYY → days): a year's limit of closed days
    * holds after a closure is deleted. Days only, never why; a year over is forgotten too (shop-closure.ts closuresForgotten).

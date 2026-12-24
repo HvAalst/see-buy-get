@@ -38,6 +38,8 @@ export const BG_VALUES_COUNTERS: Record<keyof typeof EN_VALUES_COUNTERS, string>
   'counterAct.bookFreight': 'резервира товар',
   'counterAct.opened': 'отвори магазина',
   'counterAct.closed': 'затвори магазина',
+  'counterAct.openLonger': 'премести днешния час на затваряне по-късно',
+  'counterAct.usualClose': 'върна днешния час на затваряне към обичайния',
   'counterAct.sortParcel': 'сортира пратка',
   'counterAct.dropBag': 'прие чувал от пътя',
   'counterAct.registerTote': 'добави нов чувал',

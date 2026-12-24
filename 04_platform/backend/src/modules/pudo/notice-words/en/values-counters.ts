@@ -43,6 +43,8 @@ export const EN_VALUES_COUNTERS = {
   'counterAct.bookFreight': 'booked a load',
   'counterAct.opened': 'opened the shop',
   'counterAct.closed': 'closed the shop',
+  'counterAct.openLonger': 'moved today’s closing time later',
+  'counterAct.usualClose': 'set today’s closing time back to the usual one',
   'counterAct.sortParcel': 'sorted a parcel',
   'counterAct.dropBag': 'received a bag off the road',
   'counterAct.registerTote': 'added a new tote',

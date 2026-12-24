@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
 import { SiteWeek } from './fleet-site.types';
+import type { OpenLonger } from './open-longer';
+import { LongerView } from './open-longer.types';
 import { GeoPoint } from './pudo.types';
 
 /**
@@ -33,6 +35,11 @@ export interface HubContact {
    * their app regardless.
    */
   publish?: boolean;
+  /**
+   * 2026-12-24 — OPEN LONGER TODAY (open-longer.ts): the one day its closing time moved later, and until when. Said by its owner or a
+   * supervisor from the Hub app; counts for that day only.
+   */
+  openLonger?: OpenLonger;
   saidAt: string;
   saidBy: string;
 }
@@ -42,6 +49,8 @@ export class HubOpenNow {
   open: boolean;
   /** Open: until when today (HH:MM). */
   @ApiPropertyOptional() until?: string;
+  /** 2026-12-24 — open, and until later than its week's hours say: it said "open longer" for today. */
+  @ApiPropertyOptional() longer?: boolean;
   /** Closed: the day it next opens (sun … sat), at what time, and whether that is later today. Absent: not this week. */
   @ApiPropertyOptional() opensDay?: string;
   @ApiPropertyOptional() opensAt?: string;
@@ -75,6 +84,11 @@ export class HubContactView extends HubAtStop {
   @ApiPropertyOptional() publish?: boolean;
   @ApiPropertyOptional() saidAt?: string;
   @ApiPropertyOptional() saidBy?: string;
+  /**
+   * 2026-12-24 — what it may say about today's closing time, and what it said (open-longer.ts). Absent where its country turned this
+   * off, it keeps no hours today, or every later time has passed.
+   */
+  @ApiPropertyOptional({ type: LongerView }) longer?: LongerView;
   /** Said on every screen that shows it: the hub's own claim, published, and nobody checked it. */
   basis: string;
 }

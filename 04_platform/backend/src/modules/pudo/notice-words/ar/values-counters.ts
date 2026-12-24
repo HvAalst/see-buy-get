@@ -39,6 +39,8 @@ export const AR_VALUES_COUNTERS: Record<keyof typeof EN_VALUES_COUNTERS, string>
   'counterAct.bookFreight': 'حجز حمولة',
   'counterAct.opened': 'فتح المحل',
   'counterAct.closed': 'أغلق المحل',
+  'counterAct.openLonger': 'أخّر وقت الإغلاق اليوم',
+  'counterAct.usualClose': 'أعاد وقت الإغلاق اليوم إلى الوقت المعتاد',
   'counterAct.sortParcel': 'فرز طردًا',
   'counterAct.dropBag': 'استلم كيسًا من الطريق',
   'counterAct.registerTote': 'أضاف كيسًا جديدًا',

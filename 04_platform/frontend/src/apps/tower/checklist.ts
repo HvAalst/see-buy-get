@@ -14,7 +14,7 @@ export const CHECKLIST_ITEMS = ['unclaimed_goods', 'criminal_record'] as const;
  * 2026-12-17 (round 4) — a country's own figures, on the same list (backend country-checklist.ts SETTING_ITEMS): ticked and confirmed
  * the same way, with why in place of where the law is; never counted in the tick list's total, and the defaults hold until set.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer'] as const;
 export type ChecklistItem = (typeof CHECKLIST_ITEMS)[number] | (typeof SETTING_ITEMS)[number];
 export const isSetting = (item: ChecklistItem): boolean => (SETTING_ITEMS as readonly string[]).includes(item);
 
@@ -224,8 +224,14 @@ export interface AiAnswers {
 }
 export const AI_ANSWERS_DEFAULT: Readonly<AiAnswers> = { on: true };
 
+/** 2026-12-24 — whether a shop or a hub may move today's closing time later (backend country-checklist.ts OpenLongerRule): on until turned off. */
+export interface OpenLongerRule {
+  on: boolean;
+}
+export const OPEN_LONGER_DEFAULT: Readonly<OpenLongerRule> = { on: true };
+
 /** The defaults of one of the country's own figures, said while it set none. */
-export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours | BagsOvernight | CapitalCities | TownNames | SelfBilling | AiAnswers> = { waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT, bags_overnight: BAGS_OVERNIGHT_DEFAULT, capital_cities: CAPITAL_CITIES_DEFAULT, town_names: TOWN_NAMES_DEFAULT, self_billing: SELF_BILLING_DEFAULT, ai_answers: AI_ANSWERS_DEFAULT };
+export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours | BagsOvernight | CapitalCities | TownNames | SelfBilling | AiAnswers | OpenLongerRule> = { waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT, bags_overnight: BAGS_OVERNIGHT_DEFAULT, capital_cities: CAPITAL_CITIES_DEFAULT, town_names: TOWN_NAMES_DEFAULT, self_billing: SELF_BILLING_DEFAULT, ai_answers: AI_ANSWERS_DEFAULT, open_longer: OPEN_LONGER_DEFAULT };
 
 export const UNCLAIMED_NOTICES = ['app', 'letter', 'public'] as const;
 export const UNCLAIMED_AFTER = ['kept', 'charity', 'destroyed', 'sold'] as const;
@@ -324,6 +330,7 @@ export const ITEM_LABEL: Record<ChecklistItem, MessageKey> = {
   town_names: 'tower.checklist.item.town_names',
   self_billing: 'tower.checklist.item.self_billing',
   ai_answers: 'tower.checklist.item.ai_answers',
+  open_longer: 'tower.checklist.item.open_longer',
 };
 export const STATE_LABEL: Record<ChecklistState, MessageKey> = {
   open: 'tower.checklist.state.open',
@@ -373,6 +380,7 @@ export function answerLine(item: ChecklistItem, value: ChecklistAnswer['value'],
     return [t(v.on ? 'tower.checklist.self.lineOn' : 'tower.checklist.self.lineOff'), t(v.detailsFirst ? 'tower.checklist.self.lineFirst' : 'tower.checklist.self.lineNotFirst')].join(' ');
   }
   if (item === 'ai_answers') return t((value as Partial<AiAnswers>).on ?? AI_ANSWERS_DEFAULT.on ? 'tower.checklist.ai.lineOn' : 'tower.checklist.ai.lineOff');
+  if (item === 'open_longer') return t((value as Partial<OpenLongerRule>).on ?? OPEN_LONGER_DEFAULT.on ? 'tower.checklist.longer.lineOn' : 'tower.checklist.longer.lineOff');
   if (item === 'bags_overnight') {
     // 2026-12-18 (L97) — both switches said, each time (a value leaving one out reads its default).
     const v = { ...BAGS_OVERNIGHT_DEFAULT, ...(value as Partial<BagsOvernight>) };
@@ -453,6 +461,8 @@ export interface ChecklistDraft {
   detailsFirst: boolean;
   /** 2026-12-24 — AI answers in the help, on or off. */
   aiAnswers: boolean;
+  /** 2026-12-24 — a shop or a hub may move today's closing time later, on or off. */
+  openLonger: boolean;
   /** 2026-12-20 — the capital cities, as typed: always CAPITAL_CITIES_MOST boxes, the empty ones left out. */
   capitals: string[];
   /** 2026-12-20 — the town names merged, as typed: those set and TOWN_ROWS_SPARE empty pairs (more on a tap), up to TOWN_MERGES_MOST. */
@@ -487,6 +497,7 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
     selfBilling: v.on ?? SELF_BILLING_DEFAULT.on,
     detailsFirst: v.detailsFirst ?? SELF_BILLING_DEFAULT.detailsFirst,
     aiAnswers: v.on ?? AI_ANSWERS_DEFAULT.on,
+    openLonger: v.on ?? OPEN_LONGER_DEFAULT.on,
     capitals: Array.from({ length: CAPITAL_CITIES_MOST }, (_, i) => v.cities?.[i] ?? ''),
     towns: Array.from({ length: Math.min(TOWN_MERGES_MOST, (v.merges?.length ?? 0) + TOWN_ROWS_SPARE) }, (_, i) => ({ from: v.merges?.[i]?.from ?? '', to: v.merges?.[i]?.to ?? '' })),
     correctTowns: Array.from({ length: Math.min(TOWN_CORRECT_MOST, (v.correct?.length ?? 0) + TOWN_ROWS_SPARE) }, (_, i) => v.correct?.[i] ?? ''),
@@ -514,7 +525,7 @@ export function draftBlocker(item: ChecklistItem, d: ChecklistDraft): MessageKey
     if (!typed.length || typed.some((c) => c.length < CAPITAL_CITY_CHARS.least || c.length > CAPITAL_CITY_CHARS.most)) return 'tower.checklist.block.capitals';
     return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
   }
-  if (item === 'bags_overnight' || item === 'self_billing' || item === 'ai_answers') return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
+  if (item === 'bags_overnight' || item === 'self_billing' || item === 'ai_answers' || item === 'open_longer') return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
   // 2026-12-18 (L95) — the months: 0 (never) or a whole number from 6 to 60.
   if (item === 'criminal_record' && !monthsFit(d.months)) return 'tower.checklist.block.months';
   if (item === 'driver_hours') {
@@ -555,6 +566,7 @@ export function valueOf(item: ChecklistItem, d: ChecklistDraft): Record<string, 
   if (item === 'bags_overnight') return { ...d.bags };
   if (item === 'self_billing') return { on: d.selfBilling, detailsFirst: d.detailsFirst };
   if (item === 'ai_answers') return { on: d.aiAnswers };
+  if (item === 'open_longer') return { on: d.openLonger };
   if (item === 'town_names') return { merges: pairsTyped(d.towns), correct: correctTyped(d.correctTowns) };
   if (item === 'capital_cities') return { cities: d.capitals.map((c) => c.trim().replace(/\s+/g, ' ')).filter(Boolean) };
   if (item === 'unclaimed_goods') return { keptDays: Number(d.keptDays), notice: d.notice, after: d.after, shopDoes: d.shopDoes, returnToSender: d.returnToSender, senderPaysHolding: d.senderPaysHolding };

@@ -132,6 +132,10 @@ export function createAgentApi(sbg: SbgClient) {
     setAvailability: (did: string, open: boolean) =>
       sbg.request((c) => c.POST('/v1/sbg/agents/{did}/availability', { params: { path: { did } }, body: { open } })),
 
+    /** 2026-12-24 — today's closing time moved later by a step (30, 60 or 120 minutes), or back to the usual one (0). Today only. */
+    openLonger: (did: string, minutes: 0 | 30 | 60 | 120) =>
+      sbg.request((c) => c.POST('/v1/sbg/agents/{did}/open-longer', { params: { path: { did } }, body: { minutes } })),
+
     /** Publish this shop's per-parcel handling fee (open data — competition pressure). */
     setPrice: (did: string, price: number) =>
       sbg.request((c) => c.PATCH('/v1/sbg/agents/{did}/pricing', { params: { path: { did } }, body: { price } })),

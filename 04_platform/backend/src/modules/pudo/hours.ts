@@ -3,6 +3,8 @@ import { MIN_DAY_HOURS, MIN_OPEN_DAYS } from './pudo.config';
 import { closedDaysOf, closureAt, type ClosedDays, type ShopClosure } from './shop-closure';
 import { clockAt, momentAt } from './fleet-clock';
 import { hubClockReading } from './hub-clock';
+import { clockOfMinutes, longerChoices, longerEnd, LONGER_MOST, type OpenLonger } from './open-longer';
+import type { LongerView } from './open-longer.types';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 
@@ -87,6 +89,10 @@ interface OpenSpan {
   /** HH:MM it opens (later than the period's where a closure called off ended in it) and closes, on the shop's clock. */
   open: string;
   close: string;
+  /** The period as its week keeps it, minutes into its day (`to` past 1440 where it closes after midnight), and whether it is the day's last. */
+  from: number;
+  to: number;
+  last: boolean;
 }
 
 /**
@@ -94,8 +100,10 @@ interface OpenSpan {
  * A period belongs to the day it opens: a day it planned to be closed has none, the part past midnight included (as a holiday's
  * hours replace that day's on Google Business Profile). Where a closure was called off during a day, that day's periods are open
  * again from that moment (shop-closure.ts endedAt).
+ * 2026-12-24 — OPEN LONGER TODAY (open-longer.ts): on the one day the shop said so, its last period closes at the later time. Every
+ * reading of "open" comes through here, so the public pages, a driver's plan and a parcel's pickup time all follow by themselves.
  */
-function openSpans(hours: WeeklyHours | undefined, closures: readonly ShopClosure[] | undefined, zone: string | undefined, fromDay: string, days: number): OpenSpan[] {
+function openSpans(hours: WeeklyHours | undefined, closures: readonly ShopClosure[] | undefined, zone: string | undefined, fromDay: string, days: number, longer?: OpenLonger): OpenSpan[] {
   const z = zone ?? 'UTC';
   const out: OpenSpan[] = [];
   for (let i = 0; i < days; i += 1) {
@@ -105,30 +113,34 @@ function openSpans(hours: WeeklyHours | undefined, closures: readonly ShopClosur
     const closure = (closures ?? []).find((c) => !c.cancelledAt && c.from <= day && day <= c.to);
     const reopened = closure?.endedAt ? Date.parse(closure.endedAt) : undefined;
     if (closure && !(reopened !== undefined && Number.isFinite(reopened))) continue;
-    for (const p of periods) {
+    periods.forEach((p, k) => {
+      const last = k === periods.length - 1;
+      const later = last ? longerEnd(longer, day, p.from, p.to) : undefined;
       let start = momentAt(day, p.from, z);
-      const end = momentAt(day, p.to, z);
+      const end = momentAt(day, later ?? p.to, z);
       if (reopened !== undefined) start = Math.max(start, reopened);
-      if (end > start) out.push({ day, start, end, open: start === momentAt(day, p.from, z) ? p.open : clockAt(start, z).clock, close: p.close });
-    }
+      if (end > start) {
+        out.push({ day, start, end, open: start === momentAt(day, p.from, z) ? p.open : clockAt(start, z).clock, close: later !== undefined ? clockOfMinutes(later) : p.close, from: p.from, to: p.to, last });
+      }
+    });
   }
   return out;
 }
 
 /** The period a shop is open in at an instant, where it is: today's, or yesterday's that closes after midnight. */
-function spanAt(hours: WeeklyHours | undefined, closures: readonly ShopClosure[] | undefined, zone: string | undefined, t: number): OpenSpan | undefined {
+function spanAt(hours: WeeklyHours | undefined, closures: readonly ShopClosure[] | undefined, zone: string | undefined, t: number, longer?: OpenLonger): OpenSpan | undefined {
   const today = clockAt(t, zone ?? 'UTC').day;
-  return openSpans(hours, closures, zone, dayPlus(today, -1), 2).find((s) => s.start <= t && t < s.end);
+  return openSpans(hours, closures, zone, dayPlus(today, -1), 2, longer).find((s) => s.start <= t && t < s.end);
 }
 
 /**
  * Whether the shop is open at an instant: by its weekly hours and — 2026-12-15 — not on a day it planned to be closed (shop-closure.ts).
  * A day a shop planned to be closed never counts against its hours: the rule is asked of its weekly hours alone.
  * 2026-12-17 — on the shop's clock where `zone` is given (shopClock); in UTC where none can be said. Its periods (up to three a day),
- * and yesterday's past midnight.
+ * and yesterday's past midnight. 2026-12-24 — and until later on the one day it said "open longer" (`longer`).
  */
-export function isOpenAt(hours: WeeklyHours, date: Date, closures?: readonly ShopClosure[], zone?: string): boolean {
-  return Boolean(spanAt(hours, closures, zone, date.getTime()));
+export function isOpenAt(hours: WeeklyHours, date: Date, closures?: readonly ShopClosure[], zone?: string, longer?: OpenLonger): boolean {
+  return Boolean(spanAt(hours, closures, zone, date.getTime(), longer));
 }
 
 /** How far ahead the next opening is looked for: a week, past the longest closure there can be, twice over. */
@@ -142,9 +154,9 @@ const LOOK_AHEAD_DAYS = 70;
  * 2026-12-17 — on the shop's clock where `zone` is given (shopClock); in UTC where none can be said. After a lunch break, the
  * afternoon's period; past midnight, the period it is in.
  */
-export function nextOpenAt(hours: WeeklyHours, from: Date, closures?: readonly ShopClosure[], zone?: string): Date {
+export function nextOpenAt(hours: WeeklyHours, from: Date, closures?: readonly ShopClosure[], zone?: string, longer?: OpenLonger): Date {
   const t = from.getTime();
-  if (spanAt(hours, closures, zone, t)) return from; // already open → exact instant (preserve seconds)
+  if (spanAt(hours, closures, zone, t, longer)) return from; // already open → exact instant (preserve seconds)
   const today = clockAt(t, zone ?? 'UTC').day;
   const next = openSpans(hours, closures, zone, today, LOOK_AHEAD_DAYS).find((s) => s.start >= t);
   return next ? new Date(next.start) : from; // no schedule in the weeks ahead — fall back
@@ -157,9 +169,9 @@ const keepsHours = (hours: WeeklyHours | undefined): hours is WeeklyHours => Boo
  * Whether its hours (and its planned closures) say open now, on its clock. Undefined where they cannot say: no clock, or no hours
  * kept yet.
  */
-export function hoursSayOpen(a: { openingHours?: WeeklyHours; closures?: readonly ShopClosure[] }, zone: string | undefined, now: number): boolean | undefined {
+export function hoursSayOpen(a: { openingHours?: WeeklyHours; closures?: readonly ShopClosure[]; openLonger?: OpenLonger }, zone: string | undefined, now: number): boolean | undefined {
   if (!zone || !keepsHours(a.openingHours)) return undefined;
-  return isOpenAt(a.openingHours, new Date(now), a.closures, zone);
+  return isOpenAt(a.openingHours, new Date(now), a.closures, zone, a.openLonger);
 }
 
 /**
@@ -168,7 +180,7 @@ export function hoursSayOpen(a: { openingHours?: WeeklyHours; closures?: readonl
  * the hours cannot say (no clock, no hours kept), the switch and its plan alone. When the switch and the hours disagree, the
  * shop is told on its own screen where it sets open or closed (`hoursSayOpen` on its record) — never by a notice.
  */
-export function openNow(a: { openState?: string; openingHours?: WeeklyHours; closures?: readonly ShopClosure[] }, zone: string | undefined, now: number): boolean {
+export function openNow(a: { openState?: string; openingHours?: WeeklyHours; closures?: readonly ShopClosure[]; openLonger?: OpenLonger }, zone: string | undefined, now: number): boolean {
   if (a.openState !== 'open' || closureAt(a.closures, now, zone)) return false;
   return hoursSayOpen(a, zone, now) !== false;
 }
@@ -179,7 +191,7 @@ export function openNow(a: { openState?: string; openingHours?: WeeklyHours; clo
  * the shop they will drop off at tomorrow, so the Send app's picker chooses by the shop's switch and its plan, and carries this
  * reading beside it (`openNow`, `opensAt` on the shop card) only to say it.
  */
-export function shownOpenState(a: { openState?: string; openingHours?: WeeklyHours; closures?: readonly ShopClosure[]; location?: { lat?: number; lng?: number } }, country: string | undefined, now: number): 'open' | 'closed' {
+export function shownOpenState(a: { openState?: string; openingHours?: WeeklyHours; closures?: readonly ShopClosure[]; openLonger?: OpenLonger; location?: { lat?: number; lng?: number } }, country: string | undefined, now: number): 'open' | 'closed' {
   return openNow(a, shopClock(country, a.location, now), now) ? 'open' : 'closed';
 }
 
@@ -190,7 +202,7 @@ export function shownOpenState(a: { openState?: string; openingHours?: WeeklyHou
  * No `opensAt` where its switch is off ("close for now" has no hour to say) or no one clock can be said for it.
  */
 export function openNowAndNext(
-  a: { openState?: string; openingHours?: WeeklyHours; closures?: readonly ShopClosure[]; location?: { lat?: number; lng?: number } },
+  a: { openState?: string; openingHours?: WeeklyHours; closures?: readonly ShopClosure[]; openLonger?: OpenLonger; location?: { lat?: number; lng?: number } },
   country: string | undefined,
   now: number,
 ): { openNow: boolean; opensAt?: { day: Weekday; at: string; today: boolean } } {
@@ -208,15 +220,41 @@ const OPENS_LOOK_AHEAD_DAYS = 14;
  * A shop's hours on the day `i` days after today on its clock: its periods that day (`[open, close]`, a close after midnight as
  * the clock shows it), none where its week skips the day or it planned to be closed that day.
  */
-export function hoursOnDay(a: { openingHours?: WeeklyHours; closures?: readonly ShopClosure[] }, zone: string, now: number, i: number): { day: Weekday; periods: Array<[string, string]> } | null {
+export function hoursOnDay(a: { openingHours?: WeeklyHours; closures?: readonly ShopClosure[]; openLonger?: OpenLonger }, zone: string, now: number, i: number): { day: Weekday; periods: Array<[string, string]> } | null {
   const ymd = dayPlus(clockAt(now, zone).day, i);
-  const spans = openSpans(a.openingHours, a.closures, zone, ymd, 1);
+  const spans = openSpans(a.openingHours, a.closures, zone, ymd, 1, a.openLonger);
   return spans.length ? { day: weekdayOf(ymd), periods: spans.map((s) => [s.open, s.close] as [string, string]) } : null;
 }
 
 /** Until when a shop open by its hours now stays open, on its clock (HH:MM): the close of the period it is in. */
-export function openUntil(a: { openingHours?: WeeklyHours; closures?: readonly ShopClosure[] }, zone: string, now: number): string | undefined {
-  return spanAt(a.openingHours, a.closures, zone, now)?.close;
+export function openUntil(a: { openingHours?: WeeklyHours; closures?: readonly ShopClosure[]; openLonger?: OpenLonger }, zone: string, now: number): string | undefined {
+  return spanAt(a.openingHours, a.closures, zone, now, a.openLonger)?.close;
+}
+
+/**
+ * 2026-12-24 — WHAT A SHOP MAY SAY ABOUT TODAY'S CLOSING TIME, AND WHAT IT SAID (open-longer.ts). The day is the one whose closing
+ * can still move: yesterday's while its last period — one past midnight, or one kept open longer — is not yet two hours behind;
+ * today's otherwise. The later times on offer are the usual close plus each step: never past the next morning's opening, never one
+ * already behind. Nothing where no clock can be said, the day has no hours (its week skips it, or it planned to be closed), or every
+ * later time has passed and none was said.
+ */
+export function longerOf(a: { openingHours?: WeeklyHours; closures?: readonly ShopClosure[]; openLonger?: OpenLonger }, zone: string | undefined, now: number): LongerView | undefined {
+  if (!zone) return undefined;
+  const today = clockAt(now, zone).day;
+  const yesterday = dayPlus(today, -1);
+  const usual = openSpans(a.openingHours, a.closures, zone, yesterday, 3);
+  const lastOf = (day: string): OpenSpan | undefined => usual.find((s) => s.day === day && s.last);
+  const saidOf = (s: OpenSpan): number | undefined => longerEnd(a.openLonger, s.day, s.from, s.to);
+  const stillMoves = (s: OpenSpan): boolean => momentAt(s.day, Math.max(saidOf(s) ?? 0, s.to + LONGER_MOST), zone) > now;
+  const before = lastOf(yesterday);
+  const span = before && stillMoves(before) ? before : lastOf(today);
+  if (!span) return undefined;
+  const next = usual.find((s) => s.day === dayPlus(span.day, 1));
+  const choices = longerChoices(span.to, next ? next.from + 1440 : span.to + LONGER_MOST, (end) => momentAt(span.day, end, zone) > now);
+  const said = saidOf(span);
+  const until = said !== undefined && momentAt(span.day, said, zone) > now ? clockOfMinutes(said) : undefined;
+  if (!choices.length && !until) return undefined;
+  return { day: span.day, usual: span.close, ...(until ? { until } : {}), choices };
 }
 
 /**
@@ -314,7 +352,7 @@ export function hoursAsSet(input: unknown): WeeklyHours {
  * day within a fortnight its week opens and it did not plan to be closed. Undefined where none is known. Asked only of a shop closed
  * now ("near you", and the shop picker's "Closed now, opens at 08:00").
  */
-export function nextOpening(a: { openingHours?: WeeklyHours; closures?: readonly ShopClosure[] }, zone: string, now: number): { day: Weekday; at: string; today: boolean } | undefined {
+export function nextOpening(a: { openingHours?: WeeklyHours; closures?: readonly ShopClosure[]; openLonger?: OpenLonger }, zone: string, now: number): { day: Weekday; at: string; today: boolean } | undefined {
   const today = clockAt(now, zone).day;
   const next = openSpans(a.openingHours, a.closures, zone, today, OPENS_LOOK_AHEAD_DAYS + 1).find((s) => s.start > now);
   return next ? { day: weekdayOf(next.day), at: next.open, today: next.day === today } : undefined;

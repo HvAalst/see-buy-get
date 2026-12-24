@@ -1,5 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { aiAnswersOn, bagsOvernightOf, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, returnToSenderOn, selfBillingOn, senderPaysHoldingOn } from './country-checklist';
+import { aiAnswersOn, bagsOvernightOf, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, openLongerOn, returnToSenderOn, selfBillingOn, senderPaysHoldingOn } from './country-checklist';
 import { criminalRecordAsked, criminalRecordCountries, driverHoursBad, driverHoursOf, DRIVER_HOURS_DEFAULT, hoursForVehicle, ruleBookOf, vehicleIsHeavy, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 
 /*
@@ -121,6 +121,7 @@ describe('a country’s tick list', () => {
       { item: 'town_names', state: 'open', changes: [] },
       { item: 'self_billing', state: 'open', changes: [] },
       { item: 'ai_answers', state: 'open', changes: [] },
+      { item: 'open_longer', state: 'open', changes: [] },
     ]);
     // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
     for (const bad of [
@@ -373,6 +374,17 @@ describe('a country’s tick list', () => {
     expect(aiAnswersOn('NL')).toBe(true);
     list.confirm('NL', 'ai_answers', boris, NOW);
     expect([aiAnswersOn('nl'), aiAnswersOn('KE')]).toEqual([false, true]);
+    expect(list.view('NL').total).toBe(lines);
+  });
+
+  it('2026-12-24 (L104) — a shop or a hub open longer today: on in every country until two of its staff turn it off; never a line of readiness', () => {
+    const lines = list.view('NL').total;
+    expect([openLongerOn('NL'), openLongerOn(undefined)]).toEqual([true, true]);
+    expect(() => list.tick('NL', 'open_longer', { value: { on: 'no' }, source: 'The town fixes closing times' }, amina, NOW)).toThrow();
+    list.tick('NL', 'open_longer', { value: { on: false }, source: 'The town fixes closing times' }, amina, NOW);
+    expect(openLongerOn('NL')).toBe(true);
+    list.confirm('NL', 'open_longer', boris, NOW);
+    expect([openLongerOn('nl'), openLongerOn('KE')]).toEqual([false, true]);
     expect(list.view('NL').total).toBe(lines);
   });
 

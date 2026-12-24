@@ -38,6 +38,8 @@ export const SW_VALUES_COUNTERS: Record<keyof typeof EN_VALUES_COUNTERS, string>
   'counterAct.bookFreight': 'aliweka nafasi ya mzigo',
   'counterAct.opened': 'alifungua duka',
   'counterAct.closed': 'alifunga duka',
+  'counterAct.openLonger': 'alisogeza mbele saa ya kufunga ya leo',
+  'counterAct.usualClose': 'alirudisha saa ya kufunga ya leo kuwa ya kawaida',
   'counterAct.sortParcel': 'alipanga kifurushi',
   'counterAct.dropBag': 'alipokea mfuko kutoka barabarani',
   'counterAct.registerTote': 'aliongeza mfuko mpya',

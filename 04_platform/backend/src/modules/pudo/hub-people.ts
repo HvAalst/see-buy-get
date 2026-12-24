@@ -21,9 +21,10 @@ export type HubHand = 'owner' | HubRole;
  * clock the hub keeps, and the hour its wall screens take a new version — the hub's settings, its owner's alone. 2026-12-14 —
  * `readEarnings`: what the hub was paid, its owner's alone, as its fee is (the lesson says so: "the fee and the hub's money stay
  * with the owner"). 2026-12-15 — E9: the owner may let a supervisor read it, one by one (ShopStaffService.readsEarnings asks that at
- * the door); by role alone it stays the owner's, and a clerk never reads it.
+ * the door); by role alone it stays the owner's, and a clerk never reads it. 2026-12-24 — `openLonger`: today's closing time moved
+ * later on a busy day (open-longer.ts), the owner's and a supervisor's: whoever leads the floor decides it, a clerk never.
  */
-export type HubAct = 'setCutOffs' | 'managePeople' | 'readAllCounts' | 'setRoles' | 'pairWall' | 'readFloorLog' | 'setClock' | 'setWallHour' | 'readEarnings';
+export type HubAct = 'setCutOffs' | 'managePeople' | 'readAllCounts' | 'setRoles' | 'pairWall' | 'readFloorLog' | 'setClock' | 'setWallHour' | 'readEarnings' | 'openLonger';
 
 /** The acts only the owner does. */
 const OWNER_ONLY: ReadonlySet<HubAct> = new Set<HubAct>(['setRoles', 'setClock', 'setWallHour', 'readEarnings']);

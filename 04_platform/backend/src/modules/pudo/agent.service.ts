@@ -24,7 +24,8 @@ import { ACCOUNT_CODES } from '../../foundation/books/books.types';
 import { Geocoder, GEOCODER, type PlacedFrom } from './geocoder';
 import { countryOfSite, requireCountryCode } from './country';
 import { MediaService } from './media.service';
-import { fullDaysOf, hoursAsSet, meetsHoursRule, shopClock } from './hours';
+import { fullDaysOf, hoursAsSet, longerOf, meetsHoursRule, shopClock } from './hours';
+import type { LongerView } from './open-longer.types';
 import { closureAt, closureCalledOff, closureOverlapping, closurePlanned, closureShortened, closuresForgotten, closuresKept, daySaid, lastDayOf, liveClosure, type ShopClosure } from './shop-closure';
 import { locatedByOf } from './shop-set-up';
 import { Agent, AgentRequirements, AgentStatus, GeoPoint, KycDocuments, ShelfConfig, SiteToolsView, WeeklyHours } from './pudo.types';
@@ -33,7 +34,7 @@ import { licenceDay, licenceStopped, requireLicenceDate, shopLicenceStanding, LI
 import { codeSaid } from './notice-words/codes';
 import { refuseBsn } from './id-numbers';
 import { cityNamed } from './fact-days';
-import { criminalRecordAsked, recordDueAgain, recordKeepsWorking } from './country-checklist';
+import { criminalRecordAsked, openLongerOn, recordDueAgain, recordKeepsWorking } from './country-checklist';
 import { nameRefusedBack, renameChecked, renamedTo } from './former-names';
 import { addressChangedFrom, assertPinAskable, SiteStop, SiteStopBook, stoppedAt, stopWhy, type SitePinAskedTold, type SiteStaffStep, type SiteStopShown } from './site-stop';
 
@@ -708,6 +709,41 @@ export class AgentService {
     // Its hours meet the rule again: what it was told of hours below it is let go.
     if (meetsHoursRule(openingHours)) delete agent.hoursShortToldFor;
     this.agents.set(did, agent); // mutated in place — re-stored so the record is kept
+    return agent;
+  }
+
+  /* --- 2026-12-24 — open longer today (open-longer.ts) --- */
+
+  /**
+   * What the shop may say about today's closing time, and what it said: the later times still on offer, on its own clock. Nothing
+   * where its country turned this off, where it is closed for now by its own switch (that has no hour to move), or where today has
+   * no closing time to move (hours.ts longerOf).
+   */
+  longerOf(agent: Agent, now: number = Date.now()): LongerView | undefined {
+    if (!openLongerOn(this.countryOf(agent)) || agent.openState !== 'open') return undefined;
+    return longerOf(agent, this.clockOf(agent, now), now);
+  }
+
+  /**
+   * THE SHOP STAYS OPEN LONGER TODAY, by one of the steps on offer — or closes at its usual time again (`minutes` 0, never refused).
+   * Refused before anything is written: where its country turned this off, and where that step is not on offer now. Today only: the
+   * record names its day, and tomorrow the week's hours count again by themselves.
+   */
+  openLonger(did: string, minutes: number, now: number = Date.now()): Agent {
+    const agent = this.require(did);
+    if (!minutes) {
+      if (agent.openLonger) {
+        delete agent.openLonger;
+        this.agents.set(did, agent);
+      }
+      return agent;
+    }
+    if (!openLongerOn(this.countryOf(agent))) throw refused('INVALID_STATE', said('refuse.openLonger.notHere'));
+    const view = this.longerOf(agent, now);
+    const choice = view?.choices.find((c) => c.minutes === minutes);
+    if (!view || !choice) throw refused('INVALID_STATE', said('refuse.openLonger.nothingToMove'), { field: 'minutes' });
+    agent.openLonger = { day: view.day, until: choice.until, at: new Date(now).toISOString() };
+    this.agents.set(did, agent);
     return agent;
   }
 

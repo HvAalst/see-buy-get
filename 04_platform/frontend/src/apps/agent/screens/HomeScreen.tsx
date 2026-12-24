@@ -30,6 +30,7 @@ import { DeclarationCard } from '../../../shared/DeclarationCard';
 import { InvoiceDetailsFirst, useDetailsFirst } from '../../../shared/InvoiceDetailsFirst';
 import { RecordDeclarationCard } from '../../../shared/RecordDeclarationCard';
 import type { SbgClient } from '../../../lib/sbg';
+import { longerLine, OpenLonger } from '../../../shared/OpenLonger';
 import { ComingInCard } from './ComingInCard';
 import { TakeOutRow, TakeOutSheet } from './TakeOutSheet';
 import { CashUpRow, CashUpSheet } from './CashUpSheet';
@@ -93,6 +94,24 @@ const DAYS: Array<{ key: Weekday; labelKey: MessageKey }> = [
 ];
 
 type SheetKind = 'topup' | 'takeout' | 'cashup' | 'price' | 'close' | 'photo' | 'location' | 'address' | 'hours' | 'closures' | 'name' | 'people' | 'tools' | 'materials' | 'learn' | 'screens' | null;
+
+/**
+ * WHERE MY SHOP SAYS OPEN OR CLOSED, what the shop does about it: "Close for now" (asked first) or "Reopen the shop" — and,
+ * 2026-12-24, "Stay open longer today": on a busy day today's closing time moves later in two taps, by the owner or whoever works
+ * the counter (shared/OpenLonger.tsx). That link is there only while the server says a later time can still be chosen.
+ */
+export function ShopOpenActions({ agent, busy, onCloseAsk, actions }: { agent: AgentView | null | undefined; busy: string | null; onCloseAsk: () => void; actions: Pick<AgentActions, 'setOpen' | 'openLonger'> }) {
+  const t = useT();
+  const open = agent?.openState !== 'closed';
+  return (
+    <div class="home__shopactions">
+      <Button variant="link" icon={open ? 'close' : 'home'} full={false} onClick={() => (open ? onCloseAsk() : void actions.setOpen(true))} busy={busy === 'open'}>
+        {open ? t('agent.home.closeForNow') : t('agent.home.reopen')}
+      </Button>
+      <OpenLonger longer={agent?.longer} busy={busy === 'longer'} onChoose={(minutes) => void actions.openLonger(minutes)} />
+    </div>
+  );
+}
 
 /**
  * The PUDO's operational cockpit (My shop). Action-first: shop identity + status at the top, the wallet the
@@ -240,13 +259,15 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
                 {openHoursLine(agent, t)}
               </p>
             ) : null}
+            {/* 2026-12-24 — open longer today: said where it says open or closed, a live fact for whoever is at the counter. */}
+            {longerLine(agent?.longer, t) ? (
+              <p class="shophead__meta" role="status">
+                {longerLine(agent?.longer, t)}
+              </p>
+            ) : null}
           </div>
         </div>
-        <div class="home__shopactions">
-          <Button variant="link" icon={open ? 'close' : 'home'} full={false} onClick={() => (open ? setSheet('close') : void actions.setOpen(true))} busy={state.busy === 'open'}>
-            {open ? t('agent.home.closeForNow') : t('agent.home.reopen')}
-          </Button>
-        </div>
+        <ShopOpenActions agent={agent} busy={state.busy} onCloseAsk={() => setSheet('close')} actions={actions} />
       </Card>
 
       <ShopMoney agent={agent} staff={staff} onTopUp={() => setSheet('topup')} />

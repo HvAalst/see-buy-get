@@ -39,6 +39,8 @@ export const FR_VALUES_COUNTERS: Record<keyof typeof EN_VALUES_COUNTERS, string>
   'counterAct.bookFreight': 'a réservé un chargement',
   'counterAct.opened': 'a ouvert le point relais',
   'counterAct.closed': 'a fermé le point relais',
+  'counterAct.openLonger': 'a repoussé l’heure de fermeture d’aujourd’hui',
+  'counterAct.usualClose': 'a remis l’heure de fermeture d’aujourd’hui à l’heure habituelle',
   'counterAct.sortParcel': 'a trié un colis',
   'counterAct.dropBag': 'a reçu un sac venu de la route',
   'counterAct.registerTote': 'a ajouté un nouveau sac',

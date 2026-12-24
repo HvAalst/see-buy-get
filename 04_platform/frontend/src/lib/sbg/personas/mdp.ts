@@ -151,6 +151,10 @@ export function createMdpApi(sbg: SbgClient) {
     setContact: (mdpId: string, body: { openingHours?: Record<string, { open: string; close: string } | null> | null; phone?: string; phoneAlt?: string; askFor?: string; gate?: string; email?: string; publish?: boolean }) =>
       sbg.request((c) => c.PUT('/v1/sbg/mdps/{id}/contact', { params: { path: { id: mdpId } }, body: body as never })),
 
+    /** 2026-12-24 — today's closing time moved later by a step (30, 60 or 120 minutes), or back to the usual one (0): its owner's and a supervisor's. */
+    openLonger: (mdpId: string, minutes: 0 | 30 | 60 | 120) =>
+      sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/open-longer', { params: { path: { id: mdpId } }, body: { minutes } })),
+
     /**
      * 2026-11-02 — what its floor holds against its space (the owner: "shouldn't a hub also declare its space?"): bags
      * waiting to be sorted and going out, of its places; parcels sorted today, of its day's. Its people read it too.

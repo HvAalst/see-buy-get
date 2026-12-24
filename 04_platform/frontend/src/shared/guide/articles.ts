@@ -343,6 +343,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'shop-place-hours-photo', apps: ['agent'], group: 'start', steps: 4, notes: ['note', 'note', 'note', 'note', 'note', 'note', 'note'] },
   // 2026-12-15 (E6) — a holiday planned ahead, never shorter hours: its days, who is told, and that no shop is closed by itself.
   { id: 'shop-closures', apps: ['agent'], group: 'daily', steps: 4, notes: ['note', 'note', 'note', 'careful', 'note'] },
+  // 2026-12-24 — a busy day: today's closing time moved later in two taps, in a shop and in a hub; it ends by itself.
+  { id: 'open-longer', apps: ['agent', 'mdp'], group: 'daily', steps: 4, notes: ['note', 'note', 'careful', 'note'] },
   { id: 'site-tools', apps: ['agent', 'mdp'], group: 'start', steps: 6, notes: ['note', 'careful'] },
   { id: 'trading-licence-renewal', apps: ['agent'], group: 'account', steps: 4, notes: ['careful', 'note'] },
   { id: 'shop-records', apps: ['agent'], group: 'daily', steps: 5 },

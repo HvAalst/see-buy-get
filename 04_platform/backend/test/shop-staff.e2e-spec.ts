@@ -142,6 +142,22 @@ describe('the people at a shop’s counter, over the wire', () => {
     const parcel = (await http().get(`/v1/sbg/parcels/${theirs.parcelId}`).set(operator).expect(200)).body;
     expect(JSON.stringify(parcel)).not.toContain('Wanjiru');
 
+    // 2026-12-24 — TODAY'S CLOSING TIME MOVED LATER (open-longer.ts): by whoever works the counter, as "close for now" is; never
+    // SeeBuyGet staff in the shop's name; kept in "Who did what". Its days end at 21:59 here, so two hours later is still ahead
+    // whenever this runs.
+    const longer = (who: Record<string, string>, minutes: number) => http().post(`/v1/sbg/agents/${shop.did}/open-longer`).set(who).send({ minutes });
+    const late = { open: '12:00', close: '21:59' };
+    await http().post(`/v1/sbg/agents/${shop.did}/hours`).set(shop.owner).send({ openingHours: { sun: late, mon: late, tue: late, wed: late, thu: late, fri: late, sat: late } }).expect(201);
+    expect((await longer(operator, 120).expect(403)).body.detail).toMatch(/A shop sets its own/);
+    await longer(staff, 45).expect(400);
+    expect((await longer(staff, 120).expect(201)).body.longer).toMatchObject({ usual: '21:59', until: '23:59' });
+    expect((await http().get(`/v1/sbg/agents/${shop.did}`).set(staff).expect(200)).body.longer).toMatchObject({ until: '23:59' });
+    expect((await longer(shop.owner, 0).expect(201)).body.longer?.until).toBeUndefined();
+    expect((await http().get('/v1/sbg/shop/counter-log').set(shop.owner).expect(200)).body.slice(0, 2)).toEqual([
+      expect.objectContaining({ act: 'set today’s closing time back to the usual one', by: 'the owner', staff: false }),
+      expect.objectContaining({ act: 'moved today’s closing time later', by: 'Wanjiru', staff: true }),
+    ]);
+
     // Taken out: their session ends on its next request, and they cannot open another; what they took and passed of a
     // lesson at this shop goes with them (2026-12-14, training slice 2).
     // “Trained” beside them on the owner's sheet: the lessons they passed here, in the sheet's language; only while working.
@@ -280,6 +296,21 @@ describe('the people at a shop’s counter, over the wire', () => {
     expect((await log(clerkSession).expect(403)).body.detail).toMatch(/a supervisor the clerks’ lines/);
     expect((await log(operator).expect(403)).body.detail).toMatch(/the hub’s own/);
 
+    // 2026-12-24 — TODAY'S CLOSING TIME MOVED LATER (open-longer.ts): the owner's and a supervisor's — never a clerk's, and never
+    // SeeBuyGet staff in the hub's name; kept in "Who did what" under who did it. Nothing to move until the hub has said its hours.
+    const longer = (who: Record<string, string>, minutes: number) => http().post(`/v1/sbg/mdps/${hub.mdpId}/open-longer`).set(who).send({ minutes });
+    expect((await longer(owner, 120).expect(400)).body.detail).toMatch(/cannot be moved to that/);
+    const late = { open: '12:00', close: '21:59' };
+    await http().put(`/v1/sbg/mdps/${hub.mdpId}/contact`).set(owner).send({ openingHours: { sun: late, mon: late, tue: late, wed: late, thu: late, fri: late, sat: late } }).expect(200);
+    expect((await longer(operator, 120).expect(403)).body.detail).toMatch(/A hub writes its own hours/);
+    expect((await longer(clerkSession, 120).expect(403)).body.detail).toMatch(/owner or a supervisor keeps the hub open longer/);
+    await longer(supervisor, 45).expect(400);
+    expect((await longer(supervisor, 120).expect(201)).body.longer).toMatchObject({ usual: '21:59', until: '23:59' });
+    expect((await http().get(`/v1/sbg/mdps/${hub.mdpId}/contact`).set(clerkSession).expect(200)).body.longer).toMatchObject({ until: '23:59' });
+    expect((await longer(owner, 0).expect(201)).body.longer?.until).toBeUndefined();
+    const moved = ((await log(owner).expect(200)).body as Array<{ act: string; by: string }>).filter((r) => /closing time/.test(r.act)).map((r) => `${r.by} ${r.act}`);
+    expect(moved.sort()).toEqual(['Baraka moved today’s closing time later', 'the owner set today’s closing time back to the usual one']);
+
     // 2026-12-09 — who is signed in, read again by the phone when the hub's live view names them (weakness A): the owner as the
     // owner, a person in their role as it stands now — a role changed counts at once — and somebody taken out is signed out.
     const me = (who: Record<string, string>) => http().get('/v1/sbg/hub/me').set(who);
@@ -314,7 +345,7 @@ describe('the people at a shop’s counter, over the wire', () => {
           if (Reflect.getMetadata(AT_THE_COUNTER_KEY, h) !== true) continue;
           marked.push(`${VERB[Reflect.getMetadata(METHOD_METADATA, h) as number]} ${base}/${String(Reflect.getMetadata(PATH_METADATA, h))}`);
           // The controllers whose acts the counter's own record keeps (CounterLogInterceptor).
-          if (['SbgController', 'BagClosureController', 'TamperController', 'HubArrivalController', 'BusinessDoorController', 'ClosedBoxController'].includes(type.name)) handlers.add(name);
+          if (['SbgController', 'BagClosureController', 'TamperController', 'HubArrivalController', 'BusinessDoorController', 'ClosedBoxController', 'HubContactController'].includes(type.name)) handlers.add(name);
         }
       }
     }
@@ -349,6 +380,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         // 2026-11-18 — where this counter can send a parcel abroad (parcels across a border, step 2b)
         'GET sbg/agents/:did/abroad',
         'POST sbg/agents/:did/ping', 'POST sbg/agents/:did/availability',
+        // 2026-12-24 — today's closing time moved later: the counter's, as "close for now" is; at a hub the door asks the role inside
+        'POST sbg/agents/:did/open-longer', 'POST sbg/mdps/:id/open-longer',
         // bags
         'POST sbg/totes/:code/assign', 'POST sbg/totes/:code/fill', 'POST sbg/totes/:code/load', 'POST sbg/totes/:code/release', 'GET sbg/totes/:code', 'GET sbg/totes/:code/tag',
         // 2026-12-03 — a bag's QR code and check code, shown on the screen of the place it stands at; a hub prints a new tag

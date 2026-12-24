@@ -14,6 +14,7 @@ import { SbgController } from './pudo.controller';
 import { QuoteController } from './quote.controller';
 import { CarController } from './car.controller';
 import { CarKeyGuard } from './car-key.guard';
+import { HubContactController } from './hub-contact.controller';
 import { HubSpaceController } from './hub-space.controller';
 import { ShopStaffController } from './shop-staff.controller';
 import { WallScreenController } from './wall-screen.controller';
@@ -37,7 +38,7 @@ import { RATE_LIMIT_KEY, RateLimitGuard } from '../../foundation/http/rate-limit
  * This reads the door itself — of every controller the product has — so that a role taken off one of these fails
  * here rather than in production.
  */
-const CONTROLLERS = [SbgController, QuoteController, DocumentLinkController, ConversationController, AccountController, MediaController, AccountMoveController, IdDisputeController, CarController, HubSpaceController, ShopStaffController, WallScreenController, TvController, BusinessScreenController, ShopScreenController];
+const CONTROLLERS = [SbgController, QuoteController, DocumentLinkController, ConversationController, AccountController, MediaController, AccountMoveController, IdDisputeController, CarController, HubSpaceController, ShopStaffController, WallScreenController, TvController, BusinessScreenController, ShopScreenController, HubContactController];
 const VERB: Record<number, string> = { [RequestMethod.GET]: 'GET', [RequestMethod.POST]: 'POST', [RequestMethod.PATCH]: 'PATCH', [RequestMethod.PUT]: 'PUT', [RequestMethod.DELETE]: 'DELETE' };
 
 interface Door {
@@ -98,9 +99,10 @@ describe('who the door lets in', () => {
 
   /**
    * What is received and sorted at it: the hub's own people (2026-12-09, the owner: "the SeeBuyGet office doesn't receive bags") —
-   * staff pass the role check and are refused by name inside (pudo.controller.ts).
+   * staff pass the role check and are refused by name inside (pudo.controller.ts). 2026-12-24 — the same for today's closing time
+   * moved later: its owner or a supervisor (hub-contact.controller.ts).
    */
-  it.each(['POST sbg/mdps/:id/drop-bag', 'POST sbg/mdps/:id/sort'])('%s is for a hub', (route) => {
+  it.each(['POST sbg/mdps/:id/drop-bag', 'POST sbg/mdps/:id/sort', 'POST sbg/mdps/:id/open-longer'])('%s is for a hub', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['mdp', 'operator'] });
   });
 
@@ -290,6 +292,7 @@ describe('who the door lets in', () => {
         'POST sbg/agents/:did/ping',
         'POST sbg/agents/:did/availability',
         'POST sbg/agents/:did/hours',
+        'POST sbg/agents/:did/open-longer',
         'POST sbg/agents/:did/shelf',
         'POST sbg/agents/:did/location',
         'POST sbg/agents/:did/address',
@@ -460,9 +463,9 @@ describe('who the door lets in', () => {
 
   // 2026-12-09 — one fewer: `vehicles/:id/ground` gave way to staff's out-of-service order, staff's alone (w2-fleet 1, above);
   // and the shop's and the hub's own rename (P3) — 124; and the shop's own address, placed again when it changes (w6-hub round 2) — 125; and a driver’s road said done, at its end (2026-12-22) — 126.
-  it('…and that is 127 of them, none listed twice', () => {
+  it('…and that is 129 of them, none listed twice', () => {
     const listed = OWN.flatMap(([, , routes]) => routes);
-    expect(listed).toHaveLength(128);
+    expect(listed).toHaveLength(129);
     expect(new Set(listed).size).toBe(listed.length);
   });
 

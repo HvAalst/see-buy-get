@@ -1299,6 +1299,15 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
           </label>
           <p class="chint">{t('tower.checklist.ai.onHint')}</p>
         </div>
+      ) : item === 'open_longer' ? (
+        // 2026-12-24 — whether a shop or a hub may move today's closing time later here: one switch, with what on and off do.
+        <div style="margin-top:8px" data-open-longer>
+          <label class="docs__check">
+            <input type="checkbox" checked={draft.openLonger} onChange={(e) => set({ openLonger: e.currentTarget.checked })} />
+            <span>{t('tower.checklist.longer.on')}</span>
+          </label>
+          <p class="chint">{t('tower.checklist.longer.onHint')}</p>
+        </div>
       ) : item === 'bags_overnight' ? (
         // 2026-12-18 (L97) — bags kept aboard overnight: two switches, each with one line saying what it does.
         <div style="margin-top:8px">

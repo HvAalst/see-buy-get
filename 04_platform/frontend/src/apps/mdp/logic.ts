@@ -32,6 +32,46 @@ export function floorOpen(hub: Pick<MdpView, 'vetting'> | null | undefined): boo
   return hub?.vetting?.state === 'approved';
 }
 
+/* ---------------------------------------------------------------- footer -- */
+
+/**
+ * 2026-12-24 — THE FOOTER, ALWAYS (the owner: "I am missing the footer icons in the hub app for faster navigation"). It was drawn only
+ * once the hub was approved, and its settings were two taps away in the account menu. Now it is there from the first sign-in: "My
+ * hub" and "Hub settings" always, and the three floor tabs greyed until the hub is approved, as a driver's tabs are off shift — a
+ * hub waiting for its papers sees what is coming, and its settings are one tap from every screen.
+ */
+export type HubTab = 'home' | 'arrivals' | 'sort' | 'load' | 'settings';
+
+/** The tab a screen belongs to: the floor's by what they do; the settings and the fee near them; everything else the hub's home. */
+export function hubTabOf(screen: string): HubTab {
+  if (screen === 'sort' || screen === 'drop') return 'sort';
+  if (screen === 'load' || screen === 'newtote') return 'load';
+  if (screen === 'arrivals' || screen === 'arrival') return 'arrivals';
+  if (screen === 'settings' || screen === 'rates') return 'settings';
+  return 'home';
+}
+
+/** One tab of the footer, as the shared tab bar draws it (shared/ui BottomNav NavItem). */
+export interface HubTabItem {
+  key: HubTab;
+  label: string;
+  icon: 'grid' | 'truck' | 'scan' | 'bag' | 'settings';
+  badge?: number;
+  disabled?: boolean;
+}
+
+/** The footer's five tabs: the counts on what waits at the door and to be sorted; the floor's three off until the hub is approved. */
+export function hubTabs(floor: { open: boolean; atTheDoor: number; unsorted: number }, t: Translate): HubTabItem[] {
+  const off = !floor.open;
+  return [
+    { key: 'home', label: t('mdp.nav.home'), icon: 'grid' },
+    { key: 'arrivals', label: t('mdp.nav.arrivals'), icon: 'truck', badge: (!off && floor.atTheDoor) || undefined, disabled: off },
+    { key: 'sort', label: t('mdp.nav.sort'), icon: 'scan', badge: (!off && floor.unsorted) || undefined, disabled: off },
+    { key: 'load', label: t('mdp.nav.bags'), icon: 'bag', disabled: off },
+    { key: 'settings', label: t('mdp.settings.title'), icon: 'settings' },
+  ];
+}
+
 export function findMyHub(mdps: MdpView[] | null, did: string): MdpView | null {
   return (mdps ?? []).find((m) => m.did === did) ?? null;
 }

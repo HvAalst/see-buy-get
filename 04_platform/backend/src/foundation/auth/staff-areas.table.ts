@@ -34,6 +34,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/mdps/:id/arrivals/:arrivalId/empties': 'none',
   'GET sbg/mdps/:id/contact': 'support',
   'PUT sbg/mdps/:id/contact': 'none',
+  // 2026-12-24 — today's closing time moved later, by the hub's owner or a supervisor: a hub keeps its own record.
+  'POST sbg/mdps/:id/open-longer': 'none',
   // 2026-11-02 — a hub's space: staff read what its floor holds, as support reads its floor; its owner alone says it.
   'GET sbg/mdps/:id/space': 'support',
   'PUT sbg/mdps/:id/space': 'none',
@@ -1034,6 +1036,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/agents/:did/bag-bays': 'none',
   'POST sbg/agents/:did/deposit': 'vetting',
   'POST sbg/agents/:did/hours': 'none',
+  // 2026-12-24 — today's closing time moved later, by the shop itself: never an act of staff.
+  'POST sbg/agents/:did/open-longer': 'none',
   // 2026-12-15 — a closure the shop plans, shortens or calls off (E6): its own act, never staff's.
   'POST sbg/agents/:did/closures': 'none',
   'POST sbg/agents/:did/closures/:closureId/shorten': 'none',

@@ -54,6 +54,9 @@ export const COUNTER_ACTS: Readonly<Record<string, NoticeKey | ((body: Record<st
   sealShopBag: 'counterAct.sealShopBag',
   bookFreight: 'counterAct.bookFreight',
   setAvailability: (body) => (body.open === true ? 'counterAct.opened' : 'counterAct.closed'),
+  // 2026-12-24 — today's closing time moved later, or back to the usual one: at a shop (openLonger) and at a hub (hubOpenLonger).
+  openLonger: (body) => (Number(body.minutes) > 0 ? 'counterAct.openLonger' : 'counterAct.usualClose'),
+  hubOpenLonger: (body) => (Number(body.minutes) > 0 ? 'counterAct.openLonger' : 'counterAct.usualClose'),
   // At a hub's floor (the ISO 28000 check: "a hub's own people by name"), and the bag steps both places share.
   sortParcel: 'counterAct.sortParcel',
   dropBag: 'counterAct.dropBag',

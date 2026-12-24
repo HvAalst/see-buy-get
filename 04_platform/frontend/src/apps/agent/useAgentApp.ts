@@ -2049,6 +2049,25 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     [client, did, run, fail, pushToast, refresh],
   );
 
+  /**
+   * 2026-12-24 — open longer today: the closing time of today moved later by a step, or back to the usual one (0). One tap; said
+   * back with the time the shop now closes at, and that tomorrow its usual hours count again.
+   */
+  const openLonger = useCallback(
+    async (minutes: number) => {
+      if (!client || !did) return;
+      await run('longer', async () => {
+        const r = await client.api.openLonger(did, minutes as 0 | 30 | 60 | 120);
+        if (r.error) return fail(r.error);
+        buzz();
+        const longer = (r.data as { longer?: { usual: string; until?: string } } | undefined)?.longer;
+        if (longer) pushToast({ tone: 'ok', icon: 'clock', title: t('agent.longer.today', { until: longer.until ?? longer.usual }), ...(longer.until ? { detail: t('agent.longer.tomorrow') } : {}) });
+        await refresh();
+      });
+    },
+    [client, did, run, fail, pushToast, refresh],
+  );
+
   const setPrice = useCallback(
     async (price: number) => {
       if (!client || !did || !(price >= 0)) return;
@@ -3436,6 +3455,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       askTakeOut,
       cancelTakeOut,
       setOpen,
+      openLonger,
       setPrice,
       loadShelf,
       saveShelf,

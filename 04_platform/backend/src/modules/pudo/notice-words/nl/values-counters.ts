@@ -38,6 +38,8 @@ export const NL_VALUES_COUNTERS: Record<keyof typeof EN_VALUES_COUNTERS, string>
   'counterAct.bookFreight': 'boekte een vracht',
   'counterAct.opened': 'opende de winkel',
   'counterAct.closed': 'sloot de winkel',
+  'counterAct.openLonger': 'zette de sluitingstijd van vandaag later',
+  'counterAct.usualClose': 'zette de sluitingstijd van vandaag terug naar de gewone',
   'counterAct.sortParcel': 'sorteerde een pakket',
   'counterAct.dropBag': 'nam een zak van de weg aan',
   'counterAct.registerTote': 'voegde een nieuwe zak toe',

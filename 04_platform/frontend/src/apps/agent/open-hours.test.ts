@@ -23,6 +23,9 @@ describe('the shop’s open switch against its hours', () => {
     const line = src.indexOf('openHoursLine(agent, t) ? (');
     expect(pill).toBeGreaterThan(0);
     expect(line).toBeGreaterThan(pill);
-    expect(line).toBeLessThan(src.indexOf("t('agent.home.closeForNow')"));
+    // 2026-12-24 — the switch has a row of its own with "Stay open longer today" (ShopOpenActions), drawn right under that line.
+    const row = src.indexOf('<ShopOpenActions agent={agent}');
+    expect(row).toBeGreaterThan(line);
+    expect(src.indexOf("t('agent.home.closeForNow')")).toBeGreaterThan(src.indexOf('export function ShopOpenActions'));
   });
 });

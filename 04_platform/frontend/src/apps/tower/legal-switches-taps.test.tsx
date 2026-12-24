@@ -18,7 +18,7 @@ import type { TowerActions, TowerState } from './useTowerApp';
 const row: PresenceRow = { jurisdiction: 'NL', level: 'matched', capabilities: {} as PresenceRow['capabilities'], hasEntity: false, recorded: true };
 const open = (item: string) => ({ item, state: 'open' as const, changes: [] });
 const list = (): CountryChecklist =>
-  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
+  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers'), open('open_longer')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
 
 describe('a country’s switches on the record and on bags overnight, under Where we operate', () => {
   let host: HTMLElement;
@@ -130,5 +130,19 @@ describe('a country’s switches on the record and on bags overnight, under Wher
     await tap(withText(ai(), 'button', t('tower.checklist.send')));
     await settle();
     expect(ticked[0]).toEqual(['NL', 'ai_answers', expect.objectContaining({ value: { on: false } })]);
+  });
+
+  it('2026-12-24 — open longer today: on while nothing is set, off with why, and what off does said beside it', async () => {
+    await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
+    await settle();
+    const longer = () => rowOf('tower.checklist.item.open_longer');
+    expect(longer().textContent).toContain(t('tower.checklist.longer.lineOn'));
+    await tap(withText(longer(), 'button', t('tower.checklist.tick')));
+    expect(longer().querySelector('[data-open-longer]')!.textContent).toContain(t('tower.checklist.longer.onHint'));
+    await check(longer(), 'tower.checklist.longer.on');
+    await typeInto(inputOf(longer(), 'tower.checklist.f.why'), 'Closing times are fixed by law here');
+    await tap(withText(longer(), 'button', t('tower.checklist.send')));
+    await settle();
+    expect(ticked[0]).toEqual(['NL', 'open_longer', expect.objectContaining({ value: { on: false } })]);
   });
 });

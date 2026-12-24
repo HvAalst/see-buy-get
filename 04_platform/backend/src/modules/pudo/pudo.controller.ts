@@ -77,6 +77,7 @@ import { requireCountryCode, requireNoGoodsWithOwnRules, unionPassageBetween } f
 import { locatedByOf, pinApartOf, setUpLeftOf, SET_UP_LEAST } from './shop-set-up';
 import { closedDaysOf } from './shop-closure';
 import { hoursSayOpen, openNowAndNext, shopClock, shopWeekOf } from './hours';
+import { OpenLongerDto } from './open-longer.types';
 import { shopHoursWatch } from './shop-hours.service';
 import { PlanClosureDto, ShortenClosureDto, ShopHoursWatchRow } from './shop-hours.types';
 import { fiscalCardOf, fiscalCodesFor, fiscalIndemnityFor } from './fiscal-codes';
@@ -4240,6 +4241,21 @@ export class SbgController {
   }
 
   /**
+   * 2026-12-24 — THE SHOP STAYS OPEN LONGER TODAY (open-longer.ts; the owner: "Same extra time for a shop in fact"): one tap, by half
+   * an hour, an hour or two; 0 closes at the usual time again. The shop's own act, at its counter as "close for now" is (its owner or
+   * whoever works the counter), never staff in its name; kept in the counter's own record of who did what. Today only.
+   */
+  @Roles('agent', 'operator')
+  @Post('agents/:did/open-longer')
+  @AtTheCounter()
+  openLonger(@Param('did') did: string, @Body() dto: OpenLongerDto, @Actor() actor: IntrospectionResult) {
+    this.assertShopSetsItsOwn(did, actor);
+    const a = this.agents.openLonger(did, dto.minutes);
+    const longer = this.agents.longerOf(a);
+    return { ...this.shopFor(a, actor), ...(longer ? { longer } : {}) };
+  }
+
+  /**
    * Set the weekly opening schedule (pickup window + ETA constraint). 2026-12-15 — once approved, never below a shop's least: 5 days a
    * week, 8 hours on each (E6; AgentService.setHours refuses, saying what is needed).
    */
@@ -4474,7 +4490,9 @@ export class SbgController {
     // 2026-12-17 — and whether its hours on its own clock say open now (absent where they cannot say): the home screen tells the shop
     // in one line beside its open/closed switch when the two disagree, as the public pages show it open only when both say so (hours.ts).
     const hoursOpen = hoursSayOpen(a, shopClock(this.agents.countryOf(a), a.location, Date.now()), Date.now());
-    return { ...this.shopFor(a, actor), ...(hoursOpen !== undefined ? { hoursSayOpen: hoursOpen } : {}), locatedBy: locatedByOf(a), setUpLeft: setUpLeftOf(a), setUpLeast: SET_UP_LEAST, balance: this.agents.balance(did), credit: this.agents.creditLine(did), ...this.shopMoney(did), rating: this.ratings.agentRating(did), licenceStanding: this.agents.licenceStandingOf(did), ...(priceZone ? { priceZone } : {}), ...this.glnOf('shop', did), ...formerlyOf(a), ...renameStanding(a) };
+    // 2026-12-24 — and what it may say about today's closing time, with what it said (open-longer.ts): absent where nothing can move.
+    const longer = this.agents.longerOf(a);
+    return { ...this.shopFor(a, actor), ...(hoursOpen !== undefined ? { hoursSayOpen: hoursOpen } : {}), ...(longer ? { longer } : {}), locatedBy: locatedByOf(a), setUpLeft: setUpLeftOf(a), setUpLeast: SET_UP_LEAST, balance: this.agents.balance(did), credit: this.agents.creditLine(did), ...this.shopMoney(did), rating: this.ratings.agentRating(did), licenceStanding: this.agents.licenceStandingOf(did), ...(priceZone ? { priceZone } : {}), ...this.glnOf('shop', did), ...formerlyOf(a), ...renameStanding(a) };
   }
 
   /** 2026-11-09 — the GLN SeeBuyGet gave one of its places, where it has one: `{ gln }` or nothing. */

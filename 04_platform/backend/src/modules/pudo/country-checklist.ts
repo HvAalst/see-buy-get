@@ -88,7 +88,7 @@ export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -141,6 +141,8 @@ export interface ChecklistValues {
   self_billing: SelfBilling;
   /** 2026-12-24 — whether AI writes answers to questions asked in the help here (AiAnswers, below). */
   ai_answers: AiAnswers;
+  /** 2026-12-24 — whether a shop or a hub may move today's closing time later (OpenLongerRule, below). */
+  open_longer: OpenLongerRule;
 }
 
 /**
@@ -320,6 +322,21 @@ export function aiAnswersOn(country: string | undefined): boolean {
   const c = code(country);
   const set = c ? book?.answerOf(c, 'ai_answers') : undefined;
   return set?.on ?? AI_ANSWERS_DEFAULT.on;
+}
+
+/**
+ * 2026-12-24 — OPEN LONGER TODAY, PER COUNTRY (open-longer.ts; the owner: "rules be turned on or off by country staff"). A shop or a
+ * hub moves today's closing time later by half an hour, an hour or two. On from the start, by the common practice; a country whose
+ * law fixes closing times turns it off (legal question L104) — then none of its shops and hubs is offered it, and the door refuses.
+ */
+export interface OpenLongerRule {
+  on: boolean;
+}
+export const OPEN_LONGER_DEFAULT: Readonly<OpenLongerRule> = Object.freeze({ on: true });
+export function openLongerOn(country: string | undefined): boolean {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'open_longer') : undefined;
+  return set?.on ?? OPEN_LONGER_DEFAULT.on;
 }
 
 export interface CountryRuleBook {

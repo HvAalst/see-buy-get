@@ -19,6 +19,7 @@ import { HubStoppedCard } from './HubStoppedCard';
 import { HubTransfersCard } from './HubTransfersCard';
 import { ComingCard } from './ComingCard';
 import { CutOffHomeCard } from './CutOffHomeCard';
+import { OpenLongerCard } from './OpenLongerCard';
 import { AttentionHomeCard } from './AttentionScreen';
 import { runsTheFloor } from '../people';
 import { HubPinSheet } from './SettingsScreen';
@@ -167,6 +168,9 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
 
       {open ? (
       <>
+      {/* 2026-12-24 — until when the hub is open today, and the one link that keeps it open longer on a busy day: its owner's and a
+          supervisor's; a clerk reads the line. */}
+      <OpenLongerCard sbg={sbg ?? null} mdpId={hub?.mdpId} mayMove={runsTheFloor(state.staff)} />
       <div class="tiles">
         <Tile value={unsorted.length} label={t('mdp.home.tileToSort')} alert={unsorted.length > 0} />
         <Tile value={filling.length} label={t('mdp.home.tileOutbound')} />

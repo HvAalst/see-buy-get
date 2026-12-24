@@ -3,6 +3,9 @@ import { HandleService } from '../../foundation/handle/handle.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { CONTACT_EMAIL, CONTACT_PHONE } from './contact-card.service';
 import { clockAt, minutesOf, zoneName } from './fleet-clock';
+import { openLongerOn } from './country-checklist';
+import { clockOfMinutes, longerChoices, longerEnd, type OpenLonger } from './open-longer';
+import type { LongerView } from './open-longer.types';
 import { weekOf } from './fleet-site.service';
 import { WEEKDAYS, type SiteWeek } from './fleet-site.types';
 import type { HubAtStop, HubContact, HubContactView, HubOnPage, HubOpenNow } from './hub-contact.types';
@@ -20,15 +23,17 @@ export const HUB_CONTACT_BASIS =
  * closed, the next opening within the week: later today, or the next day it opens. Nothing where it keeps no hours or
  * no single clock can be said: a guess here sends a driver to a locked gate.
  */
-export function openNowOf(week: SiteWeek | undefined, zone: string | undefined, now: number): HubOpenNow | undefined {
-  if (!week || !zone) return undefined;
+export function openNowOf(kept: SiteWeek | undefined, zone: string | undefined, now: number, longer?: OpenLonger): HubOpenNow | undefined {
+  if (!kept || !zone) return undefined;
   const at = clockAt(now, zone);
   const today = new Date(`${at.day}T12:00:00Z`).getUTCDay();
+  // 2026-12-24 — today's close moved later where it said "open longer" for today (open-longer.ts).
+  const week = weekOn(kept, longer, at.day);
   const hours = week[WEEKDAYS[today]];
   if (hours) {
     const from = minutesOf(hours.open) ?? 0;
     const to = minutesOf(hours.close) ?? 0;
-    if (at.minutes >= from && at.minutes < to) return { open: true, until: hours.close };
+    if (at.minutes >= from && at.minutes < to) return { open: true, until: hours.close, ...(week !== kept ? { longer: true } : {}) };
     if (at.minutes < from) return { open: false, opensDay: WEEKDAYS[today], opensAt: hours.open, opensToday: true };
   }
   for (let i = 1; i <= 7; i += 1) {
@@ -37,6 +42,40 @@ export function openNowOf(week: SiteWeek | undefined, zone: string | undefined, 
     if (next) return { open: false, opensDay: day, opensAt: next.open, opensToday: false };
   }
   return { open: false };
+}
+
+/** The end of a hub's day: its week keeps no hours past midnight, so nothing moves its close past this. */
+const HUB_DAY_END = 1439;
+
+/**
+ * 2026-12-24 — A HUB'S WEEK AS IT COUNTS ON ONE DAY (open-longer.ts): the week it keeps, with that day's close moved later where it
+ * said "open longer" for that very day. The same week (the same object) where it said nothing for that day, keeps no hours on it, or
+ * the time is not later than its usual one.
+ */
+export function weekOn(week: SiteWeek, longer: OpenLonger | undefined, day: string): SiteWeek {
+  const name = WEEKDAYS[new Date(`${day}T12:00:00Z`).getUTCDay()];
+  const hours = week[name];
+  if (!hours) return week;
+  const end = longerEnd(longer, day, minutesOf(hours.open) ?? 0, minutesOf(hours.close) ?? 0);
+  return end === undefined || end > HUB_DAY_END ? week : { ...week, [name]: { ...hours, close: clockOfMinutes(end) } };
+}
+
+/**
+ * What a hub may say about today's closing time on its clock, and what it said: the later times still on offer, none past the end
+ * of the day. Nothing where it keeps no hours today, no one clock can be said, or every later time has passed and none was said.
+ */
+export function hubLongerOf(week: SiteWeek | undefined, longer: OpenLonger | undefined, zone: string | undefined, now: number): LongerView | undefined {
+  if (!week || !zone) return undefined;
+  const at = clockAt(now, zone);
+  const hours = week[WEEKDAYS[new Date(`${at.day}T12:00:00Z`).getUTCDay()]];
+  if (!hours) return undefined;
+  const from = minutesOf(hours.open) ?? 0;
+  const to = minutesOf(hours.close) ?? 0;
+  const choices = longerChoices(to, HUB_DAY_END, (end) => end > at.minutes);
+  const said = longerEnd(longer, at.day, from, to);
+  const until = said !== undefined && said <= HUB_DAY_END && said > at.minutes ? clockOfMinutes(said) : undefined;
+  if (!choices.length && !until) return undefined;
+  return { day: at.day, usual: hours.close, ...(until ? { until } : {}), choices };
 }
 
 /**
@@ -72,7 +111,8 @@ export class HubContactService {
     @Optional() private readonly handles?: HandleService,
   ) {
     // 2026-12-08 — its hours, used (hub plan part 5): no bag is offered for a hub that will be closed when the driver gets there.
-    this.mdps.registerOpeningHours?.((id) => this.openingHoursOf(id));
+    // 2026-12-24 — as they count at the moment the driver gets there: until later on the one day it said "open longer".
+    this.mdps.registerOpeningHours?.((id, at) => this.hoursAt(id, at ?? Date.now()));
   }
 
   /** The hub's entry as it wrote it, or nothing yet. */
@@ -83,6 +123,53 @@ export class HubContactService {
   /** The opening hours it keeps, or none said. */
   openingHoursOf(mdpId: string): SiteWeek | undefined {
     return this.contacts.get(mdpId)?.openingHours;
+  }
+
+  /**
+   * 2026-12-24 — its hours AS THEY COUNT AT A MOMENT (open-longer.ts): the week it keeps, with that day's close moved later where it
+   * said "open longer" for the day the moment falls on, on its own clock. Its week as kept where it said nothing or has no clock.
+   */
+  hoursAt(mdpId: string, at: number): SiteWeek | undefined {
+    const c = this.contacts.get(mdpId);
+    if (!c?.openingHours || !c.openLonger) return c?.openingHours;
+    let zone: string | undefined;
+    try {
+      zone = this.clockOf(this.mdps.require(mdpId), at);
+    } catch {
+      zone = undefined;
+    }
+    return zone ? weekOn(c.openingHours, c.openLonger, clockAt(at, zone).day) : c.openingHours;
+  }
+
+  /** What the hub may say about today's closing time, and what it said; nothing where its country turned this off. */
+  longerOf(hub: Mdp, now: number = Date.now()): LongerView | undefined {
+    if (!openLongerOn(this.mdps.countryOf(hub))) return undefined;
+    const c = this.contacts.get(hub.mdpId);
+    return hubLongerOf(c?.openingHours, c?.openLonger, this.clockOf(hub, now), now);
+  }
+
+  /**
+   * THE HUB STAYS OPEN LONGER TODAY, by one of the steps on offer — or closes at its usual time again (`minutes` 0, never refused).
+   * Refused before anything is written: where its country turned this off, and where that step is not on offer now. Today only. Its
+   * entry's own words (who wrote them, and when) stay as they were: this is not the owner's published word changing.
+   */
+  openLonger(mdpId: string, minutes: number, now: number = Date.now()): HubContactView {
+    const hub = this.mdps.require(mdpId);
+    const was = this.contacts.get(mdpId);
+    if (!minutes) {
+      if (was?.openLonger) {
+        const next = { ...was };
+        delete next.openLonger;
+        this.contacts.set(mdpId, next);
+      }
+      return this.view(hub, now);
+    }
+    if (!openLongerOn(this.mdps.countryOf(hub))) throw refused('INVALID_STATE', said('refuse.openLonger.notHere'));
+    const view = this.longerOf(hub, now);
+    const choice = view?.choices.find((c) => c.minutes === minutes);
+    if (!was || !view || !choice) throw refused('INVALID_STATE', said('refuse.openLonger.nothingToMove'), { field: 'minutes' });
+    this.contacts.set(mdpId, { ...was, openLonger: { day: view.day, until: choice.until, at: new Date(now).toISOString() } });
+    return this.view(hub, now);
   }
 
   /**
@@ -140,7 +227,7 @@ export class HubContactService {
     }
     const c = this.contacts.get(mdpId);
     const zone = this.clockOf(hub, now);
-    const openNow = openNowOf(c?.openingHours, zone, now);
+    const openNow = openNowOf(c?.openingHours, zone, now, c?.openLonger);
     const handle = this.handles?.forId(hub.did)?.handle;
     return {
       mdpId: hub.mdpId,
@@ -157,6 +244,7 @@ export class HubContactService {
   private view(hub: Mdp, now: number): HubContactView {
     const c = this.contacts.get(hub.mdpId);
     const zone = this.clockOf(hub, now);
+    const longer = this.longerOf(hub, now);
     return {
       ...this.atStop(hub.mdpId, now)!,
       location: { lat: hub.location.lat, lng: hub.location.lng },
@@ -166,6 +254,7 @@ export class HubContactService {
       ...(c?.publish ? { publish: true } : {}),
       ...(zone ? { zone, zoneName: zoneName(zone, now) } : {}),
       ...(c ? { saidAt: c.saidAt, saidBy: c.saidBy } : {}),
+      ...(longer ? { longer } : {}),
       basis: HUB_CONTACT_BASIS,
     };
   }
@@ -184,7 +273,7 @@ export class HubContactService {
     const c = this.contacts.get(mdpId);
     if (!c) return undefined;
     const zone = this.clockOf(hub, now);
-    const openNow = openNowOf(c.openingHours, zone, now);
+    const openNow = openNowOf(c.openingHours, zone, now, c.openLonger);
     const shown = c.publish === true;
     const page: HubOnPage = {
       ...(c.openingHours ? { openingHours: c.openingHours } : {}),

@@ -1093,8 +1093,9 @@ export class RoutingService {
     // for a NEW parcel is refused with its days (refuseClosedOnArrival) while a parcel already sold is planned on past it.
     // 2026-12-17 — on the shop's own clock (hours.ts shopClock); in UTC only where no one clock can be said for it.
     const destClock = shopClock(this.agents.countryOf(dest), dest.location, arrivalDate.getTime());
-    const pickupReadyAt = nextOpenAt(dest.openingHours, arrivalDate, dest.closures, destClock);
-    const arrivesWhileOpen = isOpenAt(dest.openingHours, arrivalDate, dest.closures, destClock);
+    // 2026-12-24 — and until later on the one day the shop said "open longer" (open-longer.ts).
+    const pickupReadyAt = nextOpenAt(dest.openingHours, arrivalDate, dest.closures, destClock, dest.openLonger);
+    const arrivesWhileOpen = isOpenAt(dest.openingHours, arrivalDate, dest.closures, destClock, dest.openLonger);
     const closed = this.agents.closureAtTime(dest, arrivalDate.getTime());
     const totalHours = Math.round(((arrivalDate.getTime() - Date.now()) / 3_600_000) * 10) / 10;
 

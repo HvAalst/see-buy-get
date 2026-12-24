@@ -1373,9 +1373,9 @@ export class MdpService {
   }
 
   /** 2026-12-08 — the hours a hub keeps (HubContactService registers them: it sits above this service). */
-  private openingHoursOf?: (mdpId: string) => SiteWeek | undefined;
+  private openingHoursOf?: (mdpId: string, at?: number) => SiteWeek | undefined;
 
-  registerOpeningHours(fn: (mdpId: string) => SiteWeek | undefined): void {
+  registerOpeningHours(fn: (mdpId: string, at?: number) => SiteWeek | undefined): void {
     this.openingHoursOf = fn;
   }
 
@@ -1384,9 +1384,10 @@ export class MdpService {
    * when it opens next. Nothing where it will be open, keeps no hours, or has no clock that can be said.
    */
   private shutWhenReached(hub: Mdp, tote: Tote, now: number): number | undefined {
-    const week = this.openingHoursOf?.(hub.mdpId);
-    if (!week) return undefined;
     const arrive = now + minutesToReach(this.pinOfPlace(tote.locationId), hub.location) * 60_000;
+    // 2026-12-24 — its hours as they count when the driver gets there: until later on the one day it said "open longer".
+    const week = this.openingHoursOf?.(hub.mdpId, arrive);
+    if (!week) return undefined;
     return shutOnArrival(week, this.clockOfHub(hub, now), arrive)?.opensAt;
   }
 

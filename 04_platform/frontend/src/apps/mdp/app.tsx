@@ -12,7 +12,7 @@ import { ChangePasswordSheet } from '../../shared/account/ChangePasswordSheet';
 import { mdpConfig } from './api';
 import { useAccount } from '../../shared/account/useAccount';
 import { useT } from '../../shared/i18n';
-import { fillingBags, floorOpen, homeSummary, unsortedAt } from './logic';
+import { fillingBags, floorOpen, homeSummary, hubTabOf, hubTabs, unsortedAt, type HubTab } from './logic';
 import { arrivalsAtTheDoor } from './arrivals';
 import { ArrivalScreen } from './screens/ArrivalScreen';
 import { ArrivalsScreen } from './screens/ArrivalsScreen';
@@ -51,7 +51,7 @@ import { NavScreen } from '../../shared/ui/NavScreen';
 declare const __SBG_BUILD__: string | undefined;
 const OWN_BUILD = typeof __SBG_BUILD__ === 'string' ? __SBG_BUILD__ : '';
 
-type Tab = 'home' | 'arrivals' | 'sort' | 'load';
+type Tab = HubTab;
 
 // 2026-11-02 — Back, as an app means it (shared/nav.ts): the hub's home, the tab bar's screens swap in place, and a
 // shortcut may open any screen but one arrival, which is opened from its list.
@@ -276,23 +276,12 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
 
   const unsorted = state.hub ? unsortedAt(state.inbound, state.hub.mdpId).length : 0;
   const deskOn = deskShows({ wide: desk, screen: state.screen, open: floorOpen(state.hub), switching });
-  const tab: Tab =
-    state.screen === 'sort' || state.screen === 'drop'
-      ? 'sort'
-      : state.screen === 'load' || state.screen === 'newtote'
-        ? 'load'
-        : state.screen === 'arrivals' || state.screen === 'arrival'
-          ? 'arrivals'
-          : 'home';
+  const tab: Tab = hubTabOf(state.screen);
   // Reading B — what stores bring in bulk and is at the door now: being scanned in, late, due today.
   const atTheDoor = arrivalsAtTheDoor(state.arrivals);
 
-  const tabs: NavItem<Tab>[] = [
-    { key: 'home', label: t('mdp.nav.home'), icon: 'grid' },
-    { key: 'arrivals', label: t('mdp.nav.arrivals'), icon: 'truck', badge: atTheDoor || undefined },
-    { key: 'sort', label: t('mdp.nav.sort'), icon: 'scan', badge: unsorted || undefined },
-    { key: 'load', label: t('mdp.nav.bags'), icon: 'bag' },
-  ];
+  // 2026-12-24 — the footer on every screen from the first sign-in, the hub's settings on it (logic.ts hubTabs).
+  const tabs: NavItem<Tab>[] = hubTabs({ open: floorOpen(state.hub), atTheDoor, unsorted }, t);
 
   return (
     <ParcelFinderContext.Provider value={parcelFinder}>
@@ -396,7 +385,7 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
         )}
       </main>
 
-      {floorOpen(state.hub) ? <BottomNav<Tab> items={tabs} active={tab} onSelect={(key) => actions.go(key as Screen)} labels={false} /> : null}
+      <BottomNav<Tab> items={tabs} active={tab} onSelect={(key) => actions.go(key as Screen)} labels={false} />
 
       {/* 2026-12-09 — the wall board, asked first: what it is, and that its one way off signs the screen out (hub plan part 8). */}
       <Sheet open={wallAsk} onClose={() => setWallAsk(false)} title={t('mdp.wall.openTitle')}>

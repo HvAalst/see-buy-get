@@ -102,6 +102,11 @@ export interface AgentView {
    * where this and its switch agree; the home screen says it in one line when they do not (openHoursLine).
    */
   hoursSayOpen?: boolean;
+  /**
+   * 2026-12-24 — what it may say about today's closing time, and what it said (shared/OpenLonger.tsx): absent where nothing can
+   * move — closed today or for now, its country turned this off, or every later time has passed.
+   */
+  longer?: { day: string; usual: string; until?: string; choices: Array<{ minutes: number; until: string }> };
   /** 2026-12-17 — the shop's own clock (an IANA zone, as the server reads its days on it): its closure days and year are read on it here. */
   clock?: string;
   pricePerParcel: number;

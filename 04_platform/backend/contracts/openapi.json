@@ -11753,6 +11753,47 @@
         ]
       }
     },
+    "/v1/sbg/mdps/{id}/open-longer": {
+      "post": {
+        "operationId": "HubContact.hubOpenLonger",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenLongerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubContactView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-24 — THE HUB STAYS OPEN LONGER TODAY (open-longer.ts; the owner: \"since a hub can be hectic, it should be very easy to keep\nthe hub a bit longer open\"): one tap, by half an hour, an hour or two; 0 closes at the usual time again. Its owner's and a\nsupervisor's — whoever leads the floor — never a clerk's, and never network staff in its name. Kept in the hub's own lines of who\ndid what (COUNTER_ACTS). Today only: tomorrow its week's hours count again.",
+        "tags": [
+          "HubContact"
+        ]
+      }
+    },
     "/v1/sbg/mdps/{id}/space": {
       "get": {
         "operationId": "HubSpace.read",
@@ -24022,6 +24063,40 @@
           }
         },
         "summary": "Agent marks the shop open or temporarily closed.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/open-longer": {
+      "post": {
+        "operationId": "Sbg.openLonger",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenLongerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-24 — THE SHOP STAYS OPEN LONGER TODAY (open-longer.ts; the owner: \"Same extra time for a shop in fact\"): one tap, by half\nan hour, an hour or two; 0 closes at the usual time again. The shop's own act, at its counter as \"close for now\" is (its owner or\nwhoever works the counter), never staff in its name; kept in the counter's own record of who did what. Today only.",
         "tags": [
           "Sbg"
         ]
@@ -75402,6 +75477,10 @@
             "type": "string",
             "description": "Open: until when today (HH:MM)."
           },
+          "longer": {
+            "type": "boolean",
+            "description": "2026-12-24 — open, and until later than its week's hours say: it said \"open longer\" for today."
+          },
           "opensDay": {
             "type": "string",
             "description": "Closed: the day it next opens (sun … sat), at what time, and whether that is later today. Absent: not this week."
@@ -76221,6 +76300,52 @@
           "units"
         ]
       },
+      "LongerChoice": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": "number",
+            "description": "Minutes after the usual closing time."
+          },
+          "until": {
+            "type": "string",
+            "description": "The closing time it gives, HH:MM on the place's clock."
+          }
+        },
+        "required": [
+          "minutes",
+          "until"
+        ]
+      },
+      "LongerView": {
+        "type": "object",
+        "properties": {
+          "until": {
+            "type": "string",
+            "description": "Said: the later time it closes at that day. Absent: it closes at the usual time."
+          },
+          "choices": {
+            "description": "The later times still on offer; none once the last has passed.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LongerChoice"
+            }
+          },
+          "day": {
+            "type": "string",
+            "description": "The day it is about, on the place's clock."
+          },
+          "usual": {
+            "type": "string",
+            "description": "When it closes that day by its week's hours (HH:MM)."
+          }
+        },
+        "required": [
+          "choices",
+          "day",
+          "usual"
+        ]
+      },
       "HubContactView": {
         "type": "object",
         "properties": {
@@ -76277,6 +76402,14 @@
           "saidBy": {
             "type": "string"
           },
+          "longer": {
+            "description": "2026-12-24 — what it may say about today's closing time, and what it said (open-longer.ts). Absent where its country turned this\noff, it keeps no hours today, or every later time has passed.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LongerView"
+              }
+            ]
+          },
           "basis": {
             "type": "string",
             "description": "Said on every screen that shows it: the hub's own claim, published, and nobody checked it."
@@ -76329,6 +76462,23 @@
             "description": "Its number and gate on its public page too."
           }
         }
+      },
+      "OpenLongerDto": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": "number",
+            "enum": [
+              0,
+              30,
+              60,
+              120
+            ]
+          }
+        },
+        "required": [
+          "minutes"
+        ]
       },
       "HubSpaceView": {
         "type": "object",
@@ -82054,6 +82204,10 @@
             "items": {
               "type": "object"
             }
+          },
+          "openLonger": {
+            "type": "object",
+            "description": "2026-12-24 — OPEN LONGER TODAY (open-longer.ts): the one day its closing time moved later, and until when. Counts for that day\nonly (hours.ts openSpans); absent or another day's: the week's hours."
           },
           "closureDaysTaken": {
             "type": "object",
@@ -93458,6 +93612,10 @@
             "items": {
               "type": "object"
             }
+          },
+          "openLonger": {
+            "type": "object",
+            "description": "2026-12-24 — OPEN LONGER TODAY (open-longer.ts): the one day its closing time moved later, and until when. Counts for that day\nonly (hours.ts openSpans); absent or another day's: the week's hours."
           },
           "closureDaysTaken": {
             "type": "object",
