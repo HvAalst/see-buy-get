@@ -1,10 +1,11 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { useState } from 'preact/hooks';
 import { type Result } from '../../../lib/sbg';
-import { readerLocale, useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { Listing, ServerListing, useServerListing, type ServerListingState } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import { stamp } from '../stamp';
 
 /**
  * 2026-11-20 — A PARTNER'S OWN PEOPLE, FOR OUR STAFF (the payments plan, 3c; the owner: a separate Partner app). On a partner
@@ -34,7 +35,7 @@ const STATE: Record<PartnerMemberRow['state'], { key: MessageKey; tone: 'ok' | '
   removed: { key: 'tower.partner.people.state.removed', tone: 'quiet' },
 };
 const when = (iso: string) => iso.slice(0, 16).replace('T', ' ');
-const whenLocal = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+const whenLocal = (iso: string) => stamp(iso);
 
 /** The fold's inside — pure, for the test. */
 export function PartnerPeopleBody({

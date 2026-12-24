@@ -1,11 +1,13 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
+import { Fragment } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
-import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
+import { useT, type MessageKey } from '../../../shared/i18n';
+import { stamp, stampDay, stampsIn } from '../stamp';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { ConsolePick } from '../ConsolePick';
-import { closedLine, doneBlocker, eventLine, HOLD_KIND, kindCountLine, kindWords, openFor, ownerLine, RECHECK_CHOICES, severityTone, type CaseListName, type FlagCaseRow } from '../cases';
+import { closedLine, doneBlocker, eventLine, HOLD_KIND, kindCountLine, kindWords, openFor, RECHECK_CHOICES, severityTone, type CaseListName, type FlagCaseRow } from '../cases';
 import { TamperPanel } from './TamperPanel';
 import { BagsWaitingPanel } from './BagsWaitingPanel';
 import { LeftAboardPanel } from './LeftAboardPanel';
@@ -21,6 +23,12 @@ import type { TowerActions, TowerState } from '../useTowerApp';
  *
  * A network has thousands of flags. The kinds above the list are the counts of ALL of them and the way to work through
  * one kind; the list is at most a page, and says so when it is cut.
+ *
+ * 2026-12-24 — THE LIST IS A TABLE, AND THE CASE THAT IS OPEN SAYS WHICH ONE IT IS (standard.css; the owner: "Am getting a bit lost
+ * on the console pages"). A case was a card of three lines, each in a size and a colour of its own, and under the list the same
+ * words came again with no name over them. Now: the priority (a shape and a word), the case, what it is about, how long it has
+ * been open and who has it, each in its column under a heading that stays; the open case under a heading with its name, its
+ * fields as facts and what happened to it a moment a line. A time is written one way, on the reader's clock (stamp.ts).
  */
 /** 2026-12-21 — a record the console's bar asked a screen to open (ConsoleBar.tsx), by its id; `seq` asks again for the same one. */
 export function CasesScreen({ state, actions, asked }: { state: TowerState; actions: TowerActions; asked?: { id: string; seq: number } | null }) {
@@ -116,28 +124,48 @@ export function CasesScreen({ state, actions, asked }: { state: TowerState; acti
         ) : (
           <Listing rows={rows} words={(c) => [c.caseId, c.kind, kindWords(c.kind, t), c.subject, c.detail, c.severity, c.state]}>
             {(shown) => (
-          <div class="crows">
-            {shown.map((c) => (
-              <button type="button" class="crow" key={c.caseId} aria-pressed={held?.caseId === c.caseId} onClick={() => setHeld(c)}>
-                <span class="crow__body">
-                  <span class="crow__top">
-                    <span class={ctag(severityTone(c.severity))}>{t(`tower.cases.severity.${c.severity}` as never)}</span>
-                    <span class="crow__name">{kindWords(c.kind, t)}</span>
-                    <span class="ctbl__mono">{c.subject}</span>
-                  </span>
-                  <span class="crow__sub">{c.detail}</span>
-                  {closed ? (
-                    <span class="crow__sub">
-                      {c.closedAt ? new Date(c.closedAt).toLocaleString(readerLocale()) : ''} · {closedLine(c, t)}
-                    </span>
-                  ) : (
-                    <span class={c.escalatedAt && c.state === 'open' ? 'crow__sub cerr' : 'crow__sub'}>
-                      {t('tower.cases.openFor', { time: openFor(c.openHours, t) })} · {ownerLine(c, t)}
-                    </span>
-                  )}
-                </span>
-              </button>
-            ))}
+          <div class="twr-queue">
+            <table class="ctbl ctbl--stack">
+              <thead>
+                <tr>
+                  <th>{t('tower.cases.col.priority')}</th>
+                  <th>{t('tower.cases.col.case')}</th>
+                  <th>{t('tower.cases.col.about')}</th>
+                  <th class="ctbl__num">{t(closed ? 'tower.cases.closed' : 'tower.cases.col.open')}</th>
+                  <th>{t(closed ? 'tower.cases.happened' : 'tower.cases.col.who')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((c) => (
+                  <tr key={c.caseId} class={held?.caseId === c.caseId ? 'is-open' : undefined} onClick={() => setHeld(c)}>
+                    <td>
+                      <span class="ctbl__lbl">{t('tower.cases.col.priority')}</span>
+                      <span class={ctag(severityTone(c.severity))}>{t(`tower.cases.severity.${c.severity}` as never)}</span>
+                    </td>
+                    <td class="twr-queue__what">
+                      <span class="ctbl__lbl">{t('tower.cases.col.case')}</span>
+                      {/* The name is the control: the keyboard opens the case by it, the pointer by the whole row. */}
+                      <button type="button" class="ctbl__pick ctbl__lead" aria-pressed={held?.caseId === c.caseId} onClick={() => setHeld(c)}>
+                        {kindWords(c.kind, t)}
+                      </button>
+                      <div class="ctbl__sub">{stampsIn(c.detail)}</div>
+                    </td>
+                    <td>
+                      <span class="ctbl__lbl">{t('tower.cases.col.about')}</span>
+                      <span class="ctbl__mono">{c.subject}</span>
+                    </td>
+                    <td class="ctbl__num">
+                      <span class="ctbl__lbl">{t(closed ? 'tower.cases.closed' : 'tower.cases.col.open')}</span>
+                      {closed ? stamp(c.closedAt) : openFor(c.openHours, t)}
+                    </td>
+                    <td>
+                      <span class="ctbl__lbl">{t(closed ? 'tower.cases.happened' : 'tower.cases.col.who')}</span>
+                      {closed ? closedLine(c, t) : <CaseOwner row={c} />}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
             )}
           </Listing>
@@ -159,7 +187,7 @@ function LostPanel({ rows, state, actions }: { rows: LostParcelRow[]; state: Tow
   const t = useT();
   const [finding, setFinding] = useState<string | null>(null);
   const [note, setNote] = useState('');
-  const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale());
+  const day = (iso: string) => stampDay(iso);
   return (
     <section class="cons__panel">
       <div class="cons__panelhead">
@@ -220,6 +248,21 @@ function LostPanel({ rows, state, actions }: { rows: LostParcelRow[]; state: Tow
   );
 }
 
+/**
+ * Who has a case: their name; or that nobody does, with a tag — the square, the word — once it waited past its time. Never the
+ * whole line in a coloured box: a box that size said "an error" about a case that is only late.
+ */
+function CaseOwner({ row }: { row: Pick<FlagCaseRow, 'state' | 'owner' | 'escalatedAt'> }) {
+  const t = useT();
+  if (row.state === 'taken' && row.owner) return <span>{row.owner.name}</span>;
+  return (
+    <span class="twr-who">
+      {t('tower.cases.who.nobody')}
+      {row.escalatedAt ? <span class={ctag('danger')}>{t('tower.cases.act.escalated')}</span> : null}
+    </span>
+  );
+}
+
 /** One case: its history, and what can be done with it now — nothing, once it is closed. */
 function CaseDetail({ row, state, actions, onActed, onClose }: { row: FlagCaseRow; state: TowerState; actions: TowerActions; onActed: (r: FlagCaseRow) => void; onClose: () => void }) {
   const t = useT();
@@ -246,19 +289,42 @@ function CaseDetail({ row, state, actions, onActed, onClose }: { row: FlagCaseRo
   return (
     <ConsoleDetail openKey={row.caseId} title={`${kindWords(row.kind, t)} · ${row.subject}`} onClose={onClose}>
       <section class="cons__panel">
-        <div class="cons__panelhead">
-          <span class={ctag(severityTone(row.severity))}>{t(`tower.cases.severity.${row.severity}` as never)}</span>
-          <span class="ctbl__sub">{live ? ownerLine(row, t) : closedLine(row, t)}</span>
-        </div>
-        <p>{row.detail}</p>
+        {/* The fields of this one case, each under its name: the same words as the columns of the list above. */}
+        <p>{stampsIn(row.detail)}</p>
         {row.follows ? <p class="chint">{t('tower.cases.follows')}</p> : null}
-        <ol class="chint" style="padding-inline-start:18px;margin:10px 0">
+        <dl class="cons__facts" data-case-facts>
+          <div class="cons__fact">
+            <dt class="cons__factk">{t('tower.cases.col.priority')}</dt>
+            <dd class="cons__factv">
+              <span class={ctag(severityTone(row.severity))}>{t(`tower.cases.severity.${row.severity}` as never)}</span>
+            </dd>
+          </div>
+          <div class="cons__fact">
+            <dt class="cons__factk">{t('tower.cases.col.about')}</dt>
+            <dd class="cons__factv ctbl__mono">{row.subject}</dd>
+          </div>
+          <div class="cons__fact">
+            <dt class="cons__factk">{t('tower.cases.act.opened')}</dt>
+            <dd class="cons__factv">
+              {stamp(row.openedAt)} · {t('tower.cases.openFor', { time: openFor(row.openHours, t) })}
+            </dd>
+          </div>
+          <div class="cons__fact">
+            <dt class="cons__factk">{t(live ? 'tower.cases.col.who' : 'tower.cases.closed')}</dt>
+            <dd class="cons__factv">{live ? <CaseOwner row={row} /> : `${stamp(row.closedAt)} · ${closedLine(row, t)}`}</dd>
+          </div>
+        </dl>
+        {/* What happened, a moment a line: the times under each other, each written the one way the console writes a time. */}
+        <h3 class="cons__sub">{t('tower.cases.happened')}</h3>
+        <dl class="twr-moments" data-case-moments>
           {row.history.map((e, i) => (
-            <li key={i}>
-              <span class="ctbl__sub">{new Date(e.at).toLocaleString(readerLocale())}</span> {eventLine(e, t)}
-            </li>
+            <Fragment key={i}>
+              <dt class="twr-moments__at">{stamp(e.at)}</dt>
+              <dd class="twr-moments__what">{eventLine(e, t)}</dd>
+            </Fragment>
           ))}
-        </ol>
+        </dl>
+        <p class="chint">{t('tower.cases.yourClock')}</p>
         {live ? (
           <div class="twr-panelend">
             {row.state === 'taken' ? (

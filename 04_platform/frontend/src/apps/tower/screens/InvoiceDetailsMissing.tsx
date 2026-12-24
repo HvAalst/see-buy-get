@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Result } from '../../../lib/sbg';
-import { readerLocale, useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { useBringIntoSight } from '../../../shared/soughtBox';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
+import { stampDay } from '../stamp';
 
 /** Somebody a company of ours pays whose invoice lacks something (backend invoice-details.ts DetailsMissingRow). */
 export interface DetailsMissingRow {
@@ -40,7 +41,7 @@ export const missingWords = (row: DetailsMissingRow, t: Translate): string => ro
 /** When it was reminded, and from the second month running how many; or that it was not yet. */
 export function remindedWords(row: DetailsMissingRow, t: Translate): string {
   if (!row.askedAt) return t('tower.money.details.notYet');
-  const day = new Date(row.askedAt).toLocaleDateString(readerLocale(), { dateStyle: 'medium' });
+  const day = stampDay(row.askedAt);
   return (row.times ?? 1) > 1 ? t('tower.money.details.running', { date: day, n: row.times ?? 1 }) : day;
 }
 

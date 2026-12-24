@@ -1,10 +1,11 @@
 import { useState } from 'preact/hooks';
 import { Listing } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { tabAtTheTap } from '../../../shared/openPage';
 import { busCardHtml, busDriverBlocker } from '../busDrivers';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stampDay } from '../stamp';
 
 /**
  * 2026-12-13 — BUS DRIVERS ON THE ROUTES (the counter reviewed by common practice, round C). A bus driver with no app is handed
@@ -21,7 +22,7 @@ export function BusDriversPanel({ state, actions }: { state: TowerState; actions
   const routeOf = (id: string) => state.corridors?.find((c) => c.corridorId === id)?.name ?? id;
   const [renewing, setRenewing] = useState<string | null>(null);
   const [why, setWhy] = useState('');
-  const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale());
+  const day = (iso: string) => stampDay(iso);
   const print = (badgeId: string) => {
     const driver = rows?.find((d) => d.badgeId === badgeId);
     const html = driver ? busCardHtml(driver, routeOf(driver.corridorId), t) : null;

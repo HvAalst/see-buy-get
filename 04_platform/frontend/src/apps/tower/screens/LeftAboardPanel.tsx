@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
-import { formatDate, useT, type Translate } from '../../../shared/i18n';
+import { useT, type Translate } from '../../../shared/i18n';
 import { narrow } from '../../../lib/sbg';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { TowerActions } from '../useTowerApp';
 import { leftAboardWhy } from '../network';
+import { stamp } from '../stamp';
 
 /** 2026-12-17 — one bag a driver kept aboard when their shift ended, as the server reads it to staff (LeftAboardRow, E13). */
 export interface LeftAboardRow {
@@ -61,7 +62,7 @@ export function leftAboardPatternLine(p: LeftAboardPattern | undefined, t: Trans
   return kept.length ? [line, kept.join(' · ')].join(' ') : line;
 }
 
-const when = (iso: string) => formatDate(iso, { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => stamp(iso);
 
 /** One bag kept aboard, in lines: the bag, its parcels and why; the driver's words; its next place; when the shift ended and from when it is chased. */
 export function leftAboardLines(r: LeftAboardRow, t: Translate): string[] {

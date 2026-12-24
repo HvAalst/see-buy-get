@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Icon, refusalSentence } from '../../../shared/ui';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { mapsSearchUrl } from '../../../shared/maps';
 import { DocumentStrip, throughDoor } from './DocumentStrip';
 import {
@@ -16,6 +16,7 @@ import {
 } from '../logic';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { offered } from '../staffRoles';
+import { stamp, stampDay, stampTime } from '../stamp';
 
 /**
  * The disputed-hazard queue — the one screen that can take a warning off every driver's map.
@@ -53,7 +54,7 @@ export function HazardsScreen({ state, actions }: { state: TowerState; actions: 
           <span class="cons__panelt">{t('tower.hazards.count', { n: rows?.length ?? 0 })}</span>
           <span class="twr-panelend">
             {state.readAt ? (
-              <span class="ctbl__sub">{t('tower.hazards.updatedAt', { time: new Date(state.readAt).toLocaleTimeString(readerLocale()) })}</span>
+              <span class="ctbl__sub">{t('tower.hazards.updatedAt', { time: stampTime(state.readAt) })}</span>
             ) : null}
             <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void actions.refresh()} disabled={state.loading}>
               <Icon name="refresh" size={16} />
@@ -149,7 +150,7 @@ function HazardRow({ row, now, state, actions }: { row: ConstraintView; now: num
         </td>
         <td><span class="ctbl__lbl">{t('tower.hazards.col.evidence')}</span>
           <div>{t('tower.hazards.evidence', { confirmations: row.confirmations, refutations: row.refutations })}</div>
-          <div class="ctbl__sub">{t('tower.hazards.reportedAt', { date: new Date(row.reportedAt).toLocaleDateString(readerLocale()) })}</div>
+          <div class="ctbl__sub">{t('tower.hazards.reportedAt', { date: stampDay(row.reportedAt) })}</div>
           {/* The counts say how many. Only the accounts say WHAT, and this column used to hold a single
               `note` that every voice was appended to — so the screen whose job is choosing between "it is
               there" and "it is gone" showed one sentence built out of both sides. */}
@@ -225,7 +226,7 @@ export function Accounts({ row, state, actions }: { row: ConstraintView; state: 
             </h3>
             {rows.map((a, i) => (
               <div key={`${stance}-${i}`} class="twr-accounts__one">
-                <div class="ctbl__sub">{new Date(a.at).toLocaleString(readerLocale())}</div>
+                <div class="ctbl__sub">{stamp(a.at)}</div>
                 {a.note ? <p class="twr-accounts__said">“{a.note}”</p> : <p class="twr-accounts__said twr-accounts__said--none">{t('tower.hazards.saidNothing')}</p>}
                 <DocumentStrip
                   refs={[a.photoRef].filter((x): x is string => Boolean(x))}

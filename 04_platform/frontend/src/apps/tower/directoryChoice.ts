@@ -1,4 +1,5 @@
-import { formatDate, type MessageKey } from '../../shared/i18n';
+import type { MessageKey } from '../../shared/i18n';
+import { stampDay } from './stamp';
 import type { ParticipantRow } from './screens/ParticipantPicker';
 import { licenceSaid, type LicenceShown } from '../../shared/licence';
 
@@ -31,13 +32,13 @@ type T = (key: MessageKey, params?: Record<string, string | number>) => string;
 export function checkedLine(checks: DirectoryChoice['checks'], t: T): string | undefined {
   if (!checks.length) return undefined;
   const last = [...checks].map((c) => c.at).sort().reverse()[0];
-  return t('tower.pick.checked', { papers: checks.length, date: formatDate(last) });
+  return t('tower.pick.checked', { papers: checks.length, date: stampDay(last) });
 }
 
 /** 2026-12-11 — its licence in one line: checked against which list and when, or not checked, ran out, suspended (part 3, D4). */
 export function licenceLine(l: LicenceShown | undefined, t: T): string | undefined {
   if (!l) return undefined;
-  const { word, params } = licenceSaid(l, formatDate);
+  const { word, params } = licenceSaid(l, stampDay);
   return t(`tower.pick.licence.${word}` as MessageKey, params);
 }
 

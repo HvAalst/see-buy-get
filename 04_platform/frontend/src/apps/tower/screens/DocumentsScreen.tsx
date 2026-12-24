@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { formatDate, useLocale, useT } from '../../../shared/i18n';
+import { useLocale, useT } from '../../../shared/i18n';
 import { ErrorNote, Listing } from '../../../shared/ui';
 import { Markdown } from '../../../shared/documents/markdown';
 import { countryNameIn } from '../../../shared/documents/documents';
@@ -9,6 +9,7 @@ import type { TowerActions, TowerState } from '../useTowerApp';
 import { CountrySelect, useCountryAtlas } from './CountrySelect';
 import { ConsolePick } from '../ConsolePick';
 import { ctag } from '../../../shared/ui/ctag';
+import { stampDay } from '../stamp';
 
 /**
  * THE TERMS OF USE, YOUR DATA, AND COOKIES — written here, published by two, every version kept (the user, 2026-10-25:
@@ -301,8 +302,8 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
         <p class="docs__line">
           <span class="ctag ctag--ok">{t('tower.docs.version', { number: current.number ?? 0 })}</span>{' '}
           {current.source === 'seed'
-            ? t('tower.docs.seeded', { when: formatDate(current.publishedAt ?? current.writtenAt) })
-            : t('tower.docs.publishedBy', { when: formatDate(current.publishedAt ?? ''), writer: current.writtenBy, publisher: current.decidedBy ?? '' })}{' '}
+            ? t('tower.docs.seeded', { when: stampDay(current.publishedAt ?? current.writtenAt) })
+            : t('tower.docs.publishedBy', { when: stampDay(current.publishedAt ?? ''), writer: current.writtenBy, publisher: current.decidedBy ?? '' })}{' '}
           · {t('tower.docs.agreed', { n: current.agreed ?? 0 })}
         </p>
       ) : (
@@ -321,7 +322,7 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
           <p class="docs__line">
             <span class={ctag('info')}>{t('tower.docs.systemTag')}</span>{' '}
             {waitingIsSystem ? t('tower.docs.systemIsWaiting') : t('tower.docs.systemDiffers', { number: current.number ?? 0 })}
-            {system.since ? ` ${t('tower.docs.systemSince', { when: formatDate(system.since) })}` : ''}
+            {system.since ? ` ${t('tower.docs.systemSince', { when: stampDay(system.since) })}` : ''}
           </p>
           {writing || waitingIsSystem ? null : pending ? (
             // Another version waits: none can start until it is published or declined, but the difference can be read.
@@ -390,7 +391,7 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
       {pending ? (
         <div class="docs__pending">
           <p class="docs__line">
-            <span class="ctag ctag--warn">{t('tower.docs.waiting')}</span> {t('tower.docs.writtenBy', { writer: pending.writtenBy, when: formatDate(pending.writtenAt) })}
+            <span class="ctag ctag--warn">{t('tower.docs.waiting')}</span> {t('tower.docs.writtenBy', { writer: pending.writtenBy, when: stampDay(pending.writtenAt) })}
             {pending.askAgain ? (
               <>
                 {' '}
@@ -485,8 +486,8 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
                     {v.number ? <span class="ctag ctag--quiet">{t('tower.docs.agreed', { n: v.agreed ?? 0 })}</span> : null}
                   </span>
                   <span class="crow__sub">
-                    {t('tower.docs.writtenBy', { writer: v.writtenBy, when: formatDate(v.writtenAt) })}
-                    {v.decidedBy ? ` · ${t(v.status === 'published' ? 'tower.docs.publishedOn' : 'tower.docs.declinedOn', { who: v.decidedBy, when: formatDate(v.decidedAt ?? '') })}` : ''}
+                    {t('tower.docs.writtenBy', { writer: v.writtenBy, when: stampDay(v.writtenAt) })}
+                    {v.decidedBy ? ` · ${t(v.status === 'published' ? 'tower.docs.publishedOn' : 'tower.docs.declinedOn', { who: v.decidedBy, when: stampDay(v.decidedAt ?? '') })}` : ''}
                     {counts ? ` · ${t('tower.docs.counts', counts)}` : ''}
                   </span>
                   <span class="crow__sub">{v.changeNote}</span>

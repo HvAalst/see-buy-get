@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { formatDate, useT } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { useCurrencies } from '../../../shared/currencies';
 import { useBringIntoSight } from '../../../shared/soughtBox';
 import { Icon, Listing, Sheet, refusalSentence } from '../../../shared/ui';
@@ -24,6 +24,7 @@ import {
 } from '../exchangeRates';
 import { ConsoleFold } from '../ConsoleFold';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stamp } from '../stamp';
 
 /**
  * 2026-12-24 — EXCHANGE RATES (the owner: "If exchange is automated then build it"; backend exchange-rates.service.ts). The rates every price
@@ -223,7 +224,7 @@ function RateRow({ view: v, name, where, marked, busy, canApprove, onApprove, on
         {p ? (
           <span class="twr-fxask">
             <span>
-              {t('tower.fxrates.asked', { name: p.by, rate: rateShown(p.perBase), when: formatDate(p.at, { dateStyle: 'medium', timeStyle: 'short' }), reason: p.reason })}
+              {t('tower.fxrates.asked', { name: p.by, rate: rateShown(p.perBase), when: stamp(p.at), reason: p.reason })}
               {move ? ` · ${move}` : ''}
             </span>
             <span class="twr-fxacts">

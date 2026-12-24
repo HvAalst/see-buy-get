@@ -2,7 +2,7 @@ import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { CASE_LABEL, CASE_TONE, CATEGORY_LABEL, caseSub, isWaiting, reporterRoleSaid, strikeStep, type PaperCase } from '../paperReports';
 import { quoteWho } from '../../../shared/quote';
@@ -10,9 +10,10 @@ import type { TowerActions, TowerState } from '../useTowerApp';
 import { tabAtTheTap } from '../../../shared/openPage';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { SbgError } from '../../../lib/sbg';
+import { stamp, stampDay } from '../stamp';
 
-const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
-const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+const when = (iso: string) => stamp(iso);
+const day = (iso: string) => stampDay(iso);
 
 /**
  * REPORTED PAPERS — somebody connected to a company says one of its papers is not right.

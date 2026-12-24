@@ -2,9 +2,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
-import { formatDate, t } from '../../../shared/i18n';
+import { t } from '../../../shared/i18n';
 import { tap, withText } from '../../../shared/taps';
 import { DocumentsScreen, type DocEntry, type DocumentKind, type DocVersion } from './DocumentsScreen';
+import { stampDay } from '../stamp';
 
 /*
  * 2026-12-08 — W2, THE SYSTEM'S OWN TEXT BESIDE THE VERSION IN FORCE, TAPPED THROUGH (the owner: "Still many weaknesses,
@@ -93,7 +94,7 @@ describe('Terms and notices: the system’s own text beside the version in force
     const terms = panel('terms');
     expect(terms.querySelector('.docs__system')?.textContent).toContain(t('tower.docs.systemTag'));
     expect(terms.textContent).toContain(t('tower.docs.systemDiffers', { number: 1 }));
-    expect(terms.textContent).toContain(t('tower.docs.systemSince', { when: formatDate(SYSTEM.since) }));
+    expect(terms.textContent).toContain(t('tower.docs.systemSince', { when: stampDay(SYSTEM.since) }));
     expect(terms.textContent).toContain(t('tower.docs.systemWhy'));
     // Said in words, never by its look alone.
     expect(terms.querySelector('.docs__system .ctag')?.textContent).toBe(t('tower.docs.systemTag'));

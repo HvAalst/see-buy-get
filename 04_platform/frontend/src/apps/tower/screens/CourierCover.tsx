@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { formatDate, useT } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { paperDay } from '../../../shared/papers';
 import { ConsolePick } from '../ConsolePick';
 import { CurrencySelect } from './CurrencySelect';
@@ -7,6 +7,7 @@ import { CardPhoto } from './PapersScreen';
 import { throughDoor } from './DocumentStrip';
 import { COVER_KINDS, type CourierPaperRow, type CoverKind } from '../papers';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stampDay } from '../stamp';
 
 /**
  * A COURIER'S OWN INSURANCE COVER (the user, 2026-10-28: "owner drivers should be able to show cover as well. Someone willing
@@ -42,7 +43,7 @@ export function CourierCover({ row, state, actions }: { row: CourierPaperRow; st
       </div>
       {sent ? (
         <>
-          <p class="cons__lede">{t('tower.courierCover.sentRead', { date: formatDate(sent.sentAt), expires: paperDay(sent.expiresAt), policy: sent.reference ?? '—' })}</p>
+          <p class="cons__lede">{t('tower.courierCover.sentRead', { date: stampDay(sent.sentAt), expires: paperDay(sent.expiresAt), policy: sent.reference ?? '—' })}</p>
           {/* 2026-12-15 — through the courier's own door: staff who check papers, in their country, while the policy waits. */}
           <CardPhoto mediaId={sent.copyRef} name={row.displayName} actions={actions} load={throughDoor(actions, (api, id, v) => api.courierCoverBlob(row.did, id, v))} />
           {mode === 'refuse' ? (
@@ -105,7 +106,7 @@ export function CourierCover({ row, state, actions }: { row: CourierPaperRow; st
           )}
         </>
       ) : cover?.copyRef && cover.expiresAt ? (
-        <p class="cons__lede">{t('tower.courierCover.onRecord', { expires: paperDay(cover.expiresAt), policy: cover.policy ?? '—', who: cover.recordedBy ?? '—', date: cover.recordedAt ? formatDate(cover.recordedAt) : '—' })}</p>
+        <p class="cons__lede">{t('tower.courierCover.onRecord', { expires: paperDay(cover.expiresAt), policy: cover.policy ?? '—', who: cover.recordedBy ?? '—', date: cover.recordedAt ? stampDay(cover.recordedAt) : '—' })}</p>
       ) : cover?.refused ? (
         <p class="cons__lede">{t('tower.courierCover.refusedLast', { reason: cover.refused.reason })}</p>
       ) : null}

@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { ctag } from '../../../shared/ui/ctag';
 import { Icon, Listing } from '../../../shared/ui';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import { ConsoleFold } from '../ConsoleFold';
 import type { HubStopRow, SiteStaffStep, SiteStop } from '../network';
 import type { TowerActions } from '../useTowerApp';
+import { stamp } from '../stamp';
 
 /**
  * 2026-12-09 — A SHOP OR A HUB STOPPED BY STAFF (the owner's S3: "build as recommended" — the same stop as a fleet's). On the
@@ -61,7 +62,7 @@ export function SiteStopStaff({ kind, id, name, stopped, may, actions, onDone }:
  */
 export function SiteStopLine({ kind, stopped, short }: { kind: 'shop' | 'hub'; stopped: SiteStop; short?: boolean }) {
   const t = useT();
-  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => stamp(iso);
   // 2026-12-09 (w2-shop) — THE SHORT FORM, for a pick by name (crediting a payment to a shop): the tag and why, inside the row's
   // button — a line of phrasing content, not a paragraph. Read from the light list, which carries the stop's when and why only.
   if (short) {
@@ -109,7 +110,7 @@ export function HubsStoppedFold({ actions, readAt, onShow }: { actions: TowerAct
     // `actions` is new at each draw; the list is read again when the console reads its lists, or on Retry.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readAt, turn]);
-  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => stamp(iso);
   return (
     <ConsoleFold title={t('tower.siteStop.stops.title')} hint={rows ? t('tower.siteStop.stops.count', { n: rows.length }) : t('tower.queues.loading')}>
       <p class="cons__lede">{t('tower.siteStop.stops.lede')}</p>
@@ -249,7 +250,7 @@ function SiteStaffHistory({ kind, id, bagsWaiting, actions }: { kind: 'shop' | '
     if (Array.isArray(r)) setSteps(r);
     else setRefusal(r);
   };
-  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => stamp(iso);
   // 2026-12-09 — and the moment a hub's stop first held a bag more than a day, with how many waited then (w2-hub 2); and a name refused.
   const what = (s: SiteStaffStep) =>
     s.act === 'heldLong'

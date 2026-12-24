@@ -1,7 +1,8 @@
 import { Icon, Listing } from '../../../shared/ui';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import type { MoverRow } from '../movers';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stampDay } from '../stamp';
 
 /**
  * CL4 — WHO MOVES LOADS, and the half a shipper does not see.
@@ -125,7 +126,7 @@ function MoverRowView({ row, state, actions }: { row: MoverRow; state: TowerStat
               <ul class="twr-checklist">
                 {row.handBacks.map((h) => (
                   <li key={`${h.code}-${h.at}`}>
-                    <b>{h.code}</b> · {h.driver} · <span class="ctbl__sub">{new Date(h.at).toLocaleDateString(readerLocale())}</span>
+                    <b>{h.code}</b> · {h.driver} · <span class="ctbl__sub">{stampDay(h.at)}</span>
                     <div>“{h.reason}”</div>
                   </li>
                 ))}

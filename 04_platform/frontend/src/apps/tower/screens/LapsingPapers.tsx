@@ -1,7 +1,8 @@
-import { useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { Listing } from '../../../shared/ui/Listing';
 import { expiryTone, INSURANCE_LABEL, LICENCE_LABEL, toldWords, type ExpiringItem } from '../company';
 import { CAPABILITY_LABEL } from '../presence';
+import { stampDay } from '../stamp';
 
 /**
  * CA5 — LICENCES AND POLICIES THAT ARE RUNNING OUT, one row each: which paper, until when and what it switches off, and
@@ -12,7 +13,7 @@ import { CAPABILITY_LABEL } from '../presence';
  */
 export function LapsingPapers({ items, onOpen }: { items: ExpiringItem[]; onOpen?: (entityId: string) => void }) {
   const t = useT();
-  const when = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+  const when = (iso: string) => stampDay(iso);
   const kindLabel = (source: string, kind: string) =>
     source === 'licence' ? t(LICENCE_LABEL[kind as keyof typeof LICENCE_LABEL] ?? 'tower.company.licence.other') : t(INSURANCE_LABEL[kind as keyof typeof INSURANCE_LABEL] ?? 'tower.company.insurance.other');
 

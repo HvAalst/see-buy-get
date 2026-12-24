@@ -10,7 +10,7 @@ import { PartnerChecksFold } from './PartnerChecksFold';
 import { PartnerPeopleFold } from './PartnerPeopleFold';
 import { PartnerPaymentFold } from './PartnerPaymentFold';
 import { InvoicingFold } from './InvoicingFold';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { paperForUpload } from '../../../shared/media';
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { UPLOAD_LIMITS, refusalWords, uploadHint } from '../../../shared/upload';
@@ -65,6 +65,7 @@ import { addressesHint, changesHint, documentsFold, lapsesFold, legalHint, listH
 import { LapsingPapers } from './LapsingPapers';
 import { CATEGORY_LABEL, REPORT_CATEGORIES, lastDecidedOf, mayReport, openCaseOf, reportBlocker, type PaperCase, type ReportCategory } from '../paperReports';
 import type { SbgError } from '../../../lib/sbg';
+import { stamp, stampDay } from '../stamp';
 
 /**
  * CA3–CA8 — ONE COMPANY, RECORDED PROPERLY.
@@ -259,7 +260,7 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
   );
 }
 
-const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => stamp(iso);
 
 /**
  * CA5 — this company's licences and policies that are running out, and what its administrators were told. At the top
@@ -971,7 +972,7 @@ export function DocumentRow({
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [panel, setPanel] = useState<'report' | 'answer' | null>(null);
-  const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+  const day = (iso: string) => stampDay(iso);
   const blocker = documentBlocker(d, who, named);
   const status =
     d.status === 'verified'

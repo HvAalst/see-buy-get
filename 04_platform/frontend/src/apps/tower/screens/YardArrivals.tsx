@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import type { BoxType } from './YardGate';
 import { ConsolePick } from '../ConsolePick';
 import { clockStamp, outsideVisitHours, type VisitDates } from '../../../shared/visitHours';
+import { stamp } from '../stamp';
 
 /**
  * 2026-12-02 — A PROFESSIONAL YARD, part 3 (the owner: "professionalise the yard"): RELEASE AND VISIT.
@@ -43,7 +44,7 @@ export interface ArrivalBody {
 /** The time as the reader's own clock shows it: the haulier typed it on theirs. */
 export function whenSaid(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  return Number.isNaN(d.getTime()) ? iso : stamp(d);
 }
 
 /** Where a visit stands, in words: a missed one says so before its state. */

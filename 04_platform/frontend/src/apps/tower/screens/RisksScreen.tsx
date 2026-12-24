@@ -1,9 +1,10 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
 import { Icon } from '../../../shared/ui';
-import { formatDate, useT } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { LEVEL_KEY, RISK_LEVELS, RISK_THREATS, THREAT_KEY, levelTone, riskChanges, type RiskLevel, type RiskProposalRow, type RiskRow, type RiskThreat } from '../risks';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stampDay } from '../stamp';
 
 /**
  * Round 39 — THE RISK REGISTER (the user: "Staff rate, high asks seals"). What incidents have proposed comes first: a
@@ -68,7 +69,7 @@ function ProposalRow({ p, state, actions }: { p: RiskProposalRow; state: TowerSt
         <td class="ctbl__sub">
           {t('tower.risks.raise', { threat: t(THREAT_KEY[p.threat]), from: p.from ? t(LEVEL_KEY[p.from]) : t('tower.risks.unrated'), to: t(LEVEL_KEY[p.to]) })}
           <div>{p.because}</div>
-          <div>{formatDate(p.at)}</div>
+          <div>{stampDay(p.at)}</div>
         </td>
         <td>
           <span class="twr-clear__act">
@@ -163,7 +164,7 @@ function RiskRowView({ row, state, actions }: { row: RiskRow; state: TowerState;
                 </button>
               </div>
             ) : c.reviewBy ? (
-              <div class="ctbl__sub">{t('tower.risks.reviewBy', { day: formatDate(c.reviewBy), who: c.ratedBy ?? '' })}</div>
+              <div class="ctbl__sub">{t('tower.risks.reviewBy', { day: stampDay(c.reviewBy), who: c.ratedBy ?? '' })}</div>
             ) : null}
           </td>
         ))}

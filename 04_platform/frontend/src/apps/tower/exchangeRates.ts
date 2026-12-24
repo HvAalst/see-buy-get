@@ -1,4 +1,5 @@
-import { formatDate, formatNumber, type MessageKey } from '../../shared/i18n';
+import { formatNumber, type MessageKey } from '../../shared/i18n';
+import { stamp, stampDay } from './stamp';
 
 /**
  * 2026-12-24 — THE EXCHANGE RATES AS THE CONSOLE SAYS THEM (backend exchange-rates.service.ts): one currency a row, how many of it one US
@@ -58,9 +59,8 @@ export function rateTyped(text: string): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-/** A market day (YYYY-MM-DD) in the reader's language: read at midday, so no clock moves it to the day before. */
-export const marketDay = (day: string): string => formatDate(`${day}T12:00:00Z`, { dateStyle: 'medium' });
-const stamp = (iso: string): string => formatDate(iso, { dateStyle: 'medium', timeStyle: 'short' });
+/** A market day (YYYY-MM-DD), as the console writes every day: the day itself, which no clock moves to the day before. */
+export const marketDay = (day: string): string => stampDay(day) || day;
 const pctShown = (pct: number): string => formatNumber(Math.abs(pct), { maximumFractionDigits: 1 });
 
 /** "2.3% above the rate in use" — or below it; nothing where they are the same. */

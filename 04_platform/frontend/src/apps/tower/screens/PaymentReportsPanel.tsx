@@ -8,6 +8,7 @@ import { countryNameIn } from '../../../shared/documents/documents';
 import type { SbgError, components } from '../../../lib/sbg';
 import type { TowerActions } from '../useTowerApp';
 import { tabAtTheTap } from '../../../shared/openPage';
+import { stampDay } from '../stamp';
 
 /*
  * 2026-12-11 — PAYMENTS ASKED FOR WITH NO RECEIPT, AS STAFF READ THEM (the clearing-agent plan, part 6; D6). A trader or its
@@ -21,7 +22,7 @@ type Row = components['schemas']['PaymentReportStaffRow'];
 type Client = ReturnType<TowerActions['client']>;
 type Result<T> = Promise<{ data?: T; error?: SbgError | null }>;
 
-const dayOf = (v: string) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T12:00:00Z` : v).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+const dayOf = (v: string) => stampDay(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T12:00:00Z` : v);
 
 export function PaymentReportsPanel({ client, onOpen }: { client: Client; onOpen: (entityId: string) => void }) {
   const t = useT();

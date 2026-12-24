@@ -1,7 +1,8 @@
-import { readerLocale, type MessageKey, type Translate } from '../../shared/i18n';
+import { type MessageKey, type Translate } from '../../shared/i18n';
 import { DOCUMENT_KINDS, type CompanyDocument, type DocumentKind } from './company';
 import { currencyReady, draftLinesOf, linesBlocker, type FeeLineDraft, type QuoteView } from '../../shared/quote';
 import type { components } from '../../lib/sbg';
+import { stampDayUtc } from './stamp';
 
 /**
  * CL2a — A CONTAINER, ITS PAPERS, AND THE AGENT APPOINTED TO CLEAR IT, as the console reads it.
@@ -274,9 +275,9 @@ export interface ContainerBoxView {
 
 const BOX_DAY_MS = 86_400_000;
 
-/** A box's day as its reader writes dates: "3 Sep 2026" in their language. */
+/** A box's day, as the console writes every day: 2026-09-03. */
 function boxDay(iso: string): string {
-  return new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return stampDayUtc(iso);
 }
 
 /**

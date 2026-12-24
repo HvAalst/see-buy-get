@@ -7,13 +7,14 @@ import { countryNameIn } from '../../../shared/documents/documents';
 import { recordChecked, type MissingDeclarationRow } from '../../../shared/recordDeclaration';
 import { recordRowId, useBringIntoSight, useSoughtRecord } from '../../../shared/soughtBox';
 import type { TowerActions } from '../useTowerApp';
+import { stampDay } from '../stamp';
 
 type Client = ReturnType<TowerActions['client']>;
 
 const DAY_MS = 86_400_000;
 /** Whole days since then, never below none. */
 const daysSince = (iso: string | undefined, now: number) => (iso ? Math.max(0, Math.floor((now - Date.parse(iso)) / DAY_MS)) : 0);
-const dayOf = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+const dayOf = (iso: string) => stampDay(iso);
 
 /**
  * 2026-12-16 — A DECLARATION MISSING (E5), on the vetting queue: the shops, hubs and drivers let in before their country's law asked

@@ -2,10 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
-import { readerLocale, t } from '../../shared/i18n';
+import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { ClosedFleetsHeld, settlementStep, type ClosedFleetHeldRow, type ClosedFleetsApi, type FinalSettlementRow } from './screens/ClosedFleetsHeld';
 import { amount } from './queues';
+import { stampDay } from './stamp';
 
 /*
  * 2026-12-09 — THE CLOSED FLEETS STILL OWED, AND THEIR FINAL SETTLEMENT BY HAND, TAPPED THROUGH (w4-fleet). A line counts them and
@@ -113,7 +114,7 @@ describe('the closed fleets still owed, on the payouts screen', () => {
     expect(text()).not.toContain('Fleet 21'); // on the next page
     expect(text()).toContain(t('tower.closedFleets.owed', { amount: amount(12500, 'KES') }));
     expect(text()).toContain('Kenya'); // the country said in full, never its code
-    expect(text()).toContain(t('tower.closedFleets.closedSince', { when: new Date('2026-12-01T08:00:00.000Z').toLocaleString(readerLocale(), { dateStyle: 'medium' }) }));
+    expect(text()).toContain(t('tower.closedFleets.closedSince', { when: stampDay('2026-12-01T08:00:00.000Z') }));
   });
 
   it('proposes only with why, trimmed, under the reader’s name; a refusal is said with the words kept', async () => {

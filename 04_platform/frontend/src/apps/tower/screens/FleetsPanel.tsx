@@ -1,7 +1,7 @@
 import { ctag, type CtagTone } from '../../../shared/ui/ctag';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
-import { useT, readerLocale, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey } from '../../../shared/i18n';
 import { downscaleImage } from '../../../shared/media';
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { ConsoleFold } from '../ConsoleFold';
@@ -12,6 +12,7 @@ import { DocumentStrip } from './DocumentStrip';
 import { EMPTY_FLEET_FORM, FLEET_PAPERS, fleetCountries, fleetFormBlocker, fleetStep, fleetsWaitingOnMe, papersOf, type FleetForm, type FleetPaperKey, type FleetSetupRow, type FleetStaffStep, type FleetStep } from '../fleets';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { amount } from '../queues';
+import { stamp } from '../stamp';
 
 /**
  * FLEETS, AND HOW ONE COMES TO BE — the set-up that had no screen.
@@ -369,7 +370,7 @@ function FleetRow({ row, state, actions, marked = false, askedAt }: { row: Fleet
             </p>
           ) : (step === 'active' || step === 'stopped') && row.codeRotatedAt ? (
             // 2026-12-09 — replaced by staff since (w2-fleet 2): the fleet's alone now; said so, never left out in silence.
-            <p class="chint">{t('tower.fleets.codeTheirs', { when: new Date(row.codeRotatedAt).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' }) })}</p>
+            <p class="chint">{t('tower.fleets.codeTheirs', { when: stamp(row.codeRotatedAt) })}</p>
           ) : null}
 
           {step === 'active' || step === 'stopped' ? <FleetStop row={row} state={state} actions={actions} /> : null}
@@ -391,7 +392,7 @@ function FleetRow({ row, state, actions, marked = false, askedAt }: { row: Fleet
 function FleetStop({ row, state, actions }: { row: FleetSetupRow; state: TowerState; actions: TowerActions }) {
   const t = useT();
   const stopped = row.stopped;
-  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => stamp(iso);
   return (
     <>
       {stopped ? (
@@ -504,7 +505,7 @@ function FleetStaffHistory({ did, actions }: { did: string; actions: TowerAction
     if (Array.isArray(r)) setSteps(r);
     else setRefusal(r);
   };
-  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => stamp(iso);
   // 2026-12-09 — a final settlement says what was paid, and who proposed it; `by` is who approved or declined it (w4-fleet).
   const what = (s: FleetStaffStep) =>
     t(HISTORY_STEP[s.act] ?? 'tower.fleets.historyStep.workAgain', { amount: amount(s.amount, s.currency), proposedBy: s.proposedBy ?? '' });

@@ -1,4 +1,4 @@
-import { readerLocale } from '../../shared/i18n';
+import { stampDayNamed } from './stamp';
 /*
  * A COMPANY'S CLOSED DATES, as its own Settings keeps them while they are being edited.
  *
@@ -51,9 +51,9 @@ export function removeClosedDate(list: ClosedDate[], date: string): ClosedDate[]
   return list.filter((c) => c.date !== date);
 }
 
-/** A date as somebody says it — "Tuesday 20 October 2026" — read the same whatever clock the browser is on. */
+/** A closed day with its day of the week, read the same whatever clock the browser is on (stamp.ts says how it is written). */
 export function closedDateWords(date: string): string {
-  return new Date(`${date}T12:00:00`).toLocaleDateString(readerLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return stampDayNamed(date);
 }
 
 /** What is typed for "visitors an hour", as the number the server is sent: nothing and nonsense are zero, which clears it. */

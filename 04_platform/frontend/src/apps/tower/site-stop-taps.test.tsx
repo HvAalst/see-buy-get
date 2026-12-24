@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
-import { readerLocale, t } from '../../shared/i18n';
+import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,6 +10,7 @@ import { HubsStoppedFold, SiteStopLine, SiteStopStaff } from './screens/SiteStop
 import { SiteNameStaff } from './screens/SiteNameStaff';
 import type { SiteStaffStep, SiteStop } from './network';
 import type { TowerActions } from './useTowerApp';
+import { stamp, stampDay } from './stamp';
 
 /*
  * 2026-12-09 — A SHOP OR A HUB STOPPED BY ONE OF US, TAPPED THROUGH (the owner's S3: "build as recommended", the same stop as a
@@ -18,7 +19,7 @@ import type { TowerActions } from './useTowerApp';
  * again; staff without vetting read the stop and act on nothing; History is read for that place when opened, a failed read said.
  */
 const AT = '2026-12-09T08:00:00.000Z';
-const shownAt = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+const shownAt = (iso: string) => stamp(iso);
 
 describe('a shop or a hub stopped by one of us, on its row', () => {
   let host: HTMLElement;
@@ -371,7 +372,7 @@ describe('a shop’s or a hub’s name refused by one of us', () => {
     const actions = { refuseSiteName: vi.fn() } as unknown as TowerActions;
     const refused = { name: 'Rude Word Shop', reason: 'Offensive.', at: AT };
     await act(async () => render(<SiteNameStaff kind="shop" id="did:glos:njeri" refused={refused} may actions={actions} onDone={() => undefined} />, host));
-    expect(host.textContent).toContain(t('tower.siteName.refusedLine', { name: 'Rude Word Shop', day: new Date(AT).toLocaleDateString(readerLocale(), { dateStyle: 'medium' }), reason: 'Offensive.' }));
+    expect(host.textContent).toContain(t('tower.siteName.refusedLine', { name: 'Rude Word Shop', day: stampDay(AT), reason: 'Offensive.' }));
     await tap(button('tower.siteName.ask'));
     expect(host.textContent).toContain(t('tower.siteName.shopNote'));
     await act(async () => render(<SiteNameStaff kind="shop" id="did:glos:njeri" refused={refused} may={false} actions={actions} onDone={() => undefined} />, host));

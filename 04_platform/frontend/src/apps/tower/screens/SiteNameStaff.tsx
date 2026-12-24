@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import type { TowerActions } from '../useTowerApp';
+import { stampDay } from '../stamp';
 
 /**
  * 2026-12-09 — STAFF REFUSE A SHOP'S OR A HUB'S NAME (moderation, the platform's own act; the coordinator, settled by common
@@ -21,7 +22,7 @@ export function SiteNameStaff({ kind, id, refused, may, actions, onDone }: { kin
   const [refusal, setRefusal] = useState<SbgError | null>(null);
   const [done, setDone] = useState<string | null>(null);
   if (!may) return null;
-  const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { dateStyle: 'medium' });
+  const day = (iso: string) => stampDay(iso);
   return (
     <div style="margin-top:6px">
       {refused ? <p class="chint">{t('tower.siteName.refusedLine', { name: refused.name, day: day(refused.at), reason: refused.reason })}</p> : null}

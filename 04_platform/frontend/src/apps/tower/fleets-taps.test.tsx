@@ -2,12 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
-import { readerLocale, t } from '../../shared/i18n';
+import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { FleetsPanel } from './screens/FleetsPanel';
 import { NetworkFleets } from './screens/NetworkScreen';
 import type { FleetSetupRow, FleetStaffStep } from './fleets';
 import type { TowerActions, TowerState } from './useTowerApp';
+import { stamp } from './stamp';
 
 /*
  * 2026-12-07 — A FLEET STOPPED BY ONE OF US, TAPPED THROUGH (the owner: "Still many weaknesses, fix them as well", W5). It
@@ -17,7 +18,7 @@ import type { TowerActions, TowerState } from './useTowerApp';
  * read for that fleet when opened, a failed read said, never "none".
  */
 const AT = '2026-12-07T08:00:00.000Z';
-const shownAt = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+const shownAt = (iso: string) => stamp(iso);
 const fleet = (over: Partial<FleetSetupRow> = {}): FleetSetupRow => ({
   did: 'did:glos:kilima',
   companyName: 'Kilima Logistics',

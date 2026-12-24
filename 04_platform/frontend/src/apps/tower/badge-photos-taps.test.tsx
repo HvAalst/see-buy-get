@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
-import { readerLocale, t } from '../../shared/i18n';
+import { t } from '../../shared/i18n';
 import { setPickedCountry } from '../../lib/sbg/pickedCountry';
 import { tap, withText } from '../../shared/taps';
 import { LISTING_PAGE } from '../../shared/ui/Listing';
@@ -12,6 +12,7 @@ import { BadgePhotosPanel } from './screens/QueuesScreen';
 import type { BadgeDisputeRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgeStoppedRow, CounterFoundRow } from './queues';
 import { countryNameOf } from './presence';
 import type { TowerActions, TowerState } from './useTowerApp';
+import { stamp, stampDay } from './stamp';
 
 /*
  * 2026-12-05 — A BADGE PHOTO IN STAFF'S QUEUE, TAPPED THROUGH (the owner: "Improve as recommended"): what was sent — the new
@@ -68,7 +69,7 @@ describe('a badge photo in staff’s queue', () => {
     expect(text()).toContain(t('tower.badgePhotos.count', { n: 1 }));
     expect(text()).toContain('Amos Kiprotich');
     expect(text()).toContain('SBG-D-7Q2K');
-    expect(text()).toContain(`${new Date(SENT).toLocaleDateString(readerLocale())} · ${t('tower.badgePhotos.byOffice', { fleet: 'Face Fleet' })}`);
+    expect(text()).toContain(`${stampDay(SENT)} · ${t('tower.badgePhotos.byOffice', { fleet: 'Face Fleet' })}`);
     expect(text()).toContain(t('tower.badgePhotos.whatWasSent', { n: 2 }));
     expect(text()).toContain(t('tower.badgePhotos.shownNow', { n: 1 }));
     // A courier's own, with no photo shown at counters yet: said as theirs, and nothing to set it beside.
@@ -216,7 +217,7 @@ describe('a badge photo said not to be the driver, taken off, or a renewed card'
     expect(text()).toContain(t('tower.badgePhotos.disputesLede'));
     expect(text()).toContain('Neema Wanjiru');
     expect(text()).toContain('DRV-1A2B3C4D · Face Fleet');
-    expect(text()).toContain(t('tower.badgePhotos.disputedOn', { date: new Date(SENT).toLocaleDateString(readerLocale()) }));
+    expect(text()).toContain(t('tower.badgePhotos.disputedOn', { date: stampDay(SENT) }));
     expect(text()).toContain(t('tower.badgePhotos.disputedPhoto'));
     await show({ disputes: [] });
     expect(text()).not.toContain(t('tower.badgePhotos.disputesTitle', { n: 0 }));
@@ -399,7 +400,7 @@ describe('a badge photo said not to be the driver, taken off, or a renewed card'
     { act: 'sent', at: '2026-12-05T08:00:00.000Z', who: 'office', by: 'Face Fleet' },
     { act: 'withPapers', at: '2026-11-20T08:00:00.000Z' },
   ];
-  const shownAt = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const shownAt = (iso: string) => stamp(iso);
 
   it('a driver’s history: asked only when opened, for that driver; each step in words, newest first, with who and why; read again on each opening', async () => {
     history = vi.fn(async () => STEPS);
@@ -547,7 +548,7 @@ describe('a badge photo said not to be the driver, taken off, or a renewed card'
     const base = { did: 'did:glos:amos', displayName: 'Amos Kiprotich', badgeId: 'DRV-0A1B2C3D' };
     for (const [row, words] of [
       [{ ...base, disputed: { photoRef: 'med_said', addedAt: SENT, saidAt: SENT } }, t('tower.badgePhotos.foundDisputed')],
-      [{ ...base, takenOff: { reason: 'Somebody else’s face', at: SENT } }, t('tower.badgePhotos.foundTakenOff', { date: new Date(SENT).toLocaleDateString(readerLocale()), reason: 'Somebody else’s face' })],
+      [{ ...base, takenOff: { reason: 'Somebody else’s face', at: SENT } }, t('tower.badgePhotos.foundTakenOff', { date: stampDay(SENT), reason: 'Somebody else’s face' })],
       [base, t('tower.badgePhotos.foundNothing')],
     ] as const) {
       find = vi.fn(async () => ({ items: [row] }));
@@ -582,14 +583,14 @@ describe('a badge photo said not to be the driver, taken off, or a renewed card'
     expect(renewed).toHaveBeenCalledWith('did:glos:amos', 'read', 'NX4B7K2P9', undefined);
     // Read by me: somebody else reads it; I may only put a new reading of mine in its place.
     await show({ rows: [row({ renewedId: { at: SENT, by: 'Amina Otieno', mine: true } })], disputes: [] });
-    expect(text()).toContain(t('tower.badgePhotos.renewedMine', { date: new Date(SENT).toLocaleDateString(readerLocale()) }));
+    expect(text()).toContain(t('tower.badgePhotos.renewedMine', { date: stampDay(SENT) }));
     expect(button('tower.badgePhotos.renewedConfirm')).toBeUndefined();
     // Mistyped? My own reading put again, in place of the last.
     await tap(button('tower.badgePhotos.renewedReadAgain'));
     expect(renewed).toHaveBeenLastCalledWith('did:glos:amos', 'read', 'NX4B7K2P9', undefined);
     // Read by somebody else: who, and when — never the number they typed.
     await show({ rows: [row({ renewedId: { at: SENT, by: 'Brian Mwangi', mine: false } })], disputes: [] });
-    expect(text()).toContain(t('tower.badgePhotos.renewedTheirs', { by: 'Brian Mwangi', date: new Date(SENT).toLocaleDateString(readerLocale()) }));
+    expect(text()).toContain(t('tower.badgePhotos.renewedTheirs', { by: 'Brian Mwangi', date: stampDay(SENT) }));
     expect(button('tower.badgePhotos.renewedReplace')).toBeUndefined();
     await typeInto(fieldOf('tower.badgePhotos.idNumberLabel', 'input'), 'NX4B7K2P8');
     renewed.mockResolvedValueOnce({ code: 'INVALID_INPUT', status: 400, title: 'INVALID_INPUT', detail: 'That is not the number the first member of staff read.', retryable: false, params: { field: 'idNumber', differs: true } });
@@ -634,7 +635,7 @@ describe('ID numbers typed at counters that were not the driver’s', () => {
       places: [{ at: SINCE, name: 'Mawe Shop' }, { at: '2026-12-06T10:00:00.000Z', staff: true }, { at: '2026-12-06T11:00:00.000Z' }],
     },
   };
-  const shownAt = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const shownAt = (iso: string) => stamp(iso);
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
     host = document.createElement('div');
@@ -673,7 +674,7 @@ describe('ID numbers typed at counters that were not the driver’s', () => {
     expect(text()).toContain(t('tower.badgePhotos.idMisses.lede'));
     expect(text()).toContain('Otieno Odhiambo');
     expect(text()).toContain('DRV-5E6F7A8B · Miss Fleet');
-    expect(text()).toContain(t('tower.badgePhotos.idMisses.count', { count: 3, date: new Date(SINCE).toLocaleDateString(readerLocale()) }));
+    expect(text()).toContain(t('tower.badgePhotos.idMisses.count', { count: 3, date: stampDay(SINCE) }));
     expect(text()).toContain(t('tower.badgePhotos.idMisses.typedAt'));
     const places = [...host.querySelectorAll('.twr-checklist li')].map((li) => li.textContent ?? '');
     expect(places).toEqual([
@@ -877,7 +878,7 @@ describe('a shop or hub where ID numbers typed were not the drivers’', () => {
   let history: ReturnType<typeof vi.fn>;
   const SINCE = '2026-12-06T08:00:00.000Z';
   const COUNTER: BadgeIdMissCounterRow = { did: 'did:glos:shop-mawe', name: 'Mawe Shop', kind: 'shop', country: 'KE', drivers: 5, since: SINCE, toldAt: '2026-12-06T11:00:00.000Z' };
-  const shownAt = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const shownAt = (iso: string) => stamp(iso);
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
     host = document.createElement('div');
@@ -915,7 +916,7 @@ describe('a shop or hub where ID numbers typed were not the drivers’', () => {
     expect(text()).toContain(t('tower.badgePhotos.idMissCounters.lede'));
     expect(text()).toContain('Mawe Shop');
     expect(text()).toContain(`${t('tower.badgePhotos.idMissCounters.kindShop')} · ${countryNameOf('KE', null)}`);
-    expect(text()).toContain(t('tower.badgePhotos.idMissCounters.drivers', { count: 5, date: new Date(SINCE).toLocaleDateString(readerLocale()) }));
+    expect(text()).toContain(t('tower.badgePhotos.idMissCounters.drivers', { count: 5, date: stampDay(SINCE) }));
     // The count is said: never a line with no number in it.
     expect(t('tower.badgePhotos.idMissCounters.drivers', { count: 5, date: 'x' })).toMatch(/5/);
     // Nothing looked into before: no lines under the row, and nothing to fill in until asked.
@@ -1313,7 +1314,7 @@ describe('a shop or hub found by part of its name, after it left the list', () =
     expect(found()).toEqual(['Mawe Shop', 'Mawe Sort Hub']);
     expect(text()).toContain(`${t('tower.badgePhotos.idMissCounters.kindShop')} · ${countryNameOf('KE', null)}`);
     expect(text()).toContain(`${t('tower.badgePhotos.idMissCounters.kindHub')} · ${countryNameOf('KE', null)}`);
-    expect(text()).toContain(t('tower.badgePhotos.counterFind.steps', { count: 3, date: new Date(LAST).toLocaleDateString(readerLocale()) }));
+    expect(text()).toContain(t('tower.badgePhotos.counterFind.steps', { count: 3, date: stampDay(LAST) }));
     expect(text()).toContain(t('tower.badgePhotos.counterFind.nothing'));
     // The count is said: never a line with no number in it.
     expect(t('tower.badgePhotos.counterFind.steps', { count: 3, date: 'x' })).toMatch(/3/);
@@ -1351,7 +1352,7 @@ describe('a shop or hub found by part of its name, after it left the list', () =
     await show([LISTED_ON]);
     await find('kilima');
     expect(foundText()).toContain(t('tower.badgePhotos.counterFind.waiting'));
-    expect(foundText()).toContain(t('tower.badgePhotos.counterFind.steps', { count: 1, date: new Date('2026-12-07T09:00:00.000Z').toLocaleDateString(readerLocale()) }));
+    expect(foundText()).toContain(t('tower.badgePhotos.counterFind.steps', { count: 1, date: stampDay('2026-12-07T09:00:00.000Z') }));
     // Looked into — here, or by a colleague — and the list read again without it: the page found is read again by itself.
     findCounters.mockResolvedValueOnce({ items: [{ ...LISTED, steps: 2, lastAt: LATER, waiting: false }], total: 1 });
     await show([]);
@@ -1359,7 +1360,7 @@ describe('a shop or hub found by part of its name, after it left the list', () =
     expect(findCounters).toHaveBeenCalledTimes(2);
     expect(findCounters).toHaveBeenLastCalledWith('kilima', 0);
     expect(foundText()).not.toContain(t('tower.badgePhotos.counterFind.waiting'));
-    expect(foundText()).toContain(t('tower.badgePhotos.counterFind.steps', { count: 2, date: new Date(LATER).toLocaleDateString(readerLocale()) }));
+    expect(foundText()).toContain(t('tower.badgePhotos.counterFind.steps', { count: 2, date: stampDay(LATER) }));
     // Read again by itself, it says nothing while it reads, and the field and the button stay as they were (the second review:
     // held, so this is seen while it reads, not after).
     const refuse = hold();
@@ -1508,7 +1509,7 @@ describe('a shop or hub found by part of its name, after it left the list', () =
     // One more step kept: closed.
     findCounters.mockResolvedValueOnce({ items: [{ ...SHOP, steps: 4 }, HUB], total: 2 });
     await tap(button('tower.badgePhotos.counterFind.do'));
-    expect(foundText()).toContain(t('tower.badgePhotos.counterFind.steps', { count: 4, date: new Date(LAST).toLocaleDateString(readerLocale()) }));
+    expect(foundText()).toContain(t('tower.badgePhotos.counterFind.steps', { count: 4, date: stampDay(LAST) }));
     expect(text()).not.toContain(reasonSaid);
     expect(historyButtons()[0]?.getAttribute('aria-expanded')).toBe('false');
     expect(history).toHaveBeenCalledTimes(1);
@@ -1694,7 +1695,7 @@ describe('a driver stopped by staff, and let drive again', () => {
   };
   const DISPUTED: BadgeDisputeRow = { did: 'did:glos:neema', displayName: 'Neema Wanjiru', badgeId: 'DRV-1A2B3C4D', fleetName: 'Face Fleet', disputed: { photoRef: 'med_said', addedAt: AT, saidAt: AT } };
   const STOPPED: BadgeStoppedRow = { did: 'did:glos:baraka', displayName: 'Baraka Mwangi', badgeId: 'DRV-0A1B2C3D', country: 'KE', fleetName: 'Stop Fleet', stopped: { reason: 'Three numbers at two shops were not theirs', at: AT, by: 'Juma Mwangi' }, reach: 'driver' };
-  const shownAt = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const shownAt = (iso: string) => stamp(iso);
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)));
     host = document.createElement('div');
@@ -1878,7 +1879,7 @@ describe('a driver stopped by staff, and let drive again', () => {
     expect(text()).toContain(t('tower.badgePhotos.stop.lede'));
     expect(text()).toContain('Baraka Mwangi');
     expect(text()).toContain(`DRV-0A1B2C3D · Stop Fleet · ${countryNameOf('KE', null)}`);
-    expect(text()).toContain(t('tower.badgePhotos.stop.since', { date: new Date(AT).toLocaleDateString(readerLocale()) }));
+    expect(text()).toContain(t('tower.badgePhotos.stop.since', { date: stampDay(AT) }));
     expect(text()).toContain(t('tower.badgePhotos.stop.stoppedBy', { when: shownAt(AT), name: 'Juma Mwangi', reason: 'Three numbers at two shops were not theirs' }));
     // The call: the number asked only when pressed; why they may drive again is how a driver with no number hears from us.
     expect(reach).not.toHaveBeenCalled();

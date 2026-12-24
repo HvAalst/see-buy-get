@@ -1,12 +1,13 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { formatDate, formatMoney, useT, type MessageKey } from '../../../shared/i18n';
+import { formatMoney, useT, type MessageKey } from '../../../shared/i18n';
 import { frontDoorUrl } from '../../../shared/frontDoor';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { DocumentStrip, throughDoor } from './DocumentStrip';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { SbgError } from '../../../lib/sbg';
+import { stamp } from '../stamp';
 
 /** One held load with a problem reported, as the server's queue says it (GET /v1/sbg/holds). */
 export interface HoldRow {
@@ -78,7 +79,7 @@ export function HeldRow({ row, state, actions, onChanged }: { row: HoldRow; stat
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const when = (iso: string) => formatDate(iso, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = (iso: string) => stamp(iso);
   const other: 'release' | 'refund' = row.reading.outcome === 'release' ? 'refund' : 'release';
   const post = async (key: string, fn: () => Promise<{ error?: SbgError | null }>) => {
     if (!client) return;

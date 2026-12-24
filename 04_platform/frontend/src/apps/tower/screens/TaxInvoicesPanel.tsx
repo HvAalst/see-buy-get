@@ -2,11 +2,12 @@ import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Icon, Listing, refusalSentence } from '../../../shared/ui';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { FISCAL_STATES, fiscalTitle, fiscalTone, mayResend, printable, type FiscalInvoiceList, type FiscalState } from '../../../shared/fiscal';
 import { tabAtTheTap } from '../../../shared/openPage';
 import { amount } from '../queues';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stamp } from '../stamp';
 
 /**
  * TAX INVOICES, KENYA ONLY (the user, 2026-10-18: "KRA eTIMS invoices", "not registered yet", "eTIMS only for Kenya").
@@ -101,7 +102,7 @@ export function TaxInvoicesPanel({ state, actions }: { state: TowerState; action
                 <td>
                   {row.number ? fiscalTitle(row, t) : t(row.kind === 'credit' ? 'tower.money.tax.creditNoNumber' : 'tower.money.tax.noNumber')}
                   <span class="ctbl__sub" style="display:block">
-                    {new Date(row.at).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' })} · {row.line.description}
+                    {stamp(row.at)} · {row.line.description}
                   </span>
                 </td>
                 <td>

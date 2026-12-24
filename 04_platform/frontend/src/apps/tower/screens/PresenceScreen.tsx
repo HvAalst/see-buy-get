@@ -112,6 +112,7 @@ const TESTER_ROLE_LABEL: Record<TesterRole, MessageKey> = {
   staff: 'tower.presence.testers.role.staff',
 };
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stamp, stampDay, stampTime } from '../stamp';
 
 /**
  * HOW ESTABLISHED WE ARE, COUNTRY BY COUNTRY.
@@ -206,7 +207,7 @@ function WhoIsWaiting({ state }: { state: TowerState }) {
                             <b>{t(`tower.interest.kind.${n.kind}` as 'tower.interest.kind.carrier')}</b>
                             <span class="ctbl__sub">
                               {' '}
-                              · {n.email} · {new Date(n.at).toLocaleDateString(readerLocale())}
+                              · {n.email} · {stampDay(n.at)}
                               {n.toldAt ? ` · ${t('tower.interest.told', { level: n.toldLevel ?? '' })}` : ''}
                             </span>
                             <br />
@@ -294,7 +295,7 @@ export function PresenceScreen({ state, actions, askedCountry, onAskedCountrySee
         <div class="cons__panelhead">
           <span class="cons__panelt">{rows === null ? t('tower.queues.loading') : t('tower.presence.count', { n: rows.length })}</span>
           <span class="twr-panelend">
-            {state.readAt ? <span class="ctbl__sub">{t('tower.hazards.updatedAt', { time: new Date(state.readAt).toLocaleTimeString(readerLocale()) })}</span> : null}
+            {state.readAt ? <span class="ctbl__sub">{t('tower.hazards.updatedAt', { time: stampTime(state.readAt) })}</span> : null}
             <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void actions.refresh()} disabled={state.loading}>
               <Icon name="refresh" size={16} />
               {t('tower.hazards.refresh')}
@@ -366,7 +367,7 @@ export function PresenceScreen({ state, actions, askedCountry, onAskedCountrySee
   );
 }
 
-const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => stamp(iso);
 
 /**
  * CA2 — the changes a second person has to decide.
@@ -1511,7 +1512,7 @@ function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state
       {shown ? (
         <div class="twr-presedit__effect" data-tester-code>
           <span class="cfield__label">{t('tower.presence.testers.codeFor', { name: shown.name })}</span>
-          <div class="ctbl__strong" style="font-size:1.6em;letter-spacing:0.15em">{shown.code}</div>
+          <div class="ctbl__strong twr-codeshown">{shown.code}</div>
           <p class="chint">{t(shown.hasPin ? 'tower.presence.testers.codeHintPin' : 'tower.presence.testers.codeHint', { when: when(shown.until) })}</p>
           <div class="twr-presedit__act">
             <a class="cbtn cbtn--primary cbtn--sm" href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer">

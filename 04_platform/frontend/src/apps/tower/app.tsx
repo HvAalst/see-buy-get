@@ -77,6 +77,13 @@ import { RisksScreen } from './screens/RisksScreen';
 import { ReadAgainOnPick } from './readAgainOnPick';
 import '../../shared/console.css';
 import './tower.css';
+// 2026-12-24 — last, so it has the last word: the console's standard look (ISO 9241-125; standard.css says what and why).
+import './standard.css';
+import { standardStamps } from './stamp';
+
+// …and its one way of writing a date and a time (stamp.ts). Here and nowhere else: the Business and Partner apps draw some of
+// these screens for customers, who read a date as their own language writes it.
+standardStamps();
 
 /**
  * The operator console shell: a masthead, a navigation, and one work area — the navigation being a

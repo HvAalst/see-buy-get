@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { LOCALE_ENDONYMS, formatDate, localesWithWords, useT, type Locale } from '../../../shared/i18n';
+import { LOCALE_ENDONYMS, localesWithWords, useT, type Locale } from '../../../shared/i18n';
 import { ErrorNote } from '../../../shared/ui';
 import type { SbgError } from '../../../lib/sbg';
 import { languageRows, placeholderList, reviewProblem, rowCounts, unreadOnPage, visibleRows, type LanguageFilter, type LanguageRow, type WordReviewRow } from '../languages';
@@ -7,6 +7,7 @@ import type { TowerActions, TowerState } from '../useTowerApp';
 import { CountrySelect, useCountryAtlas } from './CountrySelect';
 import { ConsolePick } from '../ConsolePick';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import { stamp } from '../stamp';
 
 /**
  * 2026-11-03 — LANGUAGES: EACH COUNTRY REVIEWS THE APPS' WORDS (the owner: "a separate review sheet that lives in 'languages'
@@ -212,7 +213,7 @@ function PhraseRow({ row, locale, country, actions, onSaved }: { row: LanguageRo
         </span>
         {review ? (
           <span class="ctbl__strong" style="display:block">
-            {t('tower.langs.v2')} {review.text ?? t('tower.langs.kept')} <span class="ctbl__sub">{t('tower.langs.by', { name: review.by, when: formatDate(review.at, { dateStyle: 'medium', timeStyle: 'short' }) })}</span>
+            {t('tower.langs.v2')} {review.text ?? t('tower.langs.kept')} <span class="ctbl__sub">{t('tower.langs.by', { name: review.by, when: stamp(review.at) })}</span>
           </span>
         ) : null}
         {editing ? (
@@ -226,7 +227,7 @@ function PhraseRow({ row, locale, country, actions, onSaved }: { row: LanguageRo
         {history && review ? (
           <ul class="chint" style="margin:6px 0 0;padding-inline-start:18px">
             {review.history.map((h, i) => (
-              <li key={i}>{t('tower.langs.step', { words: h.text ?? t('tower.langs.kept'), name: h.by, when: formatDate(h.at, { dateStyle: 'medium', timeStyle: 'short' }) })}</li>
+              <li key={i}>{t('tower.langs.step', { words: h.text ?? t('tower.langs.kept'), name: h.by, when: stamp(h.at) })}</li>
             ))}
           </ul>
         ) : null}

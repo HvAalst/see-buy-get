@@ -2,11 +2,12 @@ import { useEffect, useState } from 'preact/hooks';
 import { Icon } from '../../../shared/ui';
 import { ServerListing, useServerListing, type ServerAsk } from '../../../shared/ui/Listing';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
-import { useT, readerLocale, type Translate } from '../../../shared/i18n';
+import { useT, type Translate } from '../../../shared/i18n';
 import type { Result, SbgError } from '../../../lib/sbg';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { countryNameOf } from '../presence';
 import { amount } from '../queues';
+import { stamp, stampDay } from '../stamp';
 
 /** 2026-12-09 — a closed fleet's final settlement, as staff who keep the money read it (closed-fleet-settlement.types.ts). */
 export interface FinalSettlementRow {
@@ -55,7 +56,7 @@ export function settlementStep(s?: FinalSettlementRow): SettlementStep {
 /** The line under a fleet saying where its final settlement stands, or nothing. */
 export function settlementLine(s: FinalSettlementRow | undefined, t: Translate): string | null {
   if (!s) return null;
-  const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '');
+  const when = (iso?: string) => (iso ? stamp(iso) : '');
   if (s.status === 'declined') return t('tower.closedFleets.declined', { name: s.declinedBy ?? '', when: when(s.declinedAt), reason: s.declineReason ?? '' });
   if (s.status === 'proposed') return s.mine ? t('tower.closedFleets.proposedMine', { when: when(s.proposedAt), reason: s.reason }) : t('tower.closedFleets.proposed', { name: s.proposedBy, when: when(s.proposedAt), reason: s.reason });
   return t('tower.closedFleets.approved', { name: s.approvedBy ?? '', when: when(s.approvedAt), state: t(`tower.money.state.${s.payoutStatus ?? 'submitted'}` as never) });
@@ -134,7 +135,7 @@ export function ClosedFleetsList({ api, by, onChanged }: { api: ClosedFleetsApi;
   const [refusal, setRefusal] = useState<SbgError | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const signed = by ? { by } : {};
-  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium' });
+  const when = (iso: string) => stampDay(iso);
   const start = (next: Acting | null) => {
     setActing(next);
     setWhy('');

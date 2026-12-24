@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createTrainingApi, type SbgError } from '../../../lib/sbg';
-import { formatDate, useLocale, useT } from '../../../shared/i18n';
+import { useLocale, useT } from '../../../shared/i18n';
 import { LOCALE_ENDONYMS, type Locale } from '../../../shared/i18n/locales';
 import { countryNameIn } from '../../../shared/documents/documents';
 import { frontDoorUrl } from '../../../shared/frontDoor';
@@ -15,6 +15,7 @@ import { printHandout } from '../handout';
 import { holds, rolesOf, rolesWords } from '../staffRoles';
 import { AUDIENCE_SAID, CHECK_SAID, EVERY, TIME_DAYS, boardCountries, cellSaid, owedCells, practiceLink, trainingViews, waitingFirst, wrongPercent, type BoardStaffRow, type BoardView, type CheckItem, type CheckRow, type CheckView, type TrainingView } from '../training';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stampDay } from '../stamp';
 
 // To check reads every lesson, so the console shows every group; the staff lessons' are the console's alone.
 addPictureGroup('shop', () => import('../../../shared/learn/pictures/shop'));
@@ -163,9 +164,9 @@ function Board({ client, countries, picked, by }: { client: Client; countries: s
                         return (
                           <td key={m.id}>
                             <span class="ctbl__lbl">{m.title}</span>
-                            <span class={ctag(said.tone)}>{t(said.key, said.date ? { date: formatDate(said.date) } : undefined)}</span>
+                            <span class={ctag(said.tone)}>{t(said.key, said.date ? { date: stampDay(said.date) } : undefined)}</span>
                             {cell.tests ? <span class="chint"> {t('tower.training.cell.tests', { n: cell.tests })}</span> : null}
-                            {cell.moreTime ? <div class="chint">{t('tower.training.cell.moreTime', { date: formatDate(cell.moreTime.until), why: cell.moreTime.why, by: cell.moreTime.by })}</div> : null}
+                            {cell.moreTime ? <div class="chint">{t('tower.training.cell.moreTime', { date: stampDay(cell.moreTime.until), why: cell.moreTime.why, by: cell.moreTime.by })}</div> : null}
                           </td>
                         );
                       })}
@@ -430,8 +431,8 @@ function CheckSheet({ client, moduleId, by, onClose, onChanged }: { client: Clie
               {row.history.map((h, i) => (
                 <li key={i}>
                   {h.what === 'withdrawn'
-                    ? t('tower.training.check.h.withdrawn', { date: formatDate(h.at), by: h.by, why: h.why ?? '' })
-                    : t('tower.training.check.h.released', { date: formatDate(h.at), by: h.by, version: h.version })}
+                    ? t('tower.training.check.h.withdrawn', { date: stampDay(h.at), by: h.by, why: h.why ?? '' })
+                    : t('tower.training.check.h.released', { date: stampDay(h.at), by: h.by, version: h.version })}
                 </li>
               ))}
             </ul>

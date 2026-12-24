@@ -3,11 +3,12 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Icon, refusalSentence } from '../../../shared/ui';
-import { formatDate, formatMoney, useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { formatMoney, useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { narrow } from '../../../lib/sbg';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { callbackTone, findStores, floatState, keyState, storePage, storesInOrder, storeTroubles, type StoreDesk, type StoreRow, type StoreTrouble } from '../stores';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stamp, stampDay } from '../stamp';
 
 const TROUBLE: Record<StoreTrouble, { tag: MessageKey; says: MessageKey }> = {
   unpaid: { tag: 'tower.stores.trouble.unpaid', says: 'tower.stores.says.unpaid' },
@@ -28,8 +29,6 @@ const CALLBACK: Record<StoreDesk['callbacks']['recent'][number]['state'], Messag
   failed: 'tower.stores.cb.failed',
 };
 const KEY: Record<ReturnType<typeof keyState>, MessageKey> = { used: 'tower.stores.key.used', unused: 'tower.stores.key.unused', revoked: 'tower.stores.key.revoked' };
-const WHEN: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
-
 /** The float, as words: the figure in its own money, an empty one, or none held here at all. */
 function floatWords(row: Pick<StoreRow, 'balance' | 'currency'>, t: Translate): string {
   const state = floatState(row);
@@ -222,10 +221,10 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
               </Fact>
               <Fact k={t('tower.stores.fact.where')}>{[desk.country, desk.companyName ?? t('tower.stores.noCompany')].join(' · ')}</Fact>
               {desk.address ? <Fact k={t('tower.stores.fact.address')}>{desk.address}</Fact> : null}
-              <Fact k={t('tower.stores.fact.since')}>{formatDate(desk.createdAt)}</Fact>
+              <Fact k={t('tower.stores.fact.since')}>{stampDay(desk.createdAt)}</Fact>
               <Fact k={t('tower.stores.fact.signIn')}>
                 {t(desk.signIn.hasAccount ? 'tower.stores.signIn.account' : 'tower.stores.signIn.secret')}
-                {desk.signIn.secretRotatedAt ? ` ${t('tower.stores.signIn.rotated', { date: formatDate(desk.signIn.secretRotatedAt) })}` : ''}
+                {desk.signIn.secretRotatedAt ? ` ${t('tower.stores.signIn.rotated', { date: stampDay(desk.signIn.secretRotatedAt) })}` : ''}
               </Fact>
               <Fact k={t('tower.stores.fact.phone')}>{desk.contact.phoneEnding ? t('tower.stores.phoneEnding', { ending: desk.contact.phoneEnding }) : t('tower.stores.phoneNone')}</Fact>
               <Fact k={t('tower.stores.fact.dock')}>{desk.dock ? t('tower.stores.dock', { label: desk.dock.label, zone: desk.dock.zone, bays: desk.dock.bays }) : t('tower.stores.dockNone')}</Fact>
@@ -259,7 +258,7 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
                     <tr key={f.reference}>
                       <td class="ctbl__mono">{f.reference}</td>
                       <td>{formatMoney(f.amount, f.currency)}</td>
-                      <td class="ctbl__sub">{formatDate(f.openedAt, WHEN)}</td>
+                      <td class="ctbl__sub">{stamp(f.openedAt)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -284,7 +283,7 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
                         </div>
                       </td>
                       <td>{`${m.sign === '+' ? '+' : '−'}${formatMoney(m.amount, m.currency)}`}</td>
-                      <td class="ctbl__sub">{formatDate(m.at, WHEN)}</td>
+                      <td class="ctbl__sub">{stamp(m.at)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -333,7 +332,7 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
                         <td class="ctbl__sub">
                           <div class="ctbl__lines">
                             <span>{p.destZone}</span>
-                            <span>{formatDate(p.at, WHEN)}</span>
+                            <span>{stamp(p.at)}</span>
                           </div>
                         </td>
                       </tr>
@@ -358,7 +357,7 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
                 {t('tower.stores.cbTo')} <span class="ctbl__mono">{desk.callbacks.url}</span>
                 {'. '}
                 {t(desk.callbacks.carriesCode ? 'tower.stores.cbCarries' : 'tower.stores.cbCarriesNot')}
-                {desk.callbacks.lastDeliveredAt ? ` ${t('tower.stores.cbLast', { date: formatDate(desk.callbacks.lastDeliveredAt, WHEN) })}` : ''}
+                {desk.callbacks.lastDeliveredAt ? ` ${t('tower.stores.cbLast', { date: stamp(desk.callbacks.lastDeliveredAt) })}` : ''}
               </p>
             ) : (
               <p class="cons__lede">{t('tower.stores.cbNone')}</p>
@@ -378,7 +377,7 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
                       <td>
                         <div class="ctbl__lines">
                           <span>{c.event.replace(/_/g, ' ')}</span>
-                          <span class="ctbl__sub">{formatDate(c.at, WHEN)}</span>
+                          <span class="ctbl__sub">{stamp(c.at)}</span>
                         </div>
                       </td>
                       <td>
@@ -387,7 +386,7 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
                       <td class="ctbl__sub">
                         <div class="ctbl__lines">
                           {c.lastError ? <span>{c.lastError}</span> : null}
-                          <span>{c.state === 'pending' && c.nextTryAt ? t('tower.stores.cbNext', { n: c.attempts, date: formatDate(c.nextTryAt, WHEN) }) : t('tower.stores.cbTries', { n: c.attempts })}</span>
+                          <span>{c.state === 'pending' && c.nextTryAt ? t('tower.stores.cbNext', { n: c.attempts, date: stamp(c.nextTryAt) }) : t('tower.stores.cbTries', { n: c.attempts })}</span>
                         </div>
                       </td>
                     </tr>
@@ -421,8 +420,8 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
                         </td>
                         <td class="ctbl__sub">
                           <div class="ctbl__lines">
-                            <span>{t('tower.stores.key.made', { date: formatDate(k.createdAt) })}</span>
-                            {k.revokedAt ? <span>{t('tower.stores.key.revokedOn', { date: formatDate(k.revokedAt) })}</span> : k.lastUsedAt ? <span>{t('tower.stores.key.lastUsed', { date: formatDate(k.lastUsedAt, WHEN) })}</span> : null}
+                            <span>{t('tower.stores.key.made', { date: stampDay(k.createdAt) })}</span>
+                            {k.revokedAt ? <span>{t('tower.stores.key.revokedOn', { date: stampDay(k.revokedAt) })}</span> : k.lastUsedAt ? <span>{t('tower.stores.key.lastUsed', { date: stamp(k.lastUsedAt) })}</span> : null}
                           </div>
                         </td>
                       </tr>

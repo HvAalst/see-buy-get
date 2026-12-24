@@ -30,6 +30,7 @@ import {
   type ZonePrice,
 } from '../priceCards';
 import type { SbgError } from '../../../lib/sbg';
+import { stamp } from '../stamp';
 
 type Write = () => Promise<{ error?: SbgError | null } | { error?: unknown; data?: unknown }>;
 
@@ -135,7 +136,7 @@ export function ZonePricesScreen({ state, actions }: { state: TowerState; action
           <ModeFold view={view} writer={writer} busy={busy === 'mode'} onSave={(mode) => client && run('mode', () => client.api.setPricingMode(entityId, mode), t(mode === 'fixed' ? 'tower.prices.mode.savedFixed' : 'tower.prices.mode.savedFactors'))} />
           <section class="cons__panel twr-zonestatus">
             {view.inForce ? (
-              <p>{t('tower.prices.inForce', { version: view.inForce.version, date: new Date(view.inForce.effectiveFrom ?? '').toLocaleString(readerLocale()), who: view.inForce.approvedBy ?? '' })}</p>
+              <p>{t('tower.prices.inForce', { version: view.inForce.version, date: stamp(view.inForce.effectiveFrom ?? ''), who: view.inForce.approvedBy ?? '' })}</p>
             ) : (
               <p>{t(view.mode === 'factors' ? 'tower.prices.noneInForceFactors' : 'tower.prices.noneInForceFixed')}</p>
             )}
@@ -144,7 +145,7 @@ export function ZonePricesScreen({ state, actions }: { state: TowerState; action
               .filter((c) => c.status === 'scheduled')
               .map((c) => (
                 <p key={c.version}>
-                  {t('tower.prices.scheduled', { version: c.version, date: new Date(c.effectiveFrom ?? '').toLocaleString(readerLocale()), who: c.approvedBy ?? '' })}{' '}
+                  {t('tower.prices.scheduled', { version: c.version, date: stamp(c.effectiveFrom ?? ''), who: c.approvedBy ?? '' })}{' '}
                   {writer ? (
                     <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy !== null} onClick={() => client && run('withdraw', () => client.api.withdrawPriceCard(entityId, c.version), t('tower.prices.withdrawn'))}>
                       {t('tower.prices.withdraw')}

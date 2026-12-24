@@ -1,5 +1,6 @@
-import { formatDate, formatMoney, formatNumber, type MessageKey, type Translate } from '../../shared/i18n';
+import { formatMoney, formatNumber, type MessageKey, type Translate } from '../../shared/i18n';
 import { toCsv } from '../../shared/csv';
+import { stampDayUtc, stampMonth } from './stamp';
 
 /**
  * 2026-12-20 — THE CONSOLE'S FIGURES, as the console reads them (backend figures.ts, figures.service.ts). A figure is a definition —
@@ -176,8 +177,8 @@ const VALUE_LABEL: Record<string, MessageKey> = {
 export function valueWord(dim: FigureSplit, value: string, t: Translate, placeName?: (id: string) => string | undefined): string {
   const fixed = VALUE_LABEL[`${dim}:${value}`];
   if (fixed) return t(fixed);
-  if (dim === 'day' || dim === 'week') return dim === 'week' ? t('tower.figures.v.weekFrom', { day: formatDate(`${value}T00:00:00Z`, { dateStyle: 'medium', timeZone: 'UTC' }) }) : formatDate(`${value}T00:00:00Z`, { dateStyle: 'medium', timeZone: 'UTC' });
-  if (dim === 'month') return formatDate(`${value}-01T00:00:00Z`, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  if (dim === 'day' || dim === 'week') return dim === 'week' ? t('tower.figures.v.weekFrom', { day: dayWord(value) }) : dayWord(value);
+  if (dim === 'month') return stampMonth(value);
   if (dim === 'place') return value ? (placeName?.(value) ?? value) : t('tower.figures.v.noPlace');
   return value || t('tower.figures.v.unknownPlace');
 }
@@ -203,7 +204,8 @@ export function howLines(a: FigureAnswer, t: Translate): string[] {
   return lines;
 }
 
-export const dayWord = (day: string): string => formatDate(`${day}T00:00:00Z`, { dateStyle: 'medium', timeZone: 'UTC' });
+/** A day of the figures, as the server counted it (a day on the world's clock): written as every day in the console. */
+export const dayWord = (day: string): string => stampDayUtc(day) || day;
 
 /** A cell's figure in words: "fewer than 10", a share as a percentage, money in its currency, kilograms, or a count. */
 export function cellWord(c: FigureCell, measure: FigureMeasure, t: Translate): string {

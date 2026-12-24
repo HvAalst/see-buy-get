@@ -1,11 +1,12 @@
 import { ctag, type CtagTone } from '../../../shared/ui/ctag';
 import { useEffect, useState } from 'preact/hooks';
-import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
+import { useT, type MessageKey } from '../../../shared/i18n';
 import { narrow } from '../../../lib/sbg';
 import type { TowerActions } from '../useTowerApp';
 import { leftAboardStep, parcelStatusWord } from '../network';
+import { stamp } from '../stamp';
 
-const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => stamp(iso);
 
 type StepKind = 'picked_up' | 'delivered' | 'note' | 'exception' | 'seal_written' | 'seal_read' | 'seal_broken' | 'seal_replaced' | 'bag_closed' | 'bag_taken' | 'bag_received' | 'scan' | 'damage_report' | 'damage_note';
 type StepState = 'intact' | 'altered' | 'not_anchored';

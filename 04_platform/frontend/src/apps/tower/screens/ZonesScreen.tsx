@@ -31,6 +31,7 @@ import {
   type ZoneSetup,
   type ZoneShapes,
 } from '../zones';
+import { stamp } from '../stamp';
 
 type Write = () => Promise<{ error?: SbgError | null } | { error?: unknown; data?: unknown }>;
 
@@ -170,9 +171,9 @@ export function ZonesScreen({ state, actions }: { state: TowerState; actions: To
 
           <ConsoleFold title={t('tower.zones.map.title')} hint={zonesHint(setup, t)} defaultOpen>
             <div class="twr-zonestatus">
-              {setup.inForce?.effectiveFrom ? <p>{t('tower.zones.status.inForce', { version: setup.inForce.version, date: new Date(setup.inForce.effectiveFrom).toLocaleString(readerLocale()) })}</p> : null}
+              {setup.inForce?.effectiveFrom ? <p>{t('tower.zones.status.inForce', { version: setup.inForce.version, date: stamp(setup.inForce.effectiveFrom) })}</p> : null}
               {setup.scheduled.map((m) => (
-                <p key={m.version}>{t('tower.zones.status.scheduled', { version: m.version, date: new Date(m.effectiveFrom ?? '').toLocaleString(readerLocale()) })}</p>
+                <p key={m.version}>{t('tower.zones.status.scheduled', { version: m.version, date: stamp(m.effectiveFrom ?? '') })}</p>
               ))}
               {setup.draft ? <p>{t('tower.zones.status.draft', { version: setup.draft.version, who: setup.draft.createdBy })}</p> : null}
               {!setup.draft && !setup.inForce && !setup.scheduled.length ? <p>{t('tower.zones.status.none')}</p> : null}
@@ -930,7 +931,7 @@ function VersionsFold({ setup }: { setup: ZoneSetup }) {
                 </td>
                 <td class="ctbl__sub">
                   <span class="ctbl__lbl">{t('tower.zones.versions.col.from')}</span>
-                  {new Date(v.effectiveFrom).toLocaleString(readerLocale())}
+                  {stamp(v.effectiveFrom)}
                 </td>
                 <td>
                   <span class="ctbl__lbl">{t('tower.zones.versions.col.by')}</span>

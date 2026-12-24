@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
-import { formatDate, useT, readerLocale, type MessageKey } from '../../../shared/i18n';
+import { useT, readerLocale, type MessageKey } from '../../../shared/i18n';
 import { Listing } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import type { components, SbgError } from '../../../lib/sbg';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import { stampDay } from '../stamp';
 
 type EntityPricing = components['schemas']['EntityPricing'];
 /** 2026-12-15 — the kinds of unit a hub takes in from a store, each with a fee of its own (E3). */
@@ -128,7 +129,7 @@ export function HubFeesFold({ pricing, state, actions }: { pricing: EntityPricin
         shown.map((a) => (
           <section key={a.mdpId} class="twr-knob">
             <p class="twr-clear__t">
-              {a.name} <span class="ctbl__sub">{t('tower.hubFees.askedOn', { date: formatDate(a.asked.at) })}</span>
+              {a.name} <span class="ctbl__sub">{t('tower.hubFees.askedOn', { date: stampDay(a.asked.at) })}</span>
             </p>
             {a.asked.pricePerParcel != null ? <p class="chint">{t('tower.hubFees.askSort', { now: money(a.pricePerParcel, a.currency), asked: money(a.asked.pricePerParcel, a.currency), ceiling: money(a.ceiling.sort, a.currency) })}</p> : null}
             {a.asked.passOnFee != null ? <p class="chint">{t('tower.hubFees.askPassOn', { now: money(a.passOnFee, a.currency), asked: money(a.asked.passOnFee, a.currency), ceiling: money(a.ceiling.passOn, a.currency) })}</p> : null}

@@ -2,9 +2,10 @@ import { Fragment } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { Icon, Listing, ServerListing, refusalSentence, useServerListing } from '../../../shared/ui';
 import { ctag } from '../../../shared/ui/ctag';
-import { useT, readerLocale, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import type { TowerActions } from '../useTowerApp';
+import { stamp } from '../stamp';
 
 /** Staff's out-of-service order on one vehicle, as staff read it: since when, why, and which of us made it. */
 export interface VehicleOrderShown {
@@ -31,7 +32,7 @@ export interface VehicleStaffStep {
   reason: string;
 }
 
-const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => stamp(iso);
 
 /** The order in one line, as staff read it: "Out of service since {when}, by {name}: “{reason}”". */
 export function vehicleOrderLine(order: VehicleOrderShown, t: (key: MessageKey, vars?: Record<string, string | number>) => string): string {

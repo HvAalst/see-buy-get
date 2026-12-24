@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
-import { formatDate, useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { paperDay, renewalBlocker } from '../../../shared/papers';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { DocumentStrip, throughDoor } from './DocumentStrip';
@@ -9,6 +9,7 @@ import { ctag } from '../../../shared/ui/ctag';
 import { CardPhoto, Fig } from './PapersScreen';
 import { shopLicenceNeedsLook, type ShopLicenceRow } from '../papers';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stampDay } from '../stamp';
 
 /**
  * Round 40 — THE SHOPS' TRADING LICENCES (the user: "Expiry, notice, grace"). Only staff record the date a shop's licence runs
@@ -27,7 +28,7 @@ const STATE: Record<ShopLicenceRow['standing']['state'], { key: MessageKey; cls:
 /** One line under a shop's name: the licence sent and waiting, or what its date is doing today. */
 export function shopLicenceLine(row: ShopLicenceRow, t: Translate): string {
   const l = row.standing;
-  if (row.renewal) return t('tower.shopLicences.sentRow', { date: formatDate(row.renewal.sentAt) });
+  if (row.renewal) return t('tower.shopLicences.sentRow', { date: stampDay(row.renewal.sentAt) });
   if (!l.expiresAt) return t('tower.shopLicences.noDateRow');
   if (l.state === 'stopped') return t('tower.shopLicences.stoppedRow', { day: paperDay(l.expiresAt), stops: paperDay(l.stopsOn) });
   if (l.state === 'grace') return t('tower.shopLicences.graceRow', { day: paperDay(l.expiresAt), stops: paperDay(l.stopsOn) });
@@ -124,7 +125,7 @@ export function ShopLicenceSheet({ row, state, actions }: { row: ShopLicenceRow;
         </div>
         {sent ? (
           <>
-            <p class="cons__lede">{t('tower.shopLicences.sentRead', { date: formatDate(sent.sentAt), expires: paperDay(sent.expiresAt) })}</p>
+            <p class="cons__lede">{t('tower.shopLicences.sentRead', { date: stampDay(sent.sentAt), expires: paperDay(sent.expiresAt) })}</p>
             <CardPhoto mediaId={sent.copyRef} name={row.shopName} actions={actions} load={photoOf} />
             {mode === 'refuse' ? (
               <RefuseShopLicence row={row} state={state} actions={actions} onCancel={() => setMode('view')} />
@@ -138,13 +139,13 @@ export function ShopLicenceSheet({ row, state, actions }: { row: ShopLicenceRow;
               <Fig label={t('tower.papers.number')}>{row.number ?? t('tower.papers.unknown')}</Fig>
               <Fig label={t('tower.shopLicences.runsTo')}>{onRecord ? paperDay(onRecord.expiresAt) : t('tower.shopLicences.noDate')}</Fig>
               {row.standing.stopsOn ? <Fig label={t('tower.shopLicences.stopsOn')}>{paperDay(row.standing.stopsOn)}</Fig> : null}
-              {onRecord?.recordedAt ? <Fig label={t('tower.papers.readFrom')}>{t('tower.shopLicences.recordedBy', { who: onRecord.recordedBy ?? '—', date: formatDate(onRecord.recordedAt) })}</Fig> : null}
+              {onRecord?.recordedAt ? <Fig label={t('tower.papers.readFrom')}>{t('tower.shopLicences.recordedBy', { who: onRecord.recordedBy ?? '—', date: stampDay(onRecord.recordedAt) })}</Fig> : null}
             </div>
             {readFrom ? <DocumentStrip refs={[readFrom]} state={state} actions={actions} load={photoOf} titleKey="tower.shopLicences.photoOnRecord" emptyKey="tower.shopLicences.noPhoto" /> : null}
             {row.renewalRefusal ? (
               <p class="cons__caveat">
                 <Icon name="info" size={16} />
-                <span>{t('tower.shopLicences.lastRefused', { reason: row.renewalRefusal.reason, who: row.renewalRefusal.by ?? '—', date: formatDate(row.renewalRefusal.at) })}</span>
+                <span>{t('tower.shopLicences.lastRefused', { reason: row.renewalRefusal.reason, who: row.renewalRefusal.by ?? '—', date: stampDay(row.renewalRefusal.at) })}</span>
               </p>
             ) : null}
             <p class="chint">{t('tower.shopLicences.nothingSent')}</p>

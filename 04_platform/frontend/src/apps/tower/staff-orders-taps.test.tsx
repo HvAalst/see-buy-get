@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
-import { readerLocale, t } from '../../shared/i18n';
+import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { FleetsPanel } from './screens/FleetsPanel';
 import { NetworkFleets } from './screens/NetworkScreen';
@@ -11,6 +11,7 @@ import { FleetVehiclesStaff, VehicleOrder, type StaffVehicleRow } from './screen
 import type { FleetSetupRow, FleetStaffStep } from './fleets';
 import { adminGoneLine } from './folds';
 import type { TowerActions, TowerState } from './useTowerApp';
+import { stamp } from './stamp';
 
 /*
  * 2026-12-09 — WHAT STAFF DO TO ONE FLEET, TAPPED THROUGH (w2-fleet 1, 2 and 4). One vehicle taken out of service only with
@@ -18,7 +19,7 @@ import type { TowerActions, TowerState } from './useTowerApp';
  * staff; a company's logins taken away read ten at a time, then all of them by page.
  */
 const AT = '2026-12-09T08:00:00.000Z';
-const shownAt = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+const shownAt = (iso: string) => stamp(iso);
 type Key = Parameters<typeof t>[0];
 
 let host: HTMLElement;

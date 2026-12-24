@@ -1,7 +1,8 @@
 import { Icon, Listing } from '../../../shared/ui';
-import { formatDate, useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { REASON_KEY, disputeLine, reportedText, reportsAgainst, reportsInOrder, shortHash, shortId } from '../reports';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stampDay, stampTime } from '../stamp';
 
 /**
  * CV1 — messages somebody reported in a conversation about a load.
@@ -32,7 +33,7 @@ export function ReportsScreen({ state, actions }: { state: TowerState; actions: 
         <div class="cons__panelhead">
           <span class="cons__panelt">{rows === null ? t('tower.queues.loading') : t('tower.reports.count', { n: rows.length })}</span>
           <span class="twr-panelend">
-            {state.readAt ? <span class="ctbl__sub">{t('tower.hazards.updatedAt', { time: new Date(state.readAt).toLocaleTimeString(readerLocale()) })}</span> : null}
+            {state.readAt ? <span class="ctbl__sub">{t('tower.hazards.updatedAt', { time: stampTime(state.readAt) })}</span> : null}
             <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void actions.refresh()} disabled={state.loading}>
               <Icon name="refresh" size={16} />
               {t('tower.hazards.refresh')}
@@ -85,7 +86,7 @@ export function ReportsScreen({ state, actions }: { state: TowerState; actions: 
                     <td class="ctbl__mono"><span class="ctbl__lbl">{t('tower.reports.col.from')}</span>{shortId(r.reportedDid)}</td>
                     {/* The number that separates a bad day from a pattern. */}
                     <td class="ctbl__num"><span class="ctbl__lbl">{t('tower.reports.col.reporters')}</span>{against}</td>
-                    <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.reports.col.when')}</span>{formatDate(r.at)}</td>
+                    <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.reports.col.when')}</span>{stampDay(r.at)}</td>
                   </tr>
                 );
               })}
@@ -125,7 +126,7 @@ export function ReportsScreen({ state, actions }: { state: TowerState; actions: 
                 <tr key={d.reportId}>
                   <td>
                     <div class="ctbl__strong">{d.freightCode}</div>
-                    <div class="ctbl__sub">{formatDate(d.createdAt)}</div>
+                    <div class="ctbl__sub">{stampDay(d.createdAt)}</div>
                     <div class="ctbl__mono">
                       {shortId(d.posterDid)} ↔ {shortId(d.askerDid)}
                     </div>
@@ -137,7 +138,7 @@ export function ReportsScreen({ state, actions }: { state: TowerState; actions: 
                   <td><span class="ctbl__lbl">{t('tower.reports.col.messages')}</span>
                     {d.messages.map((m) => (
                       <div key={m.seq} class="ctbl__sub" style="overflow-wrap:anywhere">
-                        <b>{t(m.from === 'poster' ? 'tower.reports.fromPoster' : 'tower.reports.fromAsker')}</b> · {formatDate(m.at)} — {disputeLine(m)}
+                        <b>{t(m.from === 'poster' ? 'tower.reports.fromPoster' : 'tower.reports.fromAsker')}</b> · {stampDay(m.at)} — {disputeLine(m)}
                         {/* CV4 — the recording itself, fetched only when pressed. */}
                         {m.voiceId ? (
                           <button

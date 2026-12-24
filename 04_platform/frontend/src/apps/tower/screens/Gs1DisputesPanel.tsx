@@ -1,12 +1,13 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { formatDate, useT } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { GS1_STATE, gs1Step, gs1Waiting, licenceRefs, mayApprove, sideWords, type Gs1DisputeRow, type Gs1PartyRow, type Gs1Side } from '../gs1Disputes';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { DocumentStrip, throughDoor } from './DocumentStrip';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { SbgError } from '../../../lib/sbg';
+import { stampDay } from '../stamp';
 
 /**
  * Round 18 — TWO BUSINESSES SAY ONE GS1 COMPANY PREFIX IS THEIRS. On the Businesses screen, where staff already check
@@ -43,7 +44,7 @@ function Dispute({ row, state, actions, onChanged }: { row: Gs1DisputeRow; state
   const [why, setWhy] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const day = (iso: string) => formatDate(iso, { day: 'numeric', month: 'long', year: 'numeric' });
+  const day = (iso: string) => stampDay(iso);
   const tag = GS1_STATE[row.state];
   const waiting = row.state === 'open' || row.state === 'proposed';
   const licenceOf = throughDoor(actions, (api, id, v) => api.gs1LicenceBlob(row.disputeId, id, v));

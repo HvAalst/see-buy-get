@@ -2,11 +2,12 @@ import { useState } from 'preact/hooks';
 import type { components, SbgError } from '../../../lib/sbg';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Icon, Listing, refusalSentence } from '../../../shared/ui';
-import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey } from '../../../shared/i18n';
 import { ConsoleFold } from '../ConsoleFold';
 import { ConsolePick } from '../ConsolePick';
 import type { TowerActions } from '../useTowerApp';
 import { invitationLink, rowReason } from '../hubDensity';
+import { stampDay } from '../stamp';
 
 type HubList = components['schemas']['HubListView'];
 type HubRow = components['schemas']['HubRow'];
@@ -102,8 +103,8 @@ export function HubListFold({ entityId, writer, actions, list, onList }: { entit
               {row.towns.length ? <p class="chint">{t('tower.density.towns', { towns: row.towns.join(', ') })}</p> : null}
               {row.stale ? <p class="chint">{t('tower.hubList.stale')}</p> : null}
               {[row.address, row.phone, row.email].some(Boolean) ? <p class="chint">{[row.address, row.phone, row.email].filter(Boolean).join(' · ')}</p> : null}
-              {row.status === 'joined' && row.joinedAt ? <p class="chint">{t('tower.hubList.joinedOn', { hub: row.hubName ?? row.name ?? '', at: formatDate(row.joinedAt, { dateStyle: 'medium' }) })}</p> : null}
-              {row.status === 'rejected' && row.reason ? <p class="chint">{t('tower.hubList.rejectedBy', { by: row.rejectedBy ?? '', at: row.rejectedAt ? formatDate(row.rejectedAt, { dateStyle: 'medium' }) : '', reason: row.reason })}</p> : null}
+              {row.status === 'joined' && row.joinedAt ? <p class="chint">{t('tower.hubList.joinedOn', { hub: row.hubName ?? row.name ?? '', at: stampDay(row.joinedAt) })}</p> : null}
+              {row.status === 'rejected' && row.reason ? <p class="chint">{t('tower.hubList.rejectedBy', { by: row.rejectedBy ?? '', at: row.rejectedAt ? stampDay(row.rejectedAt) : '', reason: row.reason })}</p> : null}
               {writer && client && row.kind === 'place' && row.status !== 'joined' ? (
                 open === row.rowId ? (
                   <div class="twr-knobs__row">

@@ -77,6 +77,29 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "If you are the only one who can sign in, there is no colleague to approve what you ask for: the setup key approves it. Whoever holds the key signs in with it and finds your request under Network staff."
     ]
   },
+  // 2026-12-24 — the console's standard look (the owner: "Am getting a bit lost on the console pages … we should follow ISO
+  // standards"): what a mark, a bar and a date mean, said once.
+  {
+    id: "console-reading",
+    apps: [
+      "console"
+    ],
+    title: "Reading the console: marks, the chosen row, dates and times",
+    summary: "The console is set in one typeface and four sizes. A colour means one thing, and every state also carries a shape and a word, so nobody has to tell colours apart. A date is always year, month, day and a time 24 hours, on your own clock.",
+    steps: [
+      "A tag says how pressing something is by the mark before its word, not by its colour alone. A square: act now. A triangle: a warning. A round dot: information. A tick: done, or in order. A tag with no mark is only a label.",
+      "What you chose has a dark bar at its start and heavier words: the row you opened, the screen you are on in the menu, a choice that is on. The colour of a warning is never used for it.",
+      "A list of records is a table, and its headings say what each column holds. A record you open is drawn under its list with its name over it, and “Close” at the end of that line puts it away. Its fields stand under the same words as the columns.",
+      "A date is written year, month, day, and a time in 24 hours: 2026-12-24 22:37. Never seconds. Every time is on the clock of the computer you read it on; a colleague in another country reads the same moment on theirs.",
+      "A refusal starts with the square, a note with the round dot. Read the words: they say what to do next."
+    ],
+    notes: [
+      "A day with no time, such as a closing day or the day on a paper, is that day wherever it is read. A day of the week is written as a word before it.",
+      "Nothing you read is smaller than 14 pixels. For larger text: your name at the top, then Settings, then Text size, then Larger.",
+      "A code somebody reads out or types over is set in a face that tells a zero from the letter O.",
+      "The apps and the website keep the SeeBuyGet look. The console does not, because no customer sees it: it follows the international standards for screens people read lists and alarms on all day."
+    ]
+  },
   // 2026-12-05 — notices when the console is closed (the owner: "We need notification of staff when they do not have their
   // console open. One way to do it is to install it on desktop and send push notices").
   {
@@ -942,6 +965,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     steps: [
       "Open Cases, under Waiting on you. Only staff who hold support see it. The most pressing come first: escalated, then nobody’s, then the most severe.",
       "Choose “Live”, “Taken” or “Closed”, and under “Which kind of case” one kind to work through, or “Every kind”.",
+      "The list is a table: “Priority”, “Case”, “About”, “Open for” and “Who has it”. The headings stay in place while you scroll the list. Press a case’s name to open it under the list: its row is marked with a bar at its start, and the case’s name stands over what opened. “Close” puts it away.",
       "Open a case and press “Take it”: it is yours. “Let it go” hands it back.",
       "Write under “What you did or found” and press “Add the note”.",
       "To close it, press “Close with a reason”, write “What was done”, choose when to “Look again”, within a week, and press “Close the case”. If the flag is still there then, a following case opens.",
@@ -951,7 +975,8 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     notes: [
       "The list shows the most pressing only: pick a kind to see all of it.",
       "A case that closed by itself, with nothing anybody did on it, is kept for 30 days; one somebody worked on is kept.",
-      "Every step on a case is listed with who did it.",
+      "Under “What happened”, every step on a case is on a line of its own, with its time and who did it. The times are on your own clock.",
+      "“Nobody” with the tag “Escalated” is a case no one took in time. The tag carries a square: act on it first.",
       "“Load not arrived”: a load a day past the time it was expected. The app asked its driver whether it is delivered, and told whoever sent it. Call the driver. The case closes by itself once the load is delivered, or once the driver says when it comes.",
       "Goods held for tampering: the parcel, bag or load, what was found, its photographs and its trail open for staff who hold support in its country, who may also release it. The photographs stay with it after it is released, because a claim may follow; each look is kept under What staff opened."
     ]

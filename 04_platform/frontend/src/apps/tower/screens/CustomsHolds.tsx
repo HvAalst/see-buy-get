@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks';
-import { readerLocale, useT } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { quoteWho } from '../../../shared/quote';
 import { ConsolePick } from '../ConsolePick';
 import { CUSTOMS_HOLD_KINDS, holdDisputed, type CustomsHoldKind, type CustomsHoldView } from '../imports';
+import { stampDay } from '../stamp';
 
 /*
  * WHAT CUSTOMS DID (CL4), on an import and — 2026-12-11, the clearing-agent plan, part 4 — on an export: selected, examined,
@@ -41,8 +42,8 @@ export function CustomsHolds({ holds, canAct, busy, act, record, answer, release
         <ul class="twr-checklist">
           {holds.map((h) => (
             <li key={h.holdId}>
-              <b>{t(`tower.imports.holdKind.${h.kind}` as never)}</b> · <span class="chint">{new Date(h.at).toLocaleDateString(readerLocale())}</span>
-              {h.releasedAt ? <span class="ctag ctag--ok">{t('tower.imports.holdReleased', { on: new Date(h.releasedAt).toLocaleDateString(readerLocale()) })}</span> : null}
+              <b>{t(`tower.imports.holdKind.${h.kind}` as never)}</b> · <span class="chint">{stampDay(h.at)}</span>
+              {h.releasedAt ? <span class="ctag ctag--ok">{t('tower.imports.holdReleased', { on: stampDay(h.releasedAt) })}</span> : null}
               {/* A disputed hold is still SHOWN, and marked. Nothing here is ever deleted: the two accounts stand side by
                   side and a reader weighs them, which is not our job. */}
               {holdDisputed(h) ? <span class="ctag ctag--warn">{t('tower.imports.holdDisputed')}</span> : null}

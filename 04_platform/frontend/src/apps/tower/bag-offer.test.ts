@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
 import { createOperatorApi } from '../../lib/sbg/personas/operator';
 import { chainWords, stepWords } from './screens/BagsWaitingPanel';
+import { stampTime } from './stamp';
 
 /*
  * 2026-11-06 — A BAG NOBODY HAS TAKEN, OFFERED BY STAFF TO A DRIVER THEY CHOOSE (the owner: "go ahead"): the case's bags,
@@ -54,7 +55,7 @@ describe('offering a waiting bag from its case', () => {
     const now = Date.parse('2026-11-06T12:00:00Z');
     const asked = (name: string, round: number, outcome: 'not_now' | 'no_answer') => ({ name, km: 4, at: '2026-11-06T10:00:00Z', until: '2026-11-06T10:20:00Z', outcome, round });
     const nextTryAt = '2026-11-06T13:00:00Z';
-    const time = new Date(nextTryAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const time = stampTime(nextTryAt);
     const waiting = { state: 'waiting' as const, round: 2, tries: 2, nextTryAt, steps: [asked('Kamau', 0, 'not_now'), asked('Wanjiru', 1, 'no_answer'), asked('Otieno', 2, 'not_now')] };
     expect(chainWords(waiting, t as never, now)).toBe(`Otieno · said not now — nobody can take it now: offered again every hour, next at ${time} — offered again 2 times so far`);
     expect(chainWords({ ...waiting, tries: 1 }, t as never, now)).toContain('offered again once so far');

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
 import { refusalSentence } from '../../../shared/ui';
-import { readerLocale, useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey } from '../../../shared/i18n';
 import { ConsoleFold } from '../ConsoleFold';
 import { amount } from '../queues';
 import type { TowerActions } from '../useTowerApp';
+import { stamp } from '../stamp';
 
 /** The setting as the server says it (backend shop-take-out.types.ts, ShopTakeOutSettingView). */
 export interface ShopTakeOutSetting {
@@ -82,7 +83,7 @@ export function ShopTakeOutFold({ entityId, editable, actions }: { entityId: str
   const [refusal, setRefusal] = useState<string | null>(null);
   const [least, setLeast] = useState('');
   const [most, setMost] = useState('');
-  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => stamp(iso);
 
   useEffect(() => {
     let gone = false;

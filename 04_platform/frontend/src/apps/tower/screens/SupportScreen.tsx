@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Icon, refusalSentence } from '../../../shared/ui';
-import { formatMoney, useT, readerLocale } from '../../../shared/i18n';
+import { formatMoney, useT } from '../../../shared/i18n';
 import type { LoadFound } from '../../../shared/loadFinder';
 import { isLoadLabel, ssccOfScan } from '../../../shared/scan';
 import { leftAboardStep, loadStatusWord, parcelStatusWord } from '../network';
@@ -10,6 +10,7 @@ import { WayPanel } from './WayPanel';
 import { WithdrawBlock } from './Withdraw';
 import { BuyerReturnsPanel } from './BuyerReturnsPanel';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stamp } from '../stamp';
 
 /**
  * The screen that answers a phone call.
@@ -146,7 +147,7 @@ export function SupportScreen({ state, actions, asked }: { state: TowerState; ac
                     when the shop took it in. */}
                 {p.crossesBorder ? (
                   <span class={p.papersSeen ? 'ctag ctag--ok' : 'ctag ctag--warn'}>
-                    {p.papersSeen ? t('tower.support.papersSeen', { at: new Date(p.papersSeen.at).toLocaleString(readerLocale()) }) : t('tower.support.papersNotSeen')}
+                    {p.papersSeen ? t('tower.support.papersSeen', { at: stamp(p.papersSeen.at) }) : t('tower.support.papersNotSeen')}
                   </span>
                 ) : null}
               </span>
@@ -211,9 +212,9 @@ export function SupportScreen({ state, actions, asked }: { state: TowerState; ac
                       </td>
                       <td class="ctbl__sub">{s.note || '—'}</td>
                       <td class="ctbl__sub">
-                        {new Date(s.at).toLocaleString(readerLocale())}
+                        {stamp(s.at)}
                         {/* Round 23 — done with no signal: dated by the phone that did it, and when it reached us beside it. */}
-                        {s.receivedAt ? <div>{t('tower.support.heardLate', { at: new Date(s.receivedAt).toLocaleString(readerLocale()) })}</div> : null}
+                        {s.receivedAt ? <div>{t('tower.support.heardLate', { at: stamp(s.receivedAt) })}</div> : null}
                       </td>
                     </tr>
                   ))}

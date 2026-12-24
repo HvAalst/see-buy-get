@@ -1,10 +1,11 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useState } from 'preact/hooks';
 import { Icon, Listing, refusalSentence } from '../../../shared/ui';
-import { formatDate, useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { copyReady, daysNotMatching, shortTx, type AnchorsView, type CopyCheckView } from '../trailAnchor';
 import type { TowerActions } from '../useTowerApp';
 import type { SbgError } from '../../../lib/sbg';
+import { stamp, stampDay } from '../stamp';
 
 /**
  * Round 40 — THE TRAIL, ANCHORED OUTSIDE OUR DATABASE (the user: "Daily to an auditor"). Once a day the chain's newest link
@@ -69,11 +70,11 @@ export function TrailAnchorPanel({ actions }: { actions: TowerActions }) {
             <div>
               <span class="cfield__label">{t('tower.anchors.auditor')}</span>
               <p class="ctbl__strong">{view.auditor ? view.auditor.address : t('tower.anchors.noAuditor')}</p>
-              {view.auditor ? <p class="ctbl__sub">{t('tower.anchors.namedBy', { asked: view.auditor.proposedBy, approved: view.auditor.approvedBy, date: formatDate(view.auditor.setAt) })}</p> : null}
+              {view.auditor ? <p class="ctbl__sub">{t('tower.anchors.namedBy', { asked: view.auditor.proposedBy, approved: view.auditor.approvedBy, date: stampDay(view.auditor.setAt) })}</p> : null}
             </div>
             <div>
               <span class="cfield__label">{t('tower.anchors.next')}</span>
-              <p class="ctbl__strong">{new Date(view.nextAt).toLocaleString(readerLocale())}</p>
+              <p class="ctbl__strong">{stamp(view.nextAt)}</p>
             </div>
           </div>
 
@@ -81,7 +82,7 @@ export function TrailAnchorPanel({ actions }: { actions: TowerActions }) {
             <div class="twr-clear">
               <p class="cons__caveat">
                 <Icon name="info" size={16} />
-                <span>{t(p.mine ? 'tower.anchors.waitingMine' : 'tower.anchors.waiting', { address: p.address, by: p.by, date: formatDate(p.at) })}</span>
+                <span>{t(p.mine ? 'tower.anchors.waitingMine' : 'tower.anchors.waiting', { address: p.address, by: p.by, date: stampDay(p.at) })}</span>
               </p>
               {!p.mine ? (
                 why === null ? (

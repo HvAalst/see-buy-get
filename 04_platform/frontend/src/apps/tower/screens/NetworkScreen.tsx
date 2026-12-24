@@ -15,7 +15,7 @@ import { ConsolePick } from '../ConsolePick';
 import { HUB_DOWN_REASONS, HUB_DOWN_WORDS, isDownNow, unconfirmedPast, type HubDownReason } from '../../../shared/hubDown';
 import { PlanVsActualFold } from './PlanVsActualFold';
 import { OurGs1Line } from './OurGs1Line';
-import { formatDate, useT, type MessageKey, readerLocale } from '../../../shared/i18n';
+import { useT, type MessageKey } from '../../../shared/i18n';
 import { toolsSummary } from '../../../shared/siteTools';
 import { paperDay } from '../../../shared/papers';
 import {
@@ -49,6 +49,7 @@ import { countriesWords, givable, holdsEvery, waitingCountries, EVERY_COUNTRY } 
 import { countryNameOf, type CatalogueCountry } from '../presence';
 import type { DashboardView, TowerActions, TowerState } from '../useTowerApp';
 import type { SbgError } from '../../../lib/sbg';
+import { stamp, stampDay, stampTime } from '../stamp';
 
 /**
  * The network at a glance — the MONITORING half of an operator's screen.
@@ -88,7 +89,7 @@ function HubDownStaff({ hub, actions }: { hub: HubRow; actions: TowerActions }) 
     const down = hub.down!;
     return (
       <div style="margin-top:6px">
-        {down.until ? <p class="chint">{t(unconfirmedPast(down) ? 'tower.network.downUnconfirmed' : 'tower.network.downUntil', { until: formatDate(down.until, { dateStyle: 'medium', timeStyle: 'short' }) })}</p> : null}
+        {down.until ? <p class="chint">{t(unconfirmedPast(down) ? 'tower.network.downUnconfirmed' : 'tower.network.downUntil', { until: stamp(down.until) })}</p> : null}
         {down.collectable ? <p class="chint">{t('tower.network.downCollecting')}</p> : null}
         <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void run(() => client.api.hubUp(hub.mdpId) as never)}>
           {t('tower.network.openAgain')}
@@ -230,7 +231,7 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen, askedS
       </header>
 
       <div class="cons__panelhead" style="padding:0 0 12px">
-        <span class="ctbl__sub">{state.readAt ? t('tower.hazards.updatedAt', { time: new Date(state.readAt).toLocaleTimeString(readerLocale()) }) : ''}</span>
+        <span class="ctbl__sub">{state.readAt ? t('tower.hazards.updatedAt', { time: stampTime(state.readAt) }) : ''}</span>
         <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void actions.refresh()} disabled={state.loading}>
           <Icon name="refresh" size={16} />
           {t('tower.hazards.refresh')}
@@ -519,7 +520,7 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen, askedS
                     {hub.gln ? <> · <Abbreviated text={t('tower.network.gln', { gln: hub.gln })} /></> : null}
                     {hub.counter && !hub.counter.stoppedAt ? ` · ${t('tower.network.handsOut')}` : ''}
                     {/* 2026-11-11 — a hub down (ISO 28000 gap 12): said in red, with why. */}
-                    {isDownNow(hub.down) ? <> · <span class="ctag ctag--warn">{t('tower.network.down', { since: formatDate(hub.down!.since, { dateStyle: 'medium', timeStyle: 'short' }), reason: t(HUB_DOWN_WORDS[hub.down!.reason as HubDownReason] ?? 'common.hubDown.reason.other') })}</span></> : null}
+                    {isDownNow(hub.down) ? <> · <span class="ctag ctag--warn">{t('tower.network.down', { since: stamp(hub.down!.since), reason: t(HUB_DOWN_WORDS[hub.down!.reason as HubDownReason] ?? 'common.hubDown.reason.other') })}</span></> : null}
                   </span>
                 </div>
                 {/* 2026-11-13 — what its tools let it take: the hub's word, read here (site tools). */}
@@ -604,7 +605,7 @@ function RecordPanel({ actions }: { actions: TowerActions }) {
   }, [load]);
 
   const l = view?.ledger;
-  const day = (iso?: string) => (iso ? new Date(iso).toLocaleString(readerLocale()) : '—');
+  const day = (iso?: string) => (iso ? stamp(iso) : '—');
   return (
     <ConsoleFold
       title={t('tower.record.title')}
@@ -764,7 +765,7 @@ export function NetworkFleets({
                 <td><span class="ctbl__lbl">{t('tower.network.fleets.code')}</span>
                   {/* 2026-12-09 — a code replaced since the fleet was made active is the fleet's alone (w2-fleet 2): said so, never a dash. */}
                   {f.loginCode ? <span class="ctbl__mono">{f.loginCode}</span> : f.codeRotatedAt ? <span class="ctbl__sub">{t('tower.network.fleets.codeTheirs')}</span> : <span class="ctbl__mono">—</span>}
-                  {f.codeRotatedAt ? <div class="ctbl__sub">{t('tower.network.fleets.rotatedAt', { when: new Date(f.codeRotatedAt).toLocaleString(readerLocale()) })}</div> : null}
+                  {f.codeRotatedAt ? <div class="ctbl__sub">{t('tower.network.fleets.rotatedAt', { when: stamp(f.codeRotatedAt) })}</div> : null}
                   {credentialAge(f.codeRotatedAt ?? f.createdAt)?.due ? <span class="ctag ctag--warn">{t('tower.network.fleets.due')}</span> : null}
                 </td>
                 <td>
@@ -1127,7 +1128,7 @@ function StaffPanel({
     if (r.error) setError(refusalSentence(r.error));
     await load();
   };
-  const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale());
+  const day = (iso: string) => stampDay(iso);
 
   return (
     <ConsoleFold
@@ -1330,7 +1331,7 @@ function StaffPanel({
                   {/* The setup key asked to take this sign-in away. Said to everybody; stopped by any member of staff. */}
                   {a.removalFrom ? (
                     <div class="chint">
-                      {t('tower.staff.removalAsked', { when: new Date(a.removalFrom).toLocaleString(readerLocale()) })}
+                      {t('tower.staff.removalAsked', { when: stamp(a.removalFrom) })}
                       {named ? (
                         <button type="button" class="cbtn cbtn--ghost cbtn--sm" style="margin:6px 0 0;display:block" disabled={busy === `stop:${a.operatorId}`} onClick={() => void stopRemoval(a)}>
                           {t('tower.staff.removalStop')}
@@ -1412,20 +1413,20 @@ function StaffPanel({
                   {a.passwordLinkUntil ? (
                     <>
                       <span class="ctag ctag--warn">{t('tower.staff.noPassword')}</span>
-                      <span class="chint">{linkWords(a.passwordLinkUntil, Date.now(), t, (iso) => new Date(iso).toLocaleString(readerLocale()))}</span>
+                      <span class="chint">{linkWords(a.passwordLinkUntil, Date.now(), t, (iso) => stamp(iso))}</span>
                       <button type="button" class="cbtn cbtn--ghost cbtn--sm" style="margin-top:6px" disabled={busy === `link:${a.operatorId}`} onClick={() => void sendLink(a)}>
                         {t('tower.staff.sendLink')}
                       </button>
                     </>
                   ) : a.lastSeenAt ? (
-                    new Date(a.lastSeenAt).toLocaleString(readerLocale())
+                    stamp(a.lastSeenAt)
                   ) : (
                     t('tower.staff.never')
                   )}
                 </td>
                 <td class="ctbl__sub">
                   <span class="ctbl__lbl">{t('tower.staff.col.password')}</span>
-                  {a.passwordChangedAt ? new Date(a.passwordChangedAt).toLocaleDateString(readerLocale()) : t('tower.staff.never')}
+                  {a.passwordChangedAt ? stampDay(a.passwordChangedAt) : t('tower.staff.never')}
                 </td>
                 {/* Two-step sign-in, and the reset two OTHER people make when somebody loses their phone: the first
                     asks, a second completes. The server refuses the person themselves and a single pair of hands. */}

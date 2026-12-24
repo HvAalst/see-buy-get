@@ -1,9 +1,10 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
 import { useEffect, useState } from 'preact/hooks';
-import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
+import { useT, type MessageKey } from '../../../shared/i18n';
 import type { TowerActions } from '../useTowerApp';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import { stampDay } from '../stamp';
 
 /** One partner on the list: who, which declaration, and where they stand (security-declaration.controller.ts). */
 export interface DeclarationRow {
@@ -90,7 +91,7 @@ export function DeclarationsPanel({ actions }: { actions: TowerActions }) {
                 </td>
                 <td class="ctbl__sub">
                   <span class="ctbl__lbl">{t('tower.declarations.col.until')}</span>
-                  {r.until ? formatDate(r.until) : '—'}
+                  {r.until ? stampDay(r.until) : '—'}
                 </td>
               </tr>
             ))}

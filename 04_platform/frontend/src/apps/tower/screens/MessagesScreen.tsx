@@ -1,12 +1,13 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
 import { useState } from 'preact/hooks';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { CATEGORY_LABEL, inCategory, waited, type SupportCategory, type SupportMessage, type SupportStatus } from '../messages';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stamp } from '../stamp';
 
-const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => stamp(iso);
 
 /**
  * MESSAGES — what people wrote from the help's "Write to us" (the user, 2026-10-22: "a direct message field that is

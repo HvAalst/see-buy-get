@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
-import { formatDate, useT, type Translate } from '../../../shared/i18n';
+import { useT, type Translate } from '../../../shared/i18n';
 import { paperDay, paperKindLabel, paperLine, papersToShow, type PaperView } from '../../../shared/papers';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { DocumentStrip, throughDoor } from './DocumentStrip';
@@ -10,6 +10,7 @@ import type { TowerActions, TowerState } from '../useTowerApp';
 import { ConsolePick } from '../ConsolePick';
 import { CurrencySelect } from './CurrencySelect';
 import { COVER_KINDS, type CoverKind } from '../papers';
+import { stampDay } from '../stamp';
 
 /**
  * THE OPERATORS' OWN PAPERS — the licence that lets a company run lorries, and its cover.
@@ -85,7 +86,7 @@ function operatorLine(row: CarrierPaperRow, t: Translate): string {
   const sent = Object.values(row.sent ?? {}).filter((s): s is SentPaper => Boolean(s));
   if (sent.length) {
     const latest = sent.map((s) => s.sentAt).sort().reverse()[0];
-    return t(sent.length > 1 ? 'tower.carrierPapers.sentRowMany' : 'tower.carrierPapers.sentRowOne', { date: formatDate(latest) });
+    return t(sent.length > 1 ? 'tower.carrierPapers.sentRowMany' : 'tower.carrierPapers.sentRowOne', { date: stampDay(latest) });
   }
   if (row.papers.length && row.papers.every((p) => p.state === 'none')) return t('tower.carrierPapers.noDates');
   const shown = papersToShow(row.papers);
@@ -157,7 +158,7 @@ function OperatorSheet({ row, state, actions }: { row: CarrierPaperRow; state: T
           <Fig label={t('tower.carrierPapers.enforcedLabel')}>{enforcedWords}</Fig>
         </div>
         {row.recordedBy ? (
-          <p class="chint">{t('tower.carrierPapers.recordedBy', { who: row.recordedBy, when: row.recordedAt ? formatDate(row.recordedAt) : '' })}</p>
+          <p class="chint">{t('tower.carrierPapers.recordedBy', { who: row.recordedBy, when: row.recordedAt ? stampDay(row.recordedAt) : '' })}</p>
         ) : null}
       </section>
     </>
@@ -196,7 +197,7 @@ export function PaperSection({ row, kind, state, actions }: { row: CarrierPaperR
       {sent ? (
         <>
           <p class="cons__lede">
-            {t('tower.carrierPapers.sentRead', { date: formatDate(sent.sentAt), expires: paperDay(sent.expiresAt) })}
+            {t('tower.carrierPapers.sentRead', { date: stampDay(sent.sentAt), expires: paperDay(sent.expiresAt) })}
             {sent.reference ? ` ${t('tower.carrierPapers.sentNumber', { number: sent.reference })}` : ''}
           </p>
           <CardPhoto mediaId={sent.copyRef} name={row.companyName} actions={actions} load={photoOf} />
@@ -219,7 +220,7 @@ export function PaperSection({ row, kind, state, actions }: { row: CarrierPaperR
           {refused ? (
             <p class="cons__caveat">
               <Icon name="info" size={16} />
-              <span>{t('tower.carrierPapers.lastRefused', { reason: refused.reason, who: refused.by ?? '—', date: formatDate(refused.at) })}</span>
+              <span>{t('tower.carrierPapers.lastRefused', { reason: refused.reason, who: refused.by ?? '—', date: stampDay(refused.at) })}</span>
             </p>
           ) : null}
           <p class="chint">{t('tower.carrierPapers.nothingSent')}</p>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { formatDate, formatNumber, useT } from '../../../shared/i18n';
+import { formatNumber, useT } from '../../../shared/i18n';
 import { Listing, Sheet, refusalSentence } from '../../../shared/ui';
 import { triggerDownload } from '../../../shared/download';
 import { ConsolePick } from '../ConsolePick';
@@ -35,6 +35,7 @@ import {
   type FilterDraft,
 } from '../figures';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stamp, stampDay } from '../stamp';
 
 /**
  * 2026-12-20 — FIGURES (backend figures.ts): the console answering questions, not only listing records. Each named figure — built-in, or
@@ -102,7 +103,7 @@ export function FiguresScreen({ state, actions, asked }: { state: TowerState; ac
       ) : null}
       <section class="cons__panel">
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between">
-          <p class="chint">{list?.counts?.lastAt ? t('tower.figures.countedAt', { when: formatDate(list.counts.lastAt, { dateStyle: 'medium', timeStyle: 'short' }) }) : t('tower.figures.countedHourly')}</p>
+          <p class="chint">{list?.counts?.lastAt ? t('tower.figures.countedAt', { when: stamp(list.counts.lastAt) }) : t('tower.figures.countedHourly')}</p>
           <button type="button" class="cbtn cbtn--sm" onClick={() => setProposing(true)}>
             {t('tower.figures.propose')}
           </button>
@@ -164,7 +165,7 @@ export function FiguresScreen({ state, actions, asked }: { state: TowerState; ac
                         <span class="crow__name">{w.name || t('tower.figures.wishUnnamed')}</span>
                         <span class="ctag ctag--quiet">{w.wanted}</span>
                       </span>
-                      <span class="crow__sub">{t('tower.figures.wishBy', { name: w.by, when: formatDate(w.at, { dateStyle: 'medium' }) })}</span>
+                      <span class="crow__sub">{t('tower.figures.wishBy', { name: w.by, when: stampDay(w.at) })}</span>
                     </span>
                   </div>
                 ))}
@@ -220,8 +221,8 @@ function FigureRow({ view, open, onOpen, busy, blocker, onApprove, onAsk }: { vi
           {view.withdrawAsked ? <span class="ctag ctag--info">{t('tower.figures.s.withdrawAsked')}</span> : null}
         </span>
         <span class="crow__sub">
-          {view.proposedBy ? t('tower.figures.proposedBy', { name: view.proposedBy, when: formatDate(view.proposedAt!, { dateStyle: 'medium' }) }) : t('tower.figures.builtInSub')}
-          {view.approvedBy ? ` · ${t('tower.figures.approvedBy', { name: view.approvedBy, when: formatDate(view.approvedAt!, { dateStyle: 'medium' }) })}` : ''}
+          {view.proposedBy ? t('tower.figures.proposedBy', { name: view.proposedBy, when: stampDay(view.proposedAt!) }) : t('tower.figures.builtInSub')}
+          {view.approvedBy ? ` · ${t('tower.figures.approvedBy', { name: view.approvedBy, when: stampDay(view.approvedAt!) })}` : ''}
           {view.withdrawAsked ? ` · ${t('tower.figures.withdrawAskedBy', { name: view.withdrawAsked.by, reason: view.withdrawAsked.reason })}` : ''}
         </span>
         {waits ? (

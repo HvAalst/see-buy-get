@@ -1,7 +1,8 @@
-import { getLocale, readerLocale, type MessageKey } from '../../shared/i18n';
+import { getLocale, type MessageKey } from '../../shared/i18n';
 import { PRESENCE_CAPABILITIES, countryNameOf, ownOf, type CatalogueCountry, type PresenceCapability } from './presence';
 import type { EntityRow } from './money';
 import type { PaperCase } from './paperReports';
+import { stampDay } from './stamp';
 
 /**
  * CA3–CA8 — A COMPANY, RECORDED PROPERLY, as the console reads and edits it.
@@ -520,11 +521,9 @@ export function readinessLine(item: ReadinessItem, t: (key: MessageKey, vars?: R
   return item.label;
 }
 
-/** A paper's day ("2026-09-01") as the reader's locale writes it; the day itself, never shifted by the clock it is read on. */
+/** A paper's day ("2026-09-01") as the console writes every day; the day itself, never shifted by the clock it is read on. */
 export function paperDayOf(day: string): string {
-  const d = new Date(day);
-  if (!day || Number.isNaN(d.getTime())) return day;
-  return d.toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric', ...(/^\d{4}-\d{2}-\d{2}$/.test(day) ? { timeZone: 'UTC' } : {}) });
+  return stampDay(day) || day;
 }
 
 /** CA4 — may this person verify this paper? Never the uploader: two people, as for switching a country on. */

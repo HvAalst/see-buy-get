@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { AuthImage, Icon, Listing, refusalSentence } from '../../../shared/ui';
-import { formatDate, useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
+import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import type { components } from '../../../lib/sbg/schema';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { initials } from '../ConsoleMenu';
@@ -19,6 +19,7 @@ import { tabAtTheTap } from '../../../shared/openPage';
 import { CourierCover } from './CourierCover';
 import { VehicleOrder } from './VehicleOrderStaff';
 import { ctag } from '../../../shared/ui/ctag';
+import { stamp, stampDay } from '../stamp';
 
 /**
  * FP4 — the papers only network staff can put right.
@@ -102,7 +103,7 @@ export function PapersScreen({ state, actions }: { state: TowerState; actions: T
           {r === null
             ? t('tower.papers.loading')
             : r.sweep
-              ? t('tower.papers.sweepLast', { time: new Date(r.sweep.at).toLocaleString(readerLocale()), shifts: r.sweep.shiftsEnded, told: r.sweep.notified, mails: r.sweep.mails, hours: r.sweepEveryHours })
+              ? t('tower.papers.sweepLast', { time: stamp(r.sweep.at), shifts: r.sweep.shiftsEnded, told: r.sweep.notified, mails: r.sweep.mails, hours: r.sweepEveryHours })
               : t('tower.papers.sweepNever', { hours: r.sweepEveryHours })}
         </p>
         {r ? (
@@ -348,7 +349,7 @@ function CourierRow({ row, on, actions }: { row: CourierPaperRow; on: boolean; a
   const tag = courierTag(row);
   // The subtitle is STATE: the card waiting, or what the licence date is doing today — then what they ride,
   // which is what makes "no date recorded" read as fine for a bicycle and as a gap for a motorcycle.
-  const state = row.renewal ? t('tower.papers.cardSentRow', { date: formatDate(row.renewal.sentAt) }) : licence ? paperLine(licence, t) : t('tower.papers.noDate');
+  const state = row.renewal ? t('tower.papers.cardSentRow', { date: stampDay(row.renewal.sentAt) }) : licence ? paperLine(licence, t) : t('tower.papers.noDate');
   const rides = classWords(row.classes, t);
   return (
     <button type="button" class={`crow${on ? ' crow--on' : ''}`} aria-expanded={on} onClick={() => actions.open(on ? null : row.did)}>
@@ -476,7 +477,7 @@ export function LicenceSection({ row, state, actions }: { row: CourierPaperRow; 
   const licence = row.papers.find((p) => p.kind === 'licence');
   const onRecord = row.licence;
   const provenance = onRecord.recordedAt
-    ? t(onRecord.copyRef ? 'tower.papers.readFromCard' : 'tower.papers.readFromWord', { who: onRecord.recordedBy ?? '—', date: formatDate(onRecord.recordedAt) })
+    ? t(onRecord.copyRef ? 'tower.papers.readFromCard' : 'tower.papers.readFromWord', { who: onRecord.recordedBy ?? '—', date: stampDay(onRecord.recordedAt) })
     : t('tower.papers.readFromUnknown');
   // 2026-12-15 — a driving licence is a personal ID in many countries: never the general media door. The renewed card through the
   // renewal's own door, while it waits; the card they were vetted on through their papers' door, while those wait.
@@ -495,7 +496,7 @@ export function LicenceSection({ row, state, actions }: { row: CourierPaperRow; 
               the first thing under a heading takes its top air as PADDING, which inside a framed photo drew
               a grey band across the top of the card. */}
           <p class="cons__lede">
-            {t('tower.papers.cardRead', { date: formatDate(card.sentAt), expires: paperDay(card.expiresAt) })}
+            {t('tower.papers.cardRead', { date: stampDay(card.sentAt), expires: paperDay(card.expiresAt) })}
             {card.number ? ` ${t('tower.papers.cardNumber', { number: card.number })}` : ''}
           </p>
           <CardPhoto mediaId={card.copyRef} name={row.displayName} actions={actions} load={cardOf} />
@@ -520,7 +521,7 @@ export function LicenceSection({ row, state, actions }: { row: CourierPaperRow; 
           {row.renewalRefusal ? (
             <p class="cons__caveat">
               <Icon name="info" size={16} />
-              <span>{t('tower.papers.lastRefused', { reason: row.renewalRefusal.reason, who: row.renewalRefusal.by ?? '—', date: formatDate(row.renewalRefusal.at) })}</span>
+              <span>{t('tower.papers.lastRefused', { reason: row.renewalRefusal.reason, who: row.renewalRefusal.by ?? '—', date: stampDay(row.renewalRefusal.at) })}</span>
             </p>
           ) : null}
           {/* Only a date can run out, so only a courier with one can be asked for a renewal. Without one,
@@ -534,7 +535,7 @@ export function LicenceSection({ row, state, actions }: { row: CourierPaperRow; 
           ) : row.documents?.photosDeletedAt ? (
             // Checked, and the photographs deleted at the decision (the owner, 2026-10-30): said, never looked for.
             <p class="chint">
-              {t('tower.papers.checkedDeleted', { who: row.documents.checkedBy ?? '—', date: formatDate(row.documents.checkedAt ?? row.documents.photosDeletedAt) })}
+              {t('tower.papers.checkedDeleted', { who: row.documents.checkedBy ?? '—', date: stampDay(row.documents.checkedAt ?? row.documents.photosDeletedAt) })}
             </p>
           ) : null}
           {mode === 'record' ? (

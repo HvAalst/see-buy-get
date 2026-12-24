@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Icon, Listing, refusalSentence } from '../../../shared/ui';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { handshakeStanding, lossStanding, pct, retentionStanding, seconds, takeInStanding, TYPED_SHOP_MIN, type PilotBoardView, type PilotWeekRow, type Standing } from '../pilot';
 import type { TowerActions } from '../useTowerApp';
+import { stampDayUtc } from '../stamp';
 
 const TAG: Record<Standing, string> = { ok: 'ctag ctag--ok', warn: 'ctag ctag--warn', danger: 'ctag ctag--danger', none: 'ctag' };
 
@@ -32,7 +33,7 @@ export function PilotScreen({ actions }: { actions: TowerActions }) {
 
   const tg = board?.targets;
   // In UTC, as the weeks are counted: a week that ends Sunday midnight UTC must not be read as ending on Monday.
-  const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const day = (iso: string) => stampDayUtc(iso);
   const rows: PilotWeekRow[] = board ? [board.thisWeek, ...board.weeks] : [];
 
   return (

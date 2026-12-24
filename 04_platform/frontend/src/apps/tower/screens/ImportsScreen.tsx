@@ -1,7 +1,7 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { AuthImage, Icon } from '../../../shared/ui';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { openLinked } from '../../../shared/linkedLoad';
 import { downscaleImage, paperForUpload } from '../../../shared/media';
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
@@ -76,6 +76,7 @@ import { PaymentReports } from '../../business/screens/ReportParts';
 import { ClearanceRecordPanel } from './ClearanceRecordPanel';
 import { ClearanceLines, StepActs, entryKey } from '../../business/screens/ClearanceParts';
 import type { ClearingApi } from '../../business/clearing';
+import { stampDay } from '../stamp';
 
 /**
  * CL2a — A CONTAINER, ITS PAPERS, AND THE AGENT APPOINTED TO CLEAR IT.
@@ -1198,12 +1199,12 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
           {detail.youAre === 'agent' && detail.dischargePort ? (
             <ConsoleFold
               title={t('tower.imports.releaseTitle')}
-              hint={detail.releasedAt ? t('tower.imports.releaseOn', { when: new Date(detail.releasedAt).toLocaleDateString(readerLocale()), who: quoteWho(detail.releasedBy, detail.releasedByStaff, t) }) : t('tower.imports.releaseNot')}
+              hint={detail.releasedAt ? t('tower.imports.releaseOn', { when: stampDay(detail.releasedAt), who: quoteWho(detail.releasedBy, detail.releasedByStaff, t) }) : t('tower.imports.releaseNot')}
               defaultOpen={!detail.releasedAt}
             >
               <p class="cons__lede">{t('tower.imports.releaseWhy')}</p>
               {detail.releasedAt ? (
-                <p class="chint">{t('tower.imports.releaseOn', { when: new Date(detail.releasedAt).toLocaleDateString(readerLocale()), who: quoteWho(detail.releasedBy, detail.releasedByStaff, t) })}</p>
+                <p class="chint">{t('tower.imports.releaseOn', { when: stampDay(detail.releasedAt), who: quoteWho(detail.releasedBy, detail.releasedByStaff, t) })}</p>
               ) : (
                 <div class="twr-panelend">
                   <button

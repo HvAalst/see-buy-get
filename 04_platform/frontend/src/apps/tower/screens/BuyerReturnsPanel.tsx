@@ -6,10 +6,11 @@ import { countryNameIn } from '../../../shared/documents/documents';
 import { createBuyerReturnsApi, type StaffReturnRow } from '../../../lib/sbg/personas/buyer-returns';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { DocumentStrip, throughDoor } from './DocumentStrip';
+import { stampDay } from '../stamp';
 
 type Client = ReturnType<TowerActions['client']>;
 
-const dayOf = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+const dayOf = (iso: string) => stampDay(iso);
 
 /**
  * 2026-12-15 — RETURNS BUYERS ASKED FOR, for support (backend buyer-return.controller.ts, GET sbg/buyer-returns): each in the

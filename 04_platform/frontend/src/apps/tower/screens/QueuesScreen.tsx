@@ -15,7 +15,7 @@ import { FleetsPanel } from './FleetsPanel';
 import { MissingDeclarationsPanel } from './MissingDeclarationsPanel';
 import { HeldPayPanel } from './HeldPayPanel';
 import { boxRowId, isSought, leadOf, SoughtMark, useSoughtBoxes, type SoughtBoxes } from '../../../shared/soughtBox';
-import { useT, readerLocale, formatDate, type Translate, type MessageKey } from '../../../shared/i18n';
+import { useT, type Translate, type MessageKey } from '../../../shared/i18n';
 import { telOf } from '../../../shared/hubReach';
 import { platformOf } from '../../../shared/install';
 import {
@@ -71,6 +71,7 @@ import {
 import { countryNameOf } from '../presence';
 import { AFTER_LABEL, SHOP_DOES_LABEL, type UnclaimedGoodsRule } from '../checklist';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stamp, stampDay, stampTime } from '../stamp';
 
 /**
  * The three queues where somebody is WAITING FOR A PERSON — migrated from the vanilla tower.
@@ -238,7 +239,7 @@ function DamageReports({ rows, actions }: { rows: DamageReportRow[] | null; acti
                 <tr key={row.parcelId}>
                   <td>
                     <div class="ctbl__strong">{row.number}</div>
-                    <div class="ctbl__sub">{[row.store, new Date(row.madeAt).toLocaleString(readerLocale())].filter(Boolean).join(' · ')}</div>
+                    <div class="ctbl__sub">{[row.store, stamp(row.madeAt)].filter(Boolean).join(' · ')}</div>
                   </td>
                   <td>
                     <span class="ctbl__lbl">{t('tower.reports.col.problem')}</span>
@@ -547,7 +548,7 @@ function DisposalRowView({ row, state, actions, sought = null, lead = false }: {
           {row.country ? (
             <div class="ctbl__sub">
               {row.rule
-                ? t('tower.disposal.ruleLine', { country: countryNameOf(row.country, state.catalogue), days: row.rule.keptDays, date: row.closableFrom ? formatDate(row.closableFrom) : '—' })
+                ? t('tower.disposal.ruleLine', { country: countryNameOf(row.country, state.catalogue), days: row.rule.keptDays, date: row.closableFrom ? stampDay(row.closableFrom) : '—' })
                 : t('tower.disposal.noRule', { country: countryNameOf(row.country, state.catalogue) })}
             </div>
           ) : null}
@@ -595,7 +596,7 @@ export function boxWaitingLong(row: DisposalRow, t: Translate, now: number = Dat
 /** 2026-12-16 — where a closed box is now (E8): at its shop, with the driver the shop handed it to, or kept at its hub. */
 export function boxWhere(row: DisposalRow, t: Translate): string {
   const box = row.box!;
-  if (box.where === 'hub') return t('tower.disposal.box.atHub', { hub: box.hubName, date: formatDate(box.since) });
+  if (box.where === 'hub') return t('tower.disposal.box.atHub', { hub: box.hubName, date: stampDay(box.since) });
   if (box.where === 'driver') return t('tower.disposal.box.withDriver', { driver: box.driverName ?? t('tower.disposal.box.aDriver'), hub: box.hubName });
   return t('tower.disposal.box.atShop', { shop: row.shopName ?? t('tower.disposal.unknownShop'), hub: box.hubName });
 }
@@ -656,7 +657,7 @@ function DisposalForm({ row, state, actions }: { row: DisposalRow; state: TowerS
       {rule && AFTER_LABEL[rule.after] && SHOP_DOES_LABEL[rule.shopDoes] ? (
         <p class="twr-clear__b">{t('tower.disposal.closeRule', { shopDoes: t(SHOP_DOES_LABEL[rule.shopDoes]), country, after: t(AFTER_LABEL[rule.after]) })}</p>
       ) : null}
-      {notYet && row.closableFrom ? <p class="chint">{t('tower.disposal.notYet', { date: formatDate(row.closableFrom) })}</p> : null}
+      {notYet && row.closableFrom ? <p class="chint">{t('tower.disposal.notYet', { date: stampDay(row.closableFrom) })}</p> : null}
 
       <label class="cfield">
         <span class="cfield__label">{t('tower.disposal.reason')}</span>
@@ -1101,7 +1102,7 @@ function BadgeIdMissRowView({ row, state, actions, kept }: { row: BadgeIdMissRow
   const [why, setWhy] = useKept<string>(kept, `badge-idmiss-why:${row.did}`, '');
   const [newWhy, setNewWhy] = useKept<string>(kept, `badge-idmiss-newwhy:${row.did}`, '');
   const [refusal, setRefusal] = useState<SbgError | null>(null);
-  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => stamp(iso);
   const choose = (next: 'newCode' | 'seen') => {
     setRefusal(null);
     setAct(act === next ? null : next);
@@ -1114,7 +1115,7 @@ function BadgeIdMissRowView({ row, state, actions, kept }: { row: BadgeIdMissRow
           <div class="ctbl__strong">{row.displayName}</div>
           <div class="ctbl__sub">{[row.badgeId, row.fleetName, row.country ? countryNameOf(row.country, state.catalogue) : ''].filter(Boolean).join(' · ')}</div>
         </td>
-        <td class="ctbl__sub">{t('tower.badgePhotos.idMisses.count', { count: row.misses.count, date: new Date(row.misses.since).toLocaleDateString(readerLocale()) })}</td>
+        <td class="ctbl__sub">{t('tower.badgePhotos.idMisses.count', { count: row.misses.count, date: stampDay(row.misses.since) })}</td>
         <td>
           <span class="twr-clear__act">
             {/* 2026-12-06 — the owner: "fix as recommended", the third: a badge that may be in the wrong hands stops at once. */}
@@ -1259,7 +1260,7 @@ function BadgeIdMissCounterRowView({ row, state, actions, kept }: { row: BadgeId
   const [open, setOpen] = useKept<boolean>(kept, `badge-idmisscounter-open:${row.did}`, false);
   const [why, setWhy] = useKept<string>(kept, `badge-idmisscounter-why:${row.did}`, '');
   const [refusal, setRefusal] = useState<SbgError | null>(null);
-  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => stamp(iso);
   // Its name; with none kept, what it is. A named one says what it is on the line below, with its country.
   const name = row.name ?? t(row.kind === 'shop' ? 'tower.badgePhotos.idMissCounters.aShop' : row.kind === 'hub' ? 'tower.badgePhotos.idMissCounters.aHub' : 'tower.badgePhotos.idMissCounters.aCounter');
   const kind = row.name && row.kind ? t(row.kind === 'shop' ? 'tower.badgePhotos.idMissCounters.kindShop' : 'tower.badgePhotos.idMissCounters.kindHub') : '';
@@ -1273,7 +1274,7 @@ function BadgeIdMissCounterRowView({ row, state, actions, kept }: { row: BadgeId
           {sub ? <div class="ctbl__sub">{sub}</div> : null}
         </td>
         <td class="ctbl__sub">
-          {t('tower.badgePhotos.idMissCounters.drivers', { count: row.drivers, date: new Date(row.since).toLocaleDateString(readerLocale()) })}
+          {t('tower.badgePhotos.idMissCounters.drivers', { count: row.drivers, date: stampDay(row.since) })}
           {/* 2026-12-06 — of how many drivers checked there that day (the owner: "fix all as recommended", the third). */}
           {row.share ? <div>{t('tower.badgePhotos.idMissCounters.share', { missed: row.share.missed, checked: row.share.checked })}</div> : null}
         </td>
@@ -1441,7 +1442,7 @@ function CounterHistory({ did, actions }: { did: string; actions: TowerActions }
     if (Array.isArray(r)) setSteps(r);
     else setRefusal(r);
   };
-  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => stamp(iso);
   const said = (s: IdMissCounterStep) => t(counterStepWords(s), { count: s.drivers, checked: s.checked ?? 0 });
   return (
     <>
@@ -1704,7 +1705,7 @@ function CounterFoundRowView({ row, state, actions }: { row: CounterFoundRow; st
         </td>
         <td class="ctbl__sub">
           {lastAt
-            ? t('tower.badgePhotos.counterFind.steps', { count: row.steps, date: new Date(lastAt).toLocaleDateString(readerLocale()) })
+            ? t('tower.badgePhotos.counterFind.steps', { count: row.steps, date: stampDay(lastAt) })
             : t('tower.badgePhotos.counterFind.nothing')}
           {listed ? <div>{t('tower.badgePhotos.counterFind.waiting')}</div> : null}
         </td>
@@ -1758,7 +1759,7 @@ function BadgeStoppedRowView({ row, state, actions, kept }: { row: BadgeStoppedR
           <div class="ctbl__strong">{row.displayName}</div>
           <div class="ctbl__sub">{[row.badgeId, row.fleetName, row.country ? countryNameOf(row.country, state.catalogue) : ''].filter(Boolean).join(' · ')}</div>
         </td>
-        <td class="ctbl__sub">{t('tower.badgePhotos.stop.since', { date: new Date(row.stopped.at).toLocaleDateString(readerLocale()) })}</td>
+        <td class="ctbl__sub">{t('tower.badgePhotos.stop.since', { date: stampDay(row.stopped.at) })}</td>
       </tr>
       <tr class="ctbl__editor">
         <td colSpan={2}>
@@ -1797,7 +1798,7 @@ export function forgetStopWords(kept: Kept, did: string): void {
 function DriverStop({ row, where, state, actions, kept, after }: { row: { did: string; stopped?: DriverStopShown }; where: (typeof DRIVER_STOP_WHERE)[number]; state: TowerState; actions: TowerActions; kept: Kept; after?: () => void }) {
   const t = useT();
   const stopped = row.stopped;
-  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => stamp(iso);
   // The row shows a stop: its stop words go, here too — a driver found by their badge number is on no list read again.
   const stoppedAt = stopped?.at;
   useEffect(() => {
@@ -1928,7 +1929,7 @@ function BadgeDisputeRowView({ row, state, actions, kept }: { row: BadgeDisputeR
           <div class="ctbl__strong">{row.displayName}</div>
           <div class="ctbl__sub">{[row.badgeId, row.fleetName, row.country ? countryNameOf(row.country, state.catalogue) : ''].filter(Boolean).join(' · ')}</div>
         </td>
-        <td class="ctbl__sub">{t('tower.badgePhotos.disputedOn', { date: new Date(row.disputed.saidAt).toLocaleDateString(readerLocale()) })}</td>
+        <td class="ctbl__sub">{t('tower.badgePhotos.disputedOn', { date: stampDay(row.disputed.saidAt) })}</td>
         <td>
           <span class="twr-clear__act">
             <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-expanded={act === 'back'} onClick={() => choose('back')}>
@@ -2102,7 +2103,7 @@ function BadgeHistory({ did, actions }: { did: string; actions: TowerActions }) 
     if (Array.isArray(r)) setSteps(r);
     else setRefusal(r);
   };
-  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => stamp(iso);
   return (
     <>
       <span class="twr-clear__act">
@@ -2251,7 +2252,7 @@ export function BadgeTakeOff({ state, actions, kept }: { state: TowerState; acti
           ) : one.disputed ? (
             <p class="chint">{t('tower.badgePhotos.foundDisputed')}</p>
           ) : one.takenOff ? (
-            <p class="chint">{t('tower.badgePhotos.foundTakenOff', { date: new Date(one.takenOff.at).toLocaleDateString(readerLocale()), reason: one.takenOff.reason })}</p>
+            <p class="chint">{t('tower.badgePhotos.foundTakenOff', { date: stampDay(one.takenOff.at), reason: one.takenOff.reason })}</p>
           ) : (
             <p class="chint">{t('tower.badgePhotos.foundNothing')}</p>
           )}
@@ -2353,7 +2354,7 @@ function BadgePhotoRowView({ row, state, actions, kept }: { row: BadgePhotoRow; 
         </td>
         <td class="ctbl__sub">
           <span class="ctbl__lbl">{t('tower.badgePhotos.col.sent')}</span>
-          {`${new Date(row.sent.sentAt).toLocaleDateString(readerLocale())} · ${who}`}
+          {`${stampDay(row.sent.sentAt)} · ${who}`}
         </td>
         <td>
           <span class="twr-clear__act">
@@ -2433,7 +2434,7 @@ function RenewedCard({
   const [open, setOpen] = useKept<boolean>(kept, `badge-renewed:${row.did}`, false);
   const waiting = row.renewedId;
   const send = async (step: 'read' | 'confirm') => setRefusal(await actions.readRenewedId(row.did, step, idNumber, foreign || undefined));
-  const day = waiting ? new Date(waiting.at).toLocaleDateString(readerLocale()) : '';
+  const day = waiting ? stampDay(waiting.at) : '';
   // The second reading was another number: the first may be the one mistyped — this reading can take its place.
   const differs = refusal?.code === 'INVALID_INPUT' && refusal.params?.differs === true;
   if (waiting?.mine) {
@@ -2740,7 +2741,7 @@ export function ShopHoursWatchPanel({ state }: { state: TowerState }) {
 
 function ShopHoursWatchRowView({ row, state }: { row: ShopHoursWatchRow; state: TowerState }) {
   const t = useT();
-  const day = (ymd: string) => formatDate(`${ymd}T12:00:00Z`, { day: 'numeric', month: 'short', year: 'numeric' });
+  const day = (ymd: string) => stampDay(ymd) || ymd;
   return (
     <tr>
       <td>
@@ -3003,7 +3004,7 @@ function QueuePanel({
       <div class="cons__panelhead">
         <span class="cons__panelt">{countLabel}</span>
         <span class="twr-panelend">
-          {state.readAt ? <span class="ctbl__sub">{t('tower.hazards.updatedAt', { time: new Date(state.readAt).toLocaleTimeString(readerLocale()) })}</span> : null}
+          {state.readAt ? <span class="ctbl__sub">{t('tower.hazards.updatedAt', { time: stampTime(state.readAt) })}</span> : null}
           <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void actions.refresh()} disabled={state.loading}>
             <Icon name="refresh" size={16} />
             {t('tower.hazards.refresh')}

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
 import { ctag } from '../../../shared/ui/ctag';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
-import { readerLocale, useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import type { Result } from '../../../lib/sbg';
 import { amount } from '../queues';
 import { useBringIntoSight } from '../../../shared/soughtBox';
+import { stamp } from '../stamp';
 
 /** Why the latest morning run passed a take-out by (backend payout.types.ts PASSED_BY_REASONS). */
 export type TakeOutPassedByReason = 'below_minimum' | 'not_paid_out' | 'no_number' | 'number_new' | 'cash_short' | 'other';
@@ -109,7 +110,7 @@ export function ShopTakeOutsWaiting({ entityId, api, again, sought }: { entityId
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
-  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => stamp(iso);
 
   useEffect(() => {
     let gone = false;

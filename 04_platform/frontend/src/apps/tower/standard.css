@@ -1,0 +1,385 @@
+/* ==========================================================================
+   THE OPERATOR CONSOLE'S STANDARD LOOK.
+
+   The owner, 2026-12-24: "Am getting a bit lost on the console pages. They are not easy to comprehend, it's for me the
+   use of font types, sizes box colors etc what makes it hard. Since it is not related to customer facing branding, we
+   should follow ISO standards."
+
+   The console is a desk where staff read queues and flagged cases all day; no customer sees it. So it follows the
+   standards written for that work, and not the identity the apps and the website carry:
+
+   ISO 9241-125 — visual presentation of information
+     · one typeface and few sizes, each size with one role;
+     · colour is a CODE, never decoration: one meaning a colour, and a coded state also carries a shape and a word;
+     · the same zones on every screen: what this is, messages, controls, the work.
+   ISO 11064-5 — displays and controls of a control centre
+     · flagged cases in order of priority, the urgent told apart from the informative;
+     · an overview, and a detail that says what it is the detail of.
+   ISO 9241-112 — principles for the presentation of information
+     · one way of writing a date and a time everywhere (stamp.ts, ISO 8601: 2026-12-24 22:37); the same word and the
+       same tag for the same thing on every screen.
+   ISO 9241-303 — the size: text read at a desk is at least 16 minutes of arc high, which is 14px on a desk screen.
+
+   THE RULES (standard.test.ts holds each one):
+
+   1. ONE TYPEFACE. Every word is set in the reading face. The display face is the brand's and stays out of the console.
+      Monospace is only for a code somebody compares character by character.
+   2. FOUR SIZES. The page's title, a section's title, what is read, what is secondary. Nothing that is read is under 14px.
+   3. A COLOUR MEANS ONE THING. Red: act now. Orange: a warning. Green: done, or in order. Blue: information, and the one
+      thing to press. Orange is therefore never "this one is chosen" here, as it is in the phone apps: a chosen row, tab
+      or choice has a dark bar at its start, heavier words and a pale ground.
+   4. EVERY STATE TAG HAS A SHAPE: a square, a triangle, a round dot, a tick. Somebody who cannot tell the colours
+      apart reads the shape and the word.
+   5. A LIST OF RECORDS IS A TABLE with its headings held in place; one record's fields are a list of facts; what
+      happened to it is a list of moments, the times under each other.
+
+   This sheet is loaded by the console alone, after console.css and tower.css: the Business and Partner apps share
+   console.css and keep the identity, because their readers are customers.
+   ========================================================================== */
+
+/* On the page itself, so the sign-in card and a sheet outside the shell follow them too: this sheet is the console's alone. */
+:root {
+  /* Rule 1. */
+  --font-display: var(--font);
+
+  /* Rule 3 — the chosen one. */
+  --c-sel-bg: var(--blue-light);
+  --c-sel-bar: var(--navy);
+}
+
+.cons {
+  /* Rule 2. */
+  --c-fs-sm: 14px;
+  --c-fs: 15px;
+  --c-fs-lg: 17px;
+  --c-fs-title: 22px;
+}
+
+/* "Larger text" in Settings: every size two steps up, as before. */
+.cons.cons--larger {
+  --c-fs-sm: 16px;
+  --c-fs: 17px;
+  --c-fs-lg: 19px;
+  --c-fs-title: 24px;
+}
+
+/* A finger instead of a pointer: the larger reading size, the small one at the floor. */
+@media (pointer: coarse) {
+  .cons {
+    --c-fs: 16px;
+    --c-fs-sm: 14px;
+  }
+}
+
+/* ------------------------------------------------------------ rule 2: sizes -- */
+
+/* The sizes console.css wrote as numbers, each given its role. */
+.cons__title {
+  font-size: var(--c-fs-title);
+  letter-spacing: 0;
+}
+
+.cons__panelt {
+  font-size: var(--c-fs-lg);
+  letter-spacing: 0;
+}
+
+.cons__brandname {
+  letter-spacing: 0;
+}
+
+.cons__sub,
+.ctbl__lead,
+.crow__name,
+.cdo__t,
+.cfield--check {
+  font-size: var(--c-fs);
+}
+
+/* A written text (a help page, a note): its headings are a section's title and a line that is read. A text can be drawn in a
+   sheet outside the shell, hence the numbers. */
+.md h2,
+.md h3 {
+  font-size: var(--c-fs-lg, 17px);
+}
+
+.md h4 {
+  font-size: var(--c-fs, 15px);
+}
+
+.ctag,
+.docs__text {
+  font-size: var(--c-fs-sm);
+}
+
+/* …and the sizes tower.css wrote as numbers. The ones with a number after the name are also drawn outside the shell
+   (the sign-in card), where the shell's sizes are not set. */
+.twr-signin__card,
+.twr-signin__alt > .cbtn,
+.twr-signin__foot > .cbtn,
+.twr-2fa__secret,
+.twr-evidence__goneline,
+.twr-mode,
+.twr-stopshort,
+.twr-mapkey,
+.twr-places__label,
+.twr-places__credit {
+  font-size: var(--c-fs-sm, 14px);
+}
+
+.twr-person__name,
+.twr-reveal__pw {
+  font-size: var(--c-fs-lg, 17px);
+}
+
+.twr-kpi__v,
+.twr-2fa__code {
+  font-size: var(--c-fs-title, 22px);
+}
+
+/* A code read out or typed over: the title's size, set in the face that tells a 0 from an O, its characters apart. */
+.twr-codeshown {
+  font-family: var(--font-mono);
+  font-size: var(--c-fs-title);
+  letter-spacing: 0.15em;
+}
+
+/* A column's heading is read as often as its cells: the same ink as a label, not the faintest one. */
+.ctbl th {
+  color: var(--tx2);
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------- rule 3: the chosen one -- */
+
+.cons__railfold--here {
+  box-shadow: inset 3px 0 0 var(--c-sel-bar);
+}
+
+.cons__railitem--on,
+.cons__sheetitem--on {
+  background: var(--c-sel-bg);
+  color: var(--navy);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--c-sel-bar);
+}
+
+.ctbl tbody tr.is-open td,
+.ctbl--zebra tbody tr.is-open td {
+  background: var(--c-sel-bg);
+}
+
+.ctbl tbody tr.is-open:not(.ctbl__editor) > td:first-child {
+  box-shadow: inset 4px 0 0 var(--c-sel-bar);
+}
+
+/* The editor that opens under the chosen row stays a quiet workspace, as before. */
+.ctbl tbody tr.is-open.ctbl__editor td {
+  background: var(--panel);
+}
+
+.cbtn--on,
+.cbtn--on:hover:not(:disabled) {
+  background: var(--c-sel-bg);
+  border-color: var(--c-sel-bar);
+  color: var(--navy);
+}
+
+.cselect__opt--on .cselect__tick {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--bg);
+}
+
+.cselect__chip {
+  border-color: var(--bd);
+  background: var(--panel);
+}
+
+.ctag--pressed {
+  box-shadow: inset 0 0 0 1.5px var(--c-sel-bar);
+}
+
+.crow--on {
+  background: var(--c-sel-bg);
+  box-shadow: inset 4px 0 0 var(--c-sel-bar);
+}
+
+/* …and the chosen ones tower.css draws. */
+.twr-pick__one--on,
+.twr-sister--on {
+  background: var(--c-sel-bg);
+  border-color: var(--c-sel-bar);
+  box-shadow: inset 4px 0 0 var(--c-sel-bar);
+}
+
+.twr-mode--on {
+  background: var(--c-sel-bg);
+  border-color: var(--c-sel-bar);
+  color: var(--navy);
+}
+
+.twr-hub.is-open {
+  background: var(--c-sel-bg);
+  box-shadow: inset 4px 0 0 var(--c-sel-bar);
+}
+
+.twr-zonerow--on td {
+  background: var(--c-sel-bg);
+}
+
+.twr-zonerow--on td:first-child {
+  box-shadow: inset 4px 0 0 var(--c-sel-bar);
+}
+
+/* A picture that can be opened says so in the colour of what can be pressed. */
+.twr-evidence__shot:hover,
+.twr-cardphoto:hover {
+  border-color: var(--blue);
+}
+
+@media (max-width: 1100px) {
+  .ctbl--stack tbody tr.is-open {
+    background: var(--c-sel-bg);
+    border-color: var(--c-sel-bar);
+    box-shadow: inset 4px 0 0 var(--c-sel-bar);
+  }
+
+  .ctbl--stack tbody tr.is-open td,
+  .ctbl--stack.ctbl--zebra tbody tr.is-open td {
+    background: transparent;
+  }
+
+  .ctbl--stack tbody tr.is-open:not(.ctbl__editor) > td:first-child {
+    box-shadow: none;
+  }
+}
+
+/* --------------------------------------------- rule 4: a shape on every state -- */
+
+.ctag {
+  font-weight: 600;
+  padding: 1px 9px;
+}
+
+.ctag--danger::before,
+.ctag--warn::before,
+.ctag--info::before,
+.ctag--ok::before,
+.cerr::before,
+.cnote::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 0.78em;
+  height: 0.78em;
+  margin-inline-end: 0.42em;
+  background: currentColor;
+}
+
+/* Act now: the square. Not a stop sign: at this size eight corners read as the round dot of "information", and the two must
+   never be mistaken for each other by somebody who goes by the shape. */
+.ctag--danger::before,
+.cerr::before {
+  border-radius: 1px;
+}
+
+/* A warning: the triangle. */
+.ctag--warn::before {
+  clip-path: polygon(50% 2%, 100% 96%, 0 96%);
+}
+
+/* Information: the round dot. */
+.ctag--info::before,
+.cnote::before {
+  border-radius: 50%;
+}
+
+/* Done, or in order: the tick. */
+.ctag--ok::before {
+  clip-path: polygon(0 56%, 14% 41%, 38% 65%, 86% 8%, 100% 22%, 38% 95%);
+}
+
+/* A message that also carries a button keeps its mark at the start of its words. */
+.cnote.twr-nudge {
+  justify-content: flex-start;
+}
+
+.cnote.twr-nudge > span {
+  flex: 1 1 320px;
+}
+
+/* ------------------------------------- rule 5: overview, detail, what happened -- */
+
+/* A queue that can be long, read above the record that is open: its own height, its headings held in place. */
+.twr-queue {
+  max-height: min(52vh, 480px);
+  overflow: auto;
+  border-block: 1px solid var(--bd-soft);
+}
+
+.twr-queue .ctbl thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--appbg);
+  box-shadow: inset 0 -1px 0 var(--bd);
+}
+
+/* The row is opened by its name: the whole row answers the pointer, the name answers the keyboard. */
+.twr-queue .ctbl tbody tr {
+  cursor: pointer;
+}
+
+.twr-queue .ctbl td {
+  vertical-align: top;
+}
+
+/* The words of a cell that explain the record: they wrap, and never widen the table. */
+.twr-queue__what {
+  min-width: 26ch;
+  max-width: 64ch;
+}
+
+/* Nobody has it, and the tag that says it waited too long, on one line with air between them. */
+.twr-who {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+/* What a detail is the detail of, and the way back out of it: in tower.css (.twr-detailhead), because the Business and Partner
+   apps open their records through the same component and load that sheet, not this one. */
+
+/* What happened, a moment a line: the times under each other, the same width, the newest last. */
+.twr-moments {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.twr-moments__at {
+  color: var(--tx2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.twr-moments__what {
+  margin: 0;
+  color: var(--tx);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .twr-moments {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .twr-moments__what {
+    margin-bottom: 8px;
+  }
+}

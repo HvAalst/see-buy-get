@@ -1,7 +1,7 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { useState } from 'preact/hooks';
 import { Icon, Listing, refusalSentence } from '../../../shared/ui';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { EntityPicker } from './EntityPicker';
 import { amount } from '../queues';
 import { countryInView, moneyLines } from '../countryMoney';
@@ -15,6 +15,7 @@ import { InvoiceDetailsMissing, type SoughtDetails } from './InvoiceDetailsMissi
 import { ShopTakeOutsWaiting, type SoughtTakeOuts } from './ShopTakeOutsWaiting';
 import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stamp } from '../stamp';
 
 /**
  * Money — what a company holds, what it owes, and paying the people it owes it to.
@@ -603,7 +604,7 @@ function NetworkLedger({ state }: { state: TowerState }) {
                   </td>
                   <td class="ctbl__sub">
                     <span class="ctbl__lbl">{t('tower.money.col.when')}</span>
-                    {new Date(e.at).toLocaleString(readerLocale())}
+                    {stamp(e.at)}
                   </td>
                 </tr>
               ))}

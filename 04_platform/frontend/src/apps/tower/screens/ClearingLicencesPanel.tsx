@@ -8,6 +8,7 @@ import { countryNameIn } from '../../../shared/documents/documents';
 import type { SbgError, components } from '../../../lib/sbg';
 import { LicenceLines, licenceStateKey } from '../../business/screens/LicenceParts';
 import type { TowerActions } from '../useTowerApp';
+import { stampDay } from '../stamp';
 
 /*
  * 2026-12-11 — CLEARING LICENCES, AS STAFF CHECK THEM (the clearing-agent plan, part 3; D1, D4). A licence an agent recorded is
@@ -21,7 +22,7 @@ type View = components['schemas']['ClearingLicenceView'];
 type Client = ReturnType<TowerActions['client']>;
 type Result<T> = Promise<{ data?: T; error?: SbgError | null }>;
 
-const dayOf = (v: string) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T12:00:00Z` : v).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+const dayOf = (v: string) => stampDay(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T12:00:00Z` : v);
 
 /** The licences waiting on a check, those checked once first named by who: tap one to open its company. */
 export function LicencesWaitingPanel({ client, rev, onOpen }: { client: Client; rev: number; onOpen: (entityId: string) => void }) {

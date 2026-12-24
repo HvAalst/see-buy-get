@@ -4,7 +4,7 @@ import { IdNumberNote } from '../../../shared/ui/IdNumberNote';
 import type { SbgError } from '../../../lib/sbg';
 import { Listing } from '../../../shared/ui/Listing';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { useT, readerLocale } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { ConsoleDetail } from '../ConsoleDetail';
 import {
   DISPUTE_LABEL,
@@ -28,9 +28,10 @@ import {
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { DocumentStrip } from './DocumentStrip';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import { stamp, stampDay } from '../stamp';
 
-const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
-const dayOf = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString(readerLocale(), { dateStyle: 'medium' });
+const when = (iso: string) => stamp(iso);
+const dayOf = (iso: string) => stampDay(iso.length === 10 ? `${iso}T12:00:00` : iso);
 
 /**
  * ID DISPUTES — two people say one national ID is theirs, and it takes two of us to say whose.

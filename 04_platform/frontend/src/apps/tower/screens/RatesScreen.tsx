@@ -48,6 +48,7 @@ import {
 } from '../money';
 import type { EntityAdminRow, TowerActions, TowerState } from '../useTowerApp';
 import { custodyCapsBody } from '../custodyCaps';
+import { stamp, stampDay } from '../stamp';
 
 /** A parcel's figures: everything on the list but the road's two and our fee on a payment by Mollie. */
 const PARCEL_AMOUNTS = AMOUNT_ORDER.filter((key) => !ROAD_AMOUNTS.includes(key) && !DIRECT_PAY_AMOUNTS.includes(key));
@@ -614,9 +615,9 @@ export function RecentChanges({ pricing }: { pricing: EntityPricing }) {
   const t = useT();
   if (!pricing.recentChanges.length) return null;
   return (
-    <ConsoleFold title={t('tower.changes.title')} hint={changesHint(pricing.recentChanges, (iso) => new Date(iso).toLocaleString(readerLocale()), t)}>
+    <ConsoleFold title={t('tower.changes.title')} hint={changesHint(pricing.recentChanges, (iso) => stamp(iso), t)}>
       <p class="chint">{t('tower.changes.hint')}</p>
-      <Listing rows={pricing.recentChanges} words={(c) => [quoteWho(c.by, c.byStaff, t), c.what, t(`tower.changes.what.${c.what}` as never), c.lane ? laneLabel(c.lane, t) : '', c.from, c.to, new Date(c.at).toLocaleDateString(readerLocale())]}>
+      <Listing rows={pricing.recentChanges} words={(c) => [quoteWho(c.by, c.byStaff, t), c.what, t(`tower.changes.what.${c.what}` as never), c.lane ? laneLabel(c.lane, t) : '', c.from, c.to, stampDay(c.at)]}>
         {(shown) => (
       <table class="ctbl ctbl--stack">
         <thead>
@@ -631,7 +632,7 @@ export function RecentChanges({ pricing }: { pricing: EntityPricing }) {
         <tbody>
           {shown.map((c, i) => (
             <tr key={`${c.at}-${i}`}>
-              <td class="ctbl__sub">{new Date(c.at).toLocaleString(readerLocale())}</td>
+              <td class="ctbl__sub">{stamp(c.at)}</td>
               <td class="ctbl__strong"><span class="ctbl__lbl">{t('tower.changes.col.who')}</span>{quoteWho(c.by, c.byStaff, t)}</td>
               <td><span class="ctbl__lbl">{t('tower.changes.col.what')}</span>
                 {t(`tower.changes.what.${c.what}` as never)}
@@ -665,7 +666,7 @@ function Administrators({ pricing, state, actions }: { pricing: EntityPricing; s
   // alone (w2-fleet 4: LoginsTakenAway); a server that still sends them in this list has them left out here.
   const rows = state.admins === null ? null : state.admins.filter((a) => !a.revokedAt);
   const staff = state.who?.mode === 'operator';
-  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => stamp(iso);
 
   const add = () => {
     if (!email.trim() || !name.trim()) return;
@@ -744,7 +745,7 @@ function Administrators({ pricing, state, actions }: { pricing: EntityPricing; s
               <tr key={a.adminId}>
                 <td class="ctbl__strong">{a.name}</td>
                 <td class="ctbl__mono"><span class="ctbl__lbl">{t('tower.admins.col.email')}</span>{a.email}</td>
-                <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.admins.col.lastSeen')}</span>{a.lastSeenAt ? new Date(a.lastSeenAt).toLocaleString(readerLocale()) : t('tower.admins.never')}</td>
+                <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.admins.col.lastSeen')}</span>{a.lastSeenAt ? stamp(a.lastSeenAt) : t('tower.admins.never')}</td>
                 {staff ? <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.admins.col.addedBy')}</span>{adminAddedLine(a, when(a.createdAt), t)}</td> : null}
                 <td>
                   <button
@@ -792,7 +793,7 @@ export function LoginsTakenAway({ entityId, actions, again }: { entityId: string
     [entityId, again, all],
     all ? LISTING_PAGE : TAKEN_AWAY_FOLD,
   );
-  const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (iso: string) => stamp(iso);
   if (list.rows === null && !list.failed) return null;
   if (!list.failed && list.whole === 0) return null;
   const drawn = (shown: EntityAdminRow[]) => (
@@ -1020,7 +1021,7 @@ function RateImpact({ state }: { state: TowerState }) {
               <tr key={`${s.from}-${i}`}>
                 <td class="ctbl__strong">{pctLabel(s.feePct)}</td>
                 <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.impact.col.period')}</span>
-                  {new Date(s.from).toLocaleDateString(readerLocale())} → {new Date(s.to).toLocaleDateString(readerLocale())}
+                  {stampDay(s.from)} → {stampDay(s.to)}
                 </td>
                 <td class="ctbl__num"><span class="ctbl__lbl">{t('tower.impact.col.shipments')}</span>{s.shipments}</td>
                 <td class="ctbl__num"><span class="ctbl__lbl">{t('tower.impact.col.gross')}</span>{s.gross.toLocaleString(readerLocale())}</td>

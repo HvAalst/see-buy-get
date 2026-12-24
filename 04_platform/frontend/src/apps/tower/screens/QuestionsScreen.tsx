@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { CopyButton } from '../../../shared/CopyButton';
-import { readerLocale, useT } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
 import { languageNameOf } from '../company';
@@ -8,8 +8,9 @@ import { ConsoleDetail } from '../ConsoleDetail';
 import { countryNameOf } from '../presence';
 import { SETTLED_LABEL, WHY_LABEL, aiLine, appsOf, listAsText, type Question, type QuestionSettled, type QuestionStatus } from '../questions';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { stamp } from '../stamp';
 
-const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => stamp(iso);
 
 /**
  * 2026-12-24 — QUESTIONS IN THE HELP (the owner: "it records the questions that it didn't have an answer for. Staff see them."). What

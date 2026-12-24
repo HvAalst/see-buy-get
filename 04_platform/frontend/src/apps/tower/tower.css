@@ -1431,6 +1431,34 @@
   scroll-margin-top: calc(var(--c-mast-h) + 12px);
 }
 
+/* 2026-12-24 — what a detail is the detail of, and the way back out of it (ConsoleDetail.tsx): the record's name under the bar
+   that marks the chosen row, and Close at the end of the line. Here and not in the console's standard sheet, because the
+   Business and Partner apps open their records through the same component. */
+.twr-detailhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px var(--c-gap);
+  margin-top: 8px;
+  padding: 14px 0 10px;
+  border-top: 3px solid var(--navy);
+  border-bottom: 1px solid var(--bd);
+}
+
+.twr-detailhead + .cons__panel {
+  padding-top: 14px;
+}
+
+.twr-detailhead__t {
+  margin: 0;
+  font-size: var(--c-fs-lg);
+  font-weight: 700;
+  color: var(--navy);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* The one control the containers header carries at a desk. Short, because a header is two facts and
    whatever fits beside them. */
 .twr-find {

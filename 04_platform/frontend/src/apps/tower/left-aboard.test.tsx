@@ -3,14 +3,15 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
-import { formatDate, t } from '../../shared/i18n';
+import { t } from '../../shared/i18n';
 import { LeftAboardPanel, leftAboardLines, leftAboardPatternLine } from './screens/LeftAboardPanel';
 import { leftAboardStep } from './network';
+import { stamp } from './stamp';
 
 /* 2026-12-17 — E13: a Cargo_After_Shift case shows staff the bags the driver kept aboard, with why, the driver's own words for
    "another reason", the bag's next place, and from when each is chased. A parcel's step says why beside its status. */
 const read = (p: string) => readFileSync(`src/apps/tower/${p}`, 'utf8').replace(/\r\n/g, '\n');
-const when = (iso: string) => formatDate(iso, { dateStyle: 'medium', timeStyle: 'short' });
+const when = (iso: string) => stamp(iso);
 const rows = [
   { code: 'BAG-1', why: 'other', words: 'The road was flooded', endedAt: '2026-12-17T17:00:00.000Z', chaseFrom: '2026-12-18T05:00:00.000Z', next: 'Kisumu Sort', nextKind: 'hub', parcels: 3 },
   { code: 'BAG-2', why: 'several_days', endedAt: '2026-12-17T17:00:00.000Z', chaseFrom: '2026-12-19T09:00:00.000Z', severalDays: true, plannedArrival: '2026-12-19T09:00:00.000Z', parcels: 1 },

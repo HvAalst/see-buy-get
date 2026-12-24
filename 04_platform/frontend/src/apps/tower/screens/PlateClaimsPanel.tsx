@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
-import { formatDate, useT } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { narrow } from '../../../lib/sbg';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
-
-const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
+import { stampDay } from '../stamp';
 
 interface Party {
   kind: 'driver' | 'fleet';
@@ -85,9 +84,9 @@ export function PlateClaimsPanel({ state, actions }: { state: TowerState; action
                     <span class={`ctag ${inUse ? 'ctag--warn' : 'ctag--quiet'}`}>{inUse ? t('tower.plates.inUse') : t('tower.plates.notOut')}</span>
                   </span>
                   <span class="crow__sub">
-                    {t('tower.plates.who', { asker: c.claimant.name, owner: c.holder?.name ?? t('tower.plates.nobody'), day: formatDate(c.askedAt, DAY) })}
+                    {t('tower.plates.who', { asker: c.claimant.name, owner: c.holder?.name ?? t('tower.plates.nobody'), day: stampDay(c.askedAt) })}
                   </span>
-                  <span class="crow__sub">{c.lastShiftAt ? t('tower.plates.lastOut', { day: formatDate(c.lastShiftAt, DAY) }) : t('tower.plates.neverOut')}</span>
+                  <span class="crow__sub">{c.lastShiftAt ? t('tower.plates.lastOut', { day: stampDay(c.lastShiftAt) }) : t('tower.plates.neverOut')}</span>
                   {open === c.claimId ? (
                     <div class="twr-clear">
                       <label class="cfield">
