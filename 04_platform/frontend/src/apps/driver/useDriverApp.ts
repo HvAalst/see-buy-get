@@ -15,6 +15,7 @@ import type { CheckResultView, CheckSheetView } from './screens/VehicleCheck';
 import type { BreakdownView, HandOverWaitingView, TakeOverView, TakenOverView } from './screens/Breakdown';
 import type { IconName } from '../../shared/ui/Icon';
 import type { HeldByAuthorityView } from '../../shared/heldByAuthority';
+import { forgetFiles, keepFile, keptFileMark } from '../../shared/keptFiles';
 import { forgetPapers, invoicePaperRef, keepPaper, keptPaper, manifestPaperRef, needsKeeping, noteMark } from '../../shared/keptPapers';
 import type { CustodyCapView } from '../../shared/custodyCap';
 import { choosePin, createDriverClient, driverConfig, driverSession, isMintSourced, isSignInRequired, narrow, purgeDriverTokens, requestPhoneCode, verifyPhoneCode, type DriverClient } from './api';
@@ -433,6 +434,32 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
    * road, fetched while there is signal and again once it changed; the notes of loads no longer theirs forgotten. Read
    * only after the loads were: a refresh that failed, or a shift that ended, forgets nothing.
    */
+  const listsComing = useRef(new Set<string>()); // the packing lists being fetched now: a refresh meanwhile starts none again
+  const listsFor = useRef<string | null>(null); // the driver they are fetched for; nobody, from the moment they sign out
+  const keepLists = useCallback(
+    async (mine: ClaimsView['claims']) => {
+      if (!client || !did) return;
+      listsFor.current = did;
+      const lists = mine.filter((c) => c.ownPackingList);
+      await forgetFiles(did, lists.map((c) => c.ref));
+      for (const c of lists) {
+        const which = c.ownPackingList!.at;
+        if (listsComing.current.has(c.ref) || (await keptFileMark(did, c.ref)) === which) continue;
+        listsComing.current.add(c.ref);
+        try {
+          const r = await client.api.freightPackingList(c.ref);
+          if (r.error && isOffline(r.error)) return; // no signal now: the copies there are stay as they are
+          // Signed out while it came, or while it was being written: nothing of theirs is left on the phone.
+          if (r.data instanceof Blob && listsFor.current === did) await keepFile(did, c.ref, r.data, which);
+          if (listsFor.current !== did) return void (await forgetFiles(did));
+        } finally {
+          listsComing.current.delete(c.ref);
+        }
+      }
+    },
+    [client, did],
+  );
+
   const keepNotes = useCallback(
     async (claims: ClaimsView['claims']) => {
       if (!client || !did) return;
@@ -441,6 +468,8 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       const invoices = mine.filter((c) => c.invoiceToShow);
       // 2026-11-10 — and the border manifest of a load across Moyale, kept beside them.
       const manifests = mine.filter((c) => c.borderManifest?.toShow);
+      // 2026-12-24 — and the packing list its sender attached, a file: beside the note, not after it, as it may be megabytes.
+      void keepLists(mine);
       forgetPapers(did, [...mine.map((c) => c.ref), ...invoices.map((c) => invoicePaperRef(c.ref)), ...manifests.map((c) => manifestPaperRef(c.ref))]);
       for (const c of mine) {
         if (!needsKeeping(keptPaper(did, c.ref), noteMark(c))) continue;
@@ -466,7 +495,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
         keepPaper(did, ref, typeof doc === 'string' ? doc : String(doc ?? ''), c.status);
       }
     },
-    [client, did],
+    [client, did, keepLists],
   );
 
   /**
@@ -889,6 +918,8 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
   const signOut = useCallback(() => {
     // The papers kept on this phone are the driver's: they go with them.
     if (did) forgetPapers(did);
+    listsFor.current = null;
+    if (did) void forgetFiles(did);
     // …and so do their routes: a list of the places somebody drives to is not left on a phone they signed out of.
     if (did) forgetTrips(did);
     client?.client.session.clear();

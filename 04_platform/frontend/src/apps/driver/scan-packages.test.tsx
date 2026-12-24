@@ -15,6 +15,7 @@ vi.mock('../../shared/ui/Scanner', () => ({
 const camera = () => held.camera as ScannerProps;
 
 import { t } from '../../shared/i18n';
+import { keepFile } from '../../shared/keptFiles';
 import { withText } from '../../shared/taps';
 import { LoadsScreen } from './screens/LoadsScreen';
 import type { DriverActions, DriverState } from './useDriverApp';
@@ -51,14 +52,15 @@ afterEach(async () => {
   host.remove();
   document.body.innerHTML = '';
 });
-const open = async (...claims: Claimable[]) => {
+const open = async (...claims: Claimable[]) => openWith({}, ...claims);
+const openWith = async (over: Record<string, unknown>, ...claims: Claimable[]) => {
   host = document.createElement('div');
   document.body.appendChild(host);
   const pickupFreight = vi.fn(async (_ref: string, _check: Record<string, unknown>) => undefined);
   const deliverFreight = vi.fn(async (_ref: string, _check: Record<string, unknown>) => undefined);
   const uploadPhoto = vi.fn(async () => 'med_1');
-  const state = { vehicle: { vehicleClass: 'truck', capacityKg: 9000, plate: 'KDC 123C' }, driver: { badgeId: 'B-1' }, remaining: 8100, claims, departures: [], held: {}, coming: {}, session: { currency: 'KES' }, busy: null, error: null } as unknown as DriverState;
-  const actions = new Proxy({ pickupFreight, deliverFreight, uploadPhoto } as Record<string, unknown>, { get: (o, k: string) => o[k] ?? vi.fn(async () => undefined) }) as unknown as DriverActions;
+  const state = { vehicle: { vehicleClass: 'truck', capacityKg: 9000, plate: 'KDC 123C' }, driver: { did: 'did:sbg:driver:amos', badgeId: 'B-1' }, remaining: 8100, claims, departures: [], held: {}, coming: {}, session: { currency: 'KES' }, busy: null, error: null } as unknown as DriverState;
+  const actions = new Proxy({ pickupFreight, deliverFreight, uploadPhoto, ...over } as Record<string, unknown>, { get: (o, k: string) => o[k] ?? vi.fn(async () => undefined) }) as unknown as DriverActions;
   await act(async () => render(<LoadsScreen state={state} actions={actions} />, host));
   await act(async () => (document.querySelector('.loadcard button.row') as HTMLButtonElement).click());
   return { pickupFreight, deliverFreight };
@@ -96,6 +98,24 @@ const theRest = async (photo: string) => {
     await new Promise((done) => setTimeout(done, 0));
   });
 };
+
+describe('the packing list its sender attached (2026-12-24)', () => {
+  it('opens with no signal, from the copy on this phone, and says when that copy was kept', async () => {
+    const held = new Map<string, Response>();
+    vi.stubGlobal('caches', { open: async () => ({ put: async (k: string, r: Response) => void held.set(k, r), match: async (k: string) => held.get(k)?.clone(), keys: async () => [], delete: async () => false }) });
+    try {
+      await keepFile('did:sbg:driver:amos', 'frt_1', new Blob(['a photo of the list'], { type: 'image/png' }), 'first');
+      const none = { error: { code: 'NETWORK', status: 0, title: '', detail: 'no signal', retryable: true } };
+      await openWith({ freightPackingList: vi.fn(async () => none) }, claim({ ownPackingList: { at: 'first', pdf: false } }));
+      await press(t('packages.own.theirs'));
+      await act(async () => void (await new Promise((done) => setTimeout(done, 20))));
+      expect(page()).toContain(t('common.doc.keptDetail', { when: '#' }).split('#')[0]);
+      expect(page()).not.toContain('no signal');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
 
 describe('at the pickup', () => {
   it('each label is read once, what is left is said by its number, and the last one closes the camera and is the count', async () => {

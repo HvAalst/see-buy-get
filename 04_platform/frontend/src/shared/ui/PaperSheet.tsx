@@ -56,23 +56,36 @@ export interface KeptDocument {
   put: (html: string) => void;
 }
 
+/** 2026-12-24 — the same for a file somebody attached, which is kept as the file it is (shared/keptFiles.ts). */
+export interface KeptFileDocument {
+  file: () => Promise<{ blob: Blob; keptAt: string } | null>;
+  putFile: (blob: Blob) => void;
+}
+
 const noSignal = (e: SbgError) => e.code === 'NETWORK' || e.code === 'OFFLINE' || e.code === 'TIMEOUT';
 
 /**
  * A page the server renders, fetched. With no signal, the copy kept on this phone, saying when it was kept; any other
  * refusal said as it is. A page that came is kept for the next time there is none.
  */
-export async function fetchPaper(fetch: () => Promise<Result<unknown>>, kept?: KeptDocument): Promise<PaperGot> {
+export async function fetchPaper(fetch: () => Promise<Result<unknown>>, kept?: KeptDocument | KeptFileDocument): Promise<PaperGot> {
   const r = await fetch();
+  const page = kept && 'get' in kept ? kept : undefined;
+  const attached = kept && 'file' in kept ? kept : undefined;
   if (r.error) {
-    const copy = noSignal(r.error) ? kept?.get() : null;
+    const copy = noSignal(r.error) ? page?.get() : null;
     if (copy) return { paper: { kind: 'page', html: copy.html }, keptAt: copy.keptAt };
+    const file = noSignal(r.error) ? await attached?.file() : null;
+    if (file) return { paper: await paperOfBlob(file.blob), keptAt: file.keptAt };
     return { error: r.error };
   }
   // 2026-12-24 — a file somebody attached (a sender's own packing list): shown as what it is, a PDF or a photograph.
-  if (r.data instanceof Blob) return { paper: await paperOfBlob(r.data) };
+  if (r.data instanceof Blob) {
+    attached?.putFile(r.data);
+    return { paper: await paperOfBlob(r.data) };
+  }
   const html = typeof r.data === 'string' ? r.data : String(r.data ?? '');
-  kept?.put(html);
+  page?.put(html);
   return { paper: { kind: 'page', html } };
 }
 

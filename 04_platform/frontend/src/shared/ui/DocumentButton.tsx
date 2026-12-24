@@ -1,7 +1,7 @@
 import type { Result, SbgClient } from '../../lib/sbg';
 import { useNoteLinks } from '../archive/useNoteLinks';
 import { Button } from './Button';
-import { fetchPaper, PaperSheet, usePaper, type KeptDocument, type PaperLook } from './PaperSheet';
+import { fetchPaper, PaperSheet, usePaper, type KeptDocument, type KeptFileDocument, type PaperLook } from './PaperSheet';
 
 export type { KeptDocument } from './PaperSheet';
 
@@ -18,7 +18,7 @@ export type { KeptDocument } from './PaperSheet';
  * `note` — where the server named the note this party's archive keeps for the load: then Share passes on a link to it,
  * the same links its archive lists. They are read only while the sheet is open, so a list of fifty loads asks for none.
  */
-export function DocumentButton({ label, title, fetch, variant = 'link', kept, look = 'app', note }: { label: string; title: string; fetch: () => Promise<Result<unknown>>; variant?: 'link' | 'outline'; kept?: KeptDocument; look?: PaperLook; note?: { client: SbgClient | null; noteId?: string; title: string } }) {
+export function DocumentButton({ label, title, fetch, variant = 'link', kept, look = 'app', note }: { label: string; title: string; fetch: () => Promise<Result<unknown>>; variant?: 'link' | 'outline'; kept?: KeptDocument | KeptFileDocument; look?: PaperLook; note?: { client: SbgClient | null; noteId?: string; title: string } }) {
   const paper = usePaper();
   const shares = Boolean(note?.client && note.noteId);
   const links = useNoteLinks(paper.open && shares ? note!.client : null, paper.open && shares ? note!.noteId : undefined);

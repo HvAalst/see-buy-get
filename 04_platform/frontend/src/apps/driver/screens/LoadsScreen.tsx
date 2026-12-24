@@ -32,6 +32,7 @@ import { ShopClosedSheet, shopChoiceLine, type ShopClosedTarget } from './ShopCl
 import { LooseParcels } from './LooseParcels';
 import { ClosedBoxes } from './ClosedBoxes';
 import type { SbgClient } from '../../../lib/sbg';
+import { keepFile, keptFile } from '../../../shared/keptFiles';
 import { invoicePaperRef, keepPaper, keptPaper, manifestPaperRef, noteMark } from '../../../shared/keptPapers';
 import { manifestGapWords } from '../../../shared/manifestGaps';
 import { BagReportSheet } from '../../../shared/BagSealFields';
@@ -288,8 +289,8 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
                   ) : null}
                   {/* FP2 — the consignment note travels with the load; the driver can show it at any gate. */}
                     <DocumentButton label={t('common.cmr.open')} title={t('common.cmr.title')} fetch={() => actions.freightNote(c.ref)} kept={state.driver?.did ? { get: () => keptPaper(state.driver!.did, c.ref), put: (html) => keepPaper(state.driver!.did, c.ref, html, noteMark(c)) } : undefined} />
-                    {/* 2026-12-24 — the packing list its sender attached. */}
-                    {c.ownPackingList ? <DocumentButton label={t('packages.own.theirs')} title={t('packages.own.title', { code: c.code ?? c.ref })} fetch={() => actions.freightPackingList(c.ref)} /> : null}
+                    {/* 2026-12-24 — the packing list its sender attached, kept on the phone with the note. */}
+                    {c.ownPackingList ? <DocumentButton label={t('packages.own.theirs')} title={t('packages.own.title', { code: c.code ?? c.ref })} fetch={() => actions.freightPackingList(c.ref)} kept={state.driver?.did ? { file: () => keptFile(state.driver!.did, c.ref), putFile: (blob) => void keepFile(state.driver!.did, c.ref, blob, c.ownPackingList!.at) } : undefined} /> : null}
                     {/* Round 38 — across a border, from pickup on: the invoice the officer asks for, kept on the phone with the note. */}
                     {c.invoiceToShow ? (
                       <DocumentButton label={t('driver.invoice.open')} title={t('driver.invoice.title')} fetch={() => actions.freightInvoice(c.ref)} kept={state.driver?.did ? { get: () => keptPaper(state.driver!.did, invoicePaperRef(c.ref)), put: (html) => keepPaper(state.driver!.did, invoicePaperRef(c.ref), html, c.status) } : undefined} />

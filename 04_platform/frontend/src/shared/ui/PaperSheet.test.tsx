@@ -340,6 +340,27 @@ describe('the copy kept on the phone, with no signal', () => {
   });
 });
 
+describe('a file somebody attached, kept as the file it is (2026-12-24)', () => {
+  const answer = (r: { data?: unknown; error?: SbgError }) => r as unknown as Result<unknown>;
+  const list = new Blob(['%PDF list'], { type: 'application/pdf' });
+
+  it('with no signal, the copy on the phone, saying when it was kept; without a copy, that there is no signal', async () => {
+    const none = answer({ error: { code: 'OFFLINE', status: 0, title: '', detail: '', retryable: true } });
+    const got = await fetchPaper(async () => none, { file: async () => ({ blob: list, keptAt: '2026-12-24T06:30:00Z' }), putFile: () => undefined });
+    expect(got).toEqual({ paper: { kind: 'pdf', blob: list }, keptAt: '2026-12-24T06:30:00Z' });
+    expect(await fetchPaper(async () => none, { file: async () => null, putFile: () => undefined })).toMatchObject({ error: { code: 'OFFLINE' } });
+  });
+
+  it('any other refusal is said as it is, and a file that came is kept', async () => {
+    const file = vi.fn(async () => ({ blob: list, keptAt: '2026-12-24T06:30:00Z' }));
+    expect(await fetchPaper(async () => answer({ error: { code: 'NOT_FOUND', status: 404, title: '', detail: 'Taken off', retryable: false } }), { file, putFile: () => undefined })).toMatchObject({ error: { code: 'NOT_FOUND' } });
+    expect(file).not.toHaveBeenCalled();
+    const putFile = vi.fn();
+    expect(await fetchPaper(async () => answer({ data: list }), { file, putFile })).toEqual({ paper: { kind: 'pdf', blob: list } });
+    expect(putFile).toHaveBeenCalledWith(list);
+  });
+});
+
 describe('what came, as the paper it is', () => {
   it('our own page, a photograph, a PDF — or a file this phone opens on its own', async () => {
     expect(await paperOfBlob(new Blob(['<p>invoice</p>'], { type: 'text/html; charset=utf-8' }))).toEqual({ kind: 'page', html: '<p>invoice</p>' });
