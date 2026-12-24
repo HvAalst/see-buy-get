@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { NAV_GROUPS, SCREEN_META, activeGroupKey, firstScreen, groupBadge, groupOf, groupsFor, offersCompanies, opensSheet } from './nav';
 import type { Screen } from './useTowerApp';
 
-const ALL: Screen[] = ['figures', 'fxrates', 'network','pilot', 'stores', 'market', 'movers', 'depots', 'messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks', 'imports', 'reports', 'support', 'money', 'companies', 'company', 'rates', 'corridors', 'borders', 'presence', 'pictures', 'settings', 'connections', 'staffreads', 'documents', 'languages', 'zones', 'zoneprices', 'hubdensity', 'codes', 'rules', 'abroad', 'files', 'training'];
+const ALL: Screen[] = ['figures', 'fxrates', 'network','pilot', 'stores', 'market', 'movers', 'depots', 'messages', 'questions', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks', 'imports', 'reports', 'support', 'money', 'companies', 'company', 'rates', 'corridors', 'borders', 'presence', 'pictures', 'settings', 'connections', 'staffreads', 'documents', 'languages', 'zones', 'zoneprices', 'hubdensity', 'codes', 'rules', 'abroad', 'files', 'training'];
 
 /**
  * The console's navigation.

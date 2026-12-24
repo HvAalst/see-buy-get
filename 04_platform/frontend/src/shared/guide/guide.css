@@ -317,3 +317,132 @@
 .guide__way--match {
   border-style: dashed;
 }
+
+/* 2026-12-24 — A QUESTION IN THE HELP (AskBox.tsx): the field, the answer, and the pages it is from as the rows every article is. The public
+   site draws it in the help's own colours (home/help.css), so what it takes from the page has names of its own. */
+.ask {
+  --ask-line: var(--bd);
+  --ask-ground: var(--bg);
+  --ask-ink: var(--tx);
+  --ask-quiet: var(--tx2);
+  --ask-head: var(--navy);
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+  text-align: start;
+}
+
+.ask__h {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ask-head);
+}
+
+.ask__form,
+.ask__found {
+  display: grid;
+  gap: 10px;
+}
+
+.ask__found {
+  margin-top: 4px;
+}
+
+.ask__field {
+  resize: vertical;
+  min-height: 76px;
+}
+
+.ask__hint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ask-quiet);
+}
+
+/* What was answered, apart from the pages under it by an edge at its start: read first, whatever the colours. */
+.ask__answer {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  background: var(--ask-ground);
+  border: 1px solid var(--ask-line);
+  border-inline-start: 4px solid var(--org);
+  border-radius: var(--r-card, 12px);
+  color: var(--ask-ink);
+  line-height: 1.5;
+}
+
+.ask__answer p {
+  margin: 0;
+}
+
+.ask .ask__contact {
+  justify-self: start;
+  margin-inline: -8px 0;
+  padding-inline: 8px;
+}
+
+.ask .ask__pages {
+  margin-top: 0;
+}
+
+.ask__page {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--ask-ground);
+  border: 1px solid var(--ask-line);
+  border-radius: var(--r-card, 12px);
+  color: var(--ask-head);
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.ask__page b {
+  font-weight: 650;
+}
+
+.ask__pageic {
+  color: var(--ask-quiet);
+}
+
+/* Whose help a page is in, or that it is a lesson: under its title. */
+.ask__about {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--tx2);
+}
+
+.ask__page .ask__about {
+  color: var(--ask-quiet);
+}
+
+.ask__did {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ask-line);
+  color: var(--ask-ink);
+}
+
+.ask__did p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.ask__yesno {
+  display: flex;
+  gap: 8px;
+}

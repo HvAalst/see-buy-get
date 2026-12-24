@@ -18,7 +18,7 @@ import type { TowerActions, TowerState } from './useTowerApp';
 const row: PresenceRow = { jurisdiction: 'NL', level: 'matched', capabilities: {} as PresenceRow['capabilities'], hasEntity: false, recorded: true };
 const open = (item: string) => ({ item, state: 'open' as const, changes: [] });
 const list = (): CountryChecklist =>
-  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
+  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
 
 describe('a country’s switches on the record and on bags overnight, under Where we operate', () => {
   let host: HTMLElement;
@@ -116,5 +116,19 @@ describe('a country’s switches on the record and on bags overnight, under Wher
     await tap(withText(self(), 'button', t('tower.checklist.send')));
     await settle();
     expect(ticked[0]).toEqual(['NL', 'self_billing', expect.objectContaining({ value: { on: true, detailsFirst: false } })]);
+  });
+
+  it('2026-12-24 — AI answers in the help: on while nothing is set, off with why, and what off does said beside it', async () => {
+    await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
+    await settle();
+    const ai = () => rowOf('tower.checklist.item.ai_answers');
+    expect(ai().textContent).toContain(t('tower.checklist.ai.lineOn'));
+    await tap(withText(ai(), 'button', t('tower.checklist.tick')));
+    expect(ai().querySelector('[data-ai-answers]')!.textContent).toContain(t('tower.checklist.ai.onHint'));
+    await check(ai(), 'tower.checklist.ai.on');
+    await typeInto(inputOf(ai(), 'tower.checklist.f.why'), 'The agreement with the host is not signed for us');
+    await tap(withText(ai(), 'button', t('tower.checklist.send')));
+    await settle();
+    expect(ticked[0]).toEqual(['NL', 'ai_answers', expect.objectContaining({ value: { on: false } })]);
   });
 });

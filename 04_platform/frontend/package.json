@@ -16,6 +16,7 @@
     "words": "node scripts/check-words-source.mjs && vitest run src/shared/i18n src/shared/ui/errorNote.test.ts --pool=threads --poolOptions.threads.maxThreads=1 --poolOptions.threads.minThreads=1",
     "words:page": "node scripts/words-to-check.mjs",
     "start-words": "node scripts/start-words.mjs",
+    "ask-pages": "node scripts/ask-pages.mjs",
     "preview:site": "npx http-server dist -p 8080 -c-1",
     "shots": "node scripts/phone-shots.mjs"
   },

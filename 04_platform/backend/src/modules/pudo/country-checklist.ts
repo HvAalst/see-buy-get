@@ -88,7 +88,7 @@ export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -139,6 +139,8 @@ export interface ChecklistValues {
   town_names: TownNames;
   /** 2026-12-22 — whether a company of ours makes the invoices for what it pays (SelfBilling, below). */
   self_billing: SelfBilling;
+  /** 2026-12-24 — whether AI writes answers to questions asked in the help here (AiAnswers, below). */
+  ai_answers: AiAnswers;
 }
 
 /**
@@ -303,6 +305,21 @@ export function selfBillingOn(country: string | undefined): boolean {
   const c = code(country);
   const set = c ? book?.answerOf(c, 'self_billing') : undefined;
   return set?.on ?? SELF_BILLING_DEFAULT.on;
+}
+
+/**
+ * 2026-12-24 — ANSWERS WRITTEN BY AI, PER COUNTRY (the owner: "rules be turned on or off by country staff"). A question typed in the help is
+ * answered by AI from our own pages (ask.service.ts). Off: people of this country are shown the closest pages, and nothing they type is
+ * passed on to any AI. On from the start; no country has any before the server itself is given one to ask (ASK_AI).
+ */
+export interface AiAnswers {
+  on: boolean;
+}
+export const AI_ANSWERS_DEFAULT: Readonly<AiAnswers> = Object.freeze({ on: true });
+export function aiAnswersOn(country: string | undefined): boolean {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'ai_answers') : undefined;
+  return set?.on ?? AI_ANSWERS_DEFAULT.on;
 }
 
 export interface CountryRuleBook {

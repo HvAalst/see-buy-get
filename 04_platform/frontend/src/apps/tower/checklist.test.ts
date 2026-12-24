@@ -28,7 +28,7 @@ describe('a country’s tick list', () => {
 
   it('refuses a tick with a part unsaid, a day count out of the law’s range, or no source', () => {
     const limits = { recordRemindDays: '14', recordOverdueDays: '30', boxAtShopDays: '7', boxWithDriverDays: '2' };
-    const d = { keptDays: '30', notice: 'app', after: 'charity', shopDoes: 'to_hub', who: [], limits, hours: { shiftHours: '13', restHours: '9', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15', weekHours: '60', weeklyRestHours: '24' }, heavy: { shiftHours: '13', restHours: '11', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15' }, switches: { breakReminder: true, endForgottenShift: true, weeklyLimits: false, heavySet: false }, record: { keepWorkingWhileOutstanding: true, fleetTickCounts: true }, months: '0', returnToSender: true, senderPaysHolding: true, bags: { allowed: true, askWhereKept: false }, selfBilling: true, detailsFirst: true, capitals: ['', '', '', ''], towns: Array.from({ length: 8 }, () => ({ from: '', to: '' })), source: 'Unclaimed Goods Act, s. 12', note: '' };
+    const d = { keptDays: '30', notice: 'app', after: 'charity', shopDoes: 'to_hub', who: [], limits, hours: { shiftHours: '13', restHours: '9', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15', weekHours: '60', weeklyRestHours: '24' }, heavy: { shiftHours: '13', restHours: '11', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15' }, switches: { breakReminder: true, endForgottenShift: true, weeklyLimits: false, heavySet: false }, record: { keepWorkingWhileOutstanding: true, fleetTickCounts: true }, months: '0', returnToSender: true, senderPaysHolding: true, bags: { allowed: true, askWhereKept: false }, selfBilling: true, detailsFirst: true, aiAnswers: true, capitals: ['', '', '', ''], towns: Array.from({ length: 8 }, () => ({ from: '', to: '' })), source: 'Unclaimed Goods Act, s. 12', note: '' };
     expect(draftBlocker('unclaimed_goods', d)).toBeNull();
     expect(draftBlocker('unclaimed_goods', { ...d, keptDays: '0' })).toBe('tower.checklist.block.days');
     expect(draftBlocker('unclaimed_goods', { ...d, keptDays: '366' })).toBe('tower.checklist.block.days');
@@ -52,6 +52,11 @@ describe('a country’s tick list', () => {
     expect(valueOf('self_billing', { ...d, detailsFirst: false })).toEqual({ on: true, detailsFirst: false });
     expect(draftBlocker('self_billing', { ...d, source: 'no' })).toBe('tower.checklist.block.why');
     expect(draftBlocker('self_billing', d)).toBeNull();
+    // 2026-12-24 — AI answers in the help: its one switch, with why.
+    expect(valueOf('ai_answers', { ...d, aiAnswers: false })).toEqual({ on: false });
+    expect(valueOf('ai_answers', d)).toEqual({ on: true });
+    expect(draftBlocker('ai_answers', { ...d, source: 'no' })).toBe('tower.checklist.block.why');
+    expect(draftBlocker('ai_answers', d)).toBeNull();
     // 2026-12-20 — capital cities: one to four names of 2 to 60 characters; the empty boxes left out, spaces folded.
     expect(draftBlocker('capital_cities', d)).toBe('tower.checklist.block.capitals');
     expect(draftBlocker('capital_cities', { ...d, capitals: ['N', '', '', ''] })).toBe('tower.checklist.block.capitals');
@@ -86,6 +91,11 @@ describe('a country’s tick list', () => {
     expect(answerLine('self_billing', { on: false }, t)).toBe('tower.checklist.self.lineOff tower.checklist.self.lineFirst');
     expect(answerLine('self_billing', {}, t)).toBe('tower.checklist.self.lineOn tower.checklist.self.lineFirst');
     expect(answerLine('self_billing', { on: true, detailsFirst: false }, t)).toBe('tower.checklist.self.lineOn tower.checklist.self.lineNotFirst');
+    // 2026-12-24 — AI answers in the help: on while nobody answered.
+    expect(draftOf({ item: 'ai_answers', state: 'open', changes: [] })).toMatchObject({ aiAnswers: true });
+    expect(draftOf({ item: 'ai_answers', state: 'done', current: { value: { on: false }, source: 'Not yet agreed', by: 'Amina Otieno', at: '2026-12-24T08:00:00Z', mine: false }, changes: [] })).toMatchObject({ aiAnswers: false });
+    expect(answerLine('ai_answers', {}, t)).toBe('tower.checklist.ai.lineOn');
+    expect(answerLine('ai_answers', { on: false }, t)).toBe('tower.checklist.ai.lineOff');
     expect(answerLine('criminal_record', { asked: ['driver'], fleetTickCounts: false, checkAgainMonths: 12 }, t)).toContain('tower.checklist.rec.keepWorkingOn · tower.checklist.rec.fleetTickOff · tower.checklist.rec.monthsEvery{"n":12}');
     expect(answerLine('criminal_record', { asked: [] }, t)).toBe('tower.checklist.recordNone');
     expect(answerLine('unclaimed_goods', { ...rule, returnToSender: false }, t)).toContain('tower.checklist.ret.off');

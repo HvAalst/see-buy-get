@@ -388,6 +388,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'sign-in-codes', apps: ['send', 'driver', 'fleet', 'business', 'partner', 'agent', 'mdp', 'vendor', 'home'], group: 'start', site: true, steps: 5, notes: ['careful', 'note', 'rare'] },
   { id: 'older-records', apps: ['agent', 'vendor', 'business', 'send'], group: 'daily', steps: 3, notes: ['note', 'note', 'note'] },
   { id: 'country-not-open', apps: ['home', 'send', 'driver', 'business', 'agent', 'mdp', 'fleet', 'vendor'], group: 'start', site: true, steps: 5, notes: ['note'] },
+  // 2026-12-24 — a question typed in the help, answered from our own pages; one they do not answer is kept for our staff (AskBox.tsx).
+  { id: 'ask-a-question', apps: ['home', 'agent', 'mdp', 'driver', 'fleet', 'vendor', 'send', 'business', 'partner'], group: 'start', site: true, steps: 3, notes: ['note', 'careful', 'why'] },
   { id: 'change-language', apps: ['agent', 'mdp', 'fleet', 'driver', 'vendor', 'send', 'business', 'partner'], group: 'account', steps: 3, notes: ['note', 'note', 'rare'] },
   { id: 'install-app', apps: ['agent', 'mdp', 'driver', 'fleet', 'vendor', 'send', 'business', 'partner'], group: 'start', steps: 6, notes: ['note', 'careful', 'note', 'note', 'why', 'note'] },
   // Back, a sheet swiped down, pulling down to refresh, and a business load's record in sections.

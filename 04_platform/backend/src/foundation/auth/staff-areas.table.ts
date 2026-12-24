@@ -1040,6 +1040,13 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/ops/support/:reference/answer': 'support',
   'POST sbg/ops/support/:reference/close': 'support',
   'POST sbg/support/messages': 'none',
+  // 2026-12-24 — a question in the help (ask.controller.ts): anybody asks one; any member of staff asks the staff's own help; support reads
+  // what our pages did not answer.
+  'GET sbg/ops/questions': 'support',
+  'POST sbg/ops/questions/:id': 'support',
+  'POST sbg/ops/ask': 'any',
+  'POST sbg/ask': 'none',
+  'POST sbg/ask/helped': 'none',
   'POST sbg/agents/:did/licence': 'vetting',
   'POST sbg/agents/:did/licence-renewal': 'none',
   'POST sbg/agents/:did/licence-renewal/refuse': 'vetting',

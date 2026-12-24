@@ -4437,6 +4437,184 @@
         ]
       }
     },
+    "/v1/sbg/ask": {
+      "post": {
+        "operationId": "Ask.ask",
+        "parameters": [
+          {
+            "name": "x-sbg-lang",
+            "in": "header",
+            "description": "The language the app speaks: the pages are titled in it. The answer is in the language of the question.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A question, answered from our own pages: the help, the lessons of the app it is asked in, the directory and the countries that are open.\nNo sign-in, and none is read: the answer is the same whoever asks, and says nothing of anybody's parcel or account.",
+        "tags": [
+          "Ask"
+        ]
+      }
+    },
+    "/v1/sbg/ask/helped": {
+      "post": {
+        "operationId": "Ask.helped",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskHelpedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskHelpedView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "\"Did this answer your question?\" A no keeps the question for our staff, without who asked it.",
+        "tags": [
+          "Ask"
+        ]
+      }
+    },
+    "/v1/sbg/ops/ask": {
+      "post": {
+        "operationId": "Ask.askStaff",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A question from a member of staff, answered from the staff's own help.",
+        "tags": [
+          "Ask"
+        ]
+      }
+    },
+    "/v1/sbg/ops/questions": {
+      "get": {
+        "operationId": "Ask.questions",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskQuestionList"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The questions our pages did not answer: open ones by default, the one asked most first.",
+        "tags": [
+          "Ask"
+        ]
+      }
+    },
+    "/v1/sbg/ops/questions/{id}": {
+      "post": {
+        "operationId": "Ask.settle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskSettleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskQuestionView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Done with — a page answers it now, or it is not about SeeBuyGet — or open again.",
+        "tags": [
+          "Ask"
+        ]
+      }
+    },
     "/v1/sbg/figures": {
       "get": {
         "operationId": "Figures.list",
@@ -62604,6 +62782,360 @@
         "required": [
           "glosShipmentId",
           "action"
+        ]
+      },
+      "AskDto": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string",
+            "description": "The app it is asked in; `home` is the public site.",
+            "enum": [
+              "home",
+              "send",
+              "agent",
+              "driver",
+              "mdp",
+              "vendor",
+              "fleet",
+              "business",
+              "partner"
+            ]
+          },
+          "country": {
+            "type": "string",
+            "description": "The country the phone or the reader says, where known: its staff read what our pages do not answer, and it may have the AI switched off.",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "app",
+          "question"
+        ]
+      },
+      "AskPageLink": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "help",
+              "lesson",
+              "firms",
+              "countries"
+            ],
+            "type": "string"
+          },
+          "apps": {
+            "description": "The apps whose help shows it.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "site": {
+            "type": "boolean",
+            "description": "On the public site too."
+          },
+          "href": {
+            "type": "string",
+            "description": "Its address on the public site, where it is no help article."
+          },
+          "lesson": {
+            "type": "string",
+            "description": "The lesson it is a page of."
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "apps",
+          "id",
+          "title"
+        ]
+      },
+      "AskView": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "enum": [
+              "answer",
+              "pages",
+              "none"
+            ],
+            "type": "string"
+          },
+          "answer": {
+            "type": "string",
+            "description": "Written by AI from the pages below, in the language of the question."
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AskPageLink"
+            }
+          },
+          "askId": {
+            "type": "string",
+            "description": "What \"did this answer your question?\" is answered with; good for an hour."
+          },
+          "kept": {
+            "type": "boolean",
+            "description": "The question was kept for our staff, without a name or a number."
+          }
+        },
+        "required": [
+          "outcome",
+          "pages",
+          "askId",
+          "kept"
+        ]
+      },
+      "AskHelpedDto": {
+        "type": "object",
+        "properties": {
+          "askId": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "helped": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "askId",
+          "helped"
+        ]
+      },
+      "AskHelpedView": {
+        "type": "object",
+        "properties": {
+          "kept": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kept"
+        ]
+      },
+      "AskStaffDto": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "question"
+        ]
+      },
+      "AskNearPage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "AskQuestionView": {
+        "type": "object",
+        "properties": {
+          "gist": {
+            "type": "string",
+            "description": "In one line of English, where the AI wrote one."
+          },
+          "apps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "country": {
+            "type": "string"
+          },
+          "staff": {
+            "type": "boolean",
+            "description": "Asked by our own staff, in the console."
+          },
+          "why": {
+            "enum": [
+              "no_page",
+              "not_in_pages",
+              "unsure",
+              "not_helped"
+            ],
+            "type": "string"
+          },
+          "near": {
+            "description": "The pages that came closest.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AskNearPage"
+            }
+          },
+          "answered": {
+            "type": "string",
+            "description": "What the AI had answered, where the reader said it did not help."
+          },
+          "state": {
+            "enum": [
+              "open",
+              "done"
+            ],
+            "type": "string"
+          },
+          "settled": {
+            "enum": [
+              "covered",
+              "not_ours"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "doneAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "words": {
+            "type": "string",
+            "description": "As it was typed, without addresses and long numbers."
+          },
+          "lang": {
+            "type": "string",
+            "description": "The language the app was set to."
+          },
+          "times": {
+            "type": "number"
+          },
+          "firstAt": {
+            "type": "string"
+          },
+          "lastAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "apps",
+          "why",
+          "near",
+          "state",
+          "id",
+          "words",
+          "lang",
+          "times",
+          "firstAt",
+          "lastAt"
+        ]
+      },
+      "AskAiView": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "description": "`off`: not switched on on the server; `no_key`: switched on, and nobody to ask.",
+            "enum": [
+              "on",
+              "off",
+              "no_key"
+            ],
+            "type": "string"
+          },
+          "today": {
+            "type": "number",
+            "description": "Questions put to it today, and how many a day at most."
+          },
+          "most": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "state",
+          "today",
+          "most"
+        ]
+      },
+      "AskQuestionList": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "open",
+              "done"
+            ],
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AskQuestionView"
+            }
+          },
+          "ai": {
+            "$ref": "#/components/schemas/AskAiView"
+          },
+          "keptDays": {
+            "type": "number",
+            "description": "Days after it was last asked that a question is deleted."
+          }
+        },
+        "required": [
+          "status",
+          "items",
+          "ai",
+          "keptDays"
+        ]
+      },
+      "AskSettleDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "open",
+              "done"
+            ],
+            "type": "string"
+          },
+          "settled": {
+            "enum": [
+              "covered",
+              "not_ours"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "by": {
+            "type": "string",
+            "description": "Who is at the keyboard, where the sign-in cannot say (a sandbox's shared key).",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "state"
         ]
       },
       "FigureProposeDto": {

@@ -30,6 +30,7 @@ import { TamperService } from './tamper.service';
 import { RouteConstraintService } from './route-constraint.service';
 import { TrailService } from './trail.service';
 import { BuyerReturnService } from './buyer-return.service';
+import { AskService } from './ask.service';
 
 /**
  * 2026-11-01 — WHICH COUNTRIES EACH KIND OF RECORD TOUCHES, answered by the service that keeps it, for staff separated by
@@ -69,6 +70,7 @@ export class StaffCountryResolvers implements OnModuleInit {
     @Optional() private readonly constraints?: RouteConstraintService,
     @Optional() private readonly trails?: TrailService,
     @Optional() private readonly buyerReturns?: BuyerReturnService,
+    @Optional() private readonly asks?: AskService,
   ) {}
 
   onModuleInit(): void {
@@ -98,6 +100,8 @@ export class StaffCountryResolvers implements OnModuleInit {
     };
     r.register('unmatched-payment', unnamed);
     r.register('held-payment', unnamed);
+    // 2026-12-24 — a question our help did not answer: the country it was asked in.
+    r.register('ask-question', (id) => this.asks?.countriesOf(id) ?? null);
     // 2026-12-24 — a currency: the countries whose money it is.
     r.register('currency', (code) => {
       const paying = countriesPaying(code);

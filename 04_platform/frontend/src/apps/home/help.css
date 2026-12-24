@@ -762,6 +762,40 @@ html[data-help-theme='dark']:has(.hc) {
 
 
 
+/* 2026-12-24 — a question in the help (shared/guide/AskBox.tsx), in the help's own colours, light and dark. */
+.hc .ask {
+  --ask-line: var(--hc-line);
+  --ask-ground: var(--hc-surface);
+  --ask-ink: var(--hc-fg);
+  --ask-quiet: var(--hc-muted);
+  --ask-head: var(--hc-navy);
+  margin-top: 1.5rem;
+}
+
+.hc .ask__h {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.hc .ask p {
+  margin: 0;
+}
+
+.hc .ask__form .pbtn {
+  justify-self: start;
+}
+
+.hc .ask + .hc__roles {
+  margin-top: 1.75rem;
+}
+
+.hc .ask .btn--outline,
+.hc .ask .btn--link {
+  background: transparent;
+  color: var(--hc-link);
+  border-color: var(--hc-link);
+}
+
 /* ------------------------------------------------------ narrower screens -- */
 
 @media (max-width: 1100px) {

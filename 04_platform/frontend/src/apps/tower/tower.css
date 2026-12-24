@@ -1291,6 +1291,43 @@
   border-bottom: 0;
 }
 
+/* Questions in the help (2026-12-24): a question is read whole, on a phone too, and the pages that came closest to it. */
+.twr-asks {
+  overflow-wrap: anywhere;
+}
+
+.twr-asks .crow__top {
+  flex-wrap: wrap;
+}
+
+.twr-asks .crow__name,
+.twr-asks .crow__sub {
+  white-space: normal;
+}
+
+.twr-asked {
+  margin: 0;
+  color: var(--tx);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.twr-asked--question {
+  margin-top: 12px;
+  font-weight: 700;
+}
+
+.twr-near {
+  margin: 0;
+  padding-inline-start: 18px;
+  list-style: disc;
+  line-height: 1.6;
+}
+
+.twr-ai {
+  margin: 0 0 12px;
+}
+
 .twr-said .cons__lede {
   margin: 4px 0 8px;
   white-space: pre-wrap;

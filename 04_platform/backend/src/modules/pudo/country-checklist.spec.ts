@@ -1,5 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { bagsOvernightOf, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, returnToSenderOn, selfBillingOn, senderPaysHoldingOn } from './country-checklist';
+import { aiAnswersOn, bagsOvernightOf, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, returnToSenderOn, selfBillingOn, senderPaysHoldingOn } from './country-checklist';
 import { criminalRecordAsked, criminalRecordCountries, driverHoursBad, driverHoursOf, DRIVER_HOURS_DEFAULT, hoursForVehicle, ruleBookOf, vehicleIsHeavy, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 
 /*
@@ -120,6 +120,7 @@ describe('a country’s tick list', () => {
       { item: 'capital_cities', state: 'open', changes: [] },
       { item: 'town_names', state: 'open', changes: [] },
       { item: 'self_billing', state: 'open', changes: [] },
+      { item: 'ai_answers', state: 'open', changes: [] },
     ]);
     // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
     for (const bad of [
@@ -361,6 +362,17 @@ describe('a country’s tick list', () => {
     list.tick('NL', 'self_billing', { value: { on: false }, source: 'Our tax adviser asks it' }, amina, NOW);
     list.confirm('NL', 'self_billing', boris, NOW);
     expect(invoiceDetailsFirst('NL')).toBe(false);
+    expect(list.view('NL').total).toBe(lines);
+  });
+
+  it('2026-12-24 — answers written by AI in the help: on in every country until two of its staff turn them off; never a line of readiness', () => {
+    const lines = list.view('NL').total;
+    expect([aiAnswersOn('NL'), aiAnswersOn(undefined)]).toEqual([true, true]);
+    expect(() => list.tick('NL', 'ai_answers', { value: { on: 'no' }, source: 'Our lawyer asks it' }, amina, NOW)).toThrow();
+    list.tick('NL', 'ai_answers', { value: { on: false }, source: 'Our lawyer asks it' }, amina, NOW);
+    expect(aiAnswersOn('NL')).toBe(true);
+    list.confirm('NL', 'ai_answers', boris, NOW);
+    expect([aiAnswersOn('nl'), aiAnswersOn('KE')]).toEqual([false, true]);
     expect(list.view('NL').total).toBe(lines);
   });
 

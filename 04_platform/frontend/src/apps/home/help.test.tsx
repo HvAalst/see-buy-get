@@ -106,7 +106,9 @@ describe('the help centre', () => {
     expect(all.map((a) => a.id).sort()).toEqual(
       ['which-sign-in', 'sign-in-codes', 'country-not-open', 'yes-it-is-me', 'hub-from-invitation', 'sign-up', 'shop-sign-in', 'driver-sign-in', 'fleet-sign-in', 'store-sign-in', 'send-sign-in', 'business-sign-in', 'account-recovery', 'when-to-change', 'shop-papers', 'hub-papers', 'business-check', 'follow-shop-order', 'parcel-problem', 'size-price', 'electronic-note', 'when-something-goes-wrong', 'connect-your-shop', 'parcel-from-abroad', 'parcel-in-the-eu',
         // 2026-12-05 — signing up in the Netherlands: the ID number is the card's own, never the BSN.
-        'id-number-netherlands'].sort(),
+        'id-number-netherlands',
+        // 2026-12-24 — asking the help a question: the field stands at the top of the site's help too.
+        'ask-a-question'].sort(),
     );
     // One more, not about getting started: the procedures every consignment note refers to (e-CMR Art. 5(2): 'referred to in
     // the electronic consignment note and readily ascertainable') — read by whoever holds the note, with or without an app.
@@ -148,6 +150,15 @@ describe('the help centre', () => {
   it('builds the index with every article linked, so a crawler finds each page from it', () => {
     const html = renderToString(<HelpScreen page={{ kind: 'index' }} />);
     for (const a of all) expect(html, a.id).toContain(`href="/help/${a.id}/"`);
+  });
+
+  it('2026-12-24 — asks a question where it searched: one field on the index, and an article keeps the search in its bar', () => {
+    const index = renderToString(<HelpScreen page={{ kind: 'index' }} />);
+    expect(index).toContain('ask__field');
+    expect(index).not.toContain('type="search"');
+    // An article has no second place to ask.
+    const article = renderToString(<HelpScreen page={{ kind: 'article', id: 'account-recovery' }} />);
+    expect(article).not.toContain('ask__field');
   });
 
   it('says an address it does not know is not here, rather than showing an empty page', () => {

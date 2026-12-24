@@ -28,6 +28,8 @@ import { ZonePricesScreen } from './screens/ZonePricesScreen';
 import { HubDensityScreen } from './screens/HubDensityScreen';
 import { MessagesScreen } from './screens/MessagesScreen';
 import { messagesWaiting } from './messages';
+import { questionsWaiting, staffAsk } from './questions';
+import { QuestionsScreen } from './screens/QuestionsScreen';
 import { HazardsScreen } from './screens/HazardsScreen';
 import { CasesScreen } from './screens/CasesScreen';
 import { PapersScreen } from './screens/PapersScreen';
@@ -209,7 +211,7 @@ export function App() {
      * company administrator saw on signing in. COMPANY moved out, because their own record is theirs to
      * keep — an operator picks a company from a list, an administrator IS one.
      */
-    ...(isOperator ? (['network', 'pilot', 'stores', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'reports', 'support', 'corridors', 'presence', 'pictures', 'borders', 'abroad', 'movers', 'rates', 'connections', 'codes', 'rules', 'files', 'training', 'staffreads', 'risks', 'messages', 'documents', 'languages', 'figures', 'fxrates'] as Screen[]) : []),
+    ...(isOperator ? (['network', 'pilot', 'stores', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'reports', 'support', 'corridors', 'presence', 'pictures', 'borders', 'abroad', 'movers', 'rates', 'connections', 'codes', 'rules', 'files', 'training', 'staffreads', 'risks', 'messages', 'documents', 'languages', 'figures', 'fxrates', 'questions'] as Screen[]) : []),
     // 2026-11-09 — staff always: the first company is created there (it was offered only once two existed, so on a
     // server with the group alone nobody could create one — the owner: "'the companies' doesn't have the option").
     ...(offersCompanies(isOperator, state.entities?.length ?? 0) ? (['companies'] as Screen[]) : []),
@@ -322,6 +324,8 @@ export function App() {
     risks: riskWaiting(state.risk),
     // Every open message waits on one of us: a person wrote, and is waiting for an answer.
     messages: messagesWaiting(state.supportStatus === 'open' ? state.support : null),
+    // Asked by people whom none of our pages answered: a page to write.
+    questions: questionsWaiting(state.questionStatus === 'open' ? state.questions : null),
     // A company's own record is not a queue — except when a licence or a policy of theirs has lapsed or is in its last
     // two weeks: that waits on them and on nobody else, and their console opens on another screen.
     ...(isOperator ? {} : { company: papersWaiting(state.expiring) }),
@@ -407,7 +411,7 @@ export function App() {
             ]}
           />
         </div>
-        <HelpLink app="console" open={helpOpen} onOpenChange={setHelpOpen} articles={consoleArticles()} />
+        <HelpLink app="console" open={helpOpen} onOpenChange={setHelpOpen} articles={consoleArticles()} ask={isOperator ? staffAsk(actions.client) : undefined} />
       </header>
 
       <div class="cons__body">
@@ -514,6 +518,8 @@ export function App() {
             <CasesScreen state={state} actions={actions} asked={askedCase} />
           ) : state.screen === 'risks' ? (
             <RisksScreen state={state} actions={actions} />
+          ) : state.screen === 'questions' ? (
+            <QuestionsScreen state={state} actions={actions} />
           ) : state.screen === 'messages' ? (
             <MessagesScreen state={state} actions={actions} />
           ) : (

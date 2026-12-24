@@ -35,6 +35,7 @@ import {
   type TrainingMoreTime,
   type TrainingMoreTimeView,
   type TrainingOutsideRow,
+  type TrainingAudience,
   type TrainingPageView,
   type TrainingQuestionCount,
   type TrainingRecord,
@@ -126,6 +127,19 @@ export class TrainingService {
       .filter((m) => m.def.audience !== 'staff' && this.released(m.def))
       .filter((m) => this.stateOf(m.def, this.records.get(recordId(learnerKey, m.def.id)), now) === 'passed')
       .map((m) => ({ moduleId: m.def.id, title: wordsOf(m, lang).words.title }));
+  }
+
+  /**
+   * 2026-12-24 — what the released lessons of an app teach, page by page: a question in the help is answered from them too (ask.service.ts).
+   * The pages alone, never a situation's best choice or a test's answer; a lesson not checked yet, or changed since, is not read from.
+   */
+  readable(audience: TrainingAudience, lang: TrainingLang | undefined): Array<{ moduleId: string; title: string; pages: TrainingPageView[] }> {
+    return this.modules
+      .filter((m) => m.def.audience === audience && this.current(m.def))
+      .map((m) => {
+        const { words } = wordsOf(m, lang);
+        return { moduleId: m.def.id, title: words.title, pages: pagesOf(m, words) };
+      });
   }
 
   /** One module with its scenes, in the reader's language. */

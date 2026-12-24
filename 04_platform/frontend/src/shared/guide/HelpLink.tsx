@@ -4,6 +4,8 @@ import { Icon, Sheet } from '../ui';
 import { useHelpWords, useT, type MessageKey } from '../i18n';
 import { HELP_GROUPS, articlesFor, type GuideApp, type GuideArticle } from './articles';
 import { frontDoorUrl } from '../frontDoor';
+import { AskBox } from './AskBox';
+import type { AskDoors } from './ask';
 import { GuideArticles } from './GuideArticles';
 
 /**
@@ -21,10 +23,13 @@ export function HelpLink({
   open: openFromParent,
   onOpenChange,
   articles,
+  ask,
 }: {
   app: GuideApp;
   /** The articles to show instead of the app's own list — the console passes its own (staff-articles.ts), which no other app imports. */
   articles?: GuideArticle[];
+  /** The console's own way to ask a question: as staff, answered from the staff's help. */
+  ask?: AskDoors;
   buttonClass?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -50,6 +55,8 @@ export function HelpLink({
       {inPage(
       <Sheet open={open} onClose={() => setOpen(false)} title={t('guide.title')}>
         <p class="card__note">{t('guide.lede')}</p>
+        {/* 2026-12-24 — a question first, the list under it: thirty articles were a list to search through. */}
+        {helpHere ? <AskBox app={app} doors={ask} articles={articles} /> : null}
         {helpHere ? <GroupedArticles articles={articles ?? articlesFor(app)} /> : <p class="card__note" aria-busy="true">…</p>}
         {/* This is all of this app's help — the public site holds only getting in and getting started (2026-10-23) — so
             what is left is writing to us when it did not answer. Not the console's: staff have each other. */}

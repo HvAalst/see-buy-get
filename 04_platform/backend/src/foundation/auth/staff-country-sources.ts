@@ -62,6 +62,8 @@ export const RECORD_KINDS = [
   'buyer-return',
   // 2026-12-24 — a currency, by its code: the countries whose money it is, so the rate of one is read and changed by its own staff.
   'currency',
+  // 2026-12-24 — a question our help did not answer: the country it was asked in, where the phone said one.
+  'ask-question',
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
@@ -163,6 +165,10 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   // …and a unit held for tampering — read, its photographs opened, released — in the country of the parcel, the bag or the load.
   'GET sbg/ops/tamper/:ref': record('tamper-unit', 'ref'),
   'GET sbg/ops/tamper/:ref/photos/:mediaId': record('tamper-unit', 'ref'),
+  // 2026-12-24 — the questions our help did not answer, each in the country it was asked in; a member of staff's own question is nobody's record.
+  'GET sbg/ops/questions': list({ at: 'items', row: { field: 'country' } }),
+  'POST sbg/ops/questions/:id': record('ask-question', 'id'),
+  'POST sbg/ops/ask': network('a question to the staff’s own help'),
   // 2026-12-15 — returns buyers asked for: each row in its parcel's country (the shop it was collected at).
   'GET sbg/buyer-returns': list({ at: 'items', row: { field: 'country' } }),
   // 2026-12-16 — …and the photos a buyer added to one, opened from that return alone: in the same country as its row.

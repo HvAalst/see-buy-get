@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { Chip, Icon } from '../../../shared/ui';
+import { Button, Chip, Icon } from '../../../shared/ui';
 import { useLocale, useT } from '../../../shared/i18n';
 import { GUIDE_APPS, HELP_GROUPS, inAppOnly, siteArticleById, siteArticles, type GuideArticle, type HelpGroup, type PublicApp } from '../../../shared/guide/articles';
 import { CONTACT_PATH, HELP_PATH, HELP_ROLES, MOST_ASKED, articlePath, byGroup, forRole, roleOf, roleOfArticle, searchArticles, type HelpPage, type HelpRole } from '../help';
+import { AskBox } from '../../../shared/guide/AskBox';
 import { HelpText } from '../helpText';
 import { ContactScreen } from './ContactScreen';
 import { HelpCrumbs } from './HelpCrumbs';
@@ -36,6 +37,7 @@ export function HelpScreen({ page, update }: { page: HelpPage; update?: () => vo
         dark={dark}
         onDark={setDark}
         wide={page.kind === 'article' && Boolean(siteArticleById(page.id))}
+        search={page.kind !== 'index'}
         contents={page.kind === 'article' && siteArticleById(page.id) ? { open: contentsOpen, toggle: () => setContentsOpen((o) => !o) } : undefined}
       />
       {page.kind === 'contact' ? (
@@ -76,7 +78,7 @@ function useHelpTheme(): [boolean, (dark: boolean) => void] {
 }
 
 /** The help's tools, on one bar under the site's: a search over every article, Contents on a phone, and light or dark. */
-function HelpBar({ dark, onDark, contents, wide }: { dark: boolean; onDark: (dark: boolean) => void; contents?: { open: boolean; toggle: () => void }; wide: boolean }) {
+function HelpBar({ dark, onDark, contents, wide, search }: { dark: boolean; onDark: (dark: boolean) => void; contents?: { open: boolean; toggle: () => void }; wide: boolean; search: boolean }) {
   const t = useT();
   const locale = useLocale();
   const all = useMemo(() => siteArticles(t), [t, locale]);
@@ -86,6 +88,8 @@ function HelpBar({ dark, onDark, contents, wide }: { dark: boolean; onDark: (dar
     <div class="hc__bar">
       {/* As wide as the column under it: an article's (its topics beside it), or the index's and the contact page's. */}
       <div class={`hc__barin${wide ? '' : ' hc__barin--narrow'}`}>
+        {/* 2026-12-24 — not on the help's first page: there the question's own field stands under the title, and two fields asked the same. */}
+        {search ? (
         <form
           class="hc__search"
           role="search"
@@ -110,6 +114,7 @@ function HelpBar({ dark, onDark, contents, wide }: { dark: boolean; onDark: (dar
             </ul>
           ) : null}
         </form>
+        ) : null}
         {contents ? (
           <button type="button" class="hc__btn hc__contentsbtn" aria-expanded={contents.open} aria-controls="hc-side" onClick={contents.toggle}>
             {t('help.ui.contents')}
@@ -130,6 +135,7 @@ function HelpIndex() {
   const all = useMemo(() => siteArticles(t), [t, locale]);
   const [role, setRole] = useState<HelpRole | null>(null);
   const [query, setQuery] = useState('');
+  const [question, setQuestion] = useState('');
   // Who the reader is (?for=shop) and what they searched (?q=), from the address — after the first frame, which is the
   // page as it was built.
   useEffect(() => {
@@ -166,6 +172,8 @@ function HelpIndex() {
         <h1>{t('help.ui.title')}</h1>
         <p class="hc__lead">{t('help.ui.lede')}</p>
 
+        <AskBox app="home" site={{ pageHref: articlePath, contactHref: CONTACT_PATH, button: 'pbtn pbtn--primary' }} first={question} />
+
         <div class="hc__roles" role="group" aria-label={t('help.ui.rolesLabel')}>
           <Chip label={t('help.ui.role.all')} active={role === null} onClick={() => choose(null)} />
           {HELP_ROLES.map((r) => (
@@ -177,6 +185,12 @@ function HelpIndex() {
           <section aria-live="polite">
             <h2>{t('help.ui.results', { n: found.length })}</h2>
             {found.length ? <HelpCards list={found} /> : <p class="hc__muted">{t('help.ui.noResults')}</p>}
+            {/* The words searched, asked as they were typed: nobody types them again a field higher. */}
+            {question ? null : (
+              <Button variant="link" icon="chat" onClick={() => setQuestion(query)}>
+                {t('help.ui.ask.asPutTyped')}
+              </Button>
+            )}
           </section>
         ) : (
           <>

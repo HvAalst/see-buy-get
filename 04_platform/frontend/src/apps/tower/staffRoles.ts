@@ -53,6 +53,8 @@ export const SCREEN_ROLES: Partial<Record<Screen, readonly StaffRole[]>> = {
   paperreports: ['vetting'],
   // What people wrote from the help: support answers it.
   messages: ['support'],
+  // 2026-12-24 — what people asked in the help and our pages did not answer.
+  questions: ['support'],
   papers: ['vetting'],
   // money — payouts and books
   money: ['money'],

@@ -16,7 +16,8 @@ import { consoleArticles } from './staff-articles';
  */
 const HELP = new Set([...Object.keys(enHelp), ...Object.keys(enHelpApp)]);
 const SCREEN_WORDS: string[] = Object.entries({ ...en, ...enApps, ...enTowerAll } as Record<string, string>)
-  .filter(([k]) => !HELP.has(k))
+  // 2026-12-24 — the help's own screen (help.ui.*: its question field and buttons) is a screen like any other; its articles are not.
+  .filter(([k]) => !HELP.has(k) || k.startsWith('help.ui.'))
   .map(([, v]) => String(v));
 
 /** A screen's word with its {placeholders} — a plural's forms included — as a gap a quoted name may fill. */

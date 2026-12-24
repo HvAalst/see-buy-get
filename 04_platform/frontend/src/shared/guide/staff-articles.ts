@@ -1,3 +1,4 @@
+import type { Translate } from '../i18n';
 import { articles, type GuideArticle } from './articles';
 
 /**
@@ -642,6 +643,30 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Where no mail provider is connected, the answer is kept in the outbox and no email leaves the server: the message says so.",
       "Somebody who wrote more than once: the message says how many more from them are open.",
       "A closed message, and the address with it, is deleted after the number of days the screen says."
+    ]
+  },
+  // 2026-12-24 — a question asked in the help, and what our pages do not answer yet.
+  {
+    id: "console-questions",
+    apps: [
+      "console"
+    ],
+    title: "Questions in the help: what our pages do not answer yet",
+    summary: "The help of every app, and of the website, opens with “Ask a question”. The answer comes from our own pages and from nothing else: the help, the lessons in that app, the logistics directory and the countries that are open. What those pages do not answer is kept here, without who asked it.",
+    steps: [
+      "Open Questions in the help, under Waiting on you. Only staff who hold support see it. The question asked most comes first.",
+      "Open one: the question as it was typed, why it is here, how often it was asked, in which app, language and country, and the pages that came closest.",
+      "A page is missing or unclear? Press “Copy the list” and pass it to whoever writes the help. A help page comes with a new version of the apps; a lesson you change yourself, on the Training screen.",
+      "Once a page answers it, press “A page answers it now”. If the same question still finds no answer after that, it comes back by itself.",
+      "Not something SeeBuyGet does? Press “Not about SeeBuyGet”. It stays away, however often it is asked.",
+      "To stop AI answers in a country: Where we operate, open the country, and under its tick list change “AI answers in the help”, with why. A second member of staff confirms it. People there are then shown the closest pages, and nothing they type goes to any AI."
+    ],
+    notes: [
+      "The line at the top of the screen says whether an AI writes answers, and how many questions were put to it today. Without one, or past the day’s number, people are shown the closest pages instead.",
+      "An answer from the AI is checked before anybody sees it: it must name the pages it is from, and every number, button and address in it must stand on those pages. One that does not is not shown, and its question is kept here.",
+      "The AI is not told who asks, and it cannot look up a parcel, a load, a payment or an account. Email addresses and long numbers are taken out of a question before it is searched, sent or kept.",
+      "In this console, Help answers you from the staff’s own help. A question of yours that finds no answer is kept here too, marked as asked by our own staff.",
+      "A question is deleted after the number of days the screen says, counted from when it was last asked."
     ]
   },
   {
@@ -1377,8 +1402,8 @@ export const STAFF_LINES: Record<string, { steps?: string[]; notes?: string[] }>
 };
 
 /** The console's help: every article it shows, the staff's lines back in their place, then the staff's own. */
-export function consoleArticles(): GuideArticle[] {
-  const shared = articles().filter((a) => a.apps.includes('console')).map((a) => {
+export function consoleArticles(t?: Translate): GuideArticle[] {
+  const shared = articles(t).filter((a) => a.apps.includes('console')).map((a) => {
     const more = STAFF_LINES[a.id];
     if (!more) return a;
     return { ...a, ...(more.steps ? { steps: [...(a.steps ?? []), ...more.steps] } : {}), ...(more.notes ? { notes: [...(a.notes ?? []), ...more.notes] } : {}) };

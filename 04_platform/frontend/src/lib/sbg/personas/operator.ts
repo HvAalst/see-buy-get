@@ -99,6 +99,11 @@ export function createOperatorApi(sbg: SbgClient) {
     supportInbox: (status: 'open' | 'answered' | 'closed') => sbg.request((c) => c.GET('/v1/sbg/ops/support', { params: { query: { status } } })),
     answerSupport: (reference: string, text: string) => sbg.request((c) => c.POST('/v1/sbg/ops/support/{reference}/answer', { params: { path: { reference } }, body: { text } })),
     closeSupport: (reference: string) => sbg.request((c) => c.POST('/v1/sbg/ops/support/{reference}/close', { params: { path: { reference } } })),
+    /** 2026-12-24 — what people asked in the help that our pages did not answer; one put away or opened again; and a question of our own staff, answered from the staff's help. */
+    helpQuestions: (status: 'open' | 'done') => sbg.request((c) => c.GET('/v1/sbg/ops/questions', { params: { query: { status } } })),
+    settleQuestion: (id: string, body: { state: 'open' | 'done'; settled?: 'covered' | 'not_ours'; note?: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/ops/questions/{id}', { params: { path: { id } }, body })),
+    askHelp: (question: string) => sbg.request((c) => c.POST('/v1/sbg/ops/ask', { body: { question } })),
+    helpHelped: (askId: string, helped: boolean) => sbg.request((c) => c.POST('/v1/sbg/ask/helped', { body: { askId, helped } })),
     proposeAuditor: (body: { address: string }) => sbg.request((c) => c.POST('/v1/sbg/ops/anchors/auditor', { body })),
     decideAuditor: (body: { approve: boolean; reason?: string }) => sbg.request((c) => c.POST('/v1/sbg/ops/anchors/auditor/decide', { body })),
     checkAnchorCopy: (body: { height: number; txId: string }) => sbg.request((c) => c.POST('/v1/sbg/ops/anchors/check', { body })),

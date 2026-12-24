@@ -44,7 +44,7 @@ export const NAV_GROUPS: NavGroup[] = [
     // `support` belongs here rather than in a group of its own: somebody looking a parcel up is doing it
     // because a person is waiting on the other end of a phone.
     // Messages first: a person wrote to us, and is waiting for an answer.
-    screens: ['messages', 'cases', 'hazards', 'claims', 'disposal', 'reports', 'support'],
+    screens: ['messages', 'questions', 'cases', 'hazards', 'claims', 'disposal', 'reports', 'support'],
   },
   // 2026-12-20 (the owner: "the side bar is very crowded, fold it into a few categories under icons"): the
   // fifteen queues split in two — a PERSON waiting on an answer (above), and a RECORD waiting on a check
@@ -96,6 +96,8 @@ export const SCREEN_META: Record<Screen, { labelKey: MessageKey; icon: IconName 
   support: { labelKey: 'tower.nav.support', icon: 'search' },
   // What people wrote from the help's "Write to us" (2026-10-22).
   messages: { labelKey: 'tower.nav.messages', icon: 'mail' },
+  // 2026-12-24 — asked in the help, and answered by none of our pages (QuestionsScreen.tsx).
+  questions: { labelKey: 'tower.nav.questions', icon: 'help' },
   money: { labelKey: 'tower.nav.money', icon: 'wallet' },
   figures: { labelKey: 'tower.nav.figures', icon: 'grid' },
   // 2026-12-24 — how much of each currency a dollar buys: read daily, set by hand by two (ExchangeRatesScreen.tsx).

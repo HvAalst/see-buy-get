@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ErrorNote, Icon, Note } from '../../../shared/ui';
 import { useLocale, useT, type MessageKey } from '../../../shared/i18n';
 import { siteArticles, type GuideArticle } from '../../../shared/guide/articles';
+import { questionFromHash } from '../../../shared/guide/ask';
 import type { SbgError } from '../../../lib/sbg';
 import { writeToUs, type SupportCategory } from '../api';
 import { HELP_PATH } from '../help';
@@ -54,6 +55,9 @@ export function ContactScreen() {
   // page as it was built. An article that is the help for one topic chooses that topic.
   useEffect(() => {
     const q = new URLSearchParams(globalThis.location?.search ?? '');
+    // 2026-12-24 — a question our pages did not answer comes with its reader: typed once, not twice.
+    const question = questionFromHash(globalThis.location?.hash ?? '');
+    if (question) setMessage((m) => m || question);
     const a = q.get('about') ?? undefined;
     if (a && /^[a-z0-9-]+$/.test(a) && all.some((x) => x.id === a)) {
       setAbout(a);

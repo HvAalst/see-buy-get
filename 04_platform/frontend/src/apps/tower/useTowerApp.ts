@@ -29,6 +29,7 @@ import type { HoldRow } from './screens/HeldPayPanel';
 import { amount } from './queues';
 import type { RiskLevel, RiskRegisterView, RiskSubject, RiskThreat } from './risks';
 import type { SupportInbox, SupportStatus } from './messages';
+import type { QuestionList, QuestionSettled, QuestionStatus } from './questions';
 import { triggerDownloadBlob } from '../../shared/download';
 import { EMPTY_CORRIDOR_FORM, corridorName, type CorridorForm, type CorridorRow, type CouplingRow } from './corridors';
 import { EMPTY_BUS_DRIVER_FORM, type BusDriverForm, type BusDriverRow } from './busDrivers';
@@ -48,7 +49,7 @@ import { resolveBaseUrl } from '../../lib/sbg';
 import type { WithdrawnView, WithdrawView } from './withdraw';
 
 export type Phase = 'boot' | 'signin' | 'ready' | 'outdated';
-export type Screen = 'network' | 'pilot' | 'stores' | 'cases' | 'hazards' | 'claims' | 'disposal' | 'approvals' | 'businesses' | 'accountmoves' | 'iddisputes' | 'paperreports' | 'papers' | 'imports' | 'market' | 'movers' | 'reports' | 'support' | 'pictures' | 'money' | 'rates' | 'companies' | 'company' | 'corridors' | 'borders' | 'abroad' | 'presence' | 'depots' | 'settings' | 'connections' | 'staffreads' | 'risks' | 'messages' | 'documents' | 'languages' | 'zones' | 'zoneprices' | 'hubdensity' | 'codes' | 'rules' | 'files' | 'training' | 'figures' | 'fxrates';
+export type Screen = 'network' | 'pilot' | 'stores' | 'cases' | 'hazards' | 'claims' | 'disposal' | 'approvals' | 'businesses' | 'accountmoves' | 'iddisputes' | 'paperreports' | 'papers' | 'imports' | 'market' | 'movers' | 'reports' | 'support' | 'pictures' | 'money' | 'rates' | 'companies' | 'company' | 'corridors' | 'borders' | 'abroad' | 'presence' | 'depots' | 'settings' | 'connections' | 'staffreads' | 'risks' | 'messages' | 'documents' | 'languages' | 'zones' | 'zoneprices' | 'hubdensity' | 'codes' | 'rules' | 'files' | 'training' | 'figures' | 'fxrates' | 'questions';
 
 export interface TowerState {
   phase: Phase;
@@ -183,6 +184,9 @@ export interface TowerState {
   /** What people wrote from the help: the messages in `supportStatus`, sorted, with every category's open count. Null while unread. */
   support: SupportInbox | null;
   supportStatus: SupportStatus;
+  /** 2026-12-24 — what people asked in the help and our pages did not answer, in `questionStatus`. Null while unread. */
+  questions: QuestionList | null;
+  questionStatus: QuestionStatus;
   /** Every fleet and where it stands in being set up — a fleet is set up by staff, here. Null while unread. */
   fleets: FleetSetupRow[] | null;
   /** What the last act on a fleet came to, said in the fleets panel itself and not at the top of the screen. */
@@ -532,6 +536,10 @@ export interface TowerActions {
   /** An answer, by email to the address given. True once it is recorded. */
   answerSupport(reference: string, text: string): Promise<boolean>;
   closeSupport(reference: string): Promise<void>;
+  /** The questions in one state: not answered yet (the default), or dealt with. */
+  readQuestions(status: QuestionStatus): Promise<void>;
+  /** Dealt with — a page answers it, or it is not ours — or open again. True once it is kept. */
+  settleQuestion(id: string, to: { state: QuestionStatus; settled?: QuestionSettled; note?: string }): Promise<boolean>;
   /** A fleet is set up by staff: register it, put its four papers on record, approve or send back, record its bond. */
   registerFleet(form: FleetForm, opts?: { ownerForeignDocument?: boolean; onRefused?: (error: SbgError) => void }): Promise<boolean>;
   putFleetPapers(did: string, pictures: Record<FleetPaperKey, string>): Promise<boolean>;
@@ -694,6 +702,8 @@ const INITIAL: TowerState = {
   risk: null,
   support: null,
   supportStatus: 'open',
+  questions: null,
+  questionStatus: 'open',
   fleets: null,
   fleetNote: null,
   presence: null,
@@ -1208,6 +1218,13 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     setState((s) => ({ ...s, supportStatus: status, support: error ? s.support : (narrow<SupportInbox>(data) ?? null), queueError: error ? refusalSentence(error) : s.queueError }));
   }, []);
 
+  /** What people asked in the help and our pages did not answer — support's to read, the one asked most first. */
+  const loadQuestions = useCallback(async (client: TowerClient, roles: readonly string[] | undefined = stateRef.current.who?.roles, status: QuestionStatus = stateRef.current.questionStatus) => {
+    if (!holds(roles, 'support')) return;
+    const { data, error } = await client.api.helpQuestions(status);
+    setState((s) => ({ ...s, questionStatus: status, questions: error ? s.questions : (narrow<QuestionList>(data) ?? null), queueError: error ? refusalSentence(error) : s.queueError }));
+  }, []);
+
   /**
    * What network staff's console reads on opening, whichever way they came in — only what their roles reach. `roles` is
    * the sign-in's own: the state it sets has not landed when these start. Undefined (the setup key) reads everything.
@@ -1222,8 +1239,9 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       await loadEntities(client, roles);
       await loadRisks(client, roles);
       await loadSupport(client, roles, 'open');
+      await loadQuestions(client, roles, 'open');
     },
-    [loadHazards, loadCases, loadQueues, loadPapers, loadNetwork, loadEntities, loadRisks, loadSupport],
+    [loadHazards, loadCases, loadQueues, loadPapers, loadNetwork, loadEntities, loadRisks, loadSupport, loadQuestions],
   );
 
   // Boot: a credential in this tab means the console picks up where it left off; nothing means sign-in.
@@ -1482,6 +1500,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     else if (state.screen === 'cases') await loadCases(client);
     else if (state.screen === 'risks') await loadRisks(client);
     else if (state.screen === 'messages') await loadSupport(client);
+    else if (state.screen === 'questions') await loadQuestions(client);
     else if (state.screen === 'support') {
       // Refreshing the support screen means re-reading the parcel somebody is on the phone about, not
       // reloading a list — there is no list here.
@@ -1558,6 +1577,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
           loadPapers(client, roles),
           loadRisks(client, roles),
           loadSupport(client, roles),
+          loadQuestions(client, roles),
         ]);
       } else {
         await loadExpiring(client);
@@ -1681,6 +1701,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         if (screen === 'risks' && client) void loadRisks(client);
         // Fresh: somebody may have written since.
         if (screen === 'messages' && client) void loadSupport(client);
+        if (screen === 'questions' && client) void loadQuestions(client);
       },
       refresh,
       pickCountry,
@@ -2141,6 +2162,21 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const { error } = await client.api.closeSupport(reference);
         setState((s) => ({ ...s, busyId: null, queueError: error ? refusalSentence(error) : null, ...(error ? {} : { done: t('tower.messages.closed') }) }));
         await loadSupport(client);
+      },
+      readQuestions: async (status: QuestionStatus) => {
+        const client = clientRef.current;
+        if (!client) return;
+        setState((s) => ({ ...s, questionStatus: status, questions: s.questionStatus === status ? s.questions : null }));
+        await loadQuestions(client, undefined, status);
+      },
+      settleQuestion: async (id: string, to: { state: QuestionStatus; settled?: QuestionSettled; note?: string }) => {
+        const client = clientRef.current;
+        if (!client) return false;
+        setState((s) => ({ ...s, busyId: id, queueError: null }));
+        const { error } = await client.api.settleQuestion(id, { ...to, ...(stateRef.current.who?.name ? { by: stateRef.current.who.name } : {}) });
+        setState((s) => ({ ...s, busyId: null, queueError: error ? refusalSentence(error) : null, ...(error ? {} : { done: t('tower.questions.saved', { where: t(`tower.questions.status.${to.state}`) }) }) }));
+        await loadQuestions(client);
+        return !error;
       },
       decideRiderId: async (did: string, seen: boolean, reason?: string) => {
         const client = clientRef.current;
