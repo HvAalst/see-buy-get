@@ -12,7 +12,8 @@ export const SW_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
 
   'dispatch2.freightDelivered.title': '{code} umefikishwa',
   'dispatch2.freightCount.title': '{code}: dereva alihesabu {counted}, hati inasema {of}',
-  'dispatch2.freightCount.body': 'Dereva amepokea bidhaa {place} na kuhesabu vifurushi {counted}; hati ya usafirishaji inasema {of}. Imeandikwa kwenye hati kama tahadhari ya dereva. Hesabu si sahihi? Mwambie dereva sasa, akiwa bado karibu.',
+  'dispatch2.freightCount.body': 'Dereva amepokea bidhaa {place} na kuhesabu vifurushi {counted}; hati ya usafirishaji inasema {of}.{missing} Imeandikwa kwenye hati kama tahadhari ya dereva. Hesabu si sahihi? Mwambie dereva sasa, akiwa bado karibu.',
+  'dispatch2.freightCount.missing': ' Havikuwepo, kwa lebo zilizoskaniwa: {numbers}.',
   'dispatch2.freightDelivered.titleRefused': '{code} umefikishwa — vifurushi {packages} kati ya {total} vimekataliwa',
   'dispatch2.freightDelivered.body': 'Umekabidhiwa{when}{receiver}{place}{goods}.{timing}{found}{refused}',
   'dispatch2.freightDelivered.when': ' saa {time}',

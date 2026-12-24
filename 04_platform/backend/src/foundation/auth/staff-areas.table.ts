@@ -902,6 +902,10 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/dispatch/freight/:id/fiscal-codes': 'none',
   // 2026-12-22 — our label on each package: the sender switches it, as it writes its own instructions; staff switch nothing.
   'POST sbg/dispatch/freight/:id/labels': 'none',
+  // 2026-12-24 — a sender's own packing list, attached to its load: its own to add and take off, and read by the readers of the note.
+  'POST sbg/dispatch/freight/:id/packing-list/own': 'none',
+  'DELETE sbg/dispatch/freight/:id/packing-list/own': 'none',
+  'GET sbg/dispatch/freight/:id/packing-list/own': 'none',
   // The sender's own answer to a carrier's reservations (CMR Art. 8(2)): staff write nothing in its name.
   'POST sbg/dispatch/freight/:id/reservations/answer': 'none',
   'PATCH sbg/identity/profile': 'none',

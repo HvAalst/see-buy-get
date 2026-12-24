@@ -46840,6 +46840,84 @@
         ]
       }
     },
+    "/v1/sbg/dispatch/freight/{id}/packing-list/own": {
+      "post": {
+        "operationId": "ShippingPapers.attachPackingList",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnPackingListDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-24 — THE PACKING LIST ITS SENDER ALREADY HAD, attached to the load (own-packing-list.ts): a PDF or a photograph, in place of\nthe one before it. The sender's own paper, as its labels are its own to choose: staff attach nothing in its name. Until pickup.",
+        "tags": [
+          "ShippingPapers"
+        ]
+      },
+      "delete": {
+        "operationId": "ShippingPapers.removePackingList",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "…and taken off again, by the sender, until the goods are taken over: the file is deleted.",
+        "tags": [
+          "ShippingPapers"
+        ]
+      },
+      "get": {
+        "operationId": "ShippingPapers.ownPackingList",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "…read by the readers of the load's note: its sender, the driver who has it and their fleet, and the business it was sent to. Never\nstaff here, as with the load's photographs: they open a paper through the record they decide on.",
+        "tags": [
+          "ShippingPapers"
+        ]
+      }
+    },
     "/v1/sbg/dispatch/freight/{id}/commercial-invoice": {
       "get": {
         "operationId": "ShippingPapers.invoice",
@@ -74411,6 +74489,21 @@
           "from"
         ]
       },
+      "OwnPackingListView": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "pdf": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "at",
+          "pdf"
+        ]
+      },
       "ReceivingExceptionView": {
         "type": "object",
         "properties": {
@@ -74743,6 +74836,14 @@
           },
           "packaging": {
             "type": "string"
+          },
+          "ownPackingList": {
+            "description": "2026-12-24 — the packing list its sender attached: opened by whoever receives the goods, to check them against.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnPackingListView"
+              }
+            ]
           },
           "exceptions": {
             "description": "D9 — what the receiver found not as the note says, at the handover: as it stands on the note.",
@@ -100187,6 +100288,42 @@
           "weightKg"
         ]
       },
+      "OwnPackingList": {
+        "type": "object",
+        "properties": {}
+      },
+      "PackagesScanned": {
+        "type": "object",
+        "properties": {
+          "scanned": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "of": {
+            "type": "number"
+          },
+          "byHand": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "scanned",
+          "of"
+        ]
+      },
+      "LoadScans": {
+        "type": "object",
+        "properties": {
+          "pickup": {
+            "$ref": "#/components/schemas/PackagesScanned"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/PackagesScanned"
+          }
+        }
+      },
       "FreightWithinUnion": {
         "type": "object",
         "properties": {
@@ -101848,6 +101985,22 @@
             "items": {
               "$ref": "#/components/schemas/PackageLine"
             }
+          },
+          "ownPackingList": {
+            "description": "2026-12-24 — the packing list its sender already had, attached to it (own-packing-list.ts): until the goods are taken over.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnPackingList"
+              }
+            ]
+          },
+          "scans": {
+            "description": "2026-12-24 — the labels the driver scanned as the goods changed hands (package-scan.ts).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LoadScans"
+              }
+            ]
           },
           "unsplit": {
             "type": "object",
@@ -108809,6 +108962,20 @@
           "loadingMetres": {
             "type": "number"
           },
+          "ownPackingList": {
+            "description": "2026-12-24 — its sender's own packing list, attached; and the labels its driver scanned at the pickup and at the delivery.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnPackingListView"
+              }
+            ]
+          },
+          "scans": {
+            "$ref": "#/components/schemas/LoadScans"
+          },
+          "countedAtPickup": {
+            "type": "number"
+          },
           "reservations": {
             "type": "object",
             "properties": {
@@ -109570,6 +109737,14 @@
       "FreightActionDto": {
         "type": "object",
         "properties": {
+          "scannedPackages": {
+            "description": "2026-12-24 — at pickup and at delivery: the packages whose label the driver scanned, by their number (package-scan.ts).",
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 1
+            }
+          },
           "driverDid": {
             "type": "string"
           },
@@ -109592,6 +109767,10 @@
             "description": "2026-11-01 — at collection from an airline's cargo terminal: the pieces counted, against the air waybill's.",
             "minimum": 0,
             "maximum": 100000
+          },
+          "packagesByHand": {
+            "type": "boolean",
+            "description": "…and at delivery, that the driver checked by hand the packages whose label was not scanned."
           },
           "terminalReceipt": {
             "type": "string",
@@ -114141,7 +114320,8 @@
               "gs1_licence",
               "tamper",
               "filed",
-              "invoice"
+              "invoice",
+              "packing_list"
             ],
             "type": "string"
           },
@@ -115745,6 +115925,17 @@
           "freightId",
           "labels",
           "codes"
+        ]
+      },
+      "OwnPackingListDto": {
+        "type": "object",
+        "properties": {
+          "dataUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataUrl"
         ]
       },
       "InvoiceLine": {

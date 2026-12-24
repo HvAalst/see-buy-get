@@ -142,6 +142,8 @@ export function createDriverApi(sbg: SbgClient) {
     /** 2026-12-22 — every payment SeeBuyGet sent this driver as a courier, newest first, a page at a time (money slice 2). */
     payouts: (did: string, offset = 0) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/{did}/payouts', { params: { path: { did }, query: { offset: String(offset), limit: '20' } } })),
     freightNote: (freightId: string) => sbg.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/consignment-note.html', { params: { path: { id: freightId } }, parseAs: 'text' })),
+    /** 2026-12-24 — the packing list its sender attached: a PDF or a photograph. */
+    freightPackingList: (freightId: string) => sbg.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/packing-list/own', { params: { path: { id: freightId } }, parseAs: 'blob' })),
     /** Round 38 — the load's commercial invoice, to show at the border: the driver carrying it across one, from pickup on. */
     freightInvoice: (freightId: string) => sbg.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/commercial-invoice.html', { params: { path: { id: freightId } }, parseAs: 'text' })),
     /** 2026-11-10 — between Kenya and Ethiopia, from pickup on: the border manifest to show at Moyale and the checkpoints. */
@@ -512,13 +514,13 @@ export function createDriverApi(sbg: SbgClient) {
     /** S32b/S33 — pick up a claimed dedicated-freight job (claimed → in_transit). Sends the driver's own DID
      *  (only the claimer may advance a job) plus the S33 load-safety gate: the confirmed checklist keys + the
      *  securement photo mediaId. */
-    pickupFreight: (freightId: string, driverDid: string, check?: { confirmed?: string[]; securementPhotoId?: string; reservations?: string; seals?: Array<{ sealId: string; number: string; photoRef: string }>; inspection?: Array<{ point: string; photoRef: string }>; countedPieces?: number; position?: HandoverFix }) =>
+    pickupFreight: (freightId: string, driverDid: string, check?: { confirmed?: string[]; securementPhotoId?: string; reservations?: string; seals?: Array<{ sealId: string; number: string; photoRef: string }>; inspection?: Array<{ point: string; photoRef: string }>; countedPieces?: number; scannedPackages?: number[]; position?: HandoverFix }) =>
       // Round 22 — dated NOW, when the driver taps: a pickup kept on the phone with no signal keeps the moment it was done.
       sbg.request((c) => c.POST('/v1/sbg/dispatch/freight/{id}/pickup', { params: { path: { id: freightId } }, body: { driverDid, ...check, observedAt: new Date().toISOString() } })),
 
     /** S32b/S33 — deliver an in-transit dedicated-freight job (in_transit → delivered; capacity released),
      *  with the confirmed unload-checklist keys. */
-    deliverFreight: (freightId: string, driverDid: string, check?: { confirmed?: string[]; receiverName?: string; podPhotoId?: string; remarks?: string; exceptions?: Array<{ kind: 'short' | 'over' | 'damaged' | 'wrong' | 'refused'; count: number; photoRefs?: string[] }>; sealsAtDelivery?: "as_on_the_note" | "not_as_on_the_note"; terminalReceipt?: string; position?: HandoverFix; deliveryCode?: string; nameChecked?: boolean; paidSeen?: boolean }) =>
+    deliverFreight: (freightId: string, driverDid: string, check?: { confirmed?: string[]; receiverName?: string; podPhotoId?: string; remarks?: string; exceptions?: Array<{ kind: 'short' | 'over' | 'damaged' | 'wrong' | 'refused'; count: number; photoRefs?: string[] }>; sealsAtDelivery?: "as_on_the_note" | "not_as_on_the_note"; terminalReceipt?: string; position?: HandoverFix; deliveryCode?: string; nameChecked?: boolean; scannedPackages?: number[]; packagesByHand?: boolean; paidSeen?: boolean }) =>
       // Round 22 — dated when the goods were handed over, not when a signal was found.
       sbg.request((c) => c.POST('/v1/sbg/dispatch/freight/{id}/deliver', { params: { path: { id: freightId } }, body: { driverDid, ...check, observedAt: new Date().toISOString() } })),
 

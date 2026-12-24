@@ -81,6 +81,8 @@ export const MEDIA_KINDS = [
   'filed',
   /** 2026-11-18 — the goods' invoice or receipt, photographed at the counter for a parcel abroad: what its value is declared from (D11). */
   'invoice',
+  /** 2026-12-24 — the packing list a sender already had, attached to its load, a PDF or a photo (own-packing-list.ts). Opened through the load. */
+  'packing_list',
 ] as const;
 
 export type MediaKind = (typeof MEDIA_KINDS)[number];
@@ -197,6 +199,7 @@ export const KIND_RETENTION: Record<MediaKind, RetentionClass> = {
   gs1_licence: 'dispute-evidence',
   tamper: 'shipment-proof', // round 35 — what was found under the tamper protocol, kept with the unit's other proof
   invoice: 'shipment-proof', // 2026-11-18 — the invoice a parcel abroad is declared from: kept with its other proof
+  packing_list: 'shipment-proof', // 2026-12-24 — a paper that travelled with the load: kept with its photographs
   filed: 'shipment-proof', // 2026-11-02 — filed from a conversation: on the record's clock, moved to the dispute clock with the rest
 };
 

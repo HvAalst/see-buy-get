@@ -37,7 +37,7 @@ import { TRUCK_SUBTYPES, VEHICLE_ENERGIES, type VehicleEnergy } from './fleet.co
 import { CARRIER_PAPER_KINDS } from './papers';
 import { SITE_KINDS, type SiteKind } from './site.service';
 import { PACKAGING, type Packaging } from './packaging';
-import { MARKINGS, MAX_PACKAGE_LINES, PackageLineDto, type Marking } from './packing';
+import { MARKINGS, MAX_PACKAGE_LINES, MAX_PACKAGES, PackageLineDto, type Marking } from './packing';
 import { FREIGHT_CLAIM_KINDS, RECEIVING_EXCEPTIONS, type FreightClaimKind, type ReceivingExceptionKind } from './dispatch.types';
 import { MEDIA_KINDS, MediaKind } from './media.types';
 import { CONSTRAINT_KINDS, ConstraintKind } from './route-constraint.types';
@@ -4060,6 +4060,10 @@ export class FreightActionDto {
   @IsOptional() @IsString() @MaxLength(500) reservations?: string;
   /** 2026-11-01 — at collection from an airline's cargo terminal: the pieces counted, against the air waybill's. */
   @IsOptional() @IsInt() @Min(0) @Max(100000) countedPieces?: number;
+  /** 2026-12-24 — at pickup and at delivery: the packages whose label the driver scanned, by their number (package-scan.ts). */
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_PACKAGES) @IsInt({ each: true }) @Min(1, { each: true }) @ApiPropertyOptional({ type: [Number] }) scannedPackages?: number[];
+  /** …and at delivery, that the driver checked by hand the packages whose label was not scanned. */
+  @IsOptional() @IsBoolean() packagesByHand?: boolean;
   /** 2026-11-01 — at acceptance at an airline's cargo terminal: the handler's acceptance or warehouse receipt number. */
   @IsOptional() @IsString() @MaxLength(60) terminalReceipt?: string;
   /** 2026-11-13 — a load paid first: the code the sender gave whoever receives it (part 3b). */

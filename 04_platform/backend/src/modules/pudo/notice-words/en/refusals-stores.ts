@@ -214,6 +214,8 @@ export const EN_REFUSALS_STORES = {
   'refuse.shipperCodes.upToPackagesAreLabelled': 'Up to {MAX_LABELLED_PACKAGES} packages are labelled one by one on a load',
   'refuse.shippingPapersDoor.thisLoadHasNoCommercial': 'This load has no commercial invoice yet',
   'refuse.shippingPapersDoor.thisLoadHasNoPackingList': 'This load was booked without a line for each kind of package, so it has no packing list',
+  'refuse.shippingPapersDoor.noPackingListAttached': 'The sender attached no packing list of its own to this load',
+  'refuse.shippingPapersDoor.packingListIsTheSenders': 'The packing list of a load is its sender’s to add, change or take off, signed in as the sender',
   'refuse.storeDeveloperDoor.aStoreSOwnRecords': 'A store’s own records are the store’s: its buyers, its collection codes, its messages to its systems. Staff read a store under Stores, and a parcel under Find a parcel',
   'refuse.storeDeveloperDoor.thisStoreIsNotYours': 'This store is not yours to view',
   'refuse.storeDeveloperDoor.theOwnerSeesWhoThe': 'The owner sees who the store’s developers are',

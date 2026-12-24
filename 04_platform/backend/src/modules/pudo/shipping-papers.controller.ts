@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Param, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Param, Post, Res, StreamableFile, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { zplOut } from '../../foundation/label/zpl';
 import { Actor } from '../../foundation/auth/actor.decorator';
@@ -15,6 +15,8 @@ import { freightBand } from './heavy-cargo';
 import { packageLabelsHtml, packageLabelsZpl, type PackageLabelInput } from './package-labels';
 import { KIND_ENGLISH, packagesOneByOne } from './packing';
 import { packingListPage } from './packing-list';
+import { OwnPackingListDto, ownPackingListOf, type OwnPackingListView } from './own-packing-list';
+import { MediaService } from './media.service';
 import { CommercialInvoiceDto, OwnInvoicePaperDto } from './shipping-papers.dto';
 import { PackageLabelsView } from './shipping-papers.types';
 import { ShipperCodesService } from './shipper-codes.service';
@@ -43,6 +45,7 @@ export class ShippingPapersController {
     private readonly invoices: CommercialInvoiceService,
     private readonly businesses: BusinessService,
     private readonly dispatch: DispatchService,
+    private readonly media: MediaService,
   ) {}
 
   /** What the labels will carry: how many, and the SSCC of each package when the shipper's GS1 prefix gave them. */
@@ -148,6 +151,55 @@ export class ShippingPapersController {
       ...(marking ? { marking } : {}),
       countries: [f.pickupCountry, f.destCountry].filter((c): c is string => Boolean(c)),
     });
+  }
+
+  /**
+   * 2026-12-24 — THE PACKING LIST ITS SENDER ALREADY HAD, attached to the load (own-packing-list.ts): a PDF or a photograph, in place of
+   * the one before it. The sender's own paper, as its labels are its own to choose: staff attach nothing in its name. Until pickup.
+   */
+  @SignedIn()
+  @Post('dispatch/freight/:id/packing-list/own')
+  attachPackingList(@Param('id') id: string, @Body() dto: OwnPackingListDto, @Actor() actor: IntrospectionResult): { ownPackingList: OwnPackingListView } {
+    const did = this.senderOf(id, actor);
+    // Asked before a byte is kept: a list refused here leaves no file behind.
+    this.dispatch.assertPackingListOpen(id);
+    const { mediaId } = this.media.upload({ ownerDid: did, kind: 'packing_list', dataUrl: dto.dataUrl, document: true });
+    this.media.adopt(mediaId, did, { type: 'freight', id }, 'packing_list');
+    const f = this.dispatch.setOwnPackingList(id, did, { mediaId, contentType: this.media.get(mediaId)!.contentType });
+    return { ownPackingList: ownPackingListOf(f)! };
+  }
+
+  /** …and taken off again, by the sender, until the goods are taken over: the file is deleted. */
+  @SignedIn()
+  @Delete('dispatch/freight/:id/packing-list/own')
+  removePackingList(@Param('id') id: string, @Actor() actor: IntrospectionResult): { removed: true } {
+    this.dispatch.setOwnPackingList(id, this.senderOf(id, actor), undefined);
+    return { removed: true };
+  }
+
+  /**
+   * …read by the readers of the load's note: its sender, the driver who has it and their fleet, and the business it was sent to. Never
+   * staff here, as with the load's photographs: they open a paper through the record they decide on.
+   */
+  @SignedIn()
+  @Get('dispatch/freight/:id/packing-list/own')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @AtTheCounter()
+  ownPackingList(@Param('id') id: string, @Actor() actor: IntrospectionResult): StreamableFile {
+    if (actor?.role === 'operator') throw refused('NOT_FOUND', said('refuse.mediaDoor.noSuchMedia'));
+    const { f } = this.notes.readerOf(id, actor);
+    if (!f.ownPackingList) throw refused('NOT_FOUND', said('refuse.shippingPapersDoor.noPackingListAttached'));
+    const { bytes, contentType } = this.media.blob(f.ownPackingList.mediaId);
+    return new StreamableFile(bytes, { type: contentType });
+  }
+
+  /** Whoever sent the load, by their own sign-in. To anybody else there is no such load; staff are told it is not theirs to do. */
+  private senderOf(freightId: string, actor: IntrospectionResult | undefined): string {
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.shippingPapersDoor.packingListIsTheSenders'));
+    const f = this.notes.requireReader(freightId, actor);
+    if (!actor?.did || !this.notes.isShipper(f, actor.did)) throw refused('FORBIDDEN', said('refuse.shippingPapersDoor.packingListIsTheSenders'));
+    return actor.did;
   }
 
   /** The load's commercial invoice: the one it travels with now, and the ones it replaced. */

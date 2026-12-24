@@ -6,6 +6,9 @@ import { t } from '../i18n';
 import { ScanField } from './ScanField';
 import { Scanner } from './Scanner';
 
+const heard = vi.hoisted(() => [] as string[]);
+vi.mock('../feedback', async (real) => ({ ...(await real<typeof import('../feedback')>()), signal: (kind: string) => void heard.push(kind) }));
+
 /*
  * 2026-12-08 — THE SORT FLOOR'S SCANNING (hub plan part 1), run on a page: the camera kept open reads one label after
  * another and sends each, the same label still in view is not read twice, and it closes only on "Done scanning"; a hand
@@ -85,6 +88,39 @@ describe('the camera kept open', () => {
     expect(done).toBeTruthy();
     await act(async () => done!.click());
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('two codes on one label, both in every picture, are each read once: not in turns for as long as it is in view', async () => {
+    const results: string[] = [];
+    await act(async () => {
+      render(<Scanner open expect="load" title="Labels" continuous onResult={(v) => void results.push(v)} onClose={() => undefined} />, host);
+    });
+    await frames();
+    seen = ['LABEL-1', 'BARCODE-1'];
+    await frames(20);
+    expect(results).toEqual(['LABEL-1', 'BARCODE-1']);
+    // Taken away and shown again: that is a second read.
+    seen = [];
+    await frames(12);
+    seen = ['LABEL-1'];
+    await frames(2);
+    expect(results).toEqual(['LABEL-1', 'BARCODE-1', 'LABEL-1']);
+  });
+
+  it('sounds what the screen made of a read: right, refused, or nothing at all — and says how far it is in the screen’s own words', async () => {
+    heard.length = 0;
+    const came: Record<string, unknown> = { GOOD: undefined, OTHER: 'wrong', MAKERS: 'quiet' };
+    await act(async () => {
+      render(<Scanner open expect="load" title="Labels" continuous counted="1 of 3 scanned" onResult={(v) => came[v]} onClose={() => undefined} />, host);
+    });
+    await frames();
+    for (const code of ['GOOD', 'OTHER', 'MAKERS']) {
+      seen = [code];
+      await frames();
+    }
+    expect(heard).toEqual(['ok', 'error']);
+    expect(host.textContent).toContain('1 of 3 scanned');
+    expect(host.textContent).not.toContain(t('common.scan.count', { count: 3 }));
   });
 
   it('without it, closes on the first read, as before', async () => {

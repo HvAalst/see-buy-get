@@ -4,6 +4,7 @@ import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { gsinFromScan, ssccFromScan } from '../../foundation/gs1/gs1';
 import { ConsignmentNoteService } from './consignment-note.service';
 import { DispatchService } from './dispatch.service';
+import { packageOnLabel } from './package-scan';
 import { ShipperCodesService } from './shipper-codes.service';
 import { ParcelService } from './parcel.service';
 import type { Parcel } from './pudo.types';
@@ -22,7 +23,7 @@ import { said } from './notice-words/say';
  */
 
 /** What a scan names: a package by its SSCC, a load by its tracking key, or by its own code. */
-export type LoadRef = { sscc: string } | { gsin: string } | { trackingKey: string } | { code: string };
+export type LoadRef = { sscc: string } | { gsin: string } | { trackingKey: string; package?: number } | { code: string };
 
 /**
  * Read a scan as a load's code, or as nothing. An SSCC in any form a scanner hands over (`]C1`, `00`, `(00)`, bare); the
@@ -37,7 +38,9 @@ export function loadRefOf(raw: string | undefined | null): LoadRef | undefined {
   if (gsin) return { gsin };
   const fromUrl = /[?&]track=([^&#\s]+)/i.exec(text)?.[1];
   const key = (fromUrl ? safeDecode(fromUrl) : text).toUpperCase();
-  if (/^T-[0-9A-F]{6,}$/.test(key)) return { trackingKey: key };
+  // 2026-12-24 — and which package the label is on, where the load has several (package-scan.ts).
+  const no = fromUrl ? packageOnLabel(text) : undefined;
+  if (/^T-[0-9A-F]{6,}$/.test(key)) return { trackingKey: key, ...(no ? { package: no } : {}) };
   if (/^FRT-\d+$/i.test(text)) return { code: text.toUpperCase() };
   return undefined;
 }
@@ -70,7 +73,7 @@ export class LoadFoundView {
   pickupLabel: string;
   destLabel: string;
   status: string;
-  /** Found by a package's SSCC: which package of how many, and the SSCC as read. */
+  /** Found by a package's SSCC or by our own label: which package of how many — and the SSCC as read, where it was one. */
   @ApiPropertyOptional() package?: number;
   @ApiPropertyOptional() packages?: number;
   @ApiPropertyOptional() sscc?: string;
@@ -129,7 +132,7 @@ export class LoadFinderService {
     if (!ref) throw refused('VALIDATION_FAILED', said('refuse.loadFinder.thatIsNotALoad'), { field: 'scanned' });
     const nobody = () => refused('NOT_FOUND', said('refuse.loadFinder.noLoadYouCanOpenHas'));
     let freightId: string | undefined;
-    let pkg: { no: number; of: number; sscc: string } | undefined;
+    let pkg: { no: number; of: number; sscc?: string } | undefined;
     if ('sscc' in ref) {
       const found = this.codes.packageOf(ref.sscc);
       freightId = found?.freightId;
@@ -137,7 +140,9 @@ export class LoadFinderService {
     } else if ('gsin' in ref) {
       freightId = this.codes.freightOfGsin(ref.gsin);
     } else if ('trackingKey' in ref) {
-      freightId = this.dispatch.freightByTrackingKey(ref.trackingKey)?.freightId;
+      const found = this.dispatch.freightByTrackingKey(ref.trackingKey);
+      freightId = found?.freightId;
+      if (ref.package && found?.packages && ref.package <= found.packages) pkg = { no: ref.package, of: found.packages };
     } else {
       freightId = this.dispatch.freightByCode(ref.code)?.freightId;
     }
@@ -156,7 +161,7 @@ export class LoadFinderService {
       pickupLabel: f.pickupLabel,
       destLabel: f.destLabel,
       status: f.status,
-      ...(pkg ? { package: pkg.no, packages: pkg.of, sscc: pkg.sscc } : {}),
+      ...(pkg ? { package: pkg.no, packages: pkg.of, ...(pkg.sscc ? { sscc: pkg.sscc } : {}) } : {}),
     };
   }
 }

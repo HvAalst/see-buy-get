@@ -210,6 +210,8 @@ export const SW_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.shipperCodes.upToPackagesAreLabelled': 'Hadi vifurushi {MAX_LABELLED_PACKAGES} huwekewa lebo kimoja kimoja kwenye mzigo',
   'refuse.shippingPapersDoor.thisLoadHasNoCommercial': 'Mzigo huu bado hauna ankara ya kibiashara',
   'refuse.shippingPapersDoor.thisLoadHasNoPackingList': 'Mzigo huu uliwekwa bila mstari kwa kila aina ya kifurushi, kwa hiyo hauna orodha ya vifurushi',
+  'refuse.shippingPapersDoor.noPackingListAttached': 'Mtumaji hakuambatisha orodha yake ya vifurushi kwenye mzigo huu',
+  'refuse.shippingPapersDoor.packingListIsTheSenders': 'Orodha ya vifurushi vya mzigo huongezwa, hubadilishwa au huondolewa na mtumaji wake, akiwa ameingia kama mtumaji',
   'refuse.storeDeveloperDoor.aStoreSOwnRecords': 'Rekodi za store ni za store yenyewe: wanunuzi wake, misimbo yake ya kuchukua, ujumbe wake kwa mifumo yake. Wafanyakazi husoma store katika “Maduka ya mtandaoni”, na kifurushi katika “Tafuta kifurushi”',
   'refuse.storeDeveloperDoor.thisStoreIsNotYours': 'Store hii si yako kuitazama',
   'refuse.storeDeveloperDoor.theOwnerSeesWhoThe': 'Mmiliki huona wasanidi wa store ni akina nani',

@@ -29,6 +29,8 @@ import { NowWithView } from './now-with.types';
 import { TRUCK_SUBTYPES, TruckSubtype, VEHICLE_CLASSES, VehicleClass } from './fleet.config';
 import { PACKAGING, type Packaging } from './packaging';
 import { MARKINGS, PackageLine, PackageLineBrief, type Marking } from './packing';
+import { OwnPackingList, OwnPackingListView } from './own-packing-list';
+import { LabelCodes, LoadScans } from './package-scan';
 
 /**
  * FB0b — how much the body derivation actually had to work with. Carried alongside the answer because the
@@ -783,6 +785,10 @@ export class Freight {
   packages?: number;
   /** 2026-12-24 — what the packages are, a line for each kind and weight (packing.ts): their count and weight are the load's. */
   @ApiPropertyOptional({ type: [PackageLine] }) packageLines?: PackageLine[];
+  /** 2026-12-24 — the packing list its sender already had, attached to it (own-packing-list.ts): until the goods are taken over. */
+  @ApiPropertyOptional({ type: OwnPackingList }) ownPackingList?: OwnPackingList;
+  /** 2026-12-24 — the labels the driver scanned as the goods changed hands (package-scan.ts). */
+  @ApiPropertyOptional({ type: LoadScans }) scans?: LoadScans;
   /** …and what they were before its carrier split the order into several loads: which load has which is not known. Restored when put back together. */
   @ApiPropertyOptional() unsplit?: { packages?: number; packageLines?: PackageLine[] };
   /**
@@ -1908,6 +1914,10 @@ export class PostedFreightRow {
   @ApiPropertyOptional() packages?: number;
   @ApiPropertyOptional({ type: [PackageLine] }) packageLines?: PackageLine[];
   @ApiPropertyOptional() loadingMetres?: number;
+  /** 2026-12-24 — its sender's own packing list, attached; and the labels its driver scanned at the pickup and at the delivery. */
+  @ApiPropertyOptional({ type: OwnPackingListView }) ownPackingList?: OwnPackingListView;
+  @ApiPropertyOptional({ type: LoadScans }) scans?: LoadScans;
+  @ApiPropertyOptional() countedAtPickup?: number;
   /** The carrier's reservations at taking over, and the sender's answer once given (CMR Art. 8(2)). */
   @ApiPropertyOptional() reservations?: { note: string; at: string; answer?: ReservationAnswer };
   /** 2026-12-23 — the photographs its note names, opened through the load (GET dispatch/freight/:id/photos/:mediaId): the sender sees them, not only that they exist. */
@@ -2069,6 +2079,9 @@ export class Claimable {
   @ApiPropertyOptional() loadingMetres?: number;
   /** …and how many this driver counted as they took the goods over. */
   @ApiPropertyOptional() countedAtPickup?: number;
+  /** 2026-12-24 — our labels, to scan as the goods change hands; and the packing list its sender attached. While it is this driver's. */
+  @ApiPropertyOptional({ type: LabelCodes }) labels?: LabelCodes;
+  @ApiPropertyOptional({ type: OwnPackingListView }) ownPackingList?: OwnPackingListView;
   /** 2026-12-22 — each package carries our label with the load's code: give each to the receiver named on it. */
   @ApiPropertyOptional() labelled?: boolean;
   /** 2026-12-22 — who it is for, by the name the sender gave: said once the load is this driver's. */

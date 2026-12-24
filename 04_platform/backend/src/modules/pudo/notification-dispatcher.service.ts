@@ -44,6 +44,7 @@ import type { Said, SayValue } from './notice-words/say';
 import type { StillComing } from './load-overdue';
 import { type UnclaimedGoodsRule } from './country-checklist';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
+import { numbersSaid } from './package-scan';
 import { slotSaid } from './shelf-slot';
 /** 2026-11-24 — a UIT or UTN running out, as FiscalCodeSweeper publishes it (DispatchService.fiscalCodesToTell). */
 type FiscalCodeExpiring = ReturnType<DispatchService['fiscalCodesToTell']>[number];
@@ -782,7 +783,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     // A carrier's accepted plan leaves an order on no vehicle — or has it on one after all. Its shipper is told.
     this.events.subscribe<OrderLeftOut>(GlosEvent.Pudo.OrderLeftOut, (e) => this.onOrderLeftOut(e.payload));
     // 2026-12-24 — the driver counted another number of packages than the note says: its sender hears it while the driver is near.
-    this.events.subscribe<{ freightId: string; code: string; posterDid: string; counted: number; of: number; pickupLabel: string }>(GlosEvent.Pudo.FreightCountDiffers, (e) => this.onFreightCountDiffers(e.payload));
+    this.events.subscribe<{ freightId: string; code: string; posterDid: string; counted: number; of: number; missing?: number[]; pickupLabel: string }>(GlosEvent.Pudo.FreightCountDiffers, (e) => this.onFreightCountDiffers(e.payload));
     // A load reached the other end: whoever sent it is told, as the shipper of a run always was.
     this.events.subscribe<{ freightId: string; code: string; posterDid?: string; description?: string; destLabel?: string; receivedBy?: string; exceptions?: Array<{ kind: ReceivingExceptionKind; count: number }>; refusedPart?: { packages: number; of: number; decideBy: string; pickupLabel?: string } }>(GlosEvent.Pudo.FreightDelivered, (e) => this.onFreightDelivered(e.payload));
     // A carrier's plan for the day has an order outside the window its shipper asked for — or inside it after all.
@@ -2084,10 +2085,10 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
   }
 
   /** 2026-12-24 — the packages counted as the goods were taken over are not as many as the note says. */
-  private async onFreightCountDiffers(p: { freightId: string; code: string; posterDid: string; counted: number; of: number; pickupLabel: string }): Promise<void> {
+  private async onFreightCountDiffers(p: { freightId: string; code: string; posterDid: string; counted: number; of: number; missing?: number[]; pickupLabel: string }): Promise<void> {
     await this.tell(p.posterDid, {
       kind: 'freight_problem',
-      ...noticeOf(said('dispatch2.freightCount.title', { code: p.code, counted: p.counted, of: p.of }), said('dispatch2.freightCount.body', { place: p.pickupLabel, counted: p.counted, of: p.of })),
+      ...noticeOf(said('dispatch2.freightCount.title', { code: p.code, counted: p.counted, of: p.of }), said('dispatch2.freightCount.body', { place: p.pickupLabel, counted: p.counted, of: p.of, missing: p.missing?.length ? said('dispatch2.freightCount.missing', { numbers: numbersSaid(p.missing) }) : '' })),
       tag: `freight:${p.freightId}:count`,
       data: { freightId: p.freightId },
       link: loadLink(p.freightId),

@@ -183,6 +183,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, { title: string; body: string;
       '## How long it is kept',
       '',
       '- Photos of a hand-over are deleted 90 days after the parcel’s journey ends.',
+      '- A packing list that a sender attaches to a load can be opened by its driver, their fleet office and the receiver, and is deleted 90 days after the load is delivered.',
       '- Photos added to a dispute are deleted 180 days after the dispute is settled.',
       '- Photos from a face-and-ID check are deleted 30 days after the decision.',
       '- The photo of a driver’s ID sent with a new badge photo is deleted as soon as SeeBuyGet staff have decided on it, and with it a badge photo they send back.',

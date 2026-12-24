@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { FREIGHT_CLAIM_DECISIONS, FREIGHT_CLAIM_KINDS, FreightTrackView, ReceivingExceptionView, type FreightClaimDecision, type FreightClaimKind } from './dispatch.types';
 import { GeoPoint } from './pudo.types';
+import { OwnPackingListView } from './own-packing-list';
 
 /**
  * INBOUND SUPPLY, READING A (assessment.html D1–D14; the user, 2026-10-25: "Yes, A then B") — a business receiving
@@ -110,6 +111,8 @@ export class InboundRow extends FreightTrackView {
   from: string;
   @ApiPropertyOptional() packages?: number;
   @ApiPropertyOptional() packaging?: string;
+  /** 2026-12-24 — the packing list its sender attached: opened by whoever receives the goods, to check them against. */
+  @ApiPropertyOptional({ type: OwnPackingListView }) ownPackingList?: OwnPackingListView;
   /** D9 — what the receiver found not as the note says, at the handover: as it stands on the note. */
   @ApiPropertyOptional({ type: [ReceivingExceptionView] }) exceptions?: ReceivingExceptionView[];
   /** D9 — packages still expected after the handover (short, and not the goods): until the receiver closes them, then 0. */

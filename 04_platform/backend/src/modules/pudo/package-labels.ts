@@ -2,6 +2,7 @@ import { gs1_128SvgGroup, gs1_128Width, gsinHumanReadable, ssccHumanReadable, ss
 import { qrSvgGroup } from '../../foundation/label/qr';
 import { zplBox, zplGs1_128, zplLabel, zplQr, zplText } from '../../foundation/label/zpl';
 import { escapeHtml } from '../../foundation/mail/mail.blocks';
+import { labelAddress } from './package-scan';
 
 /**
  * A LOAD'S PACKAGE LABELS — ours and the global one on the same label.
@@ -17,6 +18,9 @@ import { escapeHtml } from '../../foundation/mail/mail.blocks';
  * and the SHIP-TO (application identifier 410: the place it is delivered to, or the receiver where it named no place) as
  * a GS1-128 barcode of its own above the SSCC — what a receiving dock scans to know the goods are for it. With one, our
  * part of the label is drawn smaller and the SSCC's bars shorter, so both fit.
+ *
+ * 2026-12-24 — our QR says WHICH PACKAGE it is on (package-scan.ts): the same page opens from it, and a driver who scans each label
+ * finds out that one is another load's, or that one is still in the vehicle.
  */
 export interface PackageLabelInput {
   loadCode: string;
@@ -88,7 +92,7 @@ function labelSvg(input: PackageLabelInput, no: number, count: number): string {
   const sscc = input.codes[no - 1];
   const L = layoutOf(input, sscc);
   // Ours: the QR to the load's tracking page, the load's code, and what is in it.
-  if (input.trackingUrl) parts.push(qrSvgGroup(input.trackingUrl, 4, 53, L.qr));
+  if (input.trackingUrl) parts.push(qrSvgGroup(labelAddress(input.trackingUrl, no, count), 4, 53, L.qr));
   const x = input.trackingUrl ? L.qr + 8 : 4;
   parts.push(t(x, L.y[0], 2.6, 'LOAD', 'fill="#555" letter-spacing="0.3"'));
   parts.push(t(x, L.y[1], L.code, e(input.loadCode), 'font-family="monospace" font-weight="700"'));
@@ -156,7 +160,7 @@ function labelZpl(input: PackageLabelInput, no: number, count: number): string {
   f.push(zplBox(0, 49.75, W, 0.5));
   const sscc = input.codes[no - 1];
   const L = layoutOf(input, sscc);
-  if (input.trackingUrl) f.push(zplQr(4, 53, L.qr === 30 ? 6 : 5, input.trackingUrl));
+  if (input.trackingUrl) f.push(zplQr(4, 53, L.qr === 30 ? 6 : 5, labelAddress(input.trackingUrl, no, count)));
   const x = input.trackingUrl ? L.qr + 8 : 4;
   f.push(zplText(x, L.y[0], 2.6, 'LOAD'));
   f.push(zplText(x, L.y[1], L.code, input.loadCode, { wide: true }));

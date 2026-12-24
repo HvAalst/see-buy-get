@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { foundWords } from '../../../shared/found';
+import { OwnPackingList } from '../../../shared/packages/OwnPackingList';
 import { packagesLine } from '../../../shared/packages/PackageList';
 import { formatDate, useT, readerLocale } from '../../../shared/i18n';
 import { ConsoleDetail } from '../../tower/ConsoleDetail';
@@ -96,6 +97,8 @@ export function InboundDetail({ row, client, act, onClose, onChanged }: { row: I
           <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void note()}>
             {t('business.inbound.note')}
           </button>
+          {/* 2026-12-24 — the packing list its sender attached: what to check the goods against. */}
+          <OwnPackingList look="console" theirs sbg={client ? client.client.sbg : null} freightId={row.freightId} code={row.ref} own={row.ownPackingList} />
           {row.noteId ? <NoteFile client={client} noteId={row.noteId} code={row.ref} /> : null}
         </div>
         <p class="chint">{t('business.inbound.noteCopy')}</p>

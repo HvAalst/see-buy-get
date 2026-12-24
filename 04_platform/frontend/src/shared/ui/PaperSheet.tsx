@@ -69,6 +69,8 @@ export async function fetchPaper(fetch: () => Promise<Result<unknown>>, kept?: K
     if (copy) return { paper: { kind: 'page', html: copy.html }, keptAt: copy.keptAt };
     return { error: r.error };
   }
+  // 2026-12-24 — a file somebody attached (a sender's own packing list): shown as what it is, a PDF or a photograph.
+  if (r.data instanceof Blob) return { paper: await paperOfBlob(r.data) };
   const html = typeof r.data === 'string' ? r.data : String(r.data ?? '');
   kept?.put(html);
   return { paper: { kind: 'page', html } };

@@ -533,7 +533,7 @@ export function LoadDetail({ row, start, business, client, act, onClose, onChang
                   </div>
                   {/* 2026-12-22 — our label on each package, beside its consignment note: switched on until the goods are taken over. */}
                   {/* 2026-12-24 — what it is made of, with its packing list to print; and how each package is told from another's. */}
-                  <PackageList look="console" load={row} paper={{ sbg: client ? client.client.sbg : null, freightId: row.freightId, code: row.code }} />
+                  <PackageList look="console" load={row} paper={{ sbg: client ? client.client.sbg : null, freightId: row.freightId, code: row.code, ...(act && row.labelsOpen ? { change: () => void onChanged() } : {}) }} />
                   {act || row.labelled || row.marking ? <LoadLabels look="console" sbg={client ? client.client.sbg : null} freightId={row.freightId} code={row.code} labelled={row.labelled} marking={row.marking} receiver={row.receiverNamed} open={act && row.labelsOpen} onChanged={() => void onChanged()} /> : null}
                   {kept === 'not_yet' ? <p class="chint">{t('business.note.notYet')}</p> : null}
                 </section>

@@ -13,7 +13,8 @@ export const EN_DISPATCHER_B = {
   // A load was delivered (onFreightDelivered)
   'dispatch2.freightDelivered.title': '{code} was delivered',
   'dispatch2.freightCount.title': '{code}: the driver counted {counted}, the note says {of}',
-  'dispatch2.freightCount.body': 'The driver took the goods over at {place} and counted {counted} packages; the consignment note says {of}. It stands on the note as the driver’s reservation. Is the count wrong? Tell the driver now, while they are near.',
+  'dispatch2.freightCount.body': 'The driver took the goods over at {place} and counted {counted} packages; the consignment note says {of}.{missing} It stands on the note as the driver’s reservation. Is the count wrong? Tell the driver now, while they are near.',
+  'dispatch2.freightCount.missing': ' Not there, by the labels scanned: {numbers}.',
   'dispatch2.freightDelivered.titleRefused': '{code} was delivered — {packages} of {total} packages refused',
   'dispatch2.freightDelivered.body': 'Handed over{when}{receiver}{place}{goods}.{timing}{found}{refused}',
   'dispatch2.freightDelivered.when': ' at {time}',

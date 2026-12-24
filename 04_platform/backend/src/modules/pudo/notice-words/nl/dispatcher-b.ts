@@ -12,7 +12,8 @@ export const NL_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
 
   'dispatch2.freightDelivered.title': '{code} is afgeleverd',
   'dispatch2.freightCount.title': '{code}: de chauffeur telde er {counted}, de vrachtbrief zegt {of}',
-  'dispatch2.freightCount.body': 'De chauffeur heeft de goederen overgenomen bij {place} en telde {counted} pakketten; de vrachtbrief zegt {of}. Dat staat als voorbehoud van de chauffeur op de vrachtbrief. Klopt de telling niet? Zeg het de chauffeur nu, nu die nog in de buurt is.',
+  'dispatch2.freightCount.body': 'De chauffeur heeft de goederen overgenomen bij {place} en telde {counted} pakketten; de vrachtbrief zegt {of}.{missing} Dat staat als voorbehoud van de chauffeur op de vrachtbrief. Klopt de telling niet? Zeg het de chauffeur nu, nu die nog in de buurt is.',
+  'dispatch2.freightCount.missing': ' Niet aanwezig volgens de gescande labels: {numbers}.',
   'dispatch2.freightDelivered.titleRefused': '{code} is afgeleverd — {packages} van {total} colli geweigerd',
   'dispatch2.freightDelivered.body': 'Overgedragen{when}{receiver}{place}{goods}.{timing}{found}{refused}',
   'dispatch2.freightDelivered.when': ' om {time}',

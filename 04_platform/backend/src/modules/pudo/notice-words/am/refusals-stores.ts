@@ -212,6 +212,8 @@ export const AM_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.shipperCodes.upToPackagesAreLabelled': 'በአንድ ጭነት ላይ እስከ {MAX_LABELLED_PACKAGES} ጥቅሎች አንድ በአንድ ይለጠፍባቸዋል',
   'refuse.shippingPapersDoor.thisLoadHasNoCommercial': 'ይህ ጭነት እስካሁን የንግድ ደረሰኝ የለውም',
   'refuse.shippingPapersDoor.thisLoadHasNoPackingList': 'ይህ ጭነት ለእያንዳንዱ የጥቅል ዓይነት መስመር ሳይኖረው ስለተያዘ የማሸጊያ ዝርዝር የለውም',
+  'refuse.shippingPapersDoor.noPackingListAttached': 'ላኪው የራሱን የጥቅሎች ዝርዝር ከዚህ ጭነት ጋር አላያያዘም',
+  'refuse.shippingPapersDoor.packingListIsTheSenders': 'የአንድን ጭነት የጥቅሎች ዝርዝር የሚያክለው፣ የሚቀይረው ወይም የሚያነሳው ላኪው ነው፣ እንደ ላኪው ገብቶ',
   'refuse.storeDeveloperDoor.aStoreSOwnRecords': 'የመደብር የራሱ መዝገቦች የመደብሩ ናቸው፦ ገዢዎቹ፣ የመውሰጃ ኮዶቹ፣ ለሥርዓቶቹ የሚልካቸው መልዕክቶች። ሠራተኞች መደብርን የሚያነቡት በ“የኦንላይን መደብሮች” ስር ነው፣ ጥቅልን ደግሞ በ“ጥቅል ያግኙ” ስር',
   'refuse.storeDeveloperDoor.thisStoreIsNotYours': 'ይህን መደብር የማየት መብት የለዎትም',
   'refuse.storeDeveloperDoor.theOwnerSeesWhoThe': 'የመደብሩ ገንቢዎች እነማን እንደሆኑ የሚያየው ባለቤቱ ነው',

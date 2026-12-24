@@ -396,6 +396,16 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /**
+   * 2026-12-24 — a load's own packing list, changed or taken off by its sender before the goods were taken over: it travelled with
+   * nothing yet, so it is proof of nothing and its bytes go at once. Never another kind, nor another load's.
+   */
+  dropPackingList(mediaId: string, freightId: string): void {
+    const ref = this.refs.get(mediaId);
+    if (!ref || ref.kind !== 'packing_list' || ref.link?.type !== 'freight' || ref.link.id !== freightId) return;
+    this.purge(ref);
+  }
+
+  /**
    * 2026-12-14 — A PHOTOGRAPH OF SOMEBODY'S IDENTITY DOCUMENT: an ID card or passport sent as a paper (`kyc_id`), or a face
    * held beside one (`id_check`). Staff never open these through the general media door; each is read only through the door
    * of the record it was sent with (a shop's, a hub's, a driver's, a fleet's papers; an ID dispute's photos), by staff who

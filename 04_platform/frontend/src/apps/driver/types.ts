@@ -1,6 +1,7 @@
 import type { BorderAdviceView } from './border';
 import type { LoadWorkView } from '../../shared/loadWork';
 import type { PackingView } from '../../shared/packageLines';
+import type { LabelCodes } from '../../shared/packageScan';
 import type { Marking } from '../../shared/LoadLabels';
 import type { PassageForDriver } from './passage';
 import type { SealToFind } from '../../shared/seals';
@@ -468,6 +469,10 @@ export interface Claimable extends PackingView {
   labelled?: boolean;
   /** 2026-12-24 — how its packages are told apart: our label, the receiver's name on each, or the sender's own labels. */
   marking?: Marking;
+  /** …and where it is our label, what each reads as: scanned at the pickup and at the door, with no signal too (packageScan.ts). */
+  labels?: LabelCodes;
+  /** …the packing list its sender attached. */
+  ownPackingList?: { at: string; pdf: boolean };
   /** 2026-12-22 — who it is for, by the name the sender gave. */
   forName?: string;
 }

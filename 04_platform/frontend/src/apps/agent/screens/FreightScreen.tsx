@@ -266,7 +266,7 @@ function Prices({ load, state, actions, sbg }: { load: PostedFreight } & Freight
       <LoadContact load={load} sbg={sbg ?? null} />
       {/* 2026-12-22 — our label on each package, beside its consignment note: switched on until the goods are taken over. */}
       {/* 2026-12-24 — what it is made of, with its packing list to print; and how each package is told from another's. */}
-      <PackageList load={load} paper={{ sbg: sbg ?? null, freightId: load.freightId, code: load.code }} />
+      <PackageList load={load} paper={{ sbg: sbg ?? null, freightId: load.freightId, code: load.code, ...(load.labelsOpen ? { change: () => void actions.loadPosted() } : {}) }} />
       <LoadLabels sbg={sbg ?? null} freightId={load.freightId} code={load.code} labelled={load.labelled} marking={load.marking} receiver={load.receiverNamed} open={load.labelsOpen} onChanged={() => void actions.loadPosted()} />
       <div class="btnrow">
         {/* Once the shop's archive keeps the note, its slide-up shares a link to it — the same links Records › Notes lists. */}

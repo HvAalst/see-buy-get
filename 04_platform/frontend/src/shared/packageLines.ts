@@ -1,4 +1,5 @@
 import type { MessageKey } from './i18n';
+import type { LoadScans } from './packageScan';
 
 /**
  * 2026-12-24 — WHAT A LOAD IS MADE OF: one consignment, several packages (the owner: "when a freight is booked it may consist of
@@ -46,6 +47,11 @@ export interface PackingView {
   packages?: number;
   packageLines?: PackageLineView[];
   loadingMetres?: number;
+  /** 2026-12-24 — how many its driver counted at the pickup, and the labels scanned at the pickup and at the delivery. */
+  countedAtPickup?: number;
+  scans?: LoadScans;
+  /** …and the packing list its sender already had, attached to it. */
+  ownPackingList?: { at: string; pdf: boolean };
 }
 
 /** The floor a pallet stands on, in cm: filled in with its kind, for the height is all anybody measures. */

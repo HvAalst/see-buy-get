@@ -3,6 +3,7 @@ import type { SbgClient, SbgError } from '../../../lib/sbg';
 import { Button, Card, DocumentButton, Listing, Note, OlderRecords, PhoneField, Pill, refusalSentence } from '../../../shared/ui';
 import { LoadLabels } from '../../../shared/LoadLabels';
 import { PackageLinesFields } from '../../../shared/packages/PackageLinesFields';
+import { OwnPackingList } from '../../../shared/packages/OwnPackingList';
 import { PackageList } from '../../../shared/packages/PackageList';
 import { LoadContact, loadMoment } from '../../../shared/LoadContact';
 import { useBringIntoSight } from '../../../shared/soughtBox';
@@ -118,6 +119,9 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
           <Card>
             <DocumentButton label={t('common.cmr.open')} title={t('common.cmr.title')} fetch={() => client.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/consignment-note.html', { params: { path: { id: posted.freightId } }, parseAs: 'text' }))} />
             <LoadLabels sbg={client} freightId={posted.freightId} code={posted.code} receiver={form.receiverName.trim() || undefined} open onChanged={() => undefined} />
+            <div class="linkcol">
+              <OwnPackingList sbg={client} freightId={posted.freightId} code={posted.code} change={() => undefined} />
+            </div>
           </Card>
         ) : null}
         <Button onClick={() => actions.go('parcels')}>{t('send.load.seeIt')}</Button>
@@ -425,7 +429,7 @@ function LoadCard({ load, api, onChanged, phone, client, upload, sought }: { loa
       {load.status === 'in_transit' && !load.late && expected ? <p class="hint">{t('common.load.late.expected', { when: loadMoment(expected) })}</p> : null}
       <LoadContact load={load} sbg={client} />
       {/* 2026-12-24 — what it is made of, and its packing list to print. */}
-      <PackageList load={load} paper={{ sbg: client, freightId: load.freightId, code: load.code }} />
+      <PackageList load={load} paper={{ sbg: client, freightId: load.freightId, code: load.code, ...(load.labelsOpen ? { change: onChanged } : {}) }} />
       <LoadWorkSummary work={load.work} forDriver={false} />
       {/* 2026-11-23 — its UIT (Romania) or UTN (Bulgaria), or the word that none is needed; a new one until it is delivered. */}
       <FiscalCodeLines cards={load.fiscalCodes} compliance={load.fiscalCompliance} />

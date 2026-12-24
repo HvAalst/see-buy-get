@@ -12,7 +12,8 @@ export const AM_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
 
   'dispatch2.freightDelivered.title': '{code} ደርሷል',
   'dispatch2.freightCount.title': '{code}፦ አሽከርካሪው {counted} ቆጥሯል፣ ሰነዱ {of} ይላል',
-  'dispatch2.freightCount.body': 'አሽከርካሪው ዕቃዎቹን {place} ላይ ተረክቦ {counted} ጥቅሎች ቆጥሯል፤ የጭነት ሰነዱ {of} ይላል። በሰነዱ ላይ የአሽከርካሪው ማሳሰቢያ ሆኖ ተመዝግቧል። ቆጠራው ስህተት ነው? አሽከርካሪው ገና ቅርብ ሳለ አሁኑኑ ይንገሩት።',
+  'dispatch2.freightCount.body': 'አሽከርካሪው ዕቃዎቹን {place} ላይ ተረክቦ {counted} ጥቅሎች ቆጥሯል፤ የጭነት ሰነዱ {of} ይላል።{missing} በሰነዱ ላይ የአሽከርካሪው ማሳሰቢያ ሆኖ ተመዝግቧል። ቆጠራው ስህተት ነው? አሽከርካሪው ገና ቅርብ ሳለ አሁኑኑ ይንገሩት።',
+  'dispatch2.freightCount.missing': ' በተቃኙት መለያዎች መሠረት ያልነበሩት፦ {numbers}።',
   'dispatch2.freightDelivered.titleRefused': '{code} ደርሷል — ከ{total} ጥቅሎች {packages} ተመልሰዋል',
   'dispatch2.freightDelivered.body': 'ተላልፏል{when}{receiver}{place}{goods}።{timing}{found}{refused}',
   'dispatch2.freightDelivered.when': ' በ{time}',

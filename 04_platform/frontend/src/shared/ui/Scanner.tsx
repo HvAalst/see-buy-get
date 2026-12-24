@@ -34,8 +34,11 @@ export interface ScannerProps {
   /** The kind of code this field wants — a code of any other kind is rejected loudly. */
   expect: ScanKind;
   title: string;
-  /** Fired once, with the parsed value, on the first accepted read — or on every read, where `continuous`. */
-  onResult: (value: string) => void;
+  /**
+   * Fired once, with the parsed value, on the first accepted read — or on every read, where `continuous`. Kept open, what it returns is
+   * heard: 'wrong' sounds the refusal (a package of another load), 'quiet' sounds nothing (a code that says nothing here).
+   */
+  onResult: (value: string) => unknown;
   onClose: () => void;
   /**
    * 2026-12-08 — THE CAMERA STAYS OPEN (hub plan part 1, the sort floor): every accepted read is sent and the camera looks for
@@ -44,6 +47,10 @@ export interface ScannerProps {
   continuous?: boolean;
   /** What the last read came to, said over the camera where it stays open (the bag to put the parcel in). */
   said?: string;
+  /** 2026-12-24 — how far it is, where the screen knows better than a number of reads ("2 of 3 labels scanned"). */
+  counted?: string;
+  /** …and what the way out is called where there is no camera and nothing to type. */
+  instead?: string;
 }
 
 /** The same code seen again this soon is the label still in front of the camera. */
@@ -66,7 +73,7 @@ type Phase = 'starting' | 'scanning' | 'denied' | 'unsupported';
  * an unmount, a denied permission — runs through the same effect cleanup that stops every
  * track.
  */
-export function Scanner({ open, expect, title, onResult, onClose, continuous = false, said }: ScannerProps) {
+export function Scanner({ open, expect, title, onResult, onClose, continuous = false, said, counted, instead }: ScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>('starting');
@@ -94,7 +101,8 @@ export function Scanner({ open, expect, title, onResult, onClose, continuous = f
     let interval: number | undefined;
     let done = false; // a single read wins; later frames are ignored
     let lastMismatchAt = 0;
-    let lastRead = { value: '', at: 0 };
+    // When each code was last in view: a label often carries several, and all of them are read in every picture.
+    const inView = new Map<string, number>();
     const restoreTo = document.activeElement as HTMLElement | null;
 
     const stop = () => {
@@ -194,12 +202,13 @@ export function Scanner({ open, expect, title, onResult, onClose, continuous = f
             if (value && keepOpen.current) {
               // Kept open: sent, and the next label looked for. The same one still in view is not read twice.
               const now = Date.now();
-              if (value === lastRead.value && now - lastRead.at < SAME_LABEL_MS) continue;
-              lastRead = { value, at: now };
-              signal('ok');
+              const before = inView.get(value);
+              inView.set(value, now);
+              if (before !== undefined && now - before < SAME_LABEL_MS) continue;
+              const came = cb.current.onResult(value);
               setMismatch(null);
+              if (came !== 'quiet') signal(came === 'wrong' ? 'error' : 'ok');
               setReads((n) => n + 1);
-              cb.current.onResult(value);
               continue;
             }
             if (value) {
@@ -256,7 +265,7 @@ export function Scanner({ open, expect, title, onResult, onClose, continuous = f
           {continuous ? (
             <div class="scanner__more">
               <p class="scanner__count" aria-live="polite">
-                {reads ? t('common.scan.count', { count: reads }) : t('common.scan.next')}
+                {counted ?? (reads ? t('common.scan.count', { count: reads }) : t('common.scan.next'))}
               </p>
               <button type="button" class="btn btn--primary" onClick={onClose}>
                 <span>{t('common.scan.done')}</span>
@@ -282,7 +291,7 @@ export function Scanner({ open, expect, title, onResult, onClose, continuous = f
             {phase === 'denied' ? t('common.scan.blockedHow') : t('common.scan.needsConnectionHow')}
           </p>
           <button type="button" class="btn btn--primary btn--full" onClick={onClose}>
-            <span>{t('common.scan.typeInstead')}</span>
+            <span>{instead ?? t('common.scan.typeInstead')}</span>
           </button>
         </div>
       ) : null}

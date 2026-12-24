@@ -14,6 +14,7 @@ import { incotermEntry } from '../../foundation/incoterms/catalogue';
 import { NoteArchiveService } from './note-archive.service';
 import { consigneeDocId } from './note-archive.types';
 import { NotificationService } from './notification.service';
+import { ownPackingListOf } from './own-packing-list';
 import { exceptionViewsOf, stillExpectedOf } from './receiving';
 import { day, noticeOf, number, said, type Said } from './notice-words/say';
 import { Site, SiteService } from './site.service';
@@ -118,6 +119,7 @@ export class InboundService implements OnModuleInit {
       from: this.fromOf(f),
       ...(f.packages ? { packages: f.packages } : {}),
       ...(f.packaging ? { packaging: f.packaging } : {}),
+      ...(f.ownPackingList ? { ownPackingList: ownPackingListOf(f) } : {}),
       ...(exceptions.length ? { exceptions, stillExpected: closing ? 0 : stillExpectedOf(exceptions) } : {}),
       ...(closing ? { closed: { how: closing.how, ...(closing.note ? { note: closing.note } : {}), at: closing.at, by: closing.by } } : {}),
       ...this.copyAndClaimOf(f, now),

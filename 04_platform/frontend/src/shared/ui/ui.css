@@ -4692,6 +4692,19 @@ a.btn {
   gap: 8px;
 }
 
+/* A packing list being attached: how it may be given, on the whole width in a console too. */
+.pkgs__add {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+/* The labels of a load being scanned: the button, how far it is, and a package that belongs elsewhere. */
+.scanpk {
+  display: grid;
+  gap: 8px;
+}
+
 .pkgs__size {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

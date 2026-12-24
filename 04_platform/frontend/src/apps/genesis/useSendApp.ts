@@ -517,6 +517,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
     try {
       const url = new URL(location.href);
       url.searchParams.delete('track');
+      url.searchParams.delete('p'); // which package the label is on (packageScan.ts): the same page for each of them
       history.replaceState(null, '', url.toString());
     } catch {
       /* the track still runs; it may re-run on a reload */

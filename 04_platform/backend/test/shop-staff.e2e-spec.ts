@@ -360,6 +360,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         'GET sbg/dispatch/freight/:id/package-labels', 'GET sbg/dispatch/freight/:id/package-labels.html', 'GET sbg/dispatch/freight/:id/package-labels.zpl',
         // 2026-12-24 — and its packing list, which goes in the pouch on the first package.
         'GET sbg/dispatch/freight/:id/packing-list.html',
+        // 2026-12-24 — …and the packing list its sender attached: read at the counter, attached and taken off by the shop's own account.
+        'GET sbg/dispatch/freight/:id/packing-list/own',
         // round 19 — a load's package scanned into a counter's box: its load, if the shop may open it
         'GET sbg/dispatch/find-load',
         // round 32 — a store parcel's GS1 barcode scanned into a parcel's box: the parcel, if this shop handles it

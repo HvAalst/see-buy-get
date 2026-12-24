@@ -41,6 +41,8 @@ import { TelemetryService } from './telemetry.service';
 import { RO_SIGNAL_LOST_MIN, type TransportTelemetrySession } from './telemetry.types';
 import { refused } from './notice-words/refuse';
 import { KIND_ENGLISH, briefOf, volumeOf } from './packing';
+import { ownPackingListLine } from './own-packing-list';
+import { scannedAtDeliveryWords, scannedAtPickupWords } from './package-scan';
 
 /**
  * Builds the consignment note for a load from what the network knows (see consignment-note.types.ts), renders it as
@@ -204,6 +206,9 @@ export class ConsignmentNoteService implements OnModuleInit {
     // The container the goods ride in is the first mark: the seals on its door are recorded against its number (ISO 17712).
     const marks = [...(f.containerNo ? [`Container ${f.containerNo}`] : []), ...(f.labelled ? [labelMark(f)] : []), ...ownMarks(f), ...(this.codes?.codesFor(f.freightId)?.codes.map((c) => `SSCC ${c}`) ?? [])];
     if (hasPackingList(f)) documents.push(`Packing list, ${f.packages} package${f.packages === 1 ? '' : 's'}`);
+    // 2026-12-24 — …and the one its sender already had, attached to the load.
+    const ownList = ownPackingListLine(f);
+    if (ownList) documents.push(ownList);
     if (f.loadSafety?.securementPhotoRef) documents.push(`Photo of the secured load (${f.loadSafety.securementPhotoRef})`);
     if (f.tempReadings?.length) documents.push(`Temperature log, ${f.tempReadings.length} reading(s)`);
     if (f.unloadReport) documents.push(`Unload report, ${f.unloadReport.confirmed.length} item(s) confirmed`);
@@ -328,9 +333,9 @@ export class ConsignmentNoteService implements OnModuleInit {
       confirmations: {
         // B2 — for a business, the person who posted it, for the business: its DID is everybody's in it.
         sender: { by: agentConfirmation(f.postedByName, agent, sender), at: f.createdAt, how: 'Confirmed electronically at posting' },
-        ...(f.pickedUpAt && (carried ?? carrier) ? { carrier: { by: (carried ?? carrier)!.driverName ?? (carried ?? carrier)!.name, at: f.pickedUpAt, how: `Confirmed electronically at taking over, after the load-safety check${f.countedAtPickup !== undefined && !f.airTerminal ? `; ${f.countedAtPickup} package${f.countedAtPickup === 1 ? '' : 's'} counted` : ''}${noSignal(f.pickupReceivedAt)}` } } : {}),
+        ...(f.pickedUpAt && (carried ?? carrier) ? { carrier: { by: (carried ?? carrier)!.driverName ?? (carried ?? carrier)!.name, at: f.pickedUpAt, how: `Confirmed electronically at taking over, after the load-safety check${f.countedAtPickup !== undefined && !f.airTerminal ? `; ${f.countedAtPickup} package${f.countedAtPickup === 1 ? '' : 's'} counted` : ''}${scannedAtPickupWords(f.scans?.pickup)}${noSignal(f.pickupReceivedAt)}` } } : {}),
         ...(f.proofOfDelivery
-          ? { consignee: { by: f.proofOfDelivery.receiverName, at: f.proofOfDelivery.at, how: `${f.proofOfDelivery.photoRef ? 'Received in person; name recorded by the driver at delivery, with a photo of the goods as delivered' : 'Received in person; name recorded by the driver at delivery'}${noSignal(f.deliveryReceivedAt)}`, ...(f.proofOfDelivery.remarks ? { remarks: `Receiver’s remarks: ${f.proofOfDelivery.remarks}` } : {}), ...(f.proofOfDelivery.exceptions?.length ? { reservations: `Received with reservations: ${exceptionsInWords(f.proofOfDelivery.exceptions)}` } : {}) } }
+          ? { consignee: { by: f.proofOfDelivery.receiverName, at: f.proofOfDelivery.at, how: `${f.proofOfDelivery.photoRef ? 'Received in person; name recorded by the driver at delivery, with a photo of the goods as delivered' : 'Received in person; name recorded by the driver at delivery'}${scannedAtDeliveryWords(f.scans?.delivery)}${noSignal(f.deliveryReceivedAt)}`, ...(f.proofOfDelivery.remarks ? { remarks: `Receiver’s remarks: ${f.proofOfDelivery.remarks}` } : {}), ...(f.proofOfDelivery.exceptions?.length ? { reservations: `Received with reservations: ${exceptionsInWords(f.proofOfDelivery.exceptions)}` } : {}) } }
           : f.deliveredAt
             ? { consignee: { by: 'Receiver — confirmation not recorded', at: f.deliveredAt, how: 'Delivery recorded by the carrier with the unload report; the receiver’s own confirmation is not yet part of this note' } }
             : {}),
