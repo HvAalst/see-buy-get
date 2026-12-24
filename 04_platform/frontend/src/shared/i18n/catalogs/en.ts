@@ -924,6 +924,7 @@ export const en = {
   'common.scan.kind.load': 'load label',
   'common.scan.kind.pair': 'new phone',
   'common.scan.kind.note': 'checking a consignment note',
+  'common.scan.kind.screen': 'screen on the wall',
   'common.scan.kind.other': 'something else',
   'common.scan.wrongKind': 'That code is for: {got}. Scan the code for: {want}.',
   'common.scan.pointAt': 'Point the camera at the code.',

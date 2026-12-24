@@ -190,6 +190,7 @@ export function HomeScreen({ business, actions, client }: { business: BusinessVi
             <GoRow key={s} section={s} actions={actions} />
           ))}
           <GoRow section="people" actions={actions} />
+          {sectionsFor(business.activities).includes('screens') ? <GoRow section="screens" actions={actions} /> : null}
           <GoRow section="details" actions={actions} />
         </div>
       </section>
@@ -210,6 +211,7 @@ const GO: Record<Exclude<Section, 'home'>, { label: MessageKey; sub: MessageKey 
   yard: { label: 'business.nav.yard', sub: 'business.home.go.yard' },
   inbound: { label: 'business.nav.inbound', sub: 'business.home.go.inbound' },
   people: { label: 'business.nav.people', sub: 'business.home.go.people' },
+  screens: { label: 'screens.name', sub: 'business.screens.lede' },
   details: { label: 'business.nav.details', sub: 'business.home.go.details' },
 };
 

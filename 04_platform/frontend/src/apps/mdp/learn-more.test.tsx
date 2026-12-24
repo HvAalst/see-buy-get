@@ -8,8 +8,9 @@ import './english';
 import { bagPlaces, carrierHolds, hubLevelOf } from './hubRules';
 import { CarriersCard } from './screens/CarriersCard';
 import { HubLevelCard } from './screens/HubLevelCard';
-import { LearnMoreSheet, type LearnStep } from './screens/LearnMore';
-import { EXAMPLE_CODE } from './screens/WallGuide';
+import { LearnMoreSheet, type LearnStep } from '../../shared/tv/LearnMore';
+import { EXAMPLE_CODE } from '../../shared/tv/ScreenGuide';
+import { tvAddress, tvCodeSaid } from '../../shared/tv/tvCode';
 import { WallScreensCard } from './screens/WallScreensCard';
 import type { WallScreensView } from './wallScreen';
 
@@ -27,7 +28,7 @@ const settle = async (rounds = 6) => {
 };
 const next = () => tap(withText(document.body, 'button', t('common.next')));
 const back = () => tap(withText(document.body, 'button', t('common.back')));
-const stepSaid = (at: number, total: number) => t('mdp.learn.stepOf', { at, total });
+const stepSaid = (at: number, total: number) => t('screens.learn.stepOf', { at, total });
 const byLabel = (label: string) => document.body.querySelector(`[aria-label="${label}"]`) as HTMLElement | null;
 
 /** A stand-in for the Hub app's server: answers the reads it is given by path, and counts every call. */
@@ -68,7 +69,7 @@ describe('the step-through, as a part', () => {
     expect(body()).toContain(stepSaid(1, 3));
     expect(body()).toContain('First');
     expect(withText(document.body, 'button', t('common.back'))).toBeUndefined();
-    expect(body()).not.toContain(t('mdp.learn.example'));
+    expect(body()).not.toContain(t('screens.learn.example'));
     expect(withText(document.body, 'button', 'The action')).toBeUndefined();
     // One dot is here: larger and filled, by its own class — never by a colour alone, and the step is said in words beside it.
     expect(document.body.querySelectorAll('.learn__dot')).toHaveLength(3);
@@ -76,7 +77,7 @@ describe('the step-through, as a part', () => {
     await next();
     expect(body()).toContain(stepSaid(2, 3));
     expect(body()).toContain('drawing two');
-    expect(body()).toContain(t('mdp.learn.example'));
+    expect(body()).toContain(t('screens.learn.example'));
     expect(body()).toContain('nothing kept');
     await back();
     expect(body()).toContain(stepSaid(1, 3));
@@ -96,7 +97,7 @@ describe('wall screens: learn more', () => {
     most,
   });
 
-  it('the card: no paragraph, "Learn more" beside "Pair a wall screen"; the example calls no server; the last step opens the real pairing', async () => {
+  it('the card: no paragraph, "Learn more" beside "Connect a screen"; the example calls no server; the last step opens the real thing', async () => {
     const reduce = window.matchMedia;
     window.matchMedia = ((q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener: () => undefined, removeEventListener: () => undefined })) as never;
     try {
@@ -104,29 +105,33 @@ describe('wall screens: learn more', () => {
       await act(async () => render(<WallScreensCard sbg={sbg} />, host));
       await settle();
       expect(host.querySelector('.card')?.querySelector('.card__note')).toBeNull();
-      expect(withText(host, 'button', t('mdp.wallScreens.pair'))).toBeDefined();
+      expect(withText(host, 'button', t('screens.connect'))).toBeDefined();
       const before = calls.length;
-      await tap(withText(host, 'button', t('mdp.wallGuide.learnMore')));
+      await tap(withText(host, 'button', t('screens.learnMore')));
       expect(document.body.textContent).toContain(stepSaid(1, 4));
-      expect(byLabel(t('mdp.wallGuide.drawWall'))).not.toBeNull();
+      expect(byLabel(t('screens.guide.drawScreen'))).not.toBeNull();
       await next();
-      // Step 2, on the phone: tap the drawn button, an example code appears — marked "Example".
-      expect(document.body.textContent).toContain(t('mdp.learn.example'));
-      await tap(withText(document.body, 'button', t('mdp.wallScreens.getCode')));
-      expect(document.body.textContent).toContain(EXAMPLE_CODE);
+      // Step 2, on the screen: the address in its browser, then — tapped — the square code and the code under it, marked "Example".
+      expect(byLabel(t('screens.guide.drawScreen'))?.textContent).toContain(tvAddress());
+      expect(document.body.textContent).toContain(t('screens.learn.example'));
+      await tap(withText(document.body, 'button', t('screens.guide.open')));
+      expect(byLabel(t('screens.guide.drawScreen'))?.textContent).toContain(tvCodeSaid(EXAMPLE_CODE));
+      expect(byLabel(t('screens.guide.drawPhone'))).toBeNull();
       await next();
-      // Step 3, on the wall: typed at once (less motion asked for), then the example board.
-      await tap(withText(document.body, 'button', t('mdp.wallScreen.pair')));
+      // Step 3, on the phone: scanned, and at once (less motion asked for) the example board on the drawn screen.
+      await tap(withText(document.body, 'button', t('screens.connect.scan')));
       await settle();
-      expect(byLabel(t('mdp.wallGuide.drawWall'))?.textContent).toContain(t('mdp.wallScreen.named', { name: t('mdp.wallGuide.sampleName') }));
+      expect(byLabel(t('screens.guide.drawScreen'))?.textContent).toContain(t('screens.guide.sample'));
+      expect(byLabel(t('screens.guide.drawScreen'))?.textContent).toContain(t('mdp.wall.toSort'));
       await next();
-      expect(document.body.textContent).toContain(t('mdp.wallGuide.boardMost', { most: 5 }));
+      expect(document.body.textContent).toContain(t('screens.guide.boardMost', { most: 5 }));
+      expect(document.body.textContent).toContain(t('screens.guide.boardSleep'));
       expect(document.body.textContent).toContain(t('mdp.wallGuide.boardUpdate'));
       // The example asked the server nothing.
       expect(calls.length).toBe(before);
-      await tap(withText(document.body, 'button', t('mdp.wallGuide.pairNow')));
+      await tap(withText(document.body, 'button', t('screens.guide.now')));
       await settle();
-      expect(document.getElementById('wall-screen-name')).not.toBeNull();
+      expect(document.getElementById('screen-code')).not.toBeNull();
       expect(document.body.textContent).not.toContain(stepSaid(4, 4));
     } finally {
       window.matchMedia = reduce;
@@ -137,12 +142,12 @@ describe('wall screens: learn more', () => {
     const { sbg } = serverOf({ '/v1/sbg/hub/wall-screens': screens(20, 20) });
     await act(async () => render(<WallScreensCard sbg={sbg} />, host));
     await settle();
-    expect(withText(host, 'button', t('mdp.wallScreens.pair'))).toBeUndefined();
-    await tap(withText(host, 'button', t('mdp.wallGuide.learnMore')));
+    expect(withText(host, 'button', t('screens.connect'))).toBeUndefined();
+    await tap(withText(host, 'button', t('screens.learnMore')));
     for (let i = 0; i < 3; i += 1) await next();
-    expect(document.body.textContent).toContain(t('mdp.wallGuide.boardMost', { most: 20 }));
-    expect(withText(document.body, 'button', t('mdp.wallGuide.pairNow'))).toBeUndefined();
-    expect(document.body.querySelector('.learn__final')?.textContent).toContain(t('mdp.wallScreens.full', { most: 20 }));
+    expect(document.body.textContent).toContain(t('screens.guide.boardMost', { most: 20 }));
+    expect(withText(document.body, 'button', t('screens.guide.now'))).toBeUndefined();
+    expect(document.body.querySelector('.learn__final')?.textContent).toContain(t('screens.full', { most: 20 }));
   });
 });
 
@@ -169,12 +174,12 @@ describe('pallets, cages and crates: learn more', () => {
     expect(document.body.textContent).toContain(holdsSaid({ lengthCm: 120, widthCm: 80, heightCm: 150, maxKg: 1000 }));
     expect(Math.floor(carrierHolds({ lengthCm: 120, widthCm: 80, heightCm: 150, maxKg: 1000 }).holds)).toBe(36);
     const length = t('mdp.carriers.lengthLabel');
-    await tap(byLabel(t('mdp.learn.more', { what: length })) ?? undefined);
-    await tap(byLabel(t('mdp.learn.more', { what: length })) ?? undefined);
+    await tap(byLabel(t('screens.learn.more', { what: length })) ?? undefined);
+    await tap(byLabel(t('screens.learn.more', { what: length })) ?? undefined);
     expect(document.body.textContent).toContain(holdsSaid({ lengthCm: 140, widthCm: 80, heightCm: 150, maxKg: 1000 }));
     // What it may carry brought down far enough: its weight decides.
     const kg = t('mdp.carriers.kgLabel');
-    for (let i = 0; i < 9; i += 1) await tap(byLabel(t('mdp.learn.less', { what: kg })) ?? undefined);
+    for (let i = 0; i < 9; i += 1) await tap(byLabel(t('screens.learn.less', { what: kg })) ?? undefined);
     expect(document.body.textContent).toContain(holdsSaid({ lengthCm: 140, widthCm: 80, heightCm: 150, maxKg: 100 }));
     expect(document.body.textContent).toContain(t('mdp.carriers.boundBy.weight'));
     await next();
@@ -215,12 +220,12 @@ describe('doors and bag size: learn more', () => {
     await next();
     const level = (doors: number) => t(`mdp.level.is.${hubLevelOf({ sortPerDay: 100, people: 2, doors })}` as never);
     expect(document.body.textContent).toContain(t('mdp.levelGuide.levelThen', { level: level(1) }));
-    await tap(byLabel(t('mdp.learn.more', { what: t('mdp.level.doorsLabel') })) ?? undefined);
+    await tap(byLabel(t('screens.learn.more', { what: t('mdp.level.doorsLabel') })) ?? undefined);
     // Two doors: a sort centre, whatever it sorts a day.
     expect(level(2)).toBe(t('mdp.level.is.sort_centre'));
     expect(document.body.textContent).toContain(t('mdp.levelGuide.levelThen', { level: level(2) }));
     expect(byLabel(t('mdp.levelGuide.drawHub', { doors: 2 }))).not.toBeNull();
-    for (let i = 0; i < 5; i += 1) await tap(byLabel(t('mdp.learn.more', { what: t('mdp.level.bagLabel') })) ?? undefined);
+    for (let i = 0; i < 5; i += 1) await tap(byLabel(t('screens.learn.more', { what: t('mdp.level.bagLabel') })) ?? undefined);
     expect(bagPlaces(15)).toBe(2);
     expect(document.body.textContent).toContain(t('mdp.levelGuide.placesThen', { places: bagPlaces(15) }));
     await next();

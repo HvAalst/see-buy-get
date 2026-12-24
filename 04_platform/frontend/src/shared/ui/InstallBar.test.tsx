@@ -65,7 +65,7 @@ describe('the call to install, in every app that installs', () => {
     const vite = readFileSync('vite.config.ts', 'utf8');
     // Proof the list was read: the apps the build makes, less the ones that do not install and the front page.
     const apps = readdirSync(join('src', 'apps'), { withFileTypes: true })
-      .filter((e) => e.isDirectory() && !['home', 'tower', 'business', 'partner'].includes(e.name))
+      .filter((e) => e.isDirectory() && !['home', 'tower', 'business', 'partner', 'tv'].includes(e.name))
       .map((e) => e.name);
     expect(apps.sort()).toEqual(['agent', 'driver', 'fleet', 'genesis', 'mdp', 'vendor']);
     // The console installs for its notices alone (2026-12-05), from a member of staff's Settings, never with this call — a

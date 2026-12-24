@@ -24,7 +24,7 @@ import { HubRoadCard } from './HubRoadCard';
 import { HubBaysCard } from './HubBaysCard';
 import { HubLevelCard } from './HubLevelCard';
 import { HubCutOffsCard } from './HubCutOffsCard';
-import { WallScreensCard } from './WallScreensCard';
+import { WallScreensCard, type ScreenAsk } from './WallScreensCard';
 import { PEOPLE_LIVE } from '../hubLive';
 import { SiteNameSheet } from '../../../shared/SiteNameSheet';
 import { PinOnMap } from '../../../shared/ui/PinOnMap';
@@ -50,6 +50,9 @@ export interface SettingsScreenProps {
   onClockShown?: () => void;
   /** 2026-12-15 — a lesson asked for by a link (a practice round coming back): Learn opens at it. */
   lessonAsk?: LessonAsk | null;
+  /** 2026-12-24 — the code of a television, scanned with the phone's own camera: the sheet that connects it opens with it, once. */
+  screenAsk?: ScreenAsk | null;
+  onScreenShown?: () => void;
 }
 
 /**
@@ -58,7 +61,7 @@ export interface SettingsScreenProps {
  * it serves, its place on the road, its hours, its carriers, its people and its fee. Each card reads what it shows when this
  * screen opens — not every time the floor is looked at. Its people read them; its owner changes them.
  */
-export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, clockAsk, onClockShown, lessonAsk = null }: SettingsScreenProps) {
+export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, clockAsk, onClockShown, lessonAsk = null, screenAsk = null, onScreenShown }: SettingsScreenProps) {
   const t = useT();
   const [priceOpen, setPriceOpen] = useState(false);
   const [nameOpen, setNameOpen] = useState(false);
@@ -179,8 +182,9 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
           </Button>
         </Card>
       ) : null}
-      {/* 2026-12-09 — the screens on the floor that show the wall board by themselves, paired by a code (weakness A2). */}
-      {runs ? <WallScreensCard sbg={sbg ?? null} owner={!state.staff} /> : null}
+      {/* 2026-12-09 — the screens on the floor that show the wall board by themselves (weakness A2); 2026-12-24 — connected by the
+          code they show. A clerk who scanned one is told who connects it. */}
+      {runs ? <WallScreensCard sbg={sbg ?? null} owner={!state.staff} asked={screenAsk} {...(onScreenShown ? { onAsked: onScreenShown } : {})} /> : screenAsk ? <Note tone="info" icon="info" title={t('mdp.wallScreens.clerk')} /> : null}
       {/* 2026-12-08 — who did how much on the floor (hub plan part 7, D8): everybody's for the owner and supervisors, a clerk's own. */}
       <PeopleCountsCard sbg={sbg ?? null} mdpId={hub?.mdpId} />
       {/* 2026-12-14 — the hub's lessons, for its owner and each person on its floor as themselves (training, slice 2). */}

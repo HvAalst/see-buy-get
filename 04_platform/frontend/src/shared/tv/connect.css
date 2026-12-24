@@ -1,0 +1,334 @@
+/*
+ * 2026-12-24 — A SCREEN CONNECTED FROM THE PHONE (shared/tv/): the looks of the sheet that connects one, of the step-through that
+ * teaches it — moved here from the Hub app's own sheet (2026-12-09), as the Business app draws both now too — and of the button that
+ * gives a board the whole screen. Imported by the parts that draw them.
+ */
+
+/*
+ * 2026-12-09 — "LEARN MORE", THE SHARED STEP-THROUGH (LearnMore.tsx; the owner): the step said in words, with dots that
+ * differ in shape and fill — the one here larger and filled, the rest an outline — never a colour alone; the drawing's own panel;
+ * the numbers an example changes, with − and + beside them. Drawn in the design system's own colours, no picture downloaded.
+ */
+.learn__where {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+}
+
+.learn__stepof {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.learn__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.learn__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--navy);
+  background: transparent;
+}
+
+.learn__dot--here {
+  width: 16px;
+  height: 16px;
+  background: var(--navy);
+}
+
+.learn__example {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--tx2);
+}
+
+.learn__tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 2px dashed var(--navy);
+  border-radius: var(--r-ctl);
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.learn__stage {
+  margin: 0 0 12px;
+  padding: 16px;
+  border-radius: var(--r-card);
+  background: var(--panel);
+  color: var(--navy);
+}
+
+.learn__h {
+  margin: 4px 0 6px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.learn__list {
+  margin: 0 0 12px;
+  padding-inline-start: 20px;
+  list-style: disc;
+  display: grid;
+  gap: 6px;
+  font-size: 16px;
+}
+
+.learn__final {
+  margin-top: 12px;
+}
+
+.learn__result {
+  margin: 8px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.learn__stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--bd);
+}
+
+.learn__steplabel {
+  font-size: 15px;
+}
+
+.learn__stepctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.learn__stepbtn {
+  min-width: 44px;
+  min-height: 44px;
+  border: 2px solid var(--navy);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--navy);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.learn__stepbtn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.learn__stepval {
+  min-width: 3.5em;
+  text-align: center;
+  font-size: 17px;
+}
+
+.learn__nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* The screens' drawing (ScreenGuide.tsx): the screen on the wall, on its stand, and the phone beside it; its two buttons the example's own. */
+.wallguide__stage {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  align-items: end;
+  gap: 16px;
+  padding-bottom: 16px;
+}
+
+.wallguide__wall {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8px;
+  border: 6px solid var(--navy);
+  border-radius: 6px;
+  background: var(--appbg);
+  color: var(--navy);
+  font-size: 12px;
+}
+
+.wallguide__wall::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 40%;
+  inset-inline-end: 40%;
+  bottom: -16px;
+  height: 8px;
+  border-radius: 0 0 4px 4px;
+  background: var(--navy);
+}
+
+.wallguide__phone {
+  aspect-ratio: 9 / 16;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border: 4px solid var(--navy);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--navy);
+  font-size: 11px;
+  text-align: center;
+}
+
+.wallguide__board,
+.wallguide__form {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.wallguide__blank {
+  height: 100%;
+  min-height: 40px;
+}
+
+.wallguide__label {
+  font-weight: 800;
+}
+
+.wallguide__small {
+  font-size: 11px;
+  color: var(--tx2);
+}
+
+.wallguide__bar {
+  display: block;
+  height: 10px;
+  border-radius: 3px;
+  border: 1px solid var(--navy);
+  background: var(--card);
+}
+
+.wallguide__bar--long {
+  width: 90%;
+}
+
+.wallguide__bar--mid {
+  width: 65%;
+}
+
+.wallguide__bar--short {
+  width: 40%;
+}
+
+.wallguide__box {
+  min-height: 1.6em;
+  padding: 2px 6px;
+  border: 1px solid var(--navy);
+  border-radius: 4px;
+  background: var(--card);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.wallguide__code {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.wallguide__row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--bd);
+  border-radius: 4px;
+}
+
+.wallguide__tap {
+  min-height: 36px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--navy);
+  color: var(--card);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.wallguide__tap:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* A square code in the drawn screen, and the address in its browser's bar. */
+.wallguide__code2d {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.wallguide__ok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-weight: 800;
+}
+
+/* The code the screen shows, large, to hold beside the screen's own: two fours, read across a room. */
+.tvconnect__code {
+  margin: 8px 0 4px;
+  padding: 12px 8px;
+  border: 2px dashed var(--navy);
+  border-radius: var(--r-card);
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--navy);
+}
+
+.tvconnect__type {
+  letter-spacing: 0.12em;
+}
+
+/* The whole screen for a board: large enough for a remote's pointer, and to read where it stands. */
+.tvfull {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 18px;
+  border: 2px solid var(--navy);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--navy);
+  font: inherit;
+  font-size: clamp(16px, 1.4vw, 26px);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tvfull:focus-visible {
+  outline: 4px solid var(--navy);
+  outline-offset: 3px;
+}

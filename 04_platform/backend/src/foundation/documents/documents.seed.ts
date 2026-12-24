@@ -254,6 +254,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, { title: string; body: string;
       '- In the SeeBuyGet Send app: your last five tracking keys, and the contacts you invited.',
       '- Your choices: language, map or plan, light or dark help, the tips you closed, and whether you were asked about notifications.',
       '- Which parts of a lesson you walked through on this phone, so that the next part is offered first. It is not sent to SeeBuyGet.',
+      '- On a television or a computer that a hub or a business connected as a screen: the key of that screen, which opens its board and nothing else, until the screen is taken off. No person’s name or price is on the board.',
       '- A random number for this browser, sent when a shop signs up, so SeeBuyGet knows the shop’s own phone.',
       '- The SeeBuyGet app itself — its pages, styles, fonts and pictures — so it opens fast and without signal. None of your data is in it.',
       '',

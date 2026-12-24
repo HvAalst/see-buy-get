@@ -767,6 +767,7 @@ export const words: Record<string, string> = {
   "common.scan.kind.load": "የጭነት መለያ",
   "common.scan.kind.pair": "አዲስ ስልክ",
   "common.scan.kind.note": "የጭነት ሰነድ ማረጋገጫ",
+  "common.scan.kind.screen": "የግድግዳ ስክሪን",
   "common.scan.kind.other": "ሌላ ነገር",
   "common.scan.wrongKind": "ያ ኮድ ለ፦ {got} ነው። የዚህን ኮድ ይቃኙ፦ {want}።",
   "common.scan.pointAt": "ካሜራውን ወደ ኮዱ ያዙሩ።",

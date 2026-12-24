@@ -1,3 +1,4 @@
+import { VERSION_ASK_MS } from '../../shared/versionFile';
 import type { WallBoardView } from './wallScreen';
 
 /*
@@ -26,7 +27,7 @@ export const WALL_QUIET_TO_MIN = 4 * 60;
 /** No reload while the floor showed work this recently. */
 export const WALL_WORK_QUIET_MS = 15 * 60_000;
 /** How often the screen asks whether a new version of the app waits. */
-export const WALL_VERSION_ASK_MS = 60 * 60_000;
+export const WALL_VERSION_ASK_MS = VERSION_ASK_MS;
 /** How often, while a new version waits, the screen looks whether it may take it now (and tries again after one that failed). */
 export const WALL_RELOAD_LOOK_MS = 5 * 60_000;
 /** After a night never still for 15 minutes: the shortest lull the screen takes a new version in, later that day. */
@@ -164,26 +165,6 @@ export function markWallReloaded(day: string | null): void {
   } catch {
     /* a browser that keeps nothing: once a day is then kept by the quiet hour alone */
   }
-}
-
-/** The app's version.json, as a build writes it: { "version": "…" }. */
-export interface AppVersionFile {
-  version?: string;
-}
-
-/** Is a version newer than the page's own waiting, by the version file? Only a file read whole that names another. */
-export function versionFileWaits(own: string, file: AppVersionFile | null): boolean {
-  return Boolean(own && file && typeof file.version === 'string' && file.version && file.version !== own);
-}
-
-/**
- * Reload on the new version, for a browser with no service worker: only once the app's own page answers (with no signal the browser
- * would show its own error page on the wall, so the reload is not tried: the board stays and it is tried again later).
- */
-export async function reloadWithSignal(pageUrl: string, fetchFn: typeof fetch, reload: () => void): Promise<void> {
-  const r = await fetchFn(pageUrl, { cache: 'no-store' });
-  if (!r.ok) throw new Error(`the page answered ${r.status}`);
-  reload();
 }
 
 /** Did the board move between two reads: parcels to sort, or a bag on the floor changed? Work, as the live view's "floor" is. */

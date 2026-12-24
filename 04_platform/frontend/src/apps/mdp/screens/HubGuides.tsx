@@ -4,7 +4,7 @@ import { useT } from '../../../shared/i18n';
 import { Button, Note } from '../../../shared/ui';
 import { CM, KG } from '../carriers';
 import { bagPlaces, carrierHolds, hubLevelOf, type HubLevelName } from '../hubRules';
-import { LearnMoreSheet, LearnStepper, type LearnStep } from './LearnMore';
+import { LearnMoreSheet, LearnStepper, type LearnStep } from '../../../shared/tv/LearnMore';
 
 type HubLevelView = components['schemas']['HubLevelView'];
 const LEVEL_WORD: Record<HubLevelName, 'mdp.level.is.thin' | 'mdp.level.is.standard' | 'mdp.level.is.sort_centre'> = { thin: 'mdp.level.is.thin', standard: 'mdp.level.is.standard', sort_centre: 'mdp.level.is.sort_centre' };
@@ -120,8 +120,8 @@ export function CarriersGuideSheet({ canAdd, note, onClose, onAddNow }: { canAdd
         key={key}
         label={label}
         value={String(d[key])}
-        lessLabel={t('mdp.learn.less', { what: label })}
-        moreLabel={t('mdp.learn.more', { what: label })}
+        lessLabel={t('screens.learn.less', { what: label })}
+        moreLabel={t('screens.learn.more', { what: label })}
         onLess={() => change(key, -by)}
         onMore={() => change(key, by)}
         atLeast={d[key] <= b.min}
@@ -135,7 +135,7 @@ export function CarriersGuideSheet({ canAdd, note, onClose, onAddNow }: { canAdd
     {
       id: 'holds',
       title: t('mdp.carriersGuide.holdsTitle'),
-      example: t('mdp.learn.nothingSaved'),
+      example: t('screens.learn.nothingSaved'),
       drawing: <DrawnSides d={d} />,
       body: (
         <>
@@ -240,7 +240,7 @@ export function LevelGuideSheet({ view, canChange, onClose, onChangeNow }: { vie
     {
       id: 'why',
       title: t('mdp.levelGuide.whyTitle'),
-      example: t('mdp.learn.nothingSaved'),
+      example: t('screens.learn.nothingSaved'),
       drawing: (
         <div class="levelguide__pair">
           <DrawnHub doors={doors} />
@@ -257,8 +257,8 @@ export function LevelGuideSheet({ view, canChange, onClose, onChangeNow }: { vie
           <LearnStepper
             label={doorsLabel}
             value={String(doors)}
-            lessLabel={t('mdp.learn.less', { what: doorsLabel })}
-            moreLabel={t('mdp.learn.more', { what: doorsLabel })}
+            lessLabel={t('screens.learn.less', { what: doorsLabel })}
+            moreLabel={t('screens.learn.more', { what: doorsLabel })}
             onLess={() => setDoors((n) => Math.max(DOORS.min, n - 1))}
             onMore={() => setDoors((n) => Math.min(DOORS.max, n + 1))}
             atLeast={doors <= DOORS.min}
@@ -267,8 +267,8 @@ export function LevelGuideSheet({ view, canChange, onClose, onChangeNow }: { vie
           <LearnStepper
             label={bagLabel}
             value={String(units)}
-            lessLabel={t('mdp.learn.less', { what: bagLabel })}
-            moreLabel={t('mdp.learn.more', { what: bagLabel })}
+            lessLabel={t('screens.learn.less', { what: bagLabel })}
+            moreLabel={t('screens.learn.more', { what: bagLabel })}
             onLess={() => setUnits((n) => Math.max(bag.min, n - 1))}
             onMore={() => setUnits((n) => Math.min(bag.max, n + 1))}
             atLeast={units <= bag.min}

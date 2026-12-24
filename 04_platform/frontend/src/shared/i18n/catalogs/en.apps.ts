@@ -35,6 +35,8 @@ import { enNowWith } from './en.now-with';
 import { enLearn } from './en.learn';
 import { enReturns } from './en.returns';
 import { enShopWeek } from './en.shop-week';
+import { enScreens } from './en.screens';
+import { enTv } from './en.tv';
 
 export const enApps = {
   ...enAgent,
@@ -71,4 +73,7 @@ export const enApps = {
   ...enReturns,
   // 2026-12-17 — a shop's whole week of opening hours, said by the Send app and the public site alike (shared/ui/ShopWeek.tsx).
   ...enShopWeek,
+  // 2026-12-24 — a screen connected from the phone, said by the Hub and Business apps and the page a television opens (apps/tv).
+  ...enScreens,
+  ...enTv,
 };

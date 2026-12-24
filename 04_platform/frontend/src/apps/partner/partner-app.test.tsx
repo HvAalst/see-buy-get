@@ -353,7 +353,7 @@ describe('wired', () => {
     expect(read('apps', 'tower', 'screens', 'CompanyRecordScreen.tsx')).toMatch(/<PartnerPeopleFold entityId=\{entityId\} load=\{\(id, ask\) => client\.api\.partnerMembers\(id, ask\)\} add=\{\(id, phone, name\) => client\.api\.invitePartnerMember\(id, phone, name\)\} remove=\{\(id, memberId\) => client\.api\.removePartnerMember\(id, memberId\)\} staff=\{reader === 'operator'\} \/>/);
     expect(read('shared', 'ui', 'AppLauncher.tsx')).toMatch(/\{ id: 'partner', path: 'partner\/', name: 'launcher\.app\.partner' \}/);
     expect(read('apps', 'home', 'logic.ts')).toMatch(/\{ id: 'partner', key: 'glos-partner-did', href: '\/partner\/', icon: 'wallet' \}/);
-    expect(readFileSync('Caddyfile', 'utf8')).toMatch(/@app path_regexp app \^\/\(driver\|agent\|send\|fleet\|mdp\|vendor\|business\|partner\)\//);
+    expect(readFileSync('Caddyfile', 'utf8')).toMatch(/@app path_regexp app \^\/\(driver\|agent\|send\|fleet\|mdp\|vendor\|business\|partner\|tv\)\//);
     expect(readFileSync('scripts/push-sw.js', 'utf8')).toMatch(/'\/partner\/'/);
   });
 

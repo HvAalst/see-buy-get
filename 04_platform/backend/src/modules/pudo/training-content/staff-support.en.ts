@@ -77,6 +77,7 @@ export const en: TrainingWords = {
       steps: [
         'A company asks you to do something of its own: tell them where it is in their own app.',
         'If they cannot get in, help them sign in first.',
+        'A hub or a business asks how to put its board on a television: it opens seebuyget.com/tv there and scans the square code from its own app. Never take such a code from them to connect it yourself.',
       ],
       remember: 'Read, explain and help a company in; never act for it.',
     },

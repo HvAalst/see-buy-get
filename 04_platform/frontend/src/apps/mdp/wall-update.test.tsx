@@ -5,7 +5,8 @@ import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import type { Result, SbgError } from '../../lib/sbg';
 import './english';
-import { PairedWall, useVersionFile } from './screens/PairedWall';
+import { reloadWithSignal, useVersionFile, versionFileWaits } from '../../shared/versionFile';
+import { PairedWall } from './screens/PairedWall';
 import { keepWallScreen, type WallBoardView, type WallScreenApi } from './wallScreen';
 import {
   boardMoved,
@@ -19,8 +20,6 @@ import {
   minutesOnClock,
   nightAfterLook,
   NO_NIGHT,
-  reloadWithSignal,
-  versionFileWaits,
   wallBoardKept,
   wallMayReload,
   wallReloadedOn,
@@ -67,7 +66,6 @@ function wallServer(view: WallBoardView = BOARD) {
   let down = false;
   let board = view;
   const api: WallScreenApi = {
-    claim: () => (calls.push('claim'), no(403)),
     session: (key) => (calls.push('session'), key === KEY ? ok({ screenId: 'wsc_1', hubName: 'Juja Hub', screenName: 'Loading dock', token: { access_token: 'tok-wall' } }) : no(401)),
     board: () => (calls.push('board'), down ? no(503) : ok(board)),
   };
@@ -268,7 +266,7 @@ describe('the screen on the wall, with a new version waiting', () => {
   });
 
   const show = async (server: ReturnType<typeof wallServer>, update: WallUpdate, live = liveServer()) => {
-    await act(async () => render(<PairedWall asked={null} api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live.fetchFn} onLeave={() => undefined} update={update} />, host));
+    await act(async () => render(<PairedWall api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live.fetchFn} onOff={() => undefined} update={update} />, host));
     await settle();
     return live;
   };
@@ -320,7 +318,7 @@ describe('the screen on the wall, with a new version waiting', () => {
     await act(async () => live.tell(['floor']));
     await wait(1_300);
     await settle();
-    await act(async () => render(<PairedWall asked={null} api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live.fetchFn} onLeave={() => undefined} update={update} />, host));
+    await act(async () => render(<PairedWall api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live.fetchFn} onOff={() => undefined} update={update} />, host));
     await wait(200);
     expect(take).toBe(false);
 
@@ -333,7 +331,7 @@ describe('the screen on the wall, with a new version waiting', () => {
     await act(async () => live2.tell(['cutoffs']));
     await wait(1_300);
     await settle();
-    await act(async () => render(<PairedWall asked={null} api={moving.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live2.fetchFn} onLeave={() => undefined} update={v2.update} />, host));
+    await act(async () => render(<PairedWall api={moving.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live2.fetchFn} onOff={() => undefined} update={v2.update} />, host));
     await wait(200);
     expect(v2.tries()).toBe(0);
   });
@@ -385,7 +383,7 @@ describe('the screen on the wall, with a new version waiting', () => {
       await wait(120);
     };
     await workAt('03:30');
-    await act(async () => render(<PairedWall asked={null} api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live.fetchFn} onLeave={() => undefined} update={update} />, host));
+    await act(async () => render(<PairedWall api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live.fetchFn} onOff={() => undefined} update={update} />, host));
     await wait(120);
     expect(tries).toBe(0);
     await lookAt('03:38');

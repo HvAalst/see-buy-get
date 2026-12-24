@@ -95,6 +95,16 @@ export const en: TrainingWords = {
       ],
       remember: 'With no signal, keep sorting, and let the driver wait for the signal before a bag leaves.',
     },
+    wall: {
+      title: 'A screen on the wall',
+      body: 'A television or a computer on the wall can show the floor to everybody: the bays, the bags and the next cut-offs. Nobody signs in on it, and nothing can be done from it. The hub’s owner or a supervisor connects it with the phone.',
+      steps: [
+        'On the screen, open its internet browser and go to seebuyget.com/tv. It shows a square code.',
+        'In “Hub settings”, under “Wall screens”, tap “Connect a screen” and scan the code. Check that the screen shows the same code, give it its name and tap “Connect this screen”.',
+        'Save the page on the screen as a bookmark: from then on the board opens with one press.',
+      ],
+      remember: 'Connect only a screen you are standing in front of, never a code somebody sent you.',
+    },
   },
   scenes: {
     seal: {
@@ -332,6 +342,15 @@ export const en: TrainingWords = {
         keep: 'Keep it on your floor.',
       },
       why: 'It is offered to drivers by itself when there is room, and your bell tells you. A driver would otherwise arrive at a hub with no room.',
+    },
+    screen: {
+      ask: 'Somebody sends you a photo of a square code and asks you to connect it as a wall screen of your hub. What do you do?',
+      options: {
+        connect: 'Connect it: a wall screen shows no names, so nothing can go wrong.',
+        refuse: 'Do not connect it: you are not standing in front of that screen.',
+        later: 'Connect it now, and take it off again at the end of the day.',
+      },
+      why: 'Whoever has that screen would read your floor from wherever they are. A screen at your hub shows a code of its own.',
     },
   },
 };

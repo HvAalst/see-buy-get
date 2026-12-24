@@ -89,6 +89,16 @@ export const sw: TrainingWords = {
       ],
       remember: 'Bila mtandao, endelea kupanga, na mwache dereva asubiri mtandao kabla mfuko haujaondoka.',
     },
+    wall: {
+      title: 'Skrini ukutani',
+      body: 'Televisheni au kompyuta ukutani inaweza kuonyesha sakafu kwa kila mtu: sehemu, mifuko na nyakati zijazo za mwisho. Hakuna anayeingia juu yake, na hakuna kinachoweza kufanywa kutoka kwake. Mmiliki wa kituo au msimamizi huiunganisha kwa simu.',
+      steps: [
+        'Kwenye skrini, fungua kivinjari chake cha intaneti na uende seebuyget.com/tv. Itaonyesha msimbo wa mraba.',
+        'Katika “Mipangilio ya kituo”, chini ya “Skrini za ukutani”, gusa “Unganisha skrini” na uchanganue msimbo. Hakikisha skrini inaonyesha msimbo uleule, ipe jina lake na uguse “Unganisha skrini hii”.',
+        'Hifadhi ukurasa kwenye skrini kama alamisho: tangu hapo ubao hufunguka kwa kubonyeza mara moja.',
+      ],
+      remember: 'Unganisha tu skrini uliyosimama mbele yake, kamwe si msimbo uliotumiwa na mtu.',
+    },
   },
   scenes: {
     seal: {
@@ -326,6 +336,15 @@ export const sw: TrainingWords = {
         keep: 'Uweke sakafuni kwako.',
       },
       why: 'Unatolewa kwa madereva wenyewe nafasi ikipatikana, na kengele yako inakuambia. Vinginevyo dereva angefika kwenye kituo kisicho na nafasi.',
+    },
+    screen: {
+      ask: 'Mtu anakutumia picha ya msimbo wa mraba na kukuomba uuunganishe kama skrini ya ukutani ya kituo chako. Unafanya nini?',
+      options: {
+        connect: 'Unauunganisha: skrini ya ukutani haionyeshi majina, kwa hiyo hakuna kinachoweza kuharibika.',
+        refuse: 'Huuunganishi: husimami mbele ya skrini hiyo.',
+        later: 'Unauunganisha sasa, na kuiondoa tena mwisho wa siku.',
+      },
+      why: 'Aliye na skrini hiyo angesoma sakafu yako popote alipo. Skrini iliyo kituoni kwako huonyesha msimbo wake yenyewe.',
     },
   },
 };

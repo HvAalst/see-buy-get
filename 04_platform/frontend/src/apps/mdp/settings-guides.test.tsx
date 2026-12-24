@@ -29,7 +29,7 @@ const settle = async (rounds = 6) => {
 };
 const next = () => tap(withText(document.body, 'button', t('common.next')));
 const back = () => tap(withText(document.body, 'button', t('common.back')));
-const stepSaid = (at: number, total: number) => t('mdp.learn.stepOf', { at, total });
+const stepSaid = (at: number, total: number) => t('screens.learn.stepOf', { at, total });
 const byLabel = (label: string) => document.body.querySelector(`[aria-label="${label}"]`) as HTMLElement | null;
 const said = () => document.body.textContent ?? '';
 const finalSays = () => document.body.querySelector('.learn__final')?.textContent ?? '';
@@ -77,7 +77,7 @@ describe('bays: learn more', () => {
     expect(said()).toContain(stepSaid(1, 4));
     expect(byLabel(t('mdp.baysGuide.drawFloor'))).not.toBeNull();
     await next();
-    expect(said()).toContain(t('mdp.learn.example'));
+    expect(said()).toContain(t('screens.learn.example'));
     const answer = (bay?: string) => sortSummary(3, { parcelId: 'SBG-1042', toteCode: 'BAG-17', toteId: 'x', fillPct: 40, nextDestination: {}, ...(bay ? { bay } : {}) } as unknown as SortView, t);
     const bay4 = t('mdp.baysGuide.sampleBay', { n: 4 });
     expect(byLabel(t('mdp.baysGuide.drawSort'))?.textContent).toBe(answer(bay4));
@@ -146,7 +146,7 @@ describe('cut-off times: learn more', () => {
     const result = () => document.body.querySelector('.learn__result')?.textContent;
     expect(cutOffMoment(60)).toBe('filling');
     expect(result()).toBe(t('mdp.cutOffsGuide.momentFilling'));
-    const more = () => tap(byLabel(t('mdp.learn.more', { what: t('mdp.cutOffsGuide.nowLabel') })) ?? undefined);
+    const more = () => tap(byLabel(t('screens.learn.more', { what: t('mdp.cutOffsGuide.nowLabel') })) ?? undefined);
     await more();
     await more();
     expect(byLabel(t('mdp.cutOffsGuide.drawTimes'))?.textContent).toContain('15:20');
@@ -248,14 +248,14 @@ describe('the hub counter: learn more', () => {
     expect(result()).toBe(shelfSaid(3, 4));
     expect(document.body.querySelectorAll('.guide__place')).toHaveLength(12);
     const cols = t('mdp.counterGuide.colsLabel');
-    await tap(byLabel(t('mdp.learn.more', { what: cols })) ?? undefined);
+    await tap(byLabel(t('screens.learn.more', { what: cols })) ?? undefined);
     expect(result()).toBe(shelfSaid(3, 5));
     // Ten columns at most: as many as the shelf has colours.
-    for (let i = 0; i < 8; i += 1) await tap(byLabel(t('mdp.learn.more', { what: cols })) ?? undefined);
+    for (let i = 0; i < 8; i += 1) await tap(byLabel(t('screens.learn.more', { what: cols })) ?? undefined);
     expect(result()).toBe(shelfSaid(3, SHELF_COLORS.length));
     // Rows past the six drawn are said in words.
     const rows = t('mdp.counter.rows');
-    for (let i = 0; i < 5; i += 1) await tap(byLabel(t('mdp.learn.more', { what: rows })) ?? undefined);
+    for (let i = 0; i < 5; i += 1) await tap(byLabel(t('screens.learn.more', { what: rows })) ?? undefined);
     expect(said()).toContain(t('mdp.counterGuide.moreRows', { count: 2 }));
     await next();
     await next();

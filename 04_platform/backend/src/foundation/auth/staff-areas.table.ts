@@ -659,7 +659,15 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/hub/wall-screens/:screenId/remove': 'none',
   // 2026-12-10 — the hour its wall screens take a new version, set by the hub's owner.
   'PUT sbg/hub/wall-screens/reload-hour': 'none',
-  'POST sbg/wall-screens/pair': 'none',
+  // 2026-12-24 — a screen at seebuyget.com/tv: its code, whether it is connected, and a business's board for its key. And a business's
+  // screens, connected, changed and taken off by its own people: a company keeps its own record.
+  'POST sbg/tv/ask': 'none',
+  'POST sbg/tv/collect': 'none',
+  'POST sbg/tv/board': 'none',
+  'GET sbg/business/me/screens': 'none',
+  'POST sbg/business/me/screens': 'none',
+  'PUT sbg/business/me/screens/:screenId': 'none',
+  'POST sbg/business/me/screens/:screenId/remove': 'none',
   'POST sbg/wall-screens/session': 'none',
   'GET sbg/wall-screens/board': 'none',
   'GET sbg/mdps/:id/bag-tags': 'none',

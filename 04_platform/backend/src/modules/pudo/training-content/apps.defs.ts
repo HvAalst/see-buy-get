@@ -34,8 +34,9 @@ export const APP_MODULES: readonly TrainingModule[] = [
     def: {
       id: 'hub.floor',
       audience: 'hub',
-      // 2026-12-15 — version 3: a practice round on the Hub app's own screens (apps/mdp/learn).
-      version: 3,
+      // 2026-12-15 — version 3: a practice round on the Hub app's own screens (apps/mdp/learn). 2026-12-24 — version 4: the screen
+      // on the wall, connected from the phone; nobody who passed is asked again.
+      version: 4,
       asksAgainFrom: 1,
       minutes: 8,
       practice: { app: 'mdp', lesson: 'floor' },
@@ -48,6 +49,7 @@ export const APP_MODULES: readonly TrainingModule[] = [
         { id: 'door', icon: 'home', help: 'set-aside-at-the-sort', picture: 'hub.door' },
         { id: 'load', icon: 'badge', help: 'hub-floor-round', picture: 'hub.load' },
         { id: 'signal', icon: 'offline', help: 'hub-no-signal' },
+        { id: 'wall', icon: 'tv', help: 'hub-wall-screen' },
       ],
       scenes: [
         { id: 'seal', options: ['guess', 'again', 'open'], best: 'again', help: 'bag-seals' },
@@ -72,6 +74,7 @@ export const APP_MODULES: readonly TrainingModule[] = [
         { id: 'notplanned', options: ['back', 'report', 'sort'], right: 'sort' },
         { id: 'empties', options: ['keep', 'back', 'driver'], right: 'back' },
         { id: 'waits', options: ['load', 'empty', 'keep'], right: 'keep' },
+        { id: 'screen', options: ['connect', 'refuse', 'later'], right: 'refuse' },
       ],
       draw: 8,
       passPercent: 80,

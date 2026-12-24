@@ -9,14 +9,15 @@ import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guar
 import { hubMay, type HubHand } from './hub-people';
 import { ShopStaffService } from './shop-staff.service';
 import { WallScreenService } from './wall-screen.service';
-import { PairWallScreenDto, SetWallReloadHourDto, WallBoardView, WallPairCodeView, WallPairDto, WallPairedView, WallScreensView, WallScreenView, WallSessionDto, WallSessionView } from './wall-screen.types';
+import { ConnectScreenDto } from './tv.types';
+import { SetWallReloadHourDto, WallBoardView, WallScreensView, WallScreenView, WallSessionDto, WallSessionView } from './wall-screen.types';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 
 /**
  * 2026-12-09 — A HUB'S WALL SCREENS (weakness A2; wall-screen.service.ts). Paired, listed and taken off by the hub's owner or a
  * supervisor on the Hub app — never a clerk, never SeeBuyGet staff (who pass every role check and are refused here by name). A
- * screen pairs with its one-time code and opens a session with its key, both without a sign-in and both counted; the wall board
+ * screen shows its code (tv.controller.ts) and opens a session with its key, both without a sign-in and both counted; the wall board
  * is read by a paired screen and nobody else.
  */
 @Controller('sbg')
@@ -34,13 +35,13 @@ export class WallScreenController {
     return this.walls.list(this.wallHubOf(actor).hubDid);
   }
 
-  /** A one-time code to pair a wall screen under a name, good for ten minutes, once. */
+  /** 2026-12-24 — the code a screen shows at seebuyget.com/tv, scanned or typed here: that screen is this hub's from now on. */
   @Roles('mdp')
   @Post('hub/wall-screens')
   @AtTheCounter()
-  pair(@Body() dto: PairWallScreenDto, @Actor() actor: IntrospectionResult): WallPairCodeView {
+  connect(@Body() dto: ConnectScreenDto, @Actor() actor: IntrospectionResult): WallScreenView {
     const { hubDid, hand } = this.wallHubOf(actor);
-    return this.walls.pair(hubDid, dto.name, byName(hand, actor));
+    return this.walls.connect(hubDid, dto.code, dto.name, byName(hand, actor));
   }
 
   /** A wall screen taken off: its key, its sign-in and its live view end now. Kept in the list, with who took it off. */
@@ -63,17 +64,6 @@ export class WallScreenController {
     const { hubDid, hand } = this.wallHubOf(actor);
     if (!hubMay(hand, 'setWallHour')) throw refused('FORBIDDEN', said('refuse.wallScreen.hourOwner'));
     return this.walls.setReloadHour(hubDid, dto.hour ?? null);
-  }
-
-  /** The wall screen types or opens its pairing code, once: it is given its own key, this once. */
-  @Public()
-  @UseGuards(RateLimitGuard)
-  // 2026-12-09 — 30 a quarter hour, as the session door: a sort centre pairs up to 20 screens from one address. A code is
-  // good once, for 10 minutes, 8 characters of 31: guessing stays out of reach.
-  @RateLimit(30, 15 * 60)
-  @Post('wall-screens/pair')
-  claim(@Body() dto: WallPairDto): WallPairedView {
-    return this.walls.claim(dto.code);
   }
 
   /** The wall screen's key, for a session that opens the wall board and the hub's live view and nothing else. */

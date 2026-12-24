@@ -89,6 +89,16 @@ export const nl: TrainingWords = {
       ],
       remember: 'Zonder signaal sorteer je door, en laat je de chauffeur op signaal wachten voordat een zak vertrekt.',
     },
+    wall: {
+      title: 'Een scherm aan de wand',
+      body: 'Een televisie of een computer aan de wand kan de vloer aan iedereen tonen: de vakken, de zakken en de volgende vertrektijden. Niemand meldt zich erop aan, en er kan niets mee worden gedaan. De eigenaar van de hub of een teamleider koppelt het met de telefoon.',
+      steps: [
+        'Open op het scherm de internetbrowser en ga naar seebuyget.com/tv. Er verschijnt een vierkante code.',
+        'Tik in “Instellingen van de hub”, onder “Wandschermen”, op “Een scherm koppelen” en scan de code. Kijk of het scherm dezelfde code toont, geef het een naam en tik op “Dit scherm koppelen”.',
+        'Bewaar de pagina op het scherm als bladwijzer: vanaf dan opent het bord met één druk op de knop.',
+      ],
+      remember: 'Koppel alleen een scherm waar je voor staat, nooit een code die iemand je stuurde.',
+    },
   },
   scenes: {
     seal: {
@@ -326,6 +336,15 @@ export const nl: TrainingWords = {
         keep: 'Houd hem op je vloer.',
       },
       why: 'Hij wordt vanzelf aan chauffeurs aangeboden als er ruimte is, en je bel laat het je weten. Anders zou een chauffeur aankomen bij een hub zonder ruimte.',
+    },
+    screen: {
+      ask: 'Iemand stuurt je een foto van een vierkante code en vraagt je die als wandscherm van je hub te koppelen. Wat doe je?',
+      options: {
+        connect: 'Koppelen: op een wandscherm staan geen namen, dus er kan niets misgaan.',
+        refuse: 'Niet koppelen: je staat niet voor dat scherm.',
+        later: 'Nu koppelen, en het aan het eind van de dag er weer afhalen.',
+      },
+      why: 'Wie dat scherm heeft, leest jouw vloer mee, waar die ook is. Een scherm bij je hub toont zelf een code.',
     },
   },
 };

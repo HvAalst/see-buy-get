@@ -128,8 +128,12 @@ http://127.0.0.1:9180 {
 		root * /srv/site
 		import static_caching
 
-		@bare path_regexp ^/(driver|agent|send|fleet|mdp|vendor|business|partner)$
+		@bare path_regexp ^/(driver|agent|send|fleet|mdp|vendor|business|partner|tv)$
 		redir @bare {path}/ 308
+
+		# 2026-12-24 — the address a television is opened with (seebuyget.com/tv), typed with a remote: in capitals it is the same.
+		@tvTyped path_regexp ^/(TV|Tv|tV)/?$
+		redir @tvTyped /tv/ 308
 
 		# 2026-11-02 — A SHARE THAT REACHED THE SERVER. An app's share target is a POST its own service worker answers on the
 		# phone (frontend/scripts/push-sw.js); one that arrives here found no worker to catch it — a phone that cleared it, or
@@ -152,7 +156,7 @@ http://127.0.0.1:9180 {
 		}
 
 		# Each app answers any path under its own base with its own shell.
-		@app path_regexp app ^/(driver|agent|send|fleet|mdp|vendor|business|partner)/
+		@app path_regexp app ^/(driver|agent|send|fleet|mdp|vendor|business|partner|tv)/
 		handle @app {
 			try_files {path} {path}/index.html /{re.app.1}/index.html
 			file_server

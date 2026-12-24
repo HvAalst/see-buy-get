@@ -93,17 +93,19 @@ beforeAll(async () => {
 }, 60_000);
 
 describe('the apps that install', () => {
-  it('are every app but the console, which installs for its notices only — the Business app among them, since 2026-11-02', () => {
+  it('are every app but the console, which installs for its notices only, and a television’s page — the Business app among them, since 2026-11-02', () => {
     const apps = readdirSync(join('src', 'apps'), { withFileTypes: true })
       .filter((e) => e.isDirectory() && e.name !== 'tower')
       .map((e) => e.name)
       .sort();
-    expect(apps).toEqual(INSTALLABLE);
+    // 2026-12-24 — a television's page is a bookmark on the television, never installed.
+    expect(apps.filter((a) => a !== 'tv')).toEqual(INSTALLABLE);
     const config = readFileSync('vite.config.ts', 'utf8');
     // Read from each app's own entry: the console's says it installs for its notices; the Business app's installs whole.
     const entry = (id: string) => new RegExp(`\\n  ${id}: \\{([\\s\\S]*?)\\n  \\},`).exec(config)?.[1] ?? '';
     expect(entry('tower')).toMatch(/installable: 'notices'/);
     expect(entry('tower')).toMatch(/desk: true/);
+    expect(entry('tv')).toMatch(/installable: false/);
     expect(entry('business')).toMatch(/base: '\/business\/'/);
     expect(entry('business')).not.toMatch(/installable: (false|'notices')/);
   });

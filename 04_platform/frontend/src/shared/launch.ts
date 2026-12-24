@@ -1,5 +1,6 @@
 import { practiceRun, registerInside, tellOutside } from './learn/practice-boot';
 import { LAUNCH_BESIDE, LAUNCH_NAMES } from './launchNames';
+import { tvCodeOf } from './tv/tvCode';
 
 /**
  * 2026-11-02 — HOW THE APP WAS OPENED (the owner: "make it as native as today can be"; "it should show up in the share
@@ -114,6 +115,12 @@ export interface LaunchIntent {
    * second person, or that somebody should look at, opens it in one tap. Its three-letter code, and nothing else.
    */
   rate?: string;
+  /**
+   * 2026-12-24 — THE CODE A TELEVISION SHOWS (`?screen=K7M2P9QX`), in the Hub and the Business app: its square code scanned with the
+   * phone's own camera opens seebuyget.com/tv, which hands the code to the app its reader works with. Never connected by itself: the
+   * app shows the code beside the screen's own, asks its name, and connects on a tap.
+   */
+  screen?: string;
 }
 
 /** A lesson a link names, and whether its practice round was just done. */
@@ -212,7 +219,8 @@ export function intentOf(href: string): LaunchIntent | null {
   const takeouts = id('takeouts');
   const invoices = id('invoices');
   const rate = /^[A-Za-z]{3}$/.test(p.get('rate')?.trim() ?? '') ? p.get('rate')!.trim().toUpperCase() : undefined;
-  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson && !box && !record && !takeouts && !invoices && !rate) return null;
+  const screen = tvCodeOf(p.get('screen')) ?? undefined;
+  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson && !box && !record && !takeouts && !invoices && !rate && !screen) return null;
   return {
     ...(go ? { go } : {}),
     ...(shared ? { share: shared } : {}),
@@ -237,6 +245,7 @@ export function intentOf(href: string): LaunchIntent | null {
     ...(takeouts ? { takeouts } : {}),
     ...(invoices ? { invoices } : {}),
     ...(rate ? { rate } : {}),
+    ...(screen ? { screen } : {}),
   };
 }
 
@@ -276,6 +285,7 @@ export interface LaunchKinds {
   takeouts: string;
   invoices: string;
   rate: string;
+  screen: string;
 }
 type Kind = keyof LaunchKinds;
 type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
@@ -284,8 +294,8 @@ type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
  * Each kind waits for its own listener (the share helper's catch, 2026-11-02): a share made to a closed app arrives
  * before anybody listens, and must reach the share sheet when it mounts — not whichever listener came first.
  */
-const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set(), box: new Set(), record: new Set(), takeouts: new Set(), invoices: new Set(), rate: new Set() };
-const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [], box: [], record: [], takeouts: [], invoices: [], rate: [] };
+const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set(), box: new Set(), record: new Set(), takeouts: new Set(), invoices: new Set(), rate: new Set(), screen: new Set() };
+const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [], box: [], record: [], takeouts: [], invoices: [], rate: [], screen: [] };
 let started = false;
 
 function deliverKind<K extends Kind>(kind: K, value: LaunchKinds[K] | undefined): void {
@@ -321,6 +331,7 @@ function deliver(intent: LaunchIntent | null): void {
   deliverKind('takeouts', intent.takeouts);
   deliverKind('invoices', intent.invoices);
   deliverKind('rate', intent.rate);
+  deliverKind('screen', intent.screen);
 }
 
 /** Read the address the app was opened at, and the launch queue, once per page. */

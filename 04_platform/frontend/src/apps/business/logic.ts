@@ -4,7 +4,7 @@ import { arrivalWords, crossingWords, passageWords, type When } from '../../shar
 import type { LoadAbout } from '../../shared/launch';
 
 /** Where somebody is in the Business app. */
-export type Section = 'home' | 'desk' | 'loads' | 'runs' | 'parcels' | 'contracts' | 'clients' | 'exports' | 'imports' | 'clearing' | 'yard' | 'inbound' | 'people' | 'details';
+export type Section = 'home' | 'desk' | 'loads' | 'runs' | 'parcels' | 'contracts' | 'clients' | 'exports' | 'imports' | 'clearing' | 'yard' | 'inbound' | 'people' | 'screens' | 'details';
 
 /**
  * WHICH SECTIONS A BUSINESS IS SHOWN — from what it says it does, never from what it is allowed.
@@ -43,6 +43,8 @@ export function sectionsFor(activities: BusinessActivity[], clears = false, appo
     // Inbound, reading A — a business receiving goods at its own places: what is coming in, and the codes its suppliers write.
     ...(has('receiver') ? (['inbound'] as Section[]) : []),
     'people',
+    // 2026-12-24 — its screens: a television at the dock or in the office that shows its loads, for whoever sends or receives them.
+    ...(has('shipper') || has('expeditor') || has('receiver') ? (['screens'] as Section[]) : []),
     'details',
   ];
 }
@@ -65,7 +67,7 @@ const NAV_GROUPS: NavGroup[] = [
   { key: 'shipments', label: 'business.group.shipments', sections: ['home', 'desk', 'loads', 'parcels', 'exports', 'imports', 'clearing'] },
   { key: 'partners', label: 'business.group.partners', sections: ['contracts', 'clients'] },
   { key: 'places', label: 'business.group.places', sections: ['inbound', 'yard'] },
-  { key: 'company', label: 'business.group.company', sections: ['people', 'details'] },
+  { key: 'company', label: 'business.group.company', sections: ['people', 'screens', 'details'] },
 ];
 
 export function navGroupsFor(activities: BusinessActivity[], clears = false, appointedOn: ReadonlyArray<'imports' | 'exports' | 'freight'> = []): NavGroup[] {

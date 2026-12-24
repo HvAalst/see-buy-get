@@ -268,8 +268,8 @@ export function createMdpApi(sbg: SbgClient) {
     bagTags: (mdpId: string, codes: string[]) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/bag-tags', { params: { path: { id: mdpId }, query: { codes: codes.join(',') } } })),
     /** 2026-12-09 — its wall screens (weakness A2): those paired now and those taken off, with who did it. Its owner or a supervisor. */
     wallScreens: () => sbg.request((c) => c.GET('/v1/sbg/hub/wall-screens')),
-    /** …a one-time code for a new one, good for ten minutes, with the name it is known by… */
-    pairWallScreen: (name: string) => sbg.request((c) => c.POST('/v1/sbg/hub/wall-screens', { body: { name } })),
+    /** …the one whose code was scanned or typed (seebuyget.com/tv shows it, 2026-12-24), connected under the name it is known by… */
+    connectWallScreen: (code: string, name: string) => sbg.request((c) => c.POST('/v1/sbg/hub/wall-screens', { body: { code, name } })),
     /** …and one taken off: its board and live view end at once. */
     removeWallScreen: (screenId: string) => sbg.request((c) => c.POST('/v1/sbg/hub/wall-screens/{screenId}/remove', { params: { path: { screenId } } })),
     /** 2026-12-10 — the hour of its clock its wall screens take a new version, set by its owner; null: the quiet hour, found by itself. */

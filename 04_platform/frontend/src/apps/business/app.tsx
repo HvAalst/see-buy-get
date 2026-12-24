@@ -37,6 +37,7 @@ import { DeskScreen } from './screens/DeskScreen';
 import { FreightClearingDetail } from './screens/FreightClearing';
 import { ExportsScreen } from './screens/ExportsScreen';
 import { ParcelsScreen } from './screens/ParcelsScreen';
+import { ScreensScreen, type ScreenAskedFor } from './screens/ScreensScreen';
 import '../../shared/screens.css';
 import { BootScreen } from '../../shared/ui/BootScreen';
 import '../../shared/console.css';
@@ -44,7 +45,7 @@ import '../tower/tower.css';
 import './business.css';
 
 /** Every section, for Back and for a shortcut's `?go=` (shared/nav.ts); one the business does not do opens its home. */
-const SECTIONS = screensOf<Section>({ home: true, desk: true, loads: true, runs: true, parcels: true, contracts: true, clients: true, exports: true, imports: true, clearing: true, yard: true, inbound: true, people: true, details: true });
+const SECTIONS = screensOf<Section>({ home: true, desk: true, loads: true, runs: true, parcels: true, contracts: true, clients: true, exports: true, imports: true, clearing: true, yard: true, inbound: true, people: true, screens: true, details: true });
 
 const SECTION: Record<Section, { label: MessageKey; icon: IconName }> = {
   home: { label: 'business.nav.home', icon: 'home' },
@@ -60,6 +61,7 @@ const SECTION: Record<Section, { label: MessageKey; icon: IconName }> = {
   yard: { label: 'business.nav.yard', icon: 'grid' },
   inbound: { label: 'business.nav.inbound', icon: 'box' },
   people: { label: 'business.nav.people', icon: 'person' },
+  screens: { label: 'screens.name', icon: 'tv' },
   details: { label: 'business.nav.details', icon: 'badge' },
 };
 
@@ -74,7 +76,7 @@ const SECTION: Record<Section, { label: MessageKey; icon: IconName }> = {
  * what would be refused.
  */
 /** 2026-11-02 — what a notice named, and the section it opens in. */
-type LinkedAsked = { section: 'loads'; load: LoadAskedFor } | { section: 'runs'; run: RunAskedFor } | { section: 'exports' | 'imports'; record: { id: string; seq: number } };
+type LinkedAsked = { section: 'loads'; load: LoadAskedFor } | { section: 'runs'; run: RunAskedFor } | { section: 'exports' | 'imports'; record: { id: string; seq: number } } | { section: 'screens'; screen: ScreenAskedFor };
 
 export function App() {
   const t = useT();
@@ -123,6 +125,8 @@ export function App() {
       onLaunch('export', (id) => setAsked({ section: 'exports', record: { id, seq: ++asks.current } })),
       onLaunch('import', (id) => setAsked({ section: 'imports', record: { id, seq: ++asks.current } })),
       onLaunch('clear', (id) => setClearing(id)),
+      // 2026-12-24 — the code a television shows, scanned with the phone's own camera (seebuyget.com/tv): Screens opens with it.
+      onLaunch('screen', (code) => setAsked({ section: 'screens', screen: { code, seq: ++asks.current } })),
       // 2026-11-02 — the bell's welcome: the guide to getting the most out of the app, kept in the menu, on one tap.
       onLaunch('guide', () => setGuide(true)),
     ];
@@ -133,7 +137,7 @@ export function App() {
     if (!asked || !open || !state.business) return;
     if (!sectionsFor(state.business.activities, Boolean(state.business.clearsIn?.length), state.business.appointedOn ?? []).includes(asked.section)) {
       setAsked(null);
-      setLoadSaid(t('business.linked.notHere'));
+      setLoadSaid(t(asked.section === 'screens' ? 'business.screens.notHere' : 'business.linked.notHere'));
       return;
     }
     setLoadSaid(null);
@@ -275,6 +279,8 @@ export function App() {
             <InboundScreen business={business} client={client} />
           ) : section === 'people' ? (
             <PeopleScreen business={business} actions={actions} client={client} />
+          ) : section === 'screens' ? (
+            <ScreensScreen business={business} actions={actions} client={client} asked={asked?.section === 'screens' ? asked.screen : null} onAsked={answered} />
           ) : section === 'details' ? (
             <DetailsScreen business={business} actions={actions} client={client} focus={panel} onFocused={() => setPanel(null)} />
           ) : (

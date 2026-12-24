@@ -6,10 +6,11 @@ import { join } from 'node:path';
  * SHARE SEEBUYGET IN EVERY APP (the owner, 2026-11-01: "the invite a contact feature is not in every app's settings
  * (hub)"). The account menu offered it only to an app that passed its own invite flow — none did — so it showed nowhere
  * but the Send app. Every signed-in app reaches a share sheet now: through the shared account menu, whose row is always
- * there, or its own menu. Not the front page (nobody is signed in there) nor the staff console (staff are not inviting).
+ * there, or its own menu. Not the front page (nobody is signed in there) nor the staff console (staff are not inviting), nor
+ * a television's page (2026-12-24: nobody signs in on it).
  */
 const APPS = join('src', 'apps');
-const NOT_SIGNED_IN_AS_A_PERSON = ['home', 'tower'];
+const NOT_SIGNED_IN_AS_A_PERSON = ['home', 'tower', 'tv'];
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sources(join(dir, e.name)) : /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [join(dir, e.name)] : []));

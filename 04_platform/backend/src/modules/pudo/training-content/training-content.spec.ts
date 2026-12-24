@@ -102,6 +102,16 @@ describe('the training modules as written', () => {
     });
   });
 
+  // 2026-12-24 — the Arabic shop and hub lessons named 200 buttons in English, while the apps said them in Arabic.
+  it('a button is named as the app names it in that language, never by its English name', () => {
+    each((mod) => {
+      for (const lang of mod.def.langs.filter((l) => l === 'ar' || l === 'am' || l === 'bg')) {
+        const inEnglish = texts(mod.words[lang]!).flatMap(([where, text]) => [...text.matchAll(/[“„]([^”“]+)[”“]/g)].filter((m) => /[a-z]{2}/.test(m[1]) && !/[\u0400-\u04FF\u0600-\u06FF\u1200-\u137F]/.test(m[1])).map((m) => `${mod.def.id} ${lang} ${where}: ${m[1]}`));
+        expect(inEnglish).toEqual([]);
+      }
+    });
+  });
+
   it('staff modules are in English alone, against the clock, and say whom they are asked of', () => {
     each(({ def }) => {
       if (def.audience === 'staff') {

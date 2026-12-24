@@ -53843,14 +53843,14 @@
         ]
       },
       "post": {
-        "operationId": "WallScreen.pair",
+        "operationId": "WallScreen.connect",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PairWallScreenDto"
+                "$ref": "#/components/schemas/ConnectScreenDto"
               }
             }
           }
@@ -53861,13 +53861,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WallPairCodeView"
+                  "$ref": "#/components/schemas/WallScreenView"
                 }
               }
             }
           }
         },
-        "summary": "A one-time code to pair a wall screen under a name, good for ten minutes, once.",
+        "summary": "2026-12-24 — the code a screen shows at seebuyget.com/tv, scanned or typed here: that screen is this hub's from now on.",
         "tags": [
           "WallScreen"
         ]
@@ -53936,38 +53936,6 @@
         ]
       }
     },
-    "/v1/sbg/wall-screens/pair": {
-      "post": {
-        "operationId": "WallScreen.claim",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WallPairDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/WallPairedView"
-                }
-              }
-            }
-          }
-        },
-        "summary": "The wall screen types or opens its pairing code, once: it is given its own key, this once.",
-        "tags": [
-          "WallScreen"
-        ]
-      }
-    },
     "/v1/sbg/wall-screens/session": {
       "post": {
         "operationId": "WallScreen.session",
@@ -54019,6 +53987,216 @@
         "summary": "What a paired wall screen shows: the floor at a glance, or that the hub is closed. A paired screen's alone.",
         "tags": [
           "WallScreen"
+        ]
+      }
+    },
+    "/v1/sbg/tv/ask": {
+      "post": {
+        "operationId": "Tv.ask",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TvAskedView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A code to show on the screen for ten minutes, and the screen's own secret.",
+        "tags": [
+          "Tv"
+        ]
+      }
+    },
+    "/v1/sbg/tv/collect": {
+      "post": {
+        "operationId": "Tv.collect",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TvCollectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TvCollectedView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Has somebody connected this screen? Asked as often as wanted: the answer is the same until it is taken off.",
+        "tags": [
+          "Tv"
+        ]
+      }
+    },
+    "/v1/sbg/tv/board": {
+      "post": {
+        "operationId": "Tv.board",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScreenKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessBoardView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The board of a business's screen, for its key.",
+        "tags": [
+          "Tv"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/screens": {
+      "get": {
+        "operationId": "BusinessScreen.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessScreensView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The business's screens, the most it may have, and the places one may be told to show.",
+        "tags": [
+          "BusinessScreen"
+        ]
+      },
+      "post": {
+        "operationId": "BusinessScreen.connect",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectBusinessScreenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessScreenView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The code on a screen, scanned or typed: that screen shows this business's board from now on.",
+        "tags": [
+          "BusinessScreen"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/screens/{screenId}": {
+      "put": {
+        "operationId": "BusinessScreen.change",
+        "parameters": [
+          {
+            "name": "screenId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeBusinessScreenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessScreenView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Its name, what it shows, and of which place.",
+        "tags": [
+          "BusinessScreen"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/screens/{screenId}/remove": {
+      "post": {
+        "operationId": "BusinessScreen.remove",
+        "parameters": [
+          {
+            "name": "screenId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessScreenView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Taken off: it shows the board no more. Kept in the list, with who took it off.",
+        "tags": [
+          "BusinessScreen"
         ]
       }
     },
@@ -124290,9 +124468,14 @@
           "most"
         ]
       },
-      "PairWallScreenDto": {
+      "ConnectScreenDto": {
         "type": "object",
         "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 20
+          },
           "name": {
             "type": "string",
             "minLength": 2,
@@ -124300,25 +124483,7 @@
           }
         },
         "required": [
-          "name"
-        ]
-      },
-      "WallPairCodeView": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "expiresAt": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
           "code",
-          "expiresAt",
           "name"
         ]
       },
@@ -124331,42 +124496,6 @@
             "maximum": 23
           }
         }
-      },
-      "WallPairDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "minLength": 6,
-            "maxLength": 20
-          }
-        },
-        "required": [
-          "code"
-        ]
-      },
-      "WallPairedView": {
-        "type": "object",
-        "properties": {
-          "screenId": {
-            "type": "string"
-          },
-          "key": {
-            "type": "string"
-          },
-          "hubName": {
-            "type": "string"
-          },
-          "screenName": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "screenId",
-          "key",
-          "hubName",
-          "screenName"
-        ]
       },
       "WallSessionDto": {
         "type": "object",
@@ -124524,6 +124653,366 @@
           "screenName",
           "closed"
         ]
+      },
+      "TvAskedView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Eight letters and digits, shown on the screen as a square code and in two fours."
+          },
+          "secret": {
+            "type": "string",
+            "description": "The screen's own, never shown: its key once it is connected."
+          },
+          "seconds": {
+            "type": "number",
+            "description": "How long the code works, in seconds from now: a television's own clock is often wrong."
+          }
+        },
+        "required": [
+          "code",
+          "secret",
+          "seconds"
+        ]
+      },
+      "TvCollectDto": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "secret"
+        ]
+      },
+      "TvCollectedView": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "waiting",
+              "connected",
+              "gone"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "hub",
+              "business"
+            ],
+            "type": "string"
+          },
+          "key": {
+            "type": "string",
+            "description": "The key the screen keeps: its id and its own secret."
+          },
+          "place": {
+            "type": "string",
+            "description": "Whose board: the hub's or the business's name."
+          },
+          "screenName": {
+            "type": "string",
+            "description": "What the phone named this screen."
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "ScreenKeyDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "BusinessBoardRow": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "string",
+            "description": "Coming in: which of its places. Going out: the town, or its own place. Absent where neither is known."
+          },
+          "country": {
+            "type": "string",
+            "description": "Going out, where no town is known: the country."
+          },
+          "packages": {
+            "type": "number"
+          },
+          "state": {
+            "enum": [
+              "waiting",
+              "ordered",
+              "collecting",
+              "on_the_way",
+              "at_border",
+              "done",
+              "see_app"
+            ],
+            "type": "string"
+          },
+          "day": {
+            "type": "string",
+            "description": "The day it is expected, leaves, or came: YYYY-MM-DD on the board's clock."
+          },
+          "at": {
+            "type": "string",
+            "description": "About when it is expected — or, done, when it was delivered."
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "plate": {
+            "type": "string",
+            "description": "The vehicle to look out for, once a driver has it."
+          },
+          "ref": {
+            "type": "string",
+            "description": "Its own number for the order where it has one, else the load's code."
+          },
+          "today": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "state",
+          "ref",
+          "today"
+        ]
+      },
+      "BusinessBoardSide": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessBoardRow"
+            }
+          },
+          "more": {
+            "type": "number",
+            "description": "Loads left off because the list is full."
+          },
+          "today": {
+            "type": "number",
+            "description": "Still to come (or to leave) today."
+          },
+          "late": {
+            "type": "number"
+          },
+          "onTheWay": {
+            "type": "number",
+            "description": "On the road now."
+          },
+          "done": {
+            "type": "number",
+            "description": "Delivered today."
+          }
+        },
+        "required": [
+          "rows",
+          "more",
+          "today",
+          "late",
+          "onTheWay",
+          "done"
+        ]
+      },
+      "BusinessBoardView": {
+        "type": "object",
+        "properties": {
+          "placeName": {
+            "type": "string"
+          },
+          "clock": {
+            "type": "string"
+          },
+          "in": {
+            "$ref": "#/components/schemas/BusinessBoardSide"
+          },
+          "out": {
+            "$ref": "#/components/schemas/BusinessBoardSide"
+          },
+          "businessName": {
+            "type": "string"
+          },
+          "screenName": {
+            "type": "string"
+          },
+          "now": {
+            "type": "string",
+            "description": "The moment this was read, and the clock its days are on (an IANA zone). No clock where the country keeps several and no place says which."
+          }
+        },
+        "required": [
+          "businessName",
+          "screenName",
+          "now"
+        ]
+      },
+      "BusinessScreenView": {
+        "type": "object",
+        "properties": {
+          "shows": {
+            "enum": [
+              "both",
+              "in",
+              "out"
+            ],
+            "type": "string"
+          },
+          "siteId": {
+            "type": "string",
+            "description": "Of one of its places only. Absent: of all of them."
+          },
+          "siteName": {
+            "type": "string"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "description": "When it last read its board."
+          },
+          "removedAt": {
+            "type": "string"
+          },
+          "removedBy": {
+            "type": "string"
+          },
+          "screenId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "connectedAt": {
+            "type": "string"
+          },
+          "connectedBy": {
+            "type": "string",
+            "description": "Which of its people connected it."
+          },
+          "on": {
+            "type": "boolean",
+            "description": "It read its board within the last few minutes: it is on now."
+          }
+        },
+        "required": [
+          "shows",
+          "screenId",
+          "name",
+          "connectedAt",
+          "connectedBy",
+          "on"
+        ]
+      },
+      "BusinessScreenPlace": {
+        "type": "object",
+        "properties": {
+          "siteId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "siteId",
+          "name"
+        ]
+      },
+      "BusinessScreensView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessScreenView"
+            }
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessScreenPlace"
+            }
+          },
+          "connected": {
+            "type": "number"
+          },
+          "most": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "places",
+          "connected",
+          "most"
+        ]
+      },
+      "ConnectBusinessScreenDto": {
+        "type": "object",
+        "properties": {
+          "shows": {
+            "enum": [
+              "both",
+              "in",
+              "out"
+            ],
+            "type": "string"
+          },
+          "siteId": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "code": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 20
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "ChangeBusinessScreenDto": {
+        "type": "object",
+        "properties": {
+          "shows": {
+            "enum": [
+              "both",
+              "in",
+              "out"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40
+          },
+          "siteId": {
+            "type": "string",
+            "maxLength": 60
+          }
+        }
       },
       "QuoteStatusDto": {
         "type": "object",

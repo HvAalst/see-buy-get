@@ -6,7 +6,7 @@ import { Button, Note } from '../../../shared/ui';
 import { COUNTER_COLS, COUNTER_ROWS, counterPlaces, CUT_OFF_TELL_MIN, cutOffMoment, zoneHubFor, type ZoneHub } from '../hubRules';
 import { sortSummary } from '../logic';
 import type { SortView } from '../types';
-import { LearnMoreSheet, LearnStepper, type LearnStep } from './LearnMore';
+import { LearnMoreSheet, LearnStepper, type LearnStep } from '../../../shared/tv/LearnMore';
 
 /*
  * 2026-12-10 — "LEARN MORE" FOR FOUR MORE HUB SETTINGS CARDS (the owner picked them: Bays, Cut-off times, Hub counter, Zones served).
@@ -105,7 +105,7 @@ export function BaysGuideSheet({ canName, note, onClose, onNameNow }: { canName:
     {
       id: 'sort',
       title: t('mdp.baysGuide.sortTitle'),
-      example: t('mdp.learn.nothingSaved'),
+      example: t('screens.learn.nothingSaved'),
       drawing: (
         <DrawnPhone label={t('mdp.baysGuide.drawSort')}>
           <p class="guide__said" role="status">
@@ -195,7 +195,7 @@ export function CutOffsGuideSheet({ canSet, note, zoneName, required, chooseCloc
     {
       id: 'half',
       title: t('mdp.cutOffsGuide.halfTitle'),
-      example: t('mdp.learn.nothingSaved'),
+      example: t('screens.learn.nothingSaved'),
       drawing: <DrawnClocks now={now} cutOff={EXAMPLE_CUT_OFF_MIN} />,
       body: (
         <>
@@ -204,8 +204,8 @@ export function CutOffsGuideSheet({ canSet, note, zoneName, required, chooseCloc
           <LearnStepper
             label={nowLabel}
             value={hhmm(now)}
-            lessLabel={t('mdp.learn.less', { what: nowLabel })}
-            moreLabel={t('mdp.learn.more', { what: nowLabel })}
+            lessLabel={t('screens.learn.less', { what: nowLabel })}
+            moreLabel={t('screens.learn.more', { what: nowLabel })}
             onLess={() => setNow((n) => Math.max(EXAMPLE_NOW_MIN, n - CLOCK_STEP_MIN))}
             onMore={() => setNow((n) => Math.min(EXAMPLE_CUT_OFF_MIN + CLOCK_STEP_MIN, n + CLOCK_STEP_MIN))}
             atLeast={now <= EXAMPLE_NOW_MIN}
@@ -307,7 +307,7 @@ export function CounterGuideSheet({ now, reopens = false, onClose, onOpenNow }: 
     {
       id: 'shelf',
       title: t('mdp.counterGuide.shelfTitle'),
-      example: t('mdp.learn.nothingSaved'),
+      example: t('screens.learn.nothingSaved'),
       drawing: <DrawnShelf rows={shelf.rows} cols={shelf.cols} />,
       body: (
         <>
@@ -316,8 +316,8 @@ export function CounterGuideSheet({ now, reopens = false, onClose, onOpenNow }: 
           <LearnStepper
             label={rowsLabel}
             value={String(shelf.rows)}
-            lessLabel={t('mdp.learn.less', { what: rowsLabel })}
-            moreLabel={t('mdp.learn.more', { what: rowsLabel })}
+            lessLabel={t('screens.learn.less', { what: rowsLabel })}
+            moreLabel={t('screens.learn.more', { what: rowsLabel })}
             onLess={() => setShelf((s) => ({ ...s, rows: Math.max(COUNTER_ROWS.min, s.rows - 1) }))}
             onMore={() => setShelf((s) => ({ ...s, rows: Math.min(COUNTER_ROWS.max, s.rows + 1) }))}
             atLeast={shelf.rows <= COUNTER_ROWS.min}
@@ -326,8 +326,8 @@ export function CounterGuideSheet({ now, reopens = false, onClose, onOpenNow }: 
           <LearnStepper
             label={colsLabel}
             value={String(shelf.cols)}
-            lessLabel={t('mdp.learn.less', { what: colsLabel })}
-            moreLabel={t('mdp.learn.more', { what: colsLabel })}
+            lessLabel={t('screens.learn.less', { what: colsLabel })}
+            moreLabel={t('screens.learn.more', { what: colsLabel })}
             onLess={() => setShelf((s) => ({ ...s, cols: Math.max(COUNTER_COLS.min, s.cols - 1) }))}
             onMore={() => setShelf((s) => ({ ...s, cols: Math.min(COUNTER_COLS.max, s.cols + 1) }))}
             atLeast={shelf.cols <= COUNTER_COLS.min}
@@ -417,7 +417,7 @@ export function ZonesGuideSheet({ canServe, note, onClose, onServeNow }: { canSe
     {
       id: 'which',
       title: t('mdp.zonesGuide.whichTitle'),
-      example: t('mdp.learn.nothingSaved'),
+      example: t('screens.learn.nothingSaved'),
       drawing: <DrawnChoice hubs={hubs} chosen={chosen} />,
       body: (
         <>

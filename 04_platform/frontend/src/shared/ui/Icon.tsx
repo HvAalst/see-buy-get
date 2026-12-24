@@ -74,12 +74,17 @@ export type IconName =
   // Beside the message field (2026-12-23, ChatIcon.tsx): a picture from the gallery, and a voice message.
   | 'image'
   | 'mic'
+  // A television or a computer that shows a board by itself, and the whole of it for the board (2026-12-24, shared/tv/).
+  | 'tv'
+  | 'expand'
   // Words to paste elsewhere: a key, a link (CopyButton.tsx).
   | 'copy';
 
 const PATHS: Record<IconName, JSX.Element> = {
   chevronRight: <path d="m9 5 7 7-7 7" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  tv: <path d="M4.5 5h15A1.5 1.5 0 0 1 21 6.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5ZM8 20.5h8" />,
+  expand: <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />,
   minus: <path d="M5 12h14" />,
   chevronLeft: <path d="m15 5-7 7 7 7" />,
   download: <path d="M12 4v11m0 0-5-5m5 5 5-5M5 20h14" />,

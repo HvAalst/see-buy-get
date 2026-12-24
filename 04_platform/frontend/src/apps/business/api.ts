@@ -16,6 +16,7 @@ import { createAgentApi, createNotificationsApi, createOperatorApi, createSeeded
 import { inboundApi, type InboundApi } from './inbound';
 import { clearingApi, type ClearingApi, type Authorise, type FreightBorderRelease, type FreightClearingView, type FreightFeeBody } from './clearing';
 import { exportsApi, type ExportsApi } from './exports';
+import { screensApi, type ScreensApi } from './screens';
 import type { QuoteView } from '../../shared/quote';
 import type { AddressFormat, AddressParts } from '../../shared/account/address';
 import type { ArrivalView, CrossingView, PassageView } from '../../shared/passages';
@@ -429,6 +430,8 @@ export interface BusinessClient {
   notifications: NotificationsApi;
   /** Inbound, reading A: its receiving points, and what is coming in to them. */
   inbound: InboundApi;
+  /** 2026-12-24 — its screens: the televisions that show its loads by themselves (screens.ts). */
+  screens: ScreensApi;
   /** 2026-11-19 — a clearing agent's own side: the countries it clears in, the parcels at customs there (step 4). */
   clearing: ClearingApi;
   /** Exports to the port (2026-10-27): the booking's cut-off, the legs to the terminal, the weight, the papers, the file. */
@@ -537,6 +540,7 @@ export function createBusinessClient(): BusinessClient {
     shipping: createAgentApi(client.sbg),
     notifications: createNotificationsApi(client.sbg),
     inbound: inboundApi(client.sbg),
+    screens: screensApi(client.sbg),
     clearing: clearingApi(client.sbg),
     exports: exportsApi(client.sbg),
     client,

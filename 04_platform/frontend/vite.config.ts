@@ -319,6 +319,21 @@ const APPS = {
     ],
   },
   /**
+   * 2026-12-24 — seebuyget.com/tv, THE PAGE A TELEVISION OPENS (the owner: "yes pls, build it"): one short address, typed once with a
+   * remote and kept as a bookmark. It shows a square code; the Hub or the Business app scans it, and from then on the board opens
+   * there by itself. It does not install, and keeps no worker: a screen on a wall is on the building's own line, and a board from
+   * memory would say what is no longer so. It learns of a new version from its version.json, at night, as a hub's wall screen does.
+   */
+  tv: {
+    base: '/tv/',
+    name: 'SeeBuyGet on a screen',
+    short: 'SBG screen',
+    description: 'Show a hub’s or a business’s board on a television or a computer, connected from the phone.',
+    devPort: 5184,
+    previewPort: 5194,
+    installable: false,
+  },
+  /**
    * The operator console — the first app in this family built for a LARGE SCREEN and a mouse, for the
    * people who operate the network rather than use it. It installs for its notices only (see `installable`
    * above: 2026-12-05), and it is deliberately not on the front door's role chooser: nobody joins as an operator.
@@ -713,7 +728,7 @@ function copyrightBanner(): Plugin {
   };
 }
 
-/** The Hub app's version.json: { "version": this build's }. Unhashed, so the web server sends it "no-cache". */
+/** The Hub app's version.json, and the television page's: { "version": this build's }. Unhashed, so the web server sends it "no-cache". */
 function versionFilePlugin(): Plugin {
   return {
     name: 'sbg-version-file',
@@ -746,7 +761,7 @@ export default defineConfig({
     cleanRootAssetsPlugin(),
     bootShellPlugin(),
     ...(APP_ID === 'genesis' ? [sendHeadPlugin()] : []),
-    ...(APP_ID === 'mdp' ? [versionFilePlugin()] : []),
+    ...(APP_ID === 'mdp' || APP_ID === 'tv' ? [versionFilePlugin()] : []),
     ...(INSTALLABLE ? installablePlugins() : NOTICES_ONLY ? noticesOnlyPlugins() : []),
   ],
 

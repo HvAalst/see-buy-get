@@ -4,8 +4,8 @@ import { HubCutOffsView } from './pudo.types';
 
 /*
  * 2026-12-09 — A HUB'S WALL SCREEN, PAIRED ONCE (weakness A2; the owner: "go ahead"). What the hub's owner and supervisors read of
- * its wall screens, the one-time code a screen is paired with, and what the paired screen itself reads: the wall board and nothing
- * else. A screen is named by the hub ("Dock wall"); who paired and who took it off are the hub's own people, read only inside it.
+ * its wall screens, and what the paired screen itself reads: the wall board and nothing else. The code it is paired with is on the
+ * screen (tv.types.ts, 2026-12-24). A screen is named by the hub ("Dock wall"); who paired and who took it off are the hub's own people, read only inside it.
  */
 
 /** One wall screen of a hub, as its owner and supervisors read it — never its key. */
@@ -38,31 +38,6 @@ export class WallScreensView {
 /** 2026-12-10 — the hour a hub's wall screens take a new version of the app (0–23 on the hub's clock); left out: found by itself. */
 export class SetWallReloadHourDto {
   @IsOptional() @IsInt() @Min(0) @Max(23) hour?: number;
-}
-
-/** The name a wall screen is paired under (e.g. "Dock wall"): shown only inside the hub. */
-export class PairWallScreenDto {
-  @IsString() @MinLength(2) @MaxLength(40) name!: string;
-}
-
-/** A one-time code to pair a wall screen with: typed or scanned on the screen within ten minutes, once. */
-export class WallPairCodeView {
-  code: string;
-  expiresAt: string;
-  name: string;
-}
-
-/** The code shown on the hub's phone, typed or scanned on the wall screen. */
-export class WallPairDto {
-  @IsString() @MinLength(6) @MaxLength(20) code!: string;
-}
-
-/** What a wall screen keeps from its pairing: its own key (shown this once, kept hashed), and what it is. */
-export class WallPairedView {
-  screenId: string;
-  key: string;
-  hubName: string;
-  screenName: string;
 }
 
 /** The wall screen's key, exchanged for a session that opens the wall board and the hub's live view, and nothing else. */

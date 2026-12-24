@@ -11,11 +11,13 @@
 
 import { QR_SCHEME } from './qr';
 import type { MessageKey } from './i18n';
+import { tvCodeOf } from './tv/tvCode';
 
 // 2026-11-03 — 'pair': the code a new phone shows, to be linked by a phone the account already uses (account/pairing.ts).
 // 2026-12-10 — 'note': the code at the foot of a printed consignment note, which carries the check link — a plain
 // address, never `sbg:note:`, so it is wanted here but never read off a scheme (not in KINDS).
-export type ScanKind = 'parcel' | 'tote' | 'vehicle' | 'badge' | 'collect' | 'track' | 'load' | 'pair' | 'note';
+// 2026-12-24 — 'screen': the square code a television shows at seebuyget.com/tv, a plain address too (shared/tv/tvCode.ts).
+export type ScanKind = 'parcel' | 'tote' | 'vehicle' | 'badge' | 'collect' | 'track' | 'load' | 'pair' | 'note' | 'screen';
 
 const KINDS: readonly ScanKind[] = ['parcel', 'tote', 'vehicle', 'badge', 'collect', 'track', 'load', 'pair'];
 
@@ -67,6 +69,11 @@ export function checkScan(raw: string, expected: ScanKind): ScanCheck {
     if (grai) return { value: grai, mismatch: false, scannedKind: 'tote' };
   }
   const { kind, value } = parseScan(raw);
+  // 2026-12-24 — a screen's code and nothing else: anything else the camera meets near a television is said, never sent.
+  if (expected === 'screen') {
+    const code = tvCodeOf(raw);
+    return code ? { value: code, mismatch: false, scannedKind: 'screen' } : { value: null, mismatch: true, scannedKind: kind };
+  }
   if (kind === null || kind === expected) return { value: value || null, mismatch: false, scannedKind: kind };
   return { value: null, mismatch: true, scannedKind: kind };
 }
@@ -95,6 +102,8 @@ export function kindWord(kind: ScanKind | null): MessageKey {
       return 'common.scan.kind.pair';
     case 'note':
       return 'common.scan.kind.note';
+    case 'screen':
+      return 'common.scan.kind.screen';
     default:
       return 'common.scan.kind.other';
   }

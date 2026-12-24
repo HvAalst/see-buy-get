@@ -29,11 +29,14 @@ import { SettingsScreen } from './screens/SettingsScreen';
 import { useMdpApp, type MdpActions, type MdpState, type Screen } from './useMdpApp';
 import { SwitchPerson, WhoIsWorking } from './screens/SwitchPerson';
 import { useIdleReturn } from './idle';
+import type { ScreenAsk } from './screens/WallScreensCard';
 import { PrintScreen } from './screens/PrintScreen';
 import { WallBoard, keepWall, wallKept } from './screens/WallBoard';
-import { PairedWall, useVersionFile } from './screens/PairedWall';
-import { pairedWallMode, wallAddress, wallCodeAsked, wallScreenKept } from './wallScreen';
-import { reloadWithSignal, WALL_VERSION_ASK_MS } from './wallUpdate';
+import { PairedWall } from './screens/PairedWall';
+import { wallPageOf, wallScreenKept } from './wallScreen';
+import { WALL_VERSION_ASK_MS } from './wallUpdate';
+import { reloadWithSignal, useVersionFile } from '../../shared/versionFile';
+import { TV_BASE, TV_OFF } from '../../shared/tv/tvCode';
 import { DeskFloor, useDeskWidth } from './screens/DeskFloor';
 import { deskShows, wallEnds, wallLosesRole, wallOffered } from './wall';
 import '../../shared/screens.css';
@@ -54,50 +57,23 @@ type Tab = 'home' | 'arrivals' | 'sort' | 'load';
 const TABS: readonly Screen[] = ['arrivals', 'sort', 'load'];
 const LAUNCH = screensOf<Screen>({ home: true, drop: true, sort: true, load: true, newtote: true, rates: true, arrivals: true, arrival: true, settings: true, attention: true, print: true }).filter((s) => s !== 'arrival');
 
-/** Where the page is, for a wall screen's address: none outside a browser. */
-const here = () => (typeof location === 'undefined' ? { search: '', href: '' } : { search: location.search, href: location.href });
-
-/** The address shown changed in place: no new entry in the browser's history, nothing read again. */
-function showAddress(href: string): void {
-  if (!href || typeof history === 'undefined') return;
-  try {
-    history.replaceState(history.state, '', wallAddress(href, wallCodeAsked(new URL(href).search) !== null));
-  } catch {
-    /* an address that cannot be changed stays as it is */
-  }
-}
+/** To another of our addresses, in place of this page: Back never lands on a page that only sends on. */
+const goTo = (address: string) => window.location.replace(address);
 
 /**
- * 2026-12-09 — THE HUB APP, OR A PAIRED WALL SCREEN (weakness A2). A screen on the floor paired with the hub shows its wall board by
- * itself, nobody signed in on it: chosen by the key it keeps, or by the address (`?wall=CODE` from the square code, `?wall` from
- * "A screen for the wall?" on the sign-in). Everything else is the Hub app, its people signing in as before.
+ * 2026-12-09 — THE HUB APP, OR A PAIRED WALL SCREEN (weakness A2). A screen on the floor connected to the hub shows its wall board by
+ * itself, nobody signed in on it. 2026-12-24 — chosen by the address (`?wall`, where seebuyget.com/tv sends a hub's screen) and the
+ * key it keeps; asked for with no key, it is seebuyget.com/tv that shows the code to connect it. Without `?wall` it is the Hub app.
  */
-export function HubOrWallScreen() {
-  const [asked] = useState(() => wallCodeAsked(here().search));
-  const [wallScreen, setWallScreen] = useState(() => pairedWallMode(here().search, wallScreenKept()));
-  // The code is taken out of the address at once: never kept in the browser's history, never pasted on with the link.
+export function HubOrWallScreen({ go = goTo }: { go?: (address: string) => void } = {}) {
+  const [page] = useState(() => wallPageOf(typeof location === 'undefined' ? '' : location.search, wallScreenKept()));
   useEffect(() => {
-    if (asked) showAddress(here().href);
-  }, [asked]);
-  if (wallScreen) {
-    return (
-      <WallScreenUpdated
-        asked={asked || null}
-        onLeave={() => {
-          if (typeof history !== 'undefined' && here().href) history.replaceState(history.state, '', wallAddress(here().href, false));
-          setWallScreen(false);
-        }}
-      />
-    );
-  }
-  return (
-    <App
-      onWallScreen={() => {
-        if (typeof history !== 'undefined' && here().href) history.replaceState(history.state, '', wallAddress(here().href, true));
-        setWallScreen(true);
-      }}
-    />
-  );
+    if (page === 'connect') go(TV_BASE);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]);
+  if (page === 'connect') return null;
+  if (page === 'board') return <WallScreenUpdated onOff={() => go(TV_OFF)} />;
+  return <App onWallScreen={() => window.location.assign(TV_BASE)} />;
 }
 
 /**
@@ -105,7 +81,7 @@ export function HubOrWallScreen() {
  * screen asks every hour whether one waits, and takes it by itself in the hub's quiet hour at night, the floor still — the one place
  * a waiting version is taken without a tap. A person's phone or desk still takes it only when they tap.
  */
-function WallScreenUpdated(props: { asked: string | null; onLeave: () => void }) {
+function WallScreenUpdated(props: { onOff: () => void }) {
   // 2026-12-10 — a browser that keeps no service worker (a television's, or one that refused it) learns of a new version from the
   // app's version.json instead, and takes it by reloading — only once its page answers, so a wall never shows a browser's error page.
   const [noWorker, setNoWorker] = useState(() => typeof navigator === 'undefined' || !('serviceWorker' in navigator));
@@ -131,7 +107,7 @@ function WallScreenUpdated(props: { asked: string | null; onLeave: () => void })
   return <PairedWall {...props} update={update} />;
 }
 
-/** The Hub app: its sign-in, its floor and its screens. `onWallScreen` turns this page into a wall screen's, from the sign-in. */
+/** The Hub app: its sign-in, its floor and its screens. `onWallScreen` opens the page that connects a wall screen, from the sign-in. */
 export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
   const t = useT();
   const { state, actions , sbg, notifications, paper } = useMdpApp();
@@ -165,6 +141,20 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
         ? onLaunch('lesson', (asked) => {
             actions.go('settings');
             setLessonAsk({ ...asked, at: Date.now() });
+          })
+        : undefined,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ready],
+  );
+  // 2026-12-24 — the code a television shows, scanned with the phone's own camera (`?screen=<code>`, from seebuyget.com/tv): Hub
+  // settings open, and on them the sheet that connects it, the code filled in. It waits through the sign-in, as a lesson does.
+  const [screenAsk, setScreenAsk] = useState<ScreenAsk | null>(null);
+  useEffect(
+    () =>
+      ready
+        ? onLaunch('screen', (code) => {
+            actions.go('settings');
+            setScreenAsk({ code, at: Date.now() });
           })
         : undefined,
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -264,10 +254,10 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
           {/* 2026-11-02 — what every installed app has: the call to install, what is shared to it, its gestures. */}
           <AppLayer app="mdp" />
           <SignInScreen actions={actions} error={state.error} busy={state.busy === 'signin'} deviceAsk={state.deviceAsk} />
-          {/* 2026-12-09 — a screen for the floor's wall, paired by a code from the Hub app: nobody signs in on it (weakness A2). */}
+          {/* 2026-12-09 — a screen for the floor's wall: nobody signs in on it; seebuyget.com/tv shows the code that connects it. */}
           {onWallScreen ? (
             <p class="wallpair__offer">
-              <Button variant="link" icon="grid" full={false} onClick={onWallScreen}>
+              <Button variant="link" icon="tv" full={false} onClick={onWallScreen}>
                 {t('mdp.wallScreen.offer')}
               </Button>
             </p>
@@ -392,12 +382,12 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
               // waits for signal (D2), said once the floor has read the hub's level.
               <div class="desk">
                 <div class="desk__scan">
-                  <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} clockAsk={clockAsk} onClockShown={() => setClockAsk(null)} lessonAsk={lessonAsk} />
+                  <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} clockAsk={clockAsk} onClockShown={() => setClockAsk(null)} lessonAsk={lessonAsk} screenAsk={screenAsk} onScreenShown={() => setScreenAsk(null)} />
                 </div>
                 <DeskFloor sbg={sbg} state={state} onLevel={(level) => actions.sortWaitsForSignal(level === 'sort_centre')} />
               </div>
             ) : (
-              <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} clockAsk={clockAsk} onClockShown={() => setClockAsk(null)} lessonAsk={lessonAsk} />
+              <ScreenRouter screen={state.screen} state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} clockAsk={clockAsk} onClockShown={() => setClockAsk(null)} lessonAsk={lessonAsk} screenAsk={screenAsk} onScreenShown={() => setScreenAsk(null)} />
             )}
           </NavScreen>
         )}
@@ -436,11 +426,11 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
   );
 }
 
-function ScreenRouter({ screen, state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, clockAsk, onClockShown, lessonAsk }: { screen: Screen; state: MdpState; actions: MdpActions; sbg: SbgClient | null; peopleAsk: number | null; onPeopleShown: () => void; nameAsk: number | null; onNameShown: () => void; pinAsk: number | null; onPinShown: () => void; clockAsk: number | null; onClockShown: () => void; lessonAsk: LessonAsk | null }) {
+function ScreenRouter({ screen, state, actions, sbg, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, clockAsk, onClockShown, lessonAsk, screenAsk, onScreenShown }: { screen: Screen; state: MdpState; actions: MdpActions; sbg: SbgClient | null; peopleAsk: number | null; onPeopleShown: () => void; nameAsk: number | null; onNameShown: () => void; pinAsk: number | null; onPinShown: () => void; clockAsk: number | null; onClockShown: () => void; lessonAsk: LessonAsk | null; screenAsk: ScreenAsk | null; onScreenShown: () => void }) {
   const home = <HomeScreen state={state} actions={actions} sbg={sbg} />;
   // A hub not yet approved has no floor to work (the server refuses it): its papers, on the home screen, instead. Its settings
   // and its fees near it open all the same: its owner says them while its papers are with staff.
-  if (screen === 'settings') return <SettingsScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} nameAsk={nameAsk} onNameShown={onNameShown} pinAsk={pinAsk} onPinShown={onPinShown} clockAsk={clockAsk} onClockShown={onClockShown} lessonAsk={lessonAsk} />;
+  if (screen === 'settings') return <SettingsScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} nameAsk={nameAsk} onNameShown={onNameShown} pinAsk={pinAsk} onPinShown={onPinShown} clockAsk={clockAsk} onClockShown={onClockShown} lessonAsk={lessonAsk} screenAsk={screenAsk} onScreenShown={onScreenShown} />;
   if (screen !== 'rates' && !floorOpen(state.hub)) return home;
   switch (screen) {
     case 'drop':

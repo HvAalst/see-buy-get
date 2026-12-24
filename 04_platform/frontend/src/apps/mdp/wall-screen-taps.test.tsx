@@ -13,13 +13,13 @@ import { PrintScreen } from './screens/PrintScreen';
 import { PeopleSheet } from '../agent/screens/PeopleSheet';
 import type { PeopleApi, StaffRow } from '../agent/people';
 import { tagsOfBatch, TAGS_AT_ONCE } from './print';
-import { boardReadOfWall, byWhom, keepWallScreen, pairedWallMode, wallAddress, wallCodeAsked, wallLink, wallScreenKept, type WallBoardView, type WallScreenApi, type WallScreensView } from './wallScreen';
+import { boardReadOfWall, byWhom, keepWallScreen, wallPageOf, wallScreenKept, type WallBoardView, type WallScreenApi, type WallScreensView } from './wallScreen';
 
 /*
- * 2026-12-09 — A WALL SCREEN PAIRED ONCE, TAPPED THROUGH (weakness A2). The screen on the wall types the code and shows the board,
- * nobody signed in on it; a code refused says why; a screen taken off forgets its key and says so; a closed hub says only that.
- * The owner's "Wall screens": pair with a code shown as letters and a square code, five at most, take one off asked first, read
- * again when another phone changes them. The People sheet reads again when told. The print batch reads its tags in one call.
+ * 2026-12-09 — A WALL SCREEN PAIRED ONCE, TAPPED THROUGH (weakness A2). The screen on the wall shows the board with the key it
+ * keeps, nobody signed in on it; taken off, it forgets its key and goes back to seebuyget.com/tv; a closed hub says only that.
+ * 2026-12-24 — the owner's "Wall screens": the code the television shows is typed or scanned, held beside the screen's, named and
+ * connected; five at most, one taken off asked first, the list read again when another phone changes them. The People sheet reads again when told. The print batch reads its tags in one call.
  */
 
 const ok = <T,>(data: T) => Promise.resolve({ data, error: null, status: 200 } as Result<T>);
@@ -29,13 +29,6 @@ const no = <T,>(status: number, detail = '') => Promise.resolve({ data: null, er
 const settle = async (rounds = 6) => {
   for (let i = 0; i < rounds; i += 1) await act(async () => void (await new Promise((done) => setTimeout(done, 0))));
 };
-
-/** A tap on a form's submit button, and what a browser then does: the form is sent (the page in the tests does not send it by itself). */
-async function press(button: Element | undefined) {
-  await tap(button);
-  const form = (button as HTMLButtonElement | undefined)?.type === 'submit' ? (button as HTMLButtonElement).form : null;
-  if (form && !(button as HTMLButtonElement).disabled) await act(async () => void form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
-}
 
 async function typeInto(id: string, value: string) {
   const input = document.getElementById(id) as HTMLInputElement;
@@ -58,19 +51,12 @@ const BOARD: WallBoardView = {
 const CODE = 'K7M2P9QX';
 const KEY = 'wsc_1.the-secret';
 
-/** A stand-in server for the wall screen's three calls: one code that pairs, one key, and a hub that can take the screen off. */
+/** A stand-in server for the wall screen's two calls: one key, and a hub that can take the screen off. */
 function wallServer(view: WallBoardView = BOARD) {
   const calls: string[] = [];
   let off = false;
   let sessions = 0;
-  let used = false;
   const api: WallScreenApi = {
-    claim: (code) => {
-      calls.push(`claim ${code}`);
-      if (code.toUpperCase() !== CODE || used) return no(403, 'That code does not pair a screen. Ask for a new code on the Hub app.');
-      used = true;
-      return ok({ screenId: 'wsc_1', key: KEY, hubName: 'Juja Hub', screenName: 'Loading dock' });
-    },
     session: (key) => {
       calls.push('session');
       if (off || key !== KEY) return no(401);
@@ -131,16 +117,13 @@ function liveServer() {
 describe('a wall screen’s address, key and board, as plain parts', () => {
   beforeEach(() => localStorage.clear());
 
-  it('the address carries a code, or asks for the page; the code never stays in it; the key is kept on the screen', () => {
-    expect(wallCodeAsked('?wall=K7M2P9QX')).toBe('K7M2P9QX');
-    expect(wallCodeAsked('?go=people&wall')).toBe('');
-    expect(wallCodeAsked('?go=people')).toBeNull();
-    expect(wallAddress('https://hub.test/mdp/?go=x&wall=K7M2P9QX#top', true)).toBe('/mdp/?go=x&wall#top');
-    expect(wallAddress('https://hub.test/mdp/?wall=K7M2P9QX', false)).toBe('/mdp/');
-    expect(wallLink('https://hub.test', '/mdp/', 'K7M2P9QX')).toBe('https://hub.test/mdp/?wall=K7M2P9QX');
-    expect(pairedWallMode('', null)).toBe(false);
-    expect(pairedWallMode('?wall', null)).toBe(true);
-    expect(pairedWallMode('', 'wsc_1.x')).toBe(true);
+  it('the wall only where the address asks for it and a key is kept: without either it is the way to connect one, or the Hub app itself', () => {
+    expect(wallPageOf('?wall', 'wsc_1.x')).toBe('board');
+    expect(wallPageOf('?go=x&wall=1', 'wsc_1.x')).toBe('board');
+    expect(wallPageOf('?wall', null)).toBe('connect');
+    // A computer connected as a screen once still opens the Hub app: nobody is shut out of it.
+    expect(wallPageOf('', 'wsc_1.x')).toBe('app');
+    expect(wallPageOf('?go=people', null)).toBe('app');
     keepWallScreen('wsc_1.x');
     expect(wallScreenKept()).toBe('wsc_1.x');
     keepWallScreen(null);
@@ -177,42 +160,55 @@ describe('the screen on the wall, tapped through', () => {
     host.remove();
   });
 
-  it('typed: paired, its key kept, the board shown — the hub’s bays and late bags, never a person — nobody signed in', async () => {
+  it('with its key: the board shown — the hub’s bays and late bags, never a person — nobody signed in, and nothing to tap', async () => {
+    keepWallScreen(KEY);
     const server = wallServer();
     const live = liveServer();
-    let left = 0;
-    await act(async () => render(<PairedWall asked={null} api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live.fetchFn} onLeave={() => (left += 1)} />, host));
-    expect(host.textContent).toContain(t('mdp.wallScreen.title'));
-    // A wrong code says why, in the server's words; nothing kept.
-    await typeInto('wall-code', 'WRONG123');
-    await press(withText(host, 'button', t('mdp.wallScreen.pair')));
+    let off = 0;
+    await act(async () => render(<PairedWall api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live.fetchFn} onOff={() => (off += 1)} />, host));
     await settle();
-    expect(host.textContent).toContain('That code does not pair a screen.');
-    expect(wallScreenKept()).toBeNull();
-    // The right one, typed in small letters.
-    await typeInto('wall-code', CODE.toLowerCase());
-    await press(withText(host, 'button', t('mdp.wallScreen.pair')));
-    await settle();
-    expect(wallScreenKept()).toBe(KEY);
-    expect(server.calls).toEqual([`claim WRONG123`, `claim ${CODE.toLowerCase()}`, 'session', 'board tok-wall-1']);
+    expect(server.calls).toEqual(['session', 'board tok-wall-1']);
     const text = host.textContent ?? '';
     expect(text).toContain(t('mdp.wall.title', { hub: 'Juja Hub' }));
     expect(text).toContain('B-4');
     expect(text).toContain(t('mdp.wall.lateDriver', { bag: 'BAG-9', to: 'Nakuru' }));
     expect(text).toContain(t('mdp.wallScreen.named', { name: 'Loading dock' }));
-    // Nothing to tap on the board, and no way to a person's sign-in.
     expect(host.querySelectorAll('button')).toHaveLength(0);
-    expect(left).toBe(0);
+    expect(off).toBe(0);
     // Its live view opened with the screen's own sign-in.
     expect(live.opened).toEqual(['Bearer tok-wall-1']);
   });
 
-  it('the address’s code pairs at once, once; told the floor changed, the board reads again', async () => {
+  it('where the browser can give it the whole screen, one button does, and goes once it has', async () => {
+    keepWallScreen(KEY);
+    let asked = 0;
+    let whole: Element | null = null;
+    Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => whole });
+    document.documentElement.requestFullscreen = async () => {
+      asked += 1;
+      whole = document.documentElement;
+      document.dispatchEvent(new Event('fullscreenchange'));
+    };
+    try {
+      await act(async () => render(<PairedWall api={wallServer().api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={liveServer().fetchFn} onOff={() => undefined} />, host));
+      await settle();
+      await tap(withText(host, 'button', t('screens.fullScreen')));
+      await settle();
+      expect(asked).toBe(1);
+      expect(withText(host, 'button', t('screens.fullScreen'))).toBeUndefined();
+    } finally {
+      Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: false });
+      whole = null;
+    }
+  });
+
+  it('told the floor changed, the board reads again', async () => {
+    keepWallScreen(KEY);
     const server = wallServer();
     const live = liveServer();
-    await act(async () => render(<PairedWall asked={CODE} api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live.fetchFn} onLeave={() => undefined} />, host));
+    await act(async () => render(<PairedWall api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live.fetchFn} onOff={() => undefined} />, host));
     await settle();
-    expect(server.calls.filter((c) => c.startsWith('claim'))).toEqual([`claim ${CODE}`]);
     expect(host.textContent).toContain(t('mdp.wall.title', { hub: 'Juja Hub' }));
     const reads = server.calls.filter((c) => c.startsWith('board')).length;
     await act(async () => live.tell(['floor']));
@@ -222,11 +218,12 @@ describe('the screen on the wall, tapped through', () => {
     expect(server.calls.filter((c) => c.startsWith('board')).length).toBe(reads + 1);
   });
 
-  it('taken off by the hub: its live view ends, its key is refused and forgotten, and it says so and asks for a new code', async () => {
+  it('taken off by the hub: its live view ends, its key is refused and forgotten, and it goes back to where a screen is connected', async () => {
     keepWallScreen(KEY);
     const server = wallServer();
     const live = liveServer();
-    await act(async () => render(<PairedWall asked={null} api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live.fetchFn} onLeave={() => undefined} />, host));
+    let off = 0;
+    await act(async () => render(<PairedWall api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live.fetchFn} onOff={() => (off += 1)} />, host));
     await settle();
     expect(host.textContent).toContain(t('mdp.wall.title', { hub: 'Juja Hub' }));
     server.takeOff();
@@ -235,27 +232,19 @@ describe('the screen on the wall, tapped through', () => {
     await act(async () => void (await new Promise((done) => setTimeout(done, 2_300))));
     await settle();
     expect(wallScreenKept()).toBeNull();
-    expect(host.textContent).toContain(t('mdp.wallScreen.takenOff'));
-    expect(host.textContent).not.toContain(t('mdp.wall.title', { hub: 'Juja Hub' }));
-    expect(document.getElementById('wall-code')).not.toBeNull();
+    expect(off).toBe(1);
+    expect(host.textContent).toBe('');
   });
 
   it('a closed hub: that it is closed, and nothing else', async () => {
     keepWallScreen(KEY);
     const server = wallServer({ mdpId: 'mdp_juja', hubName: 'Juja Hub', screenName: 'Loading dock', closed: true });
     const live = liveServer();
-    await act(async () => render(<PairedWall asked={null} api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live.fetchFn} onLeave={() => undefined} />, host));
+    await act(async () => render(<PairedWall api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live.fetchFn} onOff={() => undefined} />, host));
     await settle();
     expect(host.textContent).toBe(`${t('mdp.wallScreen.closed', { hub: 'Juja Hub' })}${t('mdp.wallScreen.closedLede')}`);
   });
 
-  it('not a wall screen after all: back to the Hub app’s sign-in', async () => {
-    const server = wallServer();
-    let left = 0;
-    await act(async () => render(<PairedWall asked={null} api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={liveServer().fetchFn} onLeave={() => (left += 1)} />, host));
-    await tap(withText(host, 'button', t('mdp.wallScreen.back')));
-    expect(left).toBe(1);
-  });
 });
 
 /** A stand-in server for the owner's "Wall screens", as the Hub app's client calls it. */
@@ -267,10 +256,13 @@ function screensServer(start: WallScreensView) {
       calls.push(`GET ${path}`);
       return { data: view, error: undefined, response: new Response(null, { status: 200 }) };
     },
-    POST: async (path: string, init: { body?: { name?: string }; params?: { path?: { screenId?: string } } }) => {
+    POST: async (path: string, init: { body?: { code?: string; name?: string }; params?: { path?: { screenId?: string } } }) => {
       if (path === '/v1/sbg/hub/wall-screens') {
-        calls.push(`pair ${init.body?.name}`);
-        return { data: { code: CODE, expiresAt: '2026-12-09T10:10:00.000Z', name: init.body?.name }, error: undefined, response: new Response(null, { status: 201 }) };
+        calls.push(`connect ${init.body?.code} ${init.body?.name}`);
+        if (init.body?.code !== CODE) return { data: undefined, error: { code: 'NOT_FOUND', title: '', status: 404, detail: 'That code is no longer on a screen.' }, response: new Response(null, { status: 404 }) };
+        const made = { screenId: 'wsc_new', name: init.body?.name ?? '', pairedAt: '2026-12-09T10:00:00.000Z', pairedBy: 'the owner' };
+        view = { ...view, paired: view.paired + 1, items: [...view.items, made] };
+        return { data: made, error: undefined, response: new Response(null, { status: 201 }) };
       }
       const id = init.params?.path?.screenId;
       calls.push(`remove ${id}`);
@@ -301,29 +293,67 @@ describe('its owner’s wall screens, tapped through', () => {
     host.remove();
   });
 
-  it('pairs one: a name, then the code as letters and as a square code, good for ten minutes', async () => {
+  it('connects one: the code on the screen typed, held beside the screen’s own, named — and it is in the list', async () => {
     const { sbg, calls } = screensServer({ items: [screen(1, { name: 'Loading dock', pairedBy: 'Otieno' })], paired: 1, most: 5 });
     await act(async () => render(<WallScreensCard sbg={sbg} />, host));
     await settle();
     expect(host.textContent).toContain('Loading dock');
-    expect(host.textContent).toContain(t('mdp.wallScreens.count', { paired: 1, most: 5 }));
-    await tap(withText(host, 'button', t('mdp.wallScreens.pair')));
-    await typeInto('wall-screen-name', 'Gate');
-    await tap(withText(document.body, 'button', t('mdp.wallScreens.getCode')));
+    expect(host.textContent).toContain(t('screens.count', { count: 1, most: 5 }));
+    await tap(withText(host, 'button', t('screens.connect')));
+    // The address to open on the screen; the camera, or the code typed as it is written there: small letters and a dash.
+    expect(document.body.textContent).toContain(t('screens.connect.step', { address: 'localhost:3000/tv' }));
+    expect(withText(document.body, 'button', t('screens.connect.scan'))).toBeDefined();
+    await typeInto('screen-code', 'k7m2-p9qx');
+    expect(document.body.textContent).toContain(t('screens.connect.compare'));
+    expect(document.body.querySelector('.tvconnect__code')?.textContent).toBe('K7M2-P9QX');
+    // Nothing is connected before its name is given and the button tapped.
+    const go = withText(document.body, 'button', t('screens.connect.go')) as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
+    expect(calls.filter((c) => c.startsWith('connect'))).toEqual([]);
+    await typeInto('screen-name', 'Gate');
+    await tap(withText(document.body, 'button', t('screens.connect.go')));
     await settle();
-    expect(calls).toContain('pair Gate');
-    const sheet = document.body.textContent ?? '';
-    expect(sheet).toContain(CODE);
-    expect(sheet).toContain(t('mdp.wallScreens.step1'));
-    expect(document.body.querySelector(`[aria-label="${t('mdp.wallScreens.qrAria', { name: 'Gate' })}"]`)).not.toBeNull();
+    expect(calls).toContain(`connect ${CODE} Gate`);
+    expect(document.body.textContent).toContain(t('screens.connect.done', { name: 'Gate' }));
+    expect(host.textContent).toContain(t('screens.count', { count: 2, most: 5 }));
+    await tap(withText(document.body, 'button', t('screens.connect.close')));
+    expect(document.getElementById('screen-name')).toBeNull();
+  });
+
+  it('a code no screen shows any more: said in the server’s words, nothing connected, and another may be read', async () => {
+    const { sbg, calls } = screensServer({ items: [], paired: 0, most: 5 });
+    await act(async () => render(<WallScreensCard sbg={sbg} />, host));
+    await settle();
+    await tap(withText(host, 'button', t('screens.connect')));
+    await typeInto('screen-code', 'ABCDEFGH');
+    await typeInto('screen-name', 'Gate');
+    await tap(withText(document.body, 'button', t('screens.connect.go')));
+    await settle();
+    expect(calls).toContain('connect ABCDEFGH Gate');
+    expect(document.body.textContent).toContain('That code is no longer on a screen.');
+    await tap(withText(document.body, 'button', t('screens.connect.other')));
+    expect(document.getElementById('screen-code')).not.toBeNull();
+    expect((document.getElementById('screen-code') as HTMLInputElement).value).toBe('');
+  });
+
+  it('a code met by the phone’s own camera: the sheet opens with it, once', async () => {
+    const { sbg } = screensServer({ items: [], paired: 0, most: 5 });
+    let told = 0;
+    const asked = { code: CODE, at: 1 };
+    await act(async () => render(<WallScreensCard sbg={sbg} asked={asked} onAsked={() => (told += 1)} />, host));
+    await settle();
+    expect(document.body.querySelector('.tvconnect__code')?.textContent).toBe('K7M2-P9QX');
+    expect(told).toBe(1);
+    await tap(withText(document.body, 'button', t('screens.connect.notNow')));
+    expect(document.body.querySelector('.tvconnect__code')).toBeNull();
   });
 
   it('five paired: says so with the number, and offers no code; the owner is said in the reader’s words', async () => {
     const { sbg } = screensServer({ items: [1, 2, 3, 4, 5].map((n) => screen(n)), paired: 5, most: 5 });
     await act(async () => render(<WallScreensCard sbg={sbg} />, host));
     await settle();
-    expect(host.textContent).toContain(t('mdp.wallScreens.full', { most: 5 }));
-    expect(withText(host, 'button', t('mdp.wallScreens.pair'))).toBeUndefined();
+    expect(host.textContent).toContain(t('screens.full', { most: 5 }));
+    expect(withText(host, 'button', t('screens.connect'))).toBeUndefined();
     expect(host.textContent).toContain(t('mdp.wallScreens.byOwner'));
     expect(host.textContent).not.toContain('the owner,');
   });
@@ -333,9 +363,9 @@ describe('its owner’s wall screens, tapped through', () => {
     const { sbg } = screensServer({ items: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => screen(n)), paired: 8, most: 20 });
     await act(async () => render(<WallScreensCard sbg={sbg} />, host));
     await settle();
-    expect(host.textContent).toContain(t('mdp.wallScreens.count', { paired: 8, most: 20 }));
-    expect(withText(host, 'button', t('mdp.wallScreens.pair'))).toBeDefined();
-    expect(host.textContent).not.toContain(t('mdp.wallScreens.full', { most: 20 }));
+    expect(host.textContent).toContain(t('screens.count', { count: 8, most: 20 }));
+    expect(withText(host, 'button', t('screens.connect'))).toBeDefined();
+    expect(host.textContent).not.toContain(t('screens.full', { most: 20 }));
   });
 
   it('a level lowered below the screens it has: all still listed, said with both numbers, and no code offered', async () => {
@@ -343,25 +373,25 @@ describe('its owner’s wall screens, tapped through', () => {
     await act(async () => render(<WallScreensCard sbg={sbg} />, host));
     await settle();
     for (const n of [1, 2, 3, 4, 5, 6, 7]) expect(host.textContent).toContain(`Wall ${n}`);
-    expect(host.textContent).toContain(t('mdp.wallScreens.count', { paired: 7, most: 5 }));
+    expect(host.textContent).toContain(t('screens.count', { count: 7, most: 5 }));
     expect(host.textContent).toContain(t('mdp.wallScreens.over', { paired: 7, most: 5 }));
-    expect(host.textContent).not.toContain(t('mdp.wallScreens.full', { most: 5 }));
-    expect(withText(host, 'button', t('mdp.wallScreens.pair'))).toBeUndefined();
+    expect(host.textContent).not.toContain(t('screens.full', { most: 5 }));
+    expect(withText(host, 'button', t('screens.connect'))).toBeUndefined();
     // Each can still be taken off.
-    expect([...host.querySelectorAll('button')].filter((b) => b.textContent?.trim() === t('mdp.wallScreens.remove')).length).toBe(7);
+    expect([...host.querySelectorAll('button')].filter((b) => b.textContent?.trim() === t('screens.remove')).length).toBe(7);
   });
 
   it('takes one off, asked first; it stays listed with who took it off; another phone’s change reads the list again', async () => {
     const { sbg, calls } = screensServer({ items: [screen(1, { name: 'Loading dock' })], paired: 1, most: 5 });
     await act(async () => render(<WallScreensCard sbg={sbg} />, host));
     await settle();
-    await tap(withText(host, 'button', t('mdp.wallScreens.remove')));
+    await tap(withText(host, 'button', t('screens.remove')));
     expect(calls.filter((c) => c.startsWith('remove'))).toEqual([]);
-    expect(document.body.textContent).toContain(t('mdp.wallScreens.removeTitle', { name: 'Loading dock' }));
-    await tap(withText(document.body, 'button', t('mdp.wallScreens.removeYes')));
+    expect(document.body.textContent).toContain(t('screens.removeTitle', { name: 'Loading dock' }));
+    await tap(withText(document.body, 'button', t('screens.removeYes')));
     await settle();
     expect(calls.filter((c) => c.startsWith('remove'))).toEqual(['remove wsc_1']);
-    expect(host.textContent).toContain(t('mdp.wallScreens.history'));
+    expect(host.textContent).toContain(t('screens.history'));
     expect(host.textContent).toContain('Otieno');
     const reads = calls.filter((c) => c.startsWith('GET')).length;
     await act(async () => tellScreens(['people']));

@@ -115,7 +115,8 @@ export const STAFF_ROLE_MODULES: readonly TrainingModule[] = [
       id: 'staff.support',
       audience: 'staff',
       staffRole: 'support',
-      version: 2,
+      // 2026-12-24 — version 3: a step about a television a hub or a business connects; nobody who passed is asked again.
+      version: 3,
       asksAgainFrom: 1,
       minutes: 11,
       pages: [

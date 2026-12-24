@@ -1,7 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { useT } from '../../../shared/i18n';
-import { Button, Sheet } from '../../../shared/ui';
+import { useT } from '../i18n';
+import { Button, Sheet } from '../ui';
+import './connect.css';
 
 /*
  * 2026-12-09 — "LEARN MORE", ONE STEP-THROUGH FOR EVERY HUB SETTINGS CARD THAT NEEDS ONE (the owner: "The information on hub
@@ -10,6 +11,7 @@ import { Button, Sheet } from '../../../shared/ui';
  * the reader can try something — the "Example" mark with what the example does not do. This sheet does the rest, the same for all:
  * the step said in words ("Step 2 of 4") beside dots that differ in shape and fill as well as colour (the one here larger and
  * filled), Back and Next, and the card's own last action on the last step.
+ * 2026-12-24 — moved from the Hub app (apps/mdp/screens/): the Business app's "Learn more about screens" is one too.
  */
 
 export interface LearnStep {
@@ -35,7 +37,7 @@ function StepSaid({ at, total, ids }: { at: number; total: number; ids: readonly
   const t = useT();
   return (
     <div class="learn__where">
-      <p class="learn__stepof">{t('mdp.learn.stepOf', { at: at + 1, total })}</p>
+      <p class="learn__stepof">{t('screens.learn.stepOf', { at: at + 1, total })}</p>
       <span class="learn__dots" aria-hidden="true">
         {ids.map((id, i) => (
           <span key={id} class={i === at ? 'learn__dot learn__dot--here' : 'learn__dot'} />
@@ -76,7 +78,7 @@ export function LearnMoreSheet({ title, steps, final, onClose }: { title: string
       <StepSaid at={at} total={steps.length} ids={steps.map((s) => s.id)} />
       {step.example ? (
         <p class="learn__example">
-          <b class="learn__tag">{t('mdp.learn.example')}</b> {step.example}
+          <b class="learn__tag">{t('screens.learn.example')}</b> {step.example}
         </p>
       ) : null}
       <div class="learn__stage">{step.drawing}</div>

@@ -11,7 +11,7 @@ describe('the Business app’s menu', () => {
     expect(navGroupsFor(['expeditor']).map((g) => [g.key, g.sections])).toEqual([
       ['shipments', ['home', 'loads', 'parcels', 'exports', 'imports']],
       ['partners', ['contracts', 'clients']],
-      ['company', ['people', 'details']],
+      ['company', ['people', 'screens', 'details']],
     ]);
   });
 

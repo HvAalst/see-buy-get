@@ -28,8 +28,8 @@ const languagesSaid = (parts) => (parts.length < 2 ? parts.join('') : `${parts.s
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = resolve(ROOT, 'dist');
 const SITE = (process.env.SBG_PUBLIC_URL ?? '').trim().replace(/\/+$/, '');
-/** The installable apps: behind a sign-in, nothing for a crawler. */
-const APPS = ['driver', 'agent', 'send', 'fleet', 'mdp', 'vendor', 'business', 'partner'];
+/** The apps, behind a sign-in, and the page a television opens (tv): nothing for a crawler. */
+const APPS = ['driver', 'agent', 'send', 'fleet', 'mdp', 'vendor', 'business', 'partner', 'tv'];
 /** Kept from crawlers: the apps behind a sign-in. The Send app is public — prices, booking, tracking — so it is read. */
 const PRIVATE = APPS.filter((a) => a !== 'send');
 

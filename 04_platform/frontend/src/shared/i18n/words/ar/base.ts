@@ -767,6 +767,7 @@ export const words: Record<string, string> = {
   "common.scan.kind.load": "بطاقة الحمولة",
   "common.scan.kind.pair": "هاتف جديد",
   "common.scan.kind.note": "فحص سند الشحن",
+  "common.scan.kind.screen": "شاشة على الحائط",
   "common.scan.kind.other": "شيء آخر",
   "common.scan.wrongKind": "هذا الرمز مخصص لـ: {got}. امسح الرمز الخاص بـ: {want}.",
   "common.scan.pointAt": "وجّه الكاميرا نحو الرمز.",

@@ -17,6 +17,8 @@ import { CarKeyGuard } from './car-key.guard';
 import { HubSpaceController } from './hub-space.controller';
 import { ShopStaffController } from './shop-staff.controller';
 import { WallScreenController } from './wall-screen.controller';
+import { TvController } from './tv.controller';
+import { BusinessScreenController } from './business-screen.controller';
 import { RATE_LIMIT_KEY, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
 
 /**
@@ -34,7 +36,7 @@ import { RATE_LIMIT_KEY, RateLimitGuard } from '../../foundation/http/rate-limit
  * This reads the door itself — of every controller the product has — so that a role taken off one of these fails
  * here rather than in production.
  */
-const CONTROLLERS = [SbgController, QuoteController, DocumentLinkController, ConversationController, AccountController, MediaController, AccountMoveController, IdDisputeController, CarController, HubSpaceController, ShopStaffController, WallScreenController];
+const CONTROLLERS = [SbgController, QuoteController, DocumentLinkController, ConversationController, AccountController, MediaController, AccountMoveController, IdDisputeController, CarController, HubSpaceController, ShopStaffController, WallScreenController, TvController, BusinessScreenController];
 const VERB: Record<number, string> = { [RequestMethod.GET]: 'GET', [RequestMethod.POST]: 'POST', [RequestMethod.PATCH]: 'PATCH', [RequestMethod.PUT]: 'PUT', [RequestMethod.DELETE]: 'DELETE' };
 
 interface Door {
@@ -130,13 +132,19 @@ describe('who the door lets in', () => {
   /**
    * 2026-12-09 — a hub's wall screens (weakness A2): paired, listed and taken off by its owner and supervisors — staff pass the role
    * check and are refused by name inside (wall-screen.controller.ts); the board read by a paired screen, the guard letting that
-   * screen through no other door (for-the-wall.ts). A screen pairs and opens its session with no sign-in, each counted.
+   * screen through no other door (for-the-wall.ts). A screen opens its session with no sign-in, counted; and, 2026-12-24, shows its
+   * code, asks after it and reads a business's board with its key the same way (tv.controller.ts).
    */
   it.each(['GET sbg/hub/wall-screens', 'POST sbg/hub/wall-screens', 'POST sbg/hub/wall-screens/:screenId/remove', 'PUT sbg/hub/wall-screens/reload-hour', 'GET sbg/wall-screens/board', 'GET sbg/mdps/:id/bag-tags'])('%s is for a hub', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['mdp'] });
   });
-  it.each(['POST sbg/wall-screens/pair', 'POST sbg/wall-screens/session'])('%s needs no sign-in', (route) => {
+  it.each(['POST sbg/wall-screens/session', 'POST sbg/tv/ask', 'POST sbg/tv/collect', 'POST sbg/tv/board'])('%s needs no sign-in', (route) => {
     expect(door(route)).toMatchObject({ open: true });
+  });
+
+  /** 2026-12-24 — a business's screens: its own people's; staff pass the role check and are refused by name inside (requireMember). */
+  it.each(['GET sbg/business/me/screens', 'POST sbg/business/me/screens', 'PUT sbg/business/me/screens/:screenId', 'POST sbg/business/me/screens/:screenId/remove'])('%s is for a business', (route) => {
+    expect(door(route)).toMatchObject({ open: false, roles: ['business'] });
   });
 
   /** 2026-12-08 — a load-out list (hub plan part 5): read and confirmed by the driver it is for, and by nobody else's sign-in. */

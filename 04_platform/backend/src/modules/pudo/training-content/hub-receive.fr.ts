@@ -88,6 +88,16 @@ export const fr: TrainingWords = {
         "Chargez ensuite les sacs en attente avec “Charger un sac pour la suite”."
       ],
       "remember": "Sans signal, continuez à trier, et faites attendre le chauffeur jusqu’au signal avant qu’un sac ne parte."
+    },
+    "wall": {
+      "title": "Un écran au mur",
+      "body": "Un téléviseur ou un ordinateur au mur peut montrer le plateau à tout le monde : les travées, les sacs et les prochaines heures limites. Personne ne s’y connecte avec un compte, et rien ne peut s’y faire. Le propriétaire du hub ou un superviseur le connecte avec le téléphone.",
+      "steps": [
+        "Sur l’écran, ouvrez le navigateur internet et allez à seebuyget.com/tv. Un code carré s’affiche.",
+        "Dans “Paramètres du hub”, sous “Écrans muraux”, touchez “Connecter un écran” et scannez le code. Vérifiez que l’écran affiche le même code, donnez-lui son nom et touchez “Connecter cet écran”.",
+        "Enregistrez la page comme favori sur l’écran : dès lors, le tableau s’ouvre d’une seule pression."
+      ],
+      "remember": "Ne connectez qu’un écran devant lequel vous vous trouvez, jamais un code que quelqu’un vous a envoyé."
     }
   },
   "scenes": {
@@ -326,6 +336,15 @@ export const fr: TrainingWords = {
         "keep": "Le garder sur votre plateau."
       },
       "why": "Il est proposé aux chauffeurs de lui-même quand il y a de la place, et vos notifications vous le disent. Sinon, un chauffeur arriverait à un hub sans place."
+    },
+    "screen": {
+      "ask": "Quelqu’un vous envoie une photo d’un code carré et vous demande de le connecter comme écran mural de votre hub. Que faites-vous ?",
+      "options": {
+        "connect": "Le connecter : un écran mural n’affiche aucun nom, donc rien ne peut mal tourner.",
+        "refuse": "Ne pas le connecter : vous n’êtes pas devant cet écran.",
+        "later": "Le connecter maintenant, et le retirer à la fin de la journée."
+      },
+      "why": "La personne qui a cet écran lirait votre plateau où qu’elle soit. Un écran de votre hub affiche son propre code."
     }
   }
 };

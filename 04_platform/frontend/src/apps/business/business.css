@@ -304,6 +304,44 @@
   justify-content: flex-end;
 }
 
+/* A connected screen, read on a phone as often as at a desk: its name and dates are never cut, and what can be done with it goes under them where they fill the row. */
+.biz-screen {
+  flex-wrap: wrap;
+}
+
+.biz-screen .crow__body {
+  flex: 1 1 260px;
+}
+
+.biz-screen .crow__top {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.biz-screen .crow__top svg {
+  flex: none;
+}
+
+.biz-screen .crow__name,
+.biz-screen .crow__sub {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.biz-screen .ctag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* A thumb's size, where a thumb presses them. */
+@media (pointer: coarse) {
+  .biz-screen .cbtn--sm {
+    min-height: 44px;
+    padding: 0 16px;
+  }
+}
+
 /* B2 — the stars a carrier is rated with, in a row. */
 .biz-stars {
   display: flex;

@@ -767,6 +767,7 @@ export const words: Record<string, string> = {
   "common.scan.kind.load": "етикет на товар",
   "common.scan.kind.pair": "нов телефон",
   "common.scan.kind.note": "проверка на товарителница",
+  "common.scan.kind.screen": "екран на стената",
   "common.scan.kind.other": "нещо друго",
   "common.scan.wrongKind": "Този код е за: {got}. Сканирайте кода за: {want}.",
   "common.scan.pointAt": "Насочете камерата към кода.",

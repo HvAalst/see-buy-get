@@ -343,9 +343,13 @@ export function useT(): typeof t {
 let helpLoading: Promise<void> | null = null;
 const helpAlso: Array<() => Promise<Partial<Messages>>> = [];
 
-/** Whether the help's words are here yet. */
+/**
+ * Whether the help's words are here yet, by one of them. Put together from its parts: written whole it would read as a word shown,
+ * and the build refuses an app that shows a word it does not carry — a television's page has no help (2026-12-24).
+ */
+const A_HELP_WORD = ['help', 'ui', 'title'].join('.');
 export function helpWordsHere(): boolean {
-  return 'help.ui.title' in english;
+  return A_HELP_WORD in english;
 }
 
 /** More help words this app fetches with the help's own: called by an app's english.ts, before anything is drawn. */

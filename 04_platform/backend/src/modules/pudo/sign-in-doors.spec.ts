@@ -19,6 +19,7 @@ import { BusinessDoorController } from './business-door.controller';
 import { CallOffController } from './call-off.controller';
 import { HubCarrierController } from './hub-carrier.controller';
 import { VehicleCareController } from './vehicle-care.controller';
+import { TvController } from './tv.controller';
 import { WallScreenController } from './wall-screen.controller';
 
 /**
@@ -155,15 +156,17 @@ describe('every door anybody can knock on', () => {
   });
 
   /**
-   * 2026-12-09 — A HUB'S WALL SCREEN (weakness A2): it types its one-time pairing code, and later trades its key for a session,
-   * with no sign-in — each counted per caller, the count read. A code is eight letters and digits and good once for ten minutes.
+   * 2026-12-09 — A HUB'S WALL SCREEN (weakness A2) trades its key for a session with no sign-in, counted per caller, the count read.
+   * 2026-12-24 — and a screen at seebuyget.com/tv asks for a code to show, asks after it, and reads a business's board with its key:
+   * counted for a whole building of screens behind one address (twenty at a sort centre), each asking every three seconds.
    */
   it.each([
-    // 2026-12-09 — 30, as the session door: a sort centre pairs up to 20 screens from one address.
-    ['sbg/wall-screens/pair', 30],
-    ['sbg/wall-screens/session', 30],
-  ] as const)('%s, a wall screen with no sign-in, counts one caller’s tries: %i in a quarter of an hour', (path, limit) => {
-    const d = doorsOf(WallScreenController, 'sbg/').find((x) => x.path === path);
+    ['sbg/wall-screens/session', 30, WallScreenController, 'sbg/'],
+    ['sbg/tv/ask', 60, TvController, 'sbg/tv/'],
+    ['sbg/tv/collect', 1200, TvController, 'sbg/tv/'],
+    ['sbg/tv/board', 900, TvController, 'sbg/tv/'],
+  ] as const)('%s, a screen with no sign-in, counts one caller’s tries: %i in a quarter of an hour', (path, limit, controller, base) => {
+    const d = doorsOf(controller, base).find((x) => x.path === path);
     expect(d).toMatchObject({ open: true, limit: { limit, windowSec: QUARTER_HOUR }, guarded: true });
   });
 

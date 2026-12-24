@@ -35,7 +35,7 @@ describe('the front page’s first words', () => {
   });
 
   it('every other app adds the common catalogue before its own', () => {
-    for (const app of ['agent', 'business', 'driver', 'fleet', 'genesis', 'mdp', 'partner', 'tower', 'vendor']) {
+    for (const app of ['agent', 'business', 'driver', 'fleet', 'genesis', 'mdp', 'partner', 'tower', 'tv', 'vendor']) {
       expect(src(`../${app}/english.ts`).split('\n')[0], app).toBe("import '../../shared/i18n/base';");
     }
   });
