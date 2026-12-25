@@ -14,15 +14,42 @@
  *   node scripts/pages-stale.mjs https://seebuyget.com
  *
  * Prints the differences; with GITHUB_OUTPUT set (the deploy workflow), writes `stale=true` or `stale=false` there.
- * A site that cannot be read fails the run: nothing is rebuilt, and the failure is seen.
+ * A site that cannot be read fails the run: nothing is rebuilt, and the failure is seen. A site that is away for the
+ * minute a release is put on is asked again first (`asked`, below).
  */
 import { appendFileSync } from 'node:fs';
 
 /** The site being read — set when it runs, so its tests can import the comparisons alone. */
 let SITE = '';
 
+/**
+ * 2026-12-25 — A SITE THAT IS BEING PUT ON ANSWERS A MOMENT LATER. The nightly check started in the very minute a release
+ * was put on the server: the site did not answer, and the night was marked as failed though nothing was wrong. A site
+ * that does not answer at all, or whose door says the server behind it is away (502, 503, 504), is asked again: six
+ * times, half a minute apart, which is longer than putting a release on takes. Every other answer is an answer: a page
+ * that is not there (404) is never asked twice. A site still away after that fails the run, as before.
+ */
+const AWAY = new Set([502, 503, 504]);
+
+export async function asked(ask, { tries = 6, waitMs = 30_000, sleep = (ms) => new Promise((done) => setTimeout(done, ms)) } = {}) {
+  let why = new Error('never asked');
+  for (let n = 1; n <= tries; n += 1) {
+    try {
+      const r = await ask();
+      if (!AWAY.has(r.status)) return r;
+      why = new Error(`answered ${r.status}`);
+    } catch (e) {
+      why = e instanceof Error ? e : new Error(String(e));
+    }
+    if (n < tries) await sleep(waitMs);
+  }
+  throw why;
+}
+
 async function get(path, as = 'json') {
-  const r = await fetch(`${SITE}${path}`, { signal: AbortSignal.timeout(20_000), headers: { 'user-agent': 'seebuyget-pages-check' } });
+  const r = await asked(() => fetch(`${SITE}${path}`, { signal: AbortSignal.timeout(20_000), headers: { 'user-agent': 'seebuyget-pages-check' } })).catch((e) => {
+    throw new Error(`${path}: ${e.message}`);
+  });
   if (!r.ok) throw new Error(`${path} answered ${r.status}`);
   return as === 'json' ? r.json() : r.text();
 }
