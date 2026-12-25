@@ -10,6 +10,7 @@ import { CardPhoto, Fig } from './PapersScreen';
 import { shopLicenceNeedsLook, type ShopLicenceRow } from '../papers';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { stampDay } from '../stamp';
+import { Queue } from '../Queue';
 
 /**
  * Round 40 — THE SHOPS' TRADING LICENCES (the user: "Expiry, notice, grace"). Only staff record the date a shop's licence runs
@@ -57,29 +58,30 @@ export function ShopLicencesPanel({ rows, state, actions }: { rows: ShopLicenceR
           <>
             <Listing rows={shown} words={(row) => [row.shopName, row.zone, row.country, row.did, shopLicenceLine(row, t)]}>
               {(page) => (
-            <div class="crows">
-              {page.map((row) => {
-                const tag = row.renewal ? { key: 'tower.shopLicences.state.sent' as MessageKey, cls: 'ctag--warn' } : STATE[row.standing.state];
-                const on = state.openId === row.did;
-                return (
-                  <button key={row.did} type="button" class={`crow${on ? ' crow--on' : ''}`} aria-expanded={on} onClick={() => actions.open(on ? null : row.did)}>
-                    <span class="crow__body">
-                      <span class="crow__top">
-                        <span class="crow__name">{row.shopName}</span>
-                        <span class="crow__id">{row.zone}</span>
-                        {tag ? <span class={`ctag ${tag.cls}`}>{t(tag.key)}</span> : null}
-                        {/* 2026-12-09 — stopped by one of us (w-stop 2): the same tag; when, why and who in its sheet. */}
-                        {row.stoppedByStaff ? <span class={ctag('warn')}>{t('tower.siteStop.tag')}</span> : null}
-                      </span>
-                      <span class="crow__sub">{shopLicenceLine(row, t)}</span>
-                    </span>
-                    <span class="crow__tail">
-                      <Icon name="chevronRight" size={16} />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                <Queue
+                  rows={page}
+                  rowKey={(row) => row.did}
+                  openKey={state.openId}
+                  onOpen={(row) => actions.open(state.openId === row.did ? null : row.did)}
+                  cols={[
+                    {
+                      head: t('tower.col.state'),
+                      cell: (row) => {
+                        const tag = row.renewal ? { key: 'tower.shopLicences.state.sent' as MessageKey, cls: 'ctag--warn' } : STATE[row.standing.state];
+                        return (
+                          <>
+                            {tag ? <span class={`ctag ${tag.cls}`}>{t(tag.key)}</span> : null}
+                            {/* 2026-12-09 — stopped by one of us (w-stop 2): the same tag; when, why and who in its sheet. */}
+                            {row.stoppedByStaff ? <span class={ctag('warn')}>{t('tower.siteStop.tag')}</span> : null}
+                          </>
+                        );
+                      },
+                    },
+                    { head: t('tower.col.shop'), lead: true, cell: (row) => row.shopName },
+                    { head: t('tower.col.place'), cell: (row) => row.zone },
+                    { head: t('tower.col.details'), words: true, cell: (row) => shopLicenceLine(row, t) },
+                  ]}
+                />
               )}
             </Listing>
             {inDate ? <p class="chint">{t('tower.shopLicences.inDateCount', { n: inDate })}</p> : null}

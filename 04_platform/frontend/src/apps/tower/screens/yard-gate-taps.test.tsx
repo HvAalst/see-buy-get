@@ -203,7 +203,7 @@ describe('a yard’s gate and its stock by type', () => {
     await settle();
     expect(findDepots).toHaveBeenLastCalledWith(undefined, undefined, '45G1', undefined, 'repair');
 
-    await tap(withText(document, '.crow__name', 'Athi River empty yard')?.closest('button'));
+    await tap(withText(document, 'button.ctbl__pick','Athi River empty yard')?.closest('button'));
     await settle();
     const stock = document.querySelector('.sheet [data-yard-stock]')!;
     expect(stock.textContent).toContain('45G1');
@@ -244,7 +244,7 @@ describe('a yard’s gate and its stock by type', () => {
   it('another company opening a yard reads who listed it by side — "SeeBuyGet staff", or the yard itself — and never a person', async () => {
     const findDepots = async () => ({ data: { items: [row({ saidBy: undefined, saidByStaff: true }), row({ entityId: 'ent_other', placeLabel: 'Mombasa Road Yard', saidBy: undefined })] } });
     await mount({ name: 'Juma', entityId: 'ent_haulier' }, standIn({ depotRegister: async () => ({ error: { title: 'Not found' } }), findDepots }));
-    await tap(withText(document, '.crow__name', 'Athi River empty yard')?.closest('button'));
+    await tap(withText(document, 'button.ctbl__pick','Athi River empty yard')?.closest('button'));
     await settle();
     expect(document.querySelector('.sheet')?.textContent).toContain(t('tower.depots.rowSaidBy', { by: t('common.seeBuyGetStaff'), d: '2026-11-20' }));
     await act(async () => {
@@ -252,7 +252,7 @@ describe('a yard’s gate and its stock by type', () => {
     });
     document.body.innerHTML = '';
     await mount({ name: 'Juma', entityId: 'ent_haulier' }, standIn({ depotRegister: async () => ({ error: { title: 'Not found' } }), findDepots }));
-    await tap(withText(document, '.crow__name', 'Mombasa Road Yard')?.closest('button'));
+    await tap(withText(document, 'button.ctbl__pick','Mombasa Road Yard')?.closest('button'));
     await settle();
     expect(document.querySelector('.sheet')?.textContent).toContain(t('tower.depots.rowSaidBy', { by: 'Mombasa Road Yard', d: '2026-11-20' }));
     expect(document.querySelector('.sheet')?.textContent).not.toContain('undefined');
@@ -345,7 +345,7 @@ describe('a yard’s gate and its stock by type', () => {
     await mount({ name: 'Juma', entityId: 'ent_haulier' }, api);
     // A company that keeps no yard is shown no list of visits to answer.
     expect(document.querySelector('[data-yard-arrivals]')).toBeNull();
-    await tap(withText(document, '.crow__name', 'Athi River empty yard')?.closest('button'));
+    await tap(withText(document, 'button.ctbl__pick','Athi River empty yard')?.closest('button'));
     await settle();
     const form = () => document.querySelector('.sheet [data-yard-announce]')!;
     // What it announced at another yard is not shown on this one.
@@ -373,7 +373,7 @@ describe('a yard’s gate and its stock by type', () => {
     await mount({ name: 'Amina', entityId: YARD }, standIn({}));
     await tap(withText(document, 'button.cfold .cons__panelt', t('tower.depots.findTitle'))?.closest('button'));
     await settle();
-    await tap(withText(document, '.crow__name', 'Athi River empty yard')?.closest('button'));
+    await tap(withText(document, 'button.ctbl__pick','Athi River empty yard')?.closest('button'));
     await settle();
     expect(document.querySelector('.sheet')).not.toBeNull();
     expect(document.querySelector('.sheet [data-yard-announce]')).toBeNull();
@@ -453,7 +453,7 @@ describe('a yard’s gate and its stock by type', () => {
     const announceArrival = vi.fn(async () => ({ data: {} }));
     const api = standIn({ depotRegister: async () => ({ error: { title: 'Not found' } }), findDepots: async () => ({ data: { items: [row({ contact: contact as never })] } }), announceArrival });
     await mount({ name: 'Juma', entityId: 'ent_haulier' }, api);
-    await tap(withText(document, '.crow__name', 'Athi River empty yard')?.closest('button'));
+    await tap(withText(document, 'button.ctbl__pick','Athi River empty yard')?.closest('button'));
     await settle();
     const form = () => document.querySelector('.sheet [data-yard-announce]')!;
     expect(form().querySelector('[data-arr-outside]')).toBeNull();

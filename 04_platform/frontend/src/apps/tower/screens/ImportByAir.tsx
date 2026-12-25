@@ -6,6 +6,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { awbState } from '../../../shared/awb';
 import { ConsoleFold } from '../ConsoleFold';
 import { ConsolePick } from '../ConsolePick';
+import { Queue, type QueueCols } from '../Queue';
 import { SitePicker } from './SitePicker';
 import { animalsBody, animalsReady, EMPTY_ANIMALS, LiveAnimalsFields, type AnimalsForm } from './LiveAnimalsFields';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
@@ -167,34 +168,32 @@ export function ImportByAir({ code, air, youAre, natureCode, destCountry, calls,
   const hint = !air ? t('tower.byAir.fold.none') : released ? t('tower.byAir.fold.released') : air.collectAnyway ? t('tower.byAir.fold.anyway') : t('tower.byAir.fold.waiting', { n: air.gaps.length });
 
   /** One step of the release: done, with its reference — or, for whoever may, the reference and a button. */
-  const stepRow = (key: string, label: string, done: { reference?: string; at: string; by: string } | undefined, needsRef: boolean) => {
-    const draft = steps[key] ?? { reference: '', at: '' };
-    return (
-      <div class="crow" key={key}>
-        <span class="crow__body">
-          <span class="crow__top">
-            <span class="crow__name"><Abbreviated text={label} /></span>
-            <span class={ctag(done ? 'ok' : 'warn')}>{t(done ? 'tower.byAir.done' : 'tower.byAir.notYet')}</span>
+  type StepRow = { key: string; label: string; done: { reference?: string; at: string; by: string } | undefined; needsRef: boolean };
+  const stepCols: QueueCols<StepRow> = [
+    { head: t('tower.col.state'), cell: ({ done }) => <span class={ctag(done ? 'ok' : 'warn')}>{t(done ? 'tower.byAir.done' : 'tower.byAir.notYet')}</span> },
+    { head: t('tower.col.name'), lead: true, cell: ({ label }) => <Abbreviated text={label} /> },
+    { head: t('tower.col.details'), words: true, cell: ({ done }) => (done ? t('tower.byAir.doneLine', { when: utc(done.at), by: done.by, reference: done.reference ?? '—' }) : null) },
+    canAct && {
+      head: t('tower.col.act'),
+      cell: ({ key, done, needsRef }) => {
+        const draft = steps[key] ?? { reference: '', at: '' };
+        return (
+          <span class="twr-knobs__row">
+            <input class="cinput" maxLength={60} placeholder={t(needsRef ? 'tower.byAir.refNeeded' : 'tower.byAir.refOptional')} value={draft.reference} onInput={(e) => setSteps({ ...steps, [key]: { ...draft, reference: (e.target as HTMLInputElement).value } })} />
+            <input class="cinput" type="datetime-local" value={draft.at} onInput={(e) => setSteps({ ...steps, [key]: { ...draft, at: (e.target as HTMLInputElement).value } })} />
+            <button
+              type="button"
+              class="cbtn cbtn--ghost cbtn--sm"
+              disabled={busy || (needsRef && draft.reference.trim().length < 3)}
+              onClick={() => void act(() => calls.step({ step: key, ...(draft.reference.trim() ? { reference: draft.reference.trim() } : {}), ...(utcIn(draft.at) ? { at: utcIn(draft.at)! } : {}) }), () => setSteps({ ...steps, [key]: { reference: '', at: '' } }))}
+            >
+              {t(done ? 'tower.byAir.recordAgain' : 'tower.byAir.record')}
+            </button>
           </span>
-          {done ? <span class="crow__sub">{t('tower.byAir.doneLine', { when: utc(done.at), by: done.by, reference: done.reference ?? '—' })}</span> : null}
-          {canAct ? (
-            <span class="twr-knobs__row">
-              <input class="cinput" maxLength={60} placeholder={t(needsRef ? 'tower.byAir.refNeeded' : 'tower.byAir.refOptional')} value={draft.reference} onInput={(e) => setSteps({ ...steps, [key]: { ...draft, reference: (e.target as HTMLInputElement).value } })} />
-              <input class="cinput" type="datetime-local" value={draft.at} onInput={(e) => setSteps({ ...steps, [key]: { ...draft, at: (e.target as HTMLInputElement).value } })} />
-              <button
-                type="button"
-                class="cbtn cbtn--ghost cbtn--sm"
-                disabled={busy || (needsRef && draft.reference.trim().length < 3)}
-                onClick={() => void act(() => calls.step({ step: key, ...(draft.reference.trim() ? { reference: draft.reference.trim() } : {}), ...(utcIn(draft.at) ? { at: utcIn(draft.at)! } : {}) }), () => setSteps({ ...steps, [key]: { reference: '', at: '' } }))}
-              >
-                {t(done ? 'tower.byAir.recordAgain' : 'tower.byAir.record')}
-              </button>
-            </span>
-          ) : null}
-        </span>
-      </div>
-    );
-  };
+        );
+      },
+    },
+  ];
 
   return (
     <ConsoleFold title={<>{code} · {t('tower.byAir.title')}</>} hint={hint} defaultOpen={Boolean(!air || !released || clock?.state === 'due_soon' || clock?.state === 'over')}>
@@ -222,14 +221,18 @@ export function ImportByAir({ code, air, youAre, natureCode, destCountry, calls,
           {air.collectAnyway ? <p class="chint">{t('tower.byAir.anywaySaid', { by: air.collectAnyway.by ?? '', when: utc(air.collectAnyway.at), reason: air.collectAnyway.reason ?? '' })}</p> : null}
           <p class={clock?.state === 'due_soon' || clock?.state === 'over' ? 'cerr' : 'chint'}>{clockLine}{air.freeHoursSource ? ` ${t('tower.byAir.clock.source', { source: air.freeHoursSource })}` : ''}</p>
           <h3 class="cons__sub">{t('tower.byAir.stepsTitle')}</h3>
-          <div class="crows">
-            {stepRow('notified', t('tower.byAir.step.notified'), air.notified, false)}
-            {stepRow('customs', t('tower.byAir.step.customs'), air.customs, true)}
-            {air.agencies.map((a) => stepRow(a.key, a.name, a.released, false))}
-            {stepRow('delivery_order', t('tower.byAir.step.deliveryOrder'), air.deliveryOrder, true)}
-            {/* 2026-11-01 — the shed releases nothing until its own storage and handling are paid. */}
-            {stepRow('handler_charges', t('tower.byAir.step.handlerCharges'), air.handlerCharges, false)}
-          </div>
+          <Queue
+            rowKey={(r) => r.key}
+            cols={stepCols}
+            rows={[
+              { key: 'notified', label: t('tower.byAir.step.notified'), done: air.notified, needsRef: false },
+              { key: 'customs', label: t('tower.byAir.step.customs'), done: air.customs, needsRef: true },
+              ...air.agencies.map((a) => ({ key: a.key, label: a.name, done: a.released, needsRef: false })),
+              { key: 'delivery_order', label: t('tower.byAir.step.deliveryOrder'), done: air.deliveryOrder, needsRef: true },
+              // 2026-11-01 — the shed releases nothing until its own storage and handling are paid.
+              { key: 'handler_charges', label: t('tower.byAir.step.handlerCharges'), done: air.handlerCharges, needsRef: false },
+            ]}
+          />
           {/* 2026-11-01 — what our truck took out of the shed, and — where anything was noted — the airline's deadline. */}
           {air.collected ? (
             <p class={air.collected.reservations ? 'cerr' : 'chint'}>

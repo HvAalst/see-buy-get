@@ -11,6 +11,7 @@ import { ConsolePick } from '../ConsolePick';
 import { CurrencySelect } from './CurrencySelect';
 import { COVER_KINDS, type CoverKind } from '../papers';
 import { stampDay } from '../stamp';
+import { Queue } from '../Queue';
 
 /**
  * THE OPERATORS' OWN PAPERS — the licence that lets a company run lorries, and its cover.
@@ -47,11 +48,23 @@ export function OperatorPapersPanel({ state, actions }: { state: TowerState; act
         ) : (
           <Listing rows={rows} words={(row) => [row.companyName, row.jurisdiction, row.status, row.did, operatorTag(row, t)?.text, operatorLine(row, t)]}>
             {(shown) => (
-          <div class="crows">
-            {shown.map((row) => (
-              <OperatorRow key={row.did} row={row} on={state.openId === row.did} actions={actions} />
-            ))}
-          </div>
+              <Queue
+                rows={shown}
+                rowKey={(row) => row.did}
+                openKey={state.openId}
+                onOpen={(row) => actions.open(state.openId === row.did ? null : row.did)}
+                cols={[
+                  {
+                    head: t('tower.col.state'),
+                    cell: (row) => {
+                      const tag = operatorTag(row, t);
+                      return tag ? <span class={`ctag ${tag.cls}`}>{tag.text}</span> : null;
+                    },
+                  },
+                  { head: t('tower.col.company'), lead: true, cell: (row) => row.companyName },
+                  { head: t('tower.col.details'), words: true, cell: (row) => operatorLine(row, t) },
+                ]}
+              />
             )}
           </Listing>
         )}
@@ -91,29 +104,6 @@ function operatorLine(row: CarrierPaperRow, t: Translate): string {
   if (row.papers.length && row.papers.every((p) => p.state === 'none')) return t('tower.carrierPapers.noDates');
   const shown = papersToShow(row.papers);
   return shown.length ? shown.map((p) => paperLine(p, t)).join(' · ') : t('tower.papers.inDate');
-}
-
-function OperatorRow({ row, on, actions }: { row: CarrierPaperRow; on: boolean; actions: TowerActions }) {
-  const t = useT();
-  const tag = operatorTag(row, t);
-  const line = operatorLine(row, t);
-  return (
-    <button type="button" class={`crow${on ? ' crow--on' : ''}`} aria-expanded={on} onClick={() => actions.open(on ? null : row.did)}>
-      <span class="cface" aria-hidden="true">
-        <Icon name="truck" size={18} />
-      </span>
-      <span class="crow__body">
-        <span class="crow__top">
-          <span class="crow__name">{row.companyName}</span>
-          {tag ? <span class={`ctag ${tag.cls}`}>{tag.text}</span> : null}
-        </span>
-        <span class="crow__sub">{line}</span>
-      </span>
-      <span class="crow__tail">
-        <Icon name="chevronRight" size={16} />
-      </span>
-    </button>
-  );
 }
 
 /** One fleet operator, whole: what is costing it work, then each paper on its own, then who enforces what. */

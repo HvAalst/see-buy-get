@@ -3,6 +3,7 @@ import { Listing, Sheet } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { ConsoleAction } from '../ConsoleAction';
 import { ConsolePick } from '../ConsolePick';
+import { Queue } from '../Queue';
 import { CountryPicker } from './CountryPicker';
 import { useCountryAtlas } from './CountrySelect';
 import { transitNeedingAttention, type CarrierOption, type TransitAuthorityRow } from '../papers';
@@ -111,31 +112,33 @@ export function TransitPanel({
       ) : (
         <Listing rows={transit} words={(a) => [a.carrierName, a.country, a.reference, a.recordedBy, a.expiresAt, when(a)]}>
           {(shown) => (
-        <div class="crows">
-          {shown.map((a) => (
-            <div key={a.authorityId} class="crow">
-              <span class="crow__body">
-                <span class="crow__top">
-                  {/* A NAME, or a plain sentence saying we have none — never the DID it is keyed by.
-                      A carrier can leave the network while the licence they held stays on the record. */}
-                  <span class="crow__name">{a.carrierName ?? t('tower.papers.transitUnknown')}</span>
-                  <span class={`ctag ${tone(a.state)}`}>{when(a)}</span>
-                </span>
-                <span class="crow__sub">
-                  {t('tower.papers.transitRow', { country: a.country, reference: a.reference })} · {t('tower.papers.transitTo', { date: a.expiresAt })}
-                </span>
-                <span class="chint">{t('tower.papers.transitBy', { who: a.recordedBy })}</span>
-              </span>
-              {!a.withdrawnAt ? (
-                <span class="crow__tail">
-                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busyId === a.authorityId} onClick={() => setWithdrawing(a)}>
-                    {t('tower.papers.transitWithdraw')}
-                  </button>
-                </span>
-              ) : null}
-            </div>
-          ))}
-        </div>
+            <Queue
+              rows={shown}
+              rowKey={(a) => a.authorityId}
+              cols={[
+                { head: t('tower.col.state'), cell: (a) => <span class={`ctag ${tone(a.state)}`}>{when(a)}</span> },
+                {
+                  // A NAME, or a plain sentence saying we have none — never the DID it is keyed by.
+                  // A carrier can leave the network while the licence they held stays on the record.
+                  head: t('tower.col.name'),
+                  lead: true,
+                  cell: (a) => a.carrierName ?? t('tower.papers.transitUnknown'),
+                },
+                { head: t('tower.col.country'), cell: (a) => a.country },
+                { head: t('tower.col.ref'), cell: (a) => a.reference },
+                { head: t('tower.col.expires'), num: true, cell: (a) => t('tower.papers.transitTo', { date: a.expiresAt }) },
+                { head: t('tower.col.byWhom'), cell: (a) => a.recordedBy },
+                {
+                  head: t('tower.col.act'),
+                  cell: (a) =>
+                    !a.withdrawnAt ? (
+                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busyId === a.authorityId} onClick={() => setWithdrawing(a)}>
+                        {t('tower.papers.transitWithdraw')}
+                      </button>
+                    ) : null,
+                },
+              ]}
+            />
           )}
         </Listing>
       )}

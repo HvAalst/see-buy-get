@@ -2,6 +2,7 @@ import { useT } from '../../../shared/i18n';
 import { offPlanStepWords, stepsOffPlan, type ParcelWay } from '../parcelWay';
 import { reasonWords } from '../planVsActual';
 import { stamp } from '../stamp';
+import { Queue } from '../Queue';
 
 const when = (iso: string) => stamp(iso);
 
@@ -37,23 +38,17 @@ export function WayPanel({ way }: { way: ParcelWay }) {
         </p>
       ) : null}
       {way.offPlan.length ? (
-        <div class="crows twr-way__steps">
-          {way.offPlan.map((s, i) => (
-            <div class="crow crow--static" key={`${s.at}-${i}`}>
-              <span class="crow__body">
-                <span class="crow__top">
-                  <span class="crow__name">{offPlanStepWords(s, t)}</span>
-                  <span class={`ctag ${s.reason === 'priced_other_way' ? 'ctag--quiet' : 'ctag--warn'}`}>{reasonWords(s.reason, t)}</span>
-                </span>
-                <span class="crow__sub">
-                  {when(s.at)}
-                  {s.by ? ` · ${t('tower.way.by', { by: s.by })}` : ''}
-                  {s.note ? ` · “${s.note}”` : ''}
-                </span>
-              </span>
-            </div>
-          ))}
-        </div>
+        <Queue
+          rows={way.offPlan}
+          rowKey={(s) => `${s.at}-${way.offPlan.indexOf(s)}`}
+          cols={[
+            { head: t('tower.col.state'), cell: (s) => <span class={`ctag ${s.reason === 'priced_other_way' ? 'ctag--quiet' : 'ctag--warn'}`}>{reasonWords(s.reason, t)}</span> },
+            { head: t('tower.col.what'), lead: true, cell: (s) => offPlanStepWords(s, t) },
+            { head: t('tower.col.when'), num: true, cell: (s) => when(s.at) },
+            { head: t('tower.col.byWhom'), cell: (s) => (s.by ? t('tower.way.by', { by: s.by }) : null) },
+            { head: t('tower.col.note'), words: true, cell: (s) => (s.note ? `“${s.note}”` : null) },
+          ]}
+        />
       ) : null}
     </section>
   );

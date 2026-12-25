@@ -10,7 +10,7 @@ import { YardSheet } from './YardSheet';
 import { VisitorArrivals, YardArrivalsPanel, type Arrival } from './YardArrivals';
 import { ProfileForm, YardOffers, YARD_SERVICES, type YardProfile } from './YardProfile';
 import { GateBook, GateForm, YardStock, YARD_CONDITIONS, typeSaid, yardWho, type BoxType, type GateMove, type StockLine, type YardCondition } from './YardGate';
-import { initials } from '../ConsoleMenu';
+import { Queue } from '../Queue';
 import type { GeoPoint } from '../../../shared/geo';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import type { SbgError } from '../../../lib/sbg';
@@ -598,27 +598,17 @@ export function DepotsScreen({ state, actions }: { state: Pick<TowerState, 'who'
             */
           <Listing rows={rows} words={(d) => [d.placeLabel, d.country]}>
             {(shown) => (
-          <div class="crows">
-            {shown.map((d) => (
-              <button key={d.entityId} type="button" class="crow" onClick={() => setOpenYard(d)}>
-                {/* Initials, the same avatar the account menu uses: something to recognise a yard by
-                    at a glance, in a list somebody scrolls. */}
-                <span class="cmenu__face" aria-hidden="true">
-                  {initials(d.placeLabel)}
-                </span>
-                <span class="crow__body">
-                  <span class="crow__top">
-                    <span class="crow__name">{d.placeLabel}</span>
-                    <span class="ctag ctag--quiet">{d.country}</span>
-                    {d.status === 'questioned' ? <span class="ctag ctag--warn">{t('tower.depots.status.questioned')}</span> : null}
-                  </span>
-                </span>
-                <span class="crow__tail">
-                  <Icon name="chevronRight" size={16} />
-                </span>
-              </button>
-            ))}
-          </div>
+          <Queue
+            rows={shown}
+            rowKey={(d) => d.entityId}
+            openKey={openYard?.entityId ?? null}
+            onOpen={(d) => setOpenYard(d)}
+            cols={[
+              { head: t('tower.col.state'), cell: (d) => (d.status === 'questioned' ? <span class="ctag ctag--warn">{t('tower.depots.status.questioned')}</span> : null) },
+              { head: t('tower.col.name'), lead: true, cell: (d) => d.placeLabel },
+              { head: t('tower.col.country'), cell: (d) => <span class="ctag ctag--quiet">{d.country}</span> },
+            ]}
+          />
             )}
           </Listing>
         ) : null}

@@ -5,6 +5,7 @@ import { narrow } from '../../../lib/sbg';
 import type { TowerActions } from '../useTowerApp';
 import { leftAboardStep, parcelStatusWord } from '../network';
 import { stamp } from '../stamp';
+import { Queue } from '../Queue';
 
 const when = (iso: string) => stamp(iso);
 
@@ -82,28 +83,28 @@ export function TrailPanel({ unitRef, actions }: { unitRef: string; actions: Tow
       ) : trail.steps.length === 0 ? (
         <p class="cons__empty">{t('tower.trail.none')}</p>
       ) : (
-        <div class="crows">
-          {trail.steps.map((s, i) => (
-            <div class="crow crow--static" key={`${s.kind}-${s.at}-${i}`}>
-              <span class="crow__body">
-                <span class="crow__top">
-                  <span class="crow__name">
-                    {t(KIND[s.kind])}
-                    {/* 2026-12-16 — a parcel's step in words, and the end of a closed box as what was done under its country's rule. */}
-                    {s.detail ? ` · ${s.kind === 'scan' ? parcelStatusWord(s.detail, t, s.dealtWith) : s.detail.replace(/_/g, ' ')}` : ''}
-                    {/* 2026-12-17 — kept aboard when the driver's shift ended (E13): why. */}
-                    {s.leftAboard ? ` · ${leftAboardStep(s.leftAboard, t)}` : ''}
-                  </span>
-                  <span class={ctag(STATE[s.state].tone)}>{t(STATE[s.state].key)}</span>
-                </span>
-                <span class="crow__sub">
-                  {when(s.at)}
-                  {s.txId ? <span class="mono-t"> · {s.txId.slice(0, 16)}…</span> : null}
-                </span>
-              </span>
-            </div>
-          ))}
-        </div>
+        <Queue
+          rows={trail.steps}
+          rowKey={(s) => `${s.kind}-${s.at}-${trail.steps.indexOf(s)}`}
+          cols={[
+            { head: t('tower.col.state'), cell: (s) => <span class={ctag(STATE[s.state].tone)}>{t(STATE[s.state].key)}</span> },
+            {
+              head: t('tower.col.what'),
+              lead: true,
+              cell: (s) => (
+                <>
+                  {t(KIND[s.kind])}
+                  {/* 2026-12-16 — a parcel's step in words, and the end of a closed box as what was done under its country's rule. */}
+                  {s.detail ? ` · ${s.kind === 'scan' ? parcelStatusWord(s.detail, t, s.dealtWith) : s.detail.replace(/_/g, ' ')}` : ''}
+                  {/* 2026-12-17 — kept aboard when the driver's shift ended (E13): why. */}
+                  {s.leftAboard ? ` · ${leftAboardStep(s.leftAboard, t)}` : ''}
+                </>
+              ),
+            },
+            { head: t('tower.col.when'), num: true, cell: (s) => when(s.at) },
+            { head: t('tower.col.ref'), cell: (s) => (s.txId ? <span class="mono-t">{s.txId.slice(0, 16)}…</span> : null) },
+          ]}
+        />
       )}
     </div>
   );

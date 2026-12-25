@@ -53,7 +53,9 @@ describe('the fold, for our staff', () => {
     expect(html).toContain('Owed twice');
     expect(html).toContain('Urgent');
     expect(html).toContain('Taken in for PUD-1, owed 2 times.');
-    expect(html).toContain('did:glos:shop-bole · 2026-11-20 11:00');
+    // The hand and the time are each in their own column now.
+    expect(html).toContain('did:glos:shop-bole');
+    expect(html).toContain('2026-11-20 11:00');
     expect(html).toContain('What you found (optional)');
     expect(html).toContain('>Looked at<');
     expect(html).toContain('Review now');

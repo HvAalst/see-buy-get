@@ -10,6 +10,7 @@ import { useWideScreen } from '../../../shared/useWideScreen';
 import { ConsoleAction } from '../ConsoleAction';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { ConsoleFold } from '../ConsoleFold';
+import { Queue } from '../Queue';
 import { ConsolePick } from '../ConsolePick';
 import { PaperFile, PaperFiles } from './PaperFile';
 import { PaperHelp } from './PaperHelp';
@@ -671,29 +672,18 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
             * same decision the navigation and the detail already made. The code and the route, because
             * that is how somebody recognises a container at a glance; everything else is one tap away.
             */
-          <div class="crows">
-            {shown.map((row) => (
-              <button
-                key={row.importId}
-                type="button"
-                class={`crow${detail?.importId === row.importId ? ' crow--on' : ''}`}
-                onClick={() => (detail?.importId === row.importId ? setDetail(null) : void openOne(row.importId))}
-              >
-                <span class="crow__body">
-                  <span class="crow__top">
-                    <span class="crow__name">{row.code}</span>
-                    {row.waitingOnYou ? <span class="ctag ctag--warn">{row.waitingOnYou}</span> : null}
-                  </span>
-                  <span class="crow__sub">
-                    {row.originCountry} → {row.destCountry} · {row.destPort}
-                  </span>
-                </span>
-                <span class="crow__tail">
-                  <Icon name="chevronRight" size={16} />
-                </span>
-              </button>
-            ))}
-          </div>
+          <Queue
+            rows={shown}
+            rowKey={(row) => row.importId}
+            openKey={detail?.importId ?? null}
+            onOpen={(row) => (detail?.importId === row.importId ? setDetail(null) : void openOne(row.importId))}
+            cols={[
+              { head: t('tower.col.state'), cell: (row) => (row.waitingOnYou ? <span class="ctag ctag--warn">{row.waitingOnYou}</span> : null) },
+              { head: t('tower.imports.col.code'), lead: true, cell: (row) => row.code },
+              { head: t('tower.imports.col.route'), cell: (row) => `${row.originCountry} → ${row.destCountry}` },
+              { head: t('tower.col.place'), cell: (row) => row.destPort },
+            ]}
+          />
         ) : (
           <table class="ctbl ctbl--zebra">
             <thead>
@@ -1246,26 +1236,28 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                 * different thing to do: mint the bonded run, wait for the counter, mint the delivery.
                 */}
               {detail.dischargePort ? (
-                <div class="crows">
-                  <div class="crow">
-                    <span class="crow__body">
-                      <span class="crow__top">
-                        <span class="crow__name">{detail.bondedFreightCode ? t('tower.imports.bondedLeg', { code: detail.bondedFreightCode }) : t('tower.imports.bondedNone')}</span>
-                        {detail.bondedFreightCode ? <span class="ctag ctag--ok">{detail.dischargePort}</span> : null}
-                      </span>
-                      <span class="crow__sub">{t('tower.imports.bondedWhat')}</span>
-                    </span>
-                  </div>
-                  <div class="crow">
-                    <span class="crow__body">
-                      <span class="crow__top">
-                        <span class="crow__name">{detail.roadFreightCode ? t('tower.imports.deliveryLeg', { code: detail.roadFreightCode }) : t('tower.imports.bondedNone')}</span>
-                        {detail.releasedAt ? <span class="ctag ctag--ok">{t('tower.imports.releaseTitle')}</span> : <span class="ctag ctag--warn">{t('tower.imports.releaseNot')}</span>}
-                      </span>
-                      <span class="crow__sub">{t('tower.imports.deliveryAfter', { counter: detail.destPort })}</span>
-                    </span>
-                  </div>
-                </div>
+                <Queue
+                  rowKey={(leg) => leg.key}
+                  rows={[
+                    {
+                      key: 'bonded',
+                      name: detail.bondedFreightCode ? t('tower.imports.bondedLeg', { code: detail.bondedFreightCode }) : t('tower.imports.bondedNone'),
+                      tag: detail.bondedFreightCode ? <span class="ctag ctag--ok">{detail.dischargePort}</span> : null,
+                      what: t('tower.imports.bondedWhat'),
+                    },
+                    {
+                      key: 'delivery',
+                      name: detail.roadFreightCode ? t('tower.imports.deliveryLeg', { code: detail.roadFreightCode }) : t('tower.imports.bondedNone'),
+                      tag: detail.releasedAt ? <span class="ctag ctag--ok">{t('tower.imports.releaseTitle')}</span> : <span class="ctag ctag--warn">{t('tower.imports.releaseNot')}</span>,
+                      what: t('tower.imports.deliveryAfter', { counter: detail.destPort }),
+                    },
+                  ]}
+                  cols={[
+                    { head: t('tower.col.state'), cell: (leg) => leg.tag },
+                    { head: t('tower.col.name'), lead: true, cell: (leg) => leg.name },
+                    { head: t('tower.col.details'), words: true, cell: (leg) => leg.what },
+                  ]}
+                />
               ) : null}
               {/* The importer cannot record a release and must not be left guessing why the form is not
                   there — absence is information only when somebody says whose absence it is. */}
@@ -2048,36 +2040,37 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                     * page the row IS the link to it, opening in a new tab — the way to go and read who
                     * somebody is before deciding what they may see, with no journey to come back from.
                     */
-                  <div class="crows">
-                    {liveGrants(detail.grants).map((g) => {
-                      const reaches = g.reaches ?? (g.scope === 'company' ? companyPapers(detail.documents).filter(reachedByCompanyGrant).length : consignmentPapers(detail.documents, detail.code, suppliedOn(detail.required)).length);
-                      const page = g.readerHandle ? publicPageUrl(g.readerHandle) : null;
-                      const inside = (
-                        <>
-                          <span class="crow__body">
-                            <span class="crow__top">
-                              <span class="crow__name">{g.readerName ?? g.readerEntityId}</span>
-                              {g.readerHandle ? <span class="ctag ctag--quiet">@{g.readerHandle}</span> : null}
-                            </span>
-                            <span class="crow__sub">
-                              {t(`tower.imports.grant.${g.scope}` as never)} · {reaches === 0 ? t('tower.imports.grantNoPapers') : t('tower.imports.grantPapers', { n: reaches })}
-                            </span>
-                            <span class="chint">{t('tower.imports.grant.since', { when: g.grantedAt.slice(0, 10), who: quoteWho(g.grantedBy, g.grantedByStaff, t) })}</span>
-                          </span>
-                          <span class="crow__tail">{page ? <Icon name="chevronRight" size={16} /> : null}</span>
-                        </>
-                      );
-                      return page ? (
-                        <a key={g.grantId} class="crow" href={page} target="_blank" rel="noopener noreferrer">
-                          {inside}
-                        </a>
-                      ) : (
-                        <div key={g.grantId} class="crow">
-                          {inside}
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <Queue
+                    rows={liveGrants(detail.grants)}
+                    rowKey={(g) => g.grantId}
+                    cols={[
+                      {
+                        head: t('tower.col.company'),
+                        lead: true,
+                        cell: (g) => {
+                          const page = g.readerHandle ? publicPageUrl(g.readerHandle) : null;
+                          const name = g.readerName ?? g.readerEntityId;
+                          return page ? (
+                            <a href={page} target="_blank" rel="noopener noreferrer">
+                              {name}
+                            </a>
+                          ) : (
+                            name
+                          );
+                        },
+                      },
+                      { head: t('tower.col.ref'), cell: (g) => (g.readerHandle ? <span class="ctag ctag--quiet">@{g.readerHandle}</span> : null) },
+                      { head: t('tower.col.what'), words: true, cell: (g) => t(`tower.imports.grant.${g.scope}` as never) },
+                      {
+                        head: t('tower.imports.col.papers'),
+                        cell: (g) => {
+                          const reaches = g.reaches ?? (g.scope === 'company' ? companyPapers(detail.documents).filter(reachedByCompanyGrant).length : consignmentPapers(detail.documents, detail.code, suppliedOn(detail.required)).length);
+                          return reaches === 0 ? t('tower.imports.grantNoPapers') : t('tower.imports.grantPapers', { n: reaches });
+                        },
+                      },
+                      { head: t('tower.col.since'), words: true, cell: (g) => t('tower.imports.grant.since', { when: g.grantedAt.slice(0, 10), who: quoteWho(g.grantedBy, g.grantedByStaff, t) }) },
+                    ]}
+                  />
                 )}
               </ConsoleFold>
 

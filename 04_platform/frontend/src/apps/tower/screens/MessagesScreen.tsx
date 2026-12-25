@@ -6,6 +6,7 @@ import { ConsoleDetail } from '../ConsoleDetail';
 import { CATEGORY_LABEL, inCategory, waited, type SupportCategory, type SupportMessage, type SupportStatus } from '../messages';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { stamp } from '../stamp';
+import { Facts, Queue } from '../Queue';
 
 const when = (iso: string) => stamp(iso);
 
@@ -66,24 +67,20 @@ export function MessagesScreen({ state, actions }: { state: TowerState; actions:
         ) : (
           <Listing rows={rows} words={(m) => [m.reference, m.email, m.category, m.message, m.about, m.from]}>
             {(shown) => (
-          <div class="crows">
-            {shown.map((m) => (
-              <button type="button" class="crow" key={m.reference} onClick={() => setOpen(m.reference)}>
-                <span class="crow__body">
-                  <span class="crow__top">
-                    <span class="crow__name">{t(CATEGORY_LABEL[m.category])}</span>
-                    {m.urgent ? <span class="ctag ctag--danger">{t('tower.messages.urgent')}</span> : null}
-                    <span class="ctag ctag--quiet">{m.reference}</span>
-                  </span>
-                  <span class="crow__sub">
-                    {m.email} · {waitedWords(m.at, t)}
-                    {m.others > 0 ? ` · ${t('tower.messages.others', { n: m.others })}` : ''}
-                  </span>
-                  <span class="crow__sub">{m.message.length > 140 ? `${m.message.slice(0, 140)}…` : m.message}</span>
-                </span>
-              </button>
-            ))}
-          </div>
+              <Queue
+                rows={shown}
+                rowKey={(m) => m.reference}
+                openKey={open}
+                onOpen={(m) => setOpen(m.reference)}
+                cols={[
+                  { head: t('tower.col.state'), cell: (m) => (m.urgent ? <span class="ctag ctag--danger">{t('tower.messages.urgent')}</span> : null) },
+                  { head: t('tower.col.kind'), lead: true, cell: (m) => t(CATEGORY_LABEL[m.category]) },
+                  { head: t('tower.col.ref'), cell: (m) => <span class="ctag ctag--quiet">{m.reference}</span> },
+                  { head: t('tower.col.email'), cell: (m) => m.email },
+                  { head: t('tower.col.waiting'), cell: (m) => waitedWords(m.at, t), sub: (m) => (m.others > 0 ? t('tower.messages.others', { n: m.others }) : null) },
+                  { head: t('tower.col.message'), words: true, cell: (m) => (m.message.length > 140 ? `${m.message.slice(0, 140)}…` : m.message) },
+                ]}
+              />
             )}
           </Listing>
         )}
@@ -133,13 +130,15 @@ function MessageDetail({ message: m, reference, actions, onClose }: { message: S
           <span class="cons__panelt">{t('tower.messages.wroteTitle')}</span>
           {m.urgent ? <span class="ctag ctag--danger">{t('tower.messages.urgent')}</span> : null}
         </div>
-        <dl class="cons__facts">
-          <Fact k={t('tower.messages.fact.from')} v={m.email} hint={m.others > 0 ? t('tower.messages.others', { n: m.others }) : undefined} />
-          <Fact k={t('tower.messages.fact.at')} v={when(m.at)} hint={waitedWords(m.at, t)} />
-          {m.from ? <Fact k={t('tower.messages.fact.app')} v={m.from} /> : null}
-          {m.about ? <Fact k={t('tower.messages.fact.about')} v={m.about} /> : null}
-          {m.locale ? <Fact k={t('tower.messages.fact.locale')} v={m.locale} /> : null}
-        </dl>
+        <Facts
+          rows={[
+            [t('tower.messages.fact.from'), <FactValue v={m.email} hint={m.others > 0 ? t('tower.messages.others', { n: m.others }) : undefined} />],
+            [t('tower.messages.fact.at'), <FactValue v={when(m.at)} hint={waitedWords(m.at, t)} />],
+            m.from ? [t('tower.messages.fact.app'), m.from] : null,
+            m.about ? [t('tower.messages.fact.about'), m.about] : null,
+            m.locale ? [t('tower.messages.fact.locale'), m.locale] : null,
+          ]}
+        />
         <p class="twr-said">{m.message}</p>
       </section>
 
@@ -181,14 +180,11 @@ function MessageDetail({ message: m, reference, actions, onClose }: { message: S
   );
 }
 
-function Fact({ k, v, hint }: { k: string; v: string; hint?: string }) {
+function FactValue({ v, hint }: { v: string; hint?: string }) {
   return (
-    <div class="cons__fact">
-      <dt class="cons__factk">{k}</dt>
-      <dd class="cons__factv">
-        {v}
-        {hint ? <span class="chint">{hint}</span> : null}
-      </dd>
-    </div>
+    <>
+      {v}
+      {hint ? <span class="chint">{hint}</span> : null}
+    </>
   );
 }

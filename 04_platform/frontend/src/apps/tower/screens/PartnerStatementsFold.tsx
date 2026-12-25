@@ -5,6 +5,7 @@ import { cash } from '../../../shared/money';
 import { Listing } from '../../../shared/ui/Listing';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { ConsoleFold } from '../ConsoleFold';
+import { Queue } from '../Queue';
 
 /** One week's statement, as the server says it (backend partner-statement.service.ts, PartnerStatementView). */
 export interface PartnerStatement {
@@ -53,28 +54,28 @@ export function PartnerStatementsBody({ view, t, onPaid, busy }: { view: Partner
       </p>
       <Listing rows={view.statements} words={(s) => [s.sellerName, s.weekStart, s.weekEnd, s.statementId, statementState(s, t), s.amount]}>
         {(shown) => (
-      <div class="crows">
-        {shown.map((s) => (
-          <div class="crow" key={s.statementId}>
-            <span class="crow__body">
-              <span class="crow__top">
-                <span class="crow__name">{t('tower.partner.statementWeek', { from: s.weekStart, to: s.weekEnd })}</span>
-                <span class="ctag ctag--quiet">{statementState(s, t)}</span>
-              </span>
-              <span class="crow__sub">{t('tower.partner.statementWho', { company: s.sellerName, n: s.steps })}</span>
-              {onPaid && s.closed && !s.paidAt ? (
-                <span class="crow__sub">
-                  <input class="cinput" aria-label={t('tower.partner.statementReference')} placeholder={t('tower.partner.statementReference')} value={refs[s.statementId] ?? ''} onInput={(e) => setRefs({ ...refs, [s.statementId]: e.currentTarget.value })} />
-                  <button type="button" class="cbtn cbtn--ghost" disabled={busy || (refs[s.statementId] ?? '').trim().length < 3} onClick={() => onPaid(s.statementId, (refs[s.statementId] ?? '').trim())}>
-                    {t('tower.partner.statementMarkPaid')}
-                  </button>
-                </span>
-              ) : null}
-            </span>
-            <span class="crow__tail">{cash(s.amount, s.currency)}</span>
-          </div>
-        ))}
-      </div>
+          <Queue
+            rows={shown}
+            rowKey={(s) => s.statementId}
+            cols={[
+              { head: t('tower.col.state'), cell: (s) => <span class="ctag ctag--quiet">{statementState(s, t)}</span> },
+              { head: t('tower.col.day'), lead: true, cell: (s) => t('tower.partner.statementWeek', { from: s.weekStart, to: s.weekEnd }) },
+              { head: t('tower.col.details'), words: true, cell: (s) => t('tower.partner.statementWho', { company: s.sellerName, n: s.steps }) },
+              { head: t('tower.col.amount'), num: true, cell: (s) => cash(s.amount, s.currency) },
+              onPaid && {
+                head: t('tower.col.act'),
+                cell: (s) =>
+                  s.closed && !s.paidAt ? (
+                    <>
+                      <input class="cinput" aria-label={t('tower.partner.statementReference')} placeholder={t('tower.partner.statementReference')} value={refs[s.statementId] ?? ''} onInput={(e) => setRefs({ ...refs, [s.statementId]: e.currentTarget.value })} />
+                      <button type="button" class="cbtn cbtn--ghost" disabled={busy || (refs[s.statementId] ?? '').trim().length < 3} onClick={() => onPaid(s.statementId, (refs[s.statementId] ?? '').trim())}>
+                        {t('tower.partner.statementMarkPaid')}
+                      </button>
+                    </>
+                  ) : null,
+              },
+            ]}
+          />
         )}
       </Listing>
     </>

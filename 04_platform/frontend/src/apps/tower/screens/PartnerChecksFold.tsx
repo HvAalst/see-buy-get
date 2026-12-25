@@ -5,6 +5,7 @@ import { cash } from '../../../shared/money';
 import { PARTNER_WORK, type PartnerOwedRow, type PartnerWork } from '../../../shared/partnerOwed';
 import { Listing } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
+import { Queue } from '../Queue';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 /**
@@ -122,65 +123,65 @@ export function PartnerChecksBody({ view, t, busy, onLooked, onReview }: { view:
       {view.open.length === 0 ? (
         <p class="cons__empty">{t('tower.partner.checks.none')}</p>
       ) : (
-        <div class="crows">
-          {view.open.map((f) => (
-            <div class="crow" key={f.flagId}>
-              <span class="crow__body">
-                <span class="crow__top">
-                  <span class="crow__name">{t(RULE[f.rule])}</span>
-                  {f.rule === 'mollie_account' ? null : <span class="ctag ctag--quiet">{t(KIND[f.payeeKind])}</span>}
-                  {f.severity === 'urgent' ? <span class="ctag ctag--warn">{t('tower.partner.checks.urgent')}</span> : null}
-                </span>
-                <span class="crow__sub">{flagWhy(f, t)}</span>
-                <span class="crow__sub">
-                  {f.payeeId} · {when(f.foundAt)}
-                </span>
-                {onLooked ? (
-                  <input
-                    class="cinput cinput--sm"
-                    maxLength={500}
-                    aria-label={t('tower.partner.checks.notePh')}
-                    placeholder={t('tower.partner.checks.notePh')}
-                    value={notes[f.flagId] ?? ''}
-                    onInput={(e) => setNotes({ ...notes, [f.flagId]: (e.target as HTMLInputElement).value })}
-                  />
-                ) : null}
-              </span>
-              {onLooked ? (
-                <span class="crow__tail">
-                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy === f.flagId} onClick={() => onLooked(f.flagId, notes[f.flagId] ?? '')}>
-                    {t('tower.partner.checks.lookedBtn')}
-                  </button>
-                </span>
-              ) : null}
-            </div>
-          ))}
-        </div>
+        <Queue
+          rows={view.open}
+          rowKey={(f) => f.flagId}
+          cols={[
+            { head: t('tower.col.state'), cell: (f) => (f.severity === 'urgent' ? <span class="ctag ctag--warn">{t('tower.partner.checks.urgent')}</span> : null) },
+            { head: t('tower.col.what'), lead: true, cell: (f) => t(RULE[f.rule]) },
+            { head: t('tower.col.kind'), cell: (f) => (f.rule === 'mollie_account' ? null : <span class="ctag ctag--quiet">{t(KIND[f.payeeKind])}</span>) },
+            { head: t('tower.col.details'), words: true, cell: (f) => flagWhy(f, t) },
+            { head: t('tower.col.who'), cell: (f) => f.payeeId },
+            { head: t('tower.col.when'), num: true, cell: (f) => when(f.foundAt) },
+            onLooked && {
+              head: t('tower.col.note'),
+              cell: (f) => (
+                <input
+                  class="cinput cinput--sm"
+                  maxLength={500}
+                  aria-label={t('tower.partner.checks.notePh')}
+                  placeholder={t('tower.partner.checks.notePh')}
+                  value={notes[f.flagId] ?? ''}
+                  onInput={(e) => setNotes({ ...notes, [f.flagId]: (e.target as HTMLInputElement).value })}
+                />
+              ),
+            },
+            onLooked && {
+              head: t('tower.col.act'),
+              cell: (f) => (
+                <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy === f.flagId} onClick={() => onLooked(f.flagId, notes[f.flagId] ?? '')}>
+                  {t('tower.partner.checks.lookedBtn')}
+                </button>
+              ),
+            },
+          ]}
+        />
       )}
       {view.looked.length ? (
         <>
           <p class="cfield__label">{t('tower.partner.checks.lookedTitle')}</p>
           <Listing rows={view.looked} words={(f) => [t(RULE[f.rule]), f.payeeId, f.payeeKind, flagWhy(f, t), f.looked?.by, f.looked?.note]}>
             {(shown) => (
-          <div class="crows">
-            {shown.map((f) => (
-              <div class="crow" key={f.flagId}>
-                <span class="crow__body">
-                  <span class="crow__top">
-                    <span class="crow__name">{t(RULE[f.rule])}</span>
-                    {f.rule === 'mollie_account' ? null : <span class="ctag ctag--quiet">{t(KIND[f.payeeKind])}</span>}
-                  </span>
-                  <span class="crow__sub">{flagWhy(f, t)}</span>
-                  {f.looked ? (
-                    <span class="crow__sub">
-                      {t('tower.partner.checks.lookedBy', { by: f.looked.by, at: when(f.looked.at) })}
-                      {f.looked.note ? ` · ${f.looked.note}` : ''}
-                    </span>
-                  ) : null}
-                </span>
-              </div>
-            ))}
-          </div>
+              <Queue
+                rows={shown}
+                rowKey={(f) => f.flagId}
+                cols={[
+                  { head: t('tower.col.what'), lead: true, cell: (f) => t(RULE[f.rule]) },
+                  { head: t('tower.col.kind'), cell: (f) => (f.rule === 'mollie_account' ? null : <span class="ctag ctag--quiet">{t(KIND[f.payeeKind])}</span>) },
+                  { head: t('tower.col.details'), words: true, cell: (f) => flagWhy(f, t) },
+                  {
+                    head: t('tower.col.note'),
+                    words: true,
+                    cell: (f) =>
+                      f.looked ? (
+                        <>
+                          {t('tower.partner.checks.lookedBy', { by: f.looked.by, at: when(f.looked.at) })}
+                          {f.looked.note ? ` · ${f.looked.note}` : ''}
+                        </>
+                      ) : null,
+                  },
+                ]}
+              />
             )}
           </Listing>
         </>

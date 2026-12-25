@@ -50,6 +50,7 @@ import { countryNameOf, type CatalogueCountry } from '../presence';
 import type { DashboardView, TowerActions, TowerState } from '../useTowerApp';
 import type { SbgError } from '../../../lib/sbg';
 import { stamp, stampDay, stampTime } from '../stamp';
+import { Queue } from '../Queue';
 
 /**
  * The network at a glance — the MONITORING half of an operator's screen.
@@ -614,28 +615,30 @@ function RecordPanel({ actions }: { actions: TowerActions }) {
     >
       {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
       {view ? (
-        <div class="crows">
-          {l ? (
-            <div class="crow">
-              <span class="crow__body">
-                <span class="crow__top">
-                  <span class={ctag(l.whole ? 'ok' : 'danger')}>{t(l.whole ? 'tower.record.wholeTag' : 'tower.record.brokenTag')}</span>
-                  <span class="crow__name">{t('tower.record.fingerprints', { n: l.anchors })}</span>
-                </span>
-                <span class="crow__sub">{l.whole ? t('tower.record.wholeSub', { first: day(l.first), last: day(l.last) }) : t('tower.record.brokenSub', { block: l.brokenAt ?? 0, reason: l.reason ?? '' })}</span>
-              </span>
-            </div>
-          ) : null}
-          <div class="crow">
-            <span class="crow__body">
-              <span class="crow__top">
-                <span class={ctag(view.store.claimed ? 'ok' : 'warn')}>{t(view.store.engine === 'postgres' ? 'tower.record.postgres' : 'tower.record.files')}</span>
-                <span class="crow__name">{view.store.claimed ? t('tower.record.oneWriter', { pid: view.store.pid ?? 0 }) : t('tower.record.notKept')}</span>
-              </span>
-              <span class="crow__sub">{view.store.claimed ? t('tower.record.oneWriterSub', { since: day(view.store.since) }) : t('tower.record.notKeptSub')}</span>
-            </span>
-          </div>
-        </div>
+        <Queue
+          rows={[
+            l
+              ? {
+                  key: 'ledger',
+                  tag: <span class={ctag(l.whole ? 'ok' : 'danger')}>{t(l.whole ? 'tower.record.wholeTag' : 'tower.record.brokenTag')}</span>,
+                  name: t('tower.record.fingerprints', { n: l.anchors }),
+                  sub: l.whole ? t('tower.record.wholeSub', { first: day(l.first), last: day(l.last) }) : t('tower.record.brokenSub', { block: l.brokenAt ?? 0, reason: l.reason ?? '' }),
+                }
+              : null,
+            {
+              key: 'store',
+              tag: <span class={ctag(view.store.claimed ? 'ok' : 'warn')}>{t(view.store.engine === 'postgres' ? 'tower.record.postgres' : 'tower.record.files')}</span>,
+              name: view.store.claimed ? t('tower.record.oneWriter', { pid: view.store.pid ?? 0 }) : t('tower.record.notKept'),
+              sub: view.store.claimed ? t('tower.record.oneWriterSub', { since: day(view.store.since) }) : t('tower.record.notKeptSub'),
+            },
+          ].filter((r): r is NonNullable<typeof r> => r !== null)}
+          rowKey={(r) => r.key}
+          cols={[
+            { head: t('tower.col.state'), cell: (r) => r.tag },
+            { head: t('tower.col.what'), lead: true, cell: (r) => r.name },
+            { head: t('tower.col.details'), words: true, cell: (r) => r.sub },
+          ]}
+        />
       ) : null}
       <div class="twr-panelend">
         <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void load()}>

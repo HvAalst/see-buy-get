@@ -5,6 +5,7 @@ import { Listing } from '../../../shared/ui/Listing';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { stampTime } from '../stamp';
+import { Queue } from '../Queue';
 
 interface ChainStep {
   name: string;
@@ -136,21 +137,26 @@ export function BagsWaitingPanel({ caseId, state, actions }: { caseId: string; s
       ) : (
         <Listing rows={bags} words={(b) => [b.code, b.destination]}>
           {(shown) => (
-        <div class="crows">
-          {shown.map((b) => (
-            <div class="crow crow--static" key={b.code}>
-              <span class="crow__body">
-                <span class="crow__top">
-                  <span class="crow__name">{t('tower.bags.line', { code: b.code, destination: b.destination ?? '—', hours: b.waitedHours })}</span>
-                  {b.claimed ? <span class="ctag ctag--info">{t('tower.bags.coming')}</span> : b.offeredWide ? <span class="ctag ctag--quiet">{t('tower.bags.offeredWide')}</span> : null}
-                </span>
-                {/* 2026-11-06 — offered from here: each driver asked in this try and how it went; waiting for the next hour; who is told. */}
-                {b.chain?.steps.length ? <span class="crow__sub">{chainWords(b.chain, t as never)}</span> : null}
-                {!b.claimed && choosing === b.code ? (
+            <Queue
+              rows={shown}
+              rowKey={(b) => b.code}
+              cols={[
+                { head: t('tower.col.state'), cell: (b) => (b.claimed ? <span class="ctag ctag--info">{t('tower.bags.coming')}</span> : b.offeredWide ? <span class="ctag ctag--quiet">{t('tower.bags.offeredWide')}</span> : null) },
+                { head: t('tower.col.bag'), lead: true, cell: (b) => t('tower.bags.line', { code: b.code, destination: b.destination ?? '—', hours: b.waitedHours }) },
+                /* 2026-11-06 — offered from here: each driver asked in this try and how it went; waiting for the next hour; who is told. */
+                { head: t('tower.col.details'), words: true, cell: (b) => (b.chain?.steps.length ? chainWords(b.chain, t as never) : null) },
+                { head: t('tower.col.act'), cell: (b) => (!b.claimed && choosing !== b.code ? (
+                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => choose(b.code)}>
+                    {t('tower.bags.choose')}
+                  </button>
+                ) : null) },
+              ]}
+              under={(b) =>
+                !b.claimed && choosing === b.code ? (
                   drivers === null ? (
-                    <span class="crow__sub">{t('tower.bags.loading')}</span>
+                    <p class="chint">{t('tower.bags.loading')}</p>
                   ) : drivers.length === 0 ? (
-                    <span class="crow__sub">{t('tower.bags.noDrivers')}</span>
+                    <p class="chint">{t('tower.bags.noDrivers')}</p>
                   ) : (
                     <span class="twr-bagdrivers">
                       {drivers.map((d) => (
@@ -163,18 +169,9 @@ export function BagsWaitingPanel({ caseId, state, actions }: { caseId: string; s
                       ))}
                     </span>
                   )
-                ) : null}
-              </span>
-              {!b.claimed && choosing !== b.code ? (
-                <span class="crow__tail">
-                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => choose(b.code)}>
-                    {t('tower.bags.choose')}
-                  </button>
-                </span>
-              ) : null}
-            </div>
-          ))}
-        </div>
+                ) : null
+              }
+            />
           )}
         </Listing>
       )}

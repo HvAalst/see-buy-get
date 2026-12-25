@@ -13,9 +13,11 @@ import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { quoteWho } from '../../../shared/quote';
 import type { SbgError } from '../../../lib/sbg';
 import type { components } from '../../../lib/sbg';
-import { MandateLines } from '../../business/screens/MandateParts';
+import { mandateWords } from '../../business/screens/MandateParts';
 import { LicencesWaitingPanel, StaffLicences } from './ClearingLicencesPanel';
 import { PaymentReportsPanel } from './PaymentReportsPanel';
+import { Queue } from '../Queue';
+import { stampDay } from '../stamp';
 import type { MandateView } from '../../business/clearing';
 type DeskView = components['schemas']['DeskView'];
 
@@ -106,22 +108,23 @@ function Rows({ rows, onOpen }: { rows: BusinessRow[]; onOpen: (r: BusinessRow) 
   return (
     <Listing rows={rows} words={(r) => [r.name, r.country, r.registrationNo, r.createdBy, r.state, t(STATE_LABEL[r.state])]}>
       {(shown) => (
-    <div class="crows">
-      {shown.map((r) => (
-        <button type="button" class="crow" key={r.entityId} onClick={() => onOpen(r)}>
-          <span class="crow__body">
-            <span class="crow__top">
-              <span class="crow__name">{r.name}</span>
-              <span class={ctag(stateTone(r.state))}>{t(STATE_LABEL[r.state])}</span>
-            </span>
-            <span class="crow__sub">
-              {t('tower.biz.rowSub', { country: r.country, reg: r.registrationNo, who: r.createdBy, when: r.createdAt.slice(0, 10) })}
-              {r.state === 'checking' && r.firstBy ? ` · ${t('tower.biz.firstBy', { who: r.firstBy })}` : ''}
-            </span>
-          </span>
-        </button>
-      ))}
-    </div>
+        <Queue
+          rows={shown}
+          rowKey={(r) => r.entityId}
+          onOpen={onOpen}
+          cols={[
+            {
+              head: t('tower.col.state'),
+              cell: (r) => <span class={ctag(stateTone(r.state))}>{t(STATE_LABEL[r.state])}</span>,
+              sub: (r) => (r.state === 'checking' && r.firstBy ? t('tower.biz.firstBy', { who: r.firstBy }) : null),
+            },
+            { head: t('tower.col.name'), lead: true, cell: (r) => r.name },
+            { head: t('tower.col.country'), cell: (r) => r.country },
+            { head: t('tower.biz.fact.reg'), cell: (r) => r.registrationNo },
+            { head: t('tower.col.byWhom'), cell: (r) => r.createdBy },
+            { head: t('tower.col.since'), num: true, cell: (r) => stampDay(r.createdAt) },
+          ]}
+        />
       )}
     </Listing>
   );
@@ -388,19 +391,18 @@ function StaffDesk({ entityId, client }: { entityId: string; client: ReturnType<
       {desk.rows.length ? (
         <Listing rows={desk.rows} words={(r) => [r.code, r.title, r.party, r.place, r.country, r.step]}>
           {(shown) => (
-            <div class="crows">
-              {shown.map((r) => (
-                <div class="crow" key={`${r.kind}:${r.id}`}>
-                  <span class="crow__body">
-                    <span class="crow__top">
-                      <span class="crow__name mono">{r.code}</span>
-                      <span class={ctag(r.waiting === 'you' ? 'warn' : r.waiting === 'done' ? 'ok' : 'quiet')}>{t(`business.desk.group.${r.waiting}` as MessageKey)}</span>
-                    </span>
-                    <span class="crow__sub">{[t(`business.desk.kind.${r.kind}` as MessageKey), t(`business.desk.step.${r.step}` as MessageKey, { count: r.count ?? 0 }), r.party, r.place].filter(Boolean).join(' · ')}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
+            <Queue
+              rows={shown}
+              rowKey={(r) => `${r.kind}:${r.id}`}
+              cols={[
+                { head: t('tower.col.state'), cell: (r) => <span class={ctag(r.waiting === 'you' ? 'warn' : r.waiting === 'done' ? 'ok' : 'quiet')}>{t(`business.desk.group.${r.waiting}` as MessageKey)}</span> },
+                { head: t('tower.col.code'), lead: true, cell: (r) => <span class="ctbl__mono">{r.code}</span> },
+                { head: t('tower.col.kind'), cell: (r) => t(`business.desk.kind.${r.kind}` as MessageKey) },
+                { head: t('tower.col.what'), words: true, cell: (r) => t(`business.desk.step.${r.step}` as MessageKey, { count: r.count ?? 0 }) },
+                { head: t('tower.col.who'), cell: (r) => r.party },
+                { head: t('tower.col.place'), cell: (r) => r.place },
+              ]}
+            />
           )}
         </Listing>
       ) : (
@@ -433,13 +435,18 @@ function StaffMandates({ entityId, client }: { entityId: string; client: ReturnT
       {items.length ? (
         <Listing rows={items} words={(m) => [m.code, m.traderName, m.agentName, ...m.countries]}>
           {(shown) => (
-            <div class="crows">
-              {shown.map((m) => (
-                <div class="crow" key={m.mandateId}>
-                  <MandateLines m={m} />
-                </div>
-              ))}
-            </div>
+            // The same words the two companies read on their card (mandateWords), a fact a column; a day in the console's notation.
+            <Queue
+              rows={shown.map((m) => ({ m, w: mandateWords(m, t, (v) => stampDay(v.slice(0, 10))) }))}
+              rowKey={(r) => r.m.mandateId}
+              cols={[
+                { head: t('tower.col.state'), cell: (r) => <span class={ctag(r.w.tone)}>{r.w.state}</span>, sub: (r) => r.w.ended },
+                { head: t('tower.col.code'), lead: true, cell: (r) => <span class="ctbl__mono">{r.m.code}</span> },
+                { head: t('tower.col.company'), cell: (r) => r.w.party },
+                { head: t('tower.col.details'), words: true, cell: (r) => r.w.terms, sub: (r) => r.w.fingerprint },
+                { head: t('tower.col.byWhom'), words: true, cell: (r) => r.w.signed },
+              ]}
+            />
           )}
         </Listing>
       ) : (

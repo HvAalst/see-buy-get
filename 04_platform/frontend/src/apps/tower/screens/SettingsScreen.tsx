@@ -9,6 +9,7 @@ import { StaffSettings } from './StaffSettings';
 import { LanguagePanel } from './LanguagePanel';
 import { TextSizePanel } from './TextSizePanel';
 import type { SiteView } from './SitePicker';
+import { Queue } from '../Queue';
 
 /**
  * A COMPANY'S OWN SETTINGS — the things they manage about themselves, in one place.
@@ -83,21 +84,17 @@ export function SettingsScreen({ state, actions }: { state: TowerState; actions:
         ) : (
           <Listing rows={sites} words={(s) => [s.name, s.address, s.kind, s.siteId]}>
             {(shown) => (
-          <div class="crows">
-            {shown.map((s) => (
-              <div class="crow" key={s.siteId}>
-                <span class="crow__body">
-                  <span class="crow__top">
-                    <span class="crow__name">{s.name}</span>
-                    <span class="ctag ctag--quiet">{t(s.kind === 'port' ? 'tower.settings.kindPort' : 'tower.settings.kindDelivery')}</span>
-                  </span>
-                  {/* HOW the point was arrived at, because a pin and a resolved address are different
-                      claims and both end up on a consignment note. */}
-                  <span class="crow__sub">{s.from === 'pin' ? t('tower.sites.fromPin') : t('tower.sites.fromAddress', { address: s.address ?? '' })}</span>
-                </span>
-              </div>
-            ))}
-          </div>
+          <Queue
+            rows={shown}
+            rowKey={(s) => s.siteId}
+            cols={[
+              { head: t('tower.col.kind'), cell: (s) => <span class="ctag ctag--quiet">{t(s.kind === 'port' ? 'tower.settings.kindPort' : 'tower.settings.kindDelivery')}</span> },
+              { head: t('tower.col.name'), lead: true, cell: (s) => s.name },
+              // HOW the point was arrived at, because a pin and a resolved address are different
+              // claims and both end up on a consignment note.
+              { head: t('tower.col.details'), words: true, cell: (s) => (s.from === 'pin' ? t('tower.sites.fromPin') : t('tower.sites.fromAddress', { address: s.address ?? '' })) },
+            ]}
+          />
             )}
           </Listing>
         )}

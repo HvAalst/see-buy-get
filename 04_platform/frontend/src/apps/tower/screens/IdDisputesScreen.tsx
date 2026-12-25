@@ -29,6 +29,7 @@ import type { TowerActions, TowerState } from '../useTowerApp';
 import { DocumentStrip } from './DocumentStrip';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { stamp, stampDay } from '../stamp';
+import { Queue } from '../Queue';
 
 const when = (iso: string) => stamp(iso);
 const dayOf = (iso: string) => stampDay(iso.length === 10 ? `${iso}T12:00:00` : iso);
@@ -96,19 +97,16 @@ function Rows({ rows, onOpen }: { rows: DisputeRow[]; onOpen: (disputeId: string
   return (
     <Listing rows={rows} words={(r) => [r.reference, r.holderReference, r.state, t(DISPUTE_LABEL[r.state]), disputeSub(r, t)]}>
       {(shown) => (
-    <div class="crows">
-      {shown.map((r) => (
-        <button type="button" class="crow" key={r.disputeId} onClick={() => onOpen(r.disputeId)}>
-          <span class="crow__body">
-            <span class="crow__top">
-              <span class="crow__name">{r.reference}</span>
-              <span class={ctag(DISPUTE_TONE[r.state])}>{t(DISPUTE_LABEL[r.state])}</span>
-            </span>
-            <span class="crow__sub">{disputeSub(r, t)}</span>
-          </span>
-        </button>
-      ))}
-    </div>
+        <Queue
+          rows={shown}
+          rowKey={(r) => r.disputeId}
+          onOpen={(r) => onOpen(r.disputeId)}
+          cols={[
+            { head: t('tower.col.state'), cell: (r) => <span class={ctag(DISPUTE_TONE[r.state])}>{t(DISPUTE_LABEL[r.state])}</span> },
+            { head: t('tower.col.ref'), lead: true, cell: (r) => r.reference },
+            { head: t('tower.col.details'), words: true, cell: (r) => disputeSub(r, t) },
+          ]}
+        />
       )}
     </Listing>
   );

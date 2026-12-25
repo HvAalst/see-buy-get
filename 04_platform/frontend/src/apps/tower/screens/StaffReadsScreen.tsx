@@ -5,6 +5,7 @@ import { ErrorNote } from '../../../shared/ui';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { TrailAnchorPanel } from './TrailAnchorPanel';
 import { stamp } from '../stamp';
+import { Queue } from '../Queue';
 
 const when = (iso: string) => stamp(iso);
 
@@ -83,21 +84,16 @@ export function StaffReadsScreen({ actions }: { state: TowerState; actions: Towe
         ) : (
           <>
             <p class="chint">{t('tower.staffReads.count', { shown: rows.length, total })}</p>
-            <div class="crows">
-              {rows.map((r) => (
-                <div class="crow crow--static" key={r.readId}>
-                  <span class="crow__body">
-                    <span class="crow__top">
-                      <span class="crow__name">{r.record}</span>
-                      <span class={`ctag ${r.byKind === 'key' ? 'ctag--warn' : 'ctag--quiet'}`}>{r.byName}</span>
-                    </span>
-                    <span class="crow__sub">
-                      {r.times > 1 ? t('tower.staffReads.times', { first: when(r.at), last: when(r.lastAt), n: r.times }) : when(r.at)} · <code>{r.route}</code>
-                    </span>
-                  </span>
-                </div>
-              ))}
-            </div>
+            <Queue
+              rows={rows}
+              rowKey={(r) => r.readId}
+              cols={[
+                { head: t('tower.col.byWhom'), cell: (r) => <span class={`ctag ${r.byKind === 'key' ? 'ctag--warn' : 'ctag--quiet'}`}>{r.byName}</span> },
+                { head: t('tower.staffReads.record'), lead: true, cell: (r) => r.record },
+                { head: t('tower.col.when'), words: true, cell: (r) => (r.times > 1 ? t('tower.staffReads.times', { first: when(r.at), last: when(r.lastAt), n: r.times }) : when(r.at)) },
+                { head: t('tower.col.ref'), cell: (r) => <code>{r.route}</code> },
+              ]}
+            />
           </>
         )}
       </section>

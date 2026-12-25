@@ -4,6 +4,7 @@ import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { cash } from '../../../shared/money';
 import { Abbreviated, Listing, refusalSentence } from '../../../shared/ui';
 import { ConsoleFold } from '../ConsoleFold';
+import { Facts, Queue } from '../Queue';
 
 /**
  * 2026-11-20 — THE PARTNER'S PAYMENT ACCOUNT, FOR OUR STAFF (the payments plan, step 4a; the owner: "a software that combines
@@ -76,24 +77,19 @@ export function PayoutsBody({ payouts, t, busy, onPayNow }: { payouts: PartnerPa
       {payouts.rows.length ? (
         <Listing rows={payouts.rows} words={(r) => [r.payeeId, r.payeeKind, t(PAYEE[r.payeeKind]), r.state, r.day, r.askedBy, r.amount]}>
           {(shown) => (
-        <div class="crows">
-          {shown.map((r) => (
-            <div class="crow" key={r.payoutId}>
-              <span class="crow__body">
-                <span class="crow__top">
-                  <span class="crow__name">
-                    {t(PAYEE[r.payeeKind])} · {r.payeeId}
-                  </span>
-                  <span class={`ctag ${r.state === 'paid' ? 'ctag--ok' : 'ctag--warn'}`}>{r.state === 'paid' ? t('tower.partner.pay.payoutPaid') : t('tower.partner.pay.payoutWaits', { why: t(WAIT[r.why ?? 'unreachable']) })}</span>
-                </span>
-                <span class="crow__sub">
-                  {cash(r.amount, r.currency)} · {t('tower.partner.pay.steps', { n: r.steps })} · {r.day}
-                  {r.askedBy ? ` · ${t('tower.partner.pay.payoutBy', { by: r.askedBy })}` : ''}
-                </span>
-              </span>
-            </div>
-          ))}
-        </div>
+            <Queue
+              rows={shown}
+              rowKey={(r) => r.payoutId}
+              cols={[
+                { head: t('tower.col.state'), cell: (r) => <span class={`ctag ${r.state === 'paid' ? 'ctag--ok' : 'ctag--warn'}`}>{r.state === 'paid' ? t('tower.partner.pay.payoutPaid') : t('tower.partner.pay.payoutWaits', { why: t(WAIT[r.why ?? 'unreachable']) })}</span> },
+                { head: t('tower.col.kind'), cell: (r) => t(PAYEE[r.payeeKind]) },
+                { head: t('tower.col.who'), lead: true, cell: (r) => r.payeeId },
+                { head: t('tower.col.amount'), num: true, cell: (r) => cash(r.amount, r.currency) },
+                { head: t('tower.col.details'), words: true, cell: (r) => t('tower.partner.pay.steps', { n: r.steps }) },
+                { head: t('tower.col.day'), num: true, cell: (r) => r.day },
+                { head: t('tower.col.byWhom'), cell: (r) => (r.askedBy ? t('tower.partner.pay.payoutBy', { by: r.askedBy }) : null) },
+              ]}
+            />
           )}
         </Listing>
       ) : null}
@@ -186,16 +182,14 @@ export function HandsBody({ a, t, busy, onKey, onLive }: { a: PaymentAccountRead
       <p class="chint">{a.paysTo === 'bank' ? t('tower.partner.pay.paysToBank') : t('tower.partner.pay.paysToPhone')}</p>
       {a.payoutProvider ? (
         <>
-          <div class="crow">
-            <span class="crow__body">
-              <span class="crow__top">
-                <span class="crow__name">{provider}</span>
-                <span class={`ctag ${a.payoutTest ? 'ctag--warn' : 'ctag--ok'}`}>{a.payoutTest ? t('tower.partner.pay.test') : t('tower.partner.pay.liveTag')}</span>
-              </span>
-              <span class="crow__sub">{keySays(a, t)}</span>
-              {a.payoutBalance != null ? <span class="crow__sub">{t('tower.partner.pay.payoutHolds', { amount: cash(a.payoutBalance, a.currency) })}</span> : null}
-            </span>
-          </div>
+          <Facts
+            rows={[
+              [t('tower.col.name'), provider],
+              [t('tower.col.state'), <span class={`ctag ${a.payoutTest ? 'ctag--warn' : 'ctag--ok'}`}>{a.payoutTest ? t('tower.partner.pay.test') : t('tower.partner.pay.liveTag')}</span>],
+              [t('tower.col.details'), keySays(a, t)],
+              [t('tower.col.note'), a.payoutBalance != null ? t('tower.partner.pay.payoutHolds', { amount: cash(a.payoutBalance, a.currency) }) : null],
+            ]}
+          />
           {onKey ? (
             <>
               <label class="cfield__label" for="partner-payout-key">{t('tower.partner.pay.keyLabel', { provider })}</label>
@@ -276,17 +270,13 @@ export function PaymentAccountBody({ read, t, busy, onTry, onFee, onKey, onLive 
   return (
     <>
       <p class="chint">{t('tower.partner.pay.lede')}</p>
-      <div class="crows">
-        <div class="crow">
-          <span class="crow__body">
-            <span class="crow__top">
-              <span class="crow__name">{t(PROVIDER[a.provider])}</span>
-              {a.test ? <span class="ctag ctag--warn">{t('tower.partner.pay.test')}</span> : null}
-            </span>
-            <span class="crow__sub">{a.balance != null ? t('tower.partner.pay.holds', { amount: cash(a.balance, a.currency) }) : t('tower.partner.pay.holdsUnknown')}</span>
-          </span>
-        </div>
-      </div>
+      <Facts
+        rows={[
+          [t('tower.col.name'), t(PROVIDER[a.provider])],
+          [t('tower.col.state'), a.test ? <span class="ctag ctag--warn">{t('tower.partner.pay.test')}</span> : null],
+          [t('tower.col.details'), a.balance != null ? t('tower.partner.pay.holds', { amount: cash(a.balance, a.currency) }) : t('tower.partner.pay.holdsUnknown')],
+        ]}
+      />
       <CollectLine read={read} t={t} />
       {read.totals ? <p class="chint">{t('tower.partner.pay.totals', { paidIn: cash(read.totals.paidIn, a.currency), givenBack: cash(read.totals.givenBack, a.currency), paidOut: cash(read.totals.paidOut, a.currency) })}</p> : null}
       {a.test ? <p class="chint">{t('tower.partner.pay.ownLater')}</p> : null}
@@ -323,30 +313,41 @@ export function PaymentAccountBody({ read, t, busy, onTry, onFee, onKey, onLive 
       ) : (
         <Listing rows={read.payments} words={(p) => [p.reference, p.askedBy, p.kind, t(KIND[p.kind]), paymentState(p, t), p.phoneEnds, p.usedFor, p.amount]}>
           {(shown) => (
-        <div class="crows">
-          {shown.map((p) => (
-            <div class="crow" key={p.paymentId}>
-              <span class="crow__body">
-                <span class="crow__top">
-                  <span class="crow__name">{p.askedBy ? t('tower.partner.pay.triedBy', { by: p.askedBy }) : `${t(KIND[p.kind])} · ${p.reference}`}</span>
-                  <span class={`ctag ${p.state === 'paid' ? 'ctag--ok' : p.state === 'failed' ? 'ctag--warn' : 'ctag--quiet'}`}>{paymentState(p, t)}</span>
-                  {p.test ? <span class="ctag ctag--quiet">{t('tower.partner.pay.test')}</span> : null}
-                </span>
-                <span class="crow__sub">
-                  {cash(p.amount, p.currency)} · {p.byQr ? t('tower.partner.pay.byQr') : p.toBank ? t('tower.partner.pay.accountEnds', { ends: p.phoneEnds }) : t('tower.partner.pay.phoneEnds', { ends: p.phoneEnds })} · {when(p.askedAt)}
-                  {p.usedFor ? ` · ${t('tower.partner.pay.forParcel', { parcel: p.usedFor })}` : ''}
-                  {p.fee != null ? ` · ${t('tower.partner.pay.feeOn', { amount: cash(p.fee, p.currency) })}` : ''}
-                </span>
-                {p.askedBy && p.byQr && p.state === 'asked' && p.qrSvg ? (
-                  <span class="crow__sub">
+            <Queue
+              rows={shown}
+              rowKey={(p) => p.paymentId}
+              cols={[
+                {
+                  head: t('tower.col.state'),
+                  cell: (p) => (
+                    <>
+                      <span class={`ctag ${p.state === 'paid' ? 'ctag--ok' : p.state === 'failed' ? 'ctag--warn' : 'ctag--quiet'}`}>{paymentState(p, t)}</span>
+                      {p.test ? <span class="ctag ctag--quiet">{t('tower.partner.pay.test')}</span> : null}
+                    </>
+                  ),
+                },
+                { head: t('tower.col.what'), lead: true, cell: (p) => (p.askedBy ? t('tower.partner.pay.triedBy', { by: p.askedBy }) : `${t(KIND[p.kind])} · ${p.reference}`) },
+                { head: t('tower.col.amount'), num: true, cell: (p) => cash(p.amount, p.currency) },
+                { head: t('tower.col.details'), words: true, cell: (p) => (p.byQr ? t('tower.partner.pay.byQr') : p.toBank ? t('tower.partner.pay.accountEnds', { ends: p.phoneEnds }) : t('tower.partner.pay.phoneEnds', { ends: p.phoneEnds })) },
+                { head: t('tower.col.when'), num: true, cell: (p) => when(p.askedAt) },
+                {
+                  head: t('tower.col.note'),
+                  words: true,
+                  cell: (p) => {
+                    const parts = [p.usedFor ? t('tower.partner.pay.forParcel', { parcel: p.usedFor }) : '', p.fee != null ? t('tower.partner.pay.feeOn', { amount: cash(p.fee, p.currency) }) : ''].filter(Boolean);
+                    return parts.length ? parts.join(' · ') : null;
+                  },
+                },
+              ]}
+              under={(p) =>
+                p.askedBy && p.byQr && p.state === 'asked' && p.qrSvg ? (
+                  <>
                     <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(p.qrSvg)}`} width={200} height={200} alt={t('tower.partner.pay.tryScan')} style="display:block;max-width:100%;height:auto;background:#fff;margin:8px 0" />
                     {t('tower.partner.pay.tryScan')}
-                  </span>
-                ) : null}
-              </span>
-            </div>
-          ))}
-        </div>
+                  </>
+                ) : null
+              }
+            />
           )}
         </Listing>
       )}

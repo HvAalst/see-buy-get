@@ -68,31 +68,48 @@ export function LicenceWaivedLine({ waived }: { waived: LicenceWaived }) {
 
 export function MandateLines({ m }: { m: MandateView }) {
   const t = useT();
+  const w = mandateWords(m, t);
   return (
     <span class="crow__body">
       <span class="crow__top">
         <span class="crow__name mono">{m.code}</span>
-        <span class={ctag(STATE_TONE[m.state])}>{t(mandateStateKey(m))}</span>
+        <span class={ctag(w.tone)}>{w.state}</span>
       </span>
-      <span class="crow__sub">{t(m.you === 'agent' ? 'business.mandate.from' : 'business.mandate.to', { name: m.you === 'agent' ? m.traderName : m.agentName })}</span>
-      <span class="crow__sub">{termsLine(m, t)}</span>
-      <span class="crow__sub">
-        {m.signingRule === 'declared'
-          ? t('business.mandate.signedDeclared', { name: m.signatures[0]?.name ?? '' })
-          : t('business.mandate.signedBy', { names: m.signatures.map((s) => s.as ?? s.name).join(', ') })}
-      </span>
-      {m.fingerprint ? <span class="crow__sub mono" style="overflow-wrap:anywhere">{t('business.mandate.fingerprint', { fp: m.fingerprint })}</span> : null}
-      {m.endedAt ? <span class="crow__sub">{t('business.mandate.endedOn', { day: dayOf(m.endedAt), why: m.endReason ?? '' })}</span> : null}
+      <span class="crow__sub">{w.party}</span>
+      <span class="crow__sub">{w.terms}</span>
+      <span class="crow__sub">{w.signed}</span>
+      {w.fingerprint ? <span class="crow__sub mono" style="overflow-wrap:anywhere">{w.fingerprint}</span> : null}
+      {w.ended ? <span class="crow__sub">{w.ended}</span> : null}
     </span>
   );
 }
 
+/**
+ * 2026-12-25 — WHAT ONE AUTHORISATION SAYS, LINE BY LINE, FOR WHOEVER DRAWS IT. The two companies read it as a card (MandateLines,
+ * above); staff read it as a row of a table (the console, Businesses), since the console draws every list of records as a table.
+ * One function, so both always say the same. `day` writes a day: the reader's own way here, the console passes its notation.
+ */
+export function mandateWords(m: MandateView, t: ReturnType<typeof useT>, day: (ymd: string) => string = dayOf) {
+  return {
+    tone: STATE_TONE[m.state],
+    state: t(mandateStateKey(m)),
+    party: t(m.you === 'agent' ? 'business.mandate.from' : 'business.mandate.to', { name: m.you === 'agent' ? m.traderName : m.agentName }),
+    terms: termsLine(m, t, day),
+    signed:
+      m.signingRule === 'declared'
+        ? t('business.mandate.signedDeclared', { name: m.signatures[0]?.name ?? '' })
+        : t('business.mandate.signedBy', { names: m.signatures.map((s) => s.as ?? s.name).join(', ') }),
+    fingerprint: m.fingerprint ? t('business.mandate.fingerprint', { fp: m.fingerprint }) : '',
+    ended: m.endedAt ? t('business.mandate.endedOn', { day: day(m.endedAt), why: m.endReason ?? '' }) : '',
+  };
+}
+
 /** What it says, in one line: the kind of representation, where, and until when. */
-function termsLine(m: MandateView, t: ReturnType<typeof useT>): string {
+function termsLine(m: MandateView, t: ReturnType<typeof useT>, day: (ymd: string) => string = dayOf): string {
   return t('business.mandate.terms', {
     representation: t(m.representation === 'direct' ? 'business.mandate.direct' : 'business.mandate.indirect'),
     countries: m.countries.join(', '),
-    until: dayOf(m.validUntil),
+    until: day(m.validUntil),
   });
 }
 

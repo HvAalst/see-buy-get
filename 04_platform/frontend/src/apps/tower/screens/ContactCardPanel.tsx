@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { readerLocale, useT } from '../../../shared/i18n';
 import { weekDayName } from '../../../shared/shopWeek';
 import { ConsoleFold } from '../ConsoleFold';
+import { Queue } from '../Queue';
 import { addClosedDate, closedDateWords, contactFold, ownHoursOf, removeClosedDate, visitorsPerHourOf, websiteNotSecure, windowOk, type ClosedDate, type VisitWindow } from '../contactCard';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { quoteWho } from '../../../shared/quote';
@@ -297,22 +298,23 @@ export function ContactCardPanel({
         <span class="cfield__label">{t('tower.contact.closed.title')}</span>
         <span class="chint">{t('tower.contact.closed.hint')}</span>
         {form.closedDates.length ? (
-          <div class="crows" style="margin-top:6px">
-            {form.closedDates.map((c) => (
-              <div class="crow" key={c.date}>
-                <span class="crow__body">
-                  <span class="crow__top">
-                    <span class="crow__name">{closedDateWords(c.date)}</span>
-                    <span class={`ctag ${c.from && c.to ? 'ctag--warn' : 'ctag--quiet'}`}>{c.from && c.to ? t('tower.contact.closed.openOnly', { from: c.from, to: c.to }) : t('tower.contact.closed.allDay')}</span>
-                  </span>
-                  {c.note ? <span class="crow__sub">{c.note}</span> : null}
-                </span>
-                <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setForm({ ...form, closedDates: removeClosedDate(form.closedDates, c.date) })}>
-                  {t('tower.contact.closed.remove')}
-                </button>
-              </div>
-            ))}
-          </div>
+          <Queue
+            rows={form.closedDates}
+            rowKey={(c) => c.date}
+            cols={[
+              { head: t('tower.col.state'), cell: (c) => <span class={`ctag ${c.from && c.to ? 'ctag--warn' : 'ctag--quiet'}`}>{c.from && c.to ? t('tower.contact.closed.openOnly', { from: c.from, to: c.to }) : t('tower.contact.closed.allDay')}</span> },
+              { head: t('tower.col.day'), lead: true, cell: (c) => closedDateWords(c.date) },
+              { head: t('tower.col.note'), words: true, cell: (c) => c.note },
+              {
+                head: t('tower.col.act'),
+                cell: (c) => (
+                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setForm({ ...form, closedDates: removeClosedDate(form.closedDates, c.date) })}>
+                    {t('tower.contact.closed.remove')}
+                  </button>
+                ),
+              },
+            ]}
+          />
         ) : (
           <span class="chint">{t('tower.contact.closed.none')}</span>
         )}

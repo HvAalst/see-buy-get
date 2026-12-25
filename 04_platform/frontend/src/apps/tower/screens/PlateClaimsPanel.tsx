@@ -4,6 +4,7 @@ import { narrow } from '../../../lib/sbg';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { stampDay } from '../stamp';
+import { Queue } from '../Queue';
 
 interface Party {
   kind: 'driver' | 'fleet';
@@ -72,42 +73,25 @@ export function PlateClaimsPanel({ state, actions }: { state: TowerState; action
       ) : claims.length === 0 ? (
         <p class="cons__empty">{t('tower.plates.none')}</p>
       ) : (
-        <div class="crows">
-          {claims.map((c) => {
-            // A shift since it was asked about: somebody still drives it.
-            const inUse = Boolean(c.lastShiftAt && c.lastShiftAt > c.askedAt);
-            return (
-              <div class="crow crow--static" key={c.claimId}>
-                <span class="crow__body">
-                  <span class="crow__top">
-                    <span class="crow__name">{c.plate}</span>
-                    <span class={`ctag ${inUse ? 'ctag--warn' : 'ctag--quiet'}`}>{inUse ? t('tower.plates.inUse') : t('tower.plates.notOut')}</span>
-                  </span>
-                  <span class="crow__sub">
-                    {t('tower.plates.who', { asker: c.claimant.name, owner: c.holder?.name ?? t('tower.plates.nobody'), day: stampDay(c.askedAt) })}
-                  </span>
-                  <span class="crow__sub">{c.lastShiftAt ? t('tower.plates.lastOut', { day: stampDay(c.lastShiftAt) }) : t('tower.plates.neverOut')}</span>
-                  {open === c.claimId ? (
-                    <div class="twr-clear">
-                      <label class="cfield">
-                        <span class="cfield__label">{t('tower.plates.why')}</span>
-                        <textarea class="ctextarea" value={reason} maxLength={400} onInput={(e) => setReason((e.target as HTMLTextAreaElement).value)} />
-                      </label>
-                      <div class="twr-clear__act">
-                        <button type="button" class="cbtn cbtn--primary" disabled={!reason.trim() || busy} onClick={() => void decide(c, true)}>
-                          {t('tower.plates.release')}
-                        </button>
-                        <button type="button" class="cbtn cbtn--ghost" disabled={!reason.trim() || busy} onClick={() => void decide(c, false)}>
-                          {t('tower.plates.leave')}
-                        </button>
-                        <button type="button" class="cbtn cbtn--ghost" disabled={busy} onClick={() => setOpen(null)}>
-                          {t('tower.papers.cancel')}
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
-                </span>
-                {open === c.claimId ? null : (
+        <Queue
+          rows={claims}
+          rowKey={(c) => c.claimId}
+          cols={[
+            {
+              head: t('tower.col.state'),
+              // A shift since it was asked about: somebody still drives it.
+              cell: (c) => {
+                const inUse = Boolean(c.lastShiftAt && c.lastShiftAt > c.askedAt);
+                return <span class={`ctag ${inUse ? 'ctag--warn' : 'ctag--quiet'}`}>{inUse ? t('tower.plates.inUse') : t('tower.plates.notOut')}</span>;
+              },
+            },
+            { head: t('tower.col.vehicle'), lead: true, cell: (c) => c.plate },
+            { head: t('tower.col.who'), words: true, cell: (c) => t('tower.plates.who', { asker: c.claimant.name, owner: c.holder?.name ?? t('tower.plates.nobody'), day: stampDay(c.askedAt) }) },
+            { head: t('tower.col.details'), words: true, cell: (c) => (c.lastShiftAt ? t('tower.plates.lastOut', { day: stampDay(c.lastShiftAt) }) : t('tower.plates.neverOut')) },
+            {
+              head: t('tower.col.act'),
+              cell: (c) =>
+                open === c.claimId ? null : (
                   <button
                     type="button"
                     class="cbtn cbtn--ghost cbtn--sm"
@@ -118,11 +102,31 @@ export function PlateClaimsPanel({ state, actions }: { state: TowerState; action
                   >
                     {t('tower.plates.decide')}
                   </button>
-                )}
+                ),
+            },
+          ]}
+          under={(c) =>
+            open === c.claimId ? (
+              <div class="twr-clear">
+                <label class="cfield">
+                  <span class="cfield__label">{t('tower.plates.why')}</span>
+                  <textarea class="ctextarea" value={reason} maxLength={400} onInput={(e) => setReason((e.target as HTMLTextAreaElement).value)} />
+                </label>
+                <div class="twr-clear__act">
+                  <button type="button" class="cbtn cbtn--primary" disabled={!reason.trim() || busy} onClick={() => void decide(c, true)}>
+                    {t('tower.plates.release')}
+                  </button>
+                  <button type="button" class="cbtn cbtn--ghost" disabled={!reason.trim() || busy} onClick={() => void decide(c, false)}>
+                    {t('tower.plates.leave')}
+                  </button>
+                  <button type="button" class="cbtn cbtn--ghost" disabled={busy} onClick={() => setOpen(null)}>
+                    {t('tower.papers.cancel')}
+                  </button>
+                </div>
               </div>
-            );
-          })}
-        </div>
+            ) : null
+          }
+        />
       )}
     </section>
   );

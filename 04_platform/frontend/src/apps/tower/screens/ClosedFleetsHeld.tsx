@@ -8,6 +8,7 @@ import { ConsoleDetail } from '../ConsoleDetail';
 import { countryNameOf } from '../presence';
 import { amount } from '../queues';
 import { stamp, stampDay } from '../stamp';
+import { Queue } from '../Queue';
 
 /** 2026-12-09 — a closed fleet's final settlement, as staff who keep the money read it (closed-fleet-settlement.types.ts). */
 export interface FinalSettlementRow {
@@ -215,35 +216,32 @@ export function ClosedFleetsList({ api, by, onChanged }: { api: ClosedFleetsApi;
         }
       >
         {(shown) => (
-          <div class="crows">
-            {shown.map((row) => {
-              const step = settlementStep(row.settlement);
-              const line = settlementLine(row.settlement, t);
-              const mine = acting?.did === row.fleetDid ? acting.act : null;
-              return (
-                <div key={row.fleetDid} class="crow">
-                  <span class="crow__body">
-                    <span class="crow__top">
-                      <span class="crow__name">{row.company}</span>
-                      <span class="crow__id">{countryNameOf(row.country, null)}</span>
-                    </span>
-                    <span class="crow__sub">
-                      {t('tower.closedFleets.owed', { amount: amount(row.amount, row.currency) })} · {row.closedSince ? t('tower.closedFleets.closedSince', { when: when(row.closedSince) }) : t('tower.closedFleets.closedUnknown')}
-                    </span>
-                    {line ? <span class="crow__sub">{line}</span> : null}
-                    {mine ? form(row, mine) : null}
-                  </span>
-                  {mine ? null : (
-                    <span class="crow__tail">
+          <Queue
+            rows={shown}
+            rowKey={(row) => row.fleetDid}
+            cols={[
+              { head: t('tower.col.company'), lead: true, cell: (row) => row.company },
+              { head: t('tower.col.country'), cell: (row) => countryNameOf(row.country, null) },
+              { head: t('tower.col.amount'), num: true, cell: (row) => t('tower.closedFleets.owed', { amount: amount(row.amount, row.currency) }) },
+              { head: t('tower.col.closed'), cell: (row) => (row.closedSince ? t('tower.closedFleets.closedSince', { when: when(row.closedSince) }) : t('tower.closedFleets.closedUnknown')) },
+              { head: t('tower.col.state'), words: true, cell: (row) => settlementLine(row.settlement, t) },
+              {
+                head: t('tower.col.act'),
+                cell: (row) => {
+                  if (acting?.did === row.fleetDid) return null;
+                  const step = settlementStep(row.settlement);
+                  return (
+                    <>
                       {step === 'propose' ? button(row, 'propose') : null}
                       {step === 'approve' ? button(row, 'approve') : null}
                       {step === 'approve' || step === 'colleague' ? button(row, 'decline') : null}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                    </>
+                  );
+                },
+              },
+            ]}
+            under={(row) => (acting?.did === row.fleetDid ? form(row, acting.act) : null)}
+          />
         )}
       </ServerListing>
     </>

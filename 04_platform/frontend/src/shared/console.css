@@ -1357,6 +1357,9 @@
     background: var(--org-light);
     border-color: var(--org);
     box-shadow: inset 4px 0 0 var(--org);
+    /* 2026-12-25 — the bar is drawn INSIDE the block, so the words step in past it: without this the first letter of every
+       line of the chosen row stood under the bar. */
+    padding-inline: 14px 10px;
   }
 
   /* The card has the edge; its first cell does not draw a second. */

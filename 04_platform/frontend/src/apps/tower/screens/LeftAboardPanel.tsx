@@ -5,6 +5,7 @@ import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { TowerActions } from '../useTowerApp';
 import { leftAboardWhy } from '../network';
 import { stamp } from '../stamp';
+import { Queue } from '../Queue';
 
 /** 2026-12-17 — one bag a driver kept aboard when their shift ended, as the server reads it to staff (LeftAboardRow, E13). */
 export interface LeftAboardRow {
@@ -112,15 +113,9 @@ export function LeftAboardPanel({ caseId, actions }: { caseId: string; actions: 
       <p class="chint">{t('tower.leftAboard.lede')}</p>
       {/* 2026-12-17 (round 5) — the driver's last 30 days, beside this shift's bags: a count for the person deciding, no score. */}
       {leftAboardPatternLine(pattern, t) ? (
-        <div class="crows" data-left-aboard-pattern>
-          <div class="crow crow--static">
-            <span class="crow__body">
-              <span class="crow__top">
-                <span class="crow__name">{leftAboardPatternLine(pattern, t)}</span>
-              </span>
-              <span class="crow__sub">{t('tower.leftAboard.patternNote')}</span>
-            </span>
-          </div>
+        <div data-left-aboard-pattern>
+          <p>{leftAboardPatternLine(pattern, t)}</p>
+          <p class="chint">{t('tower.leftAboard.patternNote')}</p>
         </div>
       ) : null}
       {failed ? <p class="cerr">{failed}</p> : null}
@@ -129,25 +124,21 @@ export function LeftAboardPanel({ caseId, actions }: { caseId: string; actions: 
       ) : rows && rows.length === 0 ? (
         <p class="cons__empty">{t('tower.leftAboard.none')}</p>
       ) : rows ? (
-        <div class="crows">
-          {rows.map((r) => {
-            const [top, ...rest] = leftAboardLines(r, t);
-            return (
-              <div class="crow crow--static" key={r.code}>
-                <span class="crow__body">
-                  <span class="crow__top">
-                    <span class="crow__name">{top}</span>
-                  </span>
-                  {rest.map((line) => (
-                    <span class="crow__sub" key={line}>
-                      {line}
-                    </span>
-                  ))}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+        <Queue
+          rows={rows}
+          rowKey={(r) => r.code}
+          cols={[
+            { head: t('tower.col.bag'), lead: true, cell: (r) => leftAboardLines(r, t)[0] },
+            {
+              head: t('tower.col.details'),
+              words: true,
+              cell: (r) =>
+                leftAboardLines(r, t)
+                  .slice(1)
+                  .map((line) => <div key={line}>{line}</div>),
+            },
+          ]}
+        />
       ) : null}
     </section>
   );

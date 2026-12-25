@@ -20,6 +20,7 @@ import { CourierCover } from './CourierCover';
 import { VehicleOrder } from './VehicleOrderStaff';
 import { ctag } from '../../../shared/ui/ctag';
 import { stamp, stampDay } from '../stamp';
+import { Queue } from '../Queue';
 
 /**
  * FP4 — the papers only network staff can put right.
@@ -29,11 +30,15 @@ import { stamp, stampDay } from '../stamp';
  * to tell. This screen is that office. It also runs the six-hourly check by hand and says when it last ran —
  * a check that is silent is indistinguishable from one that is not running.
  *
- * THE COURIERS ARE PEOPLE, NOT A TABLE. Each is a row — a face, a name, the one fact that says whether to
- * open them — and opening one gives the whole person: the card they sent, how to reach them, what they
- * ride. The table this replaced put a "Record licence" button on every line and, behind it, a form that
+ * THE COURIERS ARE PEOPLE, NOT A FORM ON EVERY LINE. Each is a row — a face, a name, the one fact that says
+ * whether to open them — and opening one gives the whole person: the card they sent, how to reach them, what
+ * they ride. The table this replaced put a "Record licence" button on every line and, behind it, a form that
  * asked for a date while showing no licence at all, because none could ever arrive: a courier without a
  * fleet had no way to send one. They send it from the driver app now, and it is the first thing here.
+ *
+ * 2026-12-25 — the rows are rows of a table again (Queue.tsx, the console's one shape for a list of records): the
+ * state, the name that opens the person, the badge, the one fact, what they ride, each under its heading. What
+ * was wrong with the old table stays gone: nothing is typed on a line, a person is opened to be read.
  */
 export function PapersScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
   const t = useT();
@@ -129,11 +134,35 @@ export function PapersScreen({ state, actions }: { state: TowerState; actions: T
         ) : (
           <Listing rows={r.couriers} words={(row) => [row.displayName, row.badgeId, row.status, row.jurisdiction, row.did, ...(row.drives ?? []), ...(row.classes ?? [])]}>
             {(shown) => (
-          <div class="crows">
-            {shown.map((row) => (
-              <CourierRow key={row.did} row={row} on={state.openId === row.did} actions={actions} />
-            ))}
-          </div>
+              <Queue
+                rows={shown}
+                rowKey={(row) => row.did}
+                openKey={state.openId}
+                onOpen={(row) => actions.open(state.openId === row.did ? null : row.did)}
+                cols={[
+                  {
+                    head: t('tower.col.state'),
+                    cell: (row) => {
+                      const tag = courierTag(row);
+                      return tag ? <span class={`ctag ${tag.cls}`}>{t(tag.key)}</span> : null;
+                    },
+                  },
+                  {
+                    head: t('tower.col.name'),
+                    lead: true,
+                    cell: (row) => (
+                      <>
+                        <Face name={row.displayName} did={row.did} mediaId={row.portraitRef} actions={actions} />
+                        {row.displayName}
+                      </>
+                    ),
+                  },
+                  // Two couriers called "Peer D." are told apart by the badge each carries.
+                  { head: t('tower.col.code'), cell: (row) => row.badgeId },
+                  { head: t('tower.col.details'), words: true, cell: (row) => courierState(row, t) },
+                  { head: t('tower.col.vehicle'), cell: (row) => classWords(row.classes, t) },
+                ]}
+              />
             )}
           </Listing>
         )}
@@ -159,11 +188,36 @@ export function PapersScreen({ state, actions }: { state: TowerState; actions: T
         ) : (
           <Listing rows={r.vehicles} words={(row) => [row.plate, row.vehicleClass, row.status, row.onShiftWith, row.vehicleId, row.outOfService ? t('tower.vehicleOrder.tag') : null, row.outOfService?.reason]}>
             {(shown) => (
-          <div class="crows">
-            {shown.map((row) => (
-              <VehicleRow key={row.vehicleId} row={row} on={state.openId === row.vehicleId} actions={actions} />
-            ))}
-          </div>
+              <Queue
+                rows={shown}
+                rowKey={(row) => row.vehicleId}
+                openKey={state.openId}
+                onOpen={(row) => actions.open(state.openId === row.vehicleId ? null : row.vehicleId)}
+                cols={[
+                  {
+                    head: t('tower.col.state'),
+                    cell: (row) => {
+                      const tag = vehicleTag(row);
+                      return (
+                        <>
+                          {tag ? <span class={`ctag ${tag.cls}`}>{t(tag.key)}</span> : null}
+                          {row.outOfService ? <span class={ctag('danger')}>{t('tower.vehicleOrder.tag')}</span> : null}
+                        </>
+                      );
+                    },
+                  },
+                  { head: t('tower.col.vehicle'), lead: true, cell: (row) => row.plate },
+                  { head: t('tower.col.kind'), cell: (row) => classWord(row.vehicleClass, t) },
+                  {
+                    head: t('tower.col.details'),
+                    words: true,
+                    cell: (row) => {
+                      const lines = papersToShow(row.papers);
+                      return lines.length ? lines.map((p) => paperLine(p, t)).join(' · ') : t('tower.papers.inDate');
+                    },
+                  },
+                ]}
+              />
             )}
           </Listing>
         )}
@@ -343,31 +397,10 @@ export function CardPhoto({
 
 /* -------------------------------------------------------------- couriers -- */
 
-function CourierRow({ row, on, actions }: { row: CourierPaperRow; on: boolean; actions: TowerActions }) {
-  const t = useT();
+/** The state of a courier's licence in words: the card waiting, or what the licence date is doing today. */
+function courierState(row: CourierPaperRow, t: Translate): string {
   const licence = row.papers.find((p) => p.kind === 'licence');
-  const tag = courierTag(row);
-  // The subtitle is STATE: the card waiting, or what the licence date is doing today — then what they ride,
-  // which is what makes "no date recorded" read as fine for a bicycle and as a gap for a motorcycle.
-  const state = row.renewal ? t('tower.papers.cardSentRow', { date: stampDay(row.renewal.sentAt) }) : licence ? paperLine(licence, t) : t('tower.papers.noDate');
-  const rides = classWords(row.classes, t);
-  return (
-    <button type="button" class={`crow${on ? ' crow--on' : ''}`} aria-expanded={on} onClick={() => actions.open(on ? null : row.did)}>
-      <Face name={row.displayName} did={row.did} mediaId={row.portraitRef} actions={actions} />
-      <span class="crow__body">
-        <span class="crow__top">
-          <span class="crow__name">{row.displayName}</span>
-          {/* Two couriers called "Peer D." are told apart by the badge each carries. */}
-          {row.badgeId ? <span class="crow__id">{row.badgeId}</span> : null}
-          {tag ? <span class={`ctag ${tag.cls}`}>{t(tag.key)}</span> : null}
-        </span>
-        <span class="crow__sub">{rides ? `${state} · ${rides}` : state}</span>
-      </span>
-      <span class="crow__tail">
-        <Icon name="chevronRight" size={16} />
-      </span>
-    </button>
-  );
+  return row.renewal ? t('tower.papers.cardSentRow', { date: stampDay(row.renewal.sentAt) }) : licence ? paperLine(licence, t) : t('tower.papers.noDate');
 }
 
 /**
@@ -641,31 +674,6 @@ function RefuseForm({ row, state, actions, onCancel }: { row: CourierPaperRow; s
 }
 
 /* -------------------------------------------------------------- vehicles -- */
-
-function VehicleRow({ row, on, actions }: { row: LooseVehicleRow; on: boolean; actions: TowerActions }) {
-  const t = useT();
-  const tag = vehicleTag(row);
-  const shown = papersToShow(row.papers);
-  const state = shown.length ? shown.map((p) => paperLine(p, t)).join(' · ') : t('tower.papers.inDate');
-  return (
-    <button type="button" class={`crow${on ? ' crow--on' : ''}`} aria-expanded={on} onClick={() => actions.open(on ? null : row.vehicleId)}>
-      <span class="cface" aria-hidden="true">
-        <Icon name="truck" size={18} />
-      </span>
-      <span class="crow__body">
-        <span class="crow__top">
-          <span class="crow__name">{row.plate}</span>
-          {tag ? <span class={`ctag ${tag.cls}`}>{t(tag.key)}</span> : null}
-          {row.outOfService ? <span class={ctag('danger')}>{t('tower.vehicleOrder.tag')}</span> : null}
-        </span>
-        <span class="crow__sub">{`${state} · ${classWord(row.vehicleClass, t)}`}</span>
-      </span>
-      <span class="crow__tail">
-        <Icon name="chevronRight" size={16} />
-      </span>
-    </button>
-  );
-}
 
 function VehicleSheet({ row, state, actions }: { row: LooseVehicleRow; state: TowerState; actions: TowerActions }) {
   const t = useT();

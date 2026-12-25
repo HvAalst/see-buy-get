@@ -118,13 +118,13 @@ describe('one vehicle out of service, by staff (w2-fleet 1)', () => {
     await act(async () => render(<FleetVehiclesStaff did="did:glos:kilima" actions={actions} by="Amina Otieno" />, host));
     await settle();
     expect(page).toHaveBeenCalledWith('did:glos:kilima', { q: '', limit: 20, offset: 0 });
-    const rows = [...host.querySelectorAll('button.crow')].map((b) => b.textContent ?? '');
+    const rows = [...host.querySelectorAll('tbody tr')].map((b) => b.textContent ?? '');
     expect(rows[0]).toContain('KDA 123A');
     expect(rows[0]).toContain(t('tower.vehicleOrder.tag'));
     expect(rows[0]).toContain(t('tower.papers.onShiftWith', { name: 'Amos K.' }));
     expect(rows[1]).not.toContain(t('tower.vehicleOrder.tag'));
     expect(rows[1]).toContain(t('tower.papers.offShiftShort'));
-    await tap(host.querySelector('button.crow'));
+    await tap(host.querySelector('button.ctbl__pick'));
     expect(text()).toContain(t('tower.vehicleOrder.line', { when: shownAt(AT), name: 'Juma Mwangi', reason: 'Brakes' }));
     expect(button('tower.vehicleOrder.backAsk')).toBeDefined();
   });
@@ -217,19 +217,19 @@ describe('a company’s logins taken away, read from the server (w2-fleet 4)', (
     await settle();
     expect(page).toHaveBeenLastCalledWith('sbg-ke', { q: '', limit: TAKEN_AWAY_FOLD, offset: 0 });
     expect(TAKEN_AWAY_FOLD).toBe(10);
-    expect(host.querySelectorAll('.crow')).toHaveLength(10);
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(10);
     expect(host.querySelector('input[type="search"]')).toBeNull();
     // Who took each away, and when: staff read the name.
     expect(text()).toContain(adminGoneLine(gone(0), shownAt(AT), t));
     await tap(button('tower.admins.gone.showAll', { n: 25 }));
     await settle();
     expect(page).toHaveBeenLastCalledWith('sbg-ke', { q: '', limit: 20, offset: 0 });
-    expect(host.querySelectorAll('.crow')).toHaveLength(20);
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(20);
     expect(host.querySelector('input[type="search"]')).not.toBeNull();
     await tap(button('tower.admins.gone.showFewer'));
     await settle();
     expect(page).toHaveBeenLastCalledWith('sbg-ke', { q: '', limit: TAKEN_AWAY_FOLD, offset: 0 });
-    expect(host.querySelectorAll('.crow')).toHaveLength(10);
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(10);
   });
 
   it('nothing taken away: nothing shown — no heading over an empty list; a list of ten or fewer has no “Show all”', async () => {
@@ -241,7 +241,7 @@ describe('a company’s logins taken away, read from the server (w2-fleet 4)', (
     await act(async () => render(<LoginsTakenAway entityId="sbg-ke" actions={{ client: () => ({ api: { takenAwayAdmins: few } }) } as unknown as TowerActions} again={1} />, host));
     await settle();
     expect(text()).toContain(t('tower.admins.gone.title'));
-    expect(host.querySelectorAll('.crow')).toHaveLength(2);
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(2);
     expect([...host.querySelectorAll('button')].some((b) => (b.textContent ?? '').includes(t('tower.admins.gone.showAll', { n: 2 })))).toBe(false);
   });
 });

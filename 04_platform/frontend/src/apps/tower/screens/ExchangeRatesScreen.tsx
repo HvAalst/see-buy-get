@@ -25,6 +25,7 @@ import {
 import { ConsoleFold } from '../ConsoleFold';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { stamp } from '../stamp';
+import { Queue } from '../Queue';
 
 /**
  * 2026-12-24 — EXCHANGE RATES (the owner: "If exchange is automated then build it"; backend exchange-rates.service.ts). The rates every price
@@ -85,19 +86,18 @@ export function ExchangeRatesScreen({ state, actions, asked }: { state: TowerSta
     return true;
   };
 
-  const row = (v: RateView) => (
-    <RateRow
-      key={v.currency}
-      view={v}
-      name={nameOf(v.currency)}
-      where={v.countries.map((c) => countryOf(v.currency, c))}
-      marked={sought === v.currency}
+  const table = (shown: RateView[]) => (
+    <RateTable
+      rows={shown}
+      nameOf={nameOf}
+      whereOf={(v) => v.countries.map((c) => countryOf(v.currency, c))}
+      sought={sought}
       busy={busy}
       canApprove={Boolean(state.who?.name?.trim())}
-      onApprove={() => client && void act(client.api.approveExchangeRate(v.currency, by))}
-      onDecline={() => setSaying({ view: v, reason: '' })}
-      onSet={() => setSetting(v)}
-      onDaily={() => client && void act(client.api.dailyExchangeRate(v.currency, by))}
+      onApprove={(v) => client && void act(client.api.approveExchangeRate(v.currency, by))}
+      onDecline={(v) => setSaying({ view: v, reason: '' })}
+      onSet={(v) => setSetting(v)}
+      onDaily={(v) => client && void act(client.api.dailyExchangeRate(v.currency, by))}
     />
   );
   const feed = list ? feedLines(list.feed, t) : null;
@@ -127,7 +127,7 @@ export function ExchangeRatesScreen({ state, actions, asked }: { state: TowerSta
             ) : null}
             {ours.length ? (
               <Listing rows={ours} words={(v) => [v.currency, nameOf(v.currency) ?? '', ...v.countries.map((c) => countryOf(v.currency, c))]}>
-                {(shown) => <div class="crows">{shown.map(row)}</div>}
+                {table}
               </Listing>
             ) : (
               <p class="cons__empty">{t('tower.fxrates.none')}</p>
@@ -136,7 +136,7 @@ export function ExchangeRatesScreen({ state, actions, asked }: { state: TowerSta
           {others.length ? (
             <ConsoleFold title={t('tower.fxrates.others', { n: others.length })} hint={t('tower.fxrates.othersLede')} defaultOpen={others.some((v) => v.currency === sought)}>
               <Listing rows={others} words={(v) => [v.currency, nameOf(v.currency) ?? '', ...(names.find((n) => n.code === v.currency)?.countries ?? []).map((c) => c.name)]}>
-                {(shown) => <div class="crows">{shown.map(row)}</div>}
+                {table}
               </Listing>
             </ConsoleFold>
           ) : null}
@@ -198,73 +198,109 @@ export function ExchangeRatesScreen({ state, actions, asked }: { state: TowerSta
   );
 }
 
-/** One currency: its rate, where it comes from, what is wrong with it if anything is, and what a colleague asked for. */
-function RateRow({ view: v, name, where, marked, busy, canApprove, onApprove, onDecline, onSet, onDaily }: { view: RateView; name?: string; where: string[]; marked: boolean; busy: boolean; canApprove: boolean; onApprove: () => void; onDecline: () => void; onSet: () => void; onDaily: () => void }) {
+/** The currencies, one a row: its rate, where it comes from, what is wrong with it if anything is, and what a colleague asked for. */
+function RateTable({ rows, nameOf, whereOf, sought, busy, canApprove, onApprove, onDecline, onSet, onDaily }: { rows: RateView[]; nameOf: (code: string) => string | undefined; whereOf: (v: RateView) => string[]; sought?: string; busy: boolean; canApprove: boolean; onApprove: (v: RateView) => void; onDecline: (v: RateView) => void; onSet: (v: RateView) => void; onDaily: (v: RateView) => void }) {
   const t = useT();
-  const trouble = troubleLine(v, t);
-  const source = sourceLine(v, t);
-  const beside = besideLine(v, t);
-  const p = v.proposal;
-  const move = p ? moveLine(p.movePct, t) : null;
   return (
-    <div class={`crow crow--static${marked ? ' is-sought' : ''}`} id={rateRowId(v.currency)} tabIndex={marked ? -1 : undefined} aria-current={marked ? 'true' : undefined} data-rate={v.currency}>
-      <span class="crow__body">
-        <span class="crow__top">
-          <span class="crow__name">{name && name !== v.currency ? `${v.currency} — ${name}` : v.currency}</span>
-          {marked ? <span class="ctag ctag--info">{t('common.thisOne')}</span> : null}
-          {v.from ? <span class={`ctag ${v.from === 'start' ? 'ctag--quiet' : v.from === 'hand' ? 'ctag--info' : 'ctag--ok'}`}>{t(FROM_TAG[v.from])}</span> : null}
-          {v.held ? <span class="ctag ctag--warn">{t('tower.fxrates.tag.held')}</span> : v.old ? <span class="ctag ctag--warn">{t('tower.fxrates.tag.old')}</span> : null}
-          {p ? <span class="ctag ctag--info">{t('tower.fxrates.tag.waits')}</span> : null}
-        </span>
-        <strong class="twr-fxrate">{v.perBase === undefined ? t('tower.fxrates.noRate') : t('tower.fxrates.line', { rate: rateShown(v.perBase), currency: v.currency })}</strong>
-        {source ? <span class="crow__sub">{source}</span> : null}
-        {beside ? <span class="crow__sub">{beside}</span> : null}
-        {where.length ? <span class="crow__sub">{where.join(', ')}</span> : null}
-        {trouble ? <span class="twr-fxwarn">{trouble}</span> : null}
-        {p ? (
-          <span class="twr-fxask">
-            <span>
-              {t('tower.fxrates.asked', { name: p.by, rate: rateShown(p.perBase), when: stamp(p.at), reason: p.reason })}
-              {move ? ` · ${move}` : ''}
-            </span>
-            <span class="twr-fxacts">
-              {p.mine ? null : (
-                <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || !canApprove} onClick={onApprove}>
-                  {t('tower.fxrates.approve')}
+    <Queue
+      rows={rows}
+      rowKey={(v) => v.currency}
+      rowProps={(v) => {
+        const marked = sought === v.currency;
+        return { id: rateRowId(v.currency), tabIndex: marked ? -1 : undefined, 'aria-current': marked ? 'true' : undefined, 'data-rate': v.currency, class: marked ? 'is-sought' : undefined };
+      }}
+      cols={[
+        {
+          head: t('tower.col.state'),
+          cell: (v) => (
+            <>
+              {sought === v.currency ? <span class="ctag ctag--info">{t('common.thisOne')}</span> : null}
+              {v.from ? <span class={`ctag ${v.from === 'start' ? 'ctag--quiet' : v.from === 'hand' ? 'ctag--info' : 'ctag--ok'}`}>{t(FROM_TAG[v.from])}</span> : null}
+              {v.held ? <span class="ctag ctag--warn">{t('tower.fxrates.tag.held')}</span> : v.old ? <span class="ctag ctag--warn">{t('tower.fxrates.tag.old')}</span> : null}
+              {v.proposal ? <span class="ctag ctag--info">{t('tower.fxrates.tag.waits')}</span> : null}
+            </>
+          ),
+        },
+        { head: t('tower.col.name'), lead: true, cell: (v) => { const name = nameOf(v.currency); return name && name !== v.currency ? `${v.currency} — ${name}` : v.currency; } },
+        { head: t('tower.fxrates.col.rate'), num: true, cell: (v) => <strong class="twr-fxrate">{v.perBase === undefined ? t('tower.fxrates.noRate') : t('tower.fxrates.line', { rate: rateShown(v.perBase), currency: v.currency })}</strong> },
+        { head: t('tower.col.country'), words: true, cell: (v) => whereOf(v).join(', ') },
+        {
+          head: t('tower.col.details'),
+          words: true,
+          cell: (v) => sourceLine(v, t),
+          sub: (v) => {
+            const beside = besideLine(v, t);
+            const trouble = troubleLine(v, t);
+            return beside || trouble ? (
+              <>
+                {beside}
+                {trouble ? <span class="twr-fxwarn">{trouble}</span> : null}
+              </>
+            ) : null;
+          },
+        },
+        {
+          head: t('tower.col.waiting'),
+          words: true,
+          cell: (v) => {
+            const p = v.proposal;
+            if (!p) return null;
+            const move = moveLine(p.movePct, t);
+            return (
+              <>
+                <span>
+                  {t('tower.fxrates.asked', { name: p.by, rate: rateShown(p.perBase), when: stamp(p.at), reason: p.reason })}
+                  {move ? ` · ${move}` : ''}
+                </span>
+                {p.mine ? <span class="chint">{t('tower.fxrates.mineWaits')}</span> : canApprove ? null : <span class="chint">{t('tower.presence.needName')}</span>}
+              </>
+            );
+          },
+          sub: (v) =>
+            v.changes.length ? (
+              <details>
+                <summary class="chint">{t('tower.fxrates.changes', { n: v.changes.length })}</summary>
+                <ul class="twr-checklist">
+                  {v.changes.map((c) => (
+                    <li key={`${c.at}:${c.kind}`} class="ctbl__sub">
+                      {changeLine(c, t)}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null,
+        },
+        {
+          head: t('tower.col.act'),
+          cell: (v) => {
+            const p = v.proposal;
+            return p ? (
+              <span class="twr-fxacts">
+                {p.mine ? null : (
+                  <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || !canApprove} onClick={() => onApprove(v)}>
+                    {t('tower.fxrates.approve')}
+                  </button>
+                )}
+                <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => onDecline(v)}>
+                  {t(p.mine ? 'tower.fxrates.takeBack' : 'tower.fxrates.decline')}
                 </button>
-              )}
-              <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={onDecline}>
-                {t(p.mine ? 'tower.fxrates.takeBack' : 'tower.fxrates.decline')}
-              </button>
-            </span>
-            {p.mine ? <span class="chint">{t('tower.fxrates.mineWaits')}</span> : canApprove ? null : <span class="chint">{t('tower.presence.needName')}</span>}
-          </span>
-        ) : (
-          <span class="twr-fxacts">
-            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={onSet}>
-              {t('tower.fxrates.set')}
-            </button>
-            {v.from === 'hand' ? (
-              <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={onDaily}>
-                {t('tower.fxrates.daily')}
-              </button>
-            ) : null}
-          </span>
-        )}
-        {v.changes.length ? (
-          <details>
-            <summary class="chint">{t('tower.fxrates.changes', { n: v.changes.length })}</summary>
-            <ul class="twr-checklist">
-              {v.changes.map((c) => (
-                <li key={`${c.at}:${c.kind}`} class="ctbl__sub">
-                  {changeLine(c, t)}
-                </li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
-      </span>
-    </div>
+              </span>
+            ) : (
+              <span class="twr-fxacts">
+                <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => onSet(v)}>
+                  {t('tower.fxrates.set')}
+                </button>
+                {v.from === 'hand' ? (
+                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => onDaily(v)}>
+                    {t('tower.fxrates.daily')}
+                  </button>
+                ) : null}
+              </span>
+            );
+          },
+        },
+      ]}
+    />
   );
 }
 

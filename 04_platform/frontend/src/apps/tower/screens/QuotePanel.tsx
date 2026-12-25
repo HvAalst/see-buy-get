@@ -8,6 +8,7 @@ import { isDisbursement, lineSplit, quoteFigure, quoteWho, receiptDiffers, saysN
 import { ctag } from '../../../shared/ui/ctag';
 import type { MessageKey } from '../../../shared/i18n';
 import { ConsoleFold } from '../ConsoleFold';
+import { Facts, Moments, Queue, type QueueCols } from '../Queue';
 import { tabAtTheTap } from '../../../shared/openPage';
 import type { SbgError } from '../../../lib/sbg';
 
@@ -107,18 +108,25 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
   };
 
   /** One line: what it is, its amount, and — for a cost paid out — its receipt, or "No receipt" said beside it (D5). */
-  const lineRow = (l: QuoteLineView) => (
-    <div class="crow" key={l.lineId}>
-      <span class="crow__body">
-        <span class="crow__top">
-          <span class="crow__name">{l.label ? `${t(`quote.kind.${l.kind}` as MessageKey)}: ${l.label}` : t(`quote.kind.${l.kind}` as MessageKey)}</span>
-          <b>{quoteFigure({ amount: l.amount, currency: quote.currency })}</b>
+  const lineCols: QueueCols<QuoteLineView> = [
+    {
+      head: t('tower.col.state'),
+      cell: (l) => (
+        <>
           {saysNoReceipt(quote, l) ? <span class={ctag('warn')}>{t('quote.lines.noReceipt')}</span> : null}
           {l.receipt ? <span class={ctag('ok')}>{t('quote.lines.receiptGiven')}</span> : null}
           {receiptDiffers(l) != null ? <span class={ctag('warn')}>{t('quote.lines.receiptSays', { amount: quoteFigure({ amount: receiptDiffers(l)!, currency: quote.currency }) })}</span> : null}
-        </span>
-        {l.receipt ? (
-          <span class="crow__sub">
+        </>
+      ),
+    },
+    { head: t('tower.col.name'), lead: true, cell: (l) => (l.label ? `${t(`quote.kind.${l.kind}` as MessageKey)}: ${l.label}` : t(`quote.kind.${l.kind}` as MessageKey)) },
+    { head: t('tower.col.amount'), num: true, cell: (l) => <b>{quoteFigure({ amount: l.amount, currency: quote.currency })}</b> },
+    {
+      head: t('tower.col.details'),
+      words: true,
+      cell: (l) =>
+        l.receipt ? (
+          <>
             {l.receipt.reference ? t('quote.lines.receiptRef', { ref: l.receipt.reference }) : ''}
             {l.receipt.fileName ? (
               <>
@@ -129,16 +137,22 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
               </>
             ) : null}
             <span class="chint"> {t('quote.proformaBy', { who: quoteWho(l.receipt.addedBy, l.receipt.addedByStaff, t), when: l.receipt.addedAt.slice(0, 10) })}</span>
-          </span>
-        ) : null}
-        {canChange && isDisbursement(l.kind) && receiptFor !== l.lineId ? (
-          <span>
-            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => { setReceiptFor(l.lineId); setReceiptRef(''); setReceiptFile(null); setReceiptAmount(''); }}>
-              {t(l.receipt ? 'quote.lines.changeReceipt' : 'quote.lines.addReceipt')}
-            </button>
-          </span>
-        ) : null}
-        {canChange && receiptFor === l.lineId ? (
+          </>
+        ) : null,
+    },
+    canChange && {
+      head: t('tower.col.act'),
+      cell: (l) =>
+        isDisbursement(l.kind) && receiptFor !== l.lineId ? (
+          <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => { setReceiptFor(l.lineId); setReceiptRef(''); setReceiptFile(null); setReceiptAmount(''); }}>
+            {t(l.receipt ? 'quote.lines.changeReceipt' : 'quote.lines.addReceipt')}
+          </button>
+        ) : null,
+    },
+  ];
+  /** The receipt being given, open under its line. */
+  const lineUnder = (l: QuoteLineView) =>
+    canChange && receiptFor === l.lineId ? (
           <span class="twr-panelend">
             <input class="cinput cinput--sm" maxLength={80} placeholder={t('quote.lines.receiptNumber')} value={receiptRef} onInput={(e) => setReceiptRef((e.target as HTMLInputElement).value)} />
             <input class="cinput cinput--sm" type="number" min={0} step="0.01" aria-label={t('quote.lines.receiptAmount')} placeholder={t('quote.lines.receiptAmount')} value={receiptAmount} onInput={(e) => setReceiptAmount((e.target as HTMLInputElement).value)} />
@@ -163,10 +177,7 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
               {t('quote.lines.cancel')}
             </button>
           </span>
-        ) : null}
-      </span>
-    </div>
-  );
+    ) : null;
 
   const open = async () => {
     if (!api) return;
@@ -182,78 +193,72 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
 
   return (
     <div class="twr-quote">
-      <dl class="cons__facts">
-        <div class="cons__fact">
-          <dt class="cons__factk">{t('quote.figure')}</dt>
-          <dd class="cons__factv">
-            <b>{quoteFigure(quote)}</b>
-            {quote.reference ? <span class="chint"> · {t('quote.theirRef', { ref: quote.reference })}</span> : null}
-          </dd>
-        </div>
-        {quote.lines?.length ? (
-          <div class="cons__fact">
-            <dt class="cons__factk">{t('quote.lines.title')}</dt>
-            <dd class="cons__factv">
-              <span class="chint">{t('quote.lines.split', { fee: quoteFigure({ amount: lineSplit(quote.lines).fee, currency: quote.currency }), out: quoteFigure({ amount: lineSplit(quote.lines).out, currency: quote.currency }) })}</span>
-              <div class="crows">{quote.lines.map(lineRow)}</div>
-              {canChange && quote.lines.some((l) => isDisbursement(l.kind)) ? <span class="chint">{uploadHint('document')}</span> : null}
-            </dd>
-          </div>
-        ) : null}
-        <div class="cons__fact">
-          <dt class="cons__factk">{t('quote.between')}</dt>
-          <dd class="cons__factv">{t('quote.fromTo', { from: quote.issuer.name, to: quote.payer.name })}</dd>
-        </div>
-        {quote.note ? (
-          <div class="cons__fact">
-            <dt class="cons__factk">{t('quote.note')}</dt>
-            <dd class="cons__factv">{quote.note}</dd>
-          </div>
-        ) : null}
-        <div class="cons__fact">
-          <dt class="cons__factk">{t('quote.proforma')}</dt>
-          <dd class="cons__factv">
-            {quote.proforma ? (
-              <>
-                <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void open()}>
-                  {quote.proforma.fileName}
-                </button>
-                <span class="chint"> {t('quote.proformaBy', { who: quoteWho(quote.proforma.addedBy, quote.proforma.addedByStaff, t), when: quote.proforma.addedAt.slice(0, 10) })}</span>
-              </>
-            ) : (
-              <span class="chint">{t('quote.noProforma')}</span>
-            )}
-            {canChange ? (
-              <label class="cbtn cbtn--ghost cbtn--sm twr-quote__file">
-                {quote.proforma ? t('quote.replaceProforma') : t('quote.addProforma')}
-                <input
-                  type="file"
-                  data-upload="document"
-                  accept="application/pdf,image/png,image/jpeg,image/webp,image/heic,image/heif"
-                  disabled={busy}
-                  onChange={(e) => {
-                    const file = (e.target as HTMLInputElement).files?.[0];
-                    if (file) void attach(file);
-                    (e.target as HTMLInputElement).value = '';
-                  }}
-                />
-              </label>
-            ) : null}
-            {canChange ? <span class="chint">{uploadHint('document')}</span> : null}
-          </dd>
-        </div>
-        <div class="cons__fact">
-          <dt class="cons__factk">{t('quote.status')}</dt>
-          <dd class="cons__factv">
-            {quote.status === 'paid' ? (
-              <span class="ctag ctag--ok">{t('quote.paidBy', { who: quoteWho(quote.paidBy, quote.paidByStaff, t) || '—', when: (quote.paidAt ?? '').slice(0, 10) })}</span>
-            ) : (
-              <span class="ctag ctag--warn">{t('quote.open')}</span>
-            )}
-            {quote.paidReference ? <span class="chint"> · {t('quote.paidRef', { ref: quote.paidReference })}</span> : null}
-          </dd>
-        </div>
-      </dl>
+      <Facts
+        rows={[
+          [
+            t('quote.figure'),
+            <>
+              <b>{quoteFigure(quote)}</b>
+              {quote.reference ? <span class="chint"> · {t('quote.theirRef', { ref: quote.reference })}</span> : null}
+            </>,
+          ],
+          quote.lines?.length
+            ? [
+                t('quote.lines.title'),
+                <>
+                  <span class="chint">{t('quote.lines.split', { fee: quoteFigure({ amount: lineSplit(quote.lines).fee, currency: quote.currency }), out: quoteFigure({ amount: lineSplit(quote.lines).out, currency: quote.currency }) })}</span>
+                  <Queue rows={quote.lines} rowKey={(l) => l.lineId} cols={lineCols} under={lineUnder} />
+                  {canChange && quote.lines.some((l) => isDisbursement(l.kind)) ? <span class="chint">{uploadHint('document')}</span> : null}
+                </>,
+              ]
+            : null,
+          [t('quote.between'), t('quote.fromTo', { from: quote.issuer.name, to: quote.payer.name })],
+          quote.note ? [t('quote.note'), quote.note] : null,
+          [
+            t('quote.proforma'),
+            <>
+              {quote.proforma ? (
+                <>
+                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void open()}>
+                    {quote.proforma.fileName}
+                  </button>
+                  <span class="chint"> {t('quote.proformaBy', { who: quoteWho(quote.proforma.addedBy, quote.proforma.addedByStaff, t), when: quote.proforma.addedAt.slice(0, 10) })}</span>
+                </>
+              ) : (
+                <span class="chint">{t('quote.noProforma')}</span>
+              )}
+              {canChange ? (
+                <label class="cbtn cbtn--ghost cbtn--sm twr-quote__file">
+                  {quote.proforma ? t('quote.replaceProforma') : t('quote.addProforma')}
+                  <input
+                    type="file"
+                    data-upload="document"
+                    accept="application/pdf,image/png,image/jpeg,image/webp,image/heic,image/heif"
+                    disabled={busy}
+                    onChange={(e) => {
+                      const file = (e.target as HTMLInputElement).files?.[0];
+                      if (file) void attach(file);
+                      (e.target as HTMLInputElement).value = '';
+                    }}
+                  />
+                </label>
+              ) : null}
+              {canChange ? <span class="chint">{uploadHint('document')}</span> : null}
+            </>,
+          ],
+          [
+            t('quote.status'),
+            <>
+              {quote.status === 'paid' ? (
+                <span class="ctag ctag--ok">{t('quote.paidBy', { who: quoteWho(quote.paidBy, quote.paidByStaff, t) || '—', when: (quote.paidAt ?? '').slice(0, 10) })}</span>
+              ) : (
+                <span class="ctag ctag--warn">{t('quote.open')}</span>
+              )}
+              {quote.paidReference ? <span class="chint"> · {t('quote.paidRef', { ref: quote.paidReference })}</span> : null}
+            </>,
+          ],
+        ]}
+      />
 
       {canChange ? (
         quote.status === 'open' ? (
@@ -275,15 +280,12 @@ export function QuotePanel({ quote, api, canChange, onChanged }: { quote: QuoteV
       {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
 
       <ConsoleFold title={t('quote.historyTitle')} hint={t('quote.historyCount', { n: quote.history.length })}>
-        <ul class="twr-checklist">
-          {[...quote.history].reverse().map((h, i) => (
-            <li key={`${h.at}-${i}`}>
-              {t(`quote.event.${h.what}` as never, { who: quoteWho(h.by, h.byStaff, t) })}
-              {h.note ? ` — ${h.note}` : ''}
-              <span class="chint"> {h.at.slice(0, 16).replace('T', ' ')}</span>
-            </li>
-          ))}
-        </ul>
+        <Moments
+          rows={[...quote.history].reverse().map((h) => ({
+            at: h.at,
+            what: `${t(`quote.event.${h.what}` as never, { who: quoteWho(h.by, h.byStaff, t) })}${h.note ? ` — ${h.note}` : ''}`,
+          }))}
+        />
       </ConsoleFold>
     </div>
   );

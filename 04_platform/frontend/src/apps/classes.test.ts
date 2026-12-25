@@ -117,7 +117,6 @@ const CONTEXT: Record<string, string> = {
   'pub--baraway': 'the public site’s frame: its top bar slid above the screen',
   hc__index: 'the help centre’s index: its title',
   pg__head: 'a public page’s head: its title',
-  'twr-way__steps': 'a parcel’s way in the console: its rows wrap',
   'twr-zonestatus': 'a zone’s status in the console: its paragraphs',
   'twr-below': 'a zone price below its floor: the last cell in red',
   // States and kinds that change what they hold.

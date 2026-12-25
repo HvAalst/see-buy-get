@@ -22,7 +22,7 @@ type Row = components['schemas']['PaymentReportStaffRow'];
 type Client = ReturnType<TowerActions['client']>;
 type Result<T> = Promise<{ data?: T; error?: SbgError | null }>;
 
-const dayOf = (v: string) => stampDay(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T12:00:00Z` : v);
+const dayOf = (v: string) => stampDay(v);
 
 export function PaymentReportsPanel({ client, onOpen }: { client: Client; onOpen: (entityId: string) => void }) {
   const t = useT();

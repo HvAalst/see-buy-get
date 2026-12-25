@@ -4,6 +4,7 @@ import { type Result } from '../../../lib/sbg';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { Listing, ServerListing, useServerListing, type ServerListingState } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
+import { Queue } from '../Queue';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { stamp } from '../stamp';
 
@@ -66,29 +67,26 @@ export function PartnerPeopleBody({
       ? `${t('tower.partner.people.addedBy', { by: m.invitedBy ?? '', at: when(m.invitedAt) })}${m.removedBy ? ` · ${t('tower.partner.people.removedBy', { by: m.removedBy })}` : ''}`
       : `${t('tower.partner.people.addedByStaff', { at: whenLocal(m.invitedAt) })}${m.state === 'removed' && m.removedAt ? ` · ${t(m.removedByStaff ? 'tower.partner.people.removedByStaff' : 'tower.partner.people.removedOn', { at: whenLocal(m.removedAt) })}` : ''}`;
   const drawn = (shown: PartnerMemberRow[]) => (
-    <div class="crows">
-      {shown.map((m) => (
-        <div class="crow" key={m.memberId}>
-          <span class="crow__body">
-            <span class="crow__top">
-              <span class="crow__name">{m.name}</span>
-              <span class={ctag(STATE[m.state].tone)}>{t(STATE[m.state].key)}</span>
-            </span>
-            <span class="crow__sub">
-              {m.phoneEnds ? `${t('tower.partner.people.ends', { ends: m.phoneEnds })} · ` : ''}
-              {history(m)}
-            </span>
-          </span>
-          {onRemove && staff && (m.state === 'joined' || m.state === 'invited') ? (
-            <span class="crow__tail">
-              <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy === m.memberId} onClick={() => onRemove(m.memberId)}>
-                {t('tower.partner.people.takeOut')}
-              </button>
-            </span>
-          ) : null}
-        </div>
-      ))}
-    </div>
+    <Queue
+      rows={shown}
+      rowKey={(m) => m.memberId}
+      cols={[
+        { head: t('tower.col.state'), cell: (m) => <span class={ctag(STATE[m.state].tone)}>{t(STATE[m.state].key)}</span> },
+        { head: t('tower.col.name'), lead: true, cell: (m) => m.name },
+        { head: t('tower.col.phone'), cell: (m) => (m.phoneEnds ? t('tower.partner.people.ends', { ends: m.phoneEnds }) : null) },
+        { head: t('tower.col.details'), words: true, cell: (m) => history(m) },
+        onRemove &&
+          staff && {
+            head: t('tower.col.act'),
+            cell: (m) =>
+              m.state === 'joined' || m.state === 'invited' ? (
+                <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy === m.memberId} onClick={() => onRemove(m.memberId)}>
+                  {t('tower.partner.people.takeOut')}
+                </button>
+              ) : null,
+          },
+      ]}
+    />
   );
   const none = <p class="cons__empty">{t('tower.partner.people.none')}</p>;
   return (

@@ -1,4 +1,3 @@
-import { Fragment } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { Icon, Listing, ServerListing, refusalSentence, useServerListing } from '../../../shared/ui';
 import { ctag } from '../../../shared/ui/ctag';
@@ -6,6 +5,7 @@ import { useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import type { TowerActions } from '../useTowerApp';
 import { stamp } from '../stamp';
+import { Queue, Moments } from '../Queue';
 
 /** Staff's out-of-service order on one vehicle, as staff read it: since when, why, and which of us made it. */
 export interface VehicleOrderShown {
@@ -85,26 +85,19 @@ export function FleetVehiclesStaff({ did, actions, by }: { did: string; actions:
         }
       >
         {(shown) => (
-          <div class="crows">
-            {shown.map((v) => (
-              <Fragment key={v.vehicleId}>
-                <button type="button" class={`crow${open === v.vehicleId ? ' crow--on' : ''}`} aria-expanded={open === v.vehicleId} onClick={() => setOpen(open === v.vehicleId ? null : v.vehicleId)}>
-                  <span class="cface" aria-hidden="true">
-                    <Icon name="truck" size={18} />
-                  </span>
-                  <span class="crow__body">
-                    <span class="crow__top">
-                      <span class="crow__name">{v.plate}</span>
-                      {v.outOfService ? <span class={ctag('danger')}>{t('tower.vehicleOrder.tag')}</span> : null}
-                    </span>
-                    <span class="crow__sub">{v.onShiftWith ? t('tower.papers.onShiftWith', { name: v.onShiftWith }) : t('tower.papers.offShiftShort')}</span>
-                  </span>
-                  <span class="crow__tail">
-                    <Icon name={open === v.vehicleId ? 'chevronDown' : 'chevronRight'} size={16} />
-                  </span>
-                </button>
-                {open === v.vehicleId ? (
-                  <div class="twr-clear">
+          <Queue
+            rows={shown}
+            rowKey={(v) => v.vehicleId}
+            openKey={open}
+            onOpen={(v) => setOpen(open === v.vehicleId ? null : v.vehicleId)}
+            cols={[
+              { head: t('tower.col.state'), cell: (v) => (v.outOfService ? <span class={ctag('danger')}>{t('tower.vehicleOrder.tag')}</span> : null) },
+              { head: t('tower.col.vehicle'), lead: true, cell: (v) => v.plate },
+              { head: t('tower.col.details'), words: true, cell: (v) => (v.onShiftWith ? t('tower.papers.onShiftWith', { name: v.onShiftWith }) : t('tower.papers.offShiftShort')) },
+            ]}
+            under={(v) =>
+              open === v.vehicleId ? (
+                <div class="twr-clear">
                   <VehicleOrder
                     vehicleId={v.vehicleId}
                     plate={v.plate}
@@ -116,11 +109,10 @@ export function FleetVehiclesStaff({ did, actions, by }: { did: string; actions:
                       setTurn((n) => n + 1);
                     }}
                   />
-                  </div>
-                ) : null}
-              </Fragment>
-            ))}
-          </div>
+                </div>
+              ) : null
+            }
+          />
         )}
       </ServerListing>
     </div>
@@ -253,20 +245,18 @@ function VehicleStaffHistory({ vehicleId, actions }: { vehicleId: string; action
           ) : (
             <Listing rows={steps} words={(s) => [what(s), s.by, s.reason, when(s.at)]}>
               {(shown) => (
-                <div class="crows">
-                  {shown.map((s, i) => (
-                    <div class="crow crow--static" key={`${s.at}:${s.act}:${i}`}>
-                      <span class="crow__body">
-                        <span class="crow__top">
-                          <span class="crow__name">{what(s)}</span>
-                        </span>
-                        <span class="crow__sub">{when(s.at)}</span>
-                        {s.by ? <span class="crow__sub">{t('tower.badgePhotos.historyBy', { by: s.by })}</span> : null}
-                        <span class="crow__sub">{t('tower.badgePhotos.historyWhy', { reason: s.reason })}</span>
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                <Moments
+                  rows={shown.map((s) => ({
+                    at: s.at,
+                    what: (
+                      <>
+                        {what(s)}
+                        {s.by ? ` · ${t('tower.badgePhotos.historyBy', { by: s.by })}` : ''}
+                        {` · ${t('tower.badgePhotos.historyWhy', { reason: s.reason })}`}
+                      </>
+                    ),
+                  }))}
+                />
               )}
             </Listing>
           )}

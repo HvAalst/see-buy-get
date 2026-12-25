@@ -1147,18 +1147,6 @@
   font-weight: 600;
 }
 
-/* Its steps off the plan are sentences, not codes (a row is one line for a code): they wrap rather than end in an
-   ellipsis on a narrow screen, where the cut-off part is the half that says where it went. */
-.twr-way__steps .crow__top {
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
-
-.twr-way__steps .crow__name,
-.twr-way__steps .crow__sub {
-  white-space: normal;
-}
-
 .twr-pics {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
@@ -1289,20 +1277,6 @@
 
 .twr-said:last-child {
   border-bottom: 0;
-}
-
-/* Questions in the help (2026-12-24): a question is read whole, on a phone too, and the pages that came closest to it. */
-.twr-asks {
-  overflow-wrap: anywhere;
-}
-
-.twr-asks .crow__top {
-  flex-wrap: wrap;
-}
-
-.twr-asks .crow__name,
-.twr-asks .crow__sub {
-  white-space: normal;
 }
 
 .twr-asked {
@@ -1757,4 +1731,110 @@
   display: grid;
   gap: 6px;
   margin-top: 12px;
+}
+
+/* 2026-12-25 — ONE SHAPE FOR EVERY LIST OF RECORDS (Queue.tsx): a table in its own box, its headings held while it scrolls;
+   the fields of one record are .cons__facts; what happened to it is .twr-moments. Here and not in the console's standard
+   sheet, because the Business app hosts console screens and loads this sheet. */
+/* A table too wide for its place scrolls inside its own box, never the page. */
+.twr-queue {
+  overflow-x: auto;
+  border-block: 1px solid var(--bd-soft);
+}
+
+/* An overview over a detail (rows that open a record under the list): the list keeps to its own height, so the record that is
+   open is never a long way down, and its headings are held in place while it scrolls. A table with a form open inside it is
+   not held to a height: a form in a box that scrolls is a form half seen. */
+.twr-queue--over {
+  max-height: min(52vh, 480px);
+  overflow: auto;
+}
+
+.twr-queue--over .ctbl thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--appbg);
+  box-shadow: inset 0 -1px 0 var(--bd);
+}
+
+/* A row that opens is opened by its name: the whole row answers the pointer, the name answers the keyboard. A table whose
+   rows open nothing does not pretend to. */
+.twr-queue--opens .ctbl tbody tr:not(.ctbl__editor) {
+  cursor: pointer;
+}
+
+.twr-queue .ctbl td {
+  vertical-align: top;
+}
+
+/* The words of a cell that explain the record: they wrap, and never widen the table. */
+.twr-queue__what {
+  min-width: 26ch;
+  max-width: 64ch;
+  overflow-wrap: anywhere;
+}
+
+/* Nobody has it, and the tag that says it waited too long, on one line with air between them. */
+.twr-who {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+/* What happened, a moment a line: the times under each other, the same width, the newest last. */
+.twr-moments {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.twr-moments__at {
+  color: var(--tx2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.twr-moments__what {
+  margin: 0;
+  color: var(--tx);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* At a desk a code somebody compares is never broken over two lines, and neither is a button of a row. */
+@media (min-width: 1101px) {
+  .twr-queue .ctbl__mono,
+  .twr-queue td .cbtn {
+    white-space: nowrap;
+  }
+}
+
+/* Where the table stacks (console.css, the same line) a record opens as a sheet over the list, so the list is the page: no
+   box of its own, no second place to scroll. */
+@media (max-width: 1100px) {
+  .twr-queue,
+  .twr-queue--over {
+    max-height: none;
+    overflow: visible;
+    border-block: 0;
+  }
+
+  .twr-queue__what {
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .twr-moments {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .twr-moments__what {
+    margin-bottom: 8px;
+  }
 }

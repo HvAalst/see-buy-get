@@ -1,6 +1,5 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Icon, refusalSentence } from '../../../shared/ui';
 import { formatMoney, useT, type MessageKey, type Translate } from '../../../shared/i18n';
@@ -9,6 +8,7 @@ import { ConsoleDetail } from '../ConsoleDetail';
 import { callbackTone, findStores, floatState, keyState, storePage, storesInOrder, storeTroubles, type StoreDesk, type StoreRow, type StoreTrouble } from '../stores';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { stamp, stampDay } from '../stamp';
+import { Facts, Queue } from '../Queue';
 
 const TROUBLE: Record<StoreTrouble, { tag: MessageKey; says: MessageKey }> = {
   unpaid: { tag: 'tower.stores.trouble.unpaid', says: 'tower.stores.says.unpaid' },
@@ -111,32 +111,35 @@ export function StoresScreen({ state, actions }: { state: TowerState; actions: T
         ) : found.length === 0 ? (
           <p class="cons__empty">{t('tower.stores.noneFound', { query: query.trim() })}</p>
         ) : (
-          <div class="crows">
-            {shown.map((r) => {
-              const float = floatState(r);
-              return (
-                <button key={r.vendorId} type="button" class={`crow${openId === r.vendorId ? ' crow--on' : ''}`} onClick={() => setOpenId(openId === r.vendorId ? null : r.vendorId)}>
-                  <span class="crow__body">
-                    <span class="crow__top">
-                      <span class="crow__name">{r.name}</span>
-                      {/* Said only where it differs from the ordinary: a store with float, an account and
-                          nothing odd about it carries no tag at all. */}
+          <Queue
+            rows={shown}
+            rowKey={(r) => r.vendorId}
+            openKey={openId}
+            onOpen={(r) => setOpenId(openId === r.vendorId ? null : r.vendorId)}
+            cols={[
+              {
+                head: t('tower.col.state'),
+                cell: (r) => {
+                  const float = floatState(r);
+                  // Said only where it differs from the ordinary: a store with float, an account and
+                  // nothing odd about it carries no tag at all.
+                  return (
+                    <>
                       {float === 'empty' ? <span class="ctag ctag--warn">{t('tower.stores.tag.empty')}</span> : null}
                       {float === 'none' ? <span class="ctag ctag--quiet">{t('tower.stores.tag.noTill')}</span> : null}
                       {r.forBusiness ? <span class="ctag ctag--quiet">{t('tower.stores.tag.business')}</span> : r.hasAccount ? null : <span class="ctag ctag--quiet">{t('tower.stores.tag.bySecret')}</span>}
-                    </span>
-                    <span class="crow__sub">
-                      {[r.country, r.companyName, float === 'held' ? floatWords(r, t) : null, r.address].filter(Boolean).join(' · ')}
-                    </span>
-                    <span class="crow__sub ctbl__mono">{r.vendorId}</span>
-                  </span>
-                  <span class="crow__tail">
-                    <Icon name="chevronRight" size={16} />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                    </>
+                  );
+                },
+              },
+              { head: t('tower.col.name'), lead: true, cell: (r) => r.name },
+              { head: t('tower.col.country'), cell: (r) => r.country },
+              { head: t('tower.col.company'), cell: (r) => r.companyName },
+              { head: t('tower.col.amount'), num: true, cell: (r) => (floatState(r) === 'held' ? floatWords(r, t) : null) },
+              { head: t('tower.col.address'), words: true, cell: (r) => r.address },
+              { head: t('tower.col.code'), cell: (r) => <span class="ctbl__mono">{r.vendorId}</span> },
+            ]}
+          />
         )}
         {/* The pager says where you are, not only which way to go. */}
         {rows !== null && pages > 1 ? (
@@ -215,23 +218,27 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
             ) : (
               <p class="cons__lede">{t('tower.stores.nothingWrongLede')}</p>
             )}
-            <dl class="cons__facts">
-              <Fact k={t('tower.stores.fact.id')}>
-                <span class="ctbl__mono">{desk.vendorId}</span>
-              </Fact>
-              <Fact k={t('tower.stores.fact.where')}>{[desk.country, desk.companyName ?? t('tower.stores.noCompany')].join(' · ')}</Fact>
-              {desk.address ? <Fact k={t('tower.stores.fact.address')}>{desk.address}</Fact> : null}
-              <Fact k={t('tower.stores.fact.since')}>{stampDay(desk.createdAt)}</Fact>
-              <Fact k={t('tower.stores.fact.signIn')}>
-                {t(desk.signIn.hasAccount ? 'tower.stores.signIn.account' : 'tower.stores.signIn.secret')}
-                {desk.signIn.secretRotatedAt ? ` ${t('tower.stores.signIn.rotated', { date: stampDay(desk.signIn.secretRotatedAt) })}` : ''}
-              </Fact>
-              <Fact k={t('tower.stores.fact.phone')}>{desk.contact.phoneEnding ? t('tower.stores.phoneEnding', { ending: desk.contact.phoneEnding }) : t('tower.stores.phoneNone')}</Fact>
-              <Fact k={t('tower.stores.fact.dock')}>{desk.dock ? t('tower.stores.dock', { label: desk.dock.label, zone: desk.dock.zone, bays: desk.dock.bays }) : t('tower.stores.dockNone')}</Fact>
-              <Fact k={t('tower.stores.fact.rating')}>
-                {desk.reputation.isNew || desk.reputation.count === 0 ? t('tower.stores.ratingNew') : t('tower.stores.rating', { average: desk.reputation.average.toFixed(1), count: desk.reputation.count })}
-              </Fact>
-            </dl>
+            <Facts
+              rows={[
+                [t('tower.stores.fact.id'), <span class="ctbl__mono">{desk.vendorId}</span>],
+                [t('tower.stores.fact.where'), [desk.country, desk.companyName ?? t('tower.stores.noCompany')].join(' · ')],
+                desk.address ? [t('tower.stores.fact.address'), desk.address] : null,
+                [t('tower.stores.fact.since'), stampDay(desk.createdAt)],
+                [
+                  t('tower.stores.fact.signIn'),
+                  <>
+                    {t(desk.signIn.hasAccount ? 'tower.stores.signIn.account' : 'tower.stores.signIn.secret')}
+                    {desk.signIn.secretRotatedAt ? ` ${t('tower.stores.signIn.rotated', { date: stampDay(desk.signIn.secretRotatedAt) })}` : ''}
+                  </>,
+                ],
+                [t('tower.stores.fact.phone'), desk.contact.phoneEnding ? t('tower.stores.phoneEnding', { ending: desk.contact.phoneEnding }) : t('tower.stores.phoneNone')],
+                [t('tower.stores.fact.dock'), desk.dock ? t('tower.stores.dock', { label: desk.dock.label, zone: desk.dock.zone, bays: desk.dock.bays }) : t('tower.stores.dockNone')],
+                [
+                  t('tower.stores.fact.rating'),
+                  desk.reputation.isNew || desk.reputation.count === 0 ? t('tower.stores.ratingNew') : t('tower.stores.rating', { average: desk.reputation.average.toFixed(1), count: desk.reputation.count }),
+                ],
+              ]}
+            />
           </>
         ) : null}
       </section>
@@ -438,14 +445,5 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
         </>
       ) : null}
     </ConsoleDetail>
-  );
-}
-
-function Fact({ k, children }: { k: string; children: ComponentChildren }) {
-  return (
-    <div class="cons__fact">
-      <dt class="cons__factk">{k}</dt>
-      <dd class="cons__factv">{children}</dd>
-    </div>
   );
 }

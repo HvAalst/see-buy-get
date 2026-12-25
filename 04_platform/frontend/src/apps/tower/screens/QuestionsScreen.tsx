@@ -9,6 +9,7 @@ import { countryNameOf } from '../presence';
 import { SETTLED_LABEL, WHY_LABEL, aiLine, appsOf, listAsText, type Question, type QuestionSettled, type QuestionStatus } from '../questions';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { stamp } from '../stamp';
+import { Facts, Queue } from '../Queue';
 
 const when = (iso: string) => stamp(iso);
 
@@ -65,22 +66,20 @@ export function QuestionsScreen({ state, actions }: { state: TowerState; actions
         ) : (
           <Listing rows={rows} words={(q) => [q.words, q.gist, q.lang, q.country, appsOf(q)]}>
             {(shown) => (
-              <div class="crows twr-asks">
-                {shown.map((q) => (
-                  <button type="button" class="crow" key={q.id} onClick={() => setOpen(q.id)}>
-                    <span class="crow__body">
-                      <span class="crow__top">
-                        <span class="crow__name" lang={q.lang}>{q.words}</span>
-                        <span class="ctag ctag--quiet">{t('tower.questions.times', { n: q.times })}</span>
-                      </span>
-                      {q.gist ? <span class="crow__sub">{t('tower.questions.gist', { words: q.gist })}</span> : null}
-                      <span class="crow__sub">
-                        {[appsOf(q), q.country ? countryNameOf(q.country, null) : null, t(WHY_LABEL[q.why])].filter(Boolean).join(' · ')}
-                      </span>
-                    </span>
-                  </button>
-                ))}
-              </div>
+              <Queue
+                rows={shown}
+                rowKey={(q) => q.id}
+                openKey={open}
+                onOpen={(q) => setOpen(q.id)}
+                cols={[
+                  { head: t('tower.col.howMany'), num: true, cell: (q) => <span class="ctag ctag--quiet">{t('tower.questions.times', { n: q.times })}</span> },
+                  { head: t('tower.col.what'), lead: true, words: true, cell: (q) => <span lang={q.lang}>{q.words}</span> },
+                  { head: t('tower.col.details'), words: true, cell: (q) => (q.gist ? t('tower.questions.gist', { words: q.gist }) : null) },
+                  { head: t('tower.questions.fact.app'), cell: (q) => appsOf(q) },
+                  { head: t('tower.col.country'), cell: (q) => (q.country ? countryNameOf(q.country, null) : null) },
+                  { head: t('tower.col.why'), cell: (q) => t(WHY_LABEL[q.why]) },
+                ]}
+              />
             )}
           </Listing>
         )}
@@ -114,14 +113,16 @@ function QuestionDetail({ id, question: q, actions, onClose }: { id: string; que
       <section class="cons__panel">
         <p class="twr-asked twr-asked--question" lang={q.lang}>{q.words}</p>
         {q.gist ? <p class="chint">{t('tower.questions.gist', { words: q.gist })}</p> : null}
-        <dl class="cons__facts">
-          <Fact k={t('tower.questions.fact.why')} v={t(WHY_LABEL[q.why])} />
-          <Fact k={t('tower.questions.fact.times')} v={t('tower.questions.times', { n: q.times })} />
-          <Fact k={t('tower.questions.fact.last')} v={when(q.lastAt)} />
-          <Fact k={t('tower.questions.fact.app')} v={appsOf(q)} />
-          <Fact k={t('tower.questions.fact.lang')} v={languageNameOf(q.lang)} />
-          <Fact k={t('tower.questions.fact.country')} v={q.country ? countryNameOf(q.country, null) : t('tower.questions.countryUnknown')} />
-        </dl>
+        <Facts
+          rows={[
+            [t('tower.questions.fact.why'), t(WHY_LABEL[q.why])],
+            [t('tower.questions.fact.times'), t('tower.questions.times', { n: q.times })],
+            [t('tower.questions.fact.last'), when(q.lastAt)],
+            [t('tower.questions.fact.app'), appsOf(q)],
+            [t('tower.questions.fact.lang'), languageNameOf(q.lang)],
+            [t('tower.questions.fact.country'), q.country ? countryNameOf(q.country, null) : t('tower.questions.countryUnknown')],
+          ]}
+        />
         <p class="cfield__label">{t('tower.questions.near')}</p>
         {q.near.length ? (
           <ul class="twr-near">
@@ -171,14 +172,5 @@ function QuestionDetail({ id, question: q, actions, onClose }: { id: string; que
         </section>
       )}
     </ConsoleDetail>
-  );
-}
-
-function Fact({ k, v }: { k: string; v: string }) {
-  return (
-    <div class="cons__fact">
-      <dt class="cons__factk">{k}</dt>
-      <dd class="cons__factv">{v}</dd>
-    </div>
   );
 }

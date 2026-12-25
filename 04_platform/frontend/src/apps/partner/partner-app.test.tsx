@@ -209,7 +209,9 @@ describe('a partner’s people, for our staff', () => {
     expect(html).toContain('In the app');
     expect(html).toContain('Invited');
     expect(html).toContain('Taken out');
-    expect(html).toContain('Number ending 111 · Added by Amina Otieno, 2026-11-20 10:00');
+    // Each fact under its own heading now: the number, and what happened to the person.
+    expect(html).toContain('Number ending 111');
+    expect(html).toContain('Added by Amina Otieno, 2026-11-20 10:00');
     expect(html).toContain('taken out by Brian Otieno');
     // "Take out" for who is in it or invited — never for who already is out.
     expect(html.match(/>Take out</g)).toHaveLength(2);
@@ -243,7 +245,7 @@ describe('a partner’s people, for our staff', () => {
     const list = { rows: page, total: 30, whole: 30, typed: '', setTyped: () => undefined, offset: 0, setOffset: () => undefined, pageSize: 20, busy: false, failed: false, reload: () => undefined };
     const html = renderToString(<PartnerPeopleBody staff={false} rows={page} list={list} t={tt} />);
     expect(html).toContain(`placeholder="${t('tower.partner.people.search')}"`);
-    expect(html.match(/class="crow"/g)).toHaveLength(20);
+    expect(html.match(/class="ctbl__lead"/g)).toHaveLength(20);
     // The pages below: thirty in all, twenty shown.
     expect(html).toMatch(/30/);
     // Nothing at all: said as that, never a search box.

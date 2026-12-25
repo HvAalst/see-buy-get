@@ -10,6 +10,7 @@ import { CountrySelect, useCountryAtlas } from './CountrySelect';
 import { ConsolePick } from '../ConsolePick';
 import { ctag } from '../../../shared/ui/ctag';
 import { stampDay } from '../stamp';
+import { Queue } from '../Queue';
 
 /**
  * THE TERMS OF USE, YOUR DATA, AND COOKIES — written here, published by two, every version kept (the user, 2026-10-25:
@@ -472,41 +473,55 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
       {showHistory ? (
         <Listing rows={entry.versions} words={(v) => [v.number, v.status, v.writtenBy, v.decidedBy, v.changeNote, v.reason]}>
           {(shown) => (
-        <div class="crows">
-          {shown.map((v) => {
-            const before = previousOf(v);
-            const counts = before ? diffCounts(textDiff(before.body, v.body)) : null;
-            return (
-              <div class="crow crow--static" key={v.versionId}>
-                <span class="crow__body">
-                  <span class="crow__top">
-                    <span class="crow__name">{v.number ? t('tower.docs.version', { number: v.number }) : t('tower.docs.unnumbered')}</span>
-                    <span class={`ctag ${v.status === 'published' ? 'ctag--ok' : v.status === 'proposed' ? 'ctag--warn' : 'ctag--quiet'}`}>{t(`tower.docs.status.${v.status}` as const)}</span>
-                    {v.askAgain ? <span class="ctag ctag--info">{t('tower.docs.asksAgain')}</span> : null}
-                    {v.number ? <span class="ctag ctag--quiet">{t('tower.docs.agreed', { n: v.agreed ?? 0 })}</span> : null}
-                  </span>
-                  <span class="crow__sub">
-                    {t('tower.docs.writtenBy', { writer: v.writtenBy, when: stampDay(v.writtenAt) })}
-                    {v.decidedBy ? ` · ${t(v.status === 'published' ? 'tower.docs.publishedOn' : 'tower.docs.declinedOn', { who: v.decidedBy, when: stampDay(v.decidedAt ?? '') })}` : ''}
-                    {counts ? ` · ${t('tower.docs.counts', counts)}` : ''}
-                  </span>
-                  <span class="crow__sub">{v.changeNote}</span>
-                  {v.reason ? <span class="crow__sub">{t('tower.docs.why', { reason: v.reason })}</span> : null}
-                </span>
-                <span class="docs__rowacts">
-                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setView(view?.versionId === v.versionId && view.mode === 'read' ? null : { versionId: v.versionId, mode: 'read' })}>
-                    {t('tower.docs.read')}
-                  </button>
-                  {before ? (
-                    <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setView(view?.versionId === v.versionId && view.mode === 'compare' ? null : { versionId: v.versionId, mode: 'compare' })}>
-                      {t('tower.docs.compare')}
-                    </button>
-                  ) : null}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+            <Queue
+              rows={shown}
+              rowKey={(v) => v.versionId}
+              cols={[
+                {
+                  head: t('tower.col.state'),
+                  cell: (v) => (
+                    <>
+                      <span class={`ctag ${v.status === 'published' ? 'ctag--ok' : v.status === 'proposed' ? 'ctag--warn' : 'ctag--quiet'}`}>{t(`tower.docs.status.${v.status}` as const)}</span>
+                      {v.askAgain ? <span class="ctag ctag--info">{t('tower.docs.asksAgain')}</span> : null}
+                      {v.number ? <span class="ctag ctag--quiet">{t('tower.docs.agreed', { n: v.agreed ?? 0 })}</span> : null}
+                    </>
+                  ),
+                },
+                { head: t('tower.col.name'), lead: true, cell: (v) => (v.number ? t('tower.docs.version', { number: v.number }) : t('tower.docs.unnumbered')) },
+                {
+                  head: t('tower.col.details'),
+                  words: true,
+                  cell: (v) => {
+                    const before = previousOf(v);
+                    const counts = before ? diffCounts(textDiff(before.body, v.body)) : null;
+                    return (
+                      <>
+                        {t('tower.docs.writtenBy', { writer: v.writtenBy, when: stampDay(v.writtenAt) })}
+                        {v.decidedBy ? ` · ${t(v.status === 'published' ? 'tower.docs.publishedOn' : 'tower.docs.declinedOn', { who: v.decidedBy, when: stampDay(v.decidedAt ?? '') })}` : ''}
+                        {counts ? ` · ${t('tower.docs.counts', counts)}` : ''}
+                      </>
+                    );
+                  },
+                },
+                { head: t('tower.col.note'), words: true, cell: (v) => v.changeNote },
+                { head: t('tower.col.why'), words: true, cell: (v) => (v.reason ? t('tower.docs.why', { reason: v.reason }) : null) },
+                {
+                  head: t('tower.col.act'),
+                  cell: (v) => (
+                    <span class="docs__rowacts">
+                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setView(view?.versionId === v.versionId && view.mode === 'read' ? null : { versionId: v.versionId, mode: 'read' })}>
+                        {t('tower.docs.read')}
+                      </button>
+                      {previousOf(v) ? (
+                        <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setView(view?.versionId === v.versionId && view.mode === 'compare' ? null : { versionId: v.versionId, mode: 'compare' })}>
+                          {t('tower.docs.compare')}
+                        </button>
+                      ) : null}
+                    </span>
+                  ),
+                },
+              ]}
+            />
           )}
         </Listing>
       ) : null}

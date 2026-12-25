@@ -11,6 +11,7 @@ import { tabAtTheTap } from '../../../shared/openPage';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { SbgError } from '../../../lib/sbg';
 import { stamp, stampDay } from '../stamp';
+import { Queue } from '../Queue';
 
 const when = (iso: string) => stamp(iso);
 const day = (iso: string) => stampDay(iso);
@@ -68,19 +69,16 @@ function Rows({ rows, onOpen }: { rows: PaperCase[]; onOpen: (caseId: string) =>
   return (
     <Listing rows={rows} words={(r) => [r.paper.title, r.caseId, r.state, t(CASE_LABEL[r.state]), caseSub(r, t, day)]}>
       {(shown) => (
-    <div class="crows">
-      {shown.map((r) => (
-        <button type="button" class="crow" key={r.caseId} onClick={() => onOpen(r.caseId)}>
-          <span class="crow__body">
-            <span class="crow__top">
-              <span class="crow__name">{r.paper.title}</span>
-              <span class={ctag(CASE_TONE[r.state])}>{t(CASE_LABEL[r.state])}</span>
-            </span>
-            <span class="crow__sub">{caseSub(r, t, day)}</span>
-          </span>
-        </button>
-      ))}
-    </div>
+        <Queue
+          rows={shown}
+          rowKey={(r) => r.caseId}
+          onOpen={(r) => onOpen(r.caseId)}
+          cols={[
+            { head: t('tower.col.state'), cell: (r) => <span class={ctag(CASE_TONE[r.state])}>{t(CASE_LABEL[r.state])}</span> },
+            { head: t('tower.col.paper'), lead: true, words: true, cell: (r) => r.paper.title },
+            { head: t('tower.col.details'), words: true, cell: (r) => caseSub(r, t, day) },
+          ]}
+        />
       )}
     </Listing>
   );

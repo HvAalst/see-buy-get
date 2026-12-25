@@ -197,15 +197,63 @@ describe('rule 4 — every state has a shape', () => {
 });
 
 describe('rule 5 — a queue is a table with its headings held, a detail says what it is the detail of', () => {
-  it('the queue scrolls in its own box, so its headings can stay', () => {
-    expect(standard.get('.twr-queue')).toMatch(/max-height:/);
-    expect(standard.get('.twr-queue')).toMatch(/overflow:\s*auto/);
-    expect(standard.get('.twr-queue .ctbl thead th')).toMatch(/position:\s*sticky/);
+  // 2026-12-25 — the structure of a queue is in the sheet the Business app loads too: it hosts console screens (Queue.tsx).
+  const shared = said(rulesOf(read('apps/tower/tower.css')));
+
+  it('an overview over a detail scrolls in its own box, so its headings can stay', () => {
+    // A height, not the narrow window's "none": the same name stands in both rules, so the figure is asked for.
+    expect(shared.get('.twr-queue--over')).toMatch(/max-height:\s*min\(/);
+    expect(shared.get('.twr-queue--over')).toMatch(/overflow:\s*auto/);
+    expect(shared.get('.twr-queue--over .ctbl thead th')).toMatch(/position:\s*sticky/);
+    // A table too wide for its place scrolls inside its own box, never the page.
+    expect(shared.get('.twr-queue')).toMatch(/overflow-x:\s*auto/);
+    // Only a row that opens something answers the pointer as one.
+    expect(shared.get('.twr-queue--opens .ctbl tbody tr:not(.ctbl__editor)')).toMatch(/cursor:\s*pointer/);
+    expect(shared.has('.twr-queue .ctbl tbody tr')).toBe(false);
   });
 
   it('the times of what happened stand under each other, figure under figure', () => {
-    expect(standard.get('.twr-moments')).toMatch(/grid-template-columns:\s*max-content/);
-    expect(standard.get('.twr-moments__at')).toMatch(/tabular-nums/);
+    expect(shared.get('.twr-moments')).toMatch(/grid-template-columns:\s*max-content/);
+    expect(shared.get('.twr-moments__at')).toMatch(/tabular-nums/);
+  });
+
+  it('those rules are in the shared sheet alone: the Business app draws the same tables and does not load the console’s own', () => {
+    for (const sel of ['.twr-queue', '.twr-queue--over', '.twr-queue__what', '.twr-who', '.twr-moments', '.twr-moments__at', '.twr-moments__what']) {
+      expect(shared.has(sel), sel).toBe(true);
+      expect(standard.has(sel), sel).toBe(false);
+    }
+  });
+
+  /*
+   * 2026-12-25 — THE RULE HOLDS ON EVERY SCREEN (the owner: "continue fixing the console pages until none is left."). A list of
+   * records was a column of cards (`crows`), built by each screen its own way. What is left of that shape is a list of CHOICES —
+   * something the reader picks one of — and each is named here with why. A new screen that brings the cards back fails here.
+   */
+  const CHOICES: Record<string, string> = {
+    'apps/tower/ConsoleBar.tsx': 'what the search found: the reader picks one and goes there',
+    'apps/tower/ConsolePick.tsx': 'the choices of a field in a form',
+    'apps/tower/screens/CountryPicker.tsx': 'the countries to choose from',
+    'apps/tower/screens/MoneyScreen.tsx': 'the open requests and the shops a payment can be put to: staff pick one',
+    'apps/tower/screens/ParticipantPicker.tsx': 'the parties to choose from',
+  };
+
+  it('no console screen draws a list of records as cards: only a list of choices is left, each named with its reason', () => {
+    const cards = sources('apps/tower').filter((f) => /class=["{`'][^"`'}]*\bcrows\b/.test(read(f)));
+    expect(cards.sort()).toEqual(Object.keys(CHOICES).sort());
+    for (const why of Object.values(CHOICES)) expect(why.length).toBeGreaterThan(10);
+  });
+
+  it('no screen writes the markup of a queue or of what happened by hand: they come from the shared pieces', () => {
+    const byHand = sources('apps/tower').filter((f) => f !== 'apps/tower/Queue.tsx' && /class="twr-(queue|moments)\b/.test(read(f)));
+    expect(byHand).toEqual([]);
+    const pieces = read('apps/tower/Queue.tsx');
+    expect(pieces).toContain('<table class="ctbl ctbl--stack">');
+    expect(pieces).toContain('<span class="ctbl__lbl">{c.head}</span>');
+    expect(pieces).toContain('<dl class="twr-moments"');
+    expect(pieces).toContain('<dt class="twr-moments__at">{stamp(m.at)}</dt>');
+    expect(pieces).toContain('<dl class="cons__facts"');
+    // The list is long enough that the guard read something.
+    expect(sources('apps/tower').filter((f) => read(f).includes('<Queue')).length).toBeGreaterThan(30);
   });
 
   it('a detail on a wide screen opens with the name of what is open and a way to close it', () => {

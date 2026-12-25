@@ -8,6 +8,7 @@ import { ConsoleFold } from '../ConsoleFold';
 import type { HubStopRow, SiteStaffStep, SiteStop } from '../network';
 import type { TowerActions } from '../useTowerApp';
 import { stamp } from '../stamp';
+import { Queue } from '../Queue';
 
 /**
  * 2026-12-09 — A SHOP OR A HUB STOPPED BY STAFF (the owner's S3: "build as recommended" — the same stop as a fleet's). On the
@@ -129,30 +130,37 @@ export function HubsStoppedFold({ actions, readAt, onShow }: { actions: TowerAct
       ) : (
         <Listing rows={rows} words={(r) => [r.name, r.mdpId, r.country, r.stoppedByStaff.reason, r.stoppedByStaff.by]}>
           {(shown) => (
-            <div class="crows">
-              {shown.map((r) => (
-                <div key={r.mdpId} class="crow">
-                  <span class="crow__body">
-                    <span class="crow__top">
-                      <span class="crow__name">{r.name}</span>
-                      <span class="crow__id">{r.country}</span>
-                    </span>
-                    <SiteStopLine kind="hub" stopped={r.stoppedByStaff} />
-                    {r.heldLongSince ? (
-                      <p class="cons__caveat">
-                        <Icon name="warning" size={16} />
-                        <span>{t('tower.siteStop.stops.heldLong', { when: when(r.heldLongSince) })}</span>
-                      </p>
-                    ) : null}
-                  </span>
-                  <span class="crow__tail">
+            <Queue
+              rows={shown}
+              rowKey={(r) => r.mdpId}
+              cols={[
+                { head: t('tower.col.name'), lead: true, cell: (r) => r.name },
+                { head: t('tower.col.country'), cell: (r) => r.country },
+                {
+                  head: t('tower.col.details'),
+                  words: true,
+                  cell: (r) => (
+                    <>
+                      <SiteStopLine kind="hub" stopped={r.stoppedByStaff} />
+                      {r.heldLongSince ? (
+                        <p class="cons__caveat">
+                          <Icon name="warning" size={16} />
+                          <span>{t('tower.siteStop.stops.heldLong', { when: when(r.heldLongSince) })}</span>
+                        </p>
+                      ) : null}
+                    </>
+                  ),
+                },
+                {
+                  head: t('tower.col.act'),
+                  cell: (r) => (
                     <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => onShow(r.mdpId)}>
                       {t('tower.siteStop.stops.show')}
                     </button>
-                  </span>
-                </div>
-              ))}
-            </div>
+                  ),
+                },
+              ]}
+            />
           )}
         </Listing>
       )}

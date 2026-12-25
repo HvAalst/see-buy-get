@@ -89,12 +89,15 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     steps: [
       "A tag says how pressing something is by the mark before its word, not by its colour alone. A square: act now. A triangle: a warning. A round dot: information. A tick: done, or in order. A tag with no mark is only a label.",
       "What you chose has a dark bar at its start and heavier words: the row you opened, the screen you are on in the menu, a choice that is on. The colour of a warning is never used for it.",
-      "A list of records is a table, and its headings say what each column holds. A record you open is drawn under its list with its name over it, and “Close” at the end of that line puts it away. Its fields stand under the same words as the columns.",
+      "A list of records is a table on every screen: each fact has a column of its own, and the headings say what each column holds. Press a row’s name, or anywhere on the row, to open it; the row you opened is marked with the bar. A record you open is drawn under its list with its name over it, and “Close” at the end of that line puts it away. Its fields stand under the same words as the columns.",
+      "A form for one row, such as a reason to give or a driver to choose, opens right under that row, and the buttons of a row stand in its last column, under “Action”.",
       "A date is written year, month, day, and a time in 24 hours: 2026-12-24 22:37. Never seconds. Every time is on the clock of the computer you read it on; a colleague in another country reads the same moment on theirs.",
       "A refusal starts with the square, a note with the round dot. Read the words: they say what to do next."
     ],
     notes: [
       "A day with no time, such as a closing day or the day on a paper, is that day wherever it is read. A day of the week is written as a word before it.",
+      "On a phone or in a narrow window a table is stacked: each row is a block, and each value stands under its heading.",
+      "A list you choose from, such as the countries or what the search found, is not a table: pick one and it is taken.",
       "Nothing you read is smaller than 14 pixels. For larger text: your name at the top, then Settings, then Text size, then Larger.",
       "A code somebody reads out or types over is set in a face that tells a zero from the letter O.",
       "The apps and the website keep the SeeBuyGet look. The console does not, because no customer sees it: it follows the international standards for screens people read lists and alarms on all day."

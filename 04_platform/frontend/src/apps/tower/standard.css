@@ -311,75 +311,7 @@
 
 /* ------------------------------------- rule 5: overview, detail, what happened -- */
 
-/* A queue that can be long, read above the record that is open: its own height, its headings held in place. */
-.twr-queue {
-  max-height: min(52vh, 480px);
-  overflow: auto;
-  border-block: 1px solid var(--bd-soft);
-}
-
-.twr-queue .ctbl thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--appbg);
-  box-shadow: inset 0 -1px 0 var(--bd);
-}
-
-/* The row is opened by its name: the whole row answers the pointer, the name answers the keyboard. */
-.twr-queue .ctbl tbody tr {
-  cursor: pointer;
-}
-
-.twr-queue .ctbl td {
-  vertical-align: top;
-}
-
-/* The words of a cell that explain the record: they wrap, and never widen the table. */
-.twr-queue__what {
-  min-width: 26ch;
-  max-width: 64ch;
-}
-
-/* Nobody has it, and the tag that says it waited too long, on one line with air between them. */
-.twr-who {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-}
-
-/* What a detail is the detail of, and the way back out of it: in tower.css (.twr-detailhead), because the Business and Partner
-   apps open their records through the same component and load that sheet, not this one. */
-
-/* What happened, a moment a line: the times under each other, the same width, the newest last. */
-.twr-moments {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 6px 16px;
-  margin: 0;
-}
-
-.twr-moments__at {
-  color: var(--tx2);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.twr-moments__what {
-  margin: 0;
-  color: var(--tx);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-@media (max-width: 640px) {
-  .twr-moments {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-
-  .twr-moments__what {
-    margin-bottom: 8px;
-  }
-}
+/* The structure of a queue (.twr-queue), of who has a record (.twr-who) and of what happened to it (.twr-moments) is in
+   tower.css, with the heading of an open record (.twr-detailhead): Queue.tsx draws them, and the Business app, which hosts
+   console screens, loads that sheet and not this one. What is the console's alone stays here: the sizes, the chosen state,
+   the marks. */

@@ -5,6 +5,7 @@ import { cash } from '../../../shared/money';
 import { workWords, type PartnerOwedRow } from '../../../shared/partnerOwed';
 import { Listing } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
+import { Queue } from '../Queue';
 
 /**
  * 2026-11-20 — WHAT THE PARTNER OWES, FOR OUR STAFF (the payments plan, 3a; the owner: "console for staff"). On a partner
@@ -33,42 +34,41 @@ export function PartnerOwedBody({ view, t }: { view: PartnerLedgerView; t: Trans
       <p class="cfield__label">{t('tower.partner.byPayee')}</p>
       <Listing rows={view.byPayee} words={(p) => [p.payeeId, p.payeeKind, t(KIND[p.payeeKind])]}>
         {(shown) => (
-      <div class="crows">
-        {shown.map((p) => (
-          <div class="crow" key={p.payeeId}>
-            <span class="crow__body">
-              <span class="crow__top">
-                <span class="crow__name">{p.payeeId}</span>
-                <span class="ctag ctag--quiet">{t(KIND[p.payeeKind])}</span>
-              </span>
-              <span class="crow__sub">{t('tower.partner.steps', { n: p.steps })}</span>
-            </span>
-            <span class="crow__tail">{cash(p.amount, view.currency)}</span>
-          </div>
-        ))}
-      </div>
+          <Queue
+            rows={shown}
+            rowKey={(p) => p.payeeId}
+            cols={[
+              { head: t('tower.col.kind'), cell: (p) => <span class="ctag ctag--quiet">{t(KIND[p.payeeKind])}</span> },
+              { head: t('tower.col.who'), lead: true, cell: (p) => p.payeeId },
+              { head: t('tower.col.details'), words: true, cell: (p) => t('tower.partner.steps', { n: p.steps }) },
+              { head: t('tower.col.amount'), num: true, cell: (p) => cash(p.amount, view.currency) },
+            ]}
+          />
         )}
       </Listing>
       <p class="cfield__label">{t('tower.partner.lines')}</p>
       <Listing rows={view.lines} words={(l) => [l.reference, l.payeeId, l.payeeKind, t(KIND[l.payeeKind]), t(workWords(l)), l.at.slice(0, 10)]}>
         {(shown) => (
-      <div class="crows">
-        {shown.map((l) => (
-          <div class="crow" key={l.lineId}>
-            <span class="crow__body">
-              <span class="crow__top">
-                <span class="crow__name">{t(workWords(l))}</span>
-                <span class="ctag ctag--quiet">{t(KIND[l.payeeKind])}</span>
-                {l.takenBack ? <span class="ctag ctag--quiet">{t('partner.owed.takenBack')}</span> : null}
-              </span>
-              <span class="crow__sub">
-                {l.reference} · {l.payeeId} · {l.at.slice(0, 16).replace('T', ' ')}
-              </span>
-            </span>
-            <span class="crow__tail">{cash(l.amount, l.currency)}</span>
-          </div>
-        ))}
-      </div>
+          <Queue
+            rows={shown}
+            rowKey={(l) => l.lineId}
+            cols={[
+              {
+                head: t('tower.col.state'),
+                cell: (l) => (
+                  <>
+                    <span class="ctag ctag--quiet">{t(KIND[l.payeeKind])}</span>
+                    {l.takenBack ? <span class="ctag ctag--quiet">{t('partner.owed.takenBack')}</span> : null}
+                  </>
+                ),
+              },
+              { head: t('tower.col.what'), lead: true, cell: (l) => t(workWords(l)) },
+              { head: t('tower.col.ref'), cell: (l) => l.reference },
+              { head: t('tower.col.who'), cell: (l) => l.payeeId },
+              { head: t('tower.col.when'), num: true, cell: (l) => l.at.slice(0, 16).replace('T', ' ') },
+              { head: t('tower.col.amount'), num: true, cell: (l) => cash(l.amount, l.currency) },
+            ]}
+          />
         )}
       </Listing>
     </>

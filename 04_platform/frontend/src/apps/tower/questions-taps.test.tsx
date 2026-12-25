@@ -36,7 +36,7 @@ describe('the questions nobody’s page answered', () => {
 
   it('says the question, how often, where and why, and its English; and whether an AI writes answers', async () => {
     await show(list([q()]));
-    const row = host.querySelector('.crow')!.textContent!;
+    const row = host.querySelector('tbody tr')!.textContent!;
     for (const part of ['Mag een paard mee?', t('tower.questions.times', { n: 3 }), 'Can a horse come along?', t('help.app.driver'), t('tower.questions.why.not_in_pages')]) expect(row).toContain(part);
     expect(host.querySelector('[data-ai-line="off"]')!.textContent).toBe(t('tower.questions.ai.off'));
     expect(host.textContent).toContain(t('tower.questions.kept', { days: 180 }));
@@ -44,7 +44,7 @@ describe('the questions nobody’s page answered', () => {
 
   it('opens one with the closest pages, and puts it away as answered with a note, or as not ours', async () => {
     await show(list([q()]));
-    await tap(host.querySelector('.crow'));
+    await tap(host.querySelector('button.ctbl__pick'));
     expect(document.body.textContent).toContain('What may not be sent');
     const note = [...document.querySelectorAll('input')].find((i) => i.closest('label')?.textContent?.includes(t('tower.questions.note')))!;
     await act(async () => {
@@ -53,7 +53,7 @@ describe('the questions nobody’s page answered', () => {
     });
     await press('tower.questions.covered');
     expect(settle).toHaveBeenLastCalledWith('q1', { state: 'done', settled: 'covered', note: 'Added to the page' });
-    await tap(host.querySelector('.crow'));
+    await tap(host.querySelector('button.ctbl__pick'));
     await press('tower.questions.notOurs');
     expect(settle).toHaveBeenLastCalledWith('q1', { state: 'done', settled: 'not_ours' });
   });
@@ -61,14 +61,14 @@ describe('the questions nobody’s page answered', () => {
   it('stays open when it could not be saved', async () => {
     settle = vi.fn(async () => false);
     await show(list([q()]));
-    await tap(host.querySelector('.crow'));
+    await tap(host.querySelector('button.ctbl__pick'));
     await press('tower.questions.covered');
     expect(withText(document.body, 'button', t('tower.questions.covered'))).toBeTruthy();
   });
 
   it('says who dealt with it, and opens it again', async () => {
     await show(list([q({ state: 'done', settled: 'covered', by: 'Amina Otieno', doneAt: '2026-12-24T10:00:00Z', note: 'On the horses page' })], { status: 'done' }));
-    await tap(host.querySelector('.crow'));
+    await tap(host.querySelector('button.ctbl__pick'));
     expect(document.body.textContent).toContain('Amina Otieno');
     expect(document.body.textContent).toContain('On the horses page');
     await press('tower.questions.reopen');

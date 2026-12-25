@@ -36,6 +36,7 @@ import {
 } from '../figures';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { stamp, stampDay } from '../stamp';
+import { Queue } from '../Queue';
 
 /**
  * 2026-12-20 — FIGURES (backend figures.ts): the console answering questions, not only listing records. Each named figure — built-in, or
@@ -113,20 +114,57 @@ export function FiguresScreen({ state, actions, asked }: { state: TowerState; ac
         ) : (
           <Listing rows={items} words={(v) => [v.figure.name, t(STATE_LABEL[v.state]), t(MEASURE_LABEL[v.figure.measure])]}>
             {(shown) => (
-              <div class="crows">
-                {shown.map((v) => (
-                  <FigureRow
-                    key={v.figure.id}
-                    view={v}
-                    open={openId === v.figure.id}
-                    onOpen={() => setOpenId(openId === v.figure.id ? null : v.figure.id)}
-                    busy={busy}
-                    blocker={approveBlocker(v, state.who?.name)}
-                    onApprove={() => void approve(v.figure.id)}
-                    onAsk={(kind) => setAsking({ id: v.figure.id, kind, reason: '' })}
-                  />
-                ))}
-              </div>
+              <Queue
+                rows={shown}
+                rowKey={(v) => v.figure.id}
+                rowProps={(v) => ({ 'data-figure': v.figure.id })}
+                openKey={openId}
+                onOpen={(v) => setOpenId(openId === v.figure.id ? null : v.figure.id)}
+                cols={[
+                  {
+                    head: t('tower.col.state'),
+                    cell: (v) => (
+                      <>
+                        <span class={`ctag ${STATE_TAG[v.state]}`}>{t(STATE_LABEL[v.state])}</span>
+                        {v.withdrawAsked ? <span class="ctag ctag--info">{t('tower.figures.s.withdrawAsked')}</span> : null}
+                      </>
+                    ),
+                  },
+                  { head: t('tower.col.name'), lead: true, cell: (v) => v.figure.name },
+                  {
+                    head: t('tower.col.details'),
+                    words: true,
+                    cell: (v) => (
+                      <>
+                        {v.proposedBy ? t('tower.figures.proposedBy', { name: v.proposedBy, when: stampDay(v.proposedAt!) }) : t('tower.figures.builtInSub')}
+                        {v.approvedBy ? ` · ${t('tower.figures.approvedBy', { name: v.approvedBy, when: stampDay(v.approvedAt!) })}` : ''}
+                        {v.withdrawAsked ? ` · ${t('tower.figures.withdrawAskedBy', { name: v.withdrawAsked.by, reason: v.withdrawAsked.reason })}` : ''}
+                      </>
+                    ),
+                  },
+                  {
+                    head: t('tower.col.act'),
+                    cell: (v) => {
+                      const blocker = approveBlocker(v, state.who?.name);
+                      return v.state === 'proposed' || v.withdrawAsked ? (
+                        <>
+                          <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || Boolean(blocker)} onClick={() => void approve(v.figure.id)}>
+                            {t(v.withdrawAsked ? 'tower.figures.approveWithdraw' : 'tower.figures.approve')}
+                          </button>
+                          <button type="button" class="cbtn cbtn--sm" disabled={busy} onClick={() => setAsking({ id: v.figure.id, kind: 'decline', reason: '' })}>
+                            {t('tower.figures.decline')}
+                          </button>
+                          {blocker ? <span class="chint">{t(blocker as never)}</span> : null}
+                        </>
+                      ) : v.state === 'approved' ? (
+                        <button type="button" class="cbtn cbtn--sm" disabled={busy} onClick={() => setAsking({ id: v.figure.id, kind: 'withdraw', reason: '' })}>
+                          {t('tower.figures.withdraw')}
+                        </button>
+                      ) : null;
+                    },
+                  },
+                ]}
+              />
             )}
           </Listing>
         )}
@@ -136,19 +174,16 @@ export function FiguresScreen({ state, actions, asked }: { state: TowerState; ac
         <section class="cons__panel" data-unknown-towns>
           <h2 class="cons__panelt">{t('tower.figures.unknownTowns')}</h2>
           <p class="chint">{t('tower.figures.unknownTownsLede')}</p>
-          <div class="crows">
-            {list.unknownTowns.map((u) => (
-              <div class="crow crow--static" key={u.country + u.town} data-town={u.town}>
-                <span class="crow__body">
-                  <span class="crow__top">
-                    <span class="crow__name">{u.town}</span>
-                    <span class="ctag ctag--quiet">{u.country}</span>
-                  </span>
-                  <span class="crow__sub">{t('tower.figures.unknownTownPlaces', { n: u.places })}</span>
-                </span>
-              </div>
-            ))}
-          </div>
+          <Queue
+            rows={list.unknownTowns}
+            rowKey={(u) => u.country + u.town}
+            rowProps={(u) => ({ 'data-town': u.town })}
+            cols={[
+              { head: t('tower.col.name'), lead: true, cell: (u) => u.town },
+              { head: t('tower.col.country'), cell: (u) => <span class="ctag ctag--quiet">{u.country}</span> },
+              { head: t('tower.col.howMany'), num: true, cell: (u) => t('tower.figures.unknownTownPlaces', { n: u.places }) },
+            ]}
+          />
         </section>
       ) : null}
       {list?.wishes.length ? (
@@ -157,19 +192,16 @@ export function FiguresScreen({ state, actions, asked }: { state: TowerState; ac
           <p class="chint">{t('tower.figures.wishesLede')}</p>
           <Listing rows={list.wishes} words={(w) => [w.name, w.wanted, w.by]}>
             {(shown) => (
-              <div class="crows">
-                {shown.map((w) => (
-                  <div class="crow crow--static" key={w.id}>
-                    <span class="crow__body">
-                      <span class="crow__top">
-                        <span class="crow__name">{w.name || t('tower.figures.wishUnnamed')}</span>
-                        <span class="ctag ctag--quiet">{w.wanted}</span>
-                      </span>
-                      <span class="crow__sub">{t('tower.figures.wishBy', { name: w.by, when: stampDay(w.at) })}</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <Queue
+                rows={shown}
+                rowKey={(w) => w.id}
+                cols={[
+                  { head: t('tower.col.name'), lead: true, cell: (w) => w.name || t('tower.figures.wishUnnamed') },
+                  { head: t('tower.col.what'), cell: (w) => <span class="ctag ctag--quiet">{w.wanted}</span> },
+                  { head: t('tower.col.who'), cell: (w) => w.by },
+                  { head: t('tower.col.when'), num: true, cell: (w) => stampDay(w.at) },
+                ]}
+              />
             )}
           </Listing>
         </section>
@@ -203,47 +235,6 @@ export function FiguresScreen({ state, actions, asked }: { state: TowerState; ac
         </Sheet>
       ) : null}
     </>
-  );
-}
-
-/** One figure in the list: its name and state, who asked and approved, and what the reader can do about what waits on it. */
-function FigureRow({ view, open, onOpen, busy, blocker, onApprove, onAsk }: { view: FigureView; open: boolean; onOpen: () => void; busy: boolean; blocker: string | null; onApprove: () => void; onAsk: (kind: 'decline' | 'withdraw') => void }) {
-  const t = useT();
-  const waits = view.state === 'proposed' || Boolean(view.withdrawAsked);
-  return (
-    <div class="crow crow--static" data-figure={view.figure.id}>
-      <span class="crow__body">
-        <span class="crow__top">
-          <button type="button" class="cbtn cbtn--sm" aria-expanded={open} onClick={onOpen}>
-            {view.figure.name}
-          </button>
-          <span class={`ctag ${STATE_TAG[view.state]}`}>{t(STATE_LABEL[view.state])}</span>
-          {view.withdrawAsked ? <span class="ctag ctag--info">{t('tower.figures.s.withdrawAsked')}</span> : null}
-        </span>
-        <span class="crow__sub">
-          {view.proposedBy ? t('tower.figures.proposedBy', { name: view.proposedBy, when: stampDay(view.proposedAt!) }) : t('tower.figures.builtInSub')}
-          {view.approvedBy ? ` · ${t('tower.figures.approvedBy', { name: view.approvedBy, when: stampDay(view.approvedAt!) })}` : ''}
-          {view.withdrawAsked ? ` · ${t('tower.figures.withdrawAskedBy', { name: view.withdrawAsked.by, reason: view.withdrawAsked.reason })}` : ''}
-        </span>
-        {waits ? (
-          <span style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px">
-            <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || Boolean(blocker)} onClick={onApprove}>
-              {t(view.withdrawAsked ? 'tower.figures.approveWithdraw' : 'tower.figures.approve')}
-            </button>
-            <button type="button" class="cbtn cbtn--sm" disabled={busy} onClick={() => onAsk('decline')}>
-              {t('tower.figures.decline')}
-            </button>
-            {blocker ? <span class="chint">{t(blocker as never)}</span> : null}
-          </span>
-        ) : view.state === 'approved' ? (
-          <span style="display:flex; gap:8px; margin-top:6px">
-            <button type="button" class="cbtn cbtn--sm" disabled={busy} onClick={() => onAsk('withdraw')}>
-              {t('tower.figures.withdraw')}
-            </button>
-          </span>
-        ) : null}
-      </span>
-    </div>
   );
 }
 

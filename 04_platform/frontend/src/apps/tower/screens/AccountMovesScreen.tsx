@@ -9,6 +9,7 @@ import type { TowerActions, TowerState } from '../useTowerApp';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { SbgError } from '../../../lib/sbg';
 import { stamp } from '../stamp';
+import { Queue } from '../Queue';
 
 const when = (iso: string) => stamp(iso);
 
@@ -66,19 +67,16 @@ function Rows({ rows, onOpen }: { rows: MoveRow[]; onOpen: (moveId: string) => v
   return (
     <Listing rows={rows} words={(r) => [r.reference, r.state, t(MOVE_LABEL[r.state]), moveSub(r, t)]}>
       {(shown) => (
-    <div class="crows">
-      {shown.map((r) => (
-        <button type="button" class="crow" key={r.moveId} onClick={() => onOpen(r.moveId)}>
-          <span class="crow__body">
-            <span class="crow__top">
-              <span class="crow__name">{r.reference}</span>
-              <span class={ctag(MOVE_TONE[r.state])}>{t(MOVE_LABEL[r.state])}</span>
-            </span>
-            <span class="crow__sub">{moveSub(r, t)}</span>
-          </span>
-        </button>
-      ))}
-    </div>
+        <Queue
+          rows={shown}
+          rowKey={(r) => r.moveId}
+          onOpen={(r) => onOpen(r.moveId)}
+          cols={[
+            { head: t('tower.col.state'), cell: (r) => <span class={ctag(MOVE_TONE[r.state])}>{t(MOVE_LABEL[r.state])}</span> },
+            { head: t('tower.col.ref'), lead: true, cell: (r) => r.reference },
+            { head: t('tower.col.details'), words: true, cell: (r) => moveSub(r, t) },
+          ]}
+        />
       )}
     </Listing>
   );

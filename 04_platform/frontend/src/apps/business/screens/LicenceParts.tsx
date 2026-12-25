@@ -37,36 +37,67 @@ export function licenceBody(asked: LicenceAsked[], form: { country: string; numb
 /** The lines of one licence: who issues it, the number and day, what was checked or why not, and whether it may be appointed. */
 export function LicenceLines({ l }: { l: LicenceView }) {
   const t = useT();
-  const lastFound = [...l.checks].reverse().find((k) => k.outcome === 'not_found');
+  const w = licenceParts(l, t);
   return (
     <span class="crow__body">
       <span class="crow__top">
-        <span class="crow__name">{countryOf(l.country)}</span>
-        <span class={ctag(STATE_TONE[l.state])}>{t(licenceStateKey(l))}</span>
+        <span class="crow__name">{w.country}</span>
+        <span class={ctag(w.tone)}>{w.state}</span>
       </span>
-      <span class="crow__sub">{t('business.licence.authorityLine', { authority: l.authority })}</span>
-      <span class="crow__sub mono">{l.validUntil ? t('business.licence.untilLine', { number: l.number, until: dayOf(l.validUntil) }) : l.number}</span>
-      {l.state === 'checked' && l.checkedAt ? <span class="crow__sub">{t('business.licence.checkedLine', { authority: l.authority, date: dayOf(l.checkedAt) })}</span> : null}
-      {l.state === 'not_found' && lastFound ? <span class="crow__sub">{t('business.licence.notFoundLine', { authority: l.authority, source: lastFound.source })}</span> : null}
-      {l.state === 'suspended' && l.suspended ? (
-        <span class="crow__sub">{t('business.licence.suspendedLine', { authority: l.authority, date: dayOf(l.suspended.at), reason: l.suspended.reason, source: l.suspended.source })}</span>
-      ) : null}
-      <span class="chint">{t(l.mayClear ? 'business.licence.mayClear' : 'business.licence.mayNot', { country: countryOf(l.country) })}</span>
+      <span class="crow__sub">{w.authority}</span>
+      <span class="crow__sub mono">{w.number}</span>
+      {w.outcome ? <span class="crow__sub">{w.outcome}</span> : null}
+      <span class="chint">{w.may}</span>
       {/* 2026-12-11 — its last day near, with nothing recorded to follow it: said, with what to do (part 3's weaknesses). */}
-      {l.daysLeft !== undefined && l.validUntil ? (
+      {w.runsOut ? (
         <span class="crow__sub">
-          <span class={ctag('warn')}>{t('business.licence.runsOutTag')}</span> {t('business.licence.runsOut', { until: dayOf(l.validUntil) })}
+          <span class={ctag('warn')}>{t('business.licence.runsOutTag')}</span> {w.runsOut}
         </span>
       ) : null}
       {/* The renewed one recorded early: it waits for its two checks while this one runs, then takes its place. */}
-      {l.renewal ? (
+      {w.renewal ? (
         <span class="crow__sub">
-          <span class={ctag(STATE_TONE[l.renewal.state])}>{t(licenceStateKey(l.renewal))}</span>{' '}
-          {t(l.renewal.state === 'not_found' ? 'business.licence.renewalNotFound' : 'business.licence.renewal', { line: l.renewal.validUntil ? t('business.licence.untilLine', { number: l.renewal.number, until: dayOf(l.renewal.validUntil) }) : l.renewal.number })}
+          <span class={ctag(w.renewal.tone)}>{w.renewal.state}</span> {w.renewal.line}
         </span>
       ) : null}
     </span>
   );
+}
+
+/**
+ * 2026-12-25 — WHAT ONE LICENCE SAYS, LINE BY LINE, FOR WHOEVER DRAWS IT. The agent reads it as a card (LicenceLines, above); staff
+ * read it as a row of a table (the console, a company's page), since the console draws every list of records as a table. One
+ * function, so both always say the same. `day` writes a day: the reader's own way here, the console passes its notation.
+ */
+export function licenceParts(l: LicenceView, t: ReturnType<typeof useT>, day: (v: string) => string = dayOf) {
+  const lastFound = [...l.checks].reverse().find((k) => k.outcome === 'not_found');
+  const country = countryOf(l.country);
+  const numberOf = (x: { number: string; validUntil?: string }) => (x.validUntil ? t('business.licence.untilLine', { number: x.number, until: day(x.validUntil) }) : x.number);
+  return {
+    country,
+    tone: STATE_TONE[l.state],
+    state: t(licenceStateKey(l)),
+    authority: t('business.licence.authorityLine', { authority: l.authority }),
+    number: numberOf(l),
+    // What was checked, or why it does not count: one of these, by its state.
+    outcome:
+      l.state === 'checked' && l.checkedAt
+        ? t('business.licence.checkedLine', { authority: l.authority, date: day(l.checkedAt) })
+        : l.state === 'not_found' && lastFound
+          ? t('business.licence.notFoundLine', { authority: l.authority, source: lastFound.source })
+          : l.state === 'suspended' && l.suspended
+            ? t('business.licence.suspendedLine', { authority: l.authority, date: day(l.suspended.at), reason: l.suspended.reason, source: l.suspended.source })
+            : '',
+    may: t(l.mayClear ? 'business.licence.mayClear' : 'business.licence.mayNot', { country }),
+    runsOut: l.daysLeft !== undefined && l.validUntil ? t('business.licence.runsOut', { until: day(l.validUntil) }) : '',
+    renewal: l.renewal
+      ? {
+          tone: STATE_TONE[l.renewal.state],
+          state: t(licenceStateKey(l.renewal)),
+          line: t(l.renewal.state === 'not_found' ? 'business.licence.renewalNotFound' : 'business.licence.renewal', { line: numberOf(l.renewal) }),
+        }
+      : null,
+  };
 }
 
 /** Shown to a business that says it clears, or that recorded a licence before (appointed without saying so). */

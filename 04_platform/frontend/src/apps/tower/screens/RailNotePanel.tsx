@@ -5,6 +5,7 @@ import { useT, type MessageKey } from '../../../shared/i18n';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { ConsoleFold } from '../ConsoleFold';
 import { ConsolePick } from '../ConsolePick';
+import { Queue } from '../Queue';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { SbgError } from '../../../lib/sbg';
 
@@ -179,36 +180,38 @@ export function RailNotePanel({ code, rail, canKeep, documents, defaults, calls,
               <Abbreviated text={t('tower.rail.against', { rules: check.rules.join('; '), day: check.checkedOn })} />
             </p>
           )}
-          {missing.map((f) => (
-            <div class="crow" key={`m-${f.key}`}>
-              <span class="crow__body">
-                <span class="crow__top"><span class="crow__name">{word(f.key)}</span><span class="ctag ctag--warn">{t('tower.rail.missing')}</span></span>
-                <span class="crow__sub"><Abbreviated text={f.rule} /></span>
-              </span>
-            </div>
-          ))}
-          {asks.map((f) => (
-            <div class="crow" key={`a-${f.key}`}>
-              <span class="crow__body">
-                <span class="crow__top"><span class="crow__name">{word(f.key)}</span><span class="ctag ctag--quiet">{t('tower.rail.ask')}</span></span>
-                <span class="crow__sub">{t('tower.rail.neededIf', { when: f.unless ? t(UNLESS[f.unless]) : '' })} — <Abbreviated text={f.rule} /></span>
-              </span>
-            </div>
-          ))}
+          {/* What the check found, a finding a row: what is missing, what to ask, and where the paper and our record differ. */}
+          <Queue
+            rows={[
+              ...missing.map((f) => ({ key: `m-${f.key}`, name: word(f.key), tag: <span class="ctag ctag--warn">{t('tower.rail.missing')}</span>, what: <Abbreviated text={f.rule} />, why: undefined as string | undefined })),
+              ...asks.map((f) => ({
+                key: `a-${f.key}`,
+                name: word(f.key),
+                tag: <span class="ctag ctag--quiet">{t('tower.rail.ask')}</span>,
+                what: (
+                  <>
+                    {t('tower.rail.neededIf', { when: f.unless ? t(UNLESS[f.unless]) : '' })} — <Abbreviated text={f.rule} />
+                  </>
+                ),
+                why: undefined as string | undefined,
+              })),
+              ...rail.matches.map((m) => ({
+                key: `x-${m.field}`,
+                name: t(m.field === 'containerNo' ? 'tower.rail.match.box' : m.field === 'grossMass' ? 'tower.rail.match.grossMass' : 'tower.rail.match.seals'),
+                tag: <span class={ctag(m.agrees ? 'ok' : 'warn')}>{t(m.agrees ? 'tower.rail.match.agrees' : 'tower.rail.match.differs')}</span>,
+                what: <>{t('tower.rail.match.line', { printed: m.printed, ours: m.ours ?? t('tower.rail.match.oursNone') })}</>,
+                why: m.why || undefined,
+              })),
+            ]}
+            rowKey={(r) => r.key}
+            cols={[
+              { head: t('tower.col.state'), cell: (r) => r.tag },
+              { head: t('tower.col.what'), lead: true, cell: (r) => r.name },
+              { head: t('tower.col.details'), words: true, cell: (r) => r.what, sub: (r) => r.why },
+            ]}
+          />
           {check.electronic.map((e) => (
             <p class="chint" key={e.code}><span class="ctag ctag--warn">{t('tower.rail.electronic')}</span> <Abbreviated text={e.detail} /></p>
-          ))}
-          {rail.matches.map((m) => (
-            <div class="crow" key={m.field}>
-              <span class="crow__body">
-                <span class="crow__top">
-                  <span class="crow__name">{t(m.field === 'containerNo' ? 'tower.rail.match.box' : m.field === 'grossMass' ? 'tower.rail.match.grossMass' : 'tower.rail.match.seals')}</span>
-                  <span class={ctag(m.agrees ? 'ok' : 'warn')}>{t(m.agrees ? 'tower.rail.match.agrees' : 'tower.rail.match.differs')}</span>
-                </span>
-                <span class="crow__sub">{t('tower.rail.match.line', { printed: m.printed, ours: m.ours ?? t('tower.rail.match.oursNone') })}</span>
-                {m.why ? <span class="crow__sub">{m.why}</span> : null}
-              </span>
-            </div>
           ))}
           {check.caveats.map((c, i) => (
             <p class="chint" key={`c-${i}`}><Abbreviated text={c} /></p>

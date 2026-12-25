@@ -8,6 +8,7 @@ import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/Error
 import { uploadHint } from '../../../shared/upload';
 import { ConsoleFold } from '../ConsoleFold';
 import { ConsolePick } from '../ConsolePick';
+import { Queue } from '../Queue';
 import type { SbgError } from '../../../lib/sbg';
 
 export type FblView = components['schemas']['FblView'];
@@ -126,34 +127,26 @@ export function FblPanel({ code, fbl, canKeep, canVerify, documents, upload, def
             <span class={ctag(c.complete ? 'ok' : 'warn')}>{t(c.complete ? 'tower.fbl.complete' : 'tower.fbl.incomplete')}</span>{' '}
             <Abbreviated text={t('tower.fbl.against', { conditions: c.conditions })} />
           </p>
-          {missing.map((f) => (
-            <div class="crow" key={`m-${f.key}`}>
-              <span class="crow__body">
-                <span class="crow__top"><span class="crow__name">{word(f.key)}</span><span class="ctag ctag--warn">{t('tower.fbl.missing')}</span></span>
-                <span class="crow__sub"><Abbreviated text={f.rule} /></span>
-              </span>
-            </div>
-          ))}
-          {asks.map((f) => (
-            <div class="crow" key={`a-${f.key}`}>
-              <span class="crow__body">
-                <span class="crow__top"><span class="crow__name">{word(f.key)}</span><span class="ctag ctag--quiet">{t('tower.fbl.ask')}</span></span>
-                <span class="crow__sub"><Abbreviated text={f.rule} /></span>
-              </span>
-            </div>
-          ))}
-          {fbl.matches.map((m) => (
-            <div class="crow" key={m.field}>
-              <span class="crow__body">
-                <span class="crow__top">
-                  <span class="crow__name">{t(MATCH_WORD[m.field])}</span>
-                  <span class={ctag(m.agrees ? 'ok' : 'warn')}>{t(m.agrees ? 'tower.fbl.match.agrees' : 'tower.fbl.match.differs')}</span>
-                </span>
-                <span class="crow__sub">{t('tower.fbl.match.line', { printed: m.printed, ours: m.ours || t('tower.fbl.match.oursNone') })}</span>
-                {m.why ? <span class="crow__sub">{m.why}</span> : null}
-              </span>
-            </div>
-          ))}
+          {/* What the check found, a finding a row: what is missing, what to ask, and where the paper and our record differ. */}
+          <Queue
+            rows={[
+              ...missing.map((f) => ({ key: `m-${f.key}`, name: word(f.key), tag: <span class="ctag ctag--warn">{t('tower.fbl.missing')}</span>, what: <Abbreviated text={f.rule} />, why: undefined as string | undefined })),
+              ...asks.map((f) => ({ key: `a-${f.key}`, name: word(f.key), tag: <span class="ctag ctag--quiet">{t('tower.fbl.ask')}</span>, what: <Abbreviated text={f.rule} />, why: undefined as string | undefined })),
+              ...fbl.matches.map((m) => ({
+                key: `x-${m.field}`,
+                name: t(MATCH_WORD[m.field]),
+                tag: <span class={ctag(m.agrees ? 'ok' : 'warn')}>{t(m.agrees ? 'tower.fbl.match.agrees' : 'tower.fbl.match.differs')}</span>,
+                what: <>{t('tower.fbl.match.line', { printed: m.printed, ours: m.ours || t('tower.fbl.match.oursNone') })}</>,
+                why: m.why || undefined,
+              })),
+            ]}
+            rowKey={(r) => r.key}
+            cols={[
+              { head: t('tower.col.state'), cell: (r) => r.tag },
+              { head: t('tower.col.what'), lead: true, cell: (r) => r.name },
+              { head: t('tower.col.details'), words: true, cell: (r) => r.what, sub: (r) => r.why },
+            ]}
+          />
           {fbl.matches.length ? <p class="chint">{t('tower.fbl.match.provesNothing')}</p> : null}
 
           <p class="cfield__label">{t('tower.fbl.genuineTitle')}</p>

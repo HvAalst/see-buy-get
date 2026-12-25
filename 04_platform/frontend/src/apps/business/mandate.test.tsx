@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { t } from '../../shared/i18n';
 import { authoriseBody, authoriseReady, signersFor, type MandateAsk, type MandateView } from './clearing';
 import { renderToString } from 'preact-render-to-string';
-import { FileClearingLines, MandateLines, mandateStateKey } from './screens/MandateParts';
+import { FileClearingLines, MandateLines, mandateStateKey, mandateWords } from './screens/MandateParts';
 import { deskStepKey } from './screens/DeskScreen';
 
 /*
@@ -74,7 +74,13 @@ describe('the authorisation a trader gives its clearing agent', () => {
     const screen = readFileSync(new URL('../tower/screens/BusinessesScreen.tsx', import.meta.url), 'utf8');
     const staff = screen.slice(screen.indexOf('function StaffMandates'));
     expect(staff).toMatch(/client\.api\.clearingMandates\(entityId\)/);
-    expect(staff).toMatch(/<MandateLines m=\{m\} \/>/);
+    // 2026-12-25 — the console draws a list of records as a table: staff read the same WORDS as the card, from the one function
+    // the card is drawn from too.
+    expect(staff).toMatch(/mandateWords\(m, t, /);
+    const parts = readFileSync(new URL('./screens/MandateParts.tsx', import.meta.url), 'utf8');
+    expect(parts.slice(parts.indexOf('export function MandateLines'), parts.indexOf('export function mandateWords'))).toMatch(/const w = mandateWords\(m, t\);/);
+    const said = mandateWords(ended, t);
+    for (const line of [said.party, said.terms, said.signed, said.fingerprint, said.ended]) expect(html).toContain(line.replace(/&/g, '&amp;'));
     expect(staff.slice(0, staff.indexOf('\n}\n'))).not.toMatch(/<button|acceptMandate|endMandate|cosignMandate/);
     expect(screen).toMatch(/<StaffMandates entityId=\{row\.entityId\} client=\{client\} \/>/);
     expect(t('tower.biz.mandatesEmpty')).not.toMatch(/^tower\./);

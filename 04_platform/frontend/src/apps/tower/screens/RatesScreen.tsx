@@ -49,6 +49,7 @@ import {
 import type { EntityAdminRow, TowerActions, TowerState } from '../useTowerApp';
 import { custodyCapsBody } from '../custodyCaps';
 import { stamp, stampDay } from '../stamp';
+import { Queue } from '../Queue';
 
 /** A parcel's figures: everything on the list but the road's two and our fee on a payment by Mollie. */
 const PARCEL_AMOUNTS = AMOUNT_ORDER.filter((key) => !ROAD_AMOUNTS.includes(key) && !DIRECT_PAY_AMOUNTS.includes(key));
@@ -797,20 +798,16 @@ export function LoginsTakenAway({ entityId, actions, again }: { entityId: string
   if (list.rows === null && !list.failed) return null;
   if (!list.failed && list.whole === 0) return null;
   const drawn = (shown: EntityAdminRow[]) => (
-    <div class="crows">
-      {shown.map((a) => (
-        <div class="crow" key={a.adminId}>
-          <span class="crow__body">
-            <span class="crow__top">
-              <span class="crow__name">{a.name}</span>
-            </span>
-            <span class="crow__sub">{a.email}</span>
-            <span class="crow__sub">{t('tower.admins.col.addedBy')}: {adminAddedLine(a, when(a.createdAt), t)}</span>
-            {a.revokedAt ? <span class="crow__sub">{adminGoneLine(a, when(a.revokedAt), t)}</span> : null}
-          </span>
-        </div>
-      ))}
-    </div>
+    <Queue
+      rows={shown}
+      rowKey={(a) => a.adminId}
+      cols={[
+        { head: t('tower.col.name'), lead: true, cell: (a) => a.name },
+        { head: t('tower.col.email'), cell: (a) => a.email },
+        { head: t('tower.admins.col.addedBy'), words: true, cell: (a) => adminAddedLine(a, when(a.createdAt), t) },
+        { head: t('tower.col.details'), words: true, cell: (a) => (a.revokedAt ? adminGoneLine(a, when(a.revokedAt), t) : null) },
+      ]}
+    />
   );
   return (
     <section>

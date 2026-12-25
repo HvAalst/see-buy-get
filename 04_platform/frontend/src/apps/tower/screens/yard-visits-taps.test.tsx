@@ -74,7 +74,7 @@ describe('a yard’s entry, questioned by a visitor and answered by the yard', (
     document.body.innerHTML = '';
   });
   const openYard = async () => {
-    await tap(withText(document, '.crow__name', 'Athi River empty yard')?.closest('button'));
+    await tap(withText(document, 'button.ctbl__pick','Athi River empty yard')?.closest('button'));
     await settle();
   };
 
@@ -135,7 +135,7 @@ describe('a yard’s entry, questioned by a visitor and answered by the yard', (
     const api = standIn({ findDepots: async () => ({ data: { items: [{ ...row([old]), status: 'stated', answered90: 3, contact: { phone: '+254 712 345 678', saidAt: '', saidBy: '', basis: '' } }] } }) });
     await mount({ name: 'Juma', entityId: 'ent_haulier' }, api);
     // Not counted: the list does not mark the entry as questioned.
-    expect(document.querySelector('.crow')?.textContent).not.toContain(t('tower.depots.status.questioned'));
+    expect(document.querySelector('tbody tr')?.textContent).not.toContain(t('tower.depots.status.questioned'));
     await openYard();
     const sheet = document.querySelector('.sheet')!;
     const ring = sheet.querySelector('a[href^="tel:"]')!;

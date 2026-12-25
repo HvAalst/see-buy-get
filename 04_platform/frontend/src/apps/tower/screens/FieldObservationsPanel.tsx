@@ -5,6 +5,7 @@ import { useT } from '../../../shared/i18n';
 import { ConsolePick } from '../ConsolePick';
 import { countryNameOf, type CatalogueCountry } from '../presence';
 import type { TowerActions } from '../useTowerApp';
+import { Queue } from '../Queue';
 
 /** One observation as the console reads it. `byDid` is never drawn: an id on a screen is a bug. */
 export interface FieldObservationRow {
@@ -130,54 +131,59 @@ export function FieldObservationsPanel({
       ) : (
         <Listing rows={shown} words={(o) => [o.subject, o.place, o.happenedOn, o.byName, o.note, o.country, countryNameOf(o.country, catalogue)]}>
           {(page) => (
-        <div class="crows">
-          {page.map((o) => (
-            <div key={o.observationId} class="crow">
-              <span class="crow__body">
-                <span class="crow__top">
-                  <span class="crow__name">{o.subject}</span>
-                  <span class={`ctag ${o.tier === 'evidenced' ? 'ctag--ok' : 'ctag--quiet'}`}>{t(o.tier === 'evidenced' ? 'tower.observations.evidenced' : 'tower.observations.told')}</span>
-                </span>
-                {/* The DATE first — see the comment above. */}
-                <span class="crow__sub">
-                  {o.happenedOn} · {o.place} · {countryNameOf(o.country, catalogue)}
-                </span>
-                <span class="chint">{t('tower.observations.by', { who: o.byName })}</span>
-                {o.note ? <span class="chint">{o.note}</span> : null}
-
-                {/* 2026-12-15 — the photograph opens only for an administrator (its own door): anybody else is told so in words,
+            <Queue
+              rows={page}
+              rowKey={(o) => o.observationId}
+              cols={[
+                // The day leads the row, as the note above says: it is the whole claim.
+                { head: t('tower.col.day'), cell: (o) => o.happenedOn },
+                { head: t('tower.col.state'), cell: (o) => <span class={`ctag ${o.tier === 'evidenced' ? 'ctag--ok' : 'ctag--quiet'}`}>{t(o.tier === 'evidenced' ? 'tower.observations.evidenced' : 'tower.observations.told')}</span> },
+                { head: t('tower.col.what'), lead: true, cell: (o) => o.subject },
+                { head: t('tower.col.place'), cell: (o) => o.place },
+                { head: t('tower.col.country'), cell: (o) => countryNameOf(o.country, catalogue) },
+                { head: t('tower.col.who'), cell: (o) => t('tower.observations.by', { who: o.byName }) },
+                {
+                  head: t('tower.col.details'),
+                  words: true,
+                  cell: (o) => (
+                    <>
+                      {o.note ? <span class="chint">{o.note}</span> : null}
+                      {/* 2026-12-15 — the photograph opens only for an administrator (its own door): anybody else is told so in words,
                     never shown an empty picture that looks like a slow connection or a photograph that is gone. */}
-                {o.tier === 'evidenced' && o.evidenceMediaId && !opensEvidence ? <span class="chint">{t('tower.observations.adminOnlyPhoto')}</span> : null}
-                {o.tier === 'evidenced' && o.evidenceMediaId && client && opensEvidence ? (
-                  <>
-                    {/* Thumbnail until somebody asks for the full frame, the rule every photo here follows. */}
-                    <span class="cons__shots">
-                    <button type="button" class={`cons__shot${big === o.evidenceMediaId ? ' cons__shot--big' : ''}`} onClick={() => setBig(big === o.evidenceMediaId ? null : o.evidenceMediaId!)} aria-label={t('tower.observations.open')}>
-                      <AuthImage
-                        key={`${o.evidenceMediaId}-${big === o.evidenceMediaId ? 'full' : 'thumb'}`}
-                        mediaId={o.evidenceMediaId}
-                        alt={t('tower.observations.photoAlt', { subject: o.subject })}
-                        // 2026-12-15 — through the observation's own door: admin, in its country, while it keeps the photograph.
-                        load={(id) => client.api.fieldEvidenceBlob(o.observationId, id, big === o.evidenceMediaId ? 'full' : 'thumb') as never}
-                      />
-                    </button>
-                    </span>
-                    {o.consent ? (
-                      <span class="chint">{t('tower.observations.consent', { who: o.consent.agreedBy, version: o.consent.noticeVersion, when: o.consent.agreedAt.slice(0, 10) })}</span>
-                    ) : null}
-                  </>
-                ) : null}
-              </span>
-              {isOperator && opensEvidence && o.tier === 'evidenced' ? (
-                <span class="crow__tail">
-                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setRemoving(o)}>
-                    {t('tower.observations.remove')}
-                  </button>
-                </span>
-              ) : null}
-            </div>
-          ))}
-        </div>
+                      {o.tier === 'evidenced' && o.evidenceMediaId && !opensEvidence ? <span class="chint">{t('tower.observations.adminOnlyPhoto')}</span> : null}
+                      {o.tier === 'evidenced' && o.evidenceMediaId && client && opensEvidence ? (
+                        <>
+                          {/* Thumbnail until somebody asks for the full frame, the rule every photo here follows. */}
+                          <span class="cons__shots">
+                            <button type="button" class={`cons__shot${big === o.evidenceMediaId ? ' cons__shot--big' : ''}`} onClick={() => setBig(big === o.evidenceMediaId ? null : o.evidenceMediaId!)} aria-label={t('tower.observations.open')}>
+                              <AuthImage
+                                key={`${o.evidenceMediaId}-${big === o.evidenceMediaId ? 'full' : 'thumb'}`}
+                                mediaId={o.evidenceMediaId}
+                                alt={t('tower.observations.photoAlt', { subject: o.subject })}
+                                // 2026-12-15 — through the observation's own door: admin, in its country, while it keeps the photograph.
+                                load={(id) => client.api.fieldEvidenceBlob(o.observationId, id, big === o.evidenceMediaId ? 'full' : 'thumb') as never}
+                              />
+                            </button>
+                          </span>
+                          {o.consent ? (
+                            <span class="chint">{t('tower.observations.consent', { who: o.consent.agreedBy, version: o.consent.noticeVersion, when: o.consent.agreedAt.slice(0, 10) })}</span>
+                          ) : null}
+                        </>
+                      ) : null}
+                    </>
+                  ),
+                },
+                {
+                  head: t('tower.col.act'),
+                  cell: (o) =>
+                    isOperator && opensEvidence && o.tier === 'evidenced' ? (
+                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setRemoving(o)}>
+                        {t('tower.observations.remove')}
+                      </button>
+                    ) : null,
+                },
+              ]}
+            />
           )}
         </Listing>
       )}
