@@ -10,10 +10,23 @@ import { refusalSentence } from '../../../shared/ui/ErrorNote';
 
 type Attempt = NonNullable<PostedLoad['attempts']>[number];
 
-/** "27 Oct at 08:00 UTC — nobody was there to receive it: “Gate locked”". */
+/**
+ * 2026-12-25 — WAS THE DRIVER THERE INSIDE THE HOURS THE PLACE KEEPS? Written by the server at the moment of the attempt, from the
+ * door as it was kept then: the fact behind who pays for the way back. Nothing where the place kept no hours.
+ */
+export function attemptDoorWords(door: Attempt['door'], t: Translate): string | null {
+  if (!door) return null;
+  const hours = door.from && door.to ? { from: door.from, to: door.to } : null;
+  if (door.inside) return hours ? t('business.door.at.inside', hours) : t('business.door.at.insideAny');
+  return hours ? t('business.door.at.outside', hours) : t('business.door.at.closed');
+}
+
+/** "27 Oct at 08:00 UTC — nobody was there to receive it: “Gate locked” · outside the receiving hours the place keeps (08:00–17:00)". */
 export function attemptWords(a: Attempt, t: Translate): string {
   const why = t(`business.door.why.${a.outcome}` as never);
-  return t('business.door.attempt', { when: utcMoment(a.at), why: a.note ? `${why}: “${a.note}”` : why });
+  const line = t('business.door.attempt', { when: utcMoment(a.at), why: a.note ? `${why}: “${a.note}”` : why });
+  const door = attemptDoorWords(a.door, t);
+  return door ? `${line} · ${door}` : line;
 }
 
 /**

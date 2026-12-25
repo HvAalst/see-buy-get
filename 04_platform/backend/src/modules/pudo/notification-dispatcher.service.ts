@@ -282,6 +282,7 @@ function saidSpan(minutes: number): Said {
 }
 
 /** A carrier's accepted plan leaves an order on no vehicle (`left`) — or, after that was said, has it on one. */
+interface OrderDoorClosed { freightId: string; code: string; shipperDid: string; day: string; name: string; place: string }
 interface OrderLeftOut { freightId: string; code: string; shipperDid: string; fleetName: string; day: string; left: boolean; why?: PlanLeftWhy; arrive?: string; window?: string }
 
 /** Why a plan left an order out, as a sentence to its shipper. The carrier's reason, without the carrier's own business. */
@@ -784,6 +785,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.events.subscribe<{ code: string; loads: number; rejoined: boolean; orderKg: number; deliverOn?: string; fleetName: string; shipperDid?: string }>(GlosEvent.Pudo.OrderSplit, (e) => this.onOrderSplit(e.payload));
     // A carrier's accepted plan leaves an order on no vehicle — or has it on one after all. Its shipper is told.
     this.events.subscribe<OrderLeftOut>(GlosEvent.Pudo.OrderLeftOut, (e) => this.onOrderLeftOut(e.payload));
+    // 2026-12-25 — the place its order goes to now takes no goods on the order's day: its shipper is told at once.
+    this.events.subscribe<OrderDoorClosed>(GlosEvent.Pudo.OrderDoorClosed, (e) => this.onOrderDoorClosed(e.payload));
     // 2026-12-24 — the driver counted another number of packages than the note says: its sender hears it while the driver is near.
     this.events.subscribe<{ freightId: string; code: string; posterDid: string; counted: number; of: number; missing?: number[]; pickupLabel: string }>(GlosEvent.Pudo.FreightCountDiffers, (e) => this.onFreightCountDiffers(e.payload));
     // A load reached the other end: whoever sent it is told, as the shipper of a run always was.
@@ -846,7 +849,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     // The fleet's own licence or cover: a document it sent was recorded, or turned down with a reason.
     this.events.subscribe<FleetPaperChecked>(GlosEvent.Pudo.FleetPaperChecked, (e) => this.onFleetPaperChecked(e.payload));
     // FP3b (sender) — the driver is at the door and cannot hand over: the sender is the one who can fix it.
-    this.events.subscribe<{ freightId: string; code: string; posterDid?: string; outcome: string; note?: string; destLabel?: string; attempts: number; decideBy?: string; pickupLabel?: string }>(GlosEvent.Pudo.FreightDeliveryFailed, (e) => this.onFreightDeliveryFailed(e.payload));
+    this.events.subscribe<{ freightId: string; code: string; posterDid?: string; outcome: string; note?: string; destLabel?: string; attempts: number; door?: 'inside' | 'outside'; decideBy?: string; pickupLabel?: string }>(GlosEvent.Pudo.FreightDeliveryFailed, (e) => this.onFreightDeliveryFailed(e.payload));
     // Refused at the door (the user, 2026-10-27): the sender told before the 48 hours end; the decision told to the driver.
     this.events.subscribe<RefusalReminder>(GlosEvent.Pudo.FreightRefusalReminder, (e) => this.onFreightRefusalReminder(e.payload));
     this.events.subscribe<RefusalDecided>(GlosEvent.Pudo.FreightRefusalDecided, (e) => this.onFreightRefusalDecided(e.payload));
@@ -1430,10 +1433,13 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     });
   }
 
-  private async onFreightDeliveryFailed(payload: { freightId: string; code: string; posterDid?: string; outcome: string; note?: string; destLabel?: string; attempts: number; decideBy?: string; pickupLabel?: string }): Promise<void> {
+  private async onFreightDeliveryFailed(payload: { freightId: string; code: string; posterDid?: string; outcome: string; note?: string; destLabel?: string; attempts: number; door?: 'inside' | 'outside'; decideBy?: string; pickupLabel?: string }): Promise<void> {
     if (!payload.posterDid) return;
     const why = payload.outcome === 'absent' ? said('dispatch.failed.why.absent') : payload.outcome === 'refused' ? said('dispatch.failed.why.refused') : payload.outcome === 'no_code' ? said('dispatch.failed.why.noCode') : said('dispatch.failed.why.other');
-    const dest = payload.destLabel ?? said('dispatch.theDestination');
+    const where = payload.destLabel ?? said('dispatch.theDestination');
+    // 2026-12-25 — and whether the driver was there inside the hours the place keeps for receiving goods: the fact behind who pays
+    // for the way back. Said only where the place keeps hours.
+    const dest = payload.door ? said(payload.door === 'inside' ? 'dispatch.failed.dest.inside' : 'dispatch.failed.dest.outside', { dest: where }) : where;
     const noted = payload.note ? said('dispatch.dashQuoted', { note: payload.note }) : '';
     // 2026-11-15 — no code: it went to the receiver again; if it arrived, the sender says so and the driver may deliver without it.
     const noCode = payload.outcome === 'no_code';
@@ -1888,6 +1894,22 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     } else {
       await this.tell(p.shipperDid, { kind: 'order_window', ...noticeOf(said('dispatch.window.inside.title', { fleet: p.fleetName, code: p.code }), said('dispatch.window.inside.body', { asked, code: p.code, arrive: p.arrive, estimate })), tag: `window:${p.code}:inside`, data });
     }
+  }
+
+  /**
+   * 2026-12-25 — THE PLACE AN ORDER GOES TO NOW TAKES NO GOODS ON THE ORDER'S DAY: its receiver changed its receiving hours, or
+   * closed that single day. The shipper hears it the moment it is saved, not when the carrier plans the day — while another
+   * day can still be agreed. It opens the load.
+   */
+  private async onOrderDoorClosed(p: OrderDoorClosed): Promise<void> {
+    const on = day(p.day, p.day);
+    await this.tell(p.shipperDid, {
+      kind: 'order_left_out',
+      ...noticeOf(said('dispatch.doorClosed.title', { code: p.code, place: p.place, day: on }), said('dispatch.doorClosed.body', { name: p.name, place: p.place, day: on, code: p.code })),
+      tag: `door:${p.code}:${p.day}`,
+      data: { freightId: p.freightId },
+      link: loadLink(p.freightId),
+    });
   }
 
   /**

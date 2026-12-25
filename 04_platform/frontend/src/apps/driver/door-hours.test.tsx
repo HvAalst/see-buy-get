@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
+import { dayShortDate } from '../fleet/sites';
 import { DoorHours, DoorHoursRow, doorHoursWords } from './screens/DoorHours';
 import type { DoorAtStop } from './types';
 
@@ -56,6 +57,24 @@ describe('the hours the door a load goes to receives goods', () => {
     expect(row).toContain('<svg');
     expect(row).toContain(HOURS);
     expect(row).toContain('Closed · opens Mon 08:00');
+  });
+
+  /*
+   * 2026-12-25 — the single days the door takes nothing, whatever its week says (a public holiday): the ones in the coming
+   * fortnight, after the hours. A door may keep closed days and no week.
+   */
+  it('names the single days the door is closed after its hours — and alone, where it keeps closed days and no week', () => {
+    expect(doorHoursWords(door({ closedDays: ['2027-01-01'], openNow: { open: true, until: '17:00' } }), t)).toEqual({ hours: `${HOURS} · Closed on ${dayShortDate('2027-01-01')}`, now: 'Open until 17:00', open: true });
+    expect(doorHoursWords({ closedDays: ['2027-01-01', '2027-01-04'], openNow: { open: true } }, t)).toMatchObject({ hours: `Closed on ${dayShortDate('2027-01-01')}, ${dayShortDate('2027-01-04')}`, open: true });
+    // Today is one of them: closed, in words, and when it opens.
+    const shut = renderToString(<DoorHoursRow door={{ closedDays: ['2027-01-01'], openNow: { open: false, opensDay: 'sat', opensAt: '00:00' } }} />);
+    expect(shut).toContain('data-door-hours');
+    expect(shut).toContain(`Closed on ${dayShortDate('2027-01-01')}`);
+    expect(shut).toContain('Closed · opens Sat 00:00');
+    // A door that keeps neither says nothing.
+    expect(doorHoursWords({}, t)).toBeNull();
+    expect(doorHoursWords({ closedDays: [] }, t)).toBeNull();
+    expect(renderToString(<DoorHours door={{}} />)).toBe('');
   });
 
   it('is drawn where the driver chooses a load and where they carry it — from the door the server read just now', () => {

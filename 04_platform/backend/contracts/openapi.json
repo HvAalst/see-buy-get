@@ -11215,7 +11215,7 @@
             }
           }
         },
-        "summary": "2026-12-25 — WHEN GOODS ARE RECEIVED at one of its receiving points, day by day; `null` clears them (any hour). Read by whoever\nholds the place's code, and by the carrier bringing a load there. One of its people; a viewer changes nothing.",
+        "summary": "2026-12-25 — WHEN GOODS ARE RECEIVED at one of its receiving points, day by day; `null` clears them (any hour). With them, the\nsingle days it takes nothing (a holiday): the whole list, or left out to keep the days as they are. Read by whoever\nholds the place's code, and by the carrier bringing a load there. One of its people; a viewer changes nothing.",
         "tags": [
           "Inbound"
         ]
@@ -74469,6 +74469,17 @@
               }
             ]
           },
+          "closedDays": {
+            "description": "2026-12-25 — the single days still to come on which it takes nothing, whatever its week says (YYYY-MM-DD).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bookedClosed": {
+            "type": "number",
+            "description": "Only in the answer to a change of its hours: how many loads are booked for a day it now keeps closed. Their senders are told."
+          },
           "siteId": {
             "type": "string"
           },
@@ -74584,6 +74595,24 @@
           }
         }
       },
+      "DeliveryAttemptDoor": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "That day's hours (HH:MM). Absent: a day it keeps closed, or a day it takes goods at any hour."
+          },
+          "to": {
+            "type": "string"
+          },
+          "inside": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "inside"
+        ]
+      },
       "FreightDeliveryAttempt": {
         "type": "object",
         "properties": {
@@ -74601,6 +74630,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/HandoverPosition"
+              }
+            ]
+          },
+          "door": {
+            "description": "2026-12-25 — inside or outside the receiving hours the place keeps. Absent where it keeps none, or its clock cannot be said.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeliveryAttemptDoor"
               }
             ]
           },
@@ -75507,6 +75544,14 @@
       "ReceivingHoursDto": {
         "type": "object",
         "properties": {
+          "closedDays": {
+            "description": "The single days it takes nothing (YYYY-MM-DD), the whole list as it stands now. Left out: the days it keeps stay as they are.",
+            "maxItems": 400,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "hours": {
             "type": "object",
             "additionalProperties": true,
@@ -75522,6 +75567,13 @@
           },
           "receivingHours": {
             "$ref": "#/components/schemas/SiteWeek"
+          },
+          "closedDays": {
+            "description": "The single days still to come on which it takes nothing (YYYY-MM-DD).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "name": {
             "type": "string"
@@ -103088,6 +103140,21 @@
               "at"
             ]
           },
+          "doorTold": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "day",
+              "at"
+            ]
+          },
           "deliveryTiming": {
             "description": "Read at the handover and kept: when it was delivered on its carrier's clock, against the day and window asked for.",
             "allOf": [
@@ -107467,7 +107534,19 @@
         "type": "object",
         "properties": {
           "receivingHours": {
-            "$ref": "#/components/schemas/SiteWeek"
+            "description": "Absent where it keeps no week: any hour of a day it does not keep closed.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SiteWeek"
+              }
+            ]
+          },
+          "closedDays": {
+            "description": "The days it keeps closed, from today on (YYYY-MM-DD), the nearest first.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "openNow": {
             "description": "Absent where the door's clock cannot be told: a country of several clocks, and no pin at the door that says which.",
@@ -107477,10 +107556,7 @@
               }
             ]
           }
-        },
-        "required": [
-          "receivingHours"
-        ]
+        }
       },
       "EndGap": {
         "type": "object",

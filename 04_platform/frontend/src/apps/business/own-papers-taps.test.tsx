@@ -59,6 +59,11 @@ describe('a business reads who added each of its papers', () => {
     await act(async () => {
       await new Promise((done) => setTimeout(done, 0));
     });
+    // 2026-12-25 — the papers are in the sheet the start screen's one button opens.
+    expect(host.textContent ?? '').not.toContain('Amina Odhiambo');
+    await act(async () => {
+      (host!.querySelector('[data-open-check]') as HTMLElement).click();
+    });
     const text = host.textContent ?? '';
     expect(text).toContain(t('business.paper.added', { who: t('common.seeBuyGetStaff'), when: '2026-12-08' }));
     expect(text).toContain(t('business.paper.added', { who: 'Amina Odhiambo', when: '2026-12-08' }));

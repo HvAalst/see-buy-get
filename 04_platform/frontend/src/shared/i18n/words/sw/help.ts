@@ -285,7 +285,7 @@ export const words: Record<string, string> = {
   "help.business-check.title": "Jinsi SeeBuyGet inavyokagua biashara",
   "help.business-check.summary": "Biashara hufanya kazi tangu inapowekwa. Huonyeshwa kwa wengine — ukurasa wa umma, nafasi kwenye kitafuta mawakala — pindi wafanyakazi wawili wa SeeBuyGet watakapoikagua.",
   "help.business-check.step1": "Unapojisajili, mara tu baada ya biashara kuhifadhiwa: cheti chake cha usajili, kisha ID ya mtu anayezungumza kwa niaba yake — kila kimoja kwa “Piga picha” au “Chagua picha au PDF” — kisha “Omba SeeBuyGet itukague”. Kila kimoja kinaweza kusubiri.",
-  "help.business-check.step2": "Umeacha kwa baadaye? Skrini ya mwanzo hubaki na “Ukaguzi wa SeeBuyGet”: vitufe vilevile viwili kwa kila hati, kisha “Omba SeeBuyGet itukague”.",
+  "help.business-check.step2": "Umeacha kwa baadaye? Skrini ya mwanzo hubaki na “Ukaguzi wa SeeBuyGet” ndani ya kisanduku chenye kitufe kimoja, “Ongeza hati zako”. Kinafungua hati mbili: vitufe vilevile viwili kwa kila hati, kisha “Omba SeeBuyGet itukague”.",
   "help.business-check.step3": "Imekataliwa? Biashara husoma sababu kwenye programu yake na kwa barua pepe, hurekebisha, hutuma hati zote mbili tena, na huomba tena.",
   "help.electronic-note.title": "Jinsi hati ya mzigo ya kielektroniki inavyofanya kazi",
   "help.electronic-note.summary": "Kila mzigo hubeba hati yake ya mzigo kielektroniki. Kwa kuitumia, mtumaji, msafirishaji na mpokeaji wanakubali taratibu hizi: jinsi inavyoandaliwa na kukabidhiwa, jinsi inavyobaki kama ilivyotiwa sahihi, nani anaisoma, jinsi ufikishaji unavyothibitishwa, jinsi inavyoongezewa, na jinsi inavyobadilishwa na karatasi.",

@@ -124,6 +124,17 @@ describe('2026-12-25 — the hours a receiving point receives goods', () => {
     expect(receivesOn(week, '2026-12-30')).toBe(false);
   });
 
+  it('2026-12-25 — takes none on a single day it keeps closed, whatever its week says — with a week or with none', () => {
+    expect(receivesOn(week, '2026-12-28', ['2026-12-28'])).toBe(false);
+    expect(receivesOn(week, '2026-12-28', ['2026-12-29'])).toBe(true);
+    expect(receivesOn(week, '2026-12-28', [])).toBe(true);
+    expect(receivesOn(undefined, '2026-12-27', ['2026-12-27'])).toBe(false);
+    expect(receivesOn(undefined, '2026-12-28', ['2026-12-27'])).toBe(true);
+    // A day the week closes stays closed, named among the closed days or not.
+    expect(receivesOn(week, '2026-12-27', ['2026-12-28'])).toBe(false);
+    expect(receivesOn(week, '', ['2026-12-28'])).toBe(true);
+  });
+
   it('takes goods any day where it keeps no hours — and says nothing of a day not chosen yet', () => {
     expect(receivesOn(undefined, '2026-12-27')).toBe(true);
     expect(receivesOn(week, '')).toBe(true);
@@ -137,9 +148,12 @@ describe('2026-12-25 — the hours a receiving point receives goods', () => {
     const hours = { sun: null, mon: { open: '08:00', close: '17:00' }, tue: null, wed: null, thu: null, fri: null, sat: null };
     await api.setHours('site/1', hours);
     await api.setHours('site_2', null);
+    // 2026-12-25 — the single closed days go with the week, in the same write; left out, they are not named at all.
+    await api.setHours('site_3', hours, ['2027-01-01']);
     expect(seen).toEqual([
       { path: '/v1/sbg/business/me/receiving/site%2F1/hours', init: { body: { hours } } },
       { path: '/v1/sbg/business/me/receiving/site_2/hours', init: { body: { hours: null } } },
+      { path: '/v1/sbg/business/me/receiving/site_3/hours', init: { body: { hours, closedDays: ['2027-01-01'] } } },
     ]);
   });
 });

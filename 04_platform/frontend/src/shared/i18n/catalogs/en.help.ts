@@ -316,7 +316,7 @@ export const enHelp = {
   'help.business-check.summary': 'A business works from the moment it is set up. It is shown to others — a public page, a place in the agent finder — once two members of SeeBuyGet staff have checked it.',
   // 2026-11-02 — the papers come straight after signing up, by camera or from the phone; the start screen keeps them for later.
   'help.business-check.step1': 'Signing up, straight after the business is saved: its registration certificate, then the ID of the person speaking for it — each by “Take a photo” or “Choose a photo or PDF” — then “Ask SeeBuyGet to check us”. Each of them can wait.',
-  'help.business-check.step2': 'Left for later? The start screen keeps “SeeBuyGet’s check”: the same two buttons for each paper, then “Ask SeeBuyGet to check us”.',
+  'help.business-check.step2': 'Left for later? The start screen keeps “SeeBuyGet’s check” in a box with one button, “Add your papers”. It opens the two papers: the same two buttons for each, then “Ask SeeBuyGet to check us”.',
   'help.business-check.step3': 'Refused? The business reads the reason in its app and by email, puts it right, sends both papers again, and asks again.',
   // The procedures of the electronic consignment note (e-CMR Protocol, Art. 5(1)(a)–(f)), as the system does them today.
   'help.electronic-note.title': 'How the electronic consignment note works',

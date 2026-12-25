@@ -7,6 +7,7 @@ import { uploadHint } from '../../shared/upload';
 import { SETUP_BAR, SETUP_STEPS, setupBack, setupGaps, setupNext } from './logic';
 import { ChooseScreen, SignUpBusiness, type SetupStart } from './screens/ChooseScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import { CheckPapers } from './screens/BusinessCheck';
 import { SignInScreen } from './screens/SignInScreen';
 import type { BusinessView } from './api';
 
@@ -202,7 +203,11 @@ describe('skipping a paper leads on', () => {
 
 describe('the start screen keeps the check for later', () => {
   it('offers each paper by camera, or a photo or PDF — not one small “Add”', () => {
-    const html = renderToString(<HomeScreen business={business()} actions={actions} client={null} />);
+    // 2026-12-25 — the start screen keeps it as one box with one button; the papers are in the sheet that button opens.
+    const home = renderToString(<HomeScreen business={business()} actions={actions} client={null} />);
+    expect(inputs(home)).toHaveLength(0);
+    expect(home).toContain('data-open-check');
+    const html = renderToString(<CheckPapers business={business()} step="papers" owner papers={[]} added={{}} busy={null} error={null} onUpload={noop} onAsk={noop} />);
     const files = inputs(html);
     expect(files).toHaveLength(4);
     expect(files.filter((i) => i.includes('capture="environment"') && i.includes('accept="image/*"'))).toHaveLength(2);

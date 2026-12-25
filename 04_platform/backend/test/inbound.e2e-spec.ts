@@ -194,6 +194,43 @@ describe('inbound, reading A: what is coming in to a business’s own sites', ()
     await http().post('/v1/sbg/dispatch/freight').set(bearer(supplier.token)).send(load).expect(201);
   });
 
+  /**
+   * 2026-12-25 — AND THE SINGLE DAYS IT IS CLOSED, whatever its week says (a public holiday, a stock count): kept by the same
+   * act, read by the supplier at the code, and no order is placed for one.
+   */
+  it('a receiving point keeps single closed days: the supplier reads them at the code, and orders for none of them', async () => {
+    const yard = await aBusiness('Soko Stores', ['receiver']);
+    const supplier = await aBusiness('Unga Mills', ['shipper']);
+    const site = (await http().post(`/v1/sbg/entities/${yard.entityId}/sites`).set(bearer(yard.token)).send({ kind: 'delivery', name: 'Soko goods-in', location: { lat: -1.3, lng: 36.85 } }).expect(201)).body;
+    const point = (await http().post(`/v1/sbg/business/me/receiving/${site.siteId}`).set(bearer(yard.token)).expect(201)).body;
+    const hoursAt = `/v1/sbg/business/me/receiving/${site.siteId}/hours`;
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+
+    // Closed days and no week: in order, each once. No load is booked for them, so the answer counts none.
+    const said = (await http().post(hoursAt).set(bearer(yard.token)).send({ hours: null, closedDays: [day(5), day(3), day(3)] }).expect(201)).body;
+    expect(said).toEqual({ ...point, closedDays: [day(3), day(5)] });
+    expect((await http().get('/v1/sbg/business/me/receiving').set(bearer(yard.token)).expect(200)).body).toEqual([said]);
+    expect((await http().get(`/v1/sbg/receiving/${point.code}`).set(bearer(supplier.token)).expect(200)).body).toEqual({ name: `Soko Stores ${tag}`, siteName: 'Soko goods-in', location: { lat: -1.3, lng: 36.85 }, closedDays: [day(3), day(5)] });
+
+    // What is no day, or more than a place keeps, is refused in words — and what was said stays.
+    await http().post(hoursAt).set(bearer(yard.token)).send({ hours: null, closedDays: ['next friday'] }).expect(400).expect((r) => expect(r.body.message).toBe('A day is YYYY-MM-DD'));
+    const many = Array.from({ length: 61 }, (_, i) => day(10 + i));
+    await http().post(hoursAt).set(bearer(yard.token)).send({ hours: null, closedDays: many }).expect(400).expect((r) => expect(r.body.message).toBe('A place keeps at most 60 single closed days. Take away the ones no longer needed.'));
+    expect((await http().get('/v1/sbg/business/me/receiving').set(bearer(yard.token)).expect(200)).body).toEqual([said]);
+
+    // A change of the week that does not name the days leaves them as they are.
+    const WEEK = Object.fromEntries(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map((d) => [d, { open: '08:00', close: '17:00' }]));
+    expect((await http().post(hoursAt).set(bearer(yard.token)).send({ hours: WEEK }).expect(201)).body).toEqual({ ...point, receivingHours: WEEK, closedDays: [day(3), day(5)] });
+
+    // The week says open; the day is closed: the order is refused before it exists, in the words of any closed day.
+    const load = { description: 'Flour, 40 bags', pickupLocation: { lat: -1.42, lng: 36.95 }, pickupLabel: 'Unga mill', destLabel: 'x', weightKg: 2000, packaging: 'bagged', packages: 40, pickupCountry: 'KE', destCountry: 'KE', receivingPoint: point.code, maxSpend: 9000 };
+    const refusedDay = await http().post('/v1/sbg/dispatch/freight').set(bearer(supplier.token)).send({ ...load, deliverOn: day(3) }).expect(400);
+    expect(refusedDay.body.message).toBe(`Soko Stores ${tag} receives no goods at Soko goods-in on ${day(3)}, by the receiving hours it keeps for it. Choose another day, or ask them to change those hours.`);
+
+    // Taken away with an empty list: the week alone again.
+    expect((await http().post(hoursAt).set(bearer(yard.token)).send({ hours: WEEK, closedDays: [] }).expect(201)).body).toEqual({ ...point, receivingHours: WEEK });
+  });
+
   it('receives only at a place of its own, not at a port', async () => {
     const yard = await aBusiness('Pwani Importers', ['receiver', 'importer']);
     const port = (await http().post(`/v1/sbg/entities/${yard.entityId}/sites`).set(bearer(yard.token)).send({ kind: 'port', name: 'Mombasa port', location: { lat: -4.04, lng: 39.66 } }).expect(201)).body;

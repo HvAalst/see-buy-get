@@ -19,7 +19,7 @@ import { CountrySelect, useCountryAtlas, type CountryOption } from '../../tower/
 import { businessConfig, type BusinessClient, type BusinessView, type CarriageContract, type Client } from '../api';
 import { isColdNature, isDangerousNature, nextDay, orderableContracts } from '../logic';
 import { codeOf, receivesOn, type ReceivingPointNamed } from '../inbound';
-import { dayName, hoursLine, weekdayOf } from '../../fleet/sites';
+import { closedDaysLine, dayName, hoursLine, weekdayOf } from '../../fleet/sites';
 import {
   draftOwner,
   draftTouched,
@@ -195,7 +195,7 @@ export function PostLoad({
   const gap = (g: PostGap) => (tried && gaps.includes(g) ? <span class="cerr">{t(gapWords(g, form) as MessageKey)}</span> : null);
   // 2026-12-25 — THE DAY CHOSEN IS ONE ITS RECEIVING POINT TAKES NOTHING, by the hours that point keeps. Said beside the day and
   // beside the code (the day is chosen a step before the code is typed), and the step does not go on: the server refuses it too.
-  const doorClosed = Boolean(contract && toReceiver && receiving && form.deliverOn && !receivesOn(receiving.receivingHours, form.deliverOn));
+  const doorClosed = Boolean(contract && toReceiver && receiving && form.deliverOn && !receivesOn(receiving.receivingHours, form.deliverOn, receiving.closedDays));
   const doorClosedLine =
     doorClosed && receiving ? (
       <span class="cerr" role="alert" data-door-closed>
@@ -389,6 +389,7 @@ export function PostLoad({
               {receiving ? <span class="cnote">{t('business.loads.f.deliverToFound', { name: receiving.name, place: receiving.siteName })}</span> : <span class="chint">{t('business.loads.f.deliverToHint')}</span>}
               {/* 2026-12-25 — when that place receives goods, as its business said: read before the day and the window are chosen. */}
               {receiving?.receivingHours ? <span class="chint" data-door-hours>{t('fleet.sites.receives', { hours: hoursLine(receiving.receivingHours, t) ?? '' })}</span> : null}
+              {receiving?.closedDays?.length ? <span class="chint" data-door-closed-days>{closedDaysLine(receiving.closedDays, t)}</span> : null}
               {doorClosedLine}
               {lookupError ? <span class="cerr">{lookupError}</span> : null}
               {gap('toSiteId')}

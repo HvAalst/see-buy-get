@@ -12,7 +12,7 @@ import { abroadLine, carrierLine, dueLine, inboundState, inboundTitle, isStillEx
 import { mayAct } from '../logic';
 import { InboundDetail } from './InboundDetail';
 import { ReceivingHoursEditor } from './ReceivingHours';
-import { hoursLine } from '../../fleet/sites';
+import { closedDaysLine, hoursLine, type WeekForm } from '../../fleet/sites';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { SbgError } from '../../../lib/sbg';
 
@@ -43,6 +43,8 @@ export function InboundScreen({ business, client }: { business: BusinessView; cl
   const [openId, setOpenId] = useState<string | null>(null);
   // 2026-12-25 — the receiving point whose receiving hours are being written.
   const [hoursOf, setHoursOf] = useState<string | null>(null);
+  // Loads already booked for a day a place was just closed: said beside the saved note, until the next act.
+  const [booked, setBooked] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!client) return;
@@ -60,6 +62,7 @@ export function InboundScreen({ business, client }: { business: BusinessView; cl
     setBusy(key);
     setError(null);
     setDone(null);
+    setBooked(null);
     const r = await fn();
     setBusy(null);
     if (r.error) {
@@ -83,6 +86,27 @@ export function InboundScreen({ business, client }: { business: BusinessView; cl
     } catch {
       /* dismissed: nothing to say */
     }
+  };
+
+  /**
+   * 2026-12-25 — THE HOURS AND THE CLOSED DAYS OF A PLACE, saved together. Where loads are already booked for a day the place now
+   * keeps closed, the answer says how many: their senders were told at that moment, and its own people read it here rather
+   * than learn it from a supplier's call.
+   */
+  const saveHours = async (siteId: string, place: string, hours: WeekForm | null, closedDays: string[]) => {
+    let booked = 0;
+    const ok = await act(
+      `hours:${siteId}`,
+      async () => {
+        const r = await client!.inbound.setHours(siteId, hours, closedDays);
+        booked = r.data?.bookedClosed ?? 0;
+        return r;
+      },
+      t(hours || closedDays.length ? 'business.inbound.hours.saved' : 'business.inbound.hours.cleared', { place }),
+    );
+    if (!ok) return;
+    setHoursOf(null);
+    if (booked) setBooked(t('business.inbound.hours.savedBooked', { n: booked, place }));
   };
 
   const closeExpected = async (row: InboundRow, how: InboundClosingHow) => {
@@ -109,6 +133,11 @@ export function InboundScreen({ business, client }: { business: BusinessView; cl
         <p class="cons__lede">{t('business.inbound.lede')}</p>
       </header>
       {done ? <p class="cnote">{done}</p> : null}
+      {booked ? (
+        <p class="cnote" role="status" data-booked-closed>
+          {booked}
+        </p>
+      ) : null}
       {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
 
       <section class="cons__panel">
@@ -140,20 +169,19 @@ export function InboundScreen({ business, client }: { business: BusinessView; cl
                         </span>
                         <span class="crow__sub">{t('business.inbound.since', { when: formatDate(p.since, { day: 'numeric', month: 'short', year: 'numeric' }), who: p.by })}</span>
                         {/* 2026-12-25 — WHEN GOODS ARE RECEIVED HERE: its own word, read by its suppliers at the code and by the driver bringing a load. */}
-                        <span class="crow__sub" data-hours={s.siteId}>{p.receivingHours ? t('fleet.sites.receives', { hours: hoursLine(p.receivingHours, t) ?? '' }) : t('business.inbound.hours.none')}</span>
+                        <span class="crow__sub" data-hours={s.siteId}>{p.receivingHours ? t('fleet.sites.receives', { hours: hoursLine(p.receivingHours, t) ?? '' }) : t(p.closedDays?.length ? 'business.inbound.hours.anyHour' : 'business.inbound.hours.none')}</span>
+                        {/* …and the single days it takes nothing, whatever the week says. */}
+                        {p.closedDays?.length ? <span class="crow__sub" data-closed-days={s.siteId}>{closedDaysLine(p.closedDays, t)}</span> : null}
                       </>
                     ) : null}
                     {p && hoursOf === s.siteId ? (
                       <ReceivingHoursEditor
                         place={s.name}
                         hours={p.receivingHours}
+                        closedDays={p.closedDays}
                         busy={busy !== null}
                         onCancel={() => setHoursOf(null)}
-                        onSave={(hours) =>
-                          void act(`hours:${s.siteId}`, () => client!.inbound.setHours(s.siteId, hours), t(hours ? 'business.inbound.hours.saved' : 'business.inbound.hours.cleared', { place: s.name })).then((ok) => {
-                            if (ok) setHoursOf(null);
-                          })
-                        }
+                        onSave={(hours, closedDays) => void saveHours(s.siteId, s.name, hours, closedDays)}
                       />
                     ) : null}
                     {works ? (
@@ -162,7 +190,7 @@ export function InboundScreen({ business, client }: { business: BusinessView; cl
                           <>
                             {hoursOf !== s.siteId ? (
                               <button type="button" class="cbtn cbtn--ghost cbtn--sm" data-set-hours={s.siteId} onClick={() => setHoursOf(s.siteId)}>
-                                {t(p.receivingHours ? 'business.inbound.hours.change' : 'business.inbound.hours.set')}
+                                {t(p.receivingHours || p.closedDays?.length ? 'business.inbound.hours.change' : 'business.inbound.hours.set')}
                               </button>
                             ) : null}
                             <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void share(p)}>

@@ -150,7 +150,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'business-parcels', apps: ['business'], group: 'daily', steps: 5, notes: ['why', 'note', 'note', 'note', 'note', 'note'] },
   { id: 'business-loads', apps: ['business'], group: 'freight', steps: 9, notes: ['why', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note', 'note'] },
   // Coming in (inbound, reading A): what suppliers send to the business's own places, never its price.
-  { id: 'business-coming-in', apps: ['business'], group: 'freight', steps: 5, notes: ['note', 'note', 'why', 'note'] },
+  { id: 'business-coming-in', apps: ['business'], group: 'freight', steps: 5, notes: ['note', 'note', 'why', 'note', 'note'] },
   // 2026-12-24 — a television at the dock or in the office that shows the loads by itself, connected from the phone (seebuyget.com/tv).
   { id: 'business-screens', apps: ['business'], group: 'daily', steps: 5, notes: ['note', 'careful', 'note', 'note'] },
   // Exports to the port (the user, 2026-10-27): the road and the papers, never the sea.
@@ -217,7 +217,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'no-signal', apps: ['agent', 'mdp', 'fleet', 'driver', 'vendor', 'send'], group: 'daily', steps: 6, notes: ['careful', 'why', 'note'] },
   { id: 'consignment-note', apps: ['agent', 'driver', 'fleet'], group: 'freight', steps: 5, notes: ['why', 'careful', 'note', 'note', 'note', 'note', 'rare', 'note', 'note'] },
   { id: 'freight-delivery', apps: ['agent', 'driver'], group: 'freight', steps: 5, notes: ['note', 'why', 'note', 'note'] },
-  { id: 'sender-instructions', apps: ['agent', 'driver', 'fleet', 'business'], group: 'freight', steps: 5, notes: ['note', 'note'] },
+  { id: 'sender-instructions', apps: ['agent', 'driver', 'fleet', 'business'], group: 'freight', steps: 5, notes: ['note', 'note', 'note'] },
   { id: 'freight-tracking', apps: ['agent', 'send'], group: 'freight', steps: 3, notes: ['why', 'note', 'note'] },
   // 2026-12-23 — the two sides of a load on the road: writing to each other, its photographs, and a load that should have arrived.
   { id: 'load-on-the-road', apps: ['send', 'agent', 'driver', 'vendor', 'business'], group: 'freight', steps: 5, notes: ['note', 'note', 'note', 'note'] },

@@ -65,6 +65,7 @@ type Look = 'look' | 'around' | 'plain';
 const FAMILIES: Record<string, { from: string; values: Record<string, Look> }> = {
   'adviser__turn--': { from: 'the Fleet adviser, who said it', values: { user: 'look', assistant: 'plain' } satisfies Record<AdviserTurn['role'], Look> },
   'amt--': { from: 'a sum in or out (Shop records, Store books)', values: { in: 'look', out: 'look' } },
+  'biz-attn--': { from: 'the box on the Business start screen: a warning (the box as it is), or a wait', values: { warn: 'plain', info: 'look' } },
   'biz-check--': { from: 'where a business is in its check (checkStep)', values: { papers: 'around', refused: 'around', ask: 'plain', waiting: 'plain', done: 'plain' } satisfies Record<CheckStep, Look> },
   'board__blocker--': { from: 'what keeps a driver off a load (blockerTone)', values: { danger: 'around', warn: 'around', info: 'around', idle: 'plain' } satisfies Record<ReturnType<typeof blockerTone>, Look> },
   'btn--': { from: 'the call button’s dress', values: { outline: 'look', link: 'look', primary: 'look' } satisfies Record<NonNullable<Parameters<typeof CallButton>[0]['variant']>, Look> },

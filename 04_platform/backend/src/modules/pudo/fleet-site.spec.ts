@@ -48,6 +48,7 @@ import { LedgerService } from '../../foundation/ledger/ledger.service';
 import { InMemoryLedgerAdapter } from '../../foundation/ledger/in-memory-ledger.adapter';
 import { LEDGER_ADAPTER } from '../../foundation/ledger/ledger.types';
 import { EventBus } from '../../foundation/events/event-bus.service';
+import { GlosEvent } from '../../foundation/events/glos-events';
 import { PayoutService } from '../../foundation/payouts/payout.service';
 import { SandboxPayoutRail } from '../../foundation/payouts/sandbox-rail.adapter';
 import { PAYOUT_RAIL } from '../../foundation/payouts/payout.types';
@@ -87,6 +88,7 @@ describe('a fleet’s sites', () => {
   let places: SiteService;
   let contracts: CarriageContractService;
   let entities: EntityService;
+  let bus: EventBus;
   let seq = 0;
 
   /** Round 31 — an evidence photo we hold, uploaded by the party the act checks. */
@@ -116,7 +118,7 @@ describe('a fleet’s sites', () => {
     managers = moduleRef.get(FleetManagerService);
     dispatch = moduleRef.get(DispatchService);
     fleet = moduleRef.get(FleetService);
-    const bus = moduleRef.get(EventBus);
+    bus = moduleRef.get(EventBus);
     sites = new FleetSiteService(managers, vehicles, drivers);
     roster = new FleetRosterService(drivers, managers, bus, sites);
     // 2026-12-25 — the places the dispatch service reads a door's receiving hours from are these same ones.
@@ -626,6 +628,133 @@ describe('a fleet’s sites', () => {
       dispatch.deliverFreight(order.freightId, amos.did, { confirmed: requiredUnloadKeys(), receiverName: 'Wanjiru at goods-in', podPhotoId: photoBy(amos.did), exceptions: [{ kind: 'refused', count: 2 }] });
       expect(mine()).toBeDefined();
       expect(mine()).not.toHaveProperty('destDoor');
+    });
+
+    /**
+     * 2026-12-25 — THE THREE WEAKNESSES OF THE DOOR, closed by common practice (the owner: "fix the weaknesses as per common
+     * practice"): a single closed day (a public holiday), the sender told at once when the door closes on its load's day, and
+     * a failed attempt that says whether the driver was there inside the stated hours.
+     */
+    it('leaves the order out on a single day the door keeps closed, whatever its week says — with a week or with none — and plans it again once the day is taken away', () => {
+      const f = aFleetWithATruck();
+      const r = aReceiver();
+      const order = toTheDoor(r, f);
+      const left = () => plans.propose(f.did, { day: dayPlus(1), dayHours: 10 }).unplanned.map((u) => [u.freightId, u.reason]);
+      places.setReceivingHours(r.b.entityId, r.door.siteId, everyDay({ open: '08:00', close: '17:00' }), 'Wanjiru', Date.now(), [dayPlus(1)]);
+      expect(left()).toEqual([[order.freightId, 'door_closed']]);
+      expect(dispatch.doorClosedOn(dispatch.requireFreightPublic(order.freightId), dayPlus(1))).toBe(true);
+      expect(dispatch.doorClosedOn(dispatch.requireFreightPublic(order.freightId), dayPlus(2))).toBe(false);
+      places.setReceivingHours(r.b.entityId, r.door.siteId, null, 'Wanjiru', Date.now(), [dayPlus(1)]);
+      expect(left()).toEqual([[order.freightId, 'door_closed']]);
+      places.setReceivingHours(r.b.entityId, r.door.siteId, null, 'Wanjiru', Date.now(), []);
+      expect(left()).toEqual([]);
+      expect(stopsOf(plans.propose(f.did, { day: dayPlus(1), dayHours: 10 })).some((s) => s.freightId === order.freightId)).toBe(true);
+    });
+
+    it('shows a driver the closed days of the coming fortnight, and the door as closed today where today is one', () => {
+      const r = aReceiver();
+      const load = toTheDoor(r);
+      const rowOf = () => dispatch.board({ from: NAIROBI, radiusKm: 500 }).find((row) => row.freightId === load.freightId)!;
+      const always = everyDay({ open: '00:00', close: '23:59' });
+      places.setReceivingHours(r.b.entityId, r.door.siteId, always, 'Wanjiru', Date.now(), [dayPlus(3), dayPlus(40)]);
+      expect(rowOf().destDoor).toEqual({ receivingHours: always, closedDays: [dayPlus(3)], openNow: { open: true, until: '23:59' } });
+      // Today is a closed day on the door's own clock: closed now, and open again when tomorrow begins.
+      places.setReceivingHours(r.b.entityId, r.door.siteId, always, 'Wanjiru', Date.now(), [dayPlus(0)]);
+      expect(rowOf().destDoor).toEqual({ receivingHours: always, closedDays: [dayPlus(0)], openNow: { open: false, opensDay: weekdayOf(dayPlus(1)), opensAt: '00:00', opensToday: false } });
+      // Closed days and no week: the days alone, and open at any hour today.
+      places.setReceivingHours(r.b.entityId, r.door.siteId, null, 'Wanjiru', Date.now(), [dayPlus(3)]);
+      expect(rowOf().destDoor).toEqual({ closedDays: [dayPlus(3)], openNow: { open: true } });
+      places.setReceivingHours(r.b.entityId, r.door.siteId, null, 'Wanjiru', Date.now(), []);
+      expect(rowOf()).not.toHaveProperty('destDoor');
+    });
+
+    it('tells the sender at once when the door closes on the day its load is booked for — once for a day — and answers how many loads stand so', async () => {
+      const f = aFleetWithATruck();
+      const r = aReceiver();
+      const first = toTheDoor(r, f);
+      const second = toTheDoor(r, f);
+      const later = dispatch.registerFreight({
+        description: 'Flour, the day after', pickupLocation: { lat: NAIROBI.lat - 0.05, lng: NAIROBI.lng + 0.03 }, pickupLabel: 'Mill', destLabel: 'Duka goods-in', destLocation: DOOR,
+        weightKg: 2000, packaging: 'palletised', postedByDid: f.did, postedByName: 'Amina', contract: contractOf(f), deliverOn: dayPlus(2), orderRef: 'RH-LATER',
+        receiver: { entityId: r.b.entityId, siteId: r.door.siteId, name: r.b.name, siteName: r.door.name },
+      });
+      // Another receiver closes the same day at its own door: its loads are its own news, never this place's.
+      const other = aReceiver();
+      const elsewhere = toTheDoor(other, f);
+      places.setReceivingHours(other.b.entityId, other.door.siteId, null, 'Wanjiru', Date.now(), [dayPlus(1)]);
+      const told: Array<Record<string, unknown>> = [];
+      bus.subscribe<Record<string, unknown>>(GlosEvent.Pudo.OrderDoorClosed, (e) => {
+        told.push(e.payload);
+      });
+      const heard = async () => {
+        await new Promise((done) => setImmediate(done));
+        return told.map((p) => p.freightId);
+      };
+      const close = (days: string[]) => places.setReceivingHours(r.b.entityId, r.door.siteId, null, 'Wanjiru', Date.now(), days);
+      // A door that keeps nothing closes nothing.
+      expect(dispatch.tellDoorClosed(r.door.siteId)).toBe(0);
+      close([dayPlus(1)]);
+      expect(dispatch.tellDoorClosed(r.door.siteId)).toBe(2);
+      expect(await heard()).toEqual([first.freightId, second.freightId]);
+      expect(told[0]).toEqual({ freightId: first.freightId, code: first.code, shipperDid: f.did, day: dayPlus(1), name: r.b.name, place: r.door.name });
+      // Saved again as it is: nobody is told twice, and the count is still read.
+      expect(dispatch.tellDoorClosed(r.door.siteId)).toBe(2);
+      expect(await heard()).toHaveLength(2);
+      // The day after closes too: the load booked for it is told, the two told before are not told again.
+      close([dayPlus(1), dayPlus(2)]);
+      expect(dispatch.tellDoorClosed(r.door.siteId)).toBe(3);
+      expect(await heard()).toEqual([first.freightId, second.freightId, later.freightId]);
+      // A load called off is nobody's to move.
+      dispatch.cancelFreight(second.freightId, { did: f.did, role: 'shipper' }, 'Not needed any more');
+      expect(dispatch.tellDoorClosed(r.door.siteId)).toBe(2);
+      // Opened again, then closed again: it is news again.
+      close([]);
+      expect(dispatch.tellDoorClosed(r.door.siteId)).toBe(0);
+      close([dayPlus(1)]);
+      expect(dispatch.tellDoorClosed(r.door.siteId)).toBe(1);
+      expect(await heard()).toEqual([first.freightId, second.freightId, later.freightId, first.freightId]);
+      // A change of the week closes a day as a closed day does.
+      close([]);
+      dispatch.tellDoorClosed(r.door.siteId);
+      places.setReceivingHours(r.b.entityId, r.door.siteId, { ...everyDay({ open: '08:00', close: '17:00' }), [weekdayOf(dayPlus(2))]: null }, 'Wanjiru');
+      expect(dispatch.tellDoorClosed(r.door.siteId)).toBe(1);
+      expect((await heard()).slice(4)).toEqual([later.freightId]);
+      // Another receiver's door heard none of it.
+      expect(told.some((p) => p.freightId === elsewhere.freightId)).toBe(false);
+    });
+
+    it('writes on a failed attempt whether the driver was there inside the door’s hours — as the door was kept at that moment, never rewritten', async () => {
+      const f = aFleet();
+      const truck = aTruck(f.did, 'KRH 901T');
+      const amos = aDriver(f.did);
+      fleet.couple(amos.did, truck.vehicleId);
+      const r = aReceiver();
+      const always = everyDay({ open: '00:00', close: '23:59' });
+      places.setReceivingHours(r.b.entityId, r.door.siteId, always, 'Wanjiru');
+      const order = dispatch.registerFreight({
+        description: 'Flour', pickupLocation: { lat: NAIROBI.lat - 0.05, lng: NAIROBI.lng + 0.03 }, pickupLabel: 'Mill', destLabel: 'Duka goods-in', destLocation: DOOR,
+        weightKg: 2000, packaging: 'palletised', packages: 10, postedByDid: f.did, postedByName: 'Amina', contract: contractOf(f), deliverOn: dayPlus(0), orderRef: 'RH-FAIL',
+        receiver: { entityId: r.b.entityId, siteId: r.door.siteId, name: r.b.name, siteName: r.door.name },
+      });
+      dispatch.assign(order.freightId, amos.did, { managerDid: f.did, name: 'Amina' });
+      dispatch.pickupFreight(order.freightId, amos.did, { confirmed: requiredLoadKeys(dispatch.requireFreightPublic(order.freightId)), securementPhotoId: photoBy(amos.did) });
+      const said: Array<string | undefined> = [];
+      bus.subscribe<{ door?: string }>(GlosEvent.Pudo.FreightDeliveryFailed, (e) => {
+        said.push(e.payload.door);
+      });
+      const doors = () => (dispatch.requireFreightPublic(order.freightId).deliveryAttempts ?? []).map((a) => a.door);
+      dispatch.failDelivery(order.freightId, amos.did, { outcome: 'absent' });
+      expect(doors()).toEqual([{ inside: true, from: '00:00', to: '23:59' }]);
+      // The place then closes today as a single day: the next attempt is outside its hours, with none to quote that day.
+      places.setReceivingHours(r.b.entityId, r.door.siteId, always, 'Wanjiru', Date.now(), [dayPlus(0)]);
+      dispatch.failDelivery(order.freightId, amos.did, { outcome: 'absent' });
+      expect(doors()).toEqual([{ inside: true, from: '00:00', to: '23:59' }, { inside: false }]);
+      // A door that keeps nothing any more: nothing is written of it, and what was written stays.
+      places.setReceivingHours(r.b.entityId, r.door.siteId, null, 'Wanjiru', Date.now(), []);
+      dispatch.failDelivery(order.freightId, amos.did, { outcome: 'unreachable' });
+      expect(doors()).toEqual([{ inside: true, from: '00:00', to: '23:59' }, { inside: false }, undefined]);
+      await new Promise((done) => setImmediate(done));
+      expect(said).toEqual(['inside', 'outside', undefined]);
     });
   });
 

@@ -212,6 +212,7 @@ export const NL_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.site.loadingBaysAreAWhole': 'Laadplaatsen zijn een geheel getal van 1 tot 50',
   'refuse.site.goodsAreReceivedAtA': 'Goederen worden ontvangen op een eigen plek van jou — niet in een haven of op een plek voor inklaring',
   'refuse.site.doesNotReceiveGoodsThrough': '{name} ontvangt geen goederen via SeeBuyGet: open het eerst',
+  'refuse.site.aPlaceKeepsAtMostClosedDays': 'Een plek houdt hoogstens {max} losse gesloten dagen aan. Haal de dagen weg die niet meer nodig zijn.',
   'refuse.site.noSuchPlaceOnYour': 'Zo’n plek staat niet op je lijst',
   'refuse.tote.noSuchBag': 'Zo’n zak bestaat niet',
   'refuse.tote.bagIsMustBeEmpty': 'Zak {code} is {status}, hij moet leeg/vrij zijn om toe te wijzen',

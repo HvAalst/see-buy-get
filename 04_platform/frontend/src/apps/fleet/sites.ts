@@ -1,7 +1,7 @@
 import type { Result, SbgClient } from '../../lib/sbg';
 import type { components } from '../../lib/sbg/schema';
 import type { Translate } from '../../shared/i18n';
-import { readerLocale } from '../../shared/i18n';
+import { formatDate, readerLocale } from '../../shared/i18n';
 import { weekDayName } from '../../shared/shopWeek';
 
 export type FleetSites = components['schemas']['FleetSitesView'];
@@ -126,6 +126,24 @@ export function hoursLine(week: SiteWeek | undefined, t: Translate): string | nu
       return r.hours ? t('fleet.sites.openRun', { days, hours: r.hours }) : t('fleet.sites.closedRun', { days });
     })
     .join(' · ');
+}
+
+/** "Fri 1 Jan" — a day as a place keeps it (YYYY-MM-DD): the same date wherever it is read. */
+export function dayShortDate(day: string): string {
+  return formatDate(`${day}T12:00:00Z`, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
+/** How many closed days a line names before it counts the rest: a line is read at a glance, a list is not. */
+export const CLOSED_DAYS_SAID = 4;
+
+/**
+ * 2026-12-25 — THE SINGLE DAYS A PLACE TAKES NO GOODS, whatever its week says, in one line: "Closed on Fri 25 Dec, Fri 1 Jan".
+ * The nearest days are named and the rest counted, never dropped in silence. Null where it keeps none.
+ */
+export function closedDaysLine(days: string[] | undefined, t: Translate): string | null {
+  if (!days?.length) return null;
+  const said = days.slice(0, CLOSED_DAYS_SAID).map(dayShortDate).join(', ');
+  return days.length > CLOSED_DAYS_SAID ? t('fleet.sites.closedDaysMore', { days: said, n: days.length - CLOSED_DAYS_SAID }) : t('fleet.sites.closedDays', { days: said });
 }
 
 /** What a site says about loading there, in a line: its bays and its hours. Null where it says neither. */

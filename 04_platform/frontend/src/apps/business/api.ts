@@ -232,7 +232,8 @@ export interface PostedLoad extends PackingView {
    */
   reservations?: { note: string; at: string; answer?: { agreed: boolean; note?: string; by?: string; byStaff?: boolean; at: string } };
   /** FP3b — the doors the driver stood at and could not hand over at, most recent last. */
-  attempts?: Array<{ outcome: 'absent' | 'refused' | 'unreachable'; note?: string; at: string }>;
+  /** `door` (2026-12-25): whether the driver was there inside the hours the place keeps for receiving goods, written at that moment, with that day's hours. */
+  attempts?: Array<{ outcome: 'absent' | 'refused' | 'unreachable'; note?: string; at: string; door?: { inside: boolean; from?: string; to?: string } }>;
   /** Refused at the door (the user, 2026-10-27): by when the business says where the goods go, and what it said. */
   refusal?: import('../../shared/refusal').Refusal;
   canDecideRefusal?: boolean;

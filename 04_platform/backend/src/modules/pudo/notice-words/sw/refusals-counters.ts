@@ -212,6 +212,7 @@ export const SW_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.site.loadingBaysAreAWhole': 'Gati za kupakia ni nambari kamili kuanzia 1 hadi 50',
   'refuse.site.goodsAreReceivedAtA': 'Bidhaa hupokelewa mahali pako mwenyewe — si bandarini wala mahali pa kuondolea mizigo forodhani',
   'refuse.site.doesNotReceiveGoodsThrough': '{name} haipokei bidhaa kupitia SeeBuyGet: ifungue kwanza',
+  'refuse.site.aPlaceKeepsAtMostClosedDays': 'Mahali huweka siku zisizozidi {max} za kufungwa moja moja. Ondoa zile ambazo hazihitajiki tena.',
   'refuse.site.noSuchPlaceOnYour': 'Hakuna mahali kama hapo kwenye orodha yako',
   'refuse.tote.noSuchBag': 'Hakuna mfuko kama huo',
   'refuse.tote.bagIsMustBeEmpty': 'Mfuko {code} uko {status}, lazima uwe mtupu/huru ili upangiwe',

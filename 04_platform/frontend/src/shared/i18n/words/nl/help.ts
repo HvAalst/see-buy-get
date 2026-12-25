@@ -285,7 +285,7 @@ export const words: Record<string, string> = {
   "help.business-check.title": "Hoe SeeBuyGet een bedrijf controleert",
   "help.business-check.summary": "Een bedrijf werkt vanaf het moment dat het is ingesteld. Het wordt aan anderen getoond — een openbare pagina, een plek in de agentenzoeker — zodra twee medewerkers van SeeBuyGet het hebben gecontroleerd.",
   "help.business-check.step1": "Bij het aanmelden, direct nadat het bedrijf is opgeslagen: het inschrijvingsbewijs, dan het ID van de persoon die namens het bedrijf spreekt — elk met “Maak een foto” of “Kies een foto of PDF” — dan “Vraag SeeBuyGet ons te controleren”. Elk daarvan kan wachten.",
-  "help.business-check.step2": "Voor later bewaard? Het startscherm houdt “De controle van SeeBuyGet” bij: dezelfde twee knoppen voor elk papier, dan “Vraag SeeBuyGet ons te controleren”.",
+  "help.business-check.step2": "Voor later bewaard? Het startscherm houdt “De controle van SeeBuyGet” bij in een vak met één knop, “Voeg je papieren toe”. Die opent de twee papieren: dezelfde twee knoppen voor elk papier, dan “Vraag SeeBuyGet ons te controleren”.",
   "help.business-check.step3": "Geweigerd? Het bedrijf leest de reden in zijn app en per e-mail, zet het recht, stuurt beide stukken opnieuw en vraagt het opnieuw.",
   "help.electronic-note.title": "Hoe de elektronische vrachtbrief werkt",
   "help.electronic-note.summary": "Elke lading draagt zijn vrachtbrief elektronisch. Daarmee komen de afzender, de vervoerder en de ontvanger deze procedures overeen: hoe hij wordt opgemaakt en overgedragen, hoe hij blijft zoals hij is ondertekend, wie hem leest, hoe de aflevering wordt bevestigd, hoe er iets aan wordt toegevoegd, en hoe hij door papier wordt vervangen.",

@@ -270,7 +270,7 @@ export class ConsignmentNoteService implements OnModuleInit {
     const carriage = this.carriageOf(f, opts.consignee);
     const attempts = (f.deliveryAttempts ?? []).map((a) => {
       const where = positionWords(a.position, a.at, 'the place of delivery');
-      return `Delivery attempted ${when(a.at)}: ${a.outcome === 'absent' ? 'nobody to receive the goods' : a.outcome === 'refused' ? 'the receiver refused the goods' : 'the place could not be reached'}${a.note ? ` — ${a.note}` : ''}${where ? `. ${where}` : ''}`;
+      return `Delivery attempted ${when(a.at)}: ${a.outcome === 'absent' ? 'nobody to receive the goods' : a.outcome === 'refused' ? 'the receiver refused the goods' : 'the place could not be reached'}${a.note ? ` — ${a.note}` : ''}${doorWords(a.door)}${where ? `. ${where}` : ''}`;
     });
     // 2026-11-10 — where the driver's phone was at each handover, said where its place is.
     const takenWhere = positionWords(f.loadSafety?.position, f.pickedUpAt);
@@ -787,4 +787,14 @@ function breachLine(r: { celsius: number; at: string; receivedAt?: string } | un
 
 function noSignal(receivedAt: string | undefined): string {
   return receivedAt ? `; done with no signal on the driver's phone, which dated it, and received by SeeBuyGet on ${receivedAt.slice(0, 16).replace('T', ' at ')} UTC` : '';
+}
+
+/**
+ * 2026-12-25 — Box 24, an attempt at the door of a receiving place: whether the driver was there inside the hours the place keeps
+ * for receiving goods, with that day's hours. Nothing where the place keeps none.
+ */
+export function doorWords(door: { inside: boolean; from?: string; to?: string } | undefined): string {
+  if (!door) return '';
+  const hours = door.from && door.to ? ` (${door.from}–${door.to} that day)` : door.inside ? '' : ' (closed that day)';
+  return `. The driver was there ${door.inside ? 'inside' : 'outside'} the receiving hours the place keeps${hours}`;
 }

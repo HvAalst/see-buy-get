@@ -69,15 +69,18 @@ export class InboundController {
   }
 
   /**
-   * 2026-12-25 — WHEN GOODS ARE RECEIVED at one of its receiving points, day by day; `null` clears them (any hour). Read by whoever
+   * 2026-12-25 — WHEN GOODS ARE RECEIVED at one of its receiving points, day by day; `null` clears them (any hour). With them, the
+   * single days it takes nothing (a holiday): the whole list, or left out to keep the days as they are. Read by whoever
    * holds the place's code, and by the carrier bringing a load there. One of its people; a viewer changes nothing.
    */
   @Roles('business')
   @Post('business/me/receiving/:siteId/hours')
   setHours(@Param('siteId') siteId: string, @Body() dto: ReceivingHoursDto, @Actor() actor: IntrospectionResult): ReceivingPointView {
     const acting = this.own(actor);
-    this.sites.setReceivingHours(acting.entity.entityId, siteId, dto.hours ?? null, acting.member.name);
-    return this.pointOf(acting.entity.entityId, siteId);
+    this.sites.setReceivingHours(acting.entity.entityId, siteId, dto.hours ?? null, acting.member.name, Date.now(), dto.closedDays);
+    // Loads already booked for a day it now keeps closed: their senders are told at once, and its own people how many.
+    const booked = this.inbound.doorChanged(siteId);
+    return { ...this.pointOf(acting.entity.entityId, siteId), ...(booked ? { bookedClosed: booked } : {}) };
   }
 
   /** No longer receive at a place through SeeBuyGet: its code names nothing; what was already sent stays coming. */

@@ -214,6 +214,7 @@ export const EN_REFUSALS_COUNTERS = {
   'refuse.site.loadingBaysAreAWhole': 'Loading bays are a whole number from 1 to 50',
   'refuse.site.goodsAreReceivedAtA': 'Goods are received at a place of your own — not at a port or a place of clearance',
   'refuse.site.doesNotReceiveGoodsThrough': '{name} does not receive goods through SeeBuyGet: open it first',
+  'refuse.site.aPlaceKeepsAtMostClosedDays': 'A place keeps at most {max} single closed days. Take away the ones no longer needed.',
   'refuse.site.noSuchPlaceOnYour': 'No such place on your list',
   'refuse.tote.noSuchBag': 'No such bag',
   'refuse.tote.bagIsMustBeEmpty': 'Bag {code} is {status}, must be empty/free to assign',

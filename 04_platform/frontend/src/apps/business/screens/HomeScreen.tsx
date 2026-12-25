@@ -1,8 +1,6 @@
-import { ctag, type CtagTone } from '../../../shared/ui/ctag';
-import { Abbreviated } from '../../../shared/ui/Abbr';
-import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
+import { ctag } from '../../../shared/ui/ctag';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { Button, Icon } from '../../../shared/ui';
+import { Button, Icon, Sheet } from '../../../shared/ui';
 import type { LessonAsk } from '../../../shared/learn/LearnPlayer';
 import { LearnSheet } from '../../../shared/learn/LearnSheet';
 import { addPictureGroup } from '../../../shared/learn/pictures';
@@ -12,44 +10,25 @@ import { publicPageUrl } from '../../../lib/sbg/config';
 import { DOCUMENT_LABEL, type CompanyDocument } from '../../tower/company';
 import type { BusinessClient, BusinessView } from '../api';
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
-import { uploadHint } from '../../../shared/upload';
-import { quoteWho } from '../../../shared/quote';
 import { checkStep, mayManage, sectionsFor, type Section } from '../logic';
 import type { BusinessActions } from '../useBusinessApp';
 import { CHECK_LABEL } from './ChooseScreen';
-import { PaperAdded, PaperPicker, type PaperReady } from './PaperPicker';
+import { CheckBox, CheckPapers, STEP_TEXT, checkTone, type CheckPaper } from './BusinessCheck';
+import type { PaperReady } from './PaperPicker';
 
 // The pictures of the Business app's lessons: fetched when a page of a lesson first shows one, never at the start.
 addPictureGroup('business', () => import('../../../shared/learn/pictures/business'));
-
-/** The two papers the check is made from, in the order a business usually has them to hand. */
-const CHECK_PAPERS = ['certificate_of_incorporation', 'representative_id'] as const;
-
-const STEP_TEXT: Record<ReturnType<typeof checkStep>, MessageKey> = {
-  papers: 'business.home.step.papers',
-  ask: 'business.home.step.ask',
-  waiting: 'business.home.step.waiting',
-  refused: 'business.home.step.refused',
-  done: 'business.home.step.done',
-};
-
-// `declared` is a paper one of OUR companies put on its own record; a customer's business never has one, and the
-// tables still name it so that no status a paper can have is drawn as nothing.
-const STATUS_TONE: Record<CompanyDocument['status'], CtagTone> = { awaiting_verification: 'info', verified: 'ok', rejected: 'warn', superseded: 'quiet', declared: 'ok', struck: 'warn' };
-const STATUS_LABEL: Record<CompanyDocument['status'], MessageKey> = {
-  awaiting_verification: 'business.paper.awaiting',
-  verified: 'business.paper.verified',
-  declared: 'business.paper.declared',
-  struck: 'business.paper.struck',
-  rejected: 'business.paper.rejected',
-  superseded: 'business.paper.superseded',
-};
 
 /**
  * THE OVERVIEW — where the check stands, what it needs from them, and the way into the work.
  *
  * The check leads until the business is verified, because it is the one thing only they can move: two papers, then
  * a request. Once verified the panel shrinks to a line and the work takes the top.
+ *
+ * 2026-12-25 — until then it is ONE BOX with one button, and the papers are in a sheet that button opens (the owner: "Hide
+ * this in a slide up and on the home page put a warning in colored box with a CTA"): the two papers and their four buttons
+ * filled the start screen above the work. What is typed and added stays here, in the screen, so a camera that comes back
+ * finds the sheet as it left it.
  */
 export function HomeScreen({ business, actions, client, lessonAsk = null }: { business: BusinessView; actions: BusinessActions; client: BusinessClient | null; lessonAsk?: LessonAsk | null }) {
   const t = useT();
@@ -59,7 +38,9 @@ export function HomeScreen({ business, actions, client, lessonAsk = null }: { bu
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A paper added on this visit, to be seen: the photo small, or a PDF's name (2026-11-02).
-  const [added, setAdded] = useState<Partial<Record<(typeof CHECK_PAPERS)[number], { name: string; preview?: string }>>>({});
+  const [added, setAdded] = useState<Partial<Record<CheckPaper, { name: string; preview?: string }>>>({});
+  // 2026-12-25 — the papers, in their sheet: opened by the box's one button.
+  const [checkOpen, setCheckOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!client) return;
@@ -77,7 +58,7 @@ export function HomeScreen({ business, actions, client, lessonAsk = null }: { bu
    * whatever stops it — this phone, the server, the signal — is said in words. The picker (PaperPicker) reads it and says
    * what this phone refused; what the server or the signal refused is said here.
    */
-  const upload = async (kind: (typeof CHECK_PAPERS)[number], { file, dataUrl }: PaperReady) => {
+  const upload = async (kind: CheckPaper, { file, dataUrl }: PaperReady) => {
     if (!client) return;
     setBusy(kind);
     setError(null);
@@ -102,10 +83,11 @@ export function HomeScreen({ business, actions, client, lessonAsk = null }: { bu
     setBusy(null);
     if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     actions.setBusiness(r.data);
+    // Asked: the sheet has done its work, and the box now says SeeBuyGet has it.
+    setCheckOpen(false);
     actions.say(t('business.home.asked'));
   };
 
-  const current = (kind: string) => (papers ?? []).find((d) => d.kind === kind && d.status !== 'superseded');
   const work = sectionsFor(business.activities, false, business.appointedOn ?? []).filter((s) => s === 'loads' || s === 'runs' || s === 'clients' || s === 'imports' || s === 'yard');
 
   return (
@@ -119,73 +101,29 @@ export function HomeScreen({ business, actions, client, lessonAsk = null }: { bu
         <p class="cons__lede">{t('business.home.lede', { country: business.country, reg: business.registrationNo })}</p>
       </header>
 
-      <section class={`cons__panel biz-check biz-check--${step}`}>
-        <div class="cons__panelhead">
-          <span class="cons__panelt">{t('business.home.checkTitle')}</span>
-          <span class={ctag(step === 'done' ? 'ok' : business.check.state === 'refused' ? 'warn' : step === 'waiting' ? 'info' : 'quiet')}>{t(CHECK_LABEL[business.check.state])}</span>
-        </div>
-        <p class="cons__lede">{t(STEP_TEXT[step])}</p>
-        {/* 2026-12-15 — a refusal deletes the papers it was sent with, so the step is "papers" again: the reason stays in view. */}
-        {business.check.state === 'refused' && business.check.reason ? (
-          <p class="cons__caveat">
-            <Icon name="warning" size={16} />
-            <span>{t('business.home.refusedBecause', { reason: business.check.reason })}</span>
-          </p>
-        ) : null}
-        {step === 'done' && business.handle ? (
-          <p class="chint">
-            <a href={publicPageUrl(business.handle) ?? undefined} target="_blank" rel="noopener noreferrer">
-              {t('business.home.page', { handle: business.handle })}
-            </a>
-          </p>
-        ) : null}
-
-        {step !== 'done' ? (
-          <div class="cdocs biz-papers">
-            {CHECK_PAPERS.map((kind) => {
-              const doc = current(kind);
-              return (
-                <div class="cdoc" key={kind}>
-                  <span class="cdoc__tile" aria-hidden="true">{doc ? <Icon name="check" size={16} /> : <Icon name="info" size={16} />}</span>
-                  <span class="cdoc__body">
-                    <span class="cdoc__name">{t(DOCUMENT_LABEL[kind])}</span>
-                    <span class="cdoc__meta">
-                      {doc ? (
-                        <>
-                          <span class={ctag(STATUS_TONE[doc.status])}>{t(STATUS_LABEL[doc.status])}</span>{' '}
-                          {doc.status === 'rejected' && doc.rejectionReason ? doc.rejectionReason : t('business.paper.added', { who: quoteWho(doc.uploadedBy, doc.uploadedByStaff, t), when: doc.uploadedAt.slice(0, 10) })}
-                        </>
-                      ) : (
-                        t(kind === 'representative_id' ? 'business.paper.idHint' : 'business.paper.certHint')
-                      )}
-                    </span>
-                    {added[kind] && doc ? <PaperAdded name={added[kind]!.name} preview={added[kind]!.preview} /> : null}
-                  </span>
-                  {/* 2026-11-02 — by camera, or a photo or PDF from the phone: two buttons, where one small "Add" opened
-                      only the Files app on most Androids. */}
-                  {owner ? (
-                    <span class="cdoc__acts">
-                      <PaperPicker paper={t(DOCUMENT_LABEL[kind])} small hint={false} primary={!doc} working={busy === kind} disabled={busy !== null && busy !== kind} onReady={(ready) => upload(kind, ready)} />
-                    </span>
-                  ) : null}
-                </div>
-              );
-            })}
+      {step === 'done' ? (
+        <section class="cons__panel">
+          <div class="cons__panelhead">
+            <span class="cons__panelt">{t('business.home.checkTitle')}</span>
+            <span class={ctag(checkTone(step, business.check.state))}>{t(CHECK_LABEL[business.check.state])}</span>
           </div>
-        ) : null}
-
-        {step !== 'done' && owner ? <p class="chint">{uploadHint('document')}</p> : null}
-        {step !== 'done' && owner ? <BsnCoverNote look="console" country={business.country} /> : null}
-        {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
-        {(step === 'ask' || step === 'refused') && owner ? (
-          <div class="twr-panelend">
-            <button type="button" class="cbtn cbtn--primary" disabled={busy !== null} onClick={() => void ask()}>
-              {t(step === 'refused' ? 'business.home.askAgain' : 'business.home.ask')}
-            </button>
-          </div>
-        ) : null}
-        {step !== 'done' && !owner ? <p class="chint">{t('business.home.ownerDoes')}</p> : null}
-      </section>
+          <p class="cons__lede">{t(STEP_TEXT[step])}</p>
+          {business.handle ? (
+            <p class="chint">
+              <a href={publicPageUrl(business.handle) ?? undefined} target="_blank" rel="noopener noreferrer">
+                {t('business.home.page', { handle: business.handle })}
+              </a>
+            </p>
+          ) : null}
+        </section>
+      ) : (
+        <>
+          <CheckBox business={business} step={step} owner={owner} onOpen={() => setCheckOpen(true)} />
+          <Sheet open={checkOpen} onClose={() => setCheckOpen(false)} title={t('business.home.checkTitle')}>
+            <CheckPapers business={business} step={step} owner={owner} papers={papers ?? []} added={added} busy={busy} error={error} onUpload={upload} onAsk={() => void ask()} />
+          </Sheet>
+        </>
+      )}
 
       <section class="cons__panel">
         <div class="cons__panelhead">

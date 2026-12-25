@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
-import { baysOf, hoursLine, loadsLine, pointOf, shiftDay, useLines, WEEK, weekdayOf, weekEnding, weekForm } from './sites';
+import { baysOf, CLOSED_DAYS_SAID, closedDaysLine, dayShortDate, hoursLine, loadsLine, pointOf, shiftDay, useLines, WEEK, weekdayOf, weekEnding, weekForm } from './sites';
 
 const none = { vehicles: 1, daysOut: 0, daysOffRoad: 0, daysIdle: 0, shifts: 0, hoursOnShift: 0, loads: 0, kgDelivered: 0, loadedKm: 0, emptyKm: 0, runs: 0, runKg: 0 };
 
@@ -28,6 +28,25 @@ describe('a fleet’s sites, in words', () => {
     expect(loadsLine({ loadingBays: 2, hours: { mon: day } }, t)).toBe('Loading: 2 bays · Sun closed · Mon 06:00–18:00 · Tue–Sat closed');
     expect(loadsLine({ loadingBays: 1 }, t)).toBe('Loading: 1 bay');
     expect(loadsLine({}, t)).toBeNull();
+  });
+
+  it('2026-12-25 — says the single days a place takes no goods in one line: the nearest named, the rest counted, none where it keeps none', () => {
+    // The weekday, the day and the month, as the reader's language writes them; the same date wherever it is read.
+    const d = dayShortDate;
+    expect(d('2027-01-01')).toMatch(/Fri/);
+    expect(d('2027-01-01')).toMatch(/Jan/);
+    expect(d('2027-01-01')).toMatch(/\b1\b/);
+    expect(d('2027-01-01')).not.toMatch(/2027/);
+    expect(closedDaysLine(undefined, t)).toBeNull();
+    expect(closedDaysLine([], t)).toBeNull();
+    expect(closedDaysLine(['2027-01-01'], t)).toBe(`Closed on ${d('2027-01-01')}`);
+    expect(closedDaysLine(['2026-12-25', '2027-01-01'], t)).toBe(`Closed on ${d('2026-12-25')}, ${d('2027-01-01')}`);
+    expect(CLOSED_DAYS_SAID).toBe(4);
+    const many = ['2027-01-01', '2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08'];
+    const four = many.slice(0, 4).map(d).join(', ');
+    expect(closedDaysLine(many.slice(0, 4), t)).toBe(`Closed on ${four}`);
+    expect(closedDaysLine(many.slice(0, 5), t)).toBe(`Closed on ${four} and 1 more day`);
+    expect(closedDaysLine(many, t)).toBe(`Closed on ${four} and 2 more days`);
   });
 
   it('holds hours and bays as the office types them: a site with no hours starts every day open, blank bays are not counted', () => {

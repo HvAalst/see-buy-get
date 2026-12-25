@@ -213,6 +213,7 @@ export const FR_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.site.loadingBaysAreAWhole': 'Les quais de chargement sont un nombre entier de 1 à 50',
   'refuse.site.goodsAreReceivedAtA': 'Les marchandises sont reçues dans un lieu qui vous appartient — pas dans un port ni dans un lieu de dédouanement',
   'refuse.site.doesNotReceiveGoodsThrough': '{name} ne reçoit pas de marchandises par SeeBuyGet : ouvrez-le d’abord',
+  'refuse.site.aPlaceKeepsAtMostClosedDays': 'Un lieu garde au plus {max} jours de fermeture isolés. Retirez ceux qui ne sont plus nécessaires.',
   'refuse.site.noSuchPlaceOnYour': 'Aucun lieu de ce type sur votre liste',
   'refuse.tote.noSuchBag': 'Aucun sac de ce type',
   'refuse.tote.bagIsMustBeEmpty': 'Le sac {code} est {status}, il doit être vide/libre pour être attribué',

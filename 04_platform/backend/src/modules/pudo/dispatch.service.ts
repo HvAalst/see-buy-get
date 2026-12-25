@@ -91,10 +91,9 @@ import { LoadPassageService, viewOf as passageView } from './load-passage.servic
 import type { LoadArrival, LoadCrossing, LoadPassageView, PassageKind, PassageRecorded } from './load-passage.types';
 import { LoadSealService } from './load-seal.service';
 import { ContactCardService } from './contact-card.service';
-import { HubContactService, openNowOf } from './hub-contact.service';
+import { HubContactService } from './hub-contact.service';
 import { SiteService } from './site.service';
-import { openOn } from './fleet-site.service';
-import type { SiteWeek } from './fleet-site.types';
+import { DOOR_DAYS_AHEAD, doorAtAttempt, doorClosedDaysFrom, doorKeeps, doorOpenNow, doorShutOn, doorWindowOn, earliestToday, type DoorKept } from './receiving-door';
 import { SecurityDeclarationService } from './security-declaration.service';
 import { BagClosureService } from './bag-closure.service';
 import type { HeldByAuthority } from './load-detention.types';
@@ -3241,8 +3240,8 @@ export class DispatchService {
    * load: a door that changed its hours since the load was posted is the door the driver meets. Nothing once the place no longer
    * receives through us, or where it said none.
    */
-  doorHoursOf(f: Pick<Freight, 'receiver'>): SiteWeek | undefined {
-    return f.receiver ? this.places?.receivingHoursAt(f.receiver.siteId) : undefined;
+  doorOf(f: Pick<Freight, 'receiver'>): DoorKept | undefined {
+    return f.receiver ? this.places?.receivingDoorAt(f.receiver.siteId) : undefined;
   }
 
   /**
@@ -3250,15 +3249,12 @@ export class DispatchService {
    * window. Nothing where the order names no day, the door keeps no hours, or it is closed that day (doorClosedOn says that).
    */
   private doorWindowOf(f: Freight): DayWindow | undefined {
-    const hours = f.deliverOn ? this.doorHoursOf(f) : undefined;
-    const open = hours && f.deliverOn ? openOn(hours, f.deliverOn) : undefined;
-    return open ? { fromMin: open.fromMin, toMin: open.toMin } : undefined;
+    return f.deliverOn ? doorWindowOn(this.doorOf(f), f.deliverOn) : undefined;
   }
 
   /** …and whether the door takes no goods at all on a day: said by its own hours, never guessed where it keeps none. */
   doorClosedOn(f: Pick<Freight, 'receiver'>, day: string | undefined): boolean {
-    const hours = day ? this.doorHoursOf(f) : undefined;
-    return Boolean(hours && day && !openOn(hours, day));
+    return Boolean(day && doorShutOn(this.doorOf(f), day));
   }
 
   /**
@@ -3266,11 +3262,48 @@ export class DispatchService {
    * one clock, else the one the door's pin says (hubClockOf, as for a hub). Where no clock can be told, the hours alone.
    */
   private doorAtStop(f: Freight, now: number): DoorAtStop | undefined {
-    const hours = this.doorHoursOf(f);
-    if (!hours) return undefined;
+    const door = this.doorOf(f);
+    if (!doorKeeps(door)) return undefined;
+    const zone = this.doorClockOf(f, now);
+    const openNow = doorOpenNow(door, zone, now);
+    const closedDays = doorClosedDaysFrom(door, zone ? clockAt(now, zone).day : earliestToday(now), DOOR_DAYS_AHEAD);
+    return { ...(door.hours ? { receivingHours: door.hours } : {}), ...(closedDays.length ? { closedDays } : {}), ...(openNow ? { openNow } : {}) };
+  }
+
+  /** The door's own clock: its country's where that keeps one, else the one its pin says (hubClockOf, as for a hub). */
+  private doorClockOf(f: Freight, now: number): string | undefined {
     const country = f.destCountry ?? (f.receiver ? this.entities.find(f.receiver.entityId)?.jurisdiction : undefined);
-    const openNow = openNowOf(hours, hubClockOf(country, f.destLocation, now), now);
-    return { receivingHours: hours, ...(openNow ? { openNow } : {}) };
+    return hubClockOf(country, f.destLocation, now);
+  }
+
+  /**
+   * 2026-12-25 — A RECEIVING PLACE CHANGED WHEN IT TAKES GOODS (the weakness: "the sender only learns of it when the carrier plans
+   * that day"). Every load booked for it on a day it now keeps closed — by its week or by a single closed day — is told to its
+   * sender at once, once for a day: saving the same hours again says nothing, and a day it opens again may be told of again if
+   * it closes. Loads delivered, refused or called off are no longer anybody's to move. Answers how many loads stand so, for the
+   * place's own people to read.
+   */
+  tellDoorClosed(siteId: string, now: number = Date.now()): number {
+    const from = earliestToday(now);
+    let booked = 0;
+    for (const f of this.freights.values()) {
+      if (f.receiver?.siteId !== siteId || !f.deliverOn || f.deliverOn < from) continue;
+      if (f.status === 'delivered' || f.status === 'cancelled' || f.status === 'refused') continue;
+      if (!this.doorClosedOn(f, f.deliverOn)) {
+        if (f.doorTold) {
+          delete f.doorTold;
+          this.freights.set(f.freightId, f);
+        }
+        continue;
+      }
+      booked += 1;
+      if (f.doorTold?.day === f.deliverOn) continue;
+      f.doorTold = { day: f.deliverOn, at: new Date(now).toISOString() };
+      this.freights.set(f.freightId, f);
+      const shipperDid = this.senderDidOf(f);
+      if (shipperDid) void this.events.publish(GlosEvent.Pudo.OrderDoorClosed, { freightId: f.freightId, code: f.code, shipperDid, day: f.deliverOn, name: f.receiver.name, place: f.receiver.siteName }, { source: 'pudo' }).catch(() => undefined);
+    }
+    return booked;
   }
 
   /** The window the sender gave for delivery, if any — read through the one place that knows where it is kept. */
@@ -4482,7 +4515,9 @@ export class DispatchService {
     const at = new Date(now).toISOString();
     // 2026-11-10 — the door the driver stood at: where their phone was, and how far from the place of delivery.
     const atDoor = input.position ? positionAtAct(input.position, f.destLocation, at) : undefined;
-    f.deliveryAttempts = [...(f.deliveryAttempts ?? []), { outcome: input.outcome, ...(note ? { note: note.slice(0, 500) } : {}), at, by: driverDid, ...(atDoor ? { position: atDoor } : {}) }];
+    // 2026-12-25 — and whether that was inside the hours the place keeps for receiving goods: written now, from the door as it is kept now.
+    const doorThen = doorAtAttempt(this.doorOf(f), this.doorClockOf(f, now), now);
+    f.deliveryAttempts = [...(f.deliveryAttempts ?? []), { outcome: input.outcome, ...(note ? { note: note.slice(0, 500) } : {}), at, by: driverDid, ...(atDoor ? { position: atDoor } : {}), ...(doorThen ? { door: doorThen } : {}) }];
     // REFUSED (the user, 2026-10-27): the sender decides what happens to the goods, within REFUSAL_DECIDE_H hours — the first
     // refusal starts the clock, and a second at the same door does not restart it.
     // 2026-11-15 — no code at the door: it is sent to the receiver again (NotificationDispatcher), and the sender is asked.
@@ -4490,7 +4525,7 @@ export class DispatchService {
     if (input.outcome === 'refused' && !f.refusal) f.refusal = { at, ...(driverDid ? { by: driverDid } : {}), ...(note ? { note: note.slice(0, 500) } : {}), decideBy: new Date(now + REFUSAL_DECIDE_H * 3_600_000).toISOString() };
     this.freights.set(f.freightId, f);
     void this.events
-      .publish(GlosEvent.Pudo.FreightDeliveryFailed, { freightId: f.freightId, code: f.code, driverDid: f.claimedBy, posterDid: this.senderDidOf(f), outcome: input.outcome, note, destLabel: f.destLabel, attempts: f.deliveryAttempts.length, ...(f.refusal && !f.refusal.decision ? { decideBy: f.refusal.decideBy, pickupLabel: f.pickupLabel } : {}) }, { source: 'pudo' })
+      .publish(GlosEvent.Pudo.FreightDeliveryFailed, { freightId: f.freightId, code: f.code, driverDid: f.claimedBy, posterDid: this.senderDidOf(f), outcome: input.outcome, note, destLabel: f.destLabel, attempts: f.deliveryAttempts.length, ...(doorThen ? { door: doorThen.inside ? 'inside' : 'outside' } : {}), ...(f.refusal && !f.refusal.decision ? { decideBy: f.refusal.decideBy, pickupLabel: f.pickupLabel } : {}) }, { source: 'pudo' })
       .catch(() => undefined);
     return f;
   }

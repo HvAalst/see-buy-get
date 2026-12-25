@@ -212,6 +212,7 @@ export const AM_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.site.loadingBaysAreAWhole': 'የመጫኛ በሮች ከ1 እስከ 50 ያለ ሙሉ ቁጥር ናቸው',
   'refuse.site.goodsAreReceivedAtA': 'ዕቃዎች የሚቀበሉት በራስዎ ቦታ ነው — በወደብ ወይም በጉምሩክ ማስፈጸሚያ ቦታ አይደለም',
   'refuse.site.doesNotReceiveGoodsThrough': '{name} በSeeBuyGet በኩል ዕቃዎችን አይቀበልም፦ መጀመሪያ ይክፈቱት',
+  'refuse.site.aPlaceKeepsAtMostClosedDays': 'አንድ ቦታ ቢበዛ {max} ነጠላ የዝግ ቀናትን ይይዛል። ከእንግዲህ የማያስፈልጉትን ያስወግዱ።',
   'refuse.site.noSuchPlaceOnYour': 'በዝርዝርዎ ውስጥ እንደዚህ ያለ ቦታ የለም',
   'refuse.tote.noSuchBag': 'እንደዚህ ያለ ከረጢት የለም',
   'refuse.tote.bagIsMustBeEmpty': 'ከረጢት {code} {status} ነው፣ ለመመደብ ባዶ/ነጻ መሆን አለበት',

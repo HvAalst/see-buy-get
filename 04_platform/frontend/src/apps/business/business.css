@@ -283,6 +283,84 @@
   margin: 12px 0;
 }
 
+/* 2026-12-25 — WHAT THE BUSINESS HAS TO DO, on its start screen: one box, an icon, where it stands in words, a sentence and one
+   button. A warning wears the caveat's ground; a wait, the information ground. Never the ground alone: the icon and the words
+   say which it is. */
+.biz-attn {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--sand);
+  border-radius: var(--r-card);
+  background: var(--org-light);
+  color: var(--tx);
+}
+.biz-attn--info {
+  background: var(--blue-soft);
+  border-color: var(--blue-light);
+}
+.biz-attn__ic {
+  flex: none;
+  margin-top: 1px;
+  color: var(--warn-ink);
+}
+.biz-attn--info .biz-attn__ic {
+  color: var(--blue-dark);
+}
+.biz-attn__body {
+  min-width: 0;
+  flex: 1;
+}
+.biz-attn__t {
+  margin: 0;
+  font-weight: 700;
+  color: var(--navy);
+}
+.biz-attn__state {
+  margin-left: 8px;
+  font-weight: 600;
+  font-size: var(--c-fs-sm);
+  color: var(--warn-ink);
+}
+.biz-attn--info .biz-attn__state {
+  color: var(--blue-dark);
+}
+.biz-attn__d {
+  margin: 4px 0 0;
+  max-width: 72ch;
+}
+.biz-attn .cbtn {
+  margin-top: 12px;
+}
+
+/* 2026-12-25 — THE SINGLE DAYS A PLACE IS CLOSED, in its hours' editor: a day and its "Take away" on one line, the day
+   taking the room and the button its own width; under them the day to add, its button at the foot of the field. Narrow
+   like a knob, so a button never sits a screen's width away from the day it takes away. */
+.biz-day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 42ch;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--bd-soft);
+}
+.biz-day > .cbtn {
+  flex: none;
+}
+.biz-day--add {
+  align-items: flex-end;
+  padding: 12px 0 0;
+  border-bottom: 0;
+}
+.biz-day--add > .cfield {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
 /* A file input wearing a button: the label is the control, the input is there for the browser. */
 .biz-file {
   position: absolute;

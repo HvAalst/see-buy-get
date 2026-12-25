@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
 import { SiteWeek } from './fleet-site.types';
 import { FREIGHT_CLAIM_DECISIONS, FREIGHT_CLAIM_KINDS, FreightTrackView, ReceivingExceptionView, type FreightClaimDecision, type FreightClaimKind } from './dispatch.types';
 import { GeoPoint } from './pudo.types';
@@ -30,11 +30,17 @@ export class ReceivingPointView {
   by: string;
   /** 2026-12-25 — when goods are received here, day by day, as the business said. Absent: it said none (any hour). */
   @ApiPropertyOptional({ type: SiteWeek }) receivingHours?: SiteWeek;
+  /** 2026-12-25 — the single days still to come on which it takes nothing, whatever its week says (YYYY-MM-DD). */
+  @ApiPropertyOptional({ type: [String] }) closedDays?: string[];
+  /** Only in the answer to a change of its hours: how many loads are booked for a day it now keeps closed. Their senders are told. */
+  @ApiPropertyOptional() bookedClosed?: number;
 }
 
 /** 2026-12-25 — when goods are received at a receiving point: day by day ({ mon: { open: '08:00', close: '17:00' }, sun: null }). `null`, or nothing: any hour. */
 export class ReceivingHoursDto {
   @IsOptional() @IsObject() hours?: Record<string, { open: string; close: string } | null> | null;
+  /** The single days it takes nothing (YYYY-MM-DD), the whole list as it stands now. Left out: the days it keeps stay as they are. */
+  @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @ArrayMaxSize(400) @IsString({ each: true }) closedDays?: string[];
 }
 
 /**
@@ -46,6 +52,8 @@ export class ReceivingPointNamed {
   siteName: string;
   @ApiProperty({ type: GeoPoint }) location: GeoPoint;
   @ApiPropertyOptional({ type: SiteWeek }) receivingHours?: SiteWeek;
+  /** The single days still to come on which it takes nothing (YYYY-MM-DD). */
+  @ApiPropertyOptional({ type: [String] }) closedDays?: string[];
 }
 
 /** D9 — how the receiver closes what was still expected of a load: it came after all, or it is not coming. */

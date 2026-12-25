@@ -12,4 +12,6 @@ export const enSiteHours = {
   'fleet.sites.baysCount': '{n, plural, one {# bay} other {# bays}}',
   'fleet.sites.loadsLine': 'Loading: {what}',
   'fleet.sites.receives': 'Receives goods: {hours}',
+  'fleet.sites.closedDays': 'Closed on {days}',
+  'fleet.sites.closedDaysMore': 'Closed on {days} and {n, plural, one {# more day} other {# more days}}',
 };

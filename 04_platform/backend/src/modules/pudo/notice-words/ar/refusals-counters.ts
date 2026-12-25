@@ -213,6 +213,7 @@ export const AR_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.site.loadingBaysAreAWhole': 'أرصفة التحميل عدد صحيح من 1 إلى 50',
   'refuse.site.goodsAreReceivedAtA': 'تُستقبل البضائع في مكان خاص بك، وليس في ميناء أو مكان تخليص جمركي',
   'refuse.site.doesNotReceiveGoodsThrough': '{name} لا يستقبل بضائع عبر SeeBuyGet: افتحه أولًا',
+  'refuse.site.aPlaceKeepsAtMostClosedDays': 'يحتفظ المكان بما لا يزيد على {max} يوم إغلاق منفرد. احذف ما لم يعد لازمًا.',
   'refuse.site.noSuchPlaceOnYour': 'لا يوجد مكان كهذا في قائمتك',
   'refuse.tote.noSuchBag': 'لا يوجد كيس كهذا',
   'refuse.tote.bagIsMustBeEmpty': 'حالة الكيس {code}: {status}، ويجب أن يكون فارغًا أو متاحًا لتخصيصه',

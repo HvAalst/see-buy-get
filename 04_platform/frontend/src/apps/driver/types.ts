@@ -489,9 +489,13 @@ export interface Claimable extends PackingView {
 import type { InstructionsView } from '../../shared/instructions';
 import type { HubOpenNow, HubReachView, HubWeek } from '../../shared/hubReach';
 
-/** 2026-12-25 — the door a load is brought to, as its receiver said: when goods are received there, and whether it is open now on its own clock. */
+/**
+ * 2026-12-25 — the door a load is brought to, as its receiver said: when goods are received there, the single days in the next two
+ * weeks it takes nothing whatever its week says, and whether it is open now on its own clock. A door may keep closed days and no week.
+ */
 export interface DoorAtStop {
-  receivingHours: HubWeek;
+  receivingHours?: HubWeek;
+  closedDays?: string[];
   openNow?: HubOpenNow;
 }
 import type { DeskNumber, HeldByAuthorityView } from '../../shared/heldByAuthority';

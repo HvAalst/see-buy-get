@@ -349,6 +349,7 @@ export const enHelpApp = {
   'help.business-coming-in.note3': 'Why no price: what your supplier pays its carrier is between them, unless your trade term makes the carriage yours. The code shows a supplier the place and its receiving hours, and nothing else of yours.',
   // 2026-12-25 — when goods are received at a place: the business's own word, read by the supplier and the driver.
   'help.business-coming-in.note4': 'Receiving hours: “Set receiving hours” on a place that receives says when goods are received there, day by day. Your supplier reads them when it types the code, the driver reads them on the load with whether the place is open now, and a carrier’s plan for the day goes for them. No order can be placed for a day the place is closed. With no hours said, a driver may come at any hour.',
+  'help.business-coming-in.note5': 'Closed days: under the hours, “Single days it is closed” takes a public holiday or a stock count — a day the week says is open, and it is not. No order can be placed for it. A supplier whose load is already booked for a day you close, by a closed day or by a change of hours, is told at once, and you read how many loads that is.',
   'help.business-screens.title': 'Show your loads on a television',
   'help.business-screens.summary': 'A television or a computer on the wall, at your dock or in your office, shows the loads coming to you and leaving you, by itself. Nobody signs in on it.',
   'help.business-screens.step1': 'On the television, open its internet browser and go to seebuyget.com/tv. It shows a square code, with eight letters and digits under it. Save the page as a bookmark, so next time it opens with one press.',
@@ -589,6 +590,7 @@ export const enHelpApp = {
   'help.sender-instructions.note1': 'Instructions are for the door, not for money — the price is agreed on the load itself. The tracking link never shows them, and never the contact’s phone.',
   // 2026-12-25 — the door's own receiving hours, where its business keeps them.
   'help.sender-instructions.note2': 'Where a load goes to a business that keeps receiving hours, the load also says when that place receives goods, and whether it is open now. The driver reads it before taking the load and on the way; the sender reads the same hours when it types the place’s code. They are the receiving business’s own word, set in its Business app.',
+  'help.sender-instructions.note3': 'When a driver cannot hand a load over at a place that keeps receiving hours, the record also says whether the driver was there inside or outside those hours: in the notice the sender gets, and in box 24 of the consignment note. It is written at that moment, so a later change of hours does not rewrite it.',
   // freight-tracking
   'help.freight-tracking.title': 'Track a load and rate the driver',
   'help.freight-tracking.summary': 'Every load has a tracking link — the same code the consignment note carries as a QR. Whoever holds it sees where the load is, who is carrying it, the day it is expected where it was ordered for one, and who signed for it — and nothing else. After delivery the shop that posted the load rates the driver.',

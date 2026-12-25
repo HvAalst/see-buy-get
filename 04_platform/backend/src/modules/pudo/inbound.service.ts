@@ -18,6 +18,7 @@ import { ownPackingListOf } from './own-packing-list';
 import { exceptionViewsOf, stillExpectedOf } from './receiving';
 import { day, noticeOf, number, said, type Said } from './notice-words/say';
 import { Site, SiteService } from './site.service';
+import { earliestToday } from './receiving-door';
 import { refused } from './notice-words/refuse';
 
 /** How long a load that has arrived, or was withdrawn, stays on the list after its day: a fortnight. */
@@ -83,7 +84,15 @@ export class InboundService implements OnModuleInit {
   named(code: string): ReceivingPointNamed | undefined {
     const site = this.sites.byReceivingCode(code);
     const entity = site ? this.entities.find(site.entityId) : undefined;
-    return site && entity ? { name: entity.name, siteName: site.name, location: { lat: site.location.lat, lng: site.location.lng }, ...(site.receivingHours ? { receivingHours: site.receivingHours.hours } : {}) } : undefined;
+    return site && entity ? { name: entity.name, siteName: site.name, location: { lat: site.location.lat, lng: site.location.lng }, ...(site.receivingHours ? { receivingHours: site.receivingHours.hours } : {}), ...closedDaysShown(site) } : undefined;
+  }
+
+  /**
+   * 2026-12-25 — A RECEIVING POINT CHANGED WHEN IT TAKES GOODS: every load already booked for a day it now keeps closed is told to
+   * its sender at once (the weakness: the sender only learned of it when the carrier planned that day). How many there are.
+   */
+  doorChanged(siteId: string): number {
+    return this.dispatch.tellDoorClosed(siteId);
   }
 
   /**
@@ -297,7 +306,13 @@ function foundSaid(list: ReadonlyArray<{ kind: 'short' | 'over' | 'damaged' | 'w
 }
 
 function pointOf(site: Site): ReceivingPointView {
-  return { siteId: site.siteId, name: site.name, location: { lat: site.location.lat, lng: site.location.lng }, code: site.receiving!.code, since: site.receiving!.since, by: site.receiving!.by, ...(site.receivingHours ? { receivingHours: site.receivingHours.hours } : {}) };
+  return { siteId: site.siteId, name: site.name, location: { lat: site.location.lat, lng: site.location.lng }, code: site.receiving!.code, since: site.receiving!.since, by: site.receiving!.by, ...(site.receivingHours ? { receivingHours: site.receivingHours.hours } : {}), ...closedDaysShown(site) };
+}
+
+/** The single days a place keeps closed that are still to come: what its own people, and whoever holds its code, are shown. */
+function closedDaysShown(site: Site, now = Date.now()): { closedDays?: string[] } {
+  const days = (site.receivingClosedDays?.days ?? []).filter((d) => d >= earliestToday(now));
+  return days.length ? { closedDays: days } : {};
 }
 
 function isDone(f: Freight): boolean {

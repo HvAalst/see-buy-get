@@ -9,4 +9,6 @@ export const words: Record<string, string> = {
   "fleet.sites.baysCount": "{n, plural, one {رصيف واحد} two {رصيفان} few {# أرصفة} many {# رصيفًا} other {# رصيف}}",
   "fleet.sites.loadsLine": "التحميل: {what}",
   "fleet.sites.receives": "يستلم البضائع: {hours}",
+  "fleet.sites.closedDays": "مغلق في {days}",
+  "fleet.sites.closedDaysMore": "مغلق في {days} و{n, plural, one {يوم آخر} two {يومين آخرين} few {# أيام أخرى} many {# يومًا آخر} other {# يوم آخر}}",
 };

@@ -1169,6 +1169,28 @@ describe('NotificationDispatcher — FP3b: the sender whose load could not be de
     expect(inbox).toHaveLength(1);
     expect(inbox[0]).toMatchObject({ kind: 'freight_problem', title: 'Load FRT-007 could not be delivered' });
     expect(inbox[0].body).toContain('nobody was there to receive it — "Gate locked". The driver still has the goods.');
+    // The place keeps no receiving hours: nothing is said of them.
+    expect(inbox[0].body).not.toContain('receiving hours');
+  });
+
+  it('2026-12-25 — says whether the driver was there inside or outside the receiving hours the place keeps, where it keeps them', async () => {
+    const { events, notifications } = harness({});
+    await events.publish(GlosEvent.Pudo.FreightDeliveryFailed, { freightId: 'frt_9', code: 'FRT-009', posterDid: 'did:shop:p', outcome: 'absent', destLabel: 'Riverside Corner', attempts: 1, door: 'outside' });
+    await events.publish(GlosEvent.Pudo.FreightDeliveryFailed, { freightId: 'frt_10', code: 'FRT-010', posterDid: 'did:shop:q', outcome: 'refused', destLabel: 'Riverside Corner', attempts: 1, door: 'inside', decideBy: '2026-10-29T08:00:00.000Z', pickupLabel: 'Depot' });
+    expect(notifications.inboxFor('did:shop:p')[0].body).toContain('Riverside Corner (outside the receiving hours the place keeps)');
+    expect(notifications.inboxFor('did:shop:q')[0].body).toContain('The driver was at Riverside Corner (inside the receiving hours the place keeps) and the receiver refused it');
+  });
+
+  it('2026-12-25 — tells the shipper at once that the place its load goes to takes no goods on the load’s day; the notice opens the load', async () => {
+    const { events, notifications } = harness({});
+    await events.publish(GlosEvent.Pudo.OrderDoorClosed, { freightId: 'frt_12', code: 'FRT-012', shipperDid: 'did:shop:p', day: '2027-01-01', name: 'Duka Wholesale', place: 'Duka goods-in' });
+    const inbox = notifications.inboxFor('did:shop:p');
+    expect(inbox).toHaveLength(1);
+    expect(inbox[0]).toMatchObject({ kind: 'order_left_out', data: { freightId: 'frt_12' } });
+    expect(inbox[0].link).toBe('/?load=frt_12');
+    expect(inbox[0].title).toBe('Load FRT-012: Duka goods-in receives no goods on 2027-01-01');
+    expect(inbox[0].body).toBe('Duka Wholesale now keeps Duka goods-in closed for goods on 2027-01-01, the day load FRT-012 must arrive. Agree another day with them and with your carrier: a driver who comes that day finds the door closed.');
+    // Once for a day is the dispatch service's own word (tellDoorClosed): what it publishes is said, each time.
   });
 
   it('tells the sender of goods refused at the door that it decides where they go, and by when — with no answer, back at its cost', async () => {

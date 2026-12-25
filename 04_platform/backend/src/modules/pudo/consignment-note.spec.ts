@@ -167,6 +167,13 @@ describe('the consignment note', () => {
     freights.fr_1 = base({ status: 'in_transit', pickedUpAt: '2026-09-14T09:00:00Z', deliveryAttempts: [{ outcome: 'absent', note: 'Gate locked', at: '2026-09-14T11:00:00Z', by: 'did:drv:amos' }] });
     const n = service.build(freights.fr_1);
     expect(n.attempts).toEqual(['Delivery attempted 14 Sep 2026, 11:00 UTC: nobody to receive the goods — Gate locked']);
+    // 2026-12-25 — where the place keeps receiving hours, the attempt says whether the driver was there inside them, with that day's hours.
+    const attemptAt = (door: { inside: boolean; from?: string; to?: string }) =>
+      service.build(base({ status: 'in_transit', pickedUpAt: '2026-09-14T09:00:00Z', deliveryAttempts: [{ outcome: 'absent', at: '2026-09-14T11:00:00Z', by: 'did:drv:amos', door }] })).attempts[0];
+    expect(attemptAt({ inside: true, from: '08:00', to: '17:00' })).toBe('Delivery attempted 14 Sep 2026, 11:00 UTC: nobody to receive the goods. The driver was there inside the receiving hours the place keeps (08:00–17:00 that day)');
+    expect(attemptAt({ inside: false, from: '08:00', to: '10:00' })).toBe('Delivery attempted 14 Sep 2026, 11:00 UTC: nobody to receive the goods. The driver was there outside the receiving hours the place keeps (08:00–10:00 that day)');
+    expect(attemptAt({ inside: false })).toBe('Delivery attempted 14 Sep 2026, 11:00 UTC: nobody to receive the goods. The driver was there outside the receiving hours the place keeps (closed that day)');
+    expect(attemptAt({ inside: true })).toBe('Delivery attempted 14 Sep 2026, 11:00 UTC: nobody to receive the goods. The driver was there inside the receiving hours the place keeps');
     const html = service.htmlFor(n);
     expect(n.reservations).toContain(n.attempts[0]); // box 18 keeps it after delivery too
     expect(html).toContain('Gate locked');

@@ -16,7 +16,7 @@ import type { ContractRef } from './carriage-contract.types';
 import { DispatchService } from './dispatch.service';
 import type { Freight, InboundReceiver } from './dispatch.types';
 import { SiteService } from './site.service';
-import { openOn } from './fleet-site.service';
+import { doorShutOn } from './receiving-door';
 import { EntityService } from '../../foundation/entity/entity.service';
 import type { RegisterFreightDto } from './pudo.dto';
 import { countryNear } from './geo-gazetteer';
@@ -113,8 +113,9 @@ export class LoadPostingService {
     }
     // 2026-12-25 — ORDERED FOR A DAY ITS DOOR TAKES NOTHING, by the receiving hours its receiver keeps there: refused here, in words,
     // before the load exists — its carrier's plan would leave it out for the same reason, and a driver would stand at a closed door.
-    const doorHours = receiving && deliverOn && isDay(deliverOn) ? this.sites?.receivingHoursAt(receiving.receiver.siteId) : undefined;
-    if (receiving && deliverOn && doorHours && !openOn(doorHours, deliverOn)) {
+    // By its week, or by a single day it keeps closed (a holiday).
+    const door = receiving && deliverOn && isDay(deliverOn) ? this.sites?.receivingDoorAt(receiving.receiver.siteId) : undefined;
+    if (receiving && deliverOn && door && doorShutOn(door, deliverOn)) {
       throw refused('INVALID_INPUT', said('refuse.loadPosting.doorClosedThatDay', { name: receiving.name, place: receiving.siteName, day: deliverOn }), { field: 'deliverOn' });
     }
     // GS1 — a business posting its OWN goods gives its packages SSCCs under its prefix, when it holds one. Asked before

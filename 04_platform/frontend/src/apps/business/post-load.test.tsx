@@ -6,6 +6,7 @@ import { t } from '../../shared/i18n';
 import type { BusinessView, CarriageContract, Client, NewLoad } from './api';
 import { COLD_NATURES, isColdNature, isDangerousNature, loadGaps, nextDay, orderableContracts, type LoadForm } from './logic';
 import { NATURES } from '../agent/logic';
+import { dayShortDate } from '../fleet/sites';
 import {
   DRAFT_KEEP_MS,
   EMPTY_POST,
@@ -904,9 +905,31 @@ describe('2026-12-25 — the hours the place it goes to receives goods', () => {
     expect(at({ step: 'carrier', form: { ...order('2026-11-08'), receivingPoint: '', toSiteId: 's2' }, toReceiver: false, receiving: null, contracts: [CONTRACT], sites: SITES })).not.toContain('data-door-closed');
   });
 
+  it('2026-12-25 — reads the single days that place is closed under its hours, and stops at one of them — with a week or with none', () => {
+    // The 9th of November 2026 is a Monday the week says is open; the place keeps it closed.
+    const HOLIDAY = { ...RECEIVING, receivingHours: HOURS, closedDays: ['2026-11-09', '2026-11-20'] } as never;
+    const route = at({ step: 'route', form: order('2026-11-09'), toReceiver: true, receiving: HOLIDAY, contracts: [CONTRACT], sites: SITES });
+    expect(route).toContain('data-door-closed-days');
+    expect(route).toContain(`Closed on ${dayShortDate('2026-11-09')}, ${dayShortDate('2026-11-20')}`);
+    expect(route).toContain(closed('Monday 2026-11-09'));
+    expect(at({ step: 'carrier', form: order('2026-11-09'), toReceiver: true, receiving: HOLIDAY, contracts: [CONTRACT], sites: SITES })).toContain(closed('Monday 2026-11-09'));
+    // Another day of that week goes through, and still reads the days.
+    const open = at({ step: 'route', form: order('2026-11-10'), toReceiver: true, receiving: HOLIDAY, contracts: [CONTRACT], sites: SITES });
+    expect(open).not.toContain('data-door-closed>');
+    expect(open).toContain('data-door-closed-days');
+    // Closed days and no week: the days are read, no hours line, and the day is stopped the same.
+    const DAYS_ONLY = { ...RECEIVING, closedDays: ['2026-11-09'] } as never;
+    const only = at({ step: 'route', form: order('2026-11-09'), toReceiver: true, receiving: DAYS_ONLY, contracts: [CONTRACT], sites: SITES });
+    expect(only).not.toContain('data-door-hours');
+    expect(only).toContain(`Closed on ${dayShortDate('2026-11-09')}`);
+    expect(only).toContain(closed('Monday 2026-11-09'));
+    // A place that keeps none shows no such line.
+    expect(at({ step: 'route', form: order('2026-11-09'), toReceiver: true, receiving: DOOR, contracts: [CONTRACT], sites: SITES })).not.toContain('data-door-closed-days');
+  });
+
   it('does not go on from the step while the day is one the door is closed: the same rule the server keeps', () => {
     const src = readFileSync(join(HERE, 'screens/PostLoad.tsx'), 'utf8');
-    expect(src).toMatch(/const doorClosed = Boolean\(contract && toReceiver && receiving && form\.deliverOn && !receivesOn\(receiving\.receivingHours, form\.deliverOn\)\);/);
+    expect(src).toMatch(/const doorClosed = Boolean\(contract && toReceiver && receiving && form\.deliverOn && !receivesOn\(receiving\.receivingHours, form\.deliverOn, receiving\.closedDays\)\);/);
     expect(src).toMatch(/if \(gaps\.length \|\| \(doorClosed && \(step === 'route' \|\| step === 'carrier'\)\)\) return;/);
   });
 });

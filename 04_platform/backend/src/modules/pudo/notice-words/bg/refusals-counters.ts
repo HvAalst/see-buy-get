@@ -212,6 +212,7 @@ export const BG_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.site.loadingBaysAreAWhole': 'Рампите за товарене са цяло число от 1 до 50',
   'refuse.site.goodsAreReceivedAtA': 'Стоките се приемат на собствено място — не на пристанище или място за митническо оформяне',
   'refuse.site.doesNotReceiveGoodsThrough': '{name} не приема стоки чрез SeeBuyGet: първо го отворете',
+  'refuse.site.aPlaceKeepsAtMostClosedDays': 'Едно място пази най-много {max} отделни затворени дни. Премахнете тези, които вече не са нужни.',
   'refuse.site.noSuchPlaceOnYour': 'Няма такова място във Вашия списък',
   'refuse.tote.noSuchBag': 'Няма такъв чувал',
   'refuse.tote.bagIsMustBeEmpty': 'Състоянието на чувал {code} е: {status} — за да бъде зададен, трябва да е празен или свободен',

@@ -230,6 +230,18 @@ export type FreightStatus = (typeof FREIGHT_STATUSES)[number];
 // 2026-11-15 — and `no_code`: the receiver does not have the delivery code (the code sent again, the sender asked to say it arrived).
 export const DELIVERY_FAILURES = ['absent', 'refused', 'unreachable', 'no_code'] as const;
 export type DeliveryFailure = (typeof DELIVERY_FAILURES)[number];
+/**
+ * 2026-12-25 — AT THE DOOR OF A RECEIVING PLACE, AT AN ATTEMPT: whether the driver was there inside the hours the place keeps for
+ * receiving goods, and that day's hours on its own clock — written at that moment, so a later change of hours cannot rewrite it.
+ * It is the fact behind who pays for goods that came back.
+ */
+export class DeliveryAttemptDoor {
+  inside!: boolean;
+  /** That day's hours (HH:MM). Absent: a day it keeps closed, or a day it takes goods at any hour. */
+  @ApiPropertyOptional() from?: string;
+  @ApiPropertyOptional() to?: string;
+}
+
 export class FreightDeliveryAttempt {
   @ApiProperty({ enum: DELIVERY_FAILURES })
   outcome: DeliveryFailure;
@@ -238,6 +250,8 @@ export class FreightDeliveryAttempt {
   by?: string;
   /** 2026-11-10 — where the driver's phone was at the door, and how far from the place of delivery. */
   @ApiPropertyOptional({ type: HandoverPosition }) position?: HandoverPosition;
+  /** 2026-12-25 — inside or outside the receiving hours the place keeps. Absent where it keeps none, or its clock cannot be said. */
+  @ApiPropertyOptional({ type: DeliveryAttemptDoor }) door?: DeliveryAttemptDoor;
 }
 
 /**
@@ -1096,6 +1110,8 @@ export class Freight {
    * has it on a vehicle, and when the order is split into loads (the plan was about the order as it was).
    */
   @ApiPropertyOptional() planLeft?: { day: string; why: PlanLeftWhy; at: string };
+  /** 2026-12-25 — its shipper was told the place it goes to takes no goods on this day: said once for a day. */
+  @ApiPropertyOptional() doorTold?: { day: string; at: string };
   /** Read at the handover and kept: when it was delivered on its carrier's clock, against the day and window asked for. */
   @ApiPropertyOptional({ type: DeliveryTiming }) deliveryTiming?: DeliveryTiming;
   /** What its shipper was last told about it running late, so that it is said once for the hour and once for the day. */
@@ -1359,11 +1375,15 @@ export class BoardMine {
 }
 
 /**
- * 2026-12-25 — THE DOOR A LOAD IS BROUGHT TO, where its receiver said when goods are received there: its hours day by day, and
- * whether it is open now on the door's own clock. Read from the receiving point as it is now, never from the load.
+ * 2026-12-25 — THE DOOR A LOAD IS BROUGHT TO, where its receiver said when goods are received there: its hours day by day, the
+ * single days still to come on which it takes nothing, and whether it is open now on the door's own clock. Read from the
+ * receiving point as it is now, never from the load.
  */
 export class DoorAtStop {
-  @ApiProperty({ type: SiteWeek }) receivingHours!: SiteWeek;
+  /** Absent where it keeps no week: any hour of a day it does not keep closed. */
+  @ApiPropertyOptional({ type: SiteWeek }) receivingHours?: SiteWeek;
+  /** The days it keeps closed, from today on (YYYY-MM-DD), the nearest first. */
+  @ApiPropertyOptional({ type: [String] }) closedDays?: string[];
   /** Absent where the door's clock cannot be told: a country of several clocks, and no pin at the door that says which. */
   @ApiPropertyOptional({ type: HubOpenNow }) openNow?: HubOpenNow;
 }

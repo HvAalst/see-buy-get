@@ -44,7 +44,8 @@ function elements(src: string, name: string): string[] {
 const ID_PHOTO = /upload\w*\(\s*'kyc_id'/;
 const EXTRA_PHOTOS: Record<string, RegExp> = {
   'apps/business/screens/ChooseScreen.tsx': /paperStep\('representative_id'\)/,
-  'apps/business/screens/HomeScreen.tsx': /CHECK_PAPERS\.map/,
+  // 2026-12-25 — the check's papers moved off the start screen into the sheet it opens, and the note went with them.
+  'apps/business/screens/BusinessCheck.tsx': /CHECK_PAPERS\.map/,
   'apps/tower/screens/FleetsPanel.tsx': /FLEET_PAPERS\.map/,
 };
 
@@ -88,8 +89,8 @@ describe('every ID number typed, and every photo of an ID, says what the country
     expect(photos.map((f) => f.name).sort()).toEqual(
       [
         'apps/agent/screens/HomeScreen.tsx',
+        'apps/business/screens/BusinessCheck.tsx',
         'apps/business/screens/ChooseScreen.tsx',
-        'apps/business/screens/HomeScreen.tsx',
         'apps/driver/screens/BadgePhotoSheet.tsx',
         'apps/driver/screens/FleetSheet.tsx',
         'apps/driver/screens/HomeScreen.tsx',

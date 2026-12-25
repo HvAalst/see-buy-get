@@ -294,4 +294,24 @@ describe('inbound: a code names the place and its receiving hours', () => {
     sites.setReceivingHours('ent_jenga', site.siteId, null, 'Otieno');
     expect(inbound.named(code)).not.toHaveProperty('receivingHours');
   });
+
+  it('2026-12-25 — says the single closed days still to come the same way; and a change of hours asks which booked loads it closes on', () => {
+    const sites = new SiteService();
+    const site = sites.declare('ent_jenga', { kind: 'delivery', name: 'Mombasa Road yard', location: YARD }, 'Amina');
+    const code = sites.openReceiving('ent_jenga', site.siteId, 'Amina').receiving!.code;
+    const asked: string[] = [];
+    const dispatch = { tellDoorClosed: (siteId: string) => (asked.push(siteId), 3) };
+    const inbound = new InboundService(dispatch as never, sites, { find: (id: string) => (id === 'ent_jenga' ? { entityId: 'ent_jenga', name: 'Jenga Builders', jurisdiction: 'KE' } : undefined) } as never, {} as never);
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    sites.setReceivingHours('ent_jenga', site.siteId, null, 'Otieno', Date.now() - 10 * 86_400_000, [day(-9), day(4), day(2)]);
+    // The day long past is said to nobody; the rest in order, to the business and to whoever holds the code — and nothing of who said them.
+    expect(inbound.named(code)).toEqual({ name: 'Jenga Builders', siteName: 'Mombasa Road yard', location: YARD, closedDays: [day(2), day(4)] });
+    expect(inbound.points('ent_jenga')).toEqual([expect.objectContaining({ siteId: site.siteId, code, closedDays: [day(2), day(4)] })]);
+    expect(inbound.points('ent_jenga')[0]).not.toHaveProperty('receivingHours');
+    sites.setReceivingHours('ent_jenga', site.siteId, HOURS, 'Otieno', Date.now(), []);
+    expect(inbound.named(code)).toEqual({ name: 'Jenga Builders', siteName: 'Mombasa Road yard', location: YARD, receivingHours: HOURS });
+    // What the route asks after it saved: the loads booked for a day now closed, at that place.
+    expect(inbound.doorChanged(site.siteId)).toBe(3);
+    expect(asked).toEqual([site.siteId]);
+  });
 });

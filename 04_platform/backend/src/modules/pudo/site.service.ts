@@ -6,6 +6,7 @@ import { GeoPoint } from './pudo.types';
 import { lookupPlace } from './geo-gazetteer';
 import { weekOf } from './fleet-site.service';
 import type { SiteWeek } from './fleet-site.types';
+import { DOOR_CLOSED_DAYS_MAX, earliestToday, type DoorKept } from './receiving-door';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 import { handOf, type FloorHand } from './hub-floor-shown';
@@ -60,6 +61,11 @@ export interface Site {
    * Absent: it said none — any hour, as before.
    */
   receivingHours?: { hours: SiteWeek; setAt: string; setBy: string };
+  /**
+   * 2026-12-25 — …AND THE SINGLE DAYS IT TAKES NOTHING, whatever its week says: a public holiday, a stocktake. Calendar days on
+   * the place's own calendar. A field of its own, like the hours, so a place that keeps no week can still close a day.
+   */
+  receivingClosedDays?: { days: string[]; setAt: string; setBy: string };
   /**
    * 2026-11-09 — THE PLACE'S GLOBAL LOCATION NUMBER, from GS1, where it has one: the company's own for its own places, the
    * port's or the yard's for theirs, as the company knows it. Printed as the place on its notes, and as the ship-to on
@@ -271,15 +277,33 @@ export class SiteService {
    * receiving point's hours. Refused before anything is written where the place does not receive through us — hours nobody is
    * shown would be a promise nobody reads. The company's own word: nobody else changes it, and nothing here is checked by us.
    */
-  setReceivingHours(entityId: string, siteId: string, hours: Record<string, { open: string; close: string } | null> | null, by: string, now = Date.now()): Site {
+  setReceivingHours(entityId: string, siteId: string, hours: Record<string, { open: string; close: string } | null> | null, by: string, now = Date.now(), closedDays?: string[]): Site {
     const site = this.require(entityId, siteId);
     if (!site.receiving) throw refused('INVALID_STATE', said('refuse.site.doesNotReceiveGoodsThrough', { name: site.name }));
     const week = hours === null ? undefined : weekOf(hours);
+    // The closed days are read before anything is written: a week saved beside days refused would be half an answer.
+    const days = closedDays === undefined ? undefined : closedDaysOf(closedDays, now);
     const next: Site = { ...site };
-    if (week && Object.values(week).some(Boolean)) next.receivingHours = { hours: week, setAt: new Date(now).toISOString(), setBy: by };
+    const at = new Date(now).toISOString();
+    if (week && Object.values(week).some(Boolean)) next.receivingHours = { hours: week, setAt: at, setBy: by };
     else delete next.receivingHours;
+    if (days?.length) next.receivingClosedDays = { days, setAt: at, setBy: by };
+    else if (days) delete next.receivingClosedDays;
     this.sites.set(siteId, next);
     return next;
+  }
+
+  /**
+   * The door of a receiving point, for a load addressed to it — its week and the days it keeps closed, read from the place as it
+   * is NOW. Nothing once it no longer receives through us, or where it keeps neither. Closed days long past are not said.
+   */
+  receivingDoorAt(siteId: string, now = Date.now()): DoorKept | undefined {
+    const site = this.sites.get(siteId);
+    if (!site?.receiving) return undefined;
+    const from = earliestToday(now);
+    const closedDays = (site.receivingClosedDays?.days ?? []).filter((d) => d >= from);
+    const hours = site.receivingHours?.hours;
+    return hours || closedDays.length ? { ...(hours ? { hours } : {}), ...(closedDays.length ? { closedDays } : {}) } : undefined;
   }
 
   /**
@@ -317,4 +341,22 @@ export class SiteService {
     if (!site || site.entityId !== entityId) throw refused('NOT_FOUND', said('refuse.site.noSuchPlaceOnYour'));
     return site;
   }
+}
+
+/**
+ * 2026-12-25 — THE SINGLE DAYS A RECEIVING PLACE KEEPS CLOSED, as written, checked: each a calendar day, said once, in order.
+ * A day already past is left out without a word — it closes nothing any more — and more than DOOR_CLOSED_DAYS_MAX is refused:
+ * a year of weekends is the week's work, not this list's.
+ */
+export function closedDaysOf(days: string[], now: number): string[] {
+  if (!Array.isArray(days)) throw refused('INVALID_INPUT', said('refuse.fleetPlan.aDayIsYyyyMm'), { field: 'closedDays' });
+  for (const d of days) {
+    if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d) || !Number.isFinite(Date.parse(`${d}T12:00:00Z`)) || new Date(`${d}T12:00:00Z`).toISOString().slice(0, 10) !== d) {
+      throw refused('INVALID_INPUT', said('refuse.fleetPlan.aDayIsYyyyMm'), { field: 'closedDays' });
+    }
+  }
+  const from = earliestToday(now);
+  const kept = [...new Set(days)].filter((d) => d >= from).sort();
+  if (kept.length > DOOR_CLOSED_DAYS_MAX) throw refused('INVALID_INPUT', said('refuse.site.aPlaceKeepsAtMostClosedDays', { max: DOOR_CLOSED_DAYS_MAX }), { field: 'closedDays' });
+  return kept;
 }
