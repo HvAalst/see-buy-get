@@ -112,7 +112,7 @@ describe('training, over the wire', () => {
     expect((await lessons(first)).map((m) => [m.id, m.checking, m.open])).toEqual([['staff.everyone', true, true], ['staff.country', true, true], ['staff.vetting', true, true], ['staff.shop-record', true, true], ['staff.money', true, true], ['staff.support', true, true]]);
 
     const list = (await http().get('/v1/sbg/training/check').set(bearer(first)).expect(200)).body.items as Array<{ id: string; state: string; langs: string[]; practice?: { app: string; lesson: string } }>;
-    expect(list.map((m) => [m.id, m.state])).toEqual([['shop.take-in', 'to_check'], ['staff.everyone', 'to_check'], ['staff.country', 'to_check'], ['staff.vetting', 'to_check'], ['staff.shop-record', 'to_check'], ['staff.money', 'to_check'], ['staff.support', 'to_check'], ['hub.floor', 'to_check'], ['driver.handover', 'to_check'], ['fleet.manager', 'to_check'], ['hub.fees', 'to_check'], ['shop.returns', 'to_check'], ['shop.float', 'to_check']]);
+    expect(list.map((m) => [m.id, m.state])).toEqual([['shop.take-in', 'to_check'], ['staff.everyone', 'to_check'], ['staff.country', 'to_check'], ['staff.vetting', 'to_check'], ['staff.shop-record', 'to_check'], ['staff.money', 'to_check'], ['staff.support', 'to_check'], ['hub.floor', 'to_check'], ['driver.handover', 'to_check'], ['fleet.manager', 'to_check'], ['hub.fees', 'to_check'], ['shop.returns', 'to_check'], ['shop.float', 'to_check'], ['business.loads', 'to_check'], ['business.borders', 'to_check']]);
     expect(list[0]).toMatchObject({ langs: ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], practice: { app: 'agent', lesson: 'take-in' } });
     // The staff lessons are written in English and in nothing else.
     expect(list.slice(1, 7).map((m) => m.langs)).toEqual(list.slice(1, 7).map(() => ['en']));
@@ -125,6 +125,9 @@ describe('training, over the wire', () => {
       ['hub.fees', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], { app: 'mdp', lesson: 'fees' }],
       ['shop.returns', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], undefined],
       ['shop.float', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], undefined],
+      // 2026-12-25 — the Business app's first two: the first with a practice round on an example business.
+      ['business.loads', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], { app: 'business', lesson: 'loads' }],
+      ['business.borders', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], undefined],
     ]);
 
     // A lesson is the same in every country: a country's own administrator does not release it, and support reads no check.

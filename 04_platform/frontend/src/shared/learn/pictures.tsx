@@ -58,19 +58,19 @@ export function LessonPicture({ id, apart = false }: { id: string; apart?: boole
       <figcaption class="train__piccap">{t('learn.page.example')}</figcaption>
     </figure>
   );
-  return apart ? <Apart>{figure}</Apart> : figure;
+  return apart && of ? <Apart group={of.group}>{figure}</Apart> : figure;
 }
 
 /** What it holds, drawn in a shadow root with the apps' looks: they reach it, and nothing around it. */
-function Apart({ children }: { children: JSX.Element }) {
+function Apart({ group, children }: { group: string; children: JSX.Element }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = host.current;
     if (!el) return;
     const root = el.shadowRoot ?? el.attachShadow({ mode: 'open' });
     let live = true;
-    void import('./picture-looks').then(({ PICTURE_LOOKS }) => {
-      if (live) render(<><style>{PICTURE_LOOKS}</style>{children}</>, root as unknown as Element);
+    void import('./picture-looks').then(({ looksFor }) => {
+      if (live) render(<><style>{looksFor(group)}</style>{children}</>, root as unknown as Element);
     });
     return () => {
       live = false;
@@ -83,7 +83,7 @@ function Apart({ children }: { children: JSX.Element }) {
       if (el?.shadowRoot) render(null, el.shadowRoot as unknown as Element);
     };
   }, []);
-  return <div class="train__apart" ref={host} />;
+  return <div class="train__apart keeps-light" ref={host} />;
 }
 
 /** A phone's screen, around what a picture shows. */

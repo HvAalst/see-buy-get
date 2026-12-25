@@ -3773,7 +3773,7 @@ button.chip--on::before,
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--navy);
-  color: #fff;
+  color: var(--bg);
   font-size: 14px;
   font-weight: 400;
   line-height: 1.45;
@@ -3795,7 +3795,7 @@ button.chip--on::before,
 /* Its words stay white wherever it opens — inside an (i)'s sheet too, whose own bold is dark. */
 .abbr__tip .abbr__name,
 .abbr__tip .abbr__about {
-  color: #fff;
+  color: var(--bg);
 }
 
 /* The read-aloud keeps its own light pill: it reads on the dark bubble as it does on a page. */
@@ -3982,7 +3982,7 @@ a.btn {
   padding: 10px calc(16px + var(--sa-r)) 10px calc(16px + var(--sa-l));
   border: 0;
   background: var(--navy);
-  color: #ffffff;
+  color: var(--bg);
   text-align: start;
   font: inherit;
   cursor: pointer;
@@ -4086,7 +4086,7 @@ a.btn {
   align-items: center;
   justify-content: center;
   background: var(--navy);
-  color: #ffffff;
+  color: var(--bg);
   font-size: 14px;
   font-weight: 800;
 }

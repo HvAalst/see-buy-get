@@ -74,7 +74,7 @@ describe('the lessons to check', () => {
   it('have a tag in words for every state, and a word for every audience', () => {
     expect(Object.keys(CHECK_SAID).sort()).toEqual(['changed', 'released', 'to_check', 'withdrawn']);
     expect(new Set(Object.values(CHECK_SAID).map((s) => s.key)).size).toBe(4);
-    expect(Object.keys(AUDIENCE_SAID).sort()).toEqual(['driver', 'fleet', 'hub', 'shop', 'staff']);
+    expect(Object.keys(AUDIENCE_SAID).sort()).toEqual(['business', 'driver', 'fleet', 'hub', 'shop', 'staff']);
   });
 
   it('say how often a question went wrong, in whole percent', () => {

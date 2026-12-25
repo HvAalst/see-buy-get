@@ -93,7 +93,7 @@
   height: 24px;
   border-radius: 5px;
   background: var(--org);
-  color: var(--navy);
+  color: var(--on-org);
   font-weight: 800;
   font-size: 13px;
   font-variant-numeric: tabular-nums;

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Optional, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Optional, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { BusinessHookService } from './business-hooks.service';
 import { BorderRouteService } from './border-route.service';
 import { ImportService } from './import.service';
@@ -18,6 +18,7 @@ import { ApproveBusinessDto, ArchiveClientDto, BusinessClientDto, BusinessGs1Dto
 import { BusinessMemberView, BusinessMembershipList, BusinessMembershipView, BusinessSession, BusinessStaffList, BusinessStaffRow, BusinessView } from './business.types';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
+import { langOf, type AskedIn } from './reader-language.service';
 
 /**
  * B1 — A CUSTOMER'S BUSINESS: setting one up, the people in it, and SeeBuyGet checking who it is.
@@ -128,8 +129,8 @@ export class BusinessController {
 
   @Roles('business')
   @Get('business/me/members')
-  members(@Actor() actor: IntrospectionResult): { items: BusinessMemberView[] } {
-    return { items: this.businesses.list(this.businesses.requireMember(actor)) };
+  members(@Actor() actor: IntrospectionResult, @Req() req?: AskedIn): { items: BusinessMemberView[] } {
+    return { items: this.businesses.list(this.businesses.requireMember(actor), langOf(req)) };
   }
 
   @Roles('business')

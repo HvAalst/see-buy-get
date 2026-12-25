@@ -53,7 +53,7 @@ const WHERE: Record<string, string> = {
   console: 'the staff console, by a member of SeeBuyGet’s own staff',
 };
 /** Whose lessons are read in which app. */
-const LESSONS_IN: Record<TrainingAudience, string> = { shop: 'agent', hub: 'mdp', driver: 'driver', fleet: 'fleet', staff: 'console' };
+const LESSONS_IN: Record<TrainingAudience, string> = { shop: 'agent', hub: 'mdp', driver: 'driver', fleet: 'fleet', business: 'business', staff: 'console' };
 
 export interface AskedQuestion {
   question: string;

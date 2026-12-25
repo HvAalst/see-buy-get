@@ -726,7 +726,7 @@
 
 .cbtn--primary {
   background: var(--blue);
-  color: #fff;
+  color: var(--bg);
 }
 
 .cbtn--primary:hover:not(:disabled) {
@@ -747,7 +747,7 @@
    a red button on the ordinary path teaches an operator that the correct action is dangerous. */
 .cbtn--danger {
   background: var(--dang);
-  color: #fff;
+  color: var(--bg);
 }
 
 .cbtn--sm {
@@ -1732,7 +1732,7 @@
   height: 28px;
   border-radius: 999px;
   background: var(--navy);
-  color: #fff;
+  color: var(--bg);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;

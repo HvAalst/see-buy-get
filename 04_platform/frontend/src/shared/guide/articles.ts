@@ -354,6 +354,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'shop-learn', apps: ['agent'], group: 'start', steps: 5, notes: ['note', 'note', 'note', 'note'] },
   // 2026-12-14 (training, slice 2, part 3) — Learn in the Hub, Driver and Fleet apps.
   { id: 'app-learn', apps: ['mdp', 'driver', 'fleet'], group: 'start', steps: 4, notes: ['note', 'note', 'note'] },
+  // 2026-12-25 — Learn in the Business app: two lessons, the first with a practice round on an example business.
+  { id: 'business-learn', apps: ['business'], group: 'start', steps: 4, notes: ['note', 'note', 'note'] },
   { id: 'freight-from-the-counter', apps: ['agent'], group: 'freight', steps: 4, notes: ['careful', 'careful', 'note'] },
   { id: 'space-and-lots', apps: ['agent'], group: 'freight', steps: 6, notes: ['careful', 'note'] },
   { id: 'pay-by-phone-at-the-counter', apps: ['agent'], group: 'daily', steps: 5, notes: ['note', 'careful', 'note'] },

@@ -99,6 +99,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "On a phone or in a narrow window a table is stacked: each row is a block, and each value stands under its heading.",
       "A list you choose from, such as the countries or what the search found, is not a table: pick one and it is taken.",
       "Nothing you read is smaller than 14 pixels. For larger text: your name at the top, then Settings, then Text size, then Larger.",
+      "Light or dark: your name at the top, then Settings, then Light or dark. “As this computer is set” follows your computer, also when it turns dark in the evening; “Light” and “Dark” hold the console to one. In the dark every word and mark is measured to read as well as by day, and a state still has its shape and its word. A street map and a lesson’s picture of a phone screen stay light, and what you print stays as on paper. Kept on this computer.",
       "A code somebody reads out or types over is set in a face that tells a zero from the letter O.",
       "The apps and the website keep the SeeBuyGet look. The console does not, because no customer sees it: it follows the international standards for screens people read lists and alarms on all day."
     ]
@@ -1229,6 +1230,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "When a lesson is changed, its new version waits under To check. Until it is released people see only its title and cannot take its test; a pass already made still counts unless the new version asks again.",
       "A lesson is the same in every country. That is why To check is shown only to an administrator who works in every country; an administrator of one country sees My training and Who passed.",
       "A practice round runs the real app on example parcels: nothing is saved or sent, and the real sign-in on the device is not used.",
+      "The Business app has two lessons for the people of a business: sending a load in the country (with a practice round on an example business) and goods across a border. They wait under To check like any new lesson. Once released, each person of a business takes them under Learn on the app’s Overview, and the business’s owner sees Trained beside a name under People. On Who passed they are counted, never named.",
       "Vetting and money: the screens of these roles open once you pass the role’s own lesson. Until then they answer that they wait for it, and every screen of the console says which lesson, with Open Training. More time from an administrator opens them again until its day.",
       "The lesson for all staff, and those for support and administration, are asked within 14 days, and nothing is closed meanwhile.",
       "Reminders come on the bell: when a lesson is asked of you, a few days before its day, and when the day has passed. Each comes once.",

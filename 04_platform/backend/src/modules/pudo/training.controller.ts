@@ -9,6 +9,7 @@ import { holdsEvery } from '../../foundation/auth/staff-countries';
 import { OperatorAccountService } from '../../foundation/entity/operator-account.service';
 import { isSandbox } from '../../foundation/runtime/sandbox';
 import { AgentService } from './agent.service';
+import { BusinessService } from './business.service';
 import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { MdpService } from './mdp.service';
@@ -32,6 +33,7 @@ import {
   TrainingTimeDto,
   TrainingTestView,
   TrainingWhyDto,
+  businessLearnerKey,
   type Learner,
   type TrainingLang,
 } from './training.types';
@@ -51,7 +53,8 @@ function numberOf(raw: string | undefined): number | undefined {
  * and the check every module passes before anybody is offered it.
  *
  * WHO LEARNS is read off the sign-in, never off the request: a member of staff by their own staff account; a shop's or a
- * hub's person by their own place at its counter, else the place's own sign-in; a driver or a fleet by its own.
+ * hub's person by their own place at its counter, else the place's own sign-in; a driver or a fleet by its own; one of a
+ * business's people by their place in that business.
  */
 @Controller('sbg/training')
 export class TrainingController {
@@ -63,12 +66,14 @@ export class TrainingController {
     @Optional() private readonly hubs?: MdpService,
     @Optional() private readonly drivers?: DriverService,
     @Optional() private readonly fleets?: FleetManagerService,
+    // 2026-12-25 — the Business app's people: each learns as a member of the business they are signed in to.
+    @Optional() private readonly businesses?: BusinessService,
   ) {}
 
   /* ------------------------------------------------------------- a person's -- */
 
   /** The modules of the app this person is signed in to, each as it stands for them. */
-  @Roles('agent', 'mdp', 'driver', 'fleet_manager', 'operator')
+  @Roles('agent', 'mdp', 'driver', 'fleet_manager', 'business', 'operator')
   @Get('modules')
   @AtTheCounter()
   @ApiHeader(LANG_DOC)
@@ -78,7 +83,7 @@ export class TrainingController {
   }
 
   /** One module, with its scenes. */
-  @Roles('agent', 'mdp', 'driver', 'fleet_manager', 'operator')
+  @Roles('agent', 'mdp', 'driver', 'fleet_manager', 'business', 'operator')
   @Get('modules/:moduleId')
   @AtTheCounter()
   @ApiHeader(LANG_DOC)
@@ -88,7 +93,7 @@ export class TrainingController {
   }
 
   /** A test started: its questions, without their answers. Starting another puts this one away. */
-  @Roles('agent', 'mdp', 'driver', 'fleet_manager', 'operator')
+  @Roles('agent', 'mdp', 'driver', 'fleet_manager', 'business', 'operator')
   @Post('modules/:moduleId/tests')
   @AtTheCounter()
   @ApiHeader(LANG_DOC)
@@ -97,7 +102,7 @@ export class TrainingController {
   }
 
   /** A test answered: marked, and kept on this person's record. */
-  @Roles('agent', 'mdp', 'driver', 'fleet_manager', 'operator')
+  @Roles('agent', 'mdp', 'driver', 'fleet_manager', 'business', 'operator')
   @Post('modules/:moduleId/tests/:attemptId/answers')
   @AtTheCounter()
   @ApiHeader(LANG_DOC)
@@ -191,6 +196,12 @@ export class TrainingController {
       return { key: staffKeyOf(actor) ?? did, audience: 'hub', place: did, ...countryOr(() => (hub ? this.hubs!.countryOf(hub) : undefined)) };
     }
     if (actor.role === 'driver') return { key: did, audience: 'driver', place: did, ...countryOr(() => this.drivers?.countryOfWork(did)) };
+    if (actor.role === 'business') {
+      // Read live, as everything of a business is: somebody taken out of it learns nothing more under its name.
+      if (!this.businesses) throw refused('FORBIDDEN', said('refuse.training.noSuchModule'));
+      const acting = this.businesses.requireMember(actor);
+      return { key: businessLearnerKey(acting.member.memberId), audience: 'business', place: acting.entity.did, ...countryOr(() => acting.entity.jurisdiction) };
+    }
     return { key: actor.personDid ?? did, audience: 'fleet', place: did, ...countryOr(() => this.fleets?.get(did).jurisdiction) };
   }
 }

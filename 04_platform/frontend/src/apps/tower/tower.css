@@ -957,12 +957,21 @@
   gap: 5px;
   margin-inline-end: 12px;
 }
-/* As see-through as the map lays it (MAP_FILL, set where it is drawn). */
+/* As see-through as the map lays it (MAP_FILL, set where it is drawn), on the map's own land: on the page's ground the same
+   fill would look another colour, most of all in the dark. */
 .twr-zonekey__swatch {
   width: 12px;
   height: 12px;
   border-radius: 3px;
   border: 1px solid rgba(0, 0, 0, 0.25);
+  background: var(--map-land);
+  overflow: hidden;
+}
+.twr-zonekey__swatch > i,
+.twr-mapkey__fill > i {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 /* A map's key, drawn (MapKey): each fill and mark as the map draws it, its word beside it. */
 .twr-mapkey {
@@ -984,6 +993,8 @@
   height: 16px;
   border-radius: 3px;
   border: 1px solid rgba(0, 0, 0, 0.25);
+  background: var(--map-land);
+  overflow: hidden;
 }
 .twr-mapkey__scale {
   display: inline-flex;
@@ -993,6 +1004,8 @@
   flex: none;
   width: 22px;
   height: 22px;
+  border-radius: 4px;
+  background: var(--map-land);
 }
 .twr-zonestatus p {
   margin: 0 0 4px;

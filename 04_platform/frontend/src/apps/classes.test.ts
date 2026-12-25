@@ -147,6 +147,9 @@ const APPS = readdirSync('src/apps', { withFileTypes: true })
   .filter((e) => e.isDirectory() && existsSync(join('src/apps', e.name, 'main.tsx')))
   .map((e) => e.name);
 
+/** A lesson's pictures of an app drawn in its own sheets, not the shared ones: read against those (B2). */
+const OWN_LOOKS = /^src\/shared\/learn\/pictures\/business\.tsx$/;
+
 function screens(dir: string, out: string[] = []): string[] {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, e.name);
@@ -414,10 +417,31 @@ describe('every class on a screen has a look in the app that shows it', () => {
   }
 
   it('B — every class on a shared part is drawn by a shared sheet, never by one app’s own; its families and the classes around another too', () => {
-    const files = screens('src/shared');
+    const files = screens('src/shared').filter((f) => !OWN_LOOKS.test(f.replace(/\\/g, '/')));
     expect(files.length).toBeGreaterThan(100);
     const drawn = drawnBy(SHARED_SHEETS);
     expect({ undrawn: missing(files, drawn), families: familyFaults(files, drawn), around: onlyAround(files, drawn), unsetColours: unsetTokens(SHARED_SHEETS, files) }).toEqual({
+      undrawn: [],
+      families: [],
+      around: [],
+      unsetColours: [],
+    });
+  });
+
+  it('B2 — the Business app’s pictures in a lesson are drawn by the sheets their own frame brings, and by no other', () => {
+    // 2026-12-25 — the Business app is drawn in the console's classes and its own: a picture of it, shown in the console's To
+    // check, gets exactly the sheets picture-looks.ts reads as text for that group. A class none of them draws shows bare.
+    const looks = 'src/shared/learn/picture-looks.ts';
+    const sheets = [...readFileSync(looks, 'utf8').matchAll(/from '(\.[^']+\.css)\?inline'/g)].map((m) => relative('.', resolve(dirname(looks), m[1])).replace(/\\/g, '/'));
+    expect(sheets).toEqual(expect.arrayContaining(['src/shared/ui/ui.css', 'src/shared/screens.css', 'src/shared/console.css', 'src/apps/tower/tower.css', 'src/apps/business/business.css']));
+    // And the Business app itself loads each of them but the phone apps' screens sheet: the picture is the app's own look.
+    const app = loadedSheets('src/apps/business/main.tsx');
+    for (const s of sheets.filter((x) => x !== 'src/shared/screens.css')) expect(app, s).toContain(s);
+    const files = screens('src/shared').filter((f) => OWN_LOOKS.test(f.replace(/\\/g, '/')));
+    expect(files.length).toBe(1);
+    const drawn = drawnBy(sheets);
+    const withTokens = ['src/shared/tokens.css', ...sheets];
+    expect({ undrawn: missing(files, drawn), families: familyFaults(files, drawn), around: onlyAround(files, drawn), unsetColours: unsetTokens(withTokens, files) }).toEqual({
       undrawn: [],
       families: [],
       around: [],

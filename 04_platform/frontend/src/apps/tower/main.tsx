@@ -6,6 +6,7 @@ import { App } from './app';
 import { initI18n } from '../../shared/i18n';
 import { listenForInstall } from '../../shared/install';
 import { registerNoticeWorker } from './noticeWorker';
+import { startLook } from './look';
 
 /**
  * Operator console entry.
@@ -15,8 +16,11 @@ import { registerNoticeWorker } from './noticeWorker';
  * and opens a window, and handles no request — an operator acts on a queue, and a cached queue is a queue that lies.
  * Its update path is the browser's own reload. The browser's offer to install it is held from the moment it loads, for
  * the Install button in a member of staff's Settings.
+ *
+ * 2026-12-25 — light or dark (look.ts) is said on the page before anything is drawn, so the console never opens in the wrong one.
  */
 const host = document.getElementById('app');
+startLook();
 initI18n();
 listenForInstall();
 registerNoticeWorker();

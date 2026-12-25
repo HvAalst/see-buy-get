@@ -75,6 +75,12 @@ export interface ReceiptPerson {
   business: string;
 }
 
+/** 2026-12-25 — a lesson of the Business app one of its people passed in this business: “Trained”, as a shop’s and a hub’s people sheet says it. */
+export class BusinessMemberTrained {
+  @ApiProperty() moduleId: string;
+  @ApiProperty() title: string;
+}
+
 export class BusinessMemberView {
   @ApiProperty() memberId: string;
   @ApiProperty() name: string;
@@ -87,6 +93,8 @@ export class BusinessMemberView {
   @ApiPropertyOptional() joinedAt?: string;
   /** True on the reader's own row. */
   @ApiProperty() you: boolean;
+  /** The lessons they passed as one of this business's people, titled in the reader's language. Read by an owner only; absent where none. */
+  @ApiPropertyOptional({ type: () => [BusinessMemberTrained] }) trained?: BusinessMemberTrained[];
 }
 
 /** Where the check by SeeBuyGet stands, as the business reads it. Staff names stay on the staff side. */
@@ -120,6 +128,8 @@ export class BusinessView {
   @ApiProperty() entityId: string;
   @ApiProperty() name: string;
   @ApiProperty() country: string;
+  /** 2026-12-25 — the money of its country, where that is known: what a lesson's examples are written in. Absent, never a stand-in. */
+  @ApiPropertyOptional() currency?: string;
   @ApiProperty({ enum: BUSINESS_ACTIVITIES, isArray: true }) activities: BusinessActivity[];
   /** 2026-11-19 — the arrival countries it is named to clear customs in for parcels abroad, where any (step 4). */
   @ApiPropertyOptional({ type: [String] }) clearsIn?: string[];

@@ -100,6 +100,7 @@ describe('the pictures on a lesson’s pages', () => {
     expect(added('apps/driver/screens/HomeScreen.tsx')).toEqual(['driver']);
     expect(added('apps/fleet/screens/DashboardScreen.tsx')).toEqual(['fleet']);
     expect(added('apps/mdp/screens/SettingsScreen.tsx')).toEqual(['hub']);
-    expect(added('apps/tower/screens/TrainingScreen.tsx')).toEqual(['driver', 'fleet', 'float', 'hub', 'returns', 'shop', 'staff']);
+    expect(added('apps/business/screens/HomeScreen.tsx')).toEqual(['business']);
+    expect(added('apps/tower/screens/TrainingScreen.tsx')).toEqual(['business', 'driver', 'fleet', 'float', 'hub', 'returns', 'shop', 'staff']);
   });
 });

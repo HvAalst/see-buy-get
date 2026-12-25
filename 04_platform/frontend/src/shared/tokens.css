@@ -9,6 +9,14 @@
    to light too, and the `[data-theme]` overrides below defeat any host theme
    toggle that tries to stamp dark onto the document.
 
+   2026-12-25 — ONE PLACE IS NOT A PHONE IN THE SUN: the operator console, read at a
+   desk through a night shift, has a dark look of its own (apps/tower/dark.css, which
+   only the console loads, and apps/tower/dark.test.ts, which reads every rule in it).
+   That sheet gives these names other values under <html data-look="dark">; nothing
+   here changes for it but the class below, `keeps-light`, which gives a picture of a
+   light thing (a street map, a lesson's picture of a phone screen) the day's values
+   again wherever it stands.
+
    Self-hosted Inter (latin subset only — never index.css / 400.css, those drag
    cyrillic + greek + vietnamese onto a 2G phone for glyphs we never render).
    ========================================================================== */
@@ -37,7 +45,8 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-:root {
+:root,
+.keeps-light {
   /* --- brand ----------------------------------------------------------
      Aligned to brand/README.md — where the identity and the interface name the same colour, the
      BRAND value wins: there is no near-miss orange and no second navy. --blue is the one colour
@@ -56,6 +65,9 @@
      Bright Orange stays for
      edges, bars and grounds. 2026-12-03: eleven rules wrote words and ticks in Bright Orange. */
   --org-ink: #b54600;
+  /* Words that stand ON the orange (a step's number in the help): the navy by day. A name of its own because the console's
+     dark turns the navy light, and light on orange cannot be read (2026-12-25). */
+  --on-org: var(--navy);
   --sand: #ffb98c;          /* 45% tint of Bright Orange. Illustration + chart tint; not a UI colour. */
   --signal: #afafb0;        /* Signal Grey. Context and disabled; not a text colour. */
 
@@ -132,6 +144,9 @@
   --night-ink: #e8e9ee;
   --night-muted: #a3a9b6;
   --night-on-org: #1a1206;
+  /* The land of the street map the console draws its zones on: a map's key lays each see-through fill and each mark on
+     it, so the key shows a colour as the map does, by day and in the dark (colours.test.ts measures them on it). */
+  --map-land: #f2efe9;
 
   /* --- a number plate, drawn as one ----------------------------------
      2026-12-02, the owner's own choice for the Driver app: "a numberplate lookalike button (bright yellow, large black

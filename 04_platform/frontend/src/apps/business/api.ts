@@ -109,12 +109,16 @@ export interface MemberRow {
   invitedAt: string;
   joinedAt?: string;
   you: boolean;
+  /** 2026-12-25 — the lessons they passed as one of this business, by name: given to an owner only, for who has joined. */
+  trained?: Array<{ moduleId: string; title: string }>;
 }
 
 export interface BusinessView {
   entityId: string;
   name: string;
   country: string;
+  /** The money of its country, where the server knows it: what a lesson's examples are written in. */
+  currency?: string;
   activities: BusinessActivity[];
   /** 2026-11-19 — the arrival countries it is named to clear customs in for parcels abroad (step 4). */
   clearsIn?: string[];

@@ -203,7 +203,9 @@ export function ZonesScreen({ state, actions }: { state: TowerState; actions: To
                   {t('tower.zones.map.legend')}{' '}
                   {groups.map((g) => (
                     <span key={g.key} class="twr-zonekey">
-                      <span class="twr-zonekey__swatch" style={{ background: groupColour(groups, g.key), opacity: MAP_FILL.rest }} aria-hidden="true" />
+                      <span class="twr-zonekey__swatch" aria-hidden="true">
+                        <i style={{ background: groupColour(groups, g.key), opacity: MAP_FILL.rest }} />
+                      </span>
                       {g.name}
                     </span>
                   ))}

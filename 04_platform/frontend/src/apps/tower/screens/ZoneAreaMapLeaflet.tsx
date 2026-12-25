@@ -143,5 +143,5 @@ export function ZoneAreaMapLeaflet({ areas, setId, fillOf, labelOf, chosen, focu
     }
   }, [areas, chosen, focusZone]);
 
-  return <div ref={hostRef} class="twr-zonemap__map" />;
+  return <div ref={hostRef} class="twr-zonemap__map keeps-light" />;
 }

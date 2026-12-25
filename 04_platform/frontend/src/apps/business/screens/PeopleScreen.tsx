@@ -1,5 +1,5 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { Listing, PhoneField, refusalSentence } from '../../../shared/ui';
+import { Icon, Listing, PhoneField, refusalSentence } from '../../../shared/ui';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import type { BusinessClient, BusinessView, MemberRole, MemberRow } from '../api';
@@ -109,6 +109,12 @@ export function PeopleScreen({ business, actions, client }: { business: Business
                         ? t('business.people.invitedSub', { ends: m.phoneEnds, who: m.invitedBy, when: m.invitedAt.slice(0, 10) })
                         : t('business.people.joinedSub', { when: (m.joinedAt ?? m.invitedAt).slice(0, 10) })}
                     </span>
+                    {/* 2026-12-25 — the lessons they passed as one of this business, in words beside a tick: never the tick alone. */}
+                    {m.trained?.length ? (
+                      <span class="crow__sub biz-people__trained">
+                        <Icon name="check" size={14} /> {t('business.people.trained', { lessons: m.trained.map((l) => l.title).join(', ') })}
+                      </span>
+                    ) : null}
                   </span>
                   <span class="crow__tail biz-people__acts">
                     {owner ? (

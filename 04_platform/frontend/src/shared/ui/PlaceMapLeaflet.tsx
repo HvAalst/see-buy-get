@@ -157,7 +157,7 @@ export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, ref
     }
   }, [pins, lines, selectedId, reference, dropped, nearest, maxZoom, start?.point.lat, start?.point.lng, start?.zoom, t]);
 
-  return <div ref={hostRef} class="pmap-leaflet" role={onDrop ? 'button' : 'img'} aria-label={label} />;
+  return <div ref={hostRef} class="pmap-leaflet keeps-light" role={onDrop ? 'button' : 'img'} aria-label={label} />;
 }
 
 /** A custom marker: a coloured dot + a name chip, drawn in HTML (no external PNGs, no emoji). */

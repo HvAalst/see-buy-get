@@ -19,7 +19,9 @@ export function MapKey({ items }: { items: KeyItem[] }) {
         <li key={i} class="twr-mapkey__item">
           {it.kind === 'fill' ? (
             <>
-              <span class="twr-mapkey__fill" style={{ background: it.colour, opacity: MAP_FILL.rest }} aria-hidden="true" />
+              <span class="twr-mapkey__fill" aria-hidden="true">
+                <i style={{ background: it.colour, opacity: MAP_FILL.rest }} />
+              </span>
               {it.label}
             </>
           ) : it.kind === 'pin' ? (
@@ -32,7 +34,9 @@ export function MapKey({ items }: { items: KeyItem[] }) {
               {it.from}
               <span class="twr-mapkey__scale" aria-hidden="true">
                 {it.colours.map((c) => (
-                  <span key={c} class="twr-mapkey__fill" style={{ background: c, opacity: MAP_FILL.rest }} />
+                  <span key={c} class="twr-mapkey__fill">
+                    <i style={{ background: c, opacity: MAP_FILL.rest }} />
+                  </span>
                 ))}
               </span>
               {it.to}

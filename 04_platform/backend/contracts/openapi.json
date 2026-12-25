@@ -65368,6 +65368,7 @@
               "hub",
               "driver",
               "fleet",
+              "business",
               "staff"
             ],
             "type": "string"
@@ -65769,6 +65770,7 @@
               "hub",
               "driver",
               "fleet",
+              "business",
               "staff"
             ],
             "type": "string"
@@ -65877,6 +65879,7 @@
               "hub",
               "driver",
               "fleet",
+              "business",
               "staff"
             ],
             "type": "string"
@@ -66018,6 +66021,7 @@
               "hub",
               "driver",
               "fleet",
+              "business",
               "staff"
             ],
             "type": "string"
@@ -115640,6 +115644,21 @@
           "missing"
         ]
       },
+      "BusinessMemberTrained": {
+        "type": "object",
+        "properties": {
+          "moduleId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "moduleId",
+          "title"
+        ]
+      },
       "BusinessMemberView": {
         "type": "object",
         "properties": {
@@ -115681,6 +115700,13 @@
           "you": {
             "type": "boolean",
             "description": "True on the reader's own row."
+          },
+          "trained": {
+            "description": "The lessons they passed as one of this business's people, titled in the reader's language. Read by an owner only; absent where none.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BusinessMemberTrained"
+            }
           }
         },
         "required": [
@@ -115736,6 +115762,10 @@
           },
           "country": {
             "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "description": "2026-12-25 — the money of its country, where that is known: what a lesson's examples are written in. Absent, never a stand-in."
           },
           "activities": {
             "type": "array",

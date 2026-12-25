@@ -17,7 +17,10 @@ import { ShipperCodesService } from './shipper-codes.service';
 import { NotificationService } from './notification.service';
 import { isFor, waitsAt, type Addressed } from './addressed-to';
 import { refused } from './notice-words/refuse';
+import { requireCurrencyFor } from '../../foundation/money/currency';
 import { said } from './notice-words/say';
+import { TrainingService } from './training.service';
+import { businessLearnerKey, type TrainingLang } from './training.types';
 import {
   BUSINESS_MEMBER_ROLES,
   BusinessMember,
@@ -85,6 +88,8 @@ export class BusinessService {
     @Optional() private readonly notifications?: NotificationService,
     // 2026-11-13 — test mode: in a country being tested, only a listed number sets a business up. Optional for the specs.
     @Optional() private readonly presence?: PresenceService,
+    // 2026-12-25 — the Business app's lessons: “Trained” beside each of its people, and what somebody took here goes with their place.
+    @Optional() private readonly training?: TrainingService,
   ) {
     // An account moving off a number takes its unanswered invitations with it.
     this.persons.onNumberLeft((personDid, fromHash) => this.keepWith(personDid, fromHash));
@@ -115,6 +120,8 @@ export class BusinessService {
       m.phoneHash = `closed:${personDid}`;
       m.phoneEnds = '';
       this.members.set(m.memberId, m);
+      // The lessons they took as one of this business's people go with the account.
+      this.training?.forget(businessLearnerKey(m.memberId));
       touched += 1;
     }
     return touched;
@@ -189,6 +196,7 @@ export class BusinessService {
       entityId: entity.entityId,
       name: entity.name,
       country: entity.jurisdiction ?? '',
+      ...moneyOf(entity.jurisdiction),
       activities: p.activities,
       registrationNo: p.registrationNo,
       ...(p.taxNo ? { taxNo: p.taxNo } : {}),
@@ -343,11 +351,19 @@ export class BusinessService {
     return { declined: true };
   }
 
-  /** Who is in this business, and who is invited. Any member may read it. */
-  list(acting: ActingMember): BusinessMemberView[] {
+  /**
+   * Who is in this business, and who is invited. Any member may read it. 2026-12-25 — an owner reads, beside each of its people,
+   * the lessons they passed here (“Trained”), titled in the reader's language: the business's own record of its own people.
+   */
+  list(acting: ActingMember, lang?: TrainingLang): BusinessMemberView[] {
+    const owner = acting.member.role === 'owner';
     return this.liveMembers(acting.entity.entityId)
       .sort((a, b) => (a.joinedAt ? 0 : 1) - (b.joinedAt ? 0 : 1) || a.invitedAt.localeCompare(b.invitedAt))
-      .map((m) => memberView(m, acting.member.personDid));
+      .map((m) => {
+        const view = memberView(m, acting.member.personDid);
+        const trained = owner && m.joinedAt ? (this.training?.passedOf(businessLearnerKey(m.memberId), lang) ?? []) : [];
+        return trained.length ? { ...view, trained } : view;
+      });
   }
 
   /** Make somebody an owner, a booker, finance or a viewer. Owner only; there is always an owner. */
@@ -373,6 +389,8 @@ export class BusinessService {
     member.removedAt = new Date().toISOString();
     member.removedBy = acting.member.name;
     this.members.set(member.memberId, member);
+    // What they took of the Business app's lessons here goes with their place here, as a shop's counter person's does.
+    this.training?.forget(businessLearnerKey(member.memberId));
     // What was sent to them as one of this business's people stops with their place in it — their sign-in stops on
     // the next click, and a link in their own mailbox would otherwise go on opening the business's notes for a month.
     if (member.personDid) for (const tell of this.whenGone) tell(acting.entity.did, member.personDid);
@@ -697,4 +715,13 @@ function pick<T extends object, K extends keyof T>(o: T, keys: K[]): Partial<Pic
 
 function newId(): string {
   return `bm_${randomBytes(8).toString('hex')}`;
+}
+
+/** The money of a business's country, where it is known. A country with none recorded gives nothing: never another country's money. */
+function moneyOf(country?: string): { currency?: string } {
+  try {
+    return { currency: requireCurrencyFor(country) };
+  } catch {
+    return {};
+  }
 }

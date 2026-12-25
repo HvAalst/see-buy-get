@@ -2,7 +2,10 @@ import { ctag, type CtagTone } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { Icon } from '../../../shared/ui';
+import { Button, Icon } from '../../../shared/ui';
+import type { LessonAsk } from '../../../shared/learn/LearnPlayer';
+import { LearnSheet } from '../../../shared/learn/LearnSheet';
+import { addPictureGroup } from '../../../shared/learn/pictures';
 import { InstallBar } from '../../../shared/ui/InstallBar';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { publicPageUrl } from '../../../lib/sbg/config';
@@ -15,6 +18,9 @@ import { checkStep, mayManage, sectionsFor, type Section } from '../logic';
 import type { BusinessActions } from '../useBusinessApp';
 import { CHECK_LABEL } from './ChooseScreen';
 import { PaperAdded, PaperPicker, type PaperReady } from './PaperPicker';
+
+// The pictures of the Business app's lessons: fetched when a page of a lesson first shows one, never at the start.
+addPictureGroup('business', () => import('../../../shared/learn/pictures/business'));
 
 /** The two papers the check is made from, in the order a business usually has them to hand. */
 const CHECK_PAPERS = ['certificate_of_incorporation', 'representative_id'] as const;
@@ -45,7 +51,7 @@ const STATUS_LABEL: Record<CompanyDocument['status'], MessageKey> = {
  * The check leads until the business is verified, because it is the one thing only they can move: two papers, then
  * a request. Once verified the panel shrinks to a line and the work takes the top.
  */
-export function HomeScreen({ business, actions, client }: { business: BusinessView; actions: BusinessActions; client: BusinessClient | null }) {
+export function HomeScreen({ business, actions, client, lessonAsk = null }: { business: BusinessView; actions: BusinessActions; client: BusinessClient | null; lessonAsk?: LessonAsk | null }) {
   const t = useT();
   const step = checkStep(business.check);
   const owner = mayManage(business.you.role);
@@ -194,7 +200,40 @@ export function HomeScreen({ business, actions, client }: { business: BusinessVi
           <GoRow section="details" actions={actions} />
         </div>
       </section>
+
+      <LearnPanel business={business} client={client} ask={lessonAsk} />
     </>
+  );
+}
+
+/**
+ * 2026-12-25 — LEARN, IN THE BUSINESS APP (the owner: "We need training for business like how it is integrated in hubs"): the
+ * app's lessons, for each of the business's people as themselves — its owner, a booker, finance, a viewer. Voluntary, as in every
+ * app: nothing is withheld from whoever never opens it, and passing one gives the mark "Trained", which an owner sees beside the
+ * person under People. A lesson's practice round opens this same app on an example business (../learn); `ask` is a round coming
+ * back (`?lesson=<id>`), which opens the sheet at that lesson. Its examples are in the business's own country and money. Read when
+ * opened, never at the start of the app.
+ */
+function LearnPanel({ business, client, ask }: { business: BusinessView; client: BusinessClient | null; ask: LessonAsk | null }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (ask) setOpen(true);
+  }, [ask]);
+  // With no sign-in to ask with there are no lessons to offer: nothing is drawn, rather than a button that fails.
+  const sbg = client?.client?.sbg ?? null;
+  if (!sbg) return null;
+  return (
+    <section class="cons__panel">
+      <div class="cons__panelhead">
+        <span class="cons__panelt">{t('learn.title')}</span>
+      </div>
+      <p class="cons__lede">{t('learn.rowSub')}</p>
+      <Button variant="link" icon="help" full={false} onClick={() => setOpen(true)}>
+        {t('learn.open')}
+      </Button>
+      <LearnSheet open={open} onClose={() => setOpen(false)} sbg={sbg} who={business.you.memberId} app="business" country={business.country} currency={business.currency} ask={ask} />
+    </section>
   );
 }
 

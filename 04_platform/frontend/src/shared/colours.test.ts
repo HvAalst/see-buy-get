@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { CHART, DRAWING, MAP_FILL, PALETTE, SHELF } from './palette';
 import { SHELF_COLORS } from './shelfSlot';
+import { bySelectorOf, colourReader, contrast, groundOf as groundWith, lin, lineOf, norm, rgbOf, rulesOf, settingsOf, textOnGround as readTextOnGround, uncommented, type Rule } from './colourRules';
 
 /*
  * 2026-12-03 — ONE SET OF COLOURS (the owner: "make the changes as recommended", after a lane on the map was found drawn in
@@ -33,9 +34,6 @@ function filesUnder(dir: string, keep: (path: string) => boolean): string[] {
   return out.sort();
 }
 
-const uncommented = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
-const lineOf = (text: string, at: number) => text.slice(0, at).split('\n').length;
-
 const HEX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/g;
 const FN = /\b(?:rgba?|hsla?)\(\s*[\d.]+[^)]*\)/g;
 /** A colour by its name, in a property that takes a colour (white and black aside, below). */
@@ -47,13 +45,6 @@ const COLOUR_PROPS = /^(?:color|background(?:-color)?|border(?:-(?:top|right|bot
 function whiteOrBlack(c: string): boolean {
   const s = c.toLowerCase().replace(/\s+/g, '');
   return /^#(?:f{3,4}|f{6}|f{6}[0-9a-f]{2}|0{3,4}|0{6}|0{6}[0-9a-f]{2})$/.test(s) || /^rgba?\((?:0,0,0|255,255,255)(?:,[\d.]+)?\)$/.test(s);
-}
-
-/** One spelling per colour: #abc and #AABBCC are the same, as are rgba(0, 9, 99, .34) and rgba(0,9,99,0.34). */
-function norm(c: string): string {
-  const s = c.toLowerCase().replace(/\s+/g, '');
-  if (/^#[0-9a-f]{3,4}$/.test(s)) return '#' + [...s.slice(1)].map((d) => d + d).join('');
-  return s.replace(/(?<=[(,])\.(\d)/g, '0.$1');
 }
 
 function coloursIn(value: string): string[] {
@@ -108,18 +99,6 @@ function codeColours(path: string): Array<{ at: string; colour: string }> {
 }
 
 /* ------------------------------------------------------------ how an eye sees a colour -- */
-
-const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const rgbOf = (hex: string) => [1, 3, 5].map((i) => parseInt(norm(hex).slice(i, i + 2), 16));
-const luminance = (hex: string) => {
-  const [r, g, b] = rgbOf(hex).map((v) => lin(v / 255));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-/** WCAG's contrast between two colours, 1 to 21. */
-function contrast(a: string, b: string): number {
-  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
-}
 
 /**
  * The three kinds of colour blindness at full strength (Machado, Oliveira and Fernandes, 2009), in linear light: red-blind
@@ -193,48 +172,17 @@ function onTheMap(hex: string, part: number = MAP_FILL.rest): string {
 
 /* ------------------------------------------------------------------- a rule's ground -- */
 
-interface Rule {
-  sheet: string;
-  line: number;
-  selector: string;
-  decls: Record<string, string>;
-}
-
-/** Every rule of every sheet, one per selector it lists. */
-const RULES: Rule[] = SHEETS.flatMap((sheet) => {
-  const css = uncommented(readFileSync(sheet, 'utf8'));
-  return [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].flatMap((m) => {
-    const decls: Record<string, string> = {};
-    for (const d of m[2].matchAll(/(-{0,2}[a-zA-Z][\w-]*)\s*:\s*([^;]*)/g)) decls[d[1]] = d[2].trim();
-    return m[1]
-      .split(',')
-      .map((s) => s.trim().replace(/\s+/g, ' '))
-      .filter(Boolean)
-      .map((selector) => ({ sheet, line: lineOf(css, m.index), selector, decls }));
-  });
-});
+/** Every rule of every sheet, one per selector it lists (colourRules.ts reads them). */
+const RULES: Rule[] = rulesOf(SHEETS);
 
 /** Every setting, as the sheets set it (tokens.css first wins over a sheet's own of the same name). */
-const SETTINGS = new Map<string, string>();
-for (const r of RULES) for (const [k, v] of Object.entries(r.decls)) if (k.startsWith('--') && (!SETTINGS.has(k) || r.sheet === TOKENS)) SETTINGS.set(k, v);
+const SETTINGS = settingsOf(RULES, TOKENS);
 
 /** A value as one colour, through its settings; null when it is not one colour (a gradient, a picture, currentColor). */
-function colourOf(value: string, depth = 0): string | null {
-  const v = value.replace(/!important/, '').trim();
-  const ref = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec(v);
-  if (ref && depth < 8) return SETTINGS.has(ref[1]) ? colourOf(SETTINGS.get(ref[1]) as string, depth + 1) : ref[2] ? colourOf(ref[2], depth + 1) : null;
-  if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) return norm(v);
-  if (v === 'white') return '#ffffff';
-  if (v === 'black') return '#000000';
-  return null;
-}
+const colourOf = colourReader(SETTINGS);
 
 /** A rule's own ground: undefined when it sets none (or none to see), null when it is not one colour. */
-function groundOf(decls: Record<string, string>): string | null | undefined {
-  const v = decls['background-color'] ?? decls.background;
-  if (v == null || /^(?:none|transparent)$/.test(v.trim())) return undefined;
-  return colourOf(v);
-}
+const groundOf = (decls: Record<string, string>) => groundWith(decls, colourOf);
 
 /**
  * Words that stand on a ground another rule lays, which no selector of theirs says: the rule that lays it, and why.
@@ -249,44 +197,12 @@ const SITS_ON: Record<string, { on: string; why: string }> = {
   '.cbx': { on: '.cbx--on', why: 'a box’s tick, seen only once it is ticked' },
 };
 
-/** A mark, not words — an icon, a tick, a dot, a place's mark: 3:1 is enough for it (WCAG 1.4.11). */
-const MARK = /(?:__ic\b|-ic\b|tick|__mark|-mark\b|icon|spin|ptr|::?before|::?after|__x\b|__dot|swatch|__pin)/;
+const bySelector = bySelectorOf(RULES);
 
-const pxOf = (v: string | undefined) => {
-  const m = v ? /^(?:clamp\()?\s*(\d+(?:\.\d+)?)(px|rem|em)/.exec(v) : null;
-  return m ? Number(m[1]) * (m[2] === 'px' ? 1 : 16) : 0;
-};
-
-const bySelector = new Map<string, Rule[]>();
-for (const r of RULES) bySelector.set(r.selector, [...(bySelector.get(r.selector) ?? []), r]);
-
-/** Every rule that sets a text colour, with the ground it is read on and what it must reach. */
-function textOnGround() {
-  const out: Array<{ at: string; ink: string; ground: string[]; need: number; worst: number }> = [];
-  for (const r of RULES) {
-    if (!r.decls.color || /:disabled|\[disabled\]|\[aria-disabled/.test(r.selector)) continue;
-    const ink = colourOf(r.decls.color);
-    if (!ink) continue;
-    let ground = groundOf(r.decls);
-    let size = pxOf(r.decls['font-size']);
-    let weight = r.decls['font-weight'] ?? '';
-    const around = SITS_ON[r.selector]?.on ?? (ground === undefined ? r.selector.split(/ > | /)[0] : undefined);
-    if (around && around !== r.selector) {
-      for (const a of bySelector.get(around) ?? []) {
-        const g = groundOf(a.decls);
-        if (g !== undefined && (ground === undefined || SITS_ON[r.selector])) ground = g;
-        size ||= pxOf(a.decls['font-size']);
-        weight ||= a.decls['font-weight'] ?? '';
-      }
-    }
-    if (ground === null) continue; // a ground that is not one colour: a picture, a gradient
-    const large = size >= 24 || (size >= 18.66 && /^(?:[6-9]00|bold)$/.test(weight));
-    const need = MARK.test(r.selector) || large ? 3 : 4.5;
-    const grounds = ground ? [ground] : ['#ffffff', colourOf('var(--appbg)') as string];
-    out.push({ at: `${r.sheet}:${r.line} ${r.selector}`, ink, ground: grounds, need, worst: Math.min(...grounds.map((g) => contrast(ink, g))) });
-  }
-  return out;
-}
+/** Every rule that sets a text colour, with the ground it is read on and what it must reach: on white and on the app's ground where nothing says which. */
+/** The console's dark look is no rule of the day: apps/tower/dark.test.ts reads every sheet again with its values. */
+const BY_DAY = (r: Rule) => r.sheet !== 'src/apps/tower/dark.css';
+const textOnGround = () => readTextOnGround(RULES.filter(BY_DAY), colourOf, SITS_ON, ['#ffffff', colourOf('var(--appbg)') as string]);
 
 /** The eight colours of a hub's places (mdp.css), first to eighth. */
 const PLACES = Array.from({ length: 8 }, (_, i) => colourOf(`var(--place-${i})`) as string);
@@ -342,6 +258,8 @@ function colourOnlyStates(): string[] {
 describe('one set of colours', () => {
   it('reads the palette the code uses from tokens.css, value for value', () => {
     for (const [name, value] of Object.entries(PALETTE)) expect(TOKEN_VALUES.get(`--${name}`), `--${name}`).toBe(value);
+    // The land a map's key lays its fills on is the land the fills are measured on, below.
+    expect(TOKEN_VALUES.get('--map-land')).toBe(MAP_LAND);
     expect(Object.keys(SHELF).sort()).toEqual([...SHELF_COLORS].sort());
     for (const colour of SHELF_COLORS) {
       const key = colour.toLowerCase();

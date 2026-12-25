@@ -45,7 +45,7 @@ export function TwoPlacesMap({ pin, address, townOnly }: { pin: GeoPoint; addres
   const addressWord = t(townOnly ? 'tower.places.itsTown' : 'tower.places.itsAddress');
   const at = (d: { x: number; y: number }) => `left:calc(50% + ${Math.round(d.x)}px);top:calc(50% + ${Math.round(d.y)}px)`;
   return (
-    <div class="twr-places">
+    <div class="twr-places keeps-light">
       <div class="twr-places__view" role="img" aria-label={t('tower.places.mapLabel', { address: addressWord })}>
         <div class="twr-places__tiles" style={`left:calc(50% - ${Math.round(s.at.x)}px);top:calc(50% - ${Math.round(s.at.y)}px)`}>
           {s.tiles.map((tile) => (

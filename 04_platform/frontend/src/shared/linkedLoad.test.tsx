@@ -153,7 +153,10 @@ describe('the store brings the load named into sight, marked', () => {
     const state = { loads: [load('frt_1', 'FRT-1'), load('frt_2', 'FRT-2')], soughtLoad: { id: 'frt_2', seq: 1 } } as unknown as VendorState;
     const html = renderToString(<SentAsFreight state={state} actions={{} as VendorActions} />);
     expect(html.match(/row--sought/g)?.length).toBe(1);
-    expect(html).toMatch(/id="load-frt_2"[^>]*class="row row--static row--sought"[^>]*aria-current="true"/);
+    // The marked row's own tag, whatever order its attributes are written in (a library loaded by another test moves `class`).
+    const row = html.match(/<div id="load-frt_2"[^>]*>/)?.[0] ?? '';
+    expect(row).toContain('class="row row--static row--sought"');
+    expect(row).toContain('aria-current="true"');
   });
 });
 

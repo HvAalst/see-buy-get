@@ -11,6 +11,7 @@ import { CompanyPasswordPanel } from './CompanyPasswordPanel';
 import { TwoStepSetupPanel } from './TwoStepSetup';
 import { LanguagePanel } from './LanguagePanel';
 import { TextSizePanel } from './TextSizePanel';
+import { LookPanel } from './LookPanel';
 
 /**
  * A MEMBER OF STAFF'S OWN SETTINGS — how they sign in, and (2026-12-05) how they are told what waits on them. The
@@ -29,6 +30,7 @@ export function StaffSettings({ state, actions }: { state: TowerState; actions: 
       </header>
       <LanguagePanel />
       <TextSizePanel />
+      <LookPanel />
       <NoticesPanel actions={actions} />
       <TwoStepPanel state={state} actions={actions} />
       <CompanyPasswordPanel actions={actions} />

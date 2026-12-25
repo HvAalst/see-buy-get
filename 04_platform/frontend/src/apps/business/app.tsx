@@ -25,6 +25,7 @@ import { screensOf, useScreenNav } from '../../shared/nav';
 import { SignInScreen } from './screens/SignInScreen';
 import { ChooseScreen } from './screens/ChooseScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import type { LessonAsk } from '../../shared/learn/LearnPlayer';
 import { PeopleScreen } from './screens/PeopleScreen';
 import { DetailsScreen, type DetailsPanel } from './screens/DetailsScreen';
 import { LoadsScreen, type LoadAskedFor } from './screens/LoadsScreen';
@@ -118,8 +119,15 @@ export function App() {
   const openPanel = (id: DetailsPanel['id']) => setPanel({ id, seq: ++asks.current });
   // 2026-12-12 — a road load this business clears at a border (part 7): over whatever is open, from the desk or a notice.
   const [clearing, setClearing] = useState<string | null>(null);
+  // 2026-12-25 — a lesson asked for by a link (`?lesson=<id>`: a practice round coming back, or a notice): the overview opens, and
+  // Learn on it at that lesson. Kept until the business is open, so the link waits through the sign-in.
+  const [lessonAsk, setLessonAsk] = useState<LessonAsk | null>(null);
   useEffect(() => {
     const offs = [
+      onLaunch('lesson', (l) => {
+        actions.go('home');
+        setLessonAsk({ ...l, at: Date.now() });
+      }),
       onLaunch('load', (l) => setAsked({ section: 'loads', load: { ...l, seq: ++asks.current } })),
       onLaunch('run', (r) => setAsked({ section: 'runs', run: { ...r, seq: ++asks.current } })),
       onLaunch('export', (id) => setAsked({ section: 'exports', record: { id, seq: ++asks.current } })),
@@ -284,7 +292,7 @@ export function App() {
           ) : section === 'details' ? (
             <DetailsScreen business={business} actions={actions} client={client} focus={panel} onFocused={() => setPanel(null)} />
           ) : (
-            <HomeScreen business={business} actions={actions} client={client} />
+            <HomeScreen business={business} actions={actions} client={client} lessonAsk={lessonAsk} />
           )}
         </main>
         {clearing && open ? <FreightClearingDetail freightId={clearing} client={client} act={mayAct(business.you.role)} onClose={() => setClearing(null)} /> : null}

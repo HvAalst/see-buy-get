@@ -37,8 +37,11 @@
    console.css and keep the identity, because their readers are customers.
    ========================================================================== */
 
-/* On the page itself, so the sign-in card and a sheet outside the shell follow them too: this sheet is the console's alone. */
-:root {
+/* On the page itself, so the sign-in card and a sheet outside the shell follow them too: this sheet is the console's alone.
+   And on a picture that keeps the day's colours in the dark (tokens.css .keeps-light): it reads these names from itself, so
+   they are worked out from the day's values there, and the plain face stays. */
+:root,
+.keeps-light {
   /* Rule 1. */
   --font-display: var(--font);
 

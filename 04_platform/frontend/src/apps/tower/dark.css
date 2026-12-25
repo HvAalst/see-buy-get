@@ -1,0 +1,90 @@
+/* ==========================================================================
+   THE OPERATOR CONSOLE IN THE DARK.
+
+   The owner, 2026-12-25: "for the staff console, make sure there is a dark modus."
+
+   The phone apps are light only, on purpose (tokens.css says why: direct sun, dusty shops, cheap screens). The console is
+   another place: a desk, often a dim room, a screen read for hours and through a night shift. ISO 11064 (control rooms)
+   and ISO 9241-303 allow light words on a dark ground there, as long as it is read as well as the light one: the same
+   contrast (4.5:1 for words, 3:1 for a mark), no pure white on pure black, and every state still told by its shape and
+   its word, never by its colour alone. dark.test.ts reads every rule the console loads against these grounds.
+
+   HOW IT WORKS. Every sheet the console loads reads its colours by name. This sheet gives the names other values while
+   <html data-look="dark"> stands (apps/tower/look.ts sets it: as this computer is set, or as the person chose in
+   Settings). Nothing else changes: the same sizes, the same shapes, the same places.
+
+   - Only on a screen: a page printed from the console is paper, and stays dark on white.
+   - A picture of a light thing stays light: a street map, a lesson's picture of a phone screen, a code to scan. Those
+     carry the class "keeps-light", which tokens.css gives the day's values again.
+   - The Business and Partner apps do not load this sheet: their readers are customers, in the daylight.
+   ========================================================================== */
+
+@media screen {
+  html[data-look='dark'] {
+    /* --- the grounds: the page, what lies on it, and the quiet band of a heading or a table's head --- */
+    --appbg: var(--night);
+    --bg: var(--night-paper);
+    --card: var(--night-paper);
+    --panel: #272e40;
+
+    /* --- lines: a control's own edge can be seen; a rule between rows is quiet --- */
+    --bd: #626e89;
+    --bd-soft: #343c50;
+
+    /* --- words --- */
+    --tx: var(--night-ink);
+    --tx2: #c6cbd8;
+    --tx3: var(--night-muted);
+    /* The headline ink of the day is the deep navy; in the dark a heading is the light ink, a shade cooler than the words. */
+    --navy: #dfe5f6;
+
+    /* --- the one thing to press, and information: light, so that words on it are dark (they are written var(--bg)) --- */
+    --blue: #a9afff;
+    --blue-dark: #c6caff;
+    --blue-light: #2c315c;
+    --blue-soft: #21253f;
+
+    /* --- a warning: the orange keeps its own value as an edge or a bar; its words and its pale ground change --- */
+    --org-ink: #ffa066;
+    --on-org: var(--night-on-org);
+    --org-light: #3b2a1b;
+    --warn-ink: #ffbd8f;
+    --signal: #6f7689;
+
+    /* --- done, and act now --- */
+    --ok: #7dd692;
+    --ok-light: #1c3626;
+    --dang: #ff9086;
+    --dang-light: #3f2023;
+    --dang-line: #7a3336;
+    --dang-ink: #ffb9b1;
+
+    /* --- depth: a shadow of the navy cannot be seen on the night; a plain dark one can --- */
+    --sh-sm: 0 2px 8px rgba(0, 0, 0, 0.45);
+    --sh-lg: 0 14px 36px rgba(0, 0, 0, 0.6);
+    --scrim: rgba(0, 0, 0, 0.62);
+
+    color-scheme: only dark;
+    background: var(--night);
+  }
+
+  /* A picture of a light thing: tokens.css gives it the day's names again. The colour of its words is said here once more,
+     because a colour that is inherited was worked out outside it, in the dark. */
+  html[data-look='dark'] .keeps-light {
+    color: var(--tx);
+    color-scheme: only light;
+  }
+}
+
+/* Before the console has started, the page is empty: on a computer set to dark it is the night already, so opening the
+   console in a dim room does not flash white first. look.ts then says which look it is. */
+@media screen and (prefers-color-scheme: dark) {
+  html:not([data-look]) {
+    color-scheme: only dark;
+    background: var(--night);
+  }
+
+  html:not([data-look]) body {
+    background: var(--night);
+  }
+}

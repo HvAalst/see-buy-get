@@ -303,6 +303,11 @@
   flex-wrap: wrap;
   justify-content: flex-end;
 }
+/* 2026-12-25 — the lessons a person passed as one of this business, in words beside a tick: a long list of them may take a
+   second line, where a row's other lines are cut short. */
+.biz-people__trained {
+  white-space: normal;
+}
 
 /* A connected screen, read on a phone as often as at a desk: its name and dates are never cut, and what can be done with it goes under them where they fill the row. */
 .biz-screen {

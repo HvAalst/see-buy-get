@@ -21,6 +21,8 @@ export const PALETTE = {
   ok: '#2e7d32',
   dang: '#d01f1f',
   'warn-ink': '#8a3b00',
+  /** The console's dark ground (apps/tower/dark.css), for the browser's own bar around the page. */
+  night: '#141821',
 } as const;
 
 /**
