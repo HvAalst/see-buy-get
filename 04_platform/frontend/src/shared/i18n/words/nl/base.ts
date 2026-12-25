@@ -1139,6 +1139,8 @@ export const words: Record<string, string> = {
   "photo.saved": "Foto opgeslagen — tik om opnieuw te maken",
   "photo.failed": "De foto is niet doorgegaan — tik om het opnieuw te proberen",
   "photo.chooseFile": "Of kies een foto of PDF van de telefoon",
+  "photo.ownCamera": "Gebruik de camera van de telefoon zelf",
+  "photo.ownCameraDetail": "Sta de camera toe voor SeeBuyGet, dan maak je de foto hier zonder de pagina te verlaten. Of gebruik de camera van de telefoon zelf.",
   "photo.pdfChosen": "PDF: {name}",
   "photo.paperSaved": "Papier opgeslagen — tik om in plaats daarvan een foto te maken",
   "account.menu.address": "Je adres",

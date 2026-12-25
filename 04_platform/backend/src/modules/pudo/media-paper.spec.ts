@@ -1,4 +1,7 @@
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { MediaService } from './media.service';
+import { UploadPaperDto } from './pudo.dto';
 import { bodyLimitFor } from '../../body-limits';
 import { UPLOAD_LIMITS } from '../../foundation/media/upload-limits';
 
@@ -34,6 +37,16 @@ describe('a paper, a photo or a PDF', () => {
     expect(Date.parse(unused.unusedUntil!) - Date.parse(unused.createdAt)).toBe(48 * 3_600_000);
     media.link(mediaId, { type: 'agent', id: shop }, 'shop');
     expect(media.listForOwner(shop)[0].unusedUntil).toBeUndefined();
+  });
+
+  it('takes a fleet’s certificate and proof of address too, as a PDF — and no other kind of picture through this door (2026-12-25)', async () => {
+    const media = new MediaService();
+    for (const kind of ['kyc_registration', 'kyc_licence', 'kyc_id', 'kyc_address'] as const) {
+      const { mediaId } = media.uploadPaper({ ownerDid: 'did:glos:person:owner', kind, dataUrl: pdf });
+      expect([kind, media.blob(mediaId).contentType]).toEqual([kind, 'application/pdf']);
+    }
+    const refused = async (kind: string) => (await validate(plainToInstance(UploadPaperDto, { kind, dataUrl: pdf }))).length > 0;
+    expect([await refused('kyc_registration'), await refused('kyc_address'), await refused('avatar'), await refused('hazard')]).toEqual([false, false, true, true]);
   });
 
   it('is sent to a door that takes a company paper’s size', () => {

@@ -1139,6 +1139,8 @@ export const words: Record<string, string> = {
   "photo.saved": "Photo enregistrée — touchez pour la reprendre",
   "photo.failed": "La photo n’est pas partie — touchez pour réessayer",
   "photo.chooseFile": "Ou choisissez une photo ou un PDF sur le téléphone",
+  "photo.ownCamera": "Utiliser l’appareil photo du téléphone",
+  "photo.ownCameraDetail": "Autorisez l’appareil photo pour SeeBuyGet : la photo se prend ici, sans quitter la page. Ou utilisez l’appareil photo du téléphone.",
   "photo.pdfChosen": "PDF : {name}",
   "photo.paperSaved": "Document enregistré — touchez pour prendre une photo à la place",
   "account.menu.address": "Votre adresse",

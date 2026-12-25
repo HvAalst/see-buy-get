@@ -2722,6 +2722,11 @@ button.chip--on::before,
   object-fit: cover;
 }
 
+/* A person's own face, as a mirror shows it; the photo itself is kept the right way round. */
+.scanner__video--self {
+  transform: scaleX(-1);
+}
+
 .scanner__top {
   position: absolute;
   top: 0;
@@ -4802,6 +4807,14 @@ a.btn {
 }
 
 /* The photo field (PhotoField): the camera's input hidden, a large dashed button in its place, the picture above it. */
+/* 2026-12-25 — a paper's name, its button and the way to a file stand apart: they touched. */
+.t-label + .photo {
+  margin-top: 10px;
+}
+.photo > .linkbtn {
+  margin-top: 12px;
+}
+
 .photo__input {
   position: absolute;
   width: 1px;
@@ -4824,6 +4837,11 @@ a.btn {
   color: var(--tx2);
   font-size: 16px;
   font-weight: 600;
+}
+
+/* On a narrow phone the words wrap; the sign beside them keeps its size. */
+.photo__btn > svg {
+  flex: none;
 }
 
 .photo__btn--done {

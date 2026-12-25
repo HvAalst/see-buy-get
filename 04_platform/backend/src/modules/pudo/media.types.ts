@@ -87,6 +87,10 @@ export const MEDIA_KINDS = [
 
 export type MediaKind = (typeof MEDIA_KINDS)[number];
 
+/** What may be sent as a PAPER, a photo or a PDF (`POST sbg/media/paper`): a person's or a company's own, and premises. */
+export const PAPER_UPLOADS = ['kyc_id', 'kyc_licence', 'shop', 'kyc_registration', 'kyc_address'] as const satisfies readonly MediaKind[];
+export type PaperUpload = (typeof PAPER_UPLOADS)[number];
+
 /** How long a photograph of somebody holding their ID is kept after the decision it was sent for. */
 export const IDENTITY_CHECK_DAYS = 30;
 

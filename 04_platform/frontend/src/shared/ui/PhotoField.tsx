@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Note, uploadFailureSentence } from './ErrorNote';
 import { failedWords, mediaIdOf, uploadHint, UPLOAD_LIMITS, type Uploaded } from '../upload';
 import { Icon } from './Icon';
+import { usePageCamera } from './usePageCamera';
 import { useT } from '../i18n';
 
 export interface PhotoFieldProps {
@@ -19,17 +20,20 @@ export interface PhotoFieldProps {
    * "photo or pdf for both docs"). `upload` is handed either; a PDF is said by its name, having no picture to show.
    */
   document?: boolean;
+  /** 2026-12-25 — what a paper may be and how large, said under it. Off for the second and later papers of one form: said once is enough. */
+  hint?: boolean;
 }
 
 /**
- * Photo-as-proof capture (S26 — real upload). `capture="environment"` sends a phone straight to the camera.
+ * Photo-as-proof capture (S26 — real upload). On a phone the page's own camera, over the page (2026-12-25, usePageCamera: the
+ * phone's camera app made the phone throw the page away, and what was typed with it); `capture="environment"` is what is left
+ * where that is blocked, and a file chooser at a desk.
  * The file is downscaled + EXIF-stripped and uploaded by the parent's `upload`; the REFERENCE stored is a real
  * mediaId. A local object-URL preview shows instantly while the bytes upload, so the worker sees their shot
  * without a round-trip. Callback-parameterised (not app-bound) so any app can render it — S33 lifted it into
- * shared/ui for the driver securement photo; the agent/genesis/vendor apps still carry their own copies (a
- * later cleanup can point them here too).
+ * shared/ui for the driver securement photo, and since 2026-12-25 it is the Shop, Send and Store apps' too.
  */
-export function PhotoField({ value, onCapture, upload, label, id, disabled, document }: PhotoFieldProps) {
+export function PhotoField({ value, onCapture, upload, label, id, disabled, document, hint = true }: PhotoFieldProps) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -70,6 +74,7 @@ export function PhotoField({ value, onCapture, upload, label, id, disabled, docu
     onCapture(mediaId);
   };
 
+  const camera = usePageCamera((file) => void pick(file), { title: label });
   const done = Boolean(value) && !busy && failed === null;
   return (
     <div class="photo">
@@ -82,12 +87,14 @@ export function PhotoField({ value, onCapture, upload, label, id, disabled, docu
         accept="image/*"
         capture="environment"
         disabled={disabled || busy}
+        onClick={camera.tap}
         onChange={(e) => {
           const f = e.currentTarget.files?.[0];
           e.currentTarget.value = ''; // allow re-picking the same file
           if (f) void pick(f);
         }}
       />
+      {camera.view}
       {preview ? <img class="photo__preview" src={preview} alt="" /> : null}
       {pdfName ? <p class="card__note">{t('photo.pdfChosen', { name: pdfName })}</p> : null}
       <button type="button" class={`photo__btn${done ? ' photo__btn--done' : ''}`} disabled={disabled || busy} onClick={() => input.current?.click()}>
@@ -113,7 +120,7 @@ export function PhotoField({ value, onCapture, upload, label, id, disabled, docu
           <button type="button" class="linkbtn" disabled={disabled || busy} onClick={() => fileInput.current?.click()}>
             <Icon name="paper" size={18} class="btn__ic" />{t('photo.chooseFile')}
           </button>
-          <p class="card__note">{uploadHint('document')}</p>
+          {hint ? <p class="card__note">{uploadHint('document')}</p> : null}
         </>
       ) : null}
       {failed ? <Note tone="warn" icon="camera" title={failed} /> : null}

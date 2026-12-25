@@ -453,10 +453,6 @@ export const enAgent = {
   'agent.signin.newPassword': 'New password',
   'agent.signin.setPassword': 'Set the new password',
 
-  // Photo-capture field.
-  'agent.photo.uploading': 'Uploading…',
-  'agent.photo.saved': 'Photo saved — tap to retake',
-  'agent.photo.failed': 'Upload failed — tap to try again',
 
   // Take in a parcel (Accept).
   'agent.accept.title': 'Take in a parcel',

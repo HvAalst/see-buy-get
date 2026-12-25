@@ -39,7 +39,7 @@ import { SITE_KINDS, type SiteKind } from './site.service';
 import { PACKAGING, type Packaging } from './packaging';
 import { MARKINGS, MAX_PACKAGE_LINES, MAX_PACKAGES, PackageLineDto, type Marking } from './packing';
 import { FREIGHT_CLAIM_KINDS, RECEIVING_EXCEPTIONS, type FreightClaimKind, type ReceivingExceptionKind } from './dispatch.types';
-import { MEDIA_KINDS, MediaKind } from './media.types';
+import { MEDIA_KINDS, MediaKind, PAPER_UPLOADS, PaperUpload } from './media.types';
 import { CONSTRAINT_KINDS, ConstraintKind } from './route-constraint.types';
 import { NOTE_STAGES } from './note-archive.types';
 import { CARGO_LANES, CARGO_NATURES, CargoLane, CargoNature, EQUIPMENT, Equipment } from './cargo.types';
@@ -479,7 +479,8 @@ export class UploadMediaDto {
 /** 2026-11-03 — a person's ID or licence as a photo or a PDF (MediaController.uploadPaper). */
 export class UploadPaperDto {
   /** 2026-11-04 — and the shop's front, a photo chosen or a PDF too (the owner: "could also come by choice or pdf"). */
-  @IsIn(['kyc_id', 'kyc_licence', 'shop']) @ApiProperty({ enum: ['kyc_id', 'kyc_licence', 'shop'] }) kind!: 'kyc_id' | 'kyc_licence' | 'shop';
+  /** 2026-12-25 — and a fleet's four: a certificate of registration is a PDF more often than a sheet of paper. */
+  @IsIn(PAPER_UPLOADS) @ApiProperty({ enum: PAPER_UPLOADS }) kind!: PaperUpload;
   @IsString() @ApiProperty() dataUrl!: string; // data:application/pdf;base64,… or an image
 }
 

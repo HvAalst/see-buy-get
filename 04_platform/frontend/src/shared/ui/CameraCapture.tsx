@@ -12,6 +12,10 @@ export interface CameraCaptureProps {
   /** The camera is blocked or missing: the way to the gallery instead, so the camera is never a dead end. */
   onUseGallery: () => void;
   onClose: () => void;
+  /** 2026-12-25 — the camera facing the person, for a picture of their own face; the one at the back otherwise. */
+  facing?: 'user';
+  /** What to do instead where the camera is blocked, where that is not the gallery (usePageCamera: the phone's own camera). */
+  instead?: { label: string; detail: string };
 }
 
 type Phase = 'starting' | 'live' | 'denied';
@@ -33,7 +37,7 @@ export function canCaptureLive(): boolean {
  * Built on the scanner's full-screen camera (Scanner.tsx) and its rule that the stream never leaks: every way out — a
  * photo taken, a close, Back, a denied permission, the component going away — stops every track.
  */
-export function CameraCapture({ open, title, onTaken, onUseGallery, onClose }: CameraCaptureProps) {
+export function CameraCapture({ open, title, onTaken, onUseGallery, onClose, facing, instead }: CameraCaptureProps) {
   const t = useT();
   const videoRef = useRef<HTMLVideoElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -58,7 +62,11 @@ export function CameraCapture({ open, title, onTaken, onUseGallery, onClose }: C
     document.addEventListener('keydown', onKey, true);
     (async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+        const stream = await navigator.mediaDevices.getUserMedia({
+          // 2026-12-25 — as sharp as a photo is kept: unasked, a phone answers with 640 by 480, too coarse to read a paper from.
+          video: { facingMode: { ideal: facing ?? 'environment' }, width: { ideal: MAX_EDGE }, height: { ideal: Math.round(MAX_EDGE * 0.75) } },
+          audio: false,
+        });
         if (done || !videoRef.current) {
           stream.getTracks().forEach((track) => track.stop());
           return;
@@ -110,7 +118,7 @@ export function CameraCapture({ open, title, onTaken, onUseGallery, onClose }: C
 
   return (
     <div class="scanner" role="dialog" aria-modal="true" aria-label={title} ref={panelRef} tabIndex={-1}>
-      <video ref={videoRef} class="scanner__video" aria-hidden="true" />
+      <video ref={videoRef} class={`scanner__video${facing === 'user' ? ' scanner__video--self' : ''}`} aria-hidden="true" />
       <div class="scanner__top">
         <span class="scanner__title">{title}</span>
         <button type="button" class="scanner__x" onClick={onClose} aria-label={t('common.chat.photo.camera.close')}>
@@ -136,9 +144,9 @@ export function CameraCapture({ open, title, onTaken, onUseGallery, onClose }: C
         <div class="scanner__fallback" role="alert">
           <Icon name="camera" size={40} class="scanner__fallback-ic" />
           <p class="scanner__fallback-t">{t('common.chat.photo.camera.blocked')}</p>
-          <p class="scanner__fallback-s">{t('common.chat.photo.camera.blockedDetail')}</p>
+          <p class="scanner__fallback-s">{instead?.detail ?? t('common.chat.photo.camera.blockedDetail')}</p>
           <button type="button" class="btn btn--primary btn--full" onClick={onUseGallery}>
-            <span>{t('common.chat.photo.gallery')}</span>
+            <span>{instead?.label ?? t('common.chat.photo.gallery')}</span>
           </button>
         </div>
       ) : null}

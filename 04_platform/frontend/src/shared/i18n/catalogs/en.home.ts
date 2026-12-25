@@ -332,8 +332,8 @@ export const enHome = {
   'home.join.ready.mdp': 'An email address and a password for the hub’s account — the Hub app signs in with them — where the hub is, how many bags its floor holds at once and how many parcels it sorts in a day.',
   'home.join.ready.vendor': 'An email address and a password for the store’s account: the Store app signs in with them.',
   'home.join.ready.driver': 'Your ID number. On a motorcycle or anything larger, your driving licence too — its number, its expiry date and a photo of it — and a photo of your ID card. The Driver app opens with this phone number and a PIN you choose.',
-  'home.join.ready.fleet': 'The company’s registration, operator’s licence and tax numbers, and a photo of four papers: the certificate of registration, the operator’s licence, the owner’s ID and a proof of address. The Fleet app opens with this phone number and a PIN you choose.',
-  'home.join.ready.fleetEmail': 'The company’s registration, operator’s licence and tax numbers, and a photo of four papers: the certificate of registration, the operator’s licence, the owner’s ID and a proof of address. The Fleet app opens with this email address and a password you choose.',
+  'home.join.ready.fleet': 'The company’s registration, operator’s licence and tax numbers, and a photo or a PDF of four papers: the certificate of registration, the operator’s licence, the owner’s ID and a proof of address. The Fleet app opens with this phone number and a PIN you choose.',
+  'home.join.ready.fleetEmail': 'The company’s registration, operator’s licence and tax numbers, and a photo or a PDF of four papers: the certificate of registration, the operator’s licence, the owner’s ID and a proof of address. The Fleet app opens with this email address and a password you choose.',
   'home.join.joinAs': 'Sign up as {role}',
 
   // Join wizard — the spoken lines (logic.ts joinSpoken).
@@ -348,7 +348,7 @@ export const enHome = {
   'home.join.spoken.done': 'You are signed up.',
   'home.join.spoken.pin': 'Choose a five-digit PIN. You open your app with your phone number and this PIN.',
   'home.join.spoken.password': 'Choose a password of at least 8 characters. You open your app with your email address and this password.',
-  'home.join.spoken.papers': 'Take a photograph of each of the four papers.',
+  'home.join.spoken.papers': 'Add all four papers: a photo or a PDF of each.',
   'home.join.spoken.shopPapers': 'Take a photo of your ID and of the trading licence, or choose them from the phone as a photo or a PDF, and a photo of the shop. Or skip for now: the shop waits until they are sent.',
 
   // Join wizard — the step blockers (logic.ts stepBlocker; the CTA hint that says the next thing to do).
@@ -393,7 +393,7 @@ export const enHome = {
   'home.block.taxId': 'Type the company’s tax number.',
   'home.block.contactEmail': 'Type an email address for the company: we write to it when your papers have been checked.',
   'home.block.officePhone': 'Type the office’s phone number.',
-  'home.block.papers': 'Take a photograph of each of the four papers.',
+  'home.block.papers': 'Add all four papers: a photo or a PDF of each.',
   'home.block.driverPapers': 'Take a photo of your ID card and one of your driving licence.',
   // A driver on a motorcycle or larger, signed in by now: their ID and licence, sent with the sign-up (2026-10-30).
   'home.join.driverPapers.title': 'Your ID and your driving licence',
@@ -426,6 +426,8 @@ export const enHome = {
   'home.join.about.storeAddressHint': 'It goes on the store’s invoices and consignment notes.',
   'home.join.pin.title': 'Choose your PIN',
   'home.join.pin.titleSame': 'Type your PIN',
+  'home.join.kept.title': 'What you filled in is still here',
+  'home.join.kept.detail': 'Your phone closed this page while you were away. Sign in again and you go on where you were. A photo taken just then has to be taken once more.',
   'home.join.password.lede': 'You open the Fleet app with your email address and this password.',
   'home.join.password.titleSame': 'Type your password',
   'home.join.password.title': 'Choose your password',
@@ -471,9 +473,9 @@ export const enHome = {
   'home.fleet.where.depotPh': 'e.g. Enterprise Road, Industrial Area',
   'home.fleet.where.useFound': 'Use the address found: {where}',
   'home.fleet.papers.title': 'Your four papers',
-  'home.fleet.papers.lede': 'A clear photograph of each. SeeBuyGet staff read them against what you typed.',
+  'home.fleet.papers.lede': 'A clear photo of each, or its PDF. SeeBuyGet staff read them against what you typed.',
   'home.fleet.papers.againTitle': 'Send the papers again',
-  'home.fleet.papers.againLede': 'For {name}. Take each paper again, the one that was wrong first.',
+  'home.fleet.papers.againLede': 'For {name}. Take or choose each paper again, the one that was wrong first.',
   'home.fleet.papers.registration': 'Certificate of business registration',
   'home.fleet.papers.licence': 'Transport operator’s licence',
   'home.fleet.papers.ownerId': 'The owner’s ID',

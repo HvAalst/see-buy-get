@@ -206,7 +206,7 @@ export async function openWithEmail(email: string, password: string): Promise<Re
 }
 
 /**
- * One paper, downscaled and stripped on this device, uploaded as the person: its id — or why it did not go, in words for
+ * One of a driver's papers, downscaled and stripped on this device, uploaded as the person: its id — or why it did not go, in words for
  * under the photo (2026-11-02: it used to be null, shown as nothing but "upload failed", whatever the reason).
  */
 export async function uploadPaper(session: PersonSession, kind: string, file: File): Promise<Uploaded> {
@@ -223,9 +223,10 @@ export async function uploadPaper(session: PersonSession, kind: string, file: Fi
 /**
  * 2026-11-03 — A SHOP'S PAPER, a photo or a PDF (the owner: "photo or pdf for both docs"), uploaded with the shop's own
  * sign-in the moment its account is made. A photo is made smaller on this phone, as every photo is; a PDF goes as it is,
- * to the door that takes a company paper's size.
+ * to the door that takes a company paper's size. 2026-12-25 — and a fleet's four papers by the same door, for the same reason:
+ * whoever signs a fleet up at a desk has the certificate as a PDF, and a photo was all that was taken.
  */
-export async function uploadShopPaper(session: PersonSession, kind: 'kyc_id' | 'kyc_licence' | 'shop', file: File): Promise<Uploaded> {
+export async function uploadCompanyPaper(session: PersonSession, kind: 'kyc_id' | 'kyc_licence' | 'shop' | 'kyc_registration' | 'kyc_address', file: File): Promise<Uploaded> {
   try {
     // The one checked path for a paper: a PDF as it is, a photo made smaller where it must be (shared/media.ts).
     const dataUrl = await paperForUpload(file);

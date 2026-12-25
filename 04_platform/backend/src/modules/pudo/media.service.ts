@@ -22,6 +22,7 @@ import {
   MediaView,
   RETENTION_DAYS,
   RetentionClass,
+  PaperUpload,
 } from './media.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -63,7 +64,7 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
 
   /** Store an uploaded image (a `data:<type>;base64,<...>` URL) + an optional thumbnail. Returns the id. */
   /** 2026-11-03 — a person's ID or licence, a photo or a PDF, up to a company paper's size (the owner: "photo or pdf for both docs"). */
-  uploadPaper(input: { ownerDid: string; kind: 'kyc_id' | 'kyc_licence' | 'shop'; dataUrl: string }): { mediaId: string } {
+  uploadPaper(input: { ownerDid: string; kind: PaperUpload; dataUrl: string }): { mediaId: string } {
     return this.upload({ ownerDid: input.ownerDid, kind: input.kind, dataUrl: input.dataUrl, document: true });
   }
 

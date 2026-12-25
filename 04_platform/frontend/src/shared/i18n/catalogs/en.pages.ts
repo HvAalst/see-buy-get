@@ -91,7 +91,7 @@ export const enPages = {
   'pages.for.fleets.title': 'Run your vehicles and drivers on the network',
   'pages.for.fleets.lede': 'A SeeBuyGet fleet office runs vehicles and drivers on the network. In the SeeBuyGet Fleet app it takes orders from shippers, plans which vehicle takes which, and puts each load on a driver.',
   'pages.for.fleets.step1': 'Sign the fleet up on the SeeBuyGet site with the phone number of the person who runs it and a PIN, or an email address and a password; then the company’s registration, transport operator’s licence and tax numbers, and its depot.',
-  'pages.for.fleets.step2': 'Send a photograph of each of the four papers. SeeBuyGet staff read them against what was typed, and email the company when they have been checked.',
+  'pages.for.fleets.step2': 'Send a photo or a PDF of each of the four papers. SeeBuyGet staff read them against what was typed, and email the company when they have been checked.',
   'pages.for.fleets.step3': 'Once the papers are approved, SeeBuyGet contacts the fleet about its refundable operating bond. When the bond is recorded, the fleet is active.',
   'pages.for.fleets.step4': 'Open the SeeBuyGet Fleet app with your phone number and PIN, or your email address and password: take drivers on, plan which vehicle takes which orders, and put loads on drivers.',
   'pages.for.fleets.need1': 'Four papers: the certificate of business registration, the transport operator’s licence, the owner’s ID and proof of the company’s address.',

@@ -1139,6 +1139,8 @@ export const words: Record<string, string> = {
   "photo.saved": "ፎቶው ተቀምጧል — እንደገና ለማንሳት ይንኩ",
   "photo.failed": "ፎቶው አልተላከም — እንደገና ለመሞከር ይንኩ",
   "photo.chooseFile": "ወይም ከስልኩ ፎቶ ወይም PDF ይምረጡ",
+  "photo.ownCamera": "የስልኩን ራሱን ካሜራ ይጠቀሙ",
+  "photo.ownCameraDetail": "ካሜራውን ለSeeBuyGet ይፍቀዱ፣ ፎቶውም ከገጹ ሳይወጡ እዚህ ይነሳል። ወይም የስልኩን ራሱን ካሜራ ይጠቀሙ።",
   "photo.pdfChosen": "PDF: {name}",
   "photo.paperSaved": "ሰነዱ ተቀምጧል — በምትኩ ፎቶ ለማንሳት ይንኩ",
   "account.menu.address": "አድራሻዎ",

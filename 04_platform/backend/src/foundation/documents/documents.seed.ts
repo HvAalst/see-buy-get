@@ -248,7 +248,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, { title: string; body: string;
       '',
       '- Your sign-in, until you sign out or close the tab.',
       '- Which SeeBuyGet accounts signed in on this phone, and the phone number or email address used, to fill in the next sign-in.',
-      '- A sign-up under way: the step and what you typed, in that tab for half an hour, so that a page your phone loaded again goes on where it was. Your PIN, a password and the codes are not in it.',
+      '- A sign-up under way: the step and what you typed, your ID number included, and which photos were sent, for half an hour, so that a page your phone closed goes on where it was. On a computer it is in that tab only. On a phone it is also kept outside the tab, because opening the camera or your mail can make the phone close the whole app. It is removed when the sign-up is done or left, and one older than half an hour is not used, and is removed the next time the front page opens. Your PIN, a password, the codes and the photos themselves are not in it.',
       '- Only when you tap “Finish later” in a sign-up: what you typed and the step you were at, for 7 days, so that you can go on from the front page. Your PIN, a password, the codes, your ID number, your photos and what you ticked are not in it. “Remove what is kept” on the front page removes it at once, and so does finishing the sign-up.',
       '- This phone’s key for your SeeBuyGet PIN: without it, the PIN does not work here.',
       '- Where you turned on unlocking with fingerprint or face: a note of it, with the id of this phone’s passkey — never the fingerprint or face.',

@@ -1,6 +1,7 @@
 import { PlateClaimsCard, PlateTakenAsk } from '../../../shared/plates/PlateClaims';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AuthImage, Button, Card, ErrorNote, Icon, Listing, Note, OptionInfo, OptionPicker, Pill, ReadAloud, Sheet } from '../../../shared/ui';
+import { usePageCamera } from '../../../shared/ui/usePageCamera';
 import { VehicleSticker } from '../../../shared/ui/VehicleSticker';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { MOYALE_COUNTRIES } from '../../../shared/manifestGaps';
@@ -65,8 +66,10 @@ function PhotoPad({
     void actions.deleteMedia(id); // it was never linked to the vehicle yet — drop the orphan bytes
   };
 
+  const camera = usePageCamera((file) => void pick(file), { title: label });
   return (
     <div class="field">
+      {camera.view}
       <span class="field__label">{label}</span>
       <div class="photos">
         {refs.map((id) => (
@@ -91,6 +94,7 @@ function PhotoPad({
         data-upload="photo"
         accept="image/*"
         capture="environment"
+        onClick={camera.tap}
         onChange={(e) => {
           const file = e.currentTarget.files?.[0];
           e.currentTarget.value = '';

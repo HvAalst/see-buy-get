@@ -87,8 +87,8 @@ export function HubPapers({ state, actions, sbg }: HomeScreenProps) {
           {/* 2026-11-04 — taken, chosen from the phone, or a PDF (the owner: "to avoid the low memory issue"). */}
           <BsnCoverNote country={state.hub?.country} />
           <PhotoField id="papers-id" document value={idCopy} label={t('mdp.papers.idPhoto')} upload={(file) => actions.uploadPaper('kyc_id', file)} onCapture={setIdCopy} />
-          <PhotoField id="papers-licence" document value={licence} label={t('mdp.papers.licencePhoto')} upload={(file) => actions.uploadPaper('kyc_licence', file)} onCapture={setLicence} />
-          <PhotoField id="papers-premises" document value={premises} label={t('mdp.papers.premisesPhoto')} upload={(file) => actions.uploadPaper('shop', file)} onCapture={setPremises} />
+          <PhotoField id="papers-licence" document hint={false} value={licence} label={t('mdp.papers.licencePhoto')} upload={(file) => actions.uploadPaper('kyc_licence', file)} onCapture={setLicence} />
+          <PhotoField id="papers-premises" document hint={false} value={premises} label={t('mdp.papers.premisesPhoto')} upload={(file) => actions.uploadPaper('shop', file)} onCapture={setPremises} />
           <Button
             chevron={false}
             disabled={!(idCopy && licence && premises)}

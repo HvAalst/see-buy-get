@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import { paperForUpload } from '../media';
 import { uploadHint } from '../upload';
 import { Button } from '../ui/Button';
+import { usePageCamera } from '../ui/usePageCamera';
 import { DocumentButton } from '../ui/DocumentButton';
 import { refusalSentence, uploadFailureSentence } from '../ui/ErrorNote';
 import type { IconName } from '../ui/Icon';
@@ -47,7 +48,9 @@ export function OwnPackingList({ sbg, freightId, code, own, change, theirs, look
   const attach = async (input: HTMLInputElement) => {
     const file = input.files?.[0];
     input.value = ''; // the same file chosen again still counts as a choice
-    if (!file) return;
+    if (file) await send(file);
+  };
+  const send = async (file: File) => {
     setBusy(true);
     setProblem(null);
     try {
@@ -62,6 +65,8 @@ export function OwnPackingList({ sbg, freightId, code, own, change, theirs, look
     }
     setBusy(false);
   };
+  // 2026-12-25 — on a phone, the page's own camera: the phone's camera app could make the phone throw this page away.
+  const pageCamera = usePageCamera((file) => void send(file), { title: t('packages.own.photo') });
   const takeOff = async () => {
     setBusy(true);
     setProblem(null);
@@ -79,9 +84,10 @@ export function OwnPackingList({ sbg, freightId, code, own, change, theirs, look
       {change && !adding ? link(kept ? 'edit' : 'plus', t(kept ? 'packages.own.replace' : 'packages.own.attach'), () => setAdding(true)) : null}
       {change && adding ? (
         <div class="pkgs__add">
+          {pageCamera.view}
           <p class={hint}>{t('packages.own.hint')}</p>
           <input ref={files} type="file" hidden data-upload="document" accept="application/pdf,image/*" aria-label={t('packages.own.choose')} onChange={(e) => void attach(e.currentTarget)} />
-          <input ref={camera} type="file" hidden data-upload="document" accept="image/*" capture="environment" aria-label={t('packages.own.photo')} onChange={(e) => void attach(e.currentTarget)} />
+          <input ref={camera} type="file" hidden data-upload="document" accept="image/*" capture="environment" aria-label={t('packages.own.photo')} onClick={pageCamera.tap} onChange={(e) => void attach(e.currentTarget)} />
           {look === 'console' ? null : (
             <Button variant="outline" icon="paper" chevron={false} busy={busy} onClick={() => files.current?.click()}>
               {busy ? t('packages.own.sending') : t('packages.own.choose')}

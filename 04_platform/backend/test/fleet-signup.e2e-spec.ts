@@ -207,9 +207,15 @@ describe('a fleet signs itself up, and staff check it, over the wire', () => {
     expect(kept).toMatchObject({ companyName: body.companyName, status: 'DRAFT' });
     expect(kept.refused).toBeUndefined();
     expect(await mails(contactEmail)).toEqual([]);
-    // Its person sends the four when they have them, through the door papers are sent again through.
-    const sent = (await http().post(`/v1/sbg/fleet/signups/${kept.did}/papers`).set(owner.auth).send(await fourPapers(owner.auth)).expect(201)).body;
+    // Its person sends the four when they have them, through the door papers are sent again through. 2026-12-25 — at a desk the
+    // certificate and the proof of address are PDFs: taken as a paper, and opened by staff as the PDF it is.
+    const pdf = async (kind: string) =>
+      (await http().post('/v1/sbg/media/paper').set(owner.auth).send({ kind, dataUrl: `data:application/pdf;base64,${Buffer.from(`%PDF-1.4\n%${kind}:${tag}\ntrailer << >>\n%%EOF`).toString('base64')}` }).expect(201)).body.mediaId as string;
+    const four = { ...(await fourPapers(owner.auth)), businessRegCertRef: await pdf('kyc_registration'), proofOfAddressRef: await pdf('kyc_address') };
+    const sent = (await http().post(`/v1/sbg/fleet/signups/${kept.did}/papers`).set(owner.auth).send(four).expect(201)).body;
     expect(sent).toMatchObject({ did: kept.did, status: 'KYC_PENDING' });
+    const opened = await http().get(`/v1/sbg/fleet/managers/${kept.did}/papers/${four.businessRegCertRef}`).set(operator).expect(200);
+    expect(opened.headers['content-type']).toMatch(/application\/pdf/);
     expect((await mine()).map((s) => [s.did, s.status])).toEqual([[kept.did, 'KYC_PENDING']]);
   });
 

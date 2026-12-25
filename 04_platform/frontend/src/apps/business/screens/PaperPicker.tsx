@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { Icon } from '../../../shared/ui';
+import { usePageCamera } from '../../../shared/ui/usePageCamera';
 import { useT } from '../../../shared/i18n';
 import { paperForUpload } from '../../../shared/media';
 import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
@@ -31,13 +32,13 @@ export interface PaperPickerProps {
  * A PAPER, BY CAMERA OR FROM THE PHONE (the owner, 2026-11-02: "there is no image upload (either camera or gallery)").
  *
  * Two buttons, because one picker asking for a PDF and a photo at once is, on most Androids, the Files app — no camera, no
- * gallery. "Take a photo" opens the phone's own camera (`capture`): the paper photographed flat, with the camera's own
- * focus and light; at a desk the browser offers its file chooser instead. "Choose a photo or PDF" opens the gallery and the
+ * gallery. "Take a photo" opens the camera; at a desk the browser offers its file chooser instead. "Choose a photo or PDF" opens the gallery and the
  * files together. Either way the file is read by the one path that checks it (paperForUpload: a photo made smaller to fit,
  * a PDF over the most refused with its size and the most), and whatever stops it is said in words, here, under the buttons.
  *
- * The house's own live camera (CameraCapture) is not used here: it proves a photo was taken in the app at the time, which
- * a paper does not need, and it would cost a scan of a certificate the phone camera's own sharpness.
+ * 2026-12-25 — on a phone that is the page's own camera, asked for a picture as sharp as a photo is kept (usePageCamera). It was
+ * the phone's camera app, for its sharpness; but a phone short of memory throws the page away for it, and what was typed with it
+ * (the owner, signing up a fleet). The phone's own camera is still there where the page may not use one.
  */
 export function PaperPicker({ paper, onReady, disabled, working, primary, small, hint = true }: PaperPickerProps) {
   const t = useT();
@@ -51,7 +52,9 @@ export function PaperPicker({ paper, onReady, disabled, working, primary, small,
     const file = input.files?.[0];
     // Cleared at once, so the same file chosen again (after a refusal from the server) still counts as a choice.
     input.value = '';
-    if (!file) return;
+    if (file) await read(file);
+  };
+  const read = async (file: File) => {
     setRefused(null);
     setReading(true);
     try {
@@ -63,14 +66,16 @@ export function PaperPicker({ paper, onReady, disabled, working, primary, small,
     }
   };
 
+  const camera = usePageCamera((file) => void read(file), { title: paper });
   const size = small ? ' cbtn--sm' : '';
   return (
     <span class={`biz-pick${small ? ' biz-pick--sm' : ''}`}>
+      {camera.view}
       <span class="biz-pick__btns">
         <label class={`cbtn ${primary ? 'cbtn--primary' : 'cbtn--ghost'}${size} biz-pick__btn`} aria-disabled={off ? 'true' : undefined}>
           <Icon name="camera" size={16} />
           <span>{t('business.paper.takePhoto')}</span>
-          <input type="file" data-upload="document" accept="image/*" capture="environment" class="biz-file" disabled={off} aria-label={t('business.paper.takePhotoOf', { paper })} onChange={(e) => void pick(e)} />
+          <input type="file" data-upload="document" accept="image/*" capture="environment" class="biz-file" disabled={off} aria-label={t('business.paper.takePhotoOf', { paper })} onClick={camera.tap} onChange={(e) => void pick(e)} />
         </label>
         <label class={`cbtn cbtn--ghost${size} biz-pick__btn`} aria-disabled={off ? 'true' : undefined}>
           <Icon name="arrowUp" size={16} />

@@ -1,4 +1,5 @@
 import { ctag } from '../../../shared/ui/ctag';
+import { usePageCamera } from '../../../shared/ui/usePageCamera';
 import { AskToOpen } from '../../../shared/opening/AskToOpen';
 import { businessConfig } from '../api';
 import { countryNameIn } from '../../../shared/documents/documents';
@@ -463,6 +464,8 @@ function CollectPanel({ api, siteApi, business, works, collection, onChanged }: 
     setPhotoRef(mediaIdOf(up) ?? '');
     setPhotoSaid(failedWords(up));
   };
+  // 2026-12-25 — on a phone, the page's own camera (usePageCamera): what was typed here stays.
+  const camera = usePageCamera((file) => void photo(file), { title: t('business.parcels.bagPhoto') });
 
   return (
     <section class="cons__panel">
@@ -616,6 +619,7 @@ function CollectPanel({ api, siteApi, business, works, collection, onChanged }: 
           ) : null}
           {closing ? (
             <div class="cnote">
+              {camera.view}
               <p>{t('business.parcels.bagCloseLede', { code: closing })}</p>
               <div class="biz-two">
                 <label class="cfield">
@@ -624,7 +628,7 @@ function CollectPanel({ api, siteApi, business, works, collection, onChanged }: 
                 </label>
                 <label class="cfield">
                   <span class="cfield__label">{t('business.parcels.bagPhoto')}</span>
-                  <input class="cinput" type="file" data-upload="photo" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={photoBusy} onChange={(e) => { const f = (e.currentTarget as HTMLInputElement).files?.[0]; (e.currentTarget as HTMLInputElement).value = ''; void photo(f); }} />
+                  <input class="cinput" type="file" data-upload="photo" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={photoBusy} onClick={camera.tap} onChange={(e) => { const f = (e.currentTarget as HTMLInputElement).files?.[0]; (e.currentTarget as HTMLInputElement).value = ''; void photo(f); }} />
                   {photoSaid ? <span class="cerr">{photoSaid}</span> : photoBusy ? <span class="chint">{t('photo.uploading')}</span> : photoRef ? <span class="chint">{t('business.parcels.f.photoKept')}</span> : null}
                 </label>
               </div>
@@ -795,6 +799,8 @@ function SendForm({ api, shops, toShops, country, places, collection, balance, o
     set({ photoRef: mediaIdOf(up) ?? '' });
     setPhotoSaid(failedWords(up));
   };
+  // 2026-12-25 — on a phone, the page's own camera (usePageCamera): what was typed here stays.
+  const camera = usePageCamera((file) => void photo(file), { title: t('business.parcels.f.photo') });
 
   const send = async () => {
     const body = sendBody(form, quote?.flexible, Boolean(quote?.withinUnion));
@@ -860,9 +866,10 @@ function SendForm({ api, shops, toShops, country, places, collection, balance, o
         <input type="checkbox" checked={form.fragile} onChange={(e) => set({ fragile: (e.target as HTMLInputElement).checked })} />
         <span>{t('business.parcels.f.fragile')}</span>
       </label>
+      {camera.view}
       <label class="cfield">
         <span class="cfield__label">{t('business.parcels.f.photo')}</span>
-        <input class="cinput" type="file" data-upload="photo" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={photoBusy} onChange={(e) => { const f = (e.currentTarget as HTMLInputElement).files?.[0]; (e.currentTarget as HTMLInputElement).value = ''; void photo(f); }} />
+        <input class="cinput" type="file" data-upload="photo" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={photoBusy} onClick={camera.tap} onChange={(e) => { const f = (e.currentTarget as HTMLInputElement).files?.[0]; (e.currentTarget as HTMLInputElement).value = ''; void photo(f); }} />
         {photoSaid ? <span class="cerr">{photoSaid}</span> : <span class="chint">{photoBusy ? t('photo.uploading') : form.photoRef ? t('business.parcels.f.photoKept') : t('business.parcels.f.photoHint')}</span>}
       </label>
 

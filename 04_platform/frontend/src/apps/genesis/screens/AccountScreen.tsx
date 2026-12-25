@@ -1,6 +1,7 @@
 import { readPhone } from '../api';
 import { HelpLink } from '../../../shared/guide/HelpLink';
 import { AppsSheet } from '../../../shared/ui/AppLauncher';
+import { usePageCamera } from '../../../shared/ui/usePageCamera';
 import { SettingsSheet } from '../../../shared/account/SettingsSheet';
 import type { AccountApi } from '../../../shared/account/useAccount';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -48,6 +49,7 @@ export function AccountScreen({ state, actions, account, guideAsked = 0, onGuide
   }, [guideAsked]);
   const [nameDraft, setNameDraft] = useState('');
   const avatarInput = useRef<HTMLInputElement>(null);
+  const avatarCamera = usePageCamera((f) => void actions.saveAvatar(f), { title: t('send.account.addPhoto'), facing: 'user' });
   const id = state.identity;
   if (!id) return null;
 
@@ -197,6 +199,7 @@ export function AccountScreen({ state, actions, account, guideAsked = 0, onGuide
       <Sheet open={profileOpen} onClose={() => setProfileOpen(false)} title={t('send.account.profileTitle')}>
         {/* The avatar: pick a photo → it uploads and applies at once (the old one is purged server-side). */}
         <div class="avatarpick">
+          {avatarCamera.view}
           <span class="avatarpick__pic"><Avatar id={id} load={actions.loadMedia} size={64} /></span>
           <div class="avatarpick__act">
             <input
@@ -207,6 +210,7 @@ export function AccountScreen({ state, actions, account, guideAsked = 0, onGuide
               accept="image/*"
               capture="user"
               disabled={state.avatarBusy}
+              onClick={avatarCamera.tap}
               onChange={(e) => {
                 const f = e.currentTarget.files?.[0];
                 e.currentTarget.value = '';

@@ -115499,7 +115499,9 @@
             "enum": [
               "kyc_id",
               "kyc_licence",
-              "shop"
+              "shop",
+              "kyc_registration",
+              "kyc_address"
             ],
             "type": "string"
           },

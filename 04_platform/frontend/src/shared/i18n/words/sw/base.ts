@@ -1139,6 +1139,8 @@ export const words: Record<string, string> = {
   "photo.saved": "Picha imehifadhiwa — gusa kupiga upya",
   "photo.failed": "Picha haikutumwa — gusa kujaribu tena",
   "photo.chooseFile": "Au chagua picha au PDF kutoka kwenye simu",
+  "photo.ownCamera": "Tumia kamera ya simu yenyewe",
+  "photo.ownCameraDetail": "Ruhusu kamera kwa SeeBuyGet, na picha itapigwa hapa bila kuondoka kwenye ukurasa. Au tumia kamera ya simu yenyewe.",
   "photo.pdfChosen": "PDF: {name}",
   "photo.paperSaved": "Hati imehifadhiwa — gusa ili upige picha badala yake",
   "account.menu.address": "Anwani yako",

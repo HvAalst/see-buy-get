@@ -1,5 +1,6 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { usePageCamera } from '../../../shared/ui/usePageCamera';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { SEAL_CLASSES, sealOver, sealStory, sealWhat, type SealClass } from '../../../shared/seals';
 import type { BusinessClient, PostedLoad } from '../api';
@@ -52,6 +53,10 @@ export function LoadSeals({ row, client, act }: { row: PostedLoad; client: Busin
     if (!id) return setError(failedWords(up) ?? t('business.seals.photoFailed'));
     setForm((f) => (f ? { ...f, [which]: id } : f));
   };
+
+  // 2026-12-25 — on a phone, the page's own camera (usePageCamera): what was typed here stays.
+  const asked = useRef<SealPhoto>(SEAL_PHOTOS[0]);
+  const camera = usePageCamera((file) => void photo(asked.current, file), { title: t(PHOTO_LABEL[asked.current]) });
 
   const write = async () => {
     if (!client || !form) return;
@@ -154,11 +159,12 @@ export function LoadSeals({ row, client, act }: { row: PostedLoad; client: Busin
             />
           </div>
           <p class="chint">{t('business.seals.photosHint')}</p>
+          {camera.view}
           <div class="biz-seal__row">
             {SEAL_PHOTOS.map((p) => (
               <label class="cfield" key={p}>
                 <span class="cfield__label">{t(PHOTO_LABEL[p])}</span>
-                <input id={`seal-${p}`} class="cinput" type="file" data-upload="photo" accept="image/*" capture="environment" disabled={sending !== null} onChange={(e) => { const f = (e.currentTarget as HTMLInputElement).files?.[0]; (e.currentTarget as HTMLInputElement).value = ''; void photo(p, f); }} />
+                <input id={`seal-${p}`} class="cinput" type="file" data-upload="photo" accept="image/*" capture="environment" disabled={sending !== null} onClick={(e) => { asked.current = p; camera.tap(e); }} onChange={(e) => { const f = (e.currentTarget as HTMLInputElement).files?.[0]; (e.currentTarget as HTMLInputElement).value = ''; void photo(p, f); }} />
                 <span class="chint">{sending === p ? t('business.seals.sending') : form[p] ? t('business.seals.photoKept') : ''}</span>
               </label>
             ))}

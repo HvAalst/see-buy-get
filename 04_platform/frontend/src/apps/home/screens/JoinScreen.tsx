@@ -57,6 +57,13 @@ export function JoinScreen({ state, actions }: JoinScreenProps) {
   // Asked once, after the first paint: a private window may keep nothing between visits, and then "Finish later" is not offered.
   const [canLater, setCanLater] = useState(false);
   useEffect(() => setCanLater(canKeepLater()), []);
+  // 2026-12-25 — each step begins at its top: "Continue" is at the bottom of one, and the next opened wherever that had been.
+  const shownStep = useRef(state.step);
+  useEffect(() => {
+    if (shownStep.current === state.step) return;
+    shownStep.current = state.step;
+    globalThis.scrollTo?.(0, 0);
+  }, [state.step]);
   const role = state.role;
   if (!role) return null;
 
@@ -74,6 +81,9 @@ export function JoinScreen({ state, actions }: JoinScreenProps) {
       {state.step !== 'done' ? (
         <StepList title={t('home.join.signingUpAs', { role: roleMeta(role, t).labelLower })} steps={steps.slice(0, -1).map((s) => stepName(role, s, t, byEmail))} at={at - 1} pinned />
       ) : null}
+
+      {/* 2026-12-25 — put back after the phone closed the page (joinMemory.ts): why the PIN is asked again, and that nothing is lost. */}
+      {state.resume && !state.error && state.step !== 'done' ? <Note tone="info" icon="clock" title={t('home.join.kept.title')} detail={t('home.join.kept.detail')} /> : null}
 
       {/* A phone or browser the PIN never worked on is a step to take, not an error: the PIN step's own sheet asks the code. */}
       {state.error && !(state.step === 'pin' && isNewDevice(state.error)) ? duplicateField(state.error) ? <AlreadyRegistered state={state} actions={actions} /> : <ErrorNote error={state.error} /> : null}
@@ -806,7 +816,7 @@ const PAPER_LABEL: Record<FleetPaper, MessageKey> = {
   proofOfAddressRef: 'home.fleet.papers.address',
 };
 
-/** The four papers, each a photograph taken now. What SeeBuyGet staff look at before the fleet is approved. */
+/** The four papers, each a photograph taken now or, since 2026-12-25, a photo or PDF chosen from the phone or computer. What SeeBuyGet staff look at before the fleet is approved. */
 function PapersStep({ state, actions }: JoinScreenProps) {
   const t = useT();
   const role = state.role!;
@@ -822,12 +832,14 @@ function PapersStep({ state, actions }: JoinScreenProps) {
       <p class="scr__lede">{again ? t('home.fleet.papers.againLede', { name: again.companyName }) : t('home.fleet.papers.lede')}</p>
       {again?.refused ? <Note tone="warn" icon="warning" title={t('home.fleet.mine.whyTitle')} detail={again.refused.reason} /> : null}
 
-      {FLEET_PAPERS.map(([key, kind]) => (
+      {FLEET_PAPERS.map(([key, kind], i) => (
         <Card key={key} label={t(PAPER_LABEL[key])}>
           <p class="t-label">{t(PAPER_LABEL[key])}</p>
           {key === 'ownerIdRef' ? <BsnCoverNote plain country={f.country} /> : null}
           <PhotoField
             id={`paper-${key}`}
+            document
+            hint={i === 0}
             value={f.papers[key]}
             label={t('home.fleet.papers.take')}
             upload={(file) => actions.uploadFleetPaper(kind, file)}
@@ -894,11 +906,11 @@ function DriverPapersStep({ state, actions }: JoinScreenProps) {
       <Card label={t('home.join.driverPapers.id')}>
         <p class="t-label">{t('home.join.driverPapers.id')}</p>
         <BsnCoverNote plain country={f.country} />
-        <PhotoField id="driver-id" value={f.driverPapers.idCopyRef} label={t('home.fleet.papers.take')} upload={(file) => actions.uploadFleetPaper('kyc_id', file)} onCapture={(mediaId) => set('idCopyRef', mediaId)} />
+        <PhotoField id="driver-id" value={f.driverPapers.idCopyRef} label={t('home.fleet.papers.take')} upload={(file) => actions.uploadDriverPaper('kyc_id', file)} onCapture={(mediaId) => set('idCopyRef', mediaId)} />
       </Card>
       <Card label={t('home.join.driverPapers.licence')}>
         <p class="t-label">{t('home.join.driverPapers.licence')}</p>
-        <PhotoField id="driver-licence" value={f.driverPapers.licenceCopyRef} label={t('home.fleet.papers.take')} upload={(file) => actions.uploadFleetPaper('driving_licence', file)} onCapture={(mediaId) => set('licenceCopyRef', mediaId)} />
+        <PhotoField id="driver-licence" value={f.driverPapers.licenceCopyRef} label={t('home.fleet.papers.take')} upload={(file) => actions.uploadDriverPaper('driving_licence', file)} onCapture={(mediaId) => set('licenceCopyRef', mediaId)} />
       </Card>
       <div class="scr__cta">
         <Button onClick={() => void actions.sendDriverPapers()} disabled={Boolean(blocker)} busy={state.busy === 'submit'}>
@@ -935,12 +947,12 @@ function ShopPapersStep({ state, actions }: JoinScreenProps) {
       </Card>
       <Card label={t('home.join.shopPapers.licence')}>
         <p class="t-label">{t('home.join.shopPapers.licence')}</p>
-        <PhotoField id="shop-licence-paper" document value={f.shopPapers.tradingLicenceRef} label={t('home.fleet.papers.take')} upload={(file) => actions.uploadShopPaper('kyc_licence', file)} onCapture={(mediaId) => set('tradingLicenceRef', mediaId)} />
+        <PhotoField id="shop-licence-paper" document hint={false} value={f.shopPapers.tradingLicenceRef} label={t('home.fleet.papers.take')} upload={(file) => actions.uploadShopPaper('kyc_licence', file)} onCapture={(mediaId) => set('tradingLicenceRef', mediaId)} />
       </Card>
       <Card label={t('home.join.shopPapers.front')}>
         <p class="t-label">{t('home.join.shopPapers.front')}</p>
         {/* 2026-11-04 — taken, or chosen from the phone, or a PDF (the owner: the camera alone failed on a phone low on memory). */}
-        <PhotoField id="shop-front" document value={f.shopPapers.shopPhotoRef} label={t('home.fleet.papers.take')} upload={(file) => actions.uploadShopPaper('shop', file)} onCapture={(mediaId) => set('shopPhotoRef', mediaId)} />
+        <PhotoField id="shop-front" document hint={false} value={f.shopPapers.shopPhotoRef} label={t('home.fleet.papers.take')} upload={(file) => actions.uploadShopPaper('shop', file)} onCapture={(mediaId) => set('shopPhotoRef', mediaId)} />
       </Card>
       <div class="scr__cta">
         <Button onClick={() => void actions.sendShopPapers()} disabled={Boolean(blocker)} busy={state.busy === 'submit'}>

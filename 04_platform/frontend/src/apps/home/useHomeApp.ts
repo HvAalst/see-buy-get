@@ -1,7 +1,7 @@
 import { rememberWay, type CodeWay } from '../../shared/account/CodeWays';
 import { readCarry } from '../../shared/account/carry';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { JOIN_LATER_MS, joinRestored, joinSnapshot, laterKept, laterSnapshot, readJoinLater, readJoinMemory, writeJoinLater, writeJoinMemory } from './joinMemory';
+import { dropJoinAway, fleetLanding, JOIN_LATER_MS, joinRestored, joinSnapshot, laterKept, laterSnapshot, readJoinAway, readJoinLater, readJoinMemory, writeJoinLater, writeJoinMemory, type JoinResume } from './joinMemory';
 import { stepCounter } from './joinSteps';
 import { changeScreen, type Way } from './screenMotion';
 import { isHandlePath, screenAddress, SCREEN_WORDS } from './homeNav';
@@ -48,14 +48,14 @@ import { directoryPageOf, type DirectoryPage } from './directory';
 import { readLinkKey } from '../../shared/archive/documentLink';
 import { readReportKey } from '../../shared/damage/damageReport';
 import { addressBody } from '../../shared/account/address';
-import { carriedForm, carriedStep, countriesOf, codeLooksValid, driverSendsPapers, emailKnownHere, EMPTY_JOIN, fleetSignupBody, nextStep, readDeepLink, MARKET_REACH_KM, normalizePhone, numberKnownHere, onlyJoinable, prevStep, roleById, signupBody, stepBlocker, type JoinForm, type JoinStep, type RoleSpec } from './logic';
+import { carriedForm, carriedStep, countriesOf, codeLooksValid, driverSendsPapers, emailKnownHere, EMPTY_JOIN, FLEET_PAPERS, fleetSignupBody, nextStep, readDeepLink, MARKET_REACH_KM, normalizePhone, numberKnownHere, onlyJoinable, prevStep, roleById, signupBody, stepBlocker, type JoinForm, type JoinStep, type RoleSpec } from './logic';
 import { saveShopDeviceKey } from '../../shared/account/shopDevice';
 import { isPinReset } from '../../shared/account/recovery';
 import { isNewDevice } from '../../shared/account/pin';
 import { rememberSent } from '../../shared/account/sentCode';
 import { captureInvite } from '../../shared/invite';
 import { readEmailLink } from './emailLink';
-import { takeCarry, type Carried, enrollPerson, openWithPin, mySignups, sendPapersAgain, sendShopPapers as sendShopPapersApi, signUpDriver, signUpFleet, uploadPaper, uploadShopPaper as uploadShopPaperApi, type FleetSignupView, type PersonSession } from './api';
+import { takeCarry, type Carried, enrollPerson, openWithPin, mySignups, sendPapersAgain, sendShopPapers as sendShopPapersApi, signUpDriver, signUpFleet, uploadPaper, uploadCompanyPaper, type FleetSignupView, type PersonSession } from './api';
 import { refusalSentence } from '../../shared/ui/ErrorNote';
 
 export type Screen = 'welcome' | 'roles' | 'join' | 'signin' | 'market' | 'store' | 'profile' | 'agents' | 'verify' | 'document' | 'report' | 'link' | 'town' | 'help' | 'info' | 'directory' | 'zones';
@@ -161,6 +161,8 @@ export interface HomeState {
   fleetAnother: boolean;
   /** Papers that came back, being sent again for this fleet. */
   resendFor: string | null;
+  /** 2026-12-25 — put back after the phone closed the page, and to sign in again first: the step they go on at. */
+  resume: JoinResume | null;
   /** What the sign-up (or the papers sent again) came back as: the done screen. */
   fleetSignup: FleetSignupView | null;
   /** 2026-12-25 — a sign-up kept on this phone or computer with "Finish later" (joinMemory.ts): which kind, and until when. Read after the first paint. */
@@ -219,6 +221,7 @@ const INITIAL: HomeState = {
   fleetSignups: null,
   fleetAnother: false,
   resendFor: null,
+  resume: null,
   fleetSignup: null,
   later: null,
 };
@@ -227,10 +230,22 @@ const INITIAL: HomeState = {
 type HomeUpdate = HomeState | ((s: HomeState) => HomeState);
 
 /** Everything a fleet's sign-up holds, cleared whenever a join starts again. */
+/** What is kept of the sign-up under way. Put back and not signed in yet, it is still at the step it was at, not at the PIN. */
+function joinKept(s: HomeState) {
+  const at = s.resume && (s.step === 'pin' || s.step === 'code' || s.step === 'phone') ? { step: s.resume.step, resendFor: s.resume.resendFor } : { step: s.step, resendFor: s.resendFor };
+  return joinSnapshot({ screen: s.screen, roleId: s.role?.id, ...at, form: s.form, pinEmail: s.pinEmail, samePin: s.samePin, account: s.role?.id === 'pudo' && s.step === 'papers' ? s.account : null }, Date.now());
+}
+
+/** This page was opened from another page of ours (a link in the help, say), not by the phone's own start of the app. */
+function openedFromHere(): boolean {
+  const from = globalThis.document?.referrer;
+  return Boolean(from) && from.startsWith(`${globalThis.location?.origin}/`);
+}
+
 /** 2026-12-25 — how long to wait before asking for the countries again, each time it could not be read: twice more. */
 export const COUNTRIES_AGAIN_MS: readonly number[] = [1500, 4000];
 
-const NO_FLEET = { person: null, pinEmail: null, emailHeld: false, fleetSignups: null, fleetAnother: false, resendFor: null, fleetSignup: null } as const;
+const NO_FLEET = { person: null, pinEmail: null, emailHeld: false, fleetSignups: null, fleetAnother: false, resendFor: null, resume: null, fleetSignup: null } as const;
 
 /**
  * The front door's state. No session, no phases, no toasts — every call is a public POST
@@ -562,31 +577,56 @@ export function useHomeApp() {
    * fetch the security code … the sbg page is refreshed"). A phone's browser loads a page again that it dropped in the
    * background; read before the address is stripped of a link, so a link to a NEW sign-up wins over an old one. Kept as
    * it goes, by the effect after it (joinMemory.ts: never the PIN, a password or a code).
+   *
+   * 2026-12-25 — a link to the SAME kind of sign-up goes on with the one under way: whoever came from the Fleet app and lost
+   * the page to the phone taps "Sign up" there once more, and it was begun again over what they had filled in. A link that
+   * brings something of its own (an invitation's place, a signed-in app's details) still starts anew.
    */
+  const putBackRef = useRef(false);
   const joinKeptRef = useRef(false);
   const stepsRef = useRef(stepCounter());
   useEffect(() => {
     joinKeptRef.current = true;
     const search = globalThis.location?.search ?? '';
-    if (readDeepLink(search) || new URLSearchParams(search).get('store') || stateRef.current.screen !== 'welcome') return;
-    const saved = readJoinMemory();
+    const link = readDeepLink(search);
+    const again = link && 'join' in link && !link.near && !link.place && !link.invite && !readCarry(globalThis.location?.hash) ? link.join : null;
+    if ((link && !again) || new URLSearchParams(search).get('store') || stateRef.current.screen !== 'welcome') return;
+    // This tab's own copy; or, an app the phone closed and started afresh, the phone's — not for a tab opened from a page of ours,
+    // which may stand beside the sign-up itself.
+    const own = readJoinMemory();
+    const saved = own ?? (openedFromHere() && !again ? null : readJoinAway(Date.now()));
+    if (again && saved?.roleId !== again) return;
+    if (saved && !own) dropJoinAway();
     const back = joinRestored(saved, (id) => roleById(id)?.kind ?? null, Date.now());
     const role = back ? roleById(back.roleId) : undefined;
     if (!back || !role) return;
+    putBackRef.current = true;
     // The steps up to where they were had been counted before the page went (joinSteps.ts).
     if (saved) stepsRef.current.resumed(role.id, saved.step);
     // 2026-12-23 — signed up with an email address, and further than the password: this browser knows the address, so that password is asked.
     const known = Boolean(back.form.byEmail) && emailKnownHere(role, back.form.email ?? '');
     const step = known && back.step === 'code' ? 'pin' : back.step;
-    setState((st) => ({ ...st, screen: 'join', role, step, form: { ...EMPTY_JOIN, ...back.form }, ...NO_FLEET, pinEmail: back.pinEmail, samePin: back.samePin || known, issuedCode: null, error: null }));
+    setState((st) => ({ ...st, screen: 'join', role, step, form: { ...EMPTY_JOIN, ...back.form }, ...NO_FLEET, pinEmail: back.pinEmail, samePin: back.samePin || known, resume: back.resume, account: back.made, shopSession: null, shopPapersSent: false, issuedCode: null, error: null }));
     void loadPoints();
     void loadCountries();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (!joinKeptRef.current) return;
-    writeJoinMemory(joinSnapshot({ screen: state.screen, roleId: state.role?.id, step: state.step, form: state.form, pinEmail: state.pinEmail, samePin: state.samePin }, Date.now()));
-  }, [state.screen, state.role, state.step, state.form, state.pinEmail, state.samePin]);
+    writeJoinMemory(joinKept(state));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.screen, state.role, state.step, state.form, state.pinEmail, state.samePin, state.resendFor, state.resume]);
+  // 2026-12-25 — off to the camera, the gallery or the mail: the half hour counts from here, not from the last letter typed.
+  useEffect(() => {
+    const doc = globalThis.document;
+    if (!doc?.addEventListener) return undefined;
+    const gone = () => {
+      const kept = doc.visibilityState === 'hidden' && joinKeptRef.current ? joinKept(stateRef.current) : null;
+      if (kept) writeJoinMemory(kept);
+    };
+    doc.addEventListener('visibilitychange', gone);
+    return () => doc.removeEventListener('visibilitychange', gone);
+  }, []);
 
   /*
    * 2026-12-25 — EACH STEP OF A SIGN-UP, COUNTED ONCE (joinSteps.ts): which kind of account, which step, the country if one is
@@ -661,7 +701,7 @@ export function useHomeApp() {
       /* a browser that refuses the rewrite still lands on the right screen */
     }
     if ('join' in link) {
-      startJoin(link.join);
+      if (!putBackRef.current) startJoin(link.join);
       // 2026-11-12 — the place a hub is wanted, from an invitation: its pin, and its town as the area (the joiner can change both).
       if (link.near || link.place || link.invite) setState((s) => ({ ...s, form: { ...s.form, ...(link.near ? { location: link.near } : {}), ...(link.place ? { zone: link.place } : {}), ...(link.invite ? { inviteCode: link.invite } : {}) } }));
     } else if (link.go === 'agents' && (link.country || link.specialism || link.where)) {
@@ -983,7 +1023,7 @@ export function useHomeApp() {
         const person = r.data;
         const mine = await mySignups(person);
         // The address they sign in with is where the company is written to, until they type another.
-        setState((s) => ({ ...s, person, fleetSignups: mine.data?.items ?? [], step: 'about', form: { ...s.form, code: '', contactEmail: s.form.contactEmail || email }, error: null }));
+        setState((s) => ({ ...s, person, fleetSignups: mine.data?.items ?? [], ...fleetLanding(s.resume, mine.data?.items ?? [], s.form.displayName), resume: null, form: { ...s.form, code: '', contactEmail: s.form.contactEmail || email }, error: null }));
         return;
       }
       const phone = normalizePhone(form.phone);
@@ -1007,7 +1047,7 @@ export function useHomeApp() {
         // On a motorcycle or larger: signed in now, so the ID and licence are photographed under this sign-in, and the
         // driver is made with them on the next step (the owner, 2026-10-30). A bicycle rider is made at once.
         if (driverSendsPapers(role.kind, form)) {
-          setState((s) => ({ ...s, person, pinEmail: null, step: 'papers', error: null }));
+          setState((s) => ({ ...s, person, pinEmail: null, resume: null, step: 'papers', error: null }));
           return;
         }
         setState((s) => ({ ...s, person, pinEmail: null, error: null }));
@@ -1015,14 +1055,20 @@ export function useHomeApp() {
         return;
       }
       const mine = await mySignups(person);
-      setState((s) => ({ ...s, person, pinEmail: null, fleetSignups: mine.data?.items ?? [], step: 'about', error: null }));
+      // Put back after the phone closed the page: on at the step they were at, with what they had filled in (joinMemory.ts).
+      setState((s) => ({ ...s, person, pinEmail: null, fleetSignups: mine.data?.items ?? [], ...fleetLanding(s.resume, mine.data?.items ?? [], s.form.displayName), resume: null, error: null }));
     });
   }, [run, makeDriver, sendEmailCode]);
 
-  /** A paper photographed and uploaded as the person: one of a fleet's four, or a driver's ID card or licence. */
-  const uploadFleetPaper = useCallback(async (kind: string, file: File): Promise<Uploaded> => {
+  /** A driver's ID card or licence, photographed and uploaded as the person. */
+  const uploadDriverPaper = useCallback(async (kind: string, file: File): Promise<Uploaded> => {
     const person = stateRef.current.person;
     return person ? uploadPaper(person, kind, file) : { failed: t('upload.failed') };
+  }, []);
+  /** 2026-12-25 — one of a fleet's four, a photo or a PDF, uploaded as the person. */
+  const uploadFleetPaper = useCallback(async (kind: (typeof FLEET_PAPERS)[number][1], file: File): Promise<Uploaded> => {
+    const person = stateRef.current.person;
+    return person ? uploadCompanyPaper(person, kind, file) : { failed: t('upload.failed') };
   }, []);
 
   /** A driver on a motorcycle or larger: the sign-up, with the photographs of their ID and licence taken on the papers step. */
@@ -1031,7 +1077,7 @@ export function useHomeApp() {
     const session = stateRef.current.shopSession;
     if (!session) return { failed: t('upload.failed') };
     // 2026-11-04 — the shop's front by the same door as its papers: a photo taken or chosen, or a PDF.
-    return uploadShopPaperApi(session, kind, file);
+    return uploadCompanyPaper(session, kind, file);
   }, []);
 
   /** The shop's papers to staff — or, skipped, the done screen saying the shop waits for them. */
@@ -1243,7 +1289,7 @@ export function useHomeApp() {
     state,
     /** Every address the page was opened at has been read: the screen showing is the first, and moves from here are steps. */
     opened: linksRead,
-    actions: { go, goBack, checkCopy, openStore, openProfile, findAgentsBy, loadAgentCountries, startJoin, setForm, back, revisit, signUpBy, sendCode, phoneConfirmed, confirmCode, advance, submit, restart, loadPoints, loadTruckSubtypes, setMarketQuery, lookUpMarket, setMarketReach, setMarketView, loadSeries, choosePin, uploadFleetPaper, sendDriverPapers, uploadShopPaper, sendShopPapers, signUpAnother, resendPapers, submitFleet, submitFleetLater, loadCountries, finishLater, goOnLater, dropLater },
+    actions: { go, goBack, checkCopy, openStore, openProfile, findAgentsBy, loadAgentCountries, startJoin, setForm, back, revisit, signUpBy, sendCode, phoneConfirmed, confirmCode, advance, submit, restart, loadPoints, loadTruckSubtypes, setMarketQuery, lookUpMarket, setMarketReach, setMarketView, loadSeries, choosePin, uploadFleetPaper, uploadDriverPaper, sendDriverPapers, uploadShopPaper, sendShopPapers, signUpAnother, resendPapers, submitFleet, submitFleetLater, loadCountries, finishLater, goOnLater, dropLater },
   };
 }
 

@@ -77,7 +77,7 @@ export const words: Record<string, string> = {
   "pages.for.fleets.title": "Zet je voertuigen en chauffeurs in op het netwerk",
   "pages.for.fleets.lede": "Het kantoor van een SeeBuyGet-vervoerder zet voertuigen en chauffeurs in op het netwerk. In de SeeBuyGet Fleet-app neemt het opdrachten aan van verladers, plant het welk voertuig welke opdracht rijdt en zet het elke lading op een chauffeur.",
   "pages.for.fleets.step1": "Meld de vervoerder aan op de SeeBuyGet-site met het telefoonnummer van de persoon die de vervoerder leidt en een PIN, of een e-mailadres en een wachtwoord; daarna de registratie-, vervoersvergunning- en belastingnummers van het bedrijf en het depot.",
-  "pages.for.fleets.step2": "Stuur een foto van elk van de vier papieren. Medewerkers van SeeBuyGet lezen ze na tegen wat is ingetypt en sturen het bedrijf een e-mail wanneer ze zijn gecontroleerd.",
+  "pages.for.fleets.step2": "Stuur een foto of een pdf van elk van de vier papieren. Medewerkers van SeeBuyGet lezen ze na tegen wat is ingetypt en sturen het bedrijf een e-mail wanneer ze zijn gecontroleerd.",
   "pages.for.fleets.step3": "Zodra de papieren zijn goedgekeurd, neemt SeeBuyGet contact op met de vervoerder over de terugbetaalbare bedrijfsborg. Zodra de borg is vastgelegd, is de vervoerder actief.",
   "pages.for.fleets.step4": "Open de SeeBuyGet Fleet-app met je telefoonnummer en PIN, of je e-mailadres en wachtwoord: neem chauffeurs aan, plan welk voertuig welke opdrachten rijdt en zet ladingen op chauffeurs.",
   "pages.for.fleets.need1": "Vier papieren: het bewijs van bedrijfsregistratie, de vervoersvergunning, het ID van de eigenaar en het bewijs van het adres van het bedrijf.",

@@ -1139,6 +1139,8 @@ export const words: Record<string, string> = {
   "photo.saved": "تم حفظ الصورة — اضغط لإعادة التقاطها",
   "photo.failed": "لم يتم إرسال الصورة — اضغط للمحاولة مرة أخرى",
   "photo.chooseFile": "أو اختر صورة أو ملف PDF من الهاتف",
+  "photo.ownCamera": "استخدم كاميرا الهاتف نفسه",
+  "photo.ownCameraDetail": "اسمح لـ SeeBuyGet باستخدام الكاميرا، فتُلتقط الصورة هنا دون مغادرة الصفحة. أو استخدم كاميرا الهاتف نفسه.",
   "photo.pdfChosen": "PDF: {name}",
   "photo.paperSaved": "تم حفظ الورقة — اضغط لالتقاط صورة بدلًا منها",
   "account.menu.address": "عنوانك",

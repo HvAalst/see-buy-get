@@ -3,6 +3,7 @@ import { InviteRow } from '../../../shared/account/InviteRow';
 import { agentConfig } from '../api';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AuthImage, Button, Card, ErrorNote, GlanceNumber, Icon, NeedsSignalNote, Note, Pill, PlaceBox, PushPrompt, ReadAloud, Sheet, TopUpCostNote, type IconName, PhoneField } from '../../../shared/ui';
+import { usePageCamera } from '../../../shared/ui/usePageCamera';
 import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
 import { capLine, type CustodyCapView } from '../../../shared/custodyCap';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -640,8 +641,10 @@ function PhotoSheet({ open, onClose, state, actions }: { open: boolean; onClose:
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const agent = state.agent;
+  const camera = usePageCamera((f) => void actions.saveShopfront(f), { title: t('agent.home.photoTitle') });
   return (
     <Sheet open={open} onClose={onClose} title={t('agent.home.photoTitle')}>
+      {camera.view}
       <div class="shopphoto">
         {agent?.shopfrontMediaId ? <AuthImage mediaId={agent.shopfrontMediaId} load={actions.loadMedia} alt={t('agent.home.photoAlt')} /> : <span class="shopphoto__empty"><Icon name="camera" size={30} /></span>}
       </div>
@@ -653,6 +656,7 @@ function PhotoSheet({ open, onClose, state, actions }: { open: boolean; onClose:
         accept="image/*"
         capture="environment"
         disabled={state.busy === 'shopfront'}
+        onClick={camera.tap}
         onChange={(e) => {
           const f = e.currentTarget.files?.[0];
           e.currentTarget.value = '';
@@ -1117,9 +1121,9 @@ export function Papers({ state, actions, onSetUp, sbg }: HomeScreenProps & { onS
           <p class="t-body">{t('agent.papers.sheetBody')}</p>
           <BsnCoverNote country={state.agent?.country} />
           <PaperField id="papers-id" document value={idCopy} label={t('agent.papers.idPhoto')} upload={(file) => actions.uploadPaper('kyc_id', file)} onCapture={setIdCopy} />
-          <PaperField id="papers-licence" document value={licence} label={t('agent.papers.licencePhoto')} upload={(file) => actions.uploadPaper('kyc_licence', file)} onCapture={setLicence} />
+          <PaperField id="papers-licence" document hint={false} value={licence} label={t('agent.papers.licencePhoto')} upload={(file) => actions.uploadPaper('kyc_licence', file)} onCapture={setLicence} />
           {/* 2026-11-04 — the shop's front taken, chosen from the phone, or a PDF (the camera alone failed on a phone low on memory). */}
-          <PaperField id="papers-shop" document value={shopFront} label={t('agent.papers.shopPhoto')} upload={(file) => actions.uploadPaper('shop', file)} onCapture={setShopFront} />
+          <PaperField id="papers-shop" document hint={false} value={shopFront} label={t('agent.papers.shopPhoto')} upload={(file) => actions.uploadPaper('shop', file)} onCapture={setShopFront} />
           {wait.length ? (
             <>
               <Note tone="warn" icon="clock" title={t(wait.length > 1 ? 'agent.papers.waitBoth' : wait[0] === 'hours' ? 'agent.papers.waitHours' : 'agent.papers.waitShelf')} />

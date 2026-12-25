@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { Button, CodeCard, Icon, Note, RefusalNote } from '../ui';
+import { usePageCamera } from '../ui/usePageCamera';
 import { useT } from '../i18n';
 import type { Result, SbgError } from '../../lib/sbg';
 import { downscaleImage } from '../media';
@@ -295,9 +296,11 @@ function Shot({ which, done, disabled, upload }: { which: DisputePhoto; done: bo
     }
   };
   const taken = done && !busy && failed === null;
+  const camera = usePageCamera((file) => void pick(file), { title: t(`account.id.shot.${which}` as never), ...(which === 'face' ? { facing: 'user' as const } : {}) });
 
   return (
     <div class="idshot">
+      {camera.view}
       <input
         ref={input}
         id={`id-shot-${which}`}
@@ -307,6 +310,7 @@ function Shot({ which, done, disabled, upload }: { which: DisputePhoto; done: bo
         accept="image/*"
         capture={which === 'face' ? 'user' : 'environment'}
         disabled={disabled || busy}
+        onClick={camera.tap}
         onChange={(e) => {
           const f = e.currentTarget.files?.[0];
           e.currentTarget.value = '';

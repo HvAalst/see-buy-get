@@ -77,7 +77,7 @@ export const words: Record<string, string> = {
   "pages.for.fleets.title": "Endesha magari na madereva wako kwenye mtandao",
   "pages.for.fleets.lede": "Ofisi ya kampuni ya magari ya SeeBuyGet huendesha magari na madereva kwenye mtandao. Kwenye programu ya SeeBuyGet Fleet hupokea oda kutoka kwa watumaji wa mizigo, hupanga gari lipi linabeba oda ipi, na humkabidhi dereva kila mzigo.",
   "pages.for.fleets.step1": "Sajili kampuni ya magari kwenye tovuti ya SeeBuyGet kwa nambari ya simu ya mtu anayeiendesha na PIN, au barua pepe na nenosiri; kisha usajili wa kampuni, leseni ya mwendeshaji wa usafiri na nambari za kodi, na bohari yake.",
-  "pages.for.fleets.step2": "Tuma picha ya kila moja ya hati hizo nne. Wafanyakazi wa SeeBuyGet huzisoma na kuzilinganisha na kilichoandikwa, na huitumia kampuni barua pepe zikishakaguliwa.",
+  "pages.for.fleets.step2": "Tuma picha au PDF ya kila moja ya hati hizo nne. Wafanyakazi wa SeeBuyGet huzisoma na kuzilinganisha na kilichoandikwa, na huitumia kampuni barua pepe zikishakaguliwa.",
   "pages.for.fleets.step3": "Hati zikishaidhinishwa, SeeBuyGet huwasiliana na kampuni ya magari kuhusu dhamana yake ya uendeshaji inayorejeshwa. Dhamana ikisharekodiwa, kampuni ya magari huanza kufanya kazi.",
   "pages.for.fleets.step4": "Fungua programu ya SeeBuyGet Fleet kwa nambari yako ya simu na PIN, au barua pepe yako na nenosiri: pokea madereva, panga gari lipi linabeba oda zipi, na uwakabidhi madereva mizigo.",
   "pages.for.fleets.need1": "Hati nne: cheti cha usajili wa biashara, leseni ya mwendeshaji wa usafiri, ID ya mmiliki na uthibitisho wa anwani ya kampuni.",

@@ -857,10 +857,6 @@ export const enSend = {
   'send.invite.joinedOne': '{count} friend has joined from your invites.',
   'send.invite.joinedMany': '{count} friends have joined from your invites.',
 
-  // Photo-capture field.
-  'send.photo.uploading': 'Uploading…',
-  'send.photo.captured': 'Photo captured — tap to retake',
-  'send.photo.failed': 'Upload failed — tap to try again',
 
   // Toasts + outbound invite text (from the hook — plain t(), read at action time).
   'send.toast.pinUpdated': 'PIN updated',
