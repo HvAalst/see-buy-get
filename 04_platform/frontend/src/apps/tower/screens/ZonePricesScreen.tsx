@@ -4,6 +4,7 @@ import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
+import { Queue } from '../Queue';
 import { BusinessRatesFold } from './BusinessRatesFold';
 import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
@@ -206,13 +207,15 @@ export function ZonePricesScreen({ state, actions }: { state: TowerState; action
             {view.history.length ? (
               <Listing rows={view.history} words={(c) => [`v${c.version}`, c.version, t(statusKey(c.status)), c.withdrawnBy, c.approvedBy, c.createdBy]}>
                 {(shown) => (
-              <ul class="twr-zonestatus">
-                {shown.map((c) => (
-                  <li key={c.version}>
-                    {t('tower.prices.historyRow', { version: c.version, status: t(statusKey(c.status)), who: c.withdrawnBy ?? c.approvedBy ?? c.createdBy })}
-                  </li>
-                ))}
-              </ul>
+              <Queue
+                rows={shown}
+                rowKey={(c) => String(c.version)}
+                cols={[
+                  { head: t('tower.prices.col.card'), lead: true, cell: (c) => c.version },
+                  { head: t('tower.col.state'), cell: (c) => t(statusKey(c.status)) },
+                  { head: t('tower.col.byWhom'), cell: (c) => c.withdrawnBy ?? c.approvedBy ?? c.createdBy },
+                ]}
+              />
                 )}
               </Listing>
             ) : (
@@ -654,18 +657,23 @@ function CardTerms({
       <p class="twr-clear__t">{t('tower.prices.pairs')}</p>
       <p class="chint">{t('tower.prices.pairsLede')}</p>
       {terms.pairs.length ? (
-        <ul class="twr-zonestatus">
-          {terms.pairs.map((p, i) => (
-            <li key={`${p.a}-${p.b}`}>
-              {t('tower.prices.pairRow', { a: zoneName(p.a), b: zoneName(p.b), band: terms.bands.find((b) => b.key === p.band)?.name ?? p.band })}{' '}
-              {editable ? (
-                <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => set({ pairs: terms.pairs.filter((_, j) => j !== i) })}>
+        <Queue
+          rows={terms.pairs}
+          rowKey={(p) => `${p.a}-${p.b}`}
+          cols={[
+            { head: t('tower.prices.pairA'), lead: true, cell: (p) => zoneName(p.a) },
+            { head: t('tower.prices.pairB'), cell: (p) => zoneName(p.b) },
+            { head: t('tower.prices.col.band'), cell: (p) => terms.bands.find((b) => b.key === p.band)?.name ?? p.band },
+            editable && {
+              head: t('tower.col.act'),
+              cell: (p) => (
+                <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => set({ pairs: terms.pairs.filter((_, j) => j !== terms.pairs.indexOf(p)) })}>
                   {t('tower.prices.remove')}
                 </button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+              ),
+            },
+          ]}
+        />
       ) : (
         <p class="cons__empty">{t('tower.prices.pairsNone')}</p>
       )}
@@ -887,13 +895,14 @@ function TryPrice({ entityId, actions, zoneList, fixed }: { entityId: string; ac
         {answer ? (
           <div class="cons__panel">
             <p class="twr-clear__t">{fixed ? t('tower.prices.tryAnswerFixed', { kg: answer.billableKg }) : t('tower.prices.tryAnswer', { from: answer.fromName, to: answer.toName, band: answer.bandName, zones: answer.zonesCrossed, km: Math.round(answer.km).toLocaleString(readerLocale()), kg: answer.billableKg })}</p>
-            <ul class="twr-zonestatus">
-              {answer.lines.map((l) => (
-                <li key={l.key}>
-                  {l.label}: {answer.currency} {l.amount.toLocaleString(readerLocale())}
-                </li>
-              ))}
-            </ul>
+            <Queue
+              rows={answer.lines}
+              rowKey={(l) => l.key}
+              cols={[
+                { head: t('tower.col.what'), lead: true, cell: (l) => l.label },
+                { head: t('tower.col.amount'), num: true, cell: (l) => `${answer.currency} ${l.amount.toLocaleString(readerLocale())}` },
+              ]}
+            />
             <p class="ctbl__strong">{t('tower.prices.tryTotal', { amount: `${answer.currency} ${answer.amount.toLocaleString(readerLocale())}` })}</p>
             <p class="chint">{t('tower.prices.tryNote')}</p>
           </div>

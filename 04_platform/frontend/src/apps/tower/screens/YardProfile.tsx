@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { SbgError } from '../../../lib/sbg';
+import { Facts } from '../Queue';
 
 /**
  * 2026-12-02 — A PROFESSIONAL YARD, part 2 (the owner: "professionalise the yard"): WHAT A YARD OFFERS.
@@ -30,23 +31,16 @@ export function YardOffers({ profile }: { profile?: YardProfile | null }) {
   const t = useT();
   if (!offersAnything(profile)) return null;
   const p = profile!;
-  const rows: Array<[string, string]> = [
-    [t('tower.depots.o.lines'), p.lines.join(', ')],
-    [t('tower.depots.o.services'), p.services.map((s) => t(`tower.depots.svc.${s}` as never)).join(', ')],
-    [t('tower.depots.o.lifting'), p.lifting.map((s) => t(`tower.depots.lift.${s}` as never)).join(', ')],
-    [t('tower.depots.o.trade'), p.trade.map((s) => t(`tower.depots.trade.${s}` as never)).join(', ')],
-  ];
   return (
-    <div class="cons__facts" data-yard-offers>
-      {rows
-        .filter(([, v]) => v)
-        .map(([k, v]) => (
-          <div key={k} class="cons__fact">
-            <span class="cons__factk">{k}</span>
-            <span class="cons__factv">{v}</span>
-          </div>
-        ))}
-    </div>
+    <Facts
+      data-yard-offers
+      rows={[
+        [t('tower.depots.o.lines'), p.lines.join(', ')],
+        [t('tower.depots.o.services'), p.services.map((s) => t(`tower.depots.svc.${s}` as never)).join(', ')],
+        [t('tower.depots.o.lifting'), p.lifting.map((s) => t(`tower.depots.lift.${s}` as never)).join(', ')],
+        [t('tower.depots.o.trade'), p.trade.map((s) => t(`tower.depots.trade.${s}` as never)).join(', ')],
+      ]}
+    />
   );
 }
 

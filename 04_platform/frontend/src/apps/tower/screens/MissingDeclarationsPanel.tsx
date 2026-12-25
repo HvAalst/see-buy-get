@@ -8,6 +8,7 @@ import { recordChecked, type MissingDeclarationRow } from '../../../shared/recor
 import { recordRowId, useBringIntoSight, useSoughtRecord } from '../../../shared/soughtBox';
 import type { TowerActions } from '../useTowerApp';
 import { stampDay } from '../stamp';
+import { Queue } from '../Queue';
 
 type Client = ReturnType<TowerActions['client']>;
 
@@ -96,28 +97,41 @@ export function MissingDeclarationsPanel({
       <p class="chint">{t('tower.recordMissing.lede')}</p>
       <ServerListing list={list} empty={<p class="cons__empty">{t('tower.recordMissing.none')}</p>}>
         {(shown) => (
-          <ul class="twr-checklist">
-            {shown.map((r) => (
-              <li key={`${r.kind}:${r.id}:${r.country}`} id={lineId(r)} tabIndex={-1} class={r.kind === 'fleet' && r.id === soughtId ? 'is-sought' : undefined} aria-current={r.kind === 'fleet' && r.id === soughtId ? 'true' : undefined}>
-                <span class="crow__top">
-                  <strong>{r.name}</strong>
-                  {r.kind === 'fleet' && r.id === soughtId ? <span class={ctag('info')}>{t('common.thisOne')}</span> : null}
-                  <span class={ctag('warn')}>{t(r.kind === 'shop' ? 'tower.recordMissing.kind.shop' : r.kind === 'hub' ? 'tower.recordMissing.kind.hub' : r.kind === 'fleet' ? 'tower.recordMissing.kind.fleet' : 'tower.recordMissing.kind.driver')}</span>
-                </span>
-                <div class="chint">
-                  {[
-                    countryNameIn(r.country, readerLocale() ?? 'en'),
-                    r.kind === 'fleet'
-                      ? t('tower.recordMissing.fleetWaited', { n: r.drivers ?? 1, days: daysSince(r.askedAt ?? r.missingSince, now) })
-                      : r.kind === 'driver' ? t('tower.recordMissing.driverHow') : r.askedAt ? t('tower.recordMissing.asked', { date: dayOf(r.askedAt) }) : t('tower.recordMissing.notAskedYet'),
-                    // 2026-12-16 — a courier's check: since when it is on this list (more than 30 days, staff are told).
-                    r.kind === 'driver' && r.missingSince ? t('tower.recordMissing.since', { date: dayOf(r.missingSince) }) : '',
-                  ].filter(Boolean).join(' · ')}
-                </div>
-                {r.kind === 'fleet' ? (
+          <Queue
+            rows={shown}
+            rowKey={(r) => `${r.kind}:${r.id}:${r.country}`}
+            rowProps={(r) => {
+              const here = r.kind === 'fleet' && r.id === soughtId;
+              return { id: lineId(r), tabIndex: -1, class: here ? 'is-sought' : undefined, 'aria-current': here ? 'true' : undefined };
+            }}
+            cols={[
+              {
+                head: t('tower.col.state'),
+                cell: (r) => (
                   <>
-                    <div class="chint">{t('tower.recordMissing.fleetHow')}</div>
-                    <div class="twr-panelend">
+                    {r.kind === 'fleet' && r.id === soughtId ? <span class={ctag('info')}>{t('common.thisOne')}</span> : null}
+                    <span class={ctag('warn')}>{t(r.kind === 'shop' ? 'tower.recordMissing.kind.shop' : r.kind === 'hub' ? 'tower.recordMissing.kind.hub' : r.kind === 'fleet' ? 'tower.recordMissing.kind.fleet' : 'tower.recordMissing.kind.driver')}</span>
+                  </>
+                ),
+              },
+              { head: t('tower.col.name'), lead: true, cell: (r) => r.name },
+              { head: t('tower.col.country'), cell: (r) => countryNameIn(r.country, readerLocale() ?? 'en') },
+              {
+                head: t('tower.col.details'),
+                words: true,
+                cell: (r) =>
+                  r.kind === 'fleet'
+                    ? t('tower.recordMissing.fleetWaited', { n: r.drivers ?? 1, days: daysSince(r.askedAt ?? r.missingSince, now) })
+                    : r.kind === 'driver' ? t('tower.recordMissing.driverHow') : r.askedAt ? t('tower.recordMissing.asked', { date: dayOf(r.askedAt) }) : t('tower.recordMissing.notAskedYet'),
+                sub: (r) => (r.kind === 'fleet' ? t('tower.recordMissing.fleetHow') : null),
+              },
+              // 2026-12-16 — a courier's check: since when it is on this list (more than 30 days, staff are told).
+              { head: t('tower.col.since'), cell: (r) => (r.kind === 'driver' && r.missingSince ? dayOf(r.missingSince) : '') },
+              {
+                head: t('tower.col.act'),
+                cell: (r) =>
+                  r.kind === 'fleet' ? (
+                    <>
                       {r.phone ? (
                         <a class="cbtn cbtn--ghost cbtn--sm" href={`tel:${r.phone.replace(/[^+\d]/g, '')}`}>
                           {t('tower.recordMissing.callOffice')}
@@ -128,10 +142,18 @@ export function MissingDeclarationsPanel({
                           {t('tower.recordMissing.showFleet')}
                         </button>
                       ) : null}
-                    </div>
-                  </>
-                ) : r.kind === 'driver' ? (
-                  confirming === r.id ? (
+                    </>
+                  ) : r.kind === 'driver' && confirming !== r.id ? (
+                    <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => { setRefusal(null); setConfirming(r.id); }}>
+                      {t('tower.recordMissing.check')}
+                    </button>
+                  ) : null,
+              },
+            ]}
+            under={(r) =>
+              confirming === r.id ? (
+                <>
+                  {r.kind === 'driver' ? (
                     <div class="twr-panelend">
                       <span class="chint">{t('tower.recordMissing.confirm')}</span>
                       <button type="button" class="cbtn cbtn--sm" disabled={busy} onClick={() => void check(r.id)}>
@@ -141,16 +163,12 @@ export function MissingDeclarationsPanel({
                         {t('tower.recordMissing.notYet')}
                       </button>
                     </div>
-                  ) : (
-                    <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => { setRefusal(null); setConfirming(r.id); }}>
-                      {t('tower.recordMissing.check')}
-                    </button>
-                  )
-                ) : null}
-                {confirming === r.id && refusal ? <div class="chint" role="alert">{refusal}</div> : null}
-              </li>
-            ))}
-          </ul>
+                  ) : null}
+                  {refusal ? <div class="chint" role="alert">{refusal}</div> : null}
+                </>
+              ) : null
+            }
+          />
         )}
       </ServerListing>
     </section>

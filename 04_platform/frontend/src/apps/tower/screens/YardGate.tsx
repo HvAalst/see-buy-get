@@ -4,6 +4,7 @@ import { useT, type Translate } from '../../../shared/i18n';
 import { downscaleImage } from '../../../shared/media';
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { ConsolePick } from '../ConsolePick';
+import { Queue } from '../Queue';
 import { toCsv } from '../../../shared/csv';
 import { triggerDownload } from '../../../shared/download';
 import type { SbgError } from '../../../lib/sbg';
@@ -92,20 +93,24 @@ export function YardStock({ stock }: { stock: StockLine[] }) {
   const t = useT();
   if (!stock.length) return null;
   return (
-    <div class="cons__facts" data-yard-stock>
-      {stock.map((s) => (
-        <div key={`${s.typeCode ?? ''}|${s.line ?? ''}`} class="cons__fact">
-          <span class="cons__factk">{typeSaid(s, t('tower.depots.typeUnsaid'))}</span>
-          <span class="cons__factv">
-            {(['sound', 'damaged', 'repair', 'unstated'] as const)
+    <Queue
+      data-yard-stock
+      rows={stock}
+      rowKey={(s) => `${s.typeCode ?? ''}|${s.line ?? ''}`}
+      cols={[
+        { head: t('tower.col.kind'), lead: true, cell: (s) => typeSaid(s, t('tower.depots.typeUnsaid')) },
+        { head: t('tower.depots.f.line'), cell: (s) => s.line },
+        {
+          head: t('tower.col.howMany'),
+          words: true,
+          cell: (s) =>
+            (['sound', 'damaged', 'repair', 'unstated'] as const)
               .filter((k) => s[k] > 0)
               .map((k) => t(`tower.depots.stock.${k}` as never, { n: s[k] }))
-              .join(' · ')}
-            {s.line ? <span class="chint">{s.line}</span> : null}
-          </span>
-        </div>
-      ))}
-    </div>
+              .join(' · '),
+        },
+      ]}
+    />
   );
 }
 
@@ -368,28 +373,37 @@ export function GateBook({
       {moves.length === 0 ? (
         <p class="chint">{t('tower.depots.gateBookNone')}</p>
       ) : (
-        <div class="cons__facts">
-          {moves.map((m) => (
-            <div key={m.id} class="cons__fact" data-gate-move={m.dir}>
-              <span class="cons__factk">
-                {m.containerNo}
-                <span class={`ctag ${m.dir === 'in' ? 'ctag--quiet' : 'ctag--warn'}`}>{t(`tower.depots.gate.${m.dir}` as never)}</span>
-              </span>
-              <span class="cons__factv">
-                {t('tower.depots.gateLine', { d: m.at.slice(0, 16).replace('T', ' '), by: yardWho(m, t) })} · {t(`tower.depots.cond.${m.condition}` as never)}
-                <span class="chint">
-                  {[
-                    typeSaid(m, ''),
-                    m.line,
-                    m.truckPlate ? t('tower.depots.gateTruck', { plate: m.truckPlate }) : '',
-                    m.driverName,
-                    m.party ? t(m.dir === 'in' ? 'tower.depots.gateFrom' : 'tower.depots.gateTo', { party: m.party }) : '',
-                    m.note ? `“${m.note}”` : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-                {m.photoRefs.length ? (
+        <Queue
+          rows={moves}
+          rowKey={(m) => m.id}
+          rowProps={(m) => ({ 'data-gate-move': m.dir })}
+          cols={[
+            { head: t('tower.col.state'), cell: (m) => <span class={`ctag ${m.dir === 'in' ? 'ctag--quiet' : 'ctag--warn'}`}>{t(`tower.depots.gate.${m.dir}` as never)}</span> },
+            { head: t('tower.depots.f.containerNo'), lead: true, cell: (m) => m.containerNo },
+            {
+              head: t('tower.col.details'),
+              words: true,
+              cell: (m) => (
+                <>
+                  {t('tower.depots.gateLine', { d: m.at.slice(0, 16).replace('T', ' '), by: yardWho(m, t) })} · {t(`tower.depots.cond.${m.condition}` as never)}
+                </>
+              ),
+              sub: (m) =>
+                [
+                  typeSaid(m, ''),
+                  m.line,
+                  m.truckPlate ? t('tower.depots.gateTruck', { plate: m.truckPlate }) : '',
+                  m.driverName,
+                  m.party ? t(m.dir === 'in' ? 'tower.depots.gateFrom' : 'tower.depots.gateTo', { party: m.party }) : '',
+                  m.note ? `“${m.note}”` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+            },
+            {
+              head: t('tower.depots.csv.photos'),
+              cell: (m) =>
+                m.photoRefs.length ? (
                   <div class="cons__shots">
                     {m.photoRefs.map((ref) => (
                       <button key={`${ref}-${big === ref ? 'full' : 'thumb'}`} type="button" class={`cons__shot${big === ref ? ' cons__shot--big' : ''}`} onClick={() => setBig(big === ref ? null : ref)} title={t('tower.depots.gatePhotoOpen')}>
@@ -397,11 +411,10 @@ export function GateBook({
                       </button>
                     ))}
                   </div>
-                ) : null}
-              </span>
-            </div>
-          ))}
-        </div>
+                ) : null,
+            },
+          ]}
+        />
       )}
       {fileMonth ? (
         <div class="twr-panelend">

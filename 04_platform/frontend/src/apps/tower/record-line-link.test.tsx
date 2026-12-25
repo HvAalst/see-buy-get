@@ -56,7 +56,7 @@ const draw = async () => {
   await act(async () => render(<MissingDeclarationsPanel client={{ client: { sbg } } as never} />, root!));
   await settle();
 };
-const marked = () => [...root!.querySelectorAll('li[aria-current="true"]')] as HTMLElement[];
+const marked = () => [...root!.querySelectorAll('tr[aria-current="true"]')] as HTMLElement[];
 
 describe('a staff notice about one fleet office', () => {
   it('names the office beside the screen, a record’s own id — and leaves the address clean', () => {

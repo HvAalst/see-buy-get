@@ -7,6 +7,7 @@ import { createBuyerReturnsApi, type StaffReturnRow } from '../../../lib/sbg/per
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { DocumentStrip, throughDoor } from './DocumentStrip';
 import { stampDay } from '../stamp';
+import { Queue } from '../Queue';
 
 type Client = ReturnType<TowerActions['client']>;
 
@@ -56,42 +57,59 @@ export function BuyerReturnsPanel({ client, onOpen, state, actions }: { client: 
       <p class="chint">{t('tower.buyerReturns.lede')}</p>
       <ServerListing list={list} empty={<p class="cons__empty">{t('tower.buyerReturns.none')}</p>}>
           {(shown) => (
-            <ul class="twr-checklist">
-              {shown.map((r) => (
-                <li key={r.returnId}>
-                  <span class="crow__top">
-                    <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => onOpen(r.parcelId)}>
-                      {t('tower.buyerReturns.open', { parcel: r.parcelId })}
-                    </button>
-                    <span class={ctag(tone(r.state))}>{t(`tower.buyerReturns.state.${r.state}` as MessageKey)}</span>
-                  </span>
-                  <div class="chint">
-                    {[r.storeName, countryNameIn(r.country, readerLocale() ?? 'en'), t('tower.buyerReturns.asked', { date: dayOf(r.askedAt) }), t(r.paidBy === 'buyer' ? 'tower.buyerReturns.paidByBuyer' : 'tower.buyerReturns.paidByStore'), t('tower.buyerReturns.photos', { n: r.photoCount })].join(' · ')}
-                  </div>
-                  <div>“{r.reason}”</div>
-                  {state && actions && r.photoCount > 0 ? (
-                    <DocumentStrip
-                      refs={r.photoRefs ?? []}
-                      state={state}
-                      actions={actions}
-                      load={throughDoor(actions, (doors, id, v) => doors.buyerReturnPhotoBlob(r.returnId, id, v))}
-                      titleKey="tower.buyerReturns.photosTitle"
-                      emptyKey="tower.buyerReturns.photosGone"
-                    />
-                  ) : null}
-                  {r.declineReason ? <div class="chint">{t('tower.buyerReturns.declined', { reason: r.declineReason })}</div> : null}
-                  {r.codeUntil ? <div class="chint">{t('tower.buyerReturns.codeUntil', { date: dayOf(r.codeUntil) })}</div> : null}
-                  {r.returnParcelId ? (
-                    <div class="twr-panelend">
-                      <span class="chint">{t('tower.buyerReturns.handedIn', { date: dayOf(r.handedInAt ?? r.askedAt), parcel: r.returnParcelId })}</span>
-                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => onOpen(r.returnParcelId!)}>
-                        {t('tower.buyerReturns.open', { parcel: r.returnParcelId })}
-                      </button>
-                    </div>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+            <Queue
+              rows={shown}
+              rowKey={(r) => r.returnId}
+              onOpen={(r) => onOpen(r.parcelId)}
+              cols={[
+                { head: t('tower.col.state'), cell: (r) => <span class={ctag(tone(r.state))}>{t(`tower.buyerReturns.state.${r.state}` as MessageKey)}</span> },
+                { head: t('tower.col.parcel'), lead: true, cell: (r) => t('tower.buyerReturns.open', { parcel: r.parcelId }) },
+                { head: t('tower.col.shop'), cell: (r) => r.storeName },
+                { head: t('tower.col.country'), cell: (r) => countryNameIn(r.country, readerLocale() ?? 'en') },
+                {
+                  head: t('tower.col.details'),
+                  words: true,
+                  cell: (r) => [t('tower.buyerReturns.asked', { date: dayOf(r.askedAt) }), t(r.paidBy === 'buyer' ? 'tower.buyerReturns.paidByBuyer' : 'tower.buyerReturns.paidByStore'), t('tower.buyerReturns.photos', { n: r.photoCount })].join(' · '),
+                },
+                {
+                  head: t('tower.col.why'),
+                  words: true,
+                  cell: (r) => (
+                    <>
+                      <div>“{r.reason}”</div>
+                      {state && actions && r.photoCount > 0 ? (
+                        <DocumentStrip
+                          refs={r.photoRefs ?? []}
+                          state={state}
+                          actions={actions}
+                          load={throughDoor(actions, (doors, id, v) => doors.buyerReturnPhotoBlob(r.returnId, id, v))}
+                          titleKey="tower.buyerReturns.photosTitle"
+                          emptyKey="tower.buyerReturns.photosGone"
+                        />
+                      ) : null}
+                    </>
+                  ),
+                  sub: (r) => (
+                    <>
+                      {r.declineReason ? <div>{t('tower.buyerReturns.declined', { reason: r.declineReason })}</div> : null}
+                      {r.codeUntil ? <div>{t('tower.buyerReturns.codeUntil', { date: dayOf(r.codeUntil) })}</div> : null}
+                    </>
+                  ),
+                },
+                {
+                  head: t('tower.col.act'),
+                  cell: (r) =>
+                    r.returnParcelId ? (
+                      <>
+                        <span class="chint">{t('tower.buyerReturns.handedIn', { date: dayOf(r.handedInAt ?? r.askedAt), parcel: r.returnParcelId })}</span>
+                        <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => onOpen(r.returnParcelId!)}>
+                          {t('tower.buyerReturns.open', { parcel: r.returnParcelId })}
+                        </button>
+                      </>
+                    ) : null,
+                },
+              ]}
+            />
           )}
       </ServerListing>
     </section>

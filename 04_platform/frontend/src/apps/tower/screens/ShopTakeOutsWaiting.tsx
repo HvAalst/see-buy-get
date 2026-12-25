@@ -6,6 +6,7 @@ import type { Result } from '../../../lib/sbg';
 import { amount } from '../queues';
 import { useBringIntoSight } from '../../../shared/soughtBox';
 import { stamp } from '../stamp';
+import { Queue } from '../Queue';
 
 /** Why the latest morning run passed a take-out by (backend payout.types.ts PASSED_BY_REASONS). */
 export type TakeOutPassedByReason = 'below_minimum' | 'not_paid_out' | 'no_number' | 'number_new' | 'cash_short' | 'other';
@@ -155,18 +156,29 @@ export function ShopTakeOutsWaiting({ entityId, api, again, sought }: { entityId
       </div>
       <p class="chint">{t('tower.money.takeOuts.lede')}</p>
       {inLine.length ? (
-        <ul class="twr-checklist" id={takeOutsInLineId(entityId)} tabIndex={-1}>
-          {inLine.map((r, i) => (
-            <li key={`${r.entityId}:${r.day}`} class={marked && i === 0 ? 'is-sought' : undefined} aria-current={marked && i === 0 ? 'true' : undefined}>
-              <span class="crow__top">
-                {marked && i === 0 ? <span class={ctag('info')}>{t('common.thisOne')}</span> : null}
-                <span class={ctag('warn')}>{t('tower.money.takeOuts.inLine.tag')}</span>
-                <strong>{t('tower.money.takeOuts.inLine.line', { count: r.count, date: when(r.at) })}</strong>
-              </span>
-              {i === 0 ? <span class="chint" style="display:block">{t('tower.money.takeOuts.inLine.why')}</span> : null}
-            </li>
-          ))}
-        </ul>
+        <div id={takeOutsInLineId(entityId)} tabIndex={-1}>
+          <Queue
+            rows={inLine}
+            rowKey={(r) => `${r.entityId}:${r.day}`}
+            rowProps={(r) => {
+              const first = marked && r === inLine[0];
+              return { class: first ? 'is-sought' : undefined, 'aria-current': first ? 'true' : undefined };
+            }}
+            cols={[
+              {
+                head: t('tower.col.state'),
+                cell: (r) => (
+                  <>
+                    {marked && r === inLine[0] ? <span class={ctag('info')}>{t('common.thisOne')}</span> : null}
+                    <span class={ctag('warn')}>{t('tower.money.takeOuts.inLine.tag')}</span>
+                  </>
+                ),
+              },
+              { head: t('tower.col.what'), lead: true, words: true, cell: (r) => t('tower.money.takeOuts.inLine.line', { count: r.count, date: when(r.at) }) },
+            ]}
+          />
+          <p class="chint">{t('tower.money.takeOuts.inLine.why')}</p>
+        </div>
       ) : null}
       {failed ? (
         <p class="cerr" role="alert">

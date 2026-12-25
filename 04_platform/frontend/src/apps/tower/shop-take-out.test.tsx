@@ -196,10 +196,12 @@ describe('the fold and the waiting list', () => {
     await settle();
     const list = host.querySelector(`#${takeOutsInLineId('sbg-ke')}`);
     expect(list).toBeTruthy();
-    const lines = [...list!.querySelectorAll('li')];
+    const lines = [...list!.querySelectorAll('tbody tr')];
     expect(lines).toHaveLength(2);
     expect(lines[0].textContent).toContain(t('tower.money.takeOuts.inLine.tag'));
-    expect(lines[0].textContent).toContain(t('tower.money.takeOuts.inLine.why'));
+    // The hint that explains the list stands once, beside the table.
+    expect(list!.querySelectorAll('p.chint')).toHaveLength(1);
+    expect(list!.textContent).toContain(t('tower.money.takeOuts.inLine.why'));
     // Marked in words and by its outline, not by a colour alone.
     expect(lines[0].getAttribute('aria-current')).toBe('true');
     expect(lines[0].textContent).toContain(t('common.thisOne'));
@@ -207,8 +209,8 @@ describe('the fold and the waiting list', () => {
     // Opened for another company: the lines are said, none is marked.
     await act(async () => render(<ShopTakeOutsWaiting entityId="sbg-ke" api={api as never} sought={{ entityId: 'sbg-nl', seq: 2 }} />, host));
     await settle();
-    expect(host.querySelectorAll(`#${takeOutsInLineId('sbg-ke')} li`)).toHaveLength(2);
-    expect(host.querySelector('li[aria-current="true"]')).toBeNull();
+    expect(host.querySelectorAll(`#${takeOutsInLineId('sbg-ke')} tbody tr`)).toHaveLength(2);
+    expect(host.querySelector('tr[aria-current="true"]')).toBeNull();
     expect(host.textContent).not.toContain(t('common.thisOne'));
   });
 

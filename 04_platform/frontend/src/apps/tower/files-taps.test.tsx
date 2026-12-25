@@ -189,7 +189,8 @@ describe('the staff library on the console', () => {
     await tap(button(t('tower.files.show.history')));
     await settle();
     expect(api.staffFileChanges).toHaveBeenCalledWith('ET', expect.objectContaining({ offset: 0 }));
-    expect(text()).toContain(`Shop poster: ${t('tower.files.act.added')}`);
+    const line = [...page().querySelectorAll('tbody tr')].find((r) => (r.textContent ?? '').includes('Shop poster'));
+    expect(line?.textContent).toContain(t('tower.files.act.added'));
   });
 
   it('adds a file only with its file, a title, its kind, its language and the tick that it holds no personal data', async () => {

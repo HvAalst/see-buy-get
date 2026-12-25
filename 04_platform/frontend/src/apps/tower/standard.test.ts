@@ -243,6 +243,13 @@ describe('rule 5 — a queue is a table with its headings held, a detail says wh
     for (const why of Object.values(CHOICES)) expect(why.length).toBeGreaterThan(10);
   });
 
+  // The second round: a record had also been written as a bullet, with a card's top line (a tag, a bold name) inside the bullet.
+  it('nor as bullets: a card’s top line stands only where choices are drawn', () => {
+    const tops = sources('apps/tower').filter((f) => /\bcrow__top\b/.test(read(f)));
+    expect(tops.length).toBeGreaterThan(0);
+    for (const f of tops) expect(Object.keys(CHOICES), f).toContain(f);
+  });
+
   it('no screen writes the markup of a queue or of what happened by hand: they come from the shared pieces', () => {
     const byHand = sources('apps/tower').filter((f) => f !== 'apps/tower/Queue.tsx' && /class="twr-(queue|moments)\b/.test(read(f)));
     expect(byHand).toEqual([]);

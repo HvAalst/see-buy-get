@@ -3,6 +3,7 @@ import { useT } from '../../../shared/i18n';
 import { quoteWho } from '../../../shared/quote';
 import { ConsolePick } from '../ConsolePick';
 import { CUSTOMS_HOLD_KINDS, holdDisputed, type CustomsHoldKind, type CustomsHoldView } from '../imports';
+import { Queue } from '../Queue';
 import { stampDay } from '../stamp';
 
 /*
@@ -39,21 +40,37 @@ export function CustomsHolds({ holds, canAct, busy, act, record, answer, release
       {holds.length === 0 ? (
         <p class="cons__empty">{t('tower.imports.holdsNone')}</p>
       ) : (
-        <ul class="twr-checklist">
-          {holds.map((h) => (
-            <li key={h.holdId}>
-              <b>{t(`tower.imports.holdKind.${h.kind}` as never)}</b> · <span class="chint">{stampDay(h.at)}</span>
-              {h.releasedAt ? <span class="ctag ctag--ok">{t('tower.imports.holdReleased', { on: stampDay(h.releasedAt) })}</span> : null}
-              {/* A disputed hold is still SHOWN, and marked. Nothing here is ever deleted: the two accounts stand side by
-                  side and a reader weighs them, which is not our job. */}
-              {holdDisputed(h) ? <span class="ctag ctag--warn">{t('tower.imports.holdDisputed')}</span> : null}
-              {h.accounts.map((a, i) => (
-                <div key={`${h.holdId}-${i}`} class="chint">
-                  {a.stance === 'disputed' ? t('tower.imports.holdSaysNot') : t('tower.imports.holdSays')}
-                  {a.note ? ` — “${a.note}”` : ''} · {quoteWho(a.by, a.byStaff, t)}
-                </div>
-              ))}
-              {canAct ? (
+        <Queue
+          rows={holds}
+          rowKey={(h) => h.holdId}
+          cols={[
+            {
+              head: t('tower.col.state'),
+              cell: (h) => (
+                <>
+                  {h.releasedAt ? <span class="ctag ctag--ok">{t('tower.imports.holdReleased', { on: stampDay(h.releasedAt) })}</span> : null}
+                  {/* A disputed hold is still SHOWN, and marked. Nothing here is ever deleted: the two accounts stand side by
+                      side and a reader weighs them, which is not our job. */}
+                  {holdDisputed(h) ? <span class="ctag ctag--warn">{t('tower.imports.holdDisputed')}</span> : null}
+                </>
+              ),
+            },
+            { head: t('tower.col.kind'), lead: true, cell: (h) => t(`tower.imports.holdKind.${h.kind}` as never) },
+            { head: t('tower.col.day'), num: true, cell: (h) => stampDay(h.at) },
+            {
+              head: t('tower.col.details'),
+              words: true,
+              cell: (h) =>
+                h.accounts.map((a, i) => (
+                  <div key={`${h.holdId}-${i}`} class="chint">
+                    {a.stance === 'disputed' ? t('tower.imports.holdSaysNot') : t('tower.imports.holdSays')}
+                    {a.note ? ` — “${a.note}”` : ''} · {quoteWho(a.by, a.byStaff, t)}
+                  </div>
+                )),
+            },
+            canAct && {
+              head: t('tower.col.act'),
+              cell: (h) => (
                 <div class="twr-panelend">
                   {/* Either party may answer, and the server refuses a dispute with no words: a bare contradiction is
                       something nobody can weigh. */}
@@ -84,10 +101,10 @@ export function CustomsHolds({ holds, canAct, busy, act, record, answer, release
                     </button>
                   )}
                 </div>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+              ),
+            },
+          ]}
+        />
       )}
 
       {canAct ? (

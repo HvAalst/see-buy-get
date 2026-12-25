@@ -8,6 +8,7 @@ import { ConsolePick } from '../ConsolePick';
 import type { TowerActions } from '../useTowerApp';
 import { invitationLink, rowReason } from '../hubDensity';
 import { stampDay } from '../stamp';
+import { Queue } from '../Queue';
 
 type HubList = components['schemas']['HubListView'];
 type HubRow = components['schemas']['HubRow'];
@@ -92,77 +93,94 @@ export function HubListFold({ entityId, writer, actions, list, onList }: { entit
       ) : (
         <Listing rows={list.rows} words={(row) => [row.name, row.hubName, row.address, row.phone, row.email, row.status, row.towns.join(' ')]}>
           {(shown) => (
-        <ul class="twr-suggests">
-          {shown.map((row) => (
-            <li key={row.rowId} class="twr-suggest">
-              <p class="twr-clear__t">
-                {row.name ?? t('tower.hubList.unnamed')} <span class={`ctag ${row.status === 'joined' ? 'ctag--quiet' : row.status === 'rejected' ? 'ctag--warn' : ''}`}>{t(`tower.hubList.status.${row.status}` as MessageKey)}</span>
-                {row.suggestionKind ? <span class="ctbl__sub"> · {t(`tower.density.kind.${row.suggestionKind}` as MessageKey)}</span> : row.source === 'staff' ? <span class="ctbl__sub"> · {t('tower.hubList.byStaff')}</span> : null}
-              </p>
-              {row.suggestionKind ? <p class="chint">{rowReason(row, t)}</p> : null}
-              {row.towns.length ? <p class="chint">{t('tower.density.towns', { towns: row.towns.join(', ') })}</p> : null}
-              {row.stale ? <p class="chint">{t('tower.hubList.stale')}</p> : null}
-              {[row.address, row.phone, row.email].some(Boolean) ? <p class="chint">{[row.address, row.phone, row.email].filter(Boolean).join(' · ')}</p> : null}
-              {row.status === 'joined' && row.joinedAt ? <p class="chint">{t('tower.hubList.joinedOn', { hub: row.hubName ?? row.name ?? '', at: stampDay(row.joinedAt) })}</p> : null}
-              {row.status === 'rejected' && row.reason ? <p class="chint">{t('tower.hubList.rejectedBy', { by: row.rejectedBy ?? '', at: row.rejectedAt ? stampDay(row.rejectedAt) : '', reason: row.reason })}</p> : null}
-              {writer && client && row.kind === 'place' && row.status !== 'joined' ? (
-                open === row.rowId ? (
-                  <div class="twr-knobs__row">
-                    {field('name', 'tower.hubList.f.name')}
-                    {field('address', 'tower.hubList.f.address')}
-                    {field('phone', 'tower.hubList.f.phone', 'tel')}
-                    {field('email', 'tower.hubList.f.email', 'email')}
-                    <ConsolePick label={t('tower.hubList.f.status')} value={draft.status ?? 'open'} onChange={(v) => setDraft({ ...draft, status: v || 'open' })} small options={STAFF_STATUSES.map((s) => ({ value: s, label: t(`tower.hubList.status.${s}` as MessageKey) }))} />
-                    {draft.status === 'rejected' ? (
-                      <label class="cfield">
-                        <span class="cfield__label">{t('tower.hubList.f.reason')}</span>
-                        <input class="cinput" maxLength={300} value={draft.reason ?? ''} onInput={(e) => setDraft({ ...draft, reason: e.currentTarget.value })} />
-                      </label>
-                    ) : null}
-                    <div class="twr-panelend">
-                      <button
-                        type="button"
-                        class="cbtn cbtn--primary cbtn--sm"
-                        disabled={busy || (draft.status === 'rejected' && (draft.reason ?? '').trim().length < 3)}
-                        onClick={() =>
-                          void act(
-                            () =>
-                              client.api.updateHubRow(entityId, row.rowId, {
-                                name: draft.name ?? '',
-                                address: draft.address ?? '',
-                                phone: draft.phone ?? '',
-                                ...(draft.email?.trim() ? { email: draft.email.trim() } : {}),
-                                status: (draft.status ?? 'open') as (typeof STAFF_STATUSES)[number],
-                                ...(draft.status === 'rejected' ? { reason: (draft.reason ?? '').trim() } : {}),
-                              }),
-                            t('tower.hubList.saved'),
-                          )
-                        }
-                      >
-                        {t('tower.rates.save')}
+        <Queue
+          rows={shown}
+          rowKey={(row) => row.rowId}
+          cols={[
+            { head: t('tower.col.state'), cell: (row) => <span class={`ctag ${row.status === 'joined' ? 'ctag--quiet' : row.status === 'rejected' ? 'ctag--warn' : ''}`}>{t(`tower.hubList.status.${row.status}` as MessageKey)}</span> },
+            { head: t('tower.col.name'), lead: true, cell: (row) => row.name ?? t('tower.hubList.unnamed') },
+            { head: t('tower.col.kind'), cell: (row) => (row.suggestionKind ? t(`tower.density.kind.${row.suggestionKind}` as MessageKey) : row.source === 'staff' ? t('tower.hubList.byStaff') : '') },
+            { head: t('tower.col.address'), words: true, cell: (row) => row.address },
+            { head: t('tower.col.phone'), cell: (row) => row.phone },
+            { head: t('tower.col.email'), words: true, cell: (row) => row.email },
+            {
+              head: t('tower.col.note'),
+              words: true,
+              cell: (row) => (
+                <>
+                  {row.suggestionKind ? <div>{rowReason(row, t)}</div> : null}
+                  {row.towns.length ? <div>{t('tower.density.towns', { towns: row.towns.join(', ') })}</div> : null}
+                  {row.stale ? <div>{t('tower.hubList.stale')}</div> : null}
+                  {row.status === 'joined' && row.joinedAt ? <div>{t('tower.hubList.joinedOn', { hub: row.hubName ?? row.name ?? '', at: stampDay(row.joinedAt) })}</div> : null}
+                  {row.status === 'rejected' && row.reason ? <div>{t('tower.hubList.rejectedBy', { by: row.rejectedBy ?? '', at: row.rejectedAt ? stampDay(row.rejectedAt) : '', reason: row.reason })}</div> : null}
+                </>
+              ),
+            },
+            {
+              head: t('tower.col.act'),
+              cell: (row) => (
+                <>
+                  {writer && client && row.kind === 'place' && row.status !== 'joined' && open !== row.rowId ? (
+                    <>
+                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => edit(row)}>
+                        {t('tower.hubList.edit')}
                       </button>
-                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setOpen(null)}>
-                        {t('common.cancel')}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div class="twr-panelend">
-                    <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => edit(row)}>
-                      {t('tower.hubList.edit')}
-                    </button>
-                    {row.location ? (
-                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void copy(row)}>
-                        {t(copied === row.rowId ? 'tower.density.copied' : 'tower.density.invite')}
-                      </button>
-                    ) : null}
-                  </div>
-                )
-              ) : null}
-              {copied === `show:${row.rowId}` && row.code ? <input class="cinput" readOnly value={invitationLink(row, row.code, origin)} onFocus={(e) => e.currentTarget.select()} /> : null}
-            </li>
-          ))}
-        </ul>
+                      {row.location ? (
+                        <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void copy(row)}>
+                          {t(copied === row.rowId ? 'tower.density.copied' : 'tower.density.invite')}
+                        </button>
+                      ) : null}
+                    </>
+                  ) : null}
+                  {copied === `show:${row.rowId}` && row.code ? <input class="cinput" readOnly value={invitationLink(row, row.code, origin)} onFocus={(e) => e.currentTarget.select()} /> : null}
+                </>
+              ),
+            },
+          ]}
+          under={(row) =>
+            writer && client && row.kind === 'place' && row.status !== 'joined' && open === row.rowId ? (
+              <div class="twr-knobs__row">
+                {field('name', 'tower.hubList.f.name')}
+                {field('address', 'tower.hubList.f.address')}
+                {field('phone', 'tower.hubList.f.phone', 'tel')}
+                {field('email', 'tower.hubList.f.email', 'email')}
+                <ConsolePick label={t('tower.hubList.f.status')} value={draft.status ?? 'open'} onChange={(v) => setDraft({ ...draft, status: v || 'open' })} small options={STAFF_STATUSES.map((s) => ({ value: s, label: t(`tower.hubList.status.${s}` as MessageKey) }))} />
+                {draft.status === 'rejected' ? (
+                  <label class="cfield">
+                    <span class="cfield__label">{t('tower.hubList.f.reason')}</span>
+                    <input class="cinput" maxLength={300} value={draft.reason ?? ''} onInput={(e) => setDraft({ ...draft, reason: e.currentTarget.value })} />
+                  </label>
+                ) : null}
+                <div class="twr-panelend">
+                  <button
+                    type="button"
+                    class="cbtn cbtn--primary cbtn--sm"
+                    disabled={busy || (draft.status === 'rejected' && (draft.reason ?? '').trim().length < 3)}
+                    onClick={() =>
+                      void act(
+                        () =>
+                          client.api.updateHubRow(entityId, row.rowId, {
+                            name: draft.name ?? '',
+                            address: draft.address ?? '',
+                            phone: draft.phone ?? '',
+                            ...(draft.email?.trim() ? { email: draft.email.trim() } : {}),
+                            status: (draft.status ?? 'open') as (typeof STAFF_STATUSES)[number],
+                            ...(draft.status === 'rejected' ? { reason: (draft.reason ?? '').trim() } : {}),
+                          }),
+                        t('tower.hubList.saved'),
+                      )
+                    }
+                  >
+                    {t('tower.rates.save')}
+                  </button>
+                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setOpen(null)}>
+                    {t('common.cancel')}
+                  </button>
+                </div>
+              </div>
+            ) : null
+          }
+        />
           )}
         </Listing>
       )}

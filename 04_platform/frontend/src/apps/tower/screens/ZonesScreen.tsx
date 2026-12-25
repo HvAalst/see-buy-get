@@ -5,6 +5,7 @@ import { useT, readerLocale } from '../../../shared/i18n';
 import { UPLOAD_LIMITS, limitWords, sizeWords, uploadHint } from '../../../shared/upload';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
+import { Queue } from '../Queue';
 import { MAP_FILL } from '../../../shared/palette';
 import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
@@ -848,18 +849,23 @@ function RoadMapFold({ entityId, writer, actions }: { entityId: string; writer: 
               <p class="twr-clear__t">{t('tower.roadMap.localTitle')}</p>
               <Listing rows={plan.local} words={(l) => [l.name, l.viaName, l.mdpId]}>
                 {(shownLocal) => (
-              <ul class="twr-zonehubs">
-                {shownLocal.map((l) => (
-                  <li key={l.mdpId}>
-                    <span class="ctbl__strong">{l.name}</span> <span class="ctbl__sub">{t('tower.roadMap.via', { hub: l.viaName, km: Math.round(l.km).toLocaleString(readerLocale()) })}</span>
-                    {writer && client ? (
-                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void act(() => client.api.setRoadMapRole(entityId, l.mdpId, 'stop'), t('tower.roadMap.madeStop', { hub: l.name }))}>
-                        {t('tower.roadMap.makeStop')}
-                      </button>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
+              <Queue
+                rows={shownLocal}
+                rowKey={(l) => l.mdpId}
+                cols={[
+                  { head: t('tower.col.hub'), lead: true, cell: (l) => l.name },
+                  { head: t('tower.col.details'), words: true, cell: (l) => t('tower.roadMap.via', { hub: l.viaName, km: Math.round(l.km).toLocaleString(readerLocale()) }) },
+                  writer &&
+                    client && {
+                      head: t('tower.col.act'),
+                      cell: (l) => (
+                        <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void act(() => client.api.setRoadMapRole(entityId, l.mdpId, 'stop'), t('tower.roadMap.madeStop', { hub: l.name }))}>
+                          {t('tower.roadMap.makeStop')}
+                        </button>
+                      ),
+                    },
+                ]}
+              />
                 )}
               </Listing>
             </>

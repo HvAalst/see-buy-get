@@ -827,20 +827,25 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                 {knownNotAsked(known, lines.filter((l) => l.label.trim())).length === 0 ? (
                   <p class="cons__empty">{t('tower.imports.knownNone')}</p>
                 ) : (
-                  <ul class="twr-checklist">
-                    {knownNotAsked(
+                  <Queue
+                    rows={knownNotAsked(
                       known,
                       lines.filter((l) => l.label.trim()),
-                    ).map((k) => (
-                      <li key={k.key}>
-                        <b>{k.label}</b>
-                        <div class="chint">{t('tower.imports.knownRow', { agents: k.agents, times: k.times, when: k.lastAskedAt.slice(0, 10) })}</div>
-                        <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setLines([...lines.filter((l) => l.label.trim()), { label: k.label, copies: '', note: '' }])}>
-                          {t('tower.imports.knownAdd')}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                    )}
+                    rowKey={(k) => k.key}
+                    cols={[
+                      { head: t('tower.col.paper'), lead: true, cell: (k) => k.label },
+                      { head: t('tower.col.details'), words: true, cell: (k) => t('tower.imports.knownRow', { agents: k.agents, times: k.times, when: k.lastAskedAt.slice(0, 10) }) },
+                      {
+                        head: t('tower.col.act'),
+                        cell: (k) => (
+                          <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setLines([...lines.filter((l) => l.label.trim()), { label: k.label, copies: '', note: '' }])}>
+                            {t('tower.imports.knownAdd')}
+                          </button>
+                        ),
+                      },
+                    ]}
+                  />
                 )}
               </ConsoleFold>
             </>

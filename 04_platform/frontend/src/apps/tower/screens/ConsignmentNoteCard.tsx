@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
+import { Facts } from '../Queue';
 
 export interface NoteView {
   number: string;
@@ -62,42 +63,33 @@ export function ConsignmentNoteCard({ freightId, api }: { freightId: string; api
         <span class="ctag ctag--quiet">{note.number}</span>
       </div>
 
-      <div class="cons__facts">
-        <div class="cons__fact">
-          <span class="cons__factk">1</span>
-          <span class="cons__factv">{note.sender.name}</span>
-        </div>
-        <div class="cons__fact">
-          <span class="cons__factk">2 / 3</span>
-          <span class="cons__factv">
-            {note.consignee.name}
-            <span class="chint">{note.delivery.place}</span>
-          </span>
-        </div>
-        <div class="cons__fact">
-          <span class="cons__factk">4</span>
-          <span class="cons__factv">{note.takingOver.place}</span>
-        </div>
-        <div class="cons__fact">
-          <span class="cons__factk">5</span>
-          <span class="cons__factv">
-            {/* The clearance pack, each paper named with the first characters of its fingerprint, so
-                somebody holding a copy can tell whether it is the copy this note means. */}
-            {note.documents.length === 0 ? '—' : note.documents.map((d) => <span class="chint">{d}</span>)}
-          </span>
-        </div>
-        <div class="cons__fact">
-          <span class="cons__factk">6–12</span>
-          <span class="cons__factv">
-            {note.goods.description}
-            <span class="chint">{note.goods.grossKg} kg</span>
-          </span>
-        </div>
-        <div class="cons__fact">
-          <span class="cons__factk">16</span>
-          <span class="cons__factv">{note.carrier?.name ?? <span class="chint">{t('tower.imports.noteCarrier')}</span>}</span>
-        </div>
-      </div>
+      <Facts
+        rows={[
+          ['1', note.sender.name],
+          [
+            '2 / 3',
+            <>
+              {note.consignee.name}
+              <span class="chint">{note.delivery.place}</span>
+            </>,
+          ],
+          ['4', note.takingOver.place],
+          [
+            '5',
+            /* The clearance pack, each paper named with the first characters of its fingerprint, so
+               somebody holding a copy can tell whether it is the copy this note means. */
+            note.documents.length === 0 ? '—' : note.documents.map((d) => <span class="chint">{d}</span>),
+          ],
+          [
+            '6–12',
+            <>
+              {note.goods.description}
+              <span class="chint">{note.goods.grossKg} kg</span>
+            </>,
+          ],
+          ['16', note.carrier?.name ?? <span class="chint">{t('tower.imports.noteCarrier')}</span>],
+        ]}
+      />
 
       <p class="chint">{open.length ? t('tower.imports.noteOpenBoxes', { what: open.join(', ') }) : t('tower.imports.noteNothingOpen')}</p>
       <p class="chint">{t('tower.imports.noteBasis')}</p>

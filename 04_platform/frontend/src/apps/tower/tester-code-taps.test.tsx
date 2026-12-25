@@ -6,6 +6,7 @@ import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { EMPTY_COUNTRY_FORM, whatsAppLink, type PresenceRow, type PresenceTesterList } from './presence';
 import { PresenceScreen } from './screens/PresenceScreen';
+import { stamp } from './stamp';
 import type { TowerActions, TowerState } from './useTowerApp';
 
 /*
@@ -23,6 +24,7 @@ describe('a tester’s sign-in code, on a country’s test list', () => {
   let made: boolean;
   let refuse: boolean;
   let hasPin: boolean;
+  let logged: PresenceTesterList['log'];
   beforeEach(() => {
     host = document.createElement('div');
     document.body.appendChild(host);
@@ -30,9 +32,10 @@ describe('a tester’s sign-in code, on a country’s test list', () => {
     made = false;
     refuse = false;
     hasPin = false;
+    logged = [];
     const list = (): PresenceTesterList => ({
       testers: [{ phoneHash: 'h-1', ending: '567', name: 'Wanjiru', role: 'shop', addedBy: 'Amina', addedAt: '2026-12-20T09:00:00.000Z', ...(made ? { codeUntil: UNTIL } : {}) }],
-      log: [],
+      log: logged,
     });
     const answers: Record<string, unknown> = {
       countryChecklists: async () => ({ data: { items: [] } }),
@@ -91,6 +94,15 @@ describe('a tester’s sign-in code, on a country’s test list', () => {
     expect(said).toContain('482913');
     expect(said).toMatch(/already has an account.*the PIN they use.*works once/);
     expect(said).not.toContain('choose their own PIN');
+  });
+
+  it('2026-12-25 — what was done on the list is read a moment a line: the time, then who and what', async () => {
+    logged = [{ at: '2026-12-20T09:00:00.000Z', by: 'Amina', said: 'added Wanjiru (shop)' }];
+    await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
+    await settle();
+    const log = host.querySelector('details .twr-moments')!;
+    expect(log.querySelector('.twr-moments__at')?.textContent).toBe(stamp('2026-12-20T09:00:00.000Z'));
+    expect(log.querySelector('.twr-moments__what')?.textContent).toBe('Amina: added Wanjiru (shop)');
   });
 
   it('a refusal is said in words, and no code is shown', async () => {

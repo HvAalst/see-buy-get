@@ -3,6 +3,7 @@ import { useT } from '../../../shared/i18n';
 import type { BoxType } from './YardGate';
 import { ConsolePick } from '../ConsolePick';
 import { clockStamp, outsideVisitHours, type VisitDates } from '../../../shared/visitHours';
+import { Queue } from '../Queue';
 import { stamp } from '../stamp';
 
 /**
@@ -112,19 +113,30 @@ export function YardArrivalsPanel({
           {error}
         </p>
       ) : null}
-      <div class="cons__facts">
-        {items.map((a) => (
-          <div key={a.id} class="cons__fact" data-arrival={a.id}>
-            <span class="cons__factk">
-              {a.byName}
-              <StateTag a={a} />
-              {(a.state === 'asked' || a.state === 'accepted') && !a.missed && outsideVisitHours(hours, clockStamp(a.at)) ? (
-                <span class="ctag ctag--warn" data-arrival-outside>
-                  {t('tower.depots.arr.outsideYours')}
-                </span>
-              ) : null}
-            </span>
-            <Facts a={a} who={false} />
+      <Queue
+        rows={items}
+        rowKey={(a) => a.id}
+        rowProps={(a) => ({ 'data-arrival': a.id })}
+        cols={[
+          {
+            head: t('tower.col.state'),
+            cell: (a) => (
+              <>
+                <StateTag a={a} />
+                {(a.state === 'asked' || a.state === 'accepted') && !a.missed && outsideVisitHours(hours, clockStamp(a.at)) ? (
+                  <span class="ctag ctag--warn" data-arrival-outside>
+                    {t('tower.depots.arr.outsideYours')}
+                  </span>
+                ) : null}
+              </>
+            ),
+          },
+          { head: t('tower.col.who'), lead: true, cell: (a) => a.byName },
+          { head: t('tower.col.details'), words: true, cell: (a) => <Facts a={a} who={false} /> },
+          {
+            head: t('tower.col.act'),
+            cell: (a) => (
+              <>
             {a.state === 'asked' && declining !== a.id ? (
               <>
                 <button type="button" class="cbtn cbtn--primary" data-arrival-accept disabled={busy === a.id} onClick={() => void act(a.id, () => onAnswer(a.id, true))}>
@@ -156,9 +168,11 @@ export function YardArrivalsPanel({
                 {t('tower.depots.arr.done')}
               </button>
             ) : null}
-          </div>
-        ))}
-      </div>
+              </>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }
@@ -217,30 +231,34 @@ export function VisitorArrivals({
         <span class="cons__gatet">{t('tower.depots.arr.announce')}</span>
       </div>
       {mine.length ? (
-        <div class="cons__facts" data-my-arrivals>
-          {mine.map((a) => (
-            <div key={a.id} class="cons__fact" data-arrival={a.id}>
-              <span class="cons__factk">
-                <StateTag a={a} />
-              </span>
-              <Facts a={a} who={false} />
-              {(a.state === 'asked' || a.state === 'accepted') && !a.missed ? (
-                <button
-                  type="button"
-                  class="cbtn cbtn--ghost"
-                  data-arrival-cancel
-                  onClick={async () => {
-                    setError(null);
-                    const why = await onCancel(a.id);
-                    if (why) setError(why);
-                  }}
-                >
-                  {t('tower.depots.arr.cancel')}
-                </button>
-              ) : null}
-            </div>
-          ))}
-        </div>
+        <Queue
+          data-my-arrivals
+          rows={mine}
+          rowKey={(a) => a.id}
+          rowProps={(a) => ({ 'data-arrival': a.id })}
+          cols={[
+            { head: t('tower.col.state'), cell: (a) => <StateTag a={a} /> },
+            { head: t('tower.col.details'), lead: true, words: true, cell: (a) => <Facts a={a} who={false} /> },
+            {
+              head: t('tower.col.act'),
+              cell: (a) =>
+                (a.state === 'asked' || a.state === 'accepted') && !a.missed ? (
+                  <button
+                    type="button"
+                    class="cbtn cbtn--ghost"
+                    data-arrival-cancel
+                    onClick={async () => {
+                      setError(null);
+                      const why = await onCancel(a.id);
+                      if (why) setError(why);
+                    }}
+                  >
+                    {t('tower.depots.arr.cancel')}
+                  </button>
+                ) : null,
+            },
+          ]}
+        />
       ) : null}
       <p class="chint">{t('tower.depots.arr.announceHint')}</p>
       <p class="cfield__label" id="arr-purpose">

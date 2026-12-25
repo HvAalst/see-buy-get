@@ -6,6 +6,7 @@ import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { resolveBaseUrl, type SbgError } from '../../../lib/sbg';
 import { ConsolePick } from '../ConsolePick';
 import { momentWords } from '../connections';
+import { Moments } from '../Queue';
 import { fileSize, paperKindShort } from '../imports';
 import { saveFile, showFile } from '../fileOut';
 import {
@@ -472,13 +473,7 @@ export function FileSheet({
       ) : null}
 
       <h3 class="cons__sub">{t('tower.files.show.history')}</h3>
-      <ul class="twr-checklist">
-        {detail.changes.map((c) => (
-          <li key={c.changeId}>
-            {momentWords(c.at)} · {c.by} · {changeLine(c, t)}
-          </li>
-        ))}
-      </ul>
+      <Moments rows={detail.changes.map((c) => ({ at: c.at, what: `${c.by} · ${changeLine(c, t)}` }))} />
 
       {mayWrite ? (
         <>

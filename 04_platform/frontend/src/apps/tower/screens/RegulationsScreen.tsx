@@ -6,6 +6,7 @@ import { Listing } from '../../../shared/ui/Listing';
 import { useLocale, useT } from '../../../shared/i18n';
 import { momentWords } from '../connections';
 import { STATE_WORDS, rulesAside, holdReady, numberName, numberReady, reviewBounds, ruleAsks, ruleChangeLine, ruleName, type HeldState, type NationalRuleRow, type NationalRules, type RuleNumberRow } from '../nationalRules';
+import { Facts } from '../Queue';
 import { holds, offered } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
@@ -228,52 +229,19 @@ function RuleCard({
         <span class={ctag(words.tone)}>{t(words.labelKey)}</span>
       </div>
       {ruleAsks(rule.id, t) ? <p class="chint">{ruleAsks(rule.id, t)}</p> : null}
-      <dl class="cons__facts">
-        <div class="cons__fact">
-          <dt class="cons__factk">{t('tower.rules.fact.country')}</dt>
-          <dd class="cons__factv">{nameOf(rule.country)}</dd>
-        </div>
-        <div class="cons__fact">
-          <dt class="cons__factk">{t('tower.rules.fact.authority')}</dt>
-          <dd class="cons__factv">{rule.authority}</dd>
-        </div>
-        <div class="cons__fact">
-          <dt class="cons__factk">{t('tower.rules.fact.law')}</dt>
-          <dd class="cons__factv">
-            <Abbreviated text={rule.law} />
-          </dd>
-        </div>
-        <div class="cons__fact">
-          <dt class="cons__factk">{t('tower.rules.fact.now')}</dt>
-          <dd class="cons__factv">{t(words.meansKey)}</dd>
-        </div>
-        {h ? (
-          <>
-            <div class="cons__fact">
-              <dt class="cons__factk">{t('tower.rules.fact.by')}</dt>
-              <dd class="cons__factv">
-                {h.by} · {momentWords(h.since)}
-              </dd>
-            </div>
-            <div class="cons__fact">
-              <dt class="cons__factk">{t('tower.rules.fact.reason')}</dt>
-              <dd class="cons__factv">{h.reason}</dd>
-            </div>
-            <div class="cons__fact">
-              <dt class="cons__factk">{t('tower.rules.fact.source')}</dt>
-              <dd class="cons__factv">{h.source}</dd>
-            </div>
-            <div class="cons__fact">
-              <dt class="cons__factk">{t('tower.rules.fact.review')}</dt>
-              <dd class="cons__factv">{h.reviewOn}</dd>
-            </div>
-            <div class="cons__fact">
-              <dt class="cons__factk">{t('tower.rules.fact.confirmed')}</dt>
-              <dd class="cons__factv">{h.confirmedBy ? `${h.confirmedBy} · ${momentWords(h.confirmedAt ?? '')}` : t('tower.rules.unconfirmed', { when: momentWords(h.lapsesAt ?? '') })}</dd>
-            </div>
-          </>
-        ) : null}
-      </dl>
+      <Facts
+        rows={[
+          [t('tower.rules.fact.country'), nameOf(rule.country)],
+          [t('tower.rules.fact.authority'), rule.authority],
+          [t('tower.rules.fact.law'), <Abbreviated text={rule.law} />],
+          [t('tower.rules.fact.now'), t(words.meansKey)],
+          h && [t('tower.rules.fact.by'), `${h.by} · ${momentWords(h.since)}`],
+          h && [t('tower.rules.fact.reason'), h.reason],
+          h && [t('tower.rules.fact.source'), h.source],
+          h && [t('tower.rules.fact.review'), h.reviewOn],
+          h && [t('tower.rules.fact.confirmed'), h.confirmedBy ? `${h.confirmedBy} · ${momentWords(h.confirmedAt ?? '')}` : t('tower.rules.unconfirmed', { when: momentWords(h.lapsesAt ?? '') })],
+        ]}
+      />
 
       {rule.can.length === 0 ? <p class="chint">{t('tower.rules.never')}</p> : null}
 

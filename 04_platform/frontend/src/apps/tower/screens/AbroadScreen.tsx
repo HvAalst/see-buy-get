@@ -6,6 +6,7 @@ import { Listing } from '../../../shared/ui/Listing';
 import { formatMoney, useLocale, useT } from '../../../shared/i18n';
 import { abroadChangeLine, clearerLine, conditionLine, endsBody, endsLines, routeActs, routeStateTag, type BorderArrival, type BorderRoute, type BorderRoutes } from '../abroad';
 import { ConsolePick } from '../ConsolePick';
+import { Moments, Queue } from '../Queue';
 import { momentWords } from '../connections';
 import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
@@ -133,13 +134,7 @@ export function AbroadScreen({ state, actions }: { state: TowerState; actions: T
             </div>
             {view.changes.length === 0 ? <p class="cons__empty">{t('tower.abroad.noChanges')}</p> : null}
             <Listing rows={view.changes} words={(c) => [abroadChangeLine(c, nameOf, t), momentWords(c.at)]}>
-              {(shown) =>
-                shown.map((c, i) => (
-                  <p key={`${c.at}-${i}`} class="chint">
-                    {abroadChangeLine(c, nameOf, t)} · {momentWords(c.at)}
-                  </p>
-                ))
-              }
+              {(shown) => <Moments rows={shown.map((c) => ({ at: c.at, what: abroadChangeLine(c, nameOf, t) }))} />}
             </Listing>
           </section>
         </>
@@ -381,31 +376,41 @@ function ArrivalPanel({
       <p class="chint" style="margin-top:8px">
         <b>{t('tower.abroad.airports')}</b>
       </p>
-      <ul style="margin:4px 0 0;padding-inline-start:20px">
-        {a.airports.map((ap) => (
-          <li key={ap.code} style="margin-top:8px">
-            <b>{ap.code}</b> <span class={ctag(ap.open ? 'ok' : 'quiet')}>{t(ap.open ? 'tower.abroad.airportOpen' : 'tower.abroad.airportBlocked')}</span>
-            {ap.warehouse ? (
+      <Queue
+        rows={a.airports}
+        rowKey={(ap) => ap.code}
+        cols={[
+          { head: t('tower.col.state'), cell: (ap) => <span class={ctag(ap.open ? 'ok' : 'quiet')}>{t(ap.open ? 'tower.abroad.airportOpen' : 'tower.abroad.airportBlocked')}</span> },
+          { head: t('tower.col.code'), lead: true, cell: (ap) => ap.code },
+          {
+            head: t('tower.col.details'),
+            words: true,
+            cell: (ap) => (
               <>
-                <span class="chint"> · {t('tower.abroad.warehouseLine', { hub: ap.warehouse.name, licence: ap.warehouse.tstLicence, agreement: ap.warehouse.agreement })}</span>
-                {ap.warehouse.validUntil ? <span class="chint"> · {t('tower.abroad.warehouseUntil', { date: ap.warehouse.validUntil })}</span> : null}
+                {ap.warehouse ? t('tower.abroad.warehouseLine', { hub: ap.warehouse.name, licence: ap.warehouse.tstLicence, agreement: ap.warehouse.agreement }) : t('tower.abroad.warehouseNone')}
+                {ap.lapsed ? <p class="cerr">{t('tower.abroad.lapsed')}</p> : null}
               </>
-            ) : (
-              <span class="chint"> · {t('tower.abroad.warehouseNone')}</span>
-            )}
-            {ap.lapsed ? <p class="cerr">{t('tower.abroad.lapsed')}</p> : null}
-            {writer && api ? (
-              <span style="margin-inline-start:8px">
-                <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy !== null} onClick={() => void change(`${c}:${ap.code}:open`, () => api.setBorderAirport(c, ap.code, { open: !ap.open, ...by }) as Promise<Answer>)}>
-                  {t(ap.open ? 'tower.abroad.blockIt' : 'tower.abroad.openIt')}
-                </button>{' '}
-                <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setWhAt(whAt === ap.code ? null : ap.code)}>
-                  {t('tower.abroad.wh.title', { airport: ap.code })}
-                </button>
-              </span>
-            ) : null}
-            {whAt === ap.code && writer && api ? (
-              <div style="margin-top:8px">
+            ),
+            sub: (ap) => (ap.warehouse?.validUntil ? t('tower.abroad.warehouseUntil', { date: ap.warehouse.validUntil }) : null),
+          },
+          writer &&
+            api && {
+              head: t('tower.col.act'),
+              cell: (ap) => (
+                <>
+                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy !== null} onClick={() => void change(`${c}:${ap.code}:open`, () => api.setBorderAirport(c, ap.code, { open: !ap.open, ...by }) as Promise<Answer>)}>
+                    {t(ap.open ? 'tower.abroad.blockIt' : 'tower.abroad.openIt')}
+                  </button>{' '}
+                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setWhAt(whAt === ap.code ? null : ap.code)}>
+                    {t('tower.abroad.wh.title', { airport: ap.code })}
+                  </button>
+                </>
+              ),
+            },
+        ]}
+        under={(ap) =>
+            whAt === ap.code && writer && api ? (
+              <div>
                 {a.hubs.length === 0 ? (
                   <p class="chint">{t('tower.abroad.wh.noHubs')}</p>
                 ) : (
@@ -437,10 +442,9 @@ function ArrivalPanel({
                   </>
                 )}
               </div>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+            ) : null
+        }
+      />
 
       <p class="chint" style="margin-top:12px">
         <b>{t('tower.abroad.clearer')}</b> · {clearerLine(a, momentWords, t)}

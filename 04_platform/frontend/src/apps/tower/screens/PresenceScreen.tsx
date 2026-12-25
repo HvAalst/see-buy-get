@@ -3,6 +3,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
+import { Moments } from '../Queue';
 import { decidedHint, newCountryFold } from '../folds';
 import { useT, readerLocale } from '../../../shared/i18n';
 import {
@@ -1548,15 +1549,7 @@ function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state
       {list?.log.length ? (
         <details>
           <summary class="chint">{t('tower.presence.testers.log', { n: list.log.length })}</summary>
-          <ul class="twr-checklist">
-            {list.log.slice(0, 30).map((entry) => (
-              <li key={entry.at + entry.said}>
-                <span class="ctbl__sub">
-                  {when(entry.at)} · {entry.by}: {entry.said}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <Moments rows={list.log.slice(0, 30).map((entry) => ({ at: entry.at, what: `${entry.by}: ${entry.said}` }))} />
         </details>
       ) : null}
     </div>

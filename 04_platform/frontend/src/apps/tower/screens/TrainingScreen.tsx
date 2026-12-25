@@ -16,6 +16,7 @@ import { holds, rolesOf, rolesWords } from '../staffRoles';
 import { AUDIENCE_SAID, CHECK_SAID, EVERY, TIME_DAYS, boardCountries, cellSaid, owedCells, practiceLink, trainingViews, waitingFirst, wrongPercent, type BoardStaffRow, type BoardView, type CheckItem, type CheckRow, type CheckView, type TrainingView } from '../training';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { stampDay } from '../stamp';
+import { Queue } from '../Queue';
 
 // To check reads every lesson, so the console shows every group; the staff lessons' are the console's alone.
 addPictureGroup('shop', () => import('../../../shared/learn/pictures/shop'));
@@ -198,13 +199,17 @@ function Board({ client, countries, picked, by }: { client: Client; countries: s
         </div>
         <p class="chint">{t('tower.training.board.outsideHint')}</p>
         {view && !view.outside.length ? <p class="cons__empty">{t('tower.training.board.outsideNone')}</p> : null}
-        <ul class="twr-checklist">
-          {(view?.outside ?? []).map((o) => (
-            <li key={o.moduleId}>
-              <b>{o.title}</b> ({t(AUDIENCE_SAID[o.audience])}): {t('tower.training.board.people', { n: o.people })} · {t('tower.training.board.places', { n: o.places })} · {t('tower.training.board.tests', { n: o.tests })}
-            </li>
-          ))}
-        </ul>
+        <Queue
+          rows={view?.outside ?? []}
+          rowKey={(o) => o.moduleId}
+          cols={[
+            { head: t('tower.training.time.lesson'), lead: true, cell: (o) => o.title },
+            { head: t('tower.col.who'), cell: (o) => t(AUDIENCE_SAID[o.audience]) },
+            { head: t('tower.training.col.people'), num: true, cell: (o) => o.people },
+            { head: t('tower.training.col.places'), num: true, cell: (o) => o.places },
+            { head: t('tower.training.col.tests'), num: true, cell: (o) => o.tests },
+          ]}
+        />
       </section>
 
       <section class="cons__panel">
@@ -213,13 +218,15 @@ function Board({ client, countries, picked, by }: { client: Client; countries: s
         </div>
         <p class="chint">{t('tower.training.board.hardHint')}</p>
         {view && !view.hard.length ? <p class="cons__empty">{t('tower.training.board.hardNone')}</p> : null}
-        <ul class="twr-checklist">
-          {(view?.hard ?? []).map((q) => (
-            <li key={`${q.moduleId}|${q.questionId}`}>
-              <b>{q.title}</b>: {q.ask} <span class="chint">{t('tower.training.board.hardLine', { wrong: q.wrong, asked: q.asked, percent: wrongPercent(q) })}</span>
-            </li>
-          ))}
-        </ul>
+        <Queue
+          rows={view?.hard ?? []}
+          rowKey={(q) => `${q.moduleId}|${q.questionId}`}
+          cols={[
+            { head: t('tower.training.time.lesson'), lead: true, cell: (q) => q.title },
+            { head: t('tower.col.what'), words: true, cell: (q) => q.ask },
+            { head: t('tower.col.details'), words: true, cell: (q) => t('tower.training.board.hardLine', { wrong: q.wrong, asked: q.asked, percent: wrongPercent(q) }) },
+          ]}
+        />
       </section>
     </>
   );
@@ -304,20 +311,30 @@ function Check({ client, by }: { client: Client; by: string | undefined }) {
         </p>
       ) : null}
       {rows === null && !error ? <p class="cons__empty">{t('tower.imports.loading')}</p> : null}
-      <ul class="twr-checklist">
-        {(rows ?? []).map((row) => (
-          <li key={row.id}>
-            <b>{row.title}</b> <span class={ctag(CHECK_SAID[row.state].tone)}>{t(CHECK_SAID[row.state].key)}</span>{' '}
-            <span class="chint">
-              {t(AUDIENCE_SAID[row.audience])} · {t('tower.training.check.version', { version: row.version })}
-              {row.released && row.released !== row.version ? ` · ${t('tower.training.check.releasedVersion', { version: row.released })}` : ''} · {row.langs.map((l) => LOCALE_ENDONYMS[l as Locale] ?? l).join(', ')}
-            </span>{' '}
-            <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setOpen(row.id)}>
-              {t('tower.training.check.read')}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <Queue
+        rows={rows ?? []}
+        rowKey={(row) => row.id}
+        cols={[
+          { head: t('tower.col.state'), cell: (row) => <span class={ctag(CHECK_SAID[row.state].tone)}>{t(CHECK_SAID[row.state].key)}</span> },
+          { head: t('tower.training.time.lesson'), lead: true, cell: (row) => row.title },
+          { head: t('tower.col.who'), cell: (row) => t(AUDIENCE_SAID[row.audience]) },
+          {
+            head: t('tower.training.col.version'),
+            num: true,
+            cell: (row) => row.version,
+            sub: (row) => (row.released && row.released !== row.version ? t('tower.training.check.releasedVersion', { version: row.released }) : null),
+          },
+          { head: t('tower.col.language'), cell: (row) => row.langs.map((l) => LOCALE_ENDONYMS[l as Locale] ?? l).join(', ') },
+          {
+            head: t('tower.col.act'),
+            cell: (row) => (
+              <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setOpen(row.id)}>
+                {t('tower.training.check.read')}
+              </button>
+            ),
+          },
+        ]}
+      />
       {open ? (
         <CheckSheet
           client={client}

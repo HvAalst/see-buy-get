@@ -6,6 +6,7 @@ import { Listing } from '../../../shared/ui/Listing';
 import { useLocale, useT } from '../../../shared/i18n';
 import { APP_ROUTES, ROUTE_NAME, changeLine, countLine, goesByLine, moved, routeTag, type AppRoute, type CodeRoutes, type CountryRoutes, type RouteId, type RouteStatus } from '../codeRoutes';
 import { momentWords } from '../connections';
+import { Facts, Moments, Queue } from '../Queue';
 import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
@@ -112,18 +113,12 @@ export function CodeRoutesBody({
               <span class="cons__panelt">{ROUTE_NAME[r.id]}</span>
               <span class={ctag(tag.tone)}>{tag.tag}</span>
             </div>
-            <dl class="cons__facts">
-              <div class="cons__fact">
-                <dt class="cons__factk">{t('tower.codes.fact.reports')}</dt>
-                <dd class="cons__factv">{t(r.reportsDelivery ? 'tower.codes.fact.reportsYes' : 'tower.codes.fact.reportsNo')}</dd>
-              </div>
-              <div class="cons__fact">
-                <dt class="cons__factk">{t('tower.codes.fact.last')}</dt>
-                <dd class="cons__factv">
-                  {r.last ? t(r.last.ok ? 'tower.codes.fact.lastOk' : 'tower.codes.fact.lastFailed', { when: momentWords(r.last.at), why: r.last.failed ? t(`tower.codes.failed.${r.last.failed}`) : '' }) : t('tower.codes.fact.lastNone')}
-                </dd>
-              </div>
-            </dl>
+            <Facts
+              rows={[
+                [t('tower.codes.fact.reports'), t(r.reportsDelivery ? 'tower.codes.fact.reportsYes' : 'tower.codes.fact.reportsNo')],
+                [t('tower.codes.fact.last'), r.last ? t(r.last.ok ? 'tower.codes.fact.lastOk' : 'tower.codes.fact.lastFailed', { when: momentWords(r.last.at), why: r.last.failed ? t(`tower.codes.failed.${r.last.failed}`) : '' }) : t('tower.codes.fact.lastNone')],
+              ]}
+            />
             <p class="chint">{setupLine(r, apiBase, t)}</p>
           </section>
         );
@@ -173,25 +168,33 @@ export function CodeRoutesBody({
               <p class="chint" style="margin-top:10px">
                 {t('tower.codes.apps')}
               </p>
-              <ul style="margin:4px 0 0;padding-inline-start:20px">
-                {APP_ROUTES.map((route) => {
-                  const offered = c.offer.includes(route);
-                  const setUp = view.routes.find((r) => r.id === route)?.state === 'ready';
-                  return (
-                    <li key={route} style="margin-top:6px">
-                      <b>{ROUTE_NAME[route]}</b> <span class={ctag(offered ? (setUp ? 'ok' : 'warn') : 'quiet')}>{t(offered ? (setUp ? 'tower.codes.offered' : 'tower.codes.offeredNotSetUp') : 'tower.codes.notOffered')}</span>
-                      <span class="chint"> · {countLine(c.counts.find((n) => n.route === route), t)}</span>
-                      {writer ? (
-                        <span style="margin-inline-start:8px">
-                          <button type="button" class="cbtn cbtn--ghost" disabled={busy !== null} onClick={() => onOffer(c, route, !offered)}>
-                            {t(offered ? 'tower.codes.withdraw' : 'tower.codes.offer')}
-                          </button>
-                        </span>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ul>
+              <Queue
+                rows={APP_ROUTES}
+                rowKey={(route) => route}
+                cols={[
+                  {
+                    head: t('tower.col.state'),
+                    cell: (route) => {
+                      const offered = c.offer.includes(route);
+                      const setUp = view.routes.find((r) => r.id === route)?.state === 'ready';
+                      return <span class={ctag(offered ? (setUp ? 'ok' : 'warn') : 'quiet')}>{t(offered ? (setUp ? 'tower.codes.offered' : 'tower.codes.offeredNotSetUp') : 'tower.codes.notOffered')}</span>;
+                    },
+                  },
+                  { head: t('tower.col.name'), lead: true, cell: (route) => ROUTE_NAME[route] },
+                  { head: t('tower.col.details'), words: true, cell: (route) => countLine(c.counts.find((n) => n.route === route), t) },
+                  writer && {
+                    head: t('tower.col.act'),
+                    cell: (route) => {
+                      const offered = c.offer.includes(route);
+                      return (
+                        <button type="button" class="cbtn cbtn--ghost" disabled={busy !== null} onClick={() => onOffer(c, route, !offered)}>
+                          {t(offered ? 'tower.codes.withdraw' : 'tower.codes.offer')}
+                        </button>
+                      );
+                    },
+                  },
+                ]}
+              />
             </div>
           );
         })}
@@ -205,13 +208,7 @@ export function CodeRoutesBody({
         </div>
         {view.changes.length === 0 ? <p class="cons__empty">{t('tower.codes.noChanges')}</p> : null}
         <Listing rows={view.changes} words={(ch) => [momentWords(ch.at), changeLine(ch, nameOf, t)]}>
-          {(shown) =>
-            shown.map((ch, i) => (
-              <p key={`${ch.at}-${i}`} class="chint">
-                {momentWords(ch.at)} · {changeLine(ch, nameOf, t)}
-              </p>
-            ))
-          }
+          {(shown) => <Moments rows={shown.map((ch) => ({ at: ch.at, what: changeLine(ch, nameOf, t) }))} />}
         </Listing>
       </section>
     </>

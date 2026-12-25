@@ -6,6 +6,8 @@ import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { SbgError } from '../../../lib/sbg';
 import { ConsolePick } from '../ConsolePick';
 import { momentWords } from '../connections';
+import { Queue } from '../Queue';
+import { stamp } from '../stamp';
 import { fileSize, paperKindShort } from '../imports';
 import { saveFile, showFile } from '../fileOut';
 import { holds } from '../staffRoles';
@@ -467,13 +469,17 @@ function ShelfHistory({ client, country, turn }: { client: Client; country: stri
   return (
     <ServerListing list={list} loading={<p class="cons__empty">{t('tower.imports.loading')}</p>} empty={<p class="cons__empty">{t('tower.files.none.history')}</p>}>
       {(rows) => (
-        <ul class="twr-checklist">
-          {rows.map((c) => (
-            <li key={c.changeId}>
-              {momentWords(c.at)} · {c.by} · {t(FOLDER_WORDS[c.folder]?.name ?? 'tower.files.folder.marketing')} · {c.title}: {changeLine(c, t)}
-            </li>
-          ))}
-        </ul>
+        <Queue
+          rows={rows}
+          rowKey={(c) => c.changeId}
+          cols={[
+            { head: t('tower.col.when'), num: true, cell: (c) => stamp(c.at) },
+            { head: t('tower.col.byWhom'), cell: (c) => c.by },
+            { head: t('tower.col.place'), cell: (c) => t(FOLDER_WORDS[c.folder]?.name ?? 'tower.files.folder.marketing') },
+            { head: t('tower.col.paper'), lead: true, cell: (c) => c.title },
+            { head: t('tower.col.what'), words: true, cell: (c) => changeLine(c, t) },
+          ]}
+        />
       )}
     </ServerListing>
   );

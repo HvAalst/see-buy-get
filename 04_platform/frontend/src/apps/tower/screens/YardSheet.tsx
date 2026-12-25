@@ -3,6 +3,7 @@ import { useT } from '../../../shared/i18n';
 import { triggerDownload } from '../../../shared/download';
 import { useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
+import { Facts } from '../Queue';
 import { YardVisits, type DepotRow } from './DepotsScreen';
 import { YardStock, yardWho } from './YardGate';
 import { YardOffers, offersAnything } from './YardProfile';
@@ -66,38 +67,22 @@ export function YardSheet({
 
   return (
     <Sheet open onClose={onClose} title={yard.placeLabel}>
-      <div class="cons__facts">
-        <div class="cons__fact">
-          <span class="cons__factk">{t('tower.depots.f.country')}</span>
-          <span class="cons__factv">{yard.country}</span>
-        </div>
-        <div class="cons__fact">
-          <span class="cons__factk">{t('tower.depots.sheetHolding')}</span>
-          <span class="cons__factv">
-            {t('tower.depots.rowCounts', { said: yard.saidCount, inbound: yard.inboundCount })}
-            {/* 2026-12-08 — a name only where the reader is given one; "SeeBuyGet staff" where staff listed it; else the yard itself. */}
-            <span class="chint">{t('tower.depots.rowSaidBy', { by: yardWho({ by: yard.saidBy, byStaff: yard.saidByStaff }, t, yard.placeLabel), d: yard.saidAt.slice(0, 10) })}</span>
-          </span>
-        </div>
-        {yard.contact?.hours ? (
-          <div class="cons__fact">
-            <span class="cons__factk">{t('tower.contact.f.hours')}</span>
-            <span class="cons__factv">{yard.contact.hours}</span>
-          </div>
-        ) : null}
-        {yard.contact?.contactName ? (
-          <div class="cons__fact">
-            <span class="cons__factk">{t('tower.contact.f.person')}</span>
-            <span class="cons__factv">{yard.contact.contactName}</span>
-          </div>
-        ) : null}
-        {yard.contact?.address ? (
-          <div class="cons__fact">
-            <span class="cons__factk">{t('tower.contact.f.address')}</span>
-            <span class="cons__factv">{yard.contact.address}</span>
-          </div>
-        ) : null}
-      </div>
+      <Facts
+        rows={[
+          [t('tower.depots.f.country'), yard.country],
+          [
+            t('tower.depots.sheetHolding'),
+            <>
+              {t('tower.depots.rowCounts', { said: yard.saidCount, inbound: yard.inboundCount })}
+              {/* 2026-12-08 — a name only where the reader is given one; "SeeBuyGet staff" where staff listed it; else the yard itself. */}
+              <span class="chint">{t('tower.depots.rowSaidBy', { by: yardWho({ by: yard.saidBy, byStaff: yard.saidByStaff }, t, yard.placeLabel), d: yard.saidAt.slice(0, 10) })}</span>
+            </>,
+          ],
+          yard.contact?.hours ? [t('tower.contact.f.hours'), yard.contact.hours] : null,
+          yard.contact?.contactName ? [t('tower.contact.f.person'), yard.contact.contactName] : null,
+          yard.contact?.address ? [t('tower.contact.f.address'), yard.contact.address] : null,
+        ]}
+      />
 
       {/* 2026-12-02 — what it says it holds, by type and state: the question a haulier actually has. Counts, never numbers. */}
       {(yard.stock ?? []).length ? (

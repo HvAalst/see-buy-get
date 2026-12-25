@@ -92,7 +92,7 @@ describe('returns buyers asked for, for support', () => {
     // A page of twenty, never the whole list; and the count of those asked, read with one row.
     expect(asks).toContainEqual(expect.objectContaining({ limit: 20, offset: 0 }));
     expect(asks).toContainEqual(expect.objectContaining({ state: 'asked', limit: 1 }));
-    expect(root.querySelectorAll('li').length).toBe(20);
+    expect(root.querySelectorAll('tbody tr').length).toBe(20);
     expect(root.textContent).toContain(t('tower.buyerReturns.waiting', { n: 3 }));
   });
 
