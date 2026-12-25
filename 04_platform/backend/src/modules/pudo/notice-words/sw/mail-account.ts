@@ -25,6 +25,7 @@ export const SW_MAIL_ACCOUNT: Record<keyof typeof EN_MAIL_ACCOUNT, string> = {
   'mail.password-changed.warnTitle': 'Hukufanya wewe?',
   'mail.password-changed.warnSelfReset': 'Weka upya nenosiri lako mara moja: gusa “Umesahau nenosiri lako?” ndani ya programu. Msimbo unakuja kwenye anwani hii ya barua pepe, kwa hiyo aliyebadilisha nenosiri lako hawezi kuutumia.',
   'mail.password-changed.warnAskAdmin': 'Mwambie mara moja anayesimamia kuingia kwako, ili aondoe akaunti ya kuingia na kukutengenezea mpya.',
+  'mail.password-changed.warnSelfLink': 'Chagua nenosiri jipya mara moja: gusa “Umesahau nenosiri lako?” kwenye skrini ya kuingia ya kiweko. Kiungo kinakuja kwa anwani hii ya barua pepe, kwa hiyo aliyebadilisha nenosiri lako hawezi kukitumia.',
   'mail.password-changed.open': 'Fungua {app}',
   'mail.password-changed.reason': 'Unapokea barua pepe hii kwa sababu nenosiri la akaunti yako ya SeeBuyGet lilibadilika. Daima tunakuarifu — barua pepe hii haiwezi kuzimwa.',
 
@@ -39,6 +40,7 @@ export const SW_MAIL_ACCOUNT: Record<keyof typeof EN_MAIL_ACCOUNT, string> = {
   'mail.password-locked.warnTitle': 'Cha kufanya',
   'mail.password-locked.warnSelfReset': 'Ikiwa ni wewe: subiri hadi wakati huo, au gusa “Umesahau nenosiri lako?” ndani ya programu. Msimbo unakuja kwenye anwani hii ya barua pepe na unafungua akaunti yako mara moja. Ikiwa si wewe: huna cha kufanya. Hadi kufuli iishe, hakuna anayeweza kuingia — hata kwa nenosiri sahihi.',
   'mail.password-locked.warnAskAdmin': 'Ikiwa ni wewe: subiri hadi wakati huo. Ikiwa si wewe: huna cha kufanya — hadi kufuli iishe, hakuna anayeweza kuingia, hata kwa nenosiri sahihi. Mwambie mwenzako anayesimamia kuingia ikiwa inaendelea kutokea.',
+  'mail.password-locked.warnSelfLink': 'Ikiwa ni wewe: subiri hadi wakati huo, au gusa “Umesahau nenosiri lako?” kwenye skrini ya kuingia ya kiweko. Kiungo kinakuja kwa anwani hii ya barua pepe na kinafungua kuingia kwako mara moja. Ikiwa si wewe: huhitaji kufanya lolote. Hadi kifungo kiishe, hakuna anayeweza kuingia kwa nenosiri.',
   'mail.password-locked.longer': 'Kila kufuli mfululizo hudumu muda mrefu zaidi: robo saa, saa moja, saa sita, kisha siku moja.',
   'mail.password-locked.open': 'Fungua {app}',
   'mail.password-locked.reason': 'Unapokea barua pepe hii kwa sababu manenosiri yasiyo sahihi yaliandikwa kwa akaunti yako ya SeeBuyGet. Daima tunakuarifu — barua pepe hii haiwezi kuzimwa.',

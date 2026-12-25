@@ -2,8 +2,9 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useState } from 'preact/hooks';
 import { BrandMark, refusalSentence } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
-import { staffWelcome, staffWelcomeCheck } from '../api';
+import { companyLinkCheck, companyLinkPassword, staffWelcome, staffWelcomeCheck } from '../api';
 import { passwordBlocker } from '../staff';
+import type { Result, SbgError } from '../../../lib/sbg';
 
 /**
  * A NEW MEMBER OF STAFF CHOOSES THEIR OWN PASSWORD.
@@ -14,10 +15,15 @@ import { passwordBlocker } from '../staff';
  * The screen first asks the server whose link it is, and shows the name and the address: somebody who was forwarded
  * the email sees that it is not theirs before they type anything. A link that was used, has lapsed or was replaced
  * says so and offers the way to the sign-in — a colleague sends a new one.
+ *
+ * 2026-12-25 — A COMPANY'S ADMINISTRATOR comes the same way (`kind="company"`): by the link in their first email, or by
+ * the one "Forgot your password?" sent. The screen says which company the sign-in is for; a dead link sends them to the
+ * sign-in, where a new one is asked for.
  */
-export function WelcomeScreen({ token, onDone, onLeave }: { token: string; onDone: (email: string) => void; onLeave: () => void }) {
+export function WelcomeScreen({ token, onDone, onLeave, kind = 'staff' }: { token: string; onDone: (email: string) => void; onLeave: () => void; kind?: 'staff' | 'company' }) {
   const t = useT();
-  const [who, setWho] = useState<{ email: string; name: string } | null>(null);
+  const company = kind === 'company';
+  const [who, setWho] = useState<{ email: string; name: string; company?: string; first?: boolean } | null>(null);
   // The link itself opens nothing any more: the server's own words.
   const [dead, setDead] = useState<string | null>(null);
   const [password, setPassword] = useState('');
@@ -27,9 +33,10 @@ export function WelcomeScreen({ token, onDone, onLeave }: { token: string; onDon
 
   useEffect(() => {
     let gone = false;
-    void staffWelcomeCheck(token).then((r) => {
+    const asked: Promise<Result<{ email: string; name: string; company?: string; first?: boolean }>> = company ? companyLinkCheck(token) : staffWelcomeCheck(token);
+    void asked.then((r) => {
       if (gone) return;
-      if (r.error || !r.data) setDead((r.error && refusalSentence(r.error)) || t('tower.welcome.deadTitle'));
+      if (r.error || !r.data) setDead(deadWords(r.error));
       else setWho(r.data);
     });
     return () => {
@@ -37,24 +44,30 @@ export function WelcomeScreen({ token, onDone, onLeave }: { token: string; onDon
     };
   }, [token]);
 
+  // A company's dead link is said in the reader's language, with where the new one is asked for; staff's is the server's own words.
+  const deadWords = (error: SbgError | null | undefined): string => {
+    if (company && (!error || error.code === 'WINDOW_EXPIRED')) return t('tower.welcome.deadCompany');
+    return (error ? refusalSentence(error) : '') || t('tower.welcome.deadTitle');
+  };
+
   const submit = async (e: Event) => {
     e.preventDefault();
     const blocker = passwordBlocker(password, again);
     if (blocker) return setError(t(blocker));
     setBusy(true);
     setError(null);
-    const r = await staffWelcome(token, password);
+    const r = await (company ? companyLinkPassword : staffWelcome)(token, password);
     setBusy(false);
     if (r.error) {
       // The link is spent or has lapsed: nothing typed here can help. Anything else is about the password, and the link still works.
-      if (r.error.code === 'WINDOW_EXPIRED') return setDead(refusalSentence(r.error));
+      if (r.error.code === 'WINDOW_EXPIRED') return setDead(deadWords(r.error));
       return setError(refusalSentence(r.error));
     }
     onDone(r.data?.email ?? who?.email ?? '');
   };
 
   return (
-    <div class="twr-signin">
+    <div class="twr-signin" data-choose-password={kind}>
       <div class="twr-signin__card">
         <div class="twr-signin__brand">
           <BrandMark size={34} />
@@ -75,8 +88,12 @@ export function WelcomeScreen({ token, onDone, onLeave }: { token: string; onDon
           </p>
         ) : (
           <form onSubmit={submit}>
-            <h1 class="cons__title">{t('tower.welcome.title')}</h1>
-            <p class="cons__lede">{t('tower.welcome.lede', { name: who.name })}</p>
+            <h1 class="cons__title">{t(company && who.first === false ? 'tower.welcome.titleNew' : 'tower.welcome.title')}</h1>
+            <p class="cons__lede">
+              {company
+                ? t(who.first === false ? 'tower.welcome.ledeForgot' : 'tower.welcome.ledeCompany', { name: who.name, company: who.company ?? '' })
+                : t('tower.welcome.lede', { name: who.name })}
+            </p>
             <p class="twr-signin__who">
               <span class="ctbl__mono">{who.email}</span>
             </p>

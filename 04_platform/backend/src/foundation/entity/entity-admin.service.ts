@@ -1,11 +1,13 @@
 import { MailService } from '../mail/mail.service';
+import { appUrl } from '../mail/mail.templates';
+import { isSandbox } from '../runtime/sandbox';
 import { said, type SayValue } from '../../modules/pudo/notice-words/say';
 import { Injectable, Optional } from '@nestjs/common';
-import { randomBytes, scryptSync, timingSafeEqual } from 'crypto';
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'crypto';
 import { GlosError } from '../http/glos-error';
 import { PersistentMap } from '../store/persistent-map';
 import { AuthService } from '../auth/auth.service';
-import { PASSWORD_NO_SELF_RESET, PasswordTries, keptLocks, spendTime } from '../auth/password-tries';
+import { PASSWORD_WORDS, PasswordTries, keptLocks, spendTime } from '../auth/password-tries';
 import { passwordProblem } from '../auth/password-rules';
 import { AccessToken } from '../auth/auth.types';
 import { EntityService } from './entity.service';
@@ -21,6 +23,18 @@ export type AdminHand = { name: string; byStaff?: true };
 export function isByStaff(by: DoneBy): by is { byStaff: ByStaff } {
   return typeof by === 'object' && by !== null && 'byStaff' in by;
 }
+
+/**
+ * 2026-12-25 — THE LINK TO CHOOSE A PASSWORD (the owner made a login for themselves, was shown no password, and had no way
+ * in: "a forgot password link should be emailed"). The one in a new login's first email works two days, as a member of
+ * staff's does; the one asked for with "Forgot your password?" an hour, as is usual for a link somebody is waiting for.
+ */
+export const COMPANY_FIRST_LINK_HOURS = 48;
+export const COMPANY_FORGOT_LINK_MINUTES = 60;
+/** Asked for again inside this, nothing new is sent: one link in the inbox, not ten. */
+export const COMPANY_FORGOT_AGAIN_MS = 2 * 60 * 1000;
+/** Which link: the one that comes with a new login (or is sent again for it), or the one for a forgotten password. */
+export type PasswordLinkKind = 'first' | 'forgot';
 
 /**
  * The people who administer a COMPANY — a sister, or the group itself.
@@ -73,7 +87,7 @@ export class EntityAdminService {
   // of the company's country, never the staff member's name. A company's own administrator is named, as before.
   // 2026-12-09 (the owner, weakness 5) — `hand` is who did it, KEPT on the record as `createdBy` and read by SeeBuyGet staff
   // only (`listForStaff`, `staffViewOf`); the view returned here and every mail leave it out.
-  create(entityId: string, input: { email: string; name: string }, by: DoneBy = { byStaff: {} }, hand?: AdminHand): EntityAdminView & { temporaryPassword: string } {
+  create(entityId: string, input: { email: string; name: string }, by: DoneBy = { byStaff: {} }, hand?: AdminHand, now: number = Date.now()): EntityAdminView & { temporaryPassword: string; link?: string } {
     const entity = this.entities.get(entityId); // throws NOT_FOUND for an entity that does not exist
     // A customer's business has no administrator logins: its people sign in with their own phone and PIN and are added
     // by its owners. An email-and-password login here would be a way in that skips both, and the check by two of us.
@@ -81,7 +95,11 @@ export class EntityAdminService {
     const email = (input.email || '').trim().toLowerCase();
     if (!email.includes('@')) throw new GlosError('VALIDATION_FAILED', 'An administrator needs a real email address to sign in with');
     if (!input.name?.trim()) throw new GlosError('VALIDATION_FAILED', 'Say who this is — every change they make is recorded against this name');
-    if (this.admins.has(email)) throw new GlosError('CONFLICT', `${email} already administers a company here`);
+    // 2026-12-25 — a login that was TAKEN AWAY leaves its address free (the owner revoked their own and could not make it
+    // again). Its record is kept, under a key of its own: who changed what stays answerable.
+    const before = this.admins.get(email);
+    if (before && !before.revokedAt) throw new GlosError('CONFLICT', `${email} already administers a company here`);
+    if (before) this.shelve(before);
 
     const password = randomBytes(9).toString('base64url'); // 12 readable characters, system randomness
     const salt = randomBytes(16).toString('hex');
@@ -96,9 +114,13 @@ export class EntityAdminService {
       ...(hand ? { createdBy: handOf(hand) } : {}),
     };
     this.admins.set(email, admin);
+    // 2026-12-25 — and a LINK to choose their own password, in the same email. The first password above works until they
+    // have chosen their own; the link is the way in when it was never handed over. Only the link's fingerprint is kept.
+    const link = this.issueLink(admin, 'first', now);
     // Told by email that the login exists — never the password, which is handed over in person.
-    void this.mail?.send('company-admin-added', { address: email, name: admin.name }, { name: admin.name, email, company: entity.name, ...(isByStaff(by) ? { byStaff: by.byStaff } : { addedBy: by }) });
-    return { ...viewOf(admin), temporaryPassword: password };
+    void this.mail?.send('company-admin-added', { address: email, name: admin.name }, { name: admin.name, email, company: entity.name, link, hours: COMPANY_FIRST_LINK_HOURS, ...(isByStaff(by) ? { byStaff: by.byStaff } : { addedBy: by }) });
+    // In a sandbox, where no email leaves, the link is handed back as well (as a member of staff's is).
+    return { ...viewOf(admin), temporaryPassword: password, ...(isSandbox() ? { link } : {}) };
   }
 
   /**
@@ -116,20 +138,22 @@ export class EntityAdminService {
     const admin = held && !held.revokedAt ? held : undefined;
     if (!admin || !this.verify(current, admin)) throw this.wrongPassword(key, admin, current);
     this.tries.forget(key);
-    if ((next ?? '').length < 10) throw new GlosError('VALIDATION_FAILED', 'A password for a console that sets prices needs at least 10 characters');
-    if (passwordProblem(next, [admin.email, admin.name], 10) === 'guessable') throw new GlosError('PASSWORD_GUESSABLE', 'That password is too easy to guess. Avoid a common word with a number on the end, your own name or email address, only digits, and runs like 12345678 or qwerty.');
+    this.assertPassword(next, admin);
     admin.salt = randomBytes(16).toString('hex');
     admin.hash = this.hash(next, admin.salt);
     admin.passwordChangedAt = new Date().toISOString();
+    // A link still out is for a password that is no longer the one: it stops working.
+    delete admin.link;
     this.admins.set(admin.email, admin);
     // THIS administrator's other sessions end — not the company's, which every other administrator shares.
     this.auth.revokeAll(adminKey(admin.adminId));
-    void this.mail?.send('password-changed', { address: admin.email, name: admin.name }, { email: admin.email, when: admin.passwordChangedAt!, app: 'console', recovery: 'ask-admin' });
+    void this.mail?.send('password-changed', { address: admin.email, name: admin.name }, { email: admin.email, when: admin.passwordChangedAt!, app: 'console', recovery: 'self-link' });
     return { ok: true };
   }
 
   /** Wrong passwords, counted against the address that was typed. */
-  private readonly tries = new PasswordTries(PASSWORD_NO_SELF_RESET, keptLocks('admins'));
+  // 2026-12-25 — "or reset the password": a company's administrator now can, by the link "Forgot your password?" sends.
+  private readonly tries = new PasswordTries(PASSWORD_WORDS, keptLocks('admins'));
 
   /**
    * A wrong password: counted, and answered — the fifth in a quarter of an hour locks the sign-in and tells its
@@ -139,7 +163,7 @@ export class EntityAdminService {
     if (!admin) spendTime(password);
     const { error, locked } = this.tries.wrong(key);
     if (locked && admin) {
-      void this.mail?.send('password-locked', { address: admin.email, name: admin.name }, { email: admin.email, app: 'console', when: new Date().toISOString(), until: new Date(locked.until).toISOString(), recovery: 'ask-admin' });
+      void this.mail?.send('password-locked', { address: admin.email, name: admin.name }, { email: admin.email, app: 'console', when: new Date().toISOString(), until: new Date(locked.until).toISOString(), recovery: 'self-link' });
     }
     return error;
   }
@@ -165,6 +189,98 @@ export class EntityAdminService {
     };
   }
 
+  /* ------------------------------------------------- choosing your own password, by a link -- */
+
+  /**
+   * WHOSE LINK IS THIS — what the console shows before a password is typed. A link that was used, has lapsed, was replaced
+   * by a newer one or was made up all get one answer, which says nothing about any login.
+   */
+  passwordLinkFor(token: string, now: number = Date.now()): { email: string; name: string; company: string; first: boolean } {
+    const admin = this.linked(token, now);
+    return { email: admin.email, name: admin.name, company: this.entities.get(admin.entityId).name, first: !admin.passwordChangedAt };
+  }
+
+  /**
+   * The holder chooses their own password, proven by the link in their email. The link is spent by it, and only by it: a
+   * password that will not do is refused and the link still works. The first password stops working, a lock from wrong
+   * tries is lifted (the mailbox is the proof), and every session of this login ends.
+   */
+  choosePassword(token: string, password: string, now: number = Date.now()): { ok: true; email: string } {
+    const admin = this.linked(token, now);
+    this.assertPassword(password, admin);
+    admin.salt = randomBytes(16).toString('hex');
+    admin.hash = this.hash(password, admin.salt);
+    admin.passwordChangedAt = new Date(now).toISOString();
+    delete admin.link;
+    this.admins.set(admin.email, admin);
+    this.tries.forget(admin.email);
+    this.auth.revokeAll(adminKey(admin.adminId));
+    void this.mail?.send('password-changed', { address: admin.email, name: admin.name }, { email: admin.email, when: admin.passwordChangedAt, app: 'console', recovery: 'self-link' });
+    return { ok: true, email: admin.email };
+  }
+
+  /**
+   * SEND THE LINK AGAIN, to the login's own address, whoever asks: a new one, and the old one stops working. For a login whose
+   * holder has not chosen a password of their own yet: the email did not arrive, the two days passed, or the first password
+   * was never handed over. Somebody who HAS chosen one asks for themselves, with "Forgot your password?".
+   */
+  sendLink(entityId: string, adminId: string, now: number = Date.now()): EntityAdminView & { link?: string } {
+    const admin = [...this.admins.values()].find((a) => a.adminId === adminId && a.entityId === entityId && !a.revokedAt);
+    if (!admin) throw new GlosError('NOT_FOUND', 'No such administrator for this company');
+    if (admin.passwordChangedAt) throw new GlosError('INVALID_STATE', `${admin.name} has chosen a password of their own. If it is forgotten, they ask for a link themselves: “Forgot your password?” on the sign-in screen`);
+    const link = this.issueLink(admin, 'first', now);
+    void this.mail?.send('company-password-link', { address: admin.email, name: admin.name }, { name: admin.name, email: admin.email, company: this.entities.get(admin.entityId).name, link, why: 'again', hours: COMPANY_FIRST_LINK_HOURS });
+    return { ...viewOf(admin), ...(isSandbox() ? { link } : {}) };
+  }
+
+  /**
+   * "FORGOT YOUR PASSWORD?" — a link to the login's own address, good for an hour and once. ONE ANSWER whatever was typed:
+   * an address nobody holds, one taken away and one asked for a moment ago are told nothing different, so the door names no
+   * login. The link is never handed back, not even in a sandbox: this door is open to anybody, and there the outbox shows
+   * the email.
+   */
+  forgot(email: string, now: number = Date.now()): { ok: true } {
+    const held = this.admins.get((email || '').trim().toLowerCase());
+    const admin = held && !held.revokedAt ? held : undefined;
+    if (!admin) return { ok: true };
+    if (admin.link?.kind === 'forgot' && now - Date.parse(admin.link.sentAt) < COMPANY_FORGOT_AGAIN_MS) return { ok: true };
+    const link = this.issueLink(admin, 'forgot', now);
+    void this.mail?.send('company-password-link', { address: admin.email, name: admin.name }, { name: admin.name, email: admin.email, company: this.entities.get(admin.entityId).name, link, why: 'forgot', minutes: COMPANY_FORGOT_LINK_MINUTES });
+    return { ok: true };
+  }
+
+  /** A FRESH LINK — from now the only one that works for this login. Only its fingerprint is kept. */
+  private issueLink(admin: EntityAdmin, kind: PasswordLinkKind, now: number): string {
+    const token = randomBytes(24).toString('base64url');
+    const ms = kind === 'first' ? COMPANY_FIRST_LINK_HOURS * 60 * 60 * 1000 : COMPANY_FORGOT_LINK_MINUTES * 60 * 1000;
+    admin.link = { hash: fingerprint(token), sentAt: new Date(now).toISOString(), until: new Date(now + ms).toISOString(), kind };
+    this.admins.set(admin.email, admin);
+    return `${appUrl('console')}#password=${token}`;
+  }
+
+  /** The login a link belongs to: not taken away, this very link, and inside its time. */
+  private linked(token: string, now: number): EntityAdmin {
+    const print = fingerprint((token || '').trim());
+    const admin = [...this.admins.values()].find((a) => !a.revokedAt && a.link?.hash === print);
+    if (!admin || Date.parse(admin.link!.until) <= now) throw new GlosError('WINDOW_EXPIRED', 'This link has been used, or it has lapsed. Ask for a new one with “Forgot your password?” on the sign-in screen.');
+    return admin;
+  }
+
+  /** A password for a console that sets prices: long, and not one that is easy to guess. */
+  private assertPassword(next: string, admin: EntityAdmin): void {
+    if ((next ?? '').length < 10) throw new GlosError('VALIDATION_FAILED', 'A password for a console that sets prices needs at least 10 characters');
+    if (passwordProblem(next, [admin.email, admin.name], 10) === 'guessable') throw new GlosError('PASSWORD_GUESSABLE', 'That password is too easy to guess. Avoid a common word with a number on the end, your own name or email address, only digits, and runs like 12345678 or qwerty.');
+  }
+
+  /**
+   * A login taken away is kept under a key of its own, never under its address: the address is free for a new login, and
+   * the old record cannot be written over the new one.
+   */
+  private shelve(admin: EntityAdmin): void {
+    if (this.admins.get(admin.email)?.adminId === admin.adminId) this.admins.delete(admin.email);
+    this.admins.set(goneKey(admin.adminId), admin);
+  }
+
   /** Who administers this company. Never the salt or the hash, and never anybody else's company. */
   list(entityId: string): EntityAdminView[] {
     return [...this.admins.values()]
@@ -183,9 +299,13 @@ export class EntityAdminService {
   revoke(entityId: string, adminId: string, by: DoneBy = said('lines.byCompanyAdministrator'), hand?: AdminHand): EntityAdminView {
     const admin = [...this.admins.values()].find((a) => a.adminId === adminId && a.entityId === entityId);
     if (!admin) throw new GlosError('NOT_FOUND', 'No such administrator for this company');
+    // Taken away already: nothing is done, or said, a second time.
+    if (admin.revokedAt) return viewOf(admin);
     admin.revokedAt = new Date().toISOString();
     if (hand) admin.revokedBy = handOf(hand);
-    this.admins.set(admin.email, admin);
+    // 2026-12-25 — its link dies with it, and its address is free for a login made again (shelve).
+    delete admin.link;
+    this.shelve(admin);
     // Revoking a login used to leave its open sessions working for the rest of their ten hours.
     this.auth.revokeAll(adminKey(admin.adminId));
     const company = this.entities.get(admin.entityId).name;
@@ -224,8 +344,13 @@ export class EntityAdminService {
   }
 
   /** The name behind a token, for the audit trail. Absent for an operator, who has no account here. */
+  // 2026-12-25 — a login taken away is kept under its own key (shelve): its name is still found, the last one taken away first.
   nameOf(email: string): string | undefined {
-    return this.admins.get((email || '').trim().toLowerCase())?.name;
+    const key = (email || '').trim().toLowerCase();
+    const held = this.admins.get(key);
+    if (held) return held.name;
+    const gone = [...this.admins.values()].filter((a) => a.email === key).sort((a, b) => (b.revokedAt ?? '').localeCompare(a.revokedAt ?? ''));
+    return gone[0]?.name;
   }
 
   private hash(password: string, salt: string): string {
@@ -248,6 +373,9 @@ function viewOf(a: EntityAdmin): EntityAdminView {
     createdAt: a.createdAt,
     ...(a.lastSeenAt ? { lastSeenAt: a.lastSeenAt } : {}),
     ...(a.revokedAt ? { revokedAt: a.revokedAt } : {}),
+    // 2026-12-25 — a working login whose holder has not chosen a password of their own yet, and how long the link in their
+    // email works: what the list offers "Send the link again" by. Never the link, and never its fingerprint.
+    ...(!a.revokedAt && !a.passwordChangedAt ? { passwordNotChosen: true as const, ...(a.link ? { passwordLinkUntil: a.link.until } : {}) } : {}),
   };
 }
 
@@ -261,6 +389,16 @@ function staffViewOf(a: EntityAdmin): EntityAdminView {
     ...(a.createdBy ? { createdBy: handOf(a.createdBy) } : {}),
     ...(a.revokedBy ? { revokedBy: handOf(a.revokedBy) } : {}),
   };
+}
+
+/** What is kept of a link's token: enough to know it again, never enough to use it. */
+function fingerprint(token: string): string {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+/** Where a login taken away is kept: by its own id, so its address is free again. */
+function goneKey(adminId: string): string {
+  return `gone:${adminId}`;
 }
 
 /** Who did it, as kept: the name, and `byStaff` only where it is true. */

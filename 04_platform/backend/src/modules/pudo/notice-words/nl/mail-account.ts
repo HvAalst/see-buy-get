@@ -25,6 +25,7 @@ export const NL_MAIL_ACCOUNT: Record<keyof typeof EN_MAIL_ACCOUNT, string> = {
   'mail.password-changed.warnTitle': 'Was jij dit niet?',
   'mail.password-changed.warnSelfReset': 'Stel je wachtwoord meteen opnieuw in: tik in de app op “Wachtwoord vergeten?”. De code komt op dit e-mailadres, dus wie je wachtwoord heeft gewijzigd, kan hem niet gebruiken.',
   'mail.password-changed.warnAskAdmin': 'Zeg het meteen tegen degene die je inlog beheert, zodat die de login kan intrekken en een nieuwe voor je kan maken.',
+  'mail.password-changed.warnSelfLink': 'Kies meteen een nieuw wachtwoord: tik op “Wachtwoord vergeten?” op het inlogscherm van de console. De link komt naar dit e-mailadres, dus wie je wachtwoord heeft gewijzigd, kan hem niet gebruiken.',
   'mail.password-changed.open': 'Open de {app}',
   'mail.password-changed.reason': 'Je krijgt deze e-mail omdat het wachtwoord van je SeeBuyGet-account is gewijzigd. We laten het je altijd weten — deze e-mail kan niet worden uitgezet.',
 
@@ -39,6 +40,7 @@ export const NL_MAIL_ACCOUNT: Record<keyof typeof EN_MAIL_ACCOUNT, string> = {
   'mail.password-locked.warnTitle': 'Wat te doen',
   'mail.password-locked.warnSelfReset': 'Was jij het: wacht tot dan, of tik in de app op “Wachtwoord vergeten?”. De code komt op dit e-mailadres en opent je account meteen. Was jij het niet: dan hoef je niets te doen. Tot de blokkade voorbij is, kan niemand inloggen — ook niet met het juiste wachtwoord.',
   'mail.password-locked.warnAskAdmin': 'Was jij het: wacht tot dan. Was jij het niet: dan hoef je niets te doen — tot de blokkade voorbij is, kan niemand inloggen, ook niet met het juiste wachtwoord. Zeg het tegen een collega die inloggen beheert als het blijft gebeuren.',
+  'mail.password-locked.warnSelfLink': 'Was jij het: wacht tot dan, of tik op “Wachtwoord vergeten?” op het inlogscherm van de console. De link komt naar dit e-mailadres en opent je login meteen. Was jij het niet: dan hoef je niets te doen. Tot het slot afloopt, kan niemand met een wachtwoord inloggen.',
   'mail.password-locked.longer': 'Elke blokkade achter elkaar duurt langer: een kwartier, een uur, zes uur, dan een dag.',
   'mail.password-locked.open': 'Open de {app}',
   'mail.password-locked.reason': 'Je krijgt deze e-mail omdat er verkeerde wachtwoorden zijn ingetypt voor je SeeBuyGet-account. We laten het je altijd weten — deze e-mail kan niet worden uitgezet.',

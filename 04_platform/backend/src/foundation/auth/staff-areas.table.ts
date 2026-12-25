@@ -1271,6 +1271,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/drivers/signups': 'none',
   'POST sbg/entities': 'admin',
   'POST sbg/entities/:entityId/admins': 'admin',
+  'POST sbg/entities/:entityId/admins/:adminId/password-link': 'admin',
   'POST sbg/entities/:entityId/amounts': 'admin',
   'POST sbg/entities/:entityId/carrier-papers': 'admin',
   'POST sbg/entities/:entityId/clearance-offer': 'none',

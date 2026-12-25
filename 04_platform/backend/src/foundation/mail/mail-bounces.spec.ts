@@ -305,9 +305,9 @@ describe('an email that came back', () => {
       expect(mail.connection(T0)).toMatchObject({ bounced: 0, bounces: { stopped: 0 } });
     });
 
-    it('says which emails are asked for at a screen: the two codes — and such an email is never one that is sent late', () => {
+    it('says which emails are asked for at a screen: the two codes and the link to choose a password — and such an email is never one that is sent late', () => {
       const asked = (Object.keys(MAIL_TEMPLATES) as MailTemplateId[]).filter((id) => MAIL_TEMPLATES[id].asked);
-      expect(asked.sort()).toEqual(['email-code', 'password-reset']);
+      expect(asked.sort()).toEqual(['company-password-link', 'email-code', 'password-reset']);
       for (const id of asked) expect(MAIL_TEMPLATES[id].sendLater).toBe(false);
     });
 

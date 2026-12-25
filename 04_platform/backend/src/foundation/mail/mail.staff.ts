@@ -57,7 +57,10 @@ export function officeBlocks(office: MailOffice | undefined, w: MailWords): Mail
 export const SAMPLE_OFFICE: MailOffice = { company: 'SeeBuyGet Kenya', phone: '+254 20 765 4321', email: 'office@sbg-ke.example', address: 'Mombasa Road, Nairobi', hours: 'Mon–Fri 08:00–17:00', website: 'https://ke.seebuyget.example' };
 
 export interface StaffMailParams {
-  'company-admin-added': { name: string; email: string; company: string } & AddedBy;
+  /** 2026-12-25 — with the `link` to choose their own password by, and for how many `hours` it works. */
+  'company-admin-added': { name: string; email: string; company: string; link?: string; hours?: number } & AddedBy;
+  /** 2026-12-25 — a link to choose a password: a new login's, sent `again`, or the one asked for with "Forgot your password?". */
+  'company-password-link': { name: string; email: string; company: string; link: string; why: 'again' | 'forgot'; hours?: number; minutes?: number };
   'staff-account-added': { name: string; email: string; addedBy: string };
   /** A new member of staff chooses their own password by this link. Nobody on staff is ever shown one. */
   'staff-account-welcome': { name: string; email: string; addedBy: string; link: string; hours: number };
@@ -87,12 +90,13 @@ export const STAFF_MAILS: MailTemplates<keyof StaffMailParams> = {
     title: 'Company administrator added',
     sentWhen: 'Somebody creates an administrator login for a company in the operator console.',
     wired: true,
-    sendLater: 48,
+    // The link in it works for two days: handed over a day late, it still has a day left.
+    sendLater: 24,
     // SeeBuyGet staff made the login (the console's usual way): said as staff, with the office of the country.
-    sample: { name: 'Wanjiru Kamau', email: 'wanjiru@sbg-ke.example', company: 'SeeBuyGet Kenya', byStaff: { office: SAMPLE_OFFICE } },
+    sample: { name: 'Wanjiru Kamau', email: 'wanjiru@sbg-ke.example', company: 'SeeBuyGet Kenya', link: 'https://console.seebuyget.example/#password=3q2-7wAAAAAAAAAAAAAAAAAAAAAAAAAA', hours: 48, byStaff: { office: SAMPLE_OFFICE } },
     also: [
-      { key: 'no-office', label: 'Made by SeeBuyGet staff, the country has not said how to reach its office', sample: { name: 'Wanjiru Kamau', email: 'wanjiru@sbg-ke.example', company: 'SeeBuyGet Kenya', byStaff: {} } },
-      { key: 'by-administrator', label: 'Made by another administrator of the company', sample: { name: 'Wanjiru Kamau', email: 'wanjiru@sbg-ke.example', company: 'Kilima Logistics', addedBy: 'Joseph Mwangi' } },
+      { key: 'no-office', label: 'Made by SeeBuyGet staff, the country has not said how to reach its office', sample: { name: 'Wanjiru Kamau', email: 'wanjiru@sbg-ke.example', company: 'SeeBuyGet Kenya', link: 'https://console.seebuyget.example/#password=3q2-7wAAAAAAAAAAAAAAAAAAAAAAAAAA', hours: 48, byStaff: {} } },
+      { key: 'by-administrator', label: 'Made by another administrator of the company', sample: { name: 'Wanjiru Kamau', email: 'wanjiru@sbg-ke.example', company: 'Kilima Logistics', link: 'https://console.seebuyget.example/#password=3q2-7wAAAAAAAAAAAAAAAAAAAAAAAAAA', hours: 48, addedBy: 'Joseph Mwangi' } },
     ],
     phrased: true,
     build: (p, w) => {
@@ -105,8 +109,9 @@ export const STAFF_MAILS: MailTemplates<keyof StaffMailParams> = {
           { kind: 'heading', text: w.say('mail.company-admin-added.heading') },
           { kind: 'paragraph', text: staff ? w.say('mail.company-admin-added.ledeStaff', { name: p.name, company: p.company }) : w.say('mail.company-admin-added.lede', { addedBy: p.addedBy, name: p.name, company: p.company }) },
           { kind: 'facts', rows: [[w.say('mail.company-admin-added.factCompany'), p.company], [w.say('mail.company-admin-added.factSignIn'), p.email], [w.say('mail.company-admin-added.factScreen'), w.say('mail.company-admin-added.screenValue')]] },
-          { kind: 'paragraph', text: w.say('mail.company-admin-added.passwordNote') },
-          { kind: 'button', label: w.say('mail.company-admin-added.button'), href: appUrl('console') },
+          // 2026-12-25 — the way in is the link: nobody has to have been handed a password (the owner had none).
+          { kind: 'paragraph', text: p.link ? w.say('mail.company-admin-added.passwordNoteLink', { hours: p.hours ?? 48 }) : w.say('mail.company-admin-added.passwordNote') },
+          p.link ? { kind: 'button', label: w.say('mail.company-admin-added.buttonChoose'), href: p.link } : { kind: 'button', label: w.say('mail.company-admin-added.button'), href: appUrl('console') },
           {
             kind: 'warning',
             title: w.say('mail.company-admin-added.warnTitle'),
@@ -117,6 +122,33 @@ export const STAFF_MAILS: MailTemplates<keyof StaffMailParams> = {
           ...officeBlocks(office, w),
         ],
         reason: w.say('mail.company-admin-added.reason'),
+      };
+    },
+  },
+  'company-password-link': {
+    title: 'Company login: a link to choose a password',
+    sentWhen: 'A company administrator taps “Forgot your password?” on the console’s sign-in screen, or somebody sends a new login its link again.',
+    wired: true,
+    // Asked for by somebody waiting at a screen, and good for an hour: late, it has run out or been replaced by the next one.
+    sendLater: false,
+    asked: true,
+    sample: { name: 'Wanjiru Kamau', email: 'wanjiru@sbg-ke.example', company: 'SeeBuyGet Kenya', link: 'https://console.seebuyget.example/#password=3q2-7wAAAAAAAAAAAAAAAAAAAAAAAAAA', why: 'forgot', minutes: 60 },
+    also: [{ key: 'again', label: 'A new login’s link, sent again', sample: { name: 'Wanjiru Kamau', email: 'wanjiru@sbg-ke.example', company: 'SeeBuyGet Kenya', link: 'https://console.seebuyget.example/#password=3q2-7wAAAAAAAAAAAAAAAAAAAAAAAAAA', why: 'again', hours: 48 } }],
+    phrased: true,
+    build: (p, w) => {
+      const forgot = p.why === 'forgot';
+      return {
+        subject: w.say('mail.company-password-link.subject'),
+        preheader: forgot ? w.say('mail.company-password-link.preheaderForgot', { company: p.company }) : w.say('mail.company-password-link.preheaderAgain', { company: p.company }),
+        blocks: [
+          { kind: 'heading', text: forgot ? w.say('mail.company-password-link.headingForgot') : w.say('mail.company-password-link.headingAgain') },
+          { kind: 'paragraph', text: forgot ? w.say('mail.company-password-link.ledeForgot', { name: p.name, company: p.company }) : w.say('mail.company-password-link.ledeAgain', { name: p.name, company: p.company }) },
+          { kind: 'facts', rows: [[w.say('mail.company-password-link.factCompany'), p.company], [w.say('mail.company-password-link.factSignIn'), p.email]] },
+          { kind: 'paragraph', text: forgot ? w.say('mail.company-password-link.noteMinutes', { minutes: p.minutes ?? 60 }) : w.say('mail.company-password-link.noteHours', { hours: p.hours ?? 48 }) },
+          { kind: 'button', label: w.say('mail.company-password-link.button'), href: p.link },
+          { kind: 'warning', title: w.say('mail.company-password-link.warnTitle'), text: w.say('mail.company-password-link.warnText') },
+        ],
+        reason: w.say('mail.company-password-link.reason'),
       };
     },
   },

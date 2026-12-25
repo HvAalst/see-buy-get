@@ -1971,6 +1971,11 @@ export class EntityAdminLoginDto {
   @IsString() @MaxLength(200) password!: string;
 }
 
+/** "Forgot your password?" on a company's sign-in: the address the link is to go to. */
+export class EntityAdminForgotDto {
+  @IsString() @MaxLength(120) email!: string;
+}
+
 /** A member of staff signs in: the password, and — once two-step sign-in is on, or to turn it on — the authenticator's code. */
 export class StaffLoginDto extends EntityAdminLoginDto {
   @IsOptional() @IsString() @MaxLength(12) @ApiPropertyOptional() code?: string;

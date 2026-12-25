@@ -253,7 +253,11 @@ export interface TowerState {
   companies: CompanyRow[] | null;
   /** Who administers the company being looked at, and the ONE-TIME password a new login just produced. */
   admins: EntityAdminRow[] | null;
-  newAdmin: (EntityAdminRow & { password: string }) | null;
+  // 2026-12-25 — `temporaryPassword` is what the server sends; this read `password`, and the box showed an address and nothing
+  // beside it (the owner: "I didn't see the password"). `link` only where no email leaves (a sandbox).
+  newAdmin: (EntityAdminRow & { temporaryPassword: string; link?: string }) | null;
+  /** A new link was sent to somebody who has not chosen a password yet: said until it is closed. */
+  adminLink: { entityId: string; name: string; email: string; link?: string } | null;
   /** CA3 — which company's record is open. Null until one is chosen. */
   companyId: string | null;
   /** CA5 — licences and policies lapsing across every company. Null while unread, or for a company administrator. */
@@ -276,6 +280,9 @@ export interface EntityAdminRow {
   lastSeenAt?: string;
   /** 2026-12-09 — staff read the logins taken away too; the company's list holds only those that work. */
   revokedAt?: string;
+  /** 2026-12-25 — the holder has not chosen a password of their own yet; and until when the link in their email works. */
+  passwordNotChosen?: boolean;
+  passwordLinkUntil?: string;
   /** 2026-12-09 (the owner, weakness 5) — who made it and who took it away: sent to SeeBuyGet staff only, never to the company. */
   createdBy?: AdminHand;
   revokedBy?: AdminHand;
@@ -383,6 +390,9 @@ export interface TowerActions {
   noteStaffTwoStep(on: boolean): void;
   addAdmin(entityId: string, email: string, name: string): Promise<void>;
   dismissNewAdmin(): void;
+  /** A new link to somebody who has not chosen a password yet: to their own address; the one before stops working. */
+  sendAdminLink(entityId: string, adminId: string): Promise<void>;
+  dismissAdminLink(): void;
   /** A company administrator changes their password; null when done, else the refusal to show. */
   changeCompanyPassword(current: string, next: string): Promise<string | null>;
   revokeAdmin(entityId: string, adminId: string): Promise<void>;
@@ -680,6 +690,7 @@ const INITIAL: TowerState = {
   companies: null,
   admins: null,
   newAdmin: null,
+  adminLink: null,
   companyId: null,
   expiring: null,
   claims: null,
@@ -2551,7 +2562,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       addAdmin: async (entityId: string, email: string, name: string) => {
         const client = clientRef.current;
         if (!client) return;
-        setState((s) => ({ ...s, busyId: 'admin', saveError: null, newAdmin: null }));
+        setState((s) => ({ ...s, busyId: 'admin', saveError: null, newAdmin: null, adminLink: null }));
         const { data, error } = await client.api.createAdmin(entityId, { email, name });
         if (error) {
           setState((s) => ({ ...s, busyId: null, saveError: error }));
@@ -2559,11 +2570,27 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         }
         // The password is held in state and shown until somebody closes it BY HAND. A toast would take
         // the only copy of a credential away on a timer.
-        setState((s) => ({ ...s, busyId: null, newAdmin: narrow<EntityAdminRow & { password: string }>(data) }));
+        setState((s) => ({ ...s, busyId: null, newAdmin: narrow<EntityAdminRow & { temporaryPassword: string; link?: string }>(data) }));
         const listed = await client.api.admins(entityId);
         if (!listed.error) setState((s) => ({ ...s, admins: narrow<{ items: EntityAdminRow[] }>(listed.data)?.items ?? [] }));
       },
       dismissNewAdmin: () => setState((s) => ({ ...s, newAdmin: null })),
+      // 2026-12-25 — the email did not arrive, its two days passed, or the first password was never handed over: a new link.
+      sendAdminLink: async (entityId: string, adminId: string) => {
+        const client = clientRef.current;
+        if (!client) return;
+        setState((s) => ({ ...s, busyId: `link:${adminId}`, saveError: null, adminLink: null }));
+        const { data, error } = await client.api.sendAdminLink(entityId, adminId);
+        if (error) {
+          setState((s) => ({ ...s, busyId: null, saveError: error }));
+          return;
+        }
+        const sent = narrow<EntityAdminRow & { link?: string }>(data);
+        setState((s) => ({ ...s, busyId: null, adminLink: sent ? { entityId, name: sent.name, email: sent.email, ...(sent.link ? { link: sent.link } : {}) } : null }));
+        const listed = await client.api.admins(entityId);
+        if (!listed.error) setState((s) => ({ ...s, admins: narrow<{ items: EntityAdminRow[] }>(listed.data)?.items ?? [] }));
+      },
+      dismissAdminLink: () => setState((s) => ({ ...s, adminLink: null })),
       changeCompanyPassword: async (current: string, next: string) => {
         const creds = stateRef.current.creds;
         if (!creds || creds.mode === 'operator') return t('tower.password.onlyCompany');

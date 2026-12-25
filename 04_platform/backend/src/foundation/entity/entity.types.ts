@@ -307,6 +307,8 @@ export interface EntityAdmin {
   passwordChangedAt?: string;
   /** Revoked logins are KEPT: "who changed this rate in March" must stay answerable after they leave. */
   revokedAt?: string;
+  /** 2026-12-25 — the link to choose a password by: only its fingerprint is kept, with when it was sent and until when it works. */
+  link?: { hash: string; sentAt: string; until: string; kind: 'first' | 'forgot' };
   /** 2026-12-09 — who made the login (the sign-in's name, `byStaff` for ours). Read by SeeBuyGet staff only. */
   createdBy?: { name: string; byStaff?: true };
   /** 2026-12-09 — who took it away. Read by SeeBuyGet staff only. */
@@ -488,6 +490,12 @@ export class EntityAdminView {
   lastSeenAt?: string;
   @ApiPropertyOptional()
   revokedAt?: string;
+  /** 2026-12-25 — true while the holder has not chosen a password of their own (the first one, made for them, still works). */
+  @ApiPropertyOptional()
+  passwordNotChosen?: boolean;
+  /** 2026-12-25 — until when the link in their email works, while they have not chosen a password. */
+  @ApiPropertyOptional()
+  passwordLinkUntil?: string;
   /** 2026-12-09 — SeeBuyGet staff only: who made the login. Absent for the company, and on a login made before it was kept. */
   @ApiPropertyOptional({ type: AdminHandView, description: 'Who made this login. SeeBuyGet staff only; never sent to the company.' })
   createdBy?: AdminHandView;

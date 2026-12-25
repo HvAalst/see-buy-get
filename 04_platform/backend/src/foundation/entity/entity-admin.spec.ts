@@ -80,7 +80,8 @@ describe('company administrators', () => {
       const listed = admins.list(ke());
       expect(listed).toHaveLength(1);
       expect(JSON.stringify(listed)).not.toContain(created.temporaryPassword);
-      expect(Object.keys(listed[0]).sort()).toEqual(['adminId', 'createdAt', 'email', 'entityId', 'name'].sort());
+      // 2026-12-25 — and that its holder has not chosen a password yet, with how long the link in their email works: never the link.
+      expect(Object.keys(listed[0]).sort()).toEqual(['adminId', 'createdAt', 'email', 'entityId', 'name', 'passwordLinkUntil', 'passwordNotChosen'].sort());
     });
 
     it('mints a token that carries the COMPANY and the PERSON', () => {

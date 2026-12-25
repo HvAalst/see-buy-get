@@ -68,7 +68,7 @@ import { DepotsScreen } from './screens/DepotsScreen';
 import { MoversScreen } from './screens/MoversScreen';
 import { SignInScreen } from './screens/SignInScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
-import { welcomeTokenFrom } from './staff';
+import { passwordTokenFrom, welcomeTokenFrom } from './staff';
 import { ConsoleMenu } from './ConsoleMenu';
 import { consClass, useTextSize } from './textSize';
 import { ConsolePhoneNav, ConsoleRail } from './ConsoleNav';
@@ -135,10 +135,16 @@ export function App() {
   // Opened by the link a new member of staff was emailed: they choose their password before anything else is shown.
   const [welcome, setWelcome] = useState<string | null>(() => welcomeTokenFrom(typeof location === 'undefined' ? '' : location.hash));
   const [welcomed, setWelcomed] = useState<string | null>(null);
+  // 2026-12-25 — and by the link a COMPANY'S ADMINISTRATOR was emailed (`#password=`): with their first email, or asked for
+  // with "Forgot your password?". Whoever came by one lands on the company's sign-in afterwards, used or dead.
+  const [choose, setChoose] = useState<string | null>(() => passwordTokenFrom(typeof location === 'undefined' ? '' : location.hash));
+  const [byCompanyLink] = useState<boolean>(() => choose !== null);
+  const [companyWelcomed, setCompanyWelcomed] = useState<string | null>(null);
   // The token leaves the address bar with the screen: it is not left there to be bookmarked or read off a shared screen.
   const leaveWelcome = () => {
     history.replaceState(null, '', location.pathname + location.search);
     setWelcome(null);
+    setChoose(null);
   };
 
   if (state.phase === 'boot') return <div class="twr-boot" aria-busy="true" />;
@@ -157,14 +163,17 @@ export function App() {
     );
   }
 
-  if (welcome) {
+  if (welcome || choose) {
     return (
       <WelcomeScreen
-        token={welcome}
+        kind={choose ? 'company' : 'staff'}
+        token={(choose ?? welcome)!}
         onLeave={leaveWelcome}
         onDone={(email) => {
+          const company = choose !== null;
           leaveWelcome();
-          setWelcomed(email);
+          if (company) setCompanyWelcomed(email);
+          else setWelcomed(email);
           // Somebody else's session open in this browser is not the new person's way in: they sign in as themselves.
           if (state.phase !== 'signin') actions.signOut();
         }}
@@ -173,7 +182,7 @@ export function App() {
   }
 
   if (state.phase === 'signin') {
-    return <SignInScreen actions={actions} state={state} error={state.signInError} busy={state.loading} welcomed={welcomed} />;
+    return <SignInScreen actions={actions} state={state} error={state.signInError} busy={state.loading} welcomed={welcomed} startAs={byCompanyLink ? 'company' : 'staff'} companyWelcomed={companyWelcomed} />;
   }
 
   // The setup key outside a sandbox: one screen, and no way to any other — the server refuses it all the rest.

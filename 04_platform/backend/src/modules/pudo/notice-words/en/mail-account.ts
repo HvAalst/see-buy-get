@@ -27,6 +27,7 @@ export const EN_MAIL_ACCOUNT = {
   'mail.password-changed.warnTitle': 'Was this not you?',
   'mail.password-changed.warnSelfReset': 'Reset your password straight away: tap “I forgot my password” in the app. The code comes to this email address, so whoever changed your password cannot use it.',
   'mail.password-changed.warnAskAdmin': 'Tell whoever administers your sign-in straight away, so they can take the login away and make you a new one.',
+  'mail.password-changed.warnSelfLink': 'Choose a new password straight away: tap “Forgot your password?” on the console’s sign-in screen. The link comes to this email address, so whoever changed your password cannot use it.',
   'mail.password-changed.open': 'Open the {app}',
   'mail.password-changed.reason': 'You are getting this email because the password on your SeeBuyGet account changed. We always tell you — this email cannot be turned off.',
 
@@ -41,6 +42,7 @@ export const EN_MAIL_ACCOUNT = {
   'mail.password-locked.warnTitle': 'What to do',
   'mail.password-locked.warnSelfReset': 'If it was you: wait until then, or tap “I forgot my password” in the app. The code comes to this email address and opens your account at once. If it was not you: you need do nothing. Until the lock ends, nobody can sign in — not even with the right password.',
   'mail.password-locked.warnAskAdmin': 'If it was you: wait until then. If it was not you: you need do nothing — until the lock ends, nobody can sign in, not even with the right password. Tell a colleague who administers sign-ins if it keeps happening.',
+  'mail.password-locked.warnSelfLink': 'If it was you: wait until then, or tap “Forgot your password?” on the console’s sign-in screen. The link comes to this email address and opens your sign-in at once. If it was not you: you need do nothing. Until the lock ends, nobody can sign in with a password.',
   'mail.password-locked.longer': 'Each lock in a row lasts longer: a quarter of an hour, an hour, six hours, then a day.',
   'mail.password-locked.open': 'Open the {app}',
   'mail.password-locked.reason': 'You are getting this email because wrong passwords were typed for your SeeBuyGet account. We always tell you — this email cannot be turned off.',

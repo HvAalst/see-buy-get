@@ -20926,6 +20926,45 @@
         ]
       }
     },
+    "/v1/sbg/entities/{entityId}/admins/{adminId}/password-link": {
+      "post": {
+        "operationId": "Sbg.sendEntityAdminLink",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "adminId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-25 — SEND THE LINK AGAIN to a login whose holder has not chosen a password yet (the owner made a login for\nthemselves, saw no password and had no way in). It goes to the login's own address, whoever asks; the link sent before\nstops working. Asked by whoever may make the login. Somebody who has chosen a password asks for themselves, at the\nsign-in screen (\"entities/admins/forgot\").",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/operators": {
       "post": {
         "operationId": "Sbg.createOperator",
@@ -21529,6 +21568,81 @@
           }
         },
         "summary": "Change your own password —  because it proves itself with the CURRENT one.\n\nThe other half of handing somebody a generated password: without it, \"have them change it\" is advice\nnobody can take. It is deliberately not gated on the session: a tab left signed in is not proof that\nthe person at it is the account holder, and the old password is.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/entities/admins/forgot": {
+      "post": {
+        "operationId": "Sbg.entityAdminForgot",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntityAdminForgotDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-25 — \"FORGOT YOUR PASSWORD?\" for a company's sign-in (the owner: \"a forgot password link should be emailed\"). A\nlink goes to the address if it is a company's sign-in, and the answer is the same when it is not: the door names no\nlogin. The link is never in the answer, not even in a sandbox — there the outbox shows the email.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/entities/admins/password-link/check": {
+      "post": {
+        "operationId": "Sbg.entityAdminLinkCheck",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffWelcomeCheckDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Whose link is this? Asked by the console before it shows \"choose your password\". One answer for every bad link.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/entities/admins/password-link": {
+      "post": {
+        "operationId": "Sbg.entityAdminLinkPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffWelcomeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "A company's administrator chooses their own password, proven by the link they were emailed. It works once.",
         "tags": [
           "Sbg"
         ]
@@ -77154,9 +77268,9 @@
         "properties": {
           "found": {
             "enum": [
+              "again",
               "extra",
-              "listed",
-              "again"
+              "listed"
             ],
             "type": "string"
           },
@@ -89968,6 +90082,14 @@
           "revokedAt": {
             "type": "string"
           },
+          "passwordNotChosen": {
+            "type": "boolean",
+            "description": "2026-12-25 — true while the holder has not chosen a password of their own (the first one, made for them, still works)."
+          },
+          "passwordLinkUntil": {
+            "type": "string",
+            "description": "2026-12-25 — until when the link in their email works, while they have not chosen a password."
+          },
           "createdBy": {
             "description": "Who made this login. SeeBuyGet staff only; never sent to the company.",
             "allOf": [
@@ -90467,6 +90589,18 @@
         "required": [
           "email",
           "password"
+        ]
+      },
+      "EntityAdminForgotDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "email"
         ]
       },
       "EntityFeeDto": {

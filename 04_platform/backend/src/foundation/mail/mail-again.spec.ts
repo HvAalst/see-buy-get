@@ -306,9 +306,10 @@ describe('an email that could not be handed over', () => {
       expect(MAIL_TEMPLATES['appointment-reminder'].sendLater).toBeGreaterThanOrEqual(6);
       // Still worth every try the mail makes before it gives up for the hour (MAIL_AGAIN_AFTER_MIN).
       expect(MAIL_TEMPLATES['staff-waiting'].sendLater).toBeGreaterThanOrEqual(2);
-      expect(never.sort()).toEqual(['email-code', 'password-reset']);
-      // The two that say never are the two that carry a code somebody is waiting for.
-      for (const id of never) expect(JSON.stringify(MAIL_TEMPLATES[id].sample)).toMatch(/"code"/);
+      // 2026-12-25 — and the link a company's administrator asked for to choose a password: good for an hour, so an hour late it opens nothing.
+      expect(never.sort()).toEqual(['company-password-link', 'email-code', 'password-reset']);
+      // Those that say never are those that carry a code or a link somebody is waiting for.
+      for (const id of never) expect(JSON.stringify(MAIL_TEMPLATES[id].sample)).toMatch(/"code"|"link"/);
     });
   });
 

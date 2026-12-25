@@ -1692,6 +1692,9 @@ export function createOperatorApi(sbg: SbgClient) {
     /** Take a login away. The record is kept, so past changes still have a name on them. */
     revokeAdmin: (entityId: string, adminId: string) =>
       sbg.request((c) => c.DELETE('/v1/sbg/entities/{entityId}/admins/{adminId}', { params: { path: { entityId, adminId } } })),
+    /** 2026-12-25 — a new link to somebody who has not chosen a password yet, to their own address. The one before stops working. */
+    sendAdminLink: (entityId: string, adminId: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/admins/{adminId}/password-link', { params: { path: { entityId, adminId } } })),
     /** Network staff, one account each. */
     staff: () => sbg.request((c) => c.GET('/v1/sbg/operators')),
     /** The setup key's way: made at once. Refused to anybody with an account of their own — they ask. */

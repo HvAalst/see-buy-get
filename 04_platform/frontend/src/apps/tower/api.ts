@@ -285,6 +285,25 @@ export function staffWelcome(token: string, password: string): Promise<Result<{ 
   return publicRequest<{ ok: true; email: string }>(towerConfig(), '/v1/sbg/operators/welcome', { body: { token, password } });
 }
 
+/**
+ * 2026-12-25 — A COMPANY'S ADMINISTRATOR AND THE LINK IN THEIR EMAIL (the owner made a login for themselves and had no way
+ * in). Whose link it is, asked before a password is typed: `first` says whether they are choosing their first own password
+ * or a new one for a forgotten one.
+ */
+export function companyLinkCheck(token: string): Promise<Result<{ email: string; name: string; company: string; first: boolean }>> {
+  return publicRequest<{ email: string; name: string; company: string; first: boolean }>(towerConfig(), '/v1/sbg/entities/admins/password-link/check', { body: { token } });
+}
+
+/** A company's administrator chooses their own password, proven by the link they were emailed. It works once. */
+export function companyLinkPassword(token: string, password: string): Promise<Result<{ ok: true; email: string }>> {
+  return publicRequest<{ ok: true; email: string }>(towerConfig(), '/v1/sbg/entities/admins/password-link', { body: { token, password } });
+}
+
+/** "Forgot your password?" — one answer whatever was typed: the link goes to the address if it is a company's sign-in. */
+export function companyForgot(email: string): Promise<Result<{ ok: true }>> {
+  return publicRequest<{ ok: true }>(towerConfig(), '/v1/sbg/entities/admins/forgot', { body: { email } });
+}
+
 /** Send somebody who has not chosen a password yet a NEW link, to their own address. The old one stops working. */
 export function sendStaffLink(client: TowerClient, operatorId: string): Promise<Result<StaffInvited>> {
   return client.client.sbg.request((raw) => raw.POST(`/v1/sbg/operators/${encodeURIComponent(operatorId)}/welcome-link` as never, {} as never) as never) as Promise<Result<StaffInvited>>;

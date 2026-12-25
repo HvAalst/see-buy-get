@@ -145,6 +145,15 @@ export function welcomeTokenFrom(hash: string | undefined): string | null {
   return m ? m[1] : null;
 }
 
+/**
+ * 2026-12-25 — the token off the link a COMPANY'S ADMINISTRATOR was emailed: `…/#password=<token>`, with their first email
+ * or after "Forgot your password?". After the `#` for the same reason: never part of an address a server is sent.
+ */
+export function passwordTokenFrom(hash: string | undefined): string | null {
+  const m = /^#password=([\w-]{16,200})$/.exec((hash ?? '').trim());
+  return m ? m[1] : null;
+}
+
 /** What is wrong with a password typed twice, said before the server is asked. The server judges the rest. */
 export function passwordBlocker(password: string, again: string): MessageKey | null {
   if (password.length < 10) return 'tower.welcome.needTen';

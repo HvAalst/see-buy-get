@@ -93,6 +93,10 @@ describe('every door anybody can knock on', () => {
     'sbg/operators/welcome/check': 20, // …and whose link it is, asked before the password is typed
     'sbg/entities/admins/login': 20,
     'sbg/entities/admins/password': 20,
+    // 2026-12-25 — a company's administrator chooses their own password by a link in their email: asking for one, and using it.
+    'sbg/entities/admins/forgot': 20,
+    'sbg/entities/admins/password-link': 20,
+    'sbg/entities/admins/password-link/check': 20,
     'sbg/vendors/session': 20,
     'sbg/vendors/login': 20,
     'sbg/fleet/managers/login': 20,
