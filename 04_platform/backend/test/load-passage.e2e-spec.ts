@@ -110,7 +110,7 @@ describe('a load at a border or a hub, over the wire', () => {
     // At Malaba: said, its system told — signed, the step and the load as its Loads screen reads it.
     landed = [];
     const atBorder = new Date(Date.now() - 6 * 3_600_000).toISOString();
-    const at = (await say(driver, { kind: 'at_border', post: 'malaba', location: { lat: 0.636, lng: 34.28 }, observedAt: atBorder }).expect(201)).body;
+    const at = (await say(driver, { kind: 'at_border', post: 'malaba', location: { lat: 0.636, lng: 34.2816 }, observedAt: atBorder }).expect(201)).body;
     expect(at).toMatchObject({ replayed: false, passage: { kind: 'at_border', post: 'Malaba', at: atBorder }, crossing: { state: 'at_post', post: 'Malaba', since: atBorder, wait: { hours: 4, basis: 'standard' } } });
     expect(at.crossing.expectedAt).toBeTruthy();
     // The same tap sent again (no answer heard): the same step, nobody told twice.
@@ -136,7 +136,9 @@ describe('a load at a border or a hub, over the wire', () => {
     expect(Date.parse(row.crossing.expectedAt)).toBeGreaterThan(Date.parse(clearedAt));
     for (const said of [JSON.stringify(row), ...landed.map((l) => l.raw)]) {
       expect(said).not.toContain(driverDid);
-      expect(said).not.toContain('34.28');
+      // Four decimals: a time in what is told ends in three (…:34.281Z), so it can never look like the phone's position.
+      // 2026-12-25 — with '34.28' a release failed on a time that happened to hold it.
+      expect(said).not.toContain('34.2816');
     }
 
     // Whoever holds the tracking link reads the same.
