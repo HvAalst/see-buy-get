@@ -152,7 +152,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // Coming in (inbound, reading A): what suppliers send to the business's own places, never its price.
   { id: 'business-coming-in', apps: ['business'], group: 'freight', steps: 5, notes: ['note', 'note', 'why', 'note', 'note'] },
   // 2026-12-24 — a television at the dock or in the office that shows the loads by itself, connected from the phone (seebuyget.com/tv).
-  { id: 'business-screens', apps: ['business'], group: 'daily', steps: 5, notes: ['note', 'careful', 'note', 'note'] },
+  { id: 'business-screens', apps: ['business'], group: 'daily', steps: 5, notes: ['note', 'careful', 'note', 'note', 'note'] },
   // Exports to the port (the user, 2026-10-27): the road and the papers, never the sea.
   { id: 'business-exports', apps: ['business'], group: 'freight', steps: 6, notes: ['note', 'why', 'note', 'note'] },
   // Where road meets rail (the user, 2026-10-29: "in help page an explanation as to why and what"): the truck timed to the
@@ -173,7 +173,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-12-01 — the first article with a drawing: a shelf with its letters, colours and row numbers (HelpPicture).
   { id: 'shop-shelves', apps: ['agent'], group: 'start', steps: 5, notes: ['note', 'note', 'why', 'note', 'note', 'note', 'note'], picture: 'shelf' },
   // 2026-12-24 — a television in the shop: where the parcel goes on the shelf, where one is taken from, what comes in and goes out.
-  { id: 'shop-screens', apps: ['agent'], group: 'start', steps: 4, notes: ['note', 'careful', 'note'] },
+  { id: 'shop-screens', apps: ['agent'], group: 'start', steps: 4, notes: ['note', 'careful', 'note', 'note'] },
   { id: 'message-shop', apps: ['send', 'agent'], group: 'daily', steps: 3, notes: ['careful', 'note'] },
   { id: 'parcel-problem', apps: ['send', 'agent', 'vendor', 'console'], group: 'wrong', site: true, steps: 5, notes: ['why', 'why', 'why', 'note', 'note', 'note', 'why', 'note', 'note'] },
   { id: 'thermal-labels', apps: ['agent', 'vendor', 'business'], group: 'daily', steps: 4, notes: ['note', 'why'] },
@@ -265,7 +265,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-12-09 — a desk beside the scanning, the wall board and printing in a batch (hub plan part 8, D10 "a").
   { id: 'hub-desk-wall', apps: ['mdp'], group: 'daily', steps: 5, notes: ['note', 'careful', 'note', 'note'] },
   // 2026-12-09 — a screen on the wall, nobody signed in on it, taken off at any time (weakness A2); 2026-12-24 — connected from the phone, at seebuyget.com/tv.
-  { id: 'hub-wall-screen', apps: ['mdp'], group: 'start', steps: 5, notes: ['note', 'careful', 'note', 'note'] },
+  { id: 'hub-wall-screen', apps: ['mdp'], group: 'start', steps: 5, notes: ['note', 'careful', 'note', 'note', 'note'] },
   // 2026-12-09 — a shop or a hub stopped by SeeBuyGet staff (the owner's S3): what stops, what goes on, how it answers.
   { id: 'shop-stopped', apps: ['agent'], group: 'wrong', steps: 3, notes: ['note', 'careful'] },
   { id: 'hub-stopped', apps: ['mdp'], group: 'wrong', steps: 3, notes: ['note', 'careful'] },

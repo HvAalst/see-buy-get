@@ -1,6 +1,7 @@
 import { useT, readerLocale, type MessageKey } from '../../shared/i18n';
 import { colourName, columnLetter, slotAt, SHELF_COLORS } from '../../shared/shelfSlot';
 import { FullScreen } from '../../shared/tv/FullScreen';
+import { NoticeBand } from '../../shared/tv/NoticeBand';
 import { Icon } from '../../shared/ui';
 import type { IconName } from '../../shared/ui/Icon';
 import { useWakeLock } from '../../shared/wakeLock';
@@ -68,6 +69,8 @@ export function ShopBoard({ api, boardKey, onOff }: { api: TvApi; boardKey: stri
         <ComingIn board={board} />
         <GoingOut board={board} />
       </div>
+      {/* 2026-12-25 — what the shop ticked for this screen, said the moment it happens; nothing where nothing is new. */}
+      <NoticeBand notices={board.notices} sound={board.sound} ahead={read?.ahead ?? 0} timeOf={(iso) => timeIn(iso, locale, board.clock)} />
       <footer class="tvb__foot">
         <p class={stale ? 'tvb__read tvb__read--stale' : 'tvb__read'} role="status">
           {stale ? <Icon name="offline" size={24} /> : null}

@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { SCREEN_TOPIC_IDS, type ScreenTopicId } from './screen-notices';
 
 /*
  * 2026-12-24 — A TELEVISION CONNECTED FROM THE PHONE (the owner, of a television with a browser: "It would be better, especially for
@@ -43,4 +44,34 @@ export class TvCollectedView {
 export class ConnectScreenDto {
   @IsString() @MinLength(6) @MaxLength(20) code!: string;
   @IsString() @MinLength(2) @MaxLength(40) name!: string;
+}
+
+/**
+ * 2026-12-25 — WHAT COMES THROUGH ON A SCREEN (screen-notices.ts): the topics ticked for it, and whether a new one comes with a
+ * sound. What is left out stays as it is; an empty list is a screen that shows its board and nothing else.
+ */
+export class ScreenThroughDto {
+  @ApiPropertyOptional({ enum: SCREEN_TOPIC_IDS, isArray: true }) @IsOptional() @IsArray() @ArrayMaxSize(40) @IsIn(SCREEN_TOPIC_IDS, { each: true }) topics?: ScreenTopicId[];
+  @IsOptional() @IsBoolean() sound?: boolean;
+}
+
+/**
+ * One line a screen says: a topic — the screen says the topic's own words, never the notice's — with how many notices of it stand;
+ * or the words of a notice somebody chose to show from their bell.
+ */
+export class ScreenNoticeView {
+  /** New each time something new comes under it: a screen says a line it has not seen large, once. */
+  id: string;
+  @ApiPropertyOptional({ enum: SCREEN_TOPIC_IDS }) topic?: ScreenTopicId;
+  @ApiPropertyOptional() words?: string;
+  /** When the newest of it came. */
+  at: string;
+  count: number;
+}
+
+/** A notice shown on the party's screens, and for how many minutes. */
+export class ScreenShownView {
+  minutes: number;
+  /** How many screens it has connected. */
+  screens: number;
 }

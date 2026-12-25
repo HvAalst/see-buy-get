@@ -3,8 +3,9 @@ import type { SbgError } from '../../../lib/sbg';
 import { readerLocale, useT } from '../../../shared/i18n';
 import { openLive, type LiveState } from '../../../shared/live';
 import { FullScreen } from '../../../shared/tv/FullScreen';
+import { NoticeBand } from '../../../shared/tv/NoticeBand';
 import { mdpConfig } from '../api';
-import { FLOOR_LIVE, gatherLive, readEvery } from '../hubLive';
+import { gatherLive, readEvery, WALL_LIVE } from '../hubLive';
 import { BOARD_TICK_MS, WALL_READ_MS } from '../wall';
 import { boardReadOfWall, createWallScreenApi, keepWallScreen, wallScreenKept, type WallBoardView, type WallScreenApi } from '../wallScreen';
 import { boardMoved, dayOnClock, keepWallBoard, markWallReloaded, nightAfterLook, NO_NIGHT, wallBoardKept, wallMayReload, wallReloadedOn, WALL_RELOAD_LOOK_MS, WORK_LIVE, type WallUpdate } from '../wallUpdate';
@@ -126,7 +127,7 @@ export function usePairedWall(
     const gathered = gatherLive((topics) => {
       // 2026-12-09 — work on the floor (a parcel sorted, a bag dropped, filled, closed or loaded): no new version for a while.
       if (topics.includes(WORK_LIVE)) setLastWorkAt(clockRef.current());
-      if (topics.some((t) => FLOOR_LIVE.includes(t))) void loadRef.current();
+      if (topics.some((t) => WALL_LIVE.includes(t))) void loadRef.current();
     });
     const stream = openLive({
       url: liveUrl,
@@ -196,6 +197,16 @@ export function useWallReload(run: Pick<PairedWallRun, 'board' | 'stale' | 'last
   }, [waiting, every]);
 }
 
+/** The hour of a line on the wall, by the hub's own clock where the server said which it keeps. */
+function hourOnWall(iso: string, clock: string | undefined): string {
+  const hour: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
+  try {
+    return new Date(iso).toLocaleTimeString(readerLocale(), { ...hour, ...(clock ? { timeZone: clock } : {}) });
+  } catch {
+    return new Date(iso).toLocaleTimeString(readerLocale(), hour);
+  }
+}
+
 /**
  * 2026-12-09 — THE PAIRED WALL SCREEN (weakness A2): the page a screen on the floor shows, with nobody signed in on it: the hub's
  * wall board, read from metres away, with nothing to tap but "Full screen"; a closed hub says only that it is closed. 2026-12-24 —
@@ -214,6 +225,10 @@ export function PairedWall({ onOff, api, liveUrl, liveFetch, update }: { onOff: 
   useEffect(() => {
     if (run.takenOff) off.current();
   }, [run.takenOff]);
+  // 2026-12-25 — how far the server's clock is ahead of this screen's, measured as each board arrives: a line is new by the
+  // server's clock, since a television's own is often wrong.
+  const said = run.board?.now;
+  const ahead = useMemo(() => (said ? Date.parse(said) - Date.now() : 0), [said]);
 
   if (!run.key) return null;
 
@@ -245,6 +260,8 @@ export function PairedWall({ onOff, api, liveUrl, liveFetch, update }: { onOff: 
         <p class="wall__clock">{new Date(now).toLocaleTimeString(readerLocale(), { hour: '2-digit', minute: '2-digit' })}</p>
       </header>
       <FloorBoard size="wall" read={read} bags={read.bags} toSort={read.toSort} now={now} />
+      {/* 2026-12-25 — what the hub ticked for this screen, said the moment it happens; nothing where nothing is new. */}
+      <NoticeBand notices={run.board.notices} sound={run.board.sound !== false} ahead={ahead} timeOf={(iso) => hourOnWall(iso, run.board?.clock)} />
       <footer class="wall__foot">
         <p class="wall__read" role="status">
           {readLine(read, t)}

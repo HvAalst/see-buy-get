@@ -2,7 +2,9 @@ import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { EntityService } from '../src/foundation/entity/entity.service';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
+import { NotificationService } from '../src/modules/pudo/notification.service';
 import { AGREED } from './agreed';
 
 /**
@@ -125,5 +127,70 @@ describe('a business’s screen, connected from its phone', () => {
     expect((await http().post('/v1/sbg/tv/board').send({ key: mine.key }).expect(401)).body.detail).toMatch(/taken off/);
     expect((await http().post('/v1/sbg/tv/collect').send({ secret: shown.secret }).expect(200)).body).toEqual({ state: 'gone' });
     expect((await http().get('/v1/sbg/business/me/screens').set(bearer(yard.token)).expect(200)).body).toMatchObject({ connected: 0, items: [{ removedBy: 'Jenga Builders Owner' }] });
+  });
+
+  /*
+   * 2026-12-25 — WHAT COMES THROUGH ON IT (the owner: "is it possible to build a widget for (selected) messages/information to
+   * come through?" … "I like your ideas and you can build them for tv"): the ticks of one screen, the line the board then says —
+   * the topic, never the notice's own words — and one notice put up from the bell and taken back off. Over the wire, so the
+   * doors are the real ones: a viewer and staff change nothing, and a topic that is not the business's is refused.
+   */
+  it('says what its business ticked the moment it happens, and one notice chosen from the bell — and no more', async () => {
+    const yard = await aBusiness('Pwani Stores', ['receiver']);
+    const viewer = await yard.join('viewer');
+    const did = app.get(EntityService).get(yard.entityId).did;
+    const shown = (await http().post('/v1/sbg/tv/ask').expect(201)).body;
+    const screen = (await http().post('/v1/sbg/business/me/screens').set(bearer(yard.token)).send({ code: shown.code, name: 'Dock' }).expect(201)).body;
+    const key = `${screen.screenId}.${shown.secret}`;
+    const board = async () => (await http().post('/v1/sbg/tv/board').send({ key }).expect(200)).body;
+    const change = (who: string, body: Record<string, unknown>) => http().put(`/v1/sbg/business/me/screens/${screen.screenId}`).set(bearer(who)).send(body);
+
+    // A screen nobody chose for says the everyday things, with a sound; the list says what can be ticked.
+    const listed = (await http().get('/v1/sbg/business/me/screens').set(bearer(yard.token)).expect(200)).body;
+    expect(listed.offered).toEqual(['goods', 'delivered', 'late', 'plan', 'problem', 'message']);
+    expect(listed.items[0]).toMatchObject({ topics: ['goods', 'delivered', 'late'], sound: true });
+    expect(await board()).toMatchObject({ notices: [], sound: true });
+
+    // A late load is told to the business: the board says THAT, with how many — never the notice's own words.
+    const bell = app.get(NotificationService);
+    const late = await bell.notify(did, { kind: 'order_late', title: 'Load FRT-7781 is late', body: 'Kamau Transport is two hours behind.' }, { push: false });
+    await bell.notify(did, { kind: 'freight_problem', title: 'Load FRT-9 was refused at the door', body: 'The receiver refused it.' }, { push: false });
+    const said = await board();
+    expect(said.notices).toEqual([{ id: late.id, topic: 'late', at: late.createdAt, count: 1 }]);
+    expect(JSON.stringify(said)).not.toMatch(/FRT-7781|Kamau|refused/);
+
+    // Its ticks: a viewer and staff change nothing; a word that is no topic, and a hub's topic, are refused and nothing is kept.
+    await change(viewer, { topics: ['problem'] }).expect(403);
+    await change(staff, { topics: ['problem'] }).expect(403);
+    await change(yard.token, { topics: ['prices'] }).expect(400);
+    const notOurs = await change(yard.token, { topics: ['cut_off'], sound: false });
+    expect(notOurs.status).toBeGreaterThanOrEqual(400);
+    expect((await http().get('/v1/sbg/business/me/screens').set(bearer(yard.token)).expect(200)).body.items[0]).toMatchObject({ topics: ['goods', 'delivered', 'late'], sound: true });
+    // Chosen: what needs the business, and no sound. What it shows is left as it was.
+    expect((await change(yard.token, { topics: ['problem'], sound: false }).expect(200)).body).toMatchObject({ topics: ['problem'], sound: false, shows: 'both' });
+    const now = await board();
+    expect(now.sound).toBe(false);
+    expect(now.notices.map((l: { topic: string }) => l.topic)).toEqual(['problem']);
+
+    // From the bell: it says a screen is connected; a viewer and staff put nothing up; one that is not theirs is not found.
+    const inbox = (await http().get('/v1/sbg/notifications/inbox').set(bearer(yard.token)).expect(200)).body;
+    expect(inbox.screens).toBe(1);
+    const show = (who: string, id: string) => http().post(`/v1/sbg/notifications/inbox/${id}/show`).set(bearer(who));
+    await show(viewer, late.id).expect(403);
+    await show(staff, late.id).expect(403);
+    await http().post(`/v1/sbg/notifications/inbox/${late.id}/show`).expect(401);
+    await show(yard.token, 'ntf_no_such').expect(404);
+    expect((await show(yard.token, late.id).expect(201)).body).toEqual({ minutes: 10, screens: 1 });
+    const up = await board();
+    expect(up.notices.map((l: { words?: string; topic?: string }) => l.words ?? l.topic)).toEqual(['Load FRT-7781 is late', 'problem']);
+    // …and taken back off, by whoever could have put it up.
+    await http().delete(`/v1/sbg/notifications/inbox/${late.id}/show`).set(bearer(viewer)).expect(403);
+    await http().delete(`/v1/sbg/notifications/inbox/${late.id}/show`).set(bearer(staff)).expect(403);
+    expect((await http().delete(`/v1/sbg/notifications/inbox/${late.id}/show`).set(bearer(yard.token)).expect(200)).body).toEqual({ minutes: 0, screens: 1 });
+    expect((await board()).notices.map((l: { words?: string; topic?: string }) => l.words ?? l.topic)).toEqual(['problem']);
+
+    // Read in the app, the line leaves the board.
+    await http().post('/v1/sbg/notifications/inbox/read-all').set(bearer(yard.token)).expect(201);
+    expect((await board()).notices).toEqual([]);
   });
 });

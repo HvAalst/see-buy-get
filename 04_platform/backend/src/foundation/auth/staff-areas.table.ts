@@ -662,6 +662,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/hub/wall-screens/:screenId/remove': 'none',
   // 2026-12-10 — the hour its wall screens take a new version, set by the hub's owner.
   'PUT sbg/hub/wall-screens/reload-hour': 'none',
+  // 2026-12-25 — what one wall screen says the moment it happens: the hub's own ticks.
+  'PUT sbg/hub/wall-screens/:screenId/through': 'none',
   // 2026-12-24 — a screen at seebuyget.com/tv: its code, whether it is connected, and a business's board for its key. And a business's
   // screens, connected, changed and taken off by its own people: a company keeps its own record.
   'POST sbg/tv/ask': 'none',
@@ -672,6 +674,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/shop/screens': 'none',
   'POST sbg/shop/screens': 'none',
   'POST sbg/shop/screens/:screenId/remove': 'none',
+  // 2026-12-25 — what one of a shop's screens says the moment it happens: the shop's own ticks.
+  'PUT sbg/shop/screens/:screenId/through': 'none',
   'GET sbg/business/me/screens': 'none',
   'POST sbg/business/me/screens': 'none',
   'PUT sbg/business/me/screens/:screenId': 'none',
@@ -1603,6 +1607,9 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/media': 'any',
   'POST sbg/media/paper': 'any',
   'POST sbg/notifications/inbox/:id/read': 'none',
+  // 2026-12-25 — one notice of a hub's, a shop's or a business's bell on its own screens, and taken back off: never staff's.
+  'POST sbg/notifications/inbox/:id/show': 'none',
+  'DELETE sbg/notifications/inbox/:id/show': 'none',
   'POST sbg/notifications/inbox/read-all': 'none',
   'POST sbg/notifications/subscribe': 'none',
   'POST sbg/notifications/test': 'none',

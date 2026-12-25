@@ -268,6 +268,10 @@ export const en = {
   'notify.open': 'Open',
   // 2026-11-02 — a notice that opens its place on a tap, with more to say than two lines hold: all of it, in the bell.
   'notify.showAll': 'Show more',
+  'notify.showOnScreen': 'Show on the screen',
+  'notify.shownOnScreen': '{minutes, plural, one {On the screen for # minute.} other {On the screen for # minutes.}}',
+  'notify.takeOffScreen': 'Take it off the screen',
+  'notify.offScreen': 'Taken off the screen.',
   'common.olderHidden': 'Finished more than 60 days ago and not shown here: {count}.',
   'common.olderShow': 'Show them too',
   'common.olderShown': 'Those finished more than 60 days ago are shown too.',

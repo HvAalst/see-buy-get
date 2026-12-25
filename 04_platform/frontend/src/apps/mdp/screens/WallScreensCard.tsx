@@ -5,6 +5,7 @@ import { useLiveTick } from '../../../shared/useLiveTick';
 import { Button, Card, ErrorNote, Icon, Note, refusalSentence, Sheet } from '../../../shared/ui';
 import { ConnectScreenSheet, RemoveScreenSheet } from '../../../shared/tv/ConnectScreenSheet';
 import { ScreenGuideSheet } from '../../../shared/tv/ScreenGuide';
+import { ThroughSheet } from '../../../shared/tv/ThroughSheet';
 import { PEOPLE_LIVE } from '../hubLive';
 import { byWhom, type WallScreensView, type WallScreenView } from '../wallScreen';
 
@@ -34,6 +35,9 @@ export function WallScreensCard({ sbg, owner: isOwner = false, asked = null, onA
   /** The sheet that connects one: with the code the phone's camera read, or none yet. */
   const [connecting, setConnecting] = useState<{ code: string | null } | null>(null);
   const [removing, setRemoving] = useState<WallScreenView | null>(null);
+  /** 2026-12-25 — the screen whose ticks are open: what it says the moment it happens. And the one just saved, said once. */
+  const [through, setThrough] = useState<WallScreenView | null>(null);
+  const [throughSaved, setThroughSaved] = useState<string | null>(null);
   const [learning, setLearning] = useState(false);
   const [hourOpen, setHourOpen] = useState(false);
   const [hourSaved, setHourSaved] = useState(false);
@@ -105,7 +109,12 @@ export function WallScreensCard({ sbg, owner: isOwner = false, asked = null, onA
                   <span class="row__s">{t('screens.connectedLine', { when: whenOf(s.pairedAt), by: byWhom(s.pairedBy, owner) })}</span>
                   {s.lastSeenAt ? <span class="row__s">{t('screens.seenLine', { when: whenOf(s.lastSeenAt) })}</span> : null}
                 </span>
-                <span class="row__end">
+                <span class="row__end linkcol">
+                  {api && view.offered?.length ? (
+                    <Button variant="link" icon="bell" full={false} aria-label={t('screens.through.aria', { name: s.name })} onClick={() => setThrough(s)}>
+                      {t('notify.title')}
+                    </Button>
+                  ) : null}
                   <Button variant="link" icon="trash" full={false} aria-label={t('screens.removeAria', { name: s.name })} onClick={() => setRemoving(s)}>
                     {t('screens.remove')}
                   </Button>
@@ -116,6 +125,7 @@ export function WallScreensCard({ sbg, owner: isOwner = false, asked = null, onA
         ) : (
           <p class="t-body">{t('screens.none')}</p>
         )}
+        {throughSaved ? <Note tone="ok" icon="check" title={t('screens.through.saved', { name: throughSaved })} /> : null}
         {/* 2026-12-10 — when they take a new version: by themselves, or at the hour the owner fixed. */}
         <p class="hint">{view.reloadHour !== undefined ? t('mdp.wallScreens.reloadAt', { hour: hourOf(view.reloadHour) }) : t('mdp.wallScreens.reloadAuto')}</p>
         {hourSaved ? <Note tone="ok" icon="check" title={t('mdp.wallReload.saved')} /> : null}
@@ -164,6 +174,21 @@ export function WallScreensCard({ sbg, owner: isOwner = false, asked = null, onA
             setView(next);
             setHourOpen(false);
             setHourSaved(true);
+          }}
+        />
+      ) : null}
+      {through && api ? (
+        <ThroughSheet
+          name={through.name}
+          offered={view.offered ?? []}
+          topics={through.topics ?? []}
+          sound={through.sound !== false}
+          save={(next) => api.setWallThrough(through.screenId, next)}
+          onClose={() => setThrough(null)}
+          onDone={() => {
+            setThroughSaved(through.name);
+            setThrough(null);
+            void load();
           }}
         />
       ) : null}

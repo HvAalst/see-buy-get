@@ -16,6 +16,11 @@ export type HubTopic = (typeof HUB_TOPICS)[number];
 
 /** What each screen of the hub reads again for — "changed" too: after a drop it may have missed anything. */
 export const FLOOR_LIVE: readonly string[] = ['floor', 'attention', 'cutoffs', 'changed'];
+/**
+ * 2026-12-25 — what makes a WALL SCREEN read again: the floor's, and the hub's bell — a notice arriving puts a line on the wall, and
+ * one read in the app takes it off (shared/tv/NoticeBand.tsx).
+ */
+export const WALL_LIVE: readonly string[] = [...FLOOR_LIVE, 'bell'];
 export const ATTENTION_LIVE: readonly string[] = ['attention', 'changed'];
 export const LEVEL_LIVE: readonly string[] = ['level', 'changed'];
 export const CUTOFFS_LIVE: readonly string[] = ['cutoffs', 'changed'];

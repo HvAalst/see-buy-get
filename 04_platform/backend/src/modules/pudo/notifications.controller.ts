@@ -11,6 +11,8 @@ import { actingDid } from '../../foundation/auth/acting';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { AnyMember, BusinessMemberGuard } from './business-member.guard';
 import { NotificationService } from './notification.service';
+import { PartyScreensService } from './party-screens.service';
+import { ScreenShownView } from './tv.types';
 import { welcomeAppOf } from './welcome';
 import { SubscribeDto, UnsubscribeDto } from './notification.dto';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
@@ -54,6 +56,8 @@ export class NotificationsController {
     private readonly notifications: NotificationService,
     // 2026-11-26 — a partner's people: whether they are still in it is asked on every request, as on its other doors.
     @Optional() private readonly partnerMembers?: PartnerMemberService,
+    // 2026-12-25 — the screens of whoever is signed in: a hub's, a shop's, a business's (party-screens.service.ts).
+    @Optional() private readonly screens?: PartyScreensService,
   ) {}
 
   /** The `applicationServerKey` the browser needs to build a PushSubscription. Public, not a secret. */
@@ -139,7 +143,36 @@ export class NotificationsController {
     // 2026-11-27 — with their country's own words for the phrases (the language is kept for emails by ReaderLanguageInterceptor).
     // 2026-11-29 — by page (the newest 50 unless asked otherwise) and searched: `total` is how many there are, or match.
     const page = this.notifications.inboxPage(did, { limit: q.limit ?? 50, offset: q.offset, q: q.q }, langOf(req), wordsCountryOf(req));
-    return { items: page.items, total: page.total, unread: this.notifications.unreadCount(did) };
+    // 2026-12-25 — and how many screens the party has connected: the bell offers "Show on the screen" only where there is one.
+    return { items: page.items, total: page.total, unread: this.notifications.unreadCount(did), screens: this.screens?.connectedOf(actor) ?? 0 };
+  }
+
+  /**
+   * 2026-12-25 — ONE NOTICE OF THE CALLER'S BELL, SHOWN ON THEIR OWN SCREENS for ten minutes (screen-notices.ts; the owner: "I
+   * like your ideas and you can build them for tv"): its title, as the bell says it to them. A hub's, a shop's or a business's
+   * people only, each on their own party's screens — its people at the counter too, since the wall is where they work. A viewer of
+   * a business changes nothing and is refused by the member guard, as for marking a notice read; SeeBuyGet staff are refused by name.
+   */
+  @Scopes('notification:manage:self')
+  @Post('inbox/:id/show')
+  @AtTheCounter()
+  @ApiHeader(LANG_DOC)
+  @ApiHeader(WORDS_COUNTRY_DOC)
+  show(@Param('id') id: string, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn): ScreenShownView {
+    if (!this.screens) throw refused('FORBIDDEN', said('refuse.screens.notHere'));
+    return this.screens.show(actor, id, { lang: langOf(req), wordsCountry: wordsCountryOf(req) });
+  }
+
+  /**
+   * 2026-12-25 — AND TAKEN BACK OFF: whoever could show a notice takes it off their party's screens again, at once — a title shown
+   * by mistake need not stand before the room for ten minutes. One that is not up is no fault.
+   */
+  @Scopes('notification:manage:self')
+  @Delete('inbox/:id/show')
+  @AtTheCounter()
+  hide(@Param('id') id: string, @Actor() actor: IntrospectionResult): ScreenShownView {
+    if (!this.screens) throw refused('FORBIDDEN', said('refuse.screens.notHere'));
+    return this.screens.hide(actor, id);
   }
 
   /** Mark one of the caller's notifications read. Ownership-guarded in the service. */

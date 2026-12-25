@@ -13,6 +13,8 @@ import type { Mdp } from './pudo.types';
 import { ToteService } from './tote.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
+import { ScreenNoticeService } from './screen-notice.service';
+import { topicsGiven, topicsOffered, topicsOn, type ScreenTopicId } from './screen-notices';
 import { keyFingerprint, screenNameOf, TvService } from './tv.service';
 import type { WallBagView, WallBoardView, WallLateView, WallScreensView, WallScreenView, WallSessionView } from './wall-screen.types';
 
@@ -27,6 +29,9 @@ interface WallScreen {
   removedAt?: string;
   removedBy?: string;
   lastSeenAt?: string;
+  /** 2026-12-25 — the topics ticked for it (absent: nobody chose yet, the everyday ones), and its sound (absent: on). */
+  topics?: ScreenTopicId[];
+  sound?: boolean;
 }
 
 /** Bags on the floor and going out: filling, closed and offered, or taken by a driver not gone yet. */
@@ -57,6 +62,7 @@ export class WallScreenService {
     private readonly tv: TvService,
     @Optional() private readonly attention?: HubAttentionService,
     @Optional() private readonly live?: LiveService,
+    @Optional() private readonly through?: ScreenNoticeService,
   ) {}
 
   /** The hub's wall screens: those paired now, newest first, then those taken off, newest first. */
@@ -65,7 +71,22 @@ export class WallScreenService {
     const paired = all.filter((s) => !s.removedAt).sort((a, b) => b.pairedAt.localeCompare(a.pairedAt));
     const off = all.filter((s) => s.removedAt).sort((a, b) => (b.removedAt ?? '').localeCompare(a.removedAt ?? ''));
     const hub = this.hubOf(hubDid);
-    return { items: [...paired, ...off].map(viewOf), paired: paired.length, most: this.mostAt(hub), ...(hub.wallReloadHour !== undefined ? { reloadHour: hub.wallReloadHour } : {}) };
+    return { items: [...paired, ...off].map(viewOf), paired: paired.length, most: this.mostAt(hub), ...(hub.wallReloadHour !== undefined ? { reloadHour: hub.wallReloadHour } : {}), offered: topicsOffered('hub') };
+  }
+
+  /**
+   * 2026-12-25 — WHAT COMES THROUGH ON ONE OF THE HUB'S SCREENS (screen-notices.ts): its ticks and its sound, each left as it is
+   * where not given. A topic that is not a hub's is refused before anything is kept; a screen taken off is not changed.
+   */
+  setThrough(hubDid: string, screenId: string, input: { topics?: readonly string[]; sound?: boolean }, now: number = Date.now()): WallScreenView {
+    const screen = this.screens.get(screenId);
+    if (!screen || screen.hubDid !== hubDid) throw refused('NOT_FOUND', said('refuse.wallScreen.notFound'));
+    if (screen.removedAt) throw refused('INVALID_STATE', said('refuse.businessScreen.takenOff'));
+    const topics = input.topics === undefined ? undefined : topicsGiven('hub', input.topics);
+    const next: WallScreen = { ...screen, ...(topics ? { topics } : {}), ...(input.sound === undefined ? {} : { sound: input.sound }) };
+    this.screens.set(screenId, next);
+    this.live?.toHub(hubDid, ['people', 'attention'], [], now); // the list on every phone of the hub, and the screen itself reads again
+    return viewOf(next);
   }
 
   /**
@@ -179,12 +200,21 @@ export class WallScreenService {
       cutOffs: this.mdps.cutOffsOf(hub.mdpId, now),
       late: this.lateAt(hub.mdpId, now),
       coming: (this.mdps.comingTo(hub.mdpId).items ?? []).length,
+      notices: this.through?.noticesFor('hub', hub.did, screen.topics, now) ?? [],
+      sound: screen.sound !== false,
+      // The server's own moment: a television's clock is often wrong, and a line is new by ours, not by its.
+      now: new Date(now).toISOString(),
     };
   }
 
   /** Not approved, in a country not open yet, or down: the wall says it is closed. */
   closed(hub: Mdp, now: number = Date.now()): boolean {
     return !this.mdps.isApproved(hub) || this.mdps.notOpenYet(hub) || this.mdps.isDown(hub, now);
+  }
+
+  /** 2026-12-25 — something a wall screen says changed (a notice chosen to show): the hub's screens read their board again now. */
+  toldToRead(hubDid: string, now: number = Date.now()): void {
+    this.live?.toHub(hubDid, ['attention'], [], now);
   }
 
   /** The late bags of the hub's "Needs attention" list: a closed bag no driver came for, a bag holding a parcel too long. */
@@ -226,4 +256,6 @@ const viewOf = (s: WallScreen): WallScreenView => ({
   ...(s.removedAt ? { removedAt: s.removedAt } : {}),
   ...(s.removedBy ? { removedBy: s.removedBy } : {}),
   ...(s.lastSeenAt ? { lastSeenAt: s.lastSeenAt } : {}),
+  topics: topicsOn('hub', s.topics),
+  sound: s.sound !== false,
 });

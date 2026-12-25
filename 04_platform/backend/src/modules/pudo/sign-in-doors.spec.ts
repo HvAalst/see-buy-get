@@ -164,7 +164,9 @@ describe('every door anybody can knock on', () => {
     ['sbg/wall-screens/session', 30, WallScreenController, 'sbg/'],
     ['sbg/tv/ask', 60, TvController, 'sbg/tv/'],
     ['sbg/tv/collect', 1200, TvController, 'sbg/tv/'],
-    ['sbg/tv/board', 900, TvController, 'sbg/tv/'],
+    // 2026-12-25 — a business's board is read every ten seconds (what comes through on it is of use the moment it happens): ten
+    // screens behind one address read it 900 times in a quarter of an hour, and are left as much room again.
+    ['sbg/tv/board', 1800, TvController, 'sbg/tv/'],
     // a shop's board is read every few seconds: the place of the parcel in the counter's hands is on it
     ['sbg/tv/shop-board', 3600, TvController, 'sbg/tv/'],
   ] as const)('%s, a screen with no sign-in, counts one caller’s tries: %i in a quarter of an hour', (path, limit, controller, base) => {

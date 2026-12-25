@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { ConnectScreenSheet, RemoveScreenSheet } from '../../../shared/tv/ConnectScreenSheet';
 import { ScreenGuideSheet } from '../../../shared/tv/ScreenGuide';
+import { flipTopic, TOPIC_WORDS, type ScreenTopic, type Through } from '../../../shared/tv/notices';
 import { Button, Icon, Note, refusalSentence, Sheet } from '../../../shared/ui';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { ConsolePick } from '../../tower/ConsolePick';
@@ -36,6 +37,8 @@ export function ScreensScreen({ business, actions, client, asked = null, onAsked
   const [connecting, setConnecting] = useState<{ code: string | null } | null>(null);
   const [choice, setChoice] = useState<ScreenChoice>({ shows: firstShows(business.activities), siteId: '' });
   const [changing, setChanging] = useState<BusinessScreenView | null>(null);
+  /** 2026-12-25 — what the screen being changed says the moment it happens: its ticks and its sound. */
+  const [through, setThrough] = useState<Through>({ topics: [], sound: true });
   const [removing, setRemoving] = useState<BusinessScreenView | null>(null);
   const [learning, setLearning] = useState(false);
 
@@ -130,6 +133,7 @@ export function ScreensScreen({ business, actions, client, asked = null, onAsked
                           aria-label={t('business.screens.changeTitle', { name: s.name })}
                           onClick={() => {
                             setChoice({ shows: s.shows, siteId: s.siteId ?? '' });
+                            setThrough({ topics: [...(s.topics ?? [])], sound: s.sound !== false });
                             setChanging(s);
                           }}
                         >
@@ -193,7 +197,10 @@ export function ScreensScreen({ business, actions, client, asked = null, onAsked
           choice={choice}
           places={places}
           onChange={setChoice}
-          save={() => client.screens.change(changing.screenId, choice)}
+          offered={view?.offered ?? []}
+          through={through}
+          onThrough={setThrough}
+          save={() => client.screens.change(changing.screenId, { ...choice, ...through })}
           onClose={() => setChanging(null)}
           onDone={() => {
             actions.say(t('business.screens.changed', { name: changing.name }));
@@ -246,8 +253,39 @@ function ShowsFields({ choice, places, onChange }: { choice: ScreenChoice; place
   );
 }
 
-/** What a connected screen shows, changed from here: it takes it within a minute, with nobody near it. */
-function ChangeSheet({ screen, choice, places, onChange, save, onClose, onDone }: { screen: BusinessScreenView; choice: ScreenChoice; places: BusinessScreensView['places']; onChange: (next: ScreenChoice) => void; save: () => Promise<{ error?: Parameters<typeof refusalSentence>[0] | null }>; onClose: () => void; onDone: () => void }) {
+/**
+ * 2026-12-25 — WHAT THE SCREEN SAYS THE MOMENT IT HAPPENS (the owner: "I like your ideas and you can build them for tv"): a tick
+ * for each thing the business's bell can tell it — the list is the server's — and one for the sound. The words beside a tick are
+ * the very words the screen then says: it says THAT it happened, the app says what.
+ */
+function ThroughTicks({ offered, value, onChange }: { offered: readonly ScreenTopic[]; value: Through; onChange: (next: Through) => void }) {
+  const t = useT();
+  return (
+    <fieldset class="cfield biz-acts">
+      <legend class="cfield__label">{t('screens.notices')}</legend>
+      <p class="chint">{t('screens.through.lede')}</p>
+      {offered.map((id) => (
+        <label class="cfield--check biz-act" key={id}>
+          <input type="checkbox" checked={value.topics.includes(id)} onChange={() => onChange({ ...value, topics: flipTopic(offered, value.topics, id) })} />
+          <span>{t(TOPIC_WORDS[id])}</span>
+        </label>
+      ))}
+      {value.topics.length ? null : (
+        <p class="chint" role="status">
+          {t('screens.through.none')}
+        </p>
+      )}
+      <label class="cfield--check biz-act">
+        <input type="checkbox" checked={value.sound} onChange={(e) => onChange({ ...value, sound: e.currentTarget.checked })} />
+        <span>{t('screens.through.sound')}</span>
+      </label>
+      <p class="chint">{t('screens.through.soundHint')}</p>
+    </fieldset>
+  );
+}
+
+/** What a connected screen shows, and what it says the moment it happens, changed from here: it takes it within a minute, with nobody near it. */
+function ChangeSheet({ screen, choice, places, onChange, offered, through, onThrough, save, onClose, onDone }: { screen: BusinessScreenView; choice: ScreenChoice; places: BusinessScreensView['places']; onChange: (next: ScreenChoice) => void; offered: readonly ScreenTopic[]; through: Through; onThrough: (next: Through) => void; save: () => Promise<{ error?: Parameters<typeof refusalSentence>[0] | null }>; onClose: () => void; onDone: () => void }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -262,6 +300,7 @@ function ChangeSheet({ screen, choice, places, onChange, save, onClose, onDone }
   return (
     <Sheet open onClose={onClose} title={t('business.screens.changeTitle', { name: screen.name })}>
       <ShowsFields choice={choice} places={places} onChange={onChange} />
+      {offered.length ? <ThroughTicks offered={offered} value={through} onChange={onThrough} /> : null}
       {problem ? <Note tone="danger" icon="warning" title={problem} /> : null}
       <Button chevron={false} busy={busy} onClick={() => void send()}>
         {t('business.screens.save')}

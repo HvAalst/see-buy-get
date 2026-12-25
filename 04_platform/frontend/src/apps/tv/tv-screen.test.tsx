@@ -261,6 +261,33 @@ describe('a business’s board', () => {
     expect(text()).toContain(t('tv.emptyOut'));
   });
 
+  it('says what the business ticked for it the moment it happens, between the loads and the foot — and nothing where nothing is new (2026-12-25)', async () => {
+    const s = await show(
+      board({
+        notices: [
+          { id: 'n1', topic: 'late', at: '2026-12-24T11:59:56.000Z', count: 2 },
+          { id: 'n0', topic: 'delivered', at: '2026-12-24T11:40:00.000Z', count: 1 },
+        ],
+        sound: false,
+      }),
+    );
+    const band = host.querySelector('[data-screen-notices]');
+    // New a few seconds ago by the server's clock: large, with how many. Twenty minutes old: a small line with its hour there.
+    expect(band?.querySelector('[data-notice-large] .tvnote__words')?.textContent).toBe(t('screens.topic.late'));
+    expect(band?.querySelector('[data-notice-large] .tvnote__count')?.textContent).toBe('× 2');
+    expect(band?.querySelector('[data-notice-large] .tvnote__sub')?.textContent).toBe(t('screens.notice.seeApp'));
+    expect(band?.querySelector('[data-notice] .tvnote__time')?.textContent).toBe('14:40');
+    expect(band?.querySelector('[data-notice] .tvnote__words')?.textContent).toBe(t('screens.topic.delivered'));
+    expect(band?.previousElementSibling?.className).toContain('tvb__sides');
+    expect(band?.nextElementSibling?.className).toBe('tvb__foot');
+    // Read in the app, the server sends it no more: gone at the next read, ten seconds on.
+    expect(READ_MS).toBe(10_000);
+    s.state.board = board({ now: '2026-12-24T12:00:10.000Z', notices: [], sound: false });
+    await pass(READ_MS);
+    expect(host.querySelector('[data-screen-notices]')).toBeNull();
+    expect(text()).toContain('PO-1');
+  });
+
   it('reads again by itself; with no signal it keeps the loads and says from when they are; back, it is current again', async () => {
     const s = await show(board());
     expect(text()).toContain(t('tv.read', { time: '15:00' }));

@@ -9,7 +9,7 @@ import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guar
 import { hubMay, type HubHand } from './hub-people';
 import { ShopStaffService } from './shop-staff.service';
 import { WallScreenService } from './wall-screen.service';
-import { ConnectScreenDto } from './tv.types';
+import { ConnectScreenDto, ScreenThroughDto } from './tv.types';
 import { SetWallReloadHourDto, WallBoardView, WallScreensView, WallScreenView, WallSessionDto, WallSessionView } from './wall-screen.types';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
@@ -51,6 +51,14 @@ export class WallScreenController {
   remove(@Param('screenId') screenId: string, @Actor() actor: IntrospectionResult): WallScreenView {
     const { hubDid, hand } = this.wallHubOf(actor);
     return this.walls.remove(hubDid, screenId, byName(hand, actor));
+  }
+
+  /** 2026-12-25 — what comes through on one of its wall screens: the topics ticked, and its sound (screen-notices.ts). */
+  @Roles('mdp')
+  @Put('hub/wall-screens/:screenId/through')
+  @AtTheCounter()
+  setThrough(@Param('screenId') screenId: string, @Body() dto: ScreenThroughDto, @Actor() actor: IntrospectionResult): WallScreenView {
+    return this.walls.setThrough(this.wallHubOf(actor).hubDid, screenId, dto);
   }
 
   /**

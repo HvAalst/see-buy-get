@@ -352,6 +352,24 @@ export class NotificationService {
     return this.inbox.archiveNow(now, ageMs);
   }
 
+  /**
+   * 2026-12-25 — WHAT A SCREEN ON THE OWNER'S WALL MAY SAY (screen-notices.ts): the notices it got since a moment that nobody has
+   * read yet, newest first. Read is done: somebody saw it in the app, and the wall lets it go.
+   */
+  unreadSince(ownerDid: string, since: number): NotificationRecord[] {
+    return this.inboxOfOwner
+      .of(ownerDid)
+      .filter((n) => n.ownerDid === ownerDid && !n.readAt && Date.parse(n.createdAt) >= since)
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  }
+
+  /** One of an owner's notices, said as their bell says it to this reader — nothing where it is not theirs. */
+  oneFor(ownerDid: string, id: string, lang?: NoticeLang, wordsCountry?: string): NotificationRecord | undefined {
+    const n = this.inbox.get(id);
+    if (!n || n.ownerDid !== ownerDid) return undefined;
+    return noticeIn(lang, n, this.reviews?.noticeWordsOf(lang, wordsCountry)) as NotificationRecord;
+  }
+
   /** How many of an owner's notifications are unread — the bell badge count. */
   unreadCount(ownerDid: string): number {
     let count = 0;

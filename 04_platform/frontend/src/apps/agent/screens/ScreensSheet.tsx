@@ -4,6 +4,7 @@ import { readerLocale, useT } from '../../../shared/i18n';
 import { Button, ErrorNote, Icon, Note, Sheet } from '../../../shared/ui';
 import { ConnectScreenSheet, RemoveScreenSheet } from '../../../shared/tv/ConnectScreenSheet';
 import { ScreenGuideSheet } from '../../../shared/tv/ScreenGuide';
+import { ThroughSheet } from '../../../shared/tv/ThroughSheet';
 
 type ShopScreensView = components['schemas']['ShopScreensView'];
 type ShopScreenView = components['schemas']['ShopScreenView'];
@@ -32,6 +33,9 @@ export function ScreensSheet({ open, onClose, sbg, asked = null, onAsked }: { op
   /** The sheet that connects one: with the code the phone's camera read, or none yet. */
   const [connecting, setConnecting] = useState<{ code: string | null } | null>(null);
   const [removing, setRemoving] = useState<ShopScreenView | null>(null);
+  /** 2026-12-25 — the screen whose ticks are open: what it says the moment it happens. And the one just saved, said once. */
+  const [through, setThrough] = useState<ShopScreenView | null>(null);
+  const [throughSaved, setThroughSaved] = useState<string | null>(null);
   const [learning, setLearning] = useState(false);
 
   const load = useCallback(async () => {
@@ -50,6 +54,7 @@ export function ScreensSheet({ open, onClose, sbg, asked = null, onAsked }: { op
     if (!asked || !open) return;
     setLearning(false);
     setRemoving(null);
+    setThrough(null);
     setConnecting({ code: asked.code });
     onAsked?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,6 +72,23 @@ export function ScreensSheet({ open, onClose, sbg, asked = null, onAsked }: { op
         onClose={() => setRemoving(null)}
         onDone={() => {
           setRemoving(null);
+          void load();
+        }}
+      />
+    );
+  }
+  if (through && view) {
+    return (
+      <ThroughSheet
+        name={through.name}
+        offered={view.offered ?? []}
+        topics={through.topics ?? []}
+        sound={through.sound !== false}
+        save={(next) => api.setScreenThrough(through.screenId, next)}
+        onClose={() => setThrough(null)}
+        onDone={() => {
+          setThroughSaved(through.name);
+          setThrough(null);
           void load();
         }}
       />
@@ -99,6 +121,7 @@ export function ScreensSheet({ open, onClose, sbg, asked = null, onAsked }: { op
       {error ? <ErrorNote error={error} onRetry={() => void load()} /> : null}
       {view ? (
         <>
+          {throughSaved ? <Note tone="ok" icon="check" title={t('screens.through.saved', { name: throughSaved })} /> : null}
           {full ? <Note tone="info" icon="info" title={fullNote} /> : null}
           {!full ? (
             <Button icon="tv" chevron={false} onClick={() => setConnecting({ code: null })}>
@@ -127,7 +150,12 @@ export function ScreensSheet({ open, onClose, sbg, asked = null, onAsked }: { op
                       <span class="row__s">{t('screens.seenLine', { when: whenOf(s.lastSeenAt) })}</span>
                     ) : null}
                   </span>
-                  <span class="row__end">
+                  <span class="row__end linkcol">
+                    {view.offered?.length ? (
+                      <Button variant="link" icon="bell" full={false} aria-label={t('screens.through.aria', { name: s.name })} onClick={() => setThrough(s)}>
+                        {t('notify.title')}
+                      </Button>
+                    ) : null}
                     <Button variant="link" icon="trash" full={false} aria-label={t('screens.removeAria', { name: s.name })} onClick={() => setRemoving(s)}>
                       {t('screens.remove')}
                     </Button>

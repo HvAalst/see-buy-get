@@ -52,10 +52,13 @@ export class TvController {
     return { state: this.tv.waits(mark) ? 'waiting' : 'gone' };
   }
 
-  /** The board of a business's screen, for its key. */
+  /**
+   * The board of a business's screen, for its key. 2026-12-25 — read every ten seconds, no longer twice a minute: what comes through
+   * on it (screen-notices.ts) is of use the moment it happens, and a notice somebody chose to show should be up when they look up.
+   */
   @Public()
   @UseGuards(RateLimitGuard)
-  @RateLimit(900, QUARTER_HOUR)
+  @RateLimit(1800, QUARTER_HOUR)
   @HttpCode(200)
   @Post('board')
   board(@Body() dto: ScreenKeyDto): BusinessBoardView {

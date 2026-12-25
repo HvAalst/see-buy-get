@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { HubCutOffsView } from './pudo.types';
+import { SCREEN_TOPIC_IDS, type ScreenTopicId } from './screen-notices';
+import { ScreenNoticeView } from './tv.types';
 
 /*
  * 2026-12-09 — A HUB'S WALL SCREEN, PAIRED ONCE (weakness A2; the owner: "go ahead"). What the hub's owner and supervisors read of
@@ -19,6 +21,9 @@ export class WallScreenView {
   @ApiPropertyOptional() removedBy?: string;
   /** When it last opened the wall board. */
   @ApiPropertyOptional() lastSeenAt?: string;
+  /** 2026-12-25 — what comes through on it (screen-notices.ts): the topics ticked, and whether a new one comes with a sound. */
+  @ApiProperty({ enum: SCREEN_TOPIC_IDS, isArray: true }) topics: ScreenTopicId[];
+  sound: boolean;
 }
 
 /** The hub's wall screens: those paired now first, then those taken off (its history), and how many it may have at once. */
@@ -33,6 +38,8 @@ export class WallScreensView {
    * hub's quiet hour at night, found by itself (the default).
    */
   @ApiPropertyOptional() reloadHour?: number;
+  /** 2026-12-25 — the topics a hub's screen can be told to say, in the tick list's order. */
+  @ApiProperty({ enum: SCREEN_TOPIC_IDS, isArray: true }) offered: ScreenTopicId[];
 }
 
 /** 2026-12-10 — the hour a hub's wall screens take a new version of the app (0–23 on the hub's clock); left out: found by itself. */
@@ -93,4 +100,9 @@ export class WallBoardView {
   @ApiPropertyOptional({ type: HubCutOffsView }) cutOffs?: HubCutOffsView;
   @ApiPropertyOptional({ type: [WallLateView] }) late?: WallLateView[];
   @ApiPropertyOptional() coming?: number;
+  /** 2026-12-25 — what comes through on this screen now, newest first; and whether a new line comes with a sound. Nothing while the hub is closed. */
+  @ApiPropertyOptional({ type: [ScreenNoticeView] }) notices?: ScreenNoticeView[];
+  @ApiPropertyOptional() sound?: boolean;
+  /** 2026-12-25 — the server's moment of this read, on an open board: what a screen with a wrong clock counts a line's age from. */
+  @ApiPropertyOptional() now?: string;
 }

@@ -4,6 +4,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
+import { TOPIC_WORDS } from '../../shared/tv/notices';
 import { tellScreens } from '../../shared/useLiveTick';
 import type { Result, SbgError } from '../../lib/sbg';
 import './english';
@@ -13,7 +14,7 @@ import { PrintScreen } from './screens/PrintScreen';
 import { PeopleSheet } from '../agent/screens/PeopleSheet';
 import type { PeopleApi, StaffRow } from '../agent/people';
 import { tagsOfBatch, TAGS_AT_ONCE } from './print';
-import { boardReadOfWall, byWhom, keepWallScreen, wallPageOf, wallScreenKept, type WallBoardView, type WallScreenApi, type WallScreensView } from './wallScreen';
+import { boardReadOfWall, byWhom, keepWallScreen, wallPageOf, wallScreenKept, type WallBoardView, type WallScreenApi, type WallScreensView, type WallScreenView } from './wallScreen';
 
 /*
  * 2026-12-09 — A WALL SCREEN PAIRED ONCE, TAPPED THROUGH (weakness A2). The screen on the wall shows the board with the key it
@@ -218,6 +219,36 @@ describe('the screen on the wall, tapped through', () => {
     expect(server.calls.filter((c) => c.startsWith('board')).length).toBe(reads + 1);
   });
 
+  it('says what the hub ticked for it the moment it happens, under the board — and reads again when the hub’s bell moves (2026-12-25)', async () => {
+    keepWallScreen(KEY);
+    const now = Date.now();
+    const server = wallServer({ ...BOARD, now: new Date(now).toISOString(), sound: false, notices: [{ id: 'n1', topic: 'cut_off', at: new Date(now - 3_000).toISOString(), count: 1 }] });
+    const live = liveServer();
+    await act(async () => render(<PairedWall api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={live.fetchFn} onOff={() => undefined} />, host));
+    await settle();
+    const band = host.querySelector('[data-screen-notices]');
+    expect(band?.querySelector('[data-notice-large] .tvnote__words')?.textContent).toBe(t('screens.topic.cut_off'));
+    expect(band?.querySelector('[data-notice-large] .tvnote__sub')?.textContent).toBe(t('screens.notice.seeApp'));
+    expect(band?.nextElementSibling?.className).toBe('wall__foot');
+    // Still nothing to tap on the wall.
+    expect(host.querySelectorAll('button')).toHaveLength(0);
+    // A notice arriving, or one read in the app: the hub's bell says so, and the wall reads again.
+    const reads = server.calls.filter((c) => c.startsWith('board')).length;
+    await act(async () => live.tell(['bell']));
+    await act(async () => void (await new Promise((done) => setTimeout(done, 1_200))));
+    await settle();
+    expect(server.calls.filter((c) => c.startsWith('board')).length).toBe(reads + 1);
+  });
+
+  it('a board with nothing to say has no band', async () => {
+    keepWallScreen(KEY);
+    const server = wallServer({ ...BOARD, sound: true, notices: [] });
+    await act(async () => render(<PairedWall api={server.api} liveUrl="https://hub.test/v1/sbg/live" liveFetch={liveServer().fetchFn} onOff={() => undefined} />, host));
+    await settle();
+    expect(host.textContent).toContain(t('mdp.wall.title', { hub: 'Juja Hub' }));
+    expect(host.querySelector('[data-screen-notices]')).toBeNull();
+  });
+
   it('taken off by the hub: its live view ends, its key is refused and forgotten, and it goes back to where a screen is connected', async () => {
     keepWallScreen(KEY);
     const server = wallServer();
@@ -248,9 +279,10 @@ describe('the screen on the wall, tapped through', () => {
 });
 
 /** A stand-in server for the owner's "Wall screens", as the Hub app's client calls it. */
-function screensServer(start: WallScreensView) {
+function screensServer(start: Omit<WallScreensView, 'offered'>) {
   const calls: string[] = [];
-  let view = start;
+  // 2026-12-25 — what a wall screen can be told to say the moment it happens: the hub's own list, as the server gives it.
+  let view: WallScreensView = { ...start, offered: [...HUB_TOPICS] };
   const client = {
     GET: async (path: string) => {
       calls.push(`GET ${path}`);
@@ -260,7 +292,7 @@ function screensServer(start: WallScreensView) {
       if (path === '/v1/sbg/hub/wall-screens') {
         calls.push(`connect ${init.body?.code} ${init.body?.name}`);
         if (init.body?.code !== CODE) return { data: undefined, error: { code: 'NOT_FOUND', title: '', status: 404, detail: 'That code is no longer on a screen.' }, response: new Response(null, { status: 404 }) };
-        const made = { screenId: 'wsc_new', name: init.body?.name ?? '', pairedAt: '2026-12-09T10:00:00.000Z', pairedBy: 'the owner' };
+        const made = { screenId: 'wsc_new', name: init.body?.name ?? '', pairedAt: '2026-12-09T10:00:00.000Z', pairedBy: 'the owner', topics: [...HUB_FIRST], sound: true };
         view = { ...view, paired: view.paired + 1, items: [...view.items, made] };
         return { data: made, error: undefined, response: new Response(null, { status: 201 }) };
       }
@@ -270,8 +302,15 @@ function screensServer(start: WallScreensView) {
       return { data: view.items.find((s) => s.screenId === id), error: undefined, response: new Response(null, { status: 201 }) };
     },
     // 2026-12-10 — the hour its wall screens take a new version: an hour kept, or none.
-    PUT: async (path: string, init: { body?: { hour?: number } }) => {
+    PUT: async (path: string, init: { body?: { hour?: number; topics?: WallScreenView['topics']; sound?: boolean }; params?: { path?: { screenId?: string } } }) => {
       calls.push(`PUT ${path} ${JSON.stringify(init.body ?? {})}`);
+      // 2026-12-25 — what one screen says the moment it happens: its ticks and its sound, kept on that screen alone.
+      if (path.endsWith('/through')) {
+        const id = init.params?.path?.screenId;
+        if (id === 'wsc_refused') return { data: undefined, error: { code: 'INVALID_STATE', title: '', status: 409, detail: 'That screen was taken off.' }, response: new Response(null, { status: 409 }) };
+        view = { ...view, items: view.items.map((s) => (s.screenId === id ? { ...s, topics: init.body?.topics ?? s.topics, sound: init.body?.sound ?? s.sound } : s)) };
+        return { data: view.items.find((s) => s.screenId === id), error: undefined, response: new Response(null, { status: 200 }) };
+      }
       const { reloadHour: _gone, ...rest } = view;
       view = init.body?.hour === undefined ? rest : { ...rest, reloadHour: init.body.hour };
       return { data: view, error: undefined, response: new Response(null, { status: 200 }) };
@@ -280,7 +319,9 @@ function screensServer(start: WallScreensView) {
   return { sbg: { request: (fn: (c: typeof client) => Promise<unknown>) => fn(client) } as never, calls };
 }
 
-const screen = (n: number, over: Record<string, unknown> = {}) => ({ screenId: `wsc_${n}`, name: `Wall ${n}`, pairedAt: '2026-12-09T08:00:00.000Z', pairedBy: 'the owner', ...over });
+const HUB_TOPICS = ['cut_off', 'sort_first', 'box_coming', 'arrivals', 'bags', 'message'] as const;
+const HUB_FIRST = ['cut_off', 'sort_first', 'box_coming', 'arrivals'] as const;
+const screen = (n: number, over: Partial<WallScreenView> = {}): WallScreenView => ({ screenId: `wsc_${n}`, name: `Wall ${n}`, pairedAt: '2026-12-09T08:00:00.000Z', pairedBy: 'the owner', topics: [...HUB_FIRST], sound: true, ...over });
 
 describe('its owner’s wall screens, tapped through', () => {
   let host: HTMLElement;
@@ -397,6 +438,64 @@ describe('its owner’s wall screens, tapped through', () => {
     await act(async () => tellScreens(['people']));
     await settle();
     expect(calls.filter((c) => c.startsWith('GET')).length).toBe(reads + 1);
+  });
+});
+
+describe('what one wall screen says the moment it happens (2026-12-25)', () => {
+  let host: HTMLElement;
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+  });
+  afterEach(async () => {
+    await act(async () => render(null, host));
+    host.remove();
+  });
+  const ticks = () => [...document.body.querySelectorAll<HTMLInputElement>('.through input[type="checkbox"]')];
+  const turn = async (box: HTMLInputElement) => {
+    await act(async () => {
+      box.checked = !box.checked;
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  };
+  const linkOf = (name: string) => host.querySelector(`button[aria-label="${t('screens.through.aria', { name })}"]`);
+
+  it('opens that screen’s own ticks from the hub’s list, in the words the wall then says, and sends what was chosen', async () => {
+    const { sbg, calls } = screensServer({ items: [screen(1, { name: 'Loading dock' }), screen(2, { name: 'Gate', topics: ['message'], sound: false })], paired: 2, most: 5 });
+    await act(async () => render(<WallScreensCard sbg={sbg} />, host));
+    await settle();
+    expect(linkOf('Loading dock')?.textContent).toBe(t('notify.title'));
+    expect(linkOf('Loading dock')?.querySelectorAll('svg')).toHaveLength(1);
+    await tap(linkOf('Loading dock'));
+    expect(document.body.textContent).toContain(t('screens.through.title', { name: 'Loading dock' }));
+    expect([...document.body.querySelectorAll('.through .checkline')].map((l) => l.textContent)).toEqual([...HUB_TOPICS.map((id) => t(TOPIC_WORDS[id])), t('screens.through.sound')]);
+    expect(ticks().map((b) => b.checked)).toEqual([true, true, true, true, false, false, true]);
+    await turn(ticks()[0]);
+    await turn(ticks()[4]);
+    expect(calls.filter((c) => c.startsWith('PUT'))).toEqual([]);
+    await tap(withText(document.body, 'button', t('common.save')));
+    await settle();
+    expect(calls.filter((c) => c.startsWith('PUT'))).toEqual(['PUT /v1/sbg/hub/wall-screens/{screenId}/through {"topics":["sort_first","box_coming","arrivals","bags"],"sound":true}']);
+    expect(host.textContent).toContain(t('screens.through.saved', { name: 'Loading dock' }));
+    expect(document.body.querySelector('.through')).toBeNull();
+    // The other screen keeps its own.
+    await tap(linkOf('Gate'));
+    expect(ticks().map((b) => b.checked)).toEqual([false, false, false, false, false, true, false]);
+  });
+
+  it('a refusal is said in the server’s words and the sheet stays; a screen taken off offers no ticks', async () => {
+    const { sbg } = screensServer({ items: [{ ...screen(1), screenId: 'wsc_refused', name: 'Dock' }, screen(2, { name: 'Old', removedAt: '2026-12-09T11:00:00.000Z', removedBy: 'Otieno' })], paired: 1, most: 5 });
+    await act(async () => render(<WallScreensCard sbg={sbg} />, host));
+    await settle();
+    expect(linkOf('Old')).toBeNull();
+    await tap(linkOf('Dock'));
+    await turn(ticks()[5]);
+    await tap(withText(document.body, 'button', t('common.save')));
+    await settle();
+    expect(document.body.textContent).toContain('That screen was taken off.');
+    expect(document.body.textContent).toContain(t('screens.through.title', { name: 'Dock' }));
+    expect(host.textContent).not.toContain(t('screens.through.saved', { name: 'Dock' }));
   });
 });
 

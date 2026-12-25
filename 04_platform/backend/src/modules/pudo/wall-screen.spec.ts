@@ -257,6 +257,10 @@ describe('a hub’s wall screen, paired once', () => {
       cutOffs: { mdpId: 'mdp_juja', required: false, missing: false, stops: [] },
       late: [{ kind: 'driver', bag: 'BAG-9', since: '2026-12-09T08:00:00.000Z', to: 'Nakuru' }],
       coming: 2,
+      // 2026-12-25 — what comes through on it (screen-through.spec.ts): nothing here, where no bell is read; its sound on.
+      notices: [],
+      sound: true,
+      now: expect.any(String),
     });
     expect(JSON.stringify(board)).not.toMatch(/P-SECRET|P-HELD|Achieng/);
     // Another hub's screen, or a sign-in that is not a wall screen, reads no hub's board.

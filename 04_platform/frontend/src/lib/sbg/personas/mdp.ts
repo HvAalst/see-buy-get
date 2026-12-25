@@ -2,6 +2,9 @@ import type { SbgClient } from '../client';
 import type { components } from '../schema';
 import { createMediaApi } from './media';
 
+/** 2026-12-25 — a thing a wall screen can be told to say the moment it happens (backend screen-notices.ts). */
+type WallTopic = NonNullable<components['schemas']['ScreenThroughDto']['topics']>[number];
+
 /**
  * MDP persona facade — the ONLY operations the sort-hub app can name. The floor loop from
  * Compendium Ch 17: drop a bag (empty it), sort each parcel (the system answers WHICH bag),
@@ -276,6 +279,8 @@ export function createMdpApi(sbg: SbgClient) {
     connectWallScreen: (code: string, name: string) => sbg.request((c) => c.POST('/v1/sbg/hub/wall-screens', { body: { code, name } })),
     /** …and one taken off: its board and live view end at once. */
     removeWallScreen: (screenId: string) => sbg.request((c) => c.POST('/v1/sbg/hub/wall-screens/{screenId}/remove', { params: { path: { screenId } } })),
+    /** 2026-12-25 — what one wall screen says the moment it happens: the ticked topics of the hub's bell, and its sound. */
+    setWallThrough: (screenId: string, body: { topics: WallTopic[]; sound: boolean }) => sbg.request((c) => c.PUT('/v1/sbg/hub/wall-screens/{screenId}/through', { params: { path: { screenId } }, body })),
     /** 2026-12-10 — the hour of its clock its wall screens take a new version, set by its owner; null: the quiet hour, found by itself. */
     setWallReloadHour: (hour: number | null) => sbg.request((c) => c.PUT('/v1/sbg/hub/wall-screens/reload-hour', { body: hour === null ? {} : { hour } })),
     /** 2026-12-03 — a new tag for a bag at this hub: the one printed before stops working. */

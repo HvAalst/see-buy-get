@@ -114,7 +114,12 @@ describe('loadInbox', () => {
   it('narrows items + unread', async () => {
     const item = { id: '1', kind: 'parcel_ready', title: 't', body: 'b', createdAt: '2026-08-02T12:00:00Z' };
     const api = fakeApi({ inbox: (() => Promise.resolve(ok({ items: [item], unread: 1 }))) as unknown as NotificationsApi['inbox'] });
-    expect(await loadInbox(api)).toEqual({ items: [item], unread: 1, total: 1 }); // a server from before pages: the total is what it sent
+    expect(await loadInbox(api)).toEqual({ items: [item], unread: 1, total: 1, screens: 0 }); // a server from before pages: the total is what it sent
+  });
+
+  it('says how many screens are connected, as the server counted them: the bell offers "Show on the screen" only then', async () => {
+    const api = fakeApi({ inbox: (() => Promise.resolve(ok({ items: [], unread: 0, total: 0, screens: 2 }))) as unknown as NotificationsApi['inbox'] });
+    expect((await loadInbox(api))?.screens).toBe(2);
   });
 
   it('returns null when the fetch fails (centre shows a retry, not a crash)', async () => {
@@ -126,7 +131,7 @@ describe('loadInbox', () => {
 
   it('defaults missing fields to an empty inbox', async () => {
     const api = fakeApi({ inbox: (() => Promise.resolve(ok({}))) as unknown as NotificationsApi['inbox'] });
-    expect(await loadInbox(api)).toEqual({ items: [], unread: 0, total: 0 });
+    expect(await loadInbox(api)).toEqual({ items: [], unread: 0, total: 0, screens: 0 });
   });
 });
 
@@ -248,7 +253,7 @@ describe('loadInbox — by page and searched (2026-11-29)', () => {
       return Promise.resolve({ data: { items: [], unread: 2, total: 73 }, error: null, status: 200 });
     }) as unknown as NotificationsApi['inbox'];
     const api = { inbox } as unknown as NotificationsApi;
-    expect(await loadInbox(api, { q: '  FRT-012 ', offset: 50 })).toEqual({ items: [], unread: 2, total: 73 });
+    expect(await loadInbox(api, { q: '  FRT-012 ', offset: 50 })).toEqual({ items: [], unread: 2, total: 73, screens: 0 });
     expect(await loadInbox(api)).toMatchObject({ total: 73 });
     expect(asked).toEqual([{ q: 'FRT-012', offset: '50' }, {}]);
   });

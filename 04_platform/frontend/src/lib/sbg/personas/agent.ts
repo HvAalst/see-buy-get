@@ -1,6 +1,10 @@
 import type { SbgClient } from '../client';
+import type { components } from '../schema';
 import { createMediaApi } from './media';
 import { createFiscalApi } from './fiscal';
+
+/** 2026-12-25 — a thing a shop's screen can be told to say the moment it happens (backend screen-notices.ts). */
+type ShopTopic = NonNullable<components['schemas']['ScreenThroughDto']['topics']>[number];
 
 /**
  * 2026-12-15 (E2) — whether this shop may take money out of its balance now, how much, to which number, and its latest take-out.
@@ -240,6 +244,8 @@ export function createAgentApi(sbg: SbgClient) {
     connectScreen: (code: string, name: string) => sbg.request((c) => c.POST('/v1/sbg/shop/screens', { body: { code, name } })),
     /** …and one taken off: its board is gone at its next reading. */
     removeScreen: (screenId: string) => sbg.request((c) => c.POST('/v1/sbg/shop/screens/{screenId}/remove', { params: { path: { screenId } } })),
+    /** 2026-12-25 — what one of the shop's screens says the moment it happens: the ticked topics of its bell, and its sound. */
+    setScreenThrough: (screenId: string, body: { topics: ShopTopic[]; sound: boolean }) => sbg.request((c) => c.PUT('/v1/sbg/shop/screens/{screenId}/through', { params: { path: { screenId } }, body })),
 
     /** REP2 — rate a driver this shop just handed to / received from (stars + specific issue flags). Gated
      *  server-side on the real interaction. */

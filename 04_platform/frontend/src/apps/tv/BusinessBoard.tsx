@@ -1,13 +1,14 @@
 import { countryNameIn } from '../../shared/documents/documents';
 import { getLocale, readerLocale, useT } from '../../shared/i18n';
 import { FullScreen } from '../../shared/tv/FullScreen';
+import { NoticeBand } from '../../shared/tv/NoticeBand';
 import { Icon } from '../../shared/ui';
 import { useWakeLock } from '../../shared/wakeLock';
 import type { BusinessBoardRow, BusinessBoardSide, BusinessBoardView, TvApi } from './api';
 import { READ_MS, restShift, sideEmpty, STATE_ICON, timeIn, whenOf } from './board';
 import { Tile, useBoardRead, useMoment, useNightReload, usePages, type Read } from './boardParts';
 
-/** A business's board, read every half minute (boardParts.tsx). */
+/** A business's board, read every ten seconds (boardParts.tsx). */
 export function useBusinessBoard(api: TvApi, key: string, onOff: () => void): { read: Read<BusinessBoardView> | null; stale: boolean } {
   return useBoardRead(api.board, key, READ_MS, onOff);
 }
@@ -52,6 +53,8 @@ export function BusinessBoard({ api, boardKey, onOff }: { api: TvApi; boardKey: 
           <Side key={s.key} title={s.title} empty={s.empty} side={s.side} clock={board.clock} here={board.placeName} />
         ))}
       </div>
+      {/* 2026-12-25 — what the business ticked for this screen, said the moment it happens; nothing where nothing is new. */}
+      <NoticeBand notices={board.notices} sound={board.sound} ahead={read?.ahead ?? 0} timeOf={(iso) => timeIn(iso, locale, board.clock)} />
       <footer class="tvb__foot">
         <p class={stale ? 'tvb__read tvb__read--stale' : 'tvb__read'} role="status">
           {stale ? <Icon name="offline" size={24} /> : null}

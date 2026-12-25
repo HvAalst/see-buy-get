@@ -9,7 +9,7 @@ import { useLiveTick } from '../useLiveTick';
 import { whenLine, type InboxItem } from '../push';
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
-import { Note } from './ErrorNote';
+import { Note, refusalSentence } from './ErrorNote';
 import { Sheet } from './Sheet';
 import { SearchInput } from './SearchInput';
 
@@ -270,6 +270,21 @@ export function NotificationBell({ api, shared, act }: NotificationBellProps & {
   // The notices opened in full, by id: kept by the sheet, so marking one read from its row leaves it as it was.
   const [opened, setOpened] = useState<string[]>([]);
   const push = usePush(api);
+  // 2026-12-25 — what was said about a notice put on the party's screens, or taken off them, by its id (ScreenSaid).
+  const [onScreen, setOnScreen] = useState<Record<string, ScreenSaid>>({});
+  const say = (id: string, said: ScreenSaid) => setOnScreen((all) => ({ ...all, [id]: said }));
+  const show = async (id: string) => {
+    say(id, { busy: true });
+    const r = await push.showOnScreen(id);
+    say(id, r.error ? { problem: refusalSentence(r.error) } : { minutes: r.minutes ?? 0 });
+  };
+  const takeOff = async (id: string) => {
+    say(id, { busy: true });
+    const r = await push.takeOffScreen(id);
+    say(id, r.error ? { problem: refusalSentence(r.error) } : { off: true });
+  };
+  // Offered only where the party has a screen connected, and to whoever may do things in a shared inbox.
+  const mayShow = push.screens > 0 && canMark;
   // ONE LIVE VIEW: in an app that listens (a fleet office), a notice arriving or read elsewhere moves the badge now.
   const bellTick = useLiveTick(BELL_ONLY);
   useEffect(() => {
@@ -347,6 +362,7 @@ export function NotificationBell({ api, shared, act }: NotificationBellProps & {
                   open={opened.includes(it.id)}
                   onToggle={() => setOpened((ids) => (ids.includes(it.id) ? ids.filter((x) => x !== it.id) : [...ids, it.id]))}
                   onRead={canMark ? () => void push.markRead(it.id) : undefined}
+                  screen={mayShow ? { said: onScreen[it.id], show: () => void show(it.id), takeOff: () => void takeOff(it.id) } : undefined}
                   act={act}
                   onActed={() => setOpen(false)}
                 />
@@ -413,6 +429,19 @@ function PushControls({ push }: { push: ReturnType<typeof usePush> }) {
   );
 }
 
+/**
+ * 2026-12-25 — A NOTICE AND THE PARTY'S SCREENS (the owner: "I like your ideas and you can build them for tv"): what was last said
+ * about showing this one — it is up for so many minutes, it was taken off, or why it could not be shown.
+ */
+export interface ScreenSaid {
+  busy?: boolean;
+  /** Up, for this many minutes. */
+  minutes?: number;
+  /** Taken back off. */
+  off?: boolean;
+  problem?: string;
+}
+
 export interface NotificationRowProps {
   item: InboxItem;
   /** Opened in full. */
@@ -423,6 +452,11 @@ export interface NotificationRowProps {
   act?: NoticeAct;
   /** Something was done about it: the bell closes. */
   onActed?: () => void;
+  /**
+   * 2026-12-25 — the party has a screen connected: this notice's title can be put on it for some minutes, and taken back off.
+   * Absent where there is no screen, or for somebody who only reads a shared inbox.
+   */
+  screen?: { said?: ScreenSaid; show: () => void; takeOff: () => void };
 }
 
 /**
@@ -440,7 +474,7 @@ export interface NotificationRowProps {
  * row says where it goes ("Reply ›", "Open ›"). A notice with nowhere to go opens in full on a tap, as before; one with
  * a place and more to say than two lines hold offers "Show all" under it, so nothing it says is out of reach.
  */
-export function NotificationRow({ item, open, onToggle, onRead, act, onActed }: NotificationRowProps) {
+export function NotificationRow({ item, open, onToggle, onRead, act, onActed, screen }: NotificationRowProps) {
   const t = useT();
   const unread = !item.readAt;
   const action = noticeAction(item, act, t);
@@ -500,7 +534,7 @@ export function NotificationRow({ item, open, onToggle, onRead, act, onActed }: 
           {inner}
         </button>
       )}
-      {markRead || (action && long) ? (
+      {markRead || (action && long) || screen ? (
         <div class="nitem__acts">
           {action && long ? (
             <button
@@ -520,7 +554,27 @@ export function NotificationRow({ item, open, onToggle, onRead, act, onActed }: 
               {t('notify.markRead')}
             </button>
           ) : null}
+          {/* One tap puts its title on the party's screens; while it is up, the same place takes it back off. */}
+          {screen ? (
+            screen.said?.minutes ? (
+              <button type="button" class="nitem__act" aria-label={`${t('notify.takeOffScreen')}: ${item.title}`} onClick={screen.takeOff}>
+                <Icon name="tv" size={18} />
+                {t('notify.takeOffScreen')}
+              </button>
+            ) : (
+              <button type="button" class="nitem__act" disabled={screen.said?.busy} aria-label={`${t('notify.showOnScreen')}: ${item.title}`} onClick={screen.show}>
+                <Icon name="tv" size={18} />
+                {t('notify.showOnScreen')}
+              </button>
+            )
+          ) : null}
         </div>
+      ) : null}
+      {screen?.said && !screen.said.busy ? (
+        <p class={screen.said.problem ? 'nitem__said nitem__said--no' : 'nitem__said'} role="status">
+          <Icon name={screen.said.problem ? 'warning' : screen.said.off ? 'check' : 'tv'} size={16} />
+          <span>{screen.said.problem ?? (screen.said.off ? t('notify.offScreen') : t('notify.shownOnScreen', { minutes: screen.said.minutes ?? 0 }))}</span>
+        </p>
       ) : null}
     </li>
   );

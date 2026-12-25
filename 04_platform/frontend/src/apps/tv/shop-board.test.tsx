@@ -247,6 +247,24 @@ describe('what comes in and what waits to leave', () => {
   });
 });
 
+describe('what the shop ticked for this screen (2026-12-25)', () => {
+  it('a new line is said large between the lists and the foot, in the topic’s words alone; none, and there is no band', async () => {
+    const s = await show(view({ notices: [{ id: 'n1', topic: 'bus', at: '2026-12-24T11:59:57.000Z', count: 1 }], sound: false }));
+    const band = host.querySelector('[data-screen-notices]');
+    expect(band?.querySelector('[data-notice-large] .tvnote__words')?.textContent).toBe(t('screens.topic.bus'));
+    expect(band?.querySelector('[data-notice-large] .tvnote__count')).toBeNull();
+    expect(band?.previousElementSibling?.className).toContain('tvb__sides');
+    expect(band?.nextElementSibling?.className).toBe('tvb__foot');
+    // A line somebody chose to show says its own words.
+    s.state.board = view({ now: '2026-12-24T12:00:05.000Z', notices: [{ id: 'hand:n7:1', words: 'The shelf is full', at: '2026-12-24T12:00:04.000Z', count: 1 }], sound: false });
+    await pass(SHOP_READ_MS);
+    expect(said('[data-notice-large] .tvnote__words')).toEqual(['The shelf is full']);
+    s.state.board = view({ now: '2026-12-24T12:00:10.000Z', notices: [], sound: false });
+    await pass(SHOP_READ_MS);
+    expect(host.querySelector('[data-screen-notices]')).toBeNull();
+  });
+});
+
 describe('by itself', () => {
   it('reads again every few seconds, so the place in hand is there while it is still held', async () => {
     const s = await show(view());

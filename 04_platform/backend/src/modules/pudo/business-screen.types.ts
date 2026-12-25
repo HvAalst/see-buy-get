@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
-import { ConnectScreenDto } from './tv.types';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { SCREEN_TOPIC_IDS, type ScreenTopicId } from './screen-notices';
+import { ConnectScreenDto, ScreenNoticeView } from './tv.types';
 
 /*
  * 2026-12-24 — A BUSINESS'S SCREENS (the owner: "yes pls, build it"): a television at its dock or in its office that shows, by
@@ -31,6 +32,9 @@ export class BusinessScreenView {
   on: boolean;
   @ApiPropertyOptional() removedAt?: string;
   @ApiPropertyOptional() removedBy?: string;
+  /** 2026-12-25 — what comes through on it (screen-notices.ts): the topics ticked, and whether a new one comes with a sound. */
+  @ApiProperty({ enum: SCREEN_TOPIC_IDS, isArray: true }) topics: ScreenTopicId[];
+  sound: boolean;
 }
 
 /** One of the places a screen may be told to show: its own delivery places. */
@@ -45,6 +49,8 @@ export class BusinessScreensView {
   connected: number;
   most: number;
   @ApiProperty({ type: [BusinessScreenPlace] }) places: BusinessScreenPlace[];
+  /** 2026-12-25 — the topics a business's screen can be told to say, in the tick list's order. */
+  @ApiProperty({ enum: SCREEN_TOPIC_IDS, isArray: true }) offered: ScreenTopicId[];
 }
 
 export class ConnectBusinessScreenDto extends ConnectScreenDto {
@@ -57,6 +63,9 @@ export class ChangeBusinessScreenDto {
   @IsOptional() @IsString() @MinLength(2) @MaxLength(40) name?: string;
   @ApiPropertyOptional({ enum: SCREEN_SHOWS }) @IsOptional() @IsIn(SCREEN_SHOWS) shows?: ScreenShows;
   @IsOptional() @IsString() @MaxLength(60) siteId?: string;
+  /** 2026-12-25 — what comes through on it: the topics ticked, and whether a new one comes with a sound (screen-notices.ts). */
+  @ApiPropertyOptional({ enum: SCREEN_TOPIC_IDS, isArray: true }) @IsOptional() @IsArray() @ArrayMaxSize(40) @IsIn(SCREEN_TOPIC_IDS, { each: true }) topics?: ScreenTopicId[];
+  @IsOptional() @IsBoolean() sound?: boolean;
 }
 
 /** The screen's key, from its own keeping: in the body, so it is in no address and no log. */
@@ -115,4 +124,7 @@ export class BusinessBoardView {
   @ApiPropertyOptional() clock?: string;
   @ApiPropertyOptional({ type: BusinessBoardSide }) in?: BusinessBoardSide;
   @ApiPropertyOptional({ type: BusinessBoardSide }) out?: BusinessBoardSide;
+  /** 2026-12-25 — what comes through on this screen now, newest first; and whether a new line comes with a sound. */
+  @ApiProperty({ type: [ScreenNoticeView] }) notices: ScreenNoticeView[];
+  sound: boolean;
 }

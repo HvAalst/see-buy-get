@@ -1190,6 +1190,7 @@
 .nitem__act {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   min-height: var(--tap);
   padding: 0 12px;
   border-radius: var(--r-ctl);
@@ -1201,6 +1202,32 @@
 }
 .nitem__act:active {
   background: var(--bd-soft);
+}
+.nitem__act:disabled {
+  color: var(--tx3);
+}
+/*
+ * 2026-12-25 — what was said about a notice put on the party's screens: it is up for so many minutes, it was taken off, or why
+ * it could not be shown. Under the notice's buttons and in line with them, each with a sign of its own before the words.
+ */
+.nitem__said {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  padding-block: 0 8px;
+  padding-inline: 56px 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--tx2);
+}
+.nitem__said > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.nitem__said--no {
+  font-weight: 600;
+  color: var(--navy);
 }
 /*
  * 2026-11-02 — ONE TAP, AND IT OPENS (the owner: "we must reduce the tapping"): a notice with somewhere to go is itself

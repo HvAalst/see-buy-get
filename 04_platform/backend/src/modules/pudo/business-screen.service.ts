@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { EntityService } from '../../foundation/entity/entity.service';
 import type { Entity } from '../../foundation/entity/entity.types';
@@ -11,6 +11,8 @@ import { hubClockOf } from './hub-clock';
 import { InboundService } from './inbound.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
+import { ScreenNoticeService } from './screen-notice.service';
+import { topicsGiven, topicsOffered, topicsOn, type ScreenTopicId } from './screen-notices';
 import { Site, SiteService } from './site.service';
 import { keyFingerprint, screenNameOf, TvService } from './tv.service';
 
@@ -27,6 +29,9 @@ interface BusinessScreen {
   lastSeenAt?: string;
   removedAt?: string;
   removedBy?: string;
+  /** 2026-12-25 — the topics ticked for it (absent: nobody chose yet, the everyday ones), and its sound (absent: on). */
+  topics?: ScreenTopicId[];
+  sound?: boolean;
 }
 
 /** The most screens a business may have connected at once. */
@@ -57,6 +62,7 @@ export class BusinessScreenService {
     private readonly notes: ConsignmentNoteService,
     private readonly sites: SiteService,
     private readonly tv: TvService,
+    @Optional() private readonly through?: ScreenNoticeService,
   ) {}
 
   /** The business's screens: those connected now, newest first, then those taken off, newest first. */
@@ -69,7 +75,14 @@ export class BusinessScreenService {
       connected: here.length,
       most: BUSINESS_MOST_SCREENS,
       places: this.sites.list(entityId, 'delivery').map((s) => ({ siteId: s.siteId, name: s.name })),
+      offered: topicsOffered('business'),
     };
+  }
+
+  /** How many screens the business of this DID has connected now: none where it is no business. */
+  connectedOfDid(did: string): number {
+    const entity = this.entities.byDid(did);
+    return entity ? this.screensOf.of(entity.entityId).filter((s) => !s.removedAt).length : 0;
   }
 
   /** THE CODE ON A SCREEN, SCANNED ON THE PHONE: everything that can refuse first, then the code is spent and the screen is this business's. */
@@ -94,10 +107,12 @@ export class BusinessScreenService {
   }
 
   /** Another name, something else to show, or another place: the screen itself takes it over at its next reading. */
-  change(entityId: string, screenId: string, input: { name?: string; shows?: ScreenShows; siteId?: string }, now: number = Date.now()): BusinessScreenView {
+  change(entityId: string, screenId: string, input: { name?: string; shows?: ScreenShows; siteId?: string; topics?: readonly string[]; sound?: boolean }, now: number = Date.now()): BusinessScreenView {
     const screen = this.require(entityId, screenId);
     if (screen.removedAt) throw refused('INVALID_STATE', said('refuse.businessScreen.takenOff'));
-    const next: BusinessScreen = { ...screen };
+    // 2026-12-25 — what comes through on it (screen-notices.ts): a topic that is not a business's is refused before anything is kept.
+    const topics = input.topics === undefined ? undefined : topicsGiven('business', input.topics);
+    const next: BusinessScreen = { ...screen, ...(topics ? { topics } : {}), ...(input.sound === undefined ? {} : { sound: input.sound }) };
     if (input.name !== undefined) next.name = this.named(input.name);
     if (input.shows) next.shows = input.shows;
     if (input.siteId !== undefined) {
@@ -143,6 +158,8 @@ export class BusinessScreenService {
       ...(zone ? { clock: zone } : {}),
       ...(screen.shows !== 'out' ? { in: boardSideOf(this.comingIn(entity, place, c)) } : {}),
       ...(screen.shows !== 'in' ? { out: boardSideOf(this.goingOut(entity, place, c)) } : {}),
+      notices: this.through?.noticesFor('business', entity.did, screen.topics, now) ?? [],
+      sound: screen.sound !== false,
     };
   }
 
@@ -217,6 +234,8 @@ export class BusinessScreenService {
       on: !s.removedAt && at !== undefined && now - at < SCREEN_ON_MS,
       ...(s.removedAt ? { removedAt: s.removedAt } : {}),
       ...(s.removedBy ? { removedBy: s.removedBy } : {}),
+      topics: topicsOn('business', s.topics),
+      sound: s.sound !== false,
     };
   }
 }

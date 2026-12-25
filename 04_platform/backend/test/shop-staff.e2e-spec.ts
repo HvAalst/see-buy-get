@@ -437,6 +437,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         // 2026-12-09 — weakness A2: a supervisor pairs, lists and takes off the hub's wall screens (a clerk is refused by name
         // inside); the floor prints its bags' tags in one read
         'GET sbg/hub/wall-screens', 'POST sbg/hub/wall-screens', 'POST sbg/hub/wall-screens/:screenId/remove', 'GET sbg/mdps/:id/bag-tags',
+        // 2026-12-25 — what one wall screen says the moment it happens: a supervisor's too, as connecting one is.
+        'PUT sbg/hub/wall-screens/:screenId/through',
         // 2026-12-08 — hub plan part 7: its supervisors set the cut-off times and add and take out clerks (a clerk is refused by
         // name inside); who did how much is read by its owner and supervisors, and by each person for their own
         'PUT sbg/mdps/:id/cut-offs', 'GET sbg/hub/staff', 'POST sbg/hub/staff', 'POST sbg/hub/staff/:memberId/remove', 'GET sbg/mdps/:id/people-counts',
@@ -475,6 +477,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         'POST sbg/conversations/:id/voice', 'POST sbg/conversations/:id/read', 'POST sbg/conversations/:id/messages/:seq/report', 'POST sbg/conversations/:id/dispute-reports',
         // 2026-11-02 — a photo filed to the parcel a chat is about, as a voice note is sent: under the colleague's own name
         'POST sbg/conversations/:id/photos', 'GET sbg/conversations/:id/photos', 'GET sbg/conversations/:id/photos/:filingId',
+        // 2026-12-25 — one notice shown on the place's own screens, and taken back off: the wall is where the counter works.
+        'POST sbg/notifications/inbox/:id/show', 'DELETE sbg/notifications/inbox/:id/show',
         'GET sbg/notifications/inbox', 'POST sbg/notifications/inbox/:id/read', 'POST sbg/notifications/inbox/read-all', 'POST sbg/notifications/subscribe', 'DELETE sbg/notifications/subscribe', 'POST sbg/notifications/test',
         // 2026-10-25 — what a colleague at the counter agreed to is their own, read and agreed to under their own name
         'GET sbg/agreement/mine', 'POST sbg/agreement/mine',

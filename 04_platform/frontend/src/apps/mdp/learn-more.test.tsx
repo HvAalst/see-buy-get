@@ -92,9 +92,10 @@ describe('the step-through, as a part', () => {
 
 describe('wall screens: learn more', () => {
   const screens = (paired: number, most = 5): WallScreensView => ({
-    items: Array.from({ length: paired }, (_, i) => ({ screenId: `wsc_${i}`, name: `Wall ${i}`, pairedAt: '2026-12-09T08:00:00.000Z', pairedBy: 'the owner' })),
+    items: Array.from({ length: paired }, (_, i) => ({ screenId: `wsc_${i}`, name: `Wall ${i}`, pairedAt: '2026-12-09T08:00:00.000Z', pairedBy: 'the owner', topics: [], sound: true })),
     paired,
     most,
+    offered: [],
   });
 
   it('the card: no paragraph, "Learn more" beside "Connect a screen"; the example calls no server; the last step opens the real thing', async () => {

@@ -345,6 +345,10 @@ export function staffNoticesApi(client: TowerClient): NotificationsApi {
     inbox: (query = {}) => sbg.request<never>((raw) => raw.GET('/v1/sbg/operators/me/notices' as never, { params: { query } } as never) as never),
     markRead: (id) => sbg.request<never>((raw) => raw.POST(`/v1/sbg/operators/me/notices/${encodeURIComponent(id)}/read` as never, {} as never) as never),
     markAllRead: () => sbg.request<never>((raw) => raw.POST('/v1/sbg/operators/me/notices/read-all' as never, {} as never) as never),
+    // 2026-12-25 — staff have no screens: their bell says none are connected, so it never offers these; asked all the same, the
+    // server refuses them by name.
+    showOnScreen: createNotificationsApi(sbg).showOnScreen,
+    takeOffScreen: createNotificationsApi(sbg).takeOffScreen,
   };
 }
 

@@ -44899,6 +44899,84 @@
         ]
       }
     },
+    "/v1/sbg/notifications/inbox/{id}/show": {
+      "post": {
+        "operationId": "Notifications.show",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-sbg-words-country",
+            "in": "header",
+            "description": "The country whose review of the language the app reads its words in (two letters, like KE): its own words for a notice’s phrases are used.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-sbg-lang",
+            "in": "header",
+            "description": "The language the app speaks (en, sw, nl, am, bg): notices are said in it, where they are written in it; anything else is English.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenShownView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-25 — ONE NOTICE OF THE CALLER'S BELL, SHOWN ON THEIR OWN SCREENS for ten minutes (screen-notices.ts; the owner: \"I\nlike your ideas and you can build them for tv\"): its title, as the bell says it to them. A hub's, a shop's or a business's\npeople only, each on their own party's screens — its people at the counter too, since the wall is where they work. A viewer of\na business changes nothing and is refused by the member guard, as for marking a notice read; SeeBuyGet staff are refused by name.",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "delete": {
+        "operationId": "Notifications.hide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenShownView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-25 — AND TAKEN BACK OFF: whoever could show a notice takes it off their party's screens again, at once — a title shown\nby mistake need not stand before the room for ten minutes. One that is not up is no fault.",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
     "/v1/sbg/notifications/inbox/{id}/read": {
       "post": {
         "operationId": "Notifications.markRead",
@@ -54028,6 +54106,47 @@
         ]
       }
     },
+    "/v1/sbg/hub/wall-screens/{screenId}/through": {
+      "put": {
+        "operationId": "WallScreen.setThrough",
+        "parameters": [
+          {
+            "name": "screenId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScreenThroughDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WallScreenView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-25 — what comes through on one of its wall screens: the topics ticked, and its sound (screen-notices.ts).",
+        "tags": [
+          "WallScreen"
+        ]
+      }
+    },
     "/v1/sbg/hub/wall-screens/reload-hour": {
       "put": {
         "operationId": "WallScreen.setReloadHour",
@@ -54194,7 +54313,7 @@
             }
           }
         },
-        "summary": "The board of a business's screen, for its key.",
+        "summary": "The board of a business's screen, for its key. 2026-12-25 — read every ten seconds, no longer twice a minute: what comes through\non it (screen-notices.ts) is of use the moment it happens, and a notice somebody chose to show should be up when they look up.",
         "tags": [
           "Tv"
         ]
@@ -54403,6 +54522,47 @@
           }
         },
         "summary": "The code on a screen, scanned or typed: that screen shows this shop's board from now on.",
+        "tags": [
+          "ShopScreen"
+        ]
+      }
+    },
+    "/v1/sbg/shop/screens/{screenId}/through": {
+      "put": {
+        "operationId": "ShopScreen.setThrough",
+        "parameters": [
+          {
+            "name": "screenId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScreenThroughDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopScreenView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-25 — what comes through on one of its screens: the topics ticked, and its sound (screen-notices.ts).",
         "tags": [
           "ShopScreen"
         ]
@@ -115040,6 +115200,22 @@
           "endpoint"
         ]
       },
+      "ScreenShownView": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": "number"
+          },
+          "screens": {
+            "type": "number",
+            "description": "How many screens it has connected."
+          }
+        },
+        "required": [
+          "minutes",
+          "screens"
+        ]
+      },
       "QuoteEndpointDto": {
         "type": "object",
         "properties": {
@@ -124898,6 +125074,32 @@
             "type": "string",
             "description": "When it last opened the wall board."
           },
+          "topics": {
+            "type": "array",
+            "description": "2026-12-25 — what comes through on it (screen-notices.ts): the topics ticked, and whether a new one comes with a sound.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cut_off",
+                "sort_first",
+                "box_coming",
+                "arrivals",
+                "bags",
+                "parcel_coming",
+                "bus",
+                "bag_close",
+                "bag_left",
+                "shelf",
+                "not_collected",
+                "goods",
+                "delivered",
+                "late",
+                "plan",
+                "problem",
+                "message"
+              ]
+            }
+          },
           "screenId": {
             "type": "string"
           },
@@ -124910,13 +125112,18 @@
           "pairedBy": {
             "type": "string",
             "description": "Who paired it: \"the owner\", or the supervisor's name."
+          },
+          "sound": {
+            "type": "boolean"
           }
         },
         "required": [
+          "topics",
           "screenId",
           "name",
           "pairedAt",
-          "pairedBy"
+          "pairedBy",
+          "sound"
         ]
       },
       "WallScreensView": {
@@ -124932,6 +125139,32 @@
             "type": "number",
             "description": "2026-12-10 — the hour of the hub's clock (0–23) its screens take a new version of the app, set by its owner. Absent: in the\nhub's quiet hour at night, found by itself (the default)."
           },
+          "offered": {
+            "type": "array",
+            "description": "2026-12-25 — the topics a hub's screen can be told to say, in the tick list's order.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cut_off",
+                "sort_first",
+                "box_coming",
+                "arrivals",
+                "bags",
+                "parcel_coming",
+                "bus",
+                "bag_close",
+                "bag_left",
+                "shelf",
+                "not_collected",
+                "goods",
+                "delivered",
+                "late",
+                "plan",
+                "problem",
+                "message"
+              ]
+            }
+          },
           "paired": {
             "type": "number",
             "description": "How many are paired now."
@@ -124943,6 +125176,7 @@
         },
         "required": [
           "items",
+          "offered",
           "paired",
           "most"
         ]
@@ -124965,6 +125199,40 @@
           "code",
           "name"
         ]
+      },
+      "ScreenThroughDto": {
+        "type": "object",
+        "properties": {
+          "topics": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "string",
+              "enum": [
+                "cut_off",
+                "sort_first",
+                "box_coming",
+                "arrivals",
+                "bags",
+                "parcel_coming",
+                "bus",
+                "bag_close",
+                "bag_left",
+                "shelf",
+                "not_collected",
+                "goods",
+                "delivered",
+                "late",
+                "plan",
+                "problem",
+                "message"
+              ]
+            }
+          },
+          "sound": {
+            "type": "boolean"
+          }
+        }
       },
       "SetWallReloadHourDto": {
         "type": "object",
@@ -125080,6 +125348,52 @@
           "since"
         ]
       },
+      "ScreenNoticeView": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "enum": [
+              "cut_off",
+              "sort_first",
+              "box_coming",
+              "arrivals",
+              "bags",
+              "parcel_coming",
+              "bus",
+              "bag_close",
+              "bag_left",
+              "shelf",
+              "not_collected",
+              "goods",
+              "delivered",
+              "late",
+              "plan",
+              "problem",
+              "message"
+            ],
+            "type": "string"
+          },
+          "words": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "description": "New each time something new comes under it: a screen says a line it has not seen large, once."
+          },
+          "at": {
+            "type": "string",
+            "description": "When the newest of it came."
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "count"
+        ]
+      },
       "WallBoardView": {
         "type": "object",
         "properties": {
@@ -125111,6 +125425,20 @@
           },
           "coming": {
             "type": "number"
+          },
+          "notices": {
+            "description": "2026-12-25 — what comes through on this screen now, newest first; and whether a new line comes with a sound. Nothing while the hub is closed.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScreenNoticeView"
+            }
+          },
+          "sound": {
+            "type": "boolean"
+          },
+          "now": {
+            "type": "string",
+            "description": "2026-12-25 — the server's moment of this read, on an open board: what a screen with a wrong clock counts a line's age from."
           },
           "mdpId": {
             "type": "string"
@@ -125325,6 +125653,13 @@
           "out": {
             "$ref": "#/components/schemas/BusinessBoardSide"
           },
+          "notices": {
+            "description": "2026-12-25 — what comes through on this screen now, newest first; and whether a new line comes with a sound.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScreenNoticeView"
+            }
+          },
           "businessName": {
             "type": "string"
           },
@@ -125334,12 +125669,17 @@
           "now": {
             "type": "string",
             "description": "The moment this was read, and the clock its days are on (an IANA zone). No clock where the country keeps several and no place says which."
+          },
+          "sound": {
+            "type": "boolean"
           }
         },
         "required": [
+          "notices",
           "businessName",
           "screenName",
-          "now"
+          "now",
+          "sound"
         ]
       },
       "ShopBoardShelf": {
@@ -125563,6 +125903,13 @@
           "out": {
             "$ref": "#/components/schemas/ShopBoardOut"
           },
+          "notices": {
+            "description": "2026-12-25 — what comes through on this screen now, newest first; and whether a new line comes with a sound.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScreenNoticeView"
+            }
+          },
           "shopName": {
             "type": "string"
           },
@@ -125576,6 +125923,9 @@
           "doingMore": {
             "type": "number",
             "description": "Places named in `doing` beyond those shown."
+          },
+          "sound": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -125583,10 +125933,12 @@
           "doing",
           "in",
           "out",
+          "notices",
           "shopName",
           "screenName",
           "now",
-          "doingMore"
+          "doingMore",
+          "sound"
         ]
       },
       "BusinessScreenView": {
@@ -125617,6 +125969,32 @@
           "removedBy": {
             "type": "string"
           },
+          "topics": {
+            "type": "array",
+            "description": "2026-12-25 — what comes through on it (screen-notices.ts): the topics ticked, and whether a new one comes with a sound.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cut_off",
+                "sort_first",
+                "box_coming",
+                "arrivals",
+                "bags",
+                "parcel_coming",
+                "bus",
+                "bag_close",
+                "bag_left",
+                "shelf",
+                "not_collected",
+                "goods",
+                "delivered",
+                "late",
+                "plan",
+                "problem",
+                "message"
+              ]
+            }
+          },
           "screenId": {
             "type": "string"
           },
@@ -125633,15 +126011,20 @@
           "on": {
             "type": "boolean",
             "description": "It read its board within the last few minutes: it is on now."
+          },
+          "sound": {
+            "type": "boolean"
           }
         },
         "required": [
           "shows",
+          "topics",
           "screenId",
           "name",
           "connectedAt",
           "connectedBy",
-          "on"
+          "on",
+          "sound"
         ]
       },
       "BusinessScreenPlace": {
@@ -125674,6 +126057,32 @@
               "$ref": "#/components/schemas/BusinessScreenPlace"
             }
           },
+          "offered": {
+            "type": "array",
+            "description": "2026-12-25 — the topics a business's screen can be told to say, in the tick list's order.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cut_off",
+                "sort_first",
+                "box_coming",
+                "arrivals",
+                "bags",
+                "parcel_coming",
+                "bus",
+                "bag_close",
+                "bag_left",
+                "shelf",
+                "not_collected",
+                "goods",
+                "delivered",
+                "late",
+                "plan",
+                "problem",
+                "message"
+              ]
+            }
+          },
           "connected": {
             "type": "number"
           },
@@ -125684,6 +126093,7 @@
         "required": [
           "items",
           "places",
+          "offered",
           "connected",
           "most"
         ]
@@ -125730,6 +126140,33 @@
             ],
             "type": "string"
           },
+          "topics": {
+            "type": "array",
+            "description": "2026-12-25 — what comes through on it: the topics ticked, and whether a new one comes with a sound (screen-notices.ts).",
+            "maxItems": 40,
+            "items": {
+              "type": "string",
+              "enum": [
+                "cut_off",
+                "sort_first",
+                "box_coming",
+                "arrivals",
+                "bags",
+                "parcel_coming",
+                "bus",
+                "bag_close",
+                "bag_left",
+                "shelf",
+                "not_collected",
+                "goods",
+                "delivered",
+                "late",
+                "plan",
+                "problem",
+                "message"
+              ]
+            }
+          },
           "name": {
             "type": "string",
             "minLength": 2,
@@ -125738,6 +126175,9 @@
           "siteId": {
             "type": "string",
             "maxLength": 60
+          },
+          "sound": {
+            "type": "boolean"
           }
         }
       },
@@ -125751,6 +126191,32 @@
           "removedAt": {
             "type": "string"
           },
+          "topics": {
+            "type": "array",
+            "description": "2026-12-25 — what comes through on it (screen-notices.ts): the topics ticked, and whether a new one comes with a sound.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cut_off",
+                "sort_first",
+                "box_coming",
+                "arrivals",
+                "bags",
+                "parcel_coming",
+                "bus",
+                "bag_close",
+                "bag_left",
+                "shelf",
+                "not_collected",
+                "goods",
+                "delivered",
+                "late",
+                "plan",
+                "problem",
+                "message"
+              ]
+            }
+          },
           "screenId": {
             "type": "string"
           },
@@ -125763,13 +126229,18 @@
           "on": {
             "type": "boolean",
             "description": "It read its board within the last few minutes: it is on now."
+          },
+          "sound": {
+            "type": "boolean"
           }
         },
         "required": [
+          "topics",
           "screenId",
           "name",
           "connectedAt",
-          "on"
+          "on",
+          "sound"
         ]
       },
       "ShopScreensView": {
@@ -125781,6 +126252,32 @@
               "$ref": "#/components/schemas/ShopScreenView"
             }
           },
+          "offered": {
+            "type": "array",
+            "description": "2026-12-25 — the topics a shop's screen can be told to say, in the tick list's order.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "cut_off",
+                "sort_first",
+                "box_coming",
+                "arrivals",
+                "bags",
+                "parcel_coming",
+                "bus",
+                "bag_close",
+                "bag_left",
+                "shelf",
+                "not_collected",
+                "goods",
+                "delivered",
+                "late",
+                "plan",
+                "problem",
+                "message"
+              ]
+            }
+          },
           "connected": {
             "type": "number"
           },
@@ -125790,6 +126287,7 @@
         },
         "required": [
           "items",
+          "offered",
           "connected",
           "most"
         ]

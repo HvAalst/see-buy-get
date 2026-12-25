@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import type { NotificationsApi } from '../lib/sbg';
+import { narrow, type NotificationsApi, type SbgError } from '../lib/sbg';
 import { disablePush, enablePush, finishQuietly, getPushState, giveLanguageAgain, loadInbox, permissionGranted, sendTestPush, type InboxItem, type PushFailure, type PushState } from './push';
 import { t, useLocale } from './i18n';
 import { useDebounced } from './useDebounced';
@@ -37,6 +37,12 @@ export interface PushControls {
   loadOlder: () => Promise<void>;
   markRead: (id: string) => Promise<void>;
   markAllRead: () => Promise<void>;
+  /** 2026-12-25 — how many screens the party has connected: none, and "Show on the screen" is not offered. */
+  screens: number;
+  /** One notice put on the party's screens: for how many minutes, or why not. */
+  showOnScreen: (id: string) => Promise<{ minutes?: number; error?: SbgError }>;
+  /** …and taken back off them. */
+  takeOffScreen: (id: string) => Promise<{ error?: SbgError }>;
 }
 
 /** The user-facing sentence for a failed opt-in — truthful and actionable, never "no signal". */
@@ -100,6 +106,7 @@ export function usePush(api: NotificationsApi | null): PushControls {
   const [items, setItems] = useState<InboxItem[]>([]);
   const [inboxState, setInboxState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [total, setTotal] = useState(0);
+  const [screens, setScreens] = useState(0);
   const [search, setSearch] = useState('');
   const asked = useDebounced(search, 300);
 
@@ -131,6 +138,7 @@ export function usePush(api: NotificationsApi | null): PushControls {
     if (r) {
       setItems(r.items);
       setTotal(r.total);
+      setScreens(r.screens);
       setInboxState('ready');
     } else {
       setInboxState('error');
@@ -168,6 +176,24 @@ export function usePush(api: NotificationsApi | null): PushControls {
       if (!api) return;
       setItems((xs) => xs.map((x) => (x.id === id && !x.readAt ? { ...x, readAt: new Date().toISOString() } : x)));
       await api.markRead(id).catch(() => undefined);
+    },
+    [api],
+  );
+
+  const showOnScreen = useCallback(
+    async (id: string): Promise<{ minutes?: number; error?: SbgError }> => {
+      if (!api) return {};
+      const r = await api.showOnScreen(id);
+      if (r.error) return { error: r.error };
+      return { minutes: narrow<{ minutes?: number }>(r.data ?? {}).minutes ?? 0 };
+    },
+    [api],
+  );
+  const takeOffScreen = useCallback(
+    async (id: string): Promise<{ error?: SbgError }> => {
+      if (!api) return {};
+      const r = await api.takeOffScreen(id);
+      return r.error ? { error: r.error } : {};
     },
     [api],
   );
@@ -220,5 +246,5 @@ export function usePush(api: NotificationsApi | null): PushControls {
   // Read when drawn: the permission can be given in the phone's own settings while the app is open.
   const allowed = state === 'on' || permissionGranted();
 
-  return { state, allowed, busy, flash, enable, disable, test, clearFlash, items, unread, inboxState, loadInbox: loadInboxCb, markRead, markAllRead, total, search, setSearch, loadOlder };
+  return { state, allowed, busy, flash, enable, disable, test, clearFlash, items, unread, inboxState, loadInbox: loadInboxCb, markRead, markAllRead, total, search, setSearch, loadOlder, screens, showOnScreen, takeOffScreen };
 }

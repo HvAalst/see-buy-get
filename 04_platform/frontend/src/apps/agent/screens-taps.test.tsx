@@ -4,6 +4,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
+import { TOPIC_WORDS, type ScreenTopic } from '../../shared/tv/notices';
 import './english';
 import { ScreensOwnerOnlySheet, ScreensSheet, ShopScreens, type ScreenAsk } from './screens/ScreensSheet';
 
@@ -21,14 +22,19 @@ interface Screen {
   lastSeenAt?: string;
   on: boolean;
   removedAt?: string;
+  topics: ScreenTopic[];
+  sound: boolean;
 }
-const screen = (over: Partial<Screen> = {}): Screen => ({ screenId: 'ssc_1', name: 'Counter', connectedAt: '2026-12-24T08:00:00.000Z', lastSeenAt: '2026-12-24T11:59:00.000Z', on: true, ...over });
+/** 2026-12-25 — what a shop's screen can be told to say the moment it happens, and what one says that nobody chose for. */
+const SHOP_TOPICS: ScreenTopic[] = ['parcel_coming', 'bus', 'bag_close', 'bag_left', 'shelf', 'not_collected', 'message'];
+const SHOP_FIRST: ScreenTopic[] = ['parcel_coming', 'bus', 'bag_close', 'bag_left'];
+const screen = (over: Partial<Screen> = {}): Screen => ({ screenId: 'ssc_1', name: 'Counter', connectedAt: '2026-12-24T08:00:00.000Z', lastSeenAt: '2026-12-24T11:59:00.000Z', on: true, topics: [...SHOP_FIRST], sound: true, ...over });
 
-function standIn(first: { items?: Screen[]; most?: number } = {}) {
+function standIn(first: { items?: Screen[]; most?: number; offered?: ScreenTopic[] } = {}) {
   const sent: string[] = [];
   let items = first.items ?? [];
   const most = first.most ?? 3;
-  const view = () => ({ items, connected: items.filter((s) => !s.removedAt).length, most });
+  const view = () => ({ items, connected: items.filter((s) => !s.removedAt).length, most, offered: first.offered ?? SHOP_TOPICS });
   const ok = (data: unknown) => ({ data, error: undefined, response: new Response(null, { status: 200 }) });
   const client = {
     GET: async (path: string) => {
@@ -47,6 +53,14 @@ function standIn(first: { items?: Screen[]; most?: number } = {}) {
       const made = screen({ screenId: 'ssc_2', name: init.body?.name ?? '', on: false, lastSeenAt: undefined });
       items = [made, ...items];
       return ok(made);
+    },
+    // 2026-12-25 — what one screen says the moment it happens: kept on that screen alone.
+    PUT: async (path: string, init: { body?: { topics: ScreenTopic[]; sound: boolean }; params?: { path?: { screenId?: string } } }) => {
+      const id = init.params?.path?.screenId;
+      sent.push(`PUT ${path} ${id} ${JSON.stringify(init.body)}`);
+      if (id === 'ssc_gone') return { data: undefined, error: { code: 'INVALID_STATE', status: 409, title: '', detail: 'This screen was taken off.', retryable: false } };
+      items = items.map((s) => (s.screenId === id ? { ...s, topics: init.body?.topics ?? s.topics, sound: init.body?.sound ?? s.sound } : s));
+      return ok(items.find((s) => s.screenId === id));
     },
   };
   return { sbg: { request: (fn: (c: typeof client) => Promise<unknown>) => fn(client) } as never, sent };
@@ -159,6 +173,88 @@ describe('the shop’s screens', () => {
     expect(page()).toContain(t('screens.guide.title'));
     expect(page()).toContain(t('agent.screens.what1'));
     expect(page()).toContain(t('agent.screens.what2'));
+  });
+});
+
+describe('what one of the shop’s screens says the moment it happens (2026-12-25)', () => {
+  const ticks = () => [...document.body.querySelectorAll<HTMLInputElement>('.through input[type="checkbox"]')];
+  const turn = async (box: HTMLInputElement) => {
+    await act(async () => {
+      box.checked = !box.checked;
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  };
+  const openFor = async (name: string) => {
+    const row = [...document.body.querySelectorAll('.row--static')].find((r) => r.querySelector('.row__t')?.textContent === name);
+    await tap(row?.querySelector(`button[aria-label="${t('screens.through.aria', { name })}"]`));
+  };
+
+  it('opens that screen’s own ticks from the server’s list, in the words the screen then says, and sends what was chosen', async () => {
+    const s = standIn({ items: [screen(), screen({ screenId: 'ssc_0', name: 'Back room', on: false, topics: [], sound: false })] });
+    await show(s.sbg);
+    // The link says what it opens, with a sign before its words.
+    const link = document.body.querySelector(`button[aria-label="${t('screens.through.aria', { name: 'Counter' })}"]`);
+    expect(link?.textContent).toBe(t('notify.title'));
+    expect(link?.querySelectorAll('svg')).toHaveLength(1);
+    await openFor('Counter');
+    expect(page()).toContain(t('screens.through.title', { name: 'Counter' }));
+    expect(page()).toContain(t('screens.through.lede'));
+    expect([...document.body.querySelectorAll('.through .checkline')].map((l) => l.textContent)).toEqual([...SHOP_TOPICS.map((id) => t(TOPIC_WORDS[id])), t('screens.through.sound')]);
+    expect(ticks().map((b) => b.checked)).toEqual([true, true, true, true, false, false, false, true]);
+    await turn(ticks()[1]);
+    await turn(ticks()[6]);
+    await turn(ticks()[7]);
+    // Nothing is sent before "Save".
+    expect(s.sent.filter((x) => x.startsWith('PUT'))).toEqual([]);
+    await tap(withText(document.body, 'button', t('common.save')));
+    await settle();
+    expect(s.sent.filter((x) => x.startsWith('PUT'))).toEqual(['PUT /v1/sbg/shop/screens/{screenId}/through ssc_1 {"topics":["parcel_coming","bag_close","bag_left","message"],"sound":false}']);
+    // Back on the list, said once — and the same screen opens on what was saved; the other keeps its own.
+    expect(page()).toContain(t('screens.through.saved', { name: 'Counter' }));
+    expect(document.body.querySelector('.through')).toBeNull();
+    await openFor('Counter');
+    expect(ticks().map((b) => b.checked)).toEqual([true, false, true, true, false, false, true, false]);
+    await tap(withText(document.body, 'button', t('common.cancel')));
+    await openFor('Back room');
+    expect(ticks().map((b) => b.checked)).toEqual([false, false, false, false, false, false, false, false]);
+    expect(page()).toContain(t('screens.through.none'));
+  });
+
+  it('closed without saving, nothing is sent and nothing is said to be saved', async () => {
+    const s = standIn({ items: [screen()] });
+    await show(s.sbg);
+    await openFor('Counter');
+    await turn(ticks()[0]);
+    await tap(withText(document.body, 'button', t('common.cancel')));
+    expect(s.sent.filter((x) => x.startsWith('PUT'))).toEqual([]);
+    expect(page()).not.toContain(t('screens.through.saved', { name: 'Counter' }));
+    await openFor('Counter');
+    expect(ticks()[0].checked).toBe(true);
+  });
+
+  it('a refusal is said in the server’s words, and the sheet stays open with what was chosen', async () => {
+    const s = standIn({ items: [screen({ screenId: 'ssc_gone', name: 'Counter' })] });
+    await show(s.sbg);
+    await openFor('Counter');
+    await turn(ticks()[4]);
+    await tap(withText(document.body, 'button', t('common.save')));
+    await settle();
+    expect(page()).toContain('This screen was taken off.');
+    expect(page()).toContain(t('screens.through.title', { name: 'Counter' }));
+    expect(ticks()[4].checked).toBe(true);
+    expect(page()).not.toContain(t('screens.through.saved', { name: 'Counter' }));
+  });
+
+  it('a list that offers nothing to tick offers no way to it; a screen taken off has none either', async () => {
+    const s = standIn({ items: [screen(), screen({ screenId: 'ssc_0', name: 'Back room', on: false, removedAt: '2026-12-24T12:00:00.000Z' })], offered: [] });
+    await show(s.sbg);
+    expect(document.body.querySelector(`button[aria-label="${t('screens.through.aria', { name: 'Counter' })}"]`)).toBeNull();
+    await act(async () => render(null, host));
+    const again = standIn({ items: [screen(), screen({ screenId: 'ssc_0', name: 'Back room', on: false, removedAt: '2026-12-24T12:00:00.000Z' })] });
+    await show(again.sbg);
+    expect(document.body.querySelector(`button[aria-label="${t('screens.through.aria', { name: 'Counter' })}"]`)).not.toBeNull();
+    expect(document.body.querySelector(`button[aria-label="${t('screens.through.aria', { name: 'Back room' })}"]`)).toBeNull();
   });
 });
 

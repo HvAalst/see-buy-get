@@ -4,6 +4,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
+import { TOPIC_WORDS, type ScreenTopic, type Through } from '../../shared/tv/notices';
 import './english';
 import type { BusinessClient, BusinessView, MemberRole } from './api';
 import { firstShows, type BusinessScreenView, type BusinessScreensView, type ScreenChoice } from './screens';
@@ -15,11 +16,16 @@ import type { BusinessActions } from './useBusinessApp';
  * here; one taken off; a viewer who only reads; no room for one more; and a code scanned with the phone's own camera.
  */
 
-const screen = (over: Partial<BusinessScreenView> = {}): BusinessScreenView => ({ screenId: 'bsc_1', name: 'Office', shows: 'both', connectedAt: '2026-12-24T08:00:00.000Z', connectedBy: 'Wanjiku', on: true, lastSeenAt: '2026-12-24T11:59:00.000Z', ...over }) as BusinessScreenView;
+const screen = (over: Partial<BusinessScreenView> = {}): BusinessScreenView => ({ screenId: 'bsc_1', name: 'Office', shows: 'both', connectedAt: '2026-12-24T08:00:00.000Z', connectedBy: 'Wanjiku', on: true, lastSeenAt: '2026-12-24T11:59:00.000Z', topics: ['goods', 'delivered', 'late'], sound: true, ...over }) as BusinessScreenView;
+
+/** 2026-12-25 — what a business's screen can be told to say the moment it happens. */
+const BIZ_TOPICS: ScreenTopic[] = ['goods', 'delivered', 'late', 'plan', 'problem', 'message'];
 
 function server(first: Partial<BusinessScreensView> = {}) {
   const calls: string[] = [];
-  let view = { items: [], connected: 0, most: 10, places: [], ...first } as BusinessScreensView;
+  /** What each change said the screen should say, apart from what it shows. */
+  const through: Array<{ id: string } & Partial<Through>> = [];
+  let view = { items: [], connected: 0, most: 10, places: [], offered: BIZ_TOPICS, ...first } as BusinessScreensView;
   const answer = <T,>(data: T) => Promise.resolve({ data, error: null, status: 200 });
   const screens = {
     list: () => answer(view),
@@ -30,9 +36,10 @@ function server(first: Partial<BusinessScreensView> = {}) {
       view = { ...view, connected: view.connected + 1, items: [...view.items, made] };
       return answer(made);
     },
-    change: (id: string, c: ScreenChoice) => {
+    change: (id: string, c: ScreenChoice & Partial<Through>) => {
       calls.push(`change ${id} ${c.shows} ${c.siteId || 'every'}`);
-      view = { ...view, items: view.items.map((s) => (s.screenId === id ? { ...s, shows: c.shows } : s)) };
+      through.push({ id, ...(c.topics ? { topics: c.topics } : {}), ...(c.sound === undefined ? {} : { sound: c.sound }) });
+      view = { ...view, items: view.items.map((s) => (s.screenId === id ? { ...s, shows: c.shows, topics: c.topics ?? s.topics, sound: c.sound ?? s.sound } : s)) };
       return answer(view.items[0]);
     },
     remove: (id: string) => {
@@ -41,7 +48,7 @@ function server(first: Partial<BusinessScreensView> = {}) {
       return answer(view.items[0]);
     },
   };
-  return { client: { screens } as unknown as BusinessClient, calls };
+  return { client: { screens } as unknown as BusinessClient, calls, through };
 }
 
 const business = (role: MemberRole, activities: BusinessView['activities'] = ['shipper', 'receiver']) => ({ activities, you: { role } }) as unknown as BusinessView;
@@ -123,6 +130,41 @@ describe('the business’s screens', () => {
     expect(s.calls).toEqual(['change bsc_1 out every']);
     expect(said).toEqual([t('business.screens.changed', { name: 'Office' })]);
     expect(host.textContent).toContain(t('business.screens.out'));
+  });
+
+  it('what the screen says the moment it happens: its own ticks from the server’s list, sent with what it shows (2026-12-25)', async () => {
+    const s = server({ items: [screen({ topics: ['goods', 'late'], sound: false })], connected: 1 });
+    await show(s.client);
+    await tap(withText(host, 'button', t('business.screens.change')));
+    // Found anew each time: the sheet is drawn again when it is opened again.
+    const box = () => withText(document.body, 'legend', t('screens.notices'))?.closest('fieldset') as HTMLElement;
+    const ticks = () => [...box().querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+    const turn = async (tick: HTMLInputElement) => {
+      await act(async () => {
+        tick.checked = !tick.checked;
+        tick.dispatchEvent(new Event('input', { bubbles: true }));
+        tick.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    };
+    // The server's list, each in the very words the screen then says, and the sound last; why it says no more than that.
+    expect([...box().querySelectorAll('label')].map((l) => l.textContent)).toEqual([...BIZ_TOPICS.map((id) => t(TOPIC_WORDS[id])), t('screens.through.sound')]);
+    expect(box().textContent).toContain(t('screens.through.lede'));
+    expect(ticks().map((b) => b.checked)).toEqual([true, false, true, false, false, false, false]);
+    await turn(ticks()[1]);
+    await turn(ticks()[6]);
+    expect(s.through).toEqual([]);
+    await tap(withText(document.body, 'button', t('business.screens.save')));
+    await settle();
+    expect(s.calls).toEqual(['change bsc_1 both every']);
+    expect(s.through).toEqual([{ id: 'bsc_1', topics: ['goods', 'delivered', 'late'], sound: true }]);
+    // Opened again, it is at what was saved; all unticked says so, and is sent as nothing ticked.
+    await tap(withText(host, 'button', t('business.screens.change')));
+    expect(ticks().map((b) => b.checked)).toEqual([true, true, true, false, false, false, true]);
+    for (const i of [0, 1, 2]) await turn(ticks()[i]);
+    expect(box().textContent).toContain(t('screens.through.none'));
+    await tap(withText(document.body, 'button', t('business.screens.save')));
+    await settle();
+    expect(s.through[1]).toEqual({ id: 'bsc_1', topics: [], sound: true });
   });
 
   it('asks which place only where there is more than one', async () => {

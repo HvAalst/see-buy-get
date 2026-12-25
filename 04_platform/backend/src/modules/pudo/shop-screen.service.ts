@@ -11,6 +11,8 @@ import { isCollectable, type Parcel } from './pudo.types';
 import { ShelfService } from './shelf.service';
 import { shopComingIn, shopDoingNow, shopGoingOut, TAKE_SHOWN_MS, type TakeNote } from './shop-board';
 import type { ShopBoardView, ShopScreensView, ShopScreenView } from './shop-screen.types';
+import { ScreenNoticeService } from './screen-notice.service';
+import { topicsGiven, topicsOffered, topicsOn, type ScreenTopicId } from './screen-notices';
 import { keyFingerprint, screenNameOf, TvService } from './tv.service';
 
 /** One screen of a shop: what it is called, its key's fingerprint (never the key), when it was connected and when taken off. */
@@ -22,6 +24,9 @@ interface ShopScreen {
   connectedAt: string;
   lastSeenAt?: string;
   removedAt?: string;
+  /** 2026-12-25 — the topics ticked for it (absent: nobody chose yet, the everyday ones), and its sound (absent: on). */
+  topics?: ScreenTopicId[];
+  sound?: boolean;
 }
 
 /** The most screens a shop may have connected at once: one at the counter, one by the shelves, one to spare. */
@@ -56,6 +61,7 @@ export class ShopScreenService {
     private readonly shelf: ShelfService,
     private readonly tv: TvService,
     @Optional() private readonly holds?: DropOffHoldService,
+    @Optional() private readonly through?: ScreenNoticeService,
   ) {}
 
   /** The shop's screens: those connected now, newest first, then those taken off, newest first. */
@@ -63,7 +69,26 @@ export class ShopScreenService {
     const all = this.screensOf.of(agentDid);
     const here = all.filter((s) => !s.removedAt).sort((a, b) => b.connectedAt.localeCompare(a.connectedAt));
     const off = all.filter((s) => s.removedAt).sort((a, b) => (b.removedAt ?? '').localeCompare(a.removedAt ?? ''));
-    return { items: [...here, ...off].map((s) => this.viewOf(s, now)), connected: here.length, most: SHOP_MOST_SCREENS };
+    return { items: [...here, ...off].map((s) => this.viewOf(s, now)), connected: here.length, most: SHOP_MOST_SCREENS, offered: topicsOffered('shop') };
+  }
+
+  /** How many screens the shop has connected now. */
+  connectedOf(agentDid: string): number {
+    return this.screensOf.of(agentDid).filter((s) => !s.removedAt).length;
+  }
+
+  /**
+   * 2026-12-25 — WHAT COMES THROUGH ON ONE OF THE SHOP'S SCREENS (screen-notices.ts): its ticks and its sound, each left as it is
+   * where not given. A topic that is not a shop's is refused before anything is kept; a screen taken off is not changed.
+   */
+  setThrough(agentDid: string, screenId: string, input: { topics?: readonly string[]; sound?: boolean }, now: number = Date.now()): ShopScreenView {
+    const screen = this.screens.get(screenId);
+    if (!screen || screen.agentDid !== agentDid) throw refused('NOT_FOUND', said('refuse.shopScreen.notFound'));
+    if (screen.removedAt) throw refused('INVALID_STATE', said('refuse.businessScreen.takenOff'));
+    const topics = input.topics === undefined ? undefined : topicsGiven('shop', input.topics);
+    const next: ShopScreen = { ...screen, ...(topics ? { topics } : {}), ...(input.sound === undefined ? {} : { sound: input.sound }) };
+    this.screens.set(screenId, next);
+    return this.viewOf(next, now);
   }
 
   /** THE CODE ON A SCREEN, SCANNED ON THE PHONE: everything that can refuse first, then the code is spent and the screen is this shop's. */
@@ -147,6 +172,8 @@ export class ShopScreenService {
       doingMore: more,
       in: shopComingIn(shop, parcels, this.bookedAt(shop), (p) => Boolean(p.plan && dueOf(p.plan, now) === 'late')),
       out: shopGoingOut(shop, parcels),
+      notices: this.through?.noticesFor('shop', shop, screen.topics, now) ?? [],
+      sound: screen.sound !== false,
     };
   }
 
@@ -179,6 +206,8 @@ export class ShopScreenService {
       ...(at !== undefined ? { lastSeenAt: new Date(at).toISOString() } : {}),
       on: !s.removedAt && at !== undefined && now - at < SHOP_SCREEN_ON_MS,
       ...(s.removedAt ? { removedAt: s.removedAt } : {}),
+      topics: topicsOn('shop', s.topics),
+      sound: s.sound !== false,
     };
   }
 }

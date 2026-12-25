@@ -138,7 +138,7 @@ describe('who the door lets in', () => {
    * screen through no other door (for-the-wall.ts). A screen opens its session with no sign-in, counted; and, 2026-12-24, shows its
    * code, asks after it and reads a business's board with its key the same way (tv.controller.ts).
    */
-  it.each(['GET sbg/hub/wall-screens', 'POST sbg/hub/wall-screens', 'POST sbg/hub/wall-screens/:screenId/remove', 'PUT sbg/hub/wall-screens/reload-hour', 'GET sbg/wall-screens/board', 'GET sbg/mdps/:id/bag-tags'])('%s is for a hub', (route) => {
+  it.each(['GET sbg/hub/wall-screens', 'POST sbg/hub/wall-screens', 'POST sbg/hub/wall-screens/:screenId/remove', 'PUT sbg/hub/wall-screens/reload-hour', 'PUT sbg/hub/wall-screens/:screenId/through', 'GET sbg/wall-screens/board', 'GET sbg/mdps/:id/bag-tags'])('%s is for a hub', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['mdp'] });
   });
   it.each(['POST sbg/wall-screens/session', 'POST sbg/tv/ask', 'POST sbg/tv/collect', 'POST sbg/tv/board', 'POST sbg/tv/shop-board'])('%s needs no sign-in', (route) => {
@@ -146,7 +146,7 @@ describe('who the door lets in', () => {
   });
 
   /** 2026-12-24 — a shop's screens: its owner's; staff pass the role check and are refused by name inside (ownerShopOf), the shop's people at work by the guard. */
-  it.each(['GET sbg/shop/screens', 'POST sbg/shop/screens', 'POST sbg/shop/screens/:screenId/remove'])('%s is for a shop', (route) => {
+  it.each(['GET sbg/shop/screens', 'POST sbg/shop/screens', 'POST sbg/shop/screens/:screenId/remove', 'PUT sbg/shop/screens/:screenId/through'])('%s is for a shop', (route) => {
     expect(door(route)).toMatchObject({ open: false, roles: ['agent'] });
   });
 

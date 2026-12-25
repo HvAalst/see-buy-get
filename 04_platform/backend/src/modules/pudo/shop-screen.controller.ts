@@ -1,11 +1,11 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { ownerShopOf } from './shop-staff.controller';
 import { ShopScreenService } from './shop-screen.service';
 import { ShopScreensView, ShopScreenView } from './shop-screen.types';
-import { ConnectScreenDto } from './tv.types';
+import { ConnectScreenDto, ScreenThroughDto } from './tv.types';
 
 /**
  * 2026-12-24 — A SHOP'S SCREENS (shop-screen.service.ts), connected and taken off by the shop's OWNER, as the owner sets up the
@@ -29,6 +29,13 @@ export class ShopScreenController {
   @Post('shop/screens')
   connect(@Body() dto: ConnectScreenDto, @Actor() actor: IntrospectionResult): ShopScreenView {
     return this.screens.connect(ownerShopOf(actor), dto);
+  }
+
+  /** 2026-12-25 — what comes through on one of its screens: the topics ticked, and its sound (screen-notices.ts). */
+  @Roles('agent')
+  @Put('shop/screens/:screenId/through')
+  setThrough(@Param('screenId') screenId: string, @Body() dto: ScreenThroughDto, @Actor() actor: IntrospectionResult): ShopScreenView {
+    return this.screens.setThrough(ownerShopOf(actor), screenId, dto);
   }
 
   /** Taken off: it shows the board no more. Kept in the list. */

@@ -32,6 +32,14 @@ export function createNotificationsApi(sbg: SbgClient) {
     /** Mark one notification read. */
     markRead: (id: string) => sbg.request((c) => c.POST('/v1/sbg/notifications/inbox/{id}/read', { params: { path: { id } } })),
 
+    /**
+     * 2026-12-25 — one notice shown on the party's own connected screens for some minutes: its title, as the bell says it. A hub's,
+     * a shop's or a business's people only; refused where no screen is connected.
+     */
+    showOnScreen: (id: string) => sbg.request((c) => c.POST('/v1/sbg/notifications/inbox/{id}/show', { params: { path: { id } } })),
+    /** …and taken back off them, at once: a notice shown by mistake need not stand before the room. */
+    takeOffScreen: (id: string) => sbg.request((c) => c.DELETE('/v1/sbg/notifications/inbox/{id}/show', { params: { path: { id } } })),
+
     /** Mark every notification read (clears the bell badge). */
     markAllRead: () => sbg.request((c) => c.POST('/v1/sbg/notifications/inbox/read-all', {})),
   };

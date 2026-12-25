@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { ParcelSize } from './pudo.types';
+import { SCREEN_TOPIC_IDS, type ScreenTopicId } from './screen-notices';
+import { ScreenNoticeView } from './tv.types';
 
 /** The sizes a parcel is taken in as, for the contract. */
 const PARCEL_SIZES: ParcelSize[] = ['S', 'M', 'L', 'HEAVY'];
@@ -25,6 +27,9 @@ export class ShopScreenView {
   /** It read its board within the last few minutes: it is on now. */
   on: boolean;
   @ApiPropertyOptional() removedAt?: string;
+  /** 2026-12-25 — what comes through on it (screen-notices.ts): the topics ticked, and whether a new one comes with a sound. */
+  @ApiProperty({ enum: SCREEN_TOPIC_IDS, isArray: true }) topics: ScreenTopicId[];
+  sound: boolean;
 }
 
 /** The shop's screens — connected first, then those taken off — and how many it may have at once. */
@@ -32,6 +37,8 @@ export class ShopScreensView {
   @ApiProperty({ type: [ShopScreenView] }) items: ShopScreenView[];
   connected: number;
   most: number;
+  /** 2026-12-25 — the topics a shop's screen can be told to say, in the tick list's order. */
+  @ApiProperty({ enum: SCREEN_TOPIC_IDS, isArray: true }) offered: ScreenTopicId[];
 }
 
 /** How a parcel comes: `driver` a driver has it · `hub` it stands at a hub on its way here · `booked` somebody booked to hand it in at this counter. */
@@ -123,4 +130,7 @@ export class ShopBoardView {
   doingMore: number;
   @ApiProperty({ type: ShopBoardIn }) in: ShopBoardIn;
   @ApiProperty({ type: ShopBoardOut }) out: ShopBoardOut;
+  /** 2026-12-25 — what comes through on this screen now, newest first; and whether a new line comes with a sound. */
+  @ApiProperty({ type: [ScreenNoticeView] }) notices: ScreenNoticeView[];
+  sound: boolean;
 }

@@ -1,8 +1,11 @@
 import type { IconName } from '../../shared/ui/Icon';
 import type { BusinessBoardRow, BusinessBoardSide } from './api';
 
-/** How often a business's board is read again. */
-export const READ_MS = 30_000;
+/**
+ * How often a business's board is read again. 2026-12-25 — every ten seconds (it was half a minute): a line that says something
+ * just happened is of use while it is still just.
+ */
+export const READ_MS = 10_000;
 /** How long one page of a list too long for the screen stays. */
 export const PAGE_MS = 12_000;
 
