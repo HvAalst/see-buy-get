@@ -24,7 +24,8 @@ describe('saying a load arrived', () => {
 
   it('the console’s look keeps the same check', () => {
     const html = renderToString(<ArrivedConfirm look="console" onConfirm={noop} onCancel={noop} />);
-    expect(html).toMatch(/class="cbtn cbtn--primary" disabled/);
+    // The console's button, shut — in whichever order the two are written out (it differs with what else is loaded).
+    expect(html).toMatch(/<button(?=[^>]*class="cbtn cbtn--primary")(?=[^>]*\sdisabled)[^>]*>/);
     expect(html).not.toContain(t('nowWith.arrived.who', { who: '' }).trim());
   });
 

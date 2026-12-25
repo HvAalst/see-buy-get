@@ -539,6 +539,12 @@
   .app .topbar {
     transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
+
+  /* What is pinned under it follows at the same pace (2026-12-25). */
+  .app .steps--pinned,
+  .app .installbar {
+    transition: top 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -580,6 +586,14 @@
 /* Out of the way while reading: the whole bar above the top of the screen. Never under reduced motion (barAway.ts). */
 .app--baraway .topbar {
   transform: translateY(-100%);
+}
+
+/* 2026-12-25 — WHAT IS PINNED UNDER THE BAR GOES UP WITH IT (the owner’s screenshot of the sign-up: the page was read through
+   the gap the bar left above the steps). The sign-up’s step bar and the call to install hold the top of the screen while the
+   bar is away, and come back down with it. */
+.app--baraway .steps--pinned,
+.app--baraway .installbar {
+  top: var(--sa-t);
 }
 
 /*

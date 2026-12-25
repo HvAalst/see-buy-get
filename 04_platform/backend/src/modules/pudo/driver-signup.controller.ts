@@ -6,6 +6,7 @@ import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { AccountService } from './account.service';
 import { DriverSignupDto } from './driver-signup.types';
+import { refuseUnlikelyIdNumber } from './id-numbers';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 
@@ -27,6 +28,8 @@ export class DriverSignupController {
   signUp(@Body() dto: DriverSignupDto, @Actor() actor: IntrospectionResult): { did: string; entityStatus?: string } {
     const personDid = actor?.personDid ?? actor?.did;
     if (!personDid) throw refused('FORBIDDEN', said('refuse.driverSignupDoor.signInFirst'));
+    // 2026-12-25 — a number no ID card or passport carries is refused here, before anybody is made (id-numbers.ts).
+    refuseUnlikelyIdNumber((dto.profile as { driver?: { nationalId?: unknown } } | undefined)?.driver?.nationalId, { field: 'nationalId' });
     const country = (dto.profile as { driver?: { jurisdiction?: string } })?.driver?.jurisdiction ?? countryOfPhone(dto.phone);
     this.agreements?.assertFor(actor, dto.agreement, 'drivers/signups', country);
     return this.accounts.signUpDriver(personDid, dto.phone, dto.profile);

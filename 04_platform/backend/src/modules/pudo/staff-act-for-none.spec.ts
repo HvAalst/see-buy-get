@@ -407,7 +407,7 @@ describe('staff act in nobody’s name (the owner’s answers, 2026-12-09)', () 
 
   it('S5 — staff put a shop on the network without its hours, shelf or map pin, refused whole if they send one', async () => {
     const c = bare(SbgController);
-    const form = { shopName: 'Duka', zone: 'Z', landmark: 'by the market', physicalAddress: 'Moi Avenue', fullName: 'A Owner', nationalId: 'ID-1', mobile: '+254700000003', deviceImei: 'IMEI-1', requirements: {} };
+    const form = { shopName: 'Duka', zone: 'Z', landmark: 'by the market', physicalAddress: 'Moi Avenue', fullName: 'A Owner', nationalId: 'ID-10417', mobile: '+254700000003', deviceImei: 'IMEI-1', requirements: {} };
     for (const typed of [{ openingHours: {} }, { shelf: { rows: 3, cols: 3 } }, { location: { lat: -1.28, lng: 36.82 } }]) {
       expect(await thrown(() => c.register({ ...form, ...typed } as never))).toMatch(/hours, shelf and map pin are the shop’s to set after it signs in/);
     }

@@ -32,6 +32,31 @@ export function looksLikeBsn(raw: string | undefined): boolean {
 }
 
 /** Whether a BSN may not be typed, read or kept for a registration in this country now. */
+/**
+ * 2026-12-25 — A NUMBER NO ID CARD OR PASSPORT CARRIES (the owner: "I typed 11 for my national id and I was able to move on …
+ * a number like that should be rejected. Tell me common practice without becoming bureaucratic"). Common practice is a light
+ * check where the number comes in, and the real check against the photograph of the document afterwards, by a person. So this
+ * is a floor and not a format: at least five letters and digits — the shortest numbers in use — and not one character
+ * repeated. Spaces, dots, dashes and strokes are how people write a number, never part of it. No country's own format is
+ * guessed here: a format guessed wrong sends away somebody holding a real card, and that is the bureaucracy to stay out of.
+ *
+ * Asked at the DOORS (the sign-up of a shop, a driver and a fleet, and the three doors staff and a fleet office register
+ * through), before anything is written. The screens ask a little more where the number is typed (a digit among them:
+ * frontend shared/idNumbers.ts), since a name typed in the wrong box is a slip a screen can catch.
+ */
+export const ID_NUMBER_LEAST = 5;
+
+export function idNumberUnlikely(raw: unknown): boolean {
+  if (typeof raw !== 'string') return false;
+  const typed = [...raw.replace(/[^\p{L}\p{N}]/gu, '')];
+  if (!typed.length) return false; // nothing given is another refusal's to say
+  return typed.length < ID_NUMBER_LEAST || new Set(typed).size < 2;
+}
+
+export function refuseUnlikelyIdNumber(number: unknown, opts: { field: string }): void {
+  if (idNumberUnlikely(number)) throw refused('INVALID_INPUT', said('refuse.idNumber.unlikely'), { field: opts.field });
+}
+
 export function noBsnIn(country: string | undefined, now: number = Date.now()): boolean {
   const rule = country ? NO_BSN_RULE_OF[country.trim().toUpperCase()] : undefined;
   return rule !== undefined && ruleAsked(rule, now);

@@ -303,6 +303,7 @@ import type { PriceCardTerms, PriceCardsView, ZonePrice } from './price-card.typ
 import type { ZoneSetupView, ZoneShapesView } from './zone-map.types';
 import { countryName as countryShown, said, type Said } from './notice-words/say';
 import { requireNothingForbidden } from './forbidden-goods';
+import { refuseUnlikelyIdNumber } from './id-numbers';
 import { refused } from './notice-words/refuse';
 import { screenOf, type AskedIn } from './reader-language.service';
 import { codeSaid } from './notice-words/codes';
@@ -800,6 +801,9 @@ export class SbgController {
   @RateLimit(120, 15 * 60)
   @Post('auth/signup')
   async signup(@Body() dto: SignupDto) {
+    // 2026-12-25 — A NUMBER NO ID CARD OR PASSPORT CARRIES is refused here, before anything is made (id-numbers.ts).
+    const typed = dto.profile as { agent?: { nationalId?: unknown }; driver?: { nationalId?: unknown } } | undefined;
+    refuseUnlikelyIdNumber(dto.role === 'pudo' ? typed?.agent?.nationalId : dto.role === 'driver' ? typed?.driver?.nationalId : undefined, { field: 'nationalId' });
     // EVERY SIGN-UP AGREES (the user, 2026-10-25) — refused before the account or the shop is made.
     // …to the general documents and to those of the country it signs up in.
     const profile = dto.profile as { agent?: { country?: string; physicalAddress?: string }; mdp?: { country?: string; address?: string }; driver?: { jurisdiction?: string } } | undefined;
@@ -1029,6 +1033,8 @@ export class SbgController {
   @Roles('operator')
   @Post('agents')
   async register(@Body() dto: RegisterAgentDto) {
+    // 2026-12-25 — the floor every door holds for an ID number (id-numbers.ts): a second path carries the first one's protections.
+    refuseUnlikelyIdNumber(dto.nationalId, { field: 'nationalId' });
     // 2026-12-09 — the owner, S5: staff do not act for a company. Its hours, shelf and map pin are the shop's own, set from its
     // sign-in once it has one; staff sending them are refused whole, by name, so nothing they typed is silently dropped. The shop
     // is placed from its address until it drops its own pin, and its hours and shelf are held to a shop's least when it sends its
@@ -8146,6 +8152,7 @@ export class SbgController {
   @Roles('operator')
   @Post('fleet/managers')
   registerManager(@Body() dto: RegisterFleetManagerDto) {
+    refuseUnlikelyIdNumber(dto.ownerNationalId, { field: 'ownerNationalId' });
     const manager = this.managers.register(dto);
     // S20: link the fleet operator to their person identity by phone (a manager can also send/drive).
     this.persons.tryAttachRole(manager.contactPhone, 'fleet_manager', manager.did, manager.did);
@@ -8895,6 +8902,7 @@ export class SbgController {
   @Roles('fleet_manager', 'operator')
   @Post('drivers/onboard')
   registerDriver(@Body() dto: RegisterDriverDto, @Actor() actor: IntrospectionResult) {
+    refuseUnlikelyIdNumber(dto.nationalId, { field: 'nationalId' });
     if (actor?.role !== 'operator') {
       // The office, not a colleague: a fleet DRIVER's token names the fleet as its tenant too (see isFleetOffice).
       const own = actingTenant(actor);

@@ -199,6 +199,7 @@ export const FR_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.fleet.noTrailerHitched': 'Aucune remorque n’est attelée sur votre service',
   'refuse.fleet.assignmentNotFound': 'Affectation introuvable : {id}',
   'refuse.idNumber.bsn': 'Cela ressemble à un numéro de service citoyen néerlandais (BSN). SeeBuyGet n’a pas le droit de conserver un BSN : saisissez plutôt le numéro de la carte d’identité ou du passeport. Si c’est le numéro d’une carte ou d’un passeport d’un autre pays, dites-le et renvoyez-le.',
+  'refuse.idNumber.unlikely': 'Cela ne ressemble pas au numéro d’une carte d’identité ou d’un passeport : un tel numéro compte au moins 5 lettres et chiffres. Saisissez-le tel qu’il est imprimé sur le document.',
   'refuse.idNumber.bsnOnPassport': 'Le numéro d’un passeport néerlandais commence par deux lettres. Un numéro fait uniquement de chiffres est le numéro de service citoyen (BSN), que SeeBuyGet n’a pas le droit de conserver : saisissez le numéro propre du passeport.',
   'refuse.agent.addressNotPlaced': 'Aucun emplacement n’a été trouvé sur la carte pour “{address}”. Saisissez la rue et la ville, ou la ville la plus proche : le point relais est placé là jusqu’à ce qu’il place son propre repère',
   'refuse.agent.counterCarriesHubAddress': 'Le comptoir d’un hub se trouve à l’adresse de son hub : le hub déplace son propre repère dans sa propre application',

@@ -307,6 +307,7 @@ export const enStart: Partial<Messages> = {
   'home.block.hubPerDay': 'Say how many parcels you sort in a day: a whole number from 1 to 1,000,000.',
   'home.block.hubPlaces': 'Say how many bags can stand on your floor at once: a whole number from 1 to 10,000.',
   'home.block.idNumber': 'Type your ID number.',
+  'home.block.idNumberUnlikely': 'That does not look like an ID number. Type it as it is printed on your card or passport: at least 5 letters and digits, with a digit among them.',
   'home.block.licenceExpired': 'That licence has already run out. Renew it first — we cannot register you on an expired one.',
   'home.block.licenceExpiry': 'Say when your licence runs out.',
   'home.block.licenceNumber': 'Type your driving licence number — the network cannot put you behind anything heavier than a motorcycle without it.',

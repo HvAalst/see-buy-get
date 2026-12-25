@@ -203,6 +203,7 @@ export const AM_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.driver.offRoadOf.betweenTook': 'በተሽከርካሪ ድርጅት ውስጥ አይደሉም — {company} በ{day} አስወጥቷቸዋል፣ እና አንድ የተሽከርካሪ ድርጅት መጀመሪያ ቦታ ሊሰጣቸው ይገባል',
   'refuse.driver.offRoadOf.betweenClosed': 'በተሽከርካሪ ድርጅት ውስጥ አይደሉም — {company} በ{day} መለያውን ዘግቷል፣ እና አንድ የተሽከርካሪ ድርጅት መጀመሪያ ቦታ ሊሰጣቸው ይገባል',
   'refuse.idNumber.bsn': 'ይህ የኔዘርላንድስ የዜጋ አገልግሎት ቁጥር (BSN) ይመስላል። SeeBuyGet BSN ማስቀመጥ አይፈቀድለትም፦ በምትኩ የመታወቂያ ካርዱን ወይም የፓስፖርቱን ቁጥር ይጻፉ። የሌላ አገር ካርድ ወይም ፓስፖርት ቁጥር ከሆነ ይህንኑ ገልጸው እንደገና ይላኩ።',
+  'refuse.idNumber.unlikely': 'ይህ የመታወቂያ ካርድ ወይም የፓስፖርት ቁጥር አይመስልም፦ እንዲህ ያለ ቁጥር ቢያንስ 5 ፊደላትና አሃዞች አሉት። በሰነዱ ላይ እንደታተመው ይጻፉት።',
   'refuse.idNumber.bsnOnPassport': 'የኔዘርላንድስ ፓስፖርት ቁጥር በሁለት ፊደሎች ይጀምራል። አሃዞች ብቻ ያሉት ቁጥር የዜጋ አገልግሎት ቁጥር (BSN) ነው፤ SeeBuyGet ሊያስቀምጠው አይፈቀድለትም፦ የፓስፖርቱን የራሱን ቁጥር ይጻፉ።',
   'refuse.agent.addressNotPlaced': 'ለ“{address}” በካርታው ላይ ምንም ቦታ አልተገኘም። መንገዱንና ከተማውን፣ ወይም በጣም ቅርብ የሆነውን ከተማ ይጻፉ፦ ሱቁ የራሱን ምልክት እስኪያስቀምጥ ድረስ እዚያ ይቆማል',
   'refuse.agent.counterCarriesHubAddress': 'የማዕከል ቆጣሪ በማዕከሉ አድራሻ ላይ ይቆማል፤ ማዕከሉ የራሱን ምልክት በራሱ መተግበሪያ ያንቀሳቅሳል',

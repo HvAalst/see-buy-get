@@ -41,3 +41,20 @@ export function looksLikeBsn(raw: string | null | undefined): boolean {
 export function bsnRefused(error: SbgError | null | undefined): boolean {
   return Boolean(error && error.code === 'INVALID_INPUT' && error.params?.bsn === true);
 }
+
+/**
+ * 2026-12-25 — A NUMBER NO ID CARD OR PASSPORT CARRIES (the owner: "I typed 11 for my national id and I was able to move on …
+ * a number like that should be rejected. Tell me common practice without becoming bureaucratic"). Common practice is a light
+ * check where the number is typed, and the real check against the photograph of the document afterwards, by a person. The
+ * screen stops a slip or a filler; it does not pretend to know every country's format — a format guessed wrong sends away
+ * somebody holding a real card. So: at least five letters and digits (the shortest numbers in use), a digit among them (a
+ * name typed in the wrong box has none), and not one character repeated. Spaces, dots, dashes and strokes are how people
+ * write a number, never part of it. The server holds the floor at every door (backend id-numbers.ts), without the digit rule.
+ */
+export const ID_NUMBER_LEAST = 5;
+
+export function idNumberUnlikely(raw: string | null | undefined): boolean {
+  const typed = [...(raw ?? '').replace(/[^\p{L}\p{N}]/gu, '')];
+  if (!typed.length) return false; // nothing typed yet is another sentence's to say
+  return typed.length < ID_NUMBER_LEAST || !typed.some((c) => /\p{N}/u.test(c)) || new Set(typed).size < 2;
+}

@@ -11,6 +11,7 @@ import { FleetSignupDto, FleetSignupPapersDto } from './fleet-signup.types';
 import { MediaService } from './media.service';
 import type { MediaKind } from './media.types';
 import { PersonService } from './person.service';
+import { refuseUnlikelyIdNumber } from './id-numbers';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 
@@ -71,8 +72,12 @@ export class FleetSignupController {
     if (waiting.length >= MAX_WAITING_SIGNUPS) {
       throw refused('INVALID_STATE', said('refuse.fleetSignupDoor.youAlreadyHaveFleetsWaiting', { length: waiting.length }));
     }
-    // Each paper a photograph of its own, taken by this person and attached to nothing yet.
-    this.assertPapers(dto.papers, person.personDid);
+    // 2026-12-25 — a number no ID card or passport carries is refused here, before anything is written (id-numbers.ts).
+    refuseUnlikelyIdNumber(dto.ownerNationalId, { field: 'ownerNationalId' });
+    // Each paper a photograph of its own, taken by this person and attached to nothing yet. 2026-12-25 — or none at all: the
+    // fleet is kept, waits with its papers not sent, and its person sends the four later (sendAgain). Never some of them.
+    const papers = dto.papers;
+    if (papers) this.assertPapers(papers, person.personDid);
 
     // The record refuses for its own reasons — a number missing, a country not reached, a company already here — before it writes.
     const manager = this.managers.register(
@@ -93,8 +98,9 @@ export class FleetSignupController {
     );
     // By who they are, never by the number: that is the office's, and may be on somebody else's account.
     this.persons.attachRoleTo(person.personDid, 'fleet_manager', manager.did, manager.did);
-    this.sendPapers(manager.did, dto.papers, person.personDid);
-    if (manager.contactEmail) {
+    if (papers) this.sendPapers(manager.did, papers, person.personDid);
+    // The email says the papers are being checked: it goes when they are in, never for a fleet still to send them.
+    if (papers && manager.contactEmail) {
       void this.mail?.send('fleet-signup', { address: manager.contactEmail, name: manager.companyName }, { company: manager.companyName, stage: 'received', when: new Date().toISOString() });
     }
     return this.signupsOf(this.persons.requireByDid(person.personDid).roles).find((s) => s.did === manager.did)!;

@@ -199,6 +199,7 @@ export const AR_REFUSALS_PEOPLE: Record<keyof typeof EN_REFUSALS_PEOPLE, string>
   'refuse.fleet.noTrailerHitched': 'لا توجد مقطورة موصولة في ورديتك',
   'refuse.fleet.assignmentNotFound': 'التكليف غير موجود: {id}',
   'refuse.idNumber.bsn': 'يبدو هذا كرقم الخدمة المدنية الهولندي (BSN). لا يجوز لـ SeeBuyGet حفظ BSN: اكتب رقم بطاقة الهوية أو جواز السفر بدلًا منه. وإن كان رقم بطاقة أو جواز سفر من بلد آخر، فاذكر ذلك وأرسله مرة أخرى.',
+  'refuse.idNumber.unlikely': 'هذا لا يشبه رقم بطاقة هوية أو جواز سفر: رقم كهذا يتكوّن من 5 أحرف وأرقام على الأقل. اكتبه كما هو مطبوع على الوثيقة.',
   'refuse.idNumber.bsnOnPassport': 'رقم جواز السفر الهولندي يبدأ بحرفين. الرقم المكوّن من أرقام فقط هو رقم الخدمة المدنية (BSN)، ولا يجوز لـ SeeBuyGet حفظه: اكتب رقم جواز السفر نفسه.',
   'refuse.agent.addressNotPlaced': 'لم يُعثر على مكان على الخريطة لـ “{address}”. اكتب الشارع والمدينة، أو أقرب مدينة: يظهر المحل هناك حتى يضع دبّوسه بنفسه',
   'refuse.agent.counterCarriesHubAddress': 'كاونتر المركز يقع في عنوان مركزه: يحرّك المركز دبّوسه بنفسه من تطبيقه',

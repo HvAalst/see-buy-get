@@ -432,7 +432,18 @@ function notJoinable(state: HomeState): string[] {
 function CountryField({ id, state, actions }: JoinScreenProps & { id: string }) {
   const t = useT();
   const { countries, countriesState, form } = state;
-  if (countriesState === 'error') return <Note tone="warn" icon="warning" title={t('home.join.country.unavailable')} />;
+  // 2026-12-25 — and one tap asks again: the note alone left no way on (the hook has already asked three times by itself).
+  if (countriesState === 'error')
+    return (
+      <div data-countries-failed>
+        <Note tone="warn" icon="warning" title={t('home.join.country.unavailable')} />
+        <div class="linkcol" style="margin-top:8px">
+          <Button variant="link" icon="refresh" full={false} onClick={() => void actions.loadCountries()}>
+            {t('common.retry')}
+          </Button>
+        </div>
+      </div>
+    );
   if (countries.length < 2) return null;
   const chosenCountry = countries.find((c) => c.country === form.country);
   return (
@@ -689,7 +700,7 @@ function FleetSignups({ state, actions }: JoinScreenProps) {
           {s.status === 'DRAFT' ? (
             <div class="btnrow" style="margin-top:10px">
               <Button full={false} onClick={() => actions.resendPapers(s.did)}>
-                {t('home.fleet.mine.sendAgain')}
+                {t(s.refused ? 'home.fleet.mine.sendAgain' : 'home.fleet.mine.send')}
               </Button>
             </div>
           ) : s.status === 'ACTIVE' ? (
@@ -790,7 +801,9 @@ function PapersStep({ state, actions }: JoinScreenProps) {
   const f = state.form;
   // A new fleet waits for what its country asks to be settled (AgreementCheck below); papers sent again carry none.
   const blocker = stepBlocker(role, 'papers', f, t) ?? (!state.resendFor && !f.agreementHere ? t('agreement.needed') : null);
-  const again = state.resendFor ? state.fleetSignups?.find((s) => s.did === state.resendFor) : undefined;
+  // Papers asked for again after staff sent them back — or sent for the first time, for a fleet signed up without them.
+  const kept = state.resendFor ? state.fleetSignups?.find((s) => s.did === state.resendFor) : undefined;
+  const again = kept?.refused ? kept : undefined;
   return (
     <>
       <h1 class="scr__title">{t(again ? 'home.fleet.papers.againTitle' : 'home.fleet.papers.title')}</h1>
@@ -818,9 +831,25 @@ function PapersStep({ state, actions }: JoinScreenProps) {
 
       <div class="scr__cta">
         <Button onClick={() => void actions.submitFleet()} disabled={Boolean(blocker)} busy={state.busy === 'submit'}>
-          {t(again ? 'home.fleet.papers.sendAgain' : 'home.fleet.papers.send')}
+          {t(again ? 'home.fleet.papers.sendAgain' : kept ? 'home.fleet.mine.send' : 'home.fleet.papers.send')}
         </Button>
         {blocker ? <p class="hint" style="margin-top:8px">{blocker}</p> : null}
+        {/* 2026-12-25 — the papers are not at hand: the fleet is signed up without them and waits (a shop and a business do the
+            same), and the way back is here too, where somebody stuck looks for it. */}
+        <div class="linkcol" style="margin-top:14px" data-papers-ways>
+          {!state.resendFor ? (
+            <>
+              <Button variant="link" icon="clock" full={false} disabled={!f.agreementHere || Boolean(state.busy)} onClick={() => void actions.submitFleetLater()}>
+                {t('home.fleet.papers.later')}
+              </Button>
+              {/* Said once: with all four papers in, the button above already says the agreement is missing. */}
+              {f.agreementHere ? <p class="hint">{t('home.fleet.papers.laterHint')}</p> : blocker === t('agreement.needed') ? null : <p class="hint">{t('agreement.needed')}</p>}
+            </>
+          ) : null}
+          <Button variant="link" icon="arrowLeft" full={false} onClick={actions.back}>
+            {t('home.goBack')}
+          </Button>
+        </div>
       </div>
     </>
   );
@@ -839,6 +868,13 @@ function DriverPapersStep({ state, actions }: JoinScreenProps) {
   const f = state.form;
   const blocker = stepBlocker(role, 'papers', f, t);
   const set = (key: 'idCopyRef' | 'licenceCopyRef', mediaId: string) => actions.setForm({ driverPapers: { ...state.form.driverPapers, [key]: mediaId } });
+  const wayBack = (
+    <div class="linkcol" style="margin-top:14px" data-papers-ways>
+      <Button variant="link" icon="arrowLeft" full={false} onClick={actions.back}>
+        {t('home.goBack')}
+      </Button>
+    </div>
+  );
   return (
     <>
       <h1 class="scr__title">{t('home.join.driverPapers.title')}</h1>
@@ -857,6 +893,7 @@ function DriverPapersStep({ state, actions }: JoinScreenProps) {
           {t('home.join.driverPapers.send')}
         </Button>
         {blocker ? <p class="hint" style="margin-top:8px">{blocker}</p> : null}
+        {wayBack}
       </div>
     </>
   );
@@ -913,17 +950,26 @@ function ShopPapersStep({ state, actions }: JoinScreenProps) {
 function FleetDone({ state, actions }: JoinScreenProps) {
   const t = useT();
   const done = state.fleetSignup;
+  const name = done?.companyName ?? state.form.displayName;
+  // 2026-12-25 — signed up without its papers: kept, and waiting for them. Said as what it is, never as "being checked".
+  const later = done?.status === 'DRAFT';
+  // Papers sent AGAIN are papers staff sent back; a fleet's first papers, sent later, are simply its sign-up finished.
+  const again = Boolean(state.resendFor && state.fleetSignups?.find((s) => s.did === state.resendFor)?.refused);
   return (
     <>
-      <h1 class="scr__title">{t(state.resendFor ? 'home.fleet.done.againTitle' : 'home.fleet.done.title')}</h1>
-      <p class="scr__lede">{t('home.fleet.done.lede', { name: done?.companyName ?? state.form.displayName })}</p>
+      <h1 class="scr__title" data-fleet-done={later ? 'later' : again ? 'again' : 'sent'}>{t(later ? 'home.fleet.done.laterTitle' : again ? 'home.fleet.done.againTitle' : 'home.fleet.done.title')}</h1>
+      <p class="scr__lede">{t(later ? 'home.fleet.done.laterLede' : 'home.fleet.done.lede', { name })}</p>
       <Card title={t('home.join.done.whatNext')} tone="soft">
         <Checklist
-          items={[
-            state.form.contactEmail ? t('home.fleet.done.next1', { email: state.form.contactEmail }) : t('home.fleet.done.next1Plain'),
-            t('home.fleet.done.next2'),
-            t(state.form.byEmail ? 'home.fleet.done.next3Email' : 'home.fleet.done.next3'),
-          ]}
+          items={
+            later
+              ? [t('home.fleet.done.laterNext1'), t('home.fleet.done.laterNext2'), t('home.fleet.done.laterNext3')]
+              : [
+                  state.form.contactEmail ? t('home.fleet.done.next1', { email: state.form.contactEmail }) : t('home.fleet.done.next1Plain'),
+                  t('home.fleet.done.next2'),
+                  t(state.form.byEmail ? 'home.fleet.done.next3Email' : 'home.fleet.done.next3'),
+                ]
+          }
         />
       </Card>
       <p class="card__note">{t(state.form.byEmail ? 'home.fleet.done.comeBackEmail' : 'home.fleet.done.comeBack')}</p>
@@ -1418,6 +1464,16 @@ function WhereStep({ state, actions }: JoinScreenProps) {
               {t('home.fleet.where.depotLabel')}
             </label>
             <input id="depot" class="input" value={f.landmark} onInput={(e) => actions.setForm({ landmark: e.currentTarget.value })} placeholder={t('home.fleet.where.depotPh')} />
+            {/* 2026-12-25 — the address the search above just found is offered here, one tap, instead of typed a second time (the
+                owner's screenshots: found on the map, then typed again). Offered, never written by itself: the pin may have been
+                moved since, and the letters may go elsewhere. */}
+            {found?.kind === 'near' && found.where.trim() && found.where.trim() !== f.landmark.trim() ? (
+              <div class="linkcol" style="margin-top:8px" data-depot-offer>
+                <Button variant="link" icon="pin" full={false} onClick={() => actions.setForm({ landmark: found.where.trim() })}>
+                  {t('home.fleet.where.useFound', { where: found.where.trim() })}
+                </Button>
+              </div>
+            ) : null}
           </div>
         ) : null}
         {/* Type-or-pick: existing network zones are SUGGESTIONS, but a shop opening in a brand-new

@@ -47,4 +47,13 @@ describe('the top bar, as the page is scrolled', () => {
     expect(pub).toMatch(/\.pub--baraway \.pub__top \{\s*transform: translateY\(-100%\);/);
     expect(pub).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.pub__top \{\s*transition: transform 0\.2s/);
   });
+
+  it('what is pinned under the bar goes up with it — nothing is read through a gap above the sign-up’s steps', () => {
+    const home = readFileSync('src/apps/home/home.css', 'utf8');
+    const ui = readFileSync('src/shared/ui/ui.css', 'utf8');
+    // Both are pinned one bar’s height down while the bar is there…
+    for (const pinned of ['steps--pinned', 'installbar']) expect(ui).toMatch(new RegExp(`\\.${pinned} \\{\\s*position: sticky;\\s*top: calc\\(var\\(--topbar-h\\) \\+ var\\(--sa-t\\)\\);`));
+    // …and at the top of the screen while it is away.
+    expect(home).toMatch(/\.app--baraway \.steps--pinned,\s*\.app--baraway \.installbar \{\s*top: var\(--sa-t\);/);
+  });
 });

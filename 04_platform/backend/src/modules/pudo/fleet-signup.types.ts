@@ -43,5 +43,10 @@ export class FleetSignupDto {
   @IsOptional() @IsString() @MaxLength(200) depotAddress?: string;
   @IsOptional() @ValidateNested() @Type(() => SignupPlaceDto) location?: SignupPlaceDto;
   @ValidateNested() @Type(() => SignupNumbersDto) requirements!: SignupNumbersDto;
-  @ValidateNested() @Type(() => FleetSignupPapersDto) papers!: FleetSignupPapersDto;
+  /**
+   * 2026-12-25 — the four papers, or none: a fleet signed up without them is kept, waits, and sends them later through
+   * `fleet/signups/:did/papers` (the owner, at the papers step: "noticed that I wouldn't get much further"). A shop and a
+   * business already wait the same way ("skip, but pending").
+   */
+  @IsOptional() @ValidateNested() @Type(() => FleetSignupPapersDto) papers?: FleetSignupPapersDto;
 }

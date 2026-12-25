@@ -222,6 +222,9 @@ const INITIAL: HomeState = {
 type HomeUpdate = HomeState | ((s: HomeState) => HomeState);
 
 /** Everything a fleet's sign-up holds, cleared whenever a join starts again. */
+/** 2026-12-25 — how long to wait before asking for the countries again, each time it could not be read: twice more. */
+export const COUNTRIES_AGAIN_MS: readonly number[] = [1500, 4000];
+
 const NO_FLEET = { person: null, pinEmail: null, emailHeld: false, fleetSignups: null, fleetAnother: false, resendFor: null, fleetSignup: null } as const;
 
 /**
@@ -316,7 +319,14 @@ export function useHomeApp() {
    */
   const loadCountries = useCallback(async () => {
     setState((s) => ({ ...s, countriesState: 'loading' }));
-    const r = await fetchCountries();
+    // 2026-12-25 — asked again by itself before the screen says it could not: one answer lost on a phone's thin signal left the
+    // sign-up with no country to pick and no way on (the owner's screenshot). Twice more, a little further apart each time.
+    let r = await fetchCountries();
+    for (const wait of COUNTRIES_AGAIN_MS) {
+      if (!r.error) break;
+      await new Promise((done) => setTimeout(done, wait));
+      r = await fetchCountries();
+    }
     if (r.error) {
       setState((s) => ({ ...s, countriesState: 'error' }));
       return;
@@ -331,6 +341,16 @@ export function useHomeApp() {
       form: s.form.country ? s.form : { ...s.form, country: onlyJoinable(countries) },
     }));
   }, []);
+
+  // Back on the network with the countries still not read: asked again, nobody has to find a button for it.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const again = () => {
+      if (stateRef.current.countriesState === 'error') void loadCountries();
+    };
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [loadCountries]);
 
   /**
    * The body types, fetched the first time somebody says they drive a truck.
@@ -967,13 +987,19 @@ export function useHomeApp() {
   }, []);
 
   /** The fleet's last step: the sign-up with its papers — or, for papers that came back, the papers alone. */
-  const submitFleet = useCallback(async () => {
+  /*
+   * 2026-12-25 — `later`: THE PAPERS ARE NOT AT HAND (the owner: "I got to 4 papers for the fleet sign up and noticed that I
+   * wouldn't get much further"). The fleet is signed up without them and waits, as a shop and a business do; its person sends
+   * the four from the list of their fleets. Only a new fleet may: papers asked for again are what is being sent.
+   */
+  const sendFleet = useCallback(async (later: boolean) => {
     const { role, form, person, resendFor } = stateRef.current;
-    if (!role || !person || stepBlocker(role, 'papers', form, t)) return;
+    const without = later && !resendFor;
+    if (!role || !person || (!without && stepBlocker(role, 'papers', form, t))) return;
     // A new fleet waits for what its country asks to be settled: covered by what they agreed to, or agreed to here.
     if (!resendFor && !form.agreementHere) return;
     await run('submit', async () => {
-      const r = resendFor ? await sendPapersAgain(person, resendFor, form.papers) : await signUpFleet(person, fleetSignupBody(form));
+      const r = resendFor ? await sendPapersAgain(person, resendFor, form.papers) : await signUpFleet(person, fleetSignupBody(form, { papers: !without }));
       if (r.error || !r.data) {
         setState((s) => ({ ...s, error: r.error }));
         return;
@@ -981,6 +1007,8 @@ export function useHomeApp() {
       setState((s) => ({ ...s, fleetSignup: r.data, step: 'done', error: null }));
     });
   }, [run]);
+  const submitFleet = useCallback(() => sendFleet(false), [sendFleet]);
+  const submitFleetLater = useCallback(() => sendFleet(true), [sendFleet]);
 
   /** Plain steps with nothing to send yet. */
   const advance = useCallback(() => {
@@ -1135,7 +1163,7 @@ export function useHomeApp() {
     state,
     /** Every address the page was opened at has been read: the screen showing is the first, and moves from here are steps. */
     opened: linksRead,
-    actions: { go, goBack, checkCopy, openStore, openProfile, findAgentsBy, loadAgentCountries, startJoin, setForm, back, revisit, signUpBy, sendCode, phoneConfirmed, confirmCode, advance, submit, restart, loadPoints, loadTruckSubtypes, setMarketQuery, lookUpMarket, setMarketReach, setMarketView, loadSeries, choosePin, uploadFleetPaper, sendDriverPapers, uploadShopPaper, sendShopPapers, signUpAnother, resendPapers, submitFleet },
+    actions: { go, goBack, checkCopy, openStore, openProfile, findAgentsBy, loadAgentCountries, startJoin, setForm, back, revisit, signUpBy, sendCode, phoneConfirmed, confirmCode, advance, submit, restart, loadPoints, loadTruckSubtypes, setMarketQuery, lookUpMarket, setMarketReach, setMarketView, loadSeries, choosePin, uploadFleetPaper, sendDriverPapers, uploadShopPaper, sendShopPapers, signUpAnother, resendPapers, submitFleet, submitFleetLater, loadCountries },
   };
 }
 

@@ -164,6 +164,50 @@ describe('a fleet signs itself up, and staff check it, over the wire', () => {
     expect((await switchToFleet().expect(201)).body).toMatchObject({ role: 'fleet_manager', entityDid: signed.did, token: { access_token: expect.any(String) } });
   });
 
+  /*
+   * 2026-12-25 — WITHOUT ITS PAPERS AT HAND (the owner: "I typed 11 for my national id and I was able to move on. Then I got to 4
+   * papers for the fleet sign up and noticed that I wouldn't get much further"). A number no ID card carries is refused at the
+   * door; a fleet signed up without papers is kept and waits, as a shop and a business do, and sends the four later.
+   */
+  it('a fleet without its papers at hand: a number no ID carries is refused, the fleet is kept waiting, and the four go in later', async () => {
+    const owner = await aPerson();
+    const u = digits();
+    const contactEmail = `later-${tag}-${u}@kilima.example`;
+    const body = {
+      phone: owner.phone,
+      companyName: `Baadaye ${u} Haulage`,
+      jurisdiction: 'KE',
+      contactEmail,
+      ownerFullName: 'Otieno Baadaye',
+      ownerNationalId: `ID-${u}`,
+      depotAddress: 'Lunga Lunga Road, Nairobi',
+      requirements: { businessRegistrationNo: `BR-L${u}`, transportOperatorLicence: `TOL-L${u}`, taxId: `P1${u}` },
+    };
+    const signUp = (b: Record<string, unknown>) => http().post('/v1/sbg/fleet/signups').set(owner.auth).send(b);
+    const mine = async () => (await http().get('/v1/sbg/fleet/signups/mine').set(owner.auth).expect(200)).body.items as Array<Record<string, unknown>>;
+
+    // "11" is nobody's ID number: refused by name, in the field it was typed in, and nothing is kept.
+    for (const no of ['11', '1 1 1 1 1 1', 'AB-12']) {
+      const refused = await signUp({ ...body, ownerNationalId: no }).expect(400);
+      expect([no, refused.body.code, refused.body.params?.field]).toEqual([no, 'INVALID_INPUT', 'ownerNationalId']);
+      expect(refused.body.detail).toMatch(/at least 5 letters and digits/);
+    }
+    expect(await mine()).toEqual([]);
+    // Some of the papers is no way to sign up: all four, or none.
+    await signUp({ ...body, papers: { ownerIdRef: await photo(owner.auth, 'kyc_id') } }).expect(400);
+    expect(await mine()).toEqual([]);
+
+    // Without papers the fleet is kept, and waits: nothing is with staff yet, and no email says papers are being checked.
+    const kept = (await signUp(body).expect(201)).body;
+    expect(kept).toMatchObject({ companyName: body.companyName, status: 'DRAFT' });
+    expect(kept.refused).toBeUndefined();
+    expect(await mails(contactEmail)).toEqual([]);
+    // Its person sends the four when they have them, through the door papers are sent again through.
+    const sent = (await http().post(`/v1/sbg/fleet/signups/${kept.did}/papers`).set(owner.auth).send(await fourPapers(owner.auth)).expect(201)).body;
+    expect(sent).toMatchObject({ did: kept.did, status: 'KYC_PENDING' });
+    expect((await mine()).map((s) => [s.did, s.status])).toEqual([[kept.did, 'KYC_PENDING']]);
+  });
+
   it('a person without a PIN cannot sign a fleet up: the Fleet app would not open for them', async () => {
     const phone = `+2547${digits()}9`.slice(0, 13);
     const asked = await http().post('/v1/sbg/auth/phone/request').send({ phone }).expect(201);
@@ -175,7 +219,7 @@ describe('a fleet signs itself up, and staff check it, over the wire', () => {
       jurisdiction: 'KE',
       contactEmail: 'office@nopin.example',
       ownerFullName: 'A Person',
-      ownerNationalId: 'ID-0',
+      ownerNationalId: 'ID-00417',
       depotAddress: 'Somewhere',
       requirements: { businessRegistrationNo: 'BR-NOPIN', transportOperatorLicence: 'TOL-NOPIN', taxId: 'TAX-NOPIN' },
       papers: await fourPapers(auth),

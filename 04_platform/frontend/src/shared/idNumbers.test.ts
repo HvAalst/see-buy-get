@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SbgError } from '../lib/sbg';
 import { readFiscalAsked } from './fiscalAsked';
-import { bsnRefused, looksLikeBsn, noBsnIn, setNoBsn } from './idNumbers';
+import { bsnRefused, ID_NUMBER_LEAST, idNumberUnlikely, looksLikeBsn, noBsnIn, setNoBsn } from './idNumbers';
 import { errorSentence } from './ui/ErrorNote';
 
 /*
@@ -88,5 +88,23 @@ describe('a Dutch ID number on the phone', () => {
     // What to type instead is the server's sentence, not a general "that was not right".
     expect(errorSentence(bsn)).toBe('That looks like a Dutch citizen service number (BSN).');
     expect(errorSentence(refusal('INVALID_INPUT', { field: 'nationalId' }, 'A sentence nobody wrote for a person'))).not.toBe('A sentence nobody wrote for a person');
+  });
+});
+
+/*
+ * 2026-12-25 — A NUMBER NO ID CARD OR PASSPORT CARRIES (the owner: "I typed 11 for my national id and I was able to move on").
+ * A light check where it is typed: five letters and digits at least, a digit among them, not one character repeated.
+ */
+describe('an ID number no card or passport carries', () => {
+  it('is told where it is typed: too short, no digit in it, or one character repeated — however it is written', () => {
+    for (const no of ['11', '1', 'A1', '12 34', 'AB-12', '11111', '0000000', '1 1 1 1 1 1', 'Otieno Baadaye', 'KE-ID-AMOS']) expect([no, idNumberUnlikely(no)]).toEqual([no, true]);
+    for (const no of ['12345', '27781234', 'NP2222222', 'SPECI2014', 'AB 123 4', '11112', 'ID-00417']) expect([no, idNumberUnlikely(no)]).toEqual([no, false]);
+    expect(ID_NUMBER_LEAST).toBe(5);
+  });
+  it('says nothing of a box still empty: that is another sentence’s', () => {
+    for (const none of ['', '   ', ' - ', undefined, null]) expect(idNumberUnlikely(none)).toBe(false);
+  });
+  it('counts the digits of every script, so a number typed with Arabic digits is not turned away', () => {
+    expect(idNumberUnlikely('\u0661\u0662\u0663\u0664\u0665\u0666\u0667')).toBe(false);
   });
 });

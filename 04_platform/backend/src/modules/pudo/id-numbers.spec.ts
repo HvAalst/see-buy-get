@@ -53,7 +53,9 @@ import { LEDGER_ADAPTER } from '../../foundation/ledger/ledger.types';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosError } from '../../foundation/http/glos-error';
 import { NATIONAL_RULES, useRuleBook, type RuleState } from '../../foundation/national-rules/national-rules';
-import { countriesOfRegistrations, looksLikeBsn, noBsnCountries, noBsnIn, refuseBsn, refuseBsnForAny, refuseBsnOnPassport } from './id-numbers';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { countriesOfRegistrations, ID_NUMBER_LEAST, idNumberUnlikely, looksLikeBsn, noBsnCountries, noBsnIn, refuseBsn, refuseBsnForAny, refuseBsnOnPassport, refuseUnlikelyIdNumber } from './id-numbers';
 import { NationalRulesController } from './national-rules.controller';
 import { NOTICE_EN, NOTICE_TRANSLATIONS } from './notice-words/catalog';
 import { plainToInstance } from 'class-transformer';
@@ -339,5 +341,50 @@ describe('a Dutch ID number is never the citizen service number', () => {
       // Nine digits on a passport of a country that numbers them so.
       expect(drivers.recordPassport(d.did, { name: 'OTIENO O', number: BSN, country: 'US', expiresAt: until }).passport).toMatchObject({ number: BSN, country: 'US' });
     });
+  });
+});
+
+/*
+ * 2026-12-25 — A NUMBER NO ID CARD OR PASSPORT CARRIES (the owner: "I typed 11 for my national id and I was able to move on …
+ * a number like that should be rejected"). A floor, not a format: five letters and digits at least, and not one character
+ * repeated. The check against the photograph of the document stays a person's.
+ */
+describe('an ID number no card or passport carries', () => {
+  it('is told by its length and its sameness, however it is written — and nothing given is not this rule’s to say', () => {
+    for (const no of ['11', '1', 'A1', '12 34', 'AB-12', '1.2.3.4', '11111', '0000000', 'AAAAAAA', '1 1 1 1 1 1']) expect([no, idNumberUnlikely(no)]).toEqual([no, true]);
+    for (const no of ['12345', '27781234', 'NP2222222', 'SPECI2014', 'AB 123 4', 'KE-ID-AMOS', '11112', '١٢٣٤٥٦٧']) expect([no, idNumberUnlikely(no)]).toEqual([no, false]);
+    for (const none of ['', '   ', '-', undefined, null, 12345, {}]) expect(idNumberUnlikely(none)).toBe(false);
+    expect(ID_NUMBER_LEAST).toBe(5);
+  });
+
+  it('is refused with its own phrase and the field it names, in every language', () => {
+    const r = refusal(() => refuseUnlikelyIdNumber('11', { field: 'ownerNationalId' }));
+    expect(r).toMatchObject({ code: 'INVALID_INPUT', params: { field: 'ownerNationalId' } });
+    expect(r.params).not.toHaveProperty('bsn');
+    expect(r.message).toBe(NOTICE_EN['refuse.idNumber.unlikely']);
+    expect(r.message).toMatch(/at least 5 letters and digits/);
+    expect(() => refuseUnlikelyIdNumber('27781234', { field: 'nationalId' })).not.toThrow();
+    expect(() => refuseUnlikelyIdNumber(undefined, { field: 'nationalId' })).not.toThrow();
+    for (const lang of ['sw', 'nl', 'am', 'bg', 'fr', 'ar'] as const) {
+      expect(NOTICE_TRANSLATIONS[lang]).toHaveProperty(['refuse.idNumber.unlikely']);
+      expect(String((NOTICE_TRANSLATIONS[lang] as Record<string, string>)['refuse.idNumber.unlikely'])).toMatch(/5/);
+    }
+  });
+
+  it('stands at every door a new ID number comes in through, before the record is written', () => {
+    const doors = readFileSync(join(__dirname, 'pudo.controller.ts'), 'utf8');
+    for (const door of ['async signup(@Body() dto: SignupDto) {', 'async register(@Body() dto: RegisterAgentDto) {', 'registerManager(@Body() dto: RegisterFleetManagerDto) {', 'registerDriver(@Body() dto: RegisterDriverDto, @Actor() actor: IntrospectionResult) {']) {
+      const from = doors.indexOf(door);
+      expect([door, from > 0]).toEqual([door, true]);
+      expect([door, doors.slice(from, from + 700).includes('refuseUnlikelyIdNumber(')]).toEqual([door, true]);
+    }
+    // A driver under their own sign-in: before the account's own door is asked.
+    const driver = readFileSync(join(__dirname, 'driver-signup.controller.ts'), 'utf8');
+    expect(driver.indexOf('refuseUnlikelyIdNumber(')).toBeGreaterThan(driver.indexOf("@Post('drivers/signups')"));
+    expect(driver.indexOf('refuseUnlikelyIdNumber(')).toBeLessThan(driver.indexOf('this.accounts.signUpDriver('));
+    const fleet = readFileSync(join(__dirname, 'fleet-signup.controller.ts'), 'utf8');
+    const asked = fleet.indexOf('refuseUnlikelyIdNumber(dto.ownerNationalId');
+    expect(asked).toBeGreaterThan(0);
+    expect(asked).toBeLessThan(fleet.indexOf('this.managers.register('));
   });
 });

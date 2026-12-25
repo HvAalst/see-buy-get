@@ -9,6 +9,7 @@ import { anyPart, missingPart, type AddressFormat, type AddressParts } from '../
 
 import type { IconName } from '../../shared/ui/Icon';
 import { countryOfNumber } from '../../shared/phone/dial';
+import { idNumberUnlikely } from '../../shared/idNumbers';
 import type { Agreement, AgreementHere } from '../../shared/documents/documents';
 import type { MessageKey, Translate } from '../../shared/i18n';
 import { THIN_MARKET_LOADS } from '../../shared/market';
@@ -539,6 +540,8 @@ export function stepBlocker(role: RoleSpec, step: JoinStep, f: JoinForm, t: Tran
         if (!f.displayName.trim()) return t('home.block.nameFleet');
         if (!f.fullName.trim()) return t('home.block.fullName');
         if (!f.nationalId.trim()) return t('home.block.idNumber');
+        // 2026-12-25 — "11" is nobody's ID number: said here, where it is typed, not by the server four steps on.
+        if (idNumberUnlikely(f.nationalId)) return t('home.block.idNumberUnlikely');
         if (!f.businessRegistrationNo.trim()) return t('home.block.businessRegistrationNo');
         if (!f.operatorLicence.trim()) return t('home.block.operatorLicence');
         if (!f.taxId.trim()) return t('home.block.taxId');
@@ -550,6 +553,7 @@ export function stepBlocker(role: RoleSpec, step: JoinStep, f: JoinForm, t: Tran
       if (!f.displayName.trim()) return role.id === 'pudo' ? t('home.block.nameShop') : role.id === 'mdp' ? t('home.block.nameHub') : t('home.block.nameGeneric');
       if (role.id !== 'mdp' && !f.fullName.trim()) return t('home.block.fullName');
       if (role.id !== 'mdp' && !f.nationalId.trim()) return t('home.block.idNumber');
+      if (role.id !== 'mdp' && idNumberUnlikely(f.nationalId)) return t('home.block.idNumberUnlikely');
       // A shop's answers to the requirements, asked here — and a requirement it does not meet said here, in words,
       // rather than refused by the server at the end of the sign-up.
       if (role.id === 'pudo') {
@@ -757,7 +761,7 @@ export function signupBody(role: RoleSpec, f: JoinForm, deviceMarker: string): R
  * What a fleet's sign-up sends: what a member of staff types into the console for a fleet they register, and the four
  * papers. The phone is the one the person signed in with, which the server holds them to.
  */
-export function fleetSignupBody(f: JoinForm): Record<string, unknown> {
+export function fleetSignupBody(f: JoinForm, opts: { papers: boolean } = { papers: true }): Record<string, unknown> {
   return {
     phone: normalizePhone(f.phone),
     companyName: f.displayName.trim(),
@@ -770,7 +774,8 @@ export function fleetSignupBody(f: JoinForm): Record<string, unknown> {
     ...(f.landmark.trim() ? { depotAddress: f.landmark.trim() } : {}),
     ...(f.location ? { location: f.location } : {}),
     requirements: { businessRegistrationNo: f.businessRegistrationNo.trim(), transportOperatorLicence: f.operatorLicence.trim(), taxId: f.taxId.trim() },
-    papers: f.papers,
+    // 2026-12-25 — the four papers, or none: a fleet whose person has them not at hand is signed up without, and sends them later.
+    ...(opts.papers ? { papers: f.papers } : {}),
     // What the person agreed to at the PIN counts where it covers the fleet's country; where it did not, it was asked again.
     ...(f.agreementHere && f.agreementHere !== 'covered' ? { agreement: f.agreementHere } : {}),
   };

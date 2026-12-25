@@ -133354,7 +133354,12 @@
             "$ref": "#/components/schemas/SignupNumbersDto"
           },
           "papers": {
-            "$ref": "#/components/schemas/FleetSignupPapersDto"
+            "description": "2026-12-25 — the four papers, or none: a fleet signed up without them is kept, waits, and sends them later through\n`fleet/signups/:did/papers` (the owner, at the papers step: \"noticed that I wouldn't get much further\"). A shop and a\nbusiness already wait the same way (\"skip, but pending\").",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FleetSignupPapersDto"
+              }
+            ]
           }
         },
         "required": [
@@ -133364,8 +133369,7 @@
           "contactEmail",
           "ownerFullName",
           "ownerNationalId",
-          "requirements",
-          "papers"
+          "requirements"
         ]
       },
       "FleetSignupView": {

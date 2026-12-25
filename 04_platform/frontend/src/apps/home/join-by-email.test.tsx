@@ -225,7 +225,7 @@ describe('the rules of it', () => {
     expect(stepBlocker(fleet, 'phone', { ...form, email: 'office' }, t)).toBe(t('home.block.email'));
     expect(stepBlocker(fleet, 'phone', form, t)).toBeNull();
     expect(stepBlocker(fleet, 'pin', form, t, undefined, true)).toBe(t('home.block.passwordYours'));
-    const company = { ...form, displayName: 'Baobab', fullName: 'W', nationalId: '1', businessRegistrationNo: '1', operatorLicence: '1', taxId: '1', contactEmail: EMAIL };
+    const company = { ...form, displayName: 'Baobab', fullName: 'W', nationalId: '27781234', businessRegistrationNo: '1', operatorLicence: '1', taxId: '1', contactEmail: EMAIL };
     expect(stepBlocker(fleet, 'about', company, t)).toBe(t('home.block.officePhone'));
     expect(stepBlocker(fleet, 'about', { ...company, phone: '+254712000123' }, t)).toBeNull();
     // Signed up with a number: it was asked first, and is not asked for twice.
