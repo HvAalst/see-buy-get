@@ -15,14 +15,15 @@ export const en: TrainingWords = {
   pages: {
     places: {
       title: 'Where you receive: a code for each place',
-      body: 'A business that receives goods works in one section, “Coming in”. Each place of yours that receives has a code. You give the code to your suppliers. When they post a load on SeeBuyGet they write it, so the load comes to that place and shows in your list. The code tells a supplier the place and nothing else of yours. An owner, a booker and a person in finance can do this. A viewer sees everything and changes nothing.',
+      body: 'A business that receives goods works in one section, “Coming in”. Each place of yours that receives has a code. You give the code to your suppliers. When they post a load on SeeBuyGet they write it, so the load comes to that place and shows in your list. The code tells a supplier the place, with the receiving hours you give it, and nothing else of yours. An owner, a booker and a person in finance can do this. A viewer sees everything and changes nothing.',
       steps: [
         'Add the place first, under “Business details”, “Your places”: a yard, a store, a factory gate.',
         'Open “Coming in”, under “Places”. Under “Where you receive”, tap “Receive goods here” on the place: it has a code now.',
+        'Tap “Set receiving hours” to say when goods are received there, day by day. Your supplier reads the hours when it types the code, the driver reads them on the load, and no order can be placed for a day the place is closed.',
         'Tap “Send the code” to pass it to a supplier, with how to use it. The supplier ticks “Deliver to another business, by the code it gave you” and types it, with your order number if you gave one.',
         '“New code” makes the old one name nothing. “Stop receiving here” closes the place, and what was already sent there still shows.',
       ],
-      remember: 'One code for each place. It names the place, and nothing else of yours.',
+      remember: 'One code for each place. It names the place and its receiving hours, and nothing else of yours.',
     },
     coming: {
       title: 'On its way to you: reading a line',
@@ -80,7 +81,7 @@ export const en: TrainingWords = {
         },
         signin: {
           say: 'Add the supplier’s clerk under “People”, so that they can see the yard.',
-          then: 'That would let a supplier into the whole business. The code shows a supplier one place and nothing else.',
+          then: 'That would let a supplier into the whole business. The code shows a supplier one place, with its receiving hours, and nothing else.',
         },
       },
       rule: 'A supplier gets the code of a place, never a sign-in.',
@@ -144,11 +145,11 @@ export const en: TrainingWords = {
     code: {
       ask: 'What does the code of a place tell your supplier?',
       options: {
-        place: 'The place, and nothing else of yours.',
+        place: 'The place and its receiving hours, and nothing else of yours.',
         all: 'Every place of your business, with its hours and its people.',
         price: 'The place, and the price you agreed with your supplier for the goods.',
       },
-      why: 'A code names one place. Your supplier writes it when it posts a load, and sees nothing else of your business.',
+      why: 'A code names one place. Your supplier writes it when it posts a load, and sees that place and its receiving hours — nothing else of your business.',
     },
     price: {
       ask: 'Why does “Coming in” show no carriage price?',

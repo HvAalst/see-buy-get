@@ -874,3 +874,39 @@ describe('a step up in type and room, inside the wizard only', () => {
     expect(css).toMatch(/\.biz \.cons__main:has\(\.biz-post\) \{\s*overflow-x: clip;/);
   });
 });
+
+describe('2026-12-25 — the hours the place it goes to receives goods', () => {
+  // The 8th of November 2026 is a Sunday, the 9th a Monday.
+  const HOURS = { sun: null, mon: { open: '08:00', close: '17:00' }, tue: { open: '08:00', close: '17:00' }, wed: { open: '08:00', close: '17:00' }, thu: { open: '08:00', close: '17:00' }, fri: { open: '08:00', close: '17:00' }, sat: null };
+  const DOOR = { ...RECEIVING, receivingHours: HOURS } as never;
+  const order = (deliverOn: string) => form({ description: 'Wheat', fromSiteId: 's1', receivingPoint: RECEIVING.code, weightKg: '20000', contractId: 'c1', deliverOn });
+  const closed = (day: string) => t('business.loads.f.deliverToClosed', { place: 'Thika works', name: 'Tana Mills', day });
+
+  it('reads them under the place its code names — and nothing where that place keeps none', () => {
+    const html = at({ step: 'route', form: order('2026-11-09'), toReceiver: true, receiving: DOOR, contracts: [CONTRACT], sites: SITES });
+    expect(html).toContain('data-door-hours');
+    expect(html).toContain('Receives goods: ');
+    expect(html).toContain('08:00–17:00');
+    expect(at({ step: 'route', form: order('2026-11-09'), toReceiver: true, receiving: RECEIVING, contracts: [CONTRACT], sites: SITES })).not.toContain('data-door-hours');
+  });
+
+  it('says a day that place takes nothing, beside the code and beside the day — by the weekday’s name and the date', () => {
+    const route = at({ step: 'route', form: order('2026-11-08'), toReceiver: true, receiving: DOOR, contracts: [CONTRACT], sites: SITES });
+    expect(route).toContain('data-door-closed');
+    expect(route).toContain(closed('Sunday 2026-11-08'));
+    const carrier = at({ step: 'carrier', form: order('2026-11-08'), toReceiver: true, receiving: DOOR, contracts: [CONTRACT], sites: SITES });
+    expect(carrier).toContain(closed('Sunday 2026-11-08'));
+  });
+
+  it('says nothing of a day it is open, of a place that keeps no hours, or of a load to a place of its own', () => {
+    expect(at({ step: 'route', form: order('2026-11-09'), toReceiver: true, receiving: DOOR, contracts: [CONTRACT], sites: SITES })).not.toContain('data-door-closed');
+    expect(at({ step: 'route', form: order('2026-11-08'), toReceiver: true, receiving: RECEIVING, contracts: [CONTRACT], sites: SITES })).not.toContain('data-door-closed');
+    expect(at({ step: 'carrier', form: { ...order('2026-11-08'), receivingPoint: '', toSiteId: 's2' }, toReceiver: false, receiving: null, contracts: [CONTRACT], sites: SITES })).not.toContain('data-door-closed');
+  });
+
+  it('does not go on from the step while the day is one the door is closed: the same rule the server keeps', () => {
+    const src = readFileSync(join(HERE, 'screens/PostLoad.tsx'), 'utf8');
+    expect(src).toMatch(/const doorClosed = Boolean\(contract && toReceiver && receiving && form\.deliverOn && !receivesOn\(receiving\.receivingHours, form\.deliverOn\)\);/);
+    expect(src).toMatch(/if \(gaps\.length \|\| \(doorClosed && \(step === 'route' \|\| step === 'carrier'\)\)\) return;/);
+  });
+});

@@ -397,6 +397,8 @@ export const enFleet = {
   'fleet.plan.left.siteClosedDo': 'These are collected at one of your own sites, and its hours say it is closed on this day. Change its hours on Sites, or move the orders to another day.',
   'fleet.plan.left.dockClosed': 'Collected where the shipper says it is closed that day — {n}',
   'fleet.plan.left.dockClosedDo': 'The shipper keeps loading hours for the place these are collected from, and they say it is closed on this day. Their shipper is told so. Ask them, or move the orders to another day.',
+  'fleet.plan.left.doorClosed': 'Delivered where the receiver takes no goods that day — {n}',
+  'fleet.plan.left.doorClosedDo': 'The receiver keeps receiving hours for the place these go to, and they say it is closed on this day. Their shipper is told so. Ask the shipper to agree another day with the receiver, or move the orders to another day.',
   'fleet.plan.left.cannotCarry': 'No truck of yours can handle these — {n}',
   'fleet.plan.left.cannotCarryDo': 'They need equipment or a body none of your trucks that is big enough has (a tail lift, a crane, a tipper). Hire one that has it.',
   'fleet.plan.left.tooHeavy': 'Heavier than your largest truck — {n}',

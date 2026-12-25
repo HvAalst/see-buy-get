@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
+import { SiteWeek } from './fleet-site.types';
 import { FREIGHT_CLAIM_DECISIONS, FREIGHT_CLAIM_KINDS, FreightTrackView, ReceivingExceptionView, type FreightClaimDecision, type FreightClaimKind } from './dispatch.types';
 import { GeoPoint } from './pudo.types';
 import { OwnPackingListView } from './own-packing-list';
@@ -27,13 +28,24 @@ export class ReceivingPointView {
   code: string;
   since: string;
   by: string;
+  /** 2026-12-25 — when goods are received here, day by day, as the business said. Absent: it said none (any hour). */
+  @ApiPropertyOptional({ type: SiteWeek }) receivingHours?: SiteWeek;
 }
 
-/** What a "deliver to" code names, for the supplier about to send there: the business and the place, nothing more. */
+/** 2026-12-25 — when goods are received at a receiving point: day by day ({ mon: { open: '08:00', close: '17:00' }, sun: null }). `null`, or nothing: any hour. */
+export class ReceivingHoursDto {
+  @IsOptional() @IsObject() hours?: Record<string, { open: string; close: string } | null> | null;
+}
+
+/**
+ * What a "deliver to" code names, for the supplier about to send there: the business, the place, and — where the business said
+ * them — the hours goods are received there (2026-12-25); nothing more.
+ */
 export class ReceivingPointNamed {
   name: string;
   siteName: string;
   @ApiProperty({ type: GeoPoint }) location: GeoPoint;
+  @ApiPropertyOptional({ type: SiteWeek }) receivingHours?: SiteWeek;
 }
 
 /** D9 — how the receiver closes what was still expected of a load: it came after all, or it is not coming. */

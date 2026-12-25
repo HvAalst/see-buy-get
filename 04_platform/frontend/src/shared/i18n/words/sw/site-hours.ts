@@ -8,4 +8,5 @@ export const words: Record<string, string> = {
   "fleet.sites.closedRun": "{days} imefungwa",
   "fleet.sites.baysCount": "{n, plural, one {sehemu # ya kupakia} other {sehemu # za kupakia}}",
   "fleet.sites.loadsLine": "Upakiaji: {what}",
+  "fleet.sites.receives": "Linapokea bidhaa: {hours}",
 };

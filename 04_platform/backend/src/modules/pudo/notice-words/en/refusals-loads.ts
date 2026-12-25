@@ -75,6 +75,7 @@ export const EN_REFUSALS_LOADS = {
   'refuse.loadPosting.payAtPickupNotOffered': 'Paying the driver at pickup is not offered in {name} yet',
   'refuse.loadPosting.payNowNotOffered': 'Paying now, held until delivery, is not offered in {name} yet',
   'refuse.loadPosting.noReceivingPointCode': 'No receiving point has the code “{code}”. Check it with the business you are sending to: it gave you the code.',
+  'refuse.loadPosting.doorClosedThatDay': '{name} receives no goods at {place} on {day}, by the receiving hours it keeps for it. Choose another day, or ask them to change those hours.',
   'refuse.loadPosting.tradeTermNamesABorder': 'A trade term names a border, so say which countries this load runs between before agreeing {term}.',
   'refuse.loadPosting.termNotOnAsOrigin': '{term} is not switched on for {country} as origin. Network staff activate a term per country, per direction, and two of them are needed to switch one on.',
   'refuse.loadPosting.termNotOnAsDestination': '{term} is not switched on for {country} as destination. Network staff activate a term per country, per direction, and two of them are needed to switch one on.',

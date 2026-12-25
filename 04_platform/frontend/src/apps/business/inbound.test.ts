@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
 import { foundPhotos, foundWords } from '../../shared/found';
-import { abroadLine, carrierLine, codeOf, dayLabel, dueLine, inboundApi, inboundState, inboundTitle, isStillExpected, sameClockAs, trackingPathOf, type InboundDue } from './inbound';
+import { abroadLine, carrierLine, codeOf, dayLabel, dueLine, inboundApi, inboundState, inboundTitle, isStillExpected, receivesOn, sameClockAs, trackingPathOf, type InboundDue } from './inbound';
 import { loadGaps, sectionsFor } from './logic';
 
 describe('D13 — goods from abroad, in one line: whether they have cleared, as the record has it', () => {
@@ -111,5 +111,35 @@ describe('inbound, reading A, in the Business app', () => {
     expect(sameClockAs('Africa/Nairobi', now, 'Africa/Kampala')).toBe(true); // two names, one clock
     expect(sameClockAs('Africa/Nairobi', now, 'Africa/Kigali')).toBe(false); // an hour apart
     expect(sameClockAs('Not/AZone', now, 'Africa/Nairobi')).toBe(true); // nothing it can read is not a reason to say more
+  });
+});
+
+describe('2026-12-25 — the hours a receiving point receives goods', () => {
+  // The 27th of December 2026 is a Sunday, the 28th a Monday, the 30th a Wednesday.
+  const week = { sun: null, mon: { open: '08:00', close: '17:00' }, tue: { open: '08:00', close: '12:00' } } as never;
+
+  it('takes goods on a day it is open, and none on a day it closes or leaves out', () => {
+    expect(receivesOn(week, '2026-12-28')).toBe(true);
+    expect(receivesOn(week, '2026-12-27')).toBe(false);
+    expect(receivesOn(week, '2026-12-30')).toBe(false);
+  });
+
+  it('takes goods any day where it keeps no hours — and says nothing of a day not chosen yet', () => {
+    expect(receivesOn(undefined, '2026-12-27')).toBe(true);
+    expect(receivesOn(week, '')).toBe(true);
+    expect(receivesOn(week, 'tomorrow')).toBe(true);
+  });
+
+  it('writes the week at the place’s own address — and null, to take goods at any hour again', async () => {
+    const seen: Array<{ path: string; init: unknown }> = [];
+    const sbg = { request: (fn: (c: unknown) => unknown) => Promise.resolve({ data: fn({ POST: (path: string, init: unknown) => seen.push({ path, init }) }) }) };
+    const api = inboundApi(sbg as never);
+    const hours = { sun: null, mon: { open: '08:00', close: '17:00' }, tue: null, wed: null, thu: null, fri: null, sat: null };
+    await api.setHours('site/1', hours);
+    await api.setHours('site_2', null);
+    expect(seen).toEqual([
+      { path: '/v1/sbg/business/me/receiving/site%2F1/hours', init: { body: { hours } } },
+      { path: '/v1/sbg/business/me/receiving/site_2/hours', init: { body: { hours: null } } },
+    ]);
   });
 });

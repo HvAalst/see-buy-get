@@ -72,6 +72,7 @@ export const AR_REFUSALS_LOADS: Record<keyof typeof EN_REFUSALS_LOADS, string> =
   'refuse.loadPosting.payAtPickupNotOffered': 'الدفع للسائق عند الاستلام غير متاح في {name} بعد',
   'refuse.loadPosting.payNowNotOffered': 'الدفع الآن، مع الاحتفاظ بالمبلغ حتى التسليم، غير متاح في {name} بعد',
   'refuse.loadPosting.noReceivingPointCode': 'لا توجد نقطة استلام بالرمز “{code}”. راجعه مع النشاط التجاري الذي ترسل إليه: فهو من أعطاك الرمز.',
+  'refuse.loadPosting.doorClosedThatDay': '{name} لا يستقبل البضائع في {place} يوم {day} بحسب ساعات الاستلام التي حددها لهذا المكان. اختر يومًا آخر، أو اطلب منه تغيير تلك الساعات.',
   'refuse.loadPosting.tradeTermNamesABorder': 'يذكر المصطلح التجاري حدودًا، فاذكر بين أي بلدين تسير هذه الحمولة قبل الاتفاق على {term}.',
   'refuse.loadPosting.termNotOnAsOrigin': '{term} غير مفعّل لـ {country} بلدَ منشأ. يفعّل فريق الشبكة المصطلح لكل بلد ولكل اتجاه، ويلزم شخصان لتفعيله.',
   'refuse.loadPosting.termNotOnAsDestination': '{term} غير مفعّل لـ {country} بلدَ وجهة. يفعّل فريق الشبكة المصطلح لكل بلد ولكل اتجاه، ويلزم شخصان لتفعيله.',

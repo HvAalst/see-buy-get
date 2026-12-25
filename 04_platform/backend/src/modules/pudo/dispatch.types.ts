@@ -16,7 +16,8 @@ import { HandoverPosition } from './handover-position';
 import { LoadArrival, LoadCrossing, LoadPassageForDriver, LoadPassageView } from './load-passage.types';
 import { LoadSealView, SEAL_STATES, SealToFind, type SealState } from './load-seal.types';
 import { UnitHold } from './tamper.types';
-import { HubAtStop } from './hub-contact.types';
+import { HubAtStop, HubOpenNow } from './hub-contact.types';
+import { SiteWeek } from './fleet-site.types';
 import { HeldByAuthority, HeldOnTheWay } from './load-detention.types';
 import { FreightOverdue, LoadLate } from './load-overdue';
 import { LoadPhoto } from './load-photos';
@@ -150,15 +151,17 @@ export class PlannedAbout {
  * business: `room` the vehicles going out are full or the day is too short (a truck with no driver, or the carrier's own
  * site it is collected at closed that day, is the same thing to a shipper) · `closed` the shipper's own loading place
  * is closed that day by the hours it keeps · `fit` no vehicle going out can carry it as ordered · `heavy` heavier than the largest vehicle carries ·
- * `place` where it goes has no point on the map.
+ * `place` where it goes has no point on the map · `door` (2026-12-25) the place it goes to takes no goods that day, by the receiving
+ * hours its receiver keeps.
  */
-export const PLAN_LEFT_WHYS = ['room', 'fit', 'heavy', 'place', 'closed'] as const;
+export const PLAN_LEFT_WHYS = ['room', 'fit', 'heavy', 'place', 'closed', 'door'] as const;
 export type PlanLeftWhy = (typeof PLAN_LEFT_WHYS)[number];
 export function shipperWhy(reason: string): PlanLeftWhy {
   if (reason === 'no_pin') return 'place';
   if (reason === 'too_heavy') return 'heavy';
   if (reason === 'no_truck_can_carry') return 'fit';
   if (reason === 'dock_closed') return 'closed';
+  if (reason === 'door_closed') return 'door';
   return 'room';
 }
 
@@ -1355,6 +1358,16 @@ export class BoardMine {
   @ApiPropertyOptional() counterTaken?: boolean;
 }
 
+/**
+ * 2026-12-25 — THE DOOR A LOAD IS BROUGHT TO, where its receiver said when goods are received there: its hours day by day, and
+ * whether it is open now on the door's own clock. Read from the receiving point as it is now, never from the load.
+ */
+export class DoorAtStop {
+  @ApiProperty({ type: SiteWeek }) receivingHours!: SiteWeek;
+  /** Absent where the door's clock cannot be told: a country of several clocks, and no pin at the door that says which. */
+  @ApiPropertyOptional({ type: HubOpenNow }) openNow?: HubOpenNow;
+}
+
 /** FB1 — one load as the board shows it: the market's facts, this driver's price, and every reason why not. */
 export class BoardRow {
   freightId: string;
@@ -1384,6 +1397,8 @@ export class BoardRow {
   pickupLocation: GeoPoint;
   destLabel: string;
   destLocation?: GeoPoint;
+  /** 2026-12-25 — it goes to a business's receiving point that keeps receiving hours: those hours, and whether it is open now — known before it is taken. */
+  @ApiPropertyOptional({ type: DoorAtStop }) destDoor?: DoorAtStop;
   weightKg: number;
   /** 2026-12-24 — how many packages, of what kinds and sizes, and the loading floor they take side by side, in metres. */
   @ApiPropertyOptional() packages?: number;
@@ -2168,6 +2183,8 @@ export class Claimable {
   destLabel: string;
   /** A bag going to a hub: the same, for the door it is driven to. */
   @ApiPropertyOptional({ type: HubAtStop }) destHub?: HubAtStop;
+  /** 2026-12-25 — a load going to a business's receiving point that keeps receiving hours: those hours, and whether it is open now. */
+  @ApiPropertyOptional({ type: DoorAtStop }) destDoor?: DoorAtStop;
   /**
    * The haul destination as a PLACE, so pricing and routing can work the pickup→dropoff leg.
    *

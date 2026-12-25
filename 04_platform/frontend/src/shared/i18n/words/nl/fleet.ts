@@ -383,6 +383,8 @@ export const words: Record<string, string> = {
   "fleet.plan.left.siteClosedDo": "Deze worden opgehaald op een van je eigen locaties, en de openingstijden zeggen dat die deze dag gesloten is. Wijzig de tijden onder Locaties, of verplaats de orders naar een andere dag.",
   "fleet.plan.left.dockClosed": "Opgehaald waar de verlader zegt dat het die dag gesloten is — {n}",
   "fleet.plan.left.dockClosedDo": "De verlader heeft laadtijden voor de plek waar deze worden opgehaald, en die zeggen dat het deze dag gesloten is. De verlader krijgt dat te horen. Vraag het hem, of verplaats de orders naar een andere dag.",
+  "fleet.plan.left.doorClosed": "Bezorgd waar de ontvanger die dag geen goederen aanneemt — {n}",
+  "fleet.plan.left.doorClosedDo": "De ontvanger heeft ontvangsttijden voor de plek waar deze heen gaan, en die zeggen dat het deze dag gesloten is. Hun verlader krijgt dat te horen. Vraag de verlader een andere dag met de ontvanger af te spreken, of verplaats de orders naar een andere dag.",
   "fleet.plan.left.cannotCarry": "Geen van je vrachtwagens kan deze aan — {n}",
   "fleet.plan.left.cannotCarryDo": "Ze hebben uitrusting of een opbouw nodig die geen van je vrachtwagens die groot genoeg is, heeft (een laadklep, een kraan, een kipper). Huur er een in die het heeft.",
   "fleet.plan.left.tooHeavy": "Zwaarder dan je grootste vrachtwagen — {n}",

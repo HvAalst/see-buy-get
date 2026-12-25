@@ -11,6 +11,7 @@ import type { BoardRow } from '../types';
 import { packagesLine } from '../../../shared/packages/PackageList';
 import { LoadWorkSummary } from '../../../shared/load-work/LoadWorkSummary';
 import { ScreenTitle } from './ScreenTitle';
+import { DoorHoursRow } from './DoorHours';
 import { followLink } from '../../../shared/launch';
 import { BOARD_REACHES, type BoardReach, type DriverActions, type DriverState } from '../useDriverApp';
 
@@ -337,6 +338,8 @@ export function BoardCard({ row, currency, onPropose, onAsk, onTakeCounter, taki
           <Icon name="weight" size={21} class="meta__ic" />
           <span>{t('driver.board.weight', { kg: row.weightKg, dest: row.destLabel })}</span>
         </p>
+        {/* 2026-12-25 — the door it goes to: when goods are received there and whether it is open now, before it is taken. */}
+        <DoorHoursRow door={row.destDoor} />
         {/* 2026-12-24 — of how many packages, of what kind, and the floor they take: whether it goes in with what is aboard. */}
         {packagesLine(row, t) ? (
           <p class="meta">

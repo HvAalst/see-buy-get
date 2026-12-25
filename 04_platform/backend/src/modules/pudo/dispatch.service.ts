@@ -82,7 +82,7 @@ import { BorderManifestService, type ManifestCarrier, type ManifestFacts } from 
 import { VehicleService } from './vehicle.service';
 import { RECEIVING_EXCEPTIONS, REFUSAL_CHOICES, REFUSAL_DECIDE_H, REFUSAL_REMIND_H, type FreightLink, type PrepaidShipper, type ReceivingException, type ReceivingExceptionKind, type RefusalChoice } from './dispatch.types';
 import { exceptionViewsOf } from './receiving';
-import { BoardRow, Claimable, ClaimableKind, DeskNumber, DeliveryTiming, FleetOrderRow, Freight, FreightAirTerminal, FreightCommitMode, FreightProposal, FreightShipmentView, FreightStatus, LeftOutOfPlan, MarketRow, MarketSeries, Offer, OutsideWindow, PlannedAbout, PostedFreightRow, RoutePlan, RunningLate, shipperWhy, DeliveryFailure, FreightClaimKind, FreightClaimDecision, FreightClaimQueueRow, DELIVERY_FAILURES, FREIGHT_CLAIM_KINDS, FREIGHT_CLAIM_DECISIONS , FreightReload, ColdChainBreachView, InboundReceiver } from './dispatch.types';
+import { BoardRow, Claimable, ClaimableKind, DeskNumber, DeliveryTiming, DoorAtStop, FleetOrderRow, Freight, FreightAirTerminal, FreightCommitMode, FreightProposal, FreightShipmentView, FreightStatus, LeftOutOfPlan, MarketRow, MarketSeries, Offer, OutsideWindow, PlannedAbout, PostedFreightRow, RoutePlan, RunningLate, shipperWhy, DeliveryFailure, FreightClaimKind, FreightClaimDecision, FreightClaimQueueRow, DELIVERY_FAILURES, FREIGHT_CLAIM_KINDS, FREIGHT_CLAIM_DECISIONS , FreightReload, ColdChainBreachView, InboundReceiver } from './dispatch.types';
 import { paginate, textMatch, toCsv, withinDates, type Page } from './query';
 import { carrierReadsInvoice, CommercialInvoiceService, crossesBorder } from './commercial-invoice.service';
 import { inspectionAsked, INSPECTION_POINTS, requireInspection, type CarryingBody, type InspectionInput } from './seven-point';
@@ -91,7 +91,10 @@ import { LoadPassageService, viewOf as passageView } from './load-passage.servic
 import type { LoadArrival, LoadCrossing, LoadPassageView, PassageKind, PassageRecorded } from './load-passage.types';
 import { LoadSealService } from './load-seal.service';
 import { ContactCardService } from './contact-card.service';
-import { HubContactService } from './hub-contact.service';
+import { HubContactService, openNowOf } from './hub-contact.service';
+import { SiteService } from './site.service';
+import { openOn } from './fleet-site.service';
+import type { SiteWeek } from './fleet-site.types';
 import { SecurityDeclarationService } from './security-declaration.service';
 import { BagClosureService } from './bag-closure.service';
 import type { HeldByAuthority } from './load-detention.types';
@@ -642,6 +645,8 @@ export class DispatchService {
     @Optional() private readonly fx?: FxService,
     // 2026-12-24 — the shipper's own barcode on each package, for the driver's phone to know a label by. Optional for the specs.
     @Optional() private readonly shipperCodes?: ShipperCodesService,
+    // 2026-12-25 — a business's receiving points: the hours a door receives goods. Optional for the specs; without it no door says any.
+    @Optional() private readonly places?: SiteService,
   ) {
     // The manifest reads a load's carrier, seals and steps from here; it never reaches back into dispatch.
     this.manifests?.useFacts((freightId) => {
@@ -2035,6 +2040,8 @@ export class DispatchService {
         pickupLocation: f.pickupLocation,
         destLabel: f.destLabel,
         destLocation: f.destLocation,
+        // 2026-12-25 — the door's receiving hours, and whether it is open now: known before the load is taken.
+        ...((door) => (door ? { destDoor: door } : {}))(this.doorAtStop(f, now)),
         weightKg: f.weightKg,
         ...packingView(f, false),
         cargoClass: f.cargoClass,
@@ -3209,7 +3216,8 @@ export class DispatchService {
    * "late" are all on that clock. Undefined where the words are no window.
    */
   windowForCarrier(f: Freight, now: number = Date.now()): DayWindow | undefined {
-    const w = windowOf(this.deliveryWindowOf(f));
+    // 2026-12-25 — where the sender wrote no window that can be read, the door's own receiving hours that day are the window.
+    const w = windowOf(this.deliveryWindowOf(f)) ?? this.doorWindowOf(f);
     const carrier = this.zoneOfCarrier(f);
     const door = f.destCountry ? hubClockOf(f.destCountry, f.destLocation, now) : undefined;
     if (!w || !carrier || !f.deliverOn || !door || door === carrier) return w;
@@ -3223,8 +3231,46 @@ export class DispatchService {
    * carrier's clock, and the order says so.
    */
   windowOnCarrierClock(f: Freight, now: number = Date.now()): boolean {
-    if (!windowOf(this.deliveryWindowOf(f)) || !f.destCountry) return false;
+    if (!(windowOf(this.deliveryWindowOf(f)) ?? this.doorWindowOf(f)) || !f.destCountry) return false;
     return hubClockChoices(f.destCountry, now).length > 0 && !hubClockOf(f.destCountry, f.destLocation, now);
+  }
+
+  /**
+   * 2026-12-25 — THE HOURS ITS DOOR RECEIVES GOODS, where it goes to a business's receiving point that said them (the owner: "a
+   * driver can arrive at a closed door and the sender pays for the refusal"). Read from the place as it is NOW, never from the
+   * load: a door that changed its hours since the load was posted is the door the driver meets. Nothing once the place no longer
+   * receives through us, or where it said none.
+   */
+  doorHoursOf(f: Pick<Freight, 'receiver'>): SiteWeek | undefined {
+    return f.receiver ? this.places?.receivingHoursAt(f.receiver.siteId) : undefined;
+  }
+
+  /**
+   * …AS THE WINDOW OF THE DAY IT IS ORDERED FOR: from the door's opening to its closing that day, on the door's clock like any
+   * window. Nothing where the order names no day, the door keeps no hours, or it is closed that day (doorClosedOn says that).
+   */
+  private doorWindowOf(f: Freight): DayWindow | undefined {
+    const hours = f.deliverOn ? this.doorHoursOf(f) : undefined;
+    const open = hours && f.deliverOn ? openOn(hours, f.deliverOn) : undefined;
+    return open ? { fromMin: open.fromMin, toMin: open.toMin } : undefined;
+  }
+
+  /** …and whether the door takes no goods at all on a day: said by its own hours, never guessed where it keeps none. */
+  doorClosedOn(f: Pick<Freight, 'receiver'>, day: string | undefined): boolean {
+    const hours = day ? this.doorHoursOf(f) : undefined;
+    return Boolean(hours && day && !openOn(hours, day));
+  }
+
+  /**
+   * …and what a driver reads of it: the hours, and whether it is open now on the door's own clock — its country's where that keeps
+   * one clock, else the one the door's pin says (hubClockOf, as for a hub). Where no clock can be told, the hours alone.
+   */
+  private doorAtStop(f: Freight, now: number): DoorAtStop | undefined {
+    const hours = this.doorHoursOf(f);
+    if (!hours) return undefined;
+    const country = f.destCountry ?? (f.receiver ? this.entities.find(f.receiver.entityId)?.jurisdiction : undefined);
+    const openNow = openNowOf(hours, hubClockOf(country, f.destLocation, now), now);
+    return { receivingHours: hours, ...(openNow ? { openNow } : {}) };
   }
 
   /** The window the sender gave for delivery, if any — read through the one place that knows where it is kept. */
@@ -6131,7 +6177,9 @@ export class DispatchService {
     // 2026-12-24 — …its labels to scan, known on the phone without signal; and the packing list its sender attached.
     const labels = f.status === 'claimed' || f.status === 'in_transit' ? labelCodesOf(f, this.shipperCodes?.codesFor(f.freightId)?.codes) : undefined;
     const own = f.status === 'claimed' || f.status === 'in_transit' ? ownPackingListOf(f) : undefined;
-    return { ...(canMessage ? { canMessage } : {}), ...this.lateSaid(f, Date.now()), ...(forName ? { forName } : {}), ...(f.labelled ? { labelled: true } : {}), ...(markingOf(f) ? { marking: markingOf(f) } : {}), ...(f.packageLines ? packingView(f, f.status === 'claimed' || f.status === 'in_transit') : {}), ...(f.countedAtPickup !== undefined && !f.airTerminal ? { countedAtPickup: f.countedAtPickup } : {}), ...(labels ? { labels } : {}), ...(own ? { ownPackingList: own } : {}), ...(invoiceMissing ? { invoiceMissing: true } : {}), ...(invoiceToShow ? { invoiceToShow: true } : {}), ...(borderManifest ? { borderManifest } : {}), ...(sealMissing ? { sealMissing } : {}), ...(inspectionAsk ? { inspection: inspectionAsk } : {}), ...(desks.length ? { desks } : {}), ...(heldByAuthority ? { heldByAuthority } : {}), ...(passage ? { passage } : {}), ...(sealsToFind ? { seals: sealsToFind } : {}), ...(f.held ? { held: f.held } : {}), ...(f.status === 'in_transit' && this.tamper?.reportedAt(f.freightId, 'delivery') ? { doorReported: true } : {}), ...(f.settlement === 'between_parties' ? { paidByShipper: true } : {}), ...this.shipperUnpaidOf(f, Date.now()), ...(f.paidDirect ? { paidDirect: f.paidDirect } : {}), kind: 'freight', ref: f.freightId, code: f.code, pickupLocation: f.pickupLocation, pickupLabel: f.pickupLabel, destLabel: f.destLabel, destLocation: f.destLocation, weightKg: f.weightKg, ...(f.packages ? { packages: f.packages } : {}), ...(f.packaging ? { packaging: f.packaging } : {}), fragile: f.fragile, bulk: f.bulk, status: f.status, scheduledPickupAt: f.scheduledPickupAt, requiredCapabilities: f.requiredCapabilities, requiredEquipment: f.requiredEquipment, lockedPrice: driverPayOf(f), ...(f.lockedPrice == null ? {} : { currency: lockedCurrencyOf(f) }), ...(f.driverPay ? {} : { priceBreakdown: f.priceBreakdown }), maxSpend: f.maxSpend, cargoClass: f.cargoClass, natureCode: f.natureCode, loadChecklist: loadSafetyItems({ bulk: f.bulk, fragile: f.fragile, requiredCapabilities: f.requiredCapabilities, ...(f.liveAnimals ? { animalKind: f.liveAnimals.kind } : {}) }), unloadChecklist: unloadSafetyItems(), tempBand: bandOf(f) ?? undefined, lastTempC: f.tempReadings?.length ? f.tempReadings[f.tempReadings.length - 1].celsius : undefined, tempBreached: f.tempBreached, pickupCountry: f.pickupCountry, destCountry: f.destCountry, bonded: f.bonded, bondCountry: f.bondCountry, ...(f.assignedBy ? { assignedBy: { ...(f.assignedBy.name ? { name: f.assignedBy.name } : {}), at: f.assignedBy.at } } : {}), ...(instructionsViewOf(f) ? { instructions: instructionsViewOf(f) } : {}), ...(workViewOf(f.work, f.dimensionsCm) ? { work: workViewOf(f.work, f.dimensionsCm) } : {}), ...(f.refusal && !f.refusal.decision ? { refusedUntil: f.refusal.decideBy } : {}), ...(f.refusal?.part && !f.refusal.decision ? { refusedPart: f.refusal.part.packages } : {}), ...(f.returnOf ? { returnOf: f.returnOf } : {}), ...(f.bringsBack ? { collectAtHub: { parcelId: f.bringsBack.parcelId, hubName: f.bringsBack.hubName, handed: Boolean(f.bringsBack.handedAt) } } : f.deliversParcel ? { collectAtHub: { parcelId: f.deliversParcel.parcelId, hubName: f.deliversParcel.shopName, handed: Boolean(f.deliversParcel.handedAt) } } : {}), ...(f.airTerminal ? { airTerminal: { side: f.airTerminal.side, awb: f.airTerminal.awb, airline: f.airTerminal.airline, handler: f.airTerminal.handler, pieces: f.airTerminal.pieces } } : {}), ...(f.truckFlight ? { truckFlight: truckFlightWords(f.truckFlight) } : {}), ...(f.fiscalCodes?.length ? { fiscalCodes: fiscalCardOf(f.fiscalCodes, Date.now()), fiscalCompliance: fiscalComplianceOf(f.fiscalCodes) } : {}), ...(f.status === 'claimed' && fiscalWordPending(f) ? { fiscalWordAwaited: true } : {}), ...(f.volumeM3 ? { volumeM3: f.volumeM3 } : {}), ...(f.deliveryCode && !f.posterConfirmedAt ? { deliveryCodeNeeded: true, ...(f.codeEmailedAt && f.receiverName ? { checkName: f.receiverName } : {}) } : {}) };
+    // 2026-12-25 — the door it goes to: when goods are received there and whether it is open now. On the board too, before anybody takes it.
+    const destDoor = f.status === 'delivered' || f.status === 'cancelled' ? undefined : this.doorAtStop(f, Date.now());
+    return { ...(destDoor ? { destDoor } : {}), ...(canMessage ? { canMessage } : {}), ...this.lateSaid(f, Date.now()), ...(forName ? { forName } : {}), ...(f.labelled ? { labelled: true } : {}), ...(markingOf(f) ? { marking: markingOf(f) } : {}), ...(f.packageLines ? packingView(f, f.status === 'claimed' || f.status === 'in_transit') : {}), ...(f.countedAtPickup !== undefined && !f.airTerminal ? { countedAtPickup: f.countedAtPickup } : {}), ...(labels ? { labels } : {}), ...(own ? { ownPackingList: own } : {}), ...(invoiceMissing ? { invoiceMissing: true } : {}), ...(invoiceToShow ? { invoiceToShow: true } : {}), ...(borderManifest ? { borderManifest } : {}), ...(sealMissing ? { sealMissing } : {}), ...(inspectionAsk ? { inspection: inspectionAsk } : {}), ...(desks.length ? { desks } : {}), ...(heldByAuthority ? { heldByAuthority } : {}), ...(passage ? { passage } : {}), ...(sealsToFind ? { seals: sealsToFind } : {}), ...(f.held ? { held: f.held } : {}), ...(f.status === 'in_transit' && this.tamper?.reportedAt(f.freightId, 'delivery') ? { doorReported: true } : {}), ...(f.settlement === 'between_parties' ? { paidByShipper: true } : {}), ...this.shipperUnpaidOf(f, Date.now()), ...(f.paidDirect ? { paidDirect: f.paidDirect } : {}), kind: 'freight', ref: f.freightId, code: f.code, pickupLocation: f.pickupLocation, pickupLabel: f.pickupLabel, destLabel: f.destLabel, destLocation: f.destLocation, weightKg: f.weightKg, ...(f.packages ? { packages: f.packages } : {}), ...(f.packaging ? { packaging: f.packaging } : {}), fragile: f.fragile, bulk: f.bulk, status: f.status, scheduledPickupAt: f.scheduledPickupAt, requiredCapabilities: f.requiredCapabilities, requiredEquipment: f.requiredEquipment, lockedPrice: driverPayOf(f), ...(f.lockedPrice == null ? {} : { currency: lockedCurrencyOf(f) }), ...(f.driverPay ? {} : { priceBreakdown: f.priceBreakdown }), maxSpend: f.maxSpend, cargoClass: f.cargoClass, natureCode: f.natureCode, loadChecklist: loadSafetyItems({ bulk: f.bulk, fragile: f.fragile, requiredCapabilities: f.requiredCapabilities, ...(f.liveAnimals ? { animalKind: f.liveAnimals.kind } : {}) }), unloadChecklist: unloadSafetyItems(), tempBand: bandOf(f) ?? undefined, lastTempC: f.tempReadings?.length ? f.tempReadings[f.tempReadings.length - 1].celsius : undefined, tempBreached: f.tempBreached, pickupCountry: f.pickupCountry, destCountry: f.destCountry, bonded: f.bonded, bondCountry: f.bondCountry, ...(f.assignedBy ? { assignedBy: { ...(f.assignedBy.name ? { name: f.assignedBy.name } : {}), at: f.assignedBy.at } } : {}), ...(instructionsViewOf(f) ? { instructions: instructionsViewOf(f) } : {}), ...(workViewOf(f.work, f.dimensionsCm) ? { work: workViewOf(f.work, f.dimensionsCm) } : {}), ...(f.refusal && !f.refusal.decision ? { refusedUntil: f.refusal.decideBy } : {}), ...(f.refusal?.part && !f.refusal.decision ? { refusedPart: f.refusal.part.packages } : {}), ...(f.returnOf ? { returnOf: f.returnOf } : {}), ...(f.bringsBack ? { collectAtHub: { parcelId: f.bringsBack.parcelId, hubName: f.bringsBack.hubName, handed: Boolean(f.bringsBack.handedAt) } } : f.deliversParcel ? { collectAtHub: { parcelId: f.deliversParcel.parcelId, hubName: f.deliversParcel.shopName, handed: Boolean(f.deliversParcel.handedAt) } } : {}), ...(f.airTerminal ? { airTerminal: { side: f.airTerminal.side, awb: f.airTerminal.awb, airline: f.airTerminal.airline, handler: f.airTerminal.handler, pieces: f.airTerminal.pieces } } : {}), ...(f.truckFlight ? { truckFlight: truckFlightWords(f.truckFlight) } : {}), ...(f.fiscalCodes?.length ? { fiscalCodes: fiscalCardOf(f.fiscalCodes, Date.now()), fiscalCompliance: fiscalComplianceOf(f.fiscalCodes) } : {}), ...(f.status === 'claimed' && fiscalWordPending(f) ? { fiscalWordAwaited: true } : {}), ...(f.volumeM3 ? { volumeM3: f.volumeM3 } : {}), ...(f.deliveryCode && !f.posterConfirmedAt ? { deliveryCodeNeeded: true, ...(f.codeEmailedAt && f.receiverName ? { checkName: f.receiverName } : {}) } : {}) };
   }
 
   /**

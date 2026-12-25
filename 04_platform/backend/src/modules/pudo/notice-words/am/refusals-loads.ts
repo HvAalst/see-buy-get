@@ -71,6 +71,7 @@ export const AM_REFUSALS_LOADS: Record<keyof typeof EN_REFUSALS_LOADS, string> =
   'refuse.loadPosting.payAtPickupNotOffered': 'ለአሽከርካሪው ጭነቱ ሲነሳ መክፈል በ{name} ገና አይቀርብም',
   'refuse.loadPosting.payNowNotOffered': 'አሁን መክፈል፣ እስከ ማድረስ ተይዞ፣ በ{name} ገና አይቀርብም',
   'refuse.loadPosting.noReceivingPointCode': 'ኮዱ “{code}” የሆነ መቀበያ ቦታ የለም። ኮዱን ከሰጠዎት ንግድ ጋር ያረጋግጡ።',
+  'refuse.loadPosting.doorClosedThatDay': '{name} በ{day} በ{place} ዕቃ አይቀበልም፣ ለቦታው ባስቀመጠው የመቀበያ ሰዓት መሠረት። ሌላ ቀን ይምረጡ፣ ወይም ሰዓቱን እንዲቀይሩ ይጠይቋቸው።',
   'refuse.loadPosting.tradeTermNamesABorder': 'የንግድ ውል ቃል ድንበርን ይጠቅሳል፣ ስለዚህ {term}ን ከመስማማትዎ በፊት ይህ ጭነት በየትኞቹ አገሮች መካከል እንደሚሄድ ይግለጹ።',
   'refuse.loadPosting.termNotOnAsOrigin': '{term} ለ{country} እንደ መነሻ አልበራም። የአውታረ መረብ ሠራተኞች ቃሉን በአገር እና በአቅጣጫ ያበራሉ፣ ለማብራትም ሁለቱ ያስፈልጋሉ።',
   'refuse.loadPosting.termNotOnAsDestination': '{term} ለ{country} እንደ መድረሻ አልበራም። የአውታረ መረብ ሠራተኞች ቃሉን በአገር እና በአቅጣጫ ያበራሉ፣ ለማብራትም ሁለቱ ያስፈልጋሉ።',

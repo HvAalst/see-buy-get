@@ -16,6 +16,8 @@ const REASON: Record<PlanLeftReason, { title: MessageKey; what: MessageKey }> = 
   no_trucks: { title: 'fleet.plan.left.noTrucks', what: 'fleet.plan.left.noTrucksDo' },
   site_closed: { title: 'fleet.plan.left.siteClosed', what: 'fleet.plan.left.siteClosedDo' },
   dock_closed: { title: 'fleet.plan.left.dockClosed', what: 'fleet.plan.left.dockClosedDo' },
+  // 2026-12-25 — the place it goes to takes no goods that day, by its receiver's own receiving hours.
+  door_closed: { title: 'fleet.plan.left.doorClosed', what: 'fleet.plan.left.doorClosedDo' },
 };
 
 /**

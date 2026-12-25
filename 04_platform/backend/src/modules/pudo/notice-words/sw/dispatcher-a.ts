@@ -292,6 +292,7 @@ export const SW_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.leftOut.because.heavy': 'Ni mzito kuliko gari lake kubwa linavyobeba. Huenda ukaletwa kwa mizigo kadhaa, nawe utaambiwa ikiwa ndivyo.',
   'dispatch.leftOut.because.place': 'Mahali unapokwenda hapana alama kwenye ramani, kwa hiyo haukuweza kupangwa. Anwani kamili zaidi itasaidia.',
   'dispatch.leftOut.because.closed': 'Mahali unapochukuliwa pamefungwa tarehe {day} kwa saa za kupakia ulizoweka. Badilisha saa hizo chini ya maeneo yako, au siku.',
+  'dispatch.leftOut.because.door': 'Mahali unapopelekwa hapapokei mizigo tarehe {day}, kwa saa za kupokea ambazo mpokeaji ameweka. Kubaliana siku nyingine na mpokeaji na msafirishaji wako.',
   'dispatch.leftOut.title': '{fleet} haijaweka {code} kwenye gari kwa {day}',
   'dispatch.leftOut.body': '{because} Kama mpango wake ulivyo, {code} haiko kwenye gari lolote. Siku bado inaweza kupangwa upya: ongea na {fleet} sasa.',
   'dispatch.onVehicle.title': '{fleet} sasa ina {code} kwenye gari',

@@ -226,7 +226,10 @@ export class FleetPlanService implements OnModuleInit {
     const rules = this.rulesOf(fleetDid, ask, orders, new Map(fleet.map((x) => [x.v.vehicleId, x.v.plate])));
     // What a rule means to the math: a vehicle this order may not go on. "Put it on that one" is every other one.
     const barred = (vehicleId: string, freightId: string) => rules.some((r) => r.freightId === freightId && (r.kind === 'keep_off' ? r.vehicleId === vehicleId : r.vehicleId !== vehicleId));
-    const pinned = orders.filter((f) => f.destLocation);
+    // 2026-12-25 — THE DOOR TAKES NO GOODS THAT DAY, by the receiving hours its receiver keeps: not planned to a closed door, and said
+    // on the order in those words — the day is the sender's and the receiver's to agree again, not the plan's to guess.
+    const doorShut = (f: Freight) => Boolean(f.destLocation) && this.dispatch.doorClosedOn(f, ask.day);
+    const pinned = orders.filter((f) => f.destLocation && !doorShut(f));
     // THE WINDOW each shipper asked for, read where it can be read. The math counts from when the day starts, so a
     // window on the clock is moved onto the day's own minutes. Words that are not a time are not planned to — and are
     // said to be unread, on the order, rather than planned to a guess.
@@ -421,6 +424,7 @@ export class FleetPlanService implements OnModuleInit {
     renumberTrips(routes);
     const unplanned: PlanLeftView[] = [
       ...orders.filter((f) => !f.destLocation).map((f) => ({ ...this.orderWords(f), reason: 'no_pin' as const })),
+      ...orders.filter(doorShut).map((f) => ({ ...this.orderWords(f), reason: 'door_closed' as const })),
       ...result.unplanned.map((u) => {
         const f = byId.get(u.orderId)!;
         // Heavier than anything going out: it can still be carried, in several loads — where it is this fleet's to split.

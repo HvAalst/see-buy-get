@@ -101,7 +101,7 @@ describe('a fleet’s sites', () => {
           DepartureService, MediaService, CargoService, DigitalTwinService, TrackingService, TrackingContextService, NormalizationService,
           ConnectorRegistry, RestCarrierConnector, MobileSdkConnector,
           WalletService, DidService, IdentityVault, OperationalStore, FieldEncryption, LedgerService, EventBus,
-          EntityService, PresenceService, BooksService, FxService,
+          EntityService, PresenceService, BooksService, FxService, SiteService,
           PayoutService, SandboxPayoutRail, { provide: PAYOUT_RAIL, useExisting: SandboxPayoutRail },
           { provide: LEDGER_ADAPTER, useClass: InMemoryLedgerAdapter },
           GazetteerGeocoder, { provide: GEOCODER, useExisting: GazetteerGeocoder },
@@ -119,7 +119,8 @@ describe('a fleet’s sites', () => {
     const bus = moduleRef.get(EventBus);
     sites = new FleetSiteService(managers, vehicles, drivers);
     roster = new FleetRosterService(drivers, managers, bus, sites);
-    places = new SiteService();
+    // 2026-12-25 — the places the dispatch service reads a door's receiving hours from are these same ones.
+    places = moduleRef.get(SiteService);
     contracts = new CarriageContractService();
     entities = moduleRef.get(EntityService);
     plans = new FleetPlanService(dispatch, vehicles, drivers, managers, moduleRef.get<Router>(ROUTER_TOKEN), fleet, bus, undefined, roster, sites, places, contracts, entities);
@@ -497,6 +498,134 @@ describe('a fleet’s sites', () => {
       expect(places.setLoading(b.entityId, yard.siteId, { bays: null }, 'Achieng').loading).not.toHaveProperty('bays');
       expect(places.setLoading(b.entityId, yard.siteId, { hours: null }, 'Achieng')).not.toHaveProperty('loading');
       expect(places.loadingPlaces(b.entityId)).toEqual([]);
+    });
+  });
+
+  /**
+   * 2026-12-25 — THE DOOR'S OWN RECEIVING HOURS (the owner: "a driver can arrive at a closed door and the sender pays for the
+   * refusal"). A business says when goods are received at a receiving point; the carrier's plan plans to those hours where the
+   * sender asked for no window of its own, leaves the order out in words on a day the door takes nothing, and the driver reads
+   * the hours and whether it is open now — on the board before a load is taken, and on the load once it is theirs.
+   */
+  describe('delivering to a receiver’s own door, by the receiving hours it keeps', () => {
+    const DOOR = { lat: NAIROBI.lat + 0.03, lng: NAIROBI.lng + 0.06 };
+    const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+    const weekdayOf = (day: string) => DAYS[new Date(`${day}T12:00:00Z`).getUTCDay()];
+    const everyDay = (hours: { open: string; close: string }) => Object.fromEntries(DAYS.map((d) => [d, hours]));
+    /** A business that receives goods at its own door, with a code its suppliers write. */
+    function aReceiver() {
+      seq += 1;
+      const b = entities.createBusiness({ name: `Duka Wholesale ${seq}`, jurisdiction: 'KE', profile: { activities: ['shipper'], registrationNo: `R-RH-${seq}`, createdBy: 'Wanjiru', createdByPersonDid: 'did:glos:wanjiru' } });
+      const door = places.declare(b.entityId, { kind: 'delivery', name: 'Duka goods-in', location: DOOR }, 'Wanjiru');
+      places.openReceiving(b.entityId, door.siteId, 'Wanjiru');
+      return { b, door };
+    }
+    /** A load addressed to that door: for tomorrow under the fleet's contract, or (no fleet) open on the board. */
+    function toTheDoor(r: ReturnType<typeof aReceiver>, f?: { did: string; companyName: string }, window?: string) {
+      seq += 1;
+      return dispatch.registerFreight({
+        description: `Flour ${seq}`, pickupLocation: { lat: NAIROBI.lat - 0.05, lng: NAIROBI.lng + 0.03 }, pickupLabel: 'Mill', destLabel: 'Duka goods-in', destLocation: DOOR,
+        weightKg: 2000, packaging: 'palletised', postedByName: 'Amina', receiver: { entityId: r.b.entityId, siteId: r.door.siteId, name: r.b.name, siteName: r.door.name },
+        ...(f ? { postedByDid: f.did, contract: contractOf(f), deliverOn: dayPlus(1), orderRef: `RH-${seq}` } : {}),
+        ...(window ? { deliveryWindow: window } : {}),
+      });
+    }
+    const stopsOf = (plan: ReturnType<FleetPlanService['propose']>) => plan.routes.flatMap((r) => r.trips.flatMap((t) => t.stops));
+    function aFleetWithATruck() {
+      const f = aFleet();
+      aTruck(f.did, `KRH ${100 + seq}T`);
+      aDriver(f.did);
+      return f;
+    }
+
+    it('plans to the door’s hours that day where the sender asked for no window — and to the sender’s own window where it did', () => {
+      const f = aFleetWithATruck();
+      const r = aReceiver();
+      places.setReceivingHours(r.b.entityId, r.door.siteId, everyDay({ open: '13:00', close: '15:00' }), 'Wanjiru');
+      const plain = toTheDoor(r, f);
+      const asked = toTheDoor(r, f, 'after 15:30');
+      const stops = stopsOf(plans.propose(f.did, { day: dayPlus(1), dayHours: 10 }));
+      const stopOf = (id: string) => stops.find((s) => s.freightId === id)!;
+      expect(stopOf(plain.freightId).window).toBe('13:00–15:00');
+      expect(stopOf(plain.freightId)).not.toHaveProperty('deliveryWindow');
+      expect(stopOf(plain.freightId).arrive >= '13:00').toBe(true);
+      expect(stopOf(asked.freightId)).toMatchObject({ deliveryWindow: 'after 15:30', window: 'from 15:30' });
+    });
+
+    it('leaves the order out, in words, on a day the door takes nothing — and its shipper is told it is the door', () => {
+      const f = aFleetWithATruck();
+      const r = aReceiver();
+      places.setReceivingHours(r.b.entityId, r.door.siteId, { ...everyDay({ open: '08:00', close: '17:00' }), [weekdayOf(dayPlus(1))]: null }, 'Wanjiru');
+      const order = toTheDoor(r, f);
+      const plan = plans.propose(f.did, { day: dayPlus(1), dayHours: 10 });
+      expect(plan.routes).toEqual([]);
+      expect(plan.unplanned.map((u) => [u.freightId, u.reason])).toEqual([[order.freightId, 'door_closed']]);
+      expect(shipperWhy('door_closed')).toBe('door');
+      // The day after, when the door is open again, it is planned.
+      expect(dispatch.doorClosedOn(dispatch.requireFreightPublic(order.freightId), dayPlus(2))).toBe(false);
+    });
+
+    it('says nothing of a door that keeps no hours, took them away, or no longer receives', () => {
+      const f = aFleetWithATruck();
+      const r = aReceiver();
+      const order = toTheDoor(r, f);
+      const closedThatDay = { ...everyDay({ open: '08:00', close: '17:00' }), [weekdayOf(dayPlus(1))]: null };
+      const planned = () => stopsOf(plans.propose(f.did, { day: dayPlus(1), dayHours: 10 })).find((s) => s.freightId === order.freightId);
+      expect(planned()).toBeDefined();
+      expect(planned()).not.toHaveProperty('window');
+      places.setReceivingHours(r.b.entityId, r.door.siteId, closedThatDay, 'Wanjiru');
+      expect(planned()).toBeUndefined();
+      places.setReceivingHours(r.b.entityId, r.door.siteId, null, 'Wanjiru');
+      expect(planned()).toBeDefined();
+      places.setReceivingHours(r.b.entityId, r.door.siteId, closedThatDay, 'Wanjiru');
+      places.closeReceiving(r.b.entityId, r.door.siteId);
+      expect(planned()).toBeDefined();
+    });
+
+    it('shows a driver the hours and whether the door is open now, on the board before the load is taken — read from the place as it is now', () => {
+      const r = aReceiver();
+      const load = toTheDoor(r);
+      const rowOf = () => dispatch.board({ from: NAIROBI, radiusKm: 500 }).find((row) => row.freightId === load.freightId)!;
+      expect(rowOf()).toBeDefined();
+      expect(rowOf()).not.toHaveProperty('destDoor');
+      const always = everyDay({ open: '00:00', close: '23:59' });
+      places.setReceivingHours(r.b.entityId, r.door.siteId, always, 'Wanjiru');
+      expect(rowOf().destDoor).toEqual({ receivingHours: always, openNow: { open: true, until: '23:59' } });
+      // Open on one day only, and that day is not today on the door's own clock (Nairobi's): closed, and when it next opens.
+      const today = weekdayOf(clockAt(Date.now(), 'Africa/Nairobi').day);
+      const other = DAYS[(DAYS.indexOf(today) + 3) % 7];
+      places.setReceivingHours(r.b.entityId, r.door.siteId, { [other]: { open: '09:00', close: '16:00' } }, 'Wanjiru');
+      expect(rowOf().destDoor).toEqual({ receivingHours: { [other]: { open: '09:00', close: '16:00' } }, openNow: { open: false, opensDay: other, opensAt: '09:00', opensToday: false } });
+      places.closeReceiving(r.b.entityId, r.door.siteId);
+      expect(rowOf()).not.toHaveProperty('destDoor');
+    });
+
+    it('…and on the load once it is theirs, until it is delivered', () => {
+      const f = aFleet();
+      const truck = aTruck(f.did, 'KRH 900T');
+      const amos = aDriver(f.did);
+      fleet.couple(amos.did, truck.vehicleId);
+      const r = aReceiver();
+      const always = everyDay({ open: '00:00', close: '23:59' });
+      places.setReceivingHours(r.b.entityId, r.door.siteId, always, 'Wanjiru');
+      const order = dispatch.registerFreight({
+        description: 'Flour', pickupLocation: { lat: NAIROBI.lat - 0.05, lng: NAIROBI.lng + 0.03 }, pickupLabel: 'Mill', destLabel: 'Duka goods-in', destLocation: DOOR,
+        weightKg: 2000, packaging: 'palletised', packages: 10, postedByDid: f.did, postedByName: 'Amina', contract: contractOf(f), deliverOn: dayPlus(0), orderRef: 'RH-MINE',
+        receiver: { entityId: r.b.entityId, siteId: r.door.siteId, name: r.b.name, siteName: r.door.name },
+      });
+      dispatch.assign(order.freightId, amos.did, { managerDid: f.did, name: 'Amina' });
+      const mine = () => dispatch.claimsFor(amos.did).find((c) => c.ref === order.freightId);
+      expect(mine()!.destDoor).toEqual({ receivingHours: always, openNow: { open: true, until: '23:59' } });
+      places.setReceivingHours(r.b.entityId, r.door.siteId, null, 'Wanjiru');
+      expect(mine()).not.toHaveProperty('destDoor');
+      // On the way it is still read. Delivered, with a part refused that the driver keeps until the sender decides, the load is
+      // still among theirs — and says nothing of the door: there is nothing left to bring there.
+      places.setReceivingHours(r.b.entityId, r.door.siteId, always, 'Wanjiru');
+      dispatch.pickupFreight(order.freightId, amos.did, { confirmed: requiredLoadKeys(dispatch.requireFreightPublic(order.freightId)), securementPhotoId: photoBy(amos.did) });
+      expect(mine()!.destDoor).toEqual({ receivingHours: always, openNow: { open: true, until: '23:59' } });
+      dispatch.deliverFreight(order.freightId, amos.did, { confirmed: requiredUnloadKeys(), receiverName: 'Wanjiru at goods-in', podPhotoId: photoBy(amos.did), exceptions: [{ kind: 'refused', count: 2 }] });
+      expect(mine()).toBeDefined();
+      expect(mine()).not.toHaveProperty('destDoor');
     });
   });
 

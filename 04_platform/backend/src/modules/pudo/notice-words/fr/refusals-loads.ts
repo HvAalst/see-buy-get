@@ -72,6 +72,7 @@ export const FR_REFUSALS_LOADS: Record<keyof typeof EN_REFUSALS_LOADS, string> =
   'refuse.loadPosting.payAtPickupNotOffered': 'Payer le chauffeur à l’enlèvement n’est pas encore proposé en {name}',
   'refuse.loadPosting.payNowNotOffered': 'Payer maintenant, avec l’argent retenu jusqu’à la livraison, n’est pas encore proposé en {name}',
   'refuse.loadPosting.noReceivingPointCode': 'Aucun point de réception n’a le code “{code}”. Vérifiez-le auprès de l’entreprise à laquelle vous envoyez : c’est elle qui vous a donné le code.',
+  'refuse.loadPosting.doorClosedThatDay': '{name} ne reçoit pas de marchandises à {place} le {day}, selon les horaires de réception indiqués pour ce lieu. Choisissez un autre jour, ou demandez-lui de modifier ces horaires.',
   'refuse.loadPosting.tradeTermNamesABorder': 'Un incoterm désigne une frontière : indiquez entre quels pays ce chargement circule avant d’accepter {term}.',
   'refuse.loadPosting.termNotOnAsOrigin': '{term} n’est pas activé pour {country} comme pays d’origine. L’équipe du réseau active un incoterm par pays et par sens, et il en faut deux pour en activer un.',
   'refuse.loadPosting.termNotOnAsDestination': '{term} n’est pas activé pour {country} comme pays de destination. L’équipe du réseau active un incoterm par pays et par sens, et il en faut deux pour en activer un.',

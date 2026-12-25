@@ -383,6 +383,8 @@ export const words: Record<string, string> = {
   "fleet.plan.left.siteClosedDo": "Hizi zinachukuliwa kwenye mojawapo ya maeneo yako ya kazi, na saa zake zinasema limefungwa siku hii. Badilisha saa zake kwenye Maeneo ya kazi, au hamishia oda siku nyingine.",
   "fleet.plan.left.dockClosed": "Zinachukuliwa mahali ambapo mtumaji wa mzigo anasema pamefungwa siku hiyo — {n}",
   "fleet.plan.left.dockClosedDo": "Mtumaji wa mzigo ana saa za kupakia za mahali hizi zinapochukuliwa, na zinasema pamefungwa siku hii. Mtumaji wao wa mzigo ameambiwa hivyo. Waulize, au hamishia oda siku nyingine.",
+  "fleet.plan.left.doorClosed": "Zinafikishwa mahali ambapo mpokeaji hapokei bidhaa siku hiyo — {n}",
+  "fleet.plan.left.doorClosedDo": "Mpokeaji ana saa za kupokea za mahali hizi zinapokwenda, na zinasema pamefungwa siku hii. Mtumaji wao wa mzigo ameambiwa hivyo. Mwombe mtumaji akubaliane na mpokeaji siku nyingine, au hamishia oda siku nyingine.",
   "fleet.plan.left.cannotCarry": "Hakuna lori lako linaloweza kuzibeba — {n}",
   "fleet.plan.left.cannotCarryDo": "Zinahitaji vifaa au bodi ambayo hakuna lori lako lililo kubwa vya kutosha lililo nayo (lifti ya nyuma, kreni, tipa). Kodi lori lililo navyo.",
   "fleet.plan.left.tooHeavy": "Nzito kuliko lori lako kubwa zaidi — {n}",

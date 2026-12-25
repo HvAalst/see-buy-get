@@ -71,6 +71,7 @@ export const SW_REFUSALS_LOADS: Record<keyof typeof EN_REFUSALS_LOADS, string> =
   'refuse.loadPosting.payAtPickupNotOffered': 'Kumlipa dereva wakati wa kuchukua bado hakutolewi nchini {name}',
   'refuse.loadPosting.payNowNotOffered': 'Kulipa sasa, malipo yakishikiliwa hadi kufikishwa, bado hakutolewi nchini {name}',
   'refuse.loadPosting.noReceivingPointCode': 'Hakuna mahali pa kupokelea penye msimbo “{code}”. Uangalie na biashara unayotumia: ndiyo iliyokupa msimbo.',
+  'refuse.loadPosting.doorClosedThatDay': '{name} haipokei mizigo katika {place} tarehe {day}, kwa saa za kupokea ilizoweka. Chagua siku nyingine, au waombe wabadilishe saa hizo.',
   'refuse.loadPosting.tradeTermNamesABorder': 'Neno la biashara hutaja mpaka, kwa hiyo sema mzigo huu unaenda kati ya nchi gani kabla ya kukubaliana kuhusu {term}.',
   'refuse.loadPosting.termNotOnAsOrigin': '{term} haijawashwa kwa {country} kama asili. Wafanyakazi wa mtandao huwasha neno kwa kila nchi, kwa kila upande, na wawili wanahitajika kuliwasha.',
   'refuse.loadPosting.termNotOnAsDestination': '{term} haijawashwa kwa {country} kama mahali pa kwenda. Wafanyakazi wa mtandao huwasha neno kwa kila nchi, kwa kila upande, na wawili wanahitajika kuliwasha.',

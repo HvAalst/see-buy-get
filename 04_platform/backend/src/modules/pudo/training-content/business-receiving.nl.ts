@@ -7,14 +7,15 @@ export const nl: TrainingWords = {
   pages: {
     places: {
       title: 'Waar je ontvangt: een code voor elke plaats',
-      body: 'Een bedrijf dat goederen ontvangt, werkt in één onderdeel, “Binnenkomend”. Elke plaats van jou die ontvangt, heeft een code. Je geeft de code aan je leveranciers. Als zij een lading op SeeBuyGet plaatsen, schrijven zij de code op. Zo komt de lading naar die plaats en staat zij in je lijst. De code zegt de leverancier de plaats en niets anders van jou. Een eigenaar, een boeker en iemand van financiën kunnen dit doen. Een kijker ziet alles en verandert niets.',
+      body: 'Een bedrijf dat goederen ontvangt, werkt in één onderdeel, “Binnenkomend”. Elke plaats van jou die ontvangt, heeft een code. Je geeft de code aan je leveranciers. Als zij een lading op SeeBuyGet plaatsen, schrijven zij de code op. Zo komt de lading naar die plaats en staat zij in je lijst. De code zegt de leverancier de plaats, met de ontvangsttijden die je ervoor geeft, en niets anders van jou. Een eigenaar, een boeker en iemand van financiën kunnen dit doen. Een kijker ziet alles en verandert niets.',
       steps: [
         'Voeg eerst de plaats toe, onder “Bedrijfsgegevens”, “Je plaatsen”: een terrein, een winkel, een fabriekspoort.',
         'Open “Binnenkomend”, onder “Plaatsen”. Tik onder “Waar je ontvangt” bij de plaats op “Ontvang hier goederen”: nu heeft ze een code.',
+        'Tik op “Ontvangsttijden instellen” om te zeggen wanneer daar goederen worden ontvangen, dag voor dag. Je leverancier leest de tijden als hij de code typt, de chauffeur leest ze op de lading, en voor een dag dat de plaats gesloten is, kan geen order worden geplaatst.',
         'Tik op “Stuur de code” om hem aan een leverancier te geven, met uitleg hoe hij werkt. De leverancier vinkt “Bezorg bij een ander bedrijf, met de code die het je gaf” aan en typt de code, met je ordernummer als je er een gaf.',
         'Met “Nieuwe code” noemt de oude code niets meer. Met “Stop met hier ontvangen” sluit je de plaats, en wat er al heen was gestuurd, blijft in beeld.',
       ],
-      remember: 'Eén code voor elke plaats. Hij noemt de plaats en niets anders van jou.',
+      remember: 'Eén code voor elke plaats. Hij noemt de plaats en haar ontvangsttijden, en niets anders van jou.',
     },
     coming: {
       title: 'Naar jou onderweg: een regel lezen',
@@ -72,7 +73,7 @@ export const nl: TrainingWords = {
         },
         signin: {
           say: 'De medewerker van de leverancier toevoegen onder “Mensen”, zodat hij het terrein kan zien.',
-          then: 'Dat zou een leverancier in het hele bedrijf laten. De code toont een leverancier één plaats en niets anders.',
+          then: 'Dat zou een leverancier in het hele bedrijf laten. De code toont een leverancier één plaats, met haar ontvangsttijden, en niets anders.',
         },
       },
       rule: 'Een leverancier krijgt de code van een plaats, nooit een login.',
@@ -136,11 +137,11 @@ export const nl: TrainingWords = {
     code: {
       ask: 'Wat zegt de code van een plaats je leverancier?',
       options: {
-        place: 'De plaats, en niets anders van jou.',
+        place: 'De plaats en haar ontvangsttijden, en niets anders van jou.',
         all: 'Elke plaats van je bedrijf, met de openingstijden en de mensen.',
         price: 'De plaats, en de prijs die je met je leverancier voor de goederen afsprak.',
       },
-      why: 'Een code noemt één plaats. Je leverancier schrijft hem op als hij een lading plaatst, en ziet niets anders van je bedrijf.',
+      why: 'Een code noemt één plaats. Je leverancier schrijft hem op als hij een lading plaatst, en ziet die plaats en haar ontvangsttijden — niets anders van je bedrijf.',
     },
     price: {
       ask: 'Waarom toont “Binnenkomend” geen vervoersprijs?',

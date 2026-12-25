@@ -383,6 +383,8 @@ export const words: Record<string, string> = {
   "fleet.plan.left.siteClosedDo": "Celles-ci sont enlevées sur l’un de vos propres sites, et ses heures disent qu’il est fermé ce jour-là. Changez ses heures sous Sites, ou déplacez les commandes à un autre jour.",
   "fleet.plan.left.dockClosed": "Enlevées là où le chargeur dit que c’est fermé ce jour-là — {n}",
   "fleet.plan.left.dockClosedDo": "Le chargeur a des heures de chargement pour le lieu où celles-ci sont enlevées, et elles disent qu’il est fermé ce jour-là. Leur chargeur en est informé. Interrogez-le, ou déplacez les commandes à un autre jour.",
+  "fleet.plan.left.doorClosed": "Livrées là où le destinataire ne prend aucune marchandise ce jour-là — {n}",
+  "fleet.plan.left.doorClosedDo": "Le destinataire a des horaires de réception pour le lieu où celles-ci vont, et ils disent qu’il est fermé ce jour-là. Leur chargeur en est informé. Demandez au chargeur de convenir d’un autre jour avec le destinataire, ou déplacez les commandes à un autre jour.",
   "fleet.plan.left.cannotCarry": "Aucun de vos camions ne peut les traiter — {n}",
   "fleet.plan.left.cannotCarryDo": "Elles demandent un équipement ou une caisse qu’aucun de vos camions assez grands n’a (un hayon élévateur, une grue, une benne basculante). Faites appel à un camion qui l’a.",
   "fleet.plan.left.tooHeavy": "Plus lourdes que votre plus grand camion — {n}",

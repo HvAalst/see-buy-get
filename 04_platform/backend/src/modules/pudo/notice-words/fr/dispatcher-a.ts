@@ -277,6 +277,7 @@ export const FR_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.leftOut.because.heavy': 'Il est plus lourd que ce que transporte son plus grand véhicule. Il peut l’apporter en plusieurs chargements, et vous en êtes informé s’il le fait.',
   'dispatch.leftOut.because.place': 'Le lieu où il va n’a pas de point sur la carte, donc il n’a pas pu être planifié. Une adresse plus complète aidera.',
   'dispatch.leftOut.because.closed': 'Le lieu où il est enlevé est fermé le {day} selon les horaires de chargement que vous avez indiqués. Modifiez ces horaires sous vos lieux, ou le jour.',
+  'dispatch.leftOut.because.door': 'Le lieu de livraison ne reçoit pas de marchandises le {day}, selon les horaires de réception indiqués par le destinataire. Convenez d’un autre jour avec le destinataire et votre transporteur.',
   'dispatch.leftOut.title': '{fleet} n’a pas mis {code} sur un véhicule pour {day}',
   'dispatch.leftOut.body': '{because} En l’état de son plan, {code} n’est sur aucun véhicule. La journée peut encore être replanifiée : parlez à {fleet} maintenant.',
   'dispatch.onVehicle.title': '{fleet} a maintenant {code} sur un véhicule',

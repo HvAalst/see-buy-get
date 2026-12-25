@@ -3,6 +3,7 @@ import type { FoundLine } from '../../shared/found';
 import type { PackingView } from '../../shared/packageLines';
 import { countryNameIn } from '../../shared/documents/documents';
 import { formatDate, getLocale, type MessageKey, type Translate } from '../../shared/i18n';
+import { weekdayOf, type SiteWeek, type WeekForm } from '../fleet/sites';
 
 /**
  * INBOUND SUPPLY, READING A (backend inbound.service.ts; the user, 2026-10-25: "Yes, A then B") — a business receiving
@@ -23,13 +24,25 @@ export interface ReceivingPoint {
   code: string;
   since: string;
   by: string;
+  /** 2026-12-25 — when goods are received here, day by day, as the business said. Absent: any hour. */
+  receivingHours?: SiteWeek;
 }
 
-/** What a "Deliver to" code names, for a business about to send there. */
+/** What a "Deliver to" code names, for a business about to send there: the place, and the hours it receives goods where it said them. */
 export interface ReceivingPointNamed {
   name: string;
   siteName: string;
   location: { lat: number; lng: number };
+  receivingHours?: SiteWeek;
+}
+
+/**
+ * 2026-12-25 — DOES A RECEIVING POINT TAKE GOODS ON A DAY (YYYY-MM-DD)? By the hours it keeps: a day they leave out, or close, is a
+ * day it takes nothing. A point that keeps no hours takes goods any day. The server refuses the order for such a day in the same
+ * words; this says it on the form before it is sent.
+ */
+export function receivesOn(hours: SiteWeek | undefined, day: string): boolean {
+  return !hours || !/^\d{4}-\d{2}-\d{2}$/.test(day) || Boolean(hours[weekdayOf(day)]);
 }
 
 /** D10 — when a load is expected and whether it is late, on the receiving place's own clock. */
@@ -137,6 +150,8 @@ export interface InboundApi {
   newCode(siteId: string): Promise<Result<ReceivingPoint>>;
   close(siteId: string): Promise<Result<ReceivingPoint[]>>;
   named(code: string): Promise<Result<ReceivingPointNamed>>;
+  /** 2026-12-25 — when goods are received at a receiving point, day by day; null: any hour. */
+  setHours(siteId: string, hours: WeekForm | null): Promise<Result<ReceivingPoint>>;
   /** D9 — close what is still expected of a delivered load: it came after all, or it is not coming. */
   closeExpected(freightId: string, how: InboundClosingHow, note?: string): Promise<Result<InboundRow>>;
 }
@@ -150,6 +165,7 @@ export function inboundApi(sbg: SbgClient): InboundApi {
     newCode: (siteId) => call((c) => c.POST(`/v1/sbg/business/me/receiving/${site(siteId)}/code` as never, {} as never) as never),
     close: (siteId) => call((c) => c.DELETE(`/v1/sbg/business/me/receiving/${site(siteId)}` as never, {} as never) as never),
     named: (code) => call((c) => c.GET(`/v1/sbg/receiving/${encodeURIComponent(code.trim())}` as never, {} as never) as never),
+    setHours: (siteId, hours) => call((c) => c.POST(`/v1/sbg/business/me/receiving/${site(siteId)}/hours` as never, { body: { hours } } as never) as never),
     closeExpected: (freightId, how, note) =>
       call((c) => c.POST(`/v1/sbg/business/me/inbound/${encodeURIComponent(freightId)}/close` as never, { body: { how, ...(note ? { note } : {}) } } as never) as never),
   };

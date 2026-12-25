@@ -496,8 +496,11 @@ describe('who drives on the day', () => {
     const left = (reason: PlanLeft['reason']) => ({ freightId: reason, code: reason, description: '', shipperName: '', destLabel: '', weightKg: 1, reason }) as PlanLeft;
     expect(leftByReason([left('no_time'), left('site_closed'), left('no_pin')]).map((g) => g.reason)).toEqual(['no_pin', 'site_closed', 'no_time']);
     // Neither can be put on a vehicle by hand: no truck is routed to no point, and none loads at a closed site.
-    expect((['no_pin', 'site_closed', 'dock_closed', 'no_time', 'no_driver'] as const).map(mayPutOn)).toEqual([false, false, false, true, true]);
-    expect(leftByReason([left('no_time'), left('dock_closed'), left('site_closed')]).map((g) => g.reason)).toEqual(['site_closed', 'dock_closed', 'no_time']);
+    expect((['no_pin', 'site_closed', 'dock_closed', 'door_closed', 'no_time', 'no_driver'] as const).map(mayPutOn)).toEqual([false, false, false, false, true, true]);
+    expect(leftByReason([left('no_time'), left('door_closed'), left('dock_closed'), left('site_closed')]).map((g) => g.reason)).toEqual(['site_closed', 'dock_closed', 'door_closed', 'no_time']);
+    // 2026-12-25 — the receiver's door, closed that day by its own receiving hours: said in words, with what the office can do.
+    expect(t('fleet.plan.left.doorClosed', { n: 2 })).toBe('Delivered where the receiver takes no goods that day — 2');
+    expect(t('fleet.plan.left.doorClosedDo')).toMatch(/receiving hours .* closed on this day\. Their shipper is told so\./);
   });
 });
 

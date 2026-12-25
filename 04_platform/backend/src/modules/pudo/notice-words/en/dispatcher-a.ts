@@ -314,6 +314,7 @@ export const EN_DISPATCHER_A = {
   'dispatch.leftOut.because.heavy': 'It is heavier than its largest vehicle carries. It may bring it in several loads, and you are told if it does.',
   'dispatch.leftOut.because.place': 'The place it goes to has no point on the map, so it could not be planned. A fuller address will help.',
   'dispatch.leftOut.because.closed': 'The place it is collected from is closed on {day} by the loading hours you keep for it. Change those hours under your places, or the day.',
+  'dispatch.leftOut.because.door': 'The place it goes to receives no goods on {day}, by the receiving hours its receiver keeps for it. Agree another day with the receiver and your carrier.',
   'dispatch.leftOut.title': '{fleet} has not put {code} on a vehicle for {day}',
   'dispatch.leftOut.body': '{because} As its plan stands, {code} is on no vehicle. The day can still be planned again: speak to {fleet} now.',
   'dispatch.onVehicle.title': '{fleet} now has {code} on a vehicle',

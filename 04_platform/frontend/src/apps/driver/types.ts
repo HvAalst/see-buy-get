@@ -439,6 +439,8 @@ export interface Claimable extends PackingView {
   destLabel: string;
   /** A bag going to a hub: the same, for the door it is driven to. */
   destHub?: HubReachView;
+  /** 2026-12-25 — a load going to a business's receiving point that keeps receiving hours: those hours, and whether it is open now. */
+  destDoor?: DoorAtStop;
   weightKg: number;
   /** D9 — how many packages the note says (`packages`), and of what: what the receiver counts against at the door. */
   packaging?: string;
@@ -485,7 +487,13 @@ export interface Claimable extends PackingView {
  * takeable, because deciding otherwise would be the platform overruling the operator who drives the road.
  */
 import type { InstructionsView } from '../../shared/instructions';
-import type { HubReachView } from '../../shared/hubReach';
+import type { HubOpenNow, HubReachView, HubWeek } from '../../shared/hubReach';
+
+/** 2026-12-25 — the door a load is brought to, as its receiver said: when goods are received there, and whether it is open now on its own clock. */
+export interface DoorAtStop {
+  receivingHours: HubWeek;
+  openNow?: HubOpenNow;
+}
 import type { DeskNumber, HeldByAuthorityView } from '../../shared/heldByAuthority';
 import type { LoadLateView } from '../../shared/LoadContact';
 
@@ -497,6 +505,8 @@ import type { BoardBlocker } from '../../shared/board';
 
 /** FB1 — one load on the open board: the market's facts, this vehicle's price, and every reason why not. */
 export interface BoardRow extends PackingView {
+  /** 2026-12-25 — the door it goes to keeps receiving hours: known before the load is taken. */
+  destDoor?: DoorAtStop;
   freightId: string;
   /** 2026-12-23 — the load's own money: the price named for it and the poster's answer are in it. Its `price` is in the driver's. */
   currency?: string;

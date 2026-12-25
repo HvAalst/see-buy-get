@@ -8,4 +8,5 @@ export const words: Record<string, string> = {
   "fleet.sites.closedRun": "{days} fermé",
   "fleet.sites.baysCount": "{n, plural, one {# quai} other {# quais}}",
   "fleet.sites.loadsLine": "Chargement : {what}",
+  "fleet.sites.receives": "Reçoit des marchandises : {hours}",
 };

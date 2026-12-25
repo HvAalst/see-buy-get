@@ -16,6 +16,7 @@ import { canLoadBag, capacitySubLine, cash, claimControl, isFull, loadSignalSaid
 import { vehicleWord } from '../vehicle-words';
 import { RunSection } from './RunSection';
 import { ScreenTitle } from './ScreenTitle';
+import { DoorHours } from './DoorHours';
 import { HeldProblemsCard } from './HeldProblems';
 import { PassageSheet, PassageStrip } from './PassageStrip';
 import { HeldSheet, HeldStrip } from './HeldStrip';
@@ -164,6 +165,8 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
                 <span class="row__body">
                   <span class="load__ref">{c.code ?? c.ref}</span>
                   <span class="load__meta">{t('driver.loads.meta', { pickup: c.pickupLabel, dest: c.destLabel, kg: c.weightKg })}</span>
+                  {/* 2026-12-25 — the door it goes to: when goods are received there, and whether it is open now. */}
+                  <DoorHours door={c.destDoor} />
                   {/* S34 — the locked earning rides on the claimed freight, so a driver always sees what this job pays. */}
                   {c.lockedPrice != null ? <span class="load__earn">{t('driver.loads.youEarn', { amount: cash(c.lockedPrice, c.currency ?? state.session.currency) })}</span> : null}
                   {/* FP5 — not their choice: said plainly, with whose it was. */}

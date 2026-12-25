@@ -18,7 +18,8 @@ import { CurrencySelect } from '../../tower/screens/CurrencySelect';
 import { CountrySelect, useCountryAtlas, type CountryOption } from '../../tower/screens/CountrySelect';
 import { businessConfig, type BusinessClient, type BusinessView, type CarriageContract, type Client } from '../api';
 import { isColdNature, isDangerousNature, nextDay, orderableContracts } from '../logic';
-import { codeOf, type ReceivingPointNamed } from '../inbound';
+import { codeOf, receivesOn, type ReceivingPointNamed } from '../inbound';
+import { dayName, hoursLine, weekdayOf } from '../../fleet/sites';
 import {
   draftOwner,
   draftTouched,
@@ -192,6 +193,15 @@ export function PostLoad({
   const set = (patch: Partial<PostForm>) => setForm((prev) => ({ ...prev, ...patch }));
   const loose = isLoose(form);
   const gap = (g: PostGap) => (tried && gaps.includes(g) ? <span class="cerr">{t(gapWords(g, form) as MessageKey)}</span> : null);
+  // 2026-12-25 — THE DAY CHOSEN IS ONE ITS RECEIVING POINT TAKES NOTHING, by the hours that point keeps. Said beside the day and
+  // beside the code (the day is chosen a step before the code is typed), and the step does not go on: the server refuses it too.
+  const doorClosed = Boolean(contract && toReceiver && receiving && form.deliverOn && !receivesOn(receiving.receivingHours, form.deliverOn));
+  const doorClosedLine =
+    doorClosed && receiving ? (
+      <span class="cerr" role="alert" data-door-closed>
+        {t('business.loads.f.deliverToClosed', { place: receiving.siteName, name: receiving.name, day: `${dayName(weekdayOf(form.deliverOn))} ${form.deliverOn}` })}
+      </span>
+    ) : null;
 
   useEffect(() => {
     if (!client) return;
@@ -285,7 +295,7 @@ export function PostLoad({
     if (step === 'done' || busy) return;
     setTried(true);
     if (step === 'check') return post();
-    if (gaps.length) return;
+    if (gaps.length || (doorClosed && (step === 'route' || step === 'carrier'))) return;
     go(backTo ? 'check' : postNext(step, steps));
   };
 
@@ -347,6 +357,7 @@ export function PostLoad({
                 <span class="chint">{t('business.loads.f.deliverOnHint', { fleet: contract.fleetName })}</span>
                 {gap('deliverOn')}
                 {gap('deliverOnGone')}
+                {doorClosedLine}
               </label>
               <label class="cfield">
                 <span class="cfield__label">{t('business.loads.f.orderRef')}</span>
@@ -376,6 +387,9 @@ export function PostLoad({
                 </button>
               </span>
               {receiving ? <span class="cnote">{t('business.loads.f.deliverToFound', { name: receiving.name, place: receiving.siteName })}</span> : <span class="chint">{t('business.loads.f.deliverToHint')}</span>}
+              {/* 2026-12-25 — when that place receives goods, as its business said: read before the day and the window are chosen. */}
+              {receiving?.receivingHours ? <span class="chint" data-door-hours>{t('fleet.sites.receives', { hours: hoursLine(receiving.receivingHours, t) ?? '' })}</span> : null}
+              {doorClosedLine}
               {lookupError ? <span class="cerr">{lookupError}</span> : null}
               {gap('toSiteId')}
               {receiving ? (

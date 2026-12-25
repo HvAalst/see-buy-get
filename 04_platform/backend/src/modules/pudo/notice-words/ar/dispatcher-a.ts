@@ -277,6 +277,7 @@ export const AR_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.leftOut.because.heavy': 'هو أثقل مما تحمله أكبر مركباتها. قد توصله في عدة حمولات، وسنخبرك إن فعلت.',
   'dispatch.leftOut.because.place': 'المكان الذي يذهب إليه ليس له نقطة على الخريطة، فتعذّر تخطيطه. سيفيد عنوان أكمل.',
   'dispatch.leftOut.because.closed': 'المكان الذي يُستلم منه مغلق يوم {day} بحسب ساعات التحميل التي حددتها له. غيّر تلك الساعات في أماكنك، أو غيّر اليوم.',
+  'dispatch.leftOut.because.door': 'المكان الذي يُسلَّم إليه لا يستقبل البضائع يوم {day} بحسب ساعات الاستلام التي حددها المستلم له. اتفق على يوم آخر مع المستلم ومع شركة النقل.',
   'dispatch.leftOut.title': 'لم تضع {fleet} الطلب {code} على مركبة ليوم {day}',
   'dispatch.leftOut.body': '{because} بحسب خطتها الحالية، {code} ليس على أي مركبة. ما زال يمكن تخطيط اليوم من جديد: تحدث إلى {fleet} الآن.',
   'dispatch.onVehicle.title': '{fleet} وضعت الآن {code} على مركبة',

@@ -11180,6 +11180,47 @@
         ]
       }
     },
+    "/v1/sbg/business/me/receiving/{siteId}/hours": {
+      "post": {
+        "operationId": "Inbound.setHours",
+        "parameters": [
+          {
+            "name": "siteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceivingHoursDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivingPointView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-25 — WHEN GOODS ARE RECEIVED at one of its receiving points, day by day; `null` clears them (any hour). Read by whoever\nholds the place's code, and by the carrier bringing a load there. One of its people; a viewer changes nothing.",
+        "tags": [
+          "Inbound"
+        ]
+      }
+    },
     "/v1/sbg/receiving/{code}": {
       "get": {
         "operationId": "Inbound.named",
@@ -11205,7 +11246,7 @@
             }
           }
         },
-        "summary": "WHAT A \"DELIVER TO\" CODE NAMES — for a business about to send there: the receiver's name, the place and where it is,\nwhich is what sending anything there needs, and nothing more (rule: an identifier opens nothing). Counted per caller,\nso the codes cannot be walked.",
+        "summary": "WHAT A \"DELIVER TO\" CODE NAMES — for a business about to send there: the receiver's name, the place, where it is and\n(2026-12-25) the hours it said it receives goods, which is what sending anything there needs, and nothing more (rule: an\nidentifier opens nothing). Counted per caller,\nso the codes cannot be walked.",
         "tags": [
           "Inbound"
         ]
@@ -74331,11 +74372,102 @@
           "lng"
         ]
       },
+      "DayHours": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "string"
+          },
+          "close": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "open",
+          "close"
+        ]
+      },
+      "SiteWeek": {
+        "type": "object",
+        "properties": {
+          "sun": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DayHours"
+              }
+            ]
+          },
+          "mon": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DayHours"
+              }
+            ]
+          },
+          "tue": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DayHours"
+              }
+            ]
+          },
+          "wed": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DayHours"
+              }
+            ]
+          },
+          "thu": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DayHours"
+              }
+            ]
+          },
+          "fri": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DayHours"
+              }
+            ]
+          },
+          "sat": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DayHours"
+              }
+            ]
+          }
+        }
+      },
       "ReceivingPointView": {
         "type": "object",
         "properties": {
           "location": {
             "$ref": "#/components/schemas/GeoPoint"
+          },
+          "receivingHours": {
+            "description": "2026-12-25 — when goods are received here, day by day, as the business said. Absent: it said none (any hour).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SiteWeek"
+              }
+            ]
           },
           "siteId": {
             "type": "string"
@@ -75372,11 +75504,24 @@
           "how"
         ]
       },
+      "ReceivingHoursDto": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          }
+        }
+      },
       "ReceivingPointNamed": {
         "type": "object",
         "properties": {
           "location": {
             "$ref": "#/components/schemas/GeoPoint"
+          },
+          "receivingHours": {
+            "$ref": "#/components/schemas/SiteWeek"
           },
           "name": {
             "type": "string"
@@ -75390,89 +75535,6 @@
           "name",
           "siteName"
         ]
-      },
-      "DayHours": {
-        "type": "object",
-        "properties": {
-          "open": {
-            "type": "string"
-          },
-          "close": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "open",
-          "close"
-        ]
-      },
-      "SiteWeek": {
-        "type": "object",
-        "properties": {
-          "sun": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DayHours"
-              }
-            ]
-          },
-          "mon": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DayHours"
-              }
-            ]
-          },
-          "tue": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DayHours"
-              }
-            ]
-          },
-          "wed": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DayHours"
-              }
-            ]
-          },
-          "thu": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DayHours"
-              }
-            ]
-          },
-          "fri": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DayHours"
-              }
-            ]
-          },
-          "sat": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DayHours"
-              }
-            ]
-          }
-        }
       },
       "HubOpenNow": {
         "type": "object",
@@ -103011,6 +103073,7 @@
                   "heavy",
                   "room",
                   "place",
+                  "door",
                   "fit"
                 ],
                 "type": "string"
@@ -107400,6 +107463,25 @@
           "weightKg"
         ]
       },
+      "DoorAtStop": {
+        "type": "object",
+        "properties": {
+          "receivingHours": {
+            "$ref": "#/components/schemas/SiteWeek"
+          },
+          "openNow": {
+            "description": "Absent where the door's clock cannot be told: a country of several clocks, and no pin at the door that says which.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HubOpenNow"
+              }
+            ]
+          }
+        },
+        "required": [
+          "receivingHours"
+        ]
+      },
       "EndGap": {
         "type": "object",
         "properties": {
@@ -107612,6 +107694,14 @@
           "shipperDisputed": {
             "type": "number",
             "description": "…and on how many of its loads said not paid the shipper answered that it paid, with a reference: disputed, not unpaid."
+          },
+          "destDoor": {
+            "description": "2026-12-25 — it goes to a business's receiving point that keeps receiving hours: those hours, and whether it is open now — known before it is taken.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DoorAtStop"
+              }
+            ]
           },
           "packages": {
             "type": "number",
@@ -108718,7 +108808,8 @@
               "fit",
               "heavy",
               "place",
-              "closed"
+              "closed",
+              "door"
             ],
             "type": "string"
           },
@@ -119659,7 +119750,8 @@
               "no_driver",
               "no_trucks",
               "site_closed",
-              "dock_closed"
+              "dock_closed",
+              "door_closed"
             ],
             "type": "string"
           },

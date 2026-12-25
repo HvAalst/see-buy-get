@@ -8,4 +8,5 @@ export const words: Record<string, string> = {
   "fleet.sites.closedRun": "{days} ዝግ",
   "fleet.sites.baysCount": "{n, plural, one {# የመጫኛ ቦታ} other {# የመጫኛ ቦታዎች}}",
   "fleet.sites.loadsLine": "የሚጫነው፦ {what}",
+  "fleet.sites.receives": "ዕቃ ይቀበላል፦ {hours}",
 };

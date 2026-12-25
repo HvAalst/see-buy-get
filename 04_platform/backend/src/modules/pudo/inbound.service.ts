@@ -79,11 +79,11 @@ export class InboundService implements OnModuleInit {
     return this.sites.receivingPoints(entityId).map(pointOf);
   }
 
-  /** What a "deliver to" code names, for a supplier about to send there: the business and the place, nothing more. */
+  /** What a "deliver to" code names, for a supplier about to send there: the business, the place and the hours it receives goods there, nothing more. */
   named(code: string): ReceivingPointNamed | undefined {
     const site = this.sites.byReceivingCode(code);
     const entity = site ? this.entities.find(site.entityId) : undefined;
-    return site && entity ? { name: entity.name, siteName: site.name, location: { lat: site.location.lat, lng: site.location.lng } } : undefined;
+    return site && entity ? { name: entity.name, siteName: site.name, location: { lat: site.location.lat, lng: site.location.lng }, ...(site.receivingHours ? { receivingHours: site.receivingHours.hours } : {}) } : undefined;
   }
 
   /**
@@ -297,7 +297,7 @@ function foundSaid(list: ReadonlyArray<{ kind: 'short' | 'over' | 'damaged' | 'w
 }
 
 function pointOf(site: Site): ReceivingPointView {
-  return { siteId: site.siteId, name: site.name, location: { lat: site.location.lat, lng: site.location.lng }, code: site.receiving!.code, since: site.receiving!.since, by: site.receiving!.by };
+  return { siteId: site.siteId, name: site.name, location: { lat: site.location.lat, lng: site.location.lng }, code: site.receiving!.code, since: site.receiving!.since, by: site.receiving!.by, ...(site.receivingHours ? { receivingHours: site.receivingHours.hours } : {}) };
 }
 
 function isDone(f: Freight): boolean {

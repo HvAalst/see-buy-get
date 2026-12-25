@@ -53,6 +53,14 @@ export interface Site {
    */
   receiving?: { code: string; since: string; by: string };
   /**
+   * 2026-12-25 — WHEN GOODS ARE RECEIVED HERE, day by day (the owner: "A receiving business cannot say when its door is open … a
+   * driver can arrive at a closed door and the sender pays for the refusal"). The company's own word for a place it receives at
+   * through us: read by whoever holds the place's code, by the carrier bringing a load there, and by that carrier's day plan.
+   * A field of its own, never inside `receiving`: a new code, or a point closed and opened again, must not lose the hours.
+   * Absent: it said none — any hour, as before.
+   */
+  receivingHours?: { hours: SiteWeek; setAt: string; setBy: string };
+  /**
    * 2026-11-09 — THE PLACE'S GLOBAL LOCATION NUMBER, from GS1, where it has one: the company's own for its own places, the
    * port's or the yard's for theirs, as the company knows it. Printed as the place on its notes, and as the ship-to on
    * the labels of the goods sent there.
@@ -88,7 +96,8 @@ export interface SiteLoading {
 export const SITE_BASIS =
   'Places this company has saved for itself. Nobody else can see this list, nothing here is checked by us, ' +
   'and a point resolved from an address is the middle of a place we know rather than a gate somebody stood at. ' +
-  'The one exception: the loading hours and bays you give a place are read by the carriers whose plans collect there.';
+  'Two exceptions. The loading hours and bays you give a place are read by the carriers whose plans collect there. ' +
+  'And a place where you receive goods is named, with where it is and the receiving hours you give it, to whoever holds its code and to the carrier bringing a load there.';
 
 /**
  * THE PLACES A COMPANY KEEPS — the ports it collects from, and the addresses it delivers to.
@@ -229,7 +238,8 @@ export class SiteService {
    * user, 2026-10-25: "Yes, A then B"). Opening it gives the place a code; the company gives the code to its suppliers,
    * who write it as "deliver to" when they post a load, and that load is among what the company sees coming in. The
    * code NAMES the place and opens nothing (rule: an identifier opens nothing): whoever holds it learns the place's name
-   * and where it is, which a supplier needs to send anything there, and reads nothing else of the company's.
+   * and where it is, which a supplier needs to send anything there — and, since 2026-12-25, the hours it said it receives
+   * goods there (setReceivingHours) — and reads nothing else of the company's.
    * Already open, it is left as it is.
    */
   openReceiving(entityId: string, siteId: string, by: string, now = Date.now()): Site {
@@ -253,6 +263,32 @@ export class SiteService {
     delete next.receiving;
     this.sites.set(siteId, next);
     return next;
+  }
+
+  /**
+   * 2026-12-25 — WHEN GOODS ARE RECEIVED at one of this company's receiving points: its hours day by day, a day left out or null
+   * being a day it takes nothing. `null` clears them, and so does a week with no day open: a door that never opens is no
+   * receiving point's hours. Refused before anything is written where the place does not receive through us — hours nobody is
+   * shown would be a promise nobody reads. The company's own word: nobody else changes it, and nothing here is checked by us.
+   */
+  setReceivingHours(entityId: string, siteId: string, hours: Record<string, { open: string; close: string } | null> | null, by: string, now = Date.now()): Site {
+    const site = this.require(entityId, siteId);
+    if (!site.receiving) throw refused('INVALID_STATE', said('refuse.site.doesNotReceiveGoodsThrough', { name: site.name }));
+    const week = hours === null ? undefined : weekOf(hours);
+    const next: Site = { ...site };
+    if (week && Object.values(week).some(Boolean)) next.receivingHours = { hours: week, setAt: new Date(now).toISOString(), setBy: by };
+    else delete next.receivingHours;
+    this.sites.set(siteId, next);
+    return next;
+  }
+
+  /**
+   * The hours a receiving point keeps, for a load addressed to it — read from the place as it is NOW. Nothing once it no longer
+   * receives through us (its hours stay kept for when it does again, and are shown to nobody meanwhile), or where it said none.
+   */
+  receivingHoursAt(siteId: string): SiteWeek | undefined {
+    const site = this.sites.get(siteId);
+    return site?.receiving ? site.receivingHours?.hours : undefined;
   }
 
   /** This company's receiving points, alphabetical. */

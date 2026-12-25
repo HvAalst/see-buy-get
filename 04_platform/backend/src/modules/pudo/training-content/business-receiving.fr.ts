@@ -7,14 +7,15 @@ export const fr: TrainingWords = {
   pages: {
     places: {
       title: 'Où vous recevez : un code pour chaque site',
-      body: 'Une entreprise qui reçoit des marchandises travaille dans une seule section, “Arrivées”. Chaque site à vous qui reçoit a un code. Vous donnez le code à vos fournisseurs. Quand ils publient un chargement sur SeeBuyGet, ils l’écrivent, donc le chargement vient à ce site et apparaît dans votre liste. Le code indique au fournisseur le site, et rien d’autre de chez vous. Un propriétaire, un gestionnaire et une personne des finances peuvent le faire. Un lecteur voit tout et ne change rien.',
+      body: 'Une entreprise qui reçoit des marchandises travaille dans une seule section, “Arrivées”. Chaque site à vous qui reçoit a un code. Vous donnez le code à vos fournisseurs. Quand ils publient un chargement sur SeeBuyGet, ils l’écrivent, donc le chargement vient à ce site et apparaît dans votre liste. Le code indique au fournisseur le site, avec les horaires de réception que vous lui donnez, et rien d’autre de chez vous. Un propriétaire, un gestionnaire et une personne des finances peuvent le faire. Un lecteur voit tout et ne change rien.',
       steps: [
         'Ajoutez d’abord le site, sous “Détails de l’entreprise”, “Vos lieux” : une cour, un magasin, la porte d’une usine.',
         'Ouvrez “Arrivées”, sous “Sites”. Sous “Où vous recevez”, touchez “Recevoir des marchandises ici” sur le site : il a maintenant un code.',
+        'Touchez “Définir les horaires de réception” pour dire quand les marchandises y sont reçues, jour par jour. Votre fournisseur lit les horaires quand il saisit le code, le chauffeur les lit sur le chargement, et aucune commande ne peut être passée pour un jour où le site est fermé.',
         'Touchez “Envoyer le code” pour le passer à un fournisseur, avec la façon de l’utiliser. Le fournisseur coche “Livrer à une autre entreprise, avec le code qu’elle vous a donné” et le saisit, avec votre numéro de commande si vous en avez donné un.',
         '“Nouveau code” fait que l’ancien ne désigne plus rien. “Ne plus recevoir ici” ferme le site, et ce qui y a déjà été envoyé reste visible.',
       ],
-      remember: 'Un code pour chaque site. Il désigne le site, et rien d’autre de chez vous.',
+      remember: 'Un code pour chaque site. Il désigne le site et ses horaires de réception, et rien d’autre de chez vous.',
     },
     coming: {
       title: 'En route vers vous : lire une ligne',
@@ -72,7 +73,7 @@ export const fr: TrainingWords = {
         },
         signin: {
           say: 'Ajouter l’employé du fournisseur sous “Personnes”, pour qu’il puisse voir la cour.',
-          then: 'Cela laisserait un fournisseur entrer dans toute l’entreprise. Le code ne montre au fournisseur qu’un site, et rien d’autre.',
+          then: 'Cela laisserait un fournisseur entrer dans toute l’entreprise. Le code ne montre au fournisseur qu’un site, avec ses horaires de réception, et rien d’autre.',
         },
       },
       rule: 'Un fournisseur reçoit le code d’un site, jamais une connexion.',
@@ -136,11 +137,11 @@ export const fr: TrainingWords = {
     code: {
       ask: 'Que dit à votre fournisseur le code d’un site ?',
       options: {
-        place: 'Le site, et rien d’autre de chez vous.',
+        place: 'Le site et ses horaires de réception, et rien d’autre de chez vous.',
         all: 'Tous les sites de votre entreprise, avec leurs horaires et leurs personnes.',
         price: 'Le site, et le prix convenu avec votre fournisseur pour les marchandises.',
       },
-      why: 'Un code désigne un seul site. Votre fournisseur l’écrit en publiant un chargement, et ne voit rien d’autre de votre entreprise.',
+      why: 'Un code désigne un seul site. Votre fournisseur l’écrit en publiant un chargement, et voit ce site et ses horaires de réception — rien d’autre de votre entreprise.',
     },
     price: {
       ask: 'Pourquoi “Arrivées” ne montre-t-il aucun prix de transport ?',

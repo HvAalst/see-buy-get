@@ -292,6 +292,7 @@ export const AM_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.leftOut.because.heavy': 'ትልቁ ተሽከርካሪው ከሚሸከመው በላይ ይከብዳል። በበርካታ ጭነቶች ሊያመጣው ይችላል፣ ካመጣም ይነገርዎታል።',
   'dispatch.leftOut.because.place': 'የሚሄድበት ቦታ በካርታው ላይ ነጥብ የለውም፣ ስለዚህ ሊታቀድ አልቻለም። የተሟላ አድራሻ ይረዳል።',
   'dispatch.leftOut.because.closed': 'የሚወሰድበት ቦታ በ{day} ለቦታው ባስቀመጡት የመጫኛ ሰዓት ተዘግቷል። እነዚያን ሰዓታት በቦታዎችዎ ስር ይቀይሩ፣ ወይም ቀኑን።',
+  'dispatch.leftOut.because.door': 'የሚደርስበት ቦታ በ{day} ዕቃ አይቀበልም፣ ተቀባዩ ለቦታው ባስቀመጠው የመቀበያ ሰዓት መሠረት። ከተቀባዩና ከአጓጓዥዎ ጋር ሌላ ቀን ይስማሙ።',
   'dispatch.leftOut.title': '{fleet} {code}ን ለ{day} በተሽከርካሪ ላይ አላስቀመጠም',
   'dispatch.leftOut.body': '{because} ዕቅዱ እንዳለ ከሆነ {code} በምንም ተሽከርካሪ ላይ የለም። ቀኑ አሁንም እንደገና ሊታቀድ ይችላል፦ አሁኑኑ ከ{fleet} ጋር ይነጋገሩ።',
   'dispatch.onVehicle.title': '{fleet} አሁን {code}ን በተሽከርካሪ ላይ አድርጓል',

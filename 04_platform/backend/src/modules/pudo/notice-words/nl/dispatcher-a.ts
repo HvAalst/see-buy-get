@@ -292,6 +292,7 @@ export const NL_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.leftOut.because.heavy': 'Het is zwaarder dan het grootste voertuig kan dragen. Het kan het in meerdere ladingen brengen, en je hoort het als dat gebeurt.',
   'dispatch.leftOut.because.place': 'De plaats van bestemming heeft geen punt op de kaart, dus het kon niet worden gepland. Een completer adres helpt.',
   'dispatch.leftOut.because.closed': 'De plek waar het wordt opgehaald is op {day} gesloten door de laadtijden die je ervoor hebt ingesteld. Wijzig die tijden onder je plaatsen, of de dag.',
+  'dispatch.leftOut.because.door': 'De plek waar het naartoe gaat ontvangt op {day} geen goederen, volgens de ontvangsttijden die de ontvanger ervoor aanhoudt. Spreek een andere dag af met de ontvanger en je vervoerder.',
   'dispatch.leftOut.title': '{fleet} heeft {code} niet op een voertuig gezet voor {day}',
   'dispatch.leftOut.body': '{because} Zoals de planning er nu uitziet, staat {code} op geen enkel voertuig. De dag kan nog opnieuw worden gepland: spreek nu met {fleet}.',
   'dispatch.onVehicle.title': '{fleet} heeft {code} nu op een voertuig',

@@ -605,14 +605,15 @@ export function hoursWords(minutes: number): string {
  * hours (the office can change either now), then what more trucks or drivers would fix, then what no truck of this
  * fleet can take.
  */
-const LEFT_ORDER: PlanLeftReason[] = ['no_pin', 'site_closed', 'dock_closed', 'no_driver', 'no_time', 'no_trucks', 'no_truck_can_carry', 'too_heavy'];
+const LEFT_ORDER: PlanLeftReason[] = ['no_pin', 'site_closed', 'dock_closed', 'door_closed', 'no_driver', 'no_time', 'no_trucks', 'no_truck_can_carry', 'too_heavy'];
 /**
  * May the office put an order the plan left out onto a vehicle by hand? Not one with no point on the map — no truck can
  * be routed to it — and not one collected where it is closed that day, the fleet's site or the shipper's: no truck
- * loads there, whoever it is.
+ * loads there, whoever it is. 2026-12-25 — nor one whose door takes no goods that day, by its receiver's own receiving hours:
+ * a truck sent there stands at a closed door, and the day is the shipper's and the receiver's to agree again.
  */
 export function mayPutOn(reason: PlanLeftReason): boolean {
-  return reason !== 'no_pin' && reason !== 'site_closed' && reason !== 'dock_closed';
+  return reason !== 'no_pin' && reason !== 'site_closed' && reason !== 'dock_closed' && reason !== 'door_closed';
 }
 
 export function leftByReason(left: PlanLeft[]): Array<{ reason: PlanLeftReason; orders: PlanLeft[] }> {

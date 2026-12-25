@@ -7,14 +7,15 @@ export const sw: TrainingWords = {
   pages: {
     places: {
       title: 'Unapopokea: msimbo kwa kila eneo',
-      body: 'Biashara inayopokea bidhaa inafanya kazi katika sehemu moja, “Zinazoingia”. Kila eneo lako linalopokea lina msimbo. Unawapa wasambazaji wako msimbo huo. Wanapotuma mzigo kwenye SeeBuyGet wanauandika, kwa hiyo mzigo unakuja kwenye eneo hilo na unaonekana kwenye orodha yako. Msimbo unamwambia msambazaji eneo hilo tu, na hakuna kingine chako. Mmiliki, mratibu na mtu wa fedha wanaweza kufanya hivi. Mtazamaji anaona kila kitu na habadilishi chochote.',
+      body: 'Biashara inayopokea bidhaa inafanya kazi katika sehemu moja, “Zinazoingia”. Kila eneo lako linalopokea lina msimbo. Unawapa wasambazaji wako msimbo huo. Wanapotuma mzigo kwenye SeeBuyGet wanauandika, kwa hiyo mzigo unakuja kwenye eneo hilo na unaonekana kwenye orodha yako. Msimbo unamwambia msambazaji eneo hilo, pamoja na saa za kupokea unazoliwekea, na hakuna kingine chako. Mmiliki, mratibu na mtu wa fedha wanaweza kufanya hivi. Mtazamaji anaona kila kitu na habadilishi chochote.',
       steps: [
         'Kwanza ongeza eneo, chini ya “Maelezo ya biashara”, “Maeneo yako”: uwanja, ghala, au lango la kiwanda.',
         'Fungua “Zinazoingia”, chini ya “Maeneo”. Chini ya “Unapopokea”, gonga “Pokea bidhaa hapa” kwenye eneo: sasa lina msimbo.',
+        'Gonga “Weka saa za kupokea” kusema bidhaa hupokelewa lini hapo, siku kwa siku. Msambazaji wako anasoma saa hizo anapoandika msimbo, dereva anazisoma kwenye mzigo, na hakuna oda inayoweza kuwekwa kwa siku ambayo eneo limefungwa.',
         'Gonga “Tuma msimbo” kumpa msambazaji, pamoja na jinsi ya kuutumia. Msambazaji anaweka tiki kwenye “Fikisha kwa biashara nyingine, kwa msimbo iliyokupa” na kuuandika, pamoja na nambari ya agizo lako ukitoa.',
         '“Msimbo mpya” unafanya wa zamani usitaje kitu. “Acha kupokea hapa” inafunga eneo, na kilichokwisha kutumwa huko kinaendelea kuonekana.',
       ],
-      remember: 'Msimbo mmoja kwa kila eneo. Unataja eneo, na hakuna kingine chako.',
+      remember: 'Msimbo mmoja kwa kila eneo. Unataja eneo na saa zake za kupokea, na hakuna kingine chako.',
     },
     coming: {
       title: 'Kinakuja kwako: kusoma mstari',
@@ -72,7 +73,7 @@ export const sw: TrainingWords = {
         },
         signin: {
           say: 'Ongeza karani wa msambazaji chini ya “Watu”, ili aone uwanja.',
-          then: 'Hiyo ingemruhusu msambazaji aingie kwenye biashara nzima. Msimbo unamwonyesha msambazaji eneo moja tu, na hakuna kingine.',
+          then: 'Hiyo ingemruhusu msambazaji aingie kwenye biashara nzima. Msimbo unamwonyesha msambazaji eneo moja, pamoja na saa zake za kupokea, na hakuna kingine.',
         },
       },
       rule: 'Msambazaji anapewa msimbo wa eneo, kamwe si kuingia kwenye akaunti.',
@@ -136,11 +137,11 @@ export const sw: TrainingWords = {
     code: {
       ask: 'Msimbo wa eneo unamwambia msambazaji wako nini?',
       options: {
-        place: 'Eneo, na hakuna kingine chako.',
+        place: 'Eneo na saa zake za kupokea, na hakuna kingine chako.',
         all: 'Kila eneo la biashara yako, pamoja na saa na watu wake.',
         price: 'Eneo, na bei mliyokubaliana na msambazaji kwa bidhaa.',
       },
-      why: 'Msimbo unataja eneo moja. Msambazaji wako anauandika anapotuma mzigo, na haoni kingine cha biashara yako.',
+      why: 'Msimbo unataja eneo moja. Msambazaji wako anauandika anapotuma mzigo, na anaona eneo hilo na saa zake za kupokea — hakuna kingine cha biashara yako.',
     },
     price: {
       ask: 'Kwa nini “Zinazoingia” haionyeshi bei ya usafirishaji?',

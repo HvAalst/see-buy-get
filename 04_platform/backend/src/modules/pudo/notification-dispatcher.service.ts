@@ -291,6 +291,8 @@ const LEFT_OUT_BECAUSE: Record<PlanLeftWhy, (d: string) => Said> = {
   heavy: () => said('dispatch.leftOut.because.heavy'),
   place: () => said('dispatch.leftOut.because.place'),
   closed: (d) => said('dispatch.leftOut.because.closed', { day: day(d, d) }),
+  // 2026-12-25 — the door it goes to takes no goods that day, by its receiver's own receiving hours.
+  door: (d) => said('dispatch.leftOut.because.door', { day: day(d, d) }),
 };
 
 /**

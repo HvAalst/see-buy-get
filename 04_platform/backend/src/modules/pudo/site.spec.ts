@@ -110,4 +110,64 @@ describe('a place of its own where a company receives goods (inbound, reading A)
     const port = sites.declare('ent_jenga', { kind: 'port', name: 'Mombasa port', location: { lat: -4.04, lng: 39.66 } }, 'Amina');
     expect(() => sites.openReceiving('ent_jenga', port.siteId, 'Amina')).toThrow(/place of your own/);
   });
+
+  /**
+   * 2026-12-25 — WHEN GOODS ARE RECEIVED THERE (the owner: "A receiving business cannot say when its door is open … I recommend
+   * receiving hours per place, shown to the sender and the driver"). The business's own word for a receiving point; kept apart
+   * from its code, so a new code or a point closed and opened again never loses them; shown to nobody while it does not receive.
+   */
+  describe('the hours a receiving point receives goods', () => {
+    const WEEKDAYS_ONLY = { mon: { open: '08:00', close: '17:00' }, tue: { open: '08:00', close: '17:00' }, sat: { open: '08:00', close: '12:00' }, sun: null };
+    const open = (sites: SiteService) => sites.openReceiving('ent_jenga', yard(sites).siteId, 'Amina');
+
+    it('are the business’s own word, day by day, with who said them and when', () => {
+      const sites = fresh();
+      const site = open(sites);
+      expect(site).not.toHaveProperty('receivingHours');
+      expect(sites.receivingHoursAt(site.siteId)).toBeUndefined();
+      const NOW = Date.parse('2026-12-25T09:00:00Z');
+      const said = sites.setReceivingHours('ent_jenga', site.siteId, WEEKDAYS_ONLY, 'Otieno', NOW);
+      expect(said.receivingHours).toEqual({ hours: WEEKDAYS_ONLY, setAt: '2026-12-25T09:00:00.000Z', setBy: 'Otieno' });
+      expect(sites.receivingHoursAt(site.siteId)).toEqual(WEEKDAYS_ONLY);
+      // The code is untouched by it.
+      expect(said.receiving).toEqual(site.receiving);
+    });
+
+    it('stay through a new code, and are shown to nobody while the place does not receive — then again when it does', () => {
+      const sites = fresh();
+      const site = open(sites);
+      sites.setReceivingHours('ent_jenga', site.siteId, WEEKDAYS_ONLY, 'Otieno');
+      const recoded = sites.newReceivingCode('ent_jenga', site.siteId, 'Otieno');
+      expect(recoded.receiving!.code).not.toBe(site.receiving!.code);
+      expect(sites.receivingHoursAt(site.siteId)).toEqual(WEEKDAYS_ONLY);
+      sites.closeReceiving('ent_jenga', site.siteId);
+      expect(sites.receivingHoursAt(site.siteId)).toBeUndefined();
+      sites.openReceiving('ent_jenga', site.siteId, 'Otieno');
+      expect(sites.receivingHoursAt(site.siteId)).toEqual(WEEKDAYS_ONLY);
+    });
+
+    it('are cleared by null, and by a week with no day open: a door that never opens keeps no hours', () => {
+      const sites = fresh();
+      const site = open(sites);
+      sites.setReceivingHours('ent_jenga', site.siteId, WEEKDAYS_ONLY, 'Otieno');
+      expect(sites.setReceivingHours('ent_jenga', site.siteId, null, 'Otieno')).not.toHaveProperty('receivingHours');
+      sites.setReceivingHours('ent_jenga', site.siteId, WEEKDAYS_ONLY, 'Otieno');
+      expect(sites.setReceivingHours('ent_jenga', site.siteId, { mon: null, sun: null }, 'Otieno')).not.toHaveProperty('receivingHours');
+      expect(sites.receivingHoursAt(site.siteId)).toBeUndefined();
+    });
+
+    it('are refused, with nothing written, for a place that does not receive, for hours that are none, and for another company', () => {
+      const sites = fresh();
+      const site = yard(sites);
+      expect(() => sites.setReceivingHours('ent_jenga', site.siteId, WEEKDAYS_ONLY, 'Otieno')).toThrow(/does not receive goods through SeeBuyGet/);
+      expect(sites.list('ent_jenga')[0]).not.toHaveProperty('receivingHours');
+      sites.openReceiving('ent_jenga', site.siteId, 'Amina');
+      sites.setReceivingHours('ent_jenga', site.siteId, WEEKDAYS_ONLY, 'Otieno');
+      expect(() => sites.setReceivingHours('ent_jenga', site.siteId, { mon: { open: '17:00', close: '08:00' } }, 'Otieno')).toThrow('On mon the site closes before it opens');
+      expect(() => sites.setReceivingHours('ent_jenga', site.siteId, { someday: { open: '08:00', close: '17:00' } }, 'Otieno')).toThrow(/someday/);
+      expect(() => sites.setReceivingHours('ent_other', site.siteId, null, 'X')).toThrow('No such place on your list');
+      // What was said before every refusal still stands.
+      expect(sites.receivingHoursAt(site.siteId)).toEqual(WEEKDAYS_ONLY);
+    });
+  });
 });

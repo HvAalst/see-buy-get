@@ -7,7 +7,7 @@ import { VEHICLE_CLASSES, VehicleClass } from './fleet.config';
  */
 
 /** Why an order is not in the plan. `no_pin` is this layer's own: an address with no point cannot be routed at all. */
-export const PLAN_LEFT_REASONS = ['no_pin', 'too_heavy', 'no_truck_can_carry', 'no_time', 'no_driver', 'no_trucks', 'site_closed', 'dock_closed'] as const;
+export const PLAN_LEFT_REASONS = ['no_pin', 'too_heavy', 'no_truck_can_carry', 'no_time', 'no_driver', 'no_trucks', 'site_closed', 'dock_closed', 'door_closed'] as const;
 export type PlanLeftReason = (typeof PLAN_LEFT_REASONS)[number];
 
 /**

@@ -11,6 +11,8 @@ import { Listing } from '../../../shared/ui/Listing';
 import { abroadLine, carrierLine, dueLine, inboundState, inboundTitle, isStillExpected, sameClockAs, trackingPathOf, type InboundClosingHow, type InboundRow, type InboundState, type InboundView, type ReceivingPoint } from '../inbound';
 import { mayAct } from '../logic';
 import { InboundDetail } from './InboundDetail';
+import { ReceivingHoursEditor } from './ReceivingHours';
+import { hoursLine } from '../../fleet/sites';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { SbgError } from '../../../lib/sbg';
 
@@ -39,6 +41,8 @@ export function InboundScreen({ business, client }: { business: BusinessView; cl
   const [closeNote, setCloseNote] = useState('');
   // A delivered load, opened: its copy of the note, and a problem with the goods.
   const [openId, setOpenId] = useState<string | null>(null);
+  // 2026-12-25 — the receiving point whose receiving hours are being written.
+  const [hoursOf, setHoursOf] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!client) return;
@@ -135,12 +139,32 @@ export function InboundScreen({ business, client }: { business: BusinessView; cl
                           {t('business.inbound.codeLine')} <code class="biz-code biz-inbound__code">{p.code}</code>
                         </span>
                         <span class="crow__sub">{t('business.inbound.since', { when: formatDate(p.since, { day: 'numeric', month: 'short', year: 'numeric' }), who: p.by })}</span>
+                        {/* 2026-12-25 — WHEN GOODS ARE RECEIVED HERE: its own word, read by its suppliers at the code and by the driver bringing a load. */}
+                        <span class="crow__sub" data-hours={s.siteId}>{p.receivingHours ? t('fleet.sites.receives', { hours: hoursLine(p.receivingHours, t) ?? '' }) : t('business.inbound.hours.none')}</span>
                       </>
+                    ) : null}
+                    {p && hoursOf === s.siteId ? (
+                      <ReceivingHoursEditor
+                        place={s.name}
+                        hours={p.receivingHours}
+                        busy={busy !== null}
+                        onCancel={() => setHoursOf(null)}
+                        onSave={(hours) =>
+                          void act(`hours:${s.siteId}`, () => client!.inbound.setHours(s.siteId, hours), t(hours ? 'business.inbound.hours.saved' : 'business.inbound.hours.cleared', { place: s.name })).then((ok) => {
+                            if (ok) setHoursOf(null);
+                          })
+                        }
+                      />
                     ) : null}
                     {works ? (
                       <span class="twr-panelend">
                         {p ? (
                           <>
+                            {hoursOf !== s.siteId ? (
+                              <button type="button" class="cbtn cbtn--ghost cbtn--sm" data-set-hours={s.siteId} onClick={() => setHoursOf(s.siteId)}>
+                                {t(p.receivingHours ? 'business.inbound.hours.change' : 'business.inbound.hours.set')}
+                              </button>
+                            ) : null}
                             <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void share(p)}>
                               {t('business.inbound.share')}
                             </button>

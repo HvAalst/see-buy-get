@@ -2,6 +2,7 @@ import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import type { Freight } from './dispatch.types';
 import { InboundService } from './inbound.service';
+import { SiteService } from './site.service';
 
 /**
  * INBOUND, READING A — the receiving moment (D9) and the receiving place's own clock (D10), on the receiver's side: what
@@ -266,5 +267,31 @@ describe('inbound: what stays expected, and the place’s own clock', () => {
         },
       ]);
     });
+  });
+});
+
+/**
+ * 2026-12-25 — WHAT A "DELIVER TO" CODE NAMES (the owner: "receiving hours per place, shown to the sender and the driver"): the
+ * business, the place, and the hours it said it receives goods there — which a supplier needs before it sends anything. The
+ * business reads the same hours on its own receiving points.
+ */
+describe('inbound: a code names the place and its receiving hours', () => {
+  const HOURS = { mon: { open: '08:00', close: '17:00' }, sat: { open: '08:00', close: '12:00' }, sun: null };
+  const YARD = { lat: -1.33, lng: 36.88 };
+
+  it('says the hours to whoever holds the code, and to the business itself; none where it said none', () => {
+    const sites = new SiteService();
+    const site = sites.declare('ent_jenga', { kind: 'delivery', name: 'Mombasa Road yard', location: YARD }, 'Amina');
+    const code = sites.openReceiving('ent_jenga', site.siteId, 'Amina').receiving!.code;
+    const inbound = new InboundService({} as never, sites, { find: (id: string) => (id === 'ent_jenga' ? { entityId: 'ent_jenga', name: 'Jenga Builders', jurisdiction: 'KE' } : undefined) } as never, {} as never);
+    expect(inbound.named(code)).toEqual({ name: 'Jenga Builders', siteName: 'Mombasa Road yard', location: YARD });
+    expect(inbound.points('ent_jenga')[0]).not.toHaveProperty('receivingHours');
+    sites.setReceivingHours('ent_jenga', site.siteId, HOURS, 'Otieno');
+    expect(inbound.named(code)).toEqual({ name: 'Jenga Builders', siteName: 'Mombasa Road yard', location: YARD, receivingHours: HOURS });
+    // Nothing of who set them, or when: those are the business's own.
+    expect(Object.keys(inbound.named(code)!).sort()).toEqual(['location', 'name', 'receivingHours', 'siteName']);
+    expect(inbound.points('ent_jenga')).toEqual([expect.objectContaining({ siteId: site.siteId, code, receivingHours: HOURS })]);
+    sites.setReceivingHours('ent_jenga', site.siteId, null, 'Otieno');
+    expect(inbound.named(code)).not.toHaveProperty('receivingHours');
   });
 });

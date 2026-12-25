@@ -71,6 +71,7 @@ export const BG_REFUSALS_LOADS: Record<keyof typeof EN_REFUSALS_LOADS, string> =
   'refuse.loadPosting.payAtPickupNotOffered': 'Плащането на шофьора при вземане още не се предлага в {name}',
   'refuse.loadPosting.payNowNotOffered': 'Плащането сега, задържано до доставката, още не се предлага в {name}',
   'refuse.loadPosting.noReceivingPointCode': 'Никоя точка за получаване няма код „{code}“. Проверете го при фирмата, до която изпращате: тя Ви е дала кода.',
+  'refuse.loadPosting.doorClosedThatDay': '{name} не приема стоки на {place} на {day} според часовете за приемане, които е задал за мястото. Изберете друг ден или го помолете да промени тези часове.',
   'refuse.loadPosting.tradeTermNamesABorder': 'Търговското условие назовава граница, затова посочете между кои държави върви този товар, преди да се съгласите на {term}.',
   'refuse.loadPosting.termNotOnAsOrigin': '{term} не е включено за {country} като начална точка. Персоналът на мрежата активира условие за държава и посока, а за включването му са нужни двама души.',
   'refuse.loadPosting.termNotOnAsDestination': '{term} не е включено за {country} като крайна точка. Персоналът на мрежата активира условие за държава и посока, а за включването му са нужни двама души.',

@@ -71,6 +71,7 @@ export const NL_REFUSALS_LOADS: Record<keyof typeof EN_REFUSALS_LOADS, string> =
   'refuse.loadPosting.payAtPickupNotOffered': 'De chauffeur betalen bij het ophalen wordt nog niet aangeboden in {name}',
   'refuse.loadPosting.payNowNotOffered': 'Nu betalen, vastgehouden tot de aflevering, wordt nog niet aangeboden in {name}',
   'refuse.loadPosting.noReceivingPointCode': 'Geen ontvangstpunt heeft de code “{code}”. Controleer hem bij het bedrijf waaraan je verstuurt: die gaf je de code.',
+  'refuse.loadPosting.doorClosedThatDay': '{name} ontvangt op {day} geen goederen op {place}, volgens de ontvangsttijden die het daarvoor aanhoudt. Kies een andere dag, of vraag hen die tijden aan te passen.',
   'refuse.loadPosting.tradeTermNamesABorder': 'Een handelsterm noemt een grens, dus zeg tussen welke landen deze lading rijdt voordat je {term} afspreekt.',
   'refuse.loadPosting.termNotOnAsOrigin': '{term} staat niet aan voor {country} als herkomst. Medewerkers van het netwerk activeren een term per land, per richting, en er zijn er twee nodig om er een aan te zetten.',
   'refuse.loadPosting.termNotOnAsDestination': '{term} staat niet aan voor {country} als bestemming. Medewerkers van het netwerk activeren een term per land, per richting, en er zijn er twee nodig om er een aan te zetten.',

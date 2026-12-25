@@ -5,7 +5,7 @@ import { Roles } from '../../foundation/auth/scopes.decorator';
 import { BusinessMemberGuard } from './business-member.guard';
 import { BusinessService } from './business.service';
 import { InboundService } from './inbound.service';
-import { CloseInboundDto, InboundRow, InboundView, ReceivingPointNamed, ReceivingPointView } from './inbound.types';
+import { CloseInboundDto, InboundRow, InboundView, ReceivingHoursDto, ReceivingPointNamed, ReceivingPointView } from './inbound.types';
 import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
 import { SiteService } from './site.service';
 import { refused } from './notice-words/refuse';
@@ -68,6 +68,18 @@ export class InboundController {
     return this.pointOf(acting.entity.entityId, siteId);
   }
 
+  /**
+   * 2026-12-25 — WHEN GOODS ARE RECEIVED at one of its receiving points, day by day; `null` clears them (any hour). Read by whoever
+   * holds the place's code, and by the carrier bringing a load there. One of its people; a viewer changes nothing.
+   */
+  @Roles('business')
+  @Post('business/me/receiving/:siteId/hours')
+  setHours(@Param('siteId') siteId: string, @Body() dto: ReceivingHoursDto, @Actor() actor: IntrospectionResult): ReceivingPointView {
+    const acting = this.own(actor);
+    this.sites.setReceivingHours(acting.entity.entityId, siteId, dto.hours ?? null, acting.member.name);
+    return this.pointOf(acting.entity.entityId, siteId);
+  }
+
   /** No longer receive at a place through SeeBuyGet: its code names nothing; what was already sent stays coming. */
   @Roles('business')
   @Delete('business/me/receiving/:siteId')
@@ -78,8 +90,9 @@ export class InboundController {
   }
 
   /**
-   * WHAT A "DELIVER TO" CODE NAMES — for a business about to send there: the receiver's name, the place and where it is,
-   * which is what sending anything there needs, and nothing more (rule: an identifier opens nothing). Counted per caller,
+   * WHAT A "DELIVER TO" CODE NAMES — for a business about to send there: the receiver's name, the place, where it is and
+   * (2026-12-25) the hours it said it receives goods, which is what sending anything there needs, and nothing more (rule: an
+   * identifier opens nothing). Counted per caller,
    * so the codes cannot be walked.
    */
   @Roles('business')
