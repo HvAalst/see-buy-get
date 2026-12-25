@@ -10,6 +10,7 @@ import { ConsoleFold } from '../ConsoleFold';
 import { createCompanyHint, runningOutFold } from '../folds';
 import { LapsingPapers } from './LapsingPapers';
 import type { CompanyRow, TowerActions, TowerState } from '../useTowerApp';
+import { holds } from '../staffRoles';
 
 /**
  * The companies, side by side — what each one charges, and what its books say.
@@ -60,7 +61,7 @@ export function CompaniesScreen({ state, actions }: { state: TowerState; actions
 
       {/* 2026-11-09 — first, and open while the group has no company yet: creating one is the whole of the first visit
           (it sat shut below the cards, on a screen offered only once two companies existed). */}
-      {isOperator ? <CreateCompany state={state} actions={actions} first={!(state.entities ?? []).some((e) => e.kind !== 'group')} /> : null}
+      {isOperator && holds(state.who?.roles, 'admin') ? <CreateCompany state={state} actions={actions} first={!(state.entities ?? []).some((e) => e.kind !== 'group')} /> : null}
 
       <Expiring state={state} actions={actions} own={!isOperator} />
 
@@ -167,7 +168,10 @@ function CompanyCard({ row, state, actions }: { row: CompanyRow; state: TowerSta
   const { entity, pricing, books } = row;
   const money = (n: number, ccy?: string) => `${n.toLocaleString(readerLocale(), { maximumFractionDigits: 2 })} ${ccy ?? ''}`.trim();
   const isGroup = entity.kind === 'group';
-  const isDraft = entity.status === 'draft';
+  // 2026-12-25 — what a company charges is read for administration and its books for whoever holds the money: somebody holding
+  // neither is shown neither, and never "could not be read" over a figure nobody asked for.
+  const charges = holds(state.who?.roles, 'admin');
+  const keepsMoney = holds(state.who?.roles, 'money');
 
   return (
     <section class="cons__panel twr-card">
@@ -192,7 +196,7 @@ function CompanyCard({ row, state, actions }: { row: CompanyRow; state: TowerSta
             would resolve to if it could transact. */}
         {isGroup ? (
           <p class="chint">{t('tower.companies.groupCharges')}</p>
-        ) : pricing ? (
+        ) : !charges ? null : pricing ? (
           <table class="ctbl ctbl--stack">
             <thead>
               <tr>
@@ -219,7 +223,7 @@ function CompanyCard({ row, state, actions }: { row: CompanyRow; state: TowerSta
 
         {/* WHAT THE BOOKS SAY. Coverage is money HELD against money OWED — the closest thing the network
             has to an answer for "could this company meet its obligations today". */}
-        {books && !entity.currency ? (
+        {!keepsMoney ? null : books && !entity.currency ? (
           /* A company that settles in NO currency cannot be asked what it holds against what it owes:
              coverage is computed in one money, and this one has none. Four zeros would read as "we
              checked and it is zero", which is a different answer from "this question does not apply". */
@@ -254,24 +258,11 @@ function CompanyCard({ row, state, actions }: { row: CompanyRow; state: TowerSta
         )}
 
         <span class="twr-panelend">
-          {entity.kind === 'sister' && !isDraft ? (
-            <button
-              type="button"
-              class="cbtn cbtn--ghost cbtn--sm"
-              onClick={() => {
-                void actions.chooseEntity(entity.entityId);
-                actions.go('rates');
-              }}
-              disabled={state.loading}
-            >
-              {t('tower.companies.openTerms', { name: entity.name })}
-            </button>
-          ) : null}
-          {!isGroup && state.who?.mode === 'operator' ? (
-            <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => actions.openCompany(entity.entityId)}>
-              {t('tower.companies.openRecord')}
-            </button>
-          ) : null}
+          {/* 2026-12-25 — ONE way in: the company opens with a sidebar of its own (what is happening, its people, its record, its
+              prices and its money). Two buttons each opened one page of it, and its sign-ins sat inside "Rates & tax". */}
+          <button type="button" class="cbtn cbtn--primary cbtn--sm" onClick={() => void actions.enterCompany(entity.entityId)} disabled={state.loading}>
+            {t('tower.companies.open', { name: entity.name })}
+          </button>
         </span>
       </div>
     </section>

@@ -10,6 +10,13 @@ import type { BarHit, HitKind } from './bar';
 import type { SupportAsked } from './screens/SupportScreen';
 import { CompaniesScreen } from './screens/CompaniesScreen';
 import { CompanyRecordScreen } from './screens/CompanyRecordScreen';
+import { CompanyHappeningScreen } from './screens/CompanyHappeningScreen';
+import { CompanyPeopleScreen } from './screens/CompanyPeopleScreen';
+import { LedgerScreen } from './screens/LedgerScreen';
+import { openCompanyOf } from './companyView';
+import { companyTags } from './money';
+import { countryNameOf } from './presence';
+import { ctag } from '../../shared/ui/ctag';
 import { BordersScreen } from './screens/BordersScreen';
 import { CorridorsScreen } from './screens/CorridorsScreen';
 import { PresenceScreen } from './screens/PresenceScreen';
@@ -67,7 +74,7 @@ import { consClass, useTextSize } from './textSize';
 import { ConsolePhoneNav, ConsoleRail } from './ConsoleNav';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { joiningWaiting } from './fleets';
-import { SCREEN_META, groupsFor, offersCompanies } from './nav';
+import { SCREEN_META, companyGroupsFor, companyLanding, companyPagesOf, groupsFor, inCompany, offersCompanies } from './nav';
 import { PilotScreen } from './screens/PilotScreen';
 import { waitingLine } from './queues';
 import { useWideScreen } from '../../shared/useWideScreen';
@@ -221,10 +228,13 @@ export function App() {
      * company administrator saw on signing in. COMPANY moved out, because their own record is theirs to
      * keep — an operator picks a company from a list, an administrator IS one.
      */
-    ...(isOperator ? (['network', 'pilot', 'stores', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'reports', 'support', 'corridors', 'presence', 'pictures', 'borders', 'abroad', 'movers', 'rates', 'connections', 'codes', 'rules', 'files', 'training', 'staffreads', 'staff', 'risks', 'messages', 'documents', 'languages', 'figures', 'fxrates', 'questions'] as Screen[]) : []),
+    ...(isOperator ? (['network', 'pilot', 'stores', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'reports', 'support', 'corridors', 'presence', 'pictures', 'borders', 'abroad', 'movers', 'rates', 'corules', 'ledger', 'connections', 'codes', 'rules', 'files', 'training', 'staffreads', 'staff', 'risks', 'messages', 'documents', 'languages', 'figures', 'fxrates', 'questions'] as Screen[]) : []),
     // 2026-11-09 — staff always: the first company is created there (it was offered only once two existed, so on a
     // server with the group alone nobody could create one — the owner: "'the companies' doesn't have the option").
     ...(offersCompanies(isOperator, state.entities?.length ?? 0) ? (['companies'] as Screen[]) : []),
+    // 2026-12-25 — one company's own pages: what is happening there and who can sign in for it, for its own administrator too.
+    'cohappening',
+    'copeople',
     // Their own books and what they are owed — never the network's ledger, which is not theirs to read.
     'money',
     'company',
@@ -270,7 +280,37 @@ export function App() {
   useOpenRateFromLink(available, actions.go, (currency) => setAskedRate((was) => ({ currency, seq: (was?.seq ?? 0) + 1 })));
   // A member of staff's own notices: what waits on them, told even when the console is closed. Nobody else has any.
   const notices = actions.notices();
-  const groups = groupsFor(available);
+  /*
+   * 2026-12-25 — A COMPANY THAT IS OPEN HAS A SIDEBAR OF ITS OWN (the owner: "opening 1 new company would come with it's own
+   * sidebar and show everything related to what is happening"). Somebody with a list of companies (staff, or an administrator of
+   * several) opens one from that list: the sidebar is then that company's pages and the way back, and nothing of the network's.
+   * An administrator of one company alone IS that company: its pages lead their sidebar, with what else is theirs under them.
+   */
+  const company = openCompanyOf(state);
+  const listed = available.includes('companies');
+  const viewing = listed && inCompany(state.screen);
+  const groups = !listed ? [...companyGroupsFor(available, company?.kind), ...groupsFor(available)] : viewing ? companyGroupsFor(available, company?.kind) : groupsFor(available);
+  // A page this company does not have (zone prices, and a partner was opened from a notice): its first page, never another company's figures.
+  const strayed = company && inCompany(state.screen) && !companyPagesOf(company.kind).includes(state.screen) ? companyLanding(available, company.kind) : null;
+  useEffect(() => {
+    if (strayed) actions.go(strayed);
+  }, [strayed]);
+  const companyHead = company ? (
+    <div class="twr-railco">
+      <b class="twr-railco__name">{company.name}</b>
+      <span class="twr-railco__sub">{company.kind === 'group' ? t('tower.rates.group') : [company.jurisdiction ? countryNameOf(company.jurisdiction, state.catalogue) : null, company.currency].filter(Boolean).join(' · ')}</span>
+      {companyTags(company).length ? (
+        <span class="twr-caps">
+          {companyTags(company).map((tag) => (
+            <span key={tag.key} class={ctag(tag.tone)}>
+              {tag.n != null ? t(tag.key, { n: tag.n }) : t(tag.key)}
+            </span>
+          ))}
+        </span>
+      ) : null}
+    </div>
+  ) : null;
+  const inCompanyNav = viewing ? { name: company?.name ?? t('tower.co.none.title'), backLabel: t('tower.nav.companies'), onBack: () => actions.go('companies'), head: companyHead } : undefined;
   // 2026-12-21 — a hit from the bar, opened where it lives: only on a screen this person is offered (the server found it by the same roles).
   const openHit = (kind: HitKind, hit: BarHit) => {
     const seq = Date.now();
@@ -298,10 +338,8 @@ export function App() {
       actions.go('businesses');
       return setAskedBusiness({ id: hit.open, seq });
     }
-    if (hit.screen === 'companies' && available.includes('company')) {
-      void actions.chooseEntity(hit.open);
-      actions.go('company');
-    }
+    // 2026-12-25 — a company found opens as a company: on what is happening there, with its own sidebar.
+    if (hit.screen === 'companies' && available.includes('cohappening')) void actions.enterCompany(hit.open);
   };
 
   /**
@@ -425,7 +463,7 @@ export function App() {
       </header>
 
       <div class="cons__body">
-        {wide ? <ConsoleRail groups={groups} screen={state.screen} counts={counts} onGo={actions.go} /> : null}
+        {wide ? <ConsoleRail groups={groups} screen={state.screen} counts={counts} onGo={actions.go} company={inCompanyNav} /> : null}
 
         <main class="cons__main">
           {/* Off in a sandbox until somebody sets it up; required everywhere else, where nobody gets this far without it. */}
@@ -440,6 +478,8 @@ export function App() {
           {/* 2026-12-14 — a lesson that keeps some of one's screens closed (vetting, money) is said on every screen. */}
           <TrainingGateNudge state={state} actions={actions} />
           {/* 2026-12-09 — every screen reads again when a country is picked (C1): drawn anew under the country now picked. */}
+          {/* 2026-12-25 — a narrow screen has no sidebar to name the open company: said over each of its pages. */}
+          {viewing && !wide && companyHead ? <div class="twr-costrip">{companyHead}</div> : null}
           <ReadAgainOnPick picked={state.picked}>
           {state.screen === 'settings' ? (
             <SettingsScreen state={state} actions={actions} />
@@ -494,6 +534,12 @@ export function App() {
             <AbroadScreen state={state} actions={actions} />
           ) : state.screen === 'company' ? (
             <CompanyRecordScreen state={state} actions={actions} />
+          ) : state.screen === 'cohappening' ? (
+            <CompanyHappeningScreen state={state} actions={actions} reaches={(page) => available.includes(page) && companyPagesOf(company?.kind).includes(page)} />
+          ) : state.screen === 'copeople' ? (
+            <CompanyPeopleScreen state={state} actions={actions} />
+          ) : state.screen === 'ledger' ? (
+            <LedgerScreen state={state} actions={actions} />
           ) : state.screen === 'companies' ? (
             <CompaniesScreen state={state} actions={actions} />
           ) : state.screen === 'movers' ? (
@@ -506,6 +552,8 @@ export function App() {
             <ImportsScreen state={state} actions={actions} />
           ) : state.screen === 'rates' ? (
             <RatesScreen state={state} actions={actions} />
+          ) : state.screen === 'corules' ? (
+            <RatesScreen state={state} actions={actions} part="rules" />
           ) : state.screen === 'claims' ? (
             <ClaimsScreen state={state} actions={actions} />
           ) : state.screen === 'disposal' ? (
@@ -541,7 +589,7 @@ export function App() {
         </main>
       </div>
 
-      {wide ? null : <ConsolePhoneNav groups={groups} screen={state.screen} counts={counts} onGo={actions.go} />}
+      {wide ? null : <ConsolePhoneNav groups={groups} screen={state.screen} counts={counts} onGo={actions.go} company={inCompanyNav} />}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { t } from '../../shared/i18n';
 import { tap } from '../../shared/taps';
 import { runTowerApp, standInServer } from './hookHarness';
 import { MoneyScreen } from './screens/MoneyScreen';
+import { LedgerScreen } from './screens/LedgerScreen';
 import { NetworkScreen } from './screens/NetworkScreen';
 import { CountryPick } from './CountryPick';
 import { clearCreds } from './api';
@@ -44,6 +45,8 @@ describe('the console’s money, always of a country', () => {
   const tile = () => [...host.querySelectorAll('.twr-kpi')].find((k) => k.querySelector('.twr-kpi__l')?.textContent === t('tower.network.kpi.float'))!.querySelector('.twr-kpi__v')!;
   const overview = (state: TowerState) => act(async () => render(<NetworkScreen state={state} actions={actions} askedHub={null} />, host));
   const money = (state: TowerState) => act(async () => render(<MoneyScreen state={state} actions={actions} />, host));
+  // 2026-12-25 — the ledger is no company's, and has a page of its own (LedgerScreen.tsx).
+  const ledgerPage = (state: TowerState) => act(async () => render(<LedgerScreen state={state} actions={actions} />, host));
   const ledger = () => [...host.querySelectorAll('.cons__panel')].find((p) => p.querySelector('.cons__panelt')?.textContent === t('tower.money.ledgerTitle'))!;
 
   it('the Overview’s tile: one country’s figure alone, each with its name where several are in view, and words where nothing is held', async () => {
@@ -60,29 +63,41 @@ describe('the console’s money, always of a country', () => {
   });
 
   it('the ledger: one country’s float and fees at its top and no column of countries; each country on a line, and on each row, where several are', async () => {
-    await money(stateFor({ picked: 'NL', finance: { floats: [NL], todayFees: [{ ...NL, amount: 5 }], recentLedger: [line('a', 'NL', 'EUR')] } }));
+    await ledgerPage(stateFor({ picked: 'NL', finance: { floats: [NL], todayFees: [{ ...NL, amount: 5 }], recentLedger: [line('a', 'NL', 'EUR')] } }));
     expect(ledger().querySelector('.cons__panelhead .ctbl__sub')?.textContent).toBe(`40.00 EUR · ${t('tower.money.todayRevenue', { amount: '5.00 EUR' })}`);
     expect(ledger().querySelector('.twr-ledgerlines')).toBeNull();
     expect([...ledger().querySelectorAll('th')].map((th) => th.textContent)).not.toContain(t('tower.presence.col.country'));
 
-    await money(stateFor({ finance: { floats: [KE, NL], todayFees: [{ ...KE, amount: 30 }], recentLedger: [line('a', 'NL', 'EUR'), line('b', 'KE', 'KES')] } }));
+    await ledgerPage(stateFor({ finance: { floats: [KE, NL], todayFees: [{ ...KE, amount: 30 }], recentLedger: [line('a', 'NL', 'EUR'), line('b', 'KE', 'KES')] } }));
     expect([...ledger().querySelectorAll('.twr-ledgerlines li')].map((li) => li.textContent)).toEqual([`Kenya: 1,200.00 KES · ${t('tower.money.todayRevenue', { amount: '30.00 KES' })}`, 'Netherlands: 40.00 EUR']);
     expect(ledger().querySelector('.cons__panelhead .ctbl__sub')).toBeNull();
     expect([...ledger().querySelectorAll('tbody tr')].map((tr) => tr.children[2].textContent)).toEqual([`${t('tower.presence.col.country')}Netherlands`, `${t('tower.presence.col.country')}Kenya`]);
 
-    await money(stateFor({ finance: { floats: [], todayFees: [], recentLedger: [] } }));
+    await ledgerPage(stateFor({ finance: { floats: [], todayFees: [], recentLedger: [] } }));
     expect(ledger().querySelector('.cons__panelhead .ctbl__sub')?.textContent).toBe(t('tower.money.noFloat'));
+    // One company's money page carries no ledger any more: the network's is not that company's.
+    await act(async () => render(null, host));
+    await money(stateFor({ finance: { floats: [NL], todayFees: [], recentLedger: [line('a', 'NL', 'EUR')] } }));
+    expect(ledger()).toBeUndefined();
   });
 
-  it('a country without a company of ours: said, with its ledger still there', async () => {
-    await money(stateFor({ picked: 'BG', entities: [], entityId: null, payouts: null, funding: null, finance: { floats: [], todayFees: [], recentLedger: [] } }));
+  it('a country without a company of ours: said on the money page, and its ledger still there on the ledger’s own', async () => {
+    const none = stateFor({ picked: 'BG', entities: [], entityId: null, payouts: null, funding: null, finance: { floats: [], todayFees: [], recentLedger: [] } });
+    await money(none);
     expect(host.textContent).toContain(t('tower.checklist.noCompany', { country: 'Bulgaria' }));
     expect(host.querySelector('.twr-kpis')).toBeNull();
     expect(host.querySelector('input')).toBeNull();
+    await act(async () => render(null, host));
+    await ledgerPage(none);
     expect(ledger()).toBeTruthy();
-    // Every country in view and none of ours anywhere: the screen as it was, naming no country.
+    // Every country in view and no company open: said, with the way to the companies — never figures of no company.
+    await act(async () => render(null, host));
     await money(stateFor({ entities: [], entityId: null }));
-    expect(host.querySelector('.twr-kpis')).toBeTruthy();
+    expect(host.textContent).toContain(t('tower.co.none.title'));
+    expect(host.querySelector('.twr-kpis')).toBeNull();
+    const back = [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === t('tower.nav.companies'))!;
+    await tap(back);
+    expect(actions.go).toHaveBeenCalledWith('companies');
   });
 
   it('the picker stays while a country is picked, with every country it offered before, and the way back to all of them', async () => {

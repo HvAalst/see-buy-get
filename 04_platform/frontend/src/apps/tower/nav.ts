@@ -21,7 +21,7 @@ import type { Screen } from './useTowerApp';
  */
 
 export interface NavGroup {
-  key: 'overview' | 'waiting' | 'checks' | 'money' | 'places' | 'setup' | 'tools';
+  key: 'overview' | 'waiting' | 'checks' | 'money' | 'places' | 'setup' | 'tools' | 'cohappening' | 'copeople' | 'corecord' | 'coprices' | 'comoney';
   labelKey: MessageKey;
   icon: IconName;
   screens: Screen[];
@@ -55,13 +55,66 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: 'badge',
     screens: ['approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks', 'imports'],
   },
-  { key: 'money', labelKey: 'tower.group.money', icon: 'wallet', screens: ['money', 'fxrates', 'figures'] },
+  // 2026-12-25 — one company's money is in that company's own view (COMPANY_GROUPS); here, what is no single company's.
+  { key: 'money', labelKey: 'tower.group.money', icon: 'wallet', screens: ['ledger', 'fxrates', 'figures'] },
   // Setup's twenty screens split in three: what we charge and where; who we are and what we hold to; the
-  // staff's own tools.
-  { key: 'places', labelKey: 'tower.group.places', icon: 'pin', screens: ['rates', 'zones', 'zoneprices', 'hubdensity', 'corridors', 'borders', 'abroad', 'presence'] },
-  { key: 'setup', labelKey: 'tower.group.setup', icon: 'edit', screens: ['settings', 'companies', 'company', 'documents', 'rules', 'codes', 'files'] },
+  // staff's own tools. 2026-12-25 — what ONE company charges, and its zones, left for that company's own view.
+  { key: 'places', labelKey: 'tower.group.places', icon: 'pin', screens: ['corridors', 'borders', 'abroad', 'presence'] },
+  { key: 'setup', labelKey: 'tower.group.setup', icon: 'edit', screens: ['settings', 'companies', 'documents', 'rules', 'codes', 'files'] },
   { key: 'tools', labelKey: 'tower.group.tools', icon: 'person', screens: ['staff', 'languages', 'pictures', 'connections', 'training', 'staffreads'] },
 ];
+
+/**
+ * 2026-12-25 — ONE COMPANY, ITS OWN SIDEBAR (the owner: "opening 1 new company would come with it's own sidebar and show
+ * everything related to what is happening"). What the console holds about one company sat on four screens in three groups,
+ * each with a "which company" of its own; who can sign in for it sat under "Rates & tax", and a partner or the mother
+ * company had no such list at all. A company is now OPENED, from The companies, and these are its pages: what is
+ * happening, its people, its record, what it charges and where, its money. The same pages are a company administrator's
+ * own console.
+ *
+ * In reading order, as the console's own groups are: what waits, who, what it is, what it charges, what it holds.
+ */
+export const COMPANY_GROUPS: NavGroup[] = [
+  { key: 'cohappening', labelKey: 'tower.nav.cohappening', icon: 'home', screens: ['cohappening'] },
+  { key: 'copeople', labelKey: 'tower.nav.copeople', icon: 'person', screens: ['copeople'] },
+  { key: 'corecord', labelKey: 'tower.nav.company', icon: 'badge', screens: ['company'] },
+  { key: 'coprices', labelKey: 'tower.group.places', icon: 'pin', screens: ['rates', 'corules', 'zones', 'zoneprices', 'hubdensity'] },
+  { key: 'comoney', labelKey: 'tower.nav.money', icon: 'wallet', screens: ['money'] },
+];
+
+/** A company's pages: every screen that is about the ONE company that is open. */
+export const COMPANY_SCREENS: readonly Screen[] = COMPANY_GROUPS.flatMap((g) => g.screens);
+
+/** Whether a screen is one company's page: the console then wears that company's sidebar. */
+export function inCompany(screen: Screen): boolean {
+  return COMPANY_SCREENS.includes(screen);
+}
+
+/**
+ * Which pages a company of each kind has. The mother company trades nowhere: it has no record here, charges nothing and
+ * keeps no zones. A local partner keeps its own price list and is paid by statement; a country's zones and its rules for
+ * shops, hubs and carriers are our own company's there. Unknown (not read yet): none, never every page.
+ */
+const PAGES_OF_KIND: Record<'group' | 'sister' | 'partner', readonly Screen[]> = {
+  group: ['cohappening', 'copeople', 'money'],
+  partner: ['cohappening', 'copeople', 'company', 'rates', 'zones', 'money'],
+  sister: COMPANY_SCREENS,
+};
+
+export function companyPagesOf(kind: 'group' | 'sister' | 'partner' | undefined): readonly Screen[] {
+  return kind ? PAGES_OF_KIND[kind] : [];
+}
+
+/** The open company's sidebar: its kind's pages, cut to what this person reaches; a group nothing is left in is left out. */
+export function companyGroupsFor(available: Screen[], kind: 'group' | 'sister' | 'partner' | undefined): NavGroup[] {
+  const pages = companyPagesOf(kind);
+  return COMPANY_GROUPS.map((g) => ({ ...g, screens: g.screens.filter((s) => pages.includes(s) && available.includes(s)) })).filter((g) => g.screens.length > 0);
+}
+
+/** Where opening a company lands: the first of its pages this person reaches, or nowhere when none is theirs. */
+export function companyLanding(available: Screen[], kind: 'group' | 'sister' | 'partner' | undefined): Screen | null {
+  return companyGroupsFor(available, kind)[0]?.screens[0] ?? null;
+}
 
 /** The groups whose screens are work: only these carry a count. */
 export const WORK_GROUPS: ReadonlySet<NavGroup['key']> = new Set(['waiting', 'checks']);
@@ -99,6 +152,12 @@ export const SCREEN_META: Record<Screen, { labelKey: MessageKey; icon: IconName 
   // 2026-12-24 — asked in the help, and answered by none of our pages (QuestionsScreen.tsx).
   questions: { labelKey: 'tower.nav.questions', icon: 'help' },
   money: { labelKey: 'tower.nav.money', icon: 'wallet' },
+  // 2026-12-25 — one company's pages (COMPANY_GROUPS): what is happening there, who can sign in for it, and its rules.
+  cohappening: { labelKey: 'tower.nav.cohappening', icon: 'home' },
+  copeople: { labelKey: 'tower.nav.copeople', icon: 'person' },
+  corules: { labelKey: 'tower.nav.corules', icon: 'scale' },
+  // 2026-12-25 — the network's own ledger and the closed fleets still owed: no single company's (LedgerScreen.tsx).
+  ledger: { labelKey: 'tower.nav.ledger', icon: 'wallet' },
   figures: { labelKey: 'tower.nav.figures', icon: 'grid' },
   // 2026-12-24 — how much of each currency a dollar buys: read daily, set by hand by two (ExchangeRatesScreen.tsx).
   fxrates: { labelKey: 'tower.nav.fxrates', icon: 'repeat' },
@@ -137,7 +196,7 @@ export const SCREEN_META: Record<Screen, { labelKey: MessageKey; icon: IconName 
 
 /** Which group a screen lives in. Every screen has exactly one home. */
 export function groupOf(screen: Screen): NavGroup['key'] | null {
-  return NAV_GROUPS.find((g) => g.screens.includes(screen))?.key ?? null;
+  return [...NAV_GROUPS, ...COMPANY_GROUPS].find((g) => g.screens.includes(screen))?.key ?? null;
 }
 
 /**

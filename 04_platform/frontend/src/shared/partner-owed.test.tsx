@@ -104,8 +104,10 @@ describe('wired', () => {
     for (const p of ['agent', 'driver', 'fleet']) expect(read('lib', 'sbg', 'personas', `${p}.ts`)).toMatch(/partnerOwed: \(\) => sbg\.request\(\(c\) => c\.GET\('\/v1\/sbg\/partner-owed\/mine'\)\)/);
   });
 
-  it('our staff see a partner’s record on its own page', () => {
-    expect(read('apps', 'tower', 'screens', 'CompanyRecordScreen.tsx')).toMatch(/\{view\.entity\.kind === 'partner' && client && entityId \? <PartnerOwedFold entityId=\{entityId\} load=\{\(id\) => client\.api\.partnerOwed\(id\)\} \/> : null\}/);
+  it('our staff see a partner’s record on its own Money page', () => {
+    // 2026-12-25 — a partner's money is on its own "Money" page, and no longer in its record.
+    expect(read('apps', 'tower', 'screens', 'MoneyScreen.tsx')).toMatch(/\{company\.kind === 'partner' && client \? \(\s*<>\s*<PartnerOwedFold entityId=\{company\.entityId\} load=\{\(id\) => client\.api\.partnerOwed\(id\)\} \/>/);
+    expect(read('apps', 'tower', 'screens', 'CompanyRecordScreen.tsx')).not.toMatch(/<PartnerOwedFold/);
     expect(read('lib', 'sbg', 'personas', 'operator.ts')).toMatch(/partnerOwed: \(entityId: string\) => sbg\.request\(\(c\) => c\.GET\('\/v1\/sbg\/entities\/\{entityId\}\/partner-owed'/);
   });
 

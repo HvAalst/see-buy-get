@@ -6,7 +6,7 @@ import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { FleetsPanel } from './screens/FleetsPanel';
 import { NetworkFleets } from './screens/NetworkScreen';
-import { LoginsTakenAway, TAKEN_AWAY_FOLD } from './screens/RatesScreen';
+import { LoginsTakenAway, TAKEN_AWAY_FOLD } from './screens/CompanyPeopleScreen';
 import { FleetVehiclesStaff, VehicleOrder, type StaffVehicleRow } from './screens/VehicleOrderStaff';
 import type { FleetSetupRow, FleetStaffStep } from './fleets';
 import { adminGoneLine } from './folds';

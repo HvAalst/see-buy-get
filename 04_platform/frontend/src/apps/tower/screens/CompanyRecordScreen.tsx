@@ -4,12 +4,8 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
-import { PartnerOwedFold } from './PartnerOwedFold';
-import { PartnerStatementsFold } from './PartnerStatementsFold';
-import { PartnerChecksFold } from './PartnerChecksFold';
-import { PartnerPeopleFold } from './PartnerPeopleFold';
-import { PartnerPaymentFold } from './PartnerPaymentFold';
 import { InvoicingFold } from './InvoicingFold';
+import { NoCompanyOpen } from './NoCompanyOpen';
 import { useT } from '../../../shared/i18n';
 import { paperForUpload } from '../../../shared/media';
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
@@ -133,7 +129,6 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
   const saveRecord = (key: string, patch: Record<string, unknown>) =>
     client && entityId ? run(key, () => client.api.saveCompanyRecord(entityId, { ...patch, ...(who ? { by: who } : {}) }), t('tower.company.saved')) : Promise.resolve(false);
 
-  const companies = (state.entities ?? []).filter((e) => e.kind !== 'group');
   // Which sections open themselves: those with an item of the switch-on checklist still to do. One clock for the screen.
   const today = new Date().toISOString().slice(0, 10);
   const toDo: Set<RecordPart> = view ? partsStillToDo(view, today) : new Set();
@@ -146,18 +141,7 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
         {view || reader === 'operator' ? <p class="cons__lede">{t(view ? recordLede(hands, reader) : 'tower.company.lede')}</p> : null}
       </header>
 
-      <section class="cons__panel">
-        <div class="twr-corridorform">
-          <ConsolePick
-            label={t('tower.company.choose')}
-            value={entityId ?? ''}
-            onChange={(v) => actions.openCompany(v)}
-            placeholder={t('tower.company.f.choose')}
-            options={companies.map((c) => ({ value: c.entityId, label: c.name, tag: c.jurisdiction }))}
-          />
-        </div>
-      </section>
-
+      {/* 2026-12-25 — no chooser: the company is the one that is open, named in its own sidebar. Its money and its people each have a page. */}
       {done ? (
         <p class="twr-done">
           <Icon name="check" size={16} />
@@ -166,7 +150,9 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
       ) : null}
       {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
 
-      {!entityId ? null : !view ? (
+      {!entityId ? (
+        <NoCompanyOpen state={state} actions={actions} />
+      ) : !view ? (
         <p class="cons__empty">{t('tower.company.loading')}</p>
       ) : view.entity.kind === 'group' ? (
         <p class="cons__empty">{t('tower.company.groupNoRecord')}</p>
@@ -186,13 +172,6 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
               busy={busy}
             />
           ) : null}
-          {/* 2026-11-20 — a partner company: what it owes each hand, step by step (the payments plan, 3a). */}
-          {view.entity.kind === 'partner' && client && entityId ? <PartnerOwedFold entityId={entityId} load={(id) => client.api.partnerOwed(id)} /> : null}
-          {/* 2026-11-24 — what companies of ours owe the partner, week by week (route plan part 4). */}
-          {view.entity.kind === 'partner' && client && entityId ? <PartnerStatementsFold entityId={entityId} load={(id) => client.api.partnerStatements(id)} paid={(id, statementId, reference) => client.api.partnerStatementPaid(id, statementId, reference)} /> : null}
-          {view.entity.kind === 'partner' && client && entityId ? <PartnerChecksFold entityId={entityId} load={(id) => client.api.partnerChecks(id)} looked={(id, flagId, note) => client.api.partnerCheckLooked(id, flagId, note)} review={(id) => client.api.partnerReview(id)} /> : null}
-          {view.entity.kind === 'partner' && client && entityId ? <PartnerPaymentFold entityId={entityId} load={(id) => client.api.partnerPaymentAccount(id)} tryIt={(id, phone, amount) => client.api.tryPartnerPayment(id, phone, amount)} setFee={(id, pct) => client.api.setPartnerFee(id, pct)} loadPayouts={(id) => client.api.partnerPayouts(id)} payNow={(id) => client.api.payPartnerNow(id)} setKey={(id, key, test) => client.api.setPartnerPayoutKey(id, key, test)} switchLive={(id) => client.api.switchPartnerPayoutLive(id)} /> : null}
-          {view.entity.kind === 'partner' && client && entityId ? <PartnerPeopleFold entityId={entityId} load={(id, ask) => client.api.partnerMembers(id, ask)} add={(id, phone, name) => client.api.invitePartnerMember(id, phone, name)} remove={(id, memberId) => client.api.removePartnerMember(id, memberId)} staff={reader === 'operator'} /> : null}
           {/* Each section disabled for whoever does not keep it — every field inside reads, and tower.css takes the
               buttons away. Inside each fold, not around them all: a disabled fieldset disables every button in it,
               and the fold's own headline is the button that opens it. */}

@@ -58,6 +58,8 @@ export const SCREEN_ROLES: Partial<Record<Screen, readonly StaffRole[]>> = {
   papers: ['vetting'],
   // money — payouts and books
   money: ['money'],
+  // 2026-12-25 — the network's own ledger and the closed fleets still owed: whoever keeps the money.
+  ledger: ['money'],
   // 2026-12-24 — the exchange rates: whoever keeps the money, for the money of the countries they work in (the server says).
   fxrates: ['money'],
   // 2026-12-20 — the console's figures: read by every working role (counts, never people); proposing and approving is money's (the server says).
@@ -88,7 +90,14 @@ export const SCREEN_ROLES: Partial<Record<Screen, readonly StaffRole[]>> = {
   languages: ['languages'],
   // Round 39 — rating a corridor or hub changes what the network asks there: administration's.
   risks: ['admin'],
-  companies: ['admin'],
+  // 2026-12-25 — the companies are the door to each one's own pages: its terms (administration), its papers (vetting) and its
+  // money (money). Each role is shown, of a company, the pages that are its own.
+  companies: ['admin', 'vetting', 'money'],
+  // What is happening at one company: read by whoever reaches any of its pages; each part is its own role's (the server says).
+  cohappening: ['admin', 'vetting', 'money'],
+  // Who can sign in for a company, and its rules for shops, hubs and carriers: administration's, as they were on Rates & tax.
+  copeople: ['admin'],
+  corules: ['admin'],
   // A company's record: its settings are administration's, its papers vetting's.
   company: ['admin', 'vetting'],
 };

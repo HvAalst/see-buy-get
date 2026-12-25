@@ -8,6 +8,7 @@ import { Queue } from '../Queue';
 import { BusinessRatesFold } from './BusinessRatesFold';
 import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { NoCompanyOpen } from './NoCompanyOpen';
 import type { ZoneSetup } from '../zones';
 import {
   addStep,
@@ -46,11 +47,8 @@ export function ZonePricesScreen({ state, actions }: { state: TowerState; action
   const t = useT();
   const client = actions.client();
   const sisters = (state.entities ?? []).filter((e) => e.kind === 'sister');
-  const own = state.who?.entityId && sisters.some((s) => s.entityId === state.who?.entityId) ? state.who.entityId : undefined;
-  const [entityId, setEntityId] = useState<string | null>(own ?? sisters[0]?.entityId ?? null);
-  useEffect(() => {
-    if (!entityId && (own ?? sisters[0]?.entityId)) setEntityId(own ?? sisters[0].entityId);
-  }, [own, sisters.length]);
+  // 2026-12-25 — of the company that is open, the one its sidebar names: a chooser here was a second answer to "which company".
+  const entityId = sisters.find((s) => s.entityId === state.entityId)?.entityId ?? null;
   const writer = state.who?.mode === 'company' || holds(state.who?.roles, 'admin');
 
   const [view, setView] = useState<PriceCardsView | null>(null);
@@ -109,14 +107,6 @@ export function ZonePricesScreen({ state, actions }: { state: TowerState; action
         <p class="cons__lede">{t('tower.prices.lede')}</p>
       </header>
 
-      {sisters.length > 1 ? (
-        <section class="cons__panel">
-          <div class="twr-corridorform">
-            <ConsolePick label={t('tower.zones.choose')} value={entityId ?? ''} onChange={(v) => setEntityId(v || null)} options={sisters.map((c) => ({ value: c.entityId, label: c.name, tag: c.jurisdiction }))} />
-          </div>
-        </section>
-      ) : null}
-
       {done ? (
         <p class="twr-done">
           <Icon name="check" size={16} />
@@ -129,7 +119,9 @@ export function ZonePricesScreen({ state, actions }: { state: TowerState; action
         </p>
       ) : null}
 
-      {!entityId ? null : !view ? (
+      {!entityId ? (
+        <NoCompanyOpen state={state} actions={actions} />
+      ) : !view ? (
         <p class="cons__empty">{t('tower.prices.loading')}</p>
       ) : (
         <>

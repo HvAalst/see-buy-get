@@ -9,6 +9,7 @@ import { Queue } from '../Queue';
 import { MAP_FILL } from '../../../shared/palette';
 import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { NoCompanyOpen } from './NoCompanyOpen';
 import { ZoneAreaMap } from './ZoneAreaMap';
 import { MapKey } from './MapKey';
 import type { MapLine, MapPin } from './ZoneAreaMapLeaflet';
@@ -50,11 +51,8 @@ export function ZonesScreen({ state, actions }: { state: TowerState; actions: To
   const client = actions.client();
   // 2026-11-24 — a partner running a country keeps its zones too (route plan part 9): Bulgaria's map, for the road route's ends.
   const sisters = (state.entities ?? []).filter((e) => e.kind === 'sister' || e.kind === 'partner');
-  const own = state.who?.entityId && sisters.some((s) => s.entityId === state.who?.entityId) ? state.who.entityId : undefined;
-  const [entityId, setEntityId] = useState<string | null>(own ?? sisters[0]?.entityId ?? null);
-  useEffect(() => {
-    if (!entityId && (own ?? sisters[0]?.entityId)) setEntityId(own ?? sisters[0].entityId);
-  }, [own, sisters.length]);
+  // 2026-12-25 — of the company that is open, the one its sidebar names: a chooser here was a second answer to "which company".
+  const entityId = sisters.find((s) => s.entityId === state.entityId)?.entityId ?? null;
   // A company keeps its own zones; among staff, administration does.
   const writer = state.who?.mode === 'company' || holds(state.who?.roles, 'admin');
 
@@ -144,14 +142,6 @@ export function ZonesScreen({ state, actions }: { state: TowerState; actions: To
         <p class="cons__lede">{t('tower.zones.lede')}</p>
       </header>
 
-      {sisters.length > 1 ? (
-        <section class="cons__panel">
-          <div class="twr-corridorform">
-            <ConsolePick label={t('tower.zones.choose')} value={entityId ?? ''} onChange={(v) => setEntityId(v || null)} options={sisters.map((c) => ({ value: c.entityId, label: c.name, tag: c.jurisdiction }))} />
-          </div>
-        </section>
-      ) : null}
-
       {done ? (
         <p class="twr-done">
           <Icon name="check" size={16} />
@@ -164,7 +154,9 @@ export function ZonesScreen({ state, actions }: { state: TowerState; actions: To
         </p>
       ) : null}
 
-      {!entityId ? null : !setup ? (
+      {!entityId ? (
+        <NoCompanyOpen state={state} actions={actions} />
+      ) : !setup ? (
         <p class="cons__empty">{t('tower.zones.loading')}</p>
       ) : (
         <>

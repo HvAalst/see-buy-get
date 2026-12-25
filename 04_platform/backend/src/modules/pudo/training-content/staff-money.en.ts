@@ -16,7 +16,7 @@ export const en: TrainingWords = {
       title: 'Payouts: a run raises them, a second sends them',
       body: 'Every morning a run raises the day’s payouts on the company’s own clock, and the staff who hold money are emailed. A run only raises: each payout is sent by somebody other than whoever raised it, and nothing leaves before. A payee whom the cash held cannot cover is left out of the run whole, with the reason, and is still owed.',
       steps: [
-        'Open “Money” and choose the company. Read the top first: “Cash held”, “Owed to everybody” and “Cover (held − owed)”.',
+        'Open “The companies”, open the company, then “Money”. Read the top first: “Cash held”, “Owed to everybody” and “Cover (held − owed)”.',
         'Read what the run raised, and whom it skipped and why. “Run today’s payouts” raises a run by hand.',
         'Read each payout, then press “Approve and send”: it goes to its rail.',
       ],
@@ -69,9 +69,9 @@ export const en: TrainingWords = {
       title: 'A closed fleet, and a partner’s figures',
       body: 'The morning run never pays a fleet whose account closed: what it is owed waits for its final settlement, paid once, to the destination on record. With no destination on record, or in a country that does not pay out yet, the settlement is refused and the money stays held.',
       steps: [
-        'Under the payouts, press “Show them” on the line counting closed fleets. Press “Propose final settlement”, write under “Why it should be paid now”, and press “Propose it”.',
+        'Open “The network’s ledger”, under “Money and figures”. Under the ledger, press “Show them” on the line counting closed fleets. Press “Propose final settlement”, write under “Why it should be paid now”, and press “Propose it”.',
         'A different member of staff who holds money presses “Approve and pay”. Either of you may press “Decline”, with why.',
-        'On a partner company’s “Company record”, “Checks on the figures” stops no step and holds no payout: it tells you where to look. Press “Looked at”, with what you found.',
+        'On a partner company’s “Money” page, “Checks on the figures” stops no step and holds no payout: it tells you where to look. Press “Looked at”, with what you found.',
       ],
       remember: 'A closed fleet is paid once, by two of us, and only to where its record says.',
     },

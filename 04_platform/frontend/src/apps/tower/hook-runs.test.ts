@@ -71,14 +71,16 @@ describe('the console, run', () => {
     await app.stop();
   });
 
-  it('a company’s administrator: asked whose the session is, and opened on their own containers', async () => {
+  it('a company’s administrator: asked whose the session is, and opened on what is happening at their own company (2026-12-25)', async () => {
     saveCreds({ mode: 'company', email: 'admin@kilima.test' });
-    const server = standInServer({ 'GET /v1/sbg/entities/admins/me': { data: { name: 'Kilima Imports', entityId: 'ent_kilima' } } });
+    const server = standInServer({ 'GET /v1/sbg/entities/admins/me': { data: { name: 'Kilima Imports', entityId: 'ent_kilima' } }, entities: { data: [{ entityId: 'ent_other', kind: 'sister', name: 'Another of the group' }, { entityId: 'ent_kilima', kind: 'sister', name: 'Kilima Imports' }] } });
     const app = await openTowerApp(server);
     expect(app.state.phase).toBe('ready');
     expect(app.state.who).toMatchObject({ mode: 'company', name: 'Kilima Imports', entityId: 'ent_kilima' });
+    // Their own company is the open one, wherever it stands in the list: its pages are their console.
     expect(app.state.companyId).toBe('ent_kilima');
-    expect(app.state.screen).toBe('imports');
+    expect(app.state.entityId).toBe('ent_kilima');
+    expect(app.state.screen).toBe('cohappening');
     // Not network staff: none of staff's queues is asked for.
     expect(server.called('badgePhotoQueue')).toHaveLength(0);
     expect(server.called('GET /v1/sbg/operators/me')).toHaveLength(0);

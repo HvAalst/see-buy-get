@@ -75,7 +75,10 @@ describe('the staff page', () => {
     await draw({ mode: 'operator', name: 'Amina Wanjiru', named: true, roles: ['admin'], countries: ['*'] });
     const lede = host.querySelector('.cons__head .cons__lede')?.textContent ?? '';
     expect(lede).toBe(t('tower.staff.pageLede'));
-    expect(lede).toContain(t('tower.nav.rates'));
+    // 2026-12-25 — with the company itself: opened from The companies, on its own page of people.
+    expect(lede).toContain(t('tower.nav.companies'));
+    expect(lede).toContain(t('tower.nav.copeople'));
+    expect(lede).not.toContain(t('tower.nav.rates'));
   });
 
   it('shows no list to a company’s administrator, whatever opened the page', async () => {

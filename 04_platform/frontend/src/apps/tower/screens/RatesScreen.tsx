@@ -1,15 +1,16 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Fragment } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { Icon, LISTING_PAGE, Listing, ServerListing, refusalSentence, useServerListing } from '../../../shared/ui';
+import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
-import { EntityPicker } from './EntityPicker';
+import { NoCompanyOpen } from './NoCompanyOpen';
+import { openCompanyOf } from '../companyView';
 import { ConsoleFold } from '../ConsoleFold';
 import { quoteWho } from '../../../shared/quote';
 import { HubFeesFold } from './HubFeesFold';
 import { HubBagsFold } from './HubBagsFold';
 import { ShopTakeOutFold } from './ShopTakeOutFold';
-import { adminAddedLine, adminGoneLine, adminsHint, amountsFold, changesHint, impactHint, topUpFeeHint } from '../folds';
+import { amountsFold, changesHint, impactHint, topUpFeeHint } from '../folds';
 import {
   AMOUNT_HINT,
   AMOUNT_LABEL,
@@ -46,10 +47,9 @@ import {
   type TopUpFeeForm,
   type AmountsForm,
 } from '../money';
-import type { EntityAdminRow, TowerActions, TowerState } from '../useTowerApp';
+import type { TowerActions, TowerState } from '../useTowerApp';
 import { custodyCapsBody } from '../custodyCaps';
 import { stamp, stampDay } from '../stamp';
-import { Queue } from '../Queue';
 
 /** A parcel's figures: everything on the list but the road's two and our fee on a payment by Mollie. */
 const PARCEL_AMOUNTS = AMOUNT_ORDER.filter((key) => !ROAD_AMOUNTS.includes(key) && !DIRECT_PAY_AMOUNTS.includes(key));
@@ -65,31 +65,34 @@ const PARCEL_AMOUNTS = AMOUNT_ORDER.filter((key) => !ROAD_AMOUNTS.includes(key) 
  * The table's real subject is INHERITANCE. Every number here resolves through fallbacks, so two lanes
  * showing 2% can be two completely different situations: one a decision, the other the absence of one.
  * Only one of them moves when the default moves, so every cell says which it is.
+ *
+ * 2026-12-25 — TWO OF THE OPEN COMPANY'S PAGES (the owner: "Why under rates and tax"). Thirteen things stood on this screen
+ * under one name that described three of them, behind a company picker of its own. The company is opened once now, from The
+ * companies, and this is drawn as two of its pages: `prices` is what it charges (the rates, tax and cover, its price list, the
+ * fee on a top-up, and what each rate did); `rules` is what it asks of the shops, hubs and carriers in its country (take-outs,
+ * carrier papers, seals, how runs are paid, hub fees and bag size, and what somebody new may hold). Who can sign in for it is
+ * a page of its own (CompanyPeopleScreen.tsx).
  */
-export function RatesScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
+export function RatesScreen({ state, actions, part = 'prices' }: { state: TowerState; actions: TowerActions; part?: 'prices' | 'rules' }) {
   const t = useT();
   const pricing = state.pricing;
+  if (!openCompanyOf(state)) return <NoCompanyOpen state={state} actions={actions} />;
 
   return (
     <>
       <header class="cons__head">
-        <h1 class="cons__title">{t('tower.rates.title')}</h1>
-        <p class="cons__lede">{t('tower.rates.lede')}</p>
+        <h1 class="cons__title">{t(part === 'rules' ? 'tower.nav.corules' : 'tower.rates.title')}</h1>
+        <p class="cons__lede">{t(part === 'rules' ? 'tower.corules.lede' : 'tower.rates.lede')}</p>
       </header>
 
-      <p class="cons__caveat">
-        <Icon name="lock" size={18} />
-        <span>
-          <b>{t('tower.rates.caveatLead')}</b> {t('tower.rates.caveat')}
-        </span>
-      </p>
-
-      <EntityPicker
-        entities={state.entities ?? []}
-        chosen={state.entityId}
-        onChoose={(id) => void actions.chooseEntity(id)}
-        label={t('tower.rates.pickSister')}
-      />
+      {part === 'rules' ? null : (
+        <p class="cons__caveat">
+          <Icon name="lock" size={18} />
+          <span>
+            <b>{t('tower.rates.caveatLead')}</b> {t('tower.rates.caveat')}
+          </span>
+        </p>
+      )}
 
       {state.error ? (
         <p class="cerr" style="max-width:96ch">
@@ -114,6 +117,20 @@ export function RatesScreen({ state, actions }: { state: TowerState; actions: To
                 <b>{t('tower.rates.groupLead', { name: pricing.name })}</b> {t('tower.rates.groupBody')}
               </span>
             </p>
+          ) : part === 'rules' ? (
+          <>
+          {state.done ? (
+            <p class="twr-done">
+              <Icon name="check" size={16} />
+              {state.done}
+            </p>
+          ) : null}
+          <ShopTakeOutFold entityId={pricing.entityId} editable={pricing.editable} actions={actions} />
+          <CarrierPapers pricing={pricing} state={state} actions={actions} />
+          <SealRules pricing={pricing} state={state} actions={actions} />
+          <HubBagsFold pricing={pricing} state={state} actions={actions} />
+          <CustodyCaps pricing={pricing} state={state} actions={actions} />
+          </>
           ) : (
           <>
           <section class="cons__panel">
@@ -157,15 +174,10 @@ export function RatesScreen({ state, actions }: { state: TowerState; actions: To
 
           <Amounts pricing={pricing} state={state} actions={actions} />
           <TopUpFee pricing={pricing} state={state} actions={actions} />
-          <ShopTakeOutFold entityId={pricing.entityId} editable={pricing.editable} actions={actions} />
-          <CarrierPapers pricing={pricing} state={state} actions={actions} />
-          <SealRules pricing={pricing} state={state} actions={actions} />
+          {/* What a run pays and a hub's list figures are amounts: with the prices, not among the rules (2026-12-25). */}
           <RunPay pricing={pricing} state={state} actions={actions} />
           <HubFeesFold pricing={pricing} state={state} actions={actions} />
-          <HubBagsFold pricing={pricing} state={state} actions={actions} />
-          <CustodyCaps pricing={pricing} state={state} actions={actions} />
           <RecentChanges pricing={pricing} />
-          <Administrators pricing={pricing} state={state} actions={actions} />
           <RateImpact state={state} />
           </>
           )}
@@ -648,204 +660,6 @@ export function RecentChanges({ pricing }: { pricing: EntityPricing }) {
         )}
       </Listing>
     </ConsoleFold>
-  );
-}
-
-/**
- * Who may sign in for this company.
- *
- * Creating one is how a company stops depending on network staff to change its own prices. The password
- * is generated by the server and shown ONCE, in a panel closed by hand — never a toast, which would take
- * the only copy of a credential away on a timer.
- */
-function Administrators({ pricing, state, actions }: { pricing: EntityPricing; state: TowerState; actions: TowerActions }) {
-  const t = useT();
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
-  const [open, setOpen] = useState(false);
-  // 2026-12-09 (the owner, weakness 5) — the table holds the logins that work. Those taken away are read apart, by page, for staff
-  // alone (w2-fleet 4: LoginsTakenAway); a server that still sends them in this list has them left out here.
-  const rows = state.admins === null ? null : state.admins.filter((a) => !a.revokedAt);
-  const staff = state.who?.mode === 'operator';
-  const when = (iso: string) => stamp(iso);
-
-  const add = () => {
-    if (!email.trim() || !name.trim()) return;
-    void actions.addAdmin(pricing.entityId, email.trim(), name.trim());
-    setEmail('');
-    setName('');
-  };
-
-  return (
-    // Held open while a new password is on screen: it exists nowhere else, and is closed only by hand.
-    <ConsoleFold title={t('tower.admins.title', { name: pricing.name })} hint={adminsHint(rows, t)} open={state.newAdmin ? true : undefined}>
-      <div class="twr-panelend">
-        <button type="button" class="cbtn cbtn--ghost cbtn--sm" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? t('common.close') : t('tower.admins.add')}
-        </button>
-      </div>
-
-      {/* Shown until it is closed BY HAND: this is the only time this password exists anywhere. */}
-      {state.newAdmin ? (
-        <div class="twr-reveal">
-          <p class="twr-clear__t">{t('tower.admins.revealTitle', { name: state.newAdmin.name })}</p>
-          <p class="twr-clear__b">{t('tower.admins.revealBody')}</p>
-          <p class="twr-reveal__creds">
-            <span class="ctbl__mono">{state.newAdmin.email}</span>
-            <span class="ctbl__mono twr-reveal__pw">{state.newAdmin.password}</span>
-          </p>
-          <button type="button" class="cbtn cbtn--primary" onClick={actions.dismissNewAdmin}>
-            {t('tower.admins.revealDone')}
-          </button>
-        </div>
-      ) : null}
-
-      {open ? (
-        <div class="twr-knobs" style="padding:12px 0">
-          <div class="twr-knobs__row">
-            <div class="twr-knob">
-              <label class="cfield">
-                <span class="cfield__label">{t('tower.admins.name')}</span>
-                <input class="cinput" value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
-                <span class="chint">{t('tower.admins.nameHint')}</span>
-              </label>
-              <label class="cfield">
-                <span class="cfield__label">{t('tower.admins.email')}</span>
-                <input class="cinput" type="email" value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} />
-              </label>
-              <button type="button" class="cbtn cbtn--primary" disabled={state.busyId === 'admin' || !email.trim() || !name.trim()} onClick={add}>
-                {t('tower.admins.create')}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {rows === null ? (
-        <p class="cons__empty">{t('tower.admins.loading')}</p>
-      ) : rows.length === 0 ? (
-        <div class="cons__empty">
-          <p class="cons__emptyt">{t('tower.admins.emptyTitle')}</p>
-          <p>{t('tower.admins.emptyBody')}</p>
-        </div>
-      ) : (
-        <Listing rows={rows} words={(a) => [a.name, a.email]}>
-          {(shown) => (
-        <table class="ctbl ctbl--stack">
-          <thead>
-            <tr>
-              <th>{t('tower.admins.col.who')}</th>
-              <th>{t('tower.admins.col.email')}</th>
-              <th>{t('tower.admins.col.lastSeen')}</th>
-              {staff ? <th>{t('tower.admins.col.addedBy')}</th> : null}
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((a) => (
-              <tr key={a.adminId}>
-                <td class="ctbl__strong">{a.name}</td>
-                <td class="ctbl__mono"><span class="ctbl__lbl">{t('tower.admins.col.email')}</span>{a.email}</td>
-                <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.admins.col.lastSeen')}</span>{a.lastSeenAt ? stamp(a.lastSeenAt) : t('tower.admins.never')}</td>
-                {staff ? <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.admins.col.addedBy')}</span>{adminAddedLine(a, when(a.createdAt), t)}</td> : null}
-                <td>
-                  <button
-                    type="button"
-                    class="cbtn cbtn--ghost cbtn--sm"
-                    disabled={state.busyId === a.adminId}
-                    onClick={() => void actions.revokeAdmin(pricing.entityId, a.adminId)}
-                  >
-                    {t('tower.admins.revoke')}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-          )}
-        </Listing>
-      )}
-
-      {/* 2026-12-09 (the owner, weakness 5) — the logins taken away, and who took each away: SeeBuyGet staff's alone to read. */}
-      {staff ? <LoginsTakenAway entityId={pricing.entityId} actions={actions} again={state.admins} /> : null}
-      {staff ? <p class="chint">{t('tower.admins.staffOnly')}</p> : null}
-    </ConsoleFold>
-  );
-}
-
-/** How many logins taken away are shown before "Show all". */
-export const TAKEN_AWAY_FOLD = 10;
-
-/**
- * 2026-12-09 — THE LOGINS TAKEN AWAY (w2-fleet 4; common practice: an audit list is read a page at a time from the server and
- * searched there, never sent whole). A company with years of people coming and going has hundreds: the first ten are read, newest
- * first, with "Show all N" when there are more; then the whole list, searched by name, email or who made or took away the login,
- * twenty at a time. Read again whenever the working logins change — one taken away comes here. SeeBuyGet staff's alone to read.
- */
-export function LoginsTakenAway({ entityId, actions, again }: { entityId: string; actions: TowerActions; again: unknown }) {
-  const t = useT();
-  const [all, setAll] = useState(false);
-  const list = useServerListing<EntityAdminRow>(
-    async (ask) => {
-      const r = await actions.client()?.api.takenAwayAdmins(entityId, ask);
-      const page = r && !r.error ? (r.data as { items: EntityAdminRow[]; total: number } | undefined) : undefined;
-      return page ?? null;
-    },
-    [entityId, again, all],
-    all ? LISTING_PAGE : TAKEN_AWAY_FOLD,
-  );
-  const when = (iso: string) => stamp(iso);
-  if (list.rows === null && !list.failed) return null;
-  if (!list.failed && list.whole === 0) return null;
-  const drawn = (shown: EntityAdminRow[]) => (
-    <Queue
-      rows={shown}
-      rowKey={(a) => a.adminId}
-      cols={[
-        { head: t('tower.col.name'), lead: true, cell: (a) => a.name },
-        { head: t('tower.col.email'), cell: (a) => a.email },
-        { head: t('tower.admins.col.addedBy'), words: true, cell: (a) => adminAddedLine(a, when(a.createdAt), t) },
-        { head: t('tower.col.details'), words: true, cell: (a) => (a.revokedAt ? adminGoneLine(a, when(a.revokedAt), t) : null) },
-      ]}
-    />
-  );
-  return (
-    <section>
-      <h3 class="cons__panelt">{t('tower.admins.gone.title')}</h3>
-      {all ? (
-        <ServerListing list={list} placeholder={t('tower.admins.gone.search')} failed={<p class="cerr" role="alert">{t('common.listFailed')}</p>}>
-          {drawn}
-        </ServerListing>
-      ) : list.rows === null ? (
-        <p class="cerr" role="alert">{t('common.listFailed')}</p>
-      ) : (
-        <>
-          {drawn(list.rows)}
-          {list.total > list.rows.length ? (
-            <div class="twr-panelend">
-              <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setAll(true)}>
-                {t('tower.admins.gone.showAll', { n: list.total })}
-              </button>
-            </div>
-          ) : null}
-        </>
-      )}
-      {all && list.total > TAKEN_AWAY_FOLD ? (
-        <div class="twr-panelend">
-          <button
-            type="button"
-            class="cbtn cbtn--ghost cbtn--sm"
-            onClick={() => {
-              list.setTyped('');
-              list.setOffset(0);
-              setAll(false);
-            }}
-          >
-            {t('tower.admins.gone.showFewer')}
-          </button>
-        </div>
-      ) : null}
-    </section>
   );
 }
 

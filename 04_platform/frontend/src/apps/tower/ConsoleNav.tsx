@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { BottomNav, Icon, Sheet } from '../../shared/ui';
 import { useT } from '../../shared/i18n';
@@ -21,6 +22,12 @@ export interface ConsoleNavProps {
   screen: Screen;
   counts: Partial<Record<Screen, number | null>>;
   onGo: (screen: Screen) => void;
+  /**
+   * 2026-12-25 — ONE COMPANY'S OWN SIDEBAR (nav.ts, COMPANY_GROUPS): while a company is open the groups are its pages, and this
+   * says whose they are and where the way back is. `name` names the list to a screen reader; `onBack` leads back to the
+   * companies (absent for somebody who reaches one company alone); `head` is drawn over the pages in the sidebar.
+   */
+  company?: { name: string; backLabel: string; onBack?: () => void; head?: ComponentChildren };
 }
 
 /**
@@ -39,7 +46,7 @@ export interface ConsoleNavProps {
  * it shows where you can go. The group holding the open screen starts open, and follows when a screen elsewhere is
  * opened (from a notice or a link). A work group shows its summed count while it is closed, so nothing waiting is hidden.
  */
-export function ConsoleRail({ groups, screen, counts, onGo }: ConsoleNavProps) {
+export function ConsoleRail({ groups, screen, counts, onGo, company }: ConsoleNavProps) {
   const t = useT();
   const active = activeGroupKey(groups, screen);
   const [openKey, setOpenKey] = useState<NavGroup['key'] | null>(active);
@@ -48,9 +55,24 @@ export function ConsoleRail({ groups, screen, counts, onGo }: ConsoleNavProps) {
     setOpenKey(active);
   }, [active]);
   return (
-    <nav class="cons__rail cons__rail--folds" aria-label={t('tower.rail.heading')}>
+    <nav class="cons__rail cons__rail--folds" aria-label={company ? company.name : t('tower.rail.heading')}>
+      {/* The way back first, then whose pages these are: a sidebar that changed must say what it changed to. */}
+      {company?.onBack ? (
+        <button type="button" class="cons__railitem twr-railback" onClick={company.onBack}>
+          <Icon name="arrowLeft" size={18} />
+          <span>{company.backLabel}</span>
+        </button>
+      ) : null}
+      {company?.head ?? null}
       {groups.map((g) =>
-        opensSheet(g) ? (
+        // A company's pages are few, and all of them are shown: nothing about the open company is behind a second press.
+        company ? (
+          <div class="cons__railgroup" key={g.key}>
+            {g.screens.map((s) => (
+              <RailItem key={s} screen={s} label={t(SCREEN_META[s].labelKey)} icon={SCREEN_META[s].icon} count={counts[s] ?? null} on={screen === s} onGo={onGo} />
+            ))}
+          </div>
+        ) : opensSheet(g) ? (
           <div class="cons__railgroup" key={g.key}>
             <button
               type="button"
@@ -122,13 +144,17 @@ function RailItem({
  * Tapping a group of several screens opens the sheet; tapping a group of one goes straight there. The
  * sheet closes on the way out, so nobody arrives at a screen with a menu still over it.
  */
-export function ConsolePhoneNav({ groups, screen, counts, onGo }: ConsoleNavProps) {
+/** The bar's own key for the way back to the companies: no group's. */
+const BACK = '__back';
+
+export function ConsolePhoneNav({ groups, screen, counts, onGo, company }: ConsoleNavProps) {
   const t = useT();
   const [openKey, setOpenKey] = useState<NavGroup['key'] | null>(null);
   const active = activeGroupKey(groups, screen);
   const open = groups.find((g) => g.key === openKey) ?? null;
 
-  const select = (key: NavGroup['key']) => {
+  const select = (key: NavGroup['key'] | typeof BACK) => {
+    if (key === BACK) return company?.onBack?.();
     const group = groups.find((g) => g.key === key);
     if (!group) return;
     if (opensSheet(group)) setOpenKey(key);
@@ -147,15 +173,19 @@ export function ConsolePhoneNav({ groups, screen, counts, onGo }: ConsoleNavProp
           the button's accessible name, so nothing is lost to a screen reader. */}
       <BottomNav
         labels={false}
-        items={groups.map((g) => ({
-          key: g.key,
+        items={[
+          // 2026-12-25 — a company's pages: the way back to the companies is the bar's first place.
+          ...(company?.onBack ? [{ key: BACK as NavGroup['key'] | typeof BACK, label: company.backLabel, icon: 'arrowLeft' as const, badge: undefined as number | undefined }] : []),
+          ...groups.map((g) => ({
+          key: g.key as NavGroup['key'] | typeof BACK,
           label: t(g.labelKey),
           icon: g.icon,
           // groupBadge returns null until something has been read, and BottomNav draws nothing for a
           // zero — between them, "up to date" and "not looked yet" both stay silent rather than both
           // showing a 0 that only one of them means.
           badge: groupBadge(g, counts) ?? undefined,
-        }))}
+        })),
+        ]}
         active={active ?? groups[0]?.key}
         onSelect={select}
       />

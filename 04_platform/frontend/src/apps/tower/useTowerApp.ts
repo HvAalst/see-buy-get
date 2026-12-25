@@ -49,7 +49,7 @@ import { resolveBaseUrl } from '../../lib/sbg';
 import type { WithdrawnView, WithdrawView } from './withdraw';
 
 export type Phase = 'boot' | 'signin' | 'ready' | 'outdated';
-export type Screen = 'staff' | 'network' | 'pilot' | 'stores' | 'cases' | 'hazards' | 'claims' | 'disposal' | 'approvals' | 'businesses' | 'accountmoves' | 'iddisputes' | 'paperreports' | 'papers' | 'imports' | 'market' | 'movers' | 'reports' | 'support' | 'pictures' | 'money' | 'rates' | 'companies' | 'company' | 'corridors' | 'borders' | 'abroad' | 'presence' | 'depots' | 'settings' | 'connections' | 'staffreads' | 'risks' | 'messages' | 'documents' | 'languages' | 'zones' | 'zoneprices' | 'hubdensity' | 'codes' | 'rules' | 'files' | 'training' | 'figures' | 'fxrates' | 'questions';
+export type Screen = 'staff' | 'cohappening' | 'copeople' | 'corules' | 'ledger' | 'network' | 'pilot' | 'stores' | 'cases' | 'hazards' | 'claims' | 'disposal' | 'approvals' | 'businesses' | 'accountmoves' | 'iddisputes' | 'paperreports' | 'papers' | 'imports' | 'market' | 'movers' | 'reports' | 'support' | 'pictures' | 'money' | 'rates' | 'companies' | 'company' | 'corridors' | 'borders' | 'abroad' | 'presence' | 'depots' | 'settings' | 'connections' | 'staffreads' | 'risks' | 'messages' | 'documents' | 'languages' | 'zones' | 'zoneprices' | 'hubdensity' | 'codes' | 'rules' | 'files' | 'training' | 'figures' | 'fxrates' | 'questions';
 
 export interface TowerState {
   phase: Phase;
@@ -404,6 +404,11 @@ export interface TowerActions {
   savePresence(jurisdiction: string): Promise<void>;
   /** CA3 — open one company's record. */
   openCompany(entityId: string): void;
+  /**
+   * 2026-12-25 — OPEN ONE COMPANY: the console then wears that company's own sidebar (nav.ts, COMPANY_GROUPS), and every one of
+   * its pages is about it. Without a page, the first one this person reaches: what is happening there.
+   */
+  enterCompany(entityId: string, screen?: Screen): Promise<void>;
   /** A company's record changed, or one of its papers was reported: re-read what the numbers in the menu are counted from. */
   recordChanged(): void;
   /** CA3/CA7 — create a draft company of ours or a partner; true when it was created. */
@@ -841,7 +846,9 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
    * that lost its knobs because there were no shipments yet would be unusable on the day it was needed.
    */
   const loadPricing = useCallback(async (client: TowerClient, entityId: string, roles: readonly string[] | undefined = stateRef.current.who?.roles) => {
-    setState((s) => ({ ...s, loading: true, entityId }));
+    // 2026-12-25 — ONE open company: its record (`companyId`) is always the company whose terms and money are read. They were two
+    // choices, so Rates & tax could be about one company while Company record was about another.
+    setState((s) => ({ ...s, loading: true, entityId, companyId: entityId }));
     void loadMoney(client, entityId, roles);
     // What a company charges, and who administers it, is administration's: anybody else chose the company for its money.
     if (!holds(roles, 'admin')) {
@@ -873,12 +880,14 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
    * with a row missing is worse than one with a hole in it, because nothing on screen says it is short.
    */
   const loadCompanies = useCallback(async (client: TowerClient, rows: EntityRow[], roles: readonly string[] | undefined = stateRef.current.who?.roles) => {
-    // The side-by-side view is administration's; its books column is there only for somebody who also holds the money.
-    if (!holds(roles, 'admin')) return;
+    // 2026-12-25 — the companies are the door to each one's own pages, so whoever reaches any of those reads the list: what each
+    // charges is administration's, its books are for whoever holds the money, and a company's name and state for vetting too.
+    const admin = holds(roles, 'admin');
     const money = holds(roles, 'money');
+    if (!admin && !money && !holds(roles, 'vetting')) return;
     const results = await Promise.all(
       rows.map(async (entity) => {
-        const [pricing, books] = await Promise.all([client.api.pricing(entity.entityId), money ? client.api.books(entity.entityId) : Promise.resolve(NOT_ASKED as never)]);
+        const [pricing, books] = await Promise.all([admin ? client.api.pricing(entity.entityId) : Promise.resolve(NOT_ASKED as never), money ? client.api.books(entity.entityId) : Promise.resolve(NOT_ASKED as never)]);
         return {
           entity,
           pricing: pricing.error ? null : narrow<EntityPricing>(pricing.data),
@@ -889,7 +898,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     // CA3 — the catalogue for creating a company. Network staff's alone: a company administrator would be refused
     // it, and a refusal is noise.
     const staff = stateRef.current.who?.mode === 'operator';
-    const catalogue = staff ? await client.api.countryCatalogue() : null;
+    const catalogue = staff && admin ? await client.api.countryCatalogue() : null;
     setState((s) => ({
       ...s,
       companies: results,
@@ -969,7 +978,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
    * stayed, so "Netherlands" stood over a Kenyan company's shillings. The ledger is no company's, and is read all the same.
    */
   const leaveCompany = useCallback(async (client: TowerClient, roles: readonly string[] | undefined = stateRef.current.who?.roles) => {
-    setState((s) => ({ ...s, entityId: null, pricing: null, rateImpact: null, admins: null, books: null, payouts: null, morningRun: null, funding: null, unmatched: [], held: [], finance: null }));
+    setState((s) => ({ ...s, entityId: null, companyId: null, pricing: null, rateImpact: null, admins: null, books: null, payouts: null, morningRun: null, funding: null, unmatched: [], held: [], finance: null }));
     if (!holds(roles, 'money') || stateRef.current.who?.mode !== 'operator') return;
     const finance = await client.api.finance();
     setState((s) => ({ ...s, finance: finance.error ? null : narrow<FinanceView>(finance.data) }));
@@ -977,7 +986,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
 
   /** The sister list, then the first sister that can actually transact — the group has no rates to show. */
   const loadEntities = useCallback(
-    async (client: TowerClient, roles: readonly string[] | undefined = stateRef.current.who?.roles) => {
+    async (client: TowerClient, roles: readonly string[] | undefined = stateRef.current.who?.roles, own: string | undefined = stateRef.current.who?.entityId) => {
       const { data, error } = await client.api.entities();
       if (error) {
         setState((s) => ({ ...s, error }));
@@ -985,13 +994,18 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       }
       const rows = narrow<EntityRow[]>(data) ?? [];
       setState((s) => ({ ...s, entities: rows }));
-      const first = rows.find((e) => e.kind === 'sister') ?? rows[0];
+      // 2026-12-25 — the company that is open stays open while it is still among them: reading the list again put the first one back,
+      // so going back to the companies changed which company every page was about. A company's own login opens on its own company.
+      const open = stateRef.current.entityId;
+      const first = rows.find((e) => e.entityId === open) ?? rows.find((e) => e.entityId === own) ?? rows.find((e) => e.kind === 'sister') ?? rows[0];
       if (first) await loadPricing(client, first.entityId, roles);
       else await leaveCompany(client, roles);
       // The side-by-side view only means anything with more than one company in it, and only somebody
       // who reaches more than one ever sees it. Reading it for a lone sister would be a table of one row —
       // but one already on the screen is read again (2026-12-23), or the country looked at before stays on it.
-      if (rows.length > 1 || stateRef.current.companies !== null) await loadCompanies(client, rows, roles);
+      // 2026-12-25 — staff always: the companies are their door to each company, also where their country has one alone (it stood
+      // at "reading" for ever there).
+      if (own === undefined || rows.length > 1 || stateRef.current.companies !== null) await loadCompanies(client, rows, roles);
       await loadExpiring(client, roles);
     },
     [loadPricing, leaveCompany, loadCompanies, loadExpiring],
@@ -1287,8 +1301,8 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     // their own browser.
     void myCompanyAccount(client).then(({ data, error }) => {
       if (error || !data) return ended();
-      setState((s) => ({ ...s, phase: 'ready', creds, who: { mode: 'company', name: data.name, entityId: data.entityId }, companyId: data.entityId ?? null, screen: 'imports' }));
-      void loadEntities(client);
+      setState((s) => ({ ...s, phase: 'ready', creds, who: { mode: 'company', name: data.name, entityId: data.entityId }, companyId: data.entityId ?? null, screen: 'cohappening' }));
+      void loadEntities(client, undefined, data.entityId);
     });
   }, [loadStart, loadEntities, makeClient]);
 
@@ -1357,13 +1371,14 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         /*
          * A company administrator is not network staff: the hazard queue is not theirs to work, and the
          * rail must not offer a section whose every row would answer 403. It used to open on RATES, which
-         * is what a sister charges and is an operator's knob — they land on their own containers now.
+         * is what a sister charges and is an operator's knob, then on their containers. 2026-12-25 — they land on
+         * what is happening at their own company: what waits on them there is the first thing they are shown.
          */
-        screen: 'imports',
+        screen: 'cohappening',
         signInError: null,
         loading: false,
       }));
-      await loadEntities(client);
+      await loadEntities(client, undefined, data.entityId);
     },
     [loadEntities, makeClient],
   );
@@ -1484,11 +1499,11 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     if (!client) return;
     // Refresh what is on screen, not everything: an operator pressing this on the rates table is asking
     // about rates, and re-reading the hazard queue underneath them would move a list they are not looking at.
-    if (state.screen === 'rates' && state.entityId) await loadPricing(client, state.entityId);
+    if ((state.screen === 'rates' || state.screen === 'corules' || state.screen === 'copeople' || state.screen === 'cohappening') && state.entityId) await loadPricing(client, state.entityId);
     else if (state.screen === 'claims' || state.screen === 'disposal' || state.screen === 'approvals') await loadQueues(client);
     else if (state.screen === 'network') await loadNetwork(client);
-    else if (state.screen === 'money' && state.entityId) await loadMoney(client, state.entityId);
-    else if (state.screen === 'money' || state.screen === 'rates') await loadEntities(client);
+    else if ((state.screen === 'money' || state.screen === 'ledger') && state.entityId) await loadMoney(client, state.entityId);
+    else if (state.screen === 'money' || state.screen === 'ledger' || state.screen === 'rates' || state.screen === 'corules' || state.screen === 'copeople' || state.screen === 'cohappening') await loadEntities(client);
     else if (state.screen === 'pictures') await loadHelp(client, state.helpTopic);
     else if (state.screen === 'corridors') await loadCorridors(client);
     else if (state.screen === 'reports') await loadReports(client);
@@ -1754,8 +1769,24 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       chooseEntity: async (entityId: string) => {
         const client = clientRef.current;
         // Closing the open editor is not tidiness: its boxes hold another sister's numbers.
-        setState((s) => ({ ...s, openId: null, saveError: null, done: null, pricing: null, rateImpact: null, books: null, payouts: null }));
+        // …and who can sign in is the other company's too (2026-12-25): never one company's logins under another's name.
+        setState((s) => ({ ...s, openId: null, saveError: null, done: null, pricing: null, rateImpact: null, admins: null, books: null, payouts: null }));
         if (client) await loadPricing(client, entityId);
+      },
+      enterCompany: async (entityId: string, screen: Screen = 'cohappening') => {
+        const client = clientRef.current;
+        // The same company, another of its pages: nothing is read again.
+        const same = stateRef.current.entityId === entityId;
+        setState((s) => ({
+          ...s,
+          screen,
+          openId: null,
+          saveError: null,
+          done: null,
+          queueError: null,
+          ...(same ? {} : { entityId, companyId: entityId, pricing: null, rateImpact: null, admins: null, books: null, payouts: null }),
+        }));
+        if (client && !same) await loadPricing(client, entityId);
       },
       setCountryForm: (patch: Partial<NewCountryForm>) => setState((s) => ({ ...s, countryForm: { ...s.countryForm, ...patch }, queueError: null })),
       /**
@@ -1834,7 +1865,14 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         }));
         await loadPresence(client);
       },
-      openCompany: (entityId: string) => setState((s) => ({ ...s, screen: 'company', companyId: entityId || null, done: null, queueError: null })),
+      // 2026-12-25 — a company's record is one of its pages: opening it opens the company (its terms and money follow).
+      openCompany: (entityId: string) => {
+        if (!entityId) return setState((s) => ({ ...s, screen: 'company', companyId: null, done: null, queueError: null }));
+        const client = clientRef.current;
+        const same = stateRef.current.entityId === entityId;
+        setState((s) => ({ ...s, screen: 'company', companyId: entityId, done: null, queueError: null, ...(same ? {} : { entityId, openId: null, saveError: null, pricing: null, rateImpact: null, admins: null, books: null, payouts: null }) }));
+        if (client && !same) void loadPricing(client, entityId);
+      },
       recordChanged: () => {
         const client = clientRef.current;
         if (!client) return;

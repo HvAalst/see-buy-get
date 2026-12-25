@@ -30,6 +30,20 @@ describe('a member of staff is offered the screens of their roles (round 38)', (
     expect(offered('money', ['admin', 'vetting', 'support'])).toBe(false);
   });
 
+  it('opens a company to whoever reaches any of its pages; its people and its rules to administration, the network’s ledger to money (2026-12-25)', () => {
+    for (const role of ['admin', 'vetting', 'money']) {
+      expect(offered('companies', [role]), role).toBe(true);
+      expect(offered('cohappening', [role]), role).toBe(true);
+    }
+    for (const s of ['companies', 'cohappening'] as Screen[]) expect(offered(s, ['support', 'languages']), s).toBe(false);
+    for (const s of ['copeople', 'corules'] as Screen[]) {
+      expect(offered(s, ['admin']), s).toBe(true);
+      expect(offered(s, ['vetting', 'money', 'support']), s).toBe(false);
+    }
+    expect(offered('ledger', ['money'])).toBe(true);
+    expect(offered('ledger', ['admin', 'vetting', 'support'])).toBe(false);
+  });
+
   it('holds nobody to roles who has none to hold: the setup key, a company', () => {
     for (const s of SCREENS) expect(offered(s, undefined)).toBe(true);
     for (const r of STAFF_ROLES) expect(holds(undefined, r)).toBe(true);

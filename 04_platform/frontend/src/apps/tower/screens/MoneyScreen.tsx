@@ -2,20 +2,23 @@ import { ctag } from '../../../shared/ui/ctag';
 import { useState } from 'preact/hooks';
 import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
-import { EntityPicker } from './EntityPicker';
 import { amount } from '../queues';
-import { countryInView, moneyLines } from '../countryMoney';
+import { countryInView } from '../countryMoney';
 import { countryNameOf } from '../presence';
 import { FUNDING_ACTIONS, payoutActionsFor, payoutCancelledLine, payoutStateWord, fundingLine, fundingTone, heldLine, morningRunLine, needsReceipt, payoutHow, payoutTone, payoutWho, waitsForRail, type FundingAction, type FundingRow, type HeldRow, type UnmatchedRow } from '../settlement';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { TaxInvoicesPanel } from './TaxInvoicesPanel';
 import { SiteStopLine } from './SiteStopStaff';
-import { ClosedFleetsHeld } from './ClosedFleetsHeld';
+import { NoCompanyOpen } from './NoCompanyOpen';
+import { PartnerOwedFold } from './PartnerOwedFold';
+import { PartnerStatementsFold } from './PartnerStatementsFold';
+import { PartnerChecksFold } from './PartnerChecksFold';
+import { PartnerPaymentFold } from './PartnerPaymentFold';
+import { openCompanyOf } from '../companyView';
 import { InvoiceDetailsMissing, type SoughtDetails } from './InvoiceDetailsMissing';
 import { ShopTakeOutsWaiting, type SoughtTakeOuts } from './ShopTakeOutsWaiting';
 import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
-import { stamp } from '../stamp';
 
 /**
  * Money — what a company holds, what it owes, and paying the people it owes it to.
@@ -40,6 +43,9 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails }: { s
   const books = state.books;
   const isOperator = state.who?.mode === 'operator';
   const nobody = state.entities?.length === 0 ? countryInView(state) : null;
+  // 2026-12-25 — the company this page is about is the one that is open (its own sidebar names it): no second chooser here.
+  const company = openCompanyOf(state);
+  const client = actions.client();
   // M-Pesa's receipt, asked in the row before an M-Pesa payout is said to be paid.
   const [receiptFor, setReceiptFor] = useState<string | null>(null);
   const [receipt, setReceipt] = useState('');
@@ -58,17 +64,6 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails }: { s
         </span>
       </p>
 
-      {/* The same company selection as the rates screen: one "which company am I looking at" for the
-          whole console, because two would be two answers to one question. */}
-      {nobody ? null : (
-        <EntityPicker
-          entities={state.entities ?? []}
-          chosen={state.entityId}
-          onChoose={(id) => void actions.chooseEntity(id)}
-          label={t('tower.rates.pickSister')}
-        />
-      )}
-
       {state.error ? (
         <p class="cerr" style="max-width:96ch">
           <b>{t('tower.money.failedTitle')}</b> — {refusalSentence(state.error)}
@@ -78,6 +73,8 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails }: { s
       {/* 2026-12-23 — a country without a company of ours: said, where the company looked at before stayed with its money. */}
       {nobody ? (
         <p class="cons__empty">{t('tower.checklist.noCompany', { country: countryNameOf(nobody, state.catalogue) })}</p>
+      ) : !company ? (
+        <NoCompanyOpen state={state} actions={actions} />
       ) : (
         <>
       {/* Can this company pay everybody? Cover is held MINUS owed, and it deliberately excludes credit
@@ -92,6 +89,17 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails }: { s
         />
         <Kpi label={t('tower.money.lent')} value={books ? amount(books.coverage.lent, books.coverage.currency) : '—'} />
       </div>
+
+      {/* 2026-12-25 — a partner company's money, here with the rest of its money and no longer in its record: what it owes each hand,
+          what companies of ours owe it week by week, the checks on it, and how it is paid. */}
+      {company.kind === 'partner' && client ? (
+        <>
+          <PartnerOwedFold entityId={company.entityId} load={(id) => client.api.partnerOwed(id)} />
+          <PartnerStatementsFold entityId={company.entityId} load={(id) => client.api.partnerStatements(id)} paid={(id, statementId, reference) => client.api.partnerStatementPaid(id, statementId, reference)} />
+          <PartnerChecksFold entityId={company.entityId} load={(id) => client.api.partnerChecks(id)} looked={(id, flagId, note) => client.api.partnerCheckLooked(id, flagId, note)} review={(id) => client.api.partnerReview(id)} />
+          <PartnerPaymentFold entityId={company.entityId} load={(id) => client.api.partnerPaymentAccount(id)} tryIt={(id, phone, amount) => client.api.tryPartnerPayment(id, phone, amount)} setFee={(id, pct) => client.api.setPartnerFee(id, pct)} loadPayouts={(id) => client.api.partnerPayouts(id)} payNow={(id) => client.api.payPartnerNow(id)} setKey={(id, key, test) => client.api.setPartnerPayoutKey(id, key, test)} switchLive={(id) => client.api.switchPartnerPayoutLive(id)} />
+        </>
+      ) : null}
 
       <section class="cons__panel">
         <div class="cons__panelhead">
@@ -232,10 +240,6 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails }: { s
         )}
       </section>
 
-      {/* 2026-12-09 — the closed fleets still owed, and their final settlement by hand (w4-fleet): staff who keep the money, of each
-          fleet's country. Network-wide, not the company picked above: a closed fleet is owed by whichever sister paid it. */}
-      {isOperator && holds(state.who?.roles, 'money') ? <ClosedFleetsHeld api={actions.client()?.api} by={state.who?.name} again={state.payouts} /> : null}
-
       {/* 2026-12-16 (G-3) — the shops' take-outs still waiting to be paid, why a run passed each by, and "Put back" with why. */}
       {isOperator && holds(state.who?.roles, 'money') && state.entityId ? <ShopTakeOutsWaiting entityId={state.entityId} api={actions.client()?.api} again={state.payouts} sought={askedTakeOuts} /> : null}
 
@@ -252,11 +256,6 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails }: { s
       <TaxInvoicesPanel state={state} actions={actions} />
         </>
       )}
-
-      {/* The network's own ledger. Operator-only, and network-wide rather than per company — which is
-          why the float is stated per currency: two sisters settle in different money, and a total across
-          them would be a figure denominated in nothing. */}
-      {isOperator ? <NetworkLedger state={state} /> : null}
     </>
   );
 }
@@ -531,95 +530,6 @@ function ConfirmFundingSheet({ ask, onClose, state, actions }: { ask: { row: Fun
         </button>
       </div>
     </ConsoleDetail>
-  );
-}
-
-function NetworkLedger({ state }: { state: TowerState }) {
-  const t = useT();
-  const f = state.finance;
-  const [showAll, setShowAll] = useState(false);
-  const rows = f?.recentLedger ?? [];
-  const shown = showAll ? rows : rows.slice(0, 8);
-  const one = countryInView(state) !== null;
-  const nameOf = (code: string) => countryNameOf(code, state.catalogue);
-  const lines = moneyLines({ floats: f?.floats, fees: f?.todayFees }, one, nameOf);
-  const figures = (l: (typeof lines)[number]) => [l.float ?? t('tower.money.noFloat'), ...(l.fees ? [t('tower.money.todayRevenue', { amount: l.fees })] : [])].join(' · ');
-
-  return (
-    <section class="cons__panel" style="margin-top:18px">
-      <div class="cons__panelhead">
-        <span class="cons__panelt">{t('tower.money.ledgerTitle')}</span>
-        {f && (one || !lines.length) ? <span class="ctbl__sub">{lines.map(figures).join(' · ') || t('tower.money.noFloat')}</span> : null}
-      </div>
-      {/* 2026-12-23 — several countries in view: each one's money on a line with its name, never the network's. */}
-      {f && !one && lines.length ? (
-        <ul class="twr-ledgerlines">
-          {lines.map((l) => (
-            <li key={l.key}>
-              {l.where ? <b>{l.where}: </b> : null}
-              {figures(l)}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {!f ? (
-        <p class="cons__empty">{t('tower.queues.loading')}</p>
-      ) : rows.length === 0 ? (
-        <div class="cons__empty">
-          <p class="cons__emptyt">{t('tower.money.noLedgerTitle')}</p>
-          <p>{t('tower.money.noLedgerBody')}</p>
-        </div>
-      ) : (
-        <>
-          <table class="ctbl ctbl--stack">
-            <thead>
-              <tr>
-                <th>{t('tower.money.col.type')}</th>
-                <th class="ctbl__num">{t('tower.money.col.amount')}</th>
-                {one ? null : <th>{t('tower.presence.col.country')}</th>}
-                <th>{t('tower.money.col.ref')}</th>
-                <th>{t('tower.money.col.when')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((e) => (
-                <tr key={e.id}>
-                  <td>
-                    <span class={ctag(e.sign === '+' ? 'ok' : 'quiet')}>{e.type.replace(/_/g, ' ')}</span>
-                  </td>
-                  <td class="ctbl__num ctbl__strong">
-                    <span class="ctbl__lbl">{t('tower.money.col.amount')}</span>
-                    {e.sign}
-                    {amount(e.amount, e.currency)}
-                  </td>
-                  {one ? null : (
-                    <td>
-                      <span class="ctbl__lbl">{t('tower.presence.col.country')}</span>
-                      {e.country ? nameOf(e.country) : '—'}
-                    </td>
-                  )}
-                  <td class="ctbl__mono">
-                    <span class="ctbl__lbl">{t('tower.money.col.ref')}</span>
-                    {e.reference?.slice(0, 24) ?? '—'}
-                  </td>
-                  <td class="ctbl__sub">
-                    <span class="ctbl__lbl">{t('tower.money.col.when')}</span>
-                    {stamp(e.at)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {rows.length > 8 ? (
-            <p style="padding:8px 0 12px">
-              <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setShowAll(!showAll)}>
-                {showAll ? t('tower.money.showFewer') : t('tower.money.showAll', { n: rows.length })}
-              </button>
-            </p>
-          ) : null}
-        </>
-      )}
-    </section>
   );
 }
 

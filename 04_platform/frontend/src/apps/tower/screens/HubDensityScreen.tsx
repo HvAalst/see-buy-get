@@ -3,10 +3,10 @@ import type { components, SbgError } from '../../../lib/sbg';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
-import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
 import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
+import { NoCompanyOpen } from './NoCompanyOpen';
 import type { ZoneAreaShape, ZoneShapes } from '../zones';
 import { ZoneAreaMap } from './ZoneAreaMap';
 import type { MapLine, MapPin } from './ZoneAreaMapLeaflet';
@@ -28,11 +28,8 @@ export function HubDensityScreen({ state, actions }: { state: TowerState; action
   const t = useT();
   const client = actions.client();
   const sisters = (state.entities ?? []).filter((e) => e.kind === 'sister');
-  const own = state.who?.entityId && sisters.some((s) => s.entityId === state.who?.entityId) ? state.who.entityId : undefined;
-  const [entityId, setEntityId] = useState<string | null>(own ?? sisters[0]?.entityId ?? null);
-  useEffect(() => {
-    if (!entityId && (own ?? sisters[0]?.entityId)) setEntityId(own ?? sisters[0].entityId);
-  }, [own, sisters.length]);
+  // 2026-12-25 — of the company that is open, the one its sidebar names: a chooser here was a second answer to "which company".
+  const entityId = sisters.find((s) => s.entityId === state.entityId)?.entityId ?? null;
   const writer = state.who?.mode !== 'operator' || holds(state.who.roles, 'admin');
   const [view, setView] = useState<HubDensity | null>(null);
   const [shapes, setShapes] = useState<ZoneShapes | null>(null);
@@ -112,13 +109,7 @@ export function HubDensityScreen({ state, actions }: { state: TowerState; action
         <h1 class="cons__title">{t('tower.density.title')}</h1>
         <p class="cons__lede">{t('tower.density.lede')}</p>
       </header>
-      {sisters.length > 1 ? (
-        <section class="cons__panel">
-          <div class="twr-corridorform">
-            <ConsolePick label={t('tower.zones.choose')} value={entityId ?? ''} onChange={(v) => setEntityId(v || null)} options={sisters.map((c) => ({ value: c.entityId, label: c.name, tag: c.jurisdiction }))} />
-          </div>
-        </section>
-      ) : null}
+      {!entityId ? <NoCompanyOpen state={state} actions={actions} /> : null}
       {done ? (
         <p class="twr-done">
           <Icon name="check" size={16} />

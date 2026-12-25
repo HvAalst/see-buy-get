@@ -14,7 +14,7 @@ import type { Screen } from './useTowerApp';
  * pressing another group opens it and closes the first, without moving anybody; a closed work group still shows its count;
  * a group of one screen goes straight there; opening a screen elsewhere opens its group.
  */
-const ALL: Screen[] = ['network', 'pilot', 'messages', 'cases', 'approvals', 'iddisputes', 'money', 'rates', 'zones', 'settings', 'companies', 'languages', 'pictures'];
+const ALL: Screen[] = ['network', 'pilot', 'messages', 'cases', 'approvals', 'iddisputes', 'ledger', 'corridors', 'borders', 'settings', 'companies', 'languages', 'pictures'];
 let host: HTMLDivElement;
 
 beforeEach(() => {
@@ -38,40 +38,40 @@ const fold = (labelKey: Parameters<typeof t>[0]) =>
 
 describe('the console sidebar, folded into groups', () => {
   it('shows only the open screen’s group’s links, and every group as one row', () => {
-    draw('rates');
+    draw('corridors');
     expect(host.querySelectorAll('.cons__railfold').length).toBe(6); // seven groups; Money holds one screen and is a link
-    expect(links()).toContain(t('tower.nav.rates'));
-    expect(links()).toContain(t('tower.nav.zones'));
+    expect(links()).toContain(t('tower.nav.corridors'));
+    expect(links()).toContain(t('tower.nav.borders'));
     expect(links()).not.toContain(t('tower.nav.messages'));
     expect(fold('tower.group.places').getAttribute('aria-expanded')).toBe('true');
     expect(fold('tower.group.waiting').getAttribute('aria-expanded')).toBe('false');
   });
 
   it('opens another group and closes the first, without going anywhere', async () => {
-    const onGo = draw('rates');
+    const onGo = draw('corridors');
     await act(() => tap(fold('tower.group.waiting')));
     expect(links()).toContain(t('tower.nav.messages'));
-    expect(links()).not.toContain(t('tower.nav.rates'));
+    expect(links()).not.toContain(t('tower.nav.corridors'));
     expect(onGo).not.toHaveBeenCalled();
     await act(() => tap(fold('tower.group.waiting')));
     expect(links()).not.toContain(t('tower.nav.messages'));
   });
 
   it('keeps a closed work group’s count in sight, and none on a group that is not work', () => {
-    draw('rates', vi.fn(), { approvals: 2, iddisputes: 1, rates: 9 });
+    draw('corridors', vi.fn(), { approvals: 2, iddisputes: 1, corridors: 9 });
     expect(fold('tower.group.checks').querySelector('.cons__railcount')?.textContent).toBe('3');
     expect(fold('tower.group.setup').querySelector('.cons__railcount')).toBeNull();
   });
 
   it('goes straight to a group of one screen', async () => {
-    const onGo = draw('rates');
-    const money = [...host.querySelectorAll<HTMLButtonElement>('.cons__railitem')].find((b) => b.textContent?.includes(t('tower.nav.money')))!;
+    const onGo = draw('corridors');
+    const money = [...host.querySelectorAll<HTMLButtonElement>('.cons__railitem')].find((b) => b.textContent?.includes(t('tower.nav.ledger')))!;
     await act(() => tap(money));
-    expect(onGo).toHaveBeenCalledWith('money');
+    expect(onGo).toHaveBeenCalledWith('ledger');
   });
 
   it('opens the group of a screen opened from elsewhere', () => {
-    draw('rates');
+    draw('corridors');
     draw('iddisputes');
     expect(fold('tower.group.checks').getAttribute('aria-expanded')).toBe('true');
     expect(links()).toContain(t('tower.nav.iddisputes'));

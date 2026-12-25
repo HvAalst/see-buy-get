@@ -41,7 +41,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "To see who works where: Staff tools, then Network staff. The Countries column lists each person’s countries, or Every country.",
       "A new colleague is asked for in named countries, under The countries they work in. Only countries you work in yourself are offered, and Every country only to somebody who works in every country. A second member of staff approves the account with its countries.",
       "To change somebody’s countries: press Change countries beside them, add or take away countries, and press Ask for this change. Nothing changes until a second member of staff approves it; the person is then signed out, and signs in again to work in the new countries.",
-      "Working in more than one country? Country, beside your name, narrows your lists to one of them, and the money too: At a glance and the ledger on the Money screen then say that country’s money alone. With several countries in view, each one’s money is on a line with its name. A record of another of your countries still opens. The choice is kept on this computer until you sign out."
+      "Working in more than one country? Country, beside your name, narrows your lists to one of them, and the money too: At a glance and The network’s ledger then say that country’s money alone. With several countries in view, each one’s money is on a line with its name. A record of another of your countries still opens. The choice is kept on this computer until you sign out."
     ],
     notes: [
       "A change that only takes countries away from somebody they may approve themselves: fewer countries is never a way in. A change that adds a country is always somebody else’s to approve.",
@@ -50,6 +50,27 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Other figures across every country, settings that bind every country, and screens not yet split by country open only for somebody who works in every country.",
       "What staff opened is noted with the country of what was opened.",
       "An account from before countries works in every country, as one from before roles holds all four. The first account the setup key makes works in every country."
+    ]
+  },
+  {
+    id: "console-open-company",
+    apps: [
+      "console"
+    ],
+    title: "Open a company: its own pages",
+    summary: "Everything about one company is together. Open it from The companies and the sidebar becomes that company’s pages, starting with what waits on somebody there.",
+    steps: [
+      "Open The companies, under Setup. Each company’s card has one button that opens it, the mother company’s and a local partner’s too: press it.",
+      "The sidebar is now that company’s: The companies at the top to go back, the company’s name, and its pages under it. On a phone the first place in the bar at the bottom goes back, and the company’s name stands over each page.",
+      "What is happening comes first. Under “Waiting on somebody” it lists what waits at this company: a licence or policy that ran out or runs out soon, a paper somebody reported, nobody able to sign in, books that do not balance, payouts and shops’ take-outs waiting. Each line has a button to the page it is seen to on. Below: “This company”, “Its money now” and “What changed lately”.",
+      "People and sign-ins: who can sign in to the console for this company. Press “Add somebody”, type the name and email, and press “Create the login”. The password is shown once: pass it on, and have them change it. “Revoke” ends a sign-in.",
+      "Then Company record, Rates & tax, Rules for shops, hubs and carriers, Zones, Prices, Where hubs are needed and Money. A local partner and the mother company have fewer pages: only those that apply to them."
+    ],
+    notes: [
+      "You see the pages of your roles: the record for administration and vetting, money for the money role, rates, rules, zones, prices and sign-ins for administration. A line under “Waiting on somebody” is shown only to somebody who can open its page.",
+      "A company’s own administrator has the same pages for their own company when they sign in, without the rates and the rules, which staff keep.",
+      "The network’s ledger and the closed fleets still owed belong to no single company: they are under Money and figures.",
+      "A company found with Search opens the same way, on What is happening."
     ]
   },
   {
@@ -64,7 +85,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Then the 6-digit code from your authenticator app. The first time, the console shows a QR code to scan with the app; the first code turns two-step sign-in on.",
       "New here? You were emailed a link: open it and choose your password. Nobody on staff was shown one for you. Then sign in as above. (Only the very first account on a new installation is given a password; change that one straight away: your name at the top, then Settings.)",
       "Add a colleague: Network staff (under Staff tools), then Add a person, and ask for the account. Nothing is made yet. A second member of staff approves it in the same place. Your colleague is then emailed a link to choose their own password; nobody on staff is shown one.",
-      "A company’s own sign-ins are not on that page. They are kept with the company: Rates & tax (under Prices and places), choose the company, open the part on who can sign in for it, then Add somebody. A staff email and password do not work at the company sign-in, and a company’s do not work at the staff one.",
+      "A company’s own sign-ins are not on that page. They are kept with the company: The companies (under Setup), open the company, then People and sign-ins, and press “Add somebody”. A staff email and password do not work at the company sign-in, and a company’s do not work at the staff one.",
       "Somebody leaving: Take away. Their open sessions end at once; their decisions keep their name. An account they asked for that nobody approved yet is dropped with it."
     ],
     notes: [
@@ -158,7 +179,8 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     steps: [
       "Choose A company, then type your email and password.",
       "Change the password you were given: your name at the top, then Settings.",
-      "The company’s administrators are listed on its rates screen, where they can be added or taken away. Beneath them, staff read “Logins taken away”: the newest ten, then “Show all” for the whole list, searched by name, email or who made or took away a login, a page at a time."
+      "You open on What is happening: what waits on somebody at your company, each line with a button to the page it is seen to on.",
+      "The company’s administrators are listed on People and sign-ins, where they can be added or taken away: press “Add somebody”, type the name and email, and press “Create the login”. The password is shown once. Beneath them, staff read “Logins taken away”: the newest ten, then “Show all” for the whole list, searched by name, email or who made or took away a login, a page at a time."
     ],
     notes: [
       "Importers, clearing agents and other customers do not sign in here: they use the Business app.",
@@ -219,7 +241,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "What a parcel costs and what each step pays",
     summary: "Each country’s company keeps its own list of amounts, in its own money: what a parcel costs a shop’s float, and what a shop, a hub or a driver is paid for each step. Network staff and that company’s own administrators set it.",
     steps: [
-      "Prices and places, then Rates & tax. Choose the company. Below the table of rates: “What a parcel costs, what each step pays, and what the road starts from”. Its boxes are what a parcel costs a shop’s float and what each step pays; under “What the road starts from.”, a vehicle’s rate per kilometre and a truck’s loading fee, where a vehicle’s owner names none; and in the Netherlands, under “Paid straight to the carrier, by Mollie.”, our fee on a payment by Mollie.",
+      "The companies, under Setup: open the company, then Rates & tax. Below the table of rates: “What a parcel costs, what each step pays, and what the road starts from”. Its boxes are what a parcel costs a shop’s float and what each step pays; under “What the road starts from.”, a vehicle’s rate per kilometre and a truck’s loading fee, where a vehicle’s owner names none; and in the Netherlands, under “Paid straight to the carrier, by Mollie.”, our fee on a payment by Mollie.",
       "Type a figure in the box of the amount you want to set, in that company’s currency. An empty box stands at the figure shown greyed in it, which is what every company starts from. Type 0 for a step the company pays nothing for.",
       "Read the line under the boxes before you save: what one parcel taken in at a counter brings in, and what sorting, shelving and handing it over pay out. When the second is more than the first it says so — “more than it brings in” — which nearly always means a figure is in the wrong box.",
       "Press Save. The change is listed under “What changed, and who changed it”, with your name and what the figure was before."
@@ -806,7 +828,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Where hubs are needed",
     summary: "A country’s zones on a map, coloured by how far their shops are from a hub or by their parcels; its hubs and how full they run; what the map suggests, each with its reason; and the hub list staff work through. It suggests; you decide. It never approves, moves or closes a hub.",
     steps: [
-      "Open Where hubs are needed, under Prices and places, and choose the country. Only staff who hold administration see it. It needs the country’s zones in force.",
+      "Open The companies, under Setup, open the country’s company, then Where hubs are needed. Only staff who hold administration see it. It needs the country’s zones in force.",
       "Switch between “Coverage” and “Demand”. The key under the map shows each colour and mark with its word beside it. Coverage: within reach of a hub, far (within twice that), or too far. Demand: the darker a zone, the more parcels in the last 30 days. Hover over a zone to read its own numbers and words; a hub that is down is a cross.",
       "Read the suggestions — “A hub is needed”, “An extra hub is needed”, “Too close”, “A gap on the road”, “A hub is a bottleneck” — each with its reason in figures.",
       "Under “How the hubs run”: the days full of the last 14, what each sorts a day, and the bags waiting for room.",
@@ -847,7 +869,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Zones: a country’s map of zones",
     summary: "A country’s company brings in its official areas once, groups them into zones in a draft, puts each zone in one of its price groups, and publishes the map from a date. Shops and hubs take the zone their pin lies in.",
     steps: [
-      "Open Zones, under Prices and places, and choose the “Country”. Only staff who hold administration see it.",
+      "Open The companies, under Setup, open the country’s company, then Zones. Only staff who hold administration see it.",
       "No zones yet? Under “Bring in your country’s areas”, choose the “Boundary file”, say “Where it comes from”, “Its licence” and the credit it asks for, and press “Bring them in”. Each area becomes a zone of its own in a draft. Where a first map is proposed, “Start from the proposed map” opens it as a draft instead.",
       "Under “Price groups”, name up to 8 groups in your own words and press “Save the groups”.",
       "On the map, tap areas to choose them, then “Move them” to a zone or “Make them a new zone”. Merge chosen zones into one, rename a zone, and put each in a group.",
@@ -869,7 +891,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Prices: a country’s price card",
     summary: "Each country chooses how parcels are priced: a fixed card, one price for each size anywhere, or by factors, a zones card. A card is drafted, made ready, and approved by a second person from a date at least the country’s notice ahead.",
     steps: [
-      "Open Prices, under Prices and places, and choose the country. Only staff who hold administration see it.",
+      "Open The companies, under Setup, open the country’s company, then Prices. Only staff who hold administration see it.",
       "Under “How parcels are priced here”, choose “A fixed card” or “By factors”, and press “Save”.",
       "Press “Start a fixed card” or “Start a zones card”. A zones card needs the country’s zones published first.",
       "Fill in the prices: for a fixed card, a price for each size; for a zones card, the bands, the prices by band and weight, “Charges for each end”, and “Weight, surcharges and rounding”. Press “Save the card”. “Try a price” shows what a parcel would cost on it.",
@@ -934,14 +956,14 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     apps: [
       "console"
     ],
-    title: "Money: payouts, money coming in, and the ledger",
+    title: "Money: a company’s payouts and money coming in, and the network’s ledger",
     summary: "What a company holds, what it owes, and paying the people it owes it to. Nothing on this screen moves money by itself: a run raises payouts, a second member of staff approves each to its rail, and only the rail’s answer changes the books.",
     steps: [
-      "Open Money and choose the company. Only staff who hold the money role see it.",
+      "Open The companies, under Setup, open the company, then Money. Only staff who hold the money role see it.",
       "Read the top first: “Cash held”, “Owed to everybody”, “Cover (held − owed)” and “Credit out with shops”.",
       "Payouts: the system raises a run every morning on the company’s own clock, and emails the money staff when it has payouts in it; or press “Run today’s payouts”. A run skips anybody the cover cannot carry, and says who and why.",
       "Each payout raised by one member of staff, or by the morning run, is approved by another with “Approve and send”. By M-Pesa its answer marks it paid or failed by itself; paid by hand, record it with “The rail paid it” or “The rail refused it”.",
-      "Under the payouts, a line counts the closed fleets still owed money; press “Show them”. Each shows its country, what it is owed in its own currency, and since when it closed. Press “Propose final settlement” and say why. A different member of staff who holds the money role presses “Approve and pay”; it is paid once, through the country’s payout rail, to the destination on record. Either may press “Decline”, with why.",
+      "The network’s ledger, under Money and figures, is no single company’s: every country’s money as it moves. Under it, a line counts the closed fleets still owed money; press “Show them”. Each shows its country, what it is owed in its own currency, and since when it closed. Press “Propose final settlement” and say why. A different member of staff who holds the money role presses “Approve and pay”; it is paid once, through the country’s payout rail, to the destination on record. Either may press “Decline”, with why.",
       "Under “Money coming in”: each top-up a shop or a store asked for, with the reference it quotes. Press “Confirm from a statement” and give the “Provider reference” and “What actually arrived”; or “Nobody paid it”, or “It came back”.",
       "Under “Money we cannot put a name to”: a payment with no reference, or one nobody waits on. Press “Say whose this is” and choose the shop.",
       "Under “Paybill payments M-Pesa has not confirmed”: look for each on the M-Pesa statement, and press “On the statement — credit it”, or “Not on the statement — refuse” with why."
@@ -1114,14 +1136,14 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     apps: [
       "console"
     ],
-    title: "A partner company’s money, on its Company record",
-    summary: "On a partner company’s Company record, staff read what it owes its shops, hubs and drivers, keep its payment account, look at checks on its figures, add its people to the Partner app, and pay what we owe it week by week.",
+    title: "A partner company’s money and its people",
+    summary: "On a partner company’s Money page, staff read what it owes its shops, hubs and drivers, keep its payment account, look at checks on its figures, and pay what we owe it week by week. Its people in the Partner app are on its People and sign-ins page.",
     steps: [
-      "Open Company record, under Setup, and choose the partner company.",
+      "Open The companies, under Setup, open the partner company, then Money.",
       "“What the partner owes”: what it owes in all, what it owes each shop, hub, courier and fleet, and every step, newest first. Read only: the partner pays.",
       "“Payment account”: enter the partner’s key under “The partner’s key at …” and press “Keep the key”. It is tried first, then kept sealed and never shown again. A live key pays real money only once a second member of staff presses “Switch it live”.",
       "“Checks on the figures”: findings of the fixed rules, every hour, and of the daily AI review, each with why in figures. Press “Looked at”, with what you found. “Review now” runs the AI review at once.",
-      "“People in the Partner app”: add a person by the number they sign in with and a name, and press “Add”. “Take out” removes one. The person taken out is told in their bell and by email that SeeBuyGet staff took them out, with the SeeBuyGet office of the partner’s country, never your name; the partner’s own administrators read in the same list who was taken out and when, said as “SeeBuyGet staff”.",
+      "“People in the Partner app”, on the company’s People and sign-ins page: add a person by the number they sign in with and a name, and press “Add”. “Take out” removes one. The person taken out is told in their bell and by email that SeeBuyGet staff took them out, with the SeeBuyGet office of the partner’s country, never your name; the partner’s own administrators read in the same list who was taken out and when, said as “SeeBuyGet staff”.",
       "“What we owe the partner, week by week”: once a week is over, pay it by bank transfer and press “Paid” with the transfer’s reference."
     ],
     notes: [
@@ -1140,7 +1162,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Who sends a country’s invoices",
     summary: "Each country’s company sends its stores and businesses a monthly invoice, and its fee invoices. The name they go out under and the VAT number on them are typed on that company’s Company record, under “Invoices”. A real invoice waits until they are there.",
     steps: [
-      "Open Company record, under Setup, and choose the country’s company.",
+      "Open The companies, under Setup, open the country’s company, then Company record.",
       "Open “Invoices”. It opens by itself while something is missing, and says what real invoices wait for and how many wait.",
       "Type the company’s VAT number under “VAT number” and press “Save the number”. It is the same number as Rates & tax › Tax: saved in either place, it is the one on every invoice.",
       "Type the name invoices go out under under “Trade name” and press “Save the name”. Left empty, the company’s legal name is used; when the two differ, the legal name is printed under it.",

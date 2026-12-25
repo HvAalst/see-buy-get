@@ -1835,3 +1835,49 @@
     margin-bottom: 8px;
   }
 }
+
+/* 2026-12-25 — ONE COMPANY'S OWN SIDEBAR. The way back to the companies stands apart from the company's pages: a line under
+   it, so it is never read as one of them. The company's name heads its pages; on a narrow screen, with no sidebar, the same
+   block is a strip over each of its pages. */
+.twr-railback {
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--bd-soft);
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.twr-railco {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 10px;
+}
+
+.twr-railco__name {
+  color: var(--navy);
+  font-size: var(--c-fs);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.twr-railco__sub {
+  color: var(--tx3);
+  font-size: var(--c-fs-sm);
+}
+
+.twr-railco .twr-caps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 0;
+}
+
+.twr-costrip {
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--bd-soft);
+}
+
+.twr-costrip .twr-railco {
+  padding-inline: 0;
+}

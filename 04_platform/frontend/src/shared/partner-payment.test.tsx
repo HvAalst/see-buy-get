@@ -113,9 +113,11 @@ describe('the fold, for our staff', () => {
     expect(renderToString(<PayoutsBody payouts={{ ...view, rows: [] }} t={tt} />)).not.toContain('Pay out now');
   });
 
-  it('sits on a partner’s own company record, its words in every language', () => {
-    const screen = readFileSync(join('src', 'apps/tower/screens/CompanyRecordScreen.tsx'), 'utf8');
-    expect(screen).toMatch(/kind === 'partner' && client && entityId \? <PartnerPaymentFold /);
+  it('sits on a partner’s own Money page, its words in every language', () => {
+    // 2026-12-25 — a partner's money is on its own "Money" page, and no longer in its record.
+    const screen = readFileSync(join('src', 'apps/tower/screens/MoneyScreen.tsx'), 'utf8');
+    expect(screen).toMatch(/\{company\.kind === 'partner' && client \? \(\s*<>\s*(?:<Partner\w+Fold [^\n]*\n\s*){3}<PartnerPaymentFold entityId=\{company\.entityId\} /);
+    expect(readFileSync(join('src', 'apps/tower/screens/CompanyRecordScreen.tsx'), 'utf8')).not.toMatch(/<PartnerPaymentFold/);
     const api = readFileSync(join('src', 'lib/sbg/personas/operator.ts'), 'utf8');
     expect(api).toMatch(/partnerPaymentAccount: \(entityId: string\) => sbg\.request\(\(c\) => c\.GET\('\/v1\/sbg\/entities\/\{entityId\}\/payment-account'/);
     expect(api).toMatch(/tryPartnerPayment: \(entityId: string, phone: string, amount: number\) =>\s*sbg\.request\(\(c\) => c\.POST\('\/v1\/sbg\/entities\/\{entityId\}\/payment-account\/try'/);

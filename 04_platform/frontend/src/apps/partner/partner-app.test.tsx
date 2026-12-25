@@ -352,7 +352,11 @@ describe('wired', () => {
   });
 
   it('on our staff’s page for the partner, and in every list of apps', () => {
-    expect(read('apps', 'tower', 'screens', 'CompanyRecordScreen.tsx')).toMatch(/<PartnerPeopleFold entityId=\{entityId\} load=\{\(id, ask\) => client\.api\.partnerMembers\(id, ask\)\} add=\{\(id, phone, name\) => client\.api\.invitePartnerMember\(id, phone, name\)\} remove=\{\(id, memberId\) => client\.api\.removePartnerMember\(id, memberId\)\} staff=\{reader === 'operator'\} \/>/);
+    // 2026-12-25 — the partner's people are on the company's "People and sign-ins" page, and no longer in its record.
+    const people = read('apps', 'tower', 'screens', 'CompanyPeopleScreen.tsx');
+    expect(people).toMatch(/\{company\.kind === 'partner' && client \? \(\s*<PartnerPeopleFold\s+entityId=\{company\.entityId\}\s+load=\{\(id, ask\) => client\.api\.partnerMembers\(id, ask\)\}\s+add=\{\(id, phone, name\) => client\.api\.invitePartnerMember\(id, phone, name\)\}\s+remove=\{\(id, memberId\) => client\.api\.removePartnerMember\(id, memberId\)\}\s+staff=\{staff\}\s+\/>/);
+    expect(people).toMatch(/const staff = state\.who\?\.mode === 'operator';/);
+    expect(read('apps', 'tower', 'screens', 'CompanyRecordScreen.tsx')).not.toMatch(/<PartnerPeopleFold/);
     expect(read('shared', 'ui', 'AppLauncher.tsx')).toMatch(/\{ id: 'partner', path: 'partner\/', name: 'launcher\.app\.partner' \}/);
     expect(read('apps', 'home', 'logic.ts')).toMatch(/\{ id: 'partner', key: 'glos-partner-did', href: '\/partner\/', icon: 'wallet' \}/);
     expect(readFileSync('Caddyfile', 'utf8')).toMatch(/@app path_regexp app \^\/\(driver\|agent\|send\|fleet\|mdp\|vendor\|business\|partner\|tv\)\//);
