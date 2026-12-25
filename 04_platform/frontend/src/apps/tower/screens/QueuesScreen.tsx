@@ -1081,6 +1081,13 @@ function BadgeIdMissesList({ state, actions, kept }: { state: TowerState; action
       <Listing rows={rows} words={(row) => [row.displayName, row.badgeId, row.fleetName, row.country, row.did, ...row.misses.places.map((p) => p.name)]}>
         {(shown) => (
           <table class="ctbl ctbl--stack">
+            <thead>
+              <tr>
+                <th scope="col">{t('tower.col.name')}</th>
+                <th scope="col">{t('tower.col.details')}</th>
+                <th scope="col">{t('tower.col.act')}</th>
+              </tr>
+            </thead>
             <tbody>
               {shown.map((row) => (
                 <BadgeIdMissRowView key={row.did} row={row} state={state} actions={actions} kept={kept} />
@@ -1112,11 +1119,16 @@ function BadgeIdMissRowView({ row, state, actions, kept }: { row: BadgeIdMissRow
     <>
       <tr>
         <td>
+          <span class="ctbl__lbl">{t('tower.col.name')}</span>
           <div class="ctbl__strong">{row.displayName}</div>
           <div class="ctbl__sub">{[row.badgeId, row.fleetName, row.country ? countryNameOf(row.country, state.catalogue) : ''].filter(Boolean).join(' · ')}</div>
         </td>
-        <td class="ctbl__sub">{t('tower.badgePhotos.idMisses.count', { count: row.misses.count, date: stampDay(row.misses.since) })}</td>
+        <td class="ctbl__sub">
+          <span class="ctbl__lbl">{t('tower.col.details')}</span>
+          {t('tower.badgePhotos.idMisses.count', { count: row.misses.count, date: stampDay(row.misses.since) })}
+        </td>
         <td>
+          <span class="ctbl__lbl">{t('tower.col.act')}</span>
           <span class="twr-clear__act">
             {/* 2026-12-06 — the owner: "fix as recommended", the third: a badge that may be in the wrong hands stops at once. */}
             <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-expanded={act === 'newCode'} onClick={() => choose('newCode')}>
@@ -1241,6 +1253,13 @@ function BadgeIdMissCountersList({ state, actions, kept }: { state: TowerState; 
       <Listing rows={rows} words={(row) => [row.name, row.did, row.country, row.country ? countryNameOf(row.country, state.catalogue) : undefined]}>
         {(shown) => (
           <table class="ctbl ctbl--stack">
+            <thead>
+              <tr>
+                <th scope="col">{t('tower.col.name')}</th>
+                <th scope="col">{t('tower.col.details')}</th>
+                <th scope="col">{t('tower.col.act')}</th>
+              </tr>
+            </thead>
             <tbody>
               {shown.map((row) => (
                 <BadgeIdMissCounterRowView key={row.did} row={row} state={state} actions={actions} kept={kept} />
@@ -1270,15 +1289,18 @@ function BadgeIdMissCounterRowView({ row, state, actions, kept }: { row: BadgeId
     <>
       <tr>
         <td>
+          <span class="ctbl__lbl">{t('tower.col.name')}</span>
           <div class="ctbl__strong">{name}</div>
           {sub ? <div class="ctbl__sub">{sub}</div> : null}
         </td>
         <td class="ctbl__sub">
+          <span class="ctbl__lbl">{t('tower.col.details')}</span>
           {t('tower.badgePhotos.idMissCounters.drivers', { count: row.drivers, date: stampDay(row.since) })}
           {/* 2026-12-06 — of how many drivers checked there that day (the owner: "fix all as recommended", the third). */}
           {row.share ? <div>{t('tower.badgePhotos.idMissCounters.share', { missed: row.share.missed, checked: row.share.checked })}</div> : null}
         </td>
         <td>
+          <span class="ctbl__lbl">{t('tower.col.act')}</span>
           <span class="twr-clear__act">
             <button
               type="button"
@@ -1669,6 +1691,12 @@ function CounterFind({ state, actions, kept }: { state: TowerState; actions: Tow
       {found?.items.length ? (
         <>
           <table class="ctbl ctbl--stack">
+            <thead>
+              <tr>
+                <th scope="col">{t('tower.col.name')}</th>
+                <th scope="col">{t('tower.col.details')}</th>
+              </tr>
+            </thead>
             <tbody>
               {/* Keyed by what its History reads: a new count or a new latest day closes an open History, so what it read is
                   never left beside a newer count; a page read again that changed neither leaves it open (the second review). */}
@@ -1699,11 +1727,13 @@ function CounterFoundRowView({ row, state, actions }: { row: CounterFoundRow; st
     <>
       <tr>
         <td>
+          <span class="ctbl__lbl">{t('tower.col.name')}</span>
           <div class="ctbl__strong">{row.name}</div>
           {row.formerly ? <div class="ctbl__sub">{t('shop.formerly', { name: row.formerly })}</div> : null}
           <div class="ctbl__sub">{sub}</div>
         </td>
         <td class="ctbl__sub">
+          <span class="ctbl__lbl">{t('tower.col.details')}</span>
           {lastAt
             ? t('tower.badgePhotos.counterFind.steps', { count: row.steps, date: stampDay(lastAt) })
             : t('tower.badgePhotos.counterFind.nothing')}
@@ -1738,6 +1768,12 @@ function BadgeStoppedList({ state, actions, kept }: { state: TowerState; actions
       <Listing rows={rows} words={(row) => [row.displayName, row.badgeId, row.fleetName, row.country, row.did, row.stopped.reason, row.stopped.by]}>
         {(shown) => (
           <table class="ctbl ctbl--stack">
+            <thead>
+              <tr>
+                <th scope="col">{t('tower.col.name')}</th>
+                <th scope="col">{t('tower.col.since')}</th>
+              </tr>
+            </thead>
             <tbody>
               {shown.map((row) => (
                 <BadgeStoppedRowView key={row.did} row={row} state={state} actions={actions} kept={kept} />
@@ -1756,10 +1792,14 @@ function BadgeStoppedRowView({ row, state, actions, kept }: { row: BadgeStoppedR
     <>
       <tr>
         <td>
+          <span class="ctbl__lbl">{t('tower.col.name')}</span>
           <div class="ctbl__strong">{row.displayName}</div>
           <div class="ctbl__sub">{[row.badgeId, row.fleetName, row.country ? countryNameOf(row.country, state.catalogue) : ''].filter(Boolean).join(' · ')}</div>
         </td>
-        <td class="ctbl__sub">{t('tower.badgePhotos.stop.since', { date: stampDay(row.stopped.at) })}</td>
+        <td class="ctbl__sub">
+          <span class="ctbl__lbl">{t('tower.col.since')}</span>
+          {t('tower.badgePhotos.stop.since', { date: stampDay(row.stopped.at) })}
+        </td>
       </tr>
       <tr class="ctbl__editor">
         <td colSpan={2}>
@@ -1899,6 +1939,13 @@ function BadgeDisputesList({ state, actions, kept }: { state: TowerState; action
       <Listing rows={rows} words={(row) => [row.displayName, row.badgeId, row.fleetName, row.country, row.did]}>
         {(shown) => (
           <table class="ctbl ctbl--stack">
+            <thead>
+              <tr>
+                <th scope="col">{t('tower.col.name')}</th>
+                <th scope="col">{t('tower.col.details')}</th>
+                <th scope="col">{t('tower.col.act')}</th>
+              </tr>
+            </thead>
             <tbody>
               {shown.map((row) => (
                 <BadgeDisputeRowView key={row.did} row={row} state={state} actions={actions} kept={kept} />
@@ -1926,11 +1973,16 @@ function BadgeDisputeRowView({ row, state, actions, kept }: { row: BadgeDisputeR
     <>
       <tr>
         <td>
+          <span class="ctbl__lbl">{t('tower.col.name')}</span>
           <div class="ctbl__strong">{row.displayName}</div>
           <div class="ctbl__sub">{[row.badgeId, row.fleetName, row.country ? countryNameOf(row.country, state.catalogue) : ''].filter(Boolean).join(' · ')}</div>
         </td>
-        <td class="ctbl__sub">{t('tower.badgePhotos.disputedOn', { date: stampDay(row.disputed.saidAt) })}</td>
+        <td class="ctbl__sub">
+          <span class="ctbl__lbl">{t('tower.col.details')}</span>
+          {t('tower.badgePhotos.disputedOn', { date: stampDay(row.disputed.saidAt) })}
+        </td>
         <td>
+          <span class="ctbl__lbl">{t('tower.col.act')}</span>
           <span class="twr-clear__act">
             <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-expanded={act === 'back'} onClick={() => choose('back')}>
               {t('tower.badgePhotos.putBackAsk')}

@@ -10,8 +10,10 @@ import { describe, expect, it } from 'vitest';
  * shops list the screenshot showed three columns of six before the rest vanished past the edge. Nothing in
  * the build refuses it, so it kept being written.
  *
- * TWO RULES, and each is a class of defect that fails in silence:
+ * THREE RULES, and each is a class of defect that fails in silence:
  *
+ *   HEADED a table has a heading over each column (2026-12-25, the console follows ISO 9241-125): nineteen tables had none,
+ *          and a reader could not tell what a column was.
  *   WIDE   a table of four or more columns must stack (ctbl--stack) or carry a written reason below.
  *   BARE   a stacked table hides its header, so its row must label its cells with real ctbl__lbl spans —
  *          otherwise a stacked row reads "1326 / 43 days / DEL…" with nothing saying which is which.
@@ -42,7 +44,8 @@ interface TableFound {
 
 function tablesIn(file: string, src: string): TableFound[] {
   const out: TableFound[] = [];
-  for (const m of src.matchAll(/<table class="([^"]*)">([\s\S]*?)<\/table>/g)) {
+  // A table with an attribute beside its class (an id a link goes to) is a table too.
+  for (const m of src.matchAll(/<table class="([^"]*)"[^>]*>([\s\S]*?)<\/table>/g)) {
     const [, cls, body] = m;
     const thead = body.match(/<thead>([\s\S]*?)<\/thead>/)?.[1] ?? '';
     const heads = [...thead.matchAll(/<th\b[^>]*?\/>|<th\b[^>]*>([\s\S]*?)<\/th>/g)];
@@ -71,6 +74,12 @@ describe('console tables at phone width', () => {
     expect(found.some((t) => t.file === 'NetworkScreen.tsx' && t.stacked)).toBe(true);
   });
 
+  it('2026-12-25 — have a heading over every column: no table without one', () => {
+    // A table drawn by <Queue> has its headings by construction (queue.test.tsx); these are the ones written by hand.
+    const bare = found.filter((t) => t.columns === 0).map((t) => t.file);
+    expect(bare).toEqual([]);
+  });
+
   it('stack every table of four or more columns, or say why not', () => {
     const offenders = found
       .filter((t) => t.columns >= 4 && !t.stacked && !EXEMPT[`${t.file}|${t.firstHeader}`])
@@ -79,10 +88,8 @@ describe('console tables at phone width', () => {
   });
 
   it('label the cells of every stacked table, because the header is hidden', () => {
-    // Only where there IS a header to hide. A headerless table (the required-papers list) has cells that
-    // describe themselves — a paper's name, its state, its controls — and stacking it hides nothing; this
-    // test found it on its first run and it was right to ask, but the answer is that nothing is missing.
-    const bare = found.filter((t) => t.stacked && t.columns > 0 && !t.labelled).map((t) => `${t.file} (first "${t.firstHeader}")`);
+    // Every table has a header now (the rule above), so every stacked table is asked.
+    const bare = found.filter((t) => t.stacked && !t.labelled).map((t) => `${t.file} (first "${t.firstHeader}")`);
     expect(bare).toEqual([]);
   });
 

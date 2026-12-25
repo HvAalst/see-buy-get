@@ -3,7 +3,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
-import { Moments } from '../Queue';
+import { Moments, Queue } from '../Queue';
 import { decidedHint, newCountryFold } from '../folds';
 import { useT, readerLocale } from '../../../shared/i18n';
 import {
@@ -342,26 +342,24 @@ export function PresenceScreen({ state, actions, askedCountry, onAskedCountrySee
           and who is waiting for a country, stay open above — folding work hides it. */}
       {decided.length ? (
         <ConsoleFold title={t('tower.presence.decidedTitle')} hint={decidedHint(decided, state.catalogue, t)}>
-          <table class="ctbl">
-            <tbody>
-              {decided.map((p) => (
-                <tr key={p.proposalId}>
-                  <td>
-                    <div class="ctbl__strong">{countryNameOf(p.jurisdiction, state.catalogue)}</div>
-                    <div class="ctbl__sub">{t(LEVEL_LABEL[p.level])}</div>
-                  </td>
-                  <td class="ctbl__sub">{t('tower.presence.proposal.by', { who: p.proposedBy, when: when(p.proposedAt), expires: when(p.expiresAt) })}</td>
-                  <td class="ctbl__sub">
-                    {p.status === 'approved'
-                      ? t('tower.presence.status.approved', { who: p.decidedBy ?? '' })
-                      : p.status === 'declined'
-                        ? t('tower.presence.status.declined', { who: p.decidedBy ?? '', reason: p.reason ?? '' })
-                        : t('tower.presence.status.expired')}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Queue
+            rows={decided}
+            rowKey={(p) => p.proposalId}
+            cols={[
+              { head: t('tower.presence.col.country'), lead: true, cell: (p) => countryNameOf(p.jurisdiction, state.catalogue), sub: (p) => t(LEVEL_LABEL[p.level]) },
+              { head: t('tower.col.details'), words: true, cell: (p) => t('tower.presence.proposal.by', { who: p.proposedBy, when: when(p.proposedAt), expires: when(p.expiresAt) }) },
+              {
+                head: t('tower.presence.col.decided'),
+                words: true,
+                cell: (p) =>
+                  p.status === 'approved'
+                    ? t('tower.presence.status.approved', { who: p.decidedBy ?? '' })
+                    : p.status === 'declined'
+                      ? t('tower.presence.status.declined', { who: p.decidedBy ?? '', reason: p.reason ?? '' })
+                      : t('tower.presence.status.expired'),
+              },
+            ]}
+          />
         </ConsoleFold>
       ) : null}
     </>
@@ -389,7 +387,16 @@ function Waiting({ state, actions }: { state: TowerState; actions: TowerActions 
       {pending.length === 0 ? (
         <p class="cons__empty">{t('tower.presence.waitingNone')}</p>
       ) : (
-        <table class="ctbl">
+        <table class="ctbl ctbl--stack">
+          <thead>
+            <tr>
+              <th scope="col">{t('tower.presence.col.country')}</th>
+              <th scope="col">{t('tower.col.details')}</th>
+              <th scope="col" class="ctbl__num">
+                {t('tower.col.act')}
+              </th>
+            </tr>
+          </thead>
           <tbody>
             {pending.map((p) => (
               <ProposalView key={p.proposalId} proposal={p} state={state} actions={actions} />
@@ -411,10 +418,12 @@ function ProposalView({ proposal, state, actions }: { proposal: PresenceProposal
   return (
     <tr>
       <td>
+        <span class="ctbl__lbl">{t('tower.presence.col.country')}</span>
         <div class="ctbl__strong">{countryNameOf(proposal.jurisdiction, state.catalogue)}</div>
         <div class="ctbl__sub">{proposal.jurisdiction}</div>
       </td>
       <td>
+        <span class="ctbl__lbl">{t('tower.col.details')}</span>
         <div>
           {proposal.gains.length || !proposal.opensToPublic
             ? t('tower.presence.proposal.line', { level: t(LEVEL_LABEL[proposal.level]), gains: proposal.gains.map((c) => t(CAPABILITY_LABEL[c])).join(', ') })
@@ -436,6 +445,7 @@ function ProposalView({ proposal, state, actions }: { proposal: PresenceProposal
         ) : null}
       </td>
       <td class="ctbl__num">
+        <span class="ctbl__lbl">{t('tower.col.act')}</span>
         {declining ? (
           <span class="twr-panelend">
             <input class="cinput" value={reason} placeholder={t('tower.presence.declineReason')} aria-label={t('tower.presence.declineReason')} onInput={(e) => setReason(e.currentTarget.value)} />
@@ -836,7 +846,16 @@ function CountryTickList({ row, state, actions }: { row: PresenceRow; state: Tow
                   <p class="chint">{t('tower.checklist.ownHint', { country })}</p>
                 </>
               ) : null}
-              <table class="ctbl">
+              <table class="ctbl ctbl--stack">
+                <thead>
+                  <tr>
+                    <th scope="col">{t('tower.col.what')}</th>
+                    <th scope="col">{t('tower.col.details')}</th>
+                    <th scope="col" class="ctbl__num">
+                      {t('tower.col.act')}
+                    </th>
+                  </tr>
+                </thead>
                 <tbody>
                   {views.map((view) => (
                     <TickRow
@@ -929,10 +948,12 @@ function TickRow(props: {
   return (
     <tr>
       <td>
+        <span class="ctbl__lbl">{t('tower.col.what')}</span>
         <div class="ctbl__strong">{t(ITEM_LABEL[view.item])}</div>
         <span class={`ctag ${STATE_TAG[view.state]}`}>{t(STATE_LABEL[view.state])}</span>
       </td>
       <td class="ctbl__sub">
+        <span class="ctbl__lbl">{t('tower.col.details')}</span>
         {view.current ? (
           <>
             <div>{answerLine(view.item, view.current.value, t)}</div>
@@ -982,6 +1003,7 @@ function TickRow(props: {
         ) : null}
       </td>
       <td class="ctbl__num">
+        <span class="ctbl__lbl">{t('tower.col.act')}</span>
         <span class="twr-panelend">
           {editing ? (
             <>
@@ -1483,32 +1505,38 @@ function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state
       ) : list.testers.length === 0 ? (
         <p class="chint">{t('tower.presence.testers.none')}</p>
       ) : (
-        <table class="ctbl">
-          <tbody>
-            {list.testers.map((tester) => (
-              <tr key={tester.phoneHash}>
-                <td>
-                  <div class="ctbl__strong">{tester.name}</div>
-                  <div class="ctbl__sub">{t('tower.presence.testers.line', { ending: tester.ending, role: t(TESTER_ROLE_LABEL[tester.role]) })}</div>
-                  {tester.codeUntil ? (
-                    <div class="ctbl__sub" data-code-waits>
-                      {t('tower.presence.testers.codeWaits', { when: when(tester.codeUntil) })}
-                    </div>
-                  ) : null}
-                </td>
-                <td class="ctbl__sub">{t('tower.presence.testers.added', { who: tester.addedBy, when: when(tester.addedAt) })}</td>
-                <td class="ctbl__num">
+        <Queue
+          rows={list.testers}
+          rowKey={(tester) => tester.phoneHash}
+          cols={[
+            {
+              head: t('tower.col.name'),
+              lead: true,
+              cell: (tester) => tester.name,
+              sub: (tester) => (
+                <>
+                  <div>{t('tower.presence.testers.line', { ending: tester.ending, role: t(TESTER_ROLE_LABEL[tester.role]) })}</div>
+                  {tester.codeUntil ? <div data-code-waits>{t('tower.presence.testers.codeWaits', { when: when(tester.codeUntil) })}</div> : null}
+                </>
+              ),
+            },
+            { head: t('tower.col.details'), words: true, cell: (tester) => t('tower.presence.testers.added', { who: tester.addedBy, when: when(tester.addedAt) }) },
+            {
+              head: t('tower.col.act'),
+              num: true,
+              cell: (tester) => (
+                <>
                   <button type="button" class="cbtn cbtn--ghost cbtn--sm" data-make-code disabled={busy} onClick={() => void makeCode(tester.phoneHash, tester.name)}>
                     {t(tester.codeUntil ? 'tower.presence.testers.codeAgain' : 'tower.presence.testers.codeMake')}
                   </button>{' '}
                   <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void remove(tester.phoneHash)}>
                     {t('tower.presence.testers.remove')}
                   </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </>
+              ),
+            },
+          ]}
+        />
       )}
       {shown ? (
         <div class="twr-presedit__effect" data-tester-code>

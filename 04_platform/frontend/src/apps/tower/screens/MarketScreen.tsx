@@ -2,6 +2,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { Icon, PlaceMap, type PlaceMapLine, refusalSentence } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
+import { Facts } from '../Queue';
 import { useT, readerLocale } from '../../../shared/i18n';
 import {
   MOOD_LABEL,
@@ -155,45 +156,33 @@ export function MarketScreen({ actions }: { actions: TowerActions }) {
           <>
             {/* The one sentence a thin window is entitled to: the numbers, and a warning not to read a trend. */}
             {thinWindow(series.totals) ? <p class="cons__caveat">{t('tower.market.thinWindow')}</p> : null}
-            <table class="ctbl">
-              <tbody>
-                <tr>
-                  <td class="ctbl__strong">{t('tower.market.asked')}</td>
-                  <td>{t('tower.market.loadsKm', { loads: series.totals.offeredLoads, km: Math.round(series.totals.offeredKm).toLocaleString(readerLocale()) })}</td>
-                </tr>
-                {/* THE THREE OUTCOMES OF WHAT WAS ASKED FOR, and they add up to it exactly. `movedLoads`
-                    used to sit in this block and cannot: it counts loads claimed in the window whenever they
-                    were posted, so the three numbers under "asked for" came to more than it. */}
-                <tr>
-                  <td class="ctbl__strong">{t('tower.market.met')}</td>
-                  <td>
+            {/* THE THREE OUTCOMES OF WHAT WAS ASKED FOR, and they add up to it exactly. `movedLoads`
+                used to sit in this block and cannot: it counts loads claimed in the window whenever they
+                were posted, so the three numbers under "asked for" came to more than it. The "moved" line
+                is the OTHER question, kept below the partition and labelled as a different count. */}
+            <Facts
+              rows={[
+                [t('tower.market.asked'), t('tower.market.loadsKm', { loads: series.totals.offeredLoads, km: Math.round(series.totals.offeredKm).toLocaleString(readerLocale()) })],
+                [
+                  t('tower.market.met'),
+                  <>
                     {t('tower.market.loads', { n: series.totals.metLoads })}
                     {/* Suppressed entirely when nothing was asked for: 0% would blame the fleet for a question nobody put. */}
                     {met == null ? null : <span class="ctag ctag--quiet">{t('tower.market.takeUp', { pct: met })}</span>}
-                  </td>
-                </tr>
-                <tr>
-                  <td class="ctbl__strong">{t('tower.market.unmet')}</td>
-                  <td>{t('tower.market.loadsKm', { loads: series.totals.unmetLoads, km: Math.round(series.totals.unmetKm).toLocaleString(readerLocale()) })}</td>
-                </tr>
-                <tr>
-                  <td class="ctbl__strong">{t('tower.market.withdrawn')}</td>
-                  <td class="ctbl__sub">{t('tower.market.withdrawnBody', { n: series.totals.cancelledLoads })}</td>
-                </tr>
-                {/* …and the OTHER question, kept below the partition and labelled as a different count. */}
-                <tr>
-                  <td class="ctbl__strong">{t('tower.market.moved')}</td>
-                  <td>
+                  </>,
+                ],
+                [t('tower.market.unmet'), t('tower.market.loadsKm', { loads: series.totals.unmetLoads, km: Math.round(series.totals.unmetKm).toLocaleString(readerLocale()) })],
+                [t('tower.market.withdrawn'), t('tower.market.withdrawnBody', { n: series.totals.cancelledLoads })],
+                [
+                  t('tower.market.moved'),
+                  <>
                     {t('tower.market.loadsKm', { loads: series.totals.movedLoads, km: Math.round(series.totals.movedKm).toLocaleString(readerLocale()) })}
                     <div class="ctbl__sub">{t('tower.market.movedHint')}</div>
-                  </td>
-                </tr>
-                <tr>
-                  <td class="ctbl__strong">{t('tower.market.deadhead')}</td>
-                  <td class="ctbl__sub">{t('tower.market.deadheadBody', { km: Math.round(series.totals.deadheadKm).toLocaleString(readerLocale()) })}</td>
-                </tr>
-              </tbody>
-            </table>
+                  </>,
+                ],
+                [t('tower.market.deadhead'), t('tower.market.deadheadBody', { km: Math.round(series.totals.deadheadKm).toLocaleString(readerLocale()) })],
+              ]}
+            />
           </>
         )}
       </section>

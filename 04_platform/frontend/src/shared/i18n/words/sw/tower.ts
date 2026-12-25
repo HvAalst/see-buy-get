@@ -2132,6 +2132,7 @@ export const words: Record<string, string> = {
   "tower.langs.noticesLede": "Taarifa, barua pepe na kukataliwa huandikwa na seva: kwenye kengele, kwenye simu, kwenye kila barua pepe, na kwenye kile programu inachoambiwa jambo linapokataliwa. Maneno ya nchi yako yanawafikia wasomaji wake kuanzia ujumbe unaofuata wanaoupata. Kifungu huhifadhiwa tu kikibaki na kila nafasi ya Kiingereza.",
   "tower.langs.pickCountry": "Chagua nchi ambayo maneno yake unayahakiki: nchi unayofanya kazi ndani yake.",
   "tower.langs.filter": "Maneno gani",
+  "tower.langs.col.phrase": "Maneno",
   "tower.langs.f.all": "Yote · {n}",
   "tower.langs.f.open": "Hayajahakikiwa · {n}",
   "tower.langs.f.reviewed": "Yamehakikiwa · {n}",

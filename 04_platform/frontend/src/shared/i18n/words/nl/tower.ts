@@ -2132,6 +2132,7 @@ export const words: Record<string, string> = {
   "tower.langs.noticesLede": "Meldingen, e-mails en weigeringen worden door de server geschreven: in de bel, op de telefoon, in elke e-mail en in wat een app te horen krijgt als iets wordt geweigerd. De woorden van jouw land bereiken de lezers daar vanaf de volgende die ze krijgen. Een zin wordt alleen bewaard als elke plek uit het Engels erin blijft.",
   "tower.langs.pickCountry": "Kies het land waarvan je de woorden beoordeelt: een waarin je werkt.",
   "tower.langs.filter": "Welke zinnen",
+  "tower.langs.col.phrase": "Zin",
   "tower.langs.f.all": "Alle · {n}",
   "tower.langs.f.open": "Niet beoordeeld · {n}",
   "tower.langs.f.reviewed": "Beoordeeld · {n}",

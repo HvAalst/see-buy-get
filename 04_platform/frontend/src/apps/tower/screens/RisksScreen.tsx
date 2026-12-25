@@ -39,6 +39,13 @@ export function RisksScreen({ state, actions }: { state: TowerState; actions: To
           </div>
           <p class="cons__lede">{t('tower.risks.proposedLede')}</p>
           <table class="ctbl ctbl--stack">
+            <thead>
+              <tr>
+                <th scope="col">{t('tower.col.name')}</th>
+                <th scope="col">{t('tower.col.details')}</th>
+                <th scope="col">{t('tower.col.act')}</th>
+              </tr>
+            </thead>
             <tbody>
               {v.proposals.map((p) => (
                 <ProposalRow key={p.proposalId} p={p} state={state} actions={actions} />
@@ -63,15 +70,18 @@ function ProposalRow({ p, state, actions }: { p: RiskProposalRow; state: TowerSt
     <>
       <tr>
         <td>
+          <span class="ctbl__lbl">{t('tower.col.name')}</span>
           <div class="ctbl__strong">{p.name}</div>
           <div class="ctbl__sub">{t(p.subject === 'hub' ? 'tower.risks.hub' : 'tower.risks.corridor')}</div>
         </td>
         <td class="ctbl__sub">
+          <span class="ctbl__lbl">{t('tower.col.details')}</span>
           {t('tower.risks.raise', { threat: t(THREAT_KEY[p.threat]), from: p.from ? t(LEVEL_KEY[p.from]) : t('tower.risks.unrated'), to: t(LEVEL_KEY[p.to]) })}
           <div>{p.because}</div>
           <div>{stampDay(p.at)}</div>
         </td>
         <td>
+          <span class="ctbl__lbl">{t('tower.col.act')}</span>
           <span class="twr-clear__act">
             <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => void actions.decideRisk(p.proposalId, true)}>
               {t('tower.risks.accept', { to: t(LEVEL_KEY[p.to]) })}

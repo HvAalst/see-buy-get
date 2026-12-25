@@ -576,7 +576,15 @@ function PaperBoundEditor({
       {items.length === 0 ? (
         <p class="cons__empty">{t('tower.company.none')}</p>
       ) : (
-        <table class="ctbl">
+        <table class="ctbl ctbl--stack">
+          <thead>
+            <tr>
+              <th scope="col">{t('tower.col.paper')}</th>
+              <th scope="col" class="ctbl__num">
+                {t('tower.col.act')}
+              </th>
+            </tr>
+          </thead>
           <tbody>
             {items.map((item) => {
               const line = itemLine(section, item, t);
@@ -584,11 +592,13 @@ function PaperBoundEditor({
               return (
                 <tr key={reference(item)}>
                   <td>
+                    <span class="ctbl__lbl">{t('tower.col.paper')}</span>
                     <div class="ctbl__strong">{line.title}</div>
                     <div class="ctbl__sub">{line.detail}</div>
                     {caps ? <div class="ctbl__sub">{t('tower.company.declare.permits', { caps })}</div> : null}
                   </td>
                   <td class="ctbl__num">
+                    <span class="ctbl__lbl">{t('tower.col.act')}</span>
                     {removing === reference(item) ? (
                       <span class="twr-panelend">
                         <span class="ctbl__sub">{t('tower.company.declare.takeOffSure', { what: reference(item) })}</span>
@@ -812,7 +822,17 @@ function Documents({
       {view.documents.length === 0 ? (
         <p class="cons__empty">{t('tower.company.none')}</p>
       ) : (
-        <table class="ctbl">
+        <table class="ctbl ctbl--stack">
+          <thead>
+            <tr>
+              <th scope="col">{t('tower.col.paper')}</th>
+              <th scope="col">{t('tower.col.details')}</th>
+              <th scope="col">{t('tower.col.state')}</th>
+              <th scope="col" class="ctbl__num">
+                {t('tower.col.act')}
+              </th>
+            </tr>
+          </thead>
           <tbody>
             {view.documents.map((d) => (
               <DocumentRow
@@ -991,6 +1011,7 @@ export function DocumentRow({
     <>
     <tr class={d.status === 'superseded' ? 'is-quiet' : undefined}>
       <td>
+        <span class="ctbl__lbl">{t('tower.col.paper')}</span>
         <div class="ctbl__strong">{d.title}</div>
         <div class="ctbl__sub">
           {t(DOCUMENT_LABEL[d.kind])}
@@ -1015,15 +1036,18 @@ export function DocumentRow({
         ) : null}
       </td>
       <td class="ctbl__sub">
+        <span class="ctbl__lbl">{t('tower.col.details')}</span>
         <div>
           <code>{t('tower.company.doc.fingerprint', { fp: shortFingerprint(d.fingerprint) })}</code>
         </div>
         <div>{t('tower.company.doc.by', { who: quoteWho(d.uploadedBy, d.uploadedByStaff, t), when: when(d.uploadedAt) })}</div>
       </td>
       <td>
+        <span class="ctbl__lbl">{t('tower.col.state')}</span>
         <span class={`ctag ${d.status === 'verified' || d.status === 'declared' ? 'ctag--ok' : d.status === 'rejected' || d.status === 'struck' ? 'ctag--warn' : d.status === 'superseded' ? 'ctag--quiet' : 'ctag--info'}`}>{status}</span>
       </td>
       <td class="ctbl__num">
+        {d.fileDeletedAt || opens || (asked && reader === 'company') || reportable || (canVerify && d.status === 'awaiting_verification') ? <span class="ctbl__lbl">{t('tower.col.act')}</span> : null}
         <span class="twr-panelend">
           {d.fileDeletedAt ? (
             <span class="chint">{t(d.kind === 'representative_id' ? 'tower.company.doc.deleted' : 'tower.company.doc.deletedRefused', { date: d.fileDeletedAt.slice(0, 10) })}</span>
@@ -1195,12 +1219,24 @@ export function Changes({ view }: { view: CompanyRecordView }) {
     <ConsoleFold title={t('tower.company.s.changes')} hint={changesHint(view.changes, when, t)}>
       <Listing rows={view.changes} words={(c) => [quoteWho(c.by, c.byStaff, t), c.what, c.to, when(c.at)]}>
         {(shown) => (
-      <table class="ctbl">
+      <table class="ctbl ctbl--stack">
+        <thead>
+          <tr>
+            <th scope="col">{t('tower.col.byWhom')}</th>
+            <th scope="col">{t('tower.col.what')}</th>
+          </tr>
+        </thead>
         <tbody>
           {shown.map((c, i) => (
             <tr key={i}>
-              <td class="ctbl__sub">{t('tower.company.change.by', { who: quoteWho(c.by, c.byStaff, t), when: when(c.at) })}</td>
-              <td>{t('tower.company.change.line', { what: c.what, to: c.to })}</td>
+              <td class="ctbl__sub">
+                <span class="ctbl__lbl">{t('tower.col.byWhom')}</span>
+                {t('tower.company.change.by', { who: quoteWho(c.by, c.byStaff, t), when: when(c.at) })}
+              </td>
+              <td>
+                <span class="ctbl__lbl">{t('tower.col.what')}</span>
+                {t('tower.company.change.line', { what: c.what, to: c.to })}
+              </td>
             </tr>
           ))}
         </tbody>

@@ -862,6 +862,13 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
               <p class="cons__empty">{detail.agentEntityId ? t('tower.imports.requiredNone') : t('tower.imports.requiredNoAgent')}</p>
             ) : (
               <table class="ctbl ctbl--stack">
+                <thead>
+                  <tr>
+                    <th scope="col">{t('tower.col.paper')}</th>
+                    <th scope="col">{t('tower.col.state')}</th>
+                    <th scope="col">{t('tower.col.act')}</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {[...outstanding(detail), ...detail.required.filter((r) => !outstanding(detail).includes(r))].map((paper) => (
                     <PaperRow
@@ -2234,12 +2241,14 @@ function PaperRow({
   return (
     <tr>
       <td>
+        <span class="ctbl__lbl">{t('tower.col.paper')}</span>
         <div class="ctbl__strong">{paper.label}</div>
         {paper.copies ? <div class="chint">{t('tower.imports.copies', { n: paper.copies })}</div> : null}
         {paper.note ? <div class="chint">{paper.note}</div> : null}
         <div class="chint">{t('tower.imports.by', { who: quoteWho(paper.addedBy, paper.addedByStaff, t) })}</div>
       </td>
       <td>
+        <span class="ctbl__lbl">{t('tower.col.state')}</span>
         <span class={`ctag ${tone === 'ok' ? 'ctag--ok' : tone === 'bad' ? 'ctag--danger' : tone === 'warn' ? 'ctag--warn' : 'ctag--quiet'}`}>{t(`tower.imports.state.${paper.state}` as never)}</span>
         {/* THE PAPER ITSELF, where the judgement is made. An agent was being asked to accept or reject
             a document on the strength of its title and eight characters of fingerprint. */}
@@ -2261,6 +2270,7 @@ function PaperRow({
           `display` on a `<td>` collapses the row into one anonymous cell, which this table has been
           bitten by before and the stylesheet guard now refuses. */}
       <td>
+        {detail.youAre === 'importer' || (detail.youAre === 'agent' && paper.documentId) ? <span class="ctbl__lbl">{t('tower.col.act')}</span> : null}
         {detail.youAre === 'importer' ? (
           <div class="twr-panelend">
             {/* An empty dropdown is not a choice, it is a dead end wearing a control's clothes. Where

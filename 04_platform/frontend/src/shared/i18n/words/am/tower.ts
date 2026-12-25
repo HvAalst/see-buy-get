@@ -2132,6 +2132,7 @@ export const words: Record<string, string> = {
   "tower.langs.noticesLede": "ማሳወቂያዎች፣ ኢሜይሎችና ውድቅ የማድረጊያ መልዕክቶች በአገልጋዩ ይጻፋሉ፦ በደወሉ፣ በስልኩ፣ በእያንዳንዱ ኢሜይል፣ እንዲሁም አንድ ነገር ውድቅ ሲደረግ መተግበሪያው በሚነገረው። የአገርዎ ቃላት ለአንባቢዎቹ ከሚቀበሉት ቀጣዩ ጀምሮ ይደርሳሉ። አንድ ሐረግ የሚቀመጠው የእንግሊዝኛውን እያንዳንዱን ቦታ ከያዘ ብቻ ነው።",
   "tower.langs.pickCountry": "ቃላቱን የሚገመግሙበትን አገር ይምረጡ፦ የሚሠሩበትን አንድ አገር።",
   "tower.langs.filter": "የትኞቹ ሐረጎች",
+  "tower.langs.col.phrase": "ሐረግ",
   "tower.langs.f.all": "ሁሉም · {n}",
   "tower.langs.f.open": "ያልተገመገሙ · {n}",
   "tower.langs.f.reviewed": "የተገመገሙ · {n}",

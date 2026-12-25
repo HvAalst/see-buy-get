@@ -2368,6 +2368,7 @@ export const enTowerQueues = {
   'tower.langs.noticesLede': 'Notices, emails and refusals are written by the server: in the bell, on the phone, in every email, and in what an app is told when something is refused. Your country’s words reach its readers from the next one they get. A phrase is saved only if it keeps every place of the English.',
   'tower.langs.pickCountry': 'Pick the country whose words you review: one you work in.',
   'tower.langs.filter': 'Which phrases',
+  'tower.langs.col.phrase': 'Phrase',
   'tower.langs.f.all': 'All · {n}',
   'tower.langs.f.open': 'Not reviewed · {n}',
   'tower.langs.f.reviewed': 'Reviewed · {n}',

@@ -2132,6 +2132,7 @@ export const words: Record<string, string> = {
   "tower.langs.noticesLede": "Les notifications, les e-mails et les refus sont écrits par le serveur : dans les notifications, sur le téléphone, dans chaque e-mail, et dans ce qu’une application reçoit quand quelque chose est refusé. Les textes de votre pays parviennent à leurs lecteurs dès le prochain message qu’ils reçoivent. Une phrase n’est enregistrée que si elle garde chaque élément de l’anglais.",
   "tower.langs.pickCountry": "Choisissez le pays dont vous relisez les textes : un pays où vous travaillez.",
   "tower.langs.filter": "Quelles phrases",
+  "tower.langs.col.phrase": "La phrase",
   "tower.langs.f.all": "Toutes · {n}",
   "tower.langs.f.open": "Non relues · {n}",
   "tower.langs.f.reviewed": "Relues · {n}",

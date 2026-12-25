@@ -11,6 +11,10 @@ import { WithdrawBlock } from './Withdraw';
 import { BuyerReturnsPanel } from './BuyerReturnsPanel';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { stamp } from '../stamp';
+import { Facts } from '../Queue';
+
+/** A reference, in the face of a code; nothing when there is none (a fact with nothing is left out). */
+const codeOf = (ref?: string | null) => (ref ? <span class="ctbl__mono">{ref}</span> : null);
 
 /**
  * The screen that answers a phone call.
@@ -232,22 +236,13 @@ export function SupportScreen({ state, actions, asked }: { state: TowerState; ac
                 <span class="cons__panelt">{t('tower.support.proofTitle')}</span>
                 <span class="ctbl__sub">{t('tower.support.proofHint')}</span>
               </div>
-              <table class="ctbl">
-                <tbody>
-                  {[
-                    ['tower.support.proof.content', p.contentPhotoRef],
-                    ['tower.support.proof.dropoff', p.dropoffPhotoRef],
-                    ['tower.support.proof.delivered', p.deliveredPhotoRef],
-                  ]
-                    .filter(([, ref]) => Boolean(ref))
-                    .map(([key, ref]) => (
-                      <tr key={key as string}>
-                        <td class="ctbl__strong">{t(key as never)}</td>
-                        <td class="ctbl__mono">{ref}</td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
+              <Facts
+                rows={[
+                  [t('tower.support.proof.content'), codeOf(p.contentPhotoRef)],
+                  [t('tower.support.proof.dropoff'), codeOf(p.dropoffPhotoRef)],
+                  [t('tower.support.proof.delivered'), codeOf(p.deliveredPhotoRef)],
+                ]}
+              />
             </section>
           ) : null}
         </>

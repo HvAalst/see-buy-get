@@ -20,7 +20,18 @@ export function LapsingPapers({ items, onOpen }: { items: ExpiringItem[]; onOpen
   return (
     <Listing rows={items} words={(item) => [item.name, item.reference, item.kind, item.source, item.expiresAt]}>
       {(shown) => (
-    <table class="ctbl">
+    <table class="ctbl ctbl--stack">
+      <thead>
+        <tr>
+          <th scope="col">{t(onOpen ? 'tower.col.company' : 'tower.col.paper')}</th>
+          <th scope="col">{t('tower.col.expires')}</th>
+          {onOpen ? (
+            <th scope="col" class="ctbl__num">
+              {t('tower.col.act')}
+            </th>
+          ) : null}
+        </tr>
+      </thead>
       <tbody>
         {shown.map((item) => {
           const tone = expiryTone(item);
@@ -30,11 +41,13 @@ export function LapsingPapers({ items, onOpen }: { items: ExpiringItem[]; onOpen
           return (
             <tr key={`${item.entityId}:${item.source}:${item.reference}`}>
               <td>
+                <span class="ctbl__lbl">{t(onOpen ? 'tower.col.company' : 'tower.col.paper')}</span>
                 <div class="ctbl__strong">{onOpen ? item.name : paper}</div>
                 {onOpen ? <div class="ctbl__sub">{paper}</div> : null}
                 {told ? <div class={told.tone === 'warn' ? 'ctbl__sub ctbl__sub--warn' : 'ctbl__sub'}>{told.text}</div> : null}
               </td>
               <td>
+                <span class="ctbl__lbl">{t('tower.col.expires')}</span>
                 <span class={`ctag ${tone === 'bad' ? 'ctag--warn' : tone === 'warn' ? 'ctag--info' : 'ctag--quiet'}`}>
                   {item.lapsed
                     ? t('tower.companies.expiring.lapsed', { date: item.expiresAt, caps: caps || '—' })
@@ -45,6 +58,7 @@ export function LapsingPapers({ items, onOpen }: { items: ExpiringItem[]; onOpen
               </td>
               {onOpen ? (
                 <td class="ctbl__num">
+                  <span class="ctbl__lbl">{t('tower.col.act')}</span>
                   <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => onOpen(item.entityId)}>
                     {t('tower.companies.openRecord')}
                   </button>

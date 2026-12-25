@@ -1237,6 +1237,13 @@ function StaffPanel({
             <span class="ctag ctag--warn">{waiting.length}</span>
           </div>
           <table class="ctbl ctbl--stack">
+            <thead>
+              <tr>
+                <th scope="col">{t('tower.col.name')}</th>
+                <th scope="col">{t('tower.col.details')}</th>
+                <th scope="col">{t('tower.col.act')}</th>
+              </tr>
+            </thead>
             <tbody>
               {waiting.map((p) => {
                 const may = waitingActions(p, named);
@@ -1245,15 +1252,18 @@ function StaffPanel({
                 return (
                   <tr key={p.proposalId}>
                     <td>
+                      <span class="ctbl__lbl">{t('tower.col.name')}</span>
                       <div class="ctbl__strong">{p.name}</div>
                       <div class="ctbl__mono">{p.email}</div>
                     </td>
                     <td class="ctbl__sub">
+                      <span class="ctbl__lbl">{t('tower.col.details')}</span>
                       {roles ? <div>{roles}</div> : null}
                       {places ? <div>{places}</div> : null}
                       {waitingLine(p, named, t, day)}
                     </td>
                     <td>
+                      <span class="ctbl__lbl">{t('tower.col.act')}</span>
                       {declining === p.proposalId ? (
                         <span class="twr-panelend">
                           <input

@@ -156,6 +156,14 @@ export function LanguagesScreen({ state, actions }: { state: TowerState; actions
               </div>
             ) : null}
             <table class="ctbl ctbl--stack" style="margin-top:12px">
+              <thead>
+                <tr>
+                  <th scope="col">{t('tower.langs.col.phrase')}</th>
+                  <th scope="col" class="ctbl__num">
+                    {t('tower.col.act')}
+                  </th>
+                </tr>
+              </thead>
               <tbody>
                 {visible.slice(0, shown).map((row) => (
                   <PhraseRow key={row.key} row={row} locale={locale} country={country} actions={actions} onSaved={saved} />
@@ -202,6 +210,7 @@ function PhraseRow({ row, locale, country, actions, onSaved }: { row: LanguageRo
   return (
     <tr>
       <td>
+        <span class="ctbl__lbl">{t('tower.langs.col.phrase')}</span>
         <span class="ctbl__sub" style="display:block">
           <code class="ctbl__mono">{row.key}</code>
         </span>
@@ -233,6 +242,7 @@ function PhraseRow({ row, locale, country, actions, onSaved }: { row: LanguageRo
         ) : null}
       </td>
       <td class="ctbl__num">
+        <span class="ctbl__lbl">{t('tower.col.act')}</span>
         <span class="twr-panelend">
           {editing ? (
             <>
