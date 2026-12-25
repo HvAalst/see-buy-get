@@ -6,6 +6,7 @@ import { Roles } from '../../foundation/auth/scopes.decorator';
 import { hashPhone, isPlausiblePhone } from '../../foundation/identity/phone';
 import { MailService } from '../../foundation/mail/mail.service';
 import { FleetManagerService } from './fleet-manager.service';
+import { FleetPapersDueService } from './fleet-papers-due.service';
 import { FleetSignupView } from './fleet.types';
 import { FleetSignupDto, FleetSignupPapersDto } from './fleet-signup.types';
 import { MediaService } from './media.service';
@@ -48,6 +49,8 @@ export class FleetSignupController {
     @Optional() private readonly mail?: MailService,
     // 2026-10-25 — the person signing the fleet up has agreed to what counts now, or agrees with this sign-up.
     @Optional() private readonly agreements?: AgreementService,
+    // 2026-12-25 — a sign-up whose papers are still to come says the day it is removed unless they do.
+    @Optional() private readonly papersDue?: FleetPapersDueService,
   ) {}
 
   /** Sign a fleet up: the record, the person as its first manager, and its papers — with SeeBuyGet to check. */
@@ -128,7 +131,10 @@ export class FleetSignupController {
 
   /** The fleets behind this person's manager roles that signed themselves up. */
   private signupsOf(roles: Array<{ role: string; entityDid: string; status: string }>): FleetSignupView[] {
-    return this.managers.signupsOf(roles.filter((r) => r.role === 'fleet_manager' && r.status === 'active').map((r) => r.entityDid));
+    return this.managers.signupsOf(roles.filter((r) => r.role === 'fleet_manager' && r.status === 'active').map((r) => r.entityDid)).map((s) => {
+      const by = s.status === 'DRAFT' ? this.papersDue?.papersBy(this.managers.get(s.did)) : undefined;
+      return by ? { ...s, papersBy: by } : s;
+    });
   }
 
   private assertPapers(papers: FleetSignupPapersDto, owner: string, fleetDid?: string): void {

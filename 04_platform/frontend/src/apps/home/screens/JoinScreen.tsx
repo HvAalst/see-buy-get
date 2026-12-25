@@ -11,7 +11,8 @@ import { AgreementBlock, AgreementCheck } from '../../../shared/documents/Agreem
 import { countryOfNumber, HOME_COUNTRY } from '../../../shared/phone/dial';
 import { canLocate, currentPosition } from '../../../shared/position';
 import { fromPlaceWords } from '../../../shared/placewords';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
+import { canKeepLater, laterOffered } from '../joinMemory';
 import { duplicateField, isIdentityDocument, type DuplicateField } from '../../../shared/duplicate';
 import { IdDisputeOpen } from '../../../shared/account/IdDisputeOpen';
 import { BsnCoverNote, IdNumberNote } from '../../../shared/ui/IdNumberNote';
@@ -53,6 +54,9 @@ export interface JoinScreenProps {
 export function JoinScreen({ state, actions }: JoinScreenProps) {
   const t = useT();
   const [helping, setHelping] = useState(false);
+  // Asked once, after the first paint: a private window may keep nothing between visits, and then "Finish later" is not offered.
+  const [canLater, setCanLater] = useState(false);
+  useEffect(() => setCanLater(canKeepLater()), []);
   const role = state.role;
   if (!role) return null;
 
@@ -95,6 +99,8 @@ export function JoinScreen({ state, actions }: JoinScreenProps) {
         help={{ open: () => setHelping(true) }}
         aloud={() => `${joinSpoken(role, state.step, t, byEmail)} ${blocker ?? ''}`}
         allApps={false}
+        // 2026-12-25 — the fourth thing in the bar: keep what was typed on this phone or computer for a week, and go.
+        later={canLater && laterOffered({ roleId: role.id, step: state.step, shopPapers: role.id === 'pudo' && state.step === 'papers', list: showSignups }) ? actions.finishLater : undefined}
       />
       <JoinHelp open={helping} onClose={() => setHelping(false)} roleId={role.id} role={roleMeta(role, t).labelLower} />
     </div>
@@ -697,6 +703,12 @@ function FleetSignups({ state, actions }: JoinScreenProps) {
         <Card key={s.did} title={s.companyName}>
           <p class="card__note">{t(fleetSignupWords(s.status, Boolean(s.refused)))}</p>
           {s.refused ? <Note tone="warn" icon="warning" title={t('home.fleet.mine.whyTitle')} detail={s.refused.reason} /> : null}
+          {/* 2026-12-25 — papers still to come: the day this sign-up is removed unless they do, said beside it from the first day. */}
+          {s.status === 'DRAFT' && s.papersBy ? (
+            <p class="card__note" data-papers-by={s.did}>
+              {t('home.fleet.papersBy', { date: formatDate(s.papersBy) })}
+            </p>
+          ) : null}
           {s.status === 'DRAFT' ? (
             <div class="btnrow" style="margin-top:10px">
               <Button full={false} onClick={() => actions.resendPapers(s.did)}>
@@ -972,6 +984,11 @@ function FleetDone({ state, actions }: JoinScreenProps) {
           }
         />
       </Card>
+      {later && done?.papersBy ? (
+        <p class="card__note" data-papers-by={done.did}>
+          {t('home.fleet.papersBy', { date: formatDate(done.papersBy) })}
+        </p>
+      ) : null}
       <p class="card__note">{t(state.form.byEmail ? 'home.fleet.done.comeBackEmail' : 'home.fleet.done.comeBack')}</p>
       <Button variant="link" icon="chevronLeft" onClick={actions.restart}>
         {t('home.join.done.restart')}

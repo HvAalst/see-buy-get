@@ -1,5 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { aiAnswersOn, bagsOvernightOf, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, openLongerOn, returnToSenderOn, selfBillingOn, senderPaysHoldingOn } from './country-checklist';
+import { aiAnswersOn, bagsOvernightOf, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, openLongerOn, returnToSenderOn, signupCountsOn, signupPapersOn, selfBillingOn, senderPaysHoldingOn } from './country-checklist';
 import { criminalRecordAsked, criminalRecordCountries, driverHoursBad, driverHoursOf, DRIVER_HOURS_DEFAULT, hoursForVehicle, ruleBookOf, vehicleIsHeavy, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 
 /*
@@ -122,6 +122,8 @@ describe('a country’s tick list', () => {
       { item: 'self_billing', state: 'open', changes: [] },
       { item: 'ai_answers', state: 'open', changes: [] },
       { item: 'open_longer', state: 'open', changes: [] },
+      { item: 'signup_papers', state: 'open', changes: [] },
+      { item: 'signup_counts', state: 'open', changes: [] },
     ]);
     // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
     for (const bad of [
@@ -385,6 +387,22 @@ describe('a country’s tick list', () => {
     expect(openLongerOn('NL')).toBe(true);
     list.confirm('NL', 'open_longer', boris, NOW);
     expect([openLongerOn('nl'), openLongerOn('KE')]).toEqual([false, true]);
+    expect(list.view('NL').total).toBe(lines);
+  });
+
+  it('2026-12-25 (L105, L106) — a fleet’s papers awaited and the steps of a sign-up counted: each on in every country until two of its staff turn it off', () => {
+    const lines = list.view('NL').total;
+    expect([signupPapersOn('NL'), signupPapersOn(undefined), signupCountsOn('NL'), signupCountsOn(undefined)]).toEqual([true, true, true, true]);
+    expect(() => list.tick('NL', 'signup_papers', { value: { on: 'no' }, source: 'Fleets here wait as long as they like' }, amina, NOW)).toThrow();
+    expect(() => list.tick('NL', 'signup_counts', { value: {}, source: 'The regulator asks leave first' }, amina, NOW)).toThrow();
+    list.tick('NL', 'signup_papers', { value: { on: false }, source: 'Fleets here wait as long as they like' }, amina, NOW);
+    list.tick('NL', 'signup_counts', { value: { on: false }, source: 'The regulator asks leave first' }, amina, NOW);
+    // One member of staff is not enough: both stay as they were until a second confirms.
+    expect([signupPapersOn('NL'), signupCountsOn('NL')]).toEqual([true, true]);
+    list.confirm('NL', 'signup_papers', boris, NOW);
+    expect([signupPapersOn('nl'), signupCountsOn('nl'), signupPapersOn('KE')]).toEqual([false, true, true]);
+    list.confirm('NL', 'signup_counts', boris, NOW);
+    expect([signupCountsOn('nl'), signupCountsOn('KE')]).toEqual([false, true]);
     expect(list.view('NL').total).toBe(lines);
   });
 

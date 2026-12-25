@@ -63,7 +63,6 @@ const STAFF_STEPS_KEPT = 50;
 export class FleetManagerService {
   // Durable: onboarded fleet managers (KYC state, bond, the tenant boundary S3 authorizes against).
   private readonly managers = new PersistentMap<string, FleetManager>('pudo-fleet-managers'); // keyed by DID
-  private readonly fingerprints = new Set<string>();
   /**
    * WHOSE ACCOUNT put a fleet's papers on record — kept BESIDE the fleet, never on it: the record is the fleet's own
    * to read, and it has no business holding a member of staff's account. Asked when somebody approves.
@@ -158,14 +157,14 @@ export class FleetManagerService {
 
     // Dedup — one business registration / tax ID / operator licence across the network.
     const prints = { reg: fp(input.requirements.businessRegistrationNo), tax: fp(input.requirements.taxId), lic: fp(input.requirements.transportOperatorLicence) };
-    if (this.fingerprints.has(prints.reg)) throw refused('DUPLICATE', said('refuse.fleetManager.aFleetManagerWithThis'));
-    if (this.fingerprints.has(prints.tax)) throw refused('DUPLICATE', said('refuse.fleetManager.aFleetManagerWithThis2'));
-    if (this.fingerprints.has(prints.lic)) throw refused('DUPLICATE', said('refuse.fleetManager.aFleetManagerWithThis3'));
+    const taken = this.numbersTaken();
+    if (taken.has(prints.reg)) throw refused('DUPLICATE', said('refuse.fleetManager.aFleetManagerWithThis'));
+    if (taken.has(prints.tax)) throw refused('DUPLICATE', said('refuse.fleetManager.aFleetManagerWithThis2'));
+    if (taken.has(prints.lic)) throw refused('DUPLICATE', said('refuse.fleetManager.aFleetManagerWithThis3'));
 
     const did = this.dids.generate(`pudo-fleet:${input.contactPhone}`, { role: 'fleet-manager' }).id;
     const { vaultRef } = this.vault.store({ fullName: input.ownerFullName, governmentId: input.ownerNationalId, phone: input.contactPhone }, { region: 'local' });
     this.core.upsert({ did, vaultRef, tier: 2, status: 'pending', capabilities: ['fleet-manager'], metadata: { companyName: input.companyName } });
-    for (const p of Object.values(prints)) this.fingerprints.add(p);
 
     const manager: FleetManager = {
       managerId: `flm_${randomBytes(8).toString('hex')}`,
@@ -366,7 +365,7 @@ export class FleetManagerService {
     // is not also a half-recorded date — the same one-licence-one-operator rule registration keeps.
     const number = input.licenceNumber?.trim();
     const numberChanges = Boolean(number && number !== m.requirements.transportOperatorLicence);
-    if (numberChanges && this.fingerprints.has(fp(number!))) {
+    if (numberChanges && this.numbersTaken().has(fp(number!))) {
       throw refused('DUPLICATE', said('refuse.fleetManager.aFleetManagerWithThis3'));
     }
 
@@ -402,8 +401,6 @@ export class FleetManagerService {
     settle('carrier_insurance', input.insuranceExpiresAt, 'insuranceCopyRef');
 
     if (numberChanges) {
-      this.fingerprints.delete(fp(m.requirements.transportOperatorLicence));
-      this.fingerprints.add(fp(number!));
       m.requirements = { ...m.requirements, transportOperatorLicence: number! };
     }
     m.papers = {
@@ -619,6 +616,29 @@ export class FleetManagerService {
   assertMayTakeWork(did: string, now = Date.now()): void {
     const blocks = this.tradingBlocksSaid(did, now);
     if (blocks.length) throw refused('CARRIER_NOT_TRADING', said('refuse.fleetManager.thisCarrierIsNotTakingNew', { blocks: listOf(blocks, '; ') }));
+  }
+
+  /**
+   * 2026-12-25 — A SIGN-UP LEFT WITHOUT ITS PAPERS IS REMOVED (FleetPapersDueService, after two reminders and 30 days). Only a
+   * fleet that signed ITSELF up, whose papers are with the fleet, and that never worked: one staff registered, one whose papers
+   * are with us or checked, and one that ever had its bond recorded are left exactly as they are, and nothing is said back.
+   *
+   * Removed means gone: the owner's name, ID number and phone leave the vault, any picture still kept for it goes, and the record
+   * is deleted — so its registration, tax and licence numbers are free for whoever signs that company up next. A fleet in this
+   * state has no vehicle, no driver and no load (each needs an active fleet), so nothing points at it.
+   */
+  releaseSignup(did: string): { company: string; jurisdiction?: string } | undefined {
+    const m = this.managers.get(did);
+    if (!m || m.status !== 'DRAFT' || !m.signedUpAt || m.bondPaid || m.loginCode) return undefined;
+    if (m.vaultRef && this.vault.exists(m.vaultRef)) this.vault.forget(m.vaultRef, { purpose: 'signup-not-finished', requesterDid: did });
+    for (const ref of [m.kyc?.businessRegCertRef, m.kyc?.operatorLicenceRef, m.kyc?.ownerIdRef, m.kyc?.proofOfAddressRef]) this.media?.purgeByOwner(ref, did);
+    this.managers.delete(did);
+    this.enteredKeys.delete(did);
+    this.staffSteps.delete(did);
+    // The profile that says what this DID may do: nothing, and no name of a company with it.
+    this.core.upsert({ did, tier: 2, status: 'suspended', capabilities: [] });
+    this.dids.forgetController(did);
+    return { company: m.companyName, ...(m.jurisdiction ? { jurisdiction: m.jurisdiction } : {}) };
   }
 
   /**
@@ -978,6 +998,19 @@ export class FleetManagerService {
     if (!m || !DAY_START.test(hhmm) || m.dayStart === hhmm) return;
     m.dayStart = hhmm;
     this.managers.set(did, m);
+  }
+
+  /**
+   * THE REGISTRATION, TAX AND LICENCE NUMBERS ALREADY HERE — read from the records each time (2026-12-25). They used to be kept
+   * in memory beside the records and never read back at start: after every restart a company could be registered a second time.
+   * From the records there is nothing to fall out of step, and a sign-up removed (releaseSignup) frees its numbers by being gone.
+   */
+  private numbersTaken(): Set<string> {
+    const taken = new Set<string>();
+    for (const m of this.managers.values()) {
+      for (const n of [m.requirements?.businessRegistrationNo, m.requirements?.taxId, m.requirements?.transportOperatorLicence]) if (n?.trim()) taken.add(fp(n));
+    }
+    return taken;
   }
 
   private require(did: string): FleetManager {

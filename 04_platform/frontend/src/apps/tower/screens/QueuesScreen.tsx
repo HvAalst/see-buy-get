@@ -13,6 +13,7 @@ import { placedFromAddress } from '../network';
 import { renewalBlocker } from '../../../shared/papers';
 import { FleetsPanel } from './FleetsPanel';
 import { MissingDeclarationsPanel } from './MissingDeclarationsPanel';
+import { SignupStepsFold } from './SignupStepsFold';
 import { HeldPayPanel } from './HeldPayPanel';
 import { boxRowId, isSought, leadOf, SoughtMark, useSoughtBoxes, type SoughtBoxes } from '../../../shared/soughtBox';
 import { useT, type Translate, type MessageKey } from '../../../shared/i18n';
@@ -754,6 +755,9 @@ export function ApprovalsScreen({ state, actions }: { state: TowerState; actions
       <FleetsPanel state={state} actions={actions} shown={shownFleet} />
 
       <StalledPanel rows={state.stalled} />
+
+      {/* 2026-12-25 — where sign-ups stop: each step of the front page's sign-up, counted. Folded; read when it opens. */}
+      <SignupStepsFold client={actions.client?.() ?? null} />
     </>
   );
 }

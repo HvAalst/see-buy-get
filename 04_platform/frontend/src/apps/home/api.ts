@@ -3,6 +3,7 @@ import type { StoreReply } from '../../shared/storeReply';
 import { takeCarry as takeCarryShared, type Carried } from '../../shared/account/carry';
 import type { AddressFormat, AddressParts } from '../../shared/account/address';
 import { makeConfig, publicDownload, publicRequest, type Result, type SbgConfig } from '../../lib/sbg';
+import type { JoinStepBody } from './joinSteps';
 import type { Agreement, MyAgreement } from '../../shared/documents/documents';
 import type { DocumentLinkView, LinkAnswer } from '../../shared/archive/documentLink';
 import type { ReportLinkAnswer, ReportLinkView } from '../../shared/damage/damageReport';
@@ -254,6 +255,8 @@ export interface FleetSignupView {
   createdAt: string;
   papersSentAt?: string;
   refused?: { reason: string; at: string };
+  /** 2026-12-25 — while its papers are still to come: the day the sign-up is removed unless they do. */
+  papersBy?: string;
 }
 
 /** A driver, made under the person's own sign-in: the same profile the email door took. */
@@ -427,6 +430,14 @@ export interface OperatingCountry {
  * is refused by the backend — and being told that at the end of a sign-up wizard is the worst moment to
  * find out. The list is derived from the sisters, so it cannot offer somewhere we could not invoice.
  */
+/**
+ * 2026-12-25 — one step of a sign-up came on screen (joinSteps.ts): the server adds one to a count and keeps nothing of anybody.
+ * Nobody waits for its answer, and a count that could not be sent is simply not counted.
+ */
+export function countJoinStep(body: JoinStepBody): Promise<Result<{ ok: boolean }>> {
+  return publicRequest<{ ok: boolean }>(homeConfig(), '/v1/sbg/join/steps', { body });
+}
+
 export function fetchCountries(): Promise<Result<OperatingCountry[]>> {
   return publicRequest<OperatingCountry[]>(homeConfig(), '/v1/sbg/countries');
 }

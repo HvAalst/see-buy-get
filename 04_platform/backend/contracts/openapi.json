@@ -4615,6 +4615,69 @@
         ]
       }
     },
+    "/v1/sbg/join/steps": {
+      "post": {
+        "operationId": "JoinSteps.step",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinStepDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinStepCounted"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A step of a sign-up came on screen. No sign-in, and none is read: nothing of the caller is kept, only the day's count\nfor that country, kind of account and step. One answer whatever was sent that the door could read.",
+        "tags": [
+          "JoinSteps"
+        ]
+      }
+    },
+    "/v1/sbg/ops/join-steps": {
+      "get": {
+        "operationId": "JoinSteps.read",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinStepsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The steps counted over the last days (30 unless asked, at most 90), the one that stops most people first.",
+        "tags": [
+          "JoinSteps"
+        ]
+      }
+    },
     "/v1/sbg/figures": {
       "get": {
         "operationId": "Figures.list",
@@ -63967,6 +64030,148 @@
         },
         "required": [
           "state"
+        ]
+      },
+      "JoinStepDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "pudo",
+              "driver",
+              "mdp",
+              "vendor",
+              "fleet"
+            ]
+          },
+          "step": {
+            "type": "string",
+            "description": "The step now on screen.",
+            "enum": [
+              "phone",
+              "code",
+              "pin",
+              "about",
+              "where",
+              "papers",
+              "login",
+              "done"
+            ]
+          },
+          "country": {
+            "type": "string",
+            "description": "The country being signed up in, once the sign-up knows it.",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "after": {
+            "type": "string",
+            "description": "The step they went on FROM: counted as passed.",
+            "enum": [
+              "phone",
+              "code",
+              "pin",
+              "about",
+              "where",
+              "papers",
+              "login",
+              "done"
+            ]
+          },
+          "afterCountry": {
+            "type": "string",
+            "description": "The country that step was counted under when it was reached, so reached and passed are one country's.",
+            "pattern": "^[A-Z]{2}$"
+          }
+        },
+        "required": [
+          "role",
+          "step"
+        ]
+      },
+      "JoinStepCounted": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
+      "JoinStepRow": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "description": "Absent for the steps before the sign-up knew a country."
+          },
+          "role": {
+            "enum": [
+              "pudo",
+              "driver",
+              "mdp",
+              "vendor",
+              "fleet"
+            ],
+            "type": "string"
+          },
+          "step": {
+            "enum": [
+              "phone",
+              "code",
+              "pin",
+              "about",
+              "where",
+              "papers",
+              "login",
+              "done"
+            ],
+            "type": "string"
+          },
+          "reached": {
+            "type": "number",
+            "description": "How many times the step came on screen."
+          },
+          "passed": {
+            "type": "number",
+            "description": "How many of those went on to a later step."
+          },
+          "stopped": {
+            "type": "number",
+            "description": "Reached and not gone on from: where a sign-up stopped. Never below zero. The last step, `done`, stops nobody."
+          }
+        },
+        "required": [
+          "role",
+          "step",
+          "reached",
+          "passed",
+          "stopped"
+        ]
+      },
+      "JoinStepsView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JoinStepRow"
+            }
+          },
+          "since": {
+            "type": "string",
+            "description": "The first day counted, and how many days."
+          },
+          "days": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "since",
+          "days"
         ]
       },
       "FigureProposeDto": {
@@ -133546,6 +133751,10 @@
               "reason",
               "at"
             ]
+          },
+          "papersBy": {
+            "type": "string",
+            "description": "2026-12-25 — while its papers are still to come: the day the sign-up is removed unless they do (FleetPapersDueService)."
           }
         },
         "required": [

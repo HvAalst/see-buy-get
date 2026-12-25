@@ -1075,6 +1075,9 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/ops/questions/:id': 'support',
   'POST sbg/ops/ask': 'any',
   'POST sbg/ask': 'none',
+  // 2026-12-25 — where people stop when they sign up: the front page counts each step (no sign-in), and staff who check sign-ups read the counts.
+  'POST sbg/join/steps': 'none',
+  'GET sbg/ops/join-steps': 'vetting',
   'POST sbg/ask/helped': 'none',
   'POST sbg/agents/:did/licence': 'vetting',
   'POST sbg/agents/:did/licence-renewal': 'none',

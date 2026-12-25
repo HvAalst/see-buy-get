@@ -30,6 +30,11 @@ export interface SignedOutBarProps {
    * does, one step at a time (shared/ui/BackStep.tsx). Without it, a screen with one step back holds one Back.
    */
   backKey?: string;
+  /**
+   * 2026-12-25 — "Finish later", in a sign-up only: what was typed is kept on this phone or computer and the sign-up is left. It
+   * takes the place All apps has elsewhere, so the bar still holds four things at most.
+   */
+  later?: () => void;
 }
 
 /**
@@ -39,7 +44,7 @@ export interface SignedOutBarProps {
  *
  * Pinned where the tab bar will be once they are signed in, and drawn as it is — an icon over a short word, the bar's
  * full height to tap — with at most four things in it: Back (only where the screen has a step to go back to), Help, Read
- * aloud (where the phone can speak) and All apps. Signed in, the app's own tab bar takes its place: the signed-in shells
+ * aloud (where the phone can speak) and All apps — or, in a sign-up, which has no All apps, "Finish later" (2026-12-25). Signed in, the app's own tab bar takes its place: the signed-in shells
  * never draw this.
  *
  * What it took off the screen went where it belongs: a credential's own way round ("Forgot your PIN?") under the field
@@ -50,7 +55,7 @@ export interface SignedOutBarProps {
  * aside while the on-screen keyboard is up (`useKeyboardUp`), so it never sits over the field being typed in or the
  * keyboard's own Go.
  */
-export function SignedOutBar({ onBack, help, aloud, allApps = true, inline = false, backKey }: SignedOutBarProps) {
+export function SignedOutBar({ onBack, help, aloud, allApps = true, inline = false, backKey, later }: SignedOutBarProps) {
   const t = useT();
   const [helping, setHelping] = useState(false);
   const [apps, setApps] = useState(false);
@@ -93,6 +98,12 @@ export function SignedOutBar({ onBack, help, aloud, allApps = true, inline = fal
           <button type="button" class={`bnav__item${speech.speaking ? ' bnav__item--on' : ''}`} aria-pressed={speech.speaking} title={t('common.readAloud')} onClick={speech.toggle}>
             <Icon name={speech.speaking ? 'speakerOff' : 'speaker'} size={25} />
             <span class="bnav__label">{speech.speaking ? t('common.stop') : t('common.bar.readAloud')}</span>
+          </button>
+        ) : null}
+        {later && !allApps ? (
+          <button type="button" class="bnav__item" data-finish-later onClick={later}>
+            <Icon name="clock" size={25} />
+            <span class="bnav__label">{t('common.bar.later')}</span>
           </button>
         ) : null}
         {allApps ? (

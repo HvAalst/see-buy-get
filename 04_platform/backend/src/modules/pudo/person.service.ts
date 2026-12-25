@@ -231,6 +231,23 @@ export class PersonService {
     return person;
   }
 
+  /**
+   * 2026-12-25 — A ROLE TAKEN OFF EVERYBODY WHO HOLDS IT, because what it points at is gone (a fleet's sign-up removed for papers
+   * that never came, FleetPapersDueService). The person stays, with every other role: only this link goes. How many held it.
+   */
+  dropRole(role: PersonRole, entityDid: string): number {
+    if (role === 'consumer' || !entityDid) return 0;
+    let dropped = 0;
+    for (const person of [...this.persons.values()]) {
+      const kept = person.roles.filter((r) => !(r.role === role && r.entityDid === entityDid));
+      if (kept.length === person.roles.length) continue;
+      person.roles = kept;
+      this.save(person);
+      dropped += 1;
+    }
+    return dropped;
+  }
+
   /** 2026-11-09 — a role given to the person behind a number already known by its hash (a hub's counter, from its owner's sign-in). */
   attachRoleByPhoneHash(phoneHash: string, role: PersonRole, entityDid: string): void {
     const person = this.persons.get(phoneHash);

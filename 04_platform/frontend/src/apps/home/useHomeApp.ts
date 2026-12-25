@@ -1,13 +1,15 @@
 import { rememberWay, type CodeWay } from '../../shared/account/CodeWays';
 import { readCarry } from '../../shared/account/carry';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { joinRestored, joinSnapshot, readJoinMemory, writeJoinMemory } from './joinMemory';
+import { JOIN_LATER_MS, joinRestored, joinSnapshot, laterKept, laterSnapshot, readJoinLater, readJoinMemory, writeJoinLater, writeJoinMemory } from './joinMemory';
+import { stepCounter } from './joinSteps';
 import { changeScreen, type Way } from './screenMotion';
 import { isHandlePath, screenAddress, SCREEN_WORDS } from './homeNav';
 import { t } from '../../shared/i18n';
 import type { Uploaded } from '../../shared/upload';
 import type { SbgError } from '../../lib/sbg';
 import {
+  countJoinStep,
   deviceMarker,
   fetchCountries,
   fetchTruckSubtypes,
@@ -161,6 +163,8 @@ export interface HomeState {
   resendFor: string | null;
   /** What the sign-up (or the papers sent again) came back as: the done screen. */
   fleetSignup: FleetSignupView | null;
+  /** 2026-12-25 — a sign-up kept on this phone or computer with "Finish later" (joinMemory.ts): which kind, and until when. Read after the first paint. */
+  later: { roleId: string; until: number } | null;
 }
 
 const INITIAL: HomeState = {
@@ -216,6 +220,7 @@ const INITIAL: HomeState = {
   fleetAnother: false,
   resendFor: null,
   fleetSignup: null,
+  later: null,
 };
 
 /** A change to the state: the next state, or how to make it from the one before. */
@@ -559,13 +564,17 @@ export function useHomeApp() {
    * it goes, by the effect after it (joinMemory.ts: never the PIN, a password or a code).
    */
   const joinKeptRef = useRef(false);
+  const stepsRef = useRef(stepCounter());
   useEffect(() => {
     joinKeptRef.current = true;
     const search = globalThis.location?.search ?? '';
     if (readDeepLink(search) || new URLSearchParams(search).get('store') || stateRef.current.screen !== 'welcome') return;
-    const back = joinRestored(readJoinMemory(), (id) => roleById(id)?.kind ?? null, Date.now());
+    const saved = readJoinMemory();
+    const back = joinRestored(saved, (id) => roleById(id)?.kind ?? null, Date.now());
     const role = back ? roleById(back.roleId) : undefined;
     if (!back || !role) return;
+    // The steps up to where they were had been counted before the page went (joinSteps.ts).
+    if (saved) stepsRef.current.resumed(role.id, saved.step);
     // 2026-12-23 — signed up with an email address, and further than the password: this browser knows the address, so that password is asked.
     const known = Boolean(back.form.byEmail) && emailKnownHere(role, back.form.email ?? '');
     const step = known && back.step === 'code' ? 'pin' : back.step;
@@ -578,6 +587,41 @@ export function useHomeApp() {
     if (!joinKeptRef.current) return;
     writeJoinMemory(joinSnapshot({ screen: state.screen, roleId: state.role?.id, step: state.step, form: state.form, pinEmail: state.pinEmail, samePin: state.samePin }, Date.now()));
   }, [state.screen, state.role, state.step, state.form, state.pinEmail, state.samePin]);
+
+  /*
+   * 2026-12-25 — EACH STEP OF A SIGN-UP, COUNTED ONCE (joinSteps.ts): which kind of account, which step, the country if one is
+   * chosen, and the step they went on from. A count on the server; nothing of the person, and nothing kept here for it.
+   */
+  const inJoinRef = useRef(false);
+  useEffect(() => {
+    if (state.screen !== 'join' || !state.role) {
+      if (inJoinRef.current) stepsRef.current.left();
+      inJoinRef.current = false;
+      return;
+    }
+    inJoinRef.current = true;
+    const body = stepsRef.current.seen({ roleId: state.role.id, step: state.step, country: stateRef.current.form.country });
+    if (body) void countJoinStep(body).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.screen, state.role, state.step]);
+
+  /*
+   * 2026-12-25 — FINISH LATER (joinMemory.ts). Read after the first paint — the front page is drawn ahead of time, and what a
+   * browser keeps is no part of that drawing — and a copy past its seven days is removed there and then. Gone once the sign-up
+   * of that kind is made.
+   */
+  useEffect(() => {
+    const kept = laterKept(readJoinLater(), (id) => Boolean(roleById(id)), Date.now());
+    if (kept) setState((s) => ({ ...s, later: { roleId: kept.roleId, until: kept.at + JOIN_LATER_MS } }));
+    else writeJoinLater(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (state.screen !== 'join' || state.step !== 'done' || !state.later || state.later.roleId !== state.role?.id) return;
+    writeJoinLater(null);
+    setState((s) => ({ ...s, later: null }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.screen, state.step, state.later, state.role]);
 
   /*
    * `/?join=driver`, `/?go=market` — every card on the front page is a real address (shareable, opens in a new tab,
@@ -741,6 +785,42 @@ export function useHomeApp() {
       return { ...s, step: prev === 'code' && s.samePin ? 'phone' : prev, error: null };
     }, 'pop');
   }, [moveTo]);
+
+  /**
+   * 2026-12-25 — FINISH LATER: what was typed is kept on this phone or computer for seven days (never the PIN, a password, a code,
+   * the ID number or a photograph), and the sign-up is left for the page it was started from, which now says so.
+   */
+  const finishLater = useCallback(() => {
+    const now = stateRef.current;
+    const kept = laterSnapshot({ roleId: now.role?.id, step: now.step, form: now.form }, Date.now());
+    if (!kept) return;
+    writeJoinLater(kept);
+    const out = joinFrom.current;
+    moveTo((s) => ({ ...s, screen: out, form: { ...EMPTY_JOIN }, ...NO_FLEET, samePin: false, issuedCode: null, error: null, later: { roleId: kept.roleId, until: kept.at + JOIN_LATER_MS } }), 'pop');
+  }, [moveTo]);
+
+  /** Go on with the sign-up kept: from its first step — the number or address is confirmed again — with the rest filled in. */
+  const goOnLater = useCallback(() => {
+    const kept = laterKept(readJoinLater(), (id) => Boolean(roleById(id)), Date.now());
+    const role = kept ? roleById(kept.roleId) : undefined;
+    if (!kept || !role) {
+      writeJoinLater(null);
+      setState((s) => ({ ...s, later: null }));
+      return;
+    }
+    // The steps up to where they stopped were counted then: going on is not a second sign-up given up (joinSteps.ts).
+    stepsRef.current.resumed(role.id, kept.step);
+    joinFrom.current = 'welcome';
+    moveTo((s) => ({ ...s, screen: 'join', role, step: 'phone', form: { ...EMPTY_JOIN, ...kept.form }, ...NO_FLEET, samePin: false, issuedCode: null, account: null, store: null, error: null }));
+    if (stateRef.current.pointsState !== 'ready') void loadPoints();
+    if (stateRef.current.countriesState !== 'ready') void loadCountries();
+  }, [loadPoints, loadCountries, moveTo]);
+
+  /** Remove what "Finish later" kept, there and then. */
+  const dropLater = useCallback(() => {
+    writeJoinLater(null);
+    setState((s) => ({ ...s, later: null }));
+  }, []);
 
   /** Back to one step to put a detail right — the duplicate note's 'check what you typed'. Everything typed is kept. */
   const revisit = useCallback((step: JoinStep) => {
@@ -1163,7 +1243,7 @@ export function useHomeApp() {
     state,
     /** Every address the page was opened at has been read: the screen showing is the first, and moves from here are steps. */
     opened: linksRead,
-    actions: { go, goBack, checkCopy, openStore, openProfile, findAgentsBy, loadAgentCountries, startJoin, setForm, back, revisit, signUpBy, sendCode, phoneConfirmed, confirmCode, advance, submit, restart, loadPoints, loadTruckSubtypes, setMarketQuery, lookUpMarket, setMarketReach, setMarketView, loadSeries, choosePin, uploadFleetPaper, sendDriverPapers, uploadShopPaper, sendShopPapers, signUpAnother, resendPapers, submitFleet, submitFleetLater, loadCountries },
+    actions: { go, goBack, checkCopy, openStore, openProfile, findAgentsBy, loadAgentCountries, startJoin, setForm, back, revisit, signUpBy, sendCode, phoneConfirmed, confirmCode, advance, submit, restart, loadPoints, loadTruckSubtypes, setMarketQuery, lookUpMarket, setMarketReach, setMarketView, loadSeries, choosePin, uploadFleetPaper, sendDriverPapers, uploadShopPaper, sendShopPapers, signUpAnother, resendPapers, submitFleet, submitFleetLater, loadCountries, finishLater, goOnLater, dropLater },
   };
 }
 

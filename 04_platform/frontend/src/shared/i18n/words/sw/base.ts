@@ -701,6 +701,7 @@ export const words: Record<string, string> = {
   "common.aboard.flag.codeExpired": "Muda wa msimbo umeisha",
   "common.bar.readAloud": "Soma kwa sauti",
   "common.bar.allApps": "Programu zote",
+  "common.bar.later": "Maliza baadaye",
   "common.addressesByOsm": "Anwani zinapatikana kwa OpenStreetMap.",
   "common.phone.country": "Msimbo wa nchi",
   "common.frontDoor": "Ukurasa wa mwanzo wa SeeBuyGet",

@@ -88,7 +88,7 @@ export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -143,6 +143,10 @@ export interface ChecklistValues {
   ai_answers: AiAnswers;
   /** 2026-12-24 — whether a shop or a hub may move today's closing time later (OpenLongerRule, below). */
   open_longer: OpenLongerRule;
+  /** 2026-12-25 — whether a fleet signed up without its papers is reminded and, in the end, removed (SignupPapersRule, below). */
+  signup_papers: SignupPapersRule;
+  /** 2026-12-25 — whether the steps of a sign-up are counted here (SignupCounts, below). */
+  signup_counts: SignupCounts;
 }
 
 /**
@@ -337,6 +341,37 @@ export function openLongerOn(country: string | undefined): boolean {
   const c = code(country);
   const set = c ? book?.answerOf(c, 'open_longer') : undefined;
   return set?.on ?? OPEN_LONGER_DEFAULT.on;
+}
+
+/**
+ * 2026-12-25 — A FLEET SIGNED UP WITHOUT ITS PAPERS, PER COUNTRY (fleet-papers-due.service.ts; the owner: "rules be turned on or
+ * off by country staff"). It is reminded after 3 days and after 10, and its sign-up is removed after 30 with everything typed for
+ * it. On from the start, by the common practice for an application left unfinished; a country that wants its fleets to wait as
+ * long as they like turns it off (legal question L105) — then nobody there is reminded and nothing is removed.
+ */
+export interface SignupPapersRule {
+  on: boolean;
+}
+export const SIGNUP_PAPERS_DEFAULT: Readonly<SignupPapersRule> = Object.freeze({ on: true });
+export function signupPapersOn(country: string | undefined): boolean {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'signup_papers') : undefined;
+  return set?.on ?? SIGNUP_PAPERS_DEFAULT.on;
+}
+
+/**
+ * 2026-12-25 — THE STEPS OF A SIGN-UP COUNTED, PER COUNTRY (join-steps.service.ts). A count per day, country, kind of account and
+ * step, and nothing of anybody. On from the start; a country whose law asks leave even for that turns it off (legal question L106)
+ * — then no step of a sign-up there is counted.
+ */
+export interface SignupCounts {
+  on: boolean;
+}
+export const SIGNUP_COUNTS_DEFAULT: Readonly<SignupCounts> = Object.freeze({ on: true });
+export function signupCountsOn(country: string | undefined): boolean {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'signup_counts') : undefined;
+  return set?.on ?? SIGNUP_COUNTS_DEFAULT.on;
 }
 
 export interface CountryRuleBook {

@@ -10,7 +10,7 @@ import { LanguageButton } from './screens/BarButtons';
 import { welcomeSpoken } from './logic';
 import { lookAtDocumentLink, lookAtReportLink, takeDocumentLink, takeReportLink, verifyNote } from './api';
 // Not in the homepage's first download: each is fetched when it is opened (lazyScreens.ts).
-import { AgentsScreen, DamageReportLinkPage, DocumentLinkPage, HomeInstall, InstallAgain, JoinScreen, MarketScreen, ZonesScreen, NoteCheck, ProfileScreen, RolesScreen, SignInScreen, StoreScreen, TownLazy, townBuilt, YesItIsMeScreen, directoryScreen, helpScreen, loadDirectoryPage, loadHelpPage } from './lazyScreens';
+import { AgentsScreen, DamageReportLinkPage, DocumentLinkPage, HomeInstall, InstallAgain, JoinScreen, LaterBox, MarketScreen, ZonesScreen, NoteCheck, ProfileScreen, RolesScreen, SignInScreen, StoreScreen, TownLazy, townBuilt, YesItIsMeScreen, directoryScreen, helpScreen, loadDirectoryPage, loadHelpPage } from './lazyScreens';
 import { roleMeta } from './logic';
 import { useHomeApp } from './useHomeApp';
 import { addressInLanguage, useHomeNav } from './homeNav';
@@ -95,6 +95,12 @@ export function App() {
         {opened && canInstall ? (
           <Suspense fallback={null}>
             <HomeInstall />
+          </Suspense>
+        ) : null}
+        {/* 2026-12-25 — a sign-up kept on this phone or computer with "Finish later": the way to go on, and to remove it. */}
+        {opened && state.later ? (
+          <Suspense fallback={null}>
+            <LaterBox later={state.later} onGoOn={actions.goOnLater} onRemove={actions.dropLater} />
           </Suspense>
         ) : null}
         <WelcomeScreen actions={actions} />

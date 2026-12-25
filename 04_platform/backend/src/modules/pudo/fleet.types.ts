@@ -248,6 +248,8 @@ export class FleetSignupView {
   papersSentAt?: string;
   /** Why its papers came back: the fleet sends them again. */
   refused?: { reason: string; at: string };
+  /** 2026-12-25 — while its papers are still to come: the day the sign-up is removed unless they do (FleetPapersDueService). */
+  papersBy?: string;
 }
 
 export class FleetManager {

@@ -1332,6 +1332,24 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
           </label>
           <p class="chint">{t('tower.checklist.longer.onHint')}</p>
         </div>
+      ) : item === 'signup_papers' ? (
+        // 2026-12-25 — whether a fleet signed up without its papers is reminded and, after 30 days, removed: one switch, with what on and off do.
+        <div style="margin-top:8px" data-signup-papers>
+          <label class="docs__check">
+            <input type="checkbox" checked={draft.signupPapers} onChange={(e) => set({ signupPapers: e.currentTarget.checked })} />
+            <span>{t('tower.checklist.papers.on')}</span>
+          </label>
+          <p class="chint">{t('tower.checklist.papers.onHint')}</p>
+        </div>
+      ) : item === 'signup_counts' ? (
+        // 2026-12-25 — whether the steps of a sign-up are counted here: one switch, with what on and off do.
+        <div style="margin-top:8px" data-signup-counts>
+          <label class="docs__check">
+            <input type="checkbox" checked={draft.signupCounts} onChange={(e) => set({ signupCounts: e.currentTarget.checked })} />
+            <span>{t('tower.checklist.counts.on')}</span>
+          </label>
+          <p class="chint">{t('tower.checklist.counts.onHint')}</p>
+        </div>
       ) : item === 'bags_overnight' ? (
         // 2026-12-18 (L97) — bags kept aboard overnight: two switches, each with one line saying what it does.
         <div style="margin-top:8px">

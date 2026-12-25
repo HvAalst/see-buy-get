@@ -307,6 +307,10 @@ export const enHome = {
   'home.join.step': 'Step {at} of {total}',
   // The step list (2026-11-01): every step by name, so what comes next can be read.
   'home.join.signingUpAs': 'Signing up as {role}',
+  'home.later.title': 'Your sign-up is kept on this phone or computer',
+  'home.later.body': 'You were signing up as {role}. What you typed is kept here until {date}. Your PIN or password, the codes, your ID number and your photos are not kept: you give those again.',
+  'home.later.goOn': 'Go on signing up',
+  'home.later.remove': 'Remove what is kept',
   'home.join.steps.phone': 'Your phone number',
   'home.join.steps.code': 'The code we text you',
   'home.join.steps.emailCode': 'The code we email you',
@@ -446,6 +450,7 @@ export const enHome = {
   'home.fleet.status.approved': 'Its papers are approved. Next, the refundable operating bond is recorded: SeeBuyGet contacts you about it.',
   'home.fleet.status.active': 'Active. Open the Fleet app and sign in as you did here.',
   'home.fleet.status.suspended': 'Suspended. Write to us from the help to find out why.',
+  'home.fleet.papersBy': 'Send the papers by {date}. After that day this sign-up is removed, with what you typed for it.',
   'home.fleet.about.title': 'About your fleet',
   'home.fleet.about.lede': 'What SeeBuyGet staff check before your fleet is active. Type it as it is on the papers.',
   'home.fleet.about.company': 'The company',

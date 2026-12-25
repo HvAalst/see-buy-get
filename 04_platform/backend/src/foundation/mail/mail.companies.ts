@@ -10,6 +10,11 @@ export interface CompanyMailParams {
   /** A fleet that signed itself up on the front page: its papers were received, approved, sent back with the reason, or it is active. */
   'fleet-signup': { company: string; stage: 'received' | 'approved' | 'refused' | 'active'; reason?: string; when: string };
   /**
+   * 2026-12-25 — a fleet signed up without its papers (FleetPapersDueService): the reminder after 3 days, the last one after 10 with
+   * the day its sign-up is removed, and the email that says it was. `since`: when the papers were first awaited; `by`: that day.
+   */
+  'fleet-papers-due': { company: string; stage: 'first' | 'last' | 'released'; since: string; by?: string; days: number };
+  /**
    * 2026-12-09 (w2-fleet 2) — where SeeBuyGet staff replaced it: why they wrote, and the office of the fleet's country (S6), never a
    * staff name; the code never.
    */
@@ -115,6 +120,62 @@ export const COMPANIES_MAILS: MailTemplates<keyof CompanyMailParams> = {
           { kind: 'paragraph', text: w.say('mail.fleet-signup.active.lede', { company }) },
           { kind: 'facts', rows: [[w.say('mail.fleet-signup.label.fleet'), company], [w.say('mail.fleet-signup.label.activeSince'), w.when(p.when)]] },
           { kind: 'button', label: w.say('mail.fleet-signup.active.button', { app: w.app('fleet') }), href: appUrl('fleet') },
+        ],
+        reason,
+      };
+    },
+  },
+  /*
+   * 2026-12-25 — A FLEET SIGNED UP WITHOUT ITS PAPERS (FleetPapersDueService). It may send them later, and later needs an end: two
+   * reminders, each naming the day, and one email when the sign-up was removed. The check that sends them asks again by itself, so
+   * one kept to be sent later may arrive twice; never fewer than once.
+   */
+  'fleet-papers-due': {
+    title: 'Fleet papers still to come',
+    sentWhen: 'A fleet signed itself up without its four papers: after 3 days, again after 10 with the day its sign-up is removed, and once when it was removed after 30 (to the contact email it gave). A country can turn this off.',
+    wired: true,
+    sendLater: 72,
+    sample: { company: 'Kilima Logistics', stage: 'first', since: '2026-12-01T09:12:00Z', by: '2026-12-31T09:12:00Z', days: 30 },
+    also: [
+      { key: 'last', label: 'The last reminder', sample: { company: 'Kilima Logistics', stage: 'last', since: '2026-12-01T09:12:00Z', by: '2026-12-31T09:12:00Z', days: 30 } },
+      { key: 'released', label: 'The sign-up was removed', sample: { company: 'Kilima Logistics', stage: 'released', since: '2026-12-01T09:12:00Z', days: 30 } },
+    ],
+    phrased: true,
+    build: (p, w) => {
+      const reason = w.say('mail.fleet-papers-due.why');
+      const company = p.company;
+      const signUp = `${appUrl('home')}?join=fleet`;
+      if (p.stage === 'released') {
+        return {
+          subject: w.say('mail.fleet-papers-due.released.subject', { company }),
+          preheader: w.say('mail.fleet-papers-due.released.preheader'),
+          blocks: [
+            { kind: 'heading', text: w.say('mail.fleet-papers-due.released.heading') },
+            { kind: 'paragraph', text: w.say('mail.fleet-papers-due.released.lede', { company, days: p.days }) },
+            { kind: 'paragraph', text: w.say('mail.fleet-papers-due.released.next') },
+            { kind: 'button', label: w.say('mail.fleet-papers-due.released.button'), href: signUp },
+          ],
+          reason,
+        };
+      }
+      const last = p.stage === 'last';
+      return {
+        subject: w.say(last ? 'mail.fleet-papers-due.last.subject' : 'mail.fleet-papers-due.first.subject', { company }),
+        preheader: w.say(last ? 'mail.fleet-papers-due.last.preheader' : 'mail.fleet-papers-due.first.preheader'),
+        blocks: [
+          { kind: 'heading', text: w.say(last ? 'mail.fleet-papers-due.last.heading' : 'mail.fleet-papers-due.first.heading') },
+          { kind: 'paragraph', text: w.say(last ? 'mail.fleet-papers-due.last.lede' : 'mail.fleet-papers-due.first.lede', { company }) },
+          {
+            kind: 'facts',
+            rows: [
+              [w.say('mail.fleet-papers-due.label.fleet'), company],
+              [w.say('mail.fleet-papers-due.label.since'), w.date(p.since)],
+              ...(p.by ? [[w.say('mail.fleet-papers-due.label.by'), w.date(p.by)] as [string, string]] : []),
+            ],
+          },
+          { kind: 'paragraph', text: w.say('mail.fleet-papers-due.next') },
+          { kind: 'paragraph', text: w.say('mail.fleet-papers-due.after', { company }) },
+          { kind: 'button', label: w.say('mail.fleet-papers-due.button'), href: signUp },
         ],
         reason,
       };

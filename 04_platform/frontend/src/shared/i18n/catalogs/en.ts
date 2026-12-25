@@ -839,6 +839,7 @@ export const en = {
   'common.aboard.flag.codeExpired': 'A code has run out',
   'common.bar.readAloud': 'Read aloud',
   'common.bar.allApps': 'All apps',
+  'common.bar.later': 'Finish later',
   // Under every box an address is typed into to find shops (OsmCredit): OpenStreetMap's service, credited as it asks.
   'common.addressesByOsm': 'Addresses are found with OpenStreetMap.',
   // The country code beside every phone number box (PhoneField).

@@ -4,6 +4,8 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AGREED } from './agreed';
 import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
+import { FleetPapersDueService } from '../src/modules/pudo/fleet-papers-due.service';
+import { PersonService } from '../src/modules/pudo/person.service';
 
 /**
  * A FLEET SIGNS ITSELF UP, AND STAFF CHECK IT — over the wire (the user, 2026-10-23: "the fleet app register is
@@ -128,7 +130,10 @@ describe('a fleet signs itself up, and staff check it, over the wire', () => {
     // Sent back, with the reason: the fleet reads it on the front page and in its email.
     const decide = (b: Record<string, unknown>) => http().post(`/v1/sbg/fleet/managers/${signed.did}/kyc-decision`).set(operator).send(b);
     await decide({ approve: false, reason: 'The operator’s licence in the photo ran out in March' }).expect(201);
-    expect(await mine(owner.auth)).toEqual([{ did: signed.did, companyName: body.companyName, status: 'DRAFT', createdAt: signed.createdAt, refused: { reason: 'The operator’s licence in the photo ran out in March', at: expect.any(String) } }]);
+    const sentBack = await mine(owner.auth);
+    expect(sentBack).toEqual([{ did: signed.did, companyName: body.companyName, status: 'DRAFT', createdAt: signed.createdAt, refused: { reason: 'The operator’s licence in the photo ran out in March', at: expect.any(String) }, papersBy: expect.any(String) }]);
+    // 2026-12-25 — papers that came back are awaited again, and the day is said: 30 days from the day they came back.
+    expect(Date.parse(sentBack[0].papersBy as string) - Date.parse((sentBack[0].refused as { at: string }).at)).toBe(30 * 86_400_000);
     const refusedMail = (await mails(contactEmail)).find((m) => m.subject.startsWith('Something to put right'));
     expect(refusedMail?.text).toContain('The operator’s licence in the photo ran out in March');
     expect(refusedMail?.text).toContain('?join=fleet');
@@ -206,6 +211,71 @@ describe('a fleet signs itself up, and staff check it, over the wire', () => {
     const sent = (await http().post(`/v1/sbg/fleet/signups/${kept.did}/papers`).set(owner.auth).send(await fourPapers(owner.auth)).expect(201)).body;
     expect(sent).toMatchObject({ did: kept.did, status: 'KYC_PENDING' });
     expect((await mine()).map((s) => [s.did, s.status])).toEqual([[kept.did, 'KYC_PENDING']]);
+  });
+
+  it('2026-12-25 — a fleet left without its papers is reminded twice, then removed with what was typed; its numbers are free and it signs up again', async () => {
+    const DAY = 86_400_000;
+    const owner = await aPerson();
+    const other = await aPerson();
+    const u = digits();
+    const contactEmail = `due-${tag}-${u}@kilima.example`;
+    const body = {
+      phone: owner.phone,
+      companyName: `Ngoja ${u} Carriers`,
+      jurisdiction: 'KE',
+      contactEmail,
+      ownerFullName: 'Achieng Ngoja',
+      ownerNationalId: `ID-${u}`,
+      depotAddress: 'Mombasa Road, Nairobi',
+      requirements: { businessRegistrationNo: `BR-D${u}`, transportOperatorLicence: `TOL-D${u}`, taxId: `P2${u}` },
+    };
+    const mine = async () => (await http().get('/v1/sbg/fleet/signups/mine').set(owner.auth).expect(200)).body.items as Array<Record<string, string>>;
+    const told = async () => ((await http().get('/v1/mail/outbox').query({ to: contactEmail }).expect(200)).body.items as Array<{ template: string; subject: string; text: string }>).filter((m) => m.template === 'fleet-papers-due');
+    const due = app.get(FleetPapersDueService);
+
+    const kept = (await http().post('/v1/sbg/fleet/signups').set(owner.auth).send(body).expect(201)).body;
+    const t0 = Date.parse((app.get(FleetManagerService).get(kept.did) as { signedUpAt?: string }).signedUpAt!);
+    // Beside it from the first minute: the day it is removed unless its papers come — thirty days on.
+    expect(kept).toMatchObject({ status: 'DRAFT', papersBy: new Date(t0 + 30 * DAY).toISOString() });
+
+    // Two days: nothing. Three: the first reminder, once. Ten: the last one, once — each names the fleet.
+    await due.sweep(t0 + 2 * DAY);
+    expect(await told()).toEqual([]);
+    await due.sweep(t0 + 3 * DAY);
+    await due.sweep(t0 + 5 * DAY);
+    expect((await told()).map((m) => m.subject)).toEqual([`The papers for ${body.companyName} are still to come`]);
+    await due.sweep(t0 + 10 * DAY);
+    await due.sweep(t0 + 12 * DAY);
+    expect((await told()).map((m) => m.subject).sort()).toEqual([`Last reminder: the papers for ${body.companyName}`, `The papers for ${body.companyName} are still to come`]);
+
+    // Day 29: still there, and still holding its company's numbers — nobody else signs that company up.
+    await due.sweep(t0 + 29 * DAY);
+    expect((await mine()).map((s) => [s.did, s.status])).toEqual([[kept.did, 'DRAFT']]);
+    const taken = await http().post('/v1/sbg/fleet/signups').set(other.auth).send({ ...body, phone: other.phone, companyName: `Somebody ${u} Else` }).expect(409);
+    expect(taken.body.code).toBe('DUPLICATE');
+
+    // Day 30: removed. Its person reads no fleet, holds no role for it, and is told by email; staff find no record.
+    await due.sweep(t0 + 30 * DAY);
+    expect(await mine()).toEqual([]);
+    expect(app.get(PersonService).findByPhone(owner.phone)!.roles.filter((r) => r.entityDid === kept.did)).toEqual([]);
+    expect((await told()).map((m) => m.subject)).toContain(`The sign-up of ${body.companyName} has been removed`);
+    await http().get(`/v1/sbg/fleet/managers/${kept.did}`).set(operator).expect(404);
+    expect(((await http().get('/v1/sbg/fleet/managers/setting-up').set(operator).expect(200)).body.items as Array<{ did: string }>).some((f) => f.did === kept.did)).toBe(false);
+    // Papers sent now have no fleet to go to; and a pass that finds nothing writes nothing more.
+    await http().post(`/v1/sbg/fleet/signups/${kept.did}/papers`).set(owner.auth).send(await fourPapers(owner.auth)).expect(404);
+    const before = (await told()).length;
+    await due.sweep(t0 + 45 * DAY);
+    expect((await told()).length).toBe(before);
+
+    // The same company, the same numbers, the same person: signed up again as if for the first time.
+    const again = (await http().post('/v1/sbg/fleet/signups').set(owner.auth).send(body).expect(201)).body;
+    expect(again.did).not.toBe(kept.did);
+    expect(again).toMatchObject({ companyName: body.companyName, status: 'DRAFT' });
+    // With its papers in, the clock stops: no day beside it, and a pass a year on leaves it alone.
+    const sent = (await http().post(`/v1/sbg/fleet/signups/${again.did}/papers`).set(owner.auth).send(await fourPapers(owner.auth)).expect(201)).body;
+    expect([sent.status, sent.papersBy]).toEqual(['KYC_PENDING', undefined]);
+    await due.sweep(Date.now() + 365 * DAY);
+    expect((await mine()).map((s) => [s.did, s.status])).toEqual([[again.did, 'KYC_PENDING']]);
   });
 
   it('a person without a PIN cannot sign a fleet up: the Fleet app would not open for them', async () => {

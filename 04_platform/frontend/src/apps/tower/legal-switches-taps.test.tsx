@@ -18,7 +18,7 @@ import type { TowerActions, TowerState } from './useTowerApp';
 const row: PresenceRow = { jurisdiction: 'NL', level: 'matched', capabilities: {} as PresenceRow['capabilities'], hasEntity: false, recorded: true };
 const open = (item: string) => ({ item, state: 'open' as const, changes: [] });
 const list = (): CountryChecklist =>
-  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers'), open('open_longer')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
+  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers'), open('open_longer'), open('signup_papers'), open('signup_counts')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
 
 describe('a country’s switches on the record and on bags overnight, under Where we operate', () => {
   let host: HTMLElement;
@@ -144,5 +144,29 @@ describe('a country’s switches on the record and on bags overnight, under Wher
     await tap(withText(longer(), 'button', t('tower.checklist.send')));
     await settle();
     expect(ticked[0]).toEqual(['NL', 'open_longer', expect.objectContaining({ value: { on: false } })]);
+  });
+
+  it('2026-12-25 — a fleet’s papers awaited, and the steps of a sign-up counted: each on while nothing is set, off with why, and what off does said beside it', async () => {
+    await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
+    await settle();
+    const papers = () => rowOf('tower.checklist.item.signup_papers');
+    expect(papers().textContent).toContain(t('tower.checklist.papers.lineOn'));
+    await tap(withText(papers(), 'button', t('tower.checklist.tick')));
+    expect(papers().querySelector('[data-signup-papers]')!.textContent).toContain(t('tower.checklist.papers.onHint'));
+    await check(papers(), 'tower.checklist.papers.on');
+    await typeInto(inputOf(papers(), 'tower.checklist.f.why'), 'Fleets here wait as long as they like');
+    await tap(withText(papers(), 'button', t('tower.checklist.send')));
+    await settle();
+    expect(ticked[0]).toEqual(['NL', 'signup_papers', expect.objectContaining({ value: { on: false } })]);
+
+    const counts = () => rowOf('tower.checklist.item.signup_counts');
+    expect(counts().textContent).toContain(t('tower.checklist.counts.lineOn'));
+    await tap(withText(counts(), 'button', t('tower.checklist.tick')));
+    expect(counts().querySelector('[data-signup-counts]')!.textContent).toContain(t('tower.checklist.counts.onHint'));
+    await check(counts(), 'tower.checklist.counts.on');
+    await typeInto(inputOf(counts(), 'tower.checklist.f.why'), 'The regulator asks leave first');
+    await tap(withText(counts(), 'button', t('tower.checklist.send')));
+    await settle();
+    expect(ticked[ticked.length - 1]).toEqual(['NL', 'signup_counts', expect.objectContaining({ value: { on: false } })]);
   });
 });

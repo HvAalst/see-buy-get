@@ -34,6 +34,8 @@ export const DamageReportLinkPage = screen(() => import('../../shared/damage/Dam
 // 2026-12-10 — "Add to home screen": the call at the top of the front page and its way back in the foot, fetched once the page is up.
 export const HomeInstall = screen(() => import('./HomeInstall').then((m) => m.HomeInstall));
 export const InstallAgain = screen(() => import('./HomeInstall').then((m) => m.InstallAgain));
+// 2026-12-25 — a sign-up kept with "Finish later": said on the front page, fetched only where one is kept.
+export const LaterBox = screen(() => import('./screens/LaterBox').then((m) => m.LaterBox));
 
 /*
  * 2026-12-17 — SHOPS NEAR YOU AND WHERE WE ARE (FrontNear.tsx): never in the first download. In the browser it is fetched as

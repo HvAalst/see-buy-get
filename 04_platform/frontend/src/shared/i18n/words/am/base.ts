@@ -701,6 +701,7 @@ export const words: Record<string, string> = {
   "common.aboard.flag.codeExpired": "የአንድ ኮድ ጊዜ አልፏል",
   "common.bar.readAloud": "ጮክ ብሎ ማንበብ",
   "common.bar.allApps": "ሁሉም መተግበሪያዎች",
+  "common.bar.later": "በኋላ ጨርስ",
   "common.addressesByOsm": "አድራሻዎች የሚገኙት በOpenStreetMap ነው።",
   "common.phone.country": "የአገር ኮድ",
   "common.frontDoor": "የSeeBuyGet መነሻ ገጽ",

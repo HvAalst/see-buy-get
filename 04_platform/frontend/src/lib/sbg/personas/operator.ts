@@ -402,6 +402,8 @@ export function createOperatorApi(sbg: SbgClient) {
     dashboard: () => sbg.request((c) => c.GET('/v1/sbg/dashboard', {})),
     /** Each lane against the plans kept when its parcels were taken in: on time, how late, which way they went. */
     planVsActual: (days?: number) => sbg.request((c) => c.GET('/v1/sbg/network/plan-vs-actual', { params: { query: days ? { days: String(days) } : {} } })),
+    /** 2026-12-25 — each step of the front page's sign-up, counted over the last days: reached, gone on from, stopped at. Counts only. */
+    joinSteps: (days?: number) => sbg.request((c) => c.GET('/v1/sbg/ops/join-steps', { params: { query: days ? { days: String(days) } : {} } })),
 
     /** Every shop on the network, light: its name, its place, its state and when it last checked in — for the map, the count and a pick by name. */
     agents: () => sbg.request((c) => c.GET('/v1/sbg/agents', { params: { query: { view: 'light' } } } as never)),

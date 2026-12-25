@@ -701,6 +701,7 @@ export const words: Record<string, string> = {
   "common.aboard.flag.codeExpired": "Un code a expiré",
   "common.bar.readAloud": "Lire à voix haute",
   "common.bar.allApps": "Toutes les applications",
+  "common.bar.later": "Finir plus tard",
   "common.addressesByOsm": "Les adresses sont trouvées avec OpenStreetMap.",
   "common.phone.country": "Indicatif du pays",
   "common.frontDoor": "Page d’accueil de SeeBuyGet",
