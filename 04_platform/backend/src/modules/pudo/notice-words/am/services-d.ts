@@ -148,7 +148,7 @@ export const AM_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'exporter.packingSigned.title': '{code}፦ የማሸጊያ ዝርዝር ተፈርሟል፣ ስሪት {version}',
   'exporter.packingSigned.body': '{name} ለ{code} የማሸጊያ ዝርዝሩን ፈርሟል፣ ስሪት {version} ({lines} መስመሮች)። በኤክስፖርቱ ላይ ያንብቡት፤ ይቀበሉት ወይም ይመልሱት።',
   'exporter.appointed.title': '{code}፦ ኤክስፖርት እንዲያስፈጽሙ ተሹመዋል',
-  'exporter.appointed.body': '{name} በ{code} ላይ የጉምሩክ ወኪሉ አድርጎ ሹሞዎታል — {goods}፣ በ{port} በኩል የሚወጣ፣ ቦታ ማስያዝ {booking}። ወረቀቶቹ በኤክስፖርቱ ላይ በእርስዎ ኤክስፖርቶች ውስጥ ናቸው፦ የኤክስፖርት መግለጫውን ይስጡ፤ እያንዳንዱን ወረቀት ይቀበሉ ወይም ከምክንያት ጋር ይመልሱ።',
+  'exporter.appointed.body': '{name} በ{code} ላይ የጉምሩክ ወኪሉ አድርጎ ሹሞዎታል — {goods}፣ በ{port} በኩል የሚወጣ፣ ቦታ ማስያዝ {booking}። ወረቀቶቹ በኤክስፖርቱ ላይ፣ በገቢ እና ወጪ ንግድ ስር ናቸው፦ የኤክስፖርት መግለጫውን ይስጡ፤ እያንዳንዱን ወረቀት ይቀበሉ ወይም ከምክንያት ጋር ይመልሱ።',
   // 2026-12-12 — a clearing agent on a road load across a border (the clearing-agent plan, part 7).
   'freightClearing.side.export': 'ወጪ',
   'freightClearing.side.import': 'ገቢ',
@@ -297,7 +297,7 @@ export const AM_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'documentNotice.newVersion.title': '{named}፦ አዲስ ስሪት',
   'documentNotice.asked.agree': 'መተግበሪያውን በሚቀጥለው ጊዜ ሲከፍቱ እንዲስማሙ ይጠየቃሉ።',
   'documentNotice.asked.read': 'ምንም የሚደረግ የለም፦ ለማንበብ ብቻ ነው።',
-  'documentNotice.asked.agreeConduct': 'ነጋዴዎች ወኪል በሚፈልጉበት ቦታ ተዘርዝረው ለመቆየት፣ በገቢ ንግድ፣ የሚያስለቅቁት ስር ይስማሙበት።',
+  'documentNotice.asked.agreeConduct': 'ነጋዴዎች ወኪል በሚፈልጉበት ቦታ ተዘርዝረው ለመቆየት፣ በጉምሩክ ዴስክዎ ላይ፣ በየሚያስለቅቁት ስር ይስማሙበት።',
   'documentNotice.established.body': '{company} ከዛሬ ጀምሮ በ{where} የሚሠሩበት ኩባንያ ነው። ውሎቹ በመተግበሪያዎ ውስጥ አሉ፦ {ask}',
   'documentNotice.established.askAgree': 'መተግበሪያውን በሚቀጥለው ጊዜ ሲከፍቱ እንዲስማሙባቸው ይጠየቃሉ።',
   'documentNotice.established.askRead': 'ለማንበብ ብቻ ናቸው።',

@@ -157,7 +157,7 @@ export const EN_SERVICES_D = {
   'exporter.packingSigned.title': '{code}: packing list signed, version {version}',
   'exporter.packingSigned.body': '{name} signed its packing list for {code}, version {version} ({lines} lines). Read it on the export, and accept it or send it back.',
   'exporter.appointed.title': '{code}: you are appointed to clear an export',
-  'exporter.appointed.body': '{name} appointed you as its clearing agent on {code} — {goods}, leaving through {port}, booking {booking}. Its papers are on the export in your Exports: give the export entry, and accept each paper or send it back with a reason.',
+  'exporter.appointed.body': '{name} appointed you as its clearing agent on {code} — {goods}, leaving through {port}, booking {booking}. Its papers are on the export, under Import & export: give the export entry, and accept each paper or send it back with a reason.',
   // 2026-12-12 — a clearing agent on a road load across a border (the clearing-agent plan, part 7).
   'freightClearing.side.export': 'export',
   'freightClearing.side.import': 'import',
@@ -308,7 +308,7 @@ export const EN_SERVICES_D = {
   'documentNotice.newVersion.title': '{named}: a new version',
   'documentNotice.asked.agree': 'You are asked to agree to it the next time you open the app.',
   'documentNotice.asked.read': 'Nothing to do: it is there to read.',
-  'documentNotice.asked.agreeConduct': 'Agree to it under Imports, What you clear, to stay listed where traders look for an agent.',
+  'documentNotice.asked.agreeConduct': 'Agree to it on your Clearing desk, under What you clear, to stay listed where traders look for an agent.',
   'documentNotice.established.body': '{company} is the company you work with in {where} from today. Its terms are in your app: {ask}',
   'documentNotice.established.askAgree': 'you are asked to agree to them the next time you open it.',
   'documentNotice.established.askRead': 'they are there to read.',

@@ -57,8 +57,7 @@ describe('a clearing agent on a road load across a border', () => {
     const sections = sectionsFor(['receiver'], false, ['freight']);
     expect(sections).toContain('desk');
     expect(sections).not.toContain('loads');
-    expect(sections).not.toContain('imports');
-    expect(sections).not.toContain('exports');
+    expect(sections).not.toContain('trade');
   });
 
   it('puts the road load on the desk as a kind of file of its own', () => {

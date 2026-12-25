@@ -9,7 +9,7 @@ export const nl: TrainingWords = {
       title: 'Wie doet wat aan een grens',
       body: 'De importeur of exporteur is eigenaar van de goederen en van het dossier ervan. Een douane-expediteur klaart ze voor dat bedrijf in bij de douane, en handelt alleen op de schriftelijke machtiging van het bedrijf. SeeBuyGet bewaart de papieren, de stappen en de offertes op één plek, en verzorgt het vervoer over de weg. Het beslist niets voor de douane, kiest geen tariefcode en berekent geen rechten, en komt nooit aan de betalingen van een bedrijf aan zijn expediteur. Je menu toont de onderdelen die het werk van je bedrijf nodig heeft.',
       steps: [
-        'Open “Importen” of “Exporten” in het menu, onder “Zendingen”: elke grensovergang wordt daar als dossier bewaard.',
+        'Open “Import en export” in het menu, onder “Zendingen”: elke grensovergang wordt daar als dossier bewaard.',
         'Een bedrijf dat voor anderen inklaart, of voor een dossier is aangesteld, heeft in het menu ook “Inklaarbureau”.',
         'Onder “Bedrijfsgegevens” toont “Machtigingen” wie voor je mag inklaren, en “Douanevergunningen” toont je eigen vergunning als je inklaart.',
       ],
@@ -19,7 +19,7 @@ export const nl: TrainingWords = {
       title: 'Een import: over zee of weg, door de lucht, per spoor',
       body: 'Leg een import vast zodra hij onderweg is, niet pas als hij aankomt. De papieren die hij nodig heeft staan op een lijst, zodat je ziet wat nog ontbreekt. Over zee of weg heeft de container vrije dagen: SeeBuyGet telt dagen en nooit geld. Door de lucht wacht de lading in de loods van de afhandelaar, en vanaf daar wordt geen wagen de wegetappe aangeboden voordat elke vrijgave is vastgelegd. Per spoor wacht de wegetappe op het woord van de spoorwegen dat de container op de terminal is. De importeur mag de wagen toch sturen, en betaalt dan voor elke wachttijd.',
       steps: [
-        'Tik in “Importen” op “Een import vastleggen”. Zeg onder “Hoe het komt” hoe, geef wat erin zit en de twee landen, en tik op “Vastleggen”.',
+        'Tik in “Import en export” op de plus en kies “Import”. Zeg hoe het komt, geef wat erin zit, de twee landen en waar het wordt ingeklaard, en tik op “Leg de import vast”.',
         'Tik voor elk papier op “Een papier vastleggen”. “Wat deze container nodig heeft” toont wat de expediteur vraagt.',
         'Door de lucht toont “Per vliegtuig” elke vrijgave: het aankomstbericht van de afhandelaar, de vrijgave van de douane, de leveringsorder en de betaalde kosten van de afhandelaar. De wegetappe gaat open als de laatste is vastgelegd.',
         'Tik per spoor onder “Binnenland per spoor” op “De aankomst vastleggen” zodra de spoorwegen zeggen dat de container er is. Tik alleen op “Toch sturen” op je eigen woord, met een reden.',
@@ -30,7 +30,7 @@ export const nl: TrainingWords = {
       title: 'Een export: de papieren, en de weg naar de terminal',
       body: 'Leg de boeking vast die je expediteur of de rederij bevestigde. SeeBuyGet verzorgt de weg naar de terminal vóór de poort sluit en houdt de papieren klaar. Het boekt geen schip en geen vlucht. Onder “De papieren” staan drie groepen: nodig bij elke export, gevraagd voor deze goederen, en bewaard bij de export. Je paklijst komt uit je eigen bestand, je handelsfactuur wordt daaruit opgemaakt, en je instructiebrief aan de expediteur is grotendeels ingevuld uit de export; elk wordt getekend en bewaard precies zoals getekend. Door de lucht vervangt de laatste aanvaardingstijd de sluitingstijd van de poort, en per spoor moet de sluitingstijd van de trein vóór het sluiten van de poort liggen.',
       steps: [
-        'Tik in “Exporten” op “Een export over zee vastleggen”, of op “Een export door de lucht vastleggen”, en neem de boeking over van de bevestiging.',
+        'Tik in “Import en export” op de plus, kies “Export” en dan “Zee” of “Lucht”, en neem de boeking over van de bevestiging.',
         'Tik onder “Paklijst” op “Haal je paklijst binnen”, dan op “Upload je bestand” of “Plak uit een spreadsheet”. Controleer hem en onderteken hem.',
         'Vul “Handelsfactuur” en “Instructiebrief van de verlader” in, en onderteken beide. Verandert de export nadat je tekende, dan zegt de brief dat hij verouderd is: onderteken hem opnieuw.',
         'Tik op “Open het overdrachtsbestand” voor je expediteur: wat nog ontbreekt, staat erin aangegeven.',

@@ -146,7 +146,7 @@ describe.each(INSTALLABLE)('the %s app', (app) => {
   it('offers its most common jobs from its icon, each a screen of its own', () => {
     const screens = screensOf(app);
     // Proof the Screen type was read: a screen every reader of the app knows is among them.
-    const known: Record<string, string> = { agent: 'accept', business: 'exports', driver: 'board', fleet: 'runs', genesis: 'track', home: 'market', mdp: 'sort', partner: 'hands', vendor: 'mint' };
+    const known: Record<string, string> = { agent: 'accept', business: 'trade', driver: 'board', fleet: 'runs', genesis: 'track', home: 'market', mdp: 'sort', partner: 'hands', vendor: 'mint' };
     expect(screens).toContain(known[app]);
 
     const shortcuts = manifests[app].shortcuts ?? [];

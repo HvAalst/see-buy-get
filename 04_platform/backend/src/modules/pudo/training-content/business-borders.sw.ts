@@ -9,7 +9,7 @@ export const sw: TrainingWords = {
       title: 'Nani anafanya nini mpakani',
       body: 'Mwagizaji au muuzaji nje anamiliki bidhaa na rekodi yake. Wakala wa forodha anaziondoa forodhani kwa biashara hiyo, na anatenda tu kwa idhini yake iliyoandikwa. SeeBuyGet inatunza hati, hatua na nukuu za bei mahali pamoja, na inabeba barabara. Haiamui kwa niaba ya forodha, haichagui msimbo wa ushuru wala kukokotoa ushuru, na haishughulikii kamwe malipo ya biashara kwa wakala wake. Menyu yako inaonyesha sehemu ambazo kazi ya biashara yako inahitaji.',
       steps: [
-        'Fungua “Bidhaa za kuagiza” au “Mauzo ya nje” kwenye menyu, chini ya “Usafirishaji”: kila kuvuka kunatunzwa hapo kama rekodi.',
+        'Fungua “Uagizaji na usafirishaji nje” kwenye menyu, chini ya “Usafirishaji”: kila kuvuka kunatunzwa hapo kama rekodi.',
         'Biashara inayoondoa bidhaa kwa wengine, au iliyoteuliwa kwenye faili, pia ina “Dawati la forodha” kwenye menyu.',
         'Chini ya “Maelezo ya biashara”, “Idhini” inaonyesha nani ameidhinishwa kuondoa bidhaa kwa ajili yako, na “Leseni za forodha” inaonyesha leseni yako mwenyewe ukiwa unaondoa bidhaa.',
       ],
@@ -19,7 +19,7 @@ export const sw: TrainingWords = {
       title: 'Uagizaji: kwa bahari au barabara, kwa ndege, kwa reli',
       body: 'Rekodi uagizaji mara tu uko njiani, si unapofika. Hati unazohitaji zimeorodheshwa, kwa hiyo unaona kipi bado kinakosekana. Kwa bahari au barabara kontena lina siku za bure: SeeBuyGet inahesabu siku na kamwe si pesa. Kwa ndege mizigo inasubiri kwenye ghala la mhudumu, na hakuna lori linalopewa sehemu ya barabara kutoka hapo hadi kila kuachiliwa kurekodiwe. Kwa reli sehemu ya barabara inasubiri neno la reli kuwa kontena liko kituoni. Mwagizaji anaweza kutuma lori hata hivyo, kisha analipa kwa kusubiri yoyote.',
       steps: [
-        'Kwenye “Bidhaa za kuagiza”, gonga “Rekodi uagizaji”. Chini ya “Inakujaje”, sema jinsi, toa kilichomo na nchi mbili, na ugonge “Irekodi”.',
+        'Kwenye “Uagizaji na usafirishaji nje”, gonga alama ya kujumlisha na uchague “Uagizaji”. Sema jinsi inavyokuja, toa kilichomo, nchi mbili na mahali inapotolewa forodhani, na ugonge “Rekodi uagizaji”.',
         'Gonga “Weka hati kwenye rekodi” kwa kila hati. “Kile kontena hili linahitaji” inaorodhesha wakala anachoomba.',
         'Kwa ndege, “Kwa ndege” inaorodhesha kila kuachiliwa: taarifa ya mhudumu ya kuwasili, kuachiliwa kwa forodha, agizo la kukabidhi, na gharama za mhudumu zilizolipwa. Sehemu ya barabara inafunguka ya mwisho ikirekodiwa.',
         'Kwa reli, chini ya “Kwenda bara kwa reli”, gonga “Rekodi kuwasili” reli ikisema kontena liko hapo. Gonga “Ituma hata hivyo” kwa neno lako mwenyewe tu, ukitoa sababu.',
@@ -30,7 +30,7 @@ export const sw: TrainingWords = {
       title: 'Uuzaji nje: hati, na barabara hadi kituoni',
       body: 'Rekodi uhifadhi ambao msafirishaji wako au kampuni ya meli ilithibitisha. SeeBuyGet inabeba barabara hadi kituoni kabla lango halijafungwa na kuweka hati tayari. Haihifadhi meli wala ndege. Chini ya “Hati” kuna makundi matatu: zinazohitajika kwa kila uuzaji nje, zilizoombwa kwa bidhaa hizi, na zinazotunzwa pamoja na uuzaji nje. Orodha yako ya upakiaji inatoka kwenye faili lako, ankara yako ya biashara inatolewa kutoka kwake, na barua yako ya maelekezo kwa msafirishaji imejazwa zaidi kutoka kwenye uuzaji nje; kila moja inatiwa sahihi na kutunzwa kama ilivyotiwa sahihi. Kwa ndege muda wa mwisho wa kukubaliwa unachukua nafasi ya kikomo cha lango, na kwa reli kikomo cha treni lazima kiwe kabla lango halijafungwa.',
       steps: [
-        'Kwenye “Mauzo ya nje”, gonga “Rekodi usafirishaji nje kwa bahari”, au “Rekodi usafirishaji nje kwa ndege”, na unakili uhifadhi kutoka kwenye uthibitisho wake.',
+        'Kwenye “Uagizaji na usafirishaji nje”, gonga alama ya kujumlisha, chagua “Usafirishaji nje”, kisha “Bahari” au “Ndege”, na unakili uhifadhi kutoka kwenye uthibitisho wake.',
         'Chini ya “Orodha ya upakiaji”, gonga “Leta orodha yako ya upakiaji”, kisha “Pakia faili lako” au “Bandika kutoka kwenye jedwali”. Ikague, kisha uitie sahihi.',
         'Jaza “Ankara ya biashara” na “Barua ya maelekezo ya mtumaji wa mzigo”, na utie sahihi kila moja. Uuzaji nje ukibadilika baada ya kutia sahihi, barua inasema imepitwa na wakati: itie sahihi tena.',
         'Gonga “Fungua faili la makabidhiano” kwa msafirishaji wako: kinachokosekana bado kimewekewa alama ndani yake.',

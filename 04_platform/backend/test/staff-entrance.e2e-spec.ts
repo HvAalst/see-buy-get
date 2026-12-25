@@ -123,7 +123,7 @@ describe('the staff entrance', () => {
       const welcome = (body: object, path = '') => http().post(`/v1/sbg/operators/welcome${path}`).send(body);
       // Nothing signs in until its holder has chosen a password — and the link's token is not one.
       await http().post('/v1/sbg/operators/login').send({ email: eve.email, password: token }).expect(401);
-      expect((await welcome({ token }, '/check').expect(201)).body).toEqual({ email: eve.email, name: eve.name });
+      expect((await welcome({ token }, '/check').expect(201)).body).toEqual({ email: eve.email, name: eve.name, first: true });
       expect((await welcome({ token: 'A'.repeat(32) }, '/check').expect(400)).body.code).toBe('WINDOW_EXPIRED');
       expect((await welcome({ token, password: 'too-short' }).expect(400)).body.code).toBe('VALIDATION_FAILED');
       expect((await welcome({ token, password: eve.email }).expect(400)).body.code).toBe('PASSWORD_GUESSABLE');
@@ -272,6 +272,7 @@ describe('the staff entrance', () => {
       await http().post('/v1/auth/token').send({ role: 'operator' }).expect(403);
       // The link a new member of staff is emailed opens nothing from anywhere else either.
       await http().post('/v1/sbg/operators/welcome/check').send({ token: 'A'.repeat(32) }).expect(403);
+      await http().post('/v1/sbg/operators/forgot').send({ email: 'nobody@sbg.test' }).expect(403);
       await http().post('/v1/sbg/operators/welcome').send({ token: 'A'.repeat(32), password: 'a-long-chosen-password' }).expect(403);
       await http().get('/v1/sbg/operators').set('authorization', `Bearer ${token}`).expect(403);
       process.env.GLOS_STAFF_NETWORKS = '127.0.0.1, ::1';

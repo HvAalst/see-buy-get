@@ -285,8 +285,7 @@ const APPS = {
     // Its sections (logic.ts Section; app.tsx SECTIONS): one a business does not do opens its overview.
     shortcuts: [
       { go: 'loads', name: 'Loads', short: 'Loads', description: 'Post a load, or follow the ones on the road' },
-      { go: 'exports', name: 'Exports', short: 'Exports', description: 'Goods going out through a port, and their papers' },
-      { go: 'imports', name: 'Imports', short: 'Imports', description: 'Containers coming in, and where they are' },
+      { go: 'trade', name: 'Import & export', short: 'Cross-border', description: 'Goods going out and coming in across a border, and their papers' },
       { go: 'parcels', name: 'Parcels', short: 'Parcels', description: 'Send a parcel from one of your places' },
     ],
     screenshots: [

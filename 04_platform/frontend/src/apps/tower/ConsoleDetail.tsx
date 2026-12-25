@@ -24,26 +24,33 @@ import { useWideScreen } from '../../shared/useWideScreen';
  * 2026-12-24 — AT A DESK THE DETAIL SAYS WHAT IT IS THE DETAIL OF (standard.css; ISO 11064-5, from an overview to a detail without
  * losing the context): the panels used to follow the list with no name over them, so two screens down nobody could tell which row
  * they belonged to. A heading with the record's name, under a dark bar — the mark of the chosen row — and the way back out of it.
+ *
+ * 2026-12-25 — `page`: the record IS the page (the Business app's Import & export opens one as a view of its own, with its name and
+ * the way back above it). No sheet over it on a phone, no second heading at a desk.
  */
 export function ConsoleDetail({
   openKey,
   title,
   onClose,
   children,
+  page = false,
 }: {
   openKey: string;
   title: string;
   onClose: () => void;
   children: ComponentChildren;
+  page?: boolean;
 }) {
   const t = useT();
   const wide = useWideScreen();
   const top = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!wide) return;
+    if (!wide || page) return;
     top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [openKey, wide]);
+
+  if (page) return <div class="twr-detail">{children}</div>;
 
   if (!wide) {
     return (

@@ -148,7 +148,7 @@ export const NL_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'exporter.packingSigned.title': '{code}: paklijst ondertekend, versie {version}',
   'exporter.packingSigned.body': '{name} heeft de paklijst voor {code} ondertekend, versie {version} ({lines} regels). Lees hem bij de export en accepteer hem of stuur hem terug.',
   'exporter.appointed.title': '{code}: je bent aangesteld om een export te verzorgen',
-  'exporter.appointed.body': '{name} heeft je aangesteld als douane-expediteur voor {code} — {goods}, vertrekt via {port}, boeking {booking}. De papieren staan bij de export in je Exports: doe de exportaangifte en accepteer elk papier of stuur het terug met een reden.',
+  'exporter.appointed.body': '{name} heeft je aangesteld als douane-expediteur voor {code} — {goods}, vertrekt via {port}, boeking {booking}. De papieren staan bij de export, onder Import en export: doe de exportaangifte en accepteer elk papier of stuur het terug met een reden.',
   // 2026-12-12 — a clearing agent on a road load across a border (the clearing-agent plan, part 7).
   'freightClearing.side.export': 'uitvoer',
   'freightClearing.side.import': 'invoer',
@@ -297,7 +297,7 @@ export const NL_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'documentNotice.newVersion.title': '{named}: een nieuwe versie',
   'documentNotice.asked.agree': 'Je wordt gevraagd ermee akkoord te gaan de volgende keer dat je de app opent.',
   'documentNotice.asked.read': 'Niets te doen: het staat er om te lezen.',
-  'documentNotice.asked.agreeConduct': 'Ga ermee akkoord onder Importen, Wat je inklaart, om vermeld te blijven waar handelaren een douane-expediteur zoeken.',
+  'documentNotice.asked.agreeConduct': 'Ga ermee akkoord op je Inklaarbureau, onder Wat je inklaart, om vermeld te blijven waar handelaren een douane-expediteur zoeken.',
   'documentNotice.established.body': '{company} is vanaf vandaag het bedrijf waarmee je werkt in {where}. De voorwaarden staan in je app: {ask}',
   'documentNotice.established.askAgree': 'je wordt gevraagd ermee akkoord te gaan de volgende keer dat je de app opent.',
   'documentNotice.established.askRead': 'ze staan er om te lezen.',

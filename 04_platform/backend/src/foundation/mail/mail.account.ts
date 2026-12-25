@@ -10,9 +10,9 @@ import { officeBlocks, SAMPLE_OFFICE, type MailOffice } from './mail.staff';
 export interface AccountMailParams {
   'password-reset': { email: string; code: string; minutes: number; app: MailApp };
   /** `recovery` — how its holder gets back in: a code by email in the app, a link by email (a company's administrator, 2026-12-25), or a colleague. */
-  'password-changed': { email: string; when: string; app: MailApp; recovery: 'self-reset' | 'self-link' | 'ask-admin' };
+  'password-changed': { email: string; when: string; app: MailApp; recovery: 'self-reset' | 'self-link' };
   /** Five wrong passwords at one account locked its sign-in. Sent to the holder by the try that locked it. */
-  'password-locked': { email: string; app: MailApp; when: string; until: string; recovery: 'self-reset' | 'self-link' | 'ask-admin' };
+  'password-locked': { email: string; app: MailApp; when: string; until: string; recovery: 'self-reset' | 'self-link' };
   welcome: { name: string; email: string; role: 'shop' | 'hub' | 'driver' | 'store' };
   /**
    * A code to an address: to confirm it is theirs, to get back into the account, to undo a number change — or, 2026-12-23, to sign
@@ -107,7 +107,7 @@ export const ACCOUNT_MAILS: MailTemplates<keyof AccountMailParams> = {
     // An alarm, like the one above.
     sendLater: 48,
     sample: { email: 'amina@example.com', when: '2026-09-13T17:42:00Z', app: 'agent', recovery: 'self-reset' },
-    also: [{ key: 'self-link', label: 'To a company administrator, who asks for a link by email', sample: { email: 'wanjiru@sbg-ke.example', when: '2026-09-13T17:42:00Z', app: 'console', recovery: 'self-link' } }],
+    also: [{ key: 'self-link', label: 'To a company administrator or network staff, who ask for a link by email', sample: { email: 'wanjiru@sbg-ke.example', when: '2026-09-13T17:42:00Z', app: 'console', recovery: 'self-link' } }],
     phrased: true,
     build: (p, w) => ({
       subject: w.say('mail.password-changed.subject'),
@@ -120,9 +120,9 @@ export const ACCOUNT_MAILS: MailTemplates<keyof AccountMailParams> = {
         {
           kind: 'warning',
           title: w.say('mail.password-changed.warnTitle'),
-          text: p.recovery === 'self-reset' ? w.say('mail.password-changed.warnSelfReset') : p.recovery === 'self-link' ? w.say('mail.password-changed.warnSelfLink') : w.say('mail.password-changed.warnAskAdmin'),
+          text: p.recovery === 'self-reset' ? w.say('mail.password-changed.warnSelfReset') : w.say('mail.password-changed.warnSelfLink'),
         },
-        ...(p.recovery !== 'ask-admin' ? [{ kind: 'button' as const, label: w.say('mail.password-changed.open', { app: w.app(p.app) }), href: appUrl(p.app) }] : []),
+        { kind: 'button', label: w.say('mail.password-changed.open', { app: w.app(p.app) }), href: appUrl(p.app) },
       ],
       reason: w.say('mail.password-changed.reason'),
     }),
@@ -140,8 +140,7 @@ export const ACCOUNT_MAILS: MailTemplates<keyof AccountMailParams> = {
     sendLater: 48,
     sample: { email: 'amina@example.com', app: 'agent', when: '2026-10-11T08:42:00Z', until: '2026-10-11T08:57:00Z', recovery: 'self-reset' },
     also: [
-      { key: 'ask-admin', label: 'To network staff, who cannot reset it themselves', sample: { email: 'amina@sbg.example', app: 'console', when: '2026-10-11T08:42:00Z', until: '2026-10-11T08:57:00Z', recovery: 'ask-admin' } },
-      { key: 'self-link', label: 'To a company administrator, who asks for a link by email', sample: { email: 'wanjiru@sbg-ke.example', app: 'console', when: '2026-10-11T08:42:00Z', until: '2026-10-11T08:57:00Z', recovery: 'self-link' } },
+      { key: 'self-link', label: 'To a company administrator or network staff, who ask for a link by email', sample: { email: 'wanjiru@sbg-ke.example', app: 'console', when: '2026-10-11T08:42:00Z', until: '2026-10-11T08:57:00Z', recovery: 'self-link' } },
     ],
     phrased: true,
     build: (p, w) => ({
@@ -154,10 +153,10 @@ export const ACCOUNT_MAILS: MailTemplates<keyof AccountMailParams> = {
         {
           kind: 'warning',
           title: w.say('mail.password-locked.warnTitle'),
-          text: p.recovery === 'self-reset' ? w.say('mail.password-locked.warnSelfReset') : p.recovery === 'self-link' ? w.say('mail.password-locked.warnSelfLink') : w.say('mail.password-locked.warnAskAdmin'),
+          text: p.recovery === 'self-reset' ? w.say('mail.password-locked.warnSelfReset') : w.say('mail.password-locked.warnSelfLink'),
         },
         { kind: 'paragraph', text: w.say('mail.password-locked.longer') },
-        ...(p.recovery !== 'ask-admin' ? [{ kind: 'button' as const, label: w.say('mail.password-locked.open', { app: w.app(p.app) }), href: appUrl(p.app) }] : []),
+        { kind: 'button', label: w.say('mail.password-locked.open', { app: w.app(p.app) }), href: appUrl(p.app) },
       ],
       reason: w.say('mail.password-locked.reason'),
     }),

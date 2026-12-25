@@ -21255,6 +21255,31 @@
         ]
       }
     },
+    "/v1/sbg/operators/forgot": {
+      "post": {
+        "operationId": "Sbg.staffForgot",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntityAdminForgotDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-25 — \"FORGOT YOUR PASSWORD?\" for SeeBuyGet staff (the owner: \"Staff also get a forgot link\"). A link goes to the\naddress if it is a member of staff's, and the answer is the same when it is not: the door names nobody. Two-step sign-in\nstays on: the link changes the password, and the authenticator's code is still asked. From the staff network only, where\none is named.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/operators/welcome/check": {
       "post": {
         "operationId": "Sbg.staffWelcomeCheck",
@@ -21299,7 +21324,7 @@
             "description": ""
           }
         },
-        "summary": "A new member of staff chooses their own password, proven by the link they were emailed. It works once.",
+        "summary": "A member of staff chooses their own password, proven by the link they were emailed: the first, or a new one. It works once.",
         "tags": [
           "Sbg"
         ]
@@ -90686,6 +90711,18 @@
           "twoStep"
         ]
       },
+      "EntityAdminForgotDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
       "StaffWelcomeCheckDto": {
         "type": "object",
         "properties": {
@@ -90794,18 +90831,6 @@
         "required": [
           "email",
           "password"
-        ]
-      },
-      "EntityAdminForgotDto": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "maxLength": 120
-          }
-        },
-        "required": [
-          "email"
         ]
       },
       "EntityFeeDto": {

@@ -36,7 +36,7 @@ const nothing = () => undefined;
 
 const POST_STEPS = ['carrier', 'route', 'goods', 'when', 'value', 'day', 'check'] as const;
 
-/** The paper rows of an export, as its list draws them (ExportsScreen paperRow): a name, a state tag, what was given. */
+/** The paper rows of an export, as its list draws them (ExportPanel paperRow): a name, a state tag, what was given. */
 function paperRow(name: MessageKey, tone: CtagTone, word: MessageKey, sub?: string, who?: string) {
   return (
     <div class="crow">
@@ -189,7 +189,7 @@ export const PICTURES: PictureSet = {
     </Screen>
   ),
 
-  /** An export's "The papers": the three groups, each paper with its state tag (ExportsScreen). */
+  /** An export's "The papers": the three groups, each paper with its state tag (ExportPanel). */
   exportPapers: () => (
     <Screen>
       <section class="cons__panel">

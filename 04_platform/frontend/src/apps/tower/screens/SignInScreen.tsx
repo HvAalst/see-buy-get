@@ -6,7 +6,7 @@ const CONSOLE_SIGN_IN = ['console-staff', 'console-setup-key', 'console-company'
 import { useState } from 'preact/hooks';
 import { BrandMark, refusalSentence } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
-import { companyForgot } from '../api';
+import { companyForgot, staffForgot } from '../api';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { CodeField, TwoStepSetupPanel } from './TwoStepSetup';
 
@@ -91,8 +91,8 @@ export function SignInScreen({
           )}
         </p>
 
-        {/* The same foot as every sign-in screen — here only "Trouble signing in?": the console has no sign-up, and its one
-            forgot-password door is the company's own, under that form (2026-12-25). */}
+        {/* The same foot as every sign-in screen — here only "Trouble signing in?": the console has no sign-up, and "Forgot your
+            password?" stands under the form it is for (2026-12-25). */}
         <p class="twr-signin__foot">
           {/* Only what is about getting in — not the whole staff handbook (the review of 2026-10-23). */}
           <SignInHelp app="console" articles={consoleArticles().filter((a) => CONSOLE_SIGN_IN.includes(a.id))} buttonClass="cbtn cbtn--ghost cbtn--sm" />
@@ -112,6 +112,7 @@ function StaffForm({ actions, step, error, busy, startWith }: { actions: TowerAc
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [local, setLocal] = useState<string | null>(null);
+  const [forgot, setForgot] = useState(false);
 
   const submit = (e: Event) => {
     e.preventDefault();
@@ -120,6 +121,8 @@ function StaffForm({ actions, step, error, busy, startWith }: { actions: TowerAc
     setLocal(null);
     void actions.signInAsStaff(email, password, step ? code : undefined);
   };
+
+  if (forgot && !step) return <ForgotForm who="staff" startWith={email.trim()} onBack={() => setForgot(false)} />;
 
   const title = step?.kind === 'setup' ? t('tower.twoStep.setupTitle') : step ? t('tower.twoStep.codeTitle') : t('tower.signIn.staffTitle');
   const lede = step?.kind === 'setup' ? t('tower.twoStep.setupLede') : step ? t('tower.twoStep.codeLede') : t('tower.signIn.staffLede');
@@ -157,17 +160,40 @@ function StaffForm({ actions, step, error, busy, startWith }: { actions: TowerAc
       <button type="submit" class="cbtn cbtn--primary" disabled={busy} style="margin-top:8px">
         {step?.kind === 'setup' ? t('tower.twoStep.turnOnCta') : t('tower.signIn.cta')}
       </button>
-      {step ? <p class="chint" style="margin-top:12px">{t('tower.twoStep.lost')}</p> : null}
+      {step ? (
+        <p class="chint" style="margin-top:12px">{t('tower.twoStep.lost')}</p>
+      ) : (
+        <ForgotLink
+          onAsk={() => {
+            actions.cancelStaffStep();
+            setLocal(null);
+            setForgot(true);
+          }}
+        />
+      )}
     </form>
   );
 }
 
+/** The way back in when the password is gone: under the form it belongs to, as on every sign-in of the apps. */
+function ForgotLink({ onAsk }: { onAsk: () => void }) {
+  const t = useT();
+  return (
+    <p class="twr-signin__alt">
+      <button type="button" class="cbtn cbtn--ghost cbtn--sm" data-forgot onClick={onAsk}>
+        {t('account.byEmail.forgot')}
+      </button>
+    </p>
+  );
+}
+
 /**
- * 2026-12-25 — "FORGOT YOUR PASSWORD?" for a company's sign-in (the owner: "a forgot password link should be emailed"). The
- * address is typed, and what is said next is the same whether or not it is anybody's sign-in: the screen never tells which
- * addresses are. The link goes to the address itself and works once, for an hour.
+ * 2026-12-25 — "FORGOT YOUR PASSWORD?" (the owner: "a forgot password link should be emailed", and the same day: "Staff also
+ * get a forgot link"). The address is typed, and what is said next is the same whether or not it is anybody's sign-in: the
+ * screen never tells which addresses are. The link goes to the address itself and works once, for an hour. Each door asks
+ * for its own kind of sign-in: the two buttons above stay, and the hint says to choose the other one first.
  */
-function CompanyForgot({ startWith, onBack }: { startWith: string; onBack: () => void }) {
+function ForgotForm({ who, startWith, onBack }: { who: 'staff' | 'company'; startWith: string; onBack: () => void }) {
   const t = useT();
   const [email, setEmail] = useState(startWith);
   const [busy, setBusy] = useState(false);
@@ -180,7 +206,7 @@ function CompanyForgot({ startWith, onBack }: { startWith: string; onBack: () =>
     if (!typed.includes('@')) return setError(t('tower.forgot.needEmail'));
     setBusy(true);
     setError(null);
-    const r = await companyForgot(typed);
+    const r = await (who === 'staff' ? staffForgot : companyForgot)(typed);
     setBusy(false);
     if (r.error) return setError(refusalSentence(r.error));
     setSentTo(typed);
@@ -207,7 +233,7 @@ function CompanyForgot({ startWith, onBack }: { startWith: string; onBack: () =>
       <label class="cfield" style="margin-top:18px">
         <span class="cfield__label">{t('tower.signIn.email')}</span>
         <input class="cinput" type="email" value={email} autocomplete="username" onInput={(e) => setEmail((e.target as HTMLInputElement).value)} />
-        <span class="chint">{t('tower.forgot.staffNote')}</span>
+        <span class="chint">{t('tower.forgot.otherDoor', { other: t(who === 'staff' ? 'tower.signIn.asCompany' : 'tower.signIn.asStaff') })}</span>
       </label>
 
       {error ? <p class="cerr">{error}</p> : null}
@@ -239,7 +265,7 @@ function CompanyForm({ actions, error, busy, startWith }: { actions: TowerAction
     void actions.signInAsCompany(email, password);
   };
 
-  if (forgot) return <CompanyForgot startWith={email.trim()} onBack={() => setForgot(false)} />;
+  if (forgot) return <ForgotForm who="company" startWith={email.trim()} onBack={() => setForgot(false)} />;
 
   return (
     <form onSubmit={submit}>
@@ -262,22 +288,14 @@ function CompanyForm({ actions, error, busy, startWith }: { actions: TowerAction
       <button type="submit" class="cbtn cbtn--primary" disabled={busy} style="margin-top:8px">
         {t('tower.signIn.cta')}
       </button>
-      {/* The way back in when the password is gone: under the form it belongs to, as on every sign-in of the apps. */}
-      <p class="twr-signin__alt">
-        <button
-          type="button"
-          class="cbtn cbtn--ghost cbtn--sm"
-          data-forgot
-          onClick={() => {
-            // A wrong-password line from a moment ago is not about what is asked next.
-            actions.cancelStaffStep();
-            setLocal(null);
-            setForgot(true);
-          }}
-        >
-          {t('account.byEmail.forgot')}
-        </button>
-      </p>
+      <ForgotLink
+        onAsk={() => {
+          // A wrong-password line from a moment ago is not about what is asked next.
+          actions.cancelStaffStep();
+          setLocal(null);
+          setForgot(true);
+        }}
+      />
     </form>
   );
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
-import { ExportPanel } from './screens/ExportsScreen';
+import { ExportPanel } from './screens/ExportPanel';
 import { boxLine, boxTag, dayWords, type ExportBoxClock, type ExportDetail } from './exports';
 import { sectionsFor } from './logic';
 import type { BusinessClient, BusinessView } from './api';
@@ -82,9 +82,9 @@ describe('the box’s clock on an export, in one line', () => {
     expect(boxTag(box({ kind: 'stopped' }), t)).toBeNull();
   });
 
-  it('gives a clearing agent the Exports section, to read the exports it was appointed on', () => {
-    expect(sectionsFor(['clearing_agent'])).toContain('exports');
-    expect(sectionsFor(['receiver'])).not.toContain('exports');
+  it('gives a clearing agent the Import & export page, to read the exports it was appointed on', () => {
+    expect(sectionsFor(['clearing_agent'])).toContain('trade');
+    expect(sectionsFor(['receiver'])).not.toContain('trade');
   });
 });
 

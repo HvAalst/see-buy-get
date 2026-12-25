@@ -88,7 +88,7 @@ export function HomeScreen({ business, actions, client, lessonAsk = null }: { bu
     actions.say(t('business.home.asked'));
   };
 
-  const work = sectionsFor(business.activities, false, business.appointedOn ?? []).filter((s) => s === 'loads' || s === 'runs' || s === 'clients' || s === 'imports' || s === 'yard');
+  const work = sectionsFor(business.activities, false, business.appointedOn ?? []).filter((s) => s === 'loads' || s === 'runs' || s === 'clients' || s === 'trade' || s === 'yard');
 
   return (
     <>
@@ -182,8 +182,7 @@ const GO: Record<Exclude<Section, 'home'>, { label: MessageKey; sub: MessageKey 
   parcels: { label: 'business.nav.parcels', sub: 'business.home.go.parcels' },
   contracts: { label: 'business.nav.contracts', sub: 'business.home.go.contracts' },
   clients: { label: 'business.nav.clients', sub: 'business.home.go.clients' },
-  exports: { label: 'business.nav.exports', sub: 'business.home.go.exports' },
-  imports: { label: 'business.nav.imports', sub: 'business.home.go.imports' },
+  trade: { label: 'business.trade.title', sub: 'business.trade.lede' },
   clearing: { label: 'business.nav.clearing', sub: 'business.home.go.clearing' },
   yard: { label: 'business.nav.yard', sub: 'business.home.go.yard' },
   inbound: { label: 'business.nav.inbound', sub: 'business.home.go.inbound' },

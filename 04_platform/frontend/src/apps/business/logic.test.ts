@@ -10,13 +10,13 @@ const member = (over: Partial<Membership>): Membership => ({
 
 describe('the Business app', () => {
   describe('which sections a business is shown', () => {
-    it('shows imports to anybody whose goods or clients cross a border, and a yard only to a yard', () => {
-      expect(sectionsFor(['shipper'])).toEqual(['home', 'loads', 'runs', 'parcels', 'contracts', 'exports', 'people', 'screens', 'details']);
-      expect(sectionsFor(['importer'])).toEqual(['home', 'imports', 'people', 'details']);
-      expect(sectionsFor(['clearing_agent'])).toContain('imports');
-      expect(sectionsFor(['expeditor'])).toEqual(['home', 'loads', 'runs', 'parcels', 'contracts', 'clients', 'exports', 'imports', 'people', 'screens', 'details']);
+    it('shows Import & export to anybody whose goods or clients cross a border — a business that only sends, too — and a yard only to a yard', () => {
+      expect(sectionsFor(['shipper'])).toEqual(['home', 'loads', 'runs', 'parcels', 'contracts', 'trade', 'people', 'screens', 'details']);
+      expect(sectionsFor(['importer'])).toEqual(['home', 'trade', 'people', 'details']);
+      expect(sectionsFor(['clearing_agent'])).toContain('trade');
+      expect(sectionsFor(['expeditor'])).toEqual(['home', 'loads', 'runs', 'parcels', 'contracts', 'clients', 'trade', 'people', 'screens', 'details']);
       expect(sectionsFor(['depot'])).toEqual(['home', 'yard', 'people', 'details']);
-      expect(sectionsFor(['importer', 'depot'])).toEqual(['home', 'imports', 'yard', 'people', 'details']);
+      expect(sectionsFor(['importer', 'depot'])).toEqual(['home', 'trade', 'yard', 'people', 'details']);
       // 2026-12-24 — a television shows loads coming in and going out: for whoever sends or receives them, and nobody else.
       expect(sectionsFor(['receiver'])).toEqual(['home', 'inbound', 'people', 'screens', 'details']);
     });

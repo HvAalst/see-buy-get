@@ -276,13 +276,18 @@ export function clearCreds(): void {
 }
 
 /** Whose link is this? Asked before "choose your password" is shown. @Public: the link is all the caller has. */
-export function staffWelcomeCheck(token: string): Promise<Result<{ email: string; name: string }>> {
-  return publicRequest<{ email: string; name: string }>(towerConfig(), '/v1/sbg/operators/welcome/check', { body: { token } });
+export function staffWelcomeCheck(token: string): Promise<Result<{ email: string; name: string; first: boolean }>> {
+  return publicRequest<{ email: string; name: string; first: boolean }>(towerConfig(), '/v1/sbg/operators/welcome/check', { body: { token } });
 }
 
-/** A new member of staff chooses their own password, proven by the link they were emailed. It works once. */
+/** A member of staff chooses their own password, proven by the link they were emailed: the first, or a new one. It works once. */
 export function staffWelcome(token: string, password: string): Promise<Result<{ ok: true; email: string }>> {
   return publicRequest<{ ok: true; email: string }>(towerConfig(), '/v1/sbg/operators/welcome', { body: { token, password } });
+}
+
+/** 2026-12-25 — "Forgot your password?" for staff: one answer whatever was typed; the link goes to the address if it is a member of staff's. */
+export function staffForgot(email: string): Promise<Result<{ ok: true }>> {
+  return publicRequest<{ ok: true }>(towerConfig(), '/v1/sbg/operators/forgot', { body: { email } });
 }
 
 /**

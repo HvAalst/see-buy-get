@@ -148,7 +148,7 @@ export const BG_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'exporter.packingSigned.title': '{code}: опаковъчният лист е подписан, версия {version}',
   'exporter.packingSigned.body': '{name} подписа опаковъчния си лист за {code}, версия {version} ({lines} реда). Прочетете го при износа и го приемете или го върнете.',
   'exporter.appointed.title': '{code}: назначени сте да оформите износ',
-  'exporter.appointed.body': '{name} Ви назначи за свой митнически агент по {code} — {goods}, заминава през {port}, резервация {booking}. Документите са при износа във Вашите Износи: подайте износната декларация и приемете всеки документ или го върнете с причина.',
+  'exporter.appointed.body': '{name} Ви назначи за свой митнически агент по {code} — {goods}, заминава през {port}, резервация {booking}. Документите са при износа, във Внос и износ: подайте износната декларация и приемете всеки документ или го върнете с причина.',
   // 2026-12-12 — a clearing agent on a road load across a border (the clearing-agent plan, part 7).
   'freightClearing.side.export': 'износа',
   'freightClearing.side.import': 'вноса',
@@ -297,7 +297,7 @@ export const BG_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'documentNotice.newVersion.title': '{named}: нова версия',
   'documentNotice.asked.agree': 'Ще бъдете помолени да се съгласите следващия път, когато отворите приложението.',
   'documentNotice.asked.read': 'Нищо за правене: има го, за да го прочетете.',
-  'documentNotice.asked.agreeConduct': 'Съгласете се с него в „Внос“, „Какво освобождавате“, за да останете в списъка, където търговците търсят агент.',
+  'documentNotice.asked.agreeConduct': 'Съгласете се с него в Митническото бюро, в „Какво освобождавате“, за да останете в списъка, където търговците търсят агент.',
   'documentNotice.established.body': '{company} е компанията, с която работите в {where} от днес. Условията ѝ са във Вашето приложение: {ask}',
   'documentNotice.established.askAgree': 'ще бъдете помолени да се съгласите с тях следващия път, когато го отворите.',
   'documentNotice.established.askRead': 'има ги, за да ги прочетете.',

@@ -7,17 +7,17 @@ import { navGroupsFor, navSectionOf } from './logic';
  * sea and air are legs inside a record, never sections; each business sees only the groups its work needs.
  */
 describe('the Business app’s menu', () => {
-  it('an expeditor: shipments first — overview, domestic, parcels, exports, imports — then partners and the company', () => {
+  it('an expeditor: shipments first — overview, domestic, parcels, import & export — then partners and the company', () => {
     expect(navGroupsFor(['expeditor']).map((g) => [g.key, g.sections])).toEqual([
-      ['shipments', ['home', 'loads', 'parcels', 'exports', 'imports']],
+      ['shipments', ['home', 'loads', 'parcels', 'trade']],
       ['partners', ['contracts', 'clients']],
       ['company', ['people', 'screens', 'details']],
     ]);
   });
 
-  it('an importer sees no domestic loads, no exports and no partners; a yard and a receiver get Places', () => {
+  it('an importer sees no domestic loads and no partners; a yard and a receiver get Places', () => {
     expect(navGroupsFor(['importer']).map((g) => g.key)).toEqual(['shipments', 'company']);
-    expect(navGroupsFor(['importer'])[0].sections).toEqual(['home', 'imports']);
+    expect(navGroupsFor(['importer'])[0].sections).toEqual(['home', 'trade']);
     // Parcels are for whoever sends goods (2026-10-29): not an importer's.
     expect(navGroupsFor(['importer'])[0].sections).not.toContain('parcels');
     expect(navGroupsFor(['importer', 'depot', 'receiver']).find((g) => g.key === 'places')?.sections).toEqual(['inbound', 'yard']);
@@ -27,6 +27,9 @@ describe('the Business app’s menu', () => {
     const all = navGroupsFor(['shipper', 'expeditor', 'importer', 'clearing_agent', 'depot', 'receiver']).flatMap((g) => g.sections);
     expect(all).not.toContain('runs');
     expect(navSectionOf('runs')).toBe('loads');
-    expect(navSectionOf('exports')).toBe('exports');
+    expect(navSectionOf('trade')).toBe('trade');
+    // 2026-12-25 — what goes out and what comes in are one page, for a business that only sends too.
+    expect(navGroupsFor(['shipper'])[0].sections).toContain('trade');
+    expect(all.filter((s) => s === 'trade')).toHaveLength(1);
   });
 });

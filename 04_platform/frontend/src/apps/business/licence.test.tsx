@@ -144,7 +144,7 @@ describe('a clearing agent’s licence', () => {
     expect(renderToString(<FileClearingLines />)).toBe('');
     expect(renderToString(<FileClearingLines waived={waived} />)).toContain('Licence not checked');
     const imports = readFileSync(new URL('../tower/screens/ImportsScreen.tsx', import.meta.url), 'utf8');
-    const exportsScreen = readFileSync(new URL('./screens/ExportsScreen.tsx', import.meta.url), 'utf8');
+    const exportsScreen = readFileSync(new URL('./screens/ExportPanel.tsx', import.meta.url), 'utf8');
     const abroad = readFileSync(new URL('../tower/screens/AbroadScreen.tsx', import.meta.url), 'utf8');
     expect(imports).toMatch(/<FileClearingLines mandate=\{detail\.mandate\} waived=\{detail\.agentLicenceWaived\} \/>/);
     expect(exportsScreen).toMatch(/<FileClearingLines mandate=\{d\.mandate\} waived=\{d\.agent\.licenceWaived\} \/>/);
@@ -153,7 +153,7 @@ describe('a clearing agent’s licence', () => {
 
   it('opens the panel itself from the bell and from the desk, not the top of Business details', () => {
     const app = readFileSync(new URL('./app.tsx', import.meta.url), 'utf8');
-    expect(app).toMatch(/other: \(key\) => \(key === 'licences' \|\| key === 'authorisations' \? openPanel\(key\) : undefined\)/);
+    expect(app).toMatch(/other: \(key\) => \(key === 'licences' \|\| key === 'authorisations' \? openPanel\(key\) : key === 'exports'/);
     expect(app).toMatch(/r\.kind === 'mandate' \? openPanel\('authorisations'\)/);
     expect(app).toMatch(/<DetailsScreen [^>]*focus=\{panel\} onFocused=\{\(\) => setPanel\(null\)\} \/>/);
     const details = readFileSync(new URL('./screens/DetailsScreen.tsx', import.meta.url), 'utf8');

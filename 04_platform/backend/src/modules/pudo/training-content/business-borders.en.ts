@@ -1,9 +1,9 @@
 import type { TrainingWords } from '../training.types';
 
 /**
- * 2026-12-25 — THE BUSINESS APP, MODULE: GOODS ACROSS A BORDER. What it says is what the app does: imports (the console’s
- * “Imports” screen, hosted by the Business app: ImportsScreen, ImportByAir, ImportByRail, CustomsHolds, QuotePanel, FeeLines),
- * exports (ExportsScreen, ExportByAir, ExportByRail, ExportPacking, ExportInvoice, ExportSli), the clearing desk (DeskScreen,
+ * 2026-12-25 — THE BUSINESS APP, MODULE: GOODS ACROSS A BORDER. What it says is what the app does: the one page of both
+ * (TradeScreen, TradeRegister), imports (the console’s “Imports” screen, hosted by the Business app: ImportsScreen, ImportByAir, ImportByRail, CustomsHolds, QuotePanel, FeeLines),
+ * exports (ExportPanel, ExportBySea, ExportByAir, ExportByRail, ExportPacking, ExportInvoice, ExportSli), the clearing desk (DeskScreen,
  * ClearanceParts), the authorisation and the licence (MandateParts, LicenceParts: “Business details”), parcels from abroad
  * (ClearingScreen) and the European Union tick and the codes of Romania and Bulgaria (shared/union, shared/fiscal-codes). The
  * help articles import-by-sea-or-road, air-import, air-export, business-exports, road-meets-rail, customs-clearing,
@@ -19,7 +19,7 @@ export const en: TrainingWords = {
       title: 'Who does what at a border',
       body: 'The importer or exporter owns the goods and their record. A clearing agent clears them at customs for that business, and acts only on the business’s written authorisation. SeeBuyGet keeps the papers, the steps and the quotations in one place, and carries the road. It does not decide for customs, it chooses no tariff code and works out no duty, and it never handles a business’s payments to its agent. Your menu shows the sections your business’s work needs.',
       steps: [
-        'Open “Imports” or “Exports” in the menu, under “Shipments”: each crossing is kept there as a record.',
+        'Open “Import & export” in the menu, under “Shipments”: each crossing is kept there as a record.',
         'A business that clears for others, or is appointed on a file, also has “Clearing desk” in the menu.',
         'Under “Business details”, “Authorisations” shows who is authorised to clear for you, and “Clearing licences” shows your own licence if you clear.',
       ],
@@ -29,7 +29,7 @@ export const en: TrainingWords = {
       title: 'An import: by sea or road, by air, by rail',
       body: 'Record an import the moment it is on its way, not when it arrives. The papers it needs are listed, so you see what is still missing. By sea or road the box has free days: SeeBuyGet counts days and never money. By air the cargo waits in the handler’s shed, and no truck is offered the road leg from there until every release is recorded. By rail the road leg waits for the railway’s word that the box is at the terminal. The importer may send the truck anyway, and then pays for any waiting.',
       steps: [
-        'In “Imports”, tap “Record an import”. Under “How it comes”, say how, give what is in it and the two countries, and tap “Record it”.',
+        'In “Import & export”, tap the plus and choose “Import”. Say how it comes, give what is in it, the two countries and where it is cleared, and tap “Record the import”.',
         'Tap “Put a paper on record” for each paper. “What this container needs” lists what the agent asks for.',
         'By air, “By air” lists each release: the handler’s notice of arrival, customs’ release, the delivery order, and the handler’s charges paid. The road leg opens when the last one is recorded.',
         'By rail, under “Inland by rail”, tap “Record the arrival” once the railway says the box is there. Tap “Send it anyway” only on your own word, with a reason.',
@@ -40,7 +40,7 @@ export const en: TrainingWords = {
       title: 'An export: the papers, and the road to the terminal',
       body: 'Record the booking your forwarder or the shipping line confirmed. SeeBuyGet carries the road to the terminal before the gate closes and keeps the papers ready. It books no ship and no flight. Under “The papers” are three groups: needed on every export, asked for these goods, and kept with the export. Your packing list comes from your own file, your commercial invoice is drawn from it, and your letter of instruction to the forwarder is mostly filled in from the export; each is signed and kept exactly as signed. By air the latest acceptance time replaces the gate’s cut-off, and by rail the train’s cut-off must come before the gate closes.',
       steps: [
-        'In “Exports”, tap “Record an export by sea”, or “Record an export by air”, and copy the booking off its confirmation.',
+        'In “Import & export”, tap the plus, choose “Export”, then “Sea” or “Air”, and copy the booking off its confirmation.',
         'Under “Packing list”, tap “Bring in your packing list”, then “Upload your file” or “Paste from a spreadsheet”. Check it, then sign it.',
         'Fill in “Commercial invoice” and “Shipper’s letter of instruction”, and sign each. If the export changes after you signed, the letter says it is out of date: sign it again.',
         'Tap “Open the handover file” for your forwarder: what is still missing is marked in it.',

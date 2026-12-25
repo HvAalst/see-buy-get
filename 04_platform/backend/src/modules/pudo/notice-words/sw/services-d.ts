@@ -148,7 +148,7 @@ export const SW_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'exporter.packingSigned.title': '{code}: orodha ya vifungashio imetiwa saini, toleo la {version}',
   'exporter.packingSigned.body': '{name} ametia saini orodha yake ya vifungashio kwa {code}, toleo la {version} (mistari {lines}). Isome kwenye usafirishaji huo, kisha ikubali au iirudishe.',
   'exporter.appointed.title': '{code}: umeteuliwa kushughulikia forodha ya usafirishaji',
-  'exporter.appointed.body': '{name} amekuteua kuwa wakala wake wa forodha kwenye {code} — {goods}, inayoondokea {port}, nafasi {booking}. Nyaraka zake ziko kwenye usafirishaji huo ndani ya Exports yako: toa tamko la usafirishaji nje, na ukubali kila nyaraka au uirudishe ukitoa sababu.',
+  'exporter.appointed.body': '{name} amekuteua kuwa wakala wake wa forodha kwenye {code} — {goods}, inayoondokea {port}, nafasi {booking}. Nyaraka zake ziko kwenye usafirishaji huo, chini ya Uagizaji na usafirishaji nje: toa tamko la usafirishaji nje, na ukubali kila nyaraka au uirudishe ukitoa sababu.',
   // 2026-12-12 — a clearing agent on a road load across a border (the clearing-agent plan, part 7).
   'freightClearing.side.export': 'kuuza nje',
   'freightClearing.side.import': 'kuingiza',
@@ -297,7 +297,7 @@ export const SW_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'documentNotice.newVersion.title': '{named}: toleo jipya',
   'documentNotice.asked.agree': 'Utaombwa kukubali wakati mwingine utakapofungua programu.',
   'documentNotice.asked.read': 'Hakuna cha kufanya: kipo kusomwa tu.',
-  'documentNotice.asked.agreeConduct': 'Ikubali chini ya Bidhaa za kuagiza, Unachotoa forodhani, ili uendelee kuorodheshwa pale wafanyabiashara wanapotafuta wakala.',
+  'documentNotice.asked.agreeConduct': 'Ikubali kwenye Dawati lako la forodha, chini ya Unachotoa forodhani, ili uendelee kuorodheshwa pale wafanyabiashara wanapotafuta wakala.',
   'documentNotice.established.body': '{company} ndiyo kampuni unayofanya nayo kazi nchini {where} kuanzia leo. Masharti yake yako kwenye programu yako: {ask}',
   'documentNotice.established.askAgree': 'utaombwa kuyakubali wakati mwingine utakapoifungua.',
   'documentNotice.established.askRead': 'yapo kusomwa tu.',

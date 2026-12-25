@@ -6,7 +6,7 @@ import { GlosError } from '../http/glos-error';
 import { PersistentMap } from '../store/persistent-map';
 import { AuthService } from '../auth/auth.service';
 import { STAFF_KEY_PREFIX } from '../auth/setup-key';
-import { PASSWORD_NO_SELF_RESET, PasswordTries, keptLocks, spendTime } from '../auth/password-tries';
+import { PASSWORD_WORDS, PasswordTries, keptLocks, spendTime } from '../auth/password-tries';
 import { passwordProblem } from '../auth/password-rules';
 import { AccessToken } from '../auth/auth.types';
 import { newTotpSecret, otpauthUri, verifyTotp } from '../auth/totp';
@@ -32,6 +32,10 @@ const PROPOSAL_WAIT_MS = STAFF_PROPOSAL_DAYS * 24 * 60 * 60 * 1000;
 /** The link a new member of staff is emailed to choose their password works this many hours, once. */
 export const STAFF_WELCOME_HOURS = 48;
 const WELCOME_MS = STAFF_WELCOME_HOURS * 60 * 60 * 1000;
+/** 2026-12-25 — the link “Forgot your password?” sends a member of staff works for this many minutes, once. */
+export const STAFF_FORGOT_LINK_MINUTES = 60;
+/** …and asked for again within this long, nothing new is sent: the one just sent is still good. */
+export const STAFF_FORGOT_AGAIN_MS = 2 * 60 * 1000;
 /** The setup key takes a sign-in away this many hours after everybody on staff was told — unless one of them stops it. */
 export const KEY_REMOVAL_WAIT_HOURS = 24;
 const REMOVAL_WAIT_MS = KEY_REMOVAL_WAIT_HOURS * 60 * 60 * 1000;
@@ -95,13 +99,19 @@ export function twoStepRequired(): boolean {
  * person asks and the setup key is the second; with two or more it adds nobody. And it takes no sign-in away without
  * everybody on staff being told and a day passing, in which any one of them can stop it — the way back when a sign-in
  * is truly lost, and no quiet way in for whoever finds the key.
+ *
+ * "FORGOT YOUR PASSWORD?" FOR STAFF (the owner, 2026-12-25: "Staff also get a forgot link"). Until then a member of staff
+ * who forgot theirs had their sign-in taken away and made again by two colleagues. Now a link goes to the account's own
+ * address: an hour, once, only its fingerprint kept. It changes the PASSWORD and nothing else: the authenticator's code
+ * is still asked at the next sign-in, so a mailbox somebody else can read does not open the console by itself. Lost the
+ * authenticator too, it is still two other members of staff who reset it.
  */
 @Injectable()
 export class OperatorAccountService {
   /** Keyed by the lower-cased email: one login per person. */
   private readonly accounts = new PersistentMap<string, OperatorAccount>('operator-accounts');
   /** Wrong passwords, counted against the address that was typed — the code from an authenticator has its own count. */
-  private readonly tries = new PasswordTries(PASSWORD_NO_SELF_RESET, keptLocks('staff'));
+  private readonly tries = new PasswordTries(PASSWORD_WORDS, keptLocks('staff'));
   /** Accounts asked for. Beside the accounts, never among them: nothing here can sign in. */
   private readonly proposals = new PersistentMap<string, StaffProposal>('operator-account-proposals');
 
@@ -130,7 +140,7 @@ export class OperatorAccountService {
     if (!account) spendTime(password);
     const { error, locked } = this.tries.wrong(key, now);
     if (locked && account) {
-      void this.mail?.send('password-locked', { address: account.email, name: account.name }, { email: account.email, app: 'console', when: new Date(now).toISOString(), until: new Date(locked.until).toISOString(), recovery: 'ask-admin' });
+      void this.mail?.send('password-locked', { address: account.email, name: account.name }, { email: account.email, app: 'console', when: new Date(now).toISOString(), until: new Date(locked.until).toISOString(), recovery: 'self-link' });
     }
     return error;
   }
@@ -272,30 +282,61 @@ export class OperatorAccountService {
     return this.waiting(now).map((p) => this.proposalView(p, readerId));
   }
 
-  /* ----------------------------------------------- choosing your own first password -- */
+  /* ----------------------------------------------- choosing your own password, by a link -- */
 
   /**
    * WHOSE LINK IS THIS — what the console shows before a password is typed. A link that was used, has lapsed, was
    * replaced by a newer one or was made up all get one answer, which says nothing about any account.
    */
-  welcomeFor(token: string, now: number = Date.now()): { email: string; name: string } {
-    const account = this.invited(token, now);
-    return { email: account.email, name: account.name };
+  welcomeFor(token: string, now: number = Date.now()): { email: string; name: string; first: boolean } {
+    const account = this.linked(token, now);
+    return { email: account.email, name: account.name, first: !account.hash };
   }
 
   /**
-   * The new member of staff chooses their own password, proven by the link they were emailed. The link is spent by
-   * it — and only by it: a password that will not do is refused and the link still works.
+   * They choose their own password, proven by the link they were emailed: a new member of staff their first one, somebody who
+   * forgot theirs a new one. The link is spent by it — and only by it: a password that will not do is refused and the link
+   * still works. A forgotten one replaced ends every open session, lifts a lock from wrong tries (the mailbox is the proof)
+   * and is told to its holder; two-step sign-in stays exactly as it was.
    */
   choosePassword(token: string, password: string, now: number = Date.now()): { ok: true; email: string } {
-    const account = this.invited(token, now);
+    const account = this.linked(token, now);
     this.assertPassword(password, account);
+    const first = !account.hash;
     account.salt = randomBytes(16).toString('hex');
     account.hash = this.hash(password, account.salt);
     account.passwordChangedAt = new Date(now).toISOString();
     delete account.welcome;
+    delete account.reset;
     this.accounts.set(account.email, account);
+    this.tries.forget(account.email);
+    if (!first) {
+      this.auth.revokeAll(operatorKey(account.operatorId));
+      void this.mail?.send('password-changed', { address: account.email, name: account.name }, { email: account.email, when: account.passwordChangedAt, app: 'console', recovery: 'self-link' });
+    }
     return { ok: true, email: account.email };
+  }
+
+  /**
+   * 2026-12-25 — "FORGOT YOUR PASSWORD?" — a link to the account's own address, good for an hour and once. ONE ANSWER
+   * whatever was typed: an address nobody holds, one taken away and one asked for a moment ago are told nothing different, so
+   * the door names nobody on staff. The link is never handed back, not even in a sandbox: this door is open to anybody, and
+   * there the outbox shows the email. Somebody who has not chosen their first password yet is sent that link again instead.
+   */
+  forgot(email: string, now: number = Date.now()): { ok: true } {
+    const held = this.accounts.get((email || '').trim().toLowerCase());
+    const account = held && !held.revokedAt ? held : undefined;
+    const sentAt = account && (account.hash ? account.reset : account.welcome)?.sentAt;
+    if (!account || (sentAt && now - Date.parse(sentAt) < STAFF_FORGOT_AGAIN_MS)) return { ok: true };
+    if (!account.hash) {
+      void this.welcome(account, now);
+      return { ok: true };
+    }
+    const token = randomBytes(24).toString('base64url');
+    account.reset = { hash: fingerprint(token), sentAt: new Date(now).toISOString(), until: new Date(now + STAFF_FORGOT_LINK_MINUTES * 60 * 1000).toISOString() };
+    this.accounts.set(account.email, account);
+    void this.mail?.send('staff-password-link', { address: account.email, name: account.name }, { name: account.name, email: account.email, link: `${appUrl('console')}#welcome=${token}`, minutes: STAFF_FORGOT_LINK_MINUTES }, now);
+    return { ok: true };
   }
 
   /**
@@ -406,9 +447,11 @@ export class OperatorAccountService {
     account.salt = randomBytes(16).toString('hex');
     account.hash = this.hash(next, account.salt);
     account.passwordChangedAt = new Date().toISOString();
+    // A link still out is for a password that is no longer the one: it stops working.
+    delete account.reset;
     this.accounts.set(account.email, account);
     this.auth.revokeAll(operatorKey(account.operatorId));
-    void this.mail?.send('password-changed', { address: account.email, name: account.name }, { email: account.email, when: account.passwordChangedAt!, app: 'console', recovery: 'ask-admin' });
+    void this.mail?.send('password-changed', { address: account.email, name: account.name }, { email: account.email, when: account.passwordChangedAt!, app: 'console', recovery: 'self-link' });
     return { ok: true };
   }
 
@@ -584,16 +627,16 @@ export class OperatorAccountService {
   }
 
   /**
-   * The account a link belongs to: not taken away, this very link, and inside its two days. (A link is forgotten the
-   * moment a password is chosen by it, so an account that has one has no link to be found by.)
+   * The account a link belongs to: not taken away, this very link — the first password's, or a forgotten one's — and inside
+   * its time. (A link is forgotten the moment a password is chosen by it.)
    */
-  private invited(token: string, now: number): OperatorAccount {
+  private linked(token: string, now: number): OperatorAccount {
     const print = fingerprint((token || '').trim());
-    const account = this.active().find((a) => a.welcome?.hash === print);
-    if (!account || Date.parse(account.welcome!.until) <= now) {
-      throw new GlosError('WINDOW_EXPIRED', 'This link has been used, or it has lapsed. Ask a colleague on staff to send you a new one.');
+    for (const account of this.active()) {
+      const link = [account.welcome, account.reset].find((l) => l?.hash === print);
+      if (link && Date.parse(link.until) > now) return account;
     }
-    return account;
+    throw new GlosError('WINDOW_EXPIRED', 'This link has been used, or it has lapsed. Ask for a new one with “Forgot your password?” on the sign-in screen.');
   }
 
   private proposalView(p: StaffProposal, readerId: string | undefined): StaffProposalView {

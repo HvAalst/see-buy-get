@@ -1428,7 +1428,8 @@ a.nitem {
 }
 
 /* 2026-12-03 — A CHOICE THAT IS ON CARRIES A TICK, not its colour alone (the owner is colour blind, as is about one man
-   in twelve): every chip, tap set, toggle and console button that is on — drawn with two strokes, so it needs no font. */
+   in twelve): every chip, tap set, toggle and console button that is on — drawn with two strokes, so it needs no font.
+   The long stroke is on the LEFT in every language (2026-12-25): a tick is not mirrored in Arabic, where it came out as a hook. */
 button.chip--on::before,
 .chip--on > .chip__label::before,
 .tapset__btn--on::before,
@@ -1445,7 +1446,7 @@ button.chip--on::before,
   width: 0.6em;
   height: 0.32em;
   margin-block: 0 0.2em; margin-inline: 0 0.5em;
-  border-inline-start: 2px solid currentColor;
+  border-left: 2px solid currentColor;
   border-bottom: 2px solid currentColor;
   transform: rotate(-45deg);
   vertical-align: middle;

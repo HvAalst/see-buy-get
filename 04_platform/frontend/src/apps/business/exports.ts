@@ -296,7 +296,7 @@ export interface ExportRow {
   you: ExportReader;
   exporterName: string;
   agentName?: string;
-  /** 2026-11-03 — what the list is searched by (exportSearch.ts). */
+  /** 2026-11-03 — what the list is searched by (trade.ts). */
   destCountry?: string;
   originCountry?: string;
   vessel?: string;

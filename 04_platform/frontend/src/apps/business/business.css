@@ -676,17 +676,178 @@
   overflow-x: clip;
 }
 
-/* 2026-11-03 — the exports list's split (by sea / by air) and its search, above the rows: the tabs and a full-width box. */
-.biz-xfind {
-  display: grid;
-  gap: 10px;
-  margin: 0 0 12px;
+/*
+ * 2026-12-25 — IMPORT & EXPORT (TradeScreen.tsx; the owner: "pills on top, a search and a plus+ small button that opens a slide up").
+ * The pills are one line a thumb pulls from side to side, to the screen's own edge so it is seen to go on; under them the search
+ * with the plus beside it, both a thumb high on a phone.
+ */
+.biz-pills {
+  display: flex;
+  gap: 8px;
+  margin: 0 -24px 12px;
+  padding: 2px 24px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
-.biz-xfind__q {
+.biz-pills::-webkit-scrollbar {
+  display: none;
+}
+.biz-pill {
+  flex: none;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.biz-pill__n {
+  color: var(--tx2);
+  font-variant-numeric: tabular-nums;
+}
+.biz-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.biz-find__box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.biz-find__ic {
+  position: absolute;
+  inset-inline-start: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--tx3);
+  pointer-events: none;
+}
+.biz-find__q {
   width: 100%;
+  padding-inline-start: 36px;
 }
-.biz-xfind .twr-tabs {
-  margin: 0;
+.biz-plus {
+  flex: none;
+  gap: 6px;
+}
+.biz-tradelist {
+  padding: 0;
+}
+/* A row says it all: where the goods go and the date that matters are what somebody opens the list for, so on a narrow screen a
+   line wraps and is never cut off. */
+.biz-tradelist .crow__top {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.biz-tradelist .crow__name,
+.biz-tradelist .crow__sub {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.biz-tradego {
+  margin-top: 12px;
+}
+/* How it travels, before the words: a ship, a plane, a truck or a train. */
+.biz-tradeic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--navy);
+}
+.biz-record__back {
+  margin-bottom: 14px;
+}
+/* The slide-up that records one: which step this is, its questions, and a foot that stays in reach however long the step is. */
+.biz-regstep {
+  outline: none;
+}
+.biz-regstep > .chint::first-letter {
+  text-transform: uppercase;
+}
+/* The console's rows of questions, one under the other here: the space between two of them is the field's own. */
+.biz-regq .twr-knobs__row {
+  row-gap: 0;
+}
+.biz-regstep__t {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.biz-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.biz-choice > .cbtn {
+  flex: 1 1 110px;
+  min-height: 44px;
+}
+.biz-regfoot {
+  position: sticky;
+  bottom: calc(-20px - var(--sa-b));
+  z-index: 4;
+  margin: 0 calc(-20px - var(--sa-r)) calc(-20px - var(--sa-b)) calc(-20px - var(--sa-l));
+  padding: 10px calc(20px + var(--sa-r)) max(12px, var(--sa-b)) calc(20px + var(--sa-l));
+  background: var(--bg);
+  border-top: 1px solid var(--bd-soft);
+}
+.biz-regfoot > .cerr {
+  margin: 0 0 10px;
+}
+.biz-regfoot__acts {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.biz-regfoot__acts > .cbtn--primary {
+  margin-inline-start: auto;
+}
+/* Under the line where the rail goes: the main area's own sides (console.css), and a plus that is a round button and no more —
+   its name is said to a screen reader and on a long press. */
+@media (max-width: 1100px) {
+  .biz-pills {
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+  .biz-plus {
+    width: var(--c-ctl-h);
+    padding: 0;
+    border-radius: 999px;
+  }
+  .biz-plus__t {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .biz-pills {
+    margin-inline: -12px;
+    padding-inline: 12px;
+  }
+  .biz-regfoot__acts > .cbtn--primary {
+    flex: 1;
+  }
+}
+@media (pointer: coarse) {
+  .biz-pill,
+  .biz-tradego,
+  .biz-regq .cbtn--sm,
+  .biz-record__back {
+    min-height: 44px;
+  }
+}
+/* A phone on its side has no height to keep anything still. */
+@media (max-height: 480px) {
+  .biz-regfoot {
+    position: static;
+  }
 }
 
 /*

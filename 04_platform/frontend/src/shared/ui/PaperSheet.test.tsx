@@ -447,7 +447,7 @@ describe('the Business app’s papers open in the slide-up', () => {
   });
 
   it('the note, the receiver’s copy, a run’s note, labels and invoice, a parcel’s label, an export’s papers: each in the sheet, in the console’s dress', () => {
-    for (const name of ['LoadsScreen.tsx', 'InboundDetail.tsx', 'RunsScreen.tsx', 'LoadPapers.tsx', 'ParcelsScreen.tsx', 'ExportsScreen.tsx']) {
+    for (const name of ['LoadsScreen.tsx', 'InboundDetail.tsx', 'RunsScreen.tsx', 'LoadPapers.tsx', 'ParcelsScreen.tsx', 'ExportPanel.tsx']) {
       const src = read(name);
       expect({ name, sheet: /<PaperSheet state=\{\w+\} look="console"/.test(src), shown: /\.show\(/.test(src) }).toEqual({ name, sheet: true, shown: true });
     }
@@ -460,6 +460,6 @@ describe('the Business app’s papers open in the slide-up', () => {
   it('Share is handed over only for a kept note, to somebody who may act', () => {
     expect(read('LoadsScreen.tsx')).toMatch(/share=\{kept === 'kept' && act \? \{ links: noteLinks/);
     expect(read('InboundDetail.tsx')).toMatch(/share=\{row\.noteId && act \? \{ links: noteLinks/);
-    for (const name of ['RunsScreen.tsx', 'LoadPapers.tsx', 'ParcelsScreen.tsx', 'ExportsScreen.tsx']) expect(read(name)).not.toMatch(/<PaperSheet[^>]*share=/);
+    for (const name of ['RunsScreen.tsx', 'LoadPapers.tsx', 'ParcelsScreen.tsx', 'ExportPanel.tsx']) expect(read(name)).not.toMatch(/<PaperSheet[^>]*share=/);
   });
 });

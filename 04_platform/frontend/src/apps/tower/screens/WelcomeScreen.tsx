@@ -14,11 +14,12 @@ import type { Result, SbgError } from '../../../lib/sbg';
  *
  * The screen first asks the server whose link it is, and shows the name and the address: somebody who was forwarded
  * the email sees that it is not theirs before they type anything. A link that was used, has lapsed or was replaced
- * says so and offers the way to the sign-in — a colleague sends a new one.
+ * says so and offers the way to the sign-in.
  *
  * 2026-12-25 — A COMPANY'S ADMINISTRATOR comes the same way (`kind="company"`): by the link in their first email, or by
- * the one "Forgot your password?" sent. The screen says which company the sign-in is for; a dead link sends them to the
- * sign-in, where a new one is asked for.
+ * the one "Forgot your password?" sent. The screen says which company the sign-in is for. A member of staff who forgot
+ * theirs comes by the staff link too (`first: false`). A dead link of either sends them to the sign-in, where a new one is
+ * asked for.
  */
 export function WelcomeScreen({ token, onDone, onLeave, kind = 'staff' }: { token: string; onDone: (email: string) => void; onLeave: () => void; kind?: 'staff' | 'company' }) {
   const t = useT();
@@ -44,10 +45,10 @@ export function WelcomeScreen({ token, onDone, onLeave, kind = 'staff' }: { toke
     };
   }, [token]);
 
-  // A company's dead link is said in the reader's language, with where the new one is asked for; staff's is the server's own words.
+  // A dead link is said in the reader's language, with where the new one is asked for; any other refusal in the server's words.
   const deadWords = (error: SbgError | null | undefined): string => {
-    if (company && (!error || error.code === 'WINDOW_EXPIRED')) return t('tower.welcome.deadCompany');
-    return (error ? refusalSentence(error) : '') || t('tower.welcome.deadTitle');
+    if (!error || error.code === 'WINDOW_EXPIRED') return t('tower.welcome.dead');
+    return refusalSentence(error) || t('tower.welcome.deadTitle');
   };
 
   const submit = async (e: Event) => {
@@ -88,11 +89,11 @@ export function WelcomeScreen({ token, onDone, onLeave, kind = 'staff' }: { toke
           </p>
         ) : (
           <form onSubmit={submit}>
-            <h1 class="cons__title">{t(company && who.first === false ? 'tower.welcome.titleNew' : 'tower.welcome.title')}</h1>
+            <h1 class="cons__title">{t(who.first === false ? 'tower.welcome.titleNew' : 'tower.welcome.title')}</h1>
             <p class="cons__lede">
               {company
                 ? t(who.first === false ? 'tower.welcome.ledeForgot' : 'tower.welcome.ledeCompany', { name: who.name, company: who.company ?? '' })
-                : t('tower.welcome.lede', { name: who.name })}
+                : t(who.first === false ? 'tower.welcome.ledeForgotStaff' : 'tower.welcome.lede', { name: who.name })}
             </p>
             <p class="twr-signin__who">
               <span class="ctbl__mono">{who.email}</span>

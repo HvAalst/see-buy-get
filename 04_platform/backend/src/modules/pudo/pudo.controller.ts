@@ -3363,6 +3363,21 @@ export class SbgController {
     return this.operatorAccounts.sendWelcome(operatorId);
   }
 
+  /**
+   * 2026-12-25 — "FORGOT YOUR PASSWORD?" for SeeBuyGet staff (the owner: "Staff also get a forgot link"). A link goes to the
+   * address if it is a member of staff's, and the answer is the same when it is not: the door names nobody. Two-step sign-in
+   * stays on: the link changes the password, and the authenticator's code is still asked. From the staff network only, where
+   * one is named.
+   */
+  @Public()
+  @UseGuards(RateLimitGuard)
+  @RateLimit(20, 15 * 60)
+  @Post('operators/forgot')
+  staffForgot(@Body() dto: EntityAdminForgotDto, @Req() req: { ip?: string }): { ok: true } {
+    this.assertStaffNetwork(req.ip);
+    return this.operatorAccounts.forgot(dto.email);
+  }
+
   /** Whose link is this? Asked by the console before it shows "choose your password". One answer for every bad link. */
   @Public()
   @UseGuards(RateLimitGuard)
@@ -3373,7 +3388,7 @@ export class SbgController {
     return this.operatorAccounts.welcomeFor(dto.token);
   }
 
-  /** A new member of staff chooses their own password, proven by the link they were emailed. It works once. */
+  /** A member of staff chooses their own password, proven by the link they were emailed: the first, or a new one. It works once. */
   @Public()
   @UseGuards(RateLimitGuard)
   @RateLimit(20, 15 * 60)

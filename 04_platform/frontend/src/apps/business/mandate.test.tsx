@@ -87,7 +87,7 @@ describe('the authorisation a trader gives its clearing agent', () => {
   });
 
   it('stands between choosing an agent and appointing it, on an import and on an export', () => {
-    const exportsScreen = readFileSync(new URL('./screens/ExportsScreen.tsx', import.meta.url), 'utf8');
+    const exportsScreen = readFileSync(new URL('./screens/ExportPanel.tsx', import.meta.url), 'utf8');
     const importsScreen = readFileSync(new URL('../tower/screens/ImportsScreen.tsx', import.meta.url), 'utf8');
     expect(exportsScreen).toMatch(/<AuthoriseStep[\s\S]{0,200}country=\{c\.originCountry\}[\s\S]{0,80}inline/);
     expect(importsScreen).toMatch(/<AuthoriseStep[\s\S]{0,200}country=\{detail\.destCountry\}[\s\S]{0,80}inline/);

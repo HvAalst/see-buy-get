@@ -1562,7 +1562,7 @@ export class ExportService {
 
   /* ------------------------------------------------- EX7 the clearing agent -- */
 
-  /** Is this company the clearing agent on any export, now or before? Its app then shows Exports, whatever it said it does. */
+  /** Is this company the clearing agent on any export, now or before? Its app then shows Import & export, whatever it said it does. */
   isAgent(entityId: string): boolean {
     return [...this.exports.values()].some((c) => c.agent?.entityId === entityId);
   }

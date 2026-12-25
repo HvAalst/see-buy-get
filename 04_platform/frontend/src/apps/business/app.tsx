@@ -17,7 +17,6 @@ import { LinkedChat } from '../../shared/conversation/LinkedChat';
 import { createConversationsApi } from '../../lib/sbg';
 import { useAccount } from '../../shared/account/useAccount';
 import { ConsoleMenu } from '../tower/ConsoleMenu';
-import { ImportsScreen } from '../tower/screens/ImportsScreen';
 import { DepotsScreen } from '../tower/screens/DepotsScreen';
 import { mayAct, navGroupsFor, navSectionOf, sectionsFor, type Section } from './logic';
 import { useBusinessApp } from './useBusinessApp';
@@ -36,7 +35,7 @@ import { InboundScreen } from './screens/InboundScreen';
 import { ClearingScreen } from './screens/ClearingScreen';
 import { DeskScreen } from './screens/DeskScreen';
 import { FreightClearingDetail } from './screens/FreightClearing';
-import { ExportsScreen } from './screens/ExportsScreen';
+import { TradeScreen, type TradeAsked } from './screens/TradeScreen';
 import { ParcelsScreen } from './screens/ParcelsScreen';
 import { ScreensScreen, type ScreenAskedFor } from './screens/ScreensScreen';
 import '../../shared/screens.css';
@@ -46,7 +45,7 @@ import '../tower/tower.css';
 import './business.css';
 
 /** Every section, for Back and for a shortcut's `?go=` (shared/nav.ts); one the business does not do opens its home. */
-const SECTIONS = screensOf<Section>({ home: true, desk: true, loads: true, runs: true, parcels: true, contracts: true, clients: true, exports: true, imports: true, clearing: true, yard: true, inbound: true, people: true, screens: true, details: true });
+const SECTIONS = screensOf<Section>({ home: true, desk: true, loads: true, runs: true, parcels: true, contracts: true, clients: true, trade: true, clearing: true, yard: true, inbound: true, people: true, screens: true, details: true });
 
 const SECTION: Record<Section, { label: MessageKey; icon: IconName }> = {
   home: { label: 'business.nav.home', icon: 'home' },
@@ -56,8 +55,7 @@ const SECTION: Record<Section, { label: MessageKey; icon: IconName }> = {
   parcels: { label: 'business.nav.parcels', icon: 'parcel' },
   contracts: { label: 'business.nav.contracts', icon: 'badge' },
   clients: { label: 'business.nav.clients', icon: 'bag' },
-  exports: { label: 'business.nav.exports', icon: 'send' },
-  imports: { label: 'business.nav.imports', icon: 'box' },
+  trade: { label: 'business.trade.title', icon: 'ship' },
   clearing: { label: 'business.nav.clearing', icon: 'globe' },
   yard: { label: 'business.nav.yard', icon: 'grid' },
   inbound: { label: 'business.nav.inbound', icon: 'box' },
@@ -77,7 +75,7 @@ const SECTION: Record<Section, { label: MessageKey; icon: IconName }> = {
  * what would be refused.
  */
 /** 2026-11-02 — what a notice named, and the section it opens in. */
-type LinkedAsked = { section: 'loads'; load: LoadAskedFor } | { section: 'runs'; run: RunAskedFor } | { section: 'exports' | 'imports'; record: { id: string; seq: number } } | { section: 'screens'; screen: ScreenAskedFor };
+type LinkedAsked = { section: 'loads'; load: LoadAskedFor } | { section: 'runs'; run: RunAskedFor } | { section: 'trade'; trade: TradeAsked } | { section: 'screens'; screen: ScreenAskedFor };
 
 export function App() {
   const t = useT();
@@ -104,11 +102,11 @@ export function App() {
   const account = useAccount(client?.client.sbg ?? null, state.phase === 'ready');
   // 2026-11-02 — Back, as an app means it (shared/nav.ts), on a phone as at a desk: every section is top-level — the
   // rail's or the tab bar's — so they swap in place, keep their place on the page, and Back from any of them is home.
-  useScreenNav<Section>({ screen: state.section, home: 'home', tabs: SECTIONS, ready: state.phase === 'ready' && Boolean(state.business) && !state.settingUp, go: actions.go, launch: SECTIONS, other: (key) => (key === 'licences' || key === 'authorisations' ? openPanel(key) : undefined) });
+  useScreenNav<Section>({ screen: state.section, home: 'home', tabs: SECTIONS, ready: state.phase === 'ready' && Boolean(state.business) && !state.settingUp, go: actions.go, launch: SECTIONS, other: (key) => (key === 'licences' || key === 'authorisations' ? openPanel(key) : key === 'exports' || key === 'imports' ? askTrade(key === 'exports' ? 'export' : 'import') : undefined) });
 
   // 2026-11-02 — A RECORD A NOTICE NAMES (shared/launch.ts; the owner: "wire it in"; "we must reduce the tapping, so
   // that's why it should open"): a tap on the notice in the bell, or a tapped notification on a closed app. A load opens
-  // under Loads on the part the notice is about, a booking under Runs, an export under Exports, an import under Imports —
+  // under Loads on the part the notice is about, a booking under Runs, an export or an import under Import & export —
   // once the business is open; a business with no such section is told so, in words.
   const [asked, setAsked] = useState<LinkedAsked | null>(null);
   // 2026-12-11 — a panel of Business details a notice or a desk row names (`?go=licences`, `?go=authorisations`): opened there,
@@ -117,6 +115,11 @@ export function App() {
   const [loadSaid, setLoadSaid] = useState<string | null>(null);
   const asks = useRef(0);
   const openPanel = (id: DetailsPanel['id']) => setPanel({ id, seq: ++asks.current });
+  // 2026-12-25 — one record of Import & export, or (an app icon's shortcut from before the two were one page, `?go=exports`,
+  // `?go=imports`) that way's list.
+  const askTrade = (way: TradeAsked['way'], id?: string) => setAsked({ section: 'trade', trade: { way, ...(id ? { id } : {}), seq: ++asks.current } });
+  // Its tab pressed while it is open: back to its list, as a tab does in any app.
+  const [tradeAgain, setTradeAgain] = useState(0);
   // 2026-12-12 — a road load this business clears at a border (part 7): over whatever is open, from the desk or a notice.
   const [clearing, setClearing] = useState<string | null>(null);
   // 2026-12-25 — a lesson asked for by a link (`?lesson=<id>`: a practice round coming back, or a notice): the overview opens, and
@@ -130,8 +133,8 @@ export function App() {
       }),
       onLaunch('load', (l) => setAsked({ section: 'loads', load: { ...l, seq: ++asks.current } })),
       onLaunch('run', (r) => setAsked({ section: 'runs', run: { ...r, seq: ++asks.current } })),
-      onLaunch('export', (id) => setAsked({ section: 'exports', record: { id, seq: ++asks.current } })),
-      onLaunch('import', (id) => setAsked({ section: 'imports', record: { id, seq: ++asks.current } })),
+      onLaunch('export', (id) => askTrade('export', id)),
+      onLaunch('import', (id) => askTrade('import', id)),
       onLaunch('clear', (id) => setClearing(id)),
       // 2026-12-24 — the code a television shows, scanned with the phone's own camera (seebuyget.com/tv): Screens opens with it.
       onLaunch('screen', (code) => setAsked({ section: 'screens', screen: { code, seq: ++asks.current } })),
@@ -186,6 +189,10 @@ export function App() {
   // The console's screens read who is signed in and a client; a business member is "a company" to them.
   const who = { mode: 'company' as const, name: business.you.name, entityId: business.entityId };
   const towerActions = { client: () => client };
+  const press = (s: Section) => {
+    if (s === 'trade' && section === 'trade') setTradeAgain((n) => n + 1);
+    actions.go(s);
+  };
 
   return (
     <div class="cons biz">
@@ -233,7 +240,7 @@ export function App() {
                     label for a list that is not a list — the console's own rule). */}
                 <p class="cons__railhead">{t(g.label)}</p>
                 {g.sections.map((s) => (
-                  <button key={s} type="button" class={`cons__railitem${marked === s ? ' cons__railitem--on' : ''}`} aria-current={marked === s ? 'page' : undefined} onClick={() => actions.go(s)}>
+                  <button key={s} type="button" class={`cons__railitem${marked === s ? ' cons__railitem--on' : ''}`} aria-current={marked === s ? 'page' : undefined} onClick={() => press(s)}>
                     <Icon name={SECTION[s].icon} size={18} />
                     <span>{t(SECTION[s].label)}</span>
                   </button>
@@ -269,15 +276,13 @@ export function App() {
             <ContractsScreen business={business} actions={actions} client={client} />
           ) : section === 'clients' ? (
             <ClientsScreen business={business} actions={actions} client={client} />
-          ) : section === 'exports' ? (
-            <ExportsScreen business={business} client={client} asked={asked?.section === 'exports' ? asked.record : null} onAsked={answered} />
-          ) : section === 'imports' ? (
-            <ImportsScreen state={{ who }} actions={towerActions as never} asked={asked?.section === 'imports' ? asked.record : null} onAsked={answered} />
+          ) : section === 'trade' ? (
+            <TradeScreen key={tradeAgain} business={business} client={client} asked={asked?.section === 'trade' ? asked.trade : null} onAsked={answered} />
           ) : section === 'desk' ? (
             <DeskScreen
               client={client}
-              recordOf={sections.includes('imports') ? undefined : business.entityId}
-              onOpen={(r) => (r.kind === 'import' || r.kind === 'export' ? setAsked({ section: r.kind === 'import' ? 'imports' : 'exports', record: { id: r.id, seq: ++asks.current } }) : r.kind === 'freight' ? setClearing(r.id) : r.kind === 'mandate' ? openPanel('authorisations') : actions.go('clearing'))}
+              company={{ entityId: business.entityId, name: business.you.name, act: mayAct(business.you.role) }}
+              onOpen={(r) => (r.kind === 'import' || r.kind === 'export' ? askTrade(r.kind, r.id) : r.kind === 'freight' ? setClearing(r.id) : r.kind === 'mandate' ? openPanel('authorisations') : actions.go('clearing'))}
             />
           ) : section === 'clearing' ? (
             <ClearingScreen business={business} client={client} />
@@ -305,7 +310,7 @@ export function App() {
             labels={false}
             items={[...shipments.map((s) => ({ key: s as string, label: t(SECTION[s].label), icon: SECTION[s].icon })), ...(others.length ? [{ key: 'more', label: t('business.nav.more'), icon: 'grid' as IconName }] : [])]}
             active={inMore ? 'more' : marked}
-            onSelect={(s) => (s === 'more' ? setMore(true) : actions.go(s as Section))}
+            onSelect={(s) => (s === 'more' ? setMore(true) : press(s as Section))}
           />
           <Sheet open={more} onClose={() => setMore(false)} title={t('business.nav.more')}>
             <div class="cons__sheetlist">

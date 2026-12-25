@@ -4,15 +4,15 @@ import { arrivalWords, crossingWords, passageWords, type When } from '../../shar
 import type { LoadAbout } from '../../shared/launch';
 
 /** Where somebody is in the Business app. */
-export type Section = 'home' | 'desk' | 'loads' | 'runs' | 'parcels' | 'contracts' | 'clients' | 'exports' | 'imports' | 'clearing' | 'yard' | 'inbound' | 'people' | 'screens' | 'details';
+export type Section = 'home' | 'desk' | 'loads' | 'runs' | 'parcels' | 'contracts' | 'clients' | 'trade' | 'clearing' | 'yard' | 'inbound' | 'people' | 'screens' | 'details';
 
 /**
  * WHICH SECTIONS A BUSINESS IS SHOWN — from what it says it does, never from what it is allowed.
  *
  * The server decides access; this decides attention. An importer who never clears and never runs a yard should not
  * have to look past a yard register to find their containers, and a section whose every answer is "nothing here"
- * teaches somebody that the app is empty. Imports for anybody whose goods or clients come through a border: the
- * importer, the clearing agent, and the expeditor who handles both for clients.
+ * teaches somebody that the app is empty. Import & export for anybody whose goods or clients cross a border: whoever sends,
+ * imports or arranges, and the clearing agent.
  */
 export function sectionsFor(activities: BusinessActivity[], clears = false, appointedOn: ReadonlyArray<'imports' | 'exports' | 'freight'> = []): Section[] {
   const has = (a: BusinessActivity) => activities.includes(a);
@@ -32,10 +32,10 @@ export function sectionsFor(activities: BusinessActivity[], clears = false, appo
     ...(has('shipper') || has('expeditor') ? (['contracts'] as Section[]) : []),
     // B4 — an expeditor's own book of the clients it sends for, as their agent.
     ...(has('expeditor') ? (['clients'] as Section[]) : []),
-    // Exports to the port (2026-10-27): whoever sends goods, or sends them for clients, out through a port — and (2026-10-28)
-    // the clearing agent appointed on one, which reads its papers there.
-    ...(has('shipper') || has('expeditor') || has('clearing_agent') || appointed('exports') ? (['exports'] as Section[]) : []),
-    ...(has('importer') || has('clearing_agent') || has('expeditor') || appointed('imports') ? (['imports'] as Section[]) : []),
+    // 2026-12-25 — IMPORT & EXPORT, one page (the owner: "About business export, how about imports?"). They were two, and Imports was
+    // shown only to a business that had said it imports or clears, so one that only said it sends never learnt it was there. A
+    // clearing agent reads there what it was appointed on.
+    ...(has('shipper') || has('importer') || has('expeditor') || has('clearing_agent') || appointed('exports') || appointed('imports') ? (['trade'] as Section[]) : []),
     // 2026-11-19 — a clearing agent: the parcels abroad it clears at the arrival end (parcels across a border, step 4).
     // …and any business staff named to clear in a country, whatever it said it does: it must be able to accept and to act.
     ...(has('clearing_agent') || clears ? (['clearing'] as Section[]) : []),
@@ -52,8 +52,8 @@ export function sectionsFor(activities: BusinessActivity[], clears = false, appo
 /**
  * THE MENU, IN GROUPS (the user, 2026-10-29: "Since we are growing, we must make careful decisions regarding the
  * navigation" — and the choices: by direction with the mode inside, a menu grouped with headings). Shipments by the way
- * the goods go — in the country, out, in — with road, rail, sea and air as legs inside each record, never sections of
- * their own; then who it works with, its places, and the company. A group shows only the sections the business's work
+ * the goods go — in the country, or across a border (out and in, one page since 2026-12-25) — with road, rail, sea and air
+ * as legs inside each record, never sections of their own; then who it works with, its places, and the company. A group shows only the sections the business's work
  * needs, and a group left empty is not shown. Space on runs is not in the menu: it is a tab of Domestic.
  */
 export type NavGroupKey = 'shipments' | 'partners' | 'places' | 'company';
@@ -64,7 +64,7 @@ export interface NavGroup {
 }
 
 const NAV_GROUPS: NavGroup[] = [
-  { key: 'shipments', label: 'business.group.shipments', sections: ['home', 'desk', 'loads', 'parcels', 'exports', 'imports', 'clearing'] },
+  { key: 'shipments', label: 'business.group.shipments', sections: ['home', 'desk', 'loads', 'parcels', 'trade', 'clearing'] },
   { key: 'partners', label: 'business.group.partners', sections: ['contracts', 'clients'] },
   { key: 'places', label: 'business.group.places', sections: ['inbound', 'yard'] },
   { key: 'company', label: 'business.group.company', sections: ['people', 'screens', 'details'] },

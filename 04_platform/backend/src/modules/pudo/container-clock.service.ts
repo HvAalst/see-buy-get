@@ -100,7 +100,7 @@ export class ContainerClockService implements OnApplicationBootstrap, OnModuleDe
             await this.notifications.notify(did, {
               kind: 'box_due',
               ...notice,
-              // 2026-11-02 — the import its box came in on, opened under Imports (a tapped notice goes there).
+              // 2026-11-02 — the import its box came in on, opened under Import & export (a tapped notice goes there).
               link: term.importId ? importLink(term.importId) : '/',
               tag: `box:${term.termId}:${clock.overdue ? 'over' : 'soon'}`,
               data: { containerNo: box.containerNo, ...(term.importId ? { importId: term.importId } : {}) },

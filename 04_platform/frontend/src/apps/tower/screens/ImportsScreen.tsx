@@ -2,7 +2,6 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { AuthImage, Icon } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
-import { openLinked } from '../../../shared/linkedLoad';
 import { downscaleImage, paperForUpload } from '../../../shared/media';
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { refusalWords, uploadHint } from '../../../shared/upload';
@@ -26,7 +25,6 @@ import { agentRow, type DirectoryChoice } from '../directoryChoice';
 import { SitePicker } from './SitePicker';
 import { CountryPicker } from './CountryPicker';
 import { useCountryAtlas } from './CountrySelect';
-import { ConsoleSelect } from '../ConsoleSelect';
 import { DOCUMENT_KINDS, DOCUMENT_LABEL, shortFingerprint, type CompanyDocument } from '../company';
 import {
   boxBasis,
@@ -46,7 +44,6 @@ import {
   type FeeQuoteForm,
   type RoadLegForm,
   type ClearanceRecordView,
-  CLEARANCE_SPECIALISMS,
   CARGO_NATURES,
   liveGrants,
   outstanding,
@@ -56,6 +53,7 @@ import {
   paperTone,
   publishBlocker,
   readinessOf,
+  importBody,
   registerBlocker,
   type ImportDetailView,
   type ImportRow,
@@ -72,9 +70,11 @@ import { JourneyStrip, ModeFilter, modesPresent, type JourneyLeg, type LegMode }
 import { FblPanel, FiataDirectoryHint, fileAsDataUrl } from './FblPanel';
 import { saidError, type SbgError } from '../../../lib/sbg';
 import { AuthoriseStep, FileClearingLines } from '../../business/screens/MandateParts';
-import { ConductAgree, conductVersions, type ConductStanding } from '../../business/screens/ConductParts';
+import type { ConductStanding } from '../../business/screens/ConductParts';
 import { PaymentReports } from '../../business/screens/ReportParts';
 import { ClearanceRecordPanel } from './ClearanceRecordPanel';
+import { ClearanceOffer } from './ClearanceOffer';
+import { ImportArrivalFields } from './ImportFields';
 import { ClearanceLines, StepActs, entryKey } from '../../business/screens/ClearanceParts';
 import type { ClearingApi } from '../../business/clearing';
 import { stampDay } from '../stamp';
@@ -132,7 +132,12 @@ function importJourney(d: ImportDetailView, tt: Translate): JourneyLeg[] {
   return legs;
 }
 
-export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<TowerState, 'who'>; actions: Pick<TowerActions, 'client'>; asked?: { id: string; seq: number } | null; onAsked?: () => void }) {
+/**
+ * 2026-12-25 — `only` DRAWS ONE IMPORT AND NOTHING ELSE. The Business app lists imports and exports together (business/screens/
+ * TradeScreen.tsx) and opens an import as a page of its own: the record, what can be done on it and what it says about itself, with
+ * no list, no register form and no second heading. Every write tells the page, so its row is right when somebody goes back to it.
+ */
+export function ImportsScreen({ state, actions, only }: { state: Pick<TowerState, 'who'>; actions: Pick<TowerActions, 'client'>; only?: { id: string; onChanged: () => void | Promise<void> } }) {
   const t = useT();
   const client = actions.client();
   const who = state.who?.name;
@@ -183,10 +188,6 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
   const [roadForm, setRoadForm] = useState<RoadLegForm>({ ...EMPTY_ROAD_FORM });
   /** This company's own clearance record — null until read, absent for one that clears nothing. */
   const [mine, setMine] = useState<{ record: ClearanceRecordView; measured: string; handle?: string; offer?: { specialisms: string[]; places: string[]; words?: string }; conduct?: ConductStanding } | null>(null);
-  /** 2026-12-11 (part 6) — the code of conduct ticked, where the company must agree before what it clears is published. */
-  const [conductTick, setConductTick] = useState(false);
-  /** Their own advertisement, loaded from their page so the form starts where their claim already is. */
-  const [offerForm, setOfferForm] = useState<{ specialisms: string[]; places: string; words: string }>({ specialisms: [], places: '', words: '' });
   /** What kind of box, and what is in it. One form for three acts, because they are one conversation. */
   const [cargoForm, setCargoForm] = useState({ containerNo: '', cscPlateDate: '', containerType: '', natureCode: '', cargoHeightM: '', lastCargoes: '', cleanedAt: '', certificateDocumentId: '', unNumber: '', imdgClass: '', shippingName: '' });
   /** The SUGGESTION list — not the boundary of what the server accepts. See the field's own comment. */
@@ -218,6 +219,8 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
 
   const load = useCallback(async () => {
     if (!client) return;
+    // One record on its own: the list is the page's around it, and it is told instead (2026-12-25).
+    if (only) return void (await only.onChanged());
     const r = await client.api.imports();
     if (r.error) {
       setError(refusalSentence(r.error));
@@ -236,12 +239,12 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
       setMine(got);
       // Their advertisement comes back WITH their record — one read, one source. A form loaded from
       // somewhere other than the object a shipper reads is a form that can silently disagree with it.
-      if (got?.offer) setOfferForm({ specialisms: got.offer.specialisms, places: got.offer.places.join(', '), words: got.offer.words ?? '' });
     }
-  }, [client, state.who?.entityId]);
+  }, [client, state.who?.entityId, only?.id]);
 
   useEffect(() => {
-    void load();
+    if (only) void openOne(only.id);
+    else void load();
   }, [load]);
 
   // The catalogue, once. It is a catalogue and not data: it changes when somebody adds a box we book.
@@ -304,28 +307,6 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
       setLines(view.required.length ? view.required.map((r2) => ({ label: r2.label, copies: r2.copies ? String(r2.copies) : '', note: r2.note ?? '' })) : [{ label: '', copies: '', note: '' }]);
     }
   };
-
-  // 2026-11-02 — AN IMPORT A NOTICE NAMES (`?import=<id>`, in the Business app; the owner: "that's why it should open"):
-  // the list read afresh, then that import opened — or, not among this company's imports, said so in words.
-  useEffect(() => {
-    if (!asked || !client) return;
-    const want = asked;
-    onAsked?.();
-    void openLinked<ImportRow>((r) => r.importId === want.id, {
-      mayRead: true,
-      fetch: async () => {
-        const r = await client.api.imports();
-        if (r.error) {
-          setError(refusalSentence(r.error));
-          return null;
-        }
-        return ((r.data as unknown as { items?: ImportRow[] })?.items ?? []) as ImportRow[];
-      },
-      keep: (items) => setRows(items),
-      open: (row) => openOne(row.importId),
-      say: () => setError(t('tower.imports.notYours')),
-    });
-  }, [asked?.seq, client]);
 
   /**
    * A LIST NOBODY CAN GET TO THE BOTTOM OF IS NOT A LIST — the user, at eighty-nine containers.
@@ -403,6 +384,8 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
 
   return (
     <>
+      {only ? null : (
+      <>
       <header class="cons__head">
         <h1 class="cons__title">{t('tower.imports.title')}</h1>
         <p class="cons__lede">{t('tower.imports.lede')}</p>
@@ -452,50 +435,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                     <div class="twr-knob">
                       <CountryPicker value={form.destCountry} onChange={(destCountry) => setForm({ ...form, destCountry })} label={t('tower.imports.f.dest')} options={atlas} />
                     </div>
-                    {/*
-                      * TWO PLACES, AND THE ORDER IS THE JOURNEY. Where the vessel puts it down, then
-                      * where the customs entry is made. For a coastal import they are the same place
-                      * and the first is left empty; for a landlocked one they are Djibouti and Modjo,
-                      * and until now the record could only hold one of them.
-                      */}
-                    {form.mode === 'air' ? null : (
-                    <div class="twr-knob">
-                      <SitePicker
-                        kind="port"
-                        entityId={state.who?.entityId ?? ''}
-                        api={client?.api as never}
-                        value={form.dischargeSiteId}
-                        onChange={(dischargeSiteId) => setForm({ ...form, dischargeSiteId })}
-                        label={t('tower.imports.f.discharge')}
-                        addLabel={t('tower.sites.addPort')}
-                      />
-                    </div>
-                    )}
-                    <div class="twr-knob">
-                      <SitePicker
-                        kind="clearance"
-                        entityId={state.who?.entityId ?? ''}
-                        api={client?.api as never}
-                        value={form.clearanceSiteId}
-                        onChange={(clearanceSiteId) => setForm({ ...form, clearanceSiteId })}
-                        label={t('tower.imports.f.clearedAt')}
-                        addLabel={t('tower.sites.addClearance')}
-                      />
-                    </div>
-                    {form.mode === 'air' ? null : (
-                    <label class="twr-knob cfield">
-                      <span class="cfield__label">{t('tower.imports.f.container')}</span>
-                      <input class="cinput" value={form.containerNo} onChange={(e) => setForm({ ...form, containerNo: (e.target as HTMLInputElement).value })} />
-                    </label>
-                    )}
-                    <label class="twr-knob cfield">
-                      <span class="cfield__label">{t('tower.imports.f.carrier')}</span>
-                      <input class="cinput" value={form.carrierRef} onChange={(e) => setForm({ ...form, carrierRef: (e.target as HTMLInputElement).value })} />
-                    </label>
-                    <label class="twr-knob cfield">
-                      <span class="cfield__label">{t('tower.imports.f.eta')}</span>
-                      <input class="cinput" type="date" value={form.etaAt} onChange={(e) => setForm({ ...form, etaAt: (e.target as HTMLInputElement).value })} />
-                    </label>
+                    <ImportArrivalFields form={form} onChange={setForm} entityId={state.who?.entityId ?? ''} api={client?.api as never} />
                   </div>
                   <div class="twr-panelend">
                     {registerFault ? <span class="chint">{t(registerFault)}</span> : null}
@@ -507,19 +447,7 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                         run(
                           'register',
                           async () => {
-                            const r = await client!.api.registerImport({
-                              mode: form.mode,
-                              goodsDescription: form.goodsDescription.trim(),
-                              originCountry: form.originCountry.trim().toUpperCase(),
-                              destCountry: form.destCountry.trim().toUpperCase(),
-                              destPort: form.destPort.trim(),
-                              ...(form.clearanceSiteId ? { clearanceSiteId: form.clearanceSiteId } : {}),
-                              ...(form.dischargeSiteId ? { dischargeSiteId: form.dischargeSiteId } : {}),
-                              ...(form.containerNo.trim() ? { containerNo: form.containerNo.trim() } : {}),
-                              ...(form.carrierRef.trim() ? { carrierRef: form.carrierRef.trim() } : {}),
-                              ...(form.etaAt.trim() ? { etaAt: form.etaAt.trim() } : {}),
-                              ...(who ? { by: who } : {}),
-                            });
+                            const r = await client!.api.registerImport(importBody(form, who));
                             if (!r.error) setDone(t('tower.imports.registered', { code: (r.data as unknown as { code?: string })?.code ?? '' }));
                             return r;
                           },
@@ -537,80 +465,19 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
                 </>
               )}
             </ConsoleAction>
-            <ConsoleAction title={t('tower.imports.offerTitle')} hint={mine?.handle ? '@' + mine.handle : t('tower.imports.offerLine')}>
-              {(close) => (
-                <>
-                  {/* The one asserted thing in this design, and the hint says so: everything else about them is
-                      derived from the record, and a claim shown as a finding would undo the page's whole worth. */}
-                  <p class="cons__lede">{t('tower.imports.offerHint')}</p>
-
-                  {/* Not a <label>: the control is a button, and a label wrapping a button either does nothing
-                      or fires it twice depending on the browser. */}
-                  <div class="cfield">
-                    <span class="cfield__label">{t('tower.imports.f.offerSpecialisms')}</span>
-                    <ConsoleSelect
-                      label={t('tower.imports.f.offerSpecialisms')}
-                      options={CLEARANCE_SPECIALISMS.map((sp) => ({ value: sp, label: t(`home.agents.spec.${sp}` as never) }))}
-                      chosen={offerForm.specialisms}
-                      onChange={(specialisms) => setOfferForm({ ...offerForm, specialisms })}
-                      placeholder={t('tower.imports.offerPick')}
-                      summary={t('tower.imports.offerChosen', { n: offerForm.specialisms.length, all: CLEARANCE_SPECIALISMS.length })}
-                      removeLabel={(what) => t('tower.imports.offerRemove', { what })}
-                    />
-                  </div>
-
-                  <div class="twr-knobs__row">
-                    <label class="twr-knob cfield">
-                      <span class="cfield__label">{t('tower.imports.f.offerPlaces')}</span>
-                      <input class="cinput" value={offerForm.places} onChange={(e) => setOfferForm({ ...offerForm, places: (e.target as HTMLInputElement).value })} />
-                    </label>
-                    <label class="twr-knob cfield">
-                      <span class="cfield__label">{t('tower.imports.f.offerWords')}</span>
-                      <input class="cinput" value={offerForm.words} onChange={(e) => setOfferForm({ ...offerForm, words: (e.target as HTMLInputElement).value })} />
-                    </label>
-                  </div>
-
-                  {/* 2026-12-11 — the code of conduct, agreed for the company before what it clears is published (part 6). */}
-                  {mine?.conduct ? <ConductAgree standing={mine.conduct} ticked={conductTick} onTick={setConductTick} /> : null}
-
-                  <div class="twr-panelend">
-                    {offerForm.specialisms.length === 0 ? <span class="chint">{t('tower.imports.offerNeedOne')}</span> : null}
-                    {mine?.conduct?.needed && !conductTick ? <span class="chint">{t('business.conduct.needTick')}</span> : null}
-                    <button
-                      type="button"
-                      class="cbtn cbtn--primary"
-                      disabled={offerForm.specialisms.length === 0 || busy === 'offer' || Boolean(mine?.conduct?.needed && !conductTick)}
-                      onClick={() =>
-                        run(
-                          'offer',
-                          () =>
-                            client!.api.setClearanceOffer(state.who!.entityId!, {
-                              specialisms: offerForm.specialisms,
-                              places: offerForm.places
-                                .split(',')
-                                .map((x) => x.trim())
-                                .filter(Boolean),
-                              ...(offerForm.words.trim() ? { words: offerForm.words.trim() } : {}),
-                              ...(who ? { by: who } : {}),
-                              ...(mine?.conduct?.needed && conductTick ? { conduct: { versions: conductVersions(mine.conduct) } } : {}),
-                            }),
-                          t('tower.imports.offerSaved'),
-                          () => {
-                            setConductTick(false);
-                            close();
-                          },
-                        )
-                      }
-                    >
-                      {t('tower.imports.offerSave')}
-                    </button>
-                  </div>
-                </>
-              )}
-            </ConsoleAction>
+            <ClearanceOffer
+              said={mine?.offer}
+              handle={mine?.handle}
+              conduct={mine?.conduct}
+              busy={busy === 'offer'}
+              error={error}
+              onSave={(body) => run('offer', () => client!.api.setClearanceOffer(state.who!.entityId!, { ...body, ...(who ? { by: who } : {}) }), t('tower.imports.offerSaved'))}
+            />
           </div>
         </section>
       ) : null}
+      </>
+      )}
       {done ? (
         <p class="twr-done">
           <Icon name="check" size={16} />
@@ -618,8 +485,10 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
         </p>
       ) : null}
       {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
+      {only && !detail && !error ? <p class="cons__empty">{t('tower.imports.loading')}</p> : null}
 
       {/* ---- the containers ---- */}
+      {only ? null : (
       <section class="cons__panel">
         <div class="cons__panelhead">
           <span class="cons__panelt">{rows === null ? t('tower.imports.loading') : t('tower.imports.count', { n: rows.length })}</span>
@@ -762,9 +631,10 @@ export function ImportsScreen({ state, actions, asked, onAsked }: { state: Pick<
           </div>
         ) : null}
       </section>
+      )}
 
       {detail ? (
-        <ConsoleDetail openKey={detail.importId} title={detail.code} onClose={() => setDetail(null)}>
+        <ConsoleDetail openKey={detail.importId} title={detail.code} onClose={() => setDetail(null)} page={Boolean(only)}>
 
 
           {/* ---- the agent's side: publish what you need, prompted by what others were asked for ---- */}

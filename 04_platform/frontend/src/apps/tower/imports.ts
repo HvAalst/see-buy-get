@@ -463,6 +463,26 @@ export function registerBlocker(form: RegisterImportForm): MessageKey | null {
   return null;
 }
 
+/**
+ * What is sent to record an import: the form as typed, with nothing in it that was left empty. One body for both forms that
+ * record one — the console's and the Business app's slide-up (2026-12-25).
+ */
+export function importBody(form: RegisterImportForm, by?: string) {
+  return {
+    mode: form.mode,
+    goodsDescription: form.goodsDescription.trim(),
+    originCountry: form.originCountry.trim().toUpperCase(),
+    destCountry: form.destCountry.trim().toUpperCase(),
+    destPort: form.destPort.trim(),
+    ...(form.clearanceSiteId ? { clearanceSiteId: form.clearanceSiteId } : {}),
+    ...(form.dischargeSiteId ? { dischargeSiteId: form.dischargeSiteId } : {}),
+    ...(form.containerNo.trim() ? { containerNo: form.containerNo.trim() } : {}),
+    ...(form.carrierRef.trim() ? { carrierRef: form.carrierRef.trim() } : {}),
+    ...(form.etaAt.trim() ? { etaAt: form.etaAt.trim() } : {}),
+    ...(by ? { by } : {}),
+  };
+}
+
 /** What stops the agent publishing their list. An empty list tells the importer nothing. */
 export function publishBlocker(rows: Array<{ label: string }>): MessageKey | null {
   const labelled = rows.filter((r) => r.label.trim());

@@ -1582,7 +1582,7 @@ export class ImportService {
     return agentRecordOf([...this.imports.values()], entityId, now, this.agentFiles?.filesOf(entityId) ?? []);
   }
 
-  /** Has this company ever been appointed to clear a container? What opens its Imports section. */
+  /** Has this company ever been appointed to clear a container? What opens its Import & export section. */
   isAgent(entityId: string): boolean {
     return isClearingAgent([...this.imports.values()], entityId);
   }

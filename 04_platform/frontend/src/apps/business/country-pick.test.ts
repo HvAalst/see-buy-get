@@ -9,13 +9,12 @@ const src = (f: string) => readFileSync(`src/apps/business/screens/${f}`, 'utf8'
 
 describe('an export’s countries', () => {
   it('are picked from the atlas — sent from, going to, and the airport’s country — on a sea export and an air export', () => {
-    for (const f of ['ExportsScreen.tsx', 'ExportByAir.tsx']) {
-      const s = src(f);
-      expect(s).toMatch(/<CountrySelect value=\{form\.from\}[^\n]*label=\{t\('business\.exports\.f\.from'\)\}/);
-      expect(s).toMatch(/<CountrySelect value=\{form\.to\}[^\n]*label=\{t\('business\.exports\.f\.to'\)\}/);
-      // No two-letter box left for a country.
-      expect({ f, typed: /field\('(from|to|departsFrom)'/.test(s) }).toEqual({ f, typed: false });
-    }
+    // 2026-12-25 — asked once, on the first step, for an export and an import alike (TradeRegister.tsx).
+    const first = src('TradeRegister.tsx');
+    expect(first).toMatch(/<CountrySelect value=\{basics\.from\}[^\n]*label=\{t\('business\.exports\.f\.from'\)\}/);
+    expect(first).toMatch(/<CountrySelect value=\{basics\.to\}[^\n]*label=\{t\('business\.exports\.f\.to'\)\}/);
+    // No two-letter box left for a country.
+    for (const f of ['TradeRegister.tsx', 'ExportBySea.tsx', 'ExportByAir.tsx']) expect({ f, typed: /field\('(from|to|departsFrom)'/.test(src(f)) }).toEqual({ f, typed: false });
     expect(src('ExportByAir.tsx')).toMatch(/<CountrySelect value=\{form\.departsFrom\}/);
   });
 

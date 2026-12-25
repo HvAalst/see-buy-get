@@ -95,8 +95,8 @@ describe('who opens what from a link', () => {
     const shell = read('business/app.tsx');
     for (const k of ['load', 'run', 'export', 'import']) expect(shell, k).toMatch(new RegExp(`onLaunch\\('${k}'`));
     expect(read('business/screens/RunsScreen.tsx')).toMatch(/openLinked<MyBookingRow>\(bookingNamed\(want\)/);
-    expect(read('business/screens/ExportsScreen.tsx')).toMatch(/openLinked<ExportRow>/);
-    expect(read('tower/screens/ImportsScreen.tsx')).toMatch(/openLinked<ImportRow>/);
+    // 2026-12-25 — an export and an import open on one page, each as a page of its own (trade-taps.test.tsx opens them).
+    expect(read('business/screens/TradeScreen.tsx')).toMatch(/openLinked<\{ way: TradeWay; id: string \}>/);
     expect(read('agent/useAgentApp.ts')).toMatch(/onLaunch\('run'/);
     // No other app books space on a run.
     for (const other of ['vendor/useVendorApp.ts', 'driver/useDriverApp.ts', 'fleet/useFleetApp.ts', 'genesis/useSendApp.ts']) expect(read(other), other).not.toMatch(/onLaunch\('run'/);

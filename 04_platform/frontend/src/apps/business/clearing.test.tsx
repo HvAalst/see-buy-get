@@ -42,12 +42,10 @@ describe('customs clearing in the Business app', () => {
   });
 
   it('shows Imports or Exports to a business appointed as clearing agent there, whatever it said it does (part 0, 2026-12-11)', () => {
-    expect(sectionsFor(['receiver'])).not.toContain('imports');
-    expect(sectionsFor(['receiver'])).not.toContain('exports');
-    expect(sectionsFor(['receiver'], false, ['imports'])).toContain('imports');
-    expect(sectionsFor(['receiver'], false, ['imports'])).not.toContain('exports');
-    expect(sectionsFor(['receiver'], false, ['exports'])).toContain('exports');
-    expect(navGroupsFor(['receiver'], false, ['imports', 'exports']).find((g) => g.key === 'shipments')?.sections).toEqual(expect.arrayContaining(['imports', 'exports']));
+    expect(sectionsFor(['receiver'])).not.toContain('trade');
+    expect(sectionsFor(['receiver'], false, ['imports'])).toContain('trade');
+    expect(sectionsFor(['receiver'], false, ['exports'])).toContain('trade');
+    expect(navGroupsFor(['receiver'], false, ['imports', 'exports']).find((g) => g.key === 'shipments')?.sections).toEqual(expect.arrayContaining(['desk', 'trade']));
   });
 
   it('a parcel given up by its sender: said so, the warehouse hands it to customs', () => {

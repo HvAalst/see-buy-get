@@ -19,7 +19,8 @@ export const BUSINESS_BORDERS: TrainingModule = {
   def: {
     id: 'business.borders',
     audience: 'business',
-    version: 1,
+    // 2: imports and exports on one page, recorded with its plus (2026-12-25).
+    version: 2,
     asksAgainFrom: 1,
     minutes: 8,
     pages: [

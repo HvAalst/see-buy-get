@@ -327,6 +327,8 @@ export interface OperatorAccount {
   hash: string;
   /** The link to choose a password: the fingerprint of its token (never the token), and until when it works. */
   welcome?: { hash: string; sentAt: string; until: string };
+  /** 2026-12-25 — the link “Forgot your password?” sent, for an account that has a password: the same three, for an hour. */
+  reset?: { hash: string; sentAt: string; until: string };
   /** The setup key asked to take this sign-in away. Everybody on staff was told; a day later it can finish. */
   removal?: { askedAt: string };
   createdAt: string;

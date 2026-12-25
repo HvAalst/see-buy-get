@@ -64,6 +64,8 @@ export interface StaffMailParams {
   'staff-account-added': { name: string; email: string; addedBy: string };
   /** A new member of staff chooses their own password by this link. Nobody on staff is ever shown one. */
   'staff-account-welcome': { name: string; email: string; addedBy: string; link: string; hours: number };
+  /** 2026-12-25 — a member of staff tapped "Forgot your password?": the link to choose a new one, to their own address. */
+  'staff-password-link': { name: string; email: string; link: string; minutes: number };
   'staff-two-step': { name: string; what: SayValue; next: SayValue; when: string };
   /** Who is on staff changed, or somebody asked for it to: said to members of staff. */
   'staff-account-news': { what: SayValue; next: SayValue; when: string };
@@ -193,6 +195,31 @@ export const STAFF_MAILS: MailTemplates<keyof StaffMailParams> = {
         { kind: 'warning', title: w.say('mail.staff-account-welcome.warnTitle'), text: w.say('mail.staff-account-welcome.warnText', { addedBy: p.addedBy }) },
       ],
       reason: w.say('mail.staff-account-welcome.reason'),
+    }),
+  },
+  'staff-password-link': {
+    title: 'Network staff: a link to choose a new password',
+    sentWhen: 'A member of staff taps “Forgot your password?” on the console’s sign-in screen (to the account’s own address, and to nobody else).',
+    wired: true,
+    // Asked for by somebody waiting at a screen, and good for an hour: late, it has run out or been replaced by the next one.
+    sendLater: false,
+    asked: true,
+    sample: { name: 'Chloe Wanjiru', email: 'chloe@seebuyget.example', link: 'https://console.seebuyget.example/#welcome=3q2-7wAAAAAAAAAAAAAAAAAAAAAAAAAA', minutes: 60 },
+    phrased: true,
+    // What a company's own link says too is said in the same words; what is different is that staff also have an authenticator.
+    build: (p, w) => ({
+      subject: w.say('mail.company-password-link.subject'),
+      preheader: w.say('mail.staff-password-link.preheader'),
+      blocks: [
+        { kind: 'heading', text: w.say('mail.company-password-link.headingForgot') },
+        { kind: 'paragraph', text: w.say('mail.staff-password-link.lede', { name: p.name }) },
+        { kind: 'facts', rows: [[w.say('mail.company-password-link.factSignIn'), p.email]] },
+        { kind: 'paragraph', text: w.say('mail.company-password-link.noteMinutes', { minutes: p.minutes }) },
+        { kind: 'button', label: w.say('mail.company-password-link.button'), href: p.link },
+        { kind: 'paragraph', text: w.say('mail.staff-password-link.twoStep') },
+        { kind: 'warning', title: w.say('mail.company-password-link.warnTitle'), text: w.say('mail.staff-password-link.warnText') },
+      ],
+      reason: w.say('mail.company-password-link.reason'),
     }),
   },
   'staff-two-step': {

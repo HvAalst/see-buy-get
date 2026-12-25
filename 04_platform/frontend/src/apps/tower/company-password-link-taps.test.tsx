@@ -5,7 +5,7 @@ import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { tap } from '../../shared/taps';
 import { runTowerApp, settle, standInServer } from './hookHarness';
-import { clearCreds, companyForgot, companyLinkCheck, companyLinkPassword, staffWelcome, staffWelcomeCheck } from './api';
+import { clearCreds, companyForgot, companyLinkCheck, companyLinkPassword, staffForgot, staffWelcome, staffWelcomeCheck } from './api';
 import { passwordTokenFrom, welcomeTokenFrom } from './staff';
 import { stamp } from './stamp';
 import { CompanyPeopleScreen } from './screens/CompanyPeopleScreen';
@@ -26,7 +26,7 @@ import type { TowerActions, TowerState } from './useTowerApp';
  */
 vi.mock('./api', async (original) => {
   const real = await original<typeof import('./api')>();
-  return { ...real, companyForgot: vi.fn(), companyLinkCheck: vi.fn(), companyLinkPassword: vi.fn(), staffWelcomeCheck: vi.fn(), staffWelcome: vi.fn() };
+  return { ...real, companyForgot: vi.fn(), staffForgot: vi.fn(), companyLinkCheck: vi.fn(), companyLinkPassword: vi.fn(), staffWelcomeCheck: vi.fn(), staffWelcome: vi.fn() };
 });
 
 const KE = { entityId: 'ent_ke', name: 'Kilima Logistics', kind: 'sister' as const, jurisdiction: 'KE', currency: 'KES', status: 'active' as const };
@@ -44,6 +44,7 @@ beforeEach(() => {
   host = document.createElement('div');
   document.body.appendChild(host);
   vi.mocked(companyForgot).mockReset();
+  vi.mocked(staffForgot).mockReset();
   vi.mocked(companyLinkCheck).mockReset();
   vi.mocked(companyLinkPassword).mockReset();
   vi.mocked(staffWelcomeCheck).mockReset();
@@ -228,17 +229,20 @@ describe('the console’s own hook: the password as the server names it, and a n
 
 describe('the sign-in: “Forgot your password?” at the company’s door', () => {
   const actionsFor = () => ({ signInAsCompany: vi.fn(async () => undefined), signInAsStaff: vi.fn(async () => undefined), signIn: vi.fn(async () => undefined), cancelStaffStep: vi.fn() }) as unknown as TowerActions;
-  const draw = async (props: { startAs?: 'staff' | 'company'; companyWelcomed?: string | null; error?: string | null } = {}, actions = actionsFor()) => {
-    await act(async () => render(<SignInScreen actions={actions} state={{ staffStep: null, signInNote: null }} error={props.error ?? null} busy={false} startAs={props.startAs} companyWelcomed={props.companyWelcomed} />, host));
+  const draw = async (props: { startAs?: 'staff' | 'company'; companyWelcomed?: string | null; error?: string | null; staffStep?: TowerState['staffStep'] } = {}, actions = actionsFor()) => {
+    await act(async () => render(<SignInScreen actions={actions} state={{ staffStep: props.staffStep ?? null, signInNote: null }} error={props.error ?? null} busy={false} startAs={props.startAs} companyWelcomed={props.companyWelcomed} />, host));
     await pause();
     return actions;
   };
   const emailBox = () => host.querySelector<HTMLInputElement>('input[type="email"]')!;
 
-  it('is under the company’s form, and not under the staff one', async () => {
+  it('is under both forms, once each, and not while the setup key is asked for', async () => {
     await draw();
     expect(host.querySelector('h1')?.textContent).toBe(t('tower.signIn.staffTitle'));
+    expect(host.querySelectorAll('[data-forgot]')).toHaveLength(1);
+    await tap(button(t('tower.signIn.setupLink')));
     expect(host.querySelector('[data-forgot]')).toBeNull();
+    await tap(button(t('tower.signIn.backToAccounts')));
     await tap(button(t('tower.signIn.asCompany')));
     expect(host.querySelector('h1')?.textContent).toBe(t('tower.signIn.companyTitle'));
     expect(host.querySelector('[data-forgot]')?.textContent?.trim()).toBe(t('account.byEmail.forgot'));
@@ -253,7 +257,7 @@ describe('the sign-in: “Forgot your password?” at the company’s door', () 
     expect(actions.cancelStaffStep).toHaveBeenCalledTimes(1);
     expect(host.querySelector('[data-forgot-form] h1')?.textContent).toBe(t('tower.forgot.title'));
     expect(text()).toContain(t('tower.forgot.lede'));
-    expect(text()).toContain(t('tower.forgot.staffNote'));
+    expect(text()).toContain(t('tower.forgot.otherDoor', { other: t('tower.signIn.asStaff') }));
     expect(emailBox().value).toBe('wanjiru@example.test');
     expect(host.querySelector('input[type="password"]')).toBeNull();
     // Nothing that is an address: said here, and the server is not asked.
@@ -264,6 +268,7 @@ describe('the sign-in: “Forgot your password?” at the company’s door', () 
     await type(emailBox(), '  Wanjiru@Example.test ');
     await submit();
     expect(vi.mocked(companyForgot).mock.calls).toEqual([['Wanjiru@Example.test']]);
+    expect(staffForgot).not.toHaveBeenCalled();
     const sent = host.querySelector('[data-forgot-sent]')!;
     expect(sent.querySelector('h1')?.textContent).toBe(t('tower.forgot.sentTitle'));
     expect(sent.textContent).toContain(t('tower.forgot.sent', { email: 'Wanjiru@Example.test' }));
@@ -274,6 +279,30 @@ describe('the sign-in: “Forgot your password?” at the company’s door', () 
     expect(host.querySelector('h1')?.textContent).toBe(t('tower.signIn.companyTitle'));
     expect(host.querySelector('[data-forgot]')).toBeTruthy();
     expect(actions.signInAsCompany).not.toHaveBeenCalled();
+  });
+
+  it('a member of staff’s goes to the staff door, never to the company’s', async () => {
+    vi.mocked(staffForgot).mockResolvedValue({ data: { ok: true }, error: null } as never);
+    const actions = await draw();
+    await type(emailBox(), 'chloe@sbg.test');
+    await tap(host.querySelector('[data-forgot]'));
+    expect(actions.cancelStaffStep).toHaveBeenCalledTimes(1);
+    expect(host.querySelector('[data-forgot-form] h1')?.textContent).toBe(t('tower.forgot.title'));
+    expect(emailBox().value).toBe('chloe@sbg.test');
+    expect(text()).toContain(t('tower.forgot.otherDoor', { other: t('tower.signIn.asCompany') }));
+    await submit();
+    expect(vi.mocked(staffForgot).mock.calls).toEqual([['chloe@sbg.test']]);
+    expect(companyForgot).not.toHaveBeenCalled();
+    expect(host.querySelector('[data-forgot-sent]')?.textContent).toContain(t('tower.forgot.sent', { email: 'chloe@sbg.test' }));
+    await tap(button(t('tower.welcome.toSignIn')));
+    expect(host.querySelector('h1')?.textContent).toBe(t('tower.signIn.staffTitle'));
+    expect(actions.signInAsStaff).not.toHaveBeenCalled();
+  });
+
+  it('is not offered while the authenticator’s code is asked: the password was right', async () => {
+    await draw({ staffStep: { kind: 'code' } });
+    expect(host.querySelector('h1')?.textContent).toBe(t('tower.twoStep.codeTitle'));
+    expect(host.querySelector('[data-forgot]')).toBeNull();
   });
 
   it('a refusal of the door itself (asked too often) is said, and nothing is claimed sent', async () => {
@@ -347,7 +376,7 @@ describe('the link in the email: a company’s administrator chooses their passw
     vi.mocked(companyLinkCheck).mockResolvedValue({ data: null, error: refusal('WINDOW_EXPIRED', 'This link has been used, or it has lapsed.') } as never);
     const { onLeave } = await draw('company');
     expect(host.querySelector('h1')?.textContent).toBe(t('tower.welcome.deadTitle'));
-    expect(host.querySelector('.cons__lede')?.textContent).toBe(t('tower.welcome.deadCompany'));
+    expect(host.querySelector('.cons__lede')?.textContent).toBe(t('tower.welcome.dead'));
     expect(passwords()).toHaveLength(0);
     await tap(button(t('tower.welcome.toSignIn')));
     expect(onLeave).toHaveBeenCalledTimes(1);
@@ -364,18 +393,33 @@ describe('the link in the email: a company’s administrator chooses their passw
     expect(passwords()).toHaveLength(2);
     vi.mocked(companyLinkPassword).mockResolvedValueOnce({ data: null, error: refusal('WINDOW_EXPIRED', 'This link has been used, or it has lapsed.') } as never);
     await submit();
-    expect(host.querySelector('.cons__lede')?.textContent).toBe(t('tower.welcome.deadCompany'));
+    expect(host.querySelector('.cons__lede')?.textContent).toBe(t('tower.welcome.dead'));
     expect(passwords()).toHaveLength(0);
     expect(onDone).not.toHaveBeenCalled();
   });
 
   it('a member of staff’s link is asked of the staff door as before, never of the company’s', async () => {
-    vi.mocked(staffWelcomeCheck).mockResolvedValue({ data: { email: 'chloe@sbg.test', name: 'Chloe Wanjiru' }, error: null } as never);
+    vi.mocked(staffWelcomeCheck).mockResolvedValue({ data: { email: 'chloe@sbg.test', name: 'Chloe Wanjiru', first: true }, error: null } as never);
     await draw();
     expect(vi.mocked(staffWelcomeCheck).mock.calls).toEqual([[TOKEN]]);
     expect(companyLinkCheck).not.toHaveBeenCalled();
     expect(host.querySelector('[data-choose-password="staff"]')).toBeTruthy();
+    expect(host.querySelector('h1')?.textContent).toBe(t('tower.welcome.title'));
     expect(host.querySelector('.cons__lede')?.textContent).toBe(t('tower.welcome.lede', { name: 'Chloe Wanjiru' }));
+  });
+
+  it('a member of staff who forgot theirs is told what changes, and that the authenticator stays', async () => {
+    vi.mocked(staffWelcomeCheck).mockResolvedValue({ data: { email: 'chloe@sbg.test', name: 'Chloe Wanjiru', first: false }, error: null } as never);
+    await draw();
+    expect(host.querySelector('h1')?.textContent).toBe(t('tower.welcome.titleNew'));
+    expect(host.querySelector('.cons__lede')?.textContent).toBe(t('tower.welcome.ledeForgotStaff', { name: 'Chloe Wanjiru' }));
+  });
+
+  it('a staff link that no longer works is said in the reader’s language, with where a new one is asked for', async () => {
+    vi.mocked(staffWelcomeCheck).mockResolvedValue({ data: null, error: refusal('WINDOW_EXPIRED', 'The server’s own words.') } as never);
+    await draw();
+    expect(host.querySelector('h1')?.textContent).toBe(t('tower.welcome.deadTitle'));
+    expect(host.querySelector('.cons__lede')?.textContent).toBe(t('tower.welcome.dead'));
   });
 });
 
@@ -431,7 +475,7 @@ describe('the whole console, opened by the link in an email', () => {
   it('a link used or lapsed: said, and “Go to sign-in” lands on the company’s door, where a new one is asked for', async () => {
     vi.mocked(companyLinkCheck).mockResolvedValue({ data: null, error: refusal('WINDOW_EXPIRED', 'This link has been used, or it has lapsed.') } as never);
     await open(`#password=${TOKEN}`);
-    expect(host.querySelector('.cons__lede')?.textContent).toBe(t('tower.welcome.deadCompany'));
+    expect(host.querySelector('.cons__lede')?.textContent).toBe(t('tower.welcome.dead'));
     await tap(button(t('tower.welcome.toSignIn')));
     expect(location.hash).toBe('');
     expect(host.querySelector('h1')?.textContent).toBe(t('tower.signIn.companyTitle'));
@@ -440,7 +484,7 @@ describe('the whole console, opened by the link in an email', () => {
   });
 
   it('a member of staff’s link opens the staff screen as before, and their sign-in after it', async () => {
-    vi.mocked(staffWelcomeCheck).mockResolvedValue({ data: { email: 'chloe@sbg.test', name: 'Chloe Wanjiru' }, error: null } as never);
+    vi.mocked(staffWelcomeCheck).mockResolvedValue({ data: { email: 'chloe@sbg.test', name: 'Chloe Wanjiru', first: true }, error: null } as never);
     vi.mocked(staffWelcome).mockResolvedValue({ data: { ok: true, email: 'chloe@sbg.test' }, error: null } as never);
     await open(`#welcome=${TOKEN}`);
     expect(host.querySelector('[data-choose-password="staff"]')).toBeTruthy();
@@ -449,7 +493,7 @@ describe('the whole console, opened by the link in an email', () => {
     await type(passwords()[1], 'a-much-longer-one');
     await submit();
     expect(host.querySelector('h1')?.textContent).toBe(t('tower.signIn.staffTitle'));
-    expect(host.querySelector('[data-forgot]')).toBeNull();
+    expect(host.querySelector('[data-forgot]')).toBeTruthy();
     expect(host.querySelector<HTMLInputElement>('input[type="email"]')!.value).toBe('chloe@sbg.test');
   });
 

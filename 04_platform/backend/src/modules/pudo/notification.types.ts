@@ -520,7 +520,7 @@ export function runLink(departureId: string, bookingId?: string): string {
   return `/?run=${encodeURIComponent(departureId)}${bookingId ? `&booking=${encodeURIComponent(bookingId)}` : ''}`;
 }
 
-/** 2026-11-02 — an export, or an import, a business reads under Exports or Imports: that one, opened. */
+/** 2026-11-02 — an export, or an import, a business reads under Import & export (one page since 2026-12-25): that one, opened. */
 export function exportLink(exportId: string): string {
   return `/?export=${encodeURIComponent(exportId)}`;
 }

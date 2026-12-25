@@ -1,12 +1,9 @@
 import { ctag } from '../../../shared/ui/ctag';
-import { CountrySelect, useCountryAtlas } from '../../tower/screens/CountrySelect';
-import { publicRequest, saidError, type SbgError } from '../../../lib/sbg';
-import { businessConfig } from '../api';
+import { saidError, type SbgError } from '../../../lib/sbg';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { DocumentButton, Icon, PaperSheet, paperOfBlob, usePaper } from '../../../shared/ui';
+import { DocumentButton, PaperSheet, paperOfBlob, usePaper } from '../../../shared/ui';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { readerLocale, useT, type MessageKey } from '../../../shared/i18n';
-import { openLinked } from '../../../shared/linkedLoad';
 import { ConsolePick } from '../../tower/ConsolePick';
 import { ParticipantPicker } from '../../tower/screens/ParticipantPicker';
 import { agentRow, type DirectoryChoice } from '../../tower/directoryChoice';
@@ -17,15 +14,13 @@ import { CurrencySelect } from '../../tower/screens/CurrencySelect';
 import { QuotePanel } from '../../tower/screens/QuotePanel';
 import { FeeLinesForm } from '../../tower/screens/FeeLines';
 import { draftLinesOf, linesBlocker, linesBody, wasOneFigure, type FeeLineDraft } from '../../../shared/quote';
-import { SitePicker } from '../../tower/screens/SitePicker';
 import type { BusinessClient, BusinessView } from '../api';
-import { ASKED_PAPERS, boxLine, boxTag, dayWords, freeDaysOf, fromUtcInput, paperKindFor, timingLine, timingTag, utcWords, type ExportDetail, type ExportPaperGroup, type ExportPaperKey, type ExportRow } from '../exports';
-import { isDangerousNature, mayAct } from '../logic';
+import { ASKED_PAPERS, boxLine, boxTag, dayWords, freeDaysOf, fromUtcInput, paperKindFor, timingLine, timingTag, utcWords, type ExportDetail, type ExportPaperGroup, type ExportPaperKey } from '../exports';
+import { isDangerousNature } from '../logic';
 import { RailNotePanel } from '../../tower/screens/RailNotePanel';
 import { ExportByRail } from './ExportByRail';
-import { AirWaybillPanel, RegisterAirExport } from './ExportByAir';
+import { AirWaybillPanel } from './ExportByAir';
 import { exportJourney, JourneyStrip } from '../../tower/screens/JourneyStrip';
-import { splitCounts, visibleExports, type ExportSplit } from '../exportSearch';
 import { FblPanel, FiataDirectoryHint, fileAsDataUrl } from '../../tower/screens/FblPanel';
 import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/ErrorNote';
 import { uploadHint } from '../../../shared/upload';
@@ -34,9 +29,6 @@ import { AuthoriseStep, FileClearingLines } from './MandateParts';
 import { ClearanceLines, EXPORT_STEP_KEYS, StepActs } from './ClearanceParts';
 import { CustomsHolds } from '../../tower/screens/CustomsHolds';
 import { PaymentReports } from './ReportParts';
-
-/** The country atlas for the pickers, read as the business's sign-up reads it (2026-11-02). */
-const atlasApi = { countryCatalogue: () => publicRequest(businessConfig(), '/v1/sbg/country-catalogue') };
 
 type Problem = SbgError | null | undefined;
 
@@ -80,311 +72,11 @@ const GROUP_WORD: Record<ExportPaperGroup, MessageKey> = {
 };
 
 /**
- * EXPORTS TO THE PORT (the user, 2026-10-27: "The missing for goods going to a port should be build"). The business's own
- * exports: its forwarder's booking and the gate cut-off, the empty out, the box stuffed and sealed, the load to the
- * terminal, the verified gross mass, the papers, and the file its forwarder takes at the gate. SeeBuyGet books no ship.
+ * ONE EXPORT, STEP BY STEP (EXPORTS TO THE PORT; the user, 2026-10-27: "The missing for goods going to a port should be build"):
+ * the booking and its clock, the box, the empty out, the weight, the papers, the load to the terminal, and the file the forwarder
+ * takes at the gate. SeeBuyGet books no ship. Read by whoever may: the exporter writes, its appointed agent gives its word, staff
+ * read. `initial` lets a test draw it. The list it is opened from is TradeScreen.tsx's (2026-12-25).
  */
-export function ExportsScreen({ business, client, asked, onAsked }: { business: BusinessView; client: BusinessClient | null; asked?: { id: string; seq: number } | null; onAsked?: () => void }) {
-  const t = useT();
-  const works = mayAct(business.you.role);
-  // A business that sends goods records its exports; a clearing agent only reads the ones it was appointed to clear.
-  const sends = business.activities.some((a) => a === 'shipper' || a === 'expeditor');
-  const [rows, setRows] = useState<ExportRow[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  // Recording one: by sea through a port, or by air through an airport (2026-10-29).
-  const [forming, setForming] = useState<'sea' | 'air' | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
-  // 2026-11-03 — the list split by sea or by air, and searched as it is typed (the owner: "a split by sea / by air and a
-  // searchbox that looks for data in the exports to guarantee a quick lookup"; exportSearch.ts). It replaces the
-  // filter by legs: a rail leg is part of a sea export, and "rail" is found by the search.
-  const [split, setSplit] = useState<ExportSplit>('all');
-  const [query, setQuery] = useState('');
-  const atlas = useCountryAtlas(atlasApi);
-  const countryName = (code: string) => atlas.find((c) => c.code === code)?.name;
-
-  const load = useCallback(async () => {
-    if (!client) return;
-    const r = await client.exports.list();
-    if (r.error) setError(sayProblem(r.error));
-    else setRows(r.data?.items ?? []);
-  }, [client]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  // 2026-11-02 — AN EXPORT A NOTICE NAMES (`?export=<id>`; the owner: "that's why it should open"): the list read
-  // afresh, then that export opened — or, not among this business's exports, said so in words.
-  useEffect(() => {
-    if (!asked || !client) return;
-    const want = asked;
-    onAsked?.();
-    void openLinked<ExportRow>((r) => r.exportId === want.id, {
-      mayRead: true,
-      fetch: async () => {
-        const r = await client.exports.list();
-        if (r.error) {
-          setError(sayProblem(r.error));
-          return null;
-        }
-        return r.data?.items ?? [];
-      },
-      keep: (items) => {
-        setRows(items);
-        setForming(null);
-        // A notice opens its export: nothing it is in may be hidden by the split or the search.
-        setSplit('all');
-        setQuery('');
-        setError(null);
-      },
-      open: (row) => setOpenId(row.exportId),
-      say: () => setError(t('business.exports.notYours')),
-    });
-  }, [asked?.seq, client]);
-
-  return (
-    <div>
-      <header class="cons__head">
-        <h1 class="cons__title">{t('business.exports.title')}</h1>
-        <p class="cons__lede">{t('business.exports.lede')}</p>
-        {business.activities.includes('clearing_agent') ? <p class="chint">{t('business.exports.agentLede')}</p> : null}
-      </header>
-      {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
-
-      {works && sends && client && !forming ? (
-        <div class="twr-panelend">
-          <button type="button" class="cbtn cbtn--primary" onClick={() => setForming('sea')}>
-            {t('business.exports.recordSea')}
-          </button>
-          <button type="button" class="cbtn cbtn--primary" onClick={() => setForming('air')}>
-            {t('business.exports.recordAir')}
-          </button>
-        </div>
-      ) : null}
-      {forming === 'air' && client ? (
-        <RegisterAirExport
-          business={business}
-          client={client}
-          onDone={async (exportId) => {
-            setForming(null);
-            await load();
-            if (exportId) setOpenId(exportId);
-          }}
-        />
-      ) : null}
-      {forming === 'sea' && client ? (
-        <RegisterExport
-          business={business}
-          client={client}
-          onDone={async (exportId) => {
-            setForming(null);
-            await load();
-            if (exportId) setOpenId(exportId);
-          }}
-        />
-      ) : null}
-
-      <section class="cons__panel">
-        <div class="cons__panelhead">
-          <span class="cons__panelt">{t(sends ? 'business.exports.listTitle' : 'business.exports.listTitleAgent')}</span>
-        </div>
-        {rows && rows.length > 0 ? (
-          <div class="biz-xfind">
-            <div class="twr-tabs" role="group" aria-label={t('business.exports.split.label')}>
-              {(['all', 'sea', 'air'] as const).map((s) => (
-                <button key={s} type="button" aria-pressed={split === s} class={`cbtn cbtn--sm ${split === s ? 'cbtn--on' : 'cbtn--ghost'}`} onClick={() => setSplit(s)}>
-                  {s === 'sea' ? <Icon name="ship" size={16} /> : s === 'air' ? <Icon name="plane" size={16} /> : null}
-                  {t(`business.exports.split.${s}`, { n: splitCounts(rows)[s] })}
-                </button>
-              ))}
-            </div>
-            <input
-              class="cinput biz-xfind__q"
-              type="search"
-              value={query}
-              onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-              placeholder={t('business.exports.search.placeholder')}
-              aria-label={t('business.exports.search.label')}
-              enterkeyhint="search"
-              autocomplete="off"
-            />
-          </div>
-        ) : null}
-        {rows === null ? (
-          <p class="cons__empty">{t('business.loading')}</p>
-        ) : rows.length === 0 ? (
-          <p class="cons__empty">{t(sends ? 'business.exports.none' : 'business.exports.noneAgent')}</p>
-        ) : visibleExports(rows, split, query, countryName).length === 0 ? (
-          <p class="cons__empty">
-            {query.trim() ? t('business.exports.search.none', { q: query.trim() }) : t(split === 'air' ? 'business.exports.split.noneAir' : 'business.exports.split.noneSea')}{' '}
-            <button
-              type="button"
-              class="cbtn cbtn--ghost cbtn--sm"
-              onClick={() => {
-                setQuery('');
-                setSplit('all');
-              }}
-            >
-              {t(query.trim() ? 'business.exports.search.clear' : 'business.exports.split.showAll')}
-            </button>
-          </p>
-        ) : (
-          <div class="crows">
-            {visibleExports(rows, split, query, countryName).map((r) => {
-              const tag = timingTag(r.timing, t);
-              const clock = boxTag(r.box, t);
-              return (
-                <button type="button" class="crow" key={r.exportId} onClick={() => setOpenId(openId === r.exportId ? null : r.exportId)} aria-expanded={openId === r.exportId}>
-                  <span class="crow__body">
-                    <span class="crow__top">
-                      <span class="crow__name">
-                        {r.code} — {r.goodsDescription}
-                      </span>
-                      <span class={ctag(tag.tone)}>{tag.word}</span>
-                      {clock ? <span class={ctag(clock.tone)}>{clock.word}</span> : null}
-                    </span>
-                    {r.you === 'agent' ? <span class="crow__sub">{t('business.exports.rowFor', { exporter: r.exporterName })}</span> : null}
-                    <span class="crow__sub">{r.mode === 'air' ? t('business.exports.rowLineAir', { airport: r.loadingPort, awb: r.bookingReference, cutoff: utcWords(r.gateCutoffAt) }) : t('business.exports.rowLine', { port: r.loadingPort, booking: r.bookingReference, cutoff: utcWords(r.gateCutoffAt) })}</span>
-                    {r.missing ? <span class="crow__sub">{t(r.mode === 'air' ? 'business.exports.rowMissingAir' : 'business.exports.rowMissing', { n: r.missing })}</span> : null}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {openId && client ? <ExportPanel key={openId} exportId={openId} business={business} client={client} works={works} onChanged={load} /> : null}
-    </div>
-  );
-}
-
-/** The goods, the box, the forwarder's booking with its cut-offs, and the three places. */
-function RegisterExport({ business, client, onDone }: { business: BusinessView; client: BusinessClient; onDone: (exportId?: string) => void | Promise<void> }) {
-  const t = useT();
-  const [form, setForm] = useState({ goods: '', from: business.country ?? '', to: '', port: '', box: '', reference: '', bookedWith: 'forwarder' as 'forwarder' | 'shipping_line', party: '', vessel: '', voyage: '', gateCutoff: '', vgmCutoff: '', docsCutoff: '', release: '' });
-  const [sites, setSites] = useState({ loading: '', terminal: '', depot: '' });
-  const [ownBox, setOwnBox] = useState(false);
-  const [boxes, setBoxes] = useState<Array<{ code: string; label: string }>>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const set = (k: keyof typeof form) => (e: Event) => setForm({ ...form, [k]: (e.target as HTMLInputElement).value });
-  // 2026-11-02 — countries are picked from the atlas, never typed as codes (the owner: "'sent from' and 'going to' … should be country picker").
-  const countries = useCountryAtlas(atlasApi);
-
-  useEffect(() => {
-    void client.api.containerTypes().then((r) => {
-      const items = (r.data as { items?: Array<{ code: string; label: string }> } | undefined)?.items ?? [];
-      setBoxes(items);
-    });
-  }, [client]);
-
-  const send = async () => {
-    setBusy(true);
-    setError(null);
-    const r = await client.exports.register({
-      goodsDescription: form.goods.trim(),
-      originCountry: form.from.trim(),
-      destCountry: form.to.trim(),
-      loadingPort: form.port.trim(),
-      containerType: form.box.trim(),
-      booking: {
-        reference: form.reference.trim(),
-        bookedWith: form.bookedWith,
-        partyName: form.party.trim(),
-        ...(form.vessel.trim() ? { vessel: form.vessel.trim() } : {}),
-        ...(form.voyage.trim() ? { voyage: form.voyage.trim() } : {}),
-        gateCutoffAt: fromUtcInput(form.gateCutoff) ?? '',
-        ...(fromUtcInput(form.vgmCutoff) ? { vgmCutoffAt: fromUtcInput(form.vgmCutoff) } : {}),
-        ...(fromUtcInput(form.docsCutoff) ? { docsCutoffAt: fromUtcInput(form.docsCutoff) } : {}),
-        ...(form.release.trim() ? { emptyReleaseRef: form.release.trim() } : {}),
-      },
-      loadingSiteId: sites.loading,
-      terminalSiteId: sites.terminal,
-      ...(sites.depot ? { emptyDepotSiteId: sites.depot } : {}),
-      ...(ownBox ? { ownBox: true } : {}),
-    });
-    setBusy(false);
-    if (r.error) return setError(sayProblem(r.error));
-    await onDone(r.data?.exportId);
-  };
-
-  const field = (k: keyof typeof form, label: MessageKey, extra: Record<string, string> = {}) => (
-    <label class="cfield">
-      <span class="cfield__label">{t(label)}</span>
-      <input class="cinput" value={form[k]} onInput={set(k)} {...extra} />
-    </label>
-  );
-  const api = client.api as never;
-  return (
-    <section class="cons__panel">
-      <div class="cons__panelhead">
-        <span class="cons__panelt">{t('business.exports.f.title')}</span>
-      </div>
-      <p class="chint">{t('business.exports.f.hint')}</p>
-      {field('goods', 'business.exports.f.goods', { maxLength: '300' })}
-      <div class="biz-two">
-        <CountrySelect value={form.from} onChange={(from) => setForm((prev) => ({ ...prev, from }))} label={t('business.exports.f.from')} options={countries} />
-        <CountrySelect value={form.to} onChange={(to) => setForm((prev) => ({ ...prev, to }))} label={t('business.exports.f.to')} options={countries} />
-      </div>
-      <div class="biz-two">
-        {field('port', 'business.exports.f.port', { maxLength: '80', placeholder: 'Mombasa' })}
-        <div class="twr-knob">
-          <ConsolePick label={t('business.exports.f.box')} value={form.box} onChange={(box) => setForm({ ...form, box })} options={boxes.map((b) => ({ value: b.code, label: b.code, sub: b.label }))} placeholder="45G1" allowFree={(typed) => (/^[A-Za-z0-9]{4}$/.test(typed) ? typed.toUpperCase() : null)} />
-        </div>
-      </div>
-      <label class="cfield--check">
-        <input type="checkbox" checked={ownBox} onChange={() => setOwnBox((v) => !v)} />
-        <span>{t('business.exports.f.ownBox')}</span>
-      </label>
-      <h3 class="cons__sub">{t('business.exports.f.bookingTitle')}</h3>
-      <p class="chint">{t('business.exports.f.bookingHint')}</p>
-      <div class="biz-two">
-        {field('reference', 'business.exports.f.reference', { maxLength: '60' })}
-        <ConsolePick
-          label={t('business.exports.f.bookedWith')}
-          value={form.bookedWith}
-          options={[
-            { value: 'forwarder', label: t('business.exports.f.forwarder') },
-            { value: 'shipping_line', label: t('business.exports.f.line') },
-          ]}
-          onChange={(v) => setForm({ ...form, bookedWith: v as 'forwarder' | 'shipping_line' })}
-        />
-      </div>
-      {field('party', 'business.exports.f.party', { maxLength: '120' })}
-      <div class="biz-two">
-        {field('vessel', 'business.exports.f.vessel', { maxLength: '80' })}
-        {field('voyage', 'business.exports.f.voyage', { maxLength: '40' })}
-      </div>
-      <div class="biz-two">
-        {field('gateCutoff', 'business.exports.f.gateCutoff', { type: 'datetime-local' })}
-        {field('vgmCutoff', 'business.exports.f.vgmCutoff', { type: 'datetime-local' })}
-      </div>
-      <div class="biz-two">
-        {field('docsCutoff', 'business.exports.f.docsCutoff', { type: 'datetime-local' })}
-        {field('release', 'business.exports.f.release', { maxLength: '60' })}
-      </div>
-      <p class="chint"><Abbreviated text={t('business.exports.f.utc')} /></p>
-      <h3 class="cons__sub">{t('business.exports.f.placesTitle')}</h3>
-      <SitePicker kind="loading" entityId={business.entityId} api={api} value={sites.loading} onChange={(loading) => setSites({ ...sites, loading })} label={t('business.exports.f.loading')} addLabel={t('business.exports.f.addPlace')} />
-      <SitePicker kind="port" entityId={business.entityId} api={api} value={sites.terminal} onChange={(terminal) => setSites({ ...sites, terminal })} label={t('business.exports.f.terminal')} addLabel={t('business.exports.f.addPlace')} />
-      <SitePicker kind="port" entityId={business.entityId} api={api} value={sites.depot} onChange={(depot) => setSites({ ...sites, depot })} label={t('business.exports.f.depot')} addLabel={t('business.exports.f.addPlace')} />
-      <p class="chint">{t('business.exports.f.depotHint')}</p>
-      {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
-      <div class="twr-panelend">
-        <button type="button" class="cbtn cbtn--primary" disabled={busy} onClick={() => void send()}>
-          {t('business.exports.f.save')}
-        </button>
-        <button type="button" class="cbtn cbtn--ghost" onClick={() => void onDone()}>
-          {t('business.exports.notNow')}
-        </button>
-      </div>
-    </section>
-  );
-}
-
-/** One export, step by step: the booking and its clock, the box, the empty out, the weight, the papers, the load, the file. */
-/** One export, read by whoever may: the exporter writes, its appointed agent gives its word, staff read. `initial` lets a test draw it. */
 export function ExportPanel({ exportId, business, client, works, onChanged, initial }: { exportId: string; business: BusinessView; client: BusinessClient; works: boolean; onChanged: () => void | Promise<void>; initial?: ExportDetail }) {
   const t = useT();
   const [d, setD] = useState<ExportDetail | null>(initial ?? null);
@@ -637,9 +329,10 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
       {/* EX1 — the booking, and what its clock asks. */}
       <section class="cons__panel">
         <div class="cons__panelhead">
-          <span class="cons__panelt">
+          {/* The page's own name (2026-12-25): a record opens on a page of its own, and this is what it is called. */}
+          <h1 class="cons__panelt">
             {c.code} — {c.goodsDescription}
-          </span>
+          </h1>
           <span class={ctag(tag.tone)}>{tag.word}</span>
         </div>
         <p class="cons__lede">

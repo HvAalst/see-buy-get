@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { KEY_REMOVAL_WAIT_HOURS, MAX_CODE_MISSES, OperatorAccountService, STAFF_PROPOSAL_DAYS, STAFF_WELCOME_HOURS, staffIdOf, type StaffLoginResult } from './operator-account.service';
+import { KEY_REMOVAL_WAIT_HOURS, MAX_CODE_MISSES, OperatorAccountService, STAFF_FORGOT_AGAIN_MS, STAFF_FORGOT_LINK_MINUTES, STAFF_PROPOSAL_DAYS, STAFF_WELCOME_HOURS, staffIdOf, type StaffLoginResult } from './operator-account.service';
 import { AuthService } from '../auth/auth.service';
 import { DidService } from '../did/did.service';
 import { LedgerService } from '../ledger/ledger.service';
@@ -172,7 +172,7 @@ describe('network staff accounts', () => {
       expect(JSON.stringify((staff as unknown as { accounts: Map<string, unknown> }).accounts.get(chloe))).not.toContain(token);
 
       // The console asks whose link it is; a password that will not do is refused WITHOUT spending the link.
-      expect(staff.welcomeFor(` ${token} `, t0 + 4000)).toEqual({ email: chloe, name: 'Chloe Wanjiru' });
+      expect(staff.welcomeFor(` ${token} `, t0 + 4000)).toEqual({ email: chloe, name: 'Chloe Wanjiru', first: true });
       expect(() => staff.choosePassword(token, 'too-short', t0 + 4000)).toThrow('at least 10 characters');
       expect(() => staff.choosePassword(token, 'chloe wanjiru 2026', t0 + 4000)).toThrow('too easy to guess');
       expect(() => staff.login(chloe, 'chloe wanjiru 2026', undefined, t0 + 4000)).toThrow('Wrong email or password');
@@ -678,6 +678,149 @@ describe('network staff accounts', () => {
       await new Promise((r) => setImmediate(r));
       const mail = outbox.recent(lost.email).find((m) => m.template === 'staff-two-step');
       expect(mail?.text).toContain('Amina Otieno and Brian Kamau');
+    });
+  });
+
+  /* --------------------------------------------- "Forgot your password?" (2026-12-25) -- */
+
+  describe('“Forgot your password?” for staff: a link to their own address', () => {
+    const MIN = 60 * 1000;
+    const t0 = Date.UTC(2026, 11, 25, 9, 0, 0);
+    const settled = () => new Promise((r) => setImmediate(r));
+    const links = (to: string) => outbox.recent(to).filter((m) => m.template === 'staff-password-link');
+    const tokenIn = (m: OutgoingMail) => /#welcome=([\w-]{16,200})/.exec(m.text)?.[1] ?? '';
+    const codeOf = (f: () => unknown): string | undefined => {
+      try {
+        f();
+      } catch (e) {
+        return (e as { code?: string }).code;
+      }
+      return undefined;
+    };
+    const gina = () => staff.create({ email: email('gina'), name: 'Gina Achieng' }, 'setup key', t0);
+
+    it('one answer whatever was typed; the link is in the email only, to the account’s own address', async () => {
+      const made = gina();
+      const gone = staff.create({ email: email('gone'), name: 'Gone' }, 'setup key', t0);
+      staff.revoke(gone.operatorId, 'Gina Achieng', t0);
+      const nobody = email('nobody');
+      for (const typed of [nobody, gone.email, '', `  ${made.email.toUpperCase()} `]) expect(staff.forgot(typed, t0 + MIN)).toEqual({ ok: true });
+      await settled();
+      expect(links(nobody)).toHaveLength(0);
+      expect(links(gone.email)).toHaveLength(0);
+      const [mail] = links(made.email);
+      expect(links(made.email)).toHaveLength(1);
+      expect(STAFF_FORGOT_LINK_MINUTES).toBe(60);
+      expect(mail.text).toContain('A link to choose a new password was asked for your staff sign-in, Gina Achieng.');
+      expect(mail.text).toContain('The link works once, for 60 minutes. Your password stays as it is until you choose a new one.');
+      expect(mail.text).toContain('If you use an authenticator app, its code is still asked for when you sign in.');
+      expect(tokenIn(mail)).toMatch(/^[\w-]{32}$/);
+      // Nothing about it is ever listed: not the link, not that one was asked for.
+      expect(JSON.stringify(staff.list(t0 + MIN))).not.toMatch(/reset|hash|sentAt/);
+    });
+
+    it('works for an hour and once: the old password stops, every open session ends, and its holder is told', async () => {
+      const made = gina();
+      const other = staff.create({ email: email('other'), name: 'Other' }, 'setup key', t0);
+      const session = tokenOf(staff.login(made.email, made.temporaryPassword)).access_token;
+      const theirs = tokenOf(staff.login(other.email, other.temporaryPassword)).access_token;
+      staff.forgot(made.email, t0);
+      await settled();
+      const token = tokenIn(links(made.email)[0]);
+      // Asked for and not used: nothing has changed yet.
+      expect(tokenOf(staff.login(made.email, made.temporaryPassword))).toBeTruthy();
+      expect(staff.welcomeFor(token, t0 + 60 * MIN - 1)).toEqual({ email: made.email, name: 'Gina Achieng', first: false });
+      expect(codeOf(() => staff.welcomeFor(token, t0 + 60 * MIN))).toBe('WINDOW_EXPIRED');
+      expect(codeOf(() => staff.choosePassword(token, 'too-short', t0 + 5 * MIN))).toBe('VALIDATION_FAILED');
+      expect(staff.choosePassword(token, 'gina-chose-this-one', t0 + 6 * MIN)).toEqual({ ok: true, email: made.email });
+      await settled();
+      expect(codeOf(() => staff.login(made.email, made.temporaryPassword))).toBe('AUTH_FAILED');
+      expect(tokenOf(staff.login(made.email, 'gina-chose-this-one'))).toBeTruthy();
+      expect(auth.introspect(session)).toMatchObject({ active: false, reason: 'revoked' });
+      expect(auth.introspect(theirs).active).toBe(true);
+      expect(codeOf(() => staff.choosePassword(token, 'somebody-elses-choice', t0 + 7 * MIN))).toBe('WINDOW_EXPIRED');
+      const [told] = outbox.recent(made.email).filter((m) => m.template === 'password-changed');
+      expect(told.text).toContain('tap “Forgot your password?” on the console’s sign-in screen');
+    });
+
+    it('changes the password and nothing else: the authenticator’s code is still asked, and still locked when it was', async () => {
+      const made = gina();
+      const secret = staff.startTwoStep(made.operatorId, t0).secret;
+      staff.confirmTwoStep(made.operatorId, totpCode(secret, totpStep(t0)), t0);
+      for (let i = 0; i < MAX_CODE_MISSES; i += 1) expect(() => staff.login(made.email, made.temporaryPassword, '000000', t0 + MIN)).toThrow();
+      staff.forgot(made.email, t0 + MIN);
+      await settled();
+      staff.choosePassword(tokenIn(links(made.email)[0]), 'gina-chose-this-one', t0 + 2 * MIN);
+      expect(staff.view(made.operatorId).twoStep).toBe(true);
+      const now = t0 + 3 * MIN;
+      // The mailbox opened the password; the code is locked for the rest of its quarter of an hour all the same.
+      expect(() => staff.login(made.email, 'gina-chose-this-one', totpCode(secret, totpStep(now)), now)).toThrow();
+      const later = t0 + 20 * MIN;
+      expect(codeOf(() => staff.login(made.email, 'gina-chose-this-one', undefined, later))).toBe('FIELD_REQUIRED');
+      expect(tokenOf(staff.login(made.email, 'gina-chose-this-one', totpCode(secret, totpStep(later)), later))).toBeTruthy();
+    });
+
+    it('asked again inside two minutes sends nothing new; after that a new link, and the one before stops', async () => {
+      const made = gina();
+      staff.forgot(made.email, t0);
+      staff.forgot(made.email, t0 + STAFF_FORGOT_AGAIN_MS - 1);
+      await settled();
+      expect(links(made.email)).toHaveLength(1);
+      const first = tokenIn(links(made.email)[0]);
+      staff.forgot(made.email, t0 + STAFF_FORGOT_AGAIN_MS);
+      await settled();
+      expect(links(made.email)).toHaveLength(2);
+      const second = links(made.email).map(tokenIn).find((x) => x !== first)!;
+      expect(codeOf(() => staff.welcomeFor(first, t0 + 3 * MIN))).toBe('WINDOW_EXPIRED');
+      expect(staff.welcomeFor(second, t0 + 3 * MIN).name).toBe('Gina Achieng');
+    });
+
+    it('lifts a lock from wrong passwords — and the lock’s own email says so', async () => {
+      const made = gina();
+      const now = Date.now();
+      for (let i = 0; i < 5; i += 1) expect(() => staff.login(made.email, `wrong-${i}`, undefined, now)).toThrow();
+      expect(codeOf(() => staff.login(made.email, made.temporaryPassword, undefined, now))).toBe('PASSWORD_LOCKED');
+      await settled();
+      const [locked] = outbox.recent(made.email).filter((m) => m.template === 'password-locked');
+      expect(locked.text).toContain('tap “Forgot your password?” on the console’s sign-in screen');
+      staff.forgot(made.email, now);
+      await settled();
+      staff.choosePassword(tokenIn(links(made.email)[0]), 'gina-chose-this-one', now);
+      expect(tokenOf(staff.login(made.email, 'gina-chose-this-one', undefined, now))).toBeTruthy();
+    });
+
+    it('a password changed in Settings, and a sign-in taken away, both end a link still out', async () => {
+      const made = gina();
+      staff.forgot(made.email, t0);
+      await settled();
+      const token = tokenIn(links(made.email)[0]);
+      staff.changePassword(made.email, made.temporaryPassword, 'changed-in-settings');
+      expect(codeOf(() => staff.welcomeFor(token, t0 + MIN))).toBe('WINDOW_EXPIRED');
+      staff.forgot(made.email, t0 + 5 * MIN);
+      await settled();
+      const next = links(made.email).map(tokenIn).find((x) => x !== token)!;
+      expect(staff.welcomeFor(next, t0 + 6 * MIN).name).toBe('Gina Achieng');
+      staff.revoke(made.operatorId, 'Somebody', t0 + 6 * MIN);
+      expect(codeOf(() => staff.choosePassword(next, 'gina-chose-this-one', t0 + 7 * MIN))).toBe('WINDOW_EXPIRED');
+    });
+
+    it('somebody who never chose a password is sent their first link again, for two days', async () => {
+      const [amina, brian] = ['amina', 'brian'].map((n) => staff.create({ email: email(n), name: n }, 'setup key', t0));
+      const made = await staff.approve(staff.propose({ email: email('hal'), name: 'Hal', roles: ALL_ROLES }, amina, t0).proposalId, brian, t0);
+      const welcomes = () => outbox.recent(made.email).filter((m) => m.template === 'staff-account-welcome');
+      expect(staff.forgot(made.email, t0 + MIN)).toEqual({ ok: true });
+      await settled();
+      expect(welcomes()).toHaveLength(1);
+      staff.forgot(made.email, t0 + 72 * 60 * MIN);
+      await settled();
+      expect(welcomes()).toHaveLength(2);
+      expect(links(made.email)).toHaveLength(0);
+      const token = welcomes().map(tokenIn).find((x) => x !== made.link!.split('#welcome=')[1])!;
+      expect(staff.welcomeFor(token, t0 + 100 * 60 * MIN)).toEqual({ email: made.email, name: 'Hal', first: true });
+      staff.choosePassword(token, 'hal-chose-this-one', t0 + 100 * 60 * MIN);
+      await settled();
+      // A first password is not "changed": nobody is alarmed about it.
+      expect(outbox.recent(made.email).filter((m) => m.template === 'password-changed')).toHaveLength(0);
     });
   });
 

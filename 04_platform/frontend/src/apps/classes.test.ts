@@ -110,6 +110,7 @@ const CONTEXT: Record<string, string> = {
   loadcard__acts: 'what can be done about a load, on its card in My loads: each line of it',
   'info__body': 'the words of an explainer sheet: its paragraphs',
   guide__group: 'a group of help links: its heading',
+  'biz-regq': 'the questions of a step in the Import & export slide-up: their rows closer together, their small buttons a thumb high',
   'biz-check': 'the Business check panel; its step (biz-check--papers, --refused) colours the tiles inside',
   'plan__rules': 'the Fleet plan’s rules: each line and its button side by side',
   dir__countries: 'the directory’s country list: its paragraphs',

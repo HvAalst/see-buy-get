@@ -9,7 +9,7 @@ export const fr: TrainingWords = {
       title: 'Qui fait quoi à la frontière',
       body: 'L’importateur ou l’exportateur possède les marchandises et leur dossier. Un commissionnaire en douane les dédouane pour cette entreprise, et n’agit que sur son autorisation écrite. SeeBuyGet garde en un seul lieu les documents, les étapes et les devis, et assure la route. Il ne décide pas à la place de la douane, ne choisit aucun code tarifaire et ne calcule aucun droit, et il ne touche jamais aux paiements d’une entreprise à son commissionnaire. Votre menu montre les sections dont le travail de votre entreprise a besoin.',
       steps: [
-        'Ouvrez “Importations” ou “Exportations” dans le menu, sous “Envois” : chaque passage de frontière y est gardé comme un dossier.',
+        'Ouvrez “Importation et exportation” dans le menu, sous “Envois” : chaque passage de frontière y est gardé comme un dossier.',
         'Une entreprise qui dédouane pour d’autres, ou qui est mandatée sur un dossier, a aussi “Bureau de dédouanement” dans le menu.',
         'Sous “Détails de l’entreprise”, “Mandats” montre qui est autorisé à dédouaner pour vous, et “Agréments de dédouanement” montre votre propre agrément si vous dédouanez.',
       ],
@@ -19,7 +19,7 @@ export const fr: TrainingWords = {
       title: 'Une importation : par mer ou route, par avion, par rail',
       body: 'Enregistrez une importation dès qu’elle est en route, pas à son arrivée. Les documents nécessaires sont listés, et vous voyez ce qui manque encore. Par mer ou route, le conteneur a des jours gratuits : SeeBuyGet compte les jours, jamais l’argent. Par avion, la marchandise attend dans le hangar du manutentionnaire, et aucun camion ne se voit proposer le trajet routier tant que chaque mainlevée n’est pas enregistrée. Par rail, le trajet routier attend que la compagnie ferroviaire dise que le conteneur est au terminal. L’importateur peut envoyer le camion quand même, et paie alors toute attente.',
       steps: [
-        'Dans “Importations”, touchez “Enregistrer un import”. Sous “Comment elles arrivent”, dites comment, donnez le contenu et les deux pays, et touchez “L’enregistrer”.',
+        'Dans “Importation et exportation”, touchez le plus et choisissez “Importation”. Dites comment elle arrive, donnez le contenu, les deux pays et le lieu du dédouanement, et touchez “Enregistrer l’importation”.',
         'Touchez “Enregistrer un document” pour chaque document. “Ce dont ce conteneur a besoin” liste ce que demande le commissionnaire.',
         'Par avion, “Par avion” liste chaque mainlevée : l’avis d’arrivée du manutentionnaire, la mainlevée de la douane, le bon de livraison, et les frais du manutentionnaire payés. Le trajet routier s’ouvre quand la dernière est enregistrée.',
         'Par rail, sous “À l’intérieur des terres par rail”, touchez “Enregistrer l’arrivée” quand la compagnie ferroviaire dit que le conteneur est là. Touchez “Envoyer quand même” seulement sur votre parole, avec une raison.',
@@ -30,7 +30,7 @@ export const fr: TrainingWords = {
       title: 'Une exportation : les documents, et la route jusqu’au terminal',
       body: 'Enregistrez la réservation que votre transitaire ou la compagnie maritime a confirmée. SeeBuyGet assure la route jusqu’au terminal avant la fermeture du portail et garde les documents prêts. Il ne réserve ni navire ni vol. Sous “Les documents” il y a trois groupes : ceux nécessaires pour toute exportation, ceux demandés pour ces marchandises, et ceux gardés avec l’exportation. Votre liste de colisage vient de votre propre fichier, votre facture commerciale en est tirée, et votre lettre d’instructions au transitaire est en grande partie remplie d’après l’exportation ; chacun est signé et gardé exactement tel que signé. Par avion, l’heure limite d’acceptation remplace la clôture du portail, et par rail, la clôture du train doit venir avant celle du portail.',
       steps: [
-        'Dans “Exportations”, touchez “Enregistrer une exportation par mer”, ou “Enregistrer une exportation par air”, et recopiez la réservation depuis sa confirmation.',
+        'Dans “Importation et exportation”, touchez le plus, choisissez “Exportation”, puis “Mer” ou “Avion”, et recopiez la réservation depuis sa confirmation.',
         'Sous “Liste de colisage”, touchez “Importer votre liste de colisage”, puis “Téléverser votre fichier” ou “Coller depuis un tableur”. Vérifiez-la, puis signez-la.',
         'Remplissez “Facture commerciale” et “Lettre d’instructions du chargeur”, et signez chacune. Si l’exportation change après votre signature, la lettre dit qu’elle est périmée : signez-la de nouveau.',
         'Touchez “Ouvrir le dossier de remise” pour votre transitaire : ce qui manque encore y est marqué.',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
-import { ExportPanel } from './screens/ExportsScreen';
+import { ExportPanel } from './screens/ExportPanel';
 import { awbState } from './screens/ExportByAir';
 import { timingLine, utcWords, type ExportDetail } from './exports';
 import { exportJourney } from '../tower/screens/JourneyStrip';

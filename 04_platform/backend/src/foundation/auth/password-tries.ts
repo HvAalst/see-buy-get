@@ -69,8 +69,6 @@ export interface TriesWords {
   selfReset: boolean;
 }
 export const PASSWORD_WORDS: TriesWords = { wrong: said('refuse.passwordTries.wrongEmailOrPassword'), what: said('refuse.passwordTries.whatPasswords'), selfReset: true };
-/** A password whose holder cannot reset it themselves (network staff): they wait, or a colleague sends them a new link. A company's administrators can, since 2026-12-25 ("Forgot your password?"). */
-export const PASSWORD_NO_SELF_RESET: TriesWords = { ...PASSWORD_WORDS, selfReset: false };
 
 /** How long, as lockWords says it, in the reader's language. */
 function lockSaid(ms: number): Said {

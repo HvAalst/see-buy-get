@@ -42,7 +42,7 @@ describe('an agent’s record, in the reader’s language', () => {
     expect(own).toMatch(/mine\.measured \? t\('tower\.imports\.recordMeasured'\)/);
   });
 
-  it('shows a company its own record on the Clearing desk where it has no Imports section, with what the trader ended', () => {
+  it('shows a company its own record on the Clearing desk, with what the trader ended', () => {
     setLocale('en');
     const record = { appointed: 3, listable: 0, listed: 0, quoted: 1, cleared: 1, inFlight: 1, ended: 1, listedLate: 0, latePapers: 0, thin: true, ratesNeed: 3, ports: [], modes: [], kinds: [{ key: 'road', appointed: 3, listed: 0, cleared: 1 }], holds: { containers: 0, recorded: 0, disputed: 0, kinds: [] } } as unknown as ClearanceRecordView;
     const html = renderToString(h(ClearanceRecordPanel, { mine: { record, measured: 'x' } }));
@@ -50,8 +50,6 @@ describe('an agent’s record, in the reader’s language', () => {
     expect(html).toContain(t('tower.imports.recordEnded', { n: 1 }));
     expect(html).toContain(t('tower.imports.recordMeasured'));
     expect(renderToString(h(ClearanceRecordPanel, { mine: { record: { ...record, appointed: 0 } } }))).toBe('');
-    const app = readFileSync(new URL('../business/app.tsx', import.meta.url), 'utf8');
-    expect(app).toMatch(/recordOf=\{sections\.includes\('imports'\) \? undefined : business\.entityId\}/);
     const desk = readFileSync(new URL('../business/screens/DeskScreen.tsx', import.meta.url), 'utf8');
     expect(desk).toMatch(/\{mine \? <ClearanceRecordPanel mine=\{mine\} \/> : null\}/);
   });
