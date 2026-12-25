@@ -450,7 +450,7 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen, askedS
       </ConsoleFold>
 
       {state.who?.mode === 'operator' ? <NetworkFleets actions={actions} rotates={holds(state.who.roles, 'vetting')} by={state.who.name || undefined} /> : null}
-      {/* Round 38 — who is on staff, and what they hold, is administration's. */}
+      {/* Round 38 — who is on staff, and what they hold, is administration's. 2026-12-25: the same panel has a page of its own too (StaffScreen.tsx). */}
       {state.who?.mode === 'operator' && holds(state.who.roles, 'admin') ? <StaffPanel actions={actions} named={Boolean(state.who.named)} mine={state.who.countries} catalogue={state.catalogue} /> : null}
 
       {/* 2026-12-09 — the hubs staff stopped, and the bags waiting because of it (w-stop 1): vetting's, whose doors stop a hub. */}
@@ -971,7 +971,7 @@ function CountryPicker({
   );
 }
 
-function StaffPanel({
+export function StaffPanel({
   actions,
   named,
   startOpen = false,

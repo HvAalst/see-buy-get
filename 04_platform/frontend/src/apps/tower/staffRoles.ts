@@ -80,6 +80,8 @@ export const SCREEN_ROLES: Partial<Record<Screen, readonly StaffRole[]>> = {
   // 2026-11-18 — parcels across a border (step 1): routes, airports, warehouses, clearers and fees are administration's.
   abroad: ['admin'],
   staffreads: ['admin'],
+  // 2026-12-25 — who is on staff, on a page of its own: administration's, as the panel is.
+  staff: ['admin'],
   // What everybody agrees to at sign-up: administration writes and publishes it.
   documents: ['admin'],
   // 2026-11-03 — a country's review of the apps' words: a proofreader's (the owner: "we have credits for the proofreader accounts").

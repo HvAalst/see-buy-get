@@ -53,7 +53,7 @@ export const words: Record<string, string> = {
   "business.role.booker": "ቦታ አስያዥ",
   "business.role.bookerSub": "የዕለት ተዕለት ሥራ፦ ገቢ ንግድ፣ ሰነዶች፣ ቦታዎች።",
   "business.role.finance": "ፋይናንስ",
-  "business.role.financeSub": "ከቦታ አስያዥ ጋር አንድ ዓይነት ሥራ፣ እንዲሁም ክፍያዎችዎ በእሱ በኩል የሚገናኙበት ሰው።",
+  "business.role.financeSub": "ከቦታ አስያዥ ጋር አንድ ዓይነት ሥራ፤ የዋጋ ማቅረቢያዎችዎንና ደረሰኞችዎን ለሚይዝ ሰው።",
   "business.role.viewer": "ተመልካች",
   "business.role.viewerSub": "ሁሉንም ማየት ይችላል፣ ምንም መቀየር አይችልም።",
   "business.check.tag.unverified": "አልተረጋገጠም",

@@ -60,7 +60,7 @@ export const NAV_GROUPS: NavGroup[] = [
   // staff's own tools.
   { key: 'places', labelKey: 'tower.group.places', icon: 'pin', screens: ['rates', 'zones', 'zoneprices', 'hubdensity', 'corridors', 'borders', 'abroad', 'presence'] },
   { key: 'setup', labelKey: 'tower.group.setup', icon: 'edit', screens: ['settings', 'companies', 'company', 'documents', 'rules', 'codes', 'files'] },
-  { key: 'tools', labelKey: 'tower.group.tools', icon: 'person', screens: ['languages', 'pictures', 'connections', 'training', 'staffreads'] },
+  { key: 'tools', labelKey: 'tower.group.tools', icon: 'person', screens: ['staff', 'languages', 'pictures', 'connections', 'training', 'staffreads'] },
 ];
 
 /** The groups whose screens are work: only these carry a count. */
@@ -121,6 +121,8 @@ export const SCREEN_META: Record<Screen, { labelKey: MessageKey; icon: IconName 
   training: { labelKey: 'tower.nav.training', icon: 'star' },
   abroad: { labelKey: 'tower.nav.abroad', icon: 'globe' },
   staffreads: { labelKey: 'tower.nav.staffreads', icon: 'lock' },
+  // 2026-12-25 — who is on staff, on a page of its own (StaffScreen.tsx): named as its panel is.
+  staff: { labelKey: 'tower.staff.title', icon: 'person' },
   // 2026-10-25 — the terms of use, the data notice and the cookie statement: every version, published by two.
   documents: { labelKey: 'tower.nav.documents', icon: 'edit' },
   // 2026-11-03 — each country reviews the apps’ words in its languages: version 2 beside version 1.

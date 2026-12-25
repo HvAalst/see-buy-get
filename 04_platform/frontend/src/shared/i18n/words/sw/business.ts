@@ -53,7 +53,7 @@ export const words: Record<string, string> = {
   "business.role.booker": "Mratibu",
   "business.role.bookerSub": "Kazi ya kila siku: bidhaa za kuagiza, hati, maeneo.",
   "business.role.finance": "Fedha",
-  "business.role.financeSub": "Kazi ileile kama mratibu, na mtu ambaye malipo yako yataunganishwa kupitia kwake.",
+  "business.role.financeSub": "Kazi ileile kama mratibu; kwa mtu anayetunza nukuu zako za bei na ankara.",
   "business.role.viewer": "Mtazamaji",
   "business.role.viewerSub": "Anaweza kuona kila kitu, hawezi kubadilisha chochote.",
   "business.check.tag.unverified": "Haijakaguliwa",

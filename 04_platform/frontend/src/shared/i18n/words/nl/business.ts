@@ -53,7 +53,7 @@ export const words: Record<string, string> = {
   "business.role.booker": "Boeker",
   "business.role.bookerSub": "Het dagelijkse werk: importen, papieren, plekken.",
   "business.role.finance": "Financiën",
-  "business.role.financeSub": "Hetzelfde werk als een boeker, en de persoon via wie je betalingen worden aangesloten.",
+  "business.role.financeSub": "Hetzelfde werk als een boeker; voor wie je offertes en facturen bijhoudt.",
   "business.role.viewer": "Kijker",
   "business.role.viewerSub": "Kan alles zien, niets wijzigen.",
   "business.check.tag.unverified": "Niet gecontroleerd",

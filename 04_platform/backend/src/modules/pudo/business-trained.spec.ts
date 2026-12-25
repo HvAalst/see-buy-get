@@ -91,7 +91,10 @@ describe('training in the Business app', () => {
     const owner = aPerson();
     const { entity } = setUp(owner.personDid);
     const list = doors.modules(signedIn(owner.personDid, entity.entityId), asked());
+    // The two released above. The third, on receiving goods, still waits to be checked here: a lesson not released is offered to nobody.
     expect(list.items.map((m) => m.id).sort()).toEqual(['business.borders', 'business.loads']);
+    training.release('business.receiving', 'The owner');
+    expect(doors.modules(signedIn(owner.personDid, entity.entityId), asked()).items.map((m) => m.id).sort()).toEqual(['business.borders', 'business.loads', 'business.receiving']);
     expect(list.items.every((m) => m.open)).toBe(true);
     // The first lesson has a practice round on the Business app's own screens.
     expect(list.items.find((m) => m.id === 'business.loads')?.practice).toEqual({ app: 'business', lesson: 'loads' });

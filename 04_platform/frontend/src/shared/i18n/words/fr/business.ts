@@ -53,7 +53,7 @@ export const words: Record<string, string> = {
   "business.role.booker": "Gestionnaire",
   "business.role.bookerSub": "Le travail au quotidien : importations, documents, sites.",
   "business.role.finance": "Finance",
-  "business.role.financeSub": "Le même travail qu’un gestionnaire, et la personne par qui passeront vos paiements.",
+  "business.role.financeSub": "Le même travail qu’un gestionnaire ; pour la personne qui tient vos devis et vos factures.",
   "business.role.viewer": "Lecteur",
   "business.role.viewerSub": "Peut tout voir, ne change rien.",
   "business.check.tag.unverified": "Non vérifiée",

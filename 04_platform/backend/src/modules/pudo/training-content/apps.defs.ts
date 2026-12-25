@@ -1,5 +1,6 @@
 import type { TrainingModule } from '../training.types';
 import { BUSINESS_BORDERS } from './business-borders.def';
+import { BUSINESS_RECEIVING } from './business-receiving.def';
 import { BUSINESS_LOADS } from './business-loads.def';
 import { HUB_FEES } from './hub-fees.def';
 import { SHOP_FLOAT } from './shop-float.def';
@@ -187,4 +188,6 @@ export const APP_MODULES: readonly TrainingModule[] = [
   // 2026-12-25 — the Business app's first two: sending a load in the country, and goods across a border.
   BUSINESS_LOADS,
   BUSINESS_BORDERS,
+  // …and a short third, for a business that only receives: the two above are written for a sender.
+  BUSINESS_RECEIVING,
 ];

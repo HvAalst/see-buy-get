@@ -53,7 +53,7 @@ export const words: Record<string, string> = {
   "business.role.booker": "Резервиращ",
   "business.role.bookerSub": "Ежедневната работа: внос, документи, места.",
   "business.role.finance": "Финанси",
-  "business.role.financeSub": "Същата работа като при резервиращия и човекът, през когото ще бъдат свързани Вашите плащания.",
+  "business.role.financeSub": "Същата работа като при резервиращия; за човека, който води Вашите оферти и фактури.",
   "business.role.viewer": "Наблюдател",
   "business.role.viewerSub": "Вижда всичко, не променя нищо.",
   "business.check.tag.unverified": "Непроверен",

@@ -61,7 +61,7 @@ export const enBusiness = {
   'business.role.booker': 'Booker',
   'business.role.bookerSub': 'The day-to-day work: imports, papers, places.',
   'business.role.finance': 'Finance',
-  'business.role.financeSub': 'The same work as a booker, and the person your payments will be connected through.',
+  'business.role.financeSub': 'The same work as a booker; for the person who keeps your quotations and invoices.',
   'business.role.viewer': 'Viewer',
   'business.role.viewerSub': 'Can see everything, change nothing.',
 

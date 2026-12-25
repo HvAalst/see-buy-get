@@ -19,7 +19,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Staff roles: what each member of staff can open",
     summary: "Every member of staff holds one or more of four working roles, and the console shows each person only the screens of theirs: support for parcels, loads and cases; vetting for joining and papers; money for payouts and books; administration for staff and settings. A fifth role, Languages, is a proofreader’s: it opens the Languages screen for their country and nothing else.",
     steps: [
-      "To see who holds what: At a glance, then Network staff. The Roles column lists what each person holds. Only staff who hold administration see this panel.",
+      "To see who holds what: Staff tools, then Network staff. The Roles column lists what each person holds. Only staff who hold administration see this page. The same list is also at the foot of At a glance.",
       "To ask for a new account: press Add a person, type their name and email, and tick the roles they will hold, at least one. A second member of staff approves the account and its roles together.",
       "To change somebody’s roles: press Change roles beside them, tick the roles they should hold, and press Ask for this change. Nothing changes until a second member of staff approves it in the list of what waits for a second member of staff.",
       "Once it is approved, that person is signed out. When they sign in again, the console shows the screens of their new roles."
@@ -38,7 +38,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Staff countries: which country’s records each member of staff sees",
     summary: "Every member of staff works in named countries, or in every country. They see the records and lists of their own countries and nothing of any other: a record of another country answers as one that does not exist.",
     steps: [
-      "To see who works where: At a glance, then Network staff. The Countries column lists each person’s countries, or Every country.",
+      "To see who works where: Staff tools, then Network staff. The Countries column lists each person’s countries, or Every country.",
       "A new colleague is asked for in named countries, under The countries they work in. Only countries you work in yourself are offered, and Every country only to somebody who works in every country. A second member of staff approves the account with its countries.",
       "To change somebody’s countries: press Change countries beside them, add or take away countries, and press Ask for this change. Nothing changes until a second member of staff approves it; the person is then signed out, and signs in again to work in the new countries.",
       "Working in more than one country? Country, beside your name, narrows your lists to one of them, and the money too: At a glance and the ledger on the Money screen then say that country’s money alone. With several countries in view, each one’s money is on a line with its name. A record of another of your countries still opens. The choice is kept on this computer until you sign out."
@@ -63,17 +63,18 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Open the console at the address staff were given — it is not linked from the public site. Choose Network staff and type your email and password.",
       "Then the 6-digit code from your authenticator app. The first time, the console shows a QR code to scan with the app; the first code turns two-step sign-in on.",
       "New here? You were emailed a link: open it and choose your password. Nobody on staff was shown one for you. Then sign in as above. (Only the very first account on a new installation is given a password; change that one straight away: your name at the top, then Settings.)",
-      "Add a colleague: At a glance (under Overview), then Network staff, then Add a person, and ask for the account. Nothing is made yet. A second member of staff approves it in the same place. Your colleague is then emailed a link to choose their own password; nobody on staff is shown one.",
+      "Add a colleague: Network staff (under Staff tools), then Add a person, and ask for the account. Nothing is made yet. A second member of staff approves it in the same place. Your colleague is then emailed a link to choose their own password; nobody on staff is shown one.",
+      "A company’s own sign-ins are not on that page. They are kept with the company: Rates & tax (under Prices and places), choose the company, open the part on who can sign in for it, then Add somebody. A staff email and password do not work at the company sign-in, and a company’s do not work at the staff one.",
       "Somebody leaving: Take away. Their open sessions end at once; their decisions keep their name. An account they asked for that nobody approved yet is dropped with it."
     ],
     notes: [
-      "Lost your phone? Two other members of staff reset your two-step sign-in: At a glance (under Overview), then Network staff, then Reset two-step. One asks, a second approves; you are signed out and set it up again at your next sign-in.",
+      "Lost your phone? Two other members of staff reset your two-step sign-in: Network staff (under Staff tools), then Reset two-step. One asks, a second approves; you are signed out and set it up again at your next sign-in.",
       "The console may only open from the networks SeeBuyGet staff work on.",
       "The console in another language: your name at the top, then Settings, then Language. It changes at once and is remembered on this computer; the server answers in it too. This help stays in English.",
       "Larger text: your name at the top, then Settings, then Text size, then Larger. Every size in the console goes up at once; it is remembered on this computer.",
       "Five wrong passwords lock your sign-in for 15 minutes, and for longer each time it happens again: an hour, six hours, then a day. While it is locked nobody gets in, not even with the right password. You get an email saying so. A new password you choose cannot be one that is easy to guess: a common word with a number on the end, your own name or email address, only digits, or a run like 12345678.",
       "Why a new sign-in takes two of you: if one sign-in could make another alone, whoever held it could become a second person and approve their own decisions. Approve an account only if you know the person and the address is theirs. Everybody else on staff gets an email when one is asked for. If the colleague named in it did not ask, decline it and take their sign-in away. A request waits 7 days; you can take back your own, and decline somebody else’s with a reason they are told.",
-      "The link to choose a password works once, for 48 hours, and only the newest one works. If it did not arrive or has lapsed, a member of staff who holds administration sends a new one: At a glance (under Overview), then Network staff, then Send a new link. It always goes to the colleague’s own address.",
+      "The link to choose a password works once, for 48 hours, and only the newest one works. If it did not arrive or has lapsed, a member of staff who holds administration sends a new one: Network staff (under Staff tools), then Send a new link. It always goes to the colleague’s own address.",
       "If you are the only one who can sign in, there is no colleague to approve what you ask for: the setup key approves it. Whoever holds the key signs in with it and finds your request under Network staff."
     ]
   },
@@ -144,7 +145,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "In a sandbox it has full operator rights but cannot say who is holding it, so the console marks your name “name not verified”.",
       "Outside a sandbox it sets network staff up and does nothing else. The console shows that one screen; the key opens no other, decides nothing and acts for nobody. Nothing signs in as a shop, a driver or a company but they themselves.",
       "Outside a sandbox it makes a staff account alone only while nobody can sign in. When one person can sign in, that person asks for the next account and the setup key approves it. With two or more, a second member of staff approves, and the setup key adds nobody.",
-      "Outside a sandbox it takes no sign-in away at once. Asking with the setup key tells everybody on staff by email and waits 24 hours, and a member of staff who holds administration can stop it: At a glance (under Overview), then Network staff, then Stop it. That is the way back for somebody alone on staff who lost their phone, and it is no quiet way in for whoever finds the key."
+      "Outside a sandbox it takes no sign-in away at once. Asking with the setup key tells everybody on staff by email and waits 24 hours, and a member of staff who holds administration can stop it: Network staff (under Staff tools), then Stop it. That is the way back for somebody alone on staff who lost their phone, and it is no quiet way in for whoever finds the key."
     ]
   },
   {
@@ -1230,7 +1231,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "When a lesson is changed, its new version waits under To check. Until it is released people see only its title and cannot take its test; a pass already made still counts unless the new version asks again.",
       "A lesson is the same in every country. That is why To check is shown only to an administrator who works in every country; an administrator of one country sees My training and Who passed.",
       "A practice round runs the real app on example parcels: nothing is saved or sent, and the real sign-in on the device is not used.",
-      "The Business app has two lessons for the people of a business: sending a load in the country (with a practice round on an example business) and goods across a border. They wait under To check like any new lesson. Once released, each person of a business takes them under Learn on the app’s Overview, and the business’s owner sees Trained beside a name under People. On Who passed they are counted, never named.",
+      "The Business app has three lessons for the people of a business: sending a load in the country (with a practice round on an example business), goods across a border, and a short one on receiving goods at a business’s own places. They wait under To check like any new lesson. Once released, each person of a business takes them under Learn on the app’s Overview, and the business’s owner sees Trained beside a name under People. On Who passed they are counted, never named.",
       "Vetting and money: the screens of these roles open once you pass the role’s own lesson. Until then they answer that they wait for it, and every screen of the console says which lesson, with Open Training. More time from an administrator opens them again until its day.",
       "The lesson for all staff, and those for support and administration, are asked within 14 days, and nothing is closed meanwhile.",
       "Reminders come on the bell: when a lesson is asked of you, a few days before its day, and when the day has passed. Each comes once.",
