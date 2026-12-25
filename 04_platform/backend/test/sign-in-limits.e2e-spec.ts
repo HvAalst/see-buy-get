@@ -207,14 +207,14 @@ describe('every password door counts its tries, over the wire', () => {
     expect(await guess(staffLogin, 5)).toEqual(FOUR_WRONG_THEN_LOCKED);
     const staffShut = await staffLogin(staff.temporaryPassword);
     expect(staffShut.body.code).toBe('PASSWORD_LOCKED');
-    // What the console shows is this sentence: it says how long, and offers no reset — staff have none of their own.
-    expect(staffShut.body.detail).toBe('Too many wrong passwords. This sign-in is locked: try again in 15 minutes.');
+    // What the console shows is this sentence: how long, and the way back staff have of their own since 2026-12-25 (staff-forgot.e2e-spec.ts).
+    expect(staffShut.body.detail).toBe('Too many wrong passwords. This sign-in is locked: try again in 15 minutes, or reset the password.');
     expect((await staffChange('maji-ya-kunywa-safi')).body.code).toBe('PASSWORD_LOCKED');
     const staffTold = lockedMails(staffEmail);
     expect(staffTold).toHaveLength(1);
-    // Staff cannot reset their own: the email does not send them to a button that is not there.
+    // The email names the button that is on the console's sign-in screen, not the apps' own.
     expect(staffTold[0].text).not.toContain('I forgot my password');
-    expect(staffTold[0].text).toContain('Tell a colleague');
+    expect(staffTold[0].text).toContain('Forgot your password?');
 
     /* ---- a company's administrator ---- */
     const adminEmail = `admin.${u}@sbg-ke.example`;
