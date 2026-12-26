@@ -40,6 +40,20 @@ describe('checkScan', () => {
   });
 });
 
+describe('2026-12-26 — a business’s own payment code', () => {
+  it('is kept to the last letter, whoever wrote it; one of our own codes is none', () => {
+    const bank = '00020101021126410014A0000006770101115802TZ6304A13E';
+    expect(checkScan(` ${bank}\n`, 'paycode')).toEqual({ value: bank, mismatch: false, scannedKind: 'paycode' });
+    expect(checkScan('upi://pay?pa=nile@okbank&pn=Nile', 'paycode').value).toBe('upi://pay?pa=nile@okbank&pn=Nile');
+    expect(checkScan('https://pay.example-bank.nl/r/abc', 'paycode').value).toBe('https://pay.example-bank.nl/r/abc');
+    expect(checkScan('sbg:parcel:PUD-1', 'paycode')).toEqual({ value: null, mismatch: true, scannedKind: 'parcel' });
+    for (const ours of ['https://seebuyget.com/send?track=T-1', 'https://www.seebuyget.com/x', '  ']) expect(checkScan(ours, 'paycode')).toMatchObject({ value: null, mismatch: true });
+    // A site that only looks like ours is not ours: what it is, the server and the sender's bank app say.
+    expect(checkScan('https://notseebuyget.com.example/x', 'paycode').value).not.toBeNull();
+    expect(t(kindWord('paycode'))).toBe('payment code of a business');
+  });
+});
+
 describe('kindWord', () => {
   it('names each kind by its words, said in the reader’s language for the mismatch message (2026-12-08)', () => {
     expect(kindWord('badge')).toBe('common.scan.kind.badge');

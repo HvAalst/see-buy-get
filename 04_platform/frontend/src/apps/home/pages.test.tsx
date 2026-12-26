@@ -116,6 +116,9 @@ describe('the terms of use, your data, and cookies', () => {
     // 2026-12-26 — what a company fills in to become a partner, and how long it is kept: the same days as the form and the server say.
     expect(seeds).toMatch(/asks to become a partner[^']*180 days after that answer/);
     expect(readFileSync(join('..', 'backend', 'src', 'modules', 'pudo', 'partner-application.service.ts'), 'utf8') + readFileSync(join('..', 'backend', 'src', 'modules', 'pudo', 'partner-application.types.ts'), 'utf8')).toMatch(/KEPT_DAYS = 180/);
+    // 2026-12-27 — a carrier's own payment number or code: who sees it, and that a picture of one is read on the device (codePicture.ts).
+    expect(seeds).toMatch(/payment code on which a sender pays it directly[^']*the one shown before it[^']*read on the device and is not sent/);
+    expect(readFileSync(join('src', 'shared', 'codePicture.ts'), 'utf8')).not.toMatch(/fetch\(|\bapi\b|https?:/);
     expect(seeds).toContain('## No cookies, no tracking');
     expect(seeds).not.toMatch(/sign(ing)? out (removes|clears|deletes|wipes|erases)/i);
     expect(seeds).not.toMatch(/(all|every(thing)?)( of)?( your| personal)? data is encrypted|everything is encrypted/i);

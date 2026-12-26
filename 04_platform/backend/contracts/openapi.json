@@ -53759,6 +53759,38 @@
         ]
       }
     },
+    "/v1/sbg/partner/me/pay-way": {
+      "put": {
+        "operationId": "Carrier.setPayWay",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarrierPayWayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierPricesView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Where a sender pays it itself: its own number, its own payment code. A change is shown at the counters a day later.",
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
     "/v1/sbg/partner/me/accounts": {
       "get": {
         "operationId": "Carrier.myAccounts",
@@ -54093,6 +54125,199 @@
         "summary": "The carrier says it paid them: it came, or it did not.",
         "tags": [
           "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/country-payments": {
+      "get": {
+        "operationId": "CountryPayment.all",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountryPaymentCards"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountryPayment"
+        ]
+      }
+    },
+    "/v1/sbg/country-payments/{country}": {
+      "put": {
+        "operationId": "CountryPayment.set",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountryPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountryPaymentCard"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountryPayment"
+        ]
+      }
+    },
+    "/v1/sbg/country-payments/{country}/ways/{wayId}": {
+      "put": {
+        "operationId": "CountryPayment.setWay",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "wayId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayWayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountryPaymentCard"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountryPayment"
+        ]
+      },
+      "delete": {
+        "operationId": "CountryPayment.removeWay",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "wayId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountryPaymentCard"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountryPayment"
+        ]
+      }
+    },
+    "/v1/sbg/country-payments/{country}/ways/{wayId}/choice": {
+      "post": {
+        "operationId": "CountryPayment.choose",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "wayId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayWayChooseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountryPaymentCard"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountryPayment"
         ]
       }
     },
@@ -126042,6 +126267,29 @@
           "what"
         ]
       },
+      "CarrierPayWayView": {
+        "type": "object",
+        "properties": {
+          "payTo": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "payee": {
+            "type": "string"
+          },
+          "setAt": {
+            "type": "string"
+          },
+          "setBy": {
+            "type": "string"
+          },
+          "pausedUntil": {
+            "type": "string"
+          }
+        }
+      },
       "CarrierPermitView": {
         "type": "object",
         "properties": {
@@ -126143,6 +126391,14 @@
             "items": {
               "$ref": "#/components/schemas/PermitStepView"
             }
+          },
+          "payWay": {
+            "description": "Where senders pay it directly: staff only, to set beside what a sender says they paid to.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CarrierPayWayView"
+              }
+            ]
           }
         },
         "required": [
@@ -126600,8 +126856,8 @@
             "type": "boolean",
             "description": "The step pays are its own, not the figures every company starts from."
           },
-          "payTo": {
-            "type": "string"
+          "payWay": {
+            "$ref": "#/components/schemas/CarrierPayWayView"
           },
           "cashLimit": {
             "type": "number"
@@ -126617,7 +126873,8 @@
           "currency",
           "nearKm",
           "pays",
-          "paysSet"
+          "paysSet",
+          "payWay"
         ]
       },
       "CarrierPricesDto": {
@@ -126632,10 +126889,6 @@
           "pays": {
             "$ref": "#/components/schemas/StepPays"
           },
-          "payTo": {
-            "type": "string",
-            "maxLength": 120
-          },
           "cashLimit": {
             "type": "number",
             "minimum": 1,
@@ -126647,6 +126900,19 @@
           "far",
           "pays"
         ]
+      },
+      "CarrierPayWayDto": {
+        "type": "object",
+        "properties": {
+          "payTo": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
       },
       "SayPaidDto": {
         "type": "object",
@@ -126731,6 +126997,380 @@
         "required": [
           "items",
           "history"
+        ]
+      },
+      "PayWayChosen": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "at"
+        ]
+      },
+      "CountryPayWay": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "step": {
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "type": "number"
+          },
+          "pct": {
+            "type": "number"
+          },
+          "fixed": {
+            "type": "number"
+          },
+          "freeUpTo": {
+            "type": "number"
+          },
+          "least": {
+            "type": "number"
+          },
+          "most": {
+            "type": "number"
+          },
+          "monthly": {
+            "type": "number"
+          },
+          "payer": {
+            "type": "number"
+          },
+          "several": {
+            "type": "boolean"
+          },
+          "from": {
+            "enum": [
+              "official",
+              "press",
+              "not_found"
+            ],
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "cost": {
+            "type": "number",
+            "description": "What it costs whoever is paid on the usual parcel, and as a share of it. Absent: nobody publishes the fee."
+          },
+          "costPct": {
+            "type": "number"
+          },
+          "over": {
+            "type": "boolean",
+            "description": "Costs more than the ceiling: chosen only with a reason."
+          },
+          "built": {
+            "type": "boolean",
+            "description": "It works in the apps today."
+          },
+          "chosen": {
+            "$ref": "#/components/schemas/PayWayChosen"
+          },
+          "editedBy": {
+            "type": "string",
+            "description": "A figure staff corrected, or a way they added."
+          },
+          "editedAt": {
+            "type": "string"
+          },
+          "added": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "step",
+          "several",
+          "from",
+          "over",
+          "built",
+          "added"
+        ]
+      },
+      "CountryPaymentChange": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "what": {
+            "enum": [
+              "way",
+              "removed",
+              "chosen",
+              "unchosen",
+              "ceiling",
+              "licence"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "what"
+        ]
+      },
+      "CountryPaymentCard": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "observed",
+              "coming",
+              "matched",
+              "partnered",
+              "established"
+            ],
+            "type": "string"
+          },
+          "paid": {
+            "description": "Who a sender pays there: a carrier or a partner, into its own account — or a company of ours.",
+            "enum": [
+              "carrier",
+              "partner",
+              "us",
+              "nobody"
+            ],
+            "type": "string"
+          },
+          "parcel": {
+            "type": "number",
+            "description": "The usual parcel's price: of those sold in the last 90 days, or an example until there are enough."
+          },
+          "parcelsCounted": {
+            "type": "number"
+          },
+          "ceilingPct": {
+            "type": "number"
+          },
+          "carriersWithOwn": {
+            "type": "number",
+            "description": "Carriers there that gave their own number or code."
+          },
+          "ways": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountryPayWay"
+            }
+          },
+          "licence": {
+            "enum": [
+              "not_asked",
+              "asked",
+              "clear",
+              "needed"
+            ],
+            "type": "string"
+          },
+          "licenceNote": {
+            "type": "string"
+          },
+          "lawyerFirst": {
+            "type": "boolean"
+          },
+          "readOn": {
+            "type": "string",
+            "description": "The day its figures were last read or corrected; absent: nobody researched it yet."
+          },
+          "old": {
+            "type": "boolean"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountryPaymentChange"
+            }
+          }
+        },
+        "required": [
+          "country",
+          "currency",
+          "level",
+          "paid",
+          "parcel",
+          "parcelsCounted",
+          "ceilingPct",
+          "carriersWithOwn",
+          "ways",
+          "licence",
+          "lawyerFirst",
+          "old",
+          "changes"
+        ]
+      },
+      "CountryPaymentCards": {
+        "type": "object",
+        "properties": {
+          "countries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountryPaymentCard"
+            }
+          }
+        },
+        "required": [
+          "countries"
+        ]
+      },
+      "CountryPaymentDto": {
+        "type": "object",
+        "properties": {
+          "ceilingPct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 50
+          },
+          "licence": {
+            "enum": [
+              "not_asked",
+              "asked",
+              "clear",
+              "needed"
+            ],
+            "type": "string"
+          },
+          "licenceNote": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      },
+      "PayWayDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "step": {
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "type": "number"
+          },
+          "pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "fixed": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "freeUpTo": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "least": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "most": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "monthly": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "payer": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "several": {
+            "type": "boolean"
+          },
+          "link": {
+            "type": "string",
+            "description": "Where the figures were read.",
+            "maxLength": 300,
+            "format": "uri"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "name",
+          "step"
+        ]
+      },
+      "PayWayChooseDto": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "on"
         ]
       },
       "PartnerStatementView": {

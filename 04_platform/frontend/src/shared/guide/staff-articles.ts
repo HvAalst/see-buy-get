@@ -1435,7 +1435,31 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "One person may take the permission back, with a reason the company reads. It works at once, and the carrier still pays everybody for what is on its way.",
       "The switch and the days to pay are in Where we operate, in the country’s own list: “A local carrier sells trips, where we only match”.",
       "Every week is read only here. A payment somebody says never came is counted beside the carrier: call it. Did it show you that it paid, a statement of its bank or a message of the mobile-money company? Open that week on its Money page, write what you saw under “Paid, it says; and it did not come”, and press “Proof seen”: the payment then counts as paid, and both sides read what you wrote. Staff who handle money do this.",
-      "“It also does the work on parcels our companies send into this country” is for one carrier per country. Our companies then owe it for that work, on its weekly statement."
+      "“It also does the work on parcels our companies send into this country” is for one carrier per country. Our companies then owe it for that work, on its weekly statement.",
+      "“Where its senders pay it straight” says the carrier’s own number or payment code, who of the carrier set it, and, after a change, from when shops show it. The carrier sets this itself in the Partner app; staff cannot. A change waits a day, so that a stolen sign-in cannot send its money elsewhere unseen: if the carrier rings that it was not them, let them put it back at once in the Partner app, and put the company on hold if they cannot sign in."
+    ]
+  },
+  // 2026-12-26 — how a parcel is paid for in each country (CountryPaymentsScreen.tsx, country-payment.service.ts): what each way costs,
+  // which one was chosen and why, and what the lawyer said.
+  {
+    id: "country-payments",
+    apps: [
+      "console"
+    ],
+    title: "Payments per country: what each way costs, and which one was chosen",
+    summary: "No provider works everywhere, and each one keeps a part of the price. So every country has a card: who is paid there, what each way to pay costs on a usual parcel, which way was chosen and why, and what the lawyer said.",
+    steps: [
+      "Open Payments per country, under Money and figures. Each row is a country of yours. Tap one to open its card.",
+      "“The carrier’s own number or code” comes first: where we only match, it needs no contract and no key, and costs us nothing. Then “The carrier’s own account, and we hear when the money came”. “A company of ours sells and collects” is only for where a company of ours sells the parcel.",
+      "Read “On a usual parcel”. It says what the fee comes to in money and in percent, and whether that is “Within the limit”. The limit is 3% unless your country set another.",
+      "An administrator presses “Choose” beside a way. Over the limit, or where “They publish no price”, it asks why; write it so that a colleague understands it a year from now.",
+      "A figure is no longer right? Staff who keep the money press “Correct”, or “Add a way to pay”, and give the page where they read it. “Back to what was researched” puts the first figures back."
+    ],
+    notes: [
+      "A choice is a decision, not a switch: nothing is connected or switched on by it. What works in the apps today says “Works in the apps”.",
+      "“The lawyer answers first here” stands on a country where the law of our own seat may forbid it: today Russia, Belarus, Iran and North Korea. No way can be chosen there, and nobody can propose or approve switching the country on, until an administrator writes “May go ahead” with what the lawyer said.",
+      "A usual parcel is an example until at least ten were sold there in 90 days; after that it is the average of what was really sold.",
+      "“Second hand: ask them first” means a newspaper or somebody else’s page said it. Ask the provider before you choose on that figure."
     ]
   },
   {

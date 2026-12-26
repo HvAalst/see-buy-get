@@ -1,5 +1,6 @@
 import type { components } from '../../lib/sbg/schema';
 import type { MessageKey, Translate } from '../../shared/i18n';
+import { stamp } from './stamp';
 
 /**
  * 2026-12-26 — CARRIERS THAT SELL TRIPS WHERE WE ONLY MATCH, AS OUR STAFF SEE THEM (the owner: "the partner app should handle this while
@@ -29,6 +30,20 @@ export function permitState(p: Pick<CarrierPermit, 'state' | 'sells'> & { waits?
   if (p.state === 'given') return p.sells ? { word: 'tower.sells.state.sells', tone: 'ok' } : { word: 'tower.sells.state.paused', tone: 'warn' };
   if (p.state === 'asked') return { word: 'tower.sells.state.asked', tone: 'info' };
   return { word: p.state === 'ended' ? 'tower.sells.state.ended' : 'tower.sells.state.none', tone: 'quiet' };
+}
+
+/** Where its senders pay it straight, on one line: its number, its code with the name in it, who set it, and a change that still waits. */
+export function payWaySaid(v: CarrierPermit, t: Translate): string {
+  const w = v.payWay;
+  if (!w?.payTo && !w?.code) return '';
+  return [
+    w.payTo ?? '',
+    w.code ? (w.payee ? t('tower.sells.payWay.codeFor', { name: w.payee }) : t('tower.sells.payWay.code')) : '',
+    w.setAt ? t('tower.sells.payWay.by', { by: w.setBy ?? '', at: stamp(w.setAt) }) : '',
+    w.pausedUntil ? t('tower.sells.payWay.waits', { at: stamp(w.pausedUntil) }) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /** The same of one company's record, where what was put forward is said beside it. */

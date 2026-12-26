@@ -52,6 +52,8 @@ const SHORT = {
   L98: 'Drivers’ breaks and each country’s driving hours',
   L99: 'Waiting fees for a parcel left at a shop',
   L100: 'Figures from our own records, and an AI that reads them',
+  L101: 'A monthly invoice to stores and businesses, for parcels paid from their balance',
+  L102: 'Self-billing: our company makes the invoice for what it pays',
 };
 const FIRST = new Set(['L01', 'L02', 'L16', 'L19', 'L21']);
 // A question newly marked “before the first test” needs its short title here first.

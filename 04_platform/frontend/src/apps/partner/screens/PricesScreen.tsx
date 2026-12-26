@@ -5,10 +5,11 @@ import { cash } from '../../../shared/money';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { leaves, PAYS, priceForm, pricesReady, SIZES, type CarrierPrices, type Pay, type PriceForm, type Size } from '../carrier';
 import type { PartnerActions, PartnerState } from '../usePartnerApp';
+import { PayWayPanel } from './PayWay';
 
 /**
  * 2026-12-26 — A CARRIER'S PRICES (the owner: "the partner app should handle this"): what a sender pays by size, near or farther, what
- * each step pays whoever does it, where a sender may pay the carrier itself, and how much of its cash one shop may hold. What is
+ * each step pays whoever does it, and how much of its cash one shop may hold; where a sender pays it itself is its own panel (PayWay.tsx). What is
  * left of the lowest price is worked out as it is typed: a price that does not cover its own shops cannot be saved.
  */
 export const SIZE_WORD: Record<Size, MessageKey> = { S: 'partner.sell.size.S', M: 'partner.sell.size.M', L: 'partner.sell.size.L', HEAVY: 'partner.sell.size.HEAVY' };
@@ -70,11 +71,6 @@ export function PricesBody({ prices, form, onForm, busy, error, saved, onSave, t
         {said && left && left.left <= 0 ? <p class="cerr">{t('partner.sell.prices.shopsMore', { least: said.least, shops: said.shops })}</p> : null}
       </section>
       <section class="cons__panel">
-        <label class="cfield" for="carrier-payto">
-          <span class="cfield__label">{t('partner.sell.prices.payTo')}</span>
-          <input id="carrier-payto" class="cinput" maxLength={120} autoComplete="off" value={form.payTo} onInput={(e) => onForm({ ...form, payTo: e.currentTarget.value })} />
-        </label>
-        <p class="chint">{t('partner.sell.prices.payToHint')}</p>
         <Figure id="carrier-limit" label={t('partner.sell.prices.limit')} currency={cur} value={form.cashLimit} onInput={(v) => onForm({ ...form, cashLimit: v })} />
         <p class="chint">{t('partner.sell.prices.limitHint')}</p>
       </section>
@@ -113,18 +109,21 @@ export function PricesScreen({ state, actions }: { state: PartnerState; actions:
     setError(r?.error ?? null);
   };
   return (
-    <PricesBody
-      prices={prices}
-      form={form}
-      onForm={(f) => {
-        setForm(f);
-        setSaved(false);
-      }}
-      busy={busy}
-      error={error}
-      saved={saved}
-      onSave={() => void save()}
-      t={t}
-    />
+    <>
+      <PricesBody
+        prices={prices}
+        form={form}
+        onForm={(f) => {
+          setForm(f);
+          setSaved(false);
+        }}
+        busy={busy}
+        error={error}
+        saved={saved}
+        onSave={() => void save()}
+        t={t}
+      />
+      <PayWayPanel state={state} actions={actions} />
+    </>
   );
 }

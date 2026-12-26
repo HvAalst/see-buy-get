@@ -161,7 +161,8 @@ describe('carriers that sell trips where we only match, over the wire', () => {
 
     // Straight to the carrier: only where it gave a number, and with the payment's reference.
     expect((await takeIn(`C-${tag}`, { carrierPaid: 'direct', carrierReference: 'MP1' })).body.detail).toMatch(/gave no number to pay to/);
-    await http().put(`${V}/partner/me/prices`).set(partner).send({ ...PRICES, payTo: 'MTN 0772 000 111', cashLimit: 3000 }).expect(200);
+    await http().put(`${V}/partner/me/prices`).set(partner).send({ ...PRICES, cashLimit: 3000 }).expect(200);
+    await http().put(`${V}/partner/me/pay-way`).set(partner).send({ payTo: 'MTN 0772 000 111' }).expect(200);
     expect((await takeIn(`C-${tag}`, { carrierPaid: 'direct' })).body.detail).toMatch(/Give the reference of the payment/);
     expect((await takeIn(`C-${tag}`, { carrierPaid: 'direct', carrierReference: 'MP240001' })).status).toBe(201);
     // It holds 4,000 for the carrier, less what it earned: over what the carrier allows, no more cash.
@@ -371,6 +372,67 @@ describe('carriers that sell trips where we only match, over the wire', () => {
     fees.issueDue(next);
     expect(fees.viewFor(carrier, next)).toMatchObject({ invoices: [], waiting: 475, waitsFor: 'no_company' });
     expect((await http().get(`${V}/entities/${carrier}/carrier-fees`).set(first).expect(200)).body).toMatchObject({ counting: 475, invoices: [] });
+  });
+
+  it('2026-12-26 — its own payment code: read by the server, shown at the counters a day after a change, and at once when it is put back', async () => {
+    const put = (body: Record<string, unknown>, who = partner) => http().put(`${V}/partner/me/pay-way`).set(who).send(body);
+    const counter = async () => (await http().get(`${V}/agents/${shop}/take-in-terms`).set(atShop).expect(200)).body.carriers[0];
+    const straight = async () => (await http().get(`${V}/quote/carriers`).query({ origin: shop, dest: near, l: 20, w: 15, h: 10, kg: 1 }).expect(200)).body.carriers[0].straight;
+    await put({ code: 'WALLET:NILE' }, atShop).expect(403);
+    const not = await put({ code: 'sbg:parcel:PUD-1' });
+    expect([not.status, not.body.params?.field]).toEqual([400, 'code']);
+    expect(not.body.detail).toMatch(/not a way to pay you/);
+    expect(await counter()).toMatchObject({ payTo: 'MTN 0772 000 111' });
+
+    rung = [];
+    const changed = (await put({ code: 'WALLET:NILE:0772000111' }).expect(200)).body;
+    expect(changed.payWay).toMatchObject({ payTo: 'MTN 0772 000 111', code: 'WALLET:NILE:0772000111', setBy: 'Chantal' });
+    expect(Date.parse(changed.payWay.pausedUntil)).toBeGreaterThan(Date.now() + DAY - 60_000);
+    expect(rung).toEqual([expect.objectContaining({ title: 'Chantal changed where senders pay you', link: '/?go=prices' })]);
+    // Every counter, and the Send app: cash only until then. Our staff read it on the company's record.
+    const now = await counter();
+    expect(now).toMatchObject({ payPausedUntil: changed.payWay.pausedUntil });
+    expect([now.payTo, now.payCode]).toEqual([undefined, undefined]);
+    expect(await straight()).toBe(false);
+    expect((await takeIn(`P-${tag}`, { carrierPaid: 'direct', carrierReference: 'MP260001' })).body.detail).toMatch(/gave no number to pay to/);
+    expect((await http().get(`${V}/entities/${carrier}/carrier-permit`).set(first).expect(200)).body.payWay).toMatchObject({ code: 'WALLET:NILE:0772000111' });
+    // Paid at a counter with no signal before the change: the money went already.
+    expect((await takeIn(`P-${tag}`, { carrierPaid: 'direct', carrierReference: 'MP260001', observedAt: new Date(Date.now() - 10 * 60_000).toISOString() })).status).toBe(201);
+
+    // Put back to what the shops showed: at once.
+    expect((await put({ code: '' }).expect(200)).body.payWay.pausedUntil).toBeUndefined();
+    expect(await counter()).toMatchObject({ payTo: 'MTN 0772 000 111' });
+    expect(await straight()).toBe(true);
+  });
+
+  it('2026-12-26 — payments per country: read by every working role, for their own countries; a figure is money’s, a choice an administrator’s, and Russia waits for the lawyer', async () => {
+    const auth = app.get(AuthService);
+    const member = (role: string, countries?: string[]) => bearer(auth.mintOperatorSession({ name: `${role} ${tag}`, revocationKey: `operator:${role}-${tag}`, staffRoles: [role], ...(countries ? { staffCountries: countries } : {}) }).access_token);
+    const [support, money, dutch] = [member('support'), member('money'), member('admin', ['NL'])];
+    const C = `${V}/country-payments`;
+    const list = (await http().get(C).set(support).expect(200)).body.countries as Array<{ country: string; paid: string; carriersWithOwn: number; lawyerFirst: boolean }>;
+    expect(list.find((c) => c.country === 'UG')).toMatchObject({ paid: 'carrier', carriersWithOwn: 1, lawyerFirst: false });
+    expect(list.map((c) => c.country)).toEqual(expect.arrayContaining(['ET', 'IN', 'KE', 'NL', 'RU', 'TZ', 'UG', 'ZA']));
+    await http().get(C).set(atShop).expect(403);
+    expect((await http().get(C).set(dutch).expect(200)).body.countries.map((c: { country: string }) => c.country)).toEqual(['NL']);
+
+    const way = { name: 'MTN MoMo Open API', step: 2, pct: 1.5, link: 'https://momo.example.ug/fees' };
+    await http().put(`${C}/UG/ways/mtn-api`).set(support).send(way).expect(403);
+    await http().put(`${C}/UG/ways/mtn-api`).set(dutch).send(way).expect(403);
+    expect((await http().put(`${C}/UG/ways/mtn-api`).set(money).send({ ...way, link: undefined })).status).toBe(400);
+    const card = (await http().put(`${C}/UG/ways/mtn-api`).set(money).send(way).expect(200)).body;
+    expect(card.ways.find((w: { id: string }) => w.id === 'mtn-api')).toMatchObject({ pct: 1.5, over: false, editedBy: `money ${tag}` });
+    await http().post(`${C}/UG/ways/mtn-api/choice`).set(money).send({ on: true }).expect(403);
+    const chosen = (await http().post(`${C}/UG/ways/mtn-api/choice`).set(first).send({ on: true }).expect(201)).body;
+    expect(chosen.ways.find((w: { id: string }) => w.id === 'mtn-api').chosen).toMatchObject({ by: `Ada ${tag}` });
+    expect((await http().delete(`${C}/UG/ways/mtn-api`).set(money).expect(200)).body.ways.find((w: { id: string }) => w.id === 'mtn-api').editedBy).toBeUndefined();
+
+    // Under sanctions: no way is chosen, and the country is not raised either, by whichever door.
+    const refusal = await http().post(`${C}/RU/ways/sbp/choice`).set(first).send({ on: true, reason: 'Everybody pays with it there' });
+    expect([refusal.status, refusal.body.detail]).toEqual([400, expect.stringMatching(/A lawyer answers first for this country/)]);
+    expect(() => app.get(PresenceService).propose({ jurisdiction: 'RU', level: 'coming', by: 'Ada' })).toThrow(/A lawyer answers first for Russia/);
+    await http().put(`${C}/RU`).set(money).send({ licence: 'asked' }).expect(403);
+    expect((await http().put(`${C}/RU`).set(first).send({ licence: 'asked' }).expect(200)).body).toMatchObject({ licence: 'asked', lawyerFirst: true });
   });
 
   it('taken back by one of staff with why: no new parcel at once, those on their way go on, and the shop is still owed', async () => {

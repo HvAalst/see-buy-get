@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import QRCodeWriter from '@zxing/library/esm/core/qrcode/QRCodeWriter';
 import BarcodeFormat from '@zxing/library/esm/core/BarcodeFormat';
 import RGBLuminanceSource from '@zxing/library/esm/core/RGBLuminanceSource';
-import { decodePicture } from './zxingDetector';
+import { createFallbackDetector, decodePicture } from './zxingDetector';
+import { qrMatrix } from '../qr';
 import { checkScan, graiOfScan, ssccOfScan } from '../scan';
 // The server's own barcode drawing (it imports nothing): what is read here is what our labels and tags print.
 import { gs1_128Widths } from '../../../../backend/src/foundation/gs1/gs1';
@@ -55,6 +56,40 @@ describe('the camera reader for a phone without one', () => {
   it('says nothing of a picture with no code in it', () => {
     expect(decodePicture(picture(200, 120, (x) => x % 37 === 0))).toBeNull();
   });
+
+  it.each([['a code held close', 'https://seebuyget.com/send?track=T-D6581F1FC3'], ['another', '00020101021126410014A0000006770101115802TZ5914KILIMA PARCELS6005MOSHI6304A13E']])(
+    'the camera reads %s, whose squares are six dots or more: tried again smaller when nothing was found',
+    async (_, text) => {
+      const m = qrMatrix(text, { ecc: 'M' });
+      const drawn: number[] = [];
+      // A camera of 1920 dots a side with the code in the middle, a square of it twelve dots: six on the largest drawing, which the reader
+      // misses, and three on the next. The canvas draws it at the size it is given.
+      const across = 160;
+      const canvas = {
+        width: 0,
+        height: 0,
+        getContext: () => ({
+          drawImage: (_v: unknown, _x: number, _y: number, w: number) => { drawn.push(w); },
+          getImageData: () => {
+            const n = canvas.width;
+            const data = new Uint8ClampedArray(n * n * 4).fill(255);
+            const at = (v: number) => Math.floor((v * across) / n) - Math.floor((across - m.length) / 2);
+            for (let y = 0; y < n; y += 1) for (let x = 0; x < n; x += 1) if (m[at(y)]?.[at(x)]) data.fill(0, (y * n + x) * 4, (y * n + x) * 4 + 3);
+            return { data, width: n, height: n };
+          },
+        }),
+      };
+      vi.stubGlobal('document', { createElement: () => canvas });
+      try {
+        const found = await createFallbackDetector().detect({ videoWidth: 1920, videoHeight: 1920 } as HTMLVideoElement);
+        expect(found).toEqual([{ rawValue: text }]);
+        // The largest first, for a label at arm's length.
+        expect(drawn).toEqual([960, 480]);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
 
   it('is fetched only by a phone without a reader, and kept there — never downloaded by every phone', () => {
     const scanner = readFileSync('src/shared/ui/Scanner.tsx', 'utf8');

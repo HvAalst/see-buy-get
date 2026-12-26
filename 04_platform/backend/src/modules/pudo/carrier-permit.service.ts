@@ -5,15 +5,23 @@ import { EntityService } from '../../foundation/entity/entity.service';
 import { canTransact, type Entity } from '../../foundation/entity/entity.types';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
-import { CARRIER_NEAR_KM, CARRIER_SIZES, type CarrierPermit, type CarrierPermitView, type CarrierPrices, type CarrierPricesView, type CarrierSize, type PermitPause, type PermitTerms, type PermitTermsView } from './carrier.types';
+import { CARRIER_NEAR_KM, CARRIER_SIZES, PAY_WAY_PAUSE_MS, type CarrierPayWay, type CarrierPayWayView, type CarrierPermit, type CarrierPermitView, type CarrierPrices, type CarrierPricesView, type CarrierSize, type PermitPause, type PermitTerms, type PermitTermsView } from './carrier.types';
 import { carrierSalesOf } from './country-checklist';
 import { NotificationService } from './notification.service';
 import { PartnerMemberService } from './partner-member.service';
-import { countryName, noticeOf, said } from './notice-words/say';
+import { at as momentSaid, countryName, noticeOf, said } from './notice-words/say';
+import { zonesOfCountry } from './fleet-clock';
 import { PartnerLedgerService } from './partner-ledger.service';
 import { refused } from './notice-words/refuse';
+import { readPayCode } from './pay-code';
 
 const SEEBUYGET_STAFF = 'SeeBuyGet staff';
+/** A moment by the clock of the country it is about. */
+function momentThere(iso: string, country: string): ReturnType<typeof momentSaid> {
+  const zone = zonesOfCountry(country)[0];
+  const en = new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: zone ?? 'UTC' });
+  return zone ? momentSaid(en, iso, zone) : momentSaid(`${en} UTC`, iso);
+}
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 /**
@@ -33,6 +41,7 @@ const round2 = (n: number): number => Math.round(n * 100) / 100;
 export class CarrierPermitService {
   private readonly permits = new PersistentMap<string, CarrierPermit>('carrier-permits');
   private readonly priceLists = new PersistentMap<string, CarrierPrices>('carrier-prices');
+  private readonly payWays = new PersistentMap<string, CarrierPayWay>('carrier-pay-ways');
   /** Whether its hands are left unpaid too long, or say its payments never came: said by CarrierSettleService, which counts. */
   private money: (entityId: string, now: number) => Array<'denied' | 'unpaid'> = () => [];
 
@@ -148,6 +157,7 @@ export class CarrierPermitService {
       ...(p?.state === 'ended' && p.ended ? { endedAt: p.ended.at, endedReason: p.ended.reason } : {}),
       ...(entity.hold ? { heldAt: entity.hold.at, heldReason: entity.hold.reason } : {}),
       ...(staff && p?.pending ? { pending: this.termsView(p.pending.terms), pendingAt: p.pending.at, pendingBy: p.pending.by, pendingMine: p.pending.byKey === (reader as { staffKey?: string }).staffKey } : {}),
+      ...(staff ? { payWay: this.payWayView(entityId, now) } : {}),
       history: [...(p?.history ?? [])]
         .filter((h) => staff || h.what === 'asked' || h.what === 'given' || h.what === 'changed' || h.what === 'ended')
         .reverse()
@@ -253,7 +263,7 @@ export class CarrierPermitService {
     return this.priceLists.get(entityId);
   }
 
-  pricesView(entityId: string): CarrierPricesView {
+  pricesView(entityId: string, now: number = Date.now()): CarrierPricesView {
     const entity = this.partner(entityId);
     const list = this.entities.amountsFor(entityId);
     const p = this.priceLists.get(entityId);
@@ -261,7 +271,7 @@ export class CarrierPermitService {
       currency: this.currencyOf(entity),
       nearKm: CARRIER_NEAR_KM,
       ...(p ? { near: { ...p.near }, far: { ...p.far }, setAt: p.setAt, setBy: p.setBy } : {}),
-      ...(p?.payTo ? { payTo: p.payTo } : {}),
+      payWay: this.payWayView(entityId, now),
       ...(p?.cashLimit ? { cashLimit: p.cashLimit } : {}),
       pays: { takeIn: list.labourFee, handover: list.handoverFee, shelving: list.shelvingFee, release: list.releaseFee, bagLoad: list.toteLoadFee },
       paysSet: typeof entity.amounts?.labourFee === 'number',
@@ -269,7 +279,7 @@ export class CarrierPermitService {
   }
 
   /** Set by the company's own people, for the parcels taken in from now: a parcel keeps the price it was sold at. */
-  setPrices(entityId: string, input: { near: Record<CarrierSize, number>; far: Record<CarrierSize, number>; pays: { takeIn: number; handover: number; shelving: number; release: number; bagLoad: number }; payTo?: string; cashLimit?: number }, by: string, now: number = Date.now()): CarrierPricesView {
+  setPrices(entityId: string, input: { near: Record<CarrierSize, number>; far: Record<CarrierSize, number>; pays: { takeIn: number; handover: number; shelving: number; release: number; bagLoad: number }; cashLimit?: number }, by: string, now: number = Date.now()): CarrierPricesView {
     this.partner(entityId);
     const clean = (row: Record<CarrierSize, number>, field: string): Record<CarrierSize, number> => {
       const out = {} as Record<CarrierSize, number>;
@@ -288,10 +298,57 @@ export class CarrierPermitService {
     const shops = round2(p.takeIn + p.handover + p.shelving + p.release);
     if (shops >= least) throw refused('VALIDATION_FAILED', said('refuse.sells.paysMoreThanItTakes', { shops, least }), { field: 'pays.takeIn' });
     this.entities.setAmounts(entityId, { wholesale: least, labourFee: p.takeIn, handoverFee: p.handover, shelvingFee: p.shelving, releaseFee: p.release, toteLoadFee: p.bagLoad, holdingFeePerDay: this.entities.find(entityId)?.amounts?.holdingFeePerDay ?? 0 }, { name: by, byStaff: false });
-    const payTo = input.payTo?.trim();
     const before = this.priceLists.get(entityId);
-    this.priceLists.set(entityId, { entityId, near, far, ...(before ? { was: { near: before.near, far: before.far } } : {}), ...(payTo ? { payTo } : {}), ...(input.cashLimit ? { cashLimit: round2(input.cashLimit) } : {}), setAt: new Date(now).toISOString(), setBy: by });
+    this.priceLists.set(entityId, { entityId, near, far, ...(before ? { was: { near: before.near, far: before.far } } : {}), ...(input.cashLimit ? { cashLimit: round2(input.cashLimit) } : {}), setAt: new Date(now).toISOString(), setBy: by });
     return this.pricesView(entityId);
+  }
+
+  /* -------------------------------------------------------- where a sender pays it itself -- */
+
+  /** What a counter shows now: its number, its code, the name the payer's app will say — or, just changed, from when. */
+  straightOf(entityId: string, now: number = Date.now()): { payTo?: string; payCode?: string; payee?: string; payPausedUntil?: string } {
+    const w = this.payWays.get(entityId);
+    if (!w || (!w.payTo && !w.code)) return {};
+    if (w.pausedUntil && now < Date.parse(w.pausedUntil)) return { payPausedUntil: w.pausedUntil };
+    return { ...(w.payTo ? { payTo: w.payTo } : {}), ...(w.code ? { payCode: w.code } : {}), ...(w.code && w.payee ? { payee: w.payee } : {}) };
+  }
+
+  private payWayView(entityId: string, now: number): CarrierPayWayView {
+    const w = this.payWays.get(entityId);
+    if (!w || (!w.payTo && !w.code)) return {};
+    return { ...(w.payTo ? { payTo: w.payTo } : {}), ...(w.code ? { code: w.code } : {}), ...(w.payee ? { payee: w.payee } : {}), setAt: w.setAt, setBy: w.setBy, ...(w.pausedUntil && now < Date.parse(w.pausedUntil) ? { pausedUntil: w.pausedUntil } : {}) };
+  }
+
+  /** Set by the company's own people. A code is read first: one for another country, another money or a single payment is refused in words. */
+  setPayWay(entityId: string, input: { payTo?: string; code?: string }, by: string, now: number = Date.now()): CarrierPricesView {
+    const entity = this.partner(entityId);
+    const was = this.payWays.get(entityId);
+    const country = entity.jurisdiction ?? '';
+    const payTo = input.payTo === undefined ? was?.payTo : input.payTo.trim() || undefined;
+    let code = was?.code;
+    let payee = was?.payee;
+    if (input.code !== undefined) {
+      code = payee = undefined;
+      if (input.code.trim()) {
+        const read = readPayCode(input.code, { country, currency: this.currencyOf(entity), countrySaid: this.countrySaid(country) });
+        if ('refusal' in read) throw refused('VALIDATION_FAILED', read.refusal, { field: 'code' });
+        ({ code, payee } = read);
+      }
+    }
+    const print = (w: { payTo?: string; code?: string }): string | undefined => (w.payTo || w.code ? JSON.stringify([w.payTo ?? '', w.code ?? '']) : undefined);
+    const next = print({ payTo, code });
+    if (next === (was ? print(was) : undefined)) return this.pricesView(entityId, now);
+    // What the shops showed last: the one before this change — or, where that one still waited, the one before it.
+    const shown = was ? (was.pausedUntil && now < Date.parse(was.pausedUntil) ? was.before : (print(was) ?? was.before)) : undefined;
+    const waits = Boolean(next && shown && next !== shown);
+    const pausedUntil = waits ? new Date(now + PAY_WAY_PAUSE_MS).toISOString() : undefined;
+    this.payWays.set(entityId, { entityId, ...(payTo ? { payTo } : {}), ...(code ? { code } : {}), ...(payee ? { payee } : {}), setAt: new Date(now).toISOString(), setBy: by, ...(pausedUntil ? { pausedUntil } : {}), ...(shown ? { before: shown } : {}) });
+    if (pausedUntil) {
+      void this.notices
+        ?.notify(entity.did, { kind: 'partner_money', ...noticeOf(said('sells.payWay.title', { name: by }), said('sells.payWay.body', { when: momentThere(pausedUntil, country) })), link: '/?go=prices', tag: `payway:${entityId}:${now}` })
+        .catch(() => undefined);
+    }
+    return this.pricesView(entityId, now);
   }
 
   /** What a parcel costs its sender with this carrier: its size, near or far — by the list of the moment it was taken in. */

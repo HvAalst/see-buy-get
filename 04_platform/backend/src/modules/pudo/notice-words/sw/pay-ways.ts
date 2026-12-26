@@ -1,0 +1,20 @@
+/** 2026-12-26 — ../en/pay-ways.ts says what these are for. */
+export const SW_PAY_WAYS = {
+  'refuse.payWay.notAPayment': 'Msimbo huu si njia ya kukulipa. Changanua msimbo ambao benki au pochi yako ya simu ilikupa kwa malipo.',
+  'refuse.payWay.tooLong': 'Msimbo huu ni mrefu mno kuonyeshwa kwenye skrini ya duka. Toa namba yako badala yake.',
+  'refuse.payWay.notWhole': 'Msimbo huu haukusomeka wote. Uchanganue tena, ukiwa umenyooka na kwenye mwanga mzuri.',
+  'refuse.payWay.onePayment': 'Msimbo huu ulitengenezwa kwa malipo moja. Toa msimbo unaobaki vilevile kwa kila malipo.',
+  'refuse.payWay.otherCountry': 'Msimbo huu ni wa biashara ya nchi nyingine. Toa wa {country}.',
+  'refuse.payWay.otherMoney': 'Msimbo huu ni wa sarafu nyingine. Toa wa {currency}.',
+  'sells.payWay.title': '{name} amebadilisha mahali watumaji wanapowalipa',
+  'sells.payWay.body': 'Maduka yataonyesha namba au msimbo mpya kuanzia {when}. Hadi wakati huo watumaji hulipa taslimu. Ikiwa hakuna mtu wa kampuni yenu aliyefanya hivi, rudisha wa zamani sasa na uiambie SeeBuyGet.',
+  'refuse.countryPay.noSuchCountry': 'Hakuna nchi kama hiyo',
+  'refuse.countryPay.noSuchWay': 'Hakuna njia ya kulipa kama hiyo',
+  'refuse.countryPay.leastOverMost': 'Ada ya chini ni kubwa kuliko ada ya juu',
+  'refuse.countryPay.sayWhereRead': 'Toa kiungo cha ukurasa uliposoma ada hii',
+  'refuse.countryPay.lawyerFirst': 'Mwanasheria anajibu kwanza kwa nchi hii: sheria ya vikwazo inahusika. Andika jibu lake, kisha chagua.',
+  'refuse.countryPay.feeUnknown': 'Hakuna anayechapisha gharama ya {name}. Eleza kwa herufi kumi au zaidi kwa nini unaichagua.',
+  'refuse.countryPay.overCeiling': '{name} inagharimu {pct}% ya kifurushi cha kawaida, juu ya kikomo cha {ceiling}%. Eleza kwa herufi kumi au zaidi kwa nini unaichagua.',
+  'refuse.countryPay.sayWhatTheLawyerSaid': 'Andika alichosema mwanasheria',
+  'refuse.countryPay.notSwitchedOn': 'Mwanasheria anajibu kwanza kwa {country}: sheria ya vikwazo inahusika. Andika jibu lake kwenye ukurasa wa malipo ya nchi hiyo, kisha omba tena.',
+};

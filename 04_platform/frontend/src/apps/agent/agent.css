@@ -682,3 +682,12 @@
   display: grid;
   gap: 4px;
 }
+
+/* 2026-12-26 — a carrier's own payment code, for the sender to scan from the counter: what to do above it, the name to check under it. */
+.paycode {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  text-align: center;
+}

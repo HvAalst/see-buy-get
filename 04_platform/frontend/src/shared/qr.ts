@@ -1,5 +1,5 @@
 /**
- * QR encoder — byte mode, versions 1–10, all four error-correction levels.
+ * QR encoder — byte mode, versions 1–15, all four error-correction levels.
  *
  * WHY THIS EXISTS AT ALL: SeeBuyGet is a phygital network. The vehicle's dashboard sticker,
  * the laminated tote bag, the driver's badge, the parcel label and the buyer's collection
@@ -11,9 +11,9 @@
  * ~300 lines of well-specified arithmetic is a better trade than a runtime dependency in
  * the one code path that has to work on a $40 Android in a dusty shop.
  *
- * Scope is deliberate: versions 1–10 cover ~270 bytes at level M, and every payload this
- * product prints (a parcel id, a bag code, a badge, a collection code, a tracking URL) is
- * far under that. Byte mode only — no numeric/alphanumeric compaction, no kanji: the gain
+ * Scope is deliberate: every payload this product prints (a parcel id, a bag code, a badge, a
+ * collection code, a tracking URL) is far under version 10; 11–15 (412 bytes at level M) are for
+ * a carrier's own payment code, which its bank wrote (2026-12-26, apps/agent/screens/CarrierCard.tsx). Byte mode only — no numeric/alphanumeric compaction, no kanji: the gain
  * would be a smaller symbol for ids that are already tiny, at the cost of three more
  * encoders to get wrong.
  */
@@ -76,23 +76,27 @@ const BLOCKS: Record<EccLevel, BlockSpec[]> = {
   L: [
     [0], [7, [1, 19]], [10, [1, 34]], [15, [1, 55]], [20, [1, 80]], [26, [1, 108]],
     [18, [2, 68]], [20, [2, 78]], [24, [2, 97]], [30, [2, 116]], [18, [2, 68], [2, 69]],
+    [20, [4, 81]], [24, [2, 92], [2, 93]], [26, [4, 107]], [30, [3, 115], [1, 116]], [22, [5, 87], [1, 88]],
   ],
   M: [
     [0], [10, [1, 16]], [16, [1, 28]], [26, [1, 44]], [18, [2, 32]], [24, [2, 43]],
     [16, [4, 27]], [18, [4, 31]], [22, [2, 38], [2, 39]], [22, [3, 36], [2, 37]], [26, [4, 43], [1, 44]],
+    [30, [1, 50], [4, 51]], [22, [6, 36], [2, 37]], [22, [8, 37], [1, 38]], [24, [4, 40], [5, 41]], [24, [5, 41], [5, 42]],
   ],
   Q: [
     [0], [13, [1, 13]], [22, [1, 22]], [18, [2, 17]], [26, [2, 24]], [18, [2, 15], [2, 16]],
     [24, [4, 19]], [18, [2, 14], [4, 15]], [22, [4, 18], [2, 19]], [20, [4, 16], [4, 17]], [24, [6, 19], [2, 20]],
+    [28, [4, 22], [4, 23]], [26, [4, 20], [6, 21]], [24, [8, 20], [4, 21]], [20, [11, 16], [5, 17]], [30, [5, 24], [7, 25]],
   ],
   H: [
     [0], [17, [1, 9]], [28, [1, 16]], [22, [2, 13]], [16, [4, 9]], [22, [2, 11], [2, 12]],
     [28, [4, 15]], [26, [4, 13], [1, 14]], [26, [4, 14], [2, 15]], [24, [4, 12], [4, 13]], [28, [6, 15], [2, 16]],
+    [24, [3, 12], [8, 13]], [28, [7, 14], [4, 15]], [22, [12, 11], [4, 12]], [24, [11, 12], [5, 13]], [24, [11, 12], [7, 13]],
   ],
 };
 
 /** Alignment-pattern centre coordinates per version. */
-const ALIGN: number[][] = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+const ALIGN: number[][] = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50], [6, 30, 54], [6, 32, 58], [6, 34, 62], [6, 26, 46, 66], [6, 26, 48, 70]];
 
 const ECC_BITS: Record<EccLevel, number> = { L: 0b01, M: 0b00, Q: 0b11, H: 0b10 };
 
@@ -375,9 +379,9 @@ export interface QrOptions {
   ecc?: EccLevel;
 }
 
-/** The smallest version that fits, or null when the payload is beyond version 10. */
+/** The smallest version that fits, or null when the payload is beyond version 15. */
 export function chooseVersion(byteLength: number, ecc: EccLevel): number | null {
-  for (let v = 1; v <= 10; v++) {
+  for (let v = 1; v <= 15; v++) {
     const header = 4 + (v <= 9 ? 8 : 16);
     if (dataCapacity(v, ecc) * 8 >= header + byteLength * 8) return v;
   }
@@ -387,7 +391,7 @@ export function chooseVersion(byteLength: number, ecc: EccLevel): number | null 
 /**
  * Encode `text` into a square matrix of booleans (true = dark).
  *
- * Throws only when the payload cannot fit version 10 — a programming error at these sizes,
+ * Throws only when the payload cannot fit version 15 — a programming error at these sizes,
  * not a runtime condition, so it is loud rather than silently truncating a scannable code
  * into an unscannable one.
  */
@@ -395,7 +399,7 @@ export function qrMatrix(text: string, opts: QrOptions = {}): boolean[][] {
   const ecc = opts.ecc ?? 'M';
   const bytes = utf8(text);
   const version = chooseVersion(bytes.length, ecc);
-  if (version === null) throw new Error(`QR payload too long for version 10 at level ${ecc}: ${bytes.length} bytes`);
+  if (version === null) throw new Error(`QR payload too long for version 15 at level ${ecc}: ${bytes.length} bytes`);
 
   const words = interleave(encodeData(bytes, version, ecc), version, ecc);
   const size = 17 + version * 4;

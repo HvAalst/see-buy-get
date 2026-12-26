@@ -144,6 +144,30 @@ is general … When regulations change we should be able to ‘On Hold’ the re
   Kenya–Ethiopia border trade list (nothing reads it yet: it goes in with border traders, L41); air release (a
   general flow with each country’s agencies as data, and Kenya’s weekday hours are office hours, not a rule).
 
+## 8b. How senders pay, country by country (2026-12-26)
+
+The owner: "Mollie would only work for a number of countries … this requires a country by country solution. If it's not
+planned carefully we will lose oversight and margin on PSP's." So a country's way to pay is a decision with a figure,
+taken on a card, and never a provider added because it was at hand.
+
+- **Three steps, in this order.** (1) *The carrier's own number or code*: where we only match, the sender pays the
+  carrier straight; no contract, no key, no fee of ours, no licence for holding money. (2) *The carrier's own account
+  with a provider that tells our server* when money came, so nobody types "paid". (3) *A provider that collects for
+  us or splits*: only where a company of ours sells the parcel, or where the volume pays for it.
+- **The limit is 3% of a usual parcel** (each country's staff may set another). A way over it, or one whose fee nobody
+  publishes, is chosen only with a written reason of at least ten letters. The sum is made on the country's own
+  average parcel once enough were sold; before that, on an example.
+- **At most two providers per region**, so that one contract and one connection serve several countries.
+- **The lawyer first**, where the card says so (`lawyerFirst`; Russia today, L109). Choosing a way is refused, and so
+  is proposing or approving a higher standing of the country, until somebody wrote down that it may go ahead, with
+  the lawyer's words. The law of our own seat decides that, not the size of the market.
+- **Where it lives.** Research: `05_engineering/payments/countries/<CC>.json` (ten questions, sources, the day) and
+  `progress.json` (the eight steps per country, the next countries, what waits for the owner). `node
+  05_engineering/payments/build.cjs` writes the page `financial-progress.html` and the server's
+  `country-payment.facts.ts` from them; neither is edited by hand. What staff correct or choose in the console
+  (*Money › Payments per country*) is kept by the server beside the facts and never overwrites them.
+- **A new country**: write its json, add it to `progress.json`, build, add the lawyer's question to `legal.html`.
+
 ## 9. Winding a country down
 
 Lowering or closing a country needs an answer before anyone presses it — shown as the cost of the change, as the

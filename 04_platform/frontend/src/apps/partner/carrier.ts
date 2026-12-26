@@ -10,6 +10,8 @@ import type { Section } from './logic';
 export type CarrierPermit = components['schemas']['CarrierPermitView'];
 export type CarrierPrices = components['schemas']['CarrierPricesView'];
 export type CarrierPricesInput = components['schemas']['CarrierPricesDto'];
+export type CarrierPayWay = components['schemas']['CarrierPayWayView'];
+export type CarrierPayWayInput = components['schemas']['CarrierPayWayDto'];
 export type CarrierAccounts = components['schemas']['CarrierAccounts'];
 export type CarrierFee = components['schemas']['CarrierFeeView'];
 export type HandAccount = components['schemas']['HandAccount'];
@@ -86,8 +88,22 @@ export interface PriceForm {
   near: Record<Size, string>;
   far: Record<Size, string>;
   pays: Record<Pay, string>;
-  payTo: string;
   cashLimit: string;
+}
+
+/** 2026-12-26 — where a sender pays it directly, as it is typed and scanned: an empty one is none. */
+export interface PayWayForm {
+  payTo: string;
+  code: string;
+}
+
+export const payWayForm = (w: CarrierPayWay): PayWayForm => ({ payTo: w.payTo ?? '', code: w.code ?? '' });
+
+/** What goes to the server: each only where it changed, empty where it is taken off — or null where nothing did. */
+export function payWayChange(kept: CarrierPayWay, f: PayWayForm): CarrierPayWayInput | null {
+  const payTo = f.payTo.trim();
+  const body = { ...(payTo !== (kept.payTo ?? '') ? { payTo } : {}), ...(f.code !== (kept.code ?? '') ? { code: f.code } : {}) };
+  return Object.keys(body).length ? body : null;
 }
 
 const text = (n: number | undefined): string => (n == null ? '' : String(n));
@@ -96,7 +112,7 @@ export function priceForm(p: CarrierPrices): PriceForm {
   const row = (of: CarrierPrices['near']) => Object.fromEntries(SIZES.map((s) => [s, text(of?.[s])])) as Record<Size, string>;
   // The figures every company starts from are in no country's money: a list never set starts empty, never at them.
   const pays = Object.fromEntries(PAYS.map((k) => [k, p.paysSet ? text(p.pays[k]) : ''])) as Record<Pay, string>;
-  return { near: row(p.near), far: row(p.far), pays, payTo: p.payTo ?? '', cashLimit: text(p.cashLimit) };
+  return { near: row(p.near), far: row(p.far), pays, cashLimit: text(p.cashLimit) };
 }
 
 /** A figure as typed, with a comma or a point; null where it is none. */
@@ -132,7 +148,6 @@ export function pricesReady(f: PriceForm): { missing: 'prices' | 'pays' | 'limit
       near: near as Record<Size, number>,
       far: far as Record<Size, number>,
       pays: pays as Record<Pay, number>,
-      ...(f.payTo.trim() ? { payTo: f.payTo.trim() } : {}),
       ...(limit ? { cashLimit: limit } : {}),
     },
   };

@@ -19,7 +19,8 @@ import { computerCodeOf } from './account/computerCode';
 // address, never `sbg:note:`, so it is wanted here but never read off a scheme (not in KINDS).
 // 2026-12-26 — 'computer': the square code a computer shows beside a sign-in, an app's own address (shared/account/computers.ts).
 // 2026-12-24 — 'screen': the square code a television shows at seebuyget.com/tv, a plain address too (shared/tv/tvCode.ts).
-export type ScanKind = 'parcel' | 'tote' | 'vehicle' | 'badge' | 'collect' | 'track' | 'load' | 'pair' | 'note' | 'screen' | 'computer';
+// 2026-12-26 — 'paycode': a business's own payment code, written by its bank or wallet and never by us (apps/partner/screens/PayWay.tsx).
+export type ScanKind = 'parcel' | 'tote' | 'vehicle' | 'badge' | 'collect' | 'track' | 'load' | 'pair' | 'note' | 'screen' | 'computer' | 'paycode';
 
 const KINDS: readonly ScanKind[] = ['parcel', 'tote', 'vehicle', 'badge', 'collect', 'track', 'load', 'pair'];
 
@@ -81,6 +82,11 @@ export function checkScan(raw: string, expected: ScanKind): ScanCheck {
     const code = computerCodeOf(raw);
     return code ? { value: code, mismatch: false, scannedKind: 'computer' } : { value: null, mismatch: true, scannedKind: kind };
   }
+  // 2026-12-26 — a payment code is kept as it was read, to the last letter; one of our own codes is none.
+  if (expected === 'paycode') {
+    const ours = kind !== null || /^https?:\/\/([\w-]+\.)*seebuyget\.com/i.test(raw.trim());
+    return ours || !raw.trim() ? { value: null, mismatch: true, scannedKind: kind } : { value: raw.trim(), mismatch: false, scannedKind: 'paycode' };
+  }
   if (kind === null || kind === expected) return { value: value || null, mismatch: false, scannedKind: kind };
   return { value: null, mismatch: true, scannedKind: kind };
 }
@@ -113,6 +119,8 @@ export function kindWord(kind: ScanKind | null): MessageKey {
       return 'common.scan.kind.screen';
     case 'computer':
       return 'common.scan.kind.computer';
+    case 'paycode':
+      return 'common.scan.kind.paycode';
     default:
       return 'common.scan.kind.other';
   }

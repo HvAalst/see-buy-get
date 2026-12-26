@@ -29,8 +29,11 @@ export const isNear = (from: GeoPoint | undefined, to: GeoPoint | undefined, nea
 
 export const priceOf = (c: CarrierChoice, size: ParcelSize, near: boolean): number => (near ? c.near : c.far)[size];
 
+/** A sender can pay it straight: it gave a number or a payment code, and neither changed since yesterday (the server leaves them out then). */
+export const takesStraight = (c: Pick<CarrierMoney, 'payTo' | 'payCode'>): boolean => Boolean(c.payTo || c.payCode);
+
 /** How the sender pays: as chosen, and straight to the carrier where this counter may take no more of its cash. */
-export const paidHow = (c: Pick<CarrierMoney, 'payTo' | 'cashStop'>, f: Pick<AcceptForm, 'carrierPaid'>): 'cash' | 'direct' => (c.payTo && (c.cashStop || f.carrierPaid === 'direct') ? 'direct' : 'cash');
+export const paidHow = (c: Pick<CarrierMoney, 'payTo' | 'payCode' | 'cashStop'>, f: Pick<AcceptForm, 'carrierPaid'>): 'cash' | 'direct' => (takesStraight(c) && (c.cashStop || f.carrierPaid === 'direct') ? 'direct' : 'cash');
 
 /** Why this counter may take no more cash for it, in words — or null. */
 export function cashStopSaid(c: CarrierMoney, t: Translate): string | null {

@@ -7,7 +7,7 @@ import { EntityService } from '../../foundation/entity/entity.service';
 import { CarrierFeeService } from './carrier-fee.service';
 import { CarrierPermitService } from './carrier-permit.service';
 import { CarrierSettleService } from './carrier-settle.service';
-import { AnswerPaidDto, CarrierAccounts, CarrierFeeView, CarrierPermitView, CarrierPricesDto, CarrierPricesView, CarrierRow, CarrierRows, FeePaidDto, MyCarrierAccounts, PermitAskDto, PermitDecisionDto, PermitEndDto, PermitTermsDto, SayAgainDto, SayPaidDto, SettlementRow } from './carrier.types';
+import { AnswerPaidDto, CarrierAccounts, CarrierFeeView, CarrierPayWayDto, CarrierPermitView, CarrierPricesDto, CarrierPricesView, CarrierRow, CarrierRows, FeePaidDto, MyCarrierAccounts, PermitAskDto, PermitDecisionDto, PermitEndDto, PermitTermsDto, SayAgainDto, SayPaidDto, SettlementRow } from './carrier.types';
 import { DriverService } from './driver.service';
 import { MdpService } from './mdp.service';
 import { PartnerHoldService } from './partner-hold.service';
@@ -148,6 +148,14 @@ export class CarrierController {
   setPrices(@Body() dto: CarrierPricesDto, @Actor() actor: IntrospectionResult): CarrierPricesView {
     const { entity, member } = this.members.requireMember(actor);
     return this.permits.setPrices(entity.entityId, dto, member.name);
+  }
+
+  /** Where a sender pays it itself: its own number, its own payment code. A change is shown at the counters a day later. */
+  @Roles('partner')
+  @Put('partner/me/pay-way')
+  setPayWay(@Body() dto: CarrierPayWayDto, @Actor() actor: IntrospectionResult): CarrierPricesView {
+    const { entity, member } = this.members.requireMember(actor);
+    return this.permits.setPayWay(entity.entityId, dto, member.name);
   }
 
   @Roles('partner')

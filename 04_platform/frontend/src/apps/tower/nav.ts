@@ -56,7 +56,7 @@ export const NAV_GROUPS: NavGroup[] = [
     screens: ['approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks', 'imports'],
   },
   // 2026-12-25 — one company's money is in that company's own view (COMPANY_GROUPS); here, what is no single company's.
-  { key: 'money', labelKey: 'tower.group.money', icon: 'wallet', screens: ['ledger', 'fxrates', 'figures'] },
+  { key: 'money', labelKey: 'tower.group.money', icon: 'wallet', screens: ['ledger', 'payways', 'fxrates', 'figures'] },
   // Setup's twenty screens split in three: what we charge and where; who we are and what we hold to; the
   // staff's own tools. 2026-12-25 — what ONE company charges, and its zones, left for that company's own view.
   { key: 'places', labelKey: 'tower.group.places', icon: 'pin', screens: ['corridors', 'borders', 'abroad', 'presence'] },
@@ -161,6 +161,8 @@ export const SCREEN_META: Record<Screen, { labelKey: MessageKey; icon: IconName 
   figures: { labelKey: 'tower.nav.figures', icon: 'grid' },
   // 2026-12-24 — how much of each currency a dollar buys: read daily, set by hand by two (ExchangeRatesScreen.tsx).
   fxrates: { labelKey: 'tower.nav.fxrates', icon: 'repeat' },
+  // 2026-12-26 — how a parcel is paid for in each country, what it costs, and what was chosen (CountryPaymentsScreen.tsx).
+  payways: { labelKey: 'tower.nav.payways', icon: 'scan' },
   companies: { labelKey: 'tower.nav.companies', icon: 'grid' },
   company: { labelKey: 'tower.nav.company', icon: 'badge' },
   settings: { labelKey: 'tower.nav.settings', icon: 'edit' },

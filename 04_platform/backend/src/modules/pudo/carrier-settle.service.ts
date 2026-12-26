@@ -113,7 +113,7 @@ export class CarrierSettleService implements CarrierDesk, OnApplicationBootstrap
           far: { ...p.far },
           nearKm: CARRIER_NEAR_KM,
           youEarn: this.entities.amountsFor(e.entityId).labourFee,
-          ...(p.payTo ? { payTo: p.payTo } : {}),
+          ...this.permits.straightOf(e.entityId, now),
           youHold,
           ...(p.cashLimit ? { cashLimit: p.cashLimit } : {}),
           ...(late ? { cashStop: 'overdue' as const } : p.cashLimit && youHold >= p.cashLimit ? { cashStop: 'limit' as const } : {}),

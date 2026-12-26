@@ -1,0 +1,124 @@
+{
+  "country": "Netherlands", "code": "NL", "currency": "EUR", "checked": "2026-12-26",
+  "headline": "A small carrier is best paid by a bank payment-request QR (iDEAL | Wero) into its own business account, about 0.17 EUR per credit at Rabobank. If the carrier needs automatic confirmation, a Mollie/Stripe/Pay.nl account costs 0.17 to 0.32 EUR per payment. The same rules apply in the whole EEA for the payment-law part (PSD2).",
+  "answers": [
+    { "id": "how_people_pay", "short": "Card (debit pin, contactless, phone wallet) is 83 percent at the till; cash 17 percent; iDEAL | Wero dominates online and by QR.",
+      "facts": [
+        { "said": "DNB and Betaalvereniging 'Betalen aan de kassa' for 2025: cash 17 percent of till payments (19 percent in 2024), cards 83 percent (80 percent in 2024). Pin payments up to 10 EUR grew most.", "kind": "press", "source": 1 },
+        { "said": "iDEAL is moving to Wero in steps: co-branded iDEAL | Wero logo in 2026, new Wero online payments with Dutch banks started 26 October 2026, full transition expected by end 2027 (Buckaroo, Vivid) or 2028 (Stripe). Sources disagree; Stripe is more recent.", "kind": "press", "source": 2 },
+        { "said": "Banks' own apps (Rabo, ING, ABN AMRO) and Tikkie are the usual way to pay a person or small business by request or QR.", "kind": "other", "source": 3 }
+      ],
+      "notFound": "Exact share of iDEAL QR at physical counters in 2025: not found. DNB factsheet PDF was only seen in a search result, not opened." },
+    { "id": "national_qr", "short": "Yes: bank payment-request QR codes (Rabo, ABN AMRO Tikkie) and the EPC SEPA credit transfer QR; no single EMVCo national code found.",
+      "facts": [
+        { "said": "Rabobank offers a Rabo Betaalverzoek QR made in the Rabo app or Business Banking; ING and ABN AMRO apps cannot scan it, the Tikkie app can.", "kind": "official", "source": 3 },
+        { "said": "Rabobank payment request: maximum 5,000 EUR per request; a one-time request is valid up to 100 days, a multi-use request up to 2 years.", "kind": "official", "source": 3 },
+        { "said": "EPC069-12 v3.0 (September 2022) QR for a SEPA credit transfer: IBAN mandatory, amount from 0.01 EUR, reference up to 140 characters (or 35 structured). A fixed code with amount and reference is allowed. Betaalvereniging calls the standard outdated and says a new version is in development.", "kind": "official", "source": 4 },
+        { "said": "Betaalvereniging warns that anyone can make a valid transfer QR, fraudsters too, so the payer must check the data after scanning.", "kind": "press", "source": 2 }
+      ],
+      "notFound": "Whether the Rabo or Tikkie QR follows EMVCo merchant-presented format: not found. Whether a fixed (static) Rabo QR can carry a changing amount: not found, Rabobank page returned 403. Which Dutch bank apps scan EPC QR today: not found." },
+    { "id": "cost_to_receive", "short": "iDEAL | Wero costs a business 0.17 to 0.32 EUR per payment depending on provider; Rabobank credit 0.17 EUR; the payer pays nothing.",
+      "facts": [
+        { "said": "Mollie: iDEAL | Wero 0.32 EUR per successful payment, no percentage, pay-as-you-go 0 EUR per month. Page dated 23 Dec 2026.", "kind": "official", "source": 5 },
+        { "said": "Stripe NL: iDEAL 0.29 EUR per payment; Wero inside the Netherlands 0.32 EUR; SEPA debit 0.35 EUR; cards EEA 1.5 percent + 0.25 EUR.", "kind": "official", "source": 6 },
+        { "said": "Pay.nl: iDEAL | Wero 0.19 EUR (Professional, 35 EUR per month) or 0.17 EUR (Business, 89 EUR per month) for payments under 50 EUR.", "kind": "official", "source": 7 },
+        { "said": "Buckaroo: bundles 20 for 4.99 EUR, 50 for 11.99 EUR, 100 for 19.99 EUR per month (0.249, 0.239, 0.199 per payment); outside a bundle 0.30 EUR. Headline 'from 0.20 EUR'.", "kind": "official", "source": 8 },
+        { "said": "CM.com: iDEAL | Wero 0.15 EUR method fee + 0.14 EUR processing fee = 0.29 EUR per payment; the lowest invoice is 50 EUR a month.", "kind": "official", "source": 9 },
+        { "said": "Adyen: iDEAL and Wero (NL) 0.22 EUR plus 0.13 'USD' fixed processing fee as printed on the page; currency unclear; Adyen says fees are indicative and a minimum invoice applies.", "kind": "official", "source": 10 },
+        { "said": "Rabobank business: sending and receiving a payment request is free; the business pays the normal credit fee of 0.17 EUR per Eurobetaling on its account.", "kind": "official", "source": 3 },
+        { "said": "The payer pays nothing in all of the above.", "kind": "official", "source": 5 }
+      ],
+      "notFound": "Tikkie zakelijk ongoing per-transaction price: only 'first 3 months free' found (ABN AMRO page returned 503). ING payment request fees: not found. Date the Rabobank 0.17 EUR tariff took effect: not found." },
+    { "id": "automatic_confirmation", "short": "Mollie, Stripe, Pay.nl, Buckaroo, CM.com and Adyen all give webhooks; Mollie Connect lets a platform connect many businesses' own accounts.",
+      "facts": [
+        { "said": "Mollie Connect for Platforms: each payment goes to one connected merchant; the platform adds an application fee on top (minimum 0.01 EUR; maximum payment minus (0.35 EUR + 6 percent of payment) so on 6 EUR the maximum is 5.29 EUR). Mollie page does not state what Mollie charges the platform. The connected account pays Mollie's own fee and carries refunds and chargebacks; the platform invoices its fees and handles VAT.", "kind": "official", "source": 11 },
+        { "said": "Mollie Connect for Marketplaces: split payments to several sellers in one checkout, delayed routing up to 90 days; not on by default, needs the Mollie partner manager. Sub-merchants are verified by Mollie (KYB) with client links.", "kind": "official", "source": 12 },
+        { "said": "Stripe Connect: 2.00 EUR per monthly active account + 0.25 percent of payout volume + 0.10 EUR per payout when the platform manages pricing; no fee listed when Stripe manages pricing.", "kind": "official", "source": 6 },
+        { "said": "Buckaroo adds 0.02 EUR per item payout; test transactions 0.03 EUR with the first 100 free.", "kind": "official", "source": 8 },
+        { "said": "Rabobank, ING and ABN AMRO: bank-side notification API for a payment request was not confirmed.", "kind": "other", "source": 3 }
+      ],
+      "notFound": "Wero business/merchant API directly from EPI (not through a provider): not found. Pay.nl, CM.com and Buckaroo sub-merchant or platform fees: not found. Mollie's platform price and whether sandbox is open to anybody: not found (the search showed no test-mode page). Multi-country African or Asian cover: not applicable to NL; Mollie, Stripe and Adyen cover many European countries." },
+    { "id": "who_can_open", "short": "A business account with Mollie, Stripe, Pay.nl etc. needs a registered business (KvK number, local or EEA bank account); foreign companies are possible but checked (KYB).",
+      "facts": [
+        { "said": "Mollie verifies connected merchants through business verification (KYB), with automated flows.", "kind": "official", "source": 12 },
+        { "said": "Rabobank offers a 6-month no-subscription 'Startersvoordeel' for new businesses.", "kind": "official", "source": 13 }
+      ],
+      "notFound": "Exact documents each provider asks (KvK extract, UBO, IBAN) and whether a non-EEA company can sign up: not found. A bank account for a foreign company at a Dutch bank: not found." },
+    { "id": "licence", "short": "Showing the carrier's own QR and never touching money is likely outside a licence; collecting and paying out for others needs a payment licence unless an exclusion applies.",
+      "facts": [
+        { "said": "PSD2 as put in the Wft: DNB lists payment services not needing authorisation. Section 1:5a(2) Wft holds the exceptions, including the commercial agent exclusion.", "kind": "official", "source": 14 },
+        { "said": "DNB says the commercial agent exclusion needs all of: the agent acts for the payer or the payee, not both; a written agreement giving authority; the agent negotiates or concludes the sale; and a lasting commercial relationship beyond moving payments.", "kind": "official", "source": 14 },
+        { "said": "A press article says DNB is more lenient than Germany's BaFin on platforms; not verified against a DNB text.", "kind": "press", "source": 15 },
+        { "said": "PSD3 and PSR: provisional agreement 27 November 2025; the agent exclusion gets narrower, platforms acting for both buyer and seller are explicitly excluded from it. Adyen expects publication in the Official Journal in December 2026 and general application 21 months after entry into force. Not confirmed as published.", "kind": "press", "source": 16 },
+        { "said": "The regulator is De Nederlandsche Bank (DNB) for licensing and the Instant Payments Regulation; the AFM for conduct of business.", "kind": "official", "source": 17 }
+      ],
+      "notFound": "Wft 1:5a(2) text itself on wetten.overheid.nl: not opened. DNB position on a platform that only displays a payee's own IBAN or QR: not found. Final PSR text and date: not found." },
+    { "id": "paying_out", "short": "A business pays shops and drivers by SEPA bank transfer, free to a few cents; instant transfers must cost no more than a normal transfer.",
+      "facts": [
+        { "said": "Instant Payments Regulation: euro-area banks had to receive instant transfers from January 2025 and send them from October 2025; non-bank payment and e-money institutions have until April 2027. An instant transfer may not cost more than a standard euro transfer.", "kind": "official", "source": 17 },
+        { "said": "Verification of Payee (name check) must be free for payers. DNB said in February 2025 the sending and check deadline might move by about 12 months; not confirmed.", "kind": "official", "source": 17 },
+        { "said": "Buckaroo charges 0.02 EUR per item payout on top; Stripe Connect 0.10 EUR per payout.", "kind": "official", "source": 6 }
+      ],
+      "notFound": "Per-payment bank fees for outgoing business transfers (Rabo, ING, ABN AMRO) and daily limits: not found. SEPA instant per-payment limit in NL: not found." },
+    { "id": "giving_back", "short": "iDEAL cannot be reversed by Mollie; the business refunds by its own transfer; Mollie charges 0.25 EUR per refund and keeps the original fee.",
+      "facts": [
+        { "said": "Mollie help: an iDEAL payment cannot be cancelled or reversed by Mollie; the merchant refunds.", "kind": "official", "source": 18 },
+        { "said": "Mollie help states a fee of 0.25 EUR for each refund; the original transaction fee is not returned (secondary sources agree).", "kind": "official", "source": 18 },
+        { "said": "Mollie application fees are not refunded; a refund is taken from the connected account's balance.", "kind": "official", "source": 11 }
+      ],
+      "notFound": "Mollie chargeback fee: sources disagree (19 to 35 EUR on a blog, 'not published' elsewhere); Mollie dispute-fee help page not opened. Refund fee at Stripe, Pay.nl, Buckaroo for iDEAL: not found. Timing for a refund: not found." },
+    { "id": "tax_on_payments", "short": "No levy on iDEAL or bank transfers found; payment-service fees are normally VAT-exempt but a platform's own fees carry VAT.",
+      "facts": [
+        { "said": "Mollie states a platform must invoice connected accounts for application fees and handle VAT itself.", "kind": "official", "source": 11 },
+        { "said": "Stripe says it may charge taxes on some services depending on location and tax status.", "kind": "official", "source": 6 }
+      ],
+      "notFound": "Any Dutch excise or stamp duty on transfers or on the provider's fee: not found; I did not look at the Belastingdienst. VAT treatment of payment-service fees: not found." },
+    { "id": "watch_out", "short": "iDEAL is becoming Wero until end 2027; PSD3/PSR is coming; instant-payment duty for payment institutions starts April 2027.",
+      "facts": [
+        { "said": "iDEAL | Wero co-brand logo had to be on shops by 31 March 2026; second phase with new options such as subscriptions and pay on delivery is planned for Q2 2027.", "kind": "press", "source": 2 },
+        { "said": "Payment institutions must send instant transfers by April 2027 (Instant Payments Regulation).", "kind": "official", "source": 17 },
+        { "said": "PSD3 and PSR expected to be published around December 2026; the commercial agent exclusion is tightened.", "kind": "press", "source": 16 },
+        { "said": "No currency control: the EUR moves freely inside the EEA.", "kind": "other", "source": 17 },
+        { "said": "Mollie documents say test payments cause no balance movement or fee, so a test mode exists; whether it is open to anybody without a business was not checked.", "kind": "official", "source": 11 }
+      ],
+      "notFound": "Whether Mollie, Stripe sandboxes are open without registration: not found. A fixed national merchant QR with amount in the Wero phase: not found." }
+  ],
+  "feeExample": { "amount": 6, "currency": "EUR", "payeePays": 0.32, "payerPays": 0,
+    "how": "Small carrier with its own Mollie account: iDEAL | Wero 0.32 EUR flat, 5.3 percent of 6 EUR. Cheaper: Pay.nl Business 0.17 EUR (plus 89 EUR a month), Rabobank payment-request QR 0.17 EUR credit fee with no provider, Stripe 0.29 EUR, CM.com 0.29 EUR, Buckaroo 0.20 to 0.30 EUR. Platform-owned company selling the parcel through Mollie: the same 0.32 EUR (5.3 percent); with Mollie Connect an application fee is added on top, up to 5.29 EUR on 6 EUR; on 8 EUR the flat fee is 4 percent and on 4 EUR it is 8 percent." },
+  "step1": { "works": true, "how": "The carrier opens a payment request or QR in its own bank app (Rabobank Betaalverzoek QR, ABN AMRO Tikkie zakelijk) or prints a fixed EPC QR with its IBAN; the sender scans it with a bank app and pays into the carrier's own account, with the parcel number as reference. No contract of ours is needed. The carrier sees the money in its own bank app; our system gets no automatic notice unless staff or the sender confirm." },
+  "step2": { "candidates": [
+      { "name": "Mollie (with Connect for Platforms)", "why": "Its API gives webhooks; one platform account can onboard many carriers who each receive into their own balance; application fee for the platform; also the route for the platform's own Dutch company.", "fee": "iDEAL | Wero 0.32 EUR per payment; refund 0.25 EUR; application fee on top set by us; Mollie's own platform price not published", "multiCountry": true },
+      { "name": "Stripe Connect", "why": "Cheaper iDEAL (0.29 EUR) and published platform price.", "fee": "iDEAL 0.29 EUR; Wero 0.32 EUR; Connect 2.00 EUR per active account per month + 0.25 percent of payouts + 0.10 EUR per payout", "multiCountry": true },
+      { "name": "Pay.nl", "why": "Lowest published iDEAL | Wero price, but monthly package.", "fee": "0.19 EUR (35 EUR per month) or 0.17 EUR (89 EUR per month) under 50 EUR", "multiCountry": false },
+      { "name": "CM.com", "why": "Dutch group with published iDEAL | Wero price; platform offer not found.", "fee": "0.15 EUR + 0.14 EUR = 0.29 EUR", "multiCountry": true },
+      { "name": "Buckaroo", "why": "Bundle pricing suits low volume.", "fee": "0.199 to 0.249 EUR in a bundle (4.99 to 19.99 EUR per month), 0.30 EUR outside", "multiCountry": false },
+      { "name": "Adyen", "why": "Large platform product, but a minimum invoice and indicative prices.", "fee": "0.22 EUR + 0.13 (currency unclear) per iDEAL payment", "multiCountry": true },
+      { "name": "Rabobank payment request QR / Tikkie zakelijk", "why": "No provider needed; fine for step 1.", "fee": "Rabobank 0.17 EUR credit fee; Tikkie zakelijk price not found", "multiCountry": false }
+    ],
+    "recommended": "Mollie Connect for Platforms, because the platform can connect many carriers' own accounts and also run its own Dutch company on one API; for a single small carrier on step 1, the bank payment-request QR is cheapest." },
+  "lawyer": [
+    "Does a platform that shows only the carrier's own bank QR and never holds money stay outside the payment-service licence under Wft 1:5a and PSD2, and does the commercial agent exclusion apply when the platform acts for the carrier?",
+    "Does the platform's own Dutch company collecting via Mollie for itself, as seller of the parcel, need any licence, and does Mollie Connect's application fee make the platform a payment service provider under the Wft?",
+    "How does the PSR/PSD3 narrowing of the commercial agent exclusion, once published, change the answer, and from what date?"
+  ],
+  "sources": [
+    { "n": 1, "title": "Betalen aan de kassa 2025", "url": "https://www.dnb.nl/media/mjsfjw0h/betalen-aan-de-kassa-2025-def.pdf", "publisher": "De Nederlandsche Bank (via banken.nl summary)", "date": "2025" },
+    { "n": 2, "title": "iDEAL is being replaced by Wero: what Dutch businesses need to know", "url": "https://stripe.com/nl/resources/more/ideal-is-being-replaced-by-wero", "publisher": "Stripe (also Vivid and CM.com blogs)", "date": "2026" },
+    { "n": 3, "title": "Rabo Betaalverzoek zakelijk QR / Zakelijk betaalverzoek", "url": "https://www.rabobank.nl/bedrijven/betalen/klanten-laten-betalen/rabo-betaalverzoek-zakelijk/qr", "publisher": "Rabobank (search snippets; page itself returned 403)", "date": "unknown" },
+    { "n": 4, "title": "EPC069-12 v3.0 QR code guidelines for SCT", "url": "https://europeanpaymentscouncil.eu/sites/default/files/kb/file/2022-09/EPC069-12%20v3.0%20Quick%20Response%20Code%20-%20Guidelines%20to%20Enable%20the%20Data%20Capture%20for%20the%20Initiation%20of%20an%20SCT_0.pdf", "publisher": "European Payments Council", "date": "2022-09" },
+    { "n": 5, "title": "Mollie pricing", "url": "https://www.mollie.com/pricing", "publisher": "Mollie", "date": "2026-12-23" },
+    { "n": 6, "title": "Stripe pricing Netherlands", "url": "https://stripe.com/nl/pricing", "publisher": "Stripe", "date": "unknown" },
+    { "n": 7, "title": "Pay.nl pricing", "url": "https://www.pay.nl/en/pricing", "publisher": "Pay.nl", "date": "unknown" },
+    { "n": 8, "title": "Buckaroo pricing", "url": "https://www.buckaroo.eu/pricing", "publisher": "Buckaroo", "date": "unknown" },
+    { "n": 9, "title": "CM.com payments pricing", "url": "https://www.cm.com/payments/pricing/", "publisher": "CM.com", "date": "unknown" },
+    { "n": 10, "title": "Adyen pricing", "url": "https://www.adyen.com/pricing", "publisher": "Adyen", "date": "unknown" },
+    { "n": 11, "title": "Mollie Connect: Application fees", "url": "https://docs.mollie.com/docs/application-fees", "publisher": "Mollie developer docs", "date": "unknown" },
+    { "n": 12, "title": "Mollie Connect overview", "url": "https://docs.mollie.com/docs/mollie-connect-overview", "publisher": "Mollie developer docs", "date": "unknown" },
+    { "n": 13, "title": "Betaalmethoden voor startende ondernemers", "url": "https://www.rabobank.nl/bedrijven/eigen-bedrijf-starten/betaalmethoden-voor-startende-ondernemers", "publisher": "Rabobank (search snippet)", "date": "unknown" },
+    { "n": 14, "title": "Payment services not requiring authorisation", "url": "https://www.dnb.nl/en/sector-information/supervision-sectors/payment-institutions/licensing-requirement-for-payment-service-providers-overview/payment-services-not-requiring-authorisation", "publisher": "De Nederlandsche Bank", "date": "unknown" },
+    { "n": 15, "title": "Emerce on DNB and BaFin on platforms", "url": "https://www.emerce.nl/?p=3307816", "publisher": "Emerce", "date": "unknown" },
+    { "n": 16, "title": "PSD3 and PSR overview", "url": "https://www.adyen.com/knowledge-hub/psd3", "publisher": "Adyen (also Freshfields, Taylor Wessing)", "date": "2026" },
+    { "n": 17, "title": "Instant payments regulation: new obligations", "url": "https://www.dnb.nl/en/sector-news/supervision-2025/instant-payments-regulation-new-obligations/", "publisher": "De Nederlandsche Bank (with Betaalvereniging and ECB pages)", "date": "2025" },
+    { "n": 18, "title": "How do I refund a payment? / iDEAL refund", "url": "https://help.mollie.com/hc/en-us/articles/115000014489", "publisher": "Mollie help centre (search snippet)", "date": "unknown" }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "country": "Uganda", "code": "UG", "currency": "UGX", "checked": "2026-12-26",
+  "headline": "Best today: the carrier opens its own MTN MoMo Pay merchant code (6 digits) and an Airtel merchant account, and shows both at the counter. MTN says the merchant receives the full amount; the payer pays the send-money fee (UGX 500 on UGX 20,000, informal merchant, since 15 Aug 2025). Automatic confirmation needs MTN's own API (free portal) or an aggregator at about 3% (pawaPay, Yo!).",
+  "answers": [
+    { "id": "how_people_pay", "short": "Mobile money (MTN MoMo, Airtel Money) is the main digital way; cash still matters, and cards are small.",
+      "facts": [
+        { "said": "FinScope 2023: about 64% of adults used a mobile money provider, up from 56% in 2018 (press report of the survey). One thesis using the same data gives much lower figures, so the definition differs.", "kind": "press", "source": 8 },
+        { "said": "BoU figures for 2025 as reported: mobile money transaction value rose 40% to UGX 66.1 trillion; agency banking value rose 76% to UGX 29.4 trillion.", "kind": "press", "source": 7 },
+        { "said": "At a shop, the customer dials *165*3#, picks Merchant Code, enters the 6-digit code, the amount and the PIN (MTN, page shows (c) 2025).", "kind": "official", "source": 1 },
+        { "said": "Airtel has Airtel Money Pay and a micro-merchant account opened by dialling *185*10*10# (undated trade article, not checked on Airtel's own site).", "kind": "press", "source": 12 }
+      ],
+      "notFound": "Share of cash versus mobile money at shops: not found. Airtel's own tariff page returned an access error. Pesapal/DFCU card and POS volumes not found." },
+    { "id": "national_qr", "short": "No national interoperable QR is live. The Bank of Uganda is only developing a national QR framework (April 2026).",
+      "facts": [
+        { "said": "April 2026 report: Bank of Uganda is developing a national framework for QR code standardisation so one code could work across wallets and banks.", "kind": "press", "source": 9 },
+        { "said": "14 Dec 2026: the Finance Ministry says it is in advanced procurement of an inter-switch to pay across mobile money networks with one phone number, using the National ID Number. QR is not mentioned.", "kind": "press", "source": 10 },
+        { "said": "Bank of Uganda is preparing a Second National E-Payments Strategy for 2026 to 2031, per the same press reports.", "kind": "press", "source": 9 }
+      ],
+      "notFound": "Name of a national QR, EMVCo basis, static code and amount/reference rules: not found because no live standard was found. The BoU oversight framework 2025 was listed but not read." },
+    { "id": "cost_to_receive", "short": "MTN's merchant page says the merchant pays nothing and gets the full amount; aggregators charge about 2.5 to 3%.",
+      "facts": [
+        { "said": "MTN My Business wallet page: receiving payments is free, the merchant receives the full amount (page undated, (c) 2025).", "kind": "official", "source": 1 },
+        { "said": "MTN notice: from 15 Aug 2025 customers paying informal merchants pay the same fee as Send Money. The merchant gets the full amount.", "kind": "official", "source": 2 },
+        { "said": "MTN tariff table, Send to MTN number: UGX 350 for 5,001-15,000; UGX 500 for 15,001-30,000; UGX 600 for 30,001-45,000; UGX 1,000 for 60,001-125,000 (undated, (c) 2025).", "kind": "official", "source": 3 },
+        { "said": "The same MTN tariff page also lists a merchant and bill collection commission by category: 0%, 0.25%, 0.5%, 0.75%, 1%, 1.2%, 1.5%, 2%, 2.25%, 2.3%, 2.5%. It does not say who is in which category. This is for formal merchants and bills; informal merchants are said to pay nothing.", "kind": "official", "source": 3 },
+        { "said": "MTN merchant-to-merchant payment tariff: UGX 25 up to 2,500; UGX 100 for 5,001-10,000; UGX 300 for 10,001-30,000; UGX 500 for 30,001-60,000; UGX 1,000 for 60,001-500,000.", "kind": "official", "source": 1 },
+        { "said": "Airtel merchant tariff: not found on an official page. Trade blogs say 1-2.2% but they disagree and are not official.", "kind": "other", "source": 5 }
+      ],
+      "notFound": "Date the MTN tariff is valid from: none on the page. Airtel's current merchant and payer charges: not found (official page blocked). Which MTN commission category a small carrier gets: not found." },
+    { "id": "automatic_confirmation", "short": "MTN's own Open API (RequestToPay, free portal) and Airtel's open API give callbacks; pawaPay, Yo!, Eversend, Pesapal, Flutterwave aggregate.",
+      "facts": [
+        { "said": "MTN Open API portal: access is free, open to local and foreign developers, KYC and AML rules apply. Endpoints: RequestToPay, Transfer, Balance, GetTransactionStatus, ValidateAccountHolder. Go-live said to take about 10 days.", "kind": "official", "source": 4 },
+        { "said": "MTN sandbox: callback host is set when API keys are created; HTTPS required; production keys come from the partner portal.", "kind": "official", "source": 6 },
+        { "said": "Airtel Uganda launched a Payments Open API in May 2023 (press). Callback and sandbox details: only third-party guides found.", "kind": "press", "source": 13 },
+        { "said": "pawaPay Uganda, MTN collection: 3% (2% operator + 1% pawaPay). Airtel collection: 2.5% (1.5% + 1%). Page undated. UGX 20,000 on MTN = UGX 600.", "kind": "official", "source": 11 },
+        { "said": "pawaPay one API covers many African markets and offers split payments/payouts per its public pages; sub-merchant (connect) details not read.", "kind": "other", "source": 11 },
+        { "said": "Yo! Payments: 3% on mobile money received (page shows 2026 footer, no effective date). Business account needed for the API.", "kind": "official", "source": 14 },
+        { "said": "Eversend: flat UGX 460 per mobile money collection for MTN and Airtel (marketing page, undated).", "kind": "other", "source": 15 },
+        { "said": "Pesapal: per-transaction fee, no rate published; MTN and Airtel Money accepted; developer API exists. Flutterwave holds a BoU licence; its public Uganda rate was not found.", "kind": "official", "source": 16 }
+      ],
+      "notFound": "Airtel official API docs and fees; Pesapal and Flutterwave Uganda rate cards; whether MTN or Airtel API supports one platform connecting to many businesses' accounts (sub-merchants): not found. Each business would probably need its own MTN/Airtel contract." },
+    { "id": "who_can_open", "short": "A small business can self-register an MTN My Business wallet; formal API and aggregator accounts need company papers. Foreign access not clear.",
+      "facts": [
+        { "said": "MTN self-registration at businessonboarding.momo.africa: choose informal business, give business name and type, accept terms with the MoMo PIN. A 6-digit merchant code arrives by SMS.", "kind": "official", "source": 1 },
+        { "said": "MTN Open API portal says local and international innovators can use it, subject to KYC and AML rules.", "kind": "official", "source": 4 },
+        { "said": "Yo! Payments API is only for Business Accounts, not personal ones.", "kind": "official", "source": 14 }
+      ],
+      "notFound": "Exact papers for a formal MTN merchant, an Airtel merchant, or an aggregator (tax number TIN, registration certificate, local bank account): not found. Whether a foreign company can hold a merchant code: not found." },
+    { "id": "licence", "short": "Uganda's Act bars offering a payment service or running a payment system without a Bank of Uganda licence. Whether only showing a code counts: not found.",
+      "facts": [
+        { "said": "Bank of Uganda notice, quoted by a search summary: the National Payment Systems Act 2020 (Act 15), section 6, prohibits offering a payment service, operating a payment system or issuing a payment instrument without a central bank licence. Regulations of 2021 exist.", "kind": "official", "source": 17 },
+        { "said": "Licence categories seen: payment system operator, payment service provider, electronic money issuer; agents act under a licensee. The BoU list of licensed PSPs and PSOs is dated 15 Feb 2026 and includes Pesapal Uganda (medium funds transfer PSO) and Flutterwave.", "kind": "other", "source": 18 }
+      ],
+      "notFound": "Act text could not be read (scanned PDF, other copies blocked). Not read: definitions of payment service, exemptions, rules on holding customer money. So the answer for a platform that only shows the carrier's code, and for one that collects and pays out, is for the lawyer." },
+    { "id": "paying_out", "short": "Pay to a wallet: MTN bulk payment UGX 300 per payment; Yo! UGX 300-1,000 plus network charge; pawaPay 1% plus a tier.",
+      "facts": [
+        { "said": "MTN customer tariff, bulk payments: UGX 300 for any band from 500 to 7,000,000 (undated, (c) 2025).", "kind": "official", "source": 3 },
+        { "said": "MTN send to MTN customer: UGX 100 for 2,501-5,000; UGX 350 for 5,001-15,000; UGX 500 for 15,001-30,000. Non-MTN recipient: UGX 830 up to 2,500; UGX 1,880 for 5,001-30,000.", "kind": "official", "source": 3 },
+        { "said": "pawaPay payout MTN: 1% plus UGX 0 under 500, 300 under 60,000, 600 under 500,000, 1,000 under 1,000,000, 1,200 above. Airtel: same up to 500,000, then UGX 1,000 plus 1%.", "kind": "official", "source": 11 },
+        { "said": "Yo! outbound to mobile money: UGX 300 up to 60,000; 500 up to 500,000; 800 up to 1,000,000; 1,000 above; plus network bulk charge (MTN UGX 300-1,200, Airtel UGX 300-1,000). Page undated.", "kind": "official", "source": 14 }
+      ],
+      "notFound": "Per-payment and daily limits: not found on official pages. Airtel's own payout tariff: not found." },
+    { "id": "giving_back", "short": "No formal merchant refund scheme found. A wrong payment is reversed through customer care, only while funds remain.",
+      "facts": [
+        { "said": "Bank of Uganda FAQ: recovery depends on transaction type and provider; speed matters; the provider asks for amount, recipient number and transaction ID.", "kind": "official", "source": 19 },
+        { "said": "Press 2022 on MTN: a self-started reversal holds money six days, and if not completed it goes back to the recipient. Press 2024 on Airtel: reversal via *185# menu only if funds are still there; across networks the other operator must freeze first.", "kind": "press", "source": 20 },
+        { "said": "If a business refunds a customer itself, it sends money out as a normal transfer and pays the send fee.", "kind": "other", "source": 3 }
+      ],
+      "notFound": "Official reversal fee and fixed number of days for a payment to a merchant: not found." },
+    { "id": "tax_on_payments", "short": "0.5% excise on mobile money withdrawals stays; 15% excise on provider fees; VAT 18%; talk of cutting to 0.25% did not pass.",
+      "facts": [
+        { "said": "Press July 2026: 0.5% levy on mobile money withdrawals, 15% on operator fees, 18% VAT on telecom services; a new 10% final withholding tax on telecom agents' commissions.", "kind": "press", "source": 21 },
+        { "said": "Press April 2026: Government declined to cut the 0.5% withdrawal duty; MTN and Airtel had asked for 0.25%. Charged on the full amount withdrawn, not only the fee.", "kind": "press", "source": 22 },
+        { "said": "EY alert: tax amendment Acts assented 18 May 2026, in force 1 July 2026. EY's alert said the Excise Duty (Amendment) Act was not yet assented when published; final withdrawal rate not confirmed from the law text.", "kind": "press", "source": 23 }
+      ],
+      "notFound": "Text of the 2026 Excise Duty (Amendment) Act and URA's current rate table: not read. No tax found on receiving a merchant payment itself." },
+    { "id": "watch_out", "short": "New 2027 cash caps, an inter-switch and QR framework are coming; MTN's sandbox is open to anybody, Airtel's less clear.",
+      "facts": [
+        { "said": "Bank of Uganda circular, late May 2026: caps on over-the-counter cash withdrawals from 1 Jan 2027: UGX 50 million per day and UGX 250 million per week for individuals; UGX 500 million and UGX 2.5 billion for businesses.", "kind": "press", "source": 7 },
+        { "said": "MTN fee for paying informal merchants changed 15 Aug 2025 (payer now pays send-money fee).", "kind": "official", "source": 2 },
+        { "said": "Inter-switch for cross-network payments in advanced procurement (14 Dec 2026); national QR framework in development (Apr 2026).", "kind": "press", "source": 10 },
+        { "said": "MTN sandbox keys are self-generated by anybody through the API; production approval is by MTN Uganda. A developer-community post of Aug 2026 says the portal sign-up link gave a 404 for a Uganda user.", "kind": "official", "source": 6 }
+      ],
+      "notFound": "Currency export rules for taking money out of Uganda: not looked up in depth, not found. Airtel sandbox openness: not confirmed from an official page." }
+  ],
+  "feeExample": { "amount": 20000, "currency": "UGX", "payeePays": 0, "payerPays": 500, "how": "MTN merchant page: merchant receives full amount; since 15 Aug 2025 payer to an informal merchant pays the Send Money fee, UGX 500 for 15,001-30,000. A formal merchant may pay a 0-2.5% category commission instead (MTN tariff page, no category rule given). Via pawaPay on MTN: 3% = UGX 600." },
+  "step1": { "works": true, "how": "The carrier self-registers a free MTN My Business wallet and gets a 6-digit merchant code by SMS. Customers dial *165*3#, enter the code, amount and PIN. The carrier can also open an Airtel merchant account. Shop prints the code; no provider contract of ours. No amount or reference can be put in the code, so matching to a parcel is by amount, time and the payer's name shown on the SMS." },
+  "step2": { "candidates": [
+    { "name": "MTN MoMo Open API (own account, RequestToPay + callback)", "why": "Official, free portal, open sandbox, Uganda only, closest to the carrier's own account.", "fee": "Portal free; transaction fees per MTN tariff, not listed on page", "multiCountry": false },
+    { "name": "pawaPay", "why": "One API for many African markets, public fees, MTN and Airtel Uganda.", "fee": "MTN collection 3%, Airtel 2.5% (incl. 1% pawaPay); payout 1% plus UGX 0-1,200", "multiCountry": true },
+    { "name": "Yo! Payments", "why": "Uganda aggregator with API and licensed gateway.", "fee": "3% in; out UGX 300-1,000 plus network charge", "multiCountry": false },
+    { "name": "Eversend", "why": "Flat price per collection on MTN and Airtel.", "fee": "UGX 460 per collection (marketing page)", "multiCountry": true },
+    { "name": "Pesapal / Flutterwave", "why": "Licensed by Bank of Uganda; rates not public.", "fee": "not found", "multiCountry": true }
+  ], "recommended": "pawaPay for step 2 if one multi-country API is wanted (public fees, but 3% and the money passes through the aggregator); otherwise MTN's own Open API per carrier. Check sub-merchant support first." },
+  "lawyer": [
+    "Does a platform that only shows a carrier's own MTN or Airtel merchant code need a licence under section 6 of the National Payment Systems Act 2020?",
+    "Does a platform that collects payments for carriers and pays them out need a payment service provider or payment system operator licence, and how must customer funds be held under that Act and the 2021 Regulations?",
+    "Is the 0.5% excise duty on mobile money withdrawals, and the 15% excise on provider fees, in force after the 2026 amendments, and does it reach payouts to drivers?"
+  ],
+  "sources": [
+    { "n": 1, "title": "MTN Uganda Merchant (My Business Wallet)", "url": "https://mtn.co.ug/momo/merchant/", "publisher": "MTN Uganda", "date": "undated, (c) 2025" },
+    { "n": 2, "title": "Pay with MoMo", "url": "https://www.mtn.co.ug/momo/pay-with-momo/", "publisher": "MTN Uganda", "date": "notice effective 2025-08-15" },
+    { "n": 3, "title": "MTN Mobile Money Payment System Rules / tariffs", "url": "https://www.mtn.co.ug/?p=128777", "publisher": "MTN Uganda", "date": "undated, (c) 2025" },
+    { "n": 4, "title": "MTN Open API help article", "url": "https://www.mtn.co.ug/?p=127051", "publisher": "MTN Uganda", "date": "(c) 2025" },
+    { "n": 5, "title": "MTN MoMo vs Airtel Money merchant fees Uganda 2026", "url": "https://kolonell.com/en/blog/mtn-momo-vs-airtel-money-merchant-fees-uganda-2026", "publisher": "Kolonell (blog)", "date": "2026" },
+    { "n": 6, "title": "MoMo API FAQ (sandbox callbacks)", "url": "https://momoapi.mtn.com/faqs", "publisher": "MTN MoMo Developer", "date": "unknown" },
+    { "n": 7, "title": "Uganda cash withdrawal limits, digital payments", "url": "https://weetracker.com/2026/06/04/uganda-cash-withdrawal-limits-digital-payments/", "publisher": "WeeTracker", "date": "2026-06-04" },
+    { "n": 8, "title": "Mobile money and SACCOs key drivers of financial inclusion (FinScope 2023)", "url": "https://independent.co.ug/mobile-money-and-saccos-are-the-key-drivers-of-financial-inclusion-says-new-survey", "publisher": "The Independent Uganda", "date": "2024" },
+    { "n": 9, "title": "BoU pushes digital payments to unlock youth, SME growth", "url": "https://ugmirror.com/index.php/2026/04/21/bou-pushes-digital-payments-to-unlock-youth-sme-growth/", "publisher": "Uganda Mirror", "date": "2026-04-21" },
+    { "n": 10, "title": "Government moves to introduce inter-switch for cross-network mobile money", "url": "https://allafrica.com/stories/202612150696.html", "publisher": "AllAfrica / Nile Post", "date": "2026-12-14" },
+    { "n": 11, "title": "pawaPay fees", "url": "https://pawapay.io/fees", "publisher": "pawaPay", "date": "undated" },
+    { "n": 12, "title": "Airtel Uganda set to launch Airtel Money Pay", "url": "https://www.dignited.com/47557/airtel-uganda-set-to-launch-airtel-money-pay/", "publisher": "Dignited", "date": "unknown" },
+    { "n": 13, "title": "Airtel Uganda open API", "url": "https://techweez.com/2023/05/10/airtel-uganda-open-api/", "publisher": "Techweez", "date": "2023-05" },
+    { "n": 14, "title": "Yo! Payments fees", "url": "http://paymentsweb.yo.co.ug/pricing/fees/", "publisher": "Yo! Uganda", "date": "undated, 2026 footer" },
+    { "n": 15, "title": "Eversend collect payments in Uganda", "url": "https://eversend.co/business/collect-payments/uganda", "publisher": "Eversend", "date": "undated" },
+    { "n": 16, "title": "Pesapal Uganda online payments", "url": "https://www.pesapal.com/ug/business/online", "publisher": "Pesapal", "date": "undated" },
+    { "n": 17, "title": "National Payment Systems Act 2020 (Act 15)", "url": "https://ulii.org/en/akn/ug/act/2020/15/eng@2020-09-04", "publisher": "ULII / Parliament of Uganda", "date": "2020-09-04" },
+    { "n": 18, "title": "List of licensed PSPs and PSOs as at 15 February 2026", "url": "https://www.bou.or.ug/bouwebsite/bouwebsitecontent/Supervision/Supervised_Institutions/Supervision/financial_institutions/2026/List-of-licensed-PSPs-and-PSOs-as-at-15-February-2026.pdf", "publisher": "Bank of Uganda", "date": "2026-02-15 (seen only in search, not opened)" },
+    { "n": 19, "title": "FAQ Electronic payments", "url": "https://bou.or.ug/bouwebsite/bouwebsitecontent/FinancialInclusion/2025/Frequently-Asked-Questions-Electronic-payments.pdf", "publisher": "Bank of Uganda", "date": "2025" },
+    { "n": 20, "title": "How to reverse Airtel money sent to wrong account", "url": "https://www.pulse.ug/story/how-to-reverse-airtel-money-sent-to-wrong-account-on-airtel-mtn-2024120410112087221", "publisher": "Pulse Uganda", "date": "2024-12-04" },
+    { "n": 21, "title": "New telecom taxes renew debate on financial inclusion", "url": "https://allafrica.com/stories/202607210341.html", "publisher": "AllAfrica / Observer", "date": "2026-07-21" },
+    { "n": 22, "title": "Govt refuses to reduce tax on mobile money", "url": "https://allafrica.com/stories/202604150126.html", "publisher": "AllAfrica", "date": "2026-04-15" },
+    { "n": 23, "title": "Global tax news, Uganda tax amendment Acts", "url": "https://globaltaxnews.ey.com/news/2026-1253", "publisher": "EY", "date": "2026-06-11" }
+  ]
+}

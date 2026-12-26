@@ -807,6 +807,13 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/entities/:entityId/carrier-payments/:settlementId/proven': 'money',
   // The companies that apply from seebuyget.com/partner: anybody applies, every member of staff reads, and whoever may make a company decides.
   'POST sbg/partner-applications': 'none',
+  // 2026-12-26 — how money is paid in each country (country-payment.controller.ts): read by every working role, for they are figures and no person; money staff
+  // correct them; what is decided, an administrator.
+  'GET sbg/country-payments': 'any',
+  'PUT sbg/country-payments/:country': 'admin',
+  'PUT sbg/country-payments/:country/ways/:wayId': 'money',
+  'DELETE sbg/country-payments/:country/ways/:wayId': 'money',
+  'POST sbg/country-payments/:country/ways/:wayId/choice': 'admin',
   'GET sbg/partner-applications': 'any',
   'POST sbg/partner-applications/:reference/decision': 'admin',
   'GET sbg/entities/:entityId/carrier-accounts': 'money',
@@ -817,6 +824,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/partner/me/permit/ask': 'none',
   'GET sbg/partner/me/prices': 'none',
   'PUT sbg/partner/me/prices': 'none',
+  'PUT sbg/partner/me/pay-way': 'none',
   'GET sbg/partner/me/accounts': 'none',
   'POST sbg/partner/me/accounts/:payeeId/paid': 'none',
   'POST sbg/partner/me/payments/:settlementId/again': 'none',

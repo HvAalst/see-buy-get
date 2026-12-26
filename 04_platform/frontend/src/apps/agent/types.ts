@@ -494,6 +494,11 @@ export interface CarrierChoice {
   youEarn: number;
   /** Where a sender pays the carrier straight. Absent: cash here only. */
   payTo?: string;
+  /** 2026-12-26 — its own payment code, drawn on this screen for the sender to scan, and the name the sender's app shows for it. */
+  payCode?: string;
+  payee?: string;
+  /** Where it is paid was changed: cash only until this moment. */
+  payPausedUntil?: string;
   /** What this shop holds of the carrier's cash now, less what the carrier owes it — and the most it may hold. */
   youHold: number;
   cashLimit?: number;
@@ -502,7 +507,7 @@ export interface CarrierChoice {
 }
 
 /** 2026-12-26 — what a counter has to know of a carrier to take money for it. */
-export type CarrierMoney = Pick<CarrierChoice, 'entityId' | 'name' | 'currency' | 'youEarn' | 'payTo' | 'youHold' | 'cashLimit' | 'cashStop'>;
+export type CarrierMoney = Pick<CarrierChoice, 'entityId' | 'name' | 'currency' | 'youEarn' | 'payTo' | 'payCode' | 'payee' | 'payPausedUntil' | 'youHold' | 'cashLimit' | 'cashStop'>;
 
 /** 2026-12-26 — the carrier a sender booked in the Send app, at this counter: its price for the parcel, and whether it takes new ones now. */
 export interface BookedCarrier extends CarrierMoney {

@@ -1777,6 +1777,18 @@
   overflow-wrap: anywhere;
 }
 
+/* 2026-12-27 — the ways to pay (CountryPaymentsScreen.tsx): six columns, two of them words. Narrower words and headings that may break
+   keep the buttons at the end on a screen of 1366 wide. */
+@media (min-width: 1101px) {
+  [data-ways] .ctbl th {
+    white-space: normal;
+  }
+
+  [data-ways] .twr-queue__what {
+    min-width: 17ch;
+  }
+}
+
 /* Nobody has it, and the tag that says it waited too long, on one line with air between them. */
 .twr-who {
   display: inline-flex;

@@ -697,6 +697,9 @@ function noteLine(n: Said): { note: string; noteSaid: Said } {
   return { note: sayEnglish(n), noteSaid: n };
 }
 
+/** 2026-12-26 — a sender can pay this carrier itself at the counter: it gave a number or a payment code, and neither changed since yesterday. */
+const takesStraight = (c: Pick<CarrierChoice, 'payTo' | 'payCode'>): boolean => Boolean(c.payTo || c.payCode);
+
 /** Whether the two shops are near enough for a carrier's near price: as the crow flies (carrier.types CARRIER_NEAR_KM). */
 function nearOf(from: { location?: { lat: number; lng: number } }, to?: { location?: { lat: number; lng: number } }): boolean {
   return Boolean(to?.location && from.location && haversineKm(from.location, to.location) <= CARRIER_NEAR_KM);
@@ -2526,7 +2529,8 @@ export class ParcelService implements OnApplicationBootstrap {
     const paid = input.carrierPaid ?? 'cash';
     const reference = input.carrierReference?.trim();
     if (paid === 'direct') {
-      if (!choice.payTo) throw refused('INVALID_INPUT', said('refuse.parcel.thatCarrierTakesCash', { carrier: choice.name }), { field: 'carrierPaid' });
+      // Taken in with no signal, it was paid already, to what the counter showed then.
+      if (!late && !takesStraight(choice)) throw refused('INVALID_INPUT', said('refuse.parcel.thatCarrierTakesCash', { carrier: choice.name }), { field: 'carrierPaid' });
       if (!reference) throw refused('FIELD_REQUIRED', said('refuse.parcel.giveThePaymentReference', { carrier: choice.name }), { field: 'carrierReference' });
     } else if (!late && choice.cashStop) {
       throw refused('INVALID_STATE', said(choice.cashStop === 'limit' ? 'refuse.parcel.cashLimitReached' : 'refuse.parcel.cashOverdue', { carrier: choice.name, amount: sumOfMoney(choice.youHold, choice.currency) }));
@@ -2564,7 +2568,7 @@ export class ParcelService implements OnApplicationBootstrap {
     if (this.agents.countryOf(dest) !== country) throw refused('FORBIDDEN', said('refuse.sells.withinTheCountryOnly', { country: shown }), { field: 'dest' });
     const near = nearOf(origin, dest);
     const carriers = this.desk!.choicesFor(originAgentDid, country)
-      .map((c) => ({ entityId: c.entityId, name: c.name, price: (near ? c.near : c.far)[size], currency: c.currency, straight: Boolean(c.payTo) }))
+      .map((c) => ({ entityId: c.entityId, name: c.name, price: (near ? c.near : c.far)[size], currency: c.currency, straight: takesStraight(c) }))
       .sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));
     if (!carriers.length) throw refused('FORBIDDEN', said('refuse.sells.nobodySellsYet', { country: shown }), { reason: 'no_carrier' });
     return { country, size, near, carriers };
@@ -2590,7 +2594,7 @@ export class ParcelService implements OnApplicationBootstrap {
 
   private bookedCarrierNow(parcel: Parcel, booked: ParcelCarrierBooked): { name: string; sells: boolean; straight: boolean } {
     const choice = this.bookedChoice(parcel, booked);
-    return { name: booked.name, sells: Boolean(choice), straight: Boolean(choice?.payTo) };
+    return { name: booked.name, sells: Boolean(choice), straight: Boolean(choice && takesStraight(choice)) };
   }
 
   /** What it costs now: the price booked — or, weighed into another size on a scale that counts, the carrier's price for that size. */
@@ -2613,6 +2617,8 @@ export class ParcelService implements OnApplicationBootstrap {
       youEarn: choice?.youEarn ?? 0,
       youHold: choice?.youHold ?? 0,
       ...(choice?.payTo ? { payTo: choice.payTo } : {}),
+      ...(choice?.payCode ? { payCode: choice.payCode, ...(choice.payee ? { payee: choice.payee } : {}) } : {}),
+      ...(choice?.payPausedUntil ? { payPausedUntil: choice.payPausedUntil } : {}),
       ...(choice?.cashLimit ? { cashLimit: choice.cashLimit } : {}),
       ...(choice?.cashStop ? { cashStop: choice.cashStop } : {}),
     };

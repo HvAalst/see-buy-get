@@ -65,6 +65,16 @@ export class PermitStepView {
   @ApiPropertyOptional() note?: string;
 }
 
+/** Its own way to be paid, as its own people and our staff read it: also while a change waits. */
+export class CarrierPayWayView {
+  @ApiPropertyOptional() payTo?: string;
+  @ApiPropertyOptional() code?: string;
+  @ApiPropertyOptional() payee?: string;
+  @ApiPropertyOptional() setAt?: string;
+  @ApiPropertyOptional() setBy?: string;
+  @ApiPropertyOptional() pausedUntil?: string;
+}
+
 /** A carrier's permission, as our staff and its own people read it. */
 export class CarrierPermitView {
   @ApiProperty() entityId: string;
@@ -93,6 +103,8 @@ export class CarrierPermitView {
   /** Put forward by the reader: somebody else confirms it. */
   @ApiPropertyOptional() pendingMine?: boolean;
   @ApiPropertyOptional({ type: [PermitStepView] }) history?: PermitStepView[];
+  /** Where senders pay it directly: staff only, to set beside what a sender says they paid to. */
+  @ApiPropertyOptional({ type: CarrierPayWayView }) payWay?: CarrierPayWayView;
 }
 
 export class PermitTermsDto {
@@ -149,12 +161,41 @@ export interface CarrierPrices {
   far: Record<CarrierSize, number>;
   /** The list before this one: what a parcel taken in with no signal before it changed was sold at. */
   was?: { near: Record<CarrierSize, number>; far: Record<CarrierSize, number> };
-  /** Where a sender pays the carrier directly: its own till or account number, in its own words. Absent: cash at the shop only. */
-  payTo?: string;
   /** The most of its cash one shop may hold before it hands it over. Absent: no limit. */
   cashLimit?: number;
   setAt: string;
   setBy: string;
+}
+
+/**
+ * 2026-12-26 — WHERE A SENDER PAYS THE CARRIER ITSELF (the owner: "this requires a country by country solution"): the number of its own till
+ * or account, in its own words, and its own payment code, drawn again on the shop's screen for the sender to scan. The money goes straight
+ * to the carrier: we never pay, hold or see it, so this works in any country with nobody's contract but the carrier's own.
+ *
+ * Whoever changes this changes who is paid. So a change waits a day before a shop shows it, as a shop's changed payout number does
+ * (payout-number.types.ts), and the whole company is told at once; cash at the shop goes on meanwhile. Going back to what was there
+ * before the change waits for nothing.
+ */
+export const PAY_WAY_PAUSE_MS = 24 * 60 * 60 * 1000;
+
+export interface CarrierPayWay {
+  entityId: string;
+  payTo?: string;
+  code?: string;
+  /** The name the payer's app shows, where the code carries one. */
+  payee?: string;
+  setAt: string;
+  setBy: string;
+  /** Changed, and not shown at a counter before this moment. */
+  pausedUntil?: string;
+  /** What the shops showed last before a change: put back, it waits for nothing. */
+  before?: string;
+}
+
+/** Each only where it changes: the number, the code; empty takes it off. */
+export class CarrierPayWayDto {
+  @IsOptional() @IsString() @MaxLength(120) payTo?: string;
+  @IsOptional() @IsString() @MaxLength(500) code?: string;
 }
 
 export class CarrierPricesView {
@@ -166,7 +207,7 @@ export class CarrierPricesView {
   @ApiProperty({ type: StepPays }) pays: StepPays;
   /** The step pays are its own, not the figures every company starts from. */
   @ApiProperty() paysSet: boolean;
-  @ApiPropertyOptional() payTo?: string;
+  @ApiProperty({ type: CarrierPayWayView }) payWay: CarrierPayWayView;
   @ApiPropertyOptional() cashLimit?: number;
   @ApiPropertyOptional() setAt?: string;
   @ApiPropertyOptional() setBy?: string;
@@ -176,7 +217,6 @@ export class CarrierPricesDto {
   @ValidateNested() @Type(() => SizePrices) near!: SizePrices;
   @ValidateNested() @Type(() => SizePrices) far!: SizePrices;
   @ValidateNested() @Type(() => StepPays) pays!: StepPays;
-  @IsOptional() @IsString() @MaxLength(120) payTo?: string;
   @IsOptional() @IsNumber() @Min(1) @Max(1_000_000_000) cashLimit?: number;
 }
 
@@ -239,6 +279,11 @@ export class CarrierAtIntake {
   @ApiProperty() youEarn: number;
   @ApiProperty() youHold: number;
   @ApiPropertyOptional() payTo?: string;
+  /** Its own payment code, drawn on the shop's screen, and the name the payer's app shows for it. */
+  @ApiPropertyOptional() payCode?: string;
+  @ApiPropertyOptional() payee?: string;
+  /** Where it is paid changed: cash only until this moment. */
+  @ApiPropertyOptional() payPausedUntil?: string;
   @ApiPropertyOptional() cashLimit?: number;
   @ApiPropertyOptional({ enum: ['limit', 'overdue'] }) cashStop?: 'limit' | 'overdue';
 }
@@ -258,6 +303,9 @@ export class CarrierChoice {
   /** What the shop earns for taking it in. */
   @ApiProperty() youEarn: number;
   @ApiPropertyOptional() payTo?: string;
+  @ApiPropertyOptional() payCode?: string;
+  @ApiPropertyOptional() payee?: string;
+  @ApiPropertyOptional() payPausedUntil?: string;
   /** What this shop holds of the carrier's cash now, less what the carrier owes it. */
   @ApiProperty() youHold: number;
   @ApiPropertyOptional() cashLimit?: number;

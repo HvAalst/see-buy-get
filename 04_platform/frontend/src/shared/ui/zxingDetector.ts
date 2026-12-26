@@ -20,8 +20,12 @@ export interface FallbackDetector {
   detect(source: HTMLVideoElement): Promise<Array<{ rawValue: string }>>;
 }
 
-/** The picture is read at most this many pixels on its long side: enough for a label at arm's length, quick on a phone. */
-const LONG_SIDE = 960;
+/**
+ * The picture is read at most this many pixels on its long side: enough for a label at arm's length, quick on a phone.
+ * 2026-12-27 — and when nothing is found, smaller: the reader misses some codes held close to the camera (a square of six dots or more)
+ * and reads the same ones at three to five. The two smaller tries together cost about a third of the first.
+ */
+const LONG_SIDES = [960, 480, 320] as const;
 
 const qr = new QRCodeReader();
 const code128 = new Code128Reader();
@@ -44,6 +48,9 @@ export function decodePicture(source: LuminanceSource): string | null {
   return null;
 }
 
+/** 2026-12-26 — …and what a picture somebody chose says (shared/codePicture.ts). */
+export const readCanvas = (canvas: HTMLCanvasElement): string | null => decodePicture(new HTMLCanvasElementLuminanceSource(canvas));
+
 export function createFallbackDetector(): FallbackDetector {
   const canvas = document.createElement('canvas');
   let busy = false;
@@ -56,14 +63,17 @@ export function createFallbackDetector(): FallbackDetector {
       if (!w || !h) return [];
       busy = true;
       try {
-        const scale = Math.min(1, LONG_SIDE / Math.max(w, h));
-        canvas.width = Math.round(w * scale);
-        canvas.height = Math.round(h * scale);
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        if (!ctx) return [];
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const text = decodePicture(new HTMLCanvasElementLuminanceSource(canvas));
-        return text ? [{ rawValue: text }] : [];
+        for (const side of LONG_SIDES) {
+          const scale = Math.min(1, side / Math.max(w, h));
+          canvas.width = Math.round(w * scale);
+          canvas.height = Math.round(h * scale);
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (!ctx) return [];
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const text = readCanvas(canvas);
+          if (text) return [{ rawValue: text }];
+        }
+        return [];
       } finally {
         busy = false;
       }

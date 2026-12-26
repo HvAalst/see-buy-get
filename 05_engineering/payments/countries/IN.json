@@ -1,0 +1,106 @@
+{
+  "country": "India", "code": "IN", "currency": "INR", "checked": "2026-12-26",
+  "headline": "UPI QR to the carrier's own bank account is the best way: it costs the carrier and the sender INR 0 for a parcel fee of INR 300, because the new 0.4% merchant fee is not in force and would not apply below INR 2,000 anyway. Automatic confirmation needs a gateway such as Razorpay or Cashfree, at about 2% plus 18% GST or 0.99% on a QR.",
+  "answers": [
+    { "id": "how_people_pay", "short": "UPI (bank-account QR and apps) dominates small shop payments; cards and cash are minor for small amounts.",
+      "facts": [
+        { "said": "UPI handled 24.72 billion transactions worth INR 31.13 lakh crore in November 2026, about 824 million a day (NPCI data released 2026-12-01).", "kind": "press", "source": 1 },
+        { "said": "Average UPI ticket in November 2026 was roughly INR 1,259 (value divided by volume, computed from the press figures).", "kind": "other", "source": 1 },
+        { "said": "Leading UPI apps are PhonePe, Google Pay and Paytm; Navi reportedly held 5.50% volume share in November 2026.", "kind": "press", "source": 2 }
+      ],
+      "notFound": "Official cash versus card versus UPI split at small shops was not found." },
+    { "id": "national_qr", "short": "UPI QR run by NPCI is the national code; static codes work, and amount and reference can be added through the UPI link format.",
+      "facts": [
+        { "said": "UPI is run by NPCI. A merchant gets a UPI QR from a bank, a payment app or a gateway, linked to a bank account.", "kind": "other", "source": 3 },
+        { "said": "The NPCI UPI linking specification (copy v1.6, Nov 2017) defines upi://pay with pa (payee address) and pn (payee name) mandatory, am (amount), tn (note) and tr (reference, up to 35 characters) optional; INR is the currency.", "kind": "official", "source": 4 },
+        { "said": "NPCI circular 18 (2017) says for a static QR the amount may be typed by the customer and tr is not filled in by the app.", "kind": "official", "source": 5 },
+        { "said": "Bharat QR also exists for card payments on QR; Razorpay lists card payments on Bharat QR at 2.0%.", "kind": "other", "source": 6 }
+      ],
+      "notFound": "Current NPCI text of the linking specification (only 2017 copies found) and the exact signed-QR signing format. Whether the UPI QR follows the EMVCo merchant-presented standard was not confirmed on an official page." },
+    { "id": "cost_to_receive", "short": "Direct UPI to a bank account is zero for small merchants and for payments up to INR 2,000; the 0.4% fee above INR 2,000 is announced but deferred.",
+      "facts": [
+        { "said": "NPCI framework announced 2026-09-15: 0.4% merchant fee on eligible UPI person-to-merchant payments above INR 2,000, capped at INR 300 for INR 75,000 and above; payments up to INR 2,000 stay at zero.", "kind": "press", "source": 7 },
+        { "said": "Small merchants receiving up to INR 1 lakh a month by UPI QR into a bank account stay at zero fee under NPCI's P2PM scheme; the bank or acquirer must classify them; above INR 1 lakh a month for three months they can move to standard pricing.", "kind": "press", "source": 8 },
+        { "said": "NOT in force now: the start of 2026-10-15 was deferred on 2026-10-13 to after Diwali. A Rajya Sabha reply reported around 2026-12-22 says implementation is deferred and no new date is notified.", "kind": "press", "source": 9 },
+        { "said": "One blog (Stashfin) claims it started 2026-10-15; this conflicts with NPCI's deferral and the later government statement, and is not relied on.", "kind": "other", "source": 10 },
+        { "said": "Payer is not charged for UPI payments to merchants; person-to-person stays free.", "kind": "press", "source": 8 }
+      ],
+      "notFound": "No NPCI circular itself was opened (NPCI pages not fetched); the deferral rests on press. No new start date found." },
+    { "id": "automatic_confirmation", "short": "Razorpay and Cashfree give webhooks and split payments to many sub-merchants; India only, no multi-country cover for this use.",
+      "facts": [
+        { "said": "Razorpay pricing page (read 2026-12-26): UPI 2% platform fee plus 18% GST on the fee; UPI QR standard 0.99%; Route (split to linked accounts) 0.25% plus platform fee; setup and annual fee INR 0.", "kind": "official", "source": 6 },
+        { "said": "Razorpay Route supports linked accounts (sub-merchants) with webhook events such as product.route.activated and transfer.processed; the Onboarding API has a test mode with hosted test KYC pages.", "kind": "official", "source": 11 },
+        { "said": "Razorpay docs disagree on whether test-mode linked accounts can go live: onboarding API says never, the Route FAQ says yes.", "kind": "official", "source": 11 },
+        { "said": "Cashfree states 0% fee on UPI for merchants on its gateway and a promotional 0% platform fee for new merchants signed from 2026-07-21 up to INR 20,00,000 total; end of offer differs between sources (up to 2027-03-31 in one).", "kind": "press", "source": 12 },
+        { "said": "Cashfree Easy Split is advertised at 0.2% / 0.25% introductory; what each figure covers was not clear.", "kind": "other", "source": 12 }
+      ],
+      "notFound": "PhonePe Business and Paytm webhook and fee pages were not opened. Cashfree's own pricing page returned 403. Bank-direct UPI collection API fees not found." },
+    { "id": "who_can_open", "short": "A local business with PAN and an Indian bank account can get a UPI QR; a foreign company would need an Indian entity.",
+      "facts": [
+        { "said": "RBI payment aggregator directions require merchant KYC; simplified onboarding with PAN and an identity document of the proprietor applies to merchants with turnover up to INR 40 lakh a year (para 13(b), directions of 2025-09-15).", "kind": "official", "source": 13 },
+        { "said": "A non-bank payment aggregator must be a company incorporated in India under the Companies Act 2013 (para 5(c)).", "kind": "official", "source": 13 }
+      ],
+      "notFound": "Whether a foreign company can open a gateway account directly was not found; gateway pages were not read for this." },
+    { "id": "licence", "short": "Showing a carrier's own UPI code without touching money looks outside the RBI aggregator rules; collecting and paying out for others needs RBI authorisation.",
+      "facts": [
+        { "said": "RBI (Regulation of Payment Aggregators) Directions 2025, para 4(i): a payment aggregator aggregates customer payments for merchants and then settles the collected funds to them.", "kind": "official", "source": 13 },
+        { "said": "Para 4(j) and 10(g): a payment gateway that only routes payments without handling funds is outside the directions, with technology recommendations only.", "kind": "official", "source": 13 },
+        { "said": "Non-bank aggregators need RBI authorisation, an Indian company, net worth INR 15 crore at application rising to INR 25 crore by the end of the third financial year, an escrow account with a scheduled bank, and FIU-IND registration (paras 5, 6, 13, 16).", "kind": "official", "source": 13 },
+        { "said": "The directions are issued under the Payment and Settlement Systems Act 2007; the RBI is the regulator.", "kind": "official", "source": 13 }
+      ],
+      "notFound": "The text of section 7 of the Payment and Settlement Systems Act 2007 was not opened; no ruling on a platform that only displays a code was found." },
+    { "id": "paying_out", "short": "Payouts to shops and drivers go by UPI or bank transfer through payout products; per-payment limits were not confirmed.",
+      "facts": [
+        { "said": "RazorpayX Payouts plans cost INR 2,476 to INR 34,688 per quarter plus GST; Instant Refund costs INR 7.99, 11.99 or 14.99 per refund by size.", "kind": "official", "source": 6 }
+      ],
+      "notFound": "Per-payout fee for UPI or IMPS, per-payment and per-day limits, and Cashfree payout pricing were not found." },
+    { "id": "giving_back", "short": "The aggregator refunds through the gateway; a plain UPI payment to the carrier's account is returned by the carrier.",
+      "facts": [
+        { "said": "Razorpay charges no refund processing fee; instant refunds cost INR 7.99 up to INR 1,000 (INR 11.99 up to INR 25,000, INR 14.99 above).", "kind": "official", "source": 6 },
+        { "said": "RBI directions para 8(a) require aggregators to set refund timelines and follow RBI turnaround-time rules for failed transactions.", "kind": "official", "source": 13 }
+      ],
+      "notFound": "UPI dispute and chargeback rules and refund times for direct bank UPI were not found." },
+    { "id": "tax_on_payments", "short": "GST 18% on gateway fees; TDS 0.1% for e-commerce operators paying participants, with an INR 5 lakh exemption for individuals.",
+      "facts": [
+        { "said": "Razorpay applies 18% GST on its fee, not on the payment amount (pricing page, read 2026-12-26).", "kind": "official", "source": 6 },
+        { "said": "Section 194O: an e-commerce operator deducts TDS at 0.1% of gross sales paid to a resident participant (since 2024-10-01); no deduction for an individual or HUF with sales up to INR 5 lakh who gave PAN or Aadhaar; 5% if no PAN or Aadhaar.", "kind": "official", "source": 14 },
+        { "said": "An income tax reform note says the rule moves to section 393(1) of the new Act from 2026-04-01; not verified further.", "kind": "official", "source": 14 }
+      ],
+      "notFound": "Whether a matching platform counts as an e-commerce operator under 194O was not found." },
+    { "id": "watch_out", "short": "The 0.4% UPI fee may start at any time; the aggregator rules apply from 2026-01-01; Razorpay offers a test mode.",
+      "facts": [
+        { "said": "UPI 0.4% fee: deferred, no fresh date notified as of 2026-12-22; a report says it could slip past the 2027 state elections.", "kind": "press", "source": 9 },
+        { "said": "RBI payment aggregator directions of 2025-09-15: non-banks had to apply by 2025-12-31; later onboarded merchants follow the new KYC from 2026-01-01.", "kind": "official", "source": 13 },
+        { "said": "Razorpay and its onboarding API have an open test mode; hosted test KYC pages are provided.", "kind": "official", "source": 11 }
+      ],
+      "notFound": "Currency rules for taking INR out of India (FEMA) were not researched. Whether a Cashfree sandbox is open to anybody was not checked." }
+  ],
+  "feeExample": { "amount": 300, "currency": "INR", "payeePays": 0, "payerPays": 0, "how": "UPI QR into the carrier's own bank account: INR 0 under zero fee up to INR 2,000 and the P2PM small-merchant scheme. Via Razorpay QR it would be 0.99% = INR 2.97 plus 18% GST on the fee (about INR 3.50). Via Razorpay UPI at 2% = INR 6 plus INR 1.08 GST = INR 7.08." },
+  "step1": { "works": true, "how": "The carrier prints its own static UPI QR, or a link upi://pay?pa=<carrier UPI id>&pn=<name>&am=300&tn=<note> (tr optional), and the sender pays from any UPI app straight to the carrier's bank account. Free for both. Confirmation is by the counter staff seeing the carrier's bank or app notice; no provider contract of ours." },
+  "step2": { "candidates": [
+    { "name": "Razorpay (Route)", "why": "Webhooks, split to linked accounts, open test mode, onboarding API.", "fee": "UPI 2% + 18% GST; QR 0.99%; Route 0.25% + platform fee", "multiCountry": false },
+    { "name": "Cashfree (Easy Split)", "why": "Webhooks and split to vendors; 0% on UPI and promotions.", "fee": "UPI 0% (stated); Easy Split 0.2% / 0.25% introductory; GST on fees", "multiCountry": false },
+    { "name": "PhonePe Business / Paytm", "why": "Big UPI apps with merchant APIs; not researched.", "fee": "not found", "multiCountry": false }
+  ], "recommended": "Cashfree or Razorpay with split to the carrier's own account; the choice needs a price check with both, since Razorpay's published UPI fee is 2% and Cashfree states 0%." },
+  "lawyer": [
+    "Does a platform that only shows a carrier's own UPI code and never touches funds fall outside the Payment and Settlement Systems Act 2007 and the RBI Payment Aggregator Directions 2025?",
+    "If a gateway splits and settles money to carriers, who must hold the RBI payment aggregator authorisation and escrow, and can a foreign platform be the sub-merchant platform?",
+    "Is a matching platform an e-commerce operator liable to deduct TDS under section 194O (now section 393(1)) on money paid to carriers?"
+  ],
+  "sources": [
+    { "n": 1, "title": "UPI Transactions Fall 2.9% MoM To 24.72 Bn In November", "url": "https://inc42.com/buzz/upi-transactions-fall-2-9-mom-to-24-72-bn-in-november/", "publisher": "Inc42", "date": "2026-12-01" },
+    { "n": 2, "title": "Navi Gains UPI Market Share In November, Google Pay And Paytm Slip", "url": "https://inc42.com/buzz/navi-gains-upi-market-share-in-november-google-pay-and-paytm-slip/", "publisher": "Inc42", "date": "2026-12" },
+    { "n": 3, "title": "Razorpay UPI QR docs", "url": "https://razorpay.com/docs/payments/payment-gateway/s2s-integration/payment-methods/upi/qr.md", "publisher": "Razorpay", "date": "unknown" },
+    { "n": 4, "title": "UPI Linking Specification v1.6 (mirror)", "url": "https://www.labnol.org/files/linking.pdf", "publisher": "NPCI (copy on labnol.org)", "date": "2017-11" },
+    { "n": 5, "title": "NPCI Circular 18: bank compliances to enable UPI merchant ecosystem", "url": "https://www.npci.org.in/PDF/npci/upi/circular/2017/Circular18_BankCompliances_to_enbaleUPIMerchantecosystem_0.pdf", "publisher": "NPCI", "date": "2017" },
+    { "n": 6, "title": "Razorpay pricing", "url": "https://razorpay.com/pricing", "publisher": "Razorpay", "date": "read 2026-12-26" },
+    { "n": 7, "title": "NPCI sets 0.4% MDR on UPI above Rs 2,000, caps fee at Rs 300", "url": "https://entrackr.com/news/npci-sets-04-mdr-on-upi-above-rs-2000-caps-fee-at-rs-300-for-rs-75000-and-higher-transactions-12536682", "publisher": "Entrackr", "date": "2026-09-15" },
+    { "n": 8, "title": "What Is UPI MDR? (Cashfree)", "url": "https://www.cashfree.com/blog/upi-charges-new-mdr-rules/", "publisher": "Cashfree", "date": "2026-09/10" },
+    { "n": 9, "title": "UPI MDR rollout deferred, no fresh implementation date announced", "url": "https://www.storyboard18.com/digital/upi-mdr-rollout-deferred-no-fresh-implementation-date-announced-117394.htm", "publisher": "Storyboard18", "date": "2026-12" },
+    { "n": 10, "title": "UPI Charges from 15 Oct 2026", "url": "https://www.stashfin.com/blogs/new-upi-mdr-charges-everything-should-know", "publisher": "Stashfin", "date": "2026-10" },
+    { "n": 11, "title": "Razorpay Route and Onboarding API test integration", "url": "https://razorpay.com/docs/partners/aggregators/onboarding-api/test-integration.md", "publisher": "Razorpay", "date": "unknown" },
+    { "n": 12, "title": "Cashfree payment gateway charges", "url": "https://www.cashfree.com/payment-gateway-charges/", "publisher": "Cashfree", "date": "unknown" },
+    { "n": 13, "title": "RBI Master Directions: Regulation of Payment Aggregators 2025", "url": "https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?Id=12896", "publisher": "Reserve Bank of India", "date": "2025-09-15, updated 2026-11-11" },
+    { "n": 14, "title": "Section 194O", "url": "https://www.incometaxindia.gov.in/w/section-194-o", "publisher": "Income Tax Department", "date": "unknown" }
+  ]
+}

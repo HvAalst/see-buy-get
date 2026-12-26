@@ -1,0 +1,580 @@
+{
+ "country": "Tanzania",
+ "code": "TZ",
+ "currency": "TZS",
+ "checked": "2026-12-26",
+ "headline": "A carrier can print its own TANQR code or Lipa Namba from its mobile-money or bank merchant account today and be paid at the counter. Direct operator merchant accounts were free to the merchant in 2022 data, but the current rate card was not found. An aggregator such as ClickPesa charges the merchant 2% on TANQR.",
+ "answers": [
+  {
+   "id": "how_people_pay",
+   "short": "Mobile money dominates small payments. Merchants take it by Lipa Namba (till number) or QR. Cash and cards are minor.",
+   "facts": [
+    {
+     "said": "Active mobile-money subscriptions were 63.21 million in 2024, reported August 2026 from the Bank of Tanzania annual report.",
+     "kind": "press",
+     "source": 17
+    },
+    {
+     "said": "In 2025 person-to-business mobile payments were 2.30 billion transactions worth TZS 37.52 trillion. Merchants accepting digital payments rose from 1.33 million to 2.79 million.",
+     "kind": "press",
+     "source": 17
+    },
+    {
+     "said": "Average mobile payment stayed near TZS 31,000 in 2025.",
+     "kind": "press",
+     "source": 17
+    },
+    {
+     "said": "In 2022 about 13 percent of adults had a debit or credit card, so cards are marginal.",
+     "kind": "official",
+     "source": 6
+    },
+    {
+     "said": "The main wallets are Vodacom M-Pesa (Lipa kwa M-Pesa), Mixx by Yas (Lipa Kwa Simu, formerly Tigo Pesa), Airtel Money and HaloPesa. Banks such as CRDB (Lipa Hapa) and NMB also issue merchant numbers.",
+     "kind": "official",
+     "source": 6
+    },
+    {
+     "said": "The four wallets and banks interoperate: a payer on any network can pay any merchant number through TIPS.",
+     "kind": "official",
+     "source": 3
+    }
+   ],
+   "notFound": "Current market share per wallet was not found as a number. The IFC PDF was read for merchant data only."
+  },
+  {
+   "id": "national_qr",
+   "short": "Yes. TANQR, issued by the Bank of Tanzania, is EMVCo merchant-presented, with a static and a dynamic mode. The merchant number is called Lipa Namba.",
+   "facts": [
+    {
+     "said": "The Bank of Tanzania issued the TANQR Code Standard 2022 by circular of 12 August 2022, effective 1 September 2022, under section 56(3) of the National Payment Systems Act 2015.",
+     "kind": "official",
+     "source": 1
+    },
+    {
+     "said": "The standard is based on the EMVCo QR Code Specification for Payment Systems, Merchant-Presented Mode.",
+     "kind": "official",
+     "source": 2
+    },
+    {
+     "said": "Point of Initiation value 11 means a static code and 12 means a dynamic code, so a fixed printed code is allowed.",
+     "kind": "official",
+     "source": 2
+    },
+    {
+     "said": "The standard has fields for transaction amount, bill number (up to 25 characters) and purpose of transaction. On a static code the app asks the payer for the amount.",
+     "kind": "official",
+     "source": 2
+    },
+    {
+     "said": "Existing merchant QR codes had one year to migrate. New codes had to conform six months after 1 September 2022.",
+     "kind": "official",
+     "source": 1
+    },
+    {
+     "said": "The payer journey is: choose Pay TANQR, scan the code or type the Lipa Namba, enter the amount, confirm. The confirmation screen shows the amount, the merchant name from a lookup, and the payer's fees. It runs over TIPS.",
+     "kind": "official",
+     "source": 3
+    },
+    {
+     "said": "A small business gets a code by registering a merchant account with a wallet operator, a bank or a licensed aggregator, which then issues a Lipa Namba and a QR code. IFC says registration has no fee and needs a business licence and KYC.",
+     "kind": "official",
+     "source": 6
+    }
+   ],
+   "notFound": "The exact TANQR-TIPS message guide and the rule for a fixed code that also carries a per-order reference at scan time were not found. Static codes cannot carry a per-parcel amount; use a dynamic code for that. ClickPesa says amount-specific QR flows are handled case by case on request."
+  },
+  {
+   "id": "cost_to_receive",
+   "short": "Direct operator merchant accounts charged the merchant nothing in 2022 data. ClickPesa charges the merchant 2% on TANQR. Payer fee not confirmed.",
+   "facts": [
+    {
+     "said": "IFC (2024 report, 2022 tariffs): merchants do not pay to accept a payment on a dedicated merchant platform. They pay a withdrawal or settlement fee when moving money out, with one free withdrawal a day. Customers pay a fee of 0 to 2 percent.",
+     "kind": "official",
+     "source": 6
+    },
+    {
+     "said": "ClickPesa pricing page, read 2026-12-26: TanQR / Lipa Namba collection 2 percent, charged to the merchant.",
+     "kind": "official",
+     "source": 7
+    },
+    {
+     "said": "ClickPesa: M-Pesa and Airtel Money BillPay 1 percent, HaloPesa 2 percent, Mixx by Yas 2.5 percent, all charged to the organisation. CRDB BillPay 1 percent. Cards 4.85 percent, charged to the customer.",
+     "kind": "official",
+     "source": 7
+    },
+    {
+     "said": "ClickPesa one-off setup: TanQR channel activation TZS 250,000, KYC search TZS 25,000.",
+     "kind": "official",
+     "source": 7
+    },
+    {
+     "said": "pawaPay: Mixx by Yas collection 1 percent pawaPay fee plus a customer-paid operator tier; Airtel collection 2.18 percent (1.18 percent operator plus 1 percent pawaPay). Enterprise plan only.",
+     "kind": "official",
+     "source": 12
+    },
+    {
+     "said": "The Bank of Tanzania Fees and Charges Guidelines 2024 allow fees on merchant payments (QR, merchant ID, card) but set no percentage cap. Fees must be disclosed before the payer confirms.",
+     "kind": "official",
+     "source": 4
+    },
+    {
+     "said": "A 2026 blog guesses merchant rates of 1 to 2 percent for operators. It gives no source, so it is not used for the example.",
+     "kind": "other",
+     "source": 25
+    }
+   ],
+   "notFound": "Vodacom, Mixx by Yas and Airtel current merchant rate cards and the payer fee for paying a Lipa Namba were not found. The Vodacom tariff page returned no content. The Yas tariff page lists only send and cash-out."
+  },
+  {
+   "id": "automatic_confirmation",
+   "short": "ClickPesa, AzamPay, Selcom and pawaPay give APIs. ClickPesa has webhooks and TanQR. ClickPesa has no sandbox. Multi-country: pawaPay only.",
+   "facts": [
+    {
+     "said": "ClickPesa: Merchant Dashboard shows successful TanQR payments and can send webhook notifications to an HTTPS URL. Collection by USSD push, BillPay, TanQR, cards. Payout APIs to wallets, banks and Lipa Namba.",
+     "kind": "official",
+     "source": 9
+    },
+    {
+     "said": "ClickPesa is licensed by the Bank of Tanzania for Mainland Tanzania and Zanzibar. Its pages list no other countries.",
+     "kind": "official",
+     "source": 7
+    },
+    {
+     "said": "pawaPay lists 22 countries including Tanzania, with Mixx by Yas, Airtel and Halotel on its fee page. Tanzania is Enterprise plan only, contact sales.",
+     "kind": "official",
+     "source": 12
+    },
+    {
+     "said": "AzamPay offers a payment gateway API and payment links. Third-party SDKs say it calls a callback URL when the payer approves. It has a sandbox host. No fee list was found.",
+     "kind": "other",
+     "source": 23
+    },
+    {
+     "said": "Selcom Lipa accepts QR, Lipa Namba, USSD, cards and payment links, settles T+1 to a bank or wallet, and sends real-time notifications. No fee list or developer docs were found.",
+     "kind": "official",
+     "source": 15
+    },
+    {
+     "said": "Connect or sub-merchant model: ClickPesa onboards each business with its own KYC and its own merchant account. A platform-level split or connect feature was not found for any provider.",
+     "kind": "other",
+     "source": 10
+    }
+   ],
+   "notFound": "ClickPesa webhook payload docs were not opened. AzamPay official docs and pricing page returned no content. Selcom API fees were not found. Operator-direct APIs (Vodacom M-Pesa open API, Yas, Airtel) were not checked."
+  },
+  {
+   "id": "who_can_open",
+   "short": "Tanzanian registered business with a TIN, business licence and BRELA documents. A foreign company with no local entity was not found as allowed.",
+   "facts": [
+    {
+     "said": "Mixx by Yas Lipa Kwa Simu terms ask for a registered Yas phone number, business licence, TIN certificate, and a BRELA or MEMART extract or equivalent for companies. A representative needs a letter of introduction.",
+     "kind": "official",
+     "source": 13
+    },
+    {
+     "said": "ClickPesa KYC needs a BRELA search result, certificate of registration, TIN certificate, business licence, memorandum and articles, a signed service agreement, and ID of each beneficial owner. It says it serves registered businesses in Tanzania.",
+     "kind": "official",
+     "source": 10
+    },
+    {
+     "said": "IFC: a business account needs a business licence and KYC, with no registration fee.",
+     "kind": "official",
+     "source": 6
+    },
+    {
+     "said": "ClickPesa pays out to a bank account; the Zatra guide says to settle to a company account in the business's name.",
+     "kind": "other",
+     "source": 21
+    }
+   ],
+   "notFound": "No page says a foreign company can open a merchant account without a Tanzanian entity. This was not found, not ruled out."
+  },
+  {
+   "id": "licence",
+   "short": "The Act bars running a payment system without a Bank of Tanzania licence. Whether showing a carrier's own code needs one is for a lawyer.",
+   "facts": [
+    {
+     "said": "National Payment Systems Act 2015, section 5: a person shall not operate a payment system without a payment system licence issued by the Bank of Tanzania.",
+     "kind": "official",
+     "source": 16
+    },
+    {
+     "said": "The Act defines a payment system provider as a body corporate that provides electronic payment service licensed under the Act.",
+     "kind": "official",
+     "source": 16
+    },
+    {
+     "said": "A BoT notice summary says providers must apply in writing for approval before partnering with others to operate payment systems, and a licence is valid five years (section 7(6)). Not read in the primary text.",
+     "kind": "other",
+     "source": 26
+    },
+    {
+     "said": "Aggregators such as ClickPesa, Selcom and Pesapal state that they hold Bank of Tanzania licences, which shows collecting for others is treated as licensed activity.",
+     "kind": "official",
+     "source": 7
+    }
+   ],
+   "notFound": "No text was found on showing a carrier's own code without handling funds. The Payment Systems Licensing and Approval Regulations 2015 and the Electronic Money Regulations 2015 were not read."
+  },
+  {
+   "id": "paying_out",
+   "short": "Payouts go to wallets and banks through aggregators for a small tiered fee. ClickPesa publishes its tiers; limit per payment up to TZS 5,000,000.",
+   "facts": [
+    {
+     "said": "ClickPesa mobile-money payouts to M-Pesa, Airtel, Mixx by Yas and HaloPesa: tiered fee from TZS 52 (amounts 100 to 999) to TZS 9,890 (3,000,001 to 5,000,000).",
+     "kind": "official",
+     "source": 7
+    },
+    {
+     "said": "ClickPesa Lipa Namba payouts use the same tiers. Bank EFT payout TZS 2,360 flat up to TZS 20 million. Bank TISS payout TZS 11,800 flat up to TZS 1 billion. Payer of the payout may pay the fee on top or deduct it.",
+     "kind": "official",
+     "source": 7
+    },
+    {
+     "said": "pawaPay Mixx by Yas payout: TZS 40 plus 1 percent under TZS 2,000, up to TZS 200 plus 1 percent over TZS 20,000. Airtel payout TZS 200 plus 1 percent.",
+     "kind": "official",
+     "source": 12
+    },
+    {
+     "said": "Bank of Tanzania TIPS cap, effective 2025-07-01: wallet to bank or bank to wallet TZS 1,000 for amounts 10,000 to 29,999, TZS 2,500 for 50,000 to 99,999, TZS 5,000 above 500,000. Charges include all taxes.",
+     "kind": "official",
+     "source": 5
+    },
+    {
+     "said": "Before KYC, ClickPesa limits all activity to a total of TZS 100,000.",
+     "kind": "official",
+     "source": 10
+    }
+   ],
+   "notFound": "Daily limits per wallet account were not found from an official page. A third party lists transaction limits of TZS 2,500 to 5,000,000 per payment for operators."
+  },
+  {
+   "id": "giving_back",
+   "short": "No merchant refund rule found. Wrong or failed payments go through the provider's complaint process, 14 days.",
+   "facts": [
+    {
+     "said": "Bank of Tanzania consumer page: a consumer must first complain to the provider, which has 14 days to resolve it. Guidelines for Handling Financial Consumer Complaints 2025 apply.",
+     "kind": "official",
+     "source": 26
+    },
+    {
+     "said": "A 2025 financial consumer survey found 18 percent of payment users had sent money to a wrong number and 71 percent of them could not recover it.",
+     "kind": "other",
+     "source": 27
+    },
+    {
+     "said": "A 2026 opinion piece says a reversal request to an operator can be sent only once.",
+     "kind": "press",
+     "source": 27
+    }
+   ],
+   "notFound": "The operator rules on merchant-initiated refunds, their time limit and cost were not found. ClickPesa docs do not mention refunds. Assume the carrier pays a refund back by a normal payout."
+  },
+  {
+   "id": "tax_on_payments",
+   "short": "Withdrawals carry a levy. Fees carry 10% excise and 18% VAT per secondary sources. No new levy on transfers in 2026.",
+   "facts": [
+    {
+     "said": "Mixx by Yas tariff table: cash-out of TZS 10,000 costs TZS 1,450 plus levy TZS 102, total TZS 1,552. Date of table not stated.",
+     "kind": "official",
+     "source": 14
+    },
+    {
+     "said": "A commentary says the 2021 transfer levy was removed from transfers in July 2023 and the levy on electronic withdrawals remains.",
+     "kind": "other",
+     "source": 19
+    },
+    {
+     "said": "The same commentary found no new domestic mobile-money levy and no change to the 10 percent excise on money transfer and payment fees in the Finance Act 2026.",
+     "kind": "other",
+     "source": 19
+    },
+    {
+     "said": "One law-firm note says transfers to a merchant or business are arguably outside the levy, since they are not users under the 2022 regulations. This is an argument, not a ruling.",
+     "kind": "other",
+     "source": 20
+    },
+    {
+     "said": "The Bank of Tanzania TIPS bank-wallet caps include all applicable taxes, from 2025-07-01.",
+     "kind": "official",
+     "source": 5
+    },
+    {
+     "said": "Excise duty of 10 percent on money-transfer and payment services applies to non-resident providers from 2026-07-01 (Finance Act 2026, GN 158E).",
+     "kind": "press",
+     "source": 24
+    }
+   ],
+   "notFound": "The current levy rate table and the primary text on 10 percent excise and 18 percent VAT on resident operators' fees were not opened."
+  },
+  {
+   "id": "watch_out",
+   "short": "Electronic payment became mandatory for many sales from 1 July 2026, with a transition to end December 2026. Shilling-only rule. ClickPesa has no sandbox.",
+   "facts": [
+    {
+     "said": "Electronic Transactions (Mandatory Electronic Payments for Specified Transactions) Order 2026, GN 158C, effective 2026-07-01, six-month transition to December 2026. It covers transport, shops in malls, fuel, food and accommodation, school fees and large property sales. No amount threshold is stated.",
+     "kind": "press",
+     "source": 18
+    },
+    {
+     "said": "Bank of Tanzania circular of 2025-04-30 capped TIPS wallet-bank charges from 2025-07-01.",
+     "kind": "official",
+     "source": 5
+    },
+    {
+     "said": "Foreign Exchange regulations (GN 198 of 2025, 2025-03-28) require the shilling for payments between residents. Amendments were published in July and November 2026.",
+     "kind": "press",
+     "source": 22
+    },
+    {
+     "said": "Mobile-payment value grew 28.3 percent in 2025 and merchants enabled doubled, so rules and tariffs are moving.",
+     "kind": "press",
+     "source": 17
+    },
+    {
+     "said": "Sandbox: ClickPesa has none; all calls are live. AzamPay has a sandbox host reported by third parties. pawaPay and Selcom sandboxes were not found.",
+     "kind": "official",
+     "source": 11
+    }
+   ],
+   "notFound": "Rules on moving funds out of Tanzania were only read as a summary. Announcements for 2027 beyond the end of the transition were not found."
+  }
+ ],
+ "feeExample": {
+  "amount": 15000,
+  "currency": "TZS",
+  "payeePays": 0,
+  "payerPays": null,
+  "how": "Direct operator Lipa Namba: merchant pays nothing to receive (IFC, 2022 tariffs, not re-checked). Payer fee unknown (IFC says 0 to 2 percent). Through ClickPesa TanQR the merchant would pay 2 percent = TZS 300 (pricing page, 2026-12-26)."
+ },
+ "step1": {
+  "works": true,
+  "how": "The carrier registers its own merchant account with a wallet or bank and gets a Lipa Namba and a printed TANQR code. The sender scans it with any wallet or bank app, enters the amount and pays into the carrier's account over TIPS. The carrier sees the credit in its dashboard or SMS. No provider contract of ours is needed."
+ },
+ "step2": {
+  "candidates": [
+   {
+    "name": "ClickPesa",
+    "why": "Bank of Tanzania licensed, TanQR plus wallets, webhooks, payouts. Needs a Tanzanian registered business per carrier and has no sandbox.",
+    "fee": "TanQR 2% to merchant; M-Pesa and Airtel BillPay 1%; payout TZS 52 to 9,890 tiers; activation TZS 250,000",
+    "multiCountry": false
+   },
+   {
+    "name": "Selcom",
+    "why": "Lipa QR, Lipa Namba and links with notifications and T+1 settlement. Fees and API docs not found.",
+    "fee": "not found",
+    "multiCountry": false
+   },
+   {
+    "name": "AzamPay",
+    "why": "Gateway API with callbacks and sandbox per third parties. Fees not found.",
+    "fee": "not found",
+    "multiCountry": false
+   },
+   {
+    "name": "pawaPay",
+    "why": "Covers 22 African countries including Tanzania. Wallet collections and payouts only, no TanQR seen. Enterprise plan, contact sales.",
+    "fee": "Mixx 1%; Airtel 2.18%; payouts 1% plus a small fixed fee",
+    "multiCountry": true
+   }
+  ],
+  "recommended": "ClickPesa for Tanzania, because it is the only one with published TanQR pricing and webhooks. pawaPay is the multi-country choice for wallet payments."
+ },
+ "lawyer": [
+  "Does section 5 of the National Payment Systems Act 2015 treat a platform that only shows a carrier's own TANQR code and never touches funds as operating a payment system?",
+  "If the platform collects for carriers and pays them out, which licence under the National Payment Systems Act 2015 and its 2015 regulations applies, and can a foreign company hold it?",
+  "Does the Electronic Transactions (Mandatory Electronic Payments) Order 2026, GN 158C, put any duty on a platform that takes parcel payments, and are fees subject to excise and VAT?"
+ ],
+ "sources": [
+  {
+   "n": 1,
+   "title": "Circular on the Establishment of TANQR Code Standard 2022",
+   "url": "https://www.bot.go.tz/Publications/Acts, Regulations, Circulars, Guidelines/Circulars/en/2022081908435357.pdf",
+   "publisher": "Bank of Tanzania",
+   "date": "2022-08-12"
+  },
+  {
+   "n": 2,
+   "title": "Tanzania Quick Response Code Standard (TANQR Code Standard 2022)",
+   "url": "https://www.bot.go.tz/Publications/Acts, Regulations, Circulars, Guidelines/Guidelines/en/2022081908570183.pdf",
+   "publisher": "Bank of Tanzania",
+   "date": "2022-08-12"
+  },
+  {
+   "n": 3,
+   "title": "Customer Experience Guideline for Merchant Payments v1.0",
+   "url": "https://www.bot.go.tz/Publications/Acts, Regulations, Circulars, Guidelines/Guidelines/sw/2023062016582894.pdf",
+   "publisher": "Bank of Tanzania",
+   "date": "2023-05"
+  },
+  {
+   "n": 4,
+   "title": "Guidelines on Fees and Charges for Non-Bank Payment Systems Providers, 2024",
+   "url": "https://www.bot.go.tz/Publications/Acts, Regulations, Circulars, Guidelines/Guidelines/sw/2024071716384281.pdf",
+   "publisher": "Bank of Tanzania",
+   "date": "2024"
+  },
+  {
+   "n": 5,
+   "title": "Circular on TIPS charges for bank to e-wallet and e-wallet to bank transfers",
+   "url": "https://www.bot.go.tz/Publications/Acts, Regulations, Circulars, Guidelines/Circulars/en/2025111916152484.pdf",
+   "publisher": "Bank of Tanzania",
+   "date": "2025-04-30, effective 2025-07-01"
+  },
+  {
+   "n": 6,
+   "title": "Evolution of the mobile money payment market in Tanzania",
+   "url": "https://www.ifc.org/content/dam/ifc/doc/2024/evolution-of-the-mobile-money-payment-market-in-tanzania.pdf",
+   "publisher": "IFC",
+   "date": "2024 (tariffs of 2022)"
+  },
+  {
+   "n": 7,
+   "title": "ClickPesa pricing",
+   "url": "https://clickpesa.com/pricing",
+   "publisher": "ClickPesa",
+   "date": "read 2026-12-26"
+  },
+  {
+   "n": 8,
+   "title": "ClickPesa developer docs",
+   "url": "https://docs.clickpesa.com",
+   "publisher": "ClickPesa",
+   "date": "unknown"
+  },
+  {
+   "n": 9,
+   "title": "ClickPesa TanQR / Lipa Namba overview",
+   "url": "https://docs.clickpesa.com/tan-qr/tan-qr-overview.md",
+   "publisher": "ClickPesa",
+   "date": "unknown"
+  },
+  {
+   "n": 10,
+   "title": "ClickPesa onboarding and KYC",
+   "url": "https://docs.clickpesa.com/home/onboarding.md",
+   "publisher": "ClickPesa",
+   "date": "unknown"
+  },
+  {
+   "n": 11,
+   "title": "ClickPesa sandbox and testing",
+   "url": "https://docs.clickpesa.com/home/sandbox-and-testing-environment.md",
+   "publisher": "ClickPesa",
+   "date": "unknown"
+  },
+  {
+   "n": 12,
+   "title": "pawaPay fees",
+   "url": "https://pawapay.io/fees",
+   "publisher": "pawaPay",
+   "date": "read 2026-12-26"
+  },
+  {
+   "n": 13,
+   "title": "Lipa Kwa Simu Terms and Conditions",
+   "url": "https://www.yas.co.tz/wp-content/uploads/2025/03/LIPA-KWA-SIMU-TERMS-AND-CONDITIONS.pdf",
+   "publisher": "Honora Tanzania (Mixx by Yas)",
+   "date": "2025-03"
+  },
+  {
+   "n": 14,
+   "title": "Mixx by Yas tariffs for sending and withdrawing money",
+   "url": "https://yas.co.tz/?p=25472",
+   "publisher": "Yas Tanzania",
+   "date": "unknown"
+  },
+  {
+   "n": 15,
+   "title": "Selcom Lipa",
+   "url": "https://www.selcom.net/",
+   "publisher": "Selcom",
+   "date": "read 2026-12-26"
+  },
+  {
+   "n": 16,
+   "title": "National Payment Systems Act, 2015",
+   "url": "https://www.bot.go.tz/Publications/Acts, Regulations, Circulars, Guidelines/Acts/en/2020030902433783.pdf",
+   "publisher": "Bank of Tanzania (Act No. 4 of 2015)",
+   "date": "2015"
+  },
+  {
+   "n": 17,
+   "title": "Tanzania: Mobile Money Reshapes Economy",
+   "url": "https://allafrica.com/stories/202608170281.html",
+   "publisher": "Daily News via allAfrica",
+   "date": "2026-08-17"
+  },
+  {
+   "n": 18,
+   "title": "Tanzania introduces mandatory electronic payment for specific identified transactions",
+   "url": "https://taxnews.ey.com/news/2026-1753-tanzania-introduces-mandatory-electronic-payment-for-specific-identified-transactions",
+   "publisher": "EY",
+   "date": "2026-08-14"
+  },
+  {
+   "n": 19,
+   "title": "Tanzania Is Going Cashless By Law From January 2027",
+   "url": "https://moseskemibaro.substack.com/p/tanzania-is-going-cashless-by-law",
+   "publisher": "Substack commentary",
+   "date": "2026"
+  },
+  {
+   "n": 20,
+   "title": "Electronic Money Transactions Levy guide",
+   "url": "https://beakolaw.co.tz/electronic-money-transactions-levy-banks-financial-institutions-and-electronic-money-issuer-guide/",
+   "publisher": "B&E Ako Law",
+   "date": "2022-09-01"
+  },
+  {
+   "n": 21,
+   "title": "Mobile Money in Tanzania: Agent Line or Till Number",
+   "url": "https://www.zatra.co/post/mobile-money-agent-merchant-tanzania",
+   "publisher": "Zatra",
+   "date": "2026-09-14"
+  },
+  {
+   "n": 22,
+   "title": "Key Amendments to the Foreign Exchange Regulations, 2022",
+   "url": "https://www.clydeco.com/en/insights/2026/08/key-amendments-to-the-foreign-exchange-regulations",
+   "publisher": "Clyde & Co (search snippet only)",
+   "date": "2026-08"
+  },
+  {
+   "n": 23,
+   "title": "AzamPay",
+   "url": "https://azampay.com/",
+   "publisher": "AzamPay and third-party SDK pages",
+   "date": "unknown"
+  },
+  {
+   "n": 24,
+   "title": "Tanzania Finance Act 2026: excise on non-resident digital service providers",
+   "url": "https://taxnews.ey.com/news/2026-1546-tanzanian-finance-act-2026-analysis",
+   "publisher": "EY (search snippet only)",
+   "date": "2026-07-17"
+  },
+  {
+   "n": 25,
+   "title": "Mpesa, MTN, Airtel cash-out fees compared Tanzania 2026",
+   "url": "https://kolonell.com/en/blog/mpesa-mtn-airtel-cashout-fees-compared-tanzania-2026",
+   "publisher": "Kolonell blog (unsourced, lists MTN which is not a Tanzanian operator)",
+   "date": "2026-08-11"
+  },
+  {
+   "n": 26,
+   "title": "Bank of Tanzania consumer protection page and complaint guidelines 2025",
+   "url": "https://bot.go.tz/DFDI/ConsumerProtection",
+   "publisher": "Bank of Tanzania (search snippet only)",
+   "date": "unknown"
+  },
+  {
+   "n": 27,
+   "title": "Tanzania 2025 Financial Consumer Protection Survey; The Chanzo on reversibility",
+   "url": "https://poverty-action.org/sites/default/files/2026-07/Tanzania-2025-Financial-Consumer-Protection-Survey-FCPS.pdf",
+   "publisher": "Innovations for Poverty Action; The Chanzo (search snippets only)",
+   "date": "2026"
+  }
+ ]
+}

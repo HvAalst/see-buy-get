@@ -1,0 +1,20 @@
+/** 2026-12-26 — ../en/pay-ways.ts says what these are for. */
+export const FR_PAY_WAYS = {
+  'refuse.payWay.notAPayment': 'Ce code ne permet pas de vous payer. Scannez le code que votre banque ou votre portefeuille vous a donné pour les paiements.',
+  'refuse.payWay.tooLong': 'Ce code est trop long pour l’écran d’une boutique. Donnez plutôt votre numéro.',
+  'refuse.payWay.notWhole': 'Ce code n’a pas pu être lu en entier. Scannez-le à nouveau, bien droit et avec assez de lumière.',
+  'refuse.payWay.onePayment': 'Ce code a été fait pour un seul paiement. Donnez le code qui reste le même pour chaque paiement.',
+  'refuse.payWay.otherCountry': 'Ce code appartient à une entreprise d’un autre pays. Donnez-en un pour {country}.',
+  'refuse.payWay.otherMoney': 'Ce code est pour une autre monnaie. Donnez-en un pour {currency}.',
+  'sells.payWay.title': '{name} a changé l’endroit où les expéditeurs vous paient',
+  'sells.payWay.body': 'Les boutiques montrent le nouveau numéro ou le nouveau code à partir de {when}. D’ici là, les expéditeurs paient en espèces. Si personne dans votre entreprise n’a fait cela, remettez l’ancien maintenant et prévenez SeeBuyGet.',
+  'refuse.countryPay.noSuchCountry': 'Ce pays n’existe pas',
+  'refuse.countryPay.noSuchWay': 'Ce moyen de paiement n’existe pas',
+  'refuse.countryPay.leastOverMost': 'Les frais les plus bas dépassent les plus élevés',
+  'refuse.countryPay.sayWhereRead': 'Donnez le lien de la page où vous avez lu ces frais',
+  'refuse.countryPay.lawyerFirst': 'Pour ce pays, un juriste répond d’abord : des sanctions s’appliquent. Notez la réponse, puis choisissez.',
+  'refuse.countryPay.feeUnknown': 'Personne ne publie ce que coûte {name}. Dites en dix lettres ou plus pourquoi vous le choisissez.',
+  'refuse.countryPay.overCeiling': '{name} coûte {pct} % d’un colis habituel, au-dessus de la limite de {ceiling} %. Dites en dix lettres ou plus pourquoi vous le choisissez.',
+  'refuse.countryPay.sayWhatTheLawyerSaid': 'Notez ce que le juriste a dit',
+  'refuse.countryPay.notSwitchedOn': 'Pour {country}, un juriste répond d’abord : des sanctions s’appliquent. Notez la réponse sur la page des paiements de ce pays, puis demandez à nouveau.',
+};

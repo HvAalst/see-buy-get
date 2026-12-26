@@ -20,6 +20,21 @@
   flex-wrap: wrap;
 }
 
+/* 2026-12-27 — where a sender pays it directly: a part of its own under the prices, with its own save button. */
+.pa-payway {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--bd-soft);
+}
+
+/* 2026-12-26 — a carrier's own payment code as the shops show it, and whose name is in it. */
+.pa-paycode {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin: 8px 0;
+}
+
 /* 2026-12-09 — the office of the country: a call and a write button under its line, and its own block in Settings. */
 .pa-office__acts {
   margin-top: 6px;

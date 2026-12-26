@@ -140,6 +140,30 @@ function renderJpeg(pic: Opened, edge: number, quality: number): string {
 }
 
 /**
+ * 2026-12-26 — a picked picture drawn at each of these sizes, for a reader on this phone (codePicture.ts): on white, because a code saved
+ * by an app often has no background of its own, and black on nothing is read as black on black. A size larger than the picture is its own.
+ */
+export async function pictureAt(file: File, edges: readonly number[]): Promise<HTMLCanvasElement[]> {
+  const pic = await openPicture(file);
+  try {
+    return edges.map((edge) => {
+      const { w, h } = fitWithin(pic.width, pic.height, edge);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) throw new UploadRefusal('unreadable', { kind: 'photo' });
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(pic.source, 0, 0, w, h);
+      return canvas;
+    });
+  } finally {
+    pic.close();
+  }
+}
+
+/**
  * Downscale + EXIF-strip a captured file into a full JPEG (~1280px, q0.7) and a thumbnail (~96px), made smaller step by
  * step until it fits `maxBytes` (the server's photo limit unless the caller names another). Throws an UploadRefusal —
  * 'unreadable' when this phone cannot open it, 'too-big' only if even the smallest step does not fit.

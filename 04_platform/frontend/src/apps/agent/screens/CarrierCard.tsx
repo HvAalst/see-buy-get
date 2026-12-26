@@ -1,7 +1,7 @@
-import { Button, Card, GlanceNumber, Icon, Note } from '../../../shared/ui';
+import { Button, Card, GlanceNumber, Icon, Note, QrBlock } from '../../../shared/ui';
 import { Choice } from '../../../shared/ui/Choice';
-import { useT } from '../../../shared/i18n';
-import { carrierOf, cashStopSaid, isNear, paidHow, priceOf } from '../carrier';
+import { formatDate, useT } from '../../../shared/i18n';
+import { carrierOf, cashStopSaid, isNear, paidHow, priceOf, takesStraight } from '../carrier';
 import { money, type AcceptForm } from '../logic';
 import type { BookedCarrier, CarrierChoice, CarrierMoney, ParcelSize } from '../types';
 import type { GeoPoint } from '../../../shared/geo';
@@ -60,7 +60,7 @@ export function CarrierCard({ carriers, form, size, from, to, price, onForm, onE
 
 /**
  * 2026-12-26 — THE MONEY FOR A CARRIER, at the counter: its price, whether the shop may still hold its cash, and how the sender pays — in
- * cash, or straight to the carrier with the reference. The same for a parcel measured here and for one booked in the Send app.
+ * cash, or straight to the carrier: its own payment code on this screen for the sender to scan, its number, and the reference. The same for a parcel measured here and for one booked in the Send app.
  */
 function HowPaid({ c, price, sub, form, onForm, onEarnings }: { c: CarrierMoney; price: number | null; sub: string; form: AcceptForm; onForm: (p: Partial<AcceptForm>) => void; onEarnings?: () => void }) {
   const t = useT();
@@ -69,7 +69,7 @@ function HowPaid({ c, price, sub, form, onForm, onEarnings }: { c: CarrierMoney;
   return (
     <>
       {price != null ? <GlanceNumber label={t(direct ? 'agent.accept.pay.amount' : 'agent.accept.collectCash')} value={money(price, c.currency)} sub={sub} /> : null}
-      {stop ? <Note tone="warn" icon="wallet" title={stop} detail={c.payTo ? t('agent.carrier.stopDirect', { carrier: c.name }) : ''} /> : null}
+      {stop ? <Note tone="warn" icon="wallet" title={stop} detail={takesStraight(c) ? t('agent.carrier.stopDirect', { carrier: c.name }) : ''} /> : null}
       {stop && onEarnings ? (
         <div class="linkcol">
           <Button variant="link" icon="wallet" full={false} onClick={onEarnings}>
@@ -77,7 +77,8 @@ function HowPaid({ c, price, sub, form, onForm, onEarnings }: { c: CarrierMoney;
           </Button>
         </div>
       ) : null}
-      {c.payTo && !stop ? (
+      {c.payPausedUntil && !stop ? <p class="card__note">{t('agent.carrier.payPaused', { carrier: c.name, when: formatDate(c.payPausedUntil, { dateStyle: 'medium', timeStyle: 'short' }) })}</p> : null}
+      {takesStraight(c) && !stop ? (
         <Choice
           id="carrier-paid"
           label={t('agent.carrier.how')}
@@ -91,9 +92,18 @@ function HowPaid({ c, price, sub, form, onForm, onEarnings }: { c: CarrierMoney;
       ) : null}
       {direct ? (
         <>
-          <p class="t-body" style="margin-top:12px">
-            {t('agent.carrier.payTo')} <b>{c.payTo}</b>
-          </p>
+          {c.payCode ? (
+            <div class="paycode">
+              {price != null ? <p class="t-body">{t('agent.carrier.scanToPay', { amount: money(price, c.currency) })}</p> : null}
+              <QrBlock value={c.payCode} size={264} ecc="M" label={t('agent.carrier.payCodeLabel', { carrier: c.name })} />
+              <p class="t-body">{c.payee ? t('agent.carrier.payeeCheck', { name: c.payee }) : t('agent.carrier.payeeAsk', { carrier: c.name })}</p>
+            </div>
+          ) : null}
+          {c.payTo ? (
+            <p class="t-body" style="margin-top:12px">
+              {t(c.payCode ? 'agent.carrier.orPayTo' : 'agent.carrier.payTo')} <b>{c.payTo}</b>
+            </p>
+          ) : null}
           <div class="field" style="margin-top:12px">
             <label class="field__label" for="carrier-ref">
               {t('agent.carrier.reference')}

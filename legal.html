@@ -24,7 +24,7 @@
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; overflow-wrap: anywhere; background: var(--bg); color: var(--ink); font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
   .wrap { max-width: 1100px; margin: 0 auto; padding: 40px 16px 96px; }
   h1 { font-size: 26px; letter-spacing: -.01em; margin: 0; text-wrap: balance; }
   .sub { color: var(--muted); font-size: 15px; max-width: 72ch; margin: 10px 0 0; }
@@ -1866,6 +1866,48 @@
       "case": "In Uganda, where no company of ours stands, a local courier sells trips. A sender in Kampala pays UGX 12,000 in cash at a shop. The shop keeps the cash and its own UGX 1,500; the driver and the second shop wait for the courier’s payment. Two weeks later the courier has paid nobody. Shops stop taking parcels in for it, and the driver asks SeeBuyGet for the money.",
       "meanwhile": "Built by the practice of freight forwarding: one contract with the sender, one payer for everybody who works on the trip, a periodic statement. The carrier says yes in the app to selling in its own name, answering for the parcels and paying everybody. The label, the shop’s screen and the tracking page name it. The permission needs its papers, its address and its prices, and two members of staff; one of them can take it back. Each country can turn it off on its tick list. Terms and “Your data” say it. A hold always carries its reason in writing, and the partner is told whom to ask at its SeeBuyGet office.",
       "source": "The owner, 26 December 2026: “the partner app should handle this while the permission runs via staff console.”"
+    },
+    {
+      "id": "L109",
+      "area": "licences",
+      "when": "before-country",
+      "status": "open",
+      "q": "Russia, for a company in the European Union. We looked into it on 26 December 2026 from public pages; the consolidated text of the Regulation could not be opened, so please read the text in force today, with the amendments of 2026 (among them Regulations 2026/506 and 2026/1848). (1) Regulation (EU) No 833/2014, art. 5ac: since 25 January 2026 a company in the Union may not connect to the payment systems SBP and Mir. Does that also forbid us to show a Russian carrier’s own SBP code on a screen, to be told by a bank that it was paid, or to count such a payment in a statement, when the money never comes near us? (2) Art. 5n(2b) and Annex XXXIX forbid providing software for the management of enterprises, and the Commission’s answers of January 2026 say this includes software used over the internet. Are our apps for shops, drivers, fleets, sort hubs and carriers such software? Does it matter that the user is a person working alone, or a consumer who only sends a parcel? Is there an exemption or an authorisation (art. 5n(5), (6) or (10)) that fits? (3) Do we read it rightly that a company of ours outside the Union may not do this either? (4) Which rules hold for a parcel or a load that goes to, from or through Russia by road (art. 3l, the lists of goods, and the transit bans)? (5) Countries south of Russia (Kazakhstan, Georgia, Armenia, Azerbaijan, Uzbekistan, Kyrgyzstan): what must a platform ask of a sender, a carrier and a bank there, so that goods on the lists do not go on to Russia, and must that stand in our terms? (6) What do the company and its directors risk (Directive (EU) 2024/1226, as made into Dutch law)? (7) What may stay as it is now: Russia on our map as a country we only look at, and our public pages that anybody can read?",
+      "moment": "Before anything is chosen, connected or switched on for Russia, and before the first country south of it is switched on.",
+      "nations": [
+        "RU",
+        "KZ",
+        "GE",
+        "AM",
+        "AZ",
+        "UZ",
+        "KG",
+        "EU"
+      ],
+      "case": "A courier in Rostov wants to sell trips on SeeBuyGet to senders who pay by SBP. A driver in Georgia takes parcels north over the Verkhny Lars crossing. The courier asks for the Partner app, the driver for the Driver app; both apps come from a Dutch company.",
+      "meanwhile": "Nothing is switched on for Russia. The console refuses to propose it and to approve it, and refuses to choose a way to pay there, until somebody writes down that the lawyer said it may go ahead, with the lawyer’s words. The research stands on the page of payments per country (financial-progress.html). No other company, provider or currency is looked for to get around the law.",
+      "source": "The owner, 26 December 2026: “The nation is functioning to it’s southern neighbors and I see no reason to ignore our service there.”"
+    },
+    {
+      "id": "L110",
+      "area": "money",
+      "when": "before-country",
+      "status": "open",
+      "q": "How a sender pays, country by country, where SeeBuyGet only matches and a local carrier sells the parcel. (1) SHOWING ONLY: the carrier gives us its own payment number or its own payment code; our app shows it to the sender at a shop, and the money goes straight to the carrier. We never hold it and are not told whether it came. Does that need a licence, a registration or a notice in: Kenya (National Payment System Act 2011), Uganda (National Payment Systems Act 2020, s. 6), Tanzania (National Payment Systems Act 2015, s. 5), Ethiopia (National Payment System Proclamation as amended by 1282/2023, ONPS/01/2020 and ONPS/02/2020), South Africa (National Payment System Act 78 of 1998 and Directive 1 of 2007), India (Payment and Settlement Systems Act 2007 and the Payment Aggregator Directions 2025), the Netherlands (Wft, PSD2)? (2) BEING TOLD: the carrier has its own account with a payment provider and lets the provider tell our server that money came. Does that change the answer (for the Netherlands, with L60)? (3) COLLECTING: a provider takes the sender’s money and splits it over the carrier, the shops and us. Who must hold which licence in each of these countries, how must the money of others be kept apart (with L58), and may a foreign company be the provider’s customer? (4) Duties that come with it: Tanzania’s order of 2026 on sales that must be paid electronically (GN 158C); Uganda’s duty on mobile money; India’s tax held back by a platform (s. 194O, now s. 393(1)); Kenya’s excise duty on fees for moving money. Which of them reach us, and which the carrier? (5) The European Union is replacing PSD2 (PSR and PSD3) and narrows the exclusion for a commercial agent. From what date, and does it change (1) to (3)?",
+      "moment": "Question (1) before the first carrier’s code is shown at a real shop in a country; (2) and (3) before a provider is connected there.",
+      "nations": [
+        "KE",
+        "UG",
+        "TZ",
+        "ET",
+        "ZA",
+        "IN",
+        "NL",
+        "EU"
+      ],
+      "case": "A carrier in Dar es Salaam gives its TANQR code in the Partner app. A sender at a shop scans it from the shop’s screen, reads the carrier’s name in their own wallet, and pays TZS 15,000. The shop takes the parcel in; nobody at SeeBuyGet sees the money or knows whether it came.",
+      "meanwhile": "Only (1) is built, by common practice: the number or the code is the carrier’s own, shown with the name the sender’s app must show. A change by the carrier waits 24 hours before shops show it, and the carrier is told. (2) and (3) are not connected anywhere outside the Netherlands and Kenya, where a company of ours sells the parcel itself. A country’s staff write the lawyer’s answer down on its card in the console.",
+      "source": "The owner, 26 December 2026: “this requires a country by country solution.”"
     }
   ]
 }
@@ -1873,7 +1915,7 @@
 <script>
 (function () {
   var data = JSON.parse(document.getElementById('data').textContent);
-  var NATION = { all: 'Every country', KE: 'Kenya', UG: 'Uganda', TZ: 'Tanzania', RW: 'Rwanda', BI: 'Burundi', CD: 'DR Congo', SS: 'South Sudan', ET: 'Ethiopia', DJ: 'Djibouti', SO: 'Somalia', IN: 'India', RU: 'Russia', IR: 'Iran', CN: 'China', ID: 'Indonesia', EU: 'European Union', BG: 'Bulgaria', NL: 'The Netherlands', RO: 'Romania' };
+  var NATION = { all: 'Every country', KE: 'Kenya', UG: 'Uganda', TZ: 'Tanzania', RW: 'Rwanda', BI: 'Burundi', CD: 'DR Congo', SS: 'South Sudan', ET: 'Ethiopia', DJ: 'Djibouti', SO: 'Somalia', IN: 'India', RU: 'Russia', IR: 'Iran', CN: 'China', ID: 'Indonesia', EU: 'European Union', BG: 'Bulgaria', NL: 'The Netherlands', RO: 'Romania', ZA: 'South Africa', KZ: 'Kazakhstan', GE: 'Georgia', AM: 'Armenia', AZ: 'Azerbaijan', UZ: 'Uzbekistan', KG: 'Kyrgyzstan' };
   var WHEN = { 'before-test': 'Before the first test', 'before-country': 'Before a country or feature opens', later: 'Later' };
   var STATUS = { open: 'Open', answered: 'Answered in principle', watch: 'To watch' };
   var state = { when: '', nation: '' };
@@ -1881,7 +1923,7 @@
 
   var nations = [];
   data.questions.forEach(function (q) { q.nations.forEach(function (n) { if (nations.indexOf(n) < 0) nations.push(n); }); });
-  var order = ['all', 'KE', 'UG', 'TZ', 'RW', 'BI', 'CD', 'SS', 'ET', 'DJ', 'SO', 'IN', 'RU', 'IR', 'CN', 'ID', 'EU', 'NL', 'RO'];
+  var order = ['all', 'KE', 'UG', 'TZ', 'RW', 'BI', 'CD', 'SS', 'ET', 'DJ', 'SO', 'ZA', 'IN', 'CN', 'ID', 'IR', 'RU', 'KZ', 'GE', 'AM', 'AZ', 'UZ', 'KG', 'EU', 'NL', 'BG', 'RO'];
   nations.sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
   var box = document.getElementById('nations');
   [''].concat(nations.filter(function (n) { return n !== 'all'; })).forEach(function (n) {

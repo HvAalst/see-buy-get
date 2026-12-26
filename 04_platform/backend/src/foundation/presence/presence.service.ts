@@ -60,7 +60,17 @@ export class PresenceService implements OnApplicationBootstrap {
   /** 2026-12-20 — sign-in codes made in the console, by the number's fingerprint: a salted fingerprint of the code, never the code. */
   private readonly testerCodes = new PersistentMap<string, TesterCodeHeld & { country: string; until: string }>('presence-tester-codes');
 
+  /**
+   * 2026-12-26 — a country under sanctions, whose lawyer has not answered yet (said by CountryPaymentService, which keeps the answer): what
+   * we may offer there at all is a question of law before it is one of money, so nothing more is switched on there meanwhile.
+   */
+  private lawyerFirst: (country: string) => boolean = () => false;
+
   constructor(private readonly entities: EntityService) {}
+
+  askLawyerFirst(waits: (country: string) => boolean): void {
+    this.lawyerFirst = waits;
+  }
 
   /**
    * DEVELOPMENT ONLY: several countries, so trade across borders by truck can be tried end to end (user,
@@ -385,6 +395,7 @@ export class PresenceService implements OnApplicationBootstrap {
     const willTest = input.testersOnly ?? wasTesting;
     const opensToPublic = wasTesting && !willTest && capabilitiesOf(input.level, input.overrides).takeIn;
     if (!gains.length && !termGains.length && !opensToPublic) return { applied: this.set({ ...input, jurisdiction: key, by }) };
+    if (this.lawyerFirst(key)) throw refused('INVALID_STATE', said('refuse.countryPay.notSwitchedOn', { country: countryName(catalogueEntry(key)!.name, key) }));
     const waiting = this.pendingFor(key, now);
     if (waiting) {
       throw refused('CONFLICT', said('refuse.presence.aChangeToProposedBy', { key, proposedBy: waiting.proposedBy }));
@@ -442,6 +453,8 @@ export class PresenceService implements OnApplicationBootstrap {
     if (sameSigner({ name: who, key: byKey }, this.proposerOf(proposal))) {
       throw refused('FORBIDDEN', said('refuse.presence.youProposedThisChangeA'));
     }
+    // Put forward before the lawyer was asked, and asked since: it waits for the answer too.
+    if (this.lawyerFirst(proposal.jurisdiction)) throw refused('INVALID_STATE', said('refuse.countryPay.notSwitchedOn', { country: countryName(catalogueEntry(proposal.jurisdiction)!.name, proposal.jurisdiction) }));
     return proposal;
   }
 

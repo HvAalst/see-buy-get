@@ -1,0 +1,20 @@
+/** 2026-12-26 — ../en/pay-ways.ts says what these are for. */
+export const AM_PAY_WAYS = {
+  'refuse.payWay.notAPayment': 'ይህ ኮድ የመክፈያ መንገድ አይደለም። ባንክዎ ወይም የስልክ ገንዘብ አገልግሎትዎ ለክፍያ የሰጠዎትን ኮድ ይቃኙ።',
+  'refuse.payWay.tooLong': 'ይህ ኮድ በሱቅ ማያ ገጽ ላይ ለማሳየት በጣም ረጅም ነው። በምትኩ ቁጥርዎን ይስጡ።',
+  'refuse.payWay.notWhole': 'ይህ ኮድ ሙሉ በሙሉ አልተነበበም። ቀጥ አድርገው በጥሩ ብርሃን እንደገና ይቃኙት።',
+  'refuse.payWay.onePayment': 'ይህ ኮድ ለአንድ ክፍያ ብቻ የተሠራ ነው። ለእያንዳንዱ ክፍያ የማይለወጠውን ኮድ ይስጡ።',
+  'refuse.payWay.otherCountry': 'ይህ ኮድ በሌላ አገር ያለ ድርጅት ነው። የ{country} ኮድ ይስጡ።',
+  'refuse.payWay.otherMoney': 'ይህ ኮድ ለሌላ ገንዘብ ነው። የ{currency} ኮድ ይስጡ።',
+  'sells.payWay.title': '{name} ላኪዎች የሚከፍሉዎትን ቦታ ቀይረዋል',
+  'sells.payWay.body': 'ሱቆች አዲሱን ቁጥር ወይም ኮድ ከ{when} ጀምሮ ያሳያሉ። እስከዚያ ላኪዎች በጥሬ ገንዘብ ይከፍላሉ። ከድርጅትዎ ማንም ይህን ካላደረገ የቀድሞውን አሁን ይመልሱ እና ለSeeBuyGet ይንገሩ።',
+  'refuse.countryPay.noSuchCountry': 'እንዲህ ያለ አገር የለም',
+  'refuse.countryPay.noSuchWay': 'እንዲህ ያለ የመክፈያ መንገድ የለም',
+  'refuse.countryPay.leastOverMost': 'ዝቅተኛው ክፍያ ከከፍተኛው ይበልጣል',
+  'refuse.countryPay.sayWhereRead': 'ይህን ክፍያ ያነበቡበትን ገጽ አገናኝ ይስጡ',
+  'refuse.countryPay.lawyerFirst': 'ለዚህ አገር መጀመሪያ የሕግ ባለሙያ ይመልሳል፦ የማዕቀብ ሕግ ይመለከተዋል። መልሱን ይጻፉ፣ ከዚያ ይምረጡ።',
+  'refuse.countryPay.feeUnknown': '{name} የሚያስከፍለውን ማንም አያሳትምም። ለምን እንደመረጡት በአሥር ፊደላት ወይም ከዚያ በላይ ይግለጹ።',
+  'refuse.countryPay.overCeiling': '{name} ከተለመደ ጥቅል ዋጋ {pct}% ያስከፍላል፣ ይህም ከ{ceiling}% ገደብ በላይ ነው። ለምን እንደመረጡት በአሥር ፊደላት ወይም ከዚያ በላይ ይግለጹ።',
+  'refuse.countryPay.sayWhatTheLawyerSaid': 'የሕግ ባለሙያው ያሉትን ይጻፉ',
+  'refuse.countryPay.notSwitchedOn': 'ለ{country} መጀመሪያ የሕግ ባለሙያ ይመልሳል፦ የማዕቀብ ሕግ ይመለከተዋል። መልሱን በአገሩ የክፍያ ገጽ ላይ ይጻፉ፣ ከዚያ እንደገና ይጠይቁ።',
+};

@@ -51,7 +51,7 @@ import { resolveBaseUrl } from '../../lib/sbg';
 import type { WithdrawnView, WithdrawView } from './withdraw';
 
 export type Phase = 'boot' | 'signin' | 'ready' | 'outdated';
-export type Screen = 'staff' | 'cohappening' | 'copeople' | 'corules' | 'ledger' | 'network' | 'pilot' | 'stores' | 'cases' | 'hazards' | 'claims' | 'disposal' | 'approvals' | 'businesses' | 'accountmoves' | 'iddisputes' | 'paperreports' | 'papers' | 'imports' | 'market' | 'movers' | 'reports' | 'support' | 'pictures' | 'money' | 'rates' | 'companies' | 'company' | 'corridors' | 'borders' | 'abroad' | 'presence' | 'depots' | 'settings' | 'connections' | 'staffreads' | 'risks' | 'messages' | 'documents' | 'languages' | 'zones' | 'zoneprices' | 'hubdensity' | 'codes' | 'rules' | 'files' | 'training' | 'figures' | 'fxrates' | 'questions';
+export type Screen = 'staff' | 'cohappening' | 'copeople' | 'corules' | 'ledger' | 'network' | 'pilot' | 'stores' | 'cases' | 'hazards' | 'claims' | 'disposal' | 'approvals' | 'businesses' | 'accountmoves' | 'iddisputes' | 'paperreports' | 'papers' | 'imports' | 'market' | 'movers' | 'reports' | 'support' | 'pictures' | 'money' | 'rates' | 'companies' | 'company' | 'corridors' | 'borders' | 'abroad' | 'presence' | 'depots' | 'settings' | 'connections' | 'staffreads' | 'risks' | 'messages' | 'documents' | 'languages' | 'zones' | 'zoneprices' | 'hubdensity' | 'codes' | 'rules' | 'files' | 'training' | 'figures' | 'fxrates' | 'payways' | 'questions';
 
 export interface TowerState {
   phase: Phase;

@@ -122,6 +122,72 @@ describe('who pays each step of a parcel a carrier sold', () => {
   });
 });
 
+describe('where a sender pays the carrier itself (2026-12-26)', () => {
+  const HOUR = 3_600_000;
+  const CODE = 'WALLET:NILE:0772000111';
+  const aCarrier = () => {
+    const w = aWorld();
+    w.give('nile');
+    w.told.length = 0;
+    return { ...w, shows: (ms: number) => w.permits.straightOf('nile', ms) };
+  };
+
+  it('the first one is shown at once; its prices are saved without touching it, and the counter reads it with them', () => {
+    const w = aCarrier();
+    expect(w.shows(WED)).toEqual({});
+    w.permits.setPayWay('nile', { payTo: '  Till 4455 ' }, 'Chantal', WED);
+    expect(w.shows(WED)).toEqual({ payTo: 'Till 4455' });
+    expect(w.told).toEqual([]);
+    w.permits.setPrices('nile', INPUT, 'Chantal', WED);
+    expect(w.permits.pricesView('nile').payWay).toEqual({ payTo: 'Till 4455', setAt: new Date(WED).toISOString(), setBy: 'Chantal' });
+    expect(w.weeks.choicesFor(SHOP, 'UG', undefined, WED).find((c) => c.entityId === 'nile')).toMatchObject({ payTo: 'Till 4455' });
+  });
+
+  it('a change waits a day at every counter and its people are told at once; the day over, it is shown by itself', () => {
+    const w = aCarrier();
+    w.permits.setPayWay('nile', { payTo: 'Till 4455' }, 'Chantal', WED);
+    const until = new Date(WED + 25 * HOUR).toISOString();
+    const view = w.permits.setPayWay('nile', { code: CODE }, 'Somebody', WED + HOUR);
+    expect(view.payWay).toMatchObject({ payTo: 'Till 4455', code: CODE, setBy: 'Somebody', pausedUntil: until });
+    expect(w.told).toEqual([{ did: NILE.did, title: 'Somebody changed where senders pay you', body: expect.stringMatching(/from 17 Dec 2026, 14:00\. Until then senders pay in cash/) }]);
+    // Neither the new code nor the old number: cash only.
+    expect(w.shows(WED + 24 * HOUR)).toEqual({ payPausedUntil: until });
+    expect(w.shows(WED + 25 * HOUR)).toEqual({ payTo: 'Till 4455', payCode: CODE });
+    // Our staff read the same on the company's record; the company's own page of its permission does not carry it twice.
+    expect(w.permits.viewFor('nile', { staffKey: 'a' }, WED + 2 * HOUR).payWay).toMatchObject({ code: CODE, pausedUntil: until });
+    expect(w.permits.viewFor('nile', 'company', WED + 2 * HOUR).payWay).toBeUndefined();
+  });
+
+  it('put back to what the shops showed: at once, whoever changed it — and changing it again while it waits does not shorten the wait', () => {
+    const w = aCarrier();
+    w.permits.setPayWay('nile', { payTo: 'Till 4455' }, 'Chantal', WED);
+    w.permits.setPayWay('nile', { payTo: 'Till 9999' }, 'Thief', WED + HOUR);
+    w.permits.setPayWay('nile', { payTo: 'Till 8888' }, 'Thief', WED + 2 * HOUR);
+    expect(w.shows(WED + 25.5 * HOUR)).toEqual({ payPausedUntil: new Date(WED + 26 * HOUR).toISOString() });
+    w.permits.setPayWay('nile', { payTo: 'Till 4455' }, 'Chantal', WED + 3 * HOUR);
+    expect(w.shows(WED + 3 * HOUR)).toEqual({ payTo: 'Till 4455' });
+    expect(w.told).toHaveLength(2);
+  });
+
+  it('taken off, senders pay in cash at once; another one after that is a change like any other', () => {
+    const w = aCarrier();
+    w.permits.setPayWay('nile', { payTo: 'Till 4455', code: CODE }, 'Chantal', WED);
+    w.permits.setPayWay('nile', { payTo: '', code: '' }, 'Thief', WED + HOUR);
+    expect(w.shows(WED + HOUR)).toEqual({});
+    expect(w.told).toEqual([]);
+    w.permits.setPayWay('nile', { payTo: 'Till 9999' }, 'Thief', WED + 2 * HOUR);
+    expect(w.shows(WED + 3 * HOUR)).toHaveProperty('payPausedUntil');
+    expect(w.told).toHaveLength(1);
+  });
+
+  it('a code for another country or one payment is refused, and nothing of what came with it is kept', () => {
+    const w = aCarrier();
+    expect(() => w.permits.setPayWay('nile', { payTo: 'Till 1', code: 'sbg:parcel:PUD-1' }, 'Chantal', WED)).toThrow(/not a way to pay you/);
+    expect(w.shows(WED)).toEqual({});
+    expect(() => w.permits.setPayWay('sbg-ke', { payTo: 'Till 1' }, 'Chantal', WED)).toThrow();
+  });
+});
+
 describe('a carrier’s weeks', () => {
   const aWeek = () => {
     const w = aWorld();

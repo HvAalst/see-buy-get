@@ -234,6 +234,27 @@ describe('presence', () => {
     });
   });
 
+  describe('2026-12-26 — a country whose lawyer answers first (sanctions)', () => {
+    it('is not raised by one person nor confirmed by another while the answer is out — and may always be lowered', () => {
+      let waits = false;
+      presence.askLawyerFirst((c) => waits && c === 'RU');
+      const { proposal } = presence.propose({ jurisdiction: 'RU', level: 'coming', by: 'Amina' });
+      waits = true;
+      // Put forward before anybody asked the lawyer: it is not confirmed either.
+      expect(() => presence.approve(proposal!.proposalId, 'Brian')).toThrow(/A lawyer answers first for Russia/);
+      expect(presence.resolve('RU').level).toBe('observed');
+      presence.decline(proposal!.proposalId, 'Brian', 'Waits for the lawyer');
+      expect(() => presence.propose({ jurisdiction: 'RU', level: 'coming', by: 'Amina' })).toThrow(/A lawyer answers first for Russia/);
+      // Every other country as before.
+      expect(presence.propose({ jurisdiction: 'ZM', level: 'coming', by: 'Amina' }).proposal).toBeDefined();
+      waits = false;
+      const again = presence.propose({ jurisdiction: 'RU', level: 'coming', by: 'Amina' }).proposal!;
+      presence.approve(again.proposalId, 'Brian');
+      waits = true;
+      expect(presence.propose({ jurisdiction: 'RU', level: 'observed', by: 'Amina' }).applied?.level).toBe('observed');
+    });
+  });
+
   describe('CA2 — two people switch a country on', () => {
     const DAY = 86_400_000;
 

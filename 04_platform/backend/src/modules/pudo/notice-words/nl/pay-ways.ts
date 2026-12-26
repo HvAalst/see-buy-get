@@ -1,0 +1,20 @@
+/** 2026-12-26 — ../en/pay-ways.ts says what these are for. */
+export const NL_PAY_WAYS = {
+  'refuse.payWay.notAPayment': 'Met deze code kan niemand je betalen. Scan de code die je bank of betaalapp je voor betalingen gaf.',
+  'refuse.payWay.tooLong': 'Deze code is te lang voor het scherm van een winkel. Geef in plaats daarvan je nummer.',
+  'refuse.payWay.notWhole': 'Deze code kon niet helemaal worden gelezen. Scan hem opnieuw, recht en met genoeg licht.',
+  'refuse.payWay.onePayment': 'Deze code is voor één betaling gemaakt. Geef de code die voor elke betaling hetzelfde blijft.',
+  'refuse.payWay.otherCountry': 'Deze code hoort bij een bedrijf in een ander land. Geef er een voor {country}.',
+  'refuse.payWay.otherMoney': 'Deze code is voor een andere munt. Geef er een voor {currency}.',
+  'sells.payWay.title': '{name} heeft veranderd waar afzenders jullie betalen',
+  'sells.payWay.body': 'Winkels tonen het nieuwe nummer of de nieuwe code vanaf {when}. Tot dan betalen afzenders contant. Heeft niemand in je bedrijf dit gedaan? Zet het oude dan nu terug en meld het bij SeeBuyGet.',
+  'refuse.countryPay.noSuchCountry': 'Dit land bestaat niet',
+  'refuse.countryPay.noSuchWay': 'Deze manier van betalen bestaat niet',
+  'refuse.countryPay.leastOverMost': 'De laagste kosten zijn hoger dan de hoogste',
+  'refuse.countryPay.sayWhereRead': 'Geef de link naar de pagina waar je deze kosten las',
+  'refuse.countryPay.lawyerFirst': 'Voor dit land antwoordt eerst een jurist: er gelden sancties. Schrijf het antwoord op en kies dan.',
+  'refuse.countryPay.feeUnknown': 'Niemand publiceert wat {name} kost. Zeg in tien letters of meer waarom je het kiest.',
+  'refuse.countryPay.overCeiling': '{name} kost {pct}% van een gewoon pakket, boven de grens van {ceiling}%. Zeg in tien letters of meer waarom je het kiest.',
+  'refuse.countryPay.sayWhatTheLawyerSaid': 'Schrijf op wat de jurist zei',
+  'refuse.countryPay.notSwitchedOn': 'Voor {country} antwoordt eerst een jurist: er gelden sancties. Schrijf het antwoord op de pagina met de betalingen van dat land en vraag het dan opnieuw.',
+};

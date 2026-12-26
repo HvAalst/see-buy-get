@@ -1,0 +1,133 @@
+{
+  "country": "Kenya", "code": "KE", "currency": "KES", "checked": "2026-12-26",
+  "headline": "M-PESA is the way to pay in Kenya. A small carrier's own Buy Goods till is free for the payer, and for the carrier it is free up to KES 500 and 0.55% above that (capped at KES 200) since 7 August 2026. Money arriving can be confirmed automatically only through Safaricom's Daraja API or an aggregator, and both need a till or Paybill in a registered business's name.",
+  "answers": [
+    { "id": "how_people_pay", "short": "M-PESA (Safaricom) dominates small shop payments; Airtel Money is small; cards and bank transfer (Pesalink) are growing but minor.",
+      "facts": [
+        { "said": "Safaricom M-PESA is the main way to pay a Kenyan business: customers pay a Buy Goods till (Lipa na M-PESA), a Paybill number, or a Pochi la Biashara number from the phone (SIM menu, app or USSD).", "kind": "official", "source": 19 },
+        { "said": "Customers pay nothing to pay a Buy Goods till, except at fuel stations (Safaricom till tariff, reported again in a tracker captured 1 December 2026).", "kind": "official", "source": 3 },
+        { "said": "M-PESA limits: KES 250,000 per transaction, KES 500,000 per day, KES 500,000 wallet balance (third-party guide verified August 2026; CBK sets the caps).", "kind": "other", "source": 5 },
+        { "said": "Airtel Money launched a 'Bizna Wallet' in early August 2026 with zero fee to the payer; its withdrawal fees were not confirmed in the report.", "kind": "press", "source": 11 },
+        { "said": "Airtel Money users can now pay into Absa Bank Kenya merchant accounts and Paybill numbers (TechCabal, 27 April 2026).", "kind": "press", "source": 18 },
+        { "said": "Banks cut Pesalink (bank-to-bank) transfer fees in 2026: Absa, Stanbic, NCBA free up to KES 1,000 then KES 20; GTBank KES 0 up to 1,000, KES 5 to 5,000, KES 20 up to 999,999.", "kind": "press", "source": 17 }
+      ],
+      "notFound": "Exact market shares of M-PESA versus cards, Airtel Money and bank apps were not found in an official source." },
+    { "id": "national_qr", "short": "Yes: the CBK's Kenya QR Code Standard (KE-QR), launched 3 May 2023, built on EMVCo; rollout is phased and not yet the everyday way to pay.",
+      "facts": [
+        { "said": "The Central Bank of Kenya launched the Kenya Quick Response Code Standard on 3 May 2023; it is based on the EMVCo QR specification and aims at interoperability between banks and payment service providers.", "kind": "press", "source": 12 },
+        { "said": "Issuance is through regulated payment service providers and banks (partners named: Safaricom, Equity, Absa, KCB, Co-operative Bank, Visa, Mastercard, Pesapal, FSD Kenya); rollout is phased.", "kind": "press", "source": 12 },
+        { "said": "Safaricom's Daraja 'Dynamic QR' API creates a QR image carrying the till or Paybill number and an amount; the customer scans it in the M-PESA app and the amount fills in. This one is dynamic, not fixed.", "kind": "other", "source": 6 },
+        { "said": "Safaricom gives Buy Goods merchants a printable till sticker showing the till number; whether it carries a QR code was not stated.", "kind": "official", "source": 19 }
+      ],
+      "notFound": "The KE-QR standard text itself could not be opened (the PDF link returned 404; the CBK press release link also 404). Not confirmed: whether a FIXED (static) KE-QR can be printed, whether amount and reference fields are allowed, how a small business obtains one, and any Pesalink QR tariff. A LinkedIn post said Pesalink merchant tariffs are not publicly set." },
+    { "id": "cost_to_receive", "short": "Buy Goods till: free to KES 500, then 0.55% capped at KES 200, paid by the business; the payer pays nothing. Paybill: the business picks who pays.",
+      "facts": [
+        { "said": "Buy Goods till, valid from 7 August 2026 with no end date announced: business pays 0 for sales of KES 0 to 500 (before: free to KES 200 only), 0.55% for KES 501 to 36,363, and a flat KES 200 above KES 36,363. The payer pays 0 (except at fuel stations).", "kind": "press", "source": 2 },
+        { "said": "The Standard (Kenya) confirms from 7 August 2026 the free collection threshold doubled from KES 200 to KES 500 and above KES 500 the 0.55% fee capped at KES 200 continues. The December 2026 price list still shows it.", "kind": "press", "source": 1 },
+        { "said": "Safaricom FAQ (undated, older) says merchant is charged 0.5% capped at KES 200; this is older than the 0.55% figure.", "kind": "official", "source": 19 },
+        { "said": "Paybill: each Paybill picks one of three bouquets: the payer pays all, the business pays all, or the cost is split (Mgao). Total charge is 0 up to KES 100, e.g. KES 5 at KES 500, KES 20 at KES 2,500, KES 108 from KES 50,000 up to KES 250,000. A third-party guide; it seems to name the first two bouquets the wrong way round.", "kind": "other", "source": 4 },
+        { "said": "Pochi la Biashara: receiving is free for the trader; the payer pays. From 1 Aug to 31 Oct 2026 payers paid 0 up to KES 200, KES 7 for 201-500, KES 13 for 501-1,000, KES 23 for 1,001-1,500, KES 33 for 1,501-2,500 and KES 50 for anything from 2,501 to 250,000. Before that KES 7 applied for 101-200.", "kind": "press", "source": 2 },
+        { "said": "After 31 October 2026 the tracker captured on 1 December 2026 still shows the Pochi table labelled 'for 3 months from 1 August 2026' and gives no extension or end notice. What applies now is not confirmed.", "kind": "press", "source": 3 },
+        { "said": "Moving money out of a till to a phone or Paybill: first KES 100 free; to mobile KES 4 for 101-500, KES 7 for 501-1,000, KES 17 for 1,501-2,500, KES 53 for 15,001-20,000 (halved from 7 August 2026).", "kind": "press", "source": 1 }
+      ],
+      "notFound": "Safaricom's own tariff pages returned 403 to this tool, so the till numbers come from two newspapers and a news-site tracker that agree with each other. The Paybill bouquet amount at exactly KES 700, the Paybill registration fee, and Airtel Money's merchant tariff were not found. Whether Pochi tariffs were extended after 31 October 2026 was not found." },
+    { "id": "automatic_confirmation", "short": "Safaricom's Daraja API (STK push, C2B webhook) is free to use; aggregators add 1% to 2.9% on top of the operator.",
+      "facts": [
+        { "said": "Daraja API is the operator's own API: STK push (payment prompt on the phone), C2B register-URL with confirmation callback, and a reversal API. API use itself has no charge; the normal till or Paybill tariff applies (third-party guides).", "kind": "other", "source": 6 },
+        { "said": "Go-live needs a live Paybill or till, callback URLs and a settlement bank account; production credentials usually come in 1 to 3 business days after the request (guide). The sandbox is free and instant.", "kind": "other", "source": 6 },
+        { "said": "Paystack Kenya: 1.5% on M-PESA, 2.9% on local cards, 3.8% on international cards, no set-up or monthly fee; settlement T+2 into bank or M-PESA; KES 150,000 maximum per M-PESA transaction.", "kind": "official", "source": 7 },
+        { "said": "Paystack transfers to M-PESA wallets cost KES 20 (up to KES 1,500) and KES 40 (up to KES 20,000).", "kind": "official", "source": 7 },
+        { "said": "Paystack supports split payments between a main account and subaccounts (the fee bearer can be set), and since 16 July 2026 businesses can take Pesalink bank transfers at checkout.", "kind": "official", "source": 20 },
+        { "said": "Flutterwave Kenya: 2.9% for mobile money and wallets, 3.2% local cards, 4.8% international cards, excluding VAT; payouts KES 100 per transfer to bank or mobile money.", "kind": "official", "source": 8 },
+        { "said": "pawaPay Standard plan: 1% plus the mobile money operator's fee, for collections and payouts, no set-up fee. Covers 16 countries incl. Kenya, Uganda, Tanzania, Rwanda, Ghana, Nigeria, Zambia. Kenya M-PESA is Enterprise-only (custom price, contact sales).", "kind": "official", "source": 9 },
+        { "said": "Pesapal and DPO are CBK-authorised payment service providers; Pesapal does not publish its rates.", "kind": "other", "source": 24 },
+        { "said": "Airtel Money has an open API (collections push, webhook) per third-party guides; endpoints and fees for Kenya could not be confirmed.", "kind": "other", "source": 18 }
+      ],
+      "notFound": "Official Daraja fee page (blocked). Whether pawaPay, Flutterwave or Pesapal support sub-merchants or 'connect' onboarding for many small businesses' own tills was not found; only Paystack's subaccount split was documented. A Daraja shortcode belongs to one business, and a guide says a C2B shortcode cannot also use the B2C API." },
+    { "id": "who_can_open", "short": "A registered business or sole trader with ID, KRA PIN and permit or registration can open a till; a foreign company was not found to be allowed.",
+      "facts": [
+        { "said": "Safaricom's 2023 requirements list for a sole proprietor: signed application form and terms, plus a business registration certificate or business permit; companies also give director KRA PINs.", "kind": "official", "source": 22 },
+        { "said": "Third-party guides add a national ID or passport, a personal KRA PIN, a Safaricom line in the owner's name and a bank account; a till is applied for through the M-PESA business portal, the app, USSD or a Safaricom shop, and is processed within 24 hours. Said to be free of charge.", "kind": "other", "source": 6 },
+        { "said": "Paystack: a 'starter' business needs a Kenyan ID or passport and a personal bank or mobile number in the same name; sole proprietors need a registration certificate and KRA PIN; companies need certificate of incorporation, CR-12, corporate KRA PIN and a bank account in the company's name.", "kind": "official", "source": 10 }
+      ],
+      "notFound": "Whether a foreign company can open a Safaricom till or Paybill; the Safaricom PDFs returned 403. Paystack's page does not address foreign companies." },
+    { "id": "licence", "short": "The National Payment System Act 2011 needs CBK authorisation to provide payment services; a draft 2026 bill would replace it. Wording on 'only showing a code' not found.",
+      "facts": [
+        { "said": "The National Payment System Act (Cap. 491A, version amended to November 2025) regulates payment systems and payment service providers; regulator: Central Bank of Kenya. NPS Regulations 2014 sit under it.", "kind": "official", "source": 15 },
+        { "said": "A draft National Payment System Bill 2026 (Treasury and CBK) would repeal the Act, add definitions such as merchant acquiring, payment initiation and open finance, and has trust-account clauses (36 to 40). Public comment closed 9 October 2026; it was not yet in Parliament in the sources, and may change.", "kind": "press", "source": 13 }
+      ],
+      "notFound": "The text of sections of the 2011 Act on who needs authorisation could not be read (the page returned only headings), so nothing is said on whether only showing a carrier's own till number needs a licence, or on collecting for others, or foreign ownership. For the lawyer." },
+    { "id": "paying_out", "short": "Pay shops and drivers through M-PESA: from a till to a phone costs KES 4 to 53, or by Daraja B2C; Paystack payouts cost KES 20 to 40.",
+      "facts": [
+        { "said": "From a Buy Goods till to a mobile wallet, since 7 August 2026: first KES 100 free; KES 4 for 101-500, KES 7 for 501-1,000, KES 17 for 1,501-2,500, KES 53 for 15,001-20,000. To a Paybill: KES 3 for 101-500, KES 10 for 501-1,000, KES 25 for 1,501-2,500, KES 52 flat up to KES 250,000.", "kind": "press", "source": 1 },
+        { "said": "Paystack payout to an M-PESA wallet: KES 20 up to KES 1,500; KES 40 up to KES 20,000.", "kind": "official", "source": 7 },
+        { "said": "Flutterwave payout KES 100 per transfer to bank or mobile money.", "kind": "official", "source": 8 },
+        { "said": "Limits: KES 250,000 per transaction and KES 500,000 per day per wallet (guide, August 2026). Splitting across SIMs is treated as structuring and can freeze wallets.", "kind": "other", "source": 5 },
+        { "said": "Pesalink bank transfer up to KES 999,999: KES 0 to 20 at the main banks in 2026.", "kind": "press", "source": 17 }
+      ],
+      "notFound": "Daraja B2C fee tariff and its daily payout caps (a B2C shortcode is a separate permission from a C2B one)." },
+    { "id": "giving_back", "short": "Not found in an official source; Daraja has a reversal API, and customer reversals go through Safaricom.",
+      "facts": [
+        { "said": "Daraja has a Reversal API (/mpesa/reversal/v1/request) that reverses a completed C2B or B2C transaction; parameters, time limits and fees were not given.", "kind": "other", "source": 6 },
+        { "said": "pawaPay charges 1% plus the operator fee also for refunds; Paystack and Flutterwave offer refund through their dashboards.", "kind": "official", "source": 9 }
+      ],
+      "notFound": "Safaricom's rules on who may reverse a payment to a till, the time allowed and the cost; the Pochi and Paybill reversal rules. A refund is therefore best planned as a new payment from the carrier to the customer's phone." },
+    { "id": "tax_on_payments", "short": "Excise duty of 15% applies on fees charged for money transfer services; VAT 16% is added on aggregator fees.",
+      "facts": [
+        { "said": "Excise duty on fees charged by mobile money providers for money transfers stays at 15% (budget statement 2024/25; a proposal to raise it to 20% was dropped).", "kind": "press", "source": 16 },
+        { "said": "Aggregator prices (Paystack, Flutterwave) exclude VAT; Kenya's standard VAT rate is 16%.", "kind": "other", "source": 24 },
+        { "said": "Finance Act 2026 was signed on 23 or 26 June 2026 (two sources disagree) and mostly took effect 1 July 2026; the search turned up a 5% excise on betting deposits and digital economy tax measures, but nothing on money-transfer excise.", "kind": "press", "source": 16 }
+      ],
+      "notFound": "Whether the Finance Act 2026 changed the 15% excise rate; Safaricom does not say whether its listed fees include excise. Withholding tax on platforms or marketplaces: not checked in detail (the KPMG analysis was too large to open)." },
+    { "id": "watch_out", "short": "Pochi pricing after 31 October 2026 is unclear; Safaricom cut till fees in August 2026; a new payment law is coming; sandbox is free.",
+      "facts": [
+        { "said": "7 August 2026: till collection free to KES 500 and till payout fees about halved; Pochi la Biashara promotion ran 1 Aug to 31 Oct 2026 and no extension notice was found.", "kind": "press", "source": 1 },
+        { "said": "Draft National Payment System Bill 2026 would repeal the 2011 Act; public comment closed 9 October 2026; may reach Parliament in 2027.", "kind": "press", "source": 13 },
+        { "said": "Competition is growing: Airtel Bizna Wallet (zero payer fee) and Pesalink fees at KES 0 to 20.", "kind": "press", "source": 11 },
+        { "said": "Daraja sandbox is open to anybody who makes a developer account; test shortcode 174379 for STK push. pawaPay and Paystack also give free test environments.", "kind": "other", "source": 6 }
+      ],
+      "notFound": "Currency rules on taking money out of Kenya (Central Bank of Kenya exchange control) were not researched here. Official Safaricom pages were blocked, so announcements for 2027 from Safaricom were not seen." }
+  ],
+  "feeExample": { "amount": 700, "currency": "KES", "payeePays": 3.85, "payerPays": 0, "how": "Buy Goods till, valid from 7 August 2026: 0.55% of KES 700 (above the KES 500 free threshold, below the KES 200 cap). A small carrier's till. For a larger company's Paybill the cost at KES 700 depends on the bouquet and was not found; the total is shown to be about KES 5 to 20 for amounts near KES 500 to 2,500, split between payer and business as the business chooses. Excise may or may not be included." },
+  "step1": { "works": true, "how": "The carrier opens its own M-PESA Buy Goods till (needs Kenyan ID, KRA PIN, registration or business permit). The shop shows the till number or a printed sticker; the sender pays by M-PESA with 'Lipa na M-PESA, Buy Goods' and the carrier sees the payment in its own M-PESA business app. No provider contract of the platform is needed. Weakness: the shop cannot see automatically that the money arrived unless it uses Daraja or an aggregator." },
+  "step2": {
+    "candidates": [
+      { "name": "Safaricom Daraja API (STK push + C2B confirmation) on the carrier's own till or Paybill", "why": "Money goes straight into the carrier's own account; instant webhook; sandbox free; the carrier shares its credentials.", "fee": "API free; till 0 up to KES 500, then 0.55% (cap KES 200)", "multiCountry": false },
+      { "name": "Paystack Kenya", "why": "Published prices, split payments to subaccounts, M-PESA and Pesalink, T+2 settlement; but the money passes through the aggregator.", "fee": "1.5% M-PESA, 2.9% local cards, plus VAT", "multiCountry": true },
+      { "name": "pawaPay", "why": "One API for 16 African countries; webhook; payouts; M-PESA in Kenya is Enterprise-only.", "fee": "1% plus the operator fee", "multiCountry": true },
+      { "name": "Flutterwave", "why": "Multi-country, published prices.", "fee": "2.9% mobile money, KES 100 payout", "multiCountry": true },
+      { "name": "Pesapal", "why": "Local, CBK-authorised, offers card and M-PESA; no public prices.", "fee": "not published", "multiCountry": false }
+    ],
+    "recommended": "For Kenya: Daraja on each carrier's own till is the cheapest (0 up to KES 500); Paystack Kenya if the platform wants one contract for many carriers (subaccount split, 1.5% on M-PESA). pawaPay if one provider across several countries is needed, but its Kenya M-PESA channel needs an Enterprise deal."
+  },
+  "lawyer": [
+    "Does showing a carrier's own M-PESA till number or QR code, without touching the money, need authorisation under the National Payment System Act 2011 (Cap. 491A) from the Central Bank of Kenya?",
+    "Does a platform that collects for carriers and pays them out need a payment service provider licence and a trust account under the National Payment System Act 2011 and Regulations 2014, and would the draft National Payment System Bill 2026 change this?",
+    "Can a foreign company, or a Kenyan subsidiary of one, hold a Safaricom till or Paybill, and does the Excise Duty Act 2015 (15% on money-transfer fees) apply to a platform's own fee?"
+  ],
+  "sources": [
+    { "n": 1, "title": "Safaricom halves M-Pesa merchant fees in CBK-led move", "url": "https://www.standardmedia.co.ke/business/article/2001554316/safaricom-halves-m-pesa-merchant-fees-in-cbk-led-move", "publisher": "The Standard (Kenya)", "date": "August 2026 (effective 7 August 2026)" },
+    { "n": 2, "title": "Pochi la Biashara charges 2026: new rates until 31 October", "url": "https://businessradar.co.ke/pochi-la-biashara-charges-2026-new-rates-until-31-october/", "publisher": "Business Radar", "date": "updated 14 October 2026" },
+    { "n": 3, "title": "M-Pesa and Bank Charges Tracker (December 2026)", "url": "https://businessradar.co.ke/mpesa-bank-fees-tracker/", "publisher": "Business Radar", "date": "captured 1 December 2026" },
+    { "n": 4, "title": "M-PESA Paybill charges for business 2026", "url": "https://paybillke.com/guides/mpesa-paybill-charges-business-2026", "publisher": "paybillke.com", "date": "2026" },
+    { "n": 5, "title": "M-PESA transaction limits 2026", "url": "https://paybillke.com/guides/mpesa-transaction-limits-2026", "publisher": "paybillke.com", "date": "28-29 August 2026" },
+    { "n": 6, "title": "M-PESA Daraja API complete guide 2026", "url": "https://paybillke.com/guides/mpesa-daraja-api-complete-guide-2026", "publisher": "paybillke.com", "date": "2026" },
+    { "n": 7, "title": "Paystack Kenya pricing", "url": "https://paystack.com/ke/pricing", "publisher": "Paystack", "date": "unknown (read December 2026 via search result)" },
+    { "n": 8, "title": "Flutterwave Kenya pricing", "url": "https://flutterwave.com/ke/pricing", "publisher": "Flutterwave", "date": "unknown (read 2026-12-26)" },
+    { "n": 9, "title": "pawaPay plans", "url": "https://pawapay.io/plans", "publisher": "pawaPay", "date": "unknown (read 2026-12-26)" },
+    { "n": 10, "title": "Compliance requirements for Kenya", "url": "https://support.paystack.com/hc/en-us/articles/9741984436252", "publisher": "Paystack", "date": "unknown" },
+    { "n": 11, "title": "Airtel zero-fee Bizna Wallet upends Safaricom Pochi la Biashara", "url": "https://streamlinefeed.co.ke/news/airtel-zero-fee-bizna-wallet-upends-safaricom-pochi-la-biashara-fee-dominance", "publisher": "Streamline Feed", "date": "August 2026" },
+    { "n": 12, "title": "CBK launches QR code standard to boost digital payment usage", "url": "https://thepaypers.com/payments/news/cbk-launches-qr-code-standard-to-boost-digital-payment-usage", "publisher": "The Paypers (about the CBK press release)", "date": "May 2023" },
+    { "n": 13, "title": "A new era for payments: Kenya's draft National Payment System Bill 2026", "url": "https://www.afriwise.com/blog/a-new-era-for-payments-kenyas-draft-national-payment-system-bill-2026", "publisher": "Afriwise", "date": "October 2026" },
+    { "n": 14, "title": "National Payment System Bill 2026 (draft)", "url": "https://www.centralbank.go.ke/wp-content/uploads/2026/09/National-Payment-System-Bill-2026.pdf", "publisher": "Central Bank of Kenya", "date": "September 2026 (not opened)" },
+    { "n": 15, "title": "National Payment System Act (Cap. 491A)", "url": "https://new.kenyalaw.org/akn/ke/act/2011/39/eng@2025-11-04", "publisher": "Kenya Law", "date": "version 4 November 2025" },
+    { "n": 16, "title": "M-Pesa users spared higher taxes on Treasury U-turn", "url": "https://nation.africa/kenya/business/m-pesa-users-spared-higher-taxes-on-treasury-u-turn--4657368", "publisher": "Nation", "date": "2024 (snippet only)" },
+    { "n": 17, "title": "Pesalink in Kenya: bank fee cuts 2026", "url": "https://paybillke.com/guides/pesalink-kenya", "publisher": "paybillke.com", "date": "November 2026" },
+    { "n": 18, "title": "Airtel Money pushes into merchant payments with Absa Bank Kenya", "url": "https://techcabal.com/2026/04/27/airtel-money-pushes-into-merchant-payments-with-absa-bank-kenya/", "publisher": "TechCabal", "date": "2026-04-27" },
+    { "n": 19, "title": "M-PESA Business Till tariff and Merchant FAQ", "url": "https://www.safaricom.co.ke/images/Downloads/the-mpesa-business-till-tariff.pdf", "publisher": "Safaricom", "date": "unknown (page returned 403, seen only in search snippet)" },
+    { "n": 20, "title": "Paystack split payments (multi split)", "url": "https://paystack.com/docs/v2/ke/payments/split-payments/multi-split", "publisher": "Paystack", "date": "unknown (search snippet)" },
+    { "n": 21, "title": "Paystack Pesalink collections", "url": "https://techcabal.com/es/2026/07/16/Paystack-ahora-permite-a-las-empresas-kenianas-cobrar-pagos-a-trav%C3%A9s-de-Pesalink./", "publisher": "TechCabal", "date": "2026-07-16 (page returned 403, snippet only)" },
+    { "n": 22, "title": "Lipa na M-PESA requirements", "url": "https://www.safaricom.co.ke/images/Downloads/Lipa-na-mpesarequirements.pdf", "publisher": "Safaricom", "date": "2023 (search snippet only)" },
+    { "n": 24, "title": "Payment gateways for startups in Kenya", "url": "https://startupik.com/payment-gateways-for-startups-in-kenya/", "publisher": "Startupik", "date": "unknown" }
+  ]
+}

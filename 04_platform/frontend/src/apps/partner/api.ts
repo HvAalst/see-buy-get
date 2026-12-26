@@ -6,7 +6,7 @@ import { dropInvite, inviteBody } from '../../shared/invite';
 import type { components } from '../../lib/sbg/schema';
 import type { SettleWay, SettlementRow } from '../../shared/carrierPay';
 import type { PartnerOwedRow } from '../../shared/partnerOwed';
-import type { CarrierAccounts, CarrierFee, CarrierPermit, CarrierPrices, CarrierPricesInput } from './carrier';
+import type { CarrierAccounts, CarrierFee, CarrierPermit, CarrierPayWayInput, CarrierPrices, CarrierPricesInput } from './carrier';
 import { createSeededClient, makeConfig, publicRequest, type Result, type SbgConfig, type SeededAppClient } from '../../lib/sbg';
 
 const APP_VERSION = '1.0.0';
@@ -212,6 +212,8 @@ export interface PartnerClient {
   askPermit(): Promise<Result<CarrierPermit>>;
   prices(): Promise<Result<CarrierPrices>>;
   setPrices(body: CarrierPricesInput): Promise<Result<CarrierPrices>>;
+  /** 2026-12-26 — where a sender pays it directly: its own number, its own payment code. */
+  setPayWay(body: CarrierPayWayInput): Promise<Result<CarrierPrices>>;
   accounts(): Promise<Result<CarrierAccounts>>;
   sayPaid(payeeId: string, body: { way: SettleWay; reference?: string; expected: number }): Promise<Result<SettlementRow>>;
   sayPaidAgain(settlementId: string, body: { way: SettleWay; reference?: string }): Promise<Result<SettlementRow>>;
@@ -234,6 +236,7 @@ export function createPartnerClient(): PartnerClient {
     askPermit: () => call((c) => c.POST('/v1/sbg/partner/me/permit/ask', { body: { agreed: true } }) as never),
     prices: () => call((c) => c.GET('/v1/sbg/partner/me/prices', {}) as never),
     setPrices: (body) => call((c) => c.PUT('/v1/sbg/partner/me/prices', { body }) as never),
+    setPayWay: (body) => call((c) => c.PUT('/v1/sbg/partner/me/pay-way', { body }) as never),
     accounts: () => call((c) => c.GET('/v1/sbg/partner/me/accounts', {}) as never),
     sayPaid: (payeeId, body) => call((c) => c.POST('/v1/sbg/partner/me/accounts/{payeeId}/paid', { params: { path: { payeeId } }, body }) as never),
     sayPaidAgain: (settlementId, body) => call((c) => c.POST('/v1/sbg/partner/me/payments/{settlementId}/again', { params: { path: { settlementId } }, body }) as never),

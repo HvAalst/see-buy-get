@@ -1,4 +1,5 @@
 import type { SbgClient } from '../client';
+import type { components } from '../schema';
 
 /**
  * Operator persona facade — the network's own staff, and the only role whose token carries the `*` scope.
@@ -1358,6 +1359,18 @@ export function createOperatorApi(sbg: SbgClient) {
     approveExchangeRate: (currency: string, body: { by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fx/{currency}/hand/approve', { params: { path: { currency } }, body })),
     declineExchangeRate: (currency: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fx/{currency}/hand/decline', { params: { path: { currency } }, body })),
     dailyExchangeRate: (currency: string, body: { by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fx/{currency}/daily', { params: { path: { currency } }, body })),
+    /**
+     * 2026-12-26 — how a parcel is paid for in each country (backend country-payment.controller.ts): the ways, what each costs, and which was
+     * chosen. A figure corrected or a way added, one taken off again, the limit and the lawyer's answer, and a choice. Each answers with the card.
+     */
+    countryPayments: () => sbg.request((c) => c.GET('/v1/sbg/country-payments', {})),
+    setCountryPayment: (country: string, body: { ceilingPct?: number; licence?: 'not_asked' | 'asked' | 'clear' | 'needed'; licenceNote?: string; by?: string }) =>
+      sbg.request((c) => c.PUT('/v1/sbg/country-payments/{country}', { params: { path: { country } }, body })),
+    setCountryPayWay: (country: string, wayId: string, body: components['schemas']['PayWayDto']) =>
+      sbg.request((c) => c.PUT('/v1/sbg/country-payments/{country}/ways/{wayId}', { params: { path: { country, wayId } }, body })),
+    removeCountryPayWay: (country: string, wayId: string) => sbg.request((c) => c.DELETE('/v1/sbg/country-payments/{country}/ways/{wayId}', { params: { path: { country, wayId } } })),
+    chooseCountryPayWay: (country: string, wayId: string, body: { on: boolean; reason?: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/country-payments/{country}/ways/{wayId}/choice', { params: { path: { country, wayId } }, body })),
     /** 2026-12-17 (round 5, V3) — what these waiting figures would raise at once in the country, per figure. Read only. */
     waitingLimitsImpact: (country: string, figures: Record<string, number>) =>
       sbg.request<{ country: string; current: Record<string, number>; next: Record<string, number>; raised: Record<string, number>; told?: Record<string, Record<string, number>> }>(

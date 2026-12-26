@@ -1,0 +1,118 @@
+{
+  "country": "Ethiopia", "code": "ET", "currency": "ETB", "checked": "2026-12-26",
+  "headline": "Best counter route today: the carrier shows its own telebirr merchant code or an EthQR code from its bank, paid straight into its own account. No official merchant fee was found for telebirr, M-PESA or EthQR; the one hard gateway figure is about 3 percent (Chapa example), not confirmed.",
+  "answers": [
+    { "id": "how_people_pay", "short": "Cash is still large; telebirr is the biggest wallet, then CBE Birr and bank apps; M-PESA is new and small.",
+      "facts": [
+        { "said": "Telebirr (Ethio telecom) is the dominant mobile wallet; SantimPay reports most of its gateway traffic comes from telebirr (report dated 2022).", "kind": "press", "source": 7 },
+        { "said": "CBE Birr and bank apps (for example Bank of Abyssinia, Awash, NIB) offer merchant payment; Awash lists merchant payment as free for its own app (tariff page, undated).", "kind": "other", "source": 8 },
+        { "said": "M-PESA Ethiopia (Safaricom) launched in 2023 and has a Lipa Number for merchants, pay-only (merchant terms, undated).", "kind": "official", "source": 5 },
+        { "said": "No official share of cash versus digital for small shop payments was found.", "kind": "other", "source": 11 }
+      ],
+      "notFound": "Official market shares per payment method. Looked at press and NBE pages only." },
+    { "id": "national_qr", "short": "Yes: the NBE Interoperable QR Code Standard, branded ETHQR, run on the EthSwitch national switch, based on EMVCo.",
+      "facts": [
+        { "said": "NBE released an Interoperable QR Code Standard in 2024; all payment providers were to adopt it from 1 December 2024 (Addis Fortune, 7 Nov 2024).", "kind": "press", "source": 1 },
+        { "said": "The standard is based on EMVCo specifications and EthSwitch runs the infrastructure (Addis Fortune, 7 Nov 2024).", "kind": "press", "source": 1 },
+        { "said": "Codes can carry merchant name, city, amount and purpose (Addis Fortune, 7 Nov 2024). Whether a fixed printed code is allowed was not stated.", "kind": "press", "source": 1 },
+        { "said": "Directive ONPS/10/2025 requires QR payments to follow the Ethiopian Interoperable QR Code standard and caps merchant payments at ETB 250,000 per day for Level 2 wallets (press, May 2025).", "kind": "press", "source": 3 },
+        { "said": "EthSwitch published an ETHQR brand usage guideline version 01.00 (December 2024).", "kind": "official", "source": 2 }
+      ],
+      "notFound": "The NBE standard text itself (nbe.gov.et/eipqrc returned an error), how a small business gets a code, static versus dynamic rules, and any scheme fee." },
+    { "id": "cost_to_receive", "short": "No official merchant fee found for telebirr, M-PESA or EthQR; Chapa shows about 3 percent in its own docs example.",
+      "facts": [
+        { "said": "Ethio telecom's merchant page says a merchant facilitation fee applies but gives no rate (search summary of the page; the page timed out when opened).", "kind": "official", "source": 6 },
+        { "said": "A third-party site lists telebirr merchant fee 0.8 percent, min ETB 1, max ETB 100. Not official, unconfirmed.", "kind": "other", "source": 12 },
+        { "said": "Chapa webhook docs example: charge ETB 12 on a ETB 400 payment (3 percent) and ETB 60 on a ETB 2,000 payout (3 percent); the page does not explain the calculation (checked 2026-12-26).", "kind": "official", "source": 9 },
+        { "said": "Addis Fortune (Sept 2024) said local merchants pay 3.5 percent and international 1 percent on Chapa. Chapa's own pricing page shows 2 percent domestic, 1 percent international but looks aimed at Canada. The webhook example is the newest Ethiopian figure.", "kind": "press", "source": 10 },
+        { "said": "Safaricom Ethiopia says charges are in a separate fee schedule; no merchant rate found (terms undated).", "kind": "official", "source": 4 }
+      ],
+      "notFound": "Valid-from date of any tariff; official telebirr, M-PESA and EthQR merchant rates; what the payer is charged for a merchant payment. Looked at ethiotelecom.et (timed out), safaricom.et terms, Shega, Chapa pages." },
+    { "id": "automatic_confirmation", "short": "Chapa, SantimPay and ArifPay are licensed gateways; Chapa documents webhooks and split payments to sub-accounts.",
+      "facts": [
+        { "said": "Chapa webhooks: charge.success, charge.refunded, charge.reversed, payout.success; HMAC SHA256 signature; retries every 10 minutes up to 10 times over 72 hours (docs, checked 2026-12-26).", "kind": "official", "source": 9 },
+        { "said": "Chapa split payments: subaccounts hold a seller's bank details; split by percentage or flat amount; settle in ETB; the platform is responsible for knowing its vendors and chargebacks are taken from the platform's account (docs, checked 2026-12-26).", "kind": "official", "source": 13 },
+        { "said": "SantimPay and ArifPay are listed by NBE as payment gateway and POS operators; SantimPay connects telebirr, CBE Birr and Bank of Abyssinia cards (press, 2022).", "kind": "press", "source": 7 },
+        { "said": "Chapa pricing page lists Canada, Uganda and Ethiopia and says 25+ currencies, so it may cover more than one country; not verified for Ethiopia fees.", "kind": "official", "source": 14 }
+      ],
+      "notFound": "Webhook docs and published fees for SantimPay and ArifPay; any telebirr or M-PESA merchant API fee; whether the operators' own APIs allow connecting many businesses' own accounts. Looked at search results only for these." },
+    { "id": "who_can_open", "short": "Not found in official text; gateways and wallets normally want an Ethiopian registered business with a tax number and a local bank account.",
+      "facts": [
+        { "said": "Chapa subaccounts need an Ethiopian bank code, account number and account name for the seller (docs, checked 2026-12-26).", "kind": "official", "source": 13 },
+        { "said": "NBE directive ONPS/10/2025 sets minimum paid-up capital ETB 100 million for payment instrument issuers, in cash at an Ethiopian commercial bank; existing licence holders have until June 2027 (press, May 2025).", "kind": "press", "source": 3 }
+      ],
+      "notFound": "Merchant onboarding documents and whether a foreign company can open an account. Not published on pages that could be opened." },
+    { "id": "licence", "short": "NBE licenses payment instrument issuers, system operators and gateway operators; no text found on a platform that only shows a carrier's code.",
+      "facts": [
+        { "said": "Directive ONPS/01/2020 (Licensing and Authorization of Payment Instrument Issuers) required a licence from the NBE for non-bank issuers; in force 2 October 2020 (tracker page).", "kind": "other", "source": 15 },
+        { "said": "Directive ONPS/02/2020 covers payment system operators; in force 15 August 2020 (tracker page).", "kind": "other", "source": 15 },
+        { "said": "The National Payment System Proclamation, amended by Proclamation 1282/2023, is the statute; NBE lists gateway operators including SantimPay and ArifPay as licensees (NBE and NDPS draft, Dec 2025).", "kind": "official", "source": 16 },
+        { "said": "Latest amendment is ONPS/10/2025, amending ONPS/09/2023 (press, May 2025).", "kind": "press", "source": 3 }
+      ],
+      "notFound": "The directive texts were not read. Whether showing a carrier's own code needs a licence, and the rule for collecting for others, is for a lawyer; a gateway operator licence exists, which suggests collecting for others is licensed." },
+    { "id": "paying_out", "short": "Pay shops and drivers by telebirr, M-PESA or bank transfer; wallet P2P is capped at ETB 75,000 per transfer.",
+      "facts": [
+        { "said": "Level 2 wallet limits per day: balance ETB 150,000, aggregate transactions ETB 300,000, person-to-person ETB 75,000, merchant QR ETB 250,000; bulk disbursements may be exempted on written request (ONPS/10/2025, press May 2025).", "kind": "press", "source": 3 },
+        { "said": "Two-factor authentication required above ETB 5,000 (press, May 2025).", "kind": "press", "source": 17 },
+        { "said": "Chapa payouts to bank accounts and wallets exist; example payout charge ETB 60 on ETB 2,000 (docs, checked 2026-12-26).", "kind": "official", "source": 9 },
+        { "said": "Telebirr customer tariff started at ETB 1 for transfers of ETB 51 to 100 (2022); current schedule not found.", "kind": "press", "source": 18 }
+      ],
+      "notFound": "Current telebirr and M-PESA payout fees and per-payment limits." },
+    { "id": "giving_back", "short": "Chapa has refund and reversal events; the rules, time limits and costs for a wallet or QR refund were not found.",
+      "facts": [
+        { "said": "Chapa sends charge.refunded and charge.reversed events; disputes and chargebacks are taken from the platform's own Chapa account (docs, checked 2026-12-26).", "kind": "official", "source": 13 }
+      ],
+      "notFound": "NBE consumer-protection or telebirr rules on reversal, who decides, how long, cost." },
+    { "id": "tax_on_payments", "short": "VAT of 15 percent exists; a GSMA report says VAT now applies to digital financial services; exact treatment of provider fees was not confirmed.",
+      "facts": [
+        { "said": "Standard VAT is 15 percent and covers digital services supplied to customers in Ethiopia (PwC summary).", "kind": "other", "source": 19 },
+        { "said": "A GSMA report (October 2024) says Ethiopia recently introduced VAT on digital financial services including mobile money; a 5 percent excise tax applies to telecom connections, not mobile money transfers.", "kind": "press", "source": 20 }
+      ],
+      "notFound": "A current official statement on whether VAT or excise is charged on merchant fees or transfers, and any withholding on merchant receipts." },
+    { "id": "watch_out", "short": "New wallet limits (May 2025), national-switch interoperability duty, a 2026-2030 payments strategy draft, and a June 2027 capital deadline.",
+      "facts": [
+        { "said": "ONPS/10/2025 (in force 12 May 2025 per press) forces all wallets through the national switch and bans bilateral deals that bypass it; capital deadline June 2027 for existing licensees.", "kind": "press", "source": 3 },
+        { "said": "NBE posted a draft National Digital Payments Strategy 2026-2030 (December 2025 draft; Phase Two launched 28 March 2025).", "kind": "official", "source": 16 },
+        { "said": "Foreign exchange: the birr floated on 29 July 2024 (FXD/01/2024); FXD/04/2026, effective 12 February 2026, lets banks authorise remittance of profits and dividends from registered foreign investments with documents.", "kind": "press", "source": 21 },
+        { "said": "Chapa docs show a mode field live or test, and separate Test Mode pages; not opened.", "kind": "official", "source": 9 }
+      ],
+      "notFound": "Whether a sandbox is open to anybody (Chapa test mode likely, not confirmed); the text of FXD/04/2026." }
+  ],
+  "feeExample": { "amount": 500, "currency": "ETB", "payeePays": 15, "payerPays": 0, "how": "Indicative only: 3 percent as in the Chapa docs webhook example (ETB 12 on ETB 400), gateway route. A direct telebirr or EthQR payment into the carrier's own account has no fee found; an unofficial 0.8 percent would be ETB 4." },
+  "step1": { "works": true, "how": "Likely yes: the carrier shows its own telebirr merchant code or an ETHQR code from its bank and the sender pays from a wallet or bank app into the carrier's own account; no provider contract of ours. The carrier confirms receipt in its own app or SMS. Merchant fee not confirmed." },
+  "step2": { "candidates": [
+      { "name": "Chapa", "why": "Documented webhooks, subaccounts and split payments, ETB settlement, telebirr and CBE Birr integrated", "fee": "About 3 percent in docs example; older press 3.5 percent; not confirmed", "multiCountry": true },
+      { "name": "SantimPay", "why": "NBE-listed gateway; telebirr, CBE Birr and Abyssinia cards", "fee": "not found", "multiCountry": false },
+      { "name": "ArifPay", "why": "NBE-listed gateway with API", "fee": "not found", "multiCountry": false },
+      { "name": "telebirr merchant API (Ethio telecom)", "why": "Largest wallet, operator's own channel", "fee": "facilitation fee, rate not published; unofficial 0.8 percent", "multiCountry": false }
+    ],
+    "recommended": "Chapa, because its webhooks and subaccount split are documented; confirm its fee and that sub-merchants may be onboarded before any commitment." },
+  "lawyer": [
+    "Does a platform that only shows a carrier's own telebirr or ETHQR code, and never touches the money, need any licence under the National Payment System Proclamation as amended by 1282/2023 and directives ONPS/01/2020 and ONPS/02/2020?",
+    "Does a platform that collects for carriers through a gateway sub-account and pays them out need a payment gateway or payment instrument issuer licence under ONPS/01/2020, ONPS/02/2020 and ONPS/10/2025, and can a foreign company hold it?",
+    "Is VAT due on merchant fees and mobile money transfers, and are there foreign exchange limits under FXD/01/2024 and FXD/04/2026 on moving ETB receipts out of Ethiopia?"
+  ],
+  "sources": [
+    { "n": 1, "title": "Cracking the code: digital payments get a dose of sanity", "url": "https://addisfortune.news/news-alert/cracking-the-code-digital-payments-get-a-dose-of-sanity", "publisher": "Addis Fortune", "date": "2024-11-07" },
+    { "n": 2, "title": "ETHQR Brand Usage Standard Identity Guideline", "url": "https://ethswitch.com/wp-content/uploads/2024/12/ETHQR-Brand-Usage-Standard-Identity-Guideline.pdf", "publisher": "EthSwitch", "date": "2024-12" },
+    { "n": 3, "title": "Ethiopia tightens the rules for digital payment providers (directive ONPS/10/2025)", "url": "https://www.stockmarket.et/ethiopia-tightens-the-rules-for-digital-payment-providers/", "publisher": "stockmarket.et", "date": "2025-05-25" },
+    { "n": 4, "title": "M-PESA Customer Terms and Conditions", "url": "https://safaricom.et/terms_and_conditions/mpesa_terms.html", "publisher": "Safaricom Ethiopia", "date": "unknown" },
+    { "n": 5, "title": "M-PESA merchant terms (Lipa Number)", "url": "https://safaricom.et/terms_and_conditions/mpesa_marchent.html", "publisher": "Safaricom Ethiopia", "date": "unknown" },
+    { "n": 6, "title": "telebirr merchant page", "url": "https://www.ethiotelecom.et/?p=390669", "publisher": "Ethio telecom", "date": "unknown" },
+    { "n": 7, "title": "Rising Ethiopian fintech startup SantimPay processes 13 million birr daily", "url": "https://shega.co/post/rising-ethiopian-fintech-startup-santimpay-processes-13-million-br-daily", "publisher": "Shega", "date": "2022" },
+    { "n": 8, "title": "Mobile Banking Service Terms and Tariff", "url": "https://awashbank.com/?p=25979", "publisher": "Awash Bank", "date": "unknown" },
+    { "n": 9, "title": "Chapa developer docs: Webhooks", "url": "https://developer.chapa.co/docs/webhooks", "publisher": "Chapa", "date": "checked 2026-12-26" },
+    { "n": 10, "title": "Chapa payment gateway goes online", "url": "https://addisfortune.news/chapa-payment-gateway-goes-online", "publisher": "Addis Fortune", "date": "2024-09-08" },
+    { "n": 11, "title": "Cash dominance a barrier to M-Pesa uptake in Ethiopia", "url": "https://www.theeastafrican.co.ke/tea/business/cash-dominance-a-barrier-to-m-pesa-uptake-in-ethiopia-4550786", "publisher": "The EastAfrican", "date": "unknown" },
+    { "n": 12, "title": "Telebirr encyclopedia entry", "url": "https://zirzir-docs.pages.dev/encyclopedia/ethiopia/telebirr", "publisher": "zirzir-docs (third party)", "date": "unknown" },
+    { "n": 13, "title": "Chapa developer docs: Split payments", "url": "https://developer.chapa.co/docs/split-payment", "publisher": "Chapa", "date": "checked 2026-12-26" },
+    { "n": 14, "title": "Chapa pricing", "url": "https://chapa.co/pricing", "publisher": "Chapa", "date": "checked 2026-12-26" },
+    { "n": 15, "title": "NBE licensing of payment instrument issuers directive ONPS/01/2020 (tracker)", "url": "https://digitalpolicyalert.org/event/25712-enters-into-force-with-grace-period-nbe-licensing-and-authorisation-of-payment-instrument-issuers-directive-no-onps012020", "publisher": "Digital Policy Alert", "date": "2020" },
+    { "n": 16, "title": "NBE National Digital Payments Strategy 2026-2030 draft", "url": "https://nbe.gov.et/wp-content/uploads/2025/12/Ethiopia_NDPS_Draft_F.pdf", "publisher": "National Bank of Ethiopia", "date": "2025-12" },
+    { "n": 17, "title": "NBE issues new directive to strengthen digital payment ecosystem", "url": "https://addisinsight.net/2025/05/27/national-bank-of-ethiopia-issues-new-directive-to-strengthen-digital-payment-ecosystem/", "publisher": "Addis Insight", "date": "2025-05-27" },
+    { "n": 18, "title": "telebirr tariffs", "url": "https://shega.co/news/telebirr-tariffs-telebirr-pricing", "publisher": "Shega", "date": "2022-11-17" },
+    { "n": 19, "title": "Ethiopia other taxes", "url": "https://taxsummaries.pwc.com/ethiopia/corporate/other-taxes", "publisher": "PwC", "date": "unknown" },
+    { "n": 20, "title": "Tax temptations slow Ethiopia's telecoms, digital banking momentum: GSMA report", "url": "https://www.thereporterethiopia.com/42478/", "publisher": "The Reporter Ethiopia", "date": "2024-10" },
+    { "n": 21, "title": "Notice on relaxation of foreign exchange directives FXD/01/2024", "url": "https://nbe.gov.et/nbe_news/public-notice-notice-on-relaxation-of-foreign-exchange-directives-fxd-01-2024/", "publisher": "National Bank of Ethiopia", "date": "2024-07" }
+  ]
+}

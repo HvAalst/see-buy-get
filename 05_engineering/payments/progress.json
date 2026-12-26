@@ -1,0 +1,242 @@
+{
+  "updated": "2026-12-27",
+  "ceilingPct": 3,
+  "steps": [
+    { "id": "researched", "name": "Researched", "what": "The ten questions answered from public pages, with the source and the day." },
+    { "id": "lawyer", "name": "Lawyer", "what": "The lawyer answered what the country’s payment law asks of us." },
+    { "id": "own", "name": "Own code tried", "what": "A real carrier put its own number or payment code in the Partner app, and a sender paid it at a shop." },
+    { "id": "chosen", "name": "Way chosen", "what": "The way we build or connect next, chosen in the console with who and why." },
+    { "id": "account", "name": "Account and keys", "what": "The company’s account with the provider, and its keys on our server." },
+    { "id": "confirm", "name": "“Paid” by itself", "what": "The provider tells our server when the money came. Nobody types it." },
+    { "id": "tested", "name": "Tested by a person", "what": "A real payment made, seen, and given back." },
+    { "id": "live", "name": "Live", "what": "Senders pay this way." }
+  ],
+  "countries": [
+    {
+      "country": "NL",
+      "name": "Netherlands",
+      "group": "ours",
+      "example": 6,
+      "readOn": "2026-12-26",
+      "headline": "Mollie is built. It costs €0.32 a payment, which is 5.3% of a parcel of €6. The fixed fee hurts only where one small parcel is paid alone: a store that tops up €50 pays 0.6%.",
+      "ways": [
+        { "id": "bank-qr", "name": "Rabobank payment request (QR)", "step": 1, "fixed": 0.17, "payer": 0, "from": "official", "link": "https://www.rabobank.nl/bedrijven/betalen/klanten-laten-betalen/rabo-betaalverzoek-zakelijk/qr", "note": "Rabobank’s price. A code used again and again is good for two years; another bank has its own price." },
+        { "id": "mollie-connect", "name": "Mollie Connect", "step": 2, "fixed": 0.32, "payer": 0, "several": true, "from": "official", "link": "https://www.mollie.com/pricing", "note": "Built. The carrier connects its own Mollie account; Mollie works in the whole European Economic Area." },
+        { "id": "mollie", "name": "Mollie", "step": 3, "fixed": 0.32, "payer": 0, "several": true, "from": "official", "link": "https://www.mollie.com/pricing", "note": "Built. No fee per month. A card costs 1.8% and €0.25." },
+        { "id": "stripe", "name": "Stripe", "step": 3, "fixed": 0.29, "payer": 0, "several": true, "from": "official", "link": "https://stripe.com/nl/pricing/local-payment-methods", "note": "Not built. A payment by Wero costs €0.32." },
+        { "id": "pay-nl", "name": "Pay.nl Professional", "step": 3, "fixed": 0.19, "monthly": 35, "payer": 0, "from": "official", "link": "https://www.pay.nl/tarieven", "note": "Not built. Cheaper than Mollie from 270 payments a month." },
+        { "id": "pay-nl-business", "name": "Pay.nl Business", "step": 3, "fixed": 0.17, "monthly": 89, "payer": 0, "from": "official", "link": "https://www.pay.nl/tarieven", "note": "Not built. Cheaper than Pay.nl Professional from 2,700 payments a month." },
+        { "id": "cm-com", "name": "CM.com", "step": 3, "fixed": 0.29, "payer": 0, "several": true, "from": "official", "link": "https://www.cm.com/payments/pricing/", "note": "Not built. The lowest invoice is €50 a month." }
+      ],
+      "steps": {
+        "researched": { "s": "done", "t": "26 December 2026" },
+        "lawyer": { "s": "waits", "t": "L60 is answered; L58 and L110 are open" },
+        "own": { "s": "not", "t": "Only where a local carrier sells the parcel" },
+        "chosen": { "s": "done", "t": "Mollie" },
+        "account": { "s": "now", "t": "You: a Mollie test key on the server" },
+        "confirm": { "s": "done", "t": "Built with Mollie" },
+        "tested": { "s": "waits", "t": "Waits for the test key" },
+        "live": { "s": "later", "t": "" }
+      },
+      "next": "Put the Mollie test key on the server and pay one test parcel (05_engineering/mollie_sandbox_setup.md). Stay with Mollie until about 270 payments a month; then ask Pay.nl for an offer."
+    },
+    {
+      "country": "KE",
+      "name": "Kenya",
+      "group": "ours",
+      "example": 700,
+      "readOn": "2026-12-26",
+      "headline": "M-Pesa is how Kenya pays. A carrier’s own Buy Goods till costs it nothing up to KES 500 and 0.55% above that. Payments to our own PayBill are built, and wait for the Kenyan company’s PayBill and keys.",
+      "ways": [
+        { "id": "mpesa-till", "name": "M-Pesa Buy Goods till", "step": 1, "pct": 0.55, "freeUpTo": 500, "most": 200, "payer": 0, "from": "press", "link": "https://businessradar.co.ke/mpesa-bank-fees-tracker/", "note": "Since 7 August 2026. Two newspapers say the same; Safaricom’s own page still shows an older price." },
+        { "id": "mpesa-till-daraja", "name": "M-Pesa Buy Goods till + Daraja", "step": 2, "pct": 0.55, "freeUpTo": 500, "most": 200, "payer": 0, "from": "press", "link": "https://paybillke.com/guides/mpesa-daraja-api-complete-guide-2026", "note": "Safaricom’s messages are free; the carrier shares its till’s keys with us." },
+        { "id": "mpesa-paybill", "name": "M-Pesa PayBill + Daraja", "step": 3, "from": "not_found", "link": "https://paybillke.com/guides/mpesa-paybill-charges-business-2026", "note": "Built. About KES 5 on KES 500 and KES 20 on KES 2,500; when the PayBill is opened, its owner chooses who pays that." },
+        { "id": "paystack-ke", "name": "Paystack", "step": 3, "pct": 1.5, "payer": 0, "several": true, "from": "official", "link": "https://paystack.com/ke/pricing", "note": "Not built. M-Pesa and bank transfers; the money reaches the account in two days." },
+        { "id": "pawapay-ke", "name": "pawaPay", "step": 3, "several": true, "from": "not_found", "link": "https://pawapay.io/plans", "note": "Not built. 1% and Safaricom’s own fee; M-Pesa in Kenya only on request. One connection for many African countries." }
+      ],
+      "steps": {
+        "researched": { "s": "done", "t": "26 December 2026" },
+        "lawyer": { "s": "waits", "t": "L58 and L110 are open" },
+        "own": { "s": "now", "t": "Ready: a carrier gives its till in the Partner app" },
+        "chosen": { "s": "done", "t": "M-Pesa, our own PayBill" },
+        "account": { "s": "waits", "t": "Waits for the Kenyan company’s PayBill and Safaricom’s keys" },
+        "confirm": { "s": "done", "t": "Built with M-Pesa" },
+        "tested": { "s": "waits", "t": "Waits for the keys" },
+        "live": { "s": "later", "t": "" }
+      },
+      "next": "Ask Safaricom what a PayBill costs at KES 700 before the company opens one, and choose who pays that fee (05_engineering/mpesa_rail.md)."
+    },
+    {
+      "country": "UG",
+      "name": "Uganda",
+      "group": "researched",
+      "example": 20000,
+      "readOn": "2026-12-26",
+      "headline": "A carrier opens a free MTN merchant code of six digits and gets the full amount. The sender pays UGX 500 on UGX 20,000. There is no national square code yet, so the number is what a shop shows.",
+      "ways": [
+        { "id": "mtn-code", "name": "MTN MoMo merchant code", "step": 1, "pct": 0, "payer": 500, "from": "official", "link": "https://mtn.co.ug/momo/merchant/", "note": "Six digits; the sender dials *165*3#. A larger, registered business may pay up to 2.5% instead." },
+        { "id": "airtel-code", "name": "Airtel Money merchant", "step": 1, "from": "not_found", "note": "Airtel’s price for merchants is not on its pages." },
+        { "id": "mtn-api", "name": "MTN MoMo Open API", "step": 2, "from": "not_found", "link": "https://momoapi.mtn.com/faqs", "note": "MTN’s test environment is open to everybody and free; its price per payment is not on the page." },
+        { "id": "pawapay-ug", "name": "pawaPay", "step": 3, "pct": 3, "several": true, "from": "official", "link": "https://pawapay.io/fees", "note": "3% on MTN and 2.5% on Airtel. One connection for many African countries." },
+        { "id": "yo-ug", "name": "Yo! Payments", "step": 3, "pct": 3, "from": "official", "link": "http://paymentsweb.yo.co.ug/pricing/fees/", "note": "Uganda only." }
+      ],
+      "steps": {
+        "researched": { "s": "done", "t": "26 December 2026" },
+        "lawyer": { "s": "waits", "t": "L110 is open" },
+        "own": { "s": "now", "t": "Ready: a carrier gives its MTN code in the Partner app" },
+        "chosen": { "s": "later", "t": "" },
+        "account": { "s": "later", "t": "" },
+        "confirm": { "s": "later", "t": "" },
+        "tested": { "s": "later", "t": "" },
+        "live": { "s": "later", "t": "" }
+      },
+      "next": "Try it with the first carrier: its MTN code as the number in the Partner app. From 1 January 2027 cash withdrawals are capped, which pushes payments to phones."
+    },
+    {
+      "country": "TZ",
+      "name": "Tanzania",
+      "group": "researched",
+      "example": 15000,
+      "readOn": "2026-12-26",
+      "headline": "Tanzania has a national square code, TANQR, that every wallet and bank app reads. A carrier gets one free from its wallet or bank. Since 1 July 2026 many sales must be paid electronically.",
+      "ways": [
+        { "id": "tanqr", "name": "TANQR (Lipa Namba)", "step": 1, "pct": 0, "from": "press", "link": "https://www.ifc.org/content/dam/ifc/doc/2024/evolution-of-the-mobile-money-payment-market-in-tanzania.pdf", "note": "Prices of 2022: nothing for the carrier, up to 2% for the sender. Today’s price list was not found." },
+        { "id": "clickpesa", "name": "ClickPesa", "step": 2, "pct": 2, "from": "official", "link": "https://clickpesa.com/pricing", "note": "Reads TANQR and tells when money came. Opening it costs TZS 250,000 once. It has no test environment." },
+        { "id": "selcom", "name": "Selcom", "step": 2, "from": "not_found", "link": "https://www.selcom.net/", "note": "Reads TANQR; its prices are not on its pages." },
+        { "id": "pawapay-tz", "name": "pawaPay", "step": 3, "pct": 2.18, "several": true, "from": "official", "link": "https://pawapay.io/fees", "note": "The price for Airtel; phone wallets only, no TANQR. On request." }
+      ],
+      "steps": {
+        "researched": { "s": "done", "t": "26 December 2026" },
+        "lawyer": { "s": "waits", "t": "L110 is open" },
+        "own": { "s": "now", "t": "Ready: a carrier scans its TANQR code in the Partner app" },
+        "chosen": { "s": "later", "t": "" },
+        "account": { "s": "later", "t": "" },
+        "confirm": { "s": "later", "t": "" },
+        "tested": { "s": "later", "t": "" },
+        "live": { "s": "later", "t": "" }
+      },
+      "next": "Ask the first carrier what its wallet charges on TANQR today: the only price list found is of 2022."
+    },
+    {
+      "country": "ET",
+      "name": "Ethiopia",
+      "group": "researched",
+      "example": 500,
+      "readOn": "2026-12-26",
+      "headline": "Ethiopia has a national square code, EthQR, and telebirr merchant codes. No official price was found for either. A provider such as Chapa takes about 3%.",
+      "ways": [
+        { "id": "ethqr", "name": "EthQR", "step": 1, "from": "not_found", "link": "https://ethswitch.com/wp-content/uploads/2024/12/ETHQR-Brand-Usage-Standard-Identity-Guideline.pdf", "note": "One code for all wallets and banks, on the national switch." },
+        { "id": "telebirr-code", "name": "telebirr merchant", "step": 1, "from": "not_found", "link": "https://www.ethiotelecom.et/?p=390669", "note": "Ethio telecom says a fee applies and names no figure. An unofficial page says 0.8%." },
+        { "id": "chapa", "name": "Chapa", "step": 2, "pct": 3, "from": "press", "link": "https://developer.chapa.co/docs/webhooks", "note": "3% in the example on its own pages; a newspaper wrote 3.5% in 2024. Pays into a carrier’s own sub-account." },
+        { "id": "santimpay", "name": "SantimPay", "step": 2, "from": "not_found", "link": "https://shega.co/post/rising-ethiopian-fintech-startup-santimpay-processes-13-million-br-daily", "note": "Listed by the National Bank; its prices are not on its pages." }
+      ],
+      "steps": {
+        "researched": { "s": "done", "t": "26 December 2026" },
+        "lawyer": { "s": "waits", "t": "L57, L59 and L110 are open" },
+        "own": { "s": "now", "t": "Ready: a carrier scans its EthQR code in the Partner app" },
+        "chosen": { "s": "later", "t": "" },
+        "account": { "s": "later", "t": "" },
+        "confirm": { "s": "later", "t": "" },
+        "tested": { "s": "later", "t": "" },
+        "live": { "s": "later", "t": "" }
+      },
+      "next": "Ask the first carrier for its bank’s price on EthQR and its telebirr contract: those two figures decide whether a provider is ever needed."
+    },
+    {
+      "country": "ZA",
+      "name": "South Africa",
+      "group": "researched",
+      "example": 80,
+      "readOn": "2026-12-26",
+      "headline": "A carrier shows a Zapper or SnapScan code, or gives its PayShap address. The new national code, QR+, is not live yet. The Reserve Bank took over the registration of payment companies in August 2026.",
+      "ways": [
+        { "id": "payshap", "name": "PayShap", "step": 1, "payer": 2, "from": "not_found", "link": "https://techcentral.co.za/standard-bank-slashes-payshap-fees/275120/", "note": "No price for whoever is paid was found. The sender pays R0 to R2, depending on the bank." },
+        { "id": "zapper", "name": "Zapper", "step": 1, "pct": 2.9, "payer": 0, "from": "official", "link": "https://www.zapper.com/pricing", "note": "Without VAT. With R220 a month: 2.5%." },
+        { "id": "snapscan", "name": "SnapScan", "step": 1, "pct": 3.5, "fixed": 2, "payer": 0, "from": "press", "link": "https://payfast.io/fees", "note": "Read in a search result; the page itself could not be opened." },
+        { "id": "ozow", "name": "Ozow", "step": 2, "pct": 1.5, "least": 1, "payer": 0, "from": "official", "link": "https://ozow.com/pricing", "note": "Tells when money came. New accounts again from 5 January 2027." },
+        { "id": "paystack-za", "name": "Paystack (Capitec Pay)", "step": 3, "pct": 2, "payer": 0, "several": true, "from": "official", "link": "https://paystack.com/za/pricing", "note": "A card costs 2.9% and R1, without VAT." }
+      ],
+      "steps": {
+        "researched": { "s": "done", "t": "26 December 2026" },
+        "lawyer": { "s": "waits", "t": "L110 is open" },
+        "own": { "s": "now", "t": "Ready: a carrier scans its Zapper code in the Partner app" },
+        "chosen": { "s": "later", "t": "" },
+        "account": { "s": "later", "t": "" },
+        "confirm": { "s": "later", "t": "" },
+        "tested": { "s": "later", "t": "" },
+        "live": { "s": "later", "t": "" }
+      },
+      "next": "Look again in the spring of 2027 whether the national code QR+ is live: it would make the carrier’s own code cheaper."
+    },
+    {
+      "country": "IN",
+      "name": "India",
+      "group": "researched",
+      "example": 300,
+      "readOn": "2026-12-26",
+      "headline": "The cheapest of all: UPI, the national square code, costs the carrier and the sender nothing on a parcel of ₹300. A fee of 0.4% above ₹2,000 was announced and put off, with no new date.",
+      "ways": [
+        { "id": "upi", "name": "UPI", "step": 1, "pct": 0, "payer": 0, "from": "press", "link": "https://www.cashfree.com/blog/upi-charges-new-mdr-rules/", "note": "Straight into its bank account. Every payment app in India reads it." },
+        { "id": "cashfree", "name": "Cashfree", "step": 2, "pct": 0, "payer": 0, "from": "official", "link": "https://www.cashfree.com/payment-gateway-charges/", "note": "Nothing on UPI today. Splitting a payment over several accounts costs 0.25% at most, plus 18% tax on the fee." },
+        { "id": "razorpay-qr", "name": "Razorpay QR", "step": 2, "pct": 1.17, "payer": 0, "from": "official", "link": "https://razorpay.com/pricing", "note": "0.99% and 18% tax on the fee. An open test environment." }
+      ],
+      "steps": {
+        "researched": { "s": "done", "t": "26 December 2026" },
+        "lawyer": { "s": "waits", "t": "L110 is open" },
+        "own": { "s": "now", "t": "Ready: a carrier scans its UPI code in the Partner app" },
+        "chosen": { "s": "later", "t": "" },
+        "account": { "s": "later", "t": "" },
+        "confirm": { "s": "later", "t": "" },
+        "tested": { "s": "later", "t": "" },
+        "live": { "s": "later", "t": "" }
+      },
+      "next": "Stay with the carrier’s own UPI code. A provider is only worth it once somebody misses the message that money came."
+    },
+    {
+      "country": "RU",
+      "name": "Russia",
+      "group": "lawyer",
+      "lawyerFirst": true,
+      "example": 400,
+      "readOn": "2026-12-26",
+      "headline": "The market itself is ready: the national square code, SBP, costs a business 0.4 to 0.7% and the sender nothing. What decides is the law of the European Union, because we are a Dutch company. As read, it forbids two things we would need, so the lawyer answers first.",
+      "ways": [
+        { "id": "sbp", "name": "SBP", "step": 1, "pct": 0.7, "payer": 0, "from": "press", "link": "https://kommersant.ru/doc/8954302", "note": "For information only: since 25 January 2026 a company in the European Union may not connect to SBP or Mir (Regulation 833/2014, art. 5ac)." }
+      ],
+      "steps": {
+        "researched": { "s": "done", "t": "26 December 2026, with the law of the European Union" },
+        "lawyer": { "s": "now", "t": "You: send L109 to the lawyer" },
+        "own": { "s": "lawyer", "t": "Waits for L109" },
+        "chosen": { "s": "lawyer", "t": "Waits for L109" },
+        "account": { "s": "lawyer", "t": "Waits for L109" },
+        "confirm": { "s": "lawyer", "t": "Waits for L109" },
+        "tested": { "s": "lawyer", "t": "Waits for L109" },
+        "live": { "s": "lawyer", "t": "Waits for L109" }
+      },
+      "next": "Send L109 to the lawyer. The question is wider than payments: the same Regulation (art. 5n) forbids providing software for running a business, and it names logistics and fleet software, to companies in Russia. Until the answer is written in the console, Russia cannot be switched on there."
+    }
+  ],
+  "groups": [
+    { "id": "ours", "name": "A company of ours sells the parcel", "what": "All three steps count here, because the fee of the provider is ours." },
+    { "id": "researched", "name": "We only match, a local carrier sells", "what": "The carrier’s own number or code comes first. It needs no contract and no key of ours." },
+    { "id": "lawyer", "name": "Researched, the lawyer answers first", "what": "Nothing is chosen, connected or switched on before the answer." }
+  ],
+  "queue": [
+    { "name": "South of Russia", "countries": ["Kazakhstan", "Georgia", "Armenia", "Azerbaijan", "Uzbekistan", "Kyrgyzstan"], "why": "Your remark of 26 December: trade there runs along the same roads. Asked first in each: is the bank on the European Union’s list, and may the goods go on to Russia (L109)." },
+    { "name": "BRICS", "countries": ["Brazil", "China", "Indonesia", "Egypt", "United Arab Emirates"], "why": "The other members. In China and the Emirates much of the trade is goods sold abroad, where an invoice counts more than a code at a counter." },
+    { "name": "Africa, next", "countries": ["Rwanda", "Ghana", "Nigeria", "Zambia"], "why": "One provider we already read about, pawaPay, says it covers all four. Checked together, that is one contract for several countries." },
+    { "name": "China+1", "countries": ["Vietnam", "Thailand", "Malaysia"], "why": "Factories first: goods on invoice. A code at a counter comes after that." },
+    { "name": "Lawyer first", "countries": ["Belarus", "Iran", "North Korea"], "why": "Under sanctions of the European Union, as Russia is. The console holds them in the same way: no way to pay is chosen and the country is not switched on before somebody writes down what the lawyer said. For Iran the question about sign-in codes (L51) is open already; nothing is researched for payments before that answer." }
+  ],
+  "lawyerFirst": ["BY", "IR", "KP"],
+  "owner": [
+    "Send questions L109 (Russia) and L110 (showing a carrier’s code, and collecting for others, country by country) in legal.html to the lawyer.",
+    "Put the Mollie test key on the server and pay one test parcel in the Netherlands: the steps are in 05_engineering/mollie_sandbox_setup.md.",
+    "In the console, open Money, then Payments per country, and choose the way for each country you want next. Above 3% of a parcel it asks you why.",
+    "With the first carrier in a country: ask it to open the Partner app, Prices, Where a sender pays you directly, and to scan its own payment code there."
+  ],
+  "log": [
+    { "on": "2026-12-26", "said": "Page made. Eight countries researched with the same ten questions: the Netherlands, Kenya, Uganda, Tanzania, Ethiopia, South Africa, India and Russia. A carrier’s own payment code works in the Partner app and the Shop app, and the console has a card per country." },
+    { "on": "2026-12-27", "said": "The two lawyer questions, L109 and L110, are in legal.html. The console holds Russia, Belarus, Iran and North Korea until the lawyer’s answer is written down there." }
+  ]
+}

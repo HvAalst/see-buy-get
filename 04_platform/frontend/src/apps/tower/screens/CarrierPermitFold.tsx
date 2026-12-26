@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { narrow, type Result } from '../../../lib/sbg';
 import { useT, type Translate } from '../../../shared/i18n';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
-import { missingSaid, pausesSaid, permitStateOf, stepSaid, termsBody, termsForm, termsReady, type CarrierPermit, type TermsForm } from '../carriers';
+import { missingSaid, pausesSaid, payWaySaid, permitStateOf, stepSaid, termsBody, termsForm, termsReady, type CarrierPermit, type TermsForm } from '../carriers';
 import { ConsoleFold } from '../ConsoleFold';
 import { ConsolePick } from '../ConsolePick';
 import { Facts, Moments } from '../Queue';
@@ -52,6 +52,7 @@ export function CarrierPermitBody({ v, companies, may, busy = false, acts, t }: 
           terms ? [t('tower.sells.f.fee'), `${terms.feePct}%`] : null,
           terms ? [t('tower.sells.f.invoiced'), terms.feeEntityName ?? t('tower.sells.f.nobody')] : null,
           terms ? [t('tower.sells.f.arrivals'), t(terms.arrivals ? 'tower.sells.arrivals.yes' : 'tower.sells.arrivals.no')] : null,
+          [t('tower.sells.f.payWay'), payWaySaid(v, t)],
           v.endedReason ? [t('tower.sells.f.ended'), v.endedReason] : null,
         ]}
       />

@@ -9,10 +9,11 @@ import { dayShort } from '../../shared/carrierPay';
 import { t } from '../../shared/i18n';
 import { cash } from '../../shared/money';
 import { tap, withText } from '../../shared/taps';
-import { deadlines, figure, isCarrier, leaves, missingOf, payRows, priceForm, pricesReady, sectionShown, sectionsOf, type CarrierAccounts, type CarrierFee, type CarrierPermit, type CarrierPrices, type HandAccount, type PriceForm } from './carrier';
+import { deadlines, figure, isCarrier, leaves, missingOf, payRows, payWayChange, payWayForm, priceForm, pricesReady, sectionShown, sectionsOf, type CarrierPayWay, type CarrierAccounts, type CarrierFee, type CarrierPermit, type CarrierPrices, type HandAccount, type PriceForm } from './carrier';
 import { CarrierHomeBody, PermitPanel } from './screens/CarrierHome';
 import { FeeBody } from './screens/FeePanel';
 import { PayBody, PayScreen } from './screens/PayScreen';
+import { PayWayBody, PayWayPanel, type PayWayActs } from './screens/PayWay';
 import { PricesBody } from './screens/PricesScreen';
 
 /*
@@ -81,17 +82,16 @@ describe('the permission', () => {
 });
 
 describe('its prices', () => {
-  const prices: CarrierPrices = { currency: 'UGX', nearKm: 25, pays: { takeIn: 40, handover: 40, shelving: 20, release: 40, bagLoad: 25 }, paysSet: false };
+  const prices: CarrierPrices = { payWay: {}, currency: 'UGX', nearKm: 25, pays: { takeIn: 40, handover: 40, shelving: 20, release: 40, bagLoad: 25 }, paysSet: false };
   const filled: PriceForm = {
     near: { S: '5000', M: '8 000', L: '12000', HEAVY: '20000' },
     far: { S: '9000', M: '13000', L: '18000', HEAVY: '30000' },
     pays: { takeIn: '500', handover: '500', shelving: '250', release: '500', bagLoad: '300' },
-    payTo: ' Till 4455 ',
     cashLimit: '200000',
   };
 
   it('a list never set starts empty, never at another country’s figures; one that was, as it is', () => {
-    expect(priceForm(prices)).toMatchObject({ near: { S: '', HEAVY: '' }, pays: { takeIn: '', bagLoad: '' }, payTo: '', cashLimit: '' });
+    expect(priceForm(prices)).toMatchObject({ near: { S: '', HEAVY: '' }, pays: { takeIn: '', bagLoad: '' }, cashLimit: '' });
     expect(priceForm({ ...prices, paysSet: true, near: { S: 1, M: 2, L: 3, HEAVY: 4 } })).toMatchObject({ near: { S: '1', HEAVY: '4' }, pays: { takeIn: '40' } });
   });
 
@@ -106,7 +106,6 @@ describe('its prices', () => {
         near: { S: 5000, M: 8000, L: 12000, HEAVY: 20000 },
         far: { S: 9000, M: 13000, L: 18000, HEAVY: 30000 },
         pays: { takeIn: 500, handover: 500, shelving: 250, release: 500, bagLoad: 300 },
-        payTo: 'Till 4455',
         cashLimit: 200000,
       },
     });
@@ -126,6 +125,90 @@ describe('its prices', () => {
     expect(over).toContain(t('partner.sell.prices.shopsMore', { least: money(1000), shops: money(1750) }));
     expect(over).toContain(t('partner.sell.prices.tooMuch'));
     expect(over).toMatch(/<button[^>]*disabled[^>]*>[^<]*Save the prices/);
+  });
+});
+
+describe('where a sender pays it directly', () => {
+  const CODE = 'WALLET:NILE:0772000111';
+  const kept: CarrierPayWay = { payTo: 'Till 4455', setAt: '2026-12-20T08:00:00Z', setBy: 'Chantal' };
+  const none: PayWayActs = { onForm: () => undefined, onScan: () => undefined, onPicture: () => undefined, onSave: () => undefined };
+  const html = (k: CarrierPayWay, form = payWayForm(k), more: { problem?: string; saved?: boolean } = {}) => renderToString(<PayWayBody kept={k} form={form} busy={false} problem={more.problem ?? null} saved={more.saved ?? false} acts={none} t={tt} />);
+  const draw = async (node: ComponentChildren) => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    await act(async () => render(node, host!));
+    return host;
+  };
+  let host: HTMLElement | null = null;
+  afterEach(async () => {
+    if (host) await act(async () => render(null, host!));
+    host?.remove();
+    host = null;
+    document.body.innerHTML = '';
+  });
+
+  it('only what changed goes to the server, an emptied one as empty; nothing changed is nothing to send', () => {
+    expect(payWayChange(kept, payWayForm(kept))).toBeNull();
+    expect(payWayChange(kept, { payTo: ' Till 4455 ', code: '' })).toBeNull();
+    expect(payWayChange(kept, { payTo: 'Till 4455', code: CODE })).toEqual({ code: CODE });
+    expect(payWayChange({ ...kept, code: CODE }, { payTo: '', code: '' })).toEqual({ payTo: '', code: '' });
+    expect(payWayChange({}, { payTo: 'Till 1', code: '' })).toEqual({ payTo: 'Till 1' });
+  });
+
+  it('a first one says nothing of a wait; a change says before it is saved that shops show it a day later', () => {
+    const first = html({}, { payTo: 'Till 1', code: '' });
+    expect(first).not.toContain(t('partner.sell.payWay.dayLater'));
+    expect(first).toContain(t('partner.sell.payWay.codeHint'));
+    expect(html(kept, { payTo: 'Till 9', code: '' })).toContain(t('partner.sell.payWay.dayLater'));
+    expect(html(kept)).not.toContain(t('partner.sell.payWay.dayLater'));
+    expect(html(kept)).toMatch(/<button[^>]*disabled[^>]*>[^<]*Save where senders pay/);
+  });
+
+  it('while it waits: from when, and what to do if nobody here did it; the code drawn as the shop shows it, with the name in it', () => {
+    const waiting = html({ ...kept, code: CODE, payee: 'NILE COURIERS', pausedUntil: '2026-12-27T09:00:00Z' }, undefined, { saved: true });
+    expect(waiting).toContain('You changed this. For your safety, shops show it from');
+    expect(waiting).toContain(t('partner.sell.payWay.payee', { name: 'NILE COURIERS' }));
+    expect(waiting).toContain(t('partner.sell.payWay.savedLater'));
+    expect(waiting).toMatch(/<svg[^>]*>.*<path/s);
+    // One just scanned: whose it is nobody read yet, so it is tried before it is saved.
+    const scanned = html({ ...kept, code: CODE, payee: 'NILE COURIERS' }, { payTo: 'Till 4455', code: 'WALLET:OTHER' });
+    expect(scanned).toContain(t('partner.sell.payWay.tryIt'));
+    expect(scanned).not.toContain('NILE COURIERS');
+  });
+
+  it('saved with one tap, and refused in the server’s own words with what was typed still there', async () => {
+    const setPayWay = vi.fn().mockResolvedValueOnce({ error: { kind: 'problem', status: 400, code: 'VALIDATION_FAILED', title: 'x', detail: 'This code was made for one payment.' } });
+    const refresh = vi.fn(async () => undefined);
+    const prices = { payWay: kept };
+    const el = await draw(<PayWayPanel state={{ prices } as never} actions={{ partnerClient: () => ({ setPayWay }), refresh } as never} />);
+    const input = el.querySelector<HTMLInputElement>('#carrier-payto')!;
+    await act(async () => {
+      input.value = 'Till 9';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await tap(withText(el, 'button', t('partner.sell.payWay.save')));
+    await act(async () => undefined);
+    expect(setPayWay).toHaveBeenCalledWith({ payTo: 'Till 9' });
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('This code was made for one payment.');
+    expect(input.value).toBe('Till 9');
+    setPayWay.mockResolvedValueOnce({ data: { payWay: { ...kept, payTo: 'Till 9', pausedUntil: '2099-01-01T00:00:00Z' } } });
+    await tap(withText(el, 'button', t('partner.sell.payWay.save')));
+    await act(async () => undefined);
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('taking the code off is a change like any other, and the picture never leaves the phone', async () => {
+    const onForm = vi.fn();
+    const onPicture = vi.fn();
+    const el = await draw(<PayWayBody kept={{ ...kept, code: CODE }} form={{ payTo: 'Till 4455', code: CODE }} busy={false} problem={null} saved={false} acts={{ ...none, onForm, onPicture }} t={tt} />);
+    await tap(withText(el, 'button', t('partner.sell.payWay.takeOff')));
+    expect(onForm).toHaveBeenCalledWith({ payTo: 'Till 4455', code: '' });
+    const input = el.querySelector<HTMLInputElement>('#carrier-paycode-picture')!;
+    expect(input.getAttribute('capture')).toBeNull();
+    const source = readFileSync(join('src', 'apps/partner/screens/PayWay.tsx'), 'utf8');
+    expect(source).toContain('codeInPicture(file)');
+    expect(source).not.toMatch(/uploadPhoto|sbg\/media/);
   });
 });
 

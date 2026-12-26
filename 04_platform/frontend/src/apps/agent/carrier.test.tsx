@@ -356,4 +356,34 @@ describe('choosing how it is paid', () => {
     expect(el.textContent).toContain('Till 4455');
     expect(el.querySelector('#carrier-ref')).not.toBeNull();
   });
+
+  it('2026-12-26 — its own payment code: drawn for the sender to scan, with the amount to type and the name their phone must show', () => {
+    const CODE = 'WALLET:NILE:0772000111';
+    const html = (over: Partial<CarrierChoice>, f: Partial<AcceptForm> = { carrierPaid: 'direct' }) =>
+      renderToString(<CarrierCard carriers={[nile(over)]} form={form({ destPudoDid: OTHER, ...f })} size="S" from={KAMPALA} to={NTINDA} price={5000} onForm={() => undefined} />);
+    expect(paidHow(nile({ payCode: CODE }), form({ carrierPaid: 'direct' }))).toBe('direct');
+    const shown = html({ payCode: CODE, payee: 'NILE COURIERS LTD' });
+    expect(shown).toContain('class="paycode"');
+    expect(shown).toContain(t('agent.carrier.payCodeLabel', { carrier: 'Nile Couriers' }));
+    expect(shown).toContain(t('agent.carrier.scanToPay', { amount: money(5000, 'UGX') }));
+    expect(shown).toContain(t('agent.carrier.payeeCheck', { name: 'NILE COURIERS LTD' }));
+    expect(shown).toContain('id="carrier-ref"');
+    // No name in the code: the sender's phone is asked for it, and it must be the carrier's. Nothing to type beside it is said either.
+    const nameless = html({ payCode: CODE });
+    expect(nameless).toContain(t('agent.carrier.payeeAsk', { carrier: 'Nile Couriers' }));
+    expect(nameless).not.toContain(t('agent.carrier.orPayTo'));
+    expect(html({ payCode: CODE, payTo: 'Till 4455' })).toContain(t('agent.carrier.orPayTo'));
+    // Paid in cash, no code is shown.
+    expect(html({ payCode: CODE }, { carrierPaid: 'cash' })).not.toContain('class="paycode"');
+  });
+
+  it('2026-12-26 — where it is paid was changed since yesterday: cash only, and why; over its cash too, it is handed over first', () => {
+    const paused = nile({ payPausedUntil: '2099-01-01T10:00:00Z' });
+    const html = renderToString(<CarrierCard carriers={[paused]} form={form({ destPudoDid: OTHER, carrierPaid: 'direct' })} size="S" from={KAMPALA} to={NTINDA} price={5000} onForm={() => undefined} />);
+    expect(html).toContain('Nile Couriers changed where it is paid');
+    expect(html).toContain(t('agent.carrier.cashNote', { carrier: 'Nile Couriers' }));
+    expect(html).not.toContain(t('agent.carrier.how'));
+    expect(carrierExtras([paused], form({ carrierPaid: 'direct', carrierReference: 'MM-1' }))).toEqual({ carrierEntityId: 'nile', carrierPaid: 'cash' });
+    expect(carrierBlock([nile({ payPausedUntil: '2099-01-01T10:00:00Z', cashStop: 'limit', youHold: 900 })], form(), 5000, true, t)).toBe(t('agent.carrier.handOverFirst', { carrier: 'Nile Couriers' }));
+  });
 });

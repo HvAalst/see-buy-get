@@ -24,12 +24,12 @@ import { qrMatrix as serverQrMatrix } from '../../../backend/src/foundation/labe
    ========================================================================== */
 
 const BLOCKS: Record<EccLevel, Array<[number, ...Array<[number, number]>]>> = {
-  L: [[0], [7, [1, 19]], [10, [1, 34]], [15, [1, 55]], [20, [1, 80]], [26, [1, 108]], [18, [2, 68]], [20, [2, 78]], [24, [2, 97]], [30, [2, 116]], [18, [2, 68], [2, 69]]],
-  M: [[0], [10, [1, 16]], [16, [1, 28]], [26, [1, 44]], [18, [2, 32]], [24, [2, 43]], [16, [4, 27]], [18, [4, 31]], [22, [2, 38], [2, 39]], [22, [3, 36], [2, 37]], [26, [4, 43], [1, 44]]],
-  Q: [[0], [13, [1, 13]], [22, [1, 22]], [18, [2, 17]], [26, [2, 24]], [18, [2, 15], [2, 16]], [24, [4, 19]], [18, [2, 14], [4, 15]], [22, [4, 18], [2, 19]], [20, [4, 16], [4, 17]], [24, [6, 19], [2, 20]]],
-  H: [[0], [17, [1, 9]], [28, [1, 16]], [22, [2, 13]], [16, [4, 9]], [22, [2, 11], [2, 12]], [28, [4, 15]], [26, [4, 13], [1, 14]], [26, [4, 14], [2, 15]], [24, [4, 12], [4, 13]], [28, [6, 15], [2, 16]]],
+  L: [[0], [7, [1, 19]], [10, [1, 34]], [15, [1, 55]], [20, [1, 80]], [26, [1, 108]], [18, [2, 68]], [20, [2, 78]], [24, [2, 97]], [30, [2, 116]], [18, [2, 68], [2, 69]], [20, [4, 81]], [24, [2, 92], [2, 93]], [26, [4, 107]], [30, [3, 115], [1, 116]], [22, [5, 87], [1, 88]]],
+  M: [[0], [10, [1, 16]], [16, [1, 28]], [26, [1, 44]], [18, [2, 32]], [24, [2, 43]], [16, [4, 27]], [18, [4, 31]], [22, [2, 38], [2, 39]], [22, [3, 36], [2, 37]], [26, [4, 43], [1, 44]], [30, [1, 50], [4, 51]], [22, [6, 36], [2, 37]], [22, [8, 37], [1, 38]], [24, [4, 40], [5, 41]], [24, [5, 41], [5, 42]]],
+  Q: [[0], [13, [1, 13]], [22, [1, 22]], [18, [2, 17]], [26, [2, 24]], [18, [2, 15], [2, 16]], [24, [4, 19]], [18, [2, 14], [4, 15]], [22, [4, 18], [2, 19]], [20, [4, 16], [4, 17]], [24, [6, 19], [2, 20]], [28, [4, 22], [4, 23]], [26, [4, 20], [6, 21]], [24, [8, 20], [4, 21]], [20, [11, 16], [5, 17]], [30, [5, 24], [7, 25]]],
+  H: [[0], [17, [1, 9]], [28, [1, 16]], [22, [2, 13]], [16, [4, 9]], [22, [2, 11], [2, 12]], [28, [4, 15]], [26, [4, 13], [1, 14]], [26, [4, 14], [2, 15]], [24, [4, 12], [4, 13]], [28, [6, 15], [2, 16]], [24, [3, 12], [8, 13]], [28, [7, 14], [4, 15]], [22, [12, 11], [4, 12]], [24, [11, 12], [5, 13]], [24, [11, 12], [7, 13]]],
 };
-const ALIGN: number[][] = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+const ALIGN: number[][] = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50], [6, 30, 54], [6, 32, 58], [6, 34, 62], [6, 26, 46, 66], [6, 26, 48, 70]];
 const ECC_FROM_BITS: Record<number, EccLevel> = { 0b01: 'L', 0b00: 'M', 0b11: 'Q', 0b10: 'H' };
 
 const MASKS: Array<(r: number, c: number) => boolean> = [
@@ -256,6 +256,20 @@ describe('qr round-trip', () => {
     expect(m.length).toBeGreaterThan(25); // needed more than version 2
   });
 
+  it('2026-12-26 — the sizes a carrier’s own payment code needs, 11 to 15, full to the last byte at every level', () => {
+    for (const ecc of ['L', 'M', 'Q', 'H'] as EccLevel[]) {
+      for (let version = 11; version <= 15; version++) {
+        const [, ...groups] = BLOCKS[ecc][version];
+        // Mode and length take three bytes; what is left is the text's.
+        const text = 'P'.repeat(groups.reduce((n, [count, len]) => n + count * len, 0) - 3);
+        const m = qrMatrix(text, { ecc });
+        expect([ecc, version, m.length, decode(m) === text]).toEqual([ecc, version, 17 + version * 4, true]);
+      }
+    }
+    // The most a counter's screen can show (the server refuses a longer one: pay-code.ts PAY_CODE_MAX_BYTES).
+    expect([chooseVersion(412, 'M'), chooseVersion(413, 'M')]).toEqual([15, null]);
+  });
+
   it('carries non-ASCII text through UTF-8', () => {
     const text = 'sbg:place:goldfox calmriver blueowl · Mamá';
     expect(decode(qrMatrix(text))).toBe(text);
@@ -324,6 +338,14 @@ describe('a phone’s reader reads every code we draw (2026-12-10)', () => {
 
   it('the apps’ codes, at every level and size', () => {
     for (const ecc of levels) for (const text of payloads) expect(`${ecc} ${readSymbol(qrMatrix(text, { ecc }))}`).toBe(`${ecc} ${text}`);
+  });
+
+  it('2026-12-26 — a bank’s payment code, as the shop’s screen draws it for the sender’s own bank app, small and at its longest', () => {
+    const bank = '00020101021126410014A000000677010111011300660123456785204421553038345802TZ5914KILIMA PARCELS6005MOSHI6304A13E';
+    for (const text of [bank, bank + 'x'.repeat(150), bank + 'x'.repeat(412 - bank.length)]) {
+      expect(readSymbol(qrMatrix(text, { ecc: 'M' }))).toBe(text);
+      expect(decodePicture(picture(qrMatrix(text, { ecc: 'M' })))).toBe(text);
+    }
   });
 
   it('the server’s codes — a note’s check code, a label — at every level and size', () => {

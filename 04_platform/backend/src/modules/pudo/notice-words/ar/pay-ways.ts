@@ -1,0 +1,20 @@
+/** 2026-12-26 — ../en/pay-ways.ts says what these are for. */
+export const AR_PAY_WAYS = {
+  'refuse.payWay.notAPayment': 'هذا الرمز ليس وسيلة للدفع لك. امسح الرمز الذي أعطاك إياه مصرفك أو محفظتك للمدفوعات.',
+  'refuse.payWay.tooLong': 'هذا الرمز أطول من أن يظهر على شاشة متجر. أعطِ رقمك بدلاً منه.',
+  'refuse.payWay.notWhole': 'لم يُقرأ هذا الرمز كاملاً. امسحه مرة أخرى مستقيماً وفي ضوء جيد.',
+  'refuse.payWay.onePayment': 'هذا الرمز مخصص لدفعة واحدة. أعطِ الرمز الذي يبقى نفسه لكل دفعة.',
+  'refuse.payWay.otherCountry': 'هذا الرمز لشركة في بلد آخر. أعطِ رمزاً يخص {country}.',
+  'refuse.payWay.otherMoney': 'هذا الرمز لعملة أخرى. أعطِ رمزاً بعملة {currency}.',
+  'sells.payWay.title': 'غيّر {name} المكان الذي يدفع لكم فيه المرسلون',
+  'sells.payWay.body': 'تعرض المتاجر الرقم أو الرمز الجديد ابتداءً من {when}. حتى ذلك الحين يدفع المرسلون نقداً. إذا لم يفعل ذلك أحد في شركتكم فأعيدوا القديم الآن وأخبروا SeeBuyGet.',
+  'refuse.countryPay.noSuchCountry': 'لا يوجد بلد كهذا',
+  'refuse.countryPay.noSuchWay': 'لا توجد طريقة دفع كهذه',
+  'refuse.countryPay.leastOverMost': 'أدنى رسم أعلى من أقصى رسم',
+  'refuse.countryPay.sayWhereRead': 'أعطِ رابط الصفحة التي قرأت فيها هذا الرسم',
+  'refuse.countryPay.lawyerFirst': 'يجيب محامٍ أولاً بشأن هذا البلد: قانون العقوبات ينطبق عليه. اكتب الجواب ثم اختر.',
+  'refuse.countryPay.feeUnknown': 'لا أحد ينشر تكلفة {name}. اذكر في عشرة أحرف أو أكثر لماذا تختاره.',
+  'refuse.countryPay.overCeiling': 'يكلف {name} نسبة {pct}% من سعر طرد معتاد، فوق الحد البالغ {ceiling}%. اذكر في عشرة أحرف أو أكثر لماذا تختاره.',
+  'refuse.countryPay.sayWhatTheLawyerSaid': 'اكتب ما قاله المحامي',
+  'refuse.countryPay.notSwitchedOn': 'يجيب محامٍ أولاً بشأن {country}: قانون العقوبات ينطبق عليه. اكتب الجواب في صفحة مدفوعات ذلك البلد ثم اطلب مرة أخرى.',
+};
