@@ -94,7 +94,8 @@ export class PayoutNumberService implements OnModuleInit {
   /** How a payee in this country is paid: M-Pesa where we pay by it, by the partner where one contracts, by hand elsewhere. */
   wayOf(country: string): NumberWay {
     if (payoutWayOf(country) === 'mpesa') return 'mpesa';
-    return this.partners?.partnerAt(country) ? 'partner' : 'by_hand';
+    // 2026-12-26 — and by the carriers that sell trips where we only match: they pay every hand, to the number it gives here.
+    return this.partners?.partnerAt(country) || this.partners?.carriersIn(country).length ? 'partner' : 'by_hand';
   }
 
   /** A mobile number of this country, as digits with its country code — or nothing for a number that is not one. */
@@ -336,6 +337,21 @@ export class PayoutNumberService implements OnModuleInit {
     return { numberId: record.numberId, masked: maskMsisdn(record.msisdn) };
   }
 
+  /**
+   * 2026-12-26 — WHERE A CARRIER PAYS THIS HAND, WHOLE: its number or its account, for the carrier that owes it money and pays it by its
+   * own hand (carrier-settle.service.ts) — and for nobody else. None set, or changed less than a day ago: none is said, so nobody is
+   * paid on a number somebody else just put there.
+   */
+  shownToCarrier(payeeId: string, now: number = Date.now()): string | undefined {
+    const bank = this.banks.get(payeeId);
+    if (bank && !(bank.heldUntil && Date.parse(bank.heldUntil) > now)) {
+      const account = this.openBank(bank);
+      if (account) return `${account.account} (${account.holder})`;
+    }
+    const phone = this.numbers.get(payeeId);
+    return phone && !(phone.heldUntil && Date.parse(phone.heldUntil) > now) ? `+${phone.msisdn}` : undefined;
+  }
+
   /** 4e — when this payee's payout number was CHANGED (a first number is not a change): what the money checks read. */
   changesOf(payeeId: string): string[] {
     return [...(this.numbers.get(payeeId)?.history ?? []), ...(this.banks.get(payeeId)?.history ?? [])].filter((e) => e.act === 'changed').map((e) => e.at).sort();
@@ -356,7 +372,7 @@ export class PayoutNumberService implements OnModuleInit {
     const held = record?.heldUntil && Date.parse(record.heldUntil) > now ? record.heldUntil : undefined;
     return {
       way,
-      ...(way === 'partner' ? { paidBy: this.partners?.partnerAt(payee.country)?.name } : {}),
+      ...(way === 'partner' ? { paidBy: this.partners?.partnerAt(payee.country)?.name ?? this.partners?.carriersIn(payee.country).map((e) => e.name).join(', ') } : {}),
       ...(paysTo ? { paysTo } : {}),
       country: payee.country,
       ...(record ? { masked: record.masked, confirmedAt: record.confirmedAt } : {}),
@@ -405,7 +421,8 @@ export class PayoutNumberService implements OnModuleInit {
     if (role === 'agent' && actor?.did && this.agents) {
       const shop = this.agents.get(actor.did);
       const country = this.agents.countryOf(shop);
-      if (this.wayOf(country) === 'partner') return { payeeId: shop.did, country };
+      // 2026-12-26 — and where carriers sell trips, whatever way we pay others there: the carrier pays its shops itself.
+      if (this.wayOf(country) === 'partner' || this.partners?.carriersIn(country).length) return { payeeId: shop.did, country };
       // 2026-12-15 (E2) — where its company switched on taking money out (and its country pays to a number of its own), the shop
       // takes out what it earned to its own number, set here as every payee's is. Elsewhere it stays as it was: paid into its float.
       if (this.takeOuts?.takesOut(shop)) return { payeeId: shop.did, country };

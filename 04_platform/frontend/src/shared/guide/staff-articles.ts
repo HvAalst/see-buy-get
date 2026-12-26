@@ -1414,6 +1414,29 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "A search by a person’s phone number is noted in What staff opened, with who and when and which accounts it found; never the number.",
       "Ask works from the figures list. Until an AI is switched on it matches the words of the figures’ names; when one is, it will choose the figure and its filters from your question, and still never see a person’s record. A question no figure answers can be proposed as a new figure on the Figures screen."
     ]
+  },
+  {
+    id: "console-carriers",
+    apps: [
+      "console"
+    ],
+    title: "Let a local carrier sell trips where we only match",
+    summary: "Where SeeBuyGet has no company that sells the trip, one local carrier may do it with our permission. Staff give and take back the permission; the carrier does the rest itself in the Partner app.",
+    steps: [
+      "Open Joining the network. Under “Carriers that sell trips” are those that wait for you; all of them are listed in The companies. Open one: its Company record holds “Permission to sell trips”.",
+      "“Still missing before it can be given” lists what is not there yet. The company sets its prices and says yes in the Partner app. Its papers, its address and its first person are recorded here, under Company record and People and sign-ins.",
+      "Agree our fee with the company, type it under “Our fee, in percent”, and choose the company of ours that invoices it. Then “Put it forward”.",
+      "A different member of staff who checks companies reads the terms and presses “Confirm: it may sell trips”, or “Not given” with a reason. Whoever put it forward can take that back until then.",
+      "From then on the shops of that country take parcels in for it. Its Money page shows “What it pays, week by week”, late ones first, and “Our fee for its sales”: mark an invoice paid with the reference of the transfer."
+    ],
+    notes: [
+      "In a country where we only match, shops take in no new parcel until a carrier has the permission. Parcels on their way go on.",
+      "It stops by itself: when somebody waits more than a week past the day to be paid, when a payment it said it made never came and it says nothing more about it for a week, when a paper of the company runs out, or when the country’s switch is turned off. It starts again by itself once that is put right.",
+      "One person may take the permission back, with a reason the company reads. It works at once, and the carrier still pays everybody for what is on its way.",
+      "The switch and the days to pay are in Where we operate, in the country’s own list: “A local carrier sells trips, where we only match”.",
+      "Every week is read only here. A payment somebody says never came is counted beside the carrier: call it. One that keeps saying it paid, and never does, is for you to stop: take the permission back.",
+      "“It also does the work on parcels our companies send into this country” is for one carrier per country. Our companies then owe it for that work, on its weekly statement."
+    ]
   }
 ];
 

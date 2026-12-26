@@ -4,6 +4,7 @@ import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { AgentService } from './agent.service';
+import { soldBy } from './bought-by';
 import { DispatchService } from './dispatch.service';
 import { DriverService } from './driver.service';
 import type { Freight } from './dispatch.types';
@@ -277,7 +278,7 @@ export class BusinessDoorService implements OnModuleInit {
     const { load, driverDid } = this.dispatch.handDeliversParcel(d.freightId, shopDid, badgeId, byName, now, { did: shopDid, name: d.shopName, ...(by ? { by } : {}) });
     if (holding) {
       this.vendors.billShipment(d.vendorId, parcelId, holding.billed, 0, 0, 0, { kind: 'holding', note: `kept at ${d.shopName} past its free days` });
-      this.gate.payLabour(shopDid, holding.amount, parcelId, 'parcel', p.sellerEntityId, 'holding');
+      this.gate.payLabour(shopDid, holding.amount, parcelId, 'parcel', soldBy(p), 'holding');
     }
     // Handed, before the parcel's own step tells anyone: what hears that step reads it as handed, never as collected.
     this.doors.set(parcelId, { ...d, state: 'handed', handedAt: new Date(now).toISOString(), ...(holding ? { holdingPaid: holding } : {}) });

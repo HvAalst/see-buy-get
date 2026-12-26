@@ -1,5 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
+import { soldBy } from './bought-by';
 import { ParcelService, parcelCurrency } from './parcel.service';
 import { AgentService } from './agent.service';
 import { ShelfService } from './shelf.service';
@@ -481,7 +482,7 @@ export class UnclaimedService {
     const held = this.parcels.holdingOwed(parcel, now);
     const owed = held.amount;
     if (owed <= 0 || !parcel.destAgentDid) return 0;
-    this.gate.payLabour(parcel.destAgentDid, owed, parcel.parcelId, 'parcel', parcel.sellerEntityId, 'holding');
+    this.gate.payLabour(parcel.destAgentDid, owed, parcel.parcelId, 'parcel', soldBy(parcel), 'holding');
     parcel.holdingSettled = (parcel.holdingSettled ?? 0) + owed;
     // 2026-12-20 — paid by SeeBuyGet and paid back by nobody: kept for the daily counts (fact-days.ts, holdingByUs).
     parcel.holdingByUs = addedHolding(parcel.holdingByUs, owed, held.currency);

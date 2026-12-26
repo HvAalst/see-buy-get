@@ -7,6 +7,7 @@ import type { PartnerMollie, PartnerMoney, PartnerStatements } from '../api';
 import type { PartnerActions, PartnerState } from '../usePartnerApp';
 import { mollieBackSays, type MollieBack } from '../../../shared/account/mollie';
 import type { SbgError } from '../../../lib/sbg';
+import { FeePanel } from './FeePanel';
 import { KIND, LiveTag, when } from './HomeScreen';
 import { SelfBilledInvoices } from '../../../shared/SelfBilledInvoices';
 
@@ -223,8 +224,16 @@ export function CounterPaymentsSection({ view, back, busy, error, onConnect, onD
   );
 }
 
-export function MoneyScreen({ state, actions }: { state: PartnerState; actions: PartnerActions }) {
+export function MoneyScreen({ state, actions, carrier = false }: { state: PartnerState; actions: PartnerActions; /** 2026-12-26 — a carrier's money is its own: here it reads only what SeeBuyGet charges it, and owes it. */ carrier?: boolean }) {
   const t = useT();
+  if (carrier)
+    return (
+      <>
+        <FeePanel state={state} actions={actions} />
+        <StatementsSection view={state.statements} t={t} />
+        <SelfBilledInvoices sbg={actions.partnerClient()?.client.sbg ?? null} kind="partner" id={state.partner?.entityId} look="console" />
+      </>
+    );
   return (
     <>
       <MoneyBody money={state.money} failed={state.owedFailed} live={state.live} t={t} />

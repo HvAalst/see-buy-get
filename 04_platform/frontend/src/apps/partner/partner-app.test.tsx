@@ -325,11 +325,13 @@ describe('wired', () => {
 
   it('4e — a Money section, read with what it owes, from its own door', () => {
     const app = read('apps', 'partner', 'app.tsx');
-    expect(app).toContain("const ORDER: Section[] = ['home', 'hands', 'money'];");
+    // 2026-12-26 — two offices: one we pay for its lane, and a carrier that sells trips itself (carrier.test.tsx).
+    expect(app).toContain('const order = known ? sectionsOf(carrier) : [];');
+    expect(read('apps', 'partner', 'carrier.ts')).toContain("(carrier ? ['home', 'pay', 'prices', 'money'] : ['home', 'hands', 'money'])");
     // 2026-11-26 — with the actions, for connecting its own Mollie account (counter-mollie.test.tsx).
-    expect(app).toContain("state.section === 'money' ? <MoneyScreen state={state} actions={actions} />");
+    expect(app).toMatch(/section === 'money' \? \(\s*<MoneyScreen state=\{state\} actions=\{actions\} carrier=\{carrier\} \/>/);
     expect(read('apps', 'partner', 'api.ts')).toMatch(/money: \(\) => call\(\(c\) => c\.GET\('\/v1\/sbg\/partner\/me\/money'/);
-    expect(read('apps', 'partner', 'usePartnerApp.ts')).toContain('partner.current.money()');
+    expect(read('apps', 'partner', 'usePartnerApp.ts')).toContain('at.money()');
     for (const locale of translatedLocales()) expect(read('shared', 'i18n', 'words', locale, 'partner.ts')).toContain('"partner.app.money.fee"');
   });
 

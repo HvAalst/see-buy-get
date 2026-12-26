@@ -53037,6 +53037,764 @@
         ]
       }
     },
+    "/v1/sbg/carriers": {
+      "get": {
+        "operationId": "Carrier.carriers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierRows"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/carrier-permit": {
+      "get": {
+        "operationId": "Carrier.permitOf",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierPermitView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Carrier"
+        ]
+      },
+      "post": {
+        "operationId": "Carrier.putForward",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermitTermsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierPermitView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Put forward by one member of staff, with the terms — or a change to the terms of one already given. A different one confirms.",
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/carrier-permit/decision": {
+      "post": {
+        "operationId": "Carrier.decide",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermitDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierPermitView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/carrier-permit/end": {
+      "post": {
+        "operationId": "Carrier.end",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermitEndDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierPermitView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Taken back at once, by one member of staff with why: no new parcel. Those on their way go on, and are paid.",
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/carrier-accounts": {
+      "get": {
+        "operationId": "Carrier.accountsOf",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierAccounts"
+                }
+              }
+            }
+          }
+        },
+        "summary": "How its weeks stand: who it owes, who is late, which payments never came. Never a hand's payout number: that is the carrier's to read.",
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/carrier-fees": {
+      "get": {
+        "operationId": "Carrier.feesOf",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierFeeView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/carrier-fees/{invoiceId}/paid": {
+      "post": {
+        "operationId": "Carrier.feePaid",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invoiceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeePaidDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierFeeView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/carrier-fees/{invoiceId}/page": {
+      "get": {
+        "operationId": "Carrier.feePageOf",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invoiceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/permit": {
+      "get": {
+        "operationId": "Carrier.myPermit",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierPermitView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/permit/ask": {
+      "post": {
+        "operationId": "Carrier.askPermit",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermitAskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierPermitView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "It asks to sell trips here, and says yes to what it takes on.",
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/prices": {
+      "get": {
+        "operationId": "Carrier.myPrices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierPricesView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Carrier"
+        ]
+      },
+      "put": {
+        "operationId": "Carrier.setPrices",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarrierPricesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierPricesView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/accounts": {
+      "get": {
+        "operationId": "Carrier.myAccounts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierAccounts"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/accounts/{payeeId}/paid": {
+      "post": {
+        "operationId": "Carrier.payHand",
+        "parameters": [
+          {
+            "name": "payeeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SayPaidDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Paid to this shop, hub, driver or fleet, outside SeeBuyGet: how, and the payment's reference.",
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/payments/{settlementId}/again": {
+      "post": {
+        "operationId": "Carrier.payAgain",
+        "parameters": [
+          {
+            "name": "settlementId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SayAgainDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/payments/{settlementId}/answer": {
+      "post": {
+        "operationId": "Carrier.answerShop",
+        "parameters": [
+          {
+            "name": "settlementId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerPaidDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A shop said it handed over the cash it held: it came, or it did not.",
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/fee": {
+      "get": {
+        "operationId": "Carrier.myFee",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierFeeView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/fee/{invoiceId}/page": {
+      "get": {
+        "operationId": "Carrier.myFeePage",
+        "parameters": [
+          {
+            "name": "invoiceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/partner-owed/accounts": {
+      "get": {
+        "operationId": "Carrier.mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCarrierAccounts"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/partner-owed/accounts/{carrierEntityId}/handed-over": {
+      "post": {
+        "operationId": "Carrier.handedOver",
+        "parameters": [
+          {
+            "name": "carrierEntityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SayPaidDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A shop handed over a carrier's cash, where it held more than it earned.",
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/partner-owed/payments/{settlementId}/again": {
+      "post": {
+        "operationId": "Carrier.handedAgain",
+        "parameters": [
+          {
+            "name": "settlementId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SayAgainDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
+    "/v1/sbg/partner-owed/payments/{settlementId}/answer": {
+      "post": {
+        "operationId": "Carrier.answer",
+        "parameters": [
+          {
+            "name": "settlementId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerPaidDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The carrier says it paid them: it came, or it did not.",
+        "tags": [
+          "Carrier"
+        ]
+      }
+    },
     "/v1/sbg/entities/{entityId}/partner-statements": {
       "get": {
         "operationId": "PartnerLedger.statementsOf",
@@ -78146,8 +78904,8 @@
           "found": {
             "enum": [
               "again",
-              "extra",
-              "listed"
+              "listed",
+              "extra"
             ],
             "type": "string"
           },
@@ -79278,11 +80036,11 @@
               "short",
               "held",
               "room",
+              "handover",
               "move",
               "relabel",
               "extra",
               "late",
-              "handover",
               "abroad"
             ]
           },
@@ -85199,6 +85957,17 @@
           "business": {
             "type": "object",
             "description": "B1 — present exactly when `kind` is `business`."
+          },
+          "carrier": {
+            "type": "object",
+            "properties": {
+              "since": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "since"
+            ]
           },
           "createdAt": {
             "type": "string"
@@ -95858,6 +96627,24 @@
           "noGoodsWithOwnRules": {
             "type": "boolean",
             "description": "2026-11-23 — to another EU country on its road route, which has no customs and so no list of contents (BG-2, step 3b): true\n says it holds no alcohol, tobacco, medicines or weapons. Required there, and refused without; not asked anywhere else."
+          },
+          "carrierEntityId": {
+            "type": "string",
+            "description": "2026-12-26 — where a carrier with our permission sells the trip (take-in-terms `carriers`): which one; asked only where there is more than one.",
+            "maxLength": 80
+          },
+          "carrierPaid": {
+            "description": "How its sender paid it: in cash to the shop, which holds it for the carrier, or straight to the carrier. Absent: in cash.",
+            "enum": [
+              "cash",
+              "direct"
+            ],
+            "type": "string"
+          },
+          "carrierReference": {
+            "type": "string",
+            "description": "The payment's own reference, where it went straight to the carrier: required then.",
+            "maxLength": 80
           }
         },
         "required": [
@@ -97214,6 +98001,10 @@
           },
           "carrierPays": {
             "type": "boolean"
+          },
+          "carrier": {
+            "type": "object",
+            "description": "2026-12-26 — …and which carrier: the one with our permission that sold the trip, its price, and how its sender paid (carrier-permit.service.ts)."
           },
           "paidByPhone": {
             "type": "object",
@@ -113582,8 +114373,8 @@
           },
           "why": {
             "enum": [
-              "no_account",
               "paid",
+              "no_account",
               "not_eur",
               "not_booking",
               "handed_in",
@@ -124318,6 +125109,958 @@
           "available"
         ]
       },
+      "CarrierRow": {
+        "type": "object",
+        "properties": {
+          "entityId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "none",
+              "asked",
+              "given",
+              "ended"
+            ],
+            "type": "string"
+          },
+          "sells": {
+            "type": "boolean"
+          },
+          "pauses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "unpaid",
+                "paper",
+                "country",
+                "prices"
+              ]
+            }
+          },
+          "waits": {
+            "description": "Waiting for a member of staff: asked by the company, or put forward and to be confirmed.",
+            "enum": [
+              "look",
+              "confirm"
+            ],
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "Put forward by the reader: it waits for somebody else."
+          },
+          "overdue": {
+            "type": "number"
+          },
+          "overdueHands": {
+            "type": "number"
+          },
+          "notReceived": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "entityId",
+          "name",
+          "country",
+          "state",
+          "sells",
+          "pauses",
+          "overdue",
+          "overdueHands",
+          "notReceived",
+          "currency"
+        ]
+      },
+      "CarrierRows": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CarrierRow"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ReadinessItem": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "met": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string"
+          },
+          "vars": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "currency": "KES",
+              "country": "KE",
+              "ceiling": 1.5
+            }
+          }
+        },
+        "required": [
+          "key",
+          "met",
+          "label"
+        ]
+      },
+      "PermitTermsView": {
+        "type": "object",
+        "properties": {
+          "feePct": {
+            "type": "number"
+          },
+          "feeEntityId": {
+            "type": "string"
+          },
+          "feeEntityName": {
+            "type": "string"
+          },
+          "arrivals": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "feePct",
+          "arrivals"
+        ]
+      },
+      "PermitStepView": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "description": "Staff read the name; the company reads \"SeeBuyGet staff\" where it was ours."
+          },
+          "what": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "what"
+        ]
+      },
+      "CarrierPermitView": {
+        "type": "object",
+        "properties": {
+          "entityId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "none",
+              "asked",
+              "given",
+              "ended"
+            ],
+            "type": "string"
+          },
+          "sells": {
+            "type": "boolean",
+            "description": "It may take new parcels now."
+          },
+          "pauses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "unpaid",
+                "paper",
+                "country",
+                "prices"
+              ]
+            }
+          },
+          "possible": {
+            "type": "boolean",
+            "description": "This country is one where a carrier may sell: only matched, and not turned off there."
+          },
+          "missing": {
+            "description": "What is still missing before the permission can be given.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadinessItem"
+            }
+          },
+          "askedAt": {
+            "type": "string"
+          },
+          "agreedAt": {
+            "type": "string"
+          },
+          "agreedBy": {
+            "type": "string"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/PermitTermsView"
+          },
+          "givenAt": {
+            "type": "string"
+          },
+          "endedAt": {
+            "type": "string"
+          },
+          "endedReason": {
+            "type": "string"
+          },
+          "pending": {
+            "description": "Put forward by one member of staff, waiting for another: staff only.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PermitTermsView"
+              }
+            ]
+          },
+          "pendingAt": {
+            "type": "string"
+          },
+          "pendingBy": {
+            "type": "string"
+          },
+          "pendingMine": {
+            "type": "boolean",
+            "description": "Put forward by the reader: somebody else confirms it."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitStepView"
+            }
+          }
+        },
+        "required": [
+          "entityId",
+          "name",
+          "country",
+          "state",
+          "sells",
+          "pauses",
+          "possible",
+          "missing"
+        ]
+      },
+      "PermitTermsDto": {
+        "type": "object",
+        "properties": {
+          "feePct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 50
+          },
+          "feeEntityId": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "arrivals": {
+            "type": "boolean"
+          },
+          "by": {
+            "type": "string",
+            "description": "Only where the sign-in carries no name (a laptop's demo).",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "feePct",
+          "arrivals"
+        ]
+      },
+      "PermitDecisionDto": {
+        "type": "object",
+        "properties": {
+          "give": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "give"
+        ]
+      },
+      "PermitEndDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 400
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "SettleSum": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "Above zero: the carrier owes the hand. Below: the hand holds more of the carrier's cash than it earned."
+          },
+          "steps": {
+            "type": "number"
+          },
+          "earned": {
+            "type": "number"
+          },
+          "cash": {
+            "type": "number"
+          },
+          "firstDay": {
+            "type": "string"
+          },
+          "lastDay": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "steps",
+          "earned",
+          "cash"
+        ]
+      },
+      "SettlementRow": {
+        "type": "object",
+        "properties": {
+          "settlementId": {
+            "type": "string"
+          },
+          "carrierEntityId": {
+            "type": "string"
+          },
+          "carrierName": {
+            "type": "string"
+          },
+          "payeeId": {
+            "type": "string"
+          },
+          "payeeKind": {
+            "enum": [
+              "shop",
+              "hub",
+              "driver",
+              "fleet"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "from": {
+            "enum": [
+              "carrier",
+              "hand"
+            ],
+            "type": "string",
+            "description": "Who pays: the carrier its hand, or a shop the cash it held."
+          },
+          "steps": {
+            "type": "number"
+          },
+          "earned": {
+            "type": "number"
+          },
+          "cash": {
+            "type": "number"
+          },
+          "firstDay": {
+            "type": "string"
+          },
+          "lastDay": {
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "phone",
+              "bank",
+              "cash"
+            ],
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "saidAt": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "said",
+              "received",
+              "silent",
+              "not_received"
+            ],
+            "type": "string"
+          },
+          "answeredAt": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "stopsOn": {
+            "type": "string",
+            "description": "It never came, says who was to get it: with no new word from the carrier by this day, the carrier takes no new parcel."
+          }
+        },
+        "required": [
+          "settlementId",
+          "carrierEntityId",
+          "carrierName",
+          "payeeId",
+          "payeeKind",
+          "name",
+          "currency",
+          "amount",
+          "from",
+          "steps",
+          "earned",
+          "cash",
+          "firstDay",
+          "lastDay",
+          "way",
+          "saidAt",
+          "state"
+        ]
+      },
+      "HandAccount": {
+        "type": "object",
+        "properties": {
+          "carrierEntityId": {
+            "type": "string"
+          },
+          "carrierName": {
+            "type": "string"
+          },
+          "payeeId": {
+            "type": "string"
+          },
+          "payeeKind": {
+            "enum": [
+              "shop",
+              "hub",
+              "driver",
+              "fleet"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "due": {
+            "description": "The weeks that are over and not settled.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SettleSum"
+              }
+            ]
+          },
+          "running": {
+            "description": "This week so far.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SettleSum"
+              }
+            ]
+          },
+          "payBy": {
+            "type": "string",
+            "description": "The last day the closed weeks are paid by."
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "stopsOn": {
+            "type": "string",
+            "description": "The day the carrier stops selling if it has not paid by then."
+          },
+          "payOn": {
+            "type": "string",
+            "description": "The number or account the hand asked to be paid on: to the carrier that owes it, and to nobody else."
+          },
+          "open": {
+            "description": "Said paid, not answered yet — or answered \"not received\".",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SettlementRow"
+              }
+            ]
+          }
+        },
+        "required": [
+          "carrierEntityId",
+          "carrierName",
+          "payeeId",
+          "payeeKind",
+          "name",
+          "currency",
+          "due",
+          "running",
+          "overdue"
+        ]
+      },
+      "CarrierAccounts": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "payDays": {
+            "type": "number"
+          },
+          "toPay": {
+            "type": "number",
+            "description": "What the carrier still has to pay for closed weeks, and to how many."
+          },
+          "toPayHands": {
+            "type": "number"
+          },
+          "cashOut": {
+            "type": "number",
+            "description": "Its cash still with shops."
+          },
+          "overdue": {
+            "type": "number",
+            "description": "Of what it has to pay: how much is past its day, and to how many — money and a count, as a carrier's row says them."
+          },
+          "overdueHands": {
+            "type": "number"
+          },
+          "hands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandAccount"
+            }
+          },
+          "history": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettlementRow"
+            }
+          }
+        },
+        "required": [
+          "currency",
+          "payDays",
+          "toPay",
+          "toPayHands",
+          "cashOut",
+          "overdue",
+          "overdueHands",
+          "hands",
+          "history"
+        ]
+      },
+      "CarrierFeeInvoiceRow": {
+        "type": "object",
+        "properties": {
+          "invoiceId": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "test": {
+            "type": "boolean"
+          },
+          "month": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": "string"
+          },
+          "payBy": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "parcels": {
+            "type": "number"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "paidAt": {
+            "type": "string"
+          },
+          "paidReference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "invoiceId",
+          "number",
+          "test",
+          "month",
+          "issuedAt",
+          "payBy",
+          "currency",
+          "amount",
+          "parcels",
+          "sellerName"
+        ]
+      },
+      "CarrierFeeView": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "feePct": {
+            "type": "number"
+          },
+          "counting": {
+            "type": "number",
+            "description": "This month so far, and the months that ended and wait for an invoice."
+          },
+          "parcels": {
+            "type": "number"
+          },
+          "waiting": {
+            "type": "number"
+          },
+          "waitsFor": {
+            "description": "Why ended months wait: no company of ours invoices it, or its address is not on record.",
+            "enum": [
+              "no_company",
+              "company_record"
+            ],
+            "type": "string"
+          },
+          "unpaid": {
+            "type": "number"
+          },
+          "invoices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CarrierFeeInvoiceRow"
+            }
+          }
+        },
+        "required": [
+          "currency",
+          "feePct",
+          "counting",
+          "parcels",
+          "waiting",
+          "unpaid",
+          "invoices"
+        ]
+      },
+      "FeePaidDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 80
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "reference"
+        ]
+      },
+      "PermitAskDto": {
+        "type": "object",
+        "properties": {
+          "agreed": {
+            "type": "boolean",
+            "description": "We sell the trip in our own name, answer for every parcel, and pay everyone who handles it, every week."
+          }
+        },
+        "required": [
+          "agreed"
+        ]
+      },
+      "SizePrices": {
+        "type": "object",
+        "properties": {
+          "S": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "M": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "L": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "HEAVY": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000
+          }
+        },
+        "required": [
+          "S",
+          "M",
+          "L",
+          "HEAVY"
+        ]
+      },
+      "StepPays": {
+        "type": "object",
+        "properties": {
+          "takeIn": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "handover": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "shelving": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "release": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "bagLoad": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000000
+          }
+        },
+        "required": [
+          "takeIn",
+          "handover",
+          "shelving",
+          "release",
+          "bagLoad"
+        ]
+      },
+      "CarrierPricesView": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "near": {
+            "$ref": "#/components/schemas/SizePrices"
+          },
+          "far": {
+            "$ref": "#/components/schemas/SizePrices"
+          },
+          "nearKm": {
+            "type": "number",
+            "description": "How far \"near\" reaches, in kilometres."
+          },
+          "pays": {
+            "$ref": "#/components/schemas/StepPays"
+          },
+          "paysSet": {
+            "type": "boolean",
+            "description": "The step pays are its own, not the figures every company starts from."
+          },
+          "payTo": {
+            "type": "string"
+          },
+          "cashLimit": {
+            "type": "number"
+          },
+          "setAt": {
+            "type": "string"
+          },
+          "setBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "nearKm",
+          "pays",
+          "paysSet"
+        ]
+      },
+      "CarrierPricesDto": {
+        "type": "object",
+        "properties": {
+          "near": {
+            "$ref": "#/components/schemas/SizePrices"
+          },
+          "far": {
+            "$ref": "#/components/schemas/SizePrices"
+          },
+          "pays": {
+            "$ref": "#/components/schemas/StepPays"
+          },
+          "payTo": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "cashLimit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 1000000000
+          }
+        },
+        "required": [
+          "near",
+          "far",
+          "pays"
+        ]
+      },
+      "SayPaidDto": {
+        "type": "object",
+        "properties": {
+          "way": {
+            "enum": [
+              "phone",
+              "bank",
+              "cash"
+            ],
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "expected": {
+            "type": "number",
+            "description": "What the screen showed: refused if it has moved since, so nobody pays yesterday's figure."
+          },
+          "all": {
+            "type": "boolean",
+            "description": "This week's too, rather than only the weeks that are over."
+          }
+        },
+        "required": [
+          "way",
+          "expected"
+        ]
+      },
+      "SayAgainDto": {
+        "type": "object",
+        "properties": {
+          "way": {
+            "enum": [
+              "phone",
+              "bank",
+              "cash"
+            ],
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "way"
+        ]
+      },
+      "AnswerPaidDto": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "received"
+        ]
+      },
+      "MyCarrierAccounts": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandAccount"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SettlementRow"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "history"
+        ]
+      },
       "PartnerStatementView": {
         "type": "object",
         "properties": {
@@ -124488,7 +126231,8 @@
               "sort",
               "receiving",
               "pass_on",
-              "haul"
+              "haul",
+              "cash"
             ]
           },
           "at": {
@@ -124510,7 +126254,8 @@
               "receiving",
               "pass_on",
               "bag_load",
-              "road"
+              "road",
+              "cash_taken"
             ],
             "description": "Which work, exactly."
           },
@@ -124521,6 +126266,10 @@
           "paid": {
             "type": "boolean",
             "description": "4c — paid to the hand, by the partner’s daily payout."
+          },
+          "carrier": {
+            "type": "boolean",
+            "description": "2026-12-26 — owed by a carrier that pays its hands itself, week by week."
           }
         },
         "required": [
@@ -124587,7 +126336,8 @@
               "receiving",
               "pass_on",
               "bag_load",
-              "road"
+              "road",
+              "cash_taken"
             ]
           },
           "reference": {

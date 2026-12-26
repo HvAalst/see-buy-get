@@ -146,7 +146,7 @@ export function SupportScreen({ state, actions, asked }: { state: TowerState; ac
                 {/* WHOSE PROMISE. An operator answering the phone about a parcel has to know whether this
                     is ours to answer for or a carrier's — it decides what they may offer the person on
                     the line. Absent on parcels taken in before the question was asked. */}
-                {p.takeInPromise ? <span class={p.takeInPromise === 'ours' ? 'ctag ctag--ok' : 'ctag ctag--warn'}>{t(p.takeInPromise === 'ours' ? 'tower.support.promiseOurs' : 'tower.support.promiseTheirs')}</span> : null}
+                {p.takeInPromise ? <span class={p.takeInPromise === 'ours' ? 'ctag ctag--ok' : 'ctag ctag--warn'}>{p.takeInPromise === 'theirs' && p.soldBy ? t('tower.support.promiseNamed', { carrier: p.soldBy }) : t(p.takeInPromise === 'ours' ? 'tower.support.promiseOurs' : 'tower.support.promiseTheirs')}</span> : null}
                 {/* A parcel held at a border: the first question is whether its papers were in the pouch
                     when the shop took it in. */}
                 {p.crossesBorder ? (

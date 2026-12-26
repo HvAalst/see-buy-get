@@ -116,7 +116,7 @@ describe('the fold, for our staff', () => {
   it('sits on a partner’s own Money page, its words in every language', () => {
     // 2026-12-25 — a partner's money is on its own "Money" page, and no longer in its record.
     const screen = readFileSync(join('src', 'apps/tower/screens/MoneyScreen.tsx'), 'utf8');
-    expect(screen).toMatch(/\{company\.kind === 'partner' && client \? \(\s*<>\s*(?:<Partner\w+Fold [^\n]*\n\s*){3}<PartnerPaymentFold entityId=\{company\.entityId\} /);
+    expect(screen).toMatch(/\{company\.kind === 'partner' && client \? \(\s*<>\s*(?:\{[^\n]*\n\s*)*(?:<Partner\w+Fold [^\n]*\n\s*){3}<PartnerPaymentFold entityId=\{company\.entityId\} /);
     expect(readFileSync(join('src', 'apps/tower/screens/CompanyRecordScreen.tsx'), 'utf8')).not.toMatch(/<PartnerPaymentFold/);
     const api = readFileSync(join('src', 'lib/sbg/personas/operator.ts'), 'utf8');
     expect(api).toMatch(/partnerPaymentAccount: \(entityId: string\) => sbg\.request\(\(c\) => c\.GET\('\/v1\/sbg\/entities\/\{entityId\}\/payment-account'/);

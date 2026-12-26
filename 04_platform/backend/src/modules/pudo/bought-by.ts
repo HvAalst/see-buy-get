@@ -9,6 +9,14 @@ export interface BoughtShare {
   amount: number;
 }
 
+/**
+ * 2026-12-26 — WHO SOLD A PARCEL, whoever that is: the company of ours, or — where we only match — the carrier that sold it in its own
+ * name at the counter (carrier-permit.service.ts). It is the one that pays every step on it. Nobody, for a parcel from before.
+ */
+export function soldBy(p: { sellerEntityId?: string; carrier?: { entityId: string } }): string | undefined {
+  return p.sellerEntityId ?? p.carrier?.entityId;
+}
+
 /** The amount split by the sellers of the parcels in the unit, to the cent; nothing where no parcel was sold by us. */
 export function splitBySeller(sellers: Array<string | undefined>, amount: number): BoughtShare[] | undefined {
   if (!(amount > 0) || !sellers.length) return undefined;

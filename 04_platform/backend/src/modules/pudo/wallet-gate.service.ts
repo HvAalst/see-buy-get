@@ -436,6 +436,14 @@ export class WalletGateService {
   }
 
   private payLabourWhole(did: string, amount: number, reference: string, refType: PudoLedgerEntry['refType'], sellerEntityId?: string, work?: ShopWork, sellers?: Array<string | undefined>): PudoLedgerEntry | null {
+    // 2026-12-26 — the parcels carriers sold in their own name are theirs to pay, each its share (partner-ledger.service.ts); the rest as before.
+    const byCarriers = this.partners?.oweCarriers({ country: this.agents.countryOf(this.agents.get(did)), payeeId: did, payeeKind: 'shop', amount, reference, refType, step: 'labour', ...(work ? { work } : {}) }, sellers ?? [sellerEntityId]);
+    if (byCarriers && byCarriers.rest.length !== (sellers ?? [sellerEntityId]).length) {
+      const rows = byCarriers.lines.map((line) => this.owedRow('LABOR_PAYOUT', line, did, reference, refType));
+      if (!byCarriers.rest.length) return rows[0] ?? null;
+      amount = byCarriers.left;
+      sellers = byCarriers.rest;
+    }
     // A company may pay nothing for a step (its list says so): then nothing is booked and no row is written.
     if (!(amount > 0)) return null;
     const agent = this.agents.get(did);
@@ -604,13 +612,14 @@ export class WalletGateService {
   private clawbackLabourWhole(did: string, amount: number, parcelId: string, sellerEntityId?: string, work?: ShopWork): PudoLedgerEntry | null {
     if (!(amount > 0)) return null;
     const agent = this.agents.get(did);
-    if (!this.agents.entityIdOrNone(agent)) {
+    const carriers = this.partners?.isCarrier(sellerEntityId) ?? false;
+    if (carriers || !this.agents.entityIdOrNone(agent)) {
       // Nothing of ours was owed where nobody of ours sold it (the carrier's promise): nothing of ours to take back.
-      // 2026-11-20 — …save what a Partnered country's partner owed the shop for it: taken back from its record (3a).
-      if (!sellerEntityId) {
-        const line = this.partners?.takeBack({ payeeId: did, amount, reference: parcelId, step: 'labour', ...(work ? { work } : {}) });
-        return line ? this.owedRow('LABOR_PAYOUT', line, did, parcelId, 'parcel') : null;
-      }
+      // 2026-11-20 — …save what a Partnered country's partner owed the shop for it: taken back from its record (3a). 2026-12-26 — asked
+      // first whoever sold it: a carrier's own parcel, and one of ours whose step the partner paid, were booked back where nothing was owed.
+      const line = this.partners?.takeBack({ payeeId: did, amount, reference: parcelId, step: 'labour', ...(work ? { work } : {}) });
+      if (line) return this.owedRow('LABOR_PAYOUT', line, did, parcelId, 'parcel');
+      if (!sellerEntityId || carriers) return null;
       const entryId = this.books.post({
         entityId: sellerEntityId,
         kind: 'purchased-service-reversal',
@@ -710,6 +719,15 @@ export class WalletGateService {
     // custody event must not fail because a money question has no answer (the P2 lesson, again).
     // 2026-11-20 — where a partner contracts and pays (Partnered), it owes the road: on its record, named (3a). Never a load
     // a company of ours was paid for, nor staff's own settlement (`ours`): the partner never held that money, so it cannot owe it.
+    // 2026-12-26 — the bag's parcels carriers sold in their own name are theirs to pay, each its share: whoever pays this driver otherwise.
+    const soldBy = opts.sellers;
+    const byCarriers = !opts.ours && soldBy?.length ? this.partners?.oweCarriers({ country: this.drivers.countryOfWork(driverId), payeeId: payeeDid, payeeKind: payeeDid === driverId ? 'driver' : 'fleet', amount, reference: opts.reference ?? driverId, refType: opts.reference ? 'bag' : 'driver', step: 'haul', ...(opts.work ? { work: opts.work } : {}) }, soldBy) : undefined;
+    if (byCarriers && soldBy && byCarriers.rest.length !== soldBy.length) {
+      const rows = byCarriers.lines.map((line) => this.owedRow('DRIVER_PAYOUT', line, undefined, driverId, 'driver'));
+      if (!byCarriers.rest.length) return rows[0] ?? null;
+      amount = byCarriers.left;
+      opts = { ...opts, sellers: byCarriers.rest };
+    }
     if (!entityId && amount > 0 && !opts.ours) {
       // 2026-11-20 — the bag it was for, where it is said (3b): what the record shows, and what a road owed twice is read by.
       // 2026-11-24 — the bag's parcels a company of ours sold: that company owes the partner its share of the road (part 4).
@@ -786,10 +804,20 @@ export class WalletGateService {
   }
 
   private hubLabourWhole(kind: 'sort-labour' | 'receiving-labour' | 'pass-on-labour', mdpId: string, amount: number, reference: string, entityId?: string, sellerEntityId?: string, hubCountry?: string, sellers?: Array<string | undefined>): PudoLedgerEntry {
+    // 2026-12-26 — the parcels carriers sold in their own name are theirs to pay, each its share of the hub's fee; the rest as before.
+    const sold = sellers ?? [sellerEntityId];
+    const stepOf = kind === 'sort-labour' ? 'sort' : kind === 'receiving-labour' ? 'receiving' : 'pass_on';
+    const byCarriers = this.partners?.oweCarriers({ country: hubCountry, payeeId: mdpId, payeeKind: 'hub', amount, reference: reference || mdpId, refType: 'mdp', step: stepOf, work: stepOf }, sold);
+    if (byCarriers && byCarriers.rest.length !== sold.length) {
+      const rows = byCarriers.lines.map((line) => this.owedRow('LABOR_PAYOUT', line, undefined, reference || mdpId, 'mdp'));
+      if (!byCarriers.rest.length && rows[0]) return rows[0];
+      amount = byCarriers.left;
+      sellers = byCarriers.rest;
+    }
     // 2026-11-20 — no company of ours: where a partner contracts and pays (Partnered), it owes the hub (3a). 2026-11-24 — and on
     // parcels a company of ours sold, that company owes the partner its share (route plan part 4): a sort on them booked nothing.
     if (!entityId) {
-      const step = kind === 'sort-labour' ? 'sort' : kind === 'receiving-labour' ? 'receiving' : 'pass_on';
+      const step = stepOf;
       const boughtBy = sellers ? splitBySeller(sellers, amount) : sellerEntityId ? [{ entityId: sellerEntityId, amount }] : undefined;
       const line = this.partners?.owe({ country: hubCountry, payeeId: mdpId, payeeKind: 'hub', amount, reference: reference || mdpId, refType: 'mdp', step, work: step, ...(boughtBy?.length ? { boughtBy } : {}) });
       if (line) return this.owedRow('LABOR_PAYOUT', line, undefined, reference || mdpId, 'mdp');

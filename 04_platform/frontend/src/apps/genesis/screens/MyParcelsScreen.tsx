@@ -277,6 +277,9 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
       {/* 2026-12-17 — kept aboard its vehicle when the driver's shift ended (E13): why, and that it goes on with a later shift. */}
       {parcel.leftAboard ? <Note tone="info" icon="bag" title={t('send.leftAboard.title')} detail={leftAboardLine(parcel.leftAboard, t)} /> : null}
 
+      {/* 2026-12-26 — where we only match: the carrier that sold this trip and answers for the parcel, to sender and receiver alike. */}
+      {parcel.carriedBy ? <Note tone="info" icon="truck" title={t('send.carried.title', { carrier: parcel.carriedBy })} detail={t('send.carried.detail')} /> : null}
+
       {/* 2026-12-22 — to its sender, once paid and handed in: what they paid, how and when (the receipt is under Account › Payments). */}
       {parcel.relation === 'sent' && parcel.paid && parcel.status !== 'Created' ? (
         <Note tone="info" icon="wallet" title={`${paidWay(parcel.paid, t)} · ${formatMoney(parcel.paid.amount, parcel.paid.currency)}`} detail={formatDate(parcel.paid.at)} />

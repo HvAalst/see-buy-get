@@ -77,15 +77,18 @@ export function cardAt(row: CounterPriceRow, now: number): CounterCard | undefin
   return found;
 }
 
-/** The size class's lane, as the server classifies a parcel: the first class it fits, else the last. */
-function laneOf(row: CounterPriceRow, a: CounterAsk): string | undefined {
+/** The size class, as the server classifies a parcel: the first class it fits, else the last. */
+function classOf(row: CounterPriceRow, a: Pick<CounterAsk, 'l' | 'w' | 'h' | 'kg'>): CounterPriceRow['sizes'][number] | undefined {
   const desc = [a.l, a.w, a.h].sort((x, y) => y - x);
   const fit = row.sizes.find((s) => {
     const lim = [...s.maxCm].sort((x, y) => y - x);
     return a.kg <= s.maxKg && desc.every((d, i) => d <= lim[i]);
   });
-  return (fit ?? row.sizes[row.sizes.length - 1])?.lane;
+  return fit ?? row.sizes[row.sizes.length - 1];
 }
+const laneOf = (row: CounterPriceRow, a: CounterAsk): string | undefined => classOf(row, a)?.lane;
+/** 2026-12-26 — …its name (S, M, L, HEAVY): what a carrier's price list goes by. */
+export const sizeClassOf = (row: CounterPriceRow, a: Pick<CounterAsk, 'l' | 'w' | 'h' | 'kg'>): string | undefined => classOf(row, a)?.size;
 
 /** The card's price between this shop's zone and another's (the server's PriceCardService.priceOn), or nothing over its most. */
 function cardAmount(card: CounterCard, destZone: string, a: CounterAsk): number | undefined {

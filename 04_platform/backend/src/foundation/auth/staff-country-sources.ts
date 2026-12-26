@@ -239,6 +239,11 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   // 2026-12-09 — a company's logins staff took away, and its partner people: where the company is.
   'GET sbg/entities/:entityId/admins/taken-away': record('entity', 'entityId'),
   'GET sbg/entities/:entityId/partner-members': record('entity', 'entityId'),
+  // 2026-12-26 — carriers that sell trips where we only match: each where it is; its permission and its weeks, its company's place.
+  'GET sbg/carriers': list({ at: 'items', row: { field: 'country' } }),
+  'GET sbg/entities/:entityId/carrier-permit': record('entity', 'entityId'),
+  'GET sbg/entities/:entityId/carrier-accounts': record('entity', 'entityId'),
+  'GET sbg/entities/:entityId/carrier-fees': record('entity', 'entityId'),
   'GET sbg/clearing/desk/:entityId': record('entity', 'entityId'),
   'GET sbg/clearing/mandates/:entityId': record('entity', 'entityId'),
   // 2026-12-11 — licences: each row, and each act, for staff of the licence's own country (part 3).

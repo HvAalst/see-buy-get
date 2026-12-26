@@ -38,6 +38,7 @@ import {
   type PersonAuth,
   type PersonClient,
 } from './api';
+import { isCarrier, type CarrierAccounts, type CarrierFee, type CarrierPermit, type CarrierPrices } from './carrier';
 import { openOnArrival, type Section } from './logic';
 
 /**
@@ -79,6 +80,14 @@ export interface PartnerState {
   mollieBack: MollieBack | null;
   mollieBusy: boolean;
   mollieError: SbgError | null;
+  /**
+   * 2026-12-26 — where SeeBuyGet only matches: this company's permission to sell trips itself, its prices, what it owes each hand week
+   * by week, and what SeeBuyGet charges it. Null until read; the last three only for a company that may have the permission.
+   */
+  permit: CarrierPermit | null;
+  prices: CarrierPrices | null;
+  accounts: CarrierAccounts | null;
+  fee: CarrierFee | null;
   /** The last read failed: the figures on screen are the ones before it, and it says so. */
   owedFailed: boolean;
   /** Whether the live view is open: the figures follow each step as it is done. */
@@ -110,6 +119,10 @@ const INITIAL: PartnerState = {
   mollieBack: null,
   mollieBusy: false,
   mollieError: null,
+  permit: null,
+  prices: null,
+  accounts: null,
+  fee: null,
   owedFailed: false,
   live: 'off',
   section: 'home',
@@ -167,10 +180,28 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
 
   /** Read what the partner owes. A failed read keeps the figures already on screen, and says so. */
   const refresh = useCallback(async () => {
-    const [r, paid, money, weeks, mollie] = await Promise.all([partner.current.owed(), partner.current.payouts(), partner.current.money(), partner.current.statements(), partner.current.mollie()]);
+    const at = partner.current;
+    const [r, permit, weeks] = await Promise.all([at.owed(), at.permit(), at.statements()]);
     if (r.error?.status === 401 || r.error?.status === 403) return void (await backToListRef.current());
     if (r.error || !r.data) return patch({ owedFailed: true });
-    patch({ owed: r.data, owedFailed: false, ...(paid.data ? { payouts: paid.data } : {}), ...(money.data ? { money: money.data } : {}), ...(weeks.data ? { statements: weeks.data } : {}), ...(mollie.data ? { mollie: mollie.data } : {}) });
+    // 2026-12-26 — a carrier pays its hands itself: its own weeks, prices and fee are read, not payouts by an account it does not have here.
+    const mayPermit = permit.data ?? stateRef.current.permit;
+    if (isCarrier(mayPermit)) {
+      const [accounts, prices, fee] = await Promise.all([at.accounts(), at.prices(), at.fee()]);
+      if (partner.current !== at) return;
+      return patch({
+        owed: r.data,
+        owedFailed: Boolean(permit.error || accounts.error),
+        permit: mayPermit,
+        ...(weeks.data ? { statements: weeks.data } : {}),
+        ...(accounts.data ? { accounts: accounts.data } : {}),
+        ...(prices.data ? { prices: prices.data } : {}),
+        ...(fee.data ? { fee: fee.data } : {}),
+      });
+    }
+    const [paid, money, mollie] = await Promise.all([at.payouts(), at.money(), at.mollie()]);
+    if (partner.current !== at) return;
+    patch({ owed: r.data, owedFailed: false, ...(permit.data ? { permit: permit.data } : {}), ...(paid.data ? { payouts: paid.data } : {}), ...(money.data ? { money: money.data } : {}), ...(weeks.data ? { statements: weeks.data } : {}), ...(mollie.data ? { mollie: mollie.data } : {}) });
   }, []);
 
   // 2026-11-26 — BACK FROM MOLLIE'S SIGN-IN: the partner opens on Money, saying how it ended, once; the address loses those words.
@@ -240,7 +271,7 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
     rememberLast(null);
     partner.current = createPartnerClient();
     setPartnerOpen(false);
-    patch({ partner: null, owed: null, payouts: null, money: null, statements: null, mollie: null, mollieBack: null, owedFailed: false, phase: 'boot', section: 'home' });
+    patch({ partner: null, owed: null, payouts: null, money: null, statements: null, mollie: null, mollieBack: null, permit: null, prices: null, accounts: null, fee: null, owedFailed: false, phase: 'boot', section: 'home' });
     await loadMine();
   }, [loadMine]);
   const backToListRef = useRef(backToList);

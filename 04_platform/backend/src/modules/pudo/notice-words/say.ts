@@ -114,6 +114,11 @@ export function money(en: string, amount: number, currency: string): Shown {
   return { en, money: { amount, currency } };
 }
 
+/** 2026-12-26 — a sum in its own money, its English written here: "UGX 3,400", "EUR 12.50" — no cents where there are none. */
+export function sumOfMoney(amount: number, currency: string): Shown {
+  return money(`${currency} ${amount.toLocaleString('en-GB', { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 })}`, amount, currency);
+}
+
 /** A calendar day (YYYY-MM-DD): its English as the sender writes it. */
 export function day(en: string, ymd: string, opts?: { weekday: true }): Shown {
   return opts?.weekday ? { en, day: ymd, weekday: true } : { en, day: ymd };

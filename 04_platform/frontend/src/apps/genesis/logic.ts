@@ -422,7 +422,9 @@ export function trackSummary(view: TrackView, t: Translate): string {
   // Read aloud as it is shown: a parcel running late says so, in the same words as the note on the page; and (2026-12-17, round 5) a
   // parcel kept aboard at a shift's end, why.
   const late = view.runningLate ? `${said} ${t('send.late.title')}. ${lateLine(view.runningLate, t)}` : said;
-  return view.leftAboard ? `${late} ${t('send.leftAboard.title')}. ${leftAboardLine(view.leftAboard, t)}` : late;
+  // 2026-12-26 — where we only match, who sold the trip and answers for the parcel.
+  const sold = view.carriedBy ? `${late} ${t('send.carried.title', { carrier: view.carriedBy })}. ${t('send.carried.detail')}` : late;
+  return view.leftAboard ? `${sold} ${t('send.leftAboard.title')}. ${leftAboardLine(view.leftAboard, t)}` : sold;
 }
 
 /**

@@ -86,7 +86,7 @@ describe('wired', () => {
   it('on the partner’s own Money page, beside what it owes; read and closed through the staff client', () => {
     // 2026-12-25 — a partner's money is on its own "Money" page, and no longer in its record.
     const money = read('apps', 'tower', 'screens', 'MoneyScreen.tsx');
-    expect(money).toMatch(/\{company\.kind === 'partner' && client \? \(\s*<>\s*<PartnerOwedFold [^\n]*\n\s*<PartnerStatementsFold [^\n]*\n\s*<PartnerChecksFold entityId=\{company\.entityId\} load=\{\(id\) => client\.api\.partnerChecks\(id\)\} looked=\{\(id, flagId, note\) => client\.api\.partnerCheckLooked\(id, flagId, note\)\} review=\{\(id\) => client\.api\.partnerReview\(id\)\} \/>/);
+    expect(money).toMatch(/\{company\.kind === 'partner' && client \? \(\s*<>\s*(?:\{[^\n]*\n\s*)*<PartnerOwedFold [^\n]*\n\s*<PartnerStatementsFold [^\n]*\n\s*<PartnerChecksFold entityId=\{company\.entityId\} load=\{\(id\) => client\.api\.partnerChecks\(id\)\} looked=\{\(id, flagId, note\) => client\.api\.partnerCheckLooked\(id, flagId, note\)\} review=\{\(id\) => client\.api\.partnerReview\(id\)\} \/>/);
     expect(read('apps', 'tower', 'screens', 'CompanyRecordScreen.tsx')).not.toMatch(/<PartnerChecksFold/);
     const api = read('lib', 'sbg', 'personas', 'operator.ts');
     expect(api).toMatch(/partnerChecks: \(entityId: string\) => sbg\.request\(\(c\) => c\.GET\('\/v1\/sbg\/entities\/\{entityId\}\/partner-checks'/);

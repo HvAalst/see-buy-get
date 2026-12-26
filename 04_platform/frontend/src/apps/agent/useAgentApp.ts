@@ -27,6 +27,7 @@ import { holdPhoto, mayHold } from '../../shared/heldPhotos';
 import { onOutboxSent } from '../../shared/outbox';
 import { isOfflineNow } from '../../shared/connectivity';
 import { priceFromRow, type CounterPriceRow } from './counterPrice';
+import { carrierBlock, carrierExtras, carrierOf, carriersHere, isNear, paidHow, priceOf, sizeHere, type SoldFor } from './carrier';
 import { sealTries, type SealTries, type TamperUnit, type UnitHold } from '../../shared/tamper';
 import type { BagClosedWith } from '../../shared/bagSeal';
 import { t, type MessageKey } from '../../shared/i18n'; // plain t(): toasts/notes are built at action time in the shop's active locale
@@ -535,6 +536,8 @@ export interface TakenIn {
   cash?: { amount: number; currency?: string };
   /** 2026-11-08 — taken in with no signal: the price the counter told the sender, where the one charged differs. */
   told?: number;
+  /** 2026-12-26 — sold by a carrier (carrier.ts): whose cash the counter holds, or that it was paid straight. */
+  sold?: SoldFor;
   /** 2026-11-05 — pre-drop-off: where it goes now — a shelf slot until it is bagged, or the open bag for its next stop. */
   place?: TakenInPlace;
   /** 2026-11-18 — a parcel abroad: its customs papers, to print for the pouch (step 2b). */
@@ -1441,6 +1444,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
   // step (counterPrice.ts); the size check needs the server, so it is not waited for. A take-in kept with no signal is priced
   // again by the server at the card in force when it was made.
   const priceEpoch = useRef(0);
+  const carriers = carriersHere(state.takeInTermsState === 'ready' ? state.takeInTerms : null);
   useEffect(() => {
     const f = state.accept;
     const parsed = parseDims(f.dims);
@@ -1448,6 +1452,15 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     const clear = () => setState((s) => (s.acceptPrice || s.acceptWaiting ? { ...s, acceptPrice: null, acceptWaiting: null } : s));
     if (!client || !did || !parsed || !f.destPudoDid) return clear();
     const dest = f.destPudoDid;
+    // 2026-12-26 — where a carrier sells the trip, it is ITS price: from its own list, worked out here, with a signal or without.
+    if (carriers) {
+      const c = carrierOf(carriers, f.carrierEntityId);
+      const size = state.acceptDerived?.dedicated ? null : sizeHere(state.acceptDerived, state.counterPrices, f.dims);
+      if (!c || !size) return clear();
+      const to = dest === did ? state.agent?.location : state.acceptPoints.find((p) => p.did === dest)?.location;
+      setState((s) => ({ ...s, acceptPrice: { gross: priceOf(c, size, isNear(state.agent?.location, to, c.nearKm)), currency: c.currency }, acceptWaiting: null }));
+      return;
+    }
     const onPhone = () => {
       const p = priceFromRow(stateRef.current.counterPrices, { dest, ...parsed, fragile: f.fragile || undefined }, Date.now());
       setState((s) => ({ ...s, acceptPrice: p ? { gross: p.gross, currency: p.currency, local: true } : null }));
@@ -1463,7 +1476,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       // (route plan part 9): it was not said.
       setState((s) => ({ ...s, acceptPrice: q?.locked && (here || q.zone || q.border || q.byRoad) ? { gross: q.locked.gross, currency: q.currency ?? '' } : null, acceptWaiting: q?.waiting ?? null }));
     });
-  }, [client, did, state.accept.destPudoDid, state.acceptDerived, state.accept.fragile, state.accept.dims, state.counterPrices]);
+  }, [client, did, state.accept.destPudoDid, state.acceptDerived, state.accept.fragile, state.accept.dims, state.counterPrices, carriers, state.accept.carrierEntityId, state.acceptPoints, state.agent?.location?.lat, state.agent?.location?.lng]);
 
   // The typed area drives the nearest-first sort + the confidence note — but ONLY after Find geocodes it.
   // Editing the text (or switching mode) drops the stale near-point/note so the list + distances can never
@@ -2139,6 +2152,10 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     // 2026-11-23 — on a road route to another EU country: no declaration, the sender's word instead (step 3b).
     if (abroadBlock(abroad, f, t)) return;
     if (abroad && isOfflineNow()) return; // the button says so, and waits for a signal
+    // 2026-12-26 — as the button: for a carrier only once it is chosen, its price said, and its money taken or paid.
+    const sellers = carriersHere(terms);
+    const seller = carrierOf(sellers, f.carrierEntityId);
+    if (carrierBlock(sellers, f, stateRef.current.acceptPrice?.gross ?? null, !isOfflineNow(), t)) return;
     await run('accept', async () => {
       const r = await client.api.accept({
         agentDid: did,
@@ -2164,6 +2181,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         // 2026-11-08 — the price the sender was told: refused, and said anew, if it has moved since.
         ...(stateRef.current.acceptPrice ? { expectedTotal: stateRef.current.acceptPrice.gross } : {}),
         ...abroadExtras(abroad, f),
+        ...carrierExtras(sellers, f),
         // 2026-11-20 — paid by phone first (a partner's country, 4b): the payment for this very parcel.
         ...(terms?.payByPhone && stateRef.current.phonePay?.state === 'paid' ? { paymentId: stateRef.current.phonePay.paymentId } : {}),
       });
@@ -2177,18 +2195,18 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       // reaches SeeBuyGet, and shown then (lateTakeIns).
       if (narrow<{ queued?: boolean }>(r.data)?.queued) {
         const told = stateRef.current.acceptPrice;
-        setState((s) => ({ ...s, accept: { ...EMPTY_ACCEPT }, acceptDerived: null, acceptPrice: null, acceptWaiting: null, acceptNear: null, acceptGeoNote: null, acceptedLabel: { parcelId: f.parcelId.trim().toUpperCase(), queued: true, ...(told ? { cash: { amount: told.gross, currency: told.currency } } : {}) } }));
+        setState((s) => ({ ...s, accept: { ...EMPTY_ACCEPT }, acceptDerived: null, acceptPrice: null, acceptWaiting: null, acceptNear: null, acceptGeoNote: null, acceptedLabel: { parcelId: f.parcelId.trim().toUpperCase(), queued: true, ...(told && seller ? { sold: { name: seller.name, price: told.gross, currency: told.currency, paid: paidHow(seller, f) } } : told ? { cash: { amount: told.gross, currency: told.currency } } : {}) } }));
         pushToast({ tone: 'info', icon: 'box', title: t('agent.toast.parcelQueued'), detail: t('agent.toast.parcelQueuedDetail') });
         return;
       }
       // DT — capture the label the parcel was born with so the agent can print it and stick it on the parcel
       // (peer-send parcels never had one). Clearing the form but staying on the accept screen; a Sheet shows it.
-      const p = narrow<{ parcelId: string; trackingKey?: string; otp?: string; label?: { svg?: string }; originAgentDid?: string; destAgentDid?: string; binSlot?: string; shipmentCost?: number; currency?: string; originSlot?: string; goesInBag?: { code: string; label: string }; border?: { papers?: { svg?: string } } }>(r.data);
+      const p = narrow<{ parcelId: string; trackingKey?: string; otp?: string; label?: { svg?: string }; originAgentDid?: string; destAgentDid?: string; binSlot?: string; shipmentCost?: number; currency?: string; carrier?: SoldFor; originSlot?: string; goesInBag?: { code: string; label: string }; border?: { papers?: { svg?: string } } }>(r.data);
       // Collected here (2026-11-05): on the shelf already, and taken in for its route's price, in cash.
       const here = p && p.destAgentDid && p.originAgentDid === p.destAgentDid ? { binSlot: p.binSlot, cashDue: p.shipmentCost, currency: p.currency } : undefined;
       // A walk-up priced from the country's card: the cash to take, said again on the label sheet.
-      const cash = p && !here && p.shipmentCost != null ? { amount: p.shipmentCost, currency: p.currency } : undefined;
-      setState((s) => ({ ...s, accept: { ...EMPTY_ACCEPT }, acceptDerived: null, acceptPrice: null, acceptWaiting: null, phonePay: null, acceptNear: null, acceptGeoNote: null, acceptedLabel: p ? { parcelId: p.parcelId, trackingKey: p.trackingKey, svg: p.label?.svg, releaseCode: p.otp, ...(here ? { here } : {}), ...(cash ? { cash } : {}), ...(placeOf(p) ? { place: placeOf(p) } : {}), ...(p.border?.papers?.svg ? { papersSvg: p.border.papers.svg } : {}) } : null }));
+      const cash = p && !here && !p.carrier && p.shipmentCost != null ? { amount: p.shipmentCost, currency: p.currency } : undefined;
+      setState((s) => ({ ...s, accept: { ...EMPTY_ACCEPT }, acceptDerived: null, acceptPrice: null, acceptWaiting: null, phonePay: null, acceptNear: null, acceptGeoNote: null, acceptedLabel: p ? { parcelId: p.parcelId, trackingKey: p.trackingKey, svg: p.label?.svg, releaseCode: p.otp, ...(here ? { here } : {}), ...(cash ? { cash } : {}), ...(p.carrier ? { sold: p.carrier } : {}), ...(placeOf(p) ? { place: placeOf(p) } : {}), ...(p.border?.papers?.svg ? { papersSvg: p.border.papers.svg } : {}) } : null }));
       pushToast({ tone: 'ok', icon: 'box', title: t('agent.toast.parcelAccepted'), detail: t('agent.toast.parcelAcceptedDetail') });
       await refresh();
     });
@@ -2205,14 +2223,14 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     () =>
       onOutboxSent((item, answer) => {
         if (item.path !== '/v1/sbg/parcels/accept') return;
-        const p = narrow<{ parcelId?: string; trackingKey?: string; otp?: string; label?: { svg?: string }; shipmentCost?: number; currency?: string }>(answer);
+        const p = narrow<{ parcelId?: string; trackingKey?: string; otp?: string; label?: { svg?: string }; shipmentCost?: number; currency?: string; carrier?: SoldFor }>(answer);
         if (!p?.parcelId) return;
         const body = item.body as { senderMobile?: string; expectedTotal?: number } | undefined;
         const sender = body?.senderMobile;
         // Priced from the card (step 3b): the cash it was charged — and what the counter told the sender, where that differs.
-        const cash = p.shipmentCost != null ? { amount: p.shipmentCost, currency: p.currency } : undefined;
+        const cash = p.carrier ? { amount: p.carrier.price, currency: p.carrier.currency } : p.shipmentCost != null ? { amount: p.shipmentCost, currency: p.currency } : undefined;
         const told = cash && body?.expectedTotal != null && Math.abs(body.expectedTotal - cash.amount) > 0.005 ? body.expectedTotal : undefined;
-        const late = { parcelId: p.parcelId, trackingKey: p.trackingKey, svg: p.label?.svg, releaseCode: p.otp, ...(sender && sender !== 'n/a' ? { senderMobile: sender } : {}), ...(cash ? { cash } : {}), ...(told != null ? { told } : {}), queuedAt: item.at };
+        const late = { parcelId: p.parcelId, trackingKey: p.trackingKey, svg: p.label?.svg, releaseCode: p.otp, ...(sender && sender !== 'n/a' ? { senderMobile: sender } : {}), ...(cash ? { cash } : {}), ...(p.carrier ? { sold: p.carrier } : {}), ...(told != null ? { told } : {}), queuedAt: item.at };
         setState((s) => ({ ...s, lateTakeIns: [...s.lateTakeIns, late] }));
         pushToast({ tone: 'info', icon: 'box', title: t('agent.toast.lateTakeIn', { parcel: p.parcelId }), detail: t('agent.toast.lateTakeInDetail') });
       }),

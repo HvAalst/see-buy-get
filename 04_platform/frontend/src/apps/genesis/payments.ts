@@ -13,9 +13,9 @@ import type { ConsumerPaid, ConsumerRefund, PaymentRow } from './types';
 
 type T = Translate;
 
-const WAY = { online: 'send.payments.way.online', phone: 'send.payments.way.phone', counter: 'send.payments.way.counter' } as const;
+const WAY = { online: 'send.payments.way.online', phone: 'send.payments.way.phone', counter: 'send.payments.way.counter', carrier: 'send.payments.way.carrier' } as const;
 
-/** How it was paid, in words: "Paid online", "Paid by phone", "Paid at the shop". */
+/** How it was paid, in words: "Paid online", "Paid by phone", "Paid at the shop", "Paid to the carrier". */
 export function paidWay(paid: Pick<ConsumerPaid, 'way'>, t: T): string {
   return t(WAY[paid.way]);
 }

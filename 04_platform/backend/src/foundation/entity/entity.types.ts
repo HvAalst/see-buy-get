@@ -815,6 +815,11 @@ export class Entity {
   record?: CompanyRecord;
   /** B1 — present exactly when `kind` is `business`. */
   business?: BusinessProfile;
+  /**
+   * 2026-12-26 — a partner that sells the trip in its own name where we only match (carrier-permit.service.ts), since when. One of
+   * several in its country, unlike the partner that stands in for us there: its own lapsed paper stops it alone, never the country.
+   */
+  carrier?: { since: string };
   createdAt: string;
 }
 

@@ -1,6 +1,6 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { Icon, Listing } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
 import { useT, readerLocale } from '../../../shared/i18n';
@@ -8,6 +8,7 @@ import { companyTags, laneLabel, pctLabel } from '../money';
 import { companyCreateBlocker } from '../company';
 import { ConsoleFold } from '../ConsoleFold';
 import { createCompanyHint, runningOutFold } from '../folds';
+import { CarriersFold } from './CarriersFold';
 import { LapsingPapers } from './LapsingPapers';
 import type { CompanyRow, TowerActions, TowerState } from '../useTowerApp';
 import { holds } from '../staffRoles';
@@ -36,6 +37,10 @@ export function CompaniesScreen({ state, actions }: { state: TowerState; actions
   const t = useT();
   const rows = state.companies;
   const isOperator = state.who?.mode === 'operator';
+  // 2026-12-26 — read as the screen opens: whoever keeps the money or the records sees who is late, not only whoever vets.
+  useEffect(() => {
+    if (isOperator) actions.carriersChanged?.();
+  }, [isOperator]);
 
   return (
     <>
@@ -62,6 +67,8 @@ export function CompaniesScreen({ state, actions }: { state: TowerState; actions
       {/* 2026-11-09 — first, and open while the group has no company yet: creating one is the whole of the first visit
           (it sat shut below the cards, on a screen offered only once two companies existed). */}
       {isOperator && holds(state.who?.roles, 'admin') ? <CreateCompany state={state} actions={actions} first={!(state.entities ?? []).some((e) => e.kind !== 'group')} /> : null}
+
+      {isOperator ? <CarriersFold rows={state.carriers ?? null} onOpen={actions.openCompany} /> : null}
 
       <Expiring state={state} actions={actions} own={!isOperator} />
 

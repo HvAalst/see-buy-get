@@ -470,6 +470,31 @@ export interface TakeInTerms {
   payByPhone?: { to: string; price: number; currency: string; qr?: boolean };
   /** 2026-11-20 — where nobody holds money (P4-g): the carrier pays every hand itself, and SeeBuyGet shares out no pay. */
   carrierPays?: boolean;
+  /** 2026-12-26 — the carriers with our permission this counter may take a parcel in for, each with its prices. Empty: none here yet. */
+  carriers?: CarrierChoice[];
+}
+
+/** 2026-12-26 — a carrier's price for each size. */
+export type CarrierSizePrices = Record<'S' | 'M' | 'L' | 'HEAVY', number>;
+
+/** 2026-12-26 — a carrier this counter may take a parcel in for (backend carrier.types.ts, CarrierChoice). */
+export interface CarrierChoice {
+  entityId: string;
+  name: string;
+  currency: string;
+  /** To a shop at most `nearKm` away as the crow flies, and farther. */
+  near: CarrierSizePrices;
+  far: CarrierSizePrices;
+  nearKm: number;
+  /** What this shop earns for taking it in. */
+  youEarn: number;
+  /** Where a sender pays the carrier straight. Absent: cash here only. */
+  payTo?: string;
+  /** What this shop holds of the carrier's cash now, less what the carrier owes it — and the most it may hold. */
+  youHold: number;
+  cashLimit?: number;
+  /** Why no more of its cash may be taken here now. */
+  cashStop?: 'limit' | 'overdue';
 }
 
 /** 2026-11-20 — a walk-up's payment by phone, as the counter last heard of it (4b). */

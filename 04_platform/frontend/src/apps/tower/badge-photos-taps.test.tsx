@@ -152,12 +152,13 @@ describe('a badge photo in staff’s queue', () => {
     expect(src).toMatch(/<RiderIdsPanel state=\{state\} actions=\{actions\} \/>\s*<BadgePhotosPanel state=\{state\} actions=\{actions\} \/>/);
     // The number beside "Joining the network" in the menu, and the line at the top: both count a badge photo waiting.
     const app = readFileSync(join(__dirname, 'app.tsx'), 'utf8');
-    const counted = app.match(/joiningWaiting\([^)]*\)/g) ?? [];
+    const counted = app.match(/joiningWaiting\((?:[^()]|\([^()]*\))*\)/g) ?? [];
     expect(counted.length).toBeGreaterThanOrEqual(2);
     // 2026-12-05 — and a badge photo a driver said is not them, off every counter until one of us decides; 2026-12-06 — and a
     // driver whose ID numbers at counters were not theirs, until one of us has looked into it; and a shop or hub where they
     // were not the driver's for five or more drivers in a day, likewise. 2026-12-10 — and an approved shop or hub whose address changed.
-    for (const call of counted) expect(call).toMatch(/, state\.badgePhotos, state\.badgeDisputes, state\.badgeIdMisses, state\.badgeIdMissCounters, state\.addressChanges\)$/);
+    // 2026-12-26 — and a carrier that asked to sell trips, until one of us gives or refuses the permission.
+    for (const call of counted) expect(call).toMatch(/, state\.badgePhotos, state\.badgeDisputes, state\.badgeIdMisses, state\.badgeIdMissCounters, state\.addressChanges, carriersWaiting\(state\.carriers\)\)$/);
   });
 });
 

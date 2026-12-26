@@ -125,6 +125,7 @@ describe('a country’s tick list', () => {
       { item: 'signup_papers', state: 'open', changes: [] },
       { item: 'signup_counts', state: 'open', changes: [] },
       { item: 'live_map', state: 'open', changes: [] },
+      { item: 'carrier_sales', state: 'open', changes: [] },
     ]);
     // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
     for (const bad of [

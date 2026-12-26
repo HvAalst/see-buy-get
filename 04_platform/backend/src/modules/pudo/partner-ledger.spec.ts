@@ -22,6 +22,7 @@ function aWorld(opts: { level?: string; partnerOn?: boolean } = {}) {
     partnerFor: (c: string) => (c === 'ET' && opts.partnerOn !== false ? PARTNER : undefined),
     amountsFor: (id?: string) => (id === PARTNER.entityId ? { currency: 'ETB' } : { currency: 'KES' }),
     get: (id: string) => (id === PARTNER.entityId ? PARTNER : { entityId: id, name: id, kind: 'sister' }),
+    find: (id: string) => (id === PARTNER.entityId ? PARTNER : { entityId: id, name: id, kind: 'sister' }),
   };
   const told: Array<[string, Record<string, unknown>]> = [];
   const events = { publish: async (name: string, payload: Record<string, unknown>) => void told.push([name, payload]) };

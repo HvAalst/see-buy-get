@@ -32,7 +32,9 @@ describe('a payment, in words', () => {
     expect(paidWay({ way: 'online' }, t)).toBe(t('send.payments.way.online'));
     expect(paidWay({ way: 'phone' }, t)).toBe(t('send.payments.way.phone'));
     expect(paidWay({ way: 'counter' }, t)).toBe(t('send.payments.way.counter'));
-    expect(new Set([paidWay({ way: 'online' }, t), paidWay({ way: 'phone' }, t), paidWay({ way: 'counter' }, t)]).size).toBe(3);
+    // 2026-12-26 — where we only match, a sender may have paid the carrier that sold the trip straight.
+    expect(paidWay({ way: 'carrier' }, t)).toBe(t('send.payments.way.carrier'));
+    expect(new Set((['online', 'phone', 'counter', 'carrier'] as const).map((way) => paidWay({ way }, t))).size).toBe(4);
   });
 
   it('says the tax inside the total with its name and rate, and nothing with no tax or no name for it', () => {

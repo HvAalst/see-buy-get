@@ -912,7 +912,8 @@ export class VehicleBreakdownService {
       const owed = tote.status === 'in_transit' && tote.haul && tote.haul.road > 0 ? roadPartAt(tote.haul, location ? this.dispatch.bagRoadLeftKm(tote, location) : undefined) : undefined;
       const part = owed ? { driverDid: giverDid, amount: owed.amount, leftKm: owed.leftKm, at, breakdownId: b.breakdownId, basis: owed.basis } : undefined;
       this.totes.takeOver(tote.code, takerDid, badgeId, part);
-      if (part && part.amount > 0) this.gate?.driverPayout(giverDid, part.amount);
+      // 2026-12-26 — with the bag's sellers, as the road's other half is paid (MdpService.payHaul): a carrier's own parcels are its to pay.
+      if (part && part.amount > 0) this.gate?.driverPayout(giverDid, part.amount, { sellers: tote.parcels.map((id) => this.parcels?.sellerOfOrNone?.(id)) });
       this.parcels.takenOverOnTheRoad(tote.parcels, { driverDid: takerDid }, said('custodyNote.takenOverInBag', { bag: tote.code, giver, plate: v.plate }));
     }
     const loose = goods.filter((l) => l.kind === 'parcel').map((l) => l.id);

@@ -18,7 +18,7 @@ import type { TowerActions, TowerState } from './useTowerApp';
 const row: PresenceRow = { jurisdiction: 'NL', level: 'matched', capabilities: {} as PresenceRow['capabilities'], hasEntity: false, recorded: true };
 const open = (item: string) => ({ item, state: 'open' as const, changes: [] });
 const list = (): CountryChecklist =>
-  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers'), open('open_longer'), open('signup_papers'), open('signup_counts'), open('live_map')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
+  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers'), open('open_longer'), open('signup_papers'), open('signup_counts'), open('live_map'), open('carrier_sales')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
 
 describe('a country’s switches on the record and on bags overnight, under Where we operate', () => {
   let host: HTMLElement;
@@ -179,5 +179,22 @@ describe('a country’s switches on the record and on bags overnight, under Wher
     await tap(withText(map(), 'button', t('tower.checklist.send')));
     await settle();
     expect(ticked[ticked.length - 1]).toEqual(['NL', 'live_map', expect.objectContaining({ value: { on: false } })]);
+  });
+
+  it('a carrier selling trips where we only match: allowed, paying everybody within 7 days, until the country says otherwise', async () => {
+    await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
+    await settle();
+    const sells = () => rowOf('tower.checklist.item.carrier_sales');
+    expect(sells().textContent).toContain(t('tower.checklist.carriers.lineOn', { n: 7 }));
+    await tap(withText(sells(), 'button', t('tower.checklist.tick')));
+    expect(sells().querySelector('[data-carrier-sales]')!.textContent).toContain(t('tower.checklist.carriers.onHint'));
+    await typeInto(inputOf(sells(), 'tower.checklist.f.why'), 'The transport law here gives fourteen days');
+    // More than a month is refused before anything is sent.
+    await typeInto(inputOf(sells(), 'tower.checklist.carriers.days'), '31');
+    expect((withText(sells(), 'button', t('tower.checklist.send')) as HTMLButtonElement).disabled).toBe(true);
+    await typeInto(inputOf(sells(), 'tower.checklist.carriers.days'), '14');
+    await tap(withText(sells(), 'button', t('tower.checklist.send')));
+    await settle();
+    expect(ticked).toEqual([['NL', 'carrier_sales', expect.objectContaining({ value: { on: true, payDays: 14 } })]]);
   });
 });

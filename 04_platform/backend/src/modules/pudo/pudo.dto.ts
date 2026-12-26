@@ -412,7 +412,12 @@ export class AcceptParcelDto {
   /** 2026-11-23 — to another EU country on its road route, which has no customs and so no list of contents (BG-2, step 3b): true
    *  says it holds no alcohol, tobacco, medicines or weapons. Required there, and refused without; not asked anywhere else. */
   @IsOptional() @IsBoolean() noGoodsWithOwnRules?: boolean;
-
+  /** 2026-12-26 — where a carrier with our permission sells the trip (take-in-terms `carriers`): which one; asked only where there is more than one. */
+  @IsOptional() @IsString() @MaxLength(80) carrierEntityId?: string;
+  /** How its sender paid it: in cash to the shop, which holds it for the carrier, or straight to the carrier. Absent: in cash. */
+  @IsOptional() @IsIn(['cash', 'direct']) carrierPaid?: 'cash' | 'direct';
+  /** The payment's own reference, where it went straight to the carrier: required then. */
+  @IsOptional() @IsString() @MaxLength(80) carrierReference?: string;
 }
 
 /** 2026-12-04 — the driver's pass, shown at a counter: who it is, before anything is handed over (BadgeHolderView). */

@@ -14,6 +14,7 @@ import { PartnerOwedFold } from './PartnerOwedFold';
 import { PartnerStatementsFold } from './PartnerStatementsFold';
 import { PartnerChecksFold } from './PartnerChecksFold';
 import { PartnerPaymentFold } from './PartnerPaymentFold';
+import { CarrierWeeksFold } from './CarrierWeeksFold';
 import { openCompanyOf } from '../companyView';
 import { InvoiceDetailsMissing, type SoughtDetails } from './InvoiceDetailsMissing';
 import { ShopTakeOutsWaiting, type SoughtTakeOuts } from './ShopTakeOutsWaiting';
@@ -94,6 +95,8 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails }: { s
           what companies of ours owe it week by week, the checks on it, and how it is paid. */}
       {company.kind === 'partner' && client ? (
         <>
+          {/* 2026-12-26 — one that sells trips where we only match: how its weeks stand, and our fee. */}
+          {isOperator ? <CarrierWeeksFold entityId={company.entityId} api={client.api} by={state.who?.name} /> : null}
           <PartnerOwedFold entityId={company.entityId} load={(id) => client.api.partnerOwed(id)} />
           <PartnerStatementsFold entityId={company.entityId} load={(id) => client.api.partnerStatements(id)} paid={(id, statementId, reference) => client.api.partnerStatementPaid(id, statementId, reference)} />
           <PartnerChecksFold entityId={company.entityId} load={(id) => client.api.partnerChecks(id)} looked={(id, flagId, note) => client.api.partnerCheckLooked(id, flagId, note)} review={(id) => client.api.partnerReview(id)} />

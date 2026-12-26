@@ -80,6 +80,7 @@ import {
   TOWN_MERGES_MOST,
   townMoves,
   BAGS_HINT,
+  CARRIER_PAY_DAYS_BOUNDS,
   BAGS_LABEL,
   BAGS_SWITCHES,
   RECHECK_MONTHS_BOUNDS,
@@ -1358,6 +1359,22 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
             <span>{t('tower.checklist.map.on')}</span>
           </label>
           <p class="chint">{t('tower.checklist.map.onHint')}</p>
+        </div>
+      ) : item === 'carrier_sales' ? (
+        // 2026-12-26 — whether a carrier with our permission may sell trips here, and in how many days it pays everybody after a week.
+        <div style="margin-top:8px" data-carrier-sales>
+          <label class="docs__check">
+            <input type="checkbox" checked={draft.carrierSales} onChange={(e) => set({ carrierSales: e.currentTarget.checked })} />
+            <span>{t('tower.checklist.carriers.on')}</span>
+          </label>
+          <p class="chint">{t('tower.checklist.carriers.onHint')}</p>
+          <div class="twr-corridorform">
+            <label class="cfield">
+              <span class="cfield__label">{t('tower.checklist.carriers.days')}</span>
+              <input class="cinput" type="number" inputMode="numeric" min={CARRIER_PAY_DAYS_BOUNDS.least} max={CARRIER_PAY_DAYS_BOUNDS.most} step="1" value={draft.carrierPayDays} onInput={(e) => set({ carrierPayDays: e.currentTarget.value })} />
+              <span class="chint">{t('tower.checklist.f.limitBounds', { least: CARRIER_PAY_DAYS_BOUNDS.least, most: CARRIER_PAY_DAYS_BOUNDS.most })}</span>
+            </label>
+          </div>
         </div>
       ) : item === 'bags_overnight' ? (
         // 2026-12-18 (L97) — bags kept aboard overnight: two switches, each with one line saying what it does.

@@ -283,8 +283,8 @@ describe('wired', () => {
 
   it('every shop step says which work it was, and a driver’s road and bag the bag it was for', () => {
     const parcels = read('parcel.service.ts');
-    expect(parcels).toMatch(/payShelving[\s\S]{0,1500}this\.gate\.payLabour\(agentDid, pay, parcel\.parcelId, 'parcel', parcel\.sellerEntityId, 'shelving'\);/);
-    expect(parcels).toMatch(/payRelease[\s\S]{0,400}this\.gate\.payLabour\(agentDid, pay, parcel\.parcelId, 'parcel', parcel\.sellerEntityId, 'release'\);/);
+    expect(parcels).toMatch(/payShelving[\s\S]{0,1500}this\.gate\.payLabour\(agentDid, pay, parcel\.parcelId, 'parcel', soldBy\(parcel\), 'shelving'\);/);
+    expect(parcels).toMatch(/payRelease[\s\S]{0,400}this\.gate\.payLabour\(agentDid, pay, parcel\.parcelId, 'parcel', soldBy\(parcel\), 'release'\);/);
     expect(parcels.match(/'parcel', parcel\.sellerEntityId, 'take_in'\);/g)).toHaveLength(4);
     // 2026-11-24 — with the sheet's parcels' sellers, for what our companies owe the partner (route plan part 4).
     expect(parcels).toMatch(/manifestId, 'manifest', undefined, 'handover', handed\.map\(\(id\) => this\.sellerOfOrNone\(id\)\)\);/);

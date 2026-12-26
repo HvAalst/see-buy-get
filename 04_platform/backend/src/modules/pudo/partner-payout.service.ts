@@ -159,6 +159,8 @@ export class PartnerPayoutService implements OnApplicationBootstrap, OnModuleDes
     for (const p of this.payouts.values()) if (p.partnerEntityId === partnerEntityId) for (const id of p.lineIds) covered.add(id);
     const open = new Map<string, PartnerOwedLine[]>();
     for (const line of this.ledger.linesOf(partnerEntityId)) {
+      // 2026-12-26 — a carrier that sells trips itself pays its hands by its own hand, week by week (CarrierSettleService).
+      if (line.carrier) continue;
       if (covered.has(line.lineId)) continue;
       const list = open.get(line.payeeId) ?? [];
       list.push(line);

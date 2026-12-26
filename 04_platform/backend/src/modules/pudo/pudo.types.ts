@@ -18,6 +18,7 @@ import type { Said } from './notice-words/say';
 import { SiteStop } from './site-stop';
 import type { ShopClosure } from './shop-closure';
 import type { LastLegVehicle } from './last-leg';
+import type { ParcelCarrier } from './carrier.types';
 
 /** 2026-12-10 (w6-hub round 3) — an approved place's address change that staff have not looked at yet: the address before, and when. */
 export class AddressChanged {
@@ -1971,7 +1972,8 @@ export interface WaitingTerms {
 export interface ConsumerPaid {
   amount: number;
   currency: string;
-  way: 'online' | 'phone' | 'counter';
+  /** `carrier`: 2026-12-26 — straight to the carrier that sold the trip, where we only match. */
+  way: 'online' | 'phone' | 'counter' | 'carrier';
   at: string;
   tax?: number;
   taxLabel?: string;
@@ -2031,6 +2033,8 @@ export interface ConsumerParcelView {
   trackingKey?: string; // the same shareable public key; handy for a quick-look link
   vendorOrder: boolean; // a vendor/e-commerce order vs a walk-up peer send
   sameShop?: boolean; // 2026-11-05 — handed in and collected at the one shop
+  /** 2026-12-26 — where we only match: the carrier that sold this trip in its own name and answers for the parcel, to sender and receiver alike. */
+  carriedBy?: string;
   /** 2026-11-06 — to its sender, while not dropped off yet: the shop it is booked at and the cash the counter takes for it. */
   dropOff?: { did: string; shopName: string; price: number; currency?: string };
   createdAt: string;
@@ -2464,6 +2468,8 @@ export class Parcel {
   paidStatus?: 'unpaid' | 'ParcelPaid'; // prepaid gate — label issues only when ParcelPaid
   /** 2026-11-20 — taken in under the carrier's promise where nobody holds money (Matched; P4-g): the carrier pays everyone who handles it, and SeeBuyGet shares out no pay. Said on its label. */
   carrierPays?: boolean;
+  /** 2026-12-26 — …and which carrier: the one with our permission that sold the trip, its price, and how its sender paid (carrier-permit.service.ts). */
+  carrier?: ParcelCarrier;
   /** 2026-11-20 — a walk-up paid by phone at the counter, into the partner's account through the payment hub (4b): which payment, how much, test money or not. */
   paidByPhone?: { paymentId: string; amount: number; currency: string; test: boolean; partnerEntityId: string };
   /** 2026-11-21 — a Send-app booking paid online when booked (the payments plan, 5a): by iDEAL through Mollie into our own company's account. Held as the sender's until it is handed in (5b). */

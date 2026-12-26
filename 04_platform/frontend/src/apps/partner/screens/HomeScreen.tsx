@@ -38,6 +38,34 @@ export function PayoutsNote({ owed, payouts, t }: { owed: PartnerOwed; payouts: 
   );
 }
 
+/** Every step, newest first: which work, by whom, for which parcel or bag, and its amount. */
+export function StepRows({ lines, names, t }: { lines: PartnerOwedRow[]; names: Record<string, string>; t: Translate }) {
+  return (
+    <Listing rows={lines} words={(l) => [t(workWords(l)), t(KIND[l.payeeKind]), names[l.payeeId], l.payeeId, l.reference, l.at.slice(0, 10)]}>
+      {(shown) => (
+        <div class="crows">
+          {shown.map((l) => (
+            <div class="crow" key={l.lineId}>
+              <span class="crow__body">
+                <span class="crow__top">
+                  <span class="crow__name">{t(workWords(l))}</span>
+                  <span class="ctag ctag--quiet">{t(KIND[l.payeeKind])}</span>
+                  {l.takenBack ? <span class="ctag ctag--quiet">{t('partner.owed.takenBack')}</span> : null}
+                  {l.paid ? <span class="ctag ctag--ok">{t('partner.owed.paid')}</span> : null}
+                </span>
+                <span class="crow__sub">
+                  {names[l.payeeId] ?? l.payeeId} · {l.reference} · {when(l.at)}
+                </span>
+              </span>
+              <span class="crow__tail">{cash(l.amount, l.currency)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </Listing>
+  );
+}
+
 /** The screen's inside, from what the server said — pure, for the test and the install screenshot. */
 export function OwedBody({ owed, payouts = null, failed, live, t, install }: { owed: PartnerOwed | null; payouts?: PartnerPayouts | null; failed: boolean; live: LiveState; t: Translate; /** The call to install, first on the home — left out of a test or a screenshot. */ install?: boolean }) {
   return (
@@ -60,28 +88,7 @@ export function OwedBody({ owed, payouts = null, failed, live, t, install }: { o
           <p class="pa-total">{t('partner.app.owed.total', { amount: cash(owed.owed, owed.currency) })}</p>
           <PayoutsNote owed={owed} payouts={payouts} t={t} />
           <p class="cfield__label">{t('partner.app.owed.latest')}</p>
-          <Listing rows={owed.lines.slice(0, 100)} words={(l) => [t(workWords(l)), t(KIND[l.payeeKind]), owed.names[l.payeeId], l.payeeId, l.reference, l.at.slice(0, 10)]}>
-            {(shown) => (
-          <div class="crows">
-            {shown.map((l) => (
-              <div class="crow" key={l.lineId}>
-                <span class="crow__body">
-                  <span class="crow__top">
-                    <span class="crow__name">{t(workWords(l))}</span>
-                    <span class="ctag ctag--quiet">{t(KIND[l.payeeKind])}</span>
-                    {l.takenBack ? <span class="ctag ctag--quiet">{t('partner.owed.takenBack')}</span> : null}
-                    {l.paid ? <span class="ctag ctag--ok">{t('partner.owed.paid')}</span> : null}
-                  </span>
-                  <span class="crow__sub">
-                    {owed.names[l.payeeId] ?? l.payeeId} · {l.reference} · {when(l.at)}
-                  </span>
-                </span>
-                <span class="crow__tail">{cash(l.amount, l.currency)}</span>
-              </div>
-            ))}
-          </div>
-            )}
-          </Listing>
+          <StepRows lines={owed.lines.slice(0, 100)} names={owed.names} t={t} />
         </section>
       )}
       <p class="chint">{t('partner.app.pay.daily')}</p>

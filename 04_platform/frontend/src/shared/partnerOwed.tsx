@@ -17,7 +17,7 @@ export interface PartnerOwedRow {
   amount: number;
   currency: string;
   reference: string;
-  step: 'labour' | 'sort' | 'receiving' | 'pass_on' | 'haul';
+  step: 'labour' | 'sort' | 'receiving' | 'pass_on' | 'haul' | 'cash';
   at: string;
   /** A step undone (a parcel voided or called off at the shop): what was owed for it, taken back — its amount below zero. */
   takenBack?: boolean;
@@ -27,9 +27,11 @@ export interface PartnerOwedRow {
   listed?: number;
   /** 4c — paid to the hand by the partner’s daily payout. */
   paid?: boolean;
+  /** 2026-12-26 — owed by a carrier that pays its hands itself, week by week: shown on its own card (carrierPay.tsx). */
+  carrier?: boolean;
 }
 
-export type PartnerWork = 'take_in' | 'shelving' | 'release' | 'handover' | 'holding' | 'sort' | 'receiving' | 'pass_on' | 'bag_load' | 'road';
+export type PartnerWork = 'take_in' | 'shelving' | 'release' | 'handover' | 'holding' | 'sort' | 'receiving' | 'pass_on' | 'bag_load' | 'road' | 'cash_taken';
 
 export interface MyPartnerOwed {
   lines: PartnerOwedRow[];
@@ -42,6 +44,7 @@ export const PARTNER_STEP: Record<PartnerOwedRow['step'], MessageKey> = {
   receiving: 'partner.owed.step.receiving',
   pass_on: 'partner.owed.step.pass_on',
   haul: 'partner.owed.step.haul',
+  cash: 'partner.owed.work.cash_taken',
 };
 
 /** 2026-11-20 — which work, said as the hand did it: “Taken in”, “Handed out”, “A bag loaded” (3b). */
@@ -56,6 +59,7 @@ export const PARTNER_WORK: Record<PartnerWork, MessageKey> = {
   pass_on: 'partner.owed.work.pass_on',
   bag_load: 'partner.owed.work.bag_load',
   road: 'partner.owed.work.road',
+  cash_taken: 'partner.owed.work.cash_taken',
 };
 
 /** The words for a line's work: the very work where it is said, the kind of step where it is not. */
@@ -71,9 +75,36 @@ export function totalWords(total: NonNullable<MyPartnerOwed['totals']>[number], 
   return t('partner.owed.totalPaid', { partner: total.partnerName, paid: cash(total.paid, total.currency), open: cash(open, total.currency) });
 }
 
+/** The steps themselves, newest first, twenty at a time: which work, for which parcel or bag, when, and its amount. */
+export function OwedRows({ lines, t }: { lines: PartnerOwedRow[]; t: Translate }) {
+  return (
+    <Listing rows={lines} pageSize={20} words={(l) => [t(workWords(l)), l.reference, l.partnerName, when(l.at), cash(l.amount, l.currency)]}>
+      {(shown) => (
+        <div class="rows" role="list">
+          {shown.map((l) => (
+            <div class="row" role="listitem" key={l.lineId}>
+              <span class="row__body">
+                <span class="row__t">
+                  {t(workWords(l))} · {l.reference}
+                  {l.takenBack ? ` · ${t('partner.owed.takenBack')}` : null}
+                  {l.paid ? ` · ${t('partner.owed.paid')}` : null}
+                </span>
+                <span class="row__meta">{when(l.at)}</span>
+              </span>
+              <span class="row__end">{cash(l.amount, l.currency)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </Listing>
+  );
+}
+
 /** The card, from what the server said — pure, for the test. The latest twenty steps; the total per partner first. */
 export function PartnerOwedList({ owed, t }: { owed: MyPartnerOwed | null; t: Translate }) {
-  if (!owed || owed.lines.length === 0) return null;
+  // 2026-12-26 — a carrier pays by the week and says so itself: its steps are on its own card, never under "it pays once a day".
+  const lines = owed?.lines.filter((l) => !l.carrier) ?? [];
+  if (!owed || lines.length === 0) return null;
   return (
     <Card title={t('partner.owed.title')}>
       {(owed.totals ?? []).map((total) => (
@@ -83,25 +114,7 @@ export function PartnerOwedList({ owed, t }: { owed: MyPartnerOwed | null; t: Tr
       ))}
       <p class="hint">{t('partner.owed.note')}</p>
       <p class="hint">{t('partner.owed.daily')}</p>
-      <Listing rows={owed.lines} pageSize={20} words={(l) => [t(workWords(l)), l.reference, l.partnerName, when(l.at), cash(l.amount, l.currency)]}>
-        {(shown) => (
-          <div class="rows" role="list">
-            {shown.map((l) => (
-              <div class="row" role="listitem" key={l.lineId}>
-                <span class="row__body">
-                  <span class="row__t">
-                    {t(workWords(l))} · {l.reference}
-                    {l.takenBack ? ` · ${t('partner.owed.takenBack')}` : null}
-                    {l.paid ? ` · ${t('partner.owed.paid')}` : null}
-                  </span>
-                  <span class="row__meta">{when(l.at)}</span>
-                </span>
-                <span class="row__end">{cash(l.amount, l.currency)}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </Listing>
+      <OwedRows lines={lines} t={t} />
     </Card>
   );
 }

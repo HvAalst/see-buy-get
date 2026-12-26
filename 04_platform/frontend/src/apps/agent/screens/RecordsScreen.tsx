@@ -1,3 +1,4 @@
+import { CarrierPayCard } from '../../../shared/carrierPay';
 import { PartnerOwedCard } from '../../../shared/partnerOwed';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Chip, GlanceNumber, Icon, OlderRecords, Pager, ReadAloud, SearchInput, Sheet } from '../../../shared/ui';
@@ -82,6 +83,8 @@ export function RecordsScreen({ state, actions, archive, destination, fiscal, ha
         ) : null}
       </div>
 
+      {/* 2026-12-26 — where we only match: what a carrier owes this shop each week, and what the shop holds of its cash. */}
+      {view === 'earnings' && handOvers ? <CarrierPayCard sbg={handOvers.sbg} /> : null}
       {view === 'handovers' && handOvers ? <HandOversView sbg={handOvers.sbg} did={handOvers.did} /> : view === 'notes' ? <ArchiveSection archive={archive} destination={destination} /> : view === 'parcels' ? <ParcelHistory state={state} actions={actions} /> : <Earnings state={state} actions={actions} />}
       {/* What the shop bought from the network, as KRA has it: what it claims its VAT back with. */}
       {view === 'earnings' && fiscal ? <TaxInvoicesCard load={fiscal.myFiscalInvoices} page={fiscal.fiscalInvoicePage} taxNumber={{ load: fiscal.myTaxNumber, save: fiscal.setMyTaxNumber }} /> : null}

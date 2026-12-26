@@ -11,6 +11,7 @@ import { PlacedFromAddressLine } from './PlacedFromAddress';
 import { TwoPlacesMap } from './TwoPlacesMap';
 import { placedFromAddress } from '../network';
 import { renewalBlocker } from '../../../shared/papers';
+import { CarriersFold } from './CarriersFold';
 import { FleetsPanel } from './FleetsPanel';
 import { MissingDeclarationsPanel } from './MissingDeclarationsPanel';
 import { SignupStepsFold } from './SignupStepsFold';
@@ -736,6 +737,9 @@ export function ApprovalsScreen({ state, actions }: { state: TowerState; actions
           </Listing>
         ) : null}
       </QueuePanel>
+
+      {/* 2026-12-26 — a carrier that asked to sell trips where we only match: its record opens, where two of us give the permission. */}
+      <CarriersFold rows={state.carriers ?? null} onOpen={actions.openCompany} waiting />
 
       <DriverApplicationsPanel state={state} actions={actions} />
 

@@ -10,6 +10,7 @@ import { OperatorAccountService, operatorKey } from '../../foundation/entity/ope
 import { sameSigner } from '../../foundation/entity/same-person';
 import { MailService } from '../../foundation/mail/mail.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
+import { CarrierPermitService } from './carrier-permit.service';
 import { CountryChecklistService } from './country-checklist.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AccountMoveService } from './account-move.service';
@@ -244,6 +245,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() selfBilling?: SelfBillingService,
     // 2026-12-24 — an exchange rate waiting for a second person, or to look at.
     @Optional() fxRates?: ExchangeRatesService,
+    // 2026-12-26 — a carrier that asked to sell trips where we only match, or was put forward by one of us.
+    @Optional() carriers?: CarrierPermitService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -316,6 +319,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       staff,
       presence,
       checklists: checklists ? { staffWaiting: () => checklists.staffWaiting() } : undefined,
+      carriers: carriers ? { staffWaiting: () => carriers.staffWaiting() } : undefined,
       // 2026-12-16 — the countries whose standing lets goods be taken in, with no rule for goods nobody collects in force.
       unclaimedRule: checklists && presence ? { missing: () => checklists.withoutUnclaimedRule(presence.list().filter((p) => p.capabilities.takeIn).map((p) => p.jurisdiction)) } : undefined,
       // 2026-12-09 — new versions of the Terms waiting for a second person (C2); not one a company not yet switched on holds.

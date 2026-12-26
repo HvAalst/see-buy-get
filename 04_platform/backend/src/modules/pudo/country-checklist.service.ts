@@ -28,6 +28,8 @@ import {
   waitingLimitsBad,
   type ChecklistItem,
   type CountryItem,
+  carrierSalesOf,
+  CARRIER_PAY_DAYS_BOUNDS,
   type SettingItem,
   type ChecklistValues,
   type CountryRuleBook,
@@ -345,6 +347,13 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
       // 2026-12-24 — a yes or a no.
       if (typeof v.on !== 'boolean') throw bad('on');
       return { on: v.on } as ChecklistValues[K];
+    }
+    if (item === 'carrier_sales') {
+      // 2026-12-26 — a yes or a no, and the days a carrier has to pay in; left out, they stay as they are in force.
+      if (typeof v.on !== 'boolean') throw bad('on');
+      const payDays = v.payDays === undefined ? carrierSalesOf(country).payDays : Number(v.payDays);
+      if (!Number.isInteger(payDays) || payDays < CARRIER_PAY_DAYS_BOUNDS.least || payDays > CARRIER_PAY_DAYS_BOUNDS.most) throw bad('payDays');
+      return { on: v.on, payDays } as ChecklistValues[K];
     }
     if (item === 'bags_overnight') {
       // 2026-12-18 (L97) — the two switches, each a yes or a no; one left out is the one in force (else the default).

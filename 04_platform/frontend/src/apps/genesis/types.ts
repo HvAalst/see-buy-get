@@ -252,6 +252,8 @@ export interface TrackView {
   store?: { vendorId: string; name: string };
   /** 2026-11-05 — handed in and collected at the one shop: no bus, no hub. */
   sameShop?: boolean;
+  /** 2026-12-26 — where we only match: the carrier that sold this trip in its own name and answers for the parcel. */
+  carriedBy?: string;
   /** 2026-12-16 — a closed box dealt with under its country's rule: what was done, said in place of "Cancelled". */
   dealtWith?: DealtWith;
   /** 2026-12-17 (round 5) — kept aboard its vehicle when the driver's shift ended, and still there: why and since when (never the driver's words). */
@@ -378,7 +380,7 @@ export interface BookingPayView {
 export interface ConsumerPaid {
   amount: number;
   currency: string;
-  way: 'online' | 'phone' | 'counter';
+  way: 'online' | 'phone' | 'counter' | 'carrier';
   at: string;
   tax?: number;
   taxLabel?: string;
@@ -428,6 +430,8 @@ export interface ConsumerParcelView {
   vendorOrder: boolean;
   /** 2026-11-05 — handed in and collected at the one shop: no bus, no hub. */
   sameShop?: boolean;
+  /** 2026-12-26 — where we only match: the carrier that sold this trip in its own name and answers for the parcel. */
+  carriedBy?: string;
   /** 2026-11-06 — to its sender, while not dropped off yet: the shop it is booked at and the cash the counter takes. */
   dropOff?: { did: string; shopName: string; price: number; currency?: string };
   /** 2026-11-05 — a store's order, to its receiver: the store, and whether this order was rated already. */

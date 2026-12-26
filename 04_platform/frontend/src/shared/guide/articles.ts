@@ -252,6 +252,13 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'partner-what-we-owe', apps: ['partner'], group: 'daily', steps: 3, notes: ['note', 'note', 'note', 'why'] },
   { id: 'partner-money', apps: ['partner'], group: 'daily', steps: 5, notes: ['note', 'note', 'note', 'note', 'rare'] },
   { id: 'partner-weekly-statement', apps: ['partner'], group: 'daily', steps: 3, notes: ['note', 'note', 'note'] },
+  // 2026-12-26 — a carrier that sells trips where SeeBuyGet only matches: the permission, its prices, paying everybody each week;
+  // the shop's take-in for it, and what the hands see of its payments. The console's side is a staff article.
+  { id: 'carrier-permission', apps: ['partner'], group: 'start', steps: 4, notes: ['careful', 'note'] },
+  { id: 'carrier-prices', apps: ['partner'], group: 'start', steps: 4, notes: ['note', 'note'] },
+  { id: 'carrier-pay', apps: ['partner'], group: 'daily', steps: 4, notes: ['note', 'note'] },
+  { id: 'take-in-for-a-carrier', apps: ['agent'], group: 'daily', steps: 5, notes: ['careful', 'note'] },
+  { id: 'carrier-pays-you', apps: ['agent', 'mdp', 'driver', 'fleet'], group: 'daily', steps: 4, notes: ['note', 'note'] },
   // 2026-12-06 — note 4: no badge photo under a driver's badge: their ID compared, and the number on it checked.
   { id: 'hub-floor-round', apps: ['mdp'], group: 'daily', steps: 6, notes: ['note', 'note', 'note', 'careful'] },
   { id: 'hub-down', apps: ['mdp'], group: 'wrong', steps: 6, notes: ['note', 'careful'] },

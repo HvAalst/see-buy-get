@@ -523,6 +523,21 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/clearing/licences/{entityId}/{country}/lift', { params: { path: { entityId, country } }, body })),
     /** 2026-11-20 — a partner company's record: what it owes each hand, step by step (the payments plan, 3a). */
     partnerOwed: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/partner-owed', { params: { path: { entityId } } })),
+    /** 2026-12-26 — carriers that sell trips where we only match: the list, one's permission (two of us give it, one takes it back), its weeks, our fee. */
+    carriers: () => sbg.request((c) => c.GET('/v1/sbg/carriers')),
+    carrierPermit: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/carrier-permit', { params: { path: { entityId } } })),
+    carrierPermitForward: (entityId: string, body: { feePct: number; arrivals: boolean; feeEntityId?: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/carrier-permit', { params: { path: { entityId } }, body })),
+    carrierPermitDecide: (entityId: string, body: { give: boolean; note?: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/carrier-permit/decision', { params: { path: { entityId } }, body })),
+    carrierPermitEnd: (entityId: string, body: { reason: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/carrier-permit/end', { params: { path: { entityId } }, body })),
+    carrierAccounts: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/carrier-accounts', { params: { path: { entityId } } })),
+    carrierFees: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/carrier-fees', { params: { path: { entityId } } })),
+    carrierFeePaid: (entityId: string, invoiceId: string, body: { reference: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/carrier-fees/{invoiceId}/paid', { params: { path: { entityId, invoiceId } }, body })),
+    carrierFeePage: (entityId: string, invoiceId: string) =>
+      sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/carrier-fees/{invoiceId}/page', { params: { path: { entityId, invoiceId } }, parseAs: 'text' }) as never),
     /** 2026-11-24 — what companies of ours owe a partner, week by week, and a week paid by bank transfer (route plan part 4). */
     partnerStatements: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/partner-statements', { params: { path: { entityId } } })),
     partnerStatementPaid: (entityId: string, statementId: string, reference: string) => sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/partner-statements/{statementId}/paid', { params: { path: { entityId, statementId } }, body: { reference } })),

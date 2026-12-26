@@ -164,23 +164,24 @@ export class PartnerLedgerController {
   @Roles('agent', 'mdp', 'driver', 'fleet_manager')
   @Get('partner-owed/mine')
   mine(@Actor() actor: IntrospectionResult): MyPartnerOwed {
-    return this.ledger.owedTo(this.payeeIdsOf(actor), this.payouts.paidLineIds());
+    return this.ledger.owedTo(handIdsOf(actor, this.mdps, this.drivers), this.payouts.paidLineIds());
   }
+}
 
-  private payeeIdsOf(actor: IntrospectionResult | undefined): string[] {
-    if (actor?.role === 'agent' && actor.did) return [actor.did];
-    if (actor?.role === 'mdp' && actor.did) {
-      const hub = this.mdps.byDid(actor.did);
-      return hub ? [hub.mdpId] : [];
-    }
-    if (actor?.role === 'driver' && actor.did) {
-      // A fleet driver's road is its fleet's to be paid for: its office reads it.
-      return this.drivers.get(actor.did).managerDid ? [] : [actor.did];
-    }
-    if (actor?.role === 'fleet_manager') {
-      const fleet = actingTenant(actor);
-      return fleet ? [fleet] : [];
-    }
-    throw refused('FORBIDDEN', said('refuse.partnerLedgerDoor.onlyAShopAHub'));
+/** Whose work it is that this sign-in is paid for: a shop's, a hub's, a courier's own, or a fleet's. */
+export function handIdsOf(actor: IntrospectionResult | undefined, mdps: MdpService, drivers: DriverService): string[] {
+  if (actor?.role === 'agent' && actor.did) return [actor.did];
+  if (actor?.role === 'mdp' && actor.did) {
+    const hub = mdps.byDid(actor.did);
+    return hub ? [hub.mdpId] : [];
   }
+  if (actor?.role === 'driver' && actor.did) {
+    // A fleet driver's road is its fleet's to be paid for: its office reads it.
+    return drivers.get(actor.did).managerDid ? [] : [actor.did];
+  }
+  if (actor?.role === 'fleet_manager') {
+    const fleet = actingTenant(actor);
+    return fleet ? [fleet] : [];
+  }
+  throw refused('FORBIDDEN', said('refuse.partnerLedgerDoor.onlyAShopAHub'));
 }

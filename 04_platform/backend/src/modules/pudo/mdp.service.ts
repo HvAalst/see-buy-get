@@ -19,6 +19,7 @@ import { AgentService } from './agent.service';
 import { custodianOf, ParcelService } from './parcel.service';
 import { ToteService, type TagShownBy } from './tote.service';
 import { toteCapacityOf } from './fleet.config';
+import { soldBy } from './bought-by';
 import { FleetService } from './fleet.service';
 import { WalletGateService } from './wallet-gate.service';
 import { CargoService } from './cargo.service';
@@ -3078,7 +3079,7 @@ export class MdpService {
         this.checkIns?.sorted(mdpId, parcelId, handOf(by, hub.name), now);
         // 2026-11-24 — handed over here from another country: its record says it went onto the counter's shelf (slice 4).
         this.transfers?.noteCounter(mdpId, parcelId, shelved.binSlot, new Date(now).toISOString());
-        if (sortPay > 0) this.gate.sortLabour(mdpId, sortPay, parcelId, this.entityIdOrNone(hub), parcel.sellerEntityId, this.countryOf(hub));
+        if (sortPay > 0) this.gate.sortLabour(mdpId, sortPay, parcelId, this.entityIdOrNone(hub), soldBy(parcel), this.countryOf(hub));
         this.parcels.notePaid(this.parcels.get(parcelId), { type: 'mdp', id: mdpId, label: hub.name }, sortPay, this.currencyOf(hub), now);
         void this.events.publish(GlosEvent.Pudo.ParcelSorted, { parcelId, mdpId, nextDestinationId: next.id, nextDestinationType: next.type, toteCode: '' }, { source: 'pudo' }).catch(() => undefined);
         this.noteSorted(hub, now);
@@ -3144,7 +3145,7 @@ export class MdpService {
       this.checkIns?.sorted(mdpId, parcelId, handOf(by, mdp.name), now);
       // MDP sort labour at the hub's OWN fee (the user, 2026-10-26: "Its own fee"), recharged at cost when this hub's
       // sister is not the one that sold the shipment.
-      if (sortPay > 0) this.gate.sortLabour(mdpId, sortPay, parcelId, hubEntity, parcel.sellerEntityId, this.countryOf(hub));
+      if (sortPay > 0) this.gate.sortLabour(mdpId, sortPay, parcelId, hubEntity, soldBy(parcel), this.countryOf(hub));
       // 2026-11-06 — kept on its plan as paid, priced through this hub or not (what another way cost: the lanes).
       this.parcels.notePaid(parcel, { type: 'mdp', id: mdpId, label: hub.name }, sortPay, this.currencyOf(hub), now);
       void this.events.publish(GlosEvent.Pudo.ParcelSorted, { parcelId, mdpId, nextDestinationId: next.id, nextDestinationType: next.type, toteCode: into.code }, { source: 'pudo' }).catch(() => undefined);
@@ -3604,7 +3605,7 @@ export class MdpService {
         if (km > 0) this.totes.extendHaul(tote.code, km);
         return { paid: km > 0, as, ...(km > 0 ? { km } : {}) };
       }
-      return { paid: Boolean(this.gate.payBagLoad(tote.carriedBy!, tote.code)), as: 'bag' };
+      return { paid: Boolean(this.gate.payBagLoad(tote.carriedBy!, tote.code, tote.parcels.map((id) => this.parcels.sellerOfOrNone(id)))), as: 'bag' };
     } catch {
       return { paid: false };
     }

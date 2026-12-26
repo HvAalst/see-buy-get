@@ -17,6 +17,8 @@ import { KeptNote } from '../../../shared/ui/KeptNote';
 import { TakenInLabel } from './TakenInLabel';
 import { RefuseAtCounterSheet } from './RefuseAtCounterSheet';
 import { PhonePayCard } from './PhonePayCard';
+import { CarrierCard } from './CarrierCard';
+import { carrierBlock, carrierOf, carriersHere, sizeHere, soldSaid } from '../carrier';
 import { BuyerReturnCounter } from './BuyerReturnCounter';
 
 export interface AcceptScreenProps {
@@ -24,6 +26,8 @@ export interface AcceptScreenProps {
   actions: AgentActions;
   /** 2026-12-26 — what was filled in before is back: said, with the way to start again. */
   back?: boolean;
+  /** 2026-12-26 — Earnings, where a carrier's cash is handed over. */
+  onEarnings?: () => void;
 }
 
 /** F2 — a human day/time for the freight receipt (the booking confirmation, not a data surface). */
@@ -54,7 +58,7 @@ function bodyLabel(value: string, t: Translate): string {
  * a prepaid store order — shows a confirm card with everything pre-filled; a fresh sticker
  * falls through to the walk-up form (size, destination, phones, photo) exactly as before.
  */
-export function AcceptScreen({ state, actions, back = false }: AcceptScreenProps) {
+export function AcceptScreen({ state, actions, back = false, onEarnings }: AcceptScreenProps) {
   const t = useT();
   const f = state.accept;
   // A dedicated (P4+) walk-up no longer dead-ends (F2): it switches the tail to the "book as freight" flow.
@@ -66,15 +70,22 @@ export function AcceptScreen({ state, actions, back = false }: AcceptScreenProps
   // 2026-11-23 — by road to another EU country: no declaration, the sender's word on what it holds (step 3b).
   const road = abroad?.by === 'road' ? abroad : null;
   const { online } = useConnectivity();
+  // 2026-12-26 — where a carrier sells the trip: which ones may, and the one this parcel goes with (carrier.ts).
+  const carriers = carriersHere(state.takeInTermsState === 'ready' ? state.takeInTerms : null);
+  const seller = carrierOf(carriers, f.carrierEntityId);
   const blockReason =
+    // Nobody may sell a trip here: said before anything is filled in, never after it.
+    (carriers && !carriers.length ? carrierBlock(carriers, f, null, online, t) : null) ??
     acceptMissing(f, t) ??
+    carrierBlock(carriers, f, state.acceptPrice?.gross ?? null, online, t) ??
     abroadBlock(abroad, f, t) ??
     termsBlock(state.takeInTerms, state.takeInTermsState, state.termsTold, t) ??
     (abroad && !online ? t('agent.accept.abroad.needsSignal') : null) ??
     // 2026-11-20 — paid by phone first, where the counter takes no cash (a partner's country, 4b).
     phonePayBlock(state.takeInTermsState === 'ready' ? state.takeInTerms : null, state.phonePay, f.parcelId, online, t);
   const terms = state.takeInTermsState === 'ready' ? state.takeInTerms : null;
-  const termsAloud = terms ? `${takeInTermsNotice(terms, t).title}. ${takeInTermsNotice(terms, t).detail} ` : '';
+  const said = terms ? takeInTermsNotice(terms, t, seller?.name) : null;
+  const termsAloud = said ? `${said.title}. ${said.detail} ` : '';
   // A walk-up too big for the bus is booked as freight once it is measured and has a shop to go to.
   const entryBlock = freightStepMissing('goods', f, Date.now(), t);
   const [booking, setBooking] = useState(false);
@@ -118,6 +129,7 @@ export function AcceptScreen({ state, actions, back = false }: AcceptScreenProps
           {state.staff ? null : <AskToOpen country={closedHere.jurisdiction} kind="shop" config={agentConfig()} />}
         </>
       ) : null}
+      {carriers && !carriers.length ? <Note tone="warn" icon="warning" title={t('agent.carrier.noneTitle')} detail={t('agent.carrier.noneDetail', { country: terms?.jurisdiction ?? '' })} /> : null}
       <Explainer who={state.agent?.did} id="agent.accept.how" text={t('agent.accept.lede')} />
       <KeptNote back={back} onAgain={actions.clearAccept} />
 
@@ -304,7 +316,7 @@ export function AcceptScreen({ state, actions, back = false }: AcceptScreenProps
           <span>{t('agent.accept.fragileCheck')}</span>
         </label>
         {/* 2026-11-08 — what the sender pays, said before the parcel is taken in. */}
-        {state.acceptPrice ? <GlanceNumber label={t('agent.accept.collectCash')} value={money(state.acceptPrice.gross, state.acceptPrice.currency)} sub={t(state.acceptPrice.local ? 'agent.accept.priceOnPhone' : 'agent.accept.priceShown')} /> : null}
+        {state.acceptPrice && !carriers ? <GlanceNumber label={t('agent.accept.collectCash')} value={money(state.acceptPrice.gross, state.acceptPrice.currency)} sub={t(state.acceptPrice.local ? 'agent.accept.priceOnPhone' : 'agent.accept.priceShown')} /> : null}
         <WaitingToSay lines={waitingToSay(state.acceptWaiting, t)} />
       </Card>
 
@@ -341,6 +353,19 @@ export function AcceptScreen({ state, actions, back = false }: AcceptScreenProps
         </>
       ) : (
         <>
+
+      {carriers?.length ? (
+        <CarrierCard
+          carriers={carriers}
+          form={f}
+          size={sizeHere(state.acceptDerived, state.counterPrices, f.dims)}
+          from={state.agent?.location}
+          to={f.destPudoDid === state.agent?.did ? state.agent?.location : state.acceptPoints.find((p) => p.did === f.destPudoDid)?.location}
+          price={state.acceptPrice?.gross ?? null}
+          onForm={actions.setAccept}
+          onEarnings={onEarnings}
+        />
+      ) : null}
 
       <Card label={t('agent.accept.phones')}>
         <div class="field">
@@ -382,11 +407,11 @@ export function AcceptScreen({ state, actions, back = false }: AcceptScreenProps
           {t('agent.tryAgain')}
         </Button>
       ) : null}
-      {terms && terms.promise !== 'none' ? <TermsNote terms={terms} /> : null}
+      {terms && terms.promise !== 'none' ? <TermsNote terms={terms} carrier={seller?.name} /> : null}
       {termsNeedTelling(terms) ? (
         <label class="checkline" style="margin-top:12px">
           <input type="checkbox" checked={state.termsTold} onChange={(e) => actions.setTermsTold(e.currentTarget.checked)} />
-          <span>{t(terms?.promise === 'theirs' ? 'agent.accept.termsTheirsTick' : 'agent.accept.termsNoCoverTick')}</span>
+          <span>{seller ? t('agent.carrier.told', { carrier: seller.name }) : t(terms?.promise === 'theirs' ? 'agent.accept.termsTheirsTick' : 'agent.accept.termsNoCoverTick')}</span>
         </label>
       ) : null}
 
@@ -451,6 +476,7 @@ export function AcceptScreen({ state, actions, back = false }: AcceptScreenProps
               />
             ) : null}
             {state.acceptedLabel.cash ? <Note tone="info" icon="wallet" title={t('agent.accept.walkInCash', { amount: money(state.acceptedLabel.cash.amount, state.acceptedLabel.cash.currency) })} detail="" /> : null}
+            {state.acceptedLabel.sold ? <Note tone="info" icon="wallet" title={soldSaid(state.acceptedLabel.sold, t)} detail="" /> : null}
             <PlaceNote place={state.acceptedLabel.place} />
             <TakenInLabel label={state.acceptedLabel} onThermal={(id) => void actions.thermalLabel(id)} busy={state.busy === 'thermal'} />
             <Button variant="link" icon="check" onClick={actions.dismissAcceptedLabel}>
@@ -686,9 +712,9 @@ export function AbroadCard({ route, state, actions }: { route: AbroadRoute; stat
 }
 
 /** P3 — whose promise these goods are under, in the words the server's answer supplies. */
-function TermsNote({ terms }: { terms: TakeInTerms }) {
+function TermsNote({ terms, carrier }: { terms: TakeInTerms; carrier?: string }) {
   const t = useT();
-  const n = takeInTermsNotice(terms, t);
+  const n = takeInTermsNotice(terms, t, carrier);
   return <Note tone={n.tone} icon={n.icon} title={n.title} detail={n.detail} />;
 }
 

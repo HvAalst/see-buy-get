@@ -3,7 +3,9 @@ import { readDeviceKey, saveDeviceKey } from '../../shared/account/pin';
 import { secretBody } from '../../shared/account/unlock';
 import type { Agreement } from '../../shared/documents/documents';
 import { dropInvite, inviteBody } from '../../shared/invite';
+import type { SettleWay, SettlementRow } from '../../shared/carrierPay';
 import type { PartnerOwedRow } from '../../shared/partnerOwed';
+import type { CarrierAccounts, CarrierFee, CarrierPermit, CarrierPrices, CarrierPricesInput } from './carrier';
 import { createSeededClient, makeConfig, publicRequest, type Result, type SbgConfig, type SeededAppClient } from '../../lib/sbg';
 
 const APP_VERSION = '1.0.0';
@@ -199,6 +201,17 @@ export interface PartnerClient {
   payouts(): Promise<Result<PartnerPayouts>>;
   money(): Promise<Result<PartnerMoney>>;
   statements(): Promise<Result<PartnerStatements>>;
+  /** 2026-12-26 — a carrier's own: its permission, its prices, its weeks, and what SeeBuyGet charges it. */
+  permit(): Promise<Result<CarrierPermit>>;
+  askPermit(): Promise<Result<CarrierPermit>>;
+  prices(): Promise<Result<CarrierPrices>>;
+  setPrices(body: CarrierPricesInput): Promise<Result<CarrierPrices>>;
+  accounts(): Promise<Result<CarrierAccounts>>;
+  sayPaid(payeeId: string, body: { way: SettleWay; reference?: string; expected: number }): Promise<Result<SettlementRow>>;
+  sayPaidAgain(settlementId: string, body: { way: SettleWay; reference?: string }): Promise<Result<SettlementRow>>;
+  answerPaid(settlementId: string, received: boolean, note?: string): Promise<Result<SettlementRow>>;
+  fee(): Promise<Result<CarrierFee>>;
+  feePage(invoiceId: string): Promise<Result<string>>;
 }
 
 export function createPartnerClient(): PartnerClient {
@@ -211,6 +224,16 @@ export function createPartnerClient(): PartnerClient {
     payouts: () => call((c) => c.GET('/v1/sbg/partner/me/payouts', {}) as never),
     money: () => call((c) => c.GET('/v1/sbg/partner/me/money', {}) as never),
     statements: () => call((c) => c.GET('/v1/sbg/partner/me/statements', {}) as never),
+    permit: () => call((c) => c.GET('/v1/sbg/partner/me/permit', {}) as never),
+    askPermit: () => call((c) => c.POST('/v1/sbg/partner/me/permit/ask', { body: { agreed: true } }) as never),
+    prices: () => call((c) => c.GET('/v1/sbg/partner/me/prices', {}) as never),
+    setPrices: (body) => call((c) => c.PUT('/v1/sbg/partner/me/prices', { body }) as never),
+    accounts: () => call((c) => c.GET('/v1/sbg/partner/me/accounts', {}) as never),
+    sayPaid: (payeeId, body) => call((c) => c.POST('/v1/sbg/partner/me/accounts/{payeeId}/paid', { params: { path: { payeeId } }, body }) as never),
+    sayPaidAgain: (settlementId, body) => call((c) => c.POST('/v1/sbg/partner/me/payments/{settlementId}/again', { params: { path: { settlementId } }, body }) as never),
+    answerPaid: (settlementId, received, note) => call((c) => c.POST('/v1/sbg/partner/me/payments/{settlementId}/answer', { params: { path: { settlementId } }, body: { received, ...(note ? { note } : {}) } }) as never),
+    fee: () => call((c) => c.GET('/v1/sbg/partner/me/fee', {}) as never),
+    feePage: (invoiceId) => call((c) => c.GET('/v1/sbg/partner/me/fee/{invoiceId}/page', { params: { path: { invoiceId } }, parseAs: 'text' }) as never),
     mollie: () => call((c) => c.GET('/v1/sbg/partner/me/mollie', {}) as never),
     connectMollie: () => call((c) => c.POST('/v1/sbg/partner/me/mollie/connect', {}) as never),
     disconnectMollie: () => call((c) => c.DELETE('/v1/sbg/partner/me/mollie', {}) as never),

@@ -5,6 +5,7 @@ import { Icon, Listing } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
 import { InvoicingFold } from './InvoicingFold';
+import { CarrierPermitFold } from './CarrierPermitFold';
 import { NoCompanyOpen } from './NoCompanyOpen';
 import { useT } from '../../../shared/i18n';
 import { paperForUpload } from '../../../shared/media';
@@ -160,6 +161,20 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
         <>
           <Readiness view={view} />
           <RunningOut view={view} hint={runningOutHint(hands, reader)} />
+          {/* 2026-12-26 — a local partner that may sell trips where we only match: our staff's permission, given by two of them. */}
+          {view.entity.kind === 'partner' && reader === 'operator' && client && entityId ? (
+            <CarrierPermitFold
+              entityId={entityId}
+              api={client.api}
+              companies={(state.entities ?? []).filter((e) => e.kind === 'sister').map((e) => ({ entityId: e.entityId, name: e.name }))}
+              may={papers}
+              by={who}
+              onChanged={() => {
+                actions.carriersChanged();
+                void load();
+              }}
+            />
+          ) : null}
           {/* 2026-12-22 — who sends this country's invoices: the trade name and the VAT number on them (the owner: "an input field per country"). */}
           {view.entity.kind === 'sister' && client && entityId ? (
             <InvoicingFold

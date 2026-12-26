@@ -678,11 +678,13 @@ export function agentParcelsToCsv(rows: Parcel[], agentDid: string): string {
   );
 }
 import { qrSvgGroup } from '../../foundation/label/qr';
-import { CARRIER_PAYS_LINE } from './parcel-label';
+import { carrierLine } from './parcel-label';
+import { soldBy } from './bought-by';
+import { CARRIER_NEAR_KM, type CarrierChoice, type CarrierPaid, type CarrierSize, type ParcelCarrier } from './carrier.types';
 import { gs1_128SvgGroup, gs1_128Width, ssccHumanReadable, ssccSpaced } from '../../foundation/gs1/gs1';
 import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
-import { noticeLangOf, said, sayEnglish, day as dayShown, at as momentShown, clock as clockShown, money as moneyShown, countryName as countryShown, number as numberShown, listOf as listOfShown, type Said, type SayValue } from './notice-words/say';
+import { noticeLangOf, said, sayEnglish, day as dayShown, at as momentShown, clock as clockShown, money as moneyShown, sumOfMoney, countryName as countryShown, number as numberShown, listOf as listOfShown, type Said, type SayValue } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { uncoveredMs } from './shop-closure';
 import { factDayOf } from './fact-days';
@@ -852,6 +854,10 @@ interface AcceptInput {
   abroad?: { contents: string; itemCount: number; declaredValue: number; currency: string; invoicePhotoRef: string; contentsPhotoRef: string; seal: string; senderName: string; receiverName: string };
   /** 2026-11-23 — to a shop in another EU country, on its road route: the sender's word on what it does not hold (BG-2). */
   noGoodsWithOwnRules?: boolean;
+  /** 2026-12-26 — where a carrier sells the trip: which one, how its sender paid it, and the reference of a payment straight to it. */
+  carrierEntityId?: string;
+  carrierPaid?: CarrierPaid;
+  carrierReference?: string;
   observedAt?: string; // round 23: when the counter took it in, by its phone's clock (a take-in kept with no signal)
 }
 
@@ -921,6 +927,16 @@ export interface TakeInTerms {
    * distribution of the pay among the beneficiaries"): the carrier pays the hubs, the drivers and the shop at the far end itself.
    */
   carrierPays?: boolean;
+  /** 2026-12-26 — the carriers with our permission this counter may take a parcel in for, by name, each with its prices. Empty: none here yet. */
+  carriers?: CarrierChoice[];
+}
+
+/** 2026-12-26 — the carriers' desk, as the counter asks it (CarrierSettleService says itself here): who may sell, and what a sale moves. */
+export interface CarrierDesk {
+  choicesFor(agentDid: string, country: string, at?: string): CarrierChoice[];
+  priceFor(entityId: string, size: CarrierSize, near: boolean, at?: string): number | undefined;
+  sold(parcel: Parcel, country: string): void;
+  undone(parcel: Parcel): void;
 }
 
 /**
@@ -1279,15 +1295,20 @@ export class ParcelService implements OnApplicationBootstrap {
     } catch {
       own = undefined;
     }
+    // 2026-12-26 — a parcel a carrier sold in its own name is paid at that carrier's list, whoever's shop this is.
+    if (this.partners?.isCarrier(sellerEntityId)) return this.entities.amountsFor(sellerEntityId);
     // 2026-11-20 — no company of ours here: the partner's own list, where a partner contracts and pays (3a); 2026-11-24 — on a
     // parcel a company of ours sold too: that company buys the step from the partner at the partner's list (route plan part 4).
     return this.entities.amountsFor(own ?? this.partners?.ratesEntityAt(country) ?? sellerEntityId);
   }
 
-  /** 2026-11-24 — the company of ours that sold a parcel, or none: the partner's own, or one this server no longer knows (part 4). */
+  /**
+   * 2026-11-24 — the company of ours that sold a parcel, or none: the partner's own, or one this server no longer knows (part 4).
+   * 2026-12-26 — or the carrier that sold it in its own name, where we only match: who pays every step on it.
+   */
   sellerOfOrNone(parcelId: string): string | undefined {
     try {
-      return this.require(parcelId).sellerEntityId;
+      return soldBy(this.require(parcelId));
     } catch {
       return undefined;
     }
@@ -1299,14 +1320,14 @@ export class ParcelService implements OnApplicationBootstrap {
    * in the money its pay is in. None where it is not: a shop no company of ours contracts is paid the seller's list, in the
    * seller's money, while its own fee is in its country's.
    */
-  private shopFloorOf(agentDid: string, parcel: Pick<Parcel, 'stopFees' | 'sellerEntityId'>): number | undefined {
+  private shopFloorOf(agentDid: string, parcel: Pick<Parcel, 'stopFees' | 'sellerEntityId' | 'carrier'>): number | undefined {
     let shop: Agent;
     try {
       shop = this.agents.get(agentDid);
     } catch {
       return undefined;
     }
-    const payIn = this.amountsAt(agentDid, parcel.sellerEntityId).currency ?? NETWORK_CURRENCY;
+    const payIn = this.amountsAt(agentDid, soldBy(parcel)).currency ?? NETWORK_CURRENCY;
     const sold = parcel.stopFees?.find((s) => s.type === 'pudo' && s.id === agentDid);
     if (sold) return sold.currency === payIn ? Math.round(sold.fee * 100) / 100 : undefined;
     // Never sold through this shop (a walk-up, or a parcel that came to another counter): its fee now, in its own company's
@@ -1319,7 +1340,7 @@ export class ParcelService implements OnApplicationBootstrap {
    * by the parcel at that end (a hand-over is paid by the batch, on top), so its own fee is met here.
    */
   private takeInPayOf(agentDid: string, parcel: Parcel): number {
-    return Math.max(this.amountsAt(agentDid, parcel.sellerEntityId).labourFee, this.shopFloorOf(agentDid, parcel) ?? 0);
+    return Math.max(this.amountsAt(agentDid, soldBy(parcel)).labourFee, this.shopFloorOf(agentDid, parcel) ?? 0);
   }
 
   /**
@@ -1328,14 +1349,14 @@ export class ParcelService implements OnApplicationBootstrap {
    * kept on the parcel, and the release then pays only what its company's release pay adds beyond the shop's own fee.
    */
   private payShelving(agentDid: string, parcel: Parcel): void {
-    const list = this.amountsAt(agentDid, parcel.sellerEntityId).shelvingFee;
+    const list = this.amountsAt(agentDid, soldBy(parcel)).shelvingFee;
     // A SAME-SHOP parcel (2026-11-05): the shop's own fee was met at take-in, on its one stay — the owner: "the shop's fee
     // once". Its shelving pays the company's shelving pay, and nothing more is paid ahead of its release.
     const pay = parcel.originAgentDid === agentDid && this.isSameShop(parcel) ? list : Math.max(list, this.shopFloorOf(agentDid, parcel) ?? 0);
     if (pay > list) parcel.floorPaidAhead = { did: agentDid, amount: Math.round((pay - list) * 100) / 100 };
     else delete parcel.floorPaidAhead;
     parcel.shelvingLabour = pay;
-    this.gate.payLabour(agentDid, pay, parcel.parcelId, 'parcel', parcel.sellerEntityId, 'shelving');
+    this.gate.payLabour(agentDid, pay, parcel.parcelId, 'parcel', soldBy(parcel), 'shelving');
     this.noteShopPaid(agentDid, parcel, pay);
   }
 
@@ -1354,27 +1375,27 @@ export class ParcelService implements OnApplicationBootstrap {
 
   /** A shop's pay for a parcel, kept on its plan (notePaid), in the money it is paid in. */
   private noteShopPaid(agentDid: string, parcel: Parcel, amount: number): void {
-    this.notePaid(parcel, { type: 'pudo', id: agentDid, label: this.agents.find(agentDid)?.shopName ?? agentDid }, amount, this.amountsAt(agentDid, parcel.sellerEntityId).currency ?? NETWORK_CURRENCY);
+    this.notePaid(parcel, { type: 'pudo', id: agentDid, label: this.agents.find(agentDid)?.shopName ?? agentDid }, amount, this.amountsAt(agentDid, soldBy(parcel)).currency ?? NETWORK_CURRENCY);
   }
 
   /** The release pay, paid and kept (notePaid). */
   private payRelease(agentDid: string, parcel: Parcel): void {
     const pay = this.releasePayOf(agentDid, parcel);
-    this.gate.payLabour(agentDid, pay, parcel.parcelId, 'parcel', parcel.sellerEntityId, 'release');
+    this.gate.payLabour(agentDid, pay, parcel.parcelId, 'parcel', soldBy(parcel), 'release');
     this.noteShopPaid(agentDid, parcel, pay);
   }
 
   /** The receiving shop's pay for releasing a parcel: its company's release pay, less what of its own fee it was paid ahead
    *  at shelving — never below nothing. Another counter that releases it is paid the release pay in full. */
   private releasePayOf(agentDid: string, parcel: Parcel): number {
-    const list = this.amountsAt(agentDid, parcel.sellerEntityId).releaseFee;
+    const list = this.amountsAt(agentDid, soldBy(parcel)).releaseFee;
     const ahead = parcel.floorPaidAhead?.did === agentDid ? parcel.floorPaidAhead.amount : 0;
     return Math.max(0, Math.round((list - ahead) * 100) / 100);
   }
 
   /** What a day of holding costs at the shop that holds this parcel TODAY, and in what money. */
   holdingRateNow(parcel: Parcel): { perDay: number; currency: string } {
-    const list = parcel.destAgentDid ? this.amountsAt(parcel.destAgentDid, parcel.sellerEntityId) : this.entities.amountsFor(parcel.sellerEntityId ?? parcel.collectingEntityId);
+    const list = parcel.destAgentDid ? this.amountsAt(parcel.destAgentDid, soldBy(parcel)) : this.entities.amountsFor(soldBy(parcel) ?? parcel.collectingEntityId);
     return { perDay: list.holdingFeePerDay, currency: list.currency ?? NETWORK_CURRENCY };
   }
 
@@ -1415,7 +1436,7 @@ export class ParcelService implements OnApplicationBootstrap {
    */
   waitingOf(p: Parcel, now: number = Date.now()): WaitingTerms | undefined {
     if (TERMINAL_STATUSES.has(p.status) || p.status === 'Returned') return undefined;
-    const terms = this.waitingTermsAt(p.destAgentDid, p.sellerEntityId);
+    const terms = this.waitingTermsAt(p.destAgentDid, soldBy(p));
     if (!terms) return undefined;
     // Once its free time ended, the rate fixed on it then — in the money of the shop holding it.
     const fixed: Partial<Pick<WaitingTerms, 'perDay' | 'currency'>> = p.unclaimedAt && p.holdingFeePerDay != null ? { perDay: p.holdingFeePerDay, currency: this.holdingTermsOf(p).currency } : {};
@@ -1694,6 +1715,7 @@ export class ParcelService implements OnApplicationBootstrap {
       trackingKey: p.trackingKey,
       vendorOrder: Boolean(p.vendorId),
       ...(this.isSameShop(p) ? { sameShop: true } : {}),
+      ...(p.carrier ? { carriedBy: p.carrier.name } : {}),
       // 2026-11-06 — the sender's own booking, not dropped off yet: where, and what the counter takes for it — so they may move it.
       ...(relation === 'sent' && !p.vendorId && p.status === 'Created' && p.originAgentDid ? { dropOff: { did: p.originAgentDid, shopName: this.agents.find(p.originAgentDid)?.shopName ?? '', price: p.shipmentCost ?? 0, ...(p.currency ? { currency: p.currency } : {}) } } : {}),
       createdAt: p.acceptedAt,
@@ -1791,7 +1813,9 @@ export class ParcelService implements OnApplicationBootstrap {
     if (promise !== 'ours') {
       const phone = promise === 'theirs' ? this.phonePriceAt(country) : undefined;
       const carrierPays = promise === 'theirs' && !this.partners?.partnerAt(country);
-      return { promise, jurisdiction: country, level, coverLimit: 0, coverBasis: 'none', currency: phone?.currency ?? NETWORK_CURRENCY, cashAccepted: false, paidOut: false, ...(phone ? { payByPhone: phone } : {}), ...(carrierPays ? { carrierPays: true } : {}) };
+      // 2026-12-26 — by name: the carriers with our permission, each with its prices and what this shop earns.
+      const carriers = carrierPays ? this.desk?.choicesFor(agentDid, country) : undefined;
+      return { promise, jurisdiction: country, level, coverLimit: 0, coverBasis: 'none', currency: phone?.currency ?? carriers?.[0]?.currency ?? NETWORK_CURRENCY, ...(carriers ? { carriers } : {}), cashAccepted: false, paidOut: false, ...(phone ? { payByPhone: phone } : {}), ...(carrierPays ? { carrierPays: true } : {}) };
     }
     // This country's sister where one exists; otherwise the payer's, the leg here being a service it bought.
     const entityId = this.agents.entityIdOrNone(agent) ?? (payerJurisdiction ? this.entities.forJurisdiction(payerJurisdiction)?.entityId : undefined);
@@ -2050,6 +2074,8 @@ export class ParcelService implements OnApplicationBootstrap {
       [{ phone: input.senderMobile, who: said('refuse.presence.what.sendingFromThisNumber') }, { phone: input.receiverMobile, who: said('refuse.presence.what.sendingToThisNumber') }],
       !taken.receivedAt,
     );
+    // 2026-12-26 — where we only match, the trip is sold by a carrier with our permission, by name, at its price: refused with none.
+    const soldTrip = promise === 'theirs' && this.desk && !this.partners?.partnerAt(country) ? this.tripSoldBy(this.desk, input, country, size, late, agent) : undefined;
     const anchorTxId = this.ledger.anchor({ p: input.parcelId, a: input.agentDid, s: size, dest: input.destZone, photo: input.dropoffPhotoRef, at: now, ...received }).txId;
     const parcel: Parcel = {
       parcelId: input.parcelId,
@@ -2080,6 +2106,7 @@ export class ParcelService implements OnApplicationBootstrap {
       takeInPromise: promise,
       // 2026-11-20 — the carrier pays every hand itself, where nobody holds money (P4-g): said on its label.
       ...(promise === 'theirs' && !this.partners?.partnerAt(country) ? { carrierPays: true } : {}),
+      ...(soldTrip ? { carrier: soldTrip } : {}),
       senderMobile: input.senderMobile,
       receiverMobile: input.receiverMobile,
       senderPhoneHash: hashPhone(input.senderMobile) || undefined,
@@ -2180,7 +2207,11 @@ export class ParcelService implements OnApplicationBootstrap {
        * Kept on the parcel only when it was owed, so a void takes back exactly that; nothing anywhere else.
        */
       const pay = this.takeInPayOf(input.agentDid, parcel);
-      if (this.gate.owedByPartner(input.agentDid, pay, parcel.parcelId, 'parcel', 'take_in')) parcel.intakeLabour = pay;
+      if (parcel.carrier) {
+        // 2026-12-26 — the carrier that sold it owes the shop its take-in; its cash, where the shop took it, comes off that.
+        this.desk?.sold(parcel, country);
+        if (this.gate.payLabour(input.agentDid, pay, parcel.parcelId, 'parcel', soldBy(parcel), 'take_in')) parcel.intakeLabour = pay;
+      } else if (this.gate.owedByPartner(input.agentDid, pay, parcel.parcelId, 'parcel', 'take_in')) parcel.intakeLabour = pay;
     }
 
 
@@ -2448,6 +2479,43 @@ export class ParcelService implements OnApplicationBootstrap {
     return { parcelId, status: parcel.status, binSlot: parcel.binSlot };
   }
 
+  /** 2026-12-26 — the carriers' desk (CarrierSettleService registers itself): absent where it is not on this server. */
+  private desk?: CarrierDesk;
+  registerCarrierDesk(desk: CarrierDesk): void {
+    this.desk = desk;
+  }
+
+  /**
+   * 2026-12-26 — WHO SELLS THIS TRIP, WHERE WE ONLY MATCH: the carrier the counter said, one with our permission, at its price for this
+   * size and distance — or refused, before anything is written: nobody may sell here, the one said may not, its price moved since
+   * the counter showed it, or it takes no more cash at this shop. A take-in kept with no signal is asked by its moment: who might sell
+   * then, at the price of then, and its cash is counted whatever the shop holds — it changed hands already.
+   */
+  private tripSoldBy(desk: CarrierDesk, input: AcceptInput, country: string, size: ParcelSize, late: boolean, agent: Agent): ParcelCarrier {
+    const at = late ? new Date(whenSeen(input.observedAt).at).toISOString() : undefined;
+    const choices = desk.choicesFor(input.agentDid, country, at);
+    const place = countryShown(catalogueEntry(country)?.name ?? country, country);
+    if (!choices.length) throw refused('FORBIDDEN', said('refuse.parcel.noCarrierSellsHere', { country: place }));
+    const choice = input.carrierEntityId ? choices.find((c) => c.entityId === input.carrierEntityId) : choices.length === 1 ? choices[0] : undefined;
+    if (!choice) throw refused('FIELD_REQUIRED', said(input.carrierEntityId ? 'refuse.parcel.thatCarrierSellsNoMore' : 'refuse.parcel.sayWhichCarrier'), { field: 'carrierEntityId', carriers: choices.map((c) => c.name) });
+    const dest = input.destPudoDid ? this.agents.get(input.destPudoDid) : undefined;
+    if (dest && this.agents.countryOf(dest) !== country) throw refused('FORBIDDEN', said('refuse.parcel.aCarrierSellsWithinItsCountry', { carrier: choice.name, country: place }), { field: 'destPudoDid' });
+    const near = Boolean(dest?.location && agent.location && haversineKm(agent.location, dest.location) <= CARRIER_NEAR_KM);
+    const price = desk.priceFor(choice.entityId, size, near, at) ?? (near ? choice.near : choice.far)[size];
+    if (!late && input.expectedTotal != null && Math.abs(price - input.expectedTotal) > 0.005) {
+      throw refused('PRICE_CHANGED', said('refuse.parcel.thePriceIsNowPricedNot', { priced: price, expectedTotal: input.expectedTotal }), { expected: input.expectedTotal, now: price });
+    }
+    const paid = input.carrierPaid ?? 'cash';
+    const reference = input.carrierReference?.trim();
+    if (paid === 'direct') {
+      if (!choice.payTo) throw refused('INVALID_INPUT', said('refuse.parcel.thatCarrierTakesCash', { carrier: choice.name }), { field: 'carrierPaid' });
+      if (!reference) throw refused('FIELD_REQUIRED', said('refuse.parcel.giveThePaymentReference', { carrier: choice.name }), { field: 'carrierReference' });
+    } else if (!late && choice.cashStop) {
+      throw refused('INVALID_STATE', said(choice.cashStop === 'limit' ? 'refuse.parcel.cashLimitReached' : 'refuse.parcel.cashOverdue', { carrier: choice.name, amount: sumOfMoney(choice.youHold, choice.currency) }));
+    }
+    return { entityId: choice.entityId, name: choice.name, price, currency: choice.currency, paid, ...(paid === 'direct' ? { reference } : {}) };
+  }
+
   /** 2026-11-05 — handed in and collected at the one shop: no road, no hub, no driver. */
   isSameShop(parcel: Pick<Parcel, 'originAgentDid' | 'destAgentDid'>): boolean {
     return Boolean(parcel.destAgentDid) && parcel.originAgentDid === parcel.destAgentDid;
@@ -2684,7 +2752,7 @@ export class ParcelService implements OnApplicationBootstrap {
     if (shelvedHere) {
       // Off its shelf, and its shelving taken back with the take-in: an undone parcel earned neither.
       this.shelf.release(agentDid, parcel.parcelId);
-      if (parcel.shelvingLabour) this.gate.clawbackLabour(agentDid, parcel.shelvingLabour, parcel.parcelId, parcel.sellerEntityId, 'shelving');
+      if (parcel.shelvingLabour) this.gate.clawbackLabour(agentDid, parcel.shelvingLabour, parcel.parcelId, soldBy(parcel), 'shelving');
     }
     this.refundStore(parcel, 'voided at the counter: given back in full');
     // 2026-11-21 — paid online when booked (5c): given back in full to the account that paid.
@@ -2707,7 +2775,9 @@ export class ParcelService implements OnApplicationBootstrap {
       // Taken in "prepaid" — a store's parcel, or a walk-up nobody paid for at the counter: what the shop was paid for taking
       // it in is taken back, as for a sender's own parcel (the user, 2026-10-26: "Refund and take back"). The store's own
       // money comes back by refundStore.
-      if (parcel.intakeLabour) this.gate.clawbackLabour(agentDid, parcel.intakeLabour, parcel.parcelId, parcel.sellerEntityId, 'take_in');
+      if (parcel.intakeLabour) this.gate.clawbackLabour(agentDid, parcel.intakeLabour, parcel.parcelId, soldBy(parcel), 'take_in');
+      // 2026-12-26 — sold by a carrier: its cash is no longer the shop's to hand over, and it owes no fee for it.
+      if (parcel.carrier) this.desk?.undone(parcel);
       return;
     }
     // A same-shop walk-up (2026-11-05) was charged as a Send parcel is — its route's price, then its take-in paid — and is
@@ -3173,6 +3243,8 @@ export class ParcelService implements OnApplicationBootstrap {
     runningLate?: RunningLate;
     /** 2026-11-05 — handed in and collected at the one shop: no bus, no hub on its way. */
     sameShop?: boolean;
+    /** 2026-12-26 — the carrier that sold the trip, where we only match: who answers for it. */
+    carriedBy?: string;
     /** 2026-12-16 — a closed box dealt with under its country's rule: what was done (kept, charity, destroyed, sold), said in place of "Voided". */
     dealtWith?: ParcelScan['dealtWith'];
     /** 2026-12-17 (round 5, E13) — kept aboard its vehicle when the driver's shift ended, and still there: why (a coded reason, never the driver's own words), and since when. */
@@ -3201,6 +3273,7 @@ export class ParcelService implements OnApplicationBootstrap {
       // promise is the page telling somebody nothing.
       ...(runningLate(parcel) ? { runningLate: runningLate(parcel) } : {}),
       ...(this.isSameShop(parcel) ? { sameShop: true } : {}),
+      ...(parcel.carrier ? { carriedBy: parcel.carrier.name } : {}),
       ...(dealtWithOf(parcel) ? { dealtWith: dealtWithOf(parcel) } : {}),
       // The reason line its steps carry, as the signed-in parcel says it: the page a sender or receiver follows reads it too.
       ...(leftAboardOf(parcel) ? { leftAboard: leftAboardOf(parcel) } : {}),
@@ -4461,7 +4534,7 @@ export class ParcelService implements OnApplicationBootstrap {
       // A parcel crossing a border carries its papers: said where the counter and the border post both look first (round 13).
       ...(parcel.customs ? [`<text x="120" y="122" font-family="Arial" font-size="9" font-weight="bold" fill="#B42318">Customs papers in the pouch</text>`] : []),
       // 2026-11-20 — where nobody holds money (P4-g): said to every hand that handles it, that the carrier pays them, not SeeBuyGet.
-      ...(parcel.carrierPays ? [`<text x="120" y="122" font-family="Arial" font-size="9" font-weight="bold" fill="#4A5261">${CARRIER_PAYS_LINE}</text>`] : []),
+      ...(parcel.carrierPays ? [`<text x="120" y="122" font-family="Arial" font-size="9" font-weight="bold" fill="#4A5261">${esc(carrierLine(parcel))}</text>`] : []),
       // 2026-11-18 — a parcel abroad at a counter (step 2b): its seal, and the airports it leaves from and arrives at.
       ...(parcel.border
         ? [
@@ -5799,6 +5872,8 @@ export class ParcelService implements OnApplicationBootstrap {
   paidOf(p: Parcel): ConsumerPaid | undefined {
     const tax = p.shipmentTax ? { tax: p.shipmentTax, ...(p.taxLabel ? { taxLabel: p.taxLabel } : {}), ...(p.taxPct ? { taxPct: p.taxPct } : {}) } : {};
     if (p.paidOnline) return { amount: p.paidOnline.amount, currency: p.paidOnline.currency, way: 'online', at: p.paidOnline.at, ...tax, ...(p.paidOnline.test ? { test: true } : {}) };
+    // 2026-12-26 — sold by a carrier in its own name: what its sender paid it, in cash at the counter or straight to it.
+    if (p.carrier) return p.status === 'Voided' ? undefined : { amount: p.carrier.price, currency: p.carrier.currency, way: p.carrier.paid === 'direct' ? 'carrier' : 'counter', at: p.acceptedAt, ...(p.test ? { test: true } : {}) };
     if (p.vendorId || p.carrierPays) return undefined;
     const handedIn = p.scans.find((s) => s.status !== 'Created' && s.status !== 'CREATED' && s.status !== 'Voided');
     if (!handedIn) return undefined;
@@ -5814,7 +5889,7 @@ export class ParcelService implements OnApplicationBootstrap {
       const p = this.parcels.get(v.parcelId);
       if (!p) continue;
       const origin = p.originAgentDid ? this.agents.find(p.originAgentDid) : undefined;
-      const entityId = p.collectingEntityId ?? p.sellerEntityId ?? (origin ? this.agents.entityIdOrNone(origin) : undefined);
+      const entityId = p.collectingEntityId ?? soldBy(p) ?? (origin ? this.agents.entityIdOrNone(origin) : undefined);
       const entity = this.entities.find(entityId || undefined);
       const from = p.originAgentDid ? this.agents.find(p.originAgentDid)?.shopName : undefined;
       const to = p.destAgentDid ? this.agents.find(p.destAgentDid)?.shopName : undefined;

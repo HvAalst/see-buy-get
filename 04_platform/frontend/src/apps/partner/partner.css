@@ -116,6 +116,56 @@
   margin: 0 0 12px;
 }
 
+/* 2026-12-26 — a carrier's office: what is still missing as a list, its figures side by side, and the buttons under a row. */
+.pa-list {
+  margin: 0 0 12px;
+  padding-inline-start: 20px;
+  list-style: disc;
+}
+.pa-list li {
+  margin: 0 0 4px;
+}
+.pa-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0 12px;
+  align-items: end;
+}
+/* Whom to pay, on a phone: the name first and whole, its tags under it, every line read to its end, and the amount beside them. */
+.pa-hands {
+  margin-top: 4px;
+}
+.pa-hands .crow__top {
+  flex-wrap: wrap;
+}
+.pa-hands .crow__sub {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .pa-hands .crow {
+    align-items: flex-start;
+  }
+  .pa-hands .crow__name {
+    flex: 0 0 100%;
+    white-space: normal;
+  }
+  .pa-hands .crow__tail {
+    max-width: 40%;
+    text-align: end;
+  }
+}
+/* Air under each section’s line, before the next heading, box or button. */
+.pa .cons__panel {
+  margin-bottom: 16px;
+}
+.pa-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
 /* THE CALL TO INSTALL on the home (shared/ui/InstallBar.tsx), as the Business app has it: pinned under the console's mast,
    edge to edge across the main area at every width — over its padding: 24px at a desk, 16px below 1100px, 12px on a phone. */
 .pa .installbar {

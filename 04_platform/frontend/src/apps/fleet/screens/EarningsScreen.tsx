@@ -1,3 +1,4 @@
+import { CarrierPayCard } from '../../../shared/carrierPay';
 import { PartnerOwedCard } from '../../../shared/partnerOwed';
 import { PaymentsToYouButton } from '../../../shared/PaymentsToYou';
 import { SelfBilledInvoices } from '../../../shared/SelfBilledInvoices';
@@ -92,6 +93,8 @@ export function EarningsScreen({ state, actions, sbg = null }: EarningsScreenPro
       {state.error ? <ErrorNote error={state.error} onRetry={() => actions.queryEarnings({ offset: q.offset })} /> : null}
       {/* 2026-11-20 — where a partner company contracts and pays: what it owes this fleet, named (the payments plan, 3a). */}
       <PartnerOwedCard fetchOwed={actions.partnerOwed} />
+      {/* 2026-12-26 — where we only match: what a carrier owes this fleet each week, and whether its payment came. */}
+      <CarrierPayCard sbg={sbg} />
 
       <GlanceNumber
         label={t('fleet.earn.earned')}

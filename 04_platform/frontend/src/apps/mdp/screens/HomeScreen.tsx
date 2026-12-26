@@ -1,3 +1,4 @@
+import { CarrierPayCard } from '../../../shared/carrierPay';
 import { PARTNER_OWED_PATH, PartnerOwedCard } from '../../../shared/partnerOwed';
 import { InviteRow } from '../../../shared/account/InviteRow';
 import { mdpConfig } from '../api';
@@ -158,6 +159,8 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
       {state.staff || !hub ? null : <RecordDeclarationCard sbg={sbg ?? null} who={{ kind: 'hub', id: hub.mdpId }} />}
       {/* 2026-11-20 — where a partner company contracts and pays: what it owes this hub, named (the payments plan, 3a). */}
       {state.staff || !sbg ? null : <PartnerOwedCard fetchOwed={() => sbg.request((raw) => raw.GET(PARTNER_OWED_PATH as never, {} as never) as never)} />}
+      {/* 2026-12-26 — where we only match: what a carrier owes this hub each week, and whether its payment came. */}
+      {state.staff ? null : <CarrierPayCard sbg={sbg ?? null} />}
 
       {hub && !open ? <HubPapers state={state} actions={actions} sbg={sbg ?? null} /> : null}
       {/* 2026-12-10 (w6-hub round 3) — placed from its address: its approval waits for its own pin, said beside its papers, with

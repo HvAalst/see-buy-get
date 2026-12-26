@@ -88,7 +88,7 @@ export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -149,6 +149,8 @@ export interface ChecklistValues {
   signup_counts: SignupCounts;
   /** 2026-12-26 — whether a fleet's office sees where its drivers are while they are on a shift (LiveMapRule, below). */
   live_map: LiveMapRule;
+  /** 2026-12-26 — whether a carrier with our permission may sell trips here, and in how many days it pays (CarrierSalesRule, below). */
+  carrier_sales: CarrierSalesRule;
 }
 
 /**
@@ -390,6 +392,24 @@ export function liveMapOn(country: string | undefined): boolean {
   const c = code(country);
   const set = c ? book?.answerOf(c, 'live_map') : undefined;
   return set?.on ?? LIVE_MAP_DEFAULT.on;
+}
+
+/**
+ * 2026-12-26 — A LOCAL CARRIER SELLS THE TRIP WHERE WE ONLY MATCH, PER COUNTRY (carrier-permit.service.ts; the owner: "the partner app
+ * should handle this while the permission runs via staff console"). On from the start; a country whose law wants more of such a company
+ * turns it off, and then none sells there (legal question L108). `payDays`: how many days after a week ends the carrier has to have
+ * paid everybody who handled its parcels that week — seven, as a weekly statement is paid, and never more than a month.
+ */
+export interface CarrierSalesRule {
+  on: boolean;
+  payDays: number;
+}
+export const CARRIER_SALES_DEFAULT: Readonly<CarrierSalesRule> = Object.freeze({ on: true, payDays: 7 });
+export const CARRIER_PAY_DAYS_BOUNDS = Object.freeze({ least: 1, most: 30 });
+export function carrierSalesOf(country: string | undefined): CarrierSalesRule {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'carrier_sales') : undefined;
+  return { on: set?.on ?? CARRIER_SALES_DEFAULT.on, payDays: set?.payDays ?? CARRIER_SALES_DEFAULT.payDays };
 }
 
 export interface CountryRuleBook {

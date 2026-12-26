@@ -117,6 +117,8 @@ export interface NoticeReads {
   };
   staff?: { staffWaiting(now?: number): Array<{ proposalId: string; countries: string[]; first: First; about?: First }> };
   presence?: { staffWaiting(now?: number): Array<{ proposalId: string; jurisdiction: string; first: First }> };
+  /** 2026-12-26 — carriers that asked to sell trips where we only match, or were put forward and wait for a second member of staff (carrier-permit.service.ts). */
+  carriers?: { staffWaiting(): Array<{ entityId: string; country: string; at: string; first?: First }> };
   /** 2026-12-15 — a country's tick list: answers waiting for a second member of staff, each with who gave it (country-checklist.service.ts). */
   checklists?: { staffWaiting(): Array<{ id: string; country: string; first: First }> };
   /**
@@ -504,6 +506,20 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   if (r.presence) {
     const presence = r.presence;
     add({ key: 'presence', route: 'GET sbg/presence/proposals', at: '*', group: 'second', screen: 'presence', read: (now) => presence.staffWaiting(now).map((p) => ({ id: `presence:${p.proposalId}`, country: p.jurisdiction, notFor: not(p.first) })) });
+  }
+  // 2026-12-26 — a carrier that asked to sell trips where we only match: told to whoever vets there, on Joining the network; put forward by
+  // one of us, told at once to the others — never to whoever put it forward.
+  if (r.carriers) {
+    const carriers = r.carriers;
+    add({
+      key: 'carriers',
+      route: 'GET sbg/carriers',
+      at: 'items',
+      decidedAt: 'POST sbg/entities/:entityId/carrier-permit/decision',
+      group: 'joining',
+      screen: 'approvals',
+      read: () => carriers.staffWaiting().map((c) => (c.first ? { id: `carrier:${c.entityId}:${c.at}:confirm`, country: c.country, group: 'second' as const, notFor: not(c.first) } : { id: `carrier:${c.entityId}:${c.at}`, country: c.country })),
+    });
   }
   // 2026-12-15 — an answer on a country's tick list, waiting for a second member of staff: told to the administrators of that
   // country who may confirm it, never to its giver, opening Where we operate in one tap. 2026-12-16 — on that country's tick list.

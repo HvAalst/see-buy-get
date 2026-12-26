@@ -90,7 +90,7 @@ export interface CashUpInput {
   /** The shop's own ledger rows (any order). */
   ledger: readonly PudoLedgerEntry[];
   /** The shop's parcels (any; those handed over here on the day with extra days paid in cash are read). */
-  parcels: readonly Pick<Parcel, 'parcelId' | 'deliveredAt' | 'destAgentDid' | 'holdingCash' | 'counterAsked'>[];
+  parcels: readonly (Pick<Parcel, 'parcelId' | 'deliveredAt' | 'destAgentDid' | 'holdingCash' | 'counterAsked'> & Partial<Pick<Parcel, 'carrier' | 'originAgentDid' | 'acceptedAt' | 'scans'>>)[];
   /** The counter's acts of the days the day can fall on. */
   acts: readonly CashUpAct[];
   /** Who reads: the owner, or a person at the counter by their place (they read their own lines only). */
@@ -116,6 +116,12 @@ export function cashUpOf(input: CashUpInput): CashUpView {
   for (const p of input.parcels) {
     if (p.destAgentDid === input.shopDid && (p.holdingCash ?? 0) > 0 && onDay(p.deliveredAt)) {
       money.push({ at: p.deliveredAt!, kind: 'extra_days', parcelId: p.parcelId, amount: p.holdingCash! });
+    }
+    // 2026-12-26 — a trip a carrier sold, paid in cash here: in the till, held for the carrier. No row of our ledger says so.
+    if (p.carrier?.paid === 'cash' && p.originAgentDid === input.shopDid) {
+      if (onDay(p.acceptedAt)) money.push({ at: p.acceptedAt!, kind: 'taken', parcelId: p.parcelId, amount: p.carrier.price });
+      const undone = p.scans?.find((s) => s.status === 'Voided')?.at;
+      if (onDay(undone)) money.push({ at: undone!, kind: 'given_back', parcelId: p.parcelId, amount: p.carrier.price });
     }
   }
 

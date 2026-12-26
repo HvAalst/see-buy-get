@@ -20,10 +20,14 @@ import { InstallGuideSheet } from '../../shared/ui/InstallBar';
 import { useWideScreen } from '../../shared/useWideScreen';
 import { ConsoleMenu } from '../tower/ConsoleMenu';
 import { readPhone } from './api';
+import { isCarrier, sectionShown, sectionsOf } from './carrier';
 import type { Section } from './logic';
+import { CarrierHome } from './screens/CarrierHome';
 import { ChooseScreen, OfficeSettings } from './screens/ChooseScreen';
 import { HandsScreen } from './screens/HandsScreen';
 import { MoneyScreen } from './screens/MoneyScreen';
+import { PayScreen } from './screens/PayScreen';
+import { PricesScreen } from './screens/PricesScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { SignInScreen } from './screens/SignInScreen';
 import { usePartnerApp } from './usePartnerApp';
@@ -33,15 +37,17 @@ import '../tower/tower.css';
 import './partner.css';
 
 /** Every section, for Back and for a shortcut's `?go=` (shared/nav.ts). */
-const SECTIONS = screensOf<Section>({ home: true, hands: true, money: true });
+const SECTIONS = screensOf<Section>({ home: true, hands: true, money: true, pay: true, prices: true });
 
 const SECTION: Record<Section, { label: MessageKey; icon: IconName }> = {
   home: { label: 'partner.app.nav.owed', icon: 'wallet' },
   hands: { label: 'partner.app.nav.hands', icon: 'person' },
   // 2026-11-21 — paid in, paid out, waiting (the payments plan, 4e).
   money: { label: 'partner.app.nav.money', icon: 'repeat' },
+  // 2026-12-26 — a carrier's own, where SeeBuyGet only matches: who to pay now, and what its senders pay.
+  pay: { label: 'partner.sell.nav.pay', icon: 'send' },
+  prices: { label: 'partner.sell.nav.prices', icon: 'edit' },
 };
-const ORDER: Section[] = ['home', 'hands', 'money'];
 
 /**
  * 2026-11-20 — THE PARTNER APP (the payments plan, 3c; the owner: "console for staff and partner app with live view"; a
@@ -86,6 +92,13 @@ export function App() {
   if (state.phase === 'choose' || !state.partner) return <ChooseScreen state={state} actions={actions} />;
 
   const partner = state.partner;
+  // 2026-12-26 — a company that may sell trips itself has its own office here: its permission, whom to pay, its prices.
+  const carrier = isCarrier(state.permit);
+  // Until the first read has said which office this is, no section is offered: the menu never changes under a thumb.
+  const known = Boolean(state.permit || state.owed || state.owedFailed);
+  const order = known ? sectionsOf(carrier) : [];
+  const section = sectionShown(state.section, carrier);
+  const labelOf = (s: Section): MessageKey => (carrier && s === 'home' ? 'partner.sell.nav.home' : SECTION[s].label);
   return (
     <div class="cons pa">
       <header class="cons__mast">
@@ -126,10 +139,10 @@ export function App() {
           <nav class="cons__rail" aria-label={t('partner.app.nav.heading')}>
             <div class="cons__railgroup">
               <p class="cons__railhead">{t('partner.app.nav.heading')}</p>
-              {ORDER.map((s) => (
-                <button key={s} type="button" class={`cons__railitem${state.section === s ? ' cons__railitem--on' : ''}`} aria-current={state.section === s ? 'page' : undefined} onClick={() => actions.go(s)}>
-                  <Icon name={SECTION[s].icon} size={18} />
-                  <span>{t(SECTION[s].label)}</span>
+              {order.map((s) => (
+                <button key={s} type="button" class={`cons__railitem${section === s ? ' cons__railitem--on' : ''}`} aria-current={section === s ? 'page' : undefined} onClick={() => actions.go(s)}>
+                  <Icon name={carrier && s === 'home' ? 'home' : SECTION[s].icon} size={18} />
+                  <span>{t(labelOf(s))}</span>
                 </button>
               ))}
             </div>
@@ -139,11 +152,25 @@ export function App() {
         <main class="cons__main">
           {/* Right after a sign-in that took a code: the fingerprint, offered once. */}
           <PasskeyOffer api={account.passkey} look="console" />
-          {state.section === 'hands' ? <HandsScreen state={state} /> : state.section === 'money' ? <MoneyScreen state={state} actions={actions} /> : <HomeScreen state={state} />}
+          {!known ? (
+            <p class="cons__empty" aria-busy="true" />
+          ) : section === 'hands' ? (
+            <HandsScreen state={state} />
+          ) : section === 'pay' ? (
+            <PayScreen state={state} actions={actions} />
+          ) : section === 'prices' ? (
+            <PricesScreen state={state} actions={actions} />
+          ) : section === 'money' ? (
+            <MoneyScreen state={state} actions={actions} carrier={carrier} />
+          ) : carrier ? (
+            <CarrierHome state={state} actions={actions} />
+          ) : (
+            <HomeScreen state={state} />
+          )}
         </main>
       </div>
 
-      {wide ? null : <BottomNav items={ORDER.map((s) => ({ key: s as string, label: t(SECTION[s].label), icon: SECTION[s].icon }))} active={state.section} onSelect={(s) => actions.go(s as Section)} />}
+      {wide || !known ? null : <BottomNav items={order.map((s) => ({ key: s as string, label: t(labelOf(s)), icon: carrier && s === 'home' ? ('home' as const) : SECTION[s].icon }))} active={section} onSelect={(s) => actions.go(s as Section)} />}
 
       {/* 2026-12-09 — and the office of the partner's country, with a button to call it (never a printed number). */}
       <SettingsSheet open={settings} onClose={() => { setSettings(false); setSettingsAt(null); computer.done(); }} api={account} startAt={settingsAt} computerCode={computer.code} onSignOut={actions.signOut}>

@@ -902,7 +902,17 @@ export class EntityService implements OnApplicationBootstrap {
     const code = jurisdiction?.trim().toUpperCase();
     if (!code) return undefined;
     const found = this.list().filter((e) => e.kind === 'partner' && e.jurisdiction === code);
-    return found.find((e) => e.status !== 'draft') ?? (opts?.includeDraft ? found[0] : undefined);
+    // 2026-12-26 — the one that stands in for us first: a carrier that sells trips of its own is one of several in its country.
+    const on = found.filter((e) => e.status !== 'draft');
+    return on.find((e) => !e.carrier) ?? on[0] ?? (opts?.includeDraft ? found[0] : undefined);
+  }
+
+  /** 2026-12-26 — this partner sells trips of its own where we only match, from now (CarrierPermitService). Kept once said. */
+  setCarrier(entityId: string): void {
+    const entity = this.get(entityId);
+    if (entity.kind !== 'partner' || entity.carrier) return;
+    entity.carrier = { since: new Date().toISOString() };
+    this.entities.set(entityId, entity);
   }
 
   /**

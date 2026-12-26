@@ -23,6 +23,7 @@ import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../..
 import { readsAgainLive } from './live';
 import type { ConstraintView } from './logic';
 import type { EntityPricing, EntityRow } from './money';
+import type { CarrierRow } from './carriers';
 import type { AddressChangeRow, ShopHoursWatchRow, ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, BadgeStoppedRow, ClaimDecision, ClaimRow, CounterFoundRow, CounterReach, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, IdMissCounterStep, RiderIdRow, StalledRow } from './queues';
 import { LISTING_PAGE } from '../../shared/ui/Listing';
 import type { HoldRow } from './screens/HeldPayPanel';
@@ -155,6 +156,8 @@ export interface TowerState {
   hubApplications: HubApplication[] | null;
   /** 2026-12-10 (w6-hub round 3) — approved shops and hubs that changed their address, until one of us has looked. Null while unread. */
   addressChanges: AddressChangeRow[] | null;
+  /** 2026-12-26 — every carrier that asked to sell trips where we only match, or sells them (carriers.ts); absent before that. */
+  carriers?: CarrierRow[] | null;
   /** 2026-12-15 (E6) — shops whose hours fell below a shop's least, and closures shops planned. Null while unread. */
   shopHoursWatch: ShopHoursWatchRow[] | null;
   /** Round 39 — light couriers whose photo of their ID waits for one of us to see it. Null while unread. */
@@ -311,6 +314,8 @@ export interface ParcelView {
   /** WHO ANSWERS for these goods, decided when they were taken in. Absent on parcels born before the
    *  ladder existed, which is a real state: nobody asked the question then. */
   takeInPromise?: 'ours' | 'theirs';
+  /** 2026-12-26 — where we only match: the carrier that sold it in its own name. */
+  soldBy?: string;
   releaseLockedAt?: string;
   /** Only on a parcel that crosses a border: whether the shop that took it in saw its papers in the pouch. */
   crossesBorder?: boolean;
@@ -414,6 +419,8 @@ export interface TowerActions {
   savePresence(jurisdiction: string): Promise<void>;
   /** CA3 — open one company's record. */
   openCompany(entityId: string): void;
+  /** 2026-12-26 — a carrier's permission changed, or the list is looked at: read again. */
+  carriersChanged(): void;
   /**
    * 2026-12-25 — OPEN ONE COMPANY: the console then wears that company's own sidebar (nav.ts, COMPANY_GROUPS), and every one of
    * its pages is about it. Without a page, the first one this person reaches: what is happening there.
@@ -708,6 +715,7 @@ const INITIAL: TowerState = {
   driverApplications: null,
   hubApplications: null,
   addressChanges: null,
+  carriers: null,
   shopHoursWatch: null,
   riderIds: null,
   badgePhotos: null,
@@ -936,6 +944,12 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     setState((s) => ({ ...s, paperReports: reports.error ? s.paperReports : (narrow<{ items: PaperCase[] }>(reports.data)?.items ?? []) }));
   }, []);
 
+  /** 2026-12-26 — the carriers read again after a step on one's record: the number in the menu follows. */
+  const loadCarriers = useCallback(async (client: TowerClient) => {
+    const r = await client.api.carriers();
+    if (!r.error) setState((s) => ({ ...s, carriers: narrow<{ items: CarrierRow[] }>(r.data)?.items ?? [] }));
+  }, []);
+
   /**
    * What the selected company holds and owes, and what it has raised for the people it owes.
    *
@@ -1085,7 +1099,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     if (!support && !vetting) return;
     const ask = <T,>(mine: boolean, read: () => Promise<T>): Promise<T> => (mine ? read() : Promise.resolve(NOT_ASKED as T));
     setState((s) => ({ ...s, loading: true }));
-    const [claims, freightClaims, heldPays, disposal, approvals, stalled, driverApplications, businesses, accountMoves, idDisputes, paperReports, fleets, damageReports, gs1Disputes, hubApplications, riderIds, badgePhotos, addressChanges, shopHoursWatch] = await Promise.all([
+    const [claims, freightClaims, heldPays, disposal, approvals, stalled, driverApplications, businesses, accountMoves, idDisputes, paperReports, fleets, damageReports, gs1Disputes, hubApplications, riderIds, badgePhotos, addressChanges, shopHoursWatch, carriers] = await Promise.all([
       ask(support, () => client.api.disputes()),
       ask(support, () => client.api.freightClaims()),
       // 2026-11-15 — the money waits on these: a held pay, a problem reported, the protocol to apply.
@@ -1120,6 +1134,8 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       ask(vetting, () => client.api.addressChanges()),
       // 2026-12-15 (E6) — a shop below the least hours, or a closure a shop planned: read, never a hold.
       ask(vetting, () => client.api.shopHoursWatch()),
+      // 2026-12-26 — a carrier that asked to sell trips where we only match: two of us give it the permission.
+      ask(vetting, () => client.api.carriers()),
     ]);
     setState((s) => ({
       ...s,
@@ -1135,6 +1151,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       hubApplications: hubApplications.error ? null : (narrow<HubApplication[]>(hubApplications.data) ?? []),
       addressChanges: addressChanges.error ? null : (narrow<{ items: AddressChangeRow[] }>(addressChanges.data)?.items ?? []),
       shopHoursWatch: shopHoursWatch.error ? null : (narrow<{ items: ShopHoursWatchRow[] }>(shopHoursWatch.data)?.items ?? []),
+      carriers: carriers.error ? null : (narrow<{ items: CarrierRow[] }>(carriers.data)?.items ?? []),
       riderIds: riderIds.error ? null : (narrow<{ items: RiderIdRow[] }>(riderIds.data)?.items ?? []),
       badgePhotos: badgePhotos.error ? null : (narrow<{ items: BadgePhotoRow[] }>(badgePhotos.data)?.items ?? []),
       // 2026-12-05 — "This is not me": read in the same answer as the badge photos waiting.
@@ -1890,6 +1907,9 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         void loadExpiring(client);
         // A report made from a record is one more waiting on staff. Only staff have that queue.
         if (stateRef.current.who?.mode === 'operator') void loadPaperReports(client);
+      },
+      carriersChanged: () => {
+        if (clientRef.current && stateRef.current.who?.mode === 'operator') void loadCarriers(clientRef.current);
       },
       client: () => clientRef.current,
       notices: noticesApi,

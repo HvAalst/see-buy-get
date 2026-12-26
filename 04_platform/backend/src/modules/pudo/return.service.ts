@@ -1,6 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { PersistentMap } from '../../foundation/store/persistent-map';
+import { soldBy } from './bought-by';
 import { ParcelService, parcelCurrency } from './parcel.service';
 import { VendorService } from './vendor.service';
 import { RoutingService } from './routing.service';
@@ -294,7 +295,7 @@ export class ReturnService {
     // charges the whole sum to the collecting counter's float). Switched off, nobody pays it back: the network carries it, as it does
     // where nobody collects at all (UnclaimedService.writeOff). Before, the days went unpaid on this path.
     if (owed.amount > 0) {
-      this.gate.payLabour(open.fromAgentDid, owed.amount, parcel.parcelId, 'parcel', parcel.sellerEntityId, 'holding');
+      this.gate.payLabour(open.fromAgentDid, owed.amount, parcel.parcelId, 'parcel', soldBy(parcel), 'holding');
       parcel.holdingSettled = (parcel.holdingSettled ?? 0) + owed.amount;
       // 2026-12-20 — not added to what the sender pays (the country's switch is off, or no rate between the two moneys): SeeBuyGet
       // carries it, kept for the daily counts (fact-days.ts, holdingByUs).
@@ -388,7 +389,7 @@ export class ReturnService {
     // quietly funding a store's return, which is not what anybody agreed to.
     if (held.owed.amount > 0) {
       this.vendors.billShipment(vendorId, parcel.parcelId, holding);
-      this.gate.payLabour(offer.fromAgentDid, held.owed.amount, parcel.parcelId, 'parcel', parcel.sellerEntityId, 'holding');
+      this.gate.payLabour(offer.fromAgentDid, held.owed.amount, parcel.parcelId, 'parcel', soldBy(parcel), 'holding');
       parcel.holdingSettled = (parcel.holdingSettled ?? 0) + held.owed.amount;
     }
 

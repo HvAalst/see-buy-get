@@ -88,7 +88,8 @@ export class PresenceService implements OnApplicationBootstrap {
     const hasEntity = key ? this.hasTransactingEntity(key) : false;
     const level = record?.level ?? (hasEntity ? 'established' : 'observed');
     // CA5 — a lapsed licence or policy switches off what it supported, whatever the level says.
-    const lapses = key ? this.entities.lapsesFor(key, now) : [];
+    // 2026-12-26 — save a carrier's own, where we only match: several sell there, and one's lapsed policy stops that one alone.
+    const lapses = key ? this.entities.lapsesFor(key, now).filter((l) => level === 'partnered' || !this.entities.find(l.entityId)?.carrier) : [];
     return {
       jurisdiction: key || '',
       level,

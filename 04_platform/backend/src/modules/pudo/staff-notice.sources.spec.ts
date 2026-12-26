@@ -51,6 +51,8 @@ const EVERY: Required<NoticeReads> = {
   invoiceDetails: { detailsNotices: none },
   // 2026-12-24 — an exchange rate waiting for a second person, or to look at.
   fxRates: { staffWaiting: none, toLookAt: none },
+  // 2026-12-26 — a carrier that asked to sell trips where we only match, or waits for a second member of staff.
+  carriers: { staffWaiting: none },
 };
 
 describe('staff notice sources', () => {
@@ -124,6 +126,24 @@ describe('staff notice sources', () => {
     expect(second.read(0)).toEqual([{ id: 'fxrate:KES:2026-12-24T08:00:00.000Z', currency: 'KES', opens: 'KES', notFor: [first] }]);
     expect([look.group, look.screen]).toEqual(['rates', 'fxrates']);
     expect(look.read(0)).toEqual([{ id: 'fxrate:EUR:held', currency: 'EUR', opens: 'EUR' }]);
+  });
+
+  it('a carrier that asked to sell trips: told to whoever may give it; put forward, to a second person and never to the first', () => {
+    const first = { name: 'Hana T.', key: 'operator:hana' };
+    const reads: NoticeReads = {
+      carriers: {
+        staffWaiting: () => [
+          { entityId: 'jiji', country: 'UG', at: '2026-12-26T08:00:00.000Z' },
+          { entityId: 'nile', country: 'UG', at: '2026-12-26T09:00:00.000Z', first },
+        ],
+      },
+    };
+    const source = staffNoticeSources(reads).find((x) => x.key === 'carriers')!;
+    expect([source.route, source.at, source.decidedAt, source.group, source.screen]).toEqual(['GET sbg/carriers', 'items', 'POST sbg/entities/:entityId/carrier-permit/decision', 'joining', 'approvals']);
+    expect(source.read(0)).toEqual([
+      { id: 'carrier:jiji:2026-12-26T08:00:00.000Z', country: 'UG' },
+      { id: 'carrier:nile:2026-12-26T09:00:00.000Z:confirm', country: 'UG', group: 'second', notFor: [first] },
+    ]);
   });
 
   it('every screen the console counts as waiting has a source, and each source opens one of the console’s screens', () => {

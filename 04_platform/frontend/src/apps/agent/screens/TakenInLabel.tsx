@@ -1,6 +1,7 @@
 import { Button, CodeCard, labelGot, Note, PaperSheet, QrBlock, ReadAloud, Sheet, usePaper } from '../../../shared/ui';
 import { money, receiptUrl } from '../logic';
 import { useT, readerLocale } from '../../../shared/i18n';
+import { soldSaid } from '../carrier';
 import type { AgentActions, AgentState, TakenIn } from '../useAgentApp';
 
 /**
@@ -80,7 +81,7 @@ export function LateTakeInSheet({ state, actions }: { state: AgentState; actions
             <Note
               tone={late.told != null ? 'warn' : 'info'}
               icon="wallet"
-              title={t('agent.accept.lateCharged', { amount: money(late.cash.amount, late.cash.currency) })}
+              title={late.sold ? soldSaid(late.sold, t) : t('agent.accept.lateCharged', { amount: money(late.cash.amount, late.cash.currency) })}
               detail={late.told != null ? t('agent.accept.lateToldOther', { told: money(late.told, late.cash.currency) }) : ''}
             />
           ) : null}

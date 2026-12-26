@@ -133,7 +133,7 @@ describe('a payee’s own payout number', () => {
       sendPayoutNumberChanged: async (to: string, masked: string) => void texts.push({ to, kind: 'notice', body: masked }),
     } as unknown as SmsService;
     const agents = { get: (did: string) => ({ did, shopName: 'Bole Duka' }), countryOf: (a: { did: string }) => (a.did.includes('nairobi') ? 'KE' : 'ET') };
-    const partners = { partnerAt: (c: string) => (c === 'ET' ? { entityId: 'partner-et', name: 'Addis Courier PLC' } : undefined) };
+    const partners = { partnerAt: (c: string) => (c === 'ET' ? { entityId: 'partner-et', name: 'Addis Courier PLC' } : undefined), carriersIn: () => [] };
     const svc = new PayoutNumberService(payouts, drivers, managers, mdps, sms, agents as never, partners as never);
     const shop = { role: 'agent', did: 'did:shop-addis', actorName: 'Almaz' } as IntrospectionResult;
     expect(svc.view(shop)).toEqual({ way: 'partner', paidBy: 'Addis Courier PLC', paysTo: 'phone', country: 'ET' });
@@ -170,7 +170,7 @@ describe('a payee’s own payout number', () => {
       sendPayoutNumberChanged: async (to: string, masked: string) => void texts.push({ to, kind: 'notice', body: masked }),
     } as unknown as SmsService;
     const agents = { get: (did: string) => ({ did, shopName: 'Duka' }), countryOf: () => 'KE' };
-    const partners = { partnerAt: () => undefined };
+    const partners = { partnerAt: () => undefined, carriersIn: () => [] };
     let on = false;
     const takeOuts = { takesOut: () => on };
     const svc = new PayoutNumberService(payouts, drivers, managers, mdps, sms, agents as never, partners as never, undefined, undefined, undefined, undefined, undefined, undefined, takeOuts as never);
@@ -201,7 +201,7 @@ describe('a payee’s own payout number', () => {
     const mdps = { list: () => hubList, byDid: (did: string) => hubList.find((m) => m.did === did), countryOf: () => 'BG' } as unknown as MdpService;
     const sms = { sends: () => false, mayGoTo: () => true } as unknown as SmsService;
     const agents = { get: (did: string) => ({ did, shopName: 'Magazin Vitosha' }), countryOf: () => 'BG' };
-    const partners = { partnerAt: (c: string) => (c === 'BG' ? { entityId: 'partner-bg', name: 'Sofia Partner OOD' } : undefined) };
+    const partners = { partnerAt: (c: string) => (c === 'BG' ? { entityId: 'partner-bg', name: 'Sofia Partner OOD' } : undefined), carriersIn: () => [] };
     const svc = new PayoutNumberService(payouts, drivers, managers, mdps, sms, agents as never, partners as never, new FieldEncryption(), pinOf('2468') as never);
     const ivan = { role: 'driver', did: 'did:courier-ivan', personDid: 'did:person-ivan', actorName: 'Ivan' } as IntrospectionResult;
     const ok = { pin: '2468' };
@@ -252,7 +252,7 @@ describe('a bank account kept only with the sign-in asked again', () => {
     const mdps = { list: () => hubList, byDid: (did: string) => hubList.find((m) => m.did === did), countryOf: () => 'BG' } as unknown as MdpService;
     const sms = { sends: () => false, mayGoTo: () => true } as unknown as SmsService;
     const agents = { get: (did: string) => ({ did }), countryOf: () => 'BG' };
-    const partners = { partnerAt: () => ({ entityId: 'partner-bg', name: 'Sofia Partner OOD' }) };
+    const partners = { partnerAt: () => ({ entityId: 'partner-bg', name: 'Sofia Partner OOD' }), carriersIn: () => [] };
     const persons = pinOf('2468');
     const passwords: string[] = [];
     const accounts = {

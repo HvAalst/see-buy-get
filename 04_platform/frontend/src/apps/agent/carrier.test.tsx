@@ -1,0 +1,264 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'preact';
+import { act } from 'preact/test-utils';
+import { renderToString } from 'preact-render-to-string';
+import { t } from '../../shared/i18n';
+import { tap, withText } from '../../shared/taps';
+import { carrierBlock, carrierExtras, carrierOf, carriersHere, cashStopSaid, isNear, paidHow, priceOf, sizeHere, soldSaid } from './carrier';
+import './english';
+import { openShop, runShopApp, SHOP, standInServer } from './hookHarness';
+import { EMPTY_ACCEPT, money, takeInTermsNotice, type AcceptForm } from './logic';
+import { AcceptScreen } from './screens/AcceptScreen';
+import { CarrierCard } from './screens/CarrierCard';
+import type { AgentActions, AgentState } from './useAgentApp';
+import type { CarrierChoice, TakeInTerms } from './types';
+
+/*
+ * 2026-12-26 — A PARCEL TAKEN IN FOR A CARRIER (the owner: "the partner app should handle this while the permission runs via staff
+ * console"). Where we only match, a carrier with our permission sells the trip. Held to here: its name and its price for this very
+ * parcel are said before it is taken in, worked out on this phone; cash is the carrier's and is said as that; paid straight, the
+ * payment's reference goes with it; past the most it may hold, no more cash; and where no carrier may sell, that is said first and
+ * nothing is taken in.
+ */
+const nile = (over: Partial<CarrierChoice> = {}): CarrierChoice => ({
+  entityId: 'nile',
+  name: 'Nile Couriers',
+  currency: 'UGX',
+  near: { S: 5000, M: 8000, L: 12000, HEAVY: 20000 },
+  far: { S: 9000, M: 13000, L: 18000, HEAVY: 30000 },
+  nearKm: 25,
+  youEarn: 500,
+  youHold: 0,
+  ...over,
+});
+const lake = nile({ entityId: 'lake', name: 'Lake Runners', near: { S: 4500, M: 7000, L: 11000, HEAVY: 19000 } });
+const terms = (carriers: CarrierChoice[] | undefined): TakeInTerms => ({ promise: 'theirs', jurisdiction: 'UG', level: 'matched', coverLimit: 0, coverBasis: 'none', currency: 'UGX', cashAccepted: false, paidOut: false, carrierPays: true, ...(carriers ? { carriers } : {}) });
+const form = (over: Partial<AcceptForm> = {}): AcceptForm => ({ ...EMPTY_ACCEPT, ...over });
+/** Two shops in Kampala, 5 km apart, and one in Jinja, 75 km away. */
+const KAMPALA = { lat: 0.3136, lng: 32.5811 };
+const NTINDA = { lat: 0.3536, lng: 32.6121 };
+const JINJA = { lat: 0.4244, lng: 33.2042 };
+
+describe('who carries it', () => {
+  it('only where the promise is a carrier’s, and as the server said it: some, none, or not that kind of country', () => {
+    expect(carriersHere(null)).toBeUndefined();
+    expect(carriersHere({ ...terms([nile()]), promise: 'ours' })).toBeUndefined();
+    expect(carriersHere(terms(undefined))).toBeUndefined();
+    expect(carriersHere(terms([]))).toEqual([]);
+  });
+
+  it('the only one is the one; of several, the one chosen, and none by itself', () => {
+    expect(carrierOf([nile()], '')?.entityId).toBe('nile');
+    expect(carrierOf([nile(), lake], '')).toBeNull();
+    expect(carrierOf([nile(), lake], 'lake')?.entityId).toBe('lake');
+    expect(carrierOf([], 'nile')).toBeNull();
+  });
+});
+
+describe('its price', () => {
+  it('near only where both shops are known and that close together; else its farther price', () => {
+    expect([isNear(KAMPALA, NTINDA, 25), isNear(KAMPALA, JINJA, 25), isNear(KAMPALA, undefined, 25), isNear(undefined, NTINDA, 25)]).toEqual([true, false, false, false]);
+    expect([priceOf(nile(), 'M', true), priceOf(nile(), 'M', false)]).toEqual([8000, 13000]);
+  });
+
+  it('for the size the server worked out; none while nothing is measured', () => {
+    expect(sizeHere({ size: 'L' }, null, { l: '', w: '', h: '', kg: '' })).toBe('L');
+    expect(sizeHere(null, null, { l: '30', w: '20', h: '10', kg: '2' })).toBeNull();
+  });
+});
+
+describe('what the take-in still needs', () => {
+  const f = form();
+  it('none here, none chosen, no price yet, no signal, no reference: each in words; then nothing', () => {
+    expect(carrierBlock(undefined, f, null, true, t)).toBeNull();
+    expect(carrierBlock([], f, null, true, t)).toBe(t('agent.carrier.noneTitle'));
+    expect(carrierBlock([nile(), lake], f, 5000, true, t)).toBe(t('agent.carrier.pickFirst'));
+    expect(carrierBlock([nile()], f, null, true, t)).toBe(t('agent.carrier.priceComing'));
+    expect(carrierBlock([nile()], f, null, false, t)).toBe(t('agent.carrier.priceNeedsSignal'));
+    expect(carrierBlock([nile()], f, 5000, true, t)).toBeNull();
+    const direct = form({ carrierPaid: 'direct' });
+    const till = [nile({ payTo: 'Till 4455' })];
+    expect(carrierBlock(till, direct, 5000, true, t)).toBe(t('agent.carrier.referenceFirst', { carrier: 'Nile Couriers' }));
+    expect(carrierBlock(till, form({ carrierPaid: 'direct', carrierReference: 'MM-1' }), 5000, true, t)).toBeNull();
+  });
+
+  it('past the most of its cash this shop may hold: straight to the carrier, or handed over first', () => {
+    const stopped = nile({ cashStop: 'limit', youHold: 200000 });
+    expect(cashStopSaid(stopped, t)).toBe(t('agent.carrier.stopLimit', { carrier: 'Nile Couriers', amount: money(200000, 'UGX') }));
+    expect(cashStopSaid(nile({ cashStop: 'overdue', youHold: 900 }), t)).toBe(t('agent.carrier.stopOverdue', { carrier: 'Nile Couriers', amount: money(900, 'UGX') }));
+    expect(cashStopSaid(nile(), t)).toBeNull();
+    expect(carrierBlock([stopped], f, 5000, true, t)).toBe(t('agent.carrier.handOverFirst', { carrier: 'Nile Couriers' }));
+    const till = { ...stopped, payTo: 'Till 4455' };
+    expect(paidHow(till, f)).toBe('direct');
+    expect(carrierBlock([till], f, 5000, true, t)).toBe(t('agent.carrier.referenceFirst', { carrier: 'Nile Couriers' }));
+  });
+
+  it('straight to a carrier that takes no such payment is cash all the same', () => {
+    expect(paidHow(nile(), form({ carrierPaid: 'direct' }))).toBe('cash');
+    expect(carrierExtras([nile()], form({ carrierPaid: 'direct', carrierReference: 'left over' }))).toEqual({ carrierEntityId: 'nile', carrierPaid: 'cash' });
+    expect(carrierExtras([nile({ payTo: 'Till' })], form({ carrierPaid: 'direct', carrierReference: ' MM-1 ' }))).toEqual({ carrierEntityId: 'nile', carrierPaid: 'direct', carrierReference: 'MM-1' });
+    expect(carrierExtras(undefined, f)).toEqual({});
+  });
+
+  it('the label sheet says whose cash it is, or that none is taken; the terms name who answers', () => {
+    expect(soldSaid({ name: 'Nile Couriers', price: 5000, currency: 'UGX', paid: 'cash' }, t)).toBe(t('agent.carrier.soldCash', { carrier: 'Nile Couriers', amount: money(5000, 'UGX') }));
+    expect(soldSaid({ name: 'Nile Couriers', price: 5000, currency: 'UGX', paid: 'direct' }, t)).toBe(t('agent.carrier.soldDirect', { carrier: 'Nile Couriers', amount: money(5000, 'UGX') }));
+    expect(takeInTermsNotice(terms([nile()]), t, 'Nile Couriers').title).toBe(t('agent.carrier.answers', { carrier: 'Nile Couriers' }));
+  });
+});
+
+let host: HTMLElement | null = null;
+afterEach(() => {
+  if (host) render(null, host);
+  host = null;
+  document.body.innerHTML = '';
+});
+const draw = async (node: Parameters<typeof render>[0]) => {
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  await act(async () => render(node, host!));
+  return host;
+};
+
+describe('the card at the counter', () => {
+  const card = (carriers: CarrierChoice[], f: AcceptForm, price: number | null, onEarnings?: () => void) =>
+    renderToString(<CarrierCard carriers={carriers} form={f} size="S" from={KAMPALA} to={NTINDA} price={price} onForm={() => undefined} onEarnings={onEarnings} />);
+  const chosen = form({ destPudoDid: 'did:other' });
+
+  it('one carrier: its name, what this shop earns, its price and whose cash it is — nothing to choose', () => {
+    const html = card([nile()], chosen, 5000);
+    for (const said of ['Nile Couriers', t('agent.carrier.youEarn', { amount: money(500, 'UGX') }), money(5000, 'UGX'), t('agent.carrier.cashNote', { carrier: 'Nile Couriers' })]) expect(html).toContain(said);
+    expect(html).not.toContain('aria-pressed');
+    expect(html).not.toContain(t('agent.carrier.how'));
+  });
+
+  it('nothing measured, or no shop chosen: that is said, and no price', () => {
+    const html = card([nile()], form(), null);
+    expect(html).toContain(t('agent.carrier.priceAfter'));
+    expect(html).not.toContain(money(5000, 'UGX'));
+  });
+
+  it('several: each with its price for this parcel, chosen with one tap', async () => {
+    const onForm = vi.fn();
+    const el = await draw(<CarrierCard carriers={[nile(), lake]} form={chosen} size="S" from={KAMPALA} to={NTINDA} price={null} onForm={onForm} />);
+    const rows = [...el.querySelectorAll('button.row')];
+    expect(rows.map((r) => r.querySelector('.row__end')?.textContent)).toEqual([money(5000, 'UGX'), money(4500, 'UGX')]);
+    await tap(rows[1]);
+    expect(onForm).toHaveBeenCalledWith({ carrierEntityId: 'lake' });
+  });
+
+  it('stopped: why, and the way to hand the cash over — for whoever may see the earnings', () => {
+    const stopped = nile({ cashStop: 'overdue', youHold: 900 });
+    expect(card([stopped], chosen, 5000, () => undefined)).toContain(t('agent.carrier.toEarnings'));
+    const staff = card([stopped], chosen, 5000);
+    expect(staff).toContain(t('agent.carrier.stopOverdue', { carrier: 'Nile Couriers', amount: money(900, 'UGX') }));
+    expect(staff).not.toContain(t('agent.carrier.toEarnings'));
+    expect(staff).not.toContain(t('agent.carrier.cashNote', { carrier: 'Nile Couriers' }));
+  });
+});
+
+describe('the take-in screen', () => {
+  const screen = async (carriers: CarrierChoice[]) => {
+    const state = { ...(await base()), takeInTerms: terms(carriers), takeInTermsState: 'ready' } as AgentState;
+    const actions = new Proxy({}, { get: () => () => undefined }) as unknown as AgentActions;
+    return renderToString(<AcceptScreen state={state} actions={actions} />);
+  };
+  const base = async (): Promise<AgentState> => {
+    const app = await runShopApp(standInServer(openShop()));
+    const state = app.state;
+    await app.stop();
+    return state;
+  };
+
+  it('no carrier may sell here: said first, before anything is filled in, and as the reason on the button', async () => {
+    const html = await screen([]);
+    const said = t('agent.carrier.noneTitle');
+    expect(html.indexOf(said)).toBeGreaterThan(-1);
+    expect(html.indexOf(said)).toBeLessThan(html.indexOf('id="sticker"'));
+    expect(html.split(said).length - 1).toBeGreaterThan(1);
+  });
+
+  it('a carrier may: who carries it is asked on the way', async () => {
+    const html = await screen([nile()]);
+    expect(html).toContain('Nile Couriers');
+    expect(html).not.toContain(t('agent.carrier.noneTitle'));
+  });
+});
+
+/* --------------------------------------------------------------- the app's own hook, run -- */
+
+const OTHER = 'did:sbg:pudo:mama';
+const ug = (carriers: CarrierChoice[], over: Parameters<typeof openShop>[0] = {}) =>
+  openShop({
+    me: { data: { did: SHOP, displayName: 'Kampala Duka', status: 'active', country: 'UG', zone: 'UG-KLA', location: KAMPALA } },
+    networkPoints: { data: [{ did: OTHER, shopName: 'Ntinda', zone: 'UG-KLA', country: 'UG', openState: 'open', pricePerParcel: 0, location: NTINDA }] },
+    takeInTerms: { data: terms(carriers) },
+    classify: { data: { size: 'S', dedicated: false } },
+    intakePreview: { error: { code: 'NOT_FOUND', status: 404, title: 'Not found', retryable: false } as never },
+    ...over,
+  });
+async function filled(server: ReturnType<typeof standInServer>) {
+  const app = await runShopApp(server);
+  await app.act((a) => a.go('accept'));
+  await app.act((a) => a.setDims({ l: '30', w: '20', h: '10', kg: '2' }));
+  await app.act((a) => a.deriveSize());
+  await app.act((a) => a.setAccept({ parcelId: 'PUD-AB12CD', destPudoDid: OTHER, nothingForbidden: true }));
+  await app.act((a) => a.setTermsTold(true));
+  return app;
+}
+
+describe('taken in for it', () => {
+  it('at the carrier’s own price, worked out here and never asked of our price card; the sale is on the label sheet', async () => {
+    const server = standInServer(ug([nile()], { accept: { data: { parcelId: 'PUD-AB12CD', shipmentCost: 5000, currency: 'UGX', carrier: { name: 'Nile Couriers', price: 5000, currency: 'UGX', paid: 'cash' } } } }));
+    const app = await filled(server);
+    expect(app.state.acceptPrice).toEqual({ gross: 5000, currency: 'UGX' });
+    expect(server.called('walkUpQuote')).toEqual([]);
+    await app.act((a) => a.submitAccept());
+    expect(server.called('accept')[0][0]).toMatchObject({ carrierEntityId: 'nile', carrierPaid: 'cash', expectedTotal: 5000 });
+    expect(app.state.acceptedLabel?.sold).toMatchObject({ name: 'Nile Couriers', paid: 'cash' });
+    // Its cash is said once, as the carrier's: never a second time as our own.
+    expect(app.state.acceptedLabel?.cash).toBeUndefined();
+    await app.stop();
+  });
+
+  it('nothing is sent while no carrier is chosen, the reference is missing, or none may sell', async () => {
+    for (const [carriers, more] of [
+      [[nile(), lake], {}],
+      [[nile({ payTo: 'Till 4455' })], { carrierPaid: 'direct' as const }],
+      [[], {}],
+    ] as const) {
+      const server = standInServer(ug([...carriers]));
+      const app = await filled(server);
+      await app.act((a) => a.setAccept(more));
+      await app.act((a) => a.submitAccept());
+      expect(server.called('accept'), `${carriers.length} carriers`).toEqual([]);
+      await app.stop();
+    }
+  });
+
+  it('of several, the one chosen, at its price; paid straight, with the payment’s reference', async () => {
+    const server = standInServer(ug([nile(), { ...lake, payTo: 'Till 9' }], { accept: { data: { parcelId: 'PUD-AB12CD' } } }));
+    const app = await filled(server);
+    await app.act((a) => a.setAccept({ carrierEntityId: 'lake', carrierPaid: 'direct', carrierReference: 'MM-12' }));
+    expect(app.state.acceptPrice).toEqual({ gross: 4500, currency: 'UGX' });
+    await app.act((a) => a.submitAccept());
+    expect(server.called('accept')[0][0]).toMatchObject({ carrierEntityId: 'lake', carrierPaid: 'direct', carrierReference: 'MM-12', expectedTotal: 4500 });
+    await app.stop();
+  });
+});
+
+describe('choosing how it is paid', () => {
+  it('cash or straight to it, where it takes that; the number to pay on is said with it', async () => {
+    const onForm = vi.fn();
+    const node = (f: AcceptForm) => <CarrierCard carriers={[nile({ payTo: 'Till 4455' })]} form={f} size="S" from={KAMPALA} to={NTINDA} price={5000} onForm={onForm} />;
+    const el = await draw(node(form({ destPudoDid: OTHER })));
+    expect(el.textContent).not.toContain('Till 4455');
+    const direct = withText(el, 'button, label', t('agent.carrier.direct', { carrier: 'Nile Couriers' }));
+    await tap(direct?.querySelector('input') ?? direct);
+    expect(onForm).toHaveBeenCalledWith({ carrierPaid: 'direct' });
+    await act(async () => render(node(form({ destPudoDid: OTHER, carrierPaid: 'direct' })), el));
+    expect(el.textContent).toContain('Till 4455');
+    expect(el.querySelector('#carrier-ref')).not.toBeNull();
+  });
+});

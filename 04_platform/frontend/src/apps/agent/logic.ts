@@ -59,14 +59,15 @@ export interface TermsNotice {
  * Worded from the server's answer, never recomputed here, so the screen and the claim that may follow
  * cannot name two different promises.
  */
-export function takeInTermsNotice(terms: TakeInTerms, t: Translate): TermsNotice {
+export function takeInTermsNotice(terms: TakeInTerms, t: Translate, carrier?: string): TermsNotice {
   const country = terms.jurisdiction || '—';
   if (terms.promise === 'none') {
     return { tone: 'danger', icon: 'warning', title: t('agent.accept.termsNoneTitle'), detail: t('agent.accept.termsNoneDetail', { country }) };
   }
   if (terms.promise === 'theirs') {
     // 2026-11-20 — and where nobody holds money, that the carrier pays the hubs, the drivers and the shop at the far end itself (P4-g).
-    return { tone: 'warn', icon: 'warning', title: t('agent.accept.termsTheirsTitle'), detail: t('agent.accept.termsTheirsDetail', { country }) + (terms.carrierPays ? ` ${t('agent.accept.termsCarrierPays')}` : '') };
+    // 2026-12-26 — by its name, where the one that sold it is known.
+    return { tone: 'warn', icon: 'warning', title: carrier ? t('agent.carrier.answers', { carrier }) : t('agent.accept.termsTheirsTitle'), detail: t('agent.accept.termsTheirsDetail', { country }) + (terms.carrierPays ? ` ${t('agent.accept.termsCarrierPays')}` : '') };
   }
   const sister = terms.answeredBy ?? t('agent.accept.termsOursUs');
   // P4 — said in the same breath: the work is owed, but it cannot be paid out in this country yet.
@@ -476,6 +477,10 @@ export interface AcceptForm {
   senderMobile: string;
   receiverMobile: string;
   photoRef: string;
+  /** 2026-12-26 — where a carrier sells the trip (carrier.ts): which one ('' = not chosen yet), how the sender pays it, and that payment's reference. */
+  carrierEntityId: string;
+  carrierPaid: 'cash' | 'direct';
+  carrierReference: string;
   /** 2026-11-18 — to a shop in another country: its declaration (step 2b). */
   abroad: AbroadForm;
   // F2 — the counter-freight fields (only used when the DERIVED class is dedicated/P4+; a bus-sized load
@@ -664,6 +669,9 @@ export const EMPTY_ACCEPT: AcceptForm = {
   senderMobile: '',
   receiverMobile: '',
   photoRef: '',
+  carrierEntityId: '',
+  carrierPaid: 'cash',
+  carrierReference: '',
   abroad: EMPTY_ABROAD,
   budgetCap: '',
   freightWhen: 'now',

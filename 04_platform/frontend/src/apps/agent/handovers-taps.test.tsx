@@ -27,7 +27,7 @@ function standIn() {
   const sent: Array<{ method: string; path: string; params?: unknown; body?: unknown }> = [];
   const ok = (data: unknown) => ({ data, error: undefined, response: new Response(null, { status: 200 }) });
   const client = {
-    GET: async (path: string, init: { params?: unknown }) => (sent.push({ method: 'GET', path, params: init?.params }), ok({ items: SHEETS })),
+    GET: async (path: string, init: { params?: unknown }) => (sent.push({ method: 'GET', path, params: init?.params }), ok({ items: path.endsWith('/handovers') ? SHEETS : [] })),
     POST: async (path: string, init: { params?: unknown; body?: { text: string } }) => {
       sent.push({ method: 'POST', path, params: init?.params, body: init?.body });
       return ok({ ...SHEETS[0], shopAnswer: { at: '2026-12-13T09:10:00.000Z', text: init.body!.text } });
