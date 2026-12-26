@@ -1,4 +1,5 @@
 import { unsentPapersOf } from '../../shared/papers';
+import { forgetForms, formsHere, useKeptForm } from '../../shared/keptForm';
 import { slotName } from '../../shared/shelfSlot';
 import { workBody } from '../../shared/loadWork';
 import type { OffPlanReason } from './screens/OffPlanSheet';
@@ -913,7 +914,8 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     [client],
   );
 
-  const signOut = useCallback(() => {
+  /** The sign-in is over here: ended by somebody, or run out. What they had begun stays for them until they are back (shared/keptForm.ts). */
+  const leave = useCallback(() => {
     client?.client.session.clear();
     purgeAgentTokens(null);
     clearStaff();
@@ -922,8 +924,13 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     setState(() => ({ ...INITIAL, phase: 'signin' }));
   }, [client]);
   useEffect(() => {
-    signOutRef.current = signOut;
-  }, [signOut]);
+    signOutRef.current = leave;
+  }, [leave]);
+  /** Their own sign-out: nothing they began stays on this phone. */
+  const signOut = useCallback(() => {
+    forgetForms('agent');
+    leave();
+  }, [leave]);
 
   const forgot = useCallback(async (email: string) => {
     const r = await sbgForgot(agentConfig(), email.trim().toLowerCase());
@@ -1396,6 +1403,23 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     setState((s) => ({ ...s, accept: { ...s.accept, dims: { ...s.accept.dims, ...patch } }, acceptDerived: null }));
   }, []);
 
+  // 2026-12-26 — A TAKE-IN HALF DONE IS NOT LOST when the phone closes the app: kept on it for an hour, not a day — after that another
+  // customer is at the counter. What the sender said about what is in it is asked again.
+  const takeIns = useMemo(() => formsHere('agent', did ?? undefined, 60 * 60 * 1000), [did]);
+  const takeIn = useKeptForm({
+    store: takeIns,
+    kind: 'take-in',
+    form: state.accept,
+    blank: EMPTY_ACCEPT,
+    put: (accept) => setState((s) => ({ ...s, accept, acceptDerived: null })),
+    leave: ['goodsWord', 'fiscalAsk', 'fiscal', 'noGoodsWithOwnRules', 'nothingForbidden'],
+  });
+  /** The take-in empty again, for the next parcel. */
+  const clearAccept = useCallback(() => {
+    deriveEpoch.current++;
+    setState((s) => ({ ...s, accept: { ...EMPTY_ACCEPT }, acceptDerived: null, acceptPrice: null, acceptWaiting: null, acceptNear: null, acceptGeoNote: null }));
+  }, []);
+
   // Classify the measured dims → the tier + cargo class (shown as a pill; P4+ warns + blocks). Epoch-guarded.
   const deriveSize = useCallback(async () => {
     const parsed = parseDims(stateRef.current.accept.dims);
@@ -1405,6 +1429,10 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     if (epoch !== deriveEpoch.current || r.error) return;
     setState((s) => ({ ...s, acceptDerived: narrow<ClassifyView>(r.data) }));
   }, [client]);
+  // Back on the screen with its measures, its size is worked out again.
+  useEffect(() => {
+    if (takeIn.back) void deriveSize();
+  }, [takeIn.back, deriveSize]);
 
   // 2026-11-08 — A WALK-UP'S PRICE, said before it is taken in: once its size is known and its shop is chosen, the server is
   // asked what the sender pays (its country's price card, rounded to the cash step). Said only where there is such a price —
@@ -2493,8 +2521,9 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
   /** F3 — open a consolidation lot for a durable dry commodity. `destLocation` is the pin the shop placed (or
    *  the geocoder found and they accepted): without one the eventual haul prices off a name we may not know. */
   const openConsignment = useCallback(
-    async (input: { natureCode: string; pickupLabel?: string; pickupLocation?: GeoPoint; destLabel: string; destLocation?: GeoPoint; targetKg: number; maxSpend?: number; consigneeName?: string; consigneeAddress?: string }) => {
-      if (!client || !did || !input.destLabel.trim() || !(input.targetKg > 0)) return;
+    async (input: { natureCode: string; pickupLabel?: string; pickupLocation?: GeoPoint; destLabel: string; destLocation?: GeoPoint; targetKg: number; maxSpend?: number; consigneeName?: string; consigneeAddress?: string }): Promise<boolean> => {
+      if (!client || !did || !input.destLabel.trim() || !(input.targetKg > 0)) return false;
+      let opened = false;
       await run('open-consignment', async () => {
         const r = await client.api.openConsignment({
           natureCode: input.natureCode as never,
@@ -2511,9 +2540,11 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         });
         if (r.error) return fail(r.error);
         buzz();
+        opened = true;
         pushToast({ tone: 'ok', icon: 'bag', title: t('agent.toast.lotOpened'), detail: t('agent.toast.lotOpenedDetail') });
         await loadConsignments();
       });
+      return opened;
     },
     [client, did, run, fail, pushToast, loadConsignments],
   );
@@ -3402,6 +3433,8 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     // The raw client, for the shared account menu — the account is the PERSON, so the surface behind it
     // is the same one every other app talks to and this app holds no opinion about it.
     sbg: client?.client.sbg ?? null,
+    /** What was filled in of a take-in before is back on it. */
+    takeInBack: takeIn.back,
     did,
     // The Web Push controls (N1b) — surfaced for the TopBar NotificationBell; null while signed out.
     notifications: client?.notifications ?? null,
@@ -3436,6 +3469,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       loadEarnings,
       exportLedger,
       setAccept,
+      clearAccept,
       stickerByCamera,
       setDims,
       deriveSize,

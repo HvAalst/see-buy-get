@@ -2398,4 +2398,6 @@ export const words: Record<string, string> = {
   "common.recordDeclaration.tick": "Ik heb geen strafblad, en SeeBuyGet mag vragen het te zien.",
   "common.recordDeclaration.send": "Mijn verklaring versturen",
   "common.recordDeclaration.thanks": "Dank je: je verklaring wordt bij je papieren bewaard.",
+  "common.kept.title": "Wat je hebt ingevuld is er nog",
+  "common.kept.again": "Opnieuw beginnen",
 };

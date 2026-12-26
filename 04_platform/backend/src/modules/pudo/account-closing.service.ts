@@ -13,6 +13,7 @@ import { NotificationService } from './notification.service';
 import { IdDisputeService } from './id-dispute.service';
 import { AccountMoveService } from './account-move.service';
 import { PayoutNumberService } from './payout-number.service';
+import { BegunFormService } from './begun-form.service';
 import { BusinessService } from './business.service';
 import { PartnerMemberService } from './partner-member.service';
 import { noticeOf, said } from './notice-words/say';
@@ -102,6 +103,8 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
     @Optional() private readonly training?: TrainingService,
     // 2026-12-15 — how each payment run went for the account: gone with it.
     @Optional() private readonly payouts?: PayoutService,
+    // 2026-12-26 — what it began filling in for a business and never sent.
+    @Optional() private readonly begun?: BegunFormService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -244,6 +247,7 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
     this.training?.forget(personDid);
     this.parcels.forgetPerson(phoneHash, personDid, address);
     this.businesses.forgetPerson(personDid, phoneHash, now);
+    this.begun?.forgetPerson(personDid);
     // 2026-11-20 — and every place it held in a partner's app (the payments plan, 3c).
     this.partnerMembers?.forgetPerson(personDid, phoneHash, now);
     this.accounts.forgetForPhone(phoneHash);

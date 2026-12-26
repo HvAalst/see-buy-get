@@ -108,6 +108,9 @@ export async function runSendApp(server: ReturnType<typeof standInServer>, doors
     get actions() {
       return run.current.actions;
     },
+    get parcelBack() {
+      return run.current.parcelBack;
+    },
     /** Do something as the person does, and let what it set going land. */
     act: (fn: (actions: ReturnType<typeof useSendApp>['actions']) => unknown) => run.act((now) => fn(now.actions)),
     stop: async () => {

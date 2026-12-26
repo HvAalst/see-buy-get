@@ -15,10 +15,13 @@ import { GoodsWord } from '../../../shared/ui/GoodsWord';
 import { frontDoorUrl } from '../../../shared/frontDoor';
 import { ShopWeek } from '../../../shared/ui/ShopWeek';
 import { closuresWithin } from '../../../shared/shopWeek';
+import { KeptNote } from '../../../shared/ui/KeptNote';
 
 export interface SendScreenProps {
   state: SendState;
   actions: SendActions;
+  /** 2026-12-26 — what was filled in before is back: said on the first step, with the way to start again. */
+  parcelBack?: boolean;
 }
 
 /**
@@ -27,10 +30,10 @@ export interface SendScreenProps {
  * is the identical genesis the vendor console gets, so the flow ends with the label on
  * their own phone, not a "pay there and hope" checklist. Guests still price + walk up.
  */
-export function SendScreen({ state, actions }: SendScreenProps) {
+export function SendScreen({ state, actions, parcelBack = false }: SendScreenProps) {
   switch (state.step) {
     case 'parcel':
-      return <ParcelStep state={state} actions={actions} />;
+      return <ParcelStep state={state} actions={actions} parcelBack={parcelBack} />;
     case 'from':
       return <PointStep state={state} actions={actions} kind="from" />;
     case 'to':
@@ -57,7 +60,7 @@ function StepDots({ at }: { at: number }) {
 
 /* ----------------------------------------------------------------- parcel -- */
 
-function ParcelStep({ state, actions }: SendScreenProps) {
+function ParcelStep({ state, actions, parcelBack = false }: SendScreenProps) {
   const t = useT();
   const blocked = dimsBlocker(state.dims, t);
   const derived = state.derived;
@@ -73,6 +76,7 @@ function ParcelStep({ state, actions }: SendScreenProps) {
       <StepDots at={1} />
       <h1 class="scr__title">{t('send.parcel.title')}</h1>
       <p class="scr__lede">{t('send.parcel.lede')}</p>
+      <KeptNote back={parcelBack} onAgain={actions.startAgain} />
 
       {noShops ? (
         <>

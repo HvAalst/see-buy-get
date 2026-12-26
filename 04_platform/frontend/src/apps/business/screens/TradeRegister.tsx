@@ -7,6 +7,8 @@ import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { EMPTY_IMPORT_FORM, importBody, type RegisterImportForm } from '../../tower/imports';
 import type { CountryOption } from '../../tower/screens/CountrySelect';
 import { CountrySelect } from '../../tower/screens/CountrySelect';
+import { useKeptForm } from '../../../shared/keptForm';
+import { KeptNote } from '../../../shared/ui/KeptNote';
 import { ImportArrivalFields } from '../../tower/screens/ImportFields';
 import { MODE_ICON, MODE_WORD } from '../../tower/screens/JourneyStrip';
 import type { BusinessClient, BusinessView } from '../api';
@@ -26,6 +28,9 @@ function useImportForm({ business, client, mode }: { business: BusinessView; cli
   return {
     touched: JSON.stringify(form) !== JSON.stringify(EMPTY_IMPORT_FORM),
     reset: () => setForm({ ...EMPTY_IMPORT_FORM }),
+    typed: form,
+    blank: EMPTY_IMPORT_FORM,
+    put: (typed: RegisterImportForm) => setForm(typed),
     steps: [
       {
         key: 'arrival',
@@ -56,7 +61,8 @@ function useImportForm({ business, client, mode }: { business: BusinessView; cli
  * The first step asks what it is: which way, how it travels, the goods and the two countries. What follows depends on it, one subject
  * a step, with the step count said and Back always there — the phone's own too. What is still missing is named when somebody goes on,
  * never a dead button that gives no reason. What was typed stays while the page is open, so a sheet closed by a slip loses nothing;
- * "Start again" empties it. Nothing is written on the phone (keeps-no-data.test.ts).
+ * "Start again" empties it. Nothing is written on the phone (keeps-no-data.test.ts): 2026-12-26 — it is kept by our server for whoever
+ * typed it, so an app the phone closed, or the office's computer, opens it where it was (begunForms.ts).
  */
 export function TradeRegister({
   open,
@@ -111,6 +117,24 @@ export function TradeRegister({
     air.reset();
     arrival.reset();
   };
+  // 2026-12-26 — kept while it is not sent. Which way and how it travels are a start, not something typed: they are kept with the rest.
+  const typed = { way, mode, at, basics, sea: sea.typed, air: air.typed, arrival: arrival.typed };
+  const kept = useKeptForm({
+    store: client?.begun ?? null,
+    kind: 'trade',
+    form: typed,
+    blank: { way, mode, at, basics: { goods: '', ...ends(way) }, sea: sea.blank, air: air.blank, arrival: arrival.blank },
+    put: (was: typeof typed) => {
+      const toWay = TRADE_WAYS.includes(was.way) ? was.way : start.way;
+      setWay(toWay);
+      setMode(modesOf(toWay).includes(was.mode) ? was.mode : 'sea');
+      setAt(Math.max(0, was.at));
+      setBasics(was.basics);
+      sea.put(was.sea as never);
+      air.put(was.air as never);
+      arrival.put(was.arrival as never);
+    },
+  });
   // Opened with nothing typed yet: it starts on what the list shows now.
   useEffect(() => {
     if (open && untouched) clear(start);
@@ -170,6 +194,7 @@ export function TradeRegister({
     const r = await form.send(basics);
     setBusy(false);
     if (r.error) return setError(refusalSentence(r.error));
+    kept.done();
     clear(start);
     await onDone(way, r.id);
   };
@@ -177,6 +202,7 @@ export function TradeRegister({
   return (
     <>
     <Sheet open={open} onClose={onClose} title={t('business.trade.newTitle')}>
+      <KeptNote back={kept.back} onAgain={at > 0 ? () => clear(start) : undefined} />
       <div class="biz-regstep" ref={top} tabIndex={-1}>
         <p class="chint">{t('common.stepOf', { at: at + 1, total: steps.length })}</p>
         <h3 class="biz-regstep__t">{step.title}</h3>

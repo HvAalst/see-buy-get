@@ -360,6 +360,8 @@ export const NL_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.computer.otherApp': 'Deze computer toont een andere app. Open die app op je telefoon en koppel de computer van daaruit.',
   'refuse.computer.phoneNotKnown': 'Je inlog is op deze telefoon nog niet bevestigd, dus hij kan geen computer koppelen. Log uit, log weer in met de code die we je sturen en probeer het nog eens.',
   'refuse.computer.notYours': 'Alleen degene van wie de inlog is, kan een computer koppelen of ontkoppelen.',
+  'refuse.begunForm.noSuchForm': 'Dat is geen formulier dat SeeBuyGet bewaart.',
+  'refuse.begunForm.tooLong': 'Dat is te veel om te bewaren. Het blijft op je scherm staan tot je het verstuurt.',
   'refuse.tv.keyGone': 'Dit scherm is weggehaald. Koppel het opnieuw vanuit de Business-app om het bord hier weer te tonen.',
   'refuse.businessScreen.sayItsName': 'Zeg welk scherm dit is — bijvoorbeeld “Laaddock”.',
   'refuse.businessScreen.full': 'Dit bedrijf heeft {most} schermen gekoppeld, het meeste dat kan. Haal er eerst een weg.',

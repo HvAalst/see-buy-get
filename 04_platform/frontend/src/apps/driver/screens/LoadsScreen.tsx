@@ -1,5 +1,5 @@
 import { FiscalCodeLines } from '../../../shared/ui/FiscalCodes';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { DocumentButton, Button, Card, CheckGate, Checklist, ErrorNote, GlanceNumber, HubReach, Icon, Listing, LiveBagTag, Note, OpenInMaps, PaidDirectSheet, PhotoField, Pill, ScanField, Sheet } from '../../../shared/ui';
 import { paidDirectLine } from '../../../shared/paidDirect';
 import { capLine } from '../../../shared/custodyCap';
@@ -27,6 +27,9 @@ import { InspectionSection } from './Inspection';
 import { FoundSection } from './Found';
 import { foundBody, foundProblem, noneFound, unloadItemsAfter, type FoundForm } from '../found';
 import { inspectionBody, inspectionReady, type InspectionLook } from '../inspection';
+import { gateForms, gateKind, NO_GATE, type GateForm } from '../gateForms';
+import { useKeptForm } from '../../../shared/keptForm';
+import { KeptNote } from '../../../shared/ui/KeptNote';
 import { heldLine } from '../../../shared/tamper';
 import { utcMoment } from '../../../shared/refusal';
 import { ShopClosedSheet, shopChoiceLine, type ShopClosedTarget } from './ShopClosedSheet';
@@ -643,28 +646,44 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
     setNameChecked(false);
     setPaidSeen(false);
     setMolliePaid(false);
-    setCounted('');
-    setPackageCount(NOT_COUNTED);
-    setScanned([]);
-    setByHand(false);
-    setReceipt('');
-    setSealReads({});
-    setLooks({});
-    setSealsAtDoor(null);
     setHanding(false);
     setHandReason('');
-    setChecked([]);
-    setPhotoId('');
-    setReservations('');
-    setReceiver('');
-    setPodId('');
-    setRemarks('');
-    setFoundOpen(false);
-    setFound(noneFound());
     setFailing(false);
     setFailure('absent');
     setFailNote('');
+    fill(NO_GATE);
   }, [claim?.ref]);
+  // 2026-12-26 — THE STEPS AT THE GATE AND AT THE DOOR ARE NOT LOST when the phone closes the app halfway, or when the server says no after
+  // "Confirm": ticks, seals, counts and what was photographed come back for the same load. The code, the name checked and "paid" are
+  // asked again: they are said as the goods change hands.
+  const fill = (g: GateForm) => {
+    setChecked(g.checked);
+    setPhotoId(g.photoId);
+    setReservations(g.reservations);
+    setReceiver(g.receiver);
+    setPodId(g.podId);
+    setRemarks(g.remarks);
+    setFoundOpen(g.foundOpen);
+    setFound(g.found);
+    setSealReads(g.sealReads);
+    setSealsAtDoor(g.sealsAtDoor);
+    setLooks(g.looks);
+    setCounted(g.counted);
+    setPackageCount(g.packageCount);
+    setScanned(g.scanned);
+    setByHand(g.byHand);
+    setReceipt(g.receipt);
+  };
+  const driverDid = state.driver?.did;
+  const gates = useMemo(() => gateForms(driverDid), [driverDid]);
+  const gate = useKeptForm({
+    store: gates,
+    kind: claim ? gateKind(claim.status === 'claimed' ? 'pickup' : 'deliver', claim.ref) : '',
+    form: { checked, photoId, reservations, receiver, podId, remarks, foundOpen, found, sealReads, sealsAtDoor, looks, counted, packageCount, scanned, byHand, receipt },
+    blank: NO_GATE,
+    put: fill,
+    live: Boolean(claim),
+  });
 
   const isPickup = claim?.status === 'claimed';
   // D9 — goods the receiver found damaged are not called intact: that line comes off the unload check, and what was
@@ -703,6 +722,7 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
               ? t('driver.loads.gateBodyPickup', { ref: claim.code ?? claim.ref, kg: claim.weightKg, dest: claim.destLabel })
               : t('driver.loads.gateBodyDeliver', { ref: claim.code ?? claim.ref, kg: claim.weightKg, dest: claim.destLabel })}
           </p>
+          <KeptNote back={gate.back} onAgain={() => fill(NO_GATE)} />
           {isPickup && claim.invoiceMissing ? <Note tone="warn" icon="warning" title={t('driver.loads.invoiceMissingTitle')} detail={t('driver.loads.invoiceMissingDetail')} /> : null}
           {/* 2026-11-10 — between Kenya and Ethiopia: the border manifest complete before the goods are taken over, each gap and whose. */}
           {isPickup && claim.borderManifest?.missing.length ? <Note tone="warn" icon="warning" title={t('driver.manifest.missingTitle')} detail={claim.borderManifest.missing.map((g) => manifestGapWords(g, t)).join(' · ')} /> : null}

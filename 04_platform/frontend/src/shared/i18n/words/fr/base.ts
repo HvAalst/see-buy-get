@@ -2398,4 +2398,6 @@ export const words: Record<string, string> = {
   "common.recordDeclaration.tick": "Je n’ai pas de casier judiciaire, et SeeBuyGet peut demander à le voir.",
   "common.recordDeclaration.send": "Envoyer ma déclaration",
   "common.recordDeclaration.thanks": "Merci : votre déclaration est conservée avec vos documents.",
+  "common.kept.title": "Ce que vous avez rempli est toujours là",
+  "common.kept.again": "Recommencer",
 };

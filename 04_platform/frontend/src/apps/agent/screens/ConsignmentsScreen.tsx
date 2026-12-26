@@ -194,9 +194,9 @@ function OpenLotCard({ state, actions }: ConsignmentsScreenProps) {
         <Button
           disabled={!ready}
           busy={state.busy === 'open-consignment'}
-          onClick={() => {
+          onClick={async () => {
             const capN = Number(cap);
-            void actions.openConsignment({
+            const opened = await actions.openConsignment({
               natureCode: nature,
               pickupLabel: pickup.label,
               pickupLocation: pickup.pin ?? undefined,
@@ -207,6 +207,8 @@ function OpenLotCard({ state, actions }: ConsignmentsScreenProps) {
               consigneeName: receiver,
               consigneeAddress: receiverAt,
             });
+            // 2026-12-26 — refused, or no signal: what was filled in stays (it was emptied before the answer came).
+            if (!opened) return;
             setReceiver('');
             setReceiverAt('');
             pickup.reset(shopName, shopAt); // back to the shop's own site for the next lot

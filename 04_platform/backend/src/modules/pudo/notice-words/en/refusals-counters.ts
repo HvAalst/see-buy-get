@@ -366,6 +366,8 @@ export const EN_REFUSALS_COUNTERS = {
   'refuse.computer.otherApp': 'This computer shows another app. Open that app on your phone and connect the computer from there.',
   'refuse.computer.phoneNotKnown': 'Your sign-in is not confirmed on this phone yet, so it cannot connect a computer. Sign out, sign in again with the code we send you, and try once more.',
   'refuse.computer.notYours': 'Only the person whose sign-in it is can connect or disconnect a computer.',
+  'refuse.begunForm.noSuchForm': 'That is not a form SeeBuyGet keeps.',
+  'refuse.begunForm.tooLong': 'That is too much to keep. It stays on your screen until you send it.',
   'refuse.tv.keyGone': 'This screen was taken off. To show the board here again, connect it again from the Business app.',
   'refuse.businessScreen.sayItsName': 'Say which screen this is — for example “Loading dock”.',
   'refuse.businessScreen.full': 'This business has {most} screens connected, the most it can have. Take one off first.',

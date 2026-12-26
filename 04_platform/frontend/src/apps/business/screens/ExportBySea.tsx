@@ -36,6 +36,9 @@ export function useSeaExportForm({ business, client, open }: { business: Busines
   return {
     touched: JSON.stringify(form) !== JSON.stringify(BLANK),
     reset: () => setForm({ ...BLANK }),
+    typed: form,
+    blank: BLANK,
+    put: (typed: typeof BLANK) => setForm(typed),
     steps: [
       {
         key: 'booking',

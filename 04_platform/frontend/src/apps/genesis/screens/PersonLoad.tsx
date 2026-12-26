@@ -22,6 +22,8 @@ import { arrivedWho, nowWithLine, nowWithSince } from '../../../shared/nowWith';
 import { ArrivedConfirm } from '../../../shared/ArrivedConfirm';
 import { CodeMailBounced } from '../../../shared/CodeMailBounced';
 import { ReaderLanguageOptions, defaultReaderLanguage } from '../../../shared/readerLanguage';
+import { formsHere, useKeptForm } from '../../../shared/keptForm';
+import { KeptNote } from '../../../shared/ui/KeptNote';
 
 /**
  * 2026-11-13 — POST A LOAD (unusual loads, U5; part 3a): something too big for a shop — what it is, about how heavy, where from
@@ -32,7 +34,8 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
   const t = useT();
   const api = useMemo(() => (client ? personLoadApi(client) : null), [client]);
   // 2026-11-24 — from the parcel the person was sending, its weight comes along (route plan part 9).
-  const [form, setForm] = useState<PersonLoadForm>(() => EMPTY_PERSON_LOAD(state.authPhone, state.dims.kg));
+  const [blank] = useState(() => EMPTY_PERSON_LOAD(state.authPhone, state.dims.kg));
+  const [form, setForm] = useState<PersonLoadForm>(blank);
   // 2026-11-24 — when they may pay, by the pickup's country (route plan part 9): asked only where it offers both.
   const [ways, setWays] = useState<LoadPayWays | null>(null);
   useEffect(() => {
@@ -71,6 +74,12 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
       live = false;
     };
   }, [client]);
+  // 2026-12-26 — A LOAD HALF FILLED IN IS NOT LOST when the phone closes the app: kept on it for a day (shared/keptForm.ts). That the sender
+  // is right is confirmed again.
+  const who = state.identity?.personId;
+  const here = useMemo(() => formsHere('send', who), [who]);
+  const asItOpens = saved ? { ...blank, senderName: saved.name, senderAddress: saved.address } : blank;
+  const before = useKeptForm({ store: here, kind: 'load', form, blank: asItOpens, put: setForm, live: !posted, leave: ['senderConfirmed'] });
   // Only while the form still holds what the Settings said: typed before they were read, what was typed stays.
   const asking = Boolean(saved && !changing && saved.name && saved.address.length >= 3 && form.senderName === saved.name && form.senderAddress === saved.address);
   // 2026-11-22 — to another EU country (BG-2): the server says where the pins fall, and asks the person's word on what it holds.
@@ -95,6 +104,7 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
     if (fiscalAsked) return setFiscalAsk(fiscalAsked);
     if (r.error) return setProblem(refusalSentence(r.error as SbgError));
     const made = r.data as { freightId?: string; code?: string } | undefined;
+    before.done();
     setPosted({ freightId: made?.freightId ?? '', code: made?.code ?? '' });
   };
 
@@ -132,6 +142,7 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
     <div class="scr">
       <h1 class="scr__title">{t('send.load.title')}</h1>
       <p class="scr__lede">{t('send.load.lede')}</p>
+      <KeptNote back={before.back} onAgain={() => setForm(asItOpens)} />
       <Card>
         <div class="field">
           <label class="field__label" for="load-what">

@@ -360,6 +360,8 @@ export const AR_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.computer.otherApp': 'يعرض هذا الكمبيوتر تطبيقًا آخر. افتح ذلك التطبيق على هاتفك واربط الكمبيوتر من هناك.',
   'refuse.computer.phoneNotKnown': 'لم يُؤكَّد تسجيل دخولك على هذا الهاتف بعد، لذلك لا يمكنه ربط كمبيوتر. سجّل الخروج، ثم سجّل الدخول من جديد بالرمز الذي نرسله إليك، وحاول مرة أخرى.',
   'refuse.computer.notYours': 'لا يربط الكمبيوتر أو يفصله إلا صاحب الحساب.',
+  'refuse.begunForm.noSuchForm': 'هذا ليس نموذجًا يحتفظ به SeeBuyGet.',
+  'refuse.begunForm.tooLong': 'هذا أكثر مما يمكن الاحتفاظ به. يبقى على شاشتك إلى أن ترسله.',
   'refuse.tv.keyGone': 'أُزيلت هذه الشاشة. لعرض اللوحة هنا من جديد، اربطها مرة أخرى من تطبيق Business.',
   'refuse.businessScreen.sayItsName': 'اذكر أي شاشة هذه، مثل “رصيف التحميل”.',
   'refuse.businessScreen.full': 'لدى هذه الشركة {most} شاشات مربوطة، وهذا أقصى عدد ممكن. أزل واحدة أولًا.',

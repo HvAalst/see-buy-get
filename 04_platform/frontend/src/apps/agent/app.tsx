@@ -49,7 +49,7 @@ const LAUNCH = screensOf<Screen>({ home: true, accept: true, handover: true, bag
 
 export function App() {
   const t = useT();
-  const { state, actions, notifications , sbg, did } = useAgentApp();
+  const { state, actions, notifications , sbg, did, takeInBack } = useAgentApp();
   // The person behind this account — their photo, PIN, address and page. The menu is ABSENT where the
   // sign-in is not a person at all (a store's shared secret), rather than opening onto a refusal.
   // One of the shop's people at the counter has no account here to show: the shop's is the owner's (staff.ts).
@@ -203,7 +203,7 @@ export function App() {
         <ConnectivityNote stale={state.stale} />
         <OutboxNote />
         <NavScreen nav={nav}>
-          <ScreenRouter screen={state.screen} state={state} actions={actions} archive={archive} destination={destination} fiscal={fiscal} sbg={sbg} did={did} handOversAsk={handOversAsk} earningsAsk={earningsAsk} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} hoursAsk={hoursAsk} onHoursShown={() => setHoursAsk(null)} takeOutAsk={takeOutAsk} onTakeOutShown={() => setTakeOutAsk(null)} />
+          <ScreenRouter screen={state.screen} state={state} actions={actions} takeInBack={takeInBack} archive={archive} destination={destination} fiscal={fiscal} sbg={sbg} did={did} handOversAsk={handOversAsk} earningsAsk={earningsAsk} peopleAsk={peopleAsk} onPeopleShown={() => setPeopleAsk(null)} nameAsk={nameAsk} onNameShown={() => setNameAsk(null)} pinAsk={pinAsk} onPinShown={() => setPinAsk(null)} hoursAsk={hoursAsk} onHoursShown={() => setHoursAsk(null)} takeOutAsk={takeOutAsk} onTakeOutShown={() => setTakeOutAsk(null)} />
         </NavScreen>
       </main>
 
@@ -225,12 +225,12 @@ export function App() {
   );
 }
 
-function ScreenRouter({ screen, state, actions, archive, destination, fiscal, sbg, did, handOversAsk, earningsAsk, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, hoursAsk, onHoursShown, takeOutAsk, onTakeOutShown }: { screen: Screen; state: AgentState; actions: AgentActions; archive: ArchiveApiState; destination: DestinationApiState; fiscal: FiscalApi | null; sbg: SbgClient | null; did: string | null; handOversAsk: number | null; earningsAsk: number | null; peopleAsk: number | null; onPeopleShown: () => void; nameAsk: number | null; onNameShown: () => void; pinAsk: number | null; onPinShown: () => void; hoursAsk: number | null; onHoursShown: () => void; takeOutAsk: number | null; onTakeOutShown: () => void }) {
+function ScreenRouter({ screen, state, actions, takeInBack, archive, destination, fiscal, sbg, did, handOversAsk, earningsAsk, peopleAsk, onPeopleShown, nameAsk, onNameShown, pinAsk, onPinShown, hoursAsk, onHoursShown, takeOutAsk, onTakeOutShown }: { screen: Screen; state: AgentState; actions: AgentActions; takeInBack: boolean; archive: ArchiveApiState; destination: DestinationApiState; fiscal: FiscalApi | null; sbg: SbgClient | null; did: string | null; handOversAsk: number | null; earningsAsk: number | null; peopleAsk: number | null; onPeopleShown: () => void; nameAsk: number | null; onNameShown: () => void; pinAsk: number | null; onPinShown: () => void; hoursAsk: number | null; onHoursShown: () => void; takeOutAsk: number | null; onTakeOutShown: () => void }) {
   // A notification or an old link can point one of the shop's people at an owner's screen: the counter is shown instead.
   if (state.staff && ownerOnlyScreen(screen)) return <HomeScreen state={state} actions={actions} sbg={sbg} peopleAsk={peopleAsk} onPeopleShown={onPeopleShown} nameAsk={nameAsk} onNameShown={onNameShown} pinAsk={pinAsk} onPinShown={onPinShown} hoursAsk={hoursAsk} onHoursShown={onHoursShown} takeOutAsk={takeOutAsk} onTakeOutShown={onTakeOutShown} />;
   switch (screen) {
     case 'accept':
-      return <AcceptScreen state={state} actions={actions} />;
+      return <AcceptScreen state={state} actions={actions} back={takeInBack} />;
     case 'handover':
       return <HandoverScreen state={state} actions={actions} sbg={sbg} did={did} />;
     case 'bag':

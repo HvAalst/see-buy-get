@@ -2,7 +2,9 @@ import { ctag } from '../../../shared/ui/ctag';
 import { BackStep } from '../../../shared/ui/BackStep';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { formsHere, useKeptForm } from '../../../shared/keptForm';
+import { KeptNote } from '../../../shared/ui/KeptNote';
 import { BrandMark, Icon, Listing, StepList } from '../../../shared/ui';
 import { AgreementCheck } from '../../../shared/documents/Agreement';
 import type { AgreementHere } from '../../../shared/documents/documents';
@@ -217,6 +219,19 @@ export function SignUpBusiness({ state, actions, onCancel, start }: { state: Bus
   const business = state.settingUp ? state.business : null;
   const created = Boolean(business);
   const client = business ? actions.businessClient() : null;
+  // 2026-12-26 — until it is signed up there is no business to keep it for: on this phone, for the person signed in, as on the front page.
+  const here = useMemo(() => formsHere('business', state.phone), [state.phone]);
+  const before = useKeptForm({
+    store: here,
+    kind: 'sign-up',
+    form: { step, form },
+    blank: { step, form: EMPTY },
+    put: (was) => {
+      setForm(was.form);
+      if (was.step === 'activities' || was.step === 'you') setStep(was.step);
+    },
+    live: !created && !start,
+  });
   const gaps = setupGaps(step, form);
   const back = setupBack(step);
   const toggle = (a: BusinessActivity) => setForm((f) => ({ ...f, activities: f.activities.includes(a) ? f.activities.filter((x) => x !== a) : [...f.activities, a] }));
@@ -250,6 +265,7 @@ export function SignUpBusiness({ state, actions, onCancel, start }: { state: Bus
         creating.current = false;
         return setError(refusalSentence(refused));
       }
+      before.done();
     }
     go(to);
   };
@@ -334,6 +350,7 @@ export function SignUpBusiness({ state, actions, onCancel, start }: { state: Bus
       {back ? <BackStep key={step} back={() => go(back)} /> : null}
       {step !== 'done' ? <StepList pinned title={t('business.setup.title')} steps={SETUP_BAR.map((s) => t(SETUP_NAME[s as Exclude<SetupStep, 'done'>]))} at={SETUP_BAR.indexOf(step)} /> : null}
 
+      {created ? null : <KeptNote back={before.back} onAgain={() => { setForm(EMPTY); go('business'); }} />}
       {step === 'business' ? (
         <>
           {title('business.new.title')}
@@ -455,7 +472,7 @@ export function SignUpBusiness({ state, actions, onCancel, start }: { state: Bus
           </button>
         ) : step === 'business' && !created ? (
           onCancel ? (
-            <button type="button" class="cbtn cbtn--ghost" onClick={onCancel}>
+            <button type="button" class="cbtn cbtn--ghost" onClick={() => { before.done(); onCancel(); }}>
               {t('common.back')}
             </button>
           ) : (

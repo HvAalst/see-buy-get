@@ -123,7 +123,7 @@ describe('a notice’s link to one vehicle, in the Fleet app', () => {
     const app = source('fleet', 'app.tsx');
     expect(app).toMatch(/onLaunch\('vehicle', \(vehicleId\) => \{\s*goLatest\.current\('vehicles'\);\s*setCareAsk\(\{ vehicleId, at: Date\.now\(\) \}\);/);
     expect(app).toMatch(/const goLatest = useRef\(actions\.go\);\s*goLatest\.current = actions\.go;/);
-    expect(app).toContain('<VehiclesScreen state={state} actions={actions} sbg={sbg} careAsk={careAsk} onCareShown={onCareShown} />');
+    expect(app).toContain('<VehiclesScreen state={state} actions={actions} back={formsBack.vehicle} sbg={sbg} careAsk={careAsk} onCareShown={onCareShown} />');
     expect(app).toContain('careAsk={careAsk} onCareShown={() => setCareAsk(null)}');
   });
 

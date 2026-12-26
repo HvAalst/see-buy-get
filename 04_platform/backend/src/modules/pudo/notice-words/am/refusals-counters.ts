@@ -361,6 +361,8 @@ export const AM_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.computer.otherApp': 'ይህ ኮምፒውተር ሌላ መተግበሪያ ያሳያል። ያንን መተግበሪያ በስልክዎ ላይ ይክፈቱና ኮምፒውተሩን ከዚያ ያገናኙ።',
   'refuse.computer.phoneNotKnown': 'መግቢያዎ በዚህ ስልክ ላይ ገና አልተረጋገጠም፤ ስለዚህ ኮምፒውተር ማገናኘት አይችልም። ይውጡ፣ በምንልክልዎ ኮድ እንደገና ይግቡና እንደገና ይሞክሩ።',
   'refuse.computer.notYours': 'ኮምፒውተር ማገናኘት ወይም ማለያየት የሚችለው የመለያው ባለቤት ብቻ ነው።',
+  'refuse.begunForm.noSuchForm': 'ይህ SeeBuyGet የሚያስቀምጠው ቅጽ አይደለም።',
+  'refuse.begunForm.tooLong': 'ይህ ለማስቀመጥ በጣም ብዙ ነው። እስኪልኩት ድረስ በስክሪንዎ ላይ ይቆያል።',
   'refuse.tv.keyGone': 'ይህ ማያ ተወግዷል። ሰሌዳውን እዚህ እንደገና ለማሳየት ከBusiness መተግበሪያው እንደገና ያገናኙት።',
   'refuse.businessScreen.sayItsName': 'ይህ የትኛው ማያ እንደሆነ ይናገሩ — ለምሳሌ “የመጫኛ በር”።',
   'refuse.businessScreen.full': 'ይህ ድርጅት {most} ማያዎች ተገናኝተውለታል፤ ከዚህ በላይ አይቻልም። መጀመሪያ አንዱን ያስወግዱ።',

@@ -2,7 +2,8 @@ import { AuthImage, Button, Card, ErrorNote, Listing, Note, PhotoField, Pill, Re
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import type { DuplicateField } from '../../../shared/duplicate';
-import { cardsFirst, cardsToRead, driverAction, driverMissing, isHeavySelection, leftAboardPatternLine, licenceSource, recordHeldLine, onBreakUntil, paperDay, paperLine, paperLineClass, papersToShow, readingDiffers, shortDid, statusTone, toggleClass } from '../logic';
+import { KeptNote } from '../../../shared/ui/KeptNote';
+import { EMPTY_DRIVER, cardsFirst, cardsToRead, driverAction, driverMissing, isHeavySelection, leftAboardPatternLine, licenceSource, recordHeldLine, onBreakUntil, paperDay, paperLine, paperLineClass, papersToShow, readingDiffers, shortDid, statusTone, toggleClass } from '../logic';
 import { renewalBlocker } from '../../../shared/papers';
 import { VEHICLE_CLASSES, type DriverRow } from '../types';
 import type { FleetActions, FleetOfferRow, FleetState, RemovalReason } from '../useFleetApp';
@@ -21,6 +22,8 @@ import { recordRowId, useBringIntoSight, useSoughtRecord } from '../../../shared
 export interface DriversScreenProps {
   state: FleetState;
   actions: FleetActions;
+  /** 2026-12-26 — what was filled in before is back on the form: said, with the way to start again. */
+  back?: boolean;
 }
 
 /**
@@ -35,7 +38,7 @@ const DUP_TITLE: Partial<Record<DuplicateField, MessageKey>> = {
   licence: 'fleet.drivers.dupTitle.licence',
 };
 
-export function DriversScreen({ state, actions }: DriversScreenProps) {
+export function DriversScreen({ state, actions, back = false }: DriversScreenProps) {
   const t = useT();
   // 2026-12-15 — whose criminal record the law of the fleet's country asks (E5): read before the record tick is drawn.
   useFiscalAsked();
@@ -123,6 +126,7 @@ export function DriversScreen({ state, actions }: DriversScreenProps) {
 
       <Card title={t('fleet.drivers.onboardTitle')}>
         <p class="card__note">{t('fleet.drivers.onboardNote')}</p>
+        <KeptNote back={back} onAgain={() => actions.setDForm({ ...EMPTY_DRIVER })} />
         <div class="grid2">
           <div class="field">
             <label class="field__label" for="d-display">

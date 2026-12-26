@@ -86,8 +86,18 @@ export function useAirExportForm({ business, client, countries }: { business: Bu
   const setFlight = (i: number, patch: Partial<ExportFlight>) => setFlights(flights.map((f, j) => (j === i ? { ...f, ...patch } : f)));
   const api = client?.api as never;
 
+  const typed = { form, flights, animals, sites };
+  const blank: typeof typed = { form: BLANK_AIR, flights: [blankFlight()], animals: EMPTY_ANIMALS, sites: { loading: '', terminal: '' } };
   return {
-    touched: JSON.stringify([form, flights, animals, sites]) !== JSON.stringify([BLANK_AIR, [blankFlight()], EMPTY_ANIMALS, { loading: '', terminal: '' }]),
+    touched: JSON.stringify(typed) !== JSON.stringify(blank),
+    typed,
+    blank,
+    put: (was: typeof typed) => {
+      setForm(was.form);
+      setFlights(was.flights);
+      setAnimals(was.animals);
+      setSites(was.sites);
+    },
     reset: () => {
       setForm({ ...BLANK_AIR });
       setFlights([blankFlight()]);

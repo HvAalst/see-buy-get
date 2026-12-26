@@ -1,5 +1,7 @@
 import { ctag } from '../../../shared/ui/ctag';
 import { usePageCamera } from '../../../shared/ui/usePageCamera';
+import { useKeptForm, type FormStore } from '../../../shared/keptForm';
+import { KeptNote } from '../../../shared/ui/KeptNote';
 import { AskToOpen } from '../../../shared/opening/AskToOpen';
 import { businessConfig } from '../api';
 import { countryNameIn } from '../../../shared/documents/documents';
@@ -296,6 +298,7 @@ export function ParcelsScreen({ business, client, onGo }: { business: BusinessVi
         ) : api ? (
           <SendForm
             api={api}
+            begun={client?.begun ?? null}
             shops={shops}
             toShops={toShops}
             country={business.country}
@@ -747,10 +750,13 @@ function Book({ api, currency }: { api: ReturnType<typeof parcelsApi>; currency:
 
 /* -------------------------------------------------------------------- send -- */
 
-function SendForm({ api, shops, toShops, country, places, collection, balance, onSent, onCancel }: { api: ReturnType<typeof parcelsApi>; shops: NetworkShop[]; toShops: NetworkShop[]; country: string; places: Array<{ siteId: string; name: string }>; collection?: ParcelCollection; balance: number; onSent: (sent: { parcel: BusinessParcelDetail; paid: boolean }) => void; onCancel: () => void }) {
+export function SendForm({ api, begun, shops, toShops, country, places, collection, balance, onSent, onCancel }: { api: ReturnType<typeof parcelsApi>; /** 2026-12-26 — where it is kept while it is not sent (begunForms.ts). */ begun: FormStore | null; shops: NetworkShop[]; toShops: NetworkShop[]; country: string; places: Array<{ siteId: string; name: string }>; collection?: ParcelCollection; balance: number; onSent: (sent: { parcel: BusinessParcelDetail; paid: boolean }) => void; onCancel: () => void }) {
   const t = useT();
   // Collected from its own place, where it set one: offered first, as the way it usually sends.
-  const [form, setForm] = useState<ParcelForm>({ ...EMPTY_PARCEL, ...(collection ? { originDid: OWN_PLACE } : {}) });
+  const blank: ParcelForm = { ...EMPTY_PARCEL, ...(collection ? { originDid: OWN_PLACE } : {}) };
+  const [form, setForm] = useState<ParcelForm>(blank);
+  // Its word on what is inside is given again: a tick is a statement of the moment.
+  const kept = useKeptForm({ store: begun, kind: 'parcel', form, blank, put: setForm, leave: ['noGoodsWithOwnRules'] });
   const [quote, setQuote] = useState<{ flexible: number; currency: string; withinUnion?: { fromCountry: string; toCountry: string }; door?: { via: string; suggestedMax: number }; priceList?: { from: string; to: string; band: string } } | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -810,12 +816,14 @@ function SendForm({ api, shops, toShops, country, places, collection, balance, o
     const r = await api.send(body);
     setBusy(false);
     if (r.error) return setError(words(r.error));
+    kept.done();
     if (r.data) onSent(r.data);
   };
 
   const price = quote ? quote.flexible : null;
   return (
     <>
+      <KeptNote back={kept.back} onAgain={() => setForm(blank)} />
       <div class="biz-two">
         <ConsolePick label={t('business.parcels.f.from')} value={form.originDid} placeholder={t('business.parcels.f.pickShop')} options={fromOptions} onChange={(originDid) => set({ originDid })} />
         <ConsolePick label={t('business.parcels.f.to')} value={form.destDid} placeholder={t('business.parcels.f.pickShop')} options={toOptions} onChange={(destDid) => set({ destDid, most: '' })} />
@@ -902,7 +910,7 @@ function SendForm({ api, shops, toShops, country, places, collection, balance, o
         <button type="button" class="cbtn cbtn--primary" disabled={busy || gaps.length > 0 || price == null || (Boolean(quote?.withinUnion) && !form.noGoodsWithOwnRules)} onClick={() => void send()}>
           {price != null ? t('business.parcels.sendFor', { price: money(price, quote!.currency) }) : t('business.parcels.send')}
         </button>
-        <button type="button" class="cbtn cbtn--ghost" onClick={onCancel}>
+        <button type="button" class="cbtn cbtn--ghost" onClick={() => { kept.done(); onCancel(); }}>
           {t('business.parcels.cancel')}
         </button>
       </div>

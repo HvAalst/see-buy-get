@@ -2639,6 +2639,8 @@ export const en = {
   'common.recordDeclaration.tick': 'I have no criminal record, and SeeBuyGet may ask to see it.',
   'common.recordDeclaration.send': 'Send my declaration',
   'common.recordDeclaration.thanks': 'Thank you: your declaration is kept with your papers.',
+  'common.kept.title': 'What you filled in is still here',
+  'common.kept.again': 'Start again',
 };
 
 /** Every key there is — each app's own, and the console's, which only the apps that show them load at run time. */

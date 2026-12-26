@@ -4615,6 +4615,105 @@
         ]
       }
     },
+    "/v1/sbg/business/me/begun/{kind}": {
+      "get": {
+        "operationId": "BegunForm.read",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BegunFormAnswer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What they had typed, or nothing.",
+        "tags": [
+          "BegunForm"
+        ]
+      },
+      "put": {
+        "operationId": "BegunForm.keep",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BegunFormDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BegunFormSaved"
+                }
+              }
+            }
+          }
+        },
+        "summary": "As it stands now, in place of what was kept.",
+        "tags": [
+          "BegunForm"
+        ]
+      },
+      "delete": {
+        "operationId": "BegunForm.drop",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BegunFormSaved"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sent, or started again.",
+        "tags": [
+          "BegunForm"
+        ]
+      }
+    },
     "/v1/sbg/join/steps": {
       "post": {
         "operationId": "JoinSteps.step",
@@ -64224,6 +64323,54 @@
         },
         "required": [
           "state"
+        ]
+      },
+      "BegunFormView": {
+        "type": "object",
+        "properties": {
+          "form": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "savedAt": {
+            "type": "string",
+            "description": "When it was last changed."
+          }
+        },
+        "required": [
+          "form",
+          "savedAt"
+        ]
+      },
+      "BegunFormAnswer": {
+        "type": "object",
+        "properties": {
+          "begun": {
+            "$ref": "#/components/schemas/BegunFormView"
+          }
+        }
+      },
+      "BegunFormDto": {
+        "type": "object",
+        "properties": {
+          "form": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "form"
+        ]
+      },
+      "BegunFormSaved": {
+        "type": "object",
+        "properties": {
+          "kept": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kept"
         ]
       },
       "JoinStepDto": {

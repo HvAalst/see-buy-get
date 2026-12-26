@@ -16,6 +16,7 @@ afterEach(async () => {
   await app?.stop();
   app = null;
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 const AMOS = driverRow().did;

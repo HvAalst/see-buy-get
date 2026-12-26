@@ -2398,4 +2398,6 @@ export const words: Record<string, string> = {
   "common.recordDeclaration.tick": "ليس لدي سجل جنائي، ويجوز لـSeeBuyGet أن تطلب الاطلاع عليه.",
   "common.recordDeclaration.send": "إرسال إقراري",
   "common.recordDeclaration.thanks": "شكرًا: إقرارك محفوظ مع أوراقك.",
+  "common.kept.title": "ما ملأته ما زال هنا",
+  "common.kept.again": "البدء من جديد",
 };

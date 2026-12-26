@@ -1,4 +1,5 @@
 import { energyWord } from '../../shared/vehicleEnergy';
+import { forgetForms, formsHere, useKeptForm } from '../../shared/keptForm';
 import { triggerDownload } from '../../shared/download';
 import { equipmentToSend, equipmentWords } from '../../shared/equipment';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -598,7 +599,8 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
     return !r.error;
   }, []);
 
-  const signOut = useCallback(() => {
+  /** The sign-in is over here: ended by somebody, or run out. What they had begun stays for them until they are back (shared/keptForm.ts). */
+  const leave = useCallback(() => {
     client?.client.session.clear();
     purgeFleetTokens(null);
     clearManager();
@@ -606,8 +608,13 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
     setState(() => ({ ...INITIAL, phase: 'signin' }));
   }, [client]);
   useEffect(() => {
-    signOutRef.current = signOut;
-  }, [signOut]);
+    signOutRef.current = leave;
+  }, [leave]);
+  /** Their own sign-out: nothing they began stays on this phone. */
+  const signOut = useCallback(() => {
+    forgetForms('fleet');
+    leave();
+  }, [leave]);
 
   /* ------------------------------------------------- FP1: the earnings register */
 
@@ -822,6 +829,13 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
   const setCForm = useCallback((p: Partial<FleetState['cForm']>) => {
     setState((s) => ({ ...s, cForm: { ...s.cForm, ...p } }));
   }, []);
+
+  // 2026-12-26 — A DRIVER, A VEHICLE OR A RUN HALF FILLED IN IS NOT LOST when the phone closes the app: kept on it for a day. An ID number and
+  // a licence's number are not kept, nor the word that a criminal record was seen: those are asked again.
+  const forms = useMemo(() => formsHere('fleet', managerDid ?? undefined), [managerDid]);
+  const driverForm = useKeptForm({ store: forms, kind: 'driver', form: state.dForm, blank: EMPTY_DRIVER, put: setDForm, leave: ['nationalId', 'licenceNumber', 'criminalRecordClear'] });
+  const vehicleForm = useKeptForm({ store: forms, kind: 'vehicle', form: state.vForm, blank: EMPTY_VEHICLE, put: setVForm });
+  const runForm = useKeptForm({ store: forms, kind: 'run', form: state.rForm, blank: EMPTY_RUN, put: (rForm) => setState((s) => ({ ...s, rForm })) });
 
   /* ------------------------------------------------------------ mutations */
 
@@ -1666,6 +1680,8 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
 
   return {
     state,
+    /** Which half-filled forms are back on their screens. */
+    formsBack: { driver: driverForm.back, vehicle: vehicleForm.back, run: runForm.back },
     // The raw client, for the shared account menu — the account is the PERSON, so the surface behind it
     // is the same one every other app talks to and this app holds no opinion about it.
     sbg: client?.client.sbg ?? null,

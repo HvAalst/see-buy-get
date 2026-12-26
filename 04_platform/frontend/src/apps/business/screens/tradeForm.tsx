@@ -30,6 +30,10 @@ export interface TradeForm {
   touched: boolean;
   send: (basics: TradeBasics) => Promise<{ id?: string; error?: SbgError | null }>;
   reset: () => void;
+  /** 2026-12-26 — what was typed, what it starts as, and putting it back: kept while it is not sent (shared/keptForm.ts). */
+  typed: unknown;
+  blank: unknown;
+  put: (typed: never) => void;
 }
 
 /** The names whose check does not hold, in the order they are asked. */

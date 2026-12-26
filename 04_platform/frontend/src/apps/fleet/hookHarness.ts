@@ -36,6 +36,9 @@ export async function runFleetApp(server: ReturnType<typeof standInServer>, did 
     get actions() {
       return run.current.actions;
     },
+    get formsBack() {
+      return run.current.formsBack;
+    },
     /** Do something as the fleet office does, and let what it set going land. */
     act: (fn: (actions: ReturnType<typeof useFleetApp>['actions']) => unknown) => run.act((now) => fn(now.actions)),
     stop: () => run.stop(),

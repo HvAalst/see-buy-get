@@ -37,7 +37,7 @@ const LAUNCH = screensOf<Screen>({ send: true, track: true, parcels: true, messa
  */
 export function App() {
   const t = useT();
-  const { state, actions, notifications, sbg } = useSendApp();
+  const { state, actions, parcelBack, notifications, sbg } = useSendApp();
   // The person's own account — the recovery email and phone number behind Settings. Loaded once signed in.
   const account = useAccount(sbg, Boolean(state.identity));
   const sw = useRegisterSW();
@@ -107,7 +107,7 @@ export function App() {
         {/* 2026-11-16 — right after a sign-in that took a code: the fingerprint, offered once (the plan's D5). */}
         {state.identity ? <PasskeyOffer api={account.passkey} /> : null}
         <NavScreen nav={nav}>
-          <Router state={state} actions={actions} account={account} sbg={sbg} guideAsked={guideAsked} onGuideShown={() => setGuideAsked(0)} computerCode={computer.code} onComputerDone={computer.done} onChatRead={chats.again} />
+          <Router state={state} actions={actions} parcelBack={parcelBack} account={account} sbg={sbg} guideAsked={guideAsked} onGuideShown={() => setGuideAsked(0)} computerCode={computer.code} onComputerDone={computer.done} onChatRead={chats.again} />
         </NavScreen>
       </main>
 
@@ -119,7 +119,7 @@ export function App() {
 }
 
 /** The authenticated tabs gate on sign-in; a stored session restores silently (the van, for a moment). */
-function Router({ state, actions, account, sbg, guideAsked = 0, onGuideShown, computerCode, onComputerDone, onChatRead }: { state: SendState; actions: SendActions; account: AccountApi; sbg: SbgClient | null; guideAsked?: number; onGuideShown?: () => void; computerCode?: string | null; onComputerDone?: () => void; onChatRead?: () => void }) {
+function Router({ state, actions, parcelBack = false, account, sbg, guideAsked = 0, onGuideShown, computerCode, onComputerDone, onChatRead }: { state: SendState; actions: SendActions; parcelBack?: boolean; account: AccountApi; sbg: SbgClient | null; guideAsked?: number; onGuideShown?: () => void; computerCode?: string | null; onComputerDone?: () => void; onChatRead?: () => void }) {
   if (state.screen === 'track') return <TrackScreen state={state} actions={actions} />;
   if (state.screen === 'parcels' || state.screen === 'messages' || state.screen === 'account' || state.screen === 'load') {
     if (state.restoring) return <Boot />;
@@ -129,7 +129,7 @@ function Router({ state, actions, account, sbg, guideAsked = 0, onGuideShown, co
     if (state.screen === 'messages') return <MessagesScreen actions={actions} onRead={onChatRead} />;
     return state.screen === 'parcels' ? <MyParcelsScreen state={state} actions={actions} client={sbg} /> : <AccountScreen state={state} actions={actions} account={account} guideAsked={guideAsked} onGuideShown={onGuideShown} computerCode={computerCode} onComputerDone={onComputerDone} />;
   }
-  return <SendScreen state={state} actions={actions} />;
+  return <SendScreen state={state} actions={actions} parcelBack={parcelBack} />;
 }
 
 function Boot() {

@@ -3,6 +3,8 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { publicRequest } from '../../../lib/sbg';
 import { downloadZpl } from '../../../shared/download';
+import { useKeptForm } from '../../../shared/keptForm';
+import { KeptNote } from '../../../shared/ui/KeptNote';
 import { pageGot, PaperSheet, usePaper, refusalSentence } from '../../../shared/ui';
 import { CountrySelect, useCountryAtlas } from '../../tower/screens/CountrySelect';
 import { CurrencySelect } from '../../tower/screens/CurrencySelect';
@@ -278,10 +280,13 @@ export function ManifestPanel({ client, freightId, act, print }: { client: Busin
 }
 
 /** Write and sign the load's commercial invoice — or a new one in place of the last, starting from what it said. */
-function InvoiceEditor({ client, row, view, origin, onCancel, onSigned }: { client: BusinessClient | null; row: PostedLoad; view: CommercialInvoiceView; origin: string; onCancel: () => void; onSigned: () => void | Promise<void> }) {
+export function InvoiceEditor({ client, row, view, origin, onCancel, onSigned }: { client: BusinessClient | null; row: PostedLoad; view: CommercialInvoiceView; origin: string; onCancel: () => void; onSigned: () => void | Promise<void> }) {
   const t = useT();
   const countries = useCountryAtlas(atlasApi);
-  const [form, setForm] = useState<InvoiceForm>(() => invoiceForm(new Date().toISOString().slice(0, 10), view.current, origin));
+  const [blank] = useState<InvoiceForm>(() => invoiceForm(new Date().toISOString().slice(0, 10), view.current, origin));
+  const [form, setForm] = useState<InvoiceForm>(blank);
+  // 2026-12-26 — kept while it is not signed (begunForms.ts): of this load, and of no other. The word that it is true is given when it is signed.
+  const kept = useKeptForm({ store: client?.begun ?? null, kind: `invoice:${row.freightId}`, form, blank, put: setForm, leave: ['declare'] });
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -300,12 +305,14 @@ function InvoiceEditor({ client, row, view, origin, onCancel, onSigned }: { clie
     const r = await client.writeInvoice(row.freightId, invoiceBody(form));
     setBusy(false);
     if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
+    kept.done();
     await onSigned();
   };
 
   return (
     <form class="biz-invoice" onSubmit={(e) => void sign(e)}>
       <p class="cons__lede"><Abbreviated text={t('business.invoice.lede')} /></p>
+      <KeptNote back={kept.back} onAgain={() => setForm(blank)} />
       <div class="biz-two">
         <label class="cfield">
           <span class="cfield__label">{t('business.invoice.number')}</span>
@@ -420,7 +427,7 @@ function InvoiceEditor({ client, row, view, origin, onCancel, onSigned }: { clie
       {gap('declare')}
       {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
       <div class="twr-panelend">
-        <button type="button" class="cbtn cbtn--ghost" disabled={busy} onClick={onCancel}>
+        <button type="button" class="cbtn cbtn--ghost" disabled={busy} onClick={() => { kept.done(); onCancel(); }}>
           {t('business.invoice.cancel')}
         </button>
         <button type="submit" class="cbtn cbtn--primary" disabled={busy}>

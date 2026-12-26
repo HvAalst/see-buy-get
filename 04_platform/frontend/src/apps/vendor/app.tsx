@@ -68,7 +68,7 @@ export function App() {
     home: 'orders',
     tabs: TABS,
     ready: state.phase === 'ready',
-    go: (to) => (to === 'mint' ? actions.startMint() : actions.go(to)),
+    go: (to) => (to === 'mint' ? actions.resumeMint() : actions.go(to)),
     launch: LAUNCH,
   });
 
@@ -177,7 +177,7 @@ export function App() {
         </NavScreen>
       </main>
 
-      <BottomNav<Screen> items={tabs} active={state.screen} onSelect={(key) => (key === 'mint' ? actions.startMint() : actions.go(key))} labels={false} />
+      <BottomNav<Screen> items={tabs} active={state.screen} onSelect={(key) => (key === 'mint' ? actions.resumeMint() : actions.go(key))} labels={false} />
 
       <Toasts state={state} actions={actions} />
       {/* What they agreed to, asked again when a version since asks it, or first when somebody else signed them up (2026-10-25). */}

@@ -1,3 +1,4 @@
+import { forgetForms, formsHere, useKeptForm } from '../../shared/keptForm';
 import type { CodeWay } from '../../shared/account/CodeWays';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isMintSourced, isSignInRequired, narrow, sbgConfirmDevice, sbgDevicePhone, type SbgError } from '../../lib/sbg';
@@ -272,6 +273,8 @@ export interface VendorState {
   /** DT — the twin's planned journey (hop labels + when it should be ready), fetched after mint for the label step. */
   mintedJourney: { hops: string[]; pickupReadyAt?: string; mdpRouted: boolean } | null;
   mintStep: MintStep;
+  /** 2026-12-26 — what was filled in of this order before is back (shared/keptForm.ts): said on its first step, with "Start again". */
+  mintBack: boolean;
   form: MintForm;
   error: SbgError | null;
   toasts: Toast[];
@@ -331,6 +334,7 @@ const INITIAL: VendorState = {
   minted: null,
   mintedJourney: null,
   mintStep: 'source',
+  mintBack: false,
   form: { ...EMPTY_MINT },
   error: null,
   toasts: [],
@@ -814,7 +818,8 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
     return r.error ?? null;
   }, []);
 
-  const signOut = useCallback(() => {
+  /** The sign-in is over here: ended by somebody, or run out. What they had begun stays for them until they are back (shared/keptForm.ts). */
+  const leave = useCallback(() => {
     client?.client.session.clear();
     purgeVendorTokens(null);
     clearCreds();
@@ -823,8 +828,13 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
     setState(() => ({ ...INITIAL, phase: 'signin' }));
   }, [client]);
   useEffect(() => {
-    signOutRef.current = signOut;
-  }, [signOut]);
+    signOutRef.current = leave;
+  }, [leave]);
+  /** Their own sign-out: nothing they began stays on this phone. */
+  const signOut = useCallback(() => {
+    forgetForms('vendor');
+    leave();
+  }, [leave]);
 
   /* ----------------------------------------------------------- navigation */
 
@@ -1007,26 +1017,53 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
     loadPointsRef.current = loadPoints;
   }, [loadPoints]);
 
+  // 2026-12-26 — AN ORDER HALF FILLED IN IS NOT LOST, when the phone closes the app or somebody looks at another screen: its measures, its
+  // photo and the buyer are kept on this phone for a day. What the shop's checkout filled in by itself is not kept until something is added.
+  const orders = useMemo(() => formsHere('vendor', creds?.vendorId), [creds?.vendorId]);
+  const begunFor = state.form.checkoutId ? state.checkouts.find((c) => c.id === state.form.checkoutId) : undefined;
+  const order = useKeptForm({
+    store: orders,
+    kind: 'order',
+    form: state.form,
+    blank: begunFor ? fromHandoff({ ...EMPTY_MINT }, begunFor) : EMPTY_MINT,
+    put: (form) => setState((s) => ({ ...s, form })),
+    live: !state.minted,
+    leave: ['noGoodsWithOwnRules'],
+  });
+  const orderSent = order.done;
+
   const startMint = useCallback(
-    (checkout?: CheckoutRow) => {
-      setState((s) => ({
-        ...s,
-        screen: 'mint',
-        minted: null,
-        mintedJourney: null,
-        quote: null,
-        quoteState: 'idle',
-        originOptions: null,
-        hubOptions: null,
-        originState: 'idle',
-        form: checkout ? fromHandoff({ ...EMPTY_MINT }, checkout) : { ...EMPTY_MINT },
-        mintStep: 'parcel',
-        error: null,
-      }));
+    (checkout?: CheckoutRow, again = false) => {
+      setState((s) => {
+        const blank = checkout ? fromHandoff({ ...EMPTY_MINT }, checkout) : { ...EMPTY_MINT };
+        // The same order, begun and not sent: what was filled in stays.
+        const kept = !again && !s.minted && s.form.checkoutId === blank.checkoutId && JSON.stringify(s.form) !== JSON.stringify(blank);
+        return {
+          ...s,
+          mintBack: kept,
+          screen: 'mint',
+          minted: null,
+          mintedJourney: null,
+          quote: null,
+          quoteState: 'idle',
+          originOptions: null,
+          hubOptions: null,
+          originState: 'idle',
+          form: kept ? s.form : blank,
+          mintStep: 'parcel',
+          error: null,
+        };
+      });
       if (stateRef.current.pointsState !== 'ready') void loadPoints();
     },
     [loadPoints],
   );
+
+  /** The ship tab: the order begun and not sent, whichever it was, while its checkout still waits — else a new one. */
+  const resumeMint = useCallback(() => {
+    const { form, minted, checkouts } = stateRef.current;
+    startMint(form.checkoutId && !minted ? checkouts.find((c) => c.id === form.checkoutId) : undefined);
+  }, [startMint]);
 
   const setForm = useCallback((p: Partial<MintForm>) => {
     setState((s) => ({ ...s, form: { ...s.form, ...p } }));
@@ -1301,12 +1338,14 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
         const gaps = diverted.freight?.equipmentGaps ?? [];
         const sites = gaps.map((g) => (g === 'origin' ? t('vendor.toast.sitePickup') : t('vendor.toast.siteDestination'))).join(' and ');
         const gapNote = gaps.length ? ' ' + t('vendor.toast.freightGap', { sites }) : '';
-        setState((s) => ({ ...s, minted: null, mintStep: 'source' }));
+        orderSent();
+        setState((s) => ({ ...s, minted: null, mintStep: 'source', form: { ...EMPTY_MINT } }));
         pushToast({ tone: 'info', icon: 'truck', title: t('vendor.toast.freightTitle'), detail: t('vendor.toast.freightDetail', { cls: diverted.cargoClass ?? '' }) + gapNote });
         await refresh();
         return;
       }
       const minted = narrow<MintView>(r.data);
+      orderSent();
       setState((s) => ({ ...s, minted, mintedJourney: null, mintStep: 'label' }));
       pushToast(
         minted.paid
@@ -1324,7 +1363,7 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
       }
       await refresh();
     });
-  }, [client, creds, run, fail, pushToast, refresh]);
+  }, [client, creds, run, fail, pushToast, refresh, orderSent]);
 
   /** Unpaid mint → top up → settle the parcel → the label releases. */
   /**
@@ -2006,6 +2045,7 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
       signOut,
       go,
       startMint,
+      resumeMint,
       setForm,
       printPapers,
       monthlyInvoices,

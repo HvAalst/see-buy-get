@@ -13,6 +13,7 @@ import { FreightBooking } from './FreightBooking';
 import type { AbroadRoute, NetworkPoint, TakeInTerms } from '../types';
 import type { AgentActions, AgentState, TakenInPlace } from '../useAgentApp';
 import { PhotoField } from './PhotoField';
+import { KeptNote } from '../../../shared/ui/KeptNote';
 import { TakenInLabel } from './TakenInLabel';
 import { RefuseAtCounterSheet } from './RefuseAtCounterSheet';
 import { PhonePayCard } from './PhonePayCard';
@@ -21,6 +22,8 @@ import { BuyerReturnCounter } from './BuyerReturnCounter';
 export interface AcceptScreenProps {
   state: AgentState;
   actions: AgentActions;
+  /** 2026-12-26 — what was filled in before is back: said, with the way to start again. */
+  back?: boolean;
 }
 
 /** F2 — a human day/time for the freight receipt (the booking confirmation, not a data surface). */
@@ -51,7 +54,7 @@ function bodyLabel(value: string, t: Translate): string {
  * a prepaid store order — shows a confirm card with everything pre-filled; a fresh sticker
  * falls through to the walk-up form (size, destination, phones, photo) exactly as before.
  */
-export function AcceptScreen({ state, actions }: AcceptScreenProps) {
+export function AcceptScreen({ state, actions, back = false }: AcceptScreenProps) {
   const t = useT();
   const f = state.accept;
   // A dedicated (P4+) walk-up no longer dead-ends (F2): it switches the tail to the "book as freight" flow.
@@ -116,6 +119,7 @@ export function AcceptScreen({ state, actions }: AcceptScreenProps) {
         </>
       ) : null}
       <Explainer who={state.agent?.did} id="agent.accept.how" text={t('agent.accept.lede')} />
+      <KeptNote back={back} onAgain={actions.clearAccept} />
 
       {state.error ? <ErrorNote error={state.error} /> : null}
 

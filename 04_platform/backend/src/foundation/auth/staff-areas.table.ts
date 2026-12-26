@@ -664,6 +664,10 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'PUT sbg/hub/wall-screens/reload-hour': 'none',
   // 2026-12-25 — what one wall screen says the moment it happens: the hub's own ticks.
   'PUT sbg/hub/wall-screens/:screenId/through': 'none',
+  // 2026-12-26 — a form somebody of a business began and did not send yet: theirs alone, not a colleague's and not ours.
+  'GET sbg/business/me/begun/:kind': 'none',
+  'PUT sbg/business/me/begun/:kind': 'none',
+  'DELETE sbg/business/me/begun/:kind': 'none',
   // 2026-12-26 — a computer connected from the phone: whoever's sign-in it is, and nobody of ours for them.
   'POST sbg/computers/ask': 'none',
   'POST sbg/computers/collect': 'none',

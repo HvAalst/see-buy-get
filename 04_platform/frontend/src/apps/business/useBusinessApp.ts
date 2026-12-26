@@ -33,6 +33,7 @@ import {
 } from './api';
 import { openOnArrival, sectionsFor, type Section } from './logic';
 import { dropLoadDrafts } from './postLoad';
+import { forgetForms } from '../../shared/keptForm';
 import { leaveDevice } from '../../shared/push';
 
 /**
@@ -358,6 +359,7 @@ export function useBusinessApp(): { state: BusinessState; actions: BusinessActio
       signedOutHere();
       // 2026-11-03 — a load half posted names its goods, its receiver and a phone number: not left for whoever signs in next.
       dropLoadDrafts();
+      forgetForms('business');
       person.current = createPersonClient();
       biz.current = createBusinessClient();
       setBusinessOpen(false);

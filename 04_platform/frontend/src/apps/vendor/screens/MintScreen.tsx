@@ -13,6 +13,7 @@ import { HUB_ORIGIN, hoursLine, receivingHours, receivingWords, type HubOptionVi
 import type { VendorActions, VendorState } from '../useVendorApp';
 import { SizePriceNote } from '../../../shared/SizePriceNote';
 import { labelGot, PaperSheet, usePaper } from '../../../shared/ui/PaperSheet';
+import { KeptNote } from '../../../shared/ui/KeptNote';
 
 export interface MintScreenProps {
   state: VendorState;
@@ -124,6 +125,7 @@ function ParcelStep({ state, actions }: MintScreenProps) {
       <StepDots at={1} />
       <h1 class="scr__title">{t('vendor.mint.parcelTitle')}</h1>
       <p class="scr__lede">{t('vendor.mint.parcelLede')}</p>
+      <KeptNote back={state.mintBack} onAgain={() => actions.startMint(state.checkouts.find((c) => c.id === f.checkoutId), true)} />
 
       {state.error ? <ErrorNote error={state.error} /> : null}
 

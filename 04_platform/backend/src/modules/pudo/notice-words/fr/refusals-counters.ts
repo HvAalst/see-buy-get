@@ -360,6 +360,8 @@ export const FR_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.computer.otherApp': 'Cet ordinateur affiche une autre application. Ouvrez cette application sur votre téléphone et connectez l’ordinateur depuis là.',
   'refuse.computer.phoneNotKnown': 'Votre connexion n’est pas encore confirmée sur ce téléphone, il ne peut donc pas connecter d’ordinateur. Déconnectez-vous, reconnectez-vous avec le code que nous vous envoyons, puis réessayez.',
   'refuse.computer.notYours': 'Seule la personne à qui appartient le compte peut connecter ou déconnecter un ordinateur.',
+  'refuse.begunForm.noSuchForm': 'Ce n’est pas un formulaire que SeeBuyGet conserve.',
+  'refuse.begunForm.tooLong': 'C’est trop long à conserver. Tout reste à votre écran jusqu’à l’envoi.',
   'refuse.tv.keyGone': 'Cet écran a été retiré. Pour y afficher de nouveau le tableau, reconnectez-le depuis l’application Business.',
   'refuse.businessScreen.sayItsName': 'Indiquez de quel écran il s’agit — par exemple “Quai de chargement”.',
   'refuse.businessScreen.full': 'Cette entreprise a {most} écrans connectés, le maximum possible. Retirez-en un d’abord.',

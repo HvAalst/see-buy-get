@@ -1,5 +1,7 @@
 import type { TelemetryView } from './screens/TelemetryStrip';
 import { offerPasskeyAfterCode } from '../../shared/account/PasskeyOffer';
+import { forgetForms } from '../../shared/keptForm';
+import { gateDone } from './gateForms';
 import type { KeptWhere } from './screens/EndShiftSheet';
 import { rememberWay, type CodeWay } from '../../shared/account/CodeWays';
 import { energyWord } from '../../shared/vehicleEnergy';
@@ -926,6 +928,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
     purgeDriverTokens(null);
     clearDid();
     setDid(null);
+    forgetForms('driver');
     setState(() => ({ ...INITIAL, phase: 'signin' }));
   }, [client, did]);
 
@@ -2700,6 +2703,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
           return fail(r.error);
         }
         buzz();
+        gateDone(did, 'pickup', ref);
         pushToast({ tone: 'ok', icon: 'truck', title: t('driver.toast.freightPickedUp'), detail: t('driver.toast.freightPickedUpDetail') });
         await refresh();
       });
@@ -2720,6 +2724,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
           return fail(r.error);
         }
         buzz();
+        gateDone(did, 'deliver', ref);
         // A part refused at the handover (2026-10-27): said as it is delivered — those packages stay with the driver.
         const refused = check.exceptions?.find((x) => x.kind === 'refused')?.count ?? 0;
         // 2026-11-15 — paid first by a person: the pay waits 24 hours for a problem to be reported (the hold).
@@ -2743,6 +2748,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
           if (!isOffline(r.error)) await refresh();
           return fail(r.error);
         }
+        gateDone(did, 'deliver', ref); // the next time at the door is a new one: another name, another photo
         pushToast({ tone: 'info', icon: 'truck', title: t('driver.toast.attemptRecorded'), detail: t('driver.toast.attemptRecordedDetail') });
         await refresh();
       });
@@ -2762,6 +2768,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
           if (!isOffline(r.error)) await refresh();
           return fail(r.error);
         }
+        gateDone(did, 'pickup', ref);
         pushToast({ tone: 'info', icon: 'truck', title: t('driver.toast.handedBack'), detail: t('driver.toast.handedBackDetail') });
         await refresh();
       });

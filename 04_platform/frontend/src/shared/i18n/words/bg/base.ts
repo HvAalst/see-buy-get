@@ -2398,4 +2398,6 @@ export const words: Record<string, string> = {
   "common.recordDeclaration.tick": "Нямам съдимост и SeeBuyGet може да поиска да я види.",
   "common.recordDeclaration.send": "Изпратете декларацията ми",
   "common.recordDeclaration.thanks": "Благодарим: декларацията ви се пази при документите ви.",
+  "common.kept.title": "Попълненото от вас още е тук",
+  "common.kept.again": "Започнете отначало",
 };

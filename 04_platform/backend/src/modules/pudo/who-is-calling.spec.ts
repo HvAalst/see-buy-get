@@ -18,6 +18,7 @@ import { HubContactController } from './hub-contact.controller';
 import { HubSpaceController } from './hub-space.controller';
 import { ShopStaffController } from './shop-staff.controller';
 import { WallScreenController } from './wall-screen.controller';
+import { BegunFormController } from './begun-form.controller';
 import { ComputerLinkController } from './computer-link.controller';
 import { TvController } from './tv.controller';
 import { BusinessScreenController } from './business-screen.controller';
@@ -39,7 +40,7 @@ import { RATE_LIMIT_KEY, RateLimitGuard } from '../../foundation/http/rate-limit
  * This reads the door itself — of every controller the product has — so that a role taken off one of these fails
  * here rather than in production.
  */
-const CONTROLLERS = [SbgController, QuoteController, DocumentLinkController, ConversationController, AccountController, MediaController, AccountMoveController, IdDisputeController, CarController, HubSpaceController, ShopStaffController, WallScreenController, TvController, ComputerLinkController, BusinessScreenController, ShopScreenController, HubContactController];
+const CONTROLLERS = [SbgController, BegunFormController, QuoteController, DocumentLinkController, ConversationController, AccountController, MediaController, AccountMoveController, IdDisputeController, CarController, HubSpaceController, ShopStaffController, WallScreenController, TvController, ComputerLinkController, BusinessScreenController, ShopScreenController, HubContactController];
 const VERB: Record<number, string> = { [RequestMethod.GET]: 'GET', [RequestMethod.POST]: 'POST', [RequestMethod.PATCH]: 'PATCH', [RequestMethod.PUT]: 'PUT', [RequestMethod.DELETE]: 'DELETE' };
 
 interface Door {
@@ -155,6 +156,11 @@ describe('who the door lets in', () => {
   });
   it.each(['POST sbg/computers/look', 'POST sbg/computers/connect', 'POST sbg/computers/disconnect'])('%s asks for a sign-in', (route) => {
     expect(door(route)).toMatchObject({ open: false });
+  });
+
+  /** 2026-12-26 — a form begun in a business and not sent yet: its person's; staff pass the role check and are refused by name inside (requireMember). */
+  it.each(['GET sbg/business/me/begun/:kind', 'PUT sbg/business/me/begun/:kind', 'DELETE sbg/business/me/begun/:kind'])('%s is for a business', (route) => {
+    expect(door(route)).toMatchObject({ open: false, roles: ['business'] });
   });
 
   /** 2026-12-24 — a shop's screens: its owner's; staff pass the role check and are refused by name inside (ownerShopOf), the shop's people at work by the guard. */

@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
 import { Button, Card, ErrorNote, Explainer, Listing, Note, Pill, ReadAloud, Sheet } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
-import { driverOnBreakUntil, EMPTY_OWN_LOAD, RUN_BASES, ownLines, ownLoadBlocker, runBlocker, runManifest, runMoney, runRemaining, runWaits, type OwnLoadForm, type RunBasis } from '../logic';
+import { KeptNote } from '../../../shared/ui/KeptNote';
+import { driverOnBreakUntil, EMPTY_OWN_LOAD, EMPTY_RUN, RUN_BASES, ownLines, ownLoadBlocker, runBlocker, runManifest, runMoney, runRemaining, runWaits, type OwnLoadForm, type RunBasis } from '../logic';
 import { settleWords } from '../../../shared/settle';
 import { coverWords } from '../../../shared/cover';
 import { GIVE_BACK_ORDER, giveBackLabel, type GiveBackReason } from '../../../shared/giveBack';
@@ -27,7 +28,7 @@ import { PinOnMap } from '../../../shared/ui/PinOnMap';
  * to publish it. Putting a departure on one is the weekly work, and burying this week's run under a form
  * for a route that has existed for a year gets the frequencies backwards.
  */
-export function RunsScreen({ state, actions }: { state: FleetState; actions: FleetActions }) {
+export function RunsScreen({ state, actions, back = false }: { state: FleetState; actions: FleetActions; back?: boolean }) {
   const t = useT();
   // Only a PUBLISHED line can carry a departure: one still proposed routes nothing, so space sold on it is
   // space that cannot be delivered. The server refuses it; this never offers it.
@@ -80,7 +81,7 @@ export function RunsScreen({ state, actions }: { state: FleetState; actions: Fle
           <p class="hint">{t(state.dashboard?.stopped ? 'fleet.runs.notTakingHint' : 'fleet.runs.noLines')}</p>
         </Card>
       ) : (
-        <NewRun state={state} actions={actions} lines={lines} />
+        <NewRun state={state} actions={actions} lines={lines} back={back} />
       )}
 
       <div class="scr__foot">
@@ -422,7 +423,7 @@ function Wait({
   );
 }
 
-function NewRun({ state, actions, lines }: { state: FleetState; actions: FleetActions; lines: FleetState['corridors'] }) {
+function NewRun({ state, actions, lines, back }: { state: FleetState; actions: FleetActions; lines: FleetState['corridors']; back: boolean }) {
   const t = useT();
   const f = state.rForm;
   // Only vehicles that can actually go out. One that is off the road is refused at the server anyway,
@@ -436,6 +437,7 @@ function NewRun({ state, actions, lines }: { state: FleetState; actions: FleetAc
 
   return (
     <Card title={t('fleet.runs.newTitle')}>
+      <KeptNote back={back} onAgain={() => actions.setRForm({ ...EMPTY_RUN })} />
       <div class="field">
         <label class="field__label" for="r-line">
           {t('fleet.runs.line')}

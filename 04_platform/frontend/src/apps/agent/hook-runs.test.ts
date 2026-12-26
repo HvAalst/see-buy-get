@@ -32,6 +32,7 @@ async function wait(ms: number) {
 afterEach(() => {
   vi.useRealTimers();
   localStorage.clear();
+  sessionStorage.clear(); // a take-in begun in one check is not found again in the next
 });
 
 /*

@@ -2398,4 +2398,6 @@ export const words: Record<string, string> = {
   "common.recordDeclaration.tick": "Sina rekodi ya uhalifu, na SeeBuyGet inaweza kuomba kuiona.",
   "common.recordDeclaration.send": "Tuma tamko langu",
   "common.recordDeclaration.thanks": "Asante: tamko lako linahifadhiwa pamoja na nyaraka zako.",
+  "common.kept.title": "Ulichojaza bado kipo hapa",
+  "common.kept.again": "Anza upya",
 };

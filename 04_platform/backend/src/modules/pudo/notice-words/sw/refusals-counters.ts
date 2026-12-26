@@ -361,6 +361,8 @@ export const SW_REFUSALS_COUNTERS: Record<keyof typeof EN_REFUSALS_COUNTERS, str
   'refuse.computer.otherApp': 'Kompyuta hii inaonyesha programu nyingine. Fungua programu hiyo kwenye simu yako na uunganishe kompyuta kutoka hapo.',
   'refuse.computer.phoneNotKnown': 'Kuingia kwako bado hakujathibitishwa kwenye simu hii, kwa hiyo haiwezi kuunganisha kompyuta. Ondoka, ingia tena kwa msimbo tunaokutumia, kisha ujaribu tena.',
   'refuse.computer.notYours': 'Ni mwenye akaunti pekee anayeweza kuunganisha au kutenganisha kompyuta.',
+  'refuse.begunForm.noSuchForm': 'Hiyo si fomu ambayo SeeBuyGet huhifadhi.',
+  'refuse.begunForm.tooLong': 'Hiyo ni mengi mno kuhifadhi. Itabaki kwenye skrini yako hadi utakapoituma.',
   'refuse.tv.keyGone': 'Skrini hii iliondolewa. Ili kuonyesha ubao hapa tena, iunganishe tena kutoka programu ya Business.',
   'refuse.businessScreen.sayItsName': 'Sema skrini hii ni ipi — kwa mfano “Gati la kupakia”.',
   'refuse.businessScreen.full': 'Biashara hii ina skrini {most} zilizounganishwa, idadi kubwa zaidi inayoruhusiwa. Ondoa moja kwanza.',

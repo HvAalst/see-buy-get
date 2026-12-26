@@ -17,6 +17,8 @@ import { inboundApi, type InboundApi } from './inbound';
 import { clearingApi, type ClearingApi, type Authorise, type FreightBorderRelease, type FreightClearingView, type FreightFeeBody } from './clearing';
 import { exportsApi, type ExportsApi } from './exports';
 import { screensApi, type ScreensApi } from './screens';
+import { begunForms } from './begunForms';
+import type { FormStore } from '../../shared/keptForm';
 import type { QuoteView } from '../../shared/quote';
 import type { AddressFormat, AddressParts } from '../../shared/account/address';
 import type { ArrivalView, CrossingView, PassageView } from '../../shared/passages';
@@ -441,6 +443,8 @@ export interface BusinessClient {
   clearing: ClearingApi;
   /** Exports to the port (2026-10-27): the booking's cut-off, the legs to the terminal, the weight, the papers, the file. */
   exports: ExportsApi;
+  /** 2026-12-26 — the long forms begun and not sent yet, kept by our server for whoever typed them (begunForms.ts). None in a practice round. */
+  begun: FormStore | null;
   client: SeededAppClient;
   postLoad(load: NewLoad): Promise<Result<PostedLoad & { settlement?: string }>>;
   freightQuote(freightId: string): Promise<Result<{ quote: QuoteView | null }>>;
@@ -548,6 +552,7 @@ export function createBusinessClient(): BusinessClient {
     screens: screensApi(client.sbg),
     clearing: clearingApi(client.sbg),
     exports: exportsApi(client.sbg),
+    begun: begunForms(client.sbg),
     client,
     postLoad: (load) => call((c) => c.POST('/v1/sbg/dispatch/freight' as never, { body: load } as never) as never),
     freightQuote: (freightId) => call((c) => c.GET(`/v1/sbg/dispatch/freight/${encodeURIComponent(freightId)}/quote` as never, {} as never) as never),

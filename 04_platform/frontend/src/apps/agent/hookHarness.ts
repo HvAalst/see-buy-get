@@ -33,6 +33,9 @@ export async function runShopApp(server: ReturnType<typeof standInServer>, did =
     get actions() {
       return run.current.actions;
     },
+    get takeInBack() {
+      return run.current.takeInBack;
+    },
     /** Do something as the shopkeeper does, and let what it set going land. */
     act: (fn: (actions: ReturnType<typeof useAgentApp>['actions']) => unknown) => run.act((now) => fn(now.actions)),
     stop: () => run.stop(),

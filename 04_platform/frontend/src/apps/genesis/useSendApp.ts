@@ -4,6 +4,7 @@ import { carriedEntry, takeCarryFromAddress } from '../../shared/account/carry';
 import { sendConfig } from './api';
 import { captureInvite } from '../../shared/invite';
 import { onLaunch } from '../../shared/launch';
+import { forgetForms, formsHere, useKeptForm } from '../../shared/keptForm';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Agreement } from '../../shared/documents/documents';
 import { t } from '../../shared/i18n'; // plain t(): toasts/outbound text are built at action time in the sender's active locale
@@ -262,6 +263,11 @@ const INITIAL: SendState = {
   mediaState: 'idle',
   mediaRemoving: null,
 };
+
+/** Whose half-described parcel it is while nobody is signed in. */
+const GUEST = 'guest';
+/** 2026-12-26 — the parcel being described, as the first step opens: what is kept on this phone is held against it (shared/keptForm.ts). */
+const NO_PARCEL: Pick<SendState, 'dims' | 'fragile' | 'fromDid' | 'toDid' | 'receiverMobile'> = { dims: EMPTY_DIMS, fragile: false, fromDid: null, toDid: null, receiverMobile: '' };
 
 /**
  * The Send app's state. The anonymous half (send wizard + public track) is unchanged and never needs
@@ -531,6 +537,25 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
   const [did, setDid] = useState<string | null>(null);
   const client = useMemo<ConsumerClient | null>(() => (did ? makeClient(did) : null), [did, makeClient]);
   pointsClient.current = client;
+
+  // 2026-12-26 — A PARCEL HALF DESCRIBED IS NOT LOST when the phone closes the app: its measures, its two shops and the receiver's number
+  // are kept on this phone for a day, for the person signed in or for a guest, and are back on the first step. Its price and its size are
+  // asked again. What a guest began is the person's once they sign in.
+  const here = useMemo(() => formsHere('send', did ?? GUEST), [did]);
+  useEffect(() => {
+    if (did) formsHere('send', GUEST)?.drop('parcel');
+  }, [did]);
+  const { dims, fragile, fromDid, toDid, receiverMobile } = state;
+  const parcel = useKeptForm({
+    store: here,
+    kind: 'parcel',
+    form: { dims, fragile, fromDid, toDid, receiverMobile },
+    blank: NO_PARCEL,
+    put: (was) => setState((s) => ({ ...s, ...was, derived: null, deriveError: null })),
+    live: state.step !== 'done',
+  });
+  const parcelSent = parcel.done;
+
   // Signing in or out changes which shops a tester sees: a map already read is read again.
   useEffect(() => {
     if (stateRef.current.pointsState === 'ready') void loadPoints();
@@ -785,6 +810,8 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
       purgeConsumerTokens(null);
       clearDid();
       setDid(null);
+      // Their own sign-out: nothing they began stays. A sign-in that ran out keeps it, for them alone, until they are back.
+      if (!error) forgetForms('send');
       // A booking is bound to the signed-in person: their receiver number (PII) + the minted label (a
       // drop-off credential) must not survive to the next person on a shared phone, and the wizard must
       // never strand a guest on a dead "Make my label". Reset the whole wizard/booking half to INITIAL and
@@ -908,9 +935,10 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
       setState((s) => ({ ...s, mintBusy: false, mintError: r.error }));
       return;
     }
+    parcelSent();
     setState((s) => ({ ...s, mintBusy: false, minted: narrow<MintResult>(r.data), mintedFromName: fromName, step: 'done' }));
     void loadParcels(); // the new send is already in their home
-  }, [client, loadParcels, runQuote]);
+  }, [client, loadParcels, runQuote, parcelSent]);
 
   /* -------------------------------------------------- my parcels + account */
 
@@ -1489,6 +1517,8 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
 
   return {
     state,
+    /** What was filled in of a parcel before is back on its first step. */
+    parcelBack: parcel.back,
     // The Web Push controls (N1b) — surfaced for the TopBar NotificationBell; null while signed out.
     notifications: client?.notifications ?? null,
     /** The signed-in client, for the shared account hook behind Settings; null while signed out. */
