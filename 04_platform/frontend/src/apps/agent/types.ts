@@ -432,6 +432,8 @@ export interface IntakePreview {
   currency?: string;
   /** P3 — whose promise, who answers, and this parcel's own cover. */
   terms?: TakeInTerms;
+  /** 2026-12-26 — booked in the Send app with a carrier, where SeeBuyGet only matches: who, its price, and how it is paid. */
+  carrier?: BookedCarrier;
   /** Round 13 — a store's parcel crossing a border: its commercial invoice travels in the pouch, and the shop looks first. */
   papers?: { copies: number; crossing: string };
 }
@@ -472,6 +474,8 @@ export interface TakeInTerms {
   carrierPays?: boolean;
   /** 2026-12-26 — the carriers with our permission this counter may take a parcel in for, each with its prices. Empty: none here yet. */
   carriers?: CarrierChoice[];
+  /** 2026-12-26 — SeeBuyGet put taking in new parcels here on hold: said as that, not as a country that never opened. */
+  onHold?: boolean;
 }
 
 /** 2026-12-26 — a carrier's price for each size. */
@@ -495,6 +499,15 @@ export interface CarrierChoice {
   cashLimit?: number;
   /** Why no more of its cash may be taken here now. */
   cashStop?: 'limit' | 'overdue';
+}
+
+/** 2026-12-26 — what a counter has to know of a carrier to take money for it. */
+export type CarrierMoney = Pick<CarrierChoice, 'entityId' | 'name' | 'currency' | 'youEarn' | 'payTo' | 'youHold' | 'cashLimit' | 'cashStop'>;
+
+/** 2026-12-26 — the carrier a sender booked in the Send app, at this counter: its price for the parcel, and whether it takes new ones now. */
+export interface BookedCarrier extends CarrierMoney {
+  price: number;
+  sells: boolean;
 }
 
 /** 2026-11-20 — a walk-up's payment by phone, as the counter last heard of it (4b). */

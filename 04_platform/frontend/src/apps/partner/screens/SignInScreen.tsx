@@ -4,7 +4,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
 import { AgreementBlock } from '../../../shared/documents/Agreement';
 import { countryOfNumber } from '../../../shared/phone/dial';
-import { BrandMark, CodeBoxes, PhoneField, StepList, refusalSentence } from '../../../shared/ui';
+import { BrandMark, CodeBoxes, Icon, PhoneField, StepList, refusalSentence } from '../../../shared/ui';
 import { AllAppsLink, frontDoorLink } from '../../../shared/ui/AllAppsLink';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { EmailStep } from '../../../shared/account/EmailStep';
@@ -220,6 +220,15 @@ export function SignInScreen({ state, actions, narrow }: { state: PartnerState; 
             </p>
           ) : null}
         </form>
+
+        {/* 2026-12-26 — somebody here by mistake, or whose company is no partner yet: what a partner is, and how to become one. */}
+        {step === 'login' || step === 'phone' ? (
+          <p class="twr-signin__alt">
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={actions.showPage}>
+              <Icon name="info" size={16} /> {t('partner.land.about')}
+            </button>
+          </p>
+        ) : null}
 
         {/* 2026-12-26 — on a computer: the code its owner's phone scans (shared/account/ComputerSignIn.tsx). */}
         {!phone && (step === 'login' || step === 'phone') ? <ComputerSignIn look="console" config={partnerConfig()} app="partner" onConnected={actions.computerConnected} /> : null}

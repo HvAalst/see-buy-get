@@ -529,8 +529,8 @@ export class EntityChange {
    */
   @ApiPropertyOptional()
   byStaff?: boolean;
-  @ApiProperty({ enum: ['rates', 'tax', 'cover', 'fee', 'topUpFee', 'amounts', 'carrierPapers', 'sealRules', 'custodyCaps', 'runPay', 'roadMap', 'hubDensity', 'hubList', 'hubFeeCeiling', 'hubBagUnitsMax', 'pricingMode', 'businessRates', 'zones', 'prices', 'catchments', 'created', 'record', 'activated', 'verification'] })
-  what: 'rates' | 'tax' | 'cover' | 'fee' | 'topUpFee' | 'amounts' | 'carrierPapers' | 'sealRules' | 'custodyCaps' | 'runPay' | 'roadMap' | 'hubDensity' | 'hubList' | 'hubFeeCeiling' | 'hubBagUnitsMax' | 'pricingMode' | 'businessRates' | 'zones' | 'prices' | 'catchments' | 'created' | 'record' | 'activated' | 'verification';
+  @ApiProperty({ enum: ['rates', 'tax', 'cover', 'fee', 'topUpFee', 'amounts', 'carrierPapers', 'sealRules', 'custodyCaps', 'runPay', 'roadMap', 'hubDensity', 'hubList', 'hubFeeCeiling', 'hubBagUnitsMax', 'pricingMode', 'businessRates', 'zones', 'prices', 'catchments', 'created', 'record', 'activated', 'verification', 'hold', 'holdLifted'] })
+  what: 'rates' | 'tax' | 'cover' | 'fee' | 'topUpFee' | 'amounts' | 'carrierPapers' | 'sealRules' | 'custodyCaps' | 'runPay' | 'roadMap' | 'hubDensity' | 'hubList' | 'hubFeeCeiling' | 'hubBagUnitsMax' | 'pricingMode' | 'businessRates' | 'zones' | 'prices' | 'catchments' | 'created' | 'record' | 'activated' | 'verification' | 'hold' | 'holdLifted';
   /** The lane it applies to; absent means the company's default for everything. */
   @ApiPropertyOptional()
   lane?: string;
@@ -820,6 +820,11 @@ export class Entity {
    * several in its country, unlike the partner that stands in for us there: its own lapsed paper stops it alone, never the country.
    */
   carrier?: { since: string };
+  /**
+   * 2026-12-26 — a partner put on hold by a member of SeeBuyGet staff, with why (partner-hold.service.ts): nothing new starts under its
+   * name until it is lifted; what is on its way goes on, and everybody who handles it is paid.
+   */
+  hold?: { at: string; by: string; reason: string };
   createdAt: string;
 }
 

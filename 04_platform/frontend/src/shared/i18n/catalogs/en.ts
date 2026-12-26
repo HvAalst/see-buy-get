@@ -1945,6 +1945,7 @@ export const en = {
   'partner.hand.state.received': 'Received',
   'partner.hand.state.silent': 'Nobody said otherwise',
   'partner.hand.state.not_received': 'Did not come',
+  'partner.hand.state.proven': 'Proof of payment seen by SeeBuyGet',
   'payouts.title': 'Payments to you',
   'payouts.open': 'See every payment',
   'payouts.lede': 'Every payment SeeBuyGet sent you, newest first. If one did not arrive, quote its reference.',

@@ -200,3 +200,369 @@
     padding-bottom: calc(88px + var(--sa-b));
   }
 }
+
+/* 2026-12-26 — ON HOLD, said first on Home: a heavy edge and the two bars of a pause beside the words, so it is not told by its colour. */
+.pa-hold {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--org);
+  border-inline-start-width: 6px;
+  border-radius: var(--r-ctl);
+  background: var(--org-light);
+  color: var(--tx);
+}
+.pa-hold > svg {
+  flex: none;
+  color: var(--warn-ink);
+}
+.pa-hold p {
+  margin: 0 0 6px;
+}
+.pa-hold__t {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+/* ==========================================================================
+   2026-12-26 — SEEBUYGET.COM/PARTNER, READ BY SOMEBODY WHO IS NO PARTNER YET (screens/VisitScreen.tsx): the front door's manner — large
+   words, air, one call — in the console's own controls. One column on a phone; the price's parts beside the words from 860px.
+   ========================================================================== */
+.pa-land {
+  --c-fs: 16px;
+  --c-fs-sm: 14px;
+  --c-ctl-h: 48px;
+  min-height: 100dvh;
+  background: var(--card);
+  color: var(--tx);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.pa-land__mast {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(10px + var(--sa-t)) calc(16px + var(--sa-r)) 10px calc(16px + var(--sa-l));
+  background: var(--card);
+  border-bottom: 1px solid var(--bd-soft);
+}
+.pa-land__mastend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.pa-land__mast .cbtn {
+  min-height: 40px;
+}
+.pa-land__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--navy);
+  text-decoration: none;
+}
+.pa-land main,
+.pa-land__foot {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 calc(16px + var(--sa-r)) 0 calc(16px + var(--sa-l));
+}
+.pa-land__hero {
+  display: grid;
+  gap: 28px;
+  padding: 32px 0 40px;
+}
+.pa-land__title {
+  margin: 0 0 14px;
+  font-size: clamp(28px, 6.4vw, 44px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+  color: var(--navy);
+  text-wrap: balance;
+}
+.pa-land__lede {
+  margin: 0 0 22px;
+  font-size: 18px;
+  color: var(--tx2);
+}
+.pa-land__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+.pa-land__cta {
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: 16px;
+}
+.pa-land__sec {
+  padding: 32px 0;
+  border-top: 1px solid var(--bd-soft);
+  scroll-margin-top: calc(64px + var(--sa-t));
+}
+.pa-land__h2 {
+  margin: 0 0 16px;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--navy);
+}
+.pa-land__p {
+  max-width: 68ch;
+  margin: 0 0 18px;
+  color: var(--tx2);
+}
+.pa-land__cards {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pa-land__card {
+  padding: 18px;
+  border: 1px solid var(--bd-soft);
+  border-radius: var(--r-card);
+  background: var(--appbg);
+}
+.pa-land__card svg {
+  color: var(--blue);
+}
+.pa-land__card h3 {
+  margin: 10px 0 6px;
+  font-size: 18px;
+  color: var(--navy);
+}
+.pa-land__card p {
+  margin: 0;
+  color: var(--tx2);
+}
+.pa-land__steps {
+  max-width: 72ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: pa-step;
+}
+.pa-land__steps li {
+  position: relative;
+  min-height: 34px;
+  margin: 0 0 16px;
+  padding-inline-start: 48px;
+  counter-increment: pa-step;
+}
+.pa-land__steps li::before {
+  content: counter(pa-step);
+  position: absolute;
+  inset-inline-start: 0;
+  top: -3px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: var(--card);
+  font-weight: 700;
+  line-height: 32px;
+  text-align: center;
+}
+.pa-land__needs {
+  max-width: 72ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pa-land__needs li {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.pa-land__needs svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--ok);
+}
+.pa-land__qa {
+  max-width: 72ch;
+  border-bottom: 1px solid var(--bd-soft);
+}
+.pa-land__qa summary {
+  padding: 14px 0;
+  font-weight: 600;
+  color: var(--navy);
+  cursor: pointer;
+}
+.pa-land__qa p {
+  margin: 0 0 16px;
+  color: var(--tx2);
+}
+.pa-land__form {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  max-width: 760px;
+}
+.pa-land__form .cinput {
+  font-size: 16px;
+}
+.pa-land__form .cselect__btn {
+  width: 100%;
+}
+/* Off the page for people, and there for a machine that fills in whatever it finds. */
+.pa-land__trap {
+  position: absolute;
+  inset-inline-start: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.pa-land__sent {
+  display: flex;
+  gap: 14px;
+  max-width: 68ch;
+  padding: 18px;
+  border: 1px solid var(--ok);
+  border-inline-start-width: 6px;
+  border-radius: var(--r-card);
+  background: var(--ok-light);
+}
+.pa-land__sent svg {
+  flex: none;
+  color: var(--ok);
+}
+.pa-land__sent p {
+  margin: 0 0 6px;
+}
+.pa-land__sentt {
+  font-size: 18px;
+  font-weight: 700;
+}
+.pa-land__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding-top: 20px;
+  padding-bottom: calc(28px + var(--sa-b));
+  border-top: 1px solid var(--bd-soft);
+}
+.pa-land__foot a,
+.pa-land__foot button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--blue-dark);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* One sender's price, in three parts: a number on each, and the same number before its words. */
+.pa-split {
+  align-self: start;
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--bd-soft);
+  border-radius: var(--r-card);
+  background: var(--blue-soft);
+}
+.pa-split__t {
+  margin: 0 0 12px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.pa-split__bar {
+  display: flex;
+  gap: 3px;
+  height: 52px;
+  margin: 0 0 14px;
+}
+.pa-split__part {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  font-size: 20px;
+  font-weight: 800;
+}
+.pa-split__part--1 {
+  background: var(--blue-light);
+  border: 2px solid var(--blue);
+  color: var(--navy);
+}
+.pa-split__part--2 {
+  background: var(--navy);
+  color: var(--card);
+}
+.pa-split__part--3 {
+  background: var(--org);
+  color: var(--on-org);
+}
+.pa-split__list {
+  margin: 0 0 10px;
+  padding-inline-start: 26px;
+  list-style: decimal;
+}
+.pa-split__list li::marker {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--navy);
+}
+.pa-split__list li {
+  margin: 0 0 8px;
+}
+.pa-split__list b {
+  display: block;
+  color: var(--navy);
+}
+.pa-split__list span {
+  color: var(--tx2);
+}
+
+@media (min-width: 640px) {
+  .pa-land__cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .pa-land__form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pa-land__wide {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 860px) {
+  .pa-land__hero {
+    grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr);
+    gap: 48px;
+    align-items: center;
+    padding: 56px 0;
+  }
+  /* How, and what it takes: side by side where there is room. */
+  .pa-land__pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr);
+    gap: 48px;
+  }
+}
+/* The brand and the two buttons share a phone's width: the mark says who, the name goes first. */
+@media (max-width: 480px) {
+  .pa-land__lang {
+    display: none;
+  }
+  .pa-land__acts .pa-land__cta {
+    width: 100%;
+  }
+}

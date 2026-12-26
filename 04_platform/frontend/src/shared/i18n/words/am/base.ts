@@ -1733,6 +1733,7 @@ export const words: Record<string, string> = {
   "partner.hand.state.received": "ደርሷል",
   "partner.hand.state.silent": "ማንም አልተቃወመም",
   "partner.hand.state.not_received": "አልደረሰም",
+  "partner.hand.state.proven": "የክፍያው ማረጋገጫ በSeeBuyGet ታይቷል",
   "payouts.title": "ለእርስዎ የተደረጉ ክፍያዎች",
   "payouts.open": "ሁሉንም ክፍያዎች ይመልከቱ",
   "payouts.lede": "SeeBuyGet የላከልዎት እያንዳንዱ ክፍያ፣ አዲሱ መጀመሪያ። አንዱ ካልደረሰ ማጣቀሻውን ይጥቀሱ።",

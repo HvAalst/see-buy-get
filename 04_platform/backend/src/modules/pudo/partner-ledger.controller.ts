@@ -8,11 +8,13 @@ import { EntityService } from '../../foundation/entity/entity.service';
 import { HubPaymentView, PartnerFeeDto, PaymentAccountRead, PaymentAccountView, PayoutKeyDto, TryPaymentDto } from '../../foundation/payment-hub/hub.types';
 import { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
 import { staffOf } from './staff-of';
+import { CarrierSettleService } from './carrier-settle.service';
 import { DriverService } from './driver.service';
 import { MdpService } from './mdp.service';
-import { MyPartnerOwed, PartnerLedgerService, PartnerLedgerView } from './partner-ledger.service';
+import { MyPartnerOwed, PartnerLedgerService } from './partner-ledger.service';
 import { PartnerPayoutService, PartnerPayoutsView } from './partner-payout.service';
 import { PartnerChecksService, PartnerChecksView, PartnerFlagLookedDto, PartnerFlagRow, PartnerReviewRow } from './partner-checks.service';
+import { PartnerOwedForPartner } from './partner-member.service';
 import { PartnerStatementPaidDto, PartnerStatementService, PartnerStatementView, PartnerStatementsView } from './partner-statement.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
@@ -34,6 +36,7 @@ export class PartnerLedgerController {
     private readonly payouts: PartnerPayoutService,
     // 2026-11-24 — what a company of ours owes the partner, week by week (route plan part 4).
     private readonly statements: PartnerStatementService,
+    private readonly weeks: CarrierSettleService,
   ) {}
 
   /** 2026-11-24 — what companies of ours owe a partner, week by week, Sunday to Saturday (route plan part 4), for our staff. */
@@ -56,9 +59,11 @@ export class PartnerLedgerController {
   @Roles('operator')
   @ApiQuery({ name: 'payeeId', required: false, description: 'Only what it owes this one hand.' })
   @Get('entities/:entityId/partner-owed')
-  ofPartner(@Param('entityId') entityId: string, @Query('payeeId') payeeId?: string): PartnerLedgerView {
+  ofPartner(@Param('entityId') entityId: string, @Query('payeeId') payeeId?: string): PartnerOwedForPartner {
     this.requirePartner(entityId);
-    return this.ledger.ledgerOf(entityId, { ...(payeeId ? { payeeId } : {}), paidLineIds: this.payouts.paidLineIds() });
+    const view = this.ledger.ledgerOf(entityId, { ...(payeeId ? { payeeId } : {}), paidLineIds: this.payouts.paidLineIds() });
+    // 2026-12-26 — by name, as the partner reads it: staff cannot call an id.
+    return { ...view, names: this.weeks.namesOf([...view.byPayee, ...view.lines]) };
   }
 
   /** 3b — the checks on a partner's figures, for our staff: what is still to look at, what was looked at, the last AI review. */

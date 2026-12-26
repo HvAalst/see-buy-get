@@ -26,10 +26,16 @@ export const STATE_WORD: Record<SettlementRow['state'], MessageKey> = {
   received: 'partner.hand.state.received',
   silent: 'partner.hand.state.silent',
   not_received: 'partner.hand.state.not_received',
+  // 2026-12-26 — denied, and its proof seen by our staff: it stands (CarrierSettleService.prove).
+  proven: 'partner.hand.state.proven',
 };
 
 /** A day of the server's (2026-12-26), as the reader writes it — the day itself, never the one before in another time zone. */
 export const dayShort = (day: string): string => formatDate(`${day.slice(0, 10)}T12:00:00.000Z`, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** 2026-12-26 — what the carrier said it paid and its hand says never came: owed still, though it counts in no figure of what is to be paid next. */
+export const notCome = (a: { hands: readonly Pick<HandAccount, 'open'>[] }): number =>
+  a.hands.reduce((sum, h) => sum + (h.open?.from === 'carrier' && h.open.state === 'not_received' ? h.open.amount : 0), 0);
 
 /** Cash needs no reference; a bank or a phone payment is looked up by it. */
 export const paidReady = (way: SettleWay, reference: string): boolean => way === 'cash' || reference.trim().length > 0;

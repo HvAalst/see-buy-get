@@ -11,7 +11,7 @@ import { formatDate, formatMoney, type MessageKey } from '../../shared/i18n';
 import { closureDaysSaid, closuresAhead } from '../../shared/shopHours';
 import { clockTime, weekDayName } from '../../shared/shopWeek';
 import { atTownAddress, townSlug } from '../../shared/townSlug';
-import type { ConsumerParcelView, LeftAboardWhy, NetworkPoint, ParcelSize, ParcelStatus, PersonRole, QuoteView, RunningLate, TrackView, FreightTrackView } from './types';
+import type { CarrierOffer, CarrierQuoteView, ConsumerParcelView, LeftAboardWhy, NetworkPoint, ParcelSize, ParcelStatus, PersonRole, QuoteView, RunningLate, TrackView, FreightTrackView } from './types';
 
 /**
  * The translate function, threaded into every prose-producing helper so this module stays pure (no direct
@@ -78,10 +78,10 @@ export function dimsBlocker(d: DimsForm, t: Translate): string {
 }
 
 /** The done-screen instructions — what turns the minted label into a moving parcel. */
-export function mintChecklist(shopName: string, total: number, currency: string | undefined, t: Translate): string[] {
+export function mintChecklist(shopName: string, total: number, currency: string | undefined, t: Translate, /** 2026-12-26 — sold by a carrier: whose money it is, and whether it may be paid straight. */ carrier?: { name: string; straight: boolean }): string[] {
   return [
     t('send.logic.mintTake', { shop: shopName }),
-    t('send.logic.mintPay', { price: money(total, currency) }),
+    carrier ? t(carrier.straight ? 'send.carrier.payEither' : 'send.carrier.payCash', { price: money(total, currency), carrier: carrier.name }) : t('send.logic.mintPay', { price: money(total, currency) }),
     t('send.logic.mintReceiverSees'),
   ];
 }
@@ -259,6 +259,20 @@ export function journeyLine(q: QuoteView): string {
 
 export function quoteSummary(q: QuoteView, t: Translate): string {
   return t('send.logic.quoteSummary', { km: Math.round(q.totalKm), stops: q.hops.length, price: money(q.locked.gross, q.currency) });
+}
+
+/**
+ * 2026-12-26 — THE CARRIER THAT TAKES IT, where we only match: the one chosen, or the only one there is. Among several nobody is chosen
+ * for the sender: we bring them together, and the choice is theirs.
+ */
+export const carrierChosen = (q: CarrierQuoteView | null, chosen: string | null): CarrierOffer | null =>
+  q?.carriers.find((c) => c.entityId === chosen) ?? (q?.carriers.length === 1 ? q.carriers[0] : null);
+
+/** What the sender agrees to pay: our price with its tax in it, or the chosen carrier's. Null while there is none yet. */
+export function toPay(s: { quote: QuoteView | null; carrierQuote: CarrierQuoteView | null; carrierId: string | null }): { total: number; currency: string | undefined } | null {
+  if (s.quote) return { total: s.quote.locked.gross, currency: s.quote.currency };
+  const c = carrierChosen(s.carrierQuote, s.carrierId);
+  return c ? { total: c.price, currency: c.currency } : null;
 }
 
 /* ------------------------------------------------------------------ track -- */

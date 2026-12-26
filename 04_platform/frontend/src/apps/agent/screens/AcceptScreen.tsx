@@ -8,7 +8,7 @@ import { Button, Card, CheckGate, ErrorNote, Listing, Explainer, GlanceNumber, I
 import { useConnectivity } from '../../../shared/connectivity';
 import { agentConfig } from '../api';
 import { useT, type Translate, readerLocale } from '../../../shared/i18n';
-import { BODY_HINTS, NATURES, bookedWithNoSignal, walkUpOffered, storeWeighed, abroadBlock, abroadRouteFor, acceptMissing, freightStepMissing, money, parcelStatusWord, pointDistance, selectablePoints, sizeMeta, takeInTermsNotice, phonePayBlock, termsBlock, termsNeedTelling, weighedFor, waitingToSay } from '../logic';
+import { BODY_HINTS, NATURES, bookedWithNoSignal, walkUpOffered, storeWeighed, abroadBlock, abroadRouteFor, acceptMissing, freightStepMissing, money, parcelStatusWord, pointDistance, selectablePoints, sizeMeta, takeInTermsNotice, termsCountry, phonePayBlock, termsBlock, termsNeedTelling, weighedFor, waitingToSay } from '../logic';
 import { FreightBooking } from './FreightBooking';
 import type { AbroadRoute, NetworkPoint, TakeInTerms } from '../types';
 import type { AgentActions, AgentState, TakenInPlace } from '../useAgentApp';
@@ -17,8 +17,8 @@ import { KeptNote } from '../../../shared/ui/KeptNote';
 import { TakenInLabel } from './TakenInLabel';
 import { RefuseAtCounterSheet } from './RefuseAtCounterSheet';
 import { PhonePayCard } from './PhonePayCard';
-import { CarrierCard } from './CarrierCard';
-import { carrierBlock, carrierOf, carriersHere, sizeHere, soldSaid } from '../carrier';
+import { BookedCarrierCard, CarrierCard } from './CarrierCard';
+import { bookedBlock, carrierBlock, carrierOf, carriersHere, paidHow, sizeHere, soldSaid } from '../carrier';
 import { BuyerReturnCounter } from './BuyerReturnCounter';
 
 export interface AcceptScreenProps {
@@ -99,6 +99,11 @@ export function AcceptScreen({ state, actions, back = false, onEarnings }: Accep
   // 2026-12-13 — a booked parcel refused here, with why and a photo (RefuseAtCounterSheet).
   const [refusing, setRefusing] = useState(false);
   const booked = pm && (pm.kind === 'peer_send' || pm.kind === 'vendor_order');
+  // 2026-12-26 — a trip the sender booked with a carrier, where SeeBuyGet only matches: its money, or that it takes no new parcels now.
+  const theirs = pm?.kind === 'peer_send' ? pm.carrier : undefined;
+  const theirBlock = bookedBlock(theirs, f, t);
+  const stopped = Boolean(theirs && !theirs.sells);
+  const paidStraight = Boolean(theirs?.sells && paidHow(theirs, f) === 'direct');
   // The walk-up form applies to a FRESH sticker (idle) or when a preview blipped (error, so a plain
   // walk-up is never blocked by a network hiccup). While a code is resolving, neither shows.
   // 2026-12-13 — booked to be handed in here and no signal to read it: set aside, never the walk-up form (logic.bookedWithNoSignal).
@@ -126,10 +131,10 @@ export function AcceptScreen({ state, actions, back = false, onEarnings }: Accep
       {closedHere ? (
         <>
           <TermsNote terms={closedHere} />
-          {state.staff ? null : <AskToOpen country={closedHere.jurisdiction} kind="shop" config={agentConfig()} />}
+          {state.staff || closedHere.onHold ? null : <AskToOpen country={closedHere.jurisdiction} kind="shop" config={agentConfig()} />}
         </>
       ) : null}
-      {carriers && !carriers.length ? <Note tone="warn" icon="warning" title={t('agent.carrier.noneTitle')} detail={t('agent.carrier.noneDetail', { country: terms?.jurisdiction ?? '' })} /> : null}
+      {carriers && !carriers.length ? <Note tone="warn" icon="warning" title={t('agent.carrier.noneTitle')} detail={t('agent.carrier.noneDetail', { country: termsCountry(terms) })} /> : null}
       <Explainer who={state.agent?.did} id="agent.accept.how" text={t('agent.accept.lede')} />
       <KeptNote back={back} onAgain={actions.clearAccept} />
 
@@ -171,6 +176,14 @@ export function AcceptScreen({ state, actions, back = false, onEarnings }: Accep
           {pm.kind === 'peer_send' && pm.paidOnline ? (
             /* 2026-11-21 — paid online when booked (the payments plan, 5b): nothing to take, the label is on it already. */
             <Note tone="ok" icon="check" title={t('agent.accept.paidOnlineTitle')} detail={t('agent.accept.paidOnlineDetail')} />
+          ) : theirs ? (
+            <BookedCarrierCard
+              c={theirs}
+              sub={pm.weighedKg != null ? t('agent.accept.priceWeighed', { kg: pm.weighedKg, booked: pm.bookedKg ?? pm.weightKg, price: money(pm.bookedCashDue ?? 0, pm.currency) }) : t('agent.carrier.priceBooked', { carrier: theirs.name })}
+              form={f}
+              onForm={actions.setAccept}
+              onEarnings={onEarnings}
+            />
           ) : pm.kind === 'peer_send' ? (
             <GlanceNumber
               label={t('agent.accept.collectCash')}
@@ -181,7 +194,7 @@ export function AcceptScreen({ state, actions, back = false, onEarnings }: Accep
             <Note tone="info" icon="wallet" title={t('agent.accept.prepaidTitle')} detail={t('agent.accept.prepaidDetail')} />
           )}
 
-          {pm.terms && pm.terms.promise !== 'none' ? <TermsNote terms={pm.terms} /> : null}
+          {pm.terms && pm.terms.promise !== 'none' && !stopped ? <TermsNote terms={pm.terms} carrier={theirs?.name} /> : null}
 
           <Card label={pm.kind === 'peer_send' ? t('agent.accept.bookedInApp') : t('agent.accept.storeOrder')}>
             <div class="kv">
@@ -205,7 +218,7 @@ export function AcceptScreen({ state, actions, back = false, onEarnings }: Accep
 
           {/* 2026-11-13 — weighed here, on a scale that counts: the price follows its weight (site tools, T2). */}
           {/* 2026-12-13 — a store's order too: a weight unlike the store's is kept and the store told; its price stays. */}
-          {(pm.kind === 'peer_send' || pm.kind === 'vendor_order') && pm.weighs ? (
+          {(pm.kind === 'peer_send' || pm.kind === 'vendor_order') && pm.weighs && !stopped ? (
             <Card label={t('agent.accept.weighLabel')}>
               <WeightInput id="intake-weighed" value={state.intakeWeighed} onInput={(kg) => actions.setIntakeWeighed(kg)} />
               {/* 2026-12-07 — refused at this weight: why, in the server's words, not a wait for a price that is not coming (the third
@@ -221,7 +234,7 @@ export function AcceptScreen({ state, actions, back = false, onEarnings }: Accep
           ) : null}
 
           {/* 2026-12-13 — a store's order photographed as it is handed in too (the counter reviewed by common practice). */}
-          {booked ? (
+          {booked && !stopped ? (
             <Card label={t('agent.accept.proofPhoto')}>
               <PhotoField id="intake-photo" value={state.intakePhotoRef} label={t('agent.accept.takePhoto')} upload={(file) => actions.uploadPhoto('dropoff', file)} onCapture={actions.setIntakePhoto} />
               <p class="card__note">{t('agent.accept.photoNote')}</p>
@@ -231,12 +244,13 @@ export function AcceptScreen({ state, actions, back = false, onEarnings }: Accep
           <div class="scr__cta">
             <Button
               onClick={() => void actions.submitIntake(papersSeen === pm.parcelId)}
-              disabled={(booked && !state.intakePhotoRef) || pm.terms?.promise === 'none' || (pm.papers ? papersSeen !== pm.parcelId : false) || weighedFor(pm, state.intakeWeighed) === null}
+              disabled={(booked && !state.intakePhotoRef) || pm.terms?.promise === 'none' || (pm.papers ? papersSeen !== pm.parcelId : false) || weighedFor(pm, state.intakeWeighed) === null || Boolean(theirBlock)}
               busy={state.busy === 'intake'}
             >
-              {pm.kind === 'peer_send' && !pm.paidOnline ? t('agent.accept.collectAndTakeIn', { amount: money(pm.cashDue, pm.currency) }) : t('agent.accept.takeIn')}
+              {pm.kind === 'peer_send' && !pm.paidOnline && !paidStraight && !stopped ? t('agent.accept.collectAndTakeIn', { amount: money(pm.cashDue, pm.currency) }) : t('agent.accept.takeIn')}
             </Button>
-            {booked && !state.intakePhotoRef ? <p class="hint" style="margin-top:8px">{t('agent.accept.photoFirst')}</p> : null}
+            {booked && !state.intakePhotoRef && !stopped ? <p class="hint" style="margin-top:8px">{t('agent.accept.photoFirst')}</p> : null}
+            {theirBlock ? <p class="hint" style="margin-top:8px">{theirBlock}</p> : null}
             {pm.papers && papersSeen !== pm.parcelId ? <p class="hint" style="margin-top:8px">{t('agent.accept.papersFirst')}</p> : null}
             {pm.status === 'Created' && booked ? (
               <>
@@ -259,8 +273,12 @@ export function AcceptScreen({ state, actions, back = false, onEarnings }: Accep
           <div class="scr__foot">
             <ReadAloud
               text={() =>
-                (pm.terms ? `${takeInTermsNotice(pm.terms, t).title}. ${takeInTermsNotice(pm.terms, t).detail} ` : '') +
-                (pm.kind === 'peer_send' && !pm.paidOnline ? t('agent.accept.aloudBooked', { amount: money(pm.cashDue, pm.currency) }) : t('agent.accept.aloudPrepaid'))
+                (pm.terms && !stopped ? `${takeInTermsNotice(pm.terms, t, theirs?.name).title}. ${takeInTermsNotice(pm.terms, t, theirs?.name).detail} ` : '') +
+                (theirs
+                  ? stopped
+                    ? `${t('agent.carrier.stoppedTitle', { carrier: theirs.name })}. ${t('agent.carrier.stopped')}`
+                    : soldSaid({ name: theirs.name, price: theirs.price, currency: theirs.currency, paid: paidStraight ? 'direct' : 'cash' }, t)
+                  : pm.kind === 'peer_send' && !pm.paidOnline ? t('agent.accept.aloudBooked', { amount: money(pm.cashDue, pm.currency) }) : t('agent.accept.aloudPrepaid'))
               }
               label={t('agent.readAloud')}
             />
@@ -435,7 +453,9 @@ export function AcceptScreen({ state, actions, back = false, onEarnings }: Accep
         {state.intakeDone ? (
           <>
             <p class="t-body">
-              {state.intakeDone.kind === 'peer_send' && state.intakeDone.cashDue > 0
+              {state.intakeDone.sold
+                ? soldSaid(state.intakeDone.sold, t)
+                : state.intakeDone.kind === 'peer_send' && state.intakeDone.cashDue > 0
                 ? // 2026-12-14 — its label is made now (below): the sentence about the sender's own label is for a parcel that came with one.
                   t(cashSaid(state.intakeDone), { amount: money(state.intakeDone.cashDue, state.intakeDone.currency) })
                 : t('agent.accept.donePrepaid')}

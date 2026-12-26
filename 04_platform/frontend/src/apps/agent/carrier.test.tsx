@@ -5,14 +5,14 @@ import { act } from 'preact/test-utils';
 import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
-import { carrierBlock, carrierExtras, carrierOf, carriersHere, cashStopSaid, isNear, paidHow, priceOf, sizeHere, soldSaid } from './carrier';
+import { bookedBlock, bookedExtras, carrierBlock, carrierExtras, carrierOf, carriersHere, cashStopSaid, isNear, paidHow, priceOf, sizeHere, soldSaid } from './carrier';
 import './english';
 import { openShop, runShopApp, SHOP, standInServer } from './hookHarness';
 import { EMPTY_ACCEPT, money, takeInTermsNotice, type AcceptForm } from './logic';
 import { AcceptScreen } from './screens/AcceptScreen';
-import { CarrierCard } from './screens/CarrierCard';
+import { BookedCarrierCard, CarrierCard } from './screens/CarrierCard';
 import type { AgentActions, AgentState } from './useAgentApp';
-import type { CarrierChoice, TakeInTerms } from './types';
+import type { BookedCarrier, CarrierChoice, IntakePreview, TakeInTerms } from './types';
 
 /*
  * 2026-12-26 — A PARCEL TAKEN IN FOR A CARRIER (the owner: "the partner app should handle this while the permission runs via staff
@@ -177,6 +177,8 @@ describe('the take-in screen', () => {
     expect(html.indexOf(said)).toBeGreaterThan(-1);
     expect(html.indexOf(said)).toBeLessThan(html.indexOf('id="sticker"'));
     expect(html.split(said).length - 1).toBeGreaterThan(1);
+    // The country by its name, never its code.
+    expect(html).toContain('In Uganda a local carrier sells the trips');
   });
 
   it('a carrier may: who carries it is asked on the way', async () => {
@@ -245,6 +247,99 @@ describe('taken in for it', () => {
     await app.act((a) => a.submitAccept());
     expect(server.called('accept')[0][0]).toMatchObject({ carrierEntityId: 'lake', carrierPaid: 'direct', carrierReference: 'MM-12', expectedTotal: 4500 });
     await app.stop();
+  });
+});
+
+/*
+ * 2026-12-26 — THE SENDER CHOSE THE CARRIER IN THE SEND APP (the owner: "The weaknesses should be fixed"): the counter takes the price that
+ * was booked, in cash for the carrier or straight to it with the reference; a carrier that stopped since takes nothing in, and nobody
+ * pays; and a country put on hold says so, before anything is measured.
+ */
+const booked = (over: Partial<BookedCarrier> = {}): BookedCarrier => ({ entityId: 'nile', name: 'Nile Couriers', currency: 'UGX', price: 5000, sells: true, youEarn: 500, youHold: 0, ...over });
+const theirs = (carrier: BookedCarrier, over: Partial<IntakePreview> = {}) => ({ parcelId: 'PUD-AB12CD', kind: 'peer_send', status: 'Created', intakeReady: true, size: 'S', weightKg: 1, fragile: false, destZone: 'Z', cashDue: carrier.price, currency: 'UGX', weighs: false, carrier, ...over }) as unknown as IntakePreview;
+
+describe('booked with a carrier in the Send app', () => {
+  it('what it still needs: the reference where it was paid straight, the cash handed over first, and nothing at all from one that stopped', () => {
+    const f = form();
+    expect(bookedBlock(undefined, f, t)).toBeNull();
+    expect(bookedBlock(booked(), f, t)).toBeNull();
+    expect(bookedBlock(booked({ payTo: 'Till 4455' }), form({ carrierPaid: 'direct' }), t)).toBe(t('agent.carrier.referenceFirst', { carrier: 'Nile Couriers' }));
+    expect(bookedBlock(booked({ cashStop: 'limit', youHold: 9 }), f, t)).toBe(t('agent.carrier.handOverFirst', { carrier: 'Nile Couriers' }));
+    expect(bookedBlock(booked({ sells: false }), f, t)).toBe(t('agent.carrier.stoppedTitle', { carrier: 'Nile Couriers' }));
+    expect(bookedExtras(undefined, f)).toEqual({});
+    expect(bookedExtras(booked(), form({ carrierReference: 'left over' }))).toEqual({ carrierPaid: 'cash' });
+    expect(bookedExtras(booked({ payTo: 'Till' }), form({ carrierPaid: 'direct', carrierReference: ' MM-7 ' }))).toEqual({ carrierPaid: 'direct', carrierReference: 'MM-7' });
+  });
+
+  it('the card: its price as booked, what the shop earns, whose cash it is — or, stopped, only what the sender does instead', () => {
+    const card = (c: BookedCarrier) => renderToString(<BookedCarrierCard c={c} sub="as booked" form={form()} onForm={() => undefined} />);
+    for (const said of ['Nile Couriers', money(5000, 'UGX'), 'as booked', t('agent.carrier.youEarn', { amount: money(500, 'UGX') }), t('agent.carrier.cashNote', { carrier: 'Nile Couriers' })]) expect(card(booked())).toContain(said);
+    const stopped = card(booked({ sells: false }));
+    expect(stopped).toContain(t('agent.carrier.stopped'));
+    expect(stopped).not.toContain(money(5000, 'UGX'));
+  });
+
+  const looked = async (preview: IntakePreview, over: Parameters<typeof openShop>[0] = {}) => {
+    const server = standInServer(ug([nile()], { intakePreview: { data: preview }, intake: { data: { parcelId: 'PUD-AB12CD' } }, ...over }));
+    const app = await runShopApp(server);
+    await app.act((a) => a.go('accept'));
+    await app.act((a) => a.setAccept({ parcelId: 'PUD-AB12CD' }));
+    // Looked up once the number has stood for a moment.
+    await act(async () => void (await new Promise((done) => setTimeout(done, 400))));
+    expect(app.state.preMintState).toBe('ready');
+    await app.act((a) => a.setIntakePhoto('photo_1'));
+    return { app, server };
+  };
+  const drawn = (state: AgentState) => renderToString(<AcceptScreen state={state} actions={new Proxy({}, { get: () => () => undefined }) as unknown as AgentActions} />);
+  /** Whether the button that takes it in can be tapped, read off the screen as drawn. */
+  const canTakeIn = (html: string, words: string) => {
+    const button = [...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].find((m) => m[2].includes(words));
+    expect(button, words).toBeTruthy();
+    return !/\sdisabled\b/.test((button as RegExpMatchArray)[1]);
+  };
+
+  it('taken in for cash: how it was paid goes with it, and what is said after names whose cash it is', async () => {
+    const { app, server } = await looked(theirs(booked()));
+    expect(drawn(app.state)).toContain(t('agent.carrier.priceBooked', { carrier: 'Nile Couriers' }));
+    expect(canTakeIn(drawn(app.state), t('agent.accept.collectAndTakeIn', { amount: money(5000, 'UGX') }))).toBe(true);
+    await app.act((a) => a.submitIntake());
+    expect(server.called('intake')[0][6]).toEqual({ carrierPaid: 'cash' });
+    expect(app.state.intakeDone?.sold).toMatchObject({ name: 'Nile Couriers', price: 5000, paid: 'cash' });
+    await app.stop();
+  });
+
+  it('paid straight: not before the reference is there, then with it; the button asks for no cash', async () => {
+    const { app, server } = await looked(theirs(booked({ payTo: 'Till 4455' })));
+    await app.act((a) => a.setAccept({ carrierPaid: 'direct' }));
+    await app.act((a) => a.submitIntake());
+    expect(server.called('intake')).toEqual([]);
+    expect(drawn(app.state)).not.toContain(t('agent.accept.collectAndTakeIn', { amount: money(5000, 'UGX') }));
+    await app.act((a) => a.setAccept({ carrierReference: 'MM-7' }));
+    await app.act((a) => a.submitIntake());
+    expect(server.called('intake')[0][6]).toEqual({ carrierPaid: 'direct', carrierReference: 'MM-7' });
+    await app.stop();
+  });
+
+  it('a carrier that stopped since: nothing is taken in, no cash is asked for, no photo, and why is read', async () => {
+    const { app, server } = await looked(theirs(booked({ sells: false })));
+    await app.act((a) => a.submitIntake());
+    expect(server.called('intake')).toEqual([]);
+    const html = drawn(app.state);
+    expect(html).toContain(t('agent.carrier.stoppedTitle', { carrier: 'Nile Couriers' }));
+    expect(html).toContain(t('agent.carrier.stopped'));
+    expect(html).not.toContain(t('agent.accept.collectAndTakeIn', { amount: money(5000, 'UGX') }));
+    // And the button says so too: it cannot be tapped, rather than tapped for nothing.
+    expect(canTakeIn(html, t('agent.accept.takeIn'))).toBe(false);
+    // Nor is a photo of it asked for: it is not taken in.
+    await app.act((a) => a.setIntakePhoto(''));
+    expect(drawn(app.state)).not.toContain(t('agent.accept.photoFirst'));
+    await app.stop();
+  });
+
+  it('on hold: said as that, with what goes on — and no asking for a country that is open already', () => {
+    const said = takeInTermsNotice({ ...terms([]), promise: 'none', onHold: true } as TakeInTerms, t);
+    expect(said.title).toBe(t('agent.accept.holdTitle'));
+    expect(said.detail).toBe(t('agent.accept.holdDetail', { country: 'Uganda' }));
   });
 });
 

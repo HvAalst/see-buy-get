@@ -511,7 +511,7 @@ export class MonitorService {
       destination: p.destZone,
       takeInPromise: p.takeInPromise,
       // 2026-12-26 — and which carrier: it sold the trip in its own name, so it answers for the parcel and the person is sent to it.
-      ...(p.carrier ? { soldBy: p.carrier.name } : {}),
+      ...((p.carrier ?? p.carrierBooked) ? { soldBy: (p.carrier ?? p.carrierBooked)!.name } : {}),
       dropoffPhotoRef: p.dropoffPhotoRef,
       deliveredPhotoRef: p.deliveredPhotoRef,
       releaseLockedAt: p.otpLockedAt,

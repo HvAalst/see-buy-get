@@ -1733,6 +1733,7 @@ export const words: Record<string, string> = {
   "partner.hand.state.received": "Reçu",
   "partner.hand.state.silent": "Personne n’a dit le contraire",
   "partner.hand.state.not_received": "Pas arrivé",
+  "partner.hand.state.proven": "Preuve de paiement vue par SeeBuyGet",
   "payouts.title": "Vos versements",
   "payouts.open": "Voir tous les versements",
   "payouts.lede": "Chaque versement que SeeBuyGet vous a envoyé, le plus récent d’abord. Si l’un n’est pas arrivé, citez sa référence.",

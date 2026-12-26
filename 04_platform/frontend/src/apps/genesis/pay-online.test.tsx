@@ -93,7 +93,7 @@ describe('where it is reached', () => {
   it('the Shop app: paid online, nothing to take — said, and the button only takes it in', () => {
     const accept = src('apps/agent/screens/AcceptScreen.tsx');
     expect(accept).toContain("t('agent.accept.paidOnlineTitle')");
-    expect(accept).toContain("pm.kind === 'peer_send' && !pm.paidOnline ? t('agent.accept.collectAndTakeIn'");
+    expect(accept).toContain("pm.kind === 'peer_send' && !pm.paidOnline && !paidStraight && !stopped ? t('agent.accept.collectAndTakeIn'");
   });
 
   it('every new word in each language', async () => {

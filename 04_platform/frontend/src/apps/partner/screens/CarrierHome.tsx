@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { SbgError } from '../../../lib/sbg';
+import { notCome } from '../../../shared/carrierPay';
 import { countryNameIn } from '../../../shared/documents/documents';
 import { formatDate, readerLocale, useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import type { LiveState } from '../../../shared/live';
@@ -13,13 +14,18 @@ import { missingOf, type CarrierAccounts, type CarrierPermit } from '../carrier'
 import type { Section } from '../logic';
 import type { PartnerActions, PartnerState } from '../usePartnerApp';
 import { LiveTag, StepRows } from './HomeScreen';
-import { LateLine } from './PayScreen';
+import { LateLine, PayTotal } from './PayScreen';
 
 /**
  * 2026-12-26 — A CARRIER'S HOME (the owner: "the partner app should handle this while the permission runs via staff console"): the
  * permission first — not asked, asked, given, or why no new parcel now — then what is to be paid, and the latest steps.
  */
-const WHY: Record<CarrierPermit['pauses'][number], MessageKey> = {
+type Pause = CarrierPermit['pauses'][number];
+/** Stopped until somebody is paid: the way to paying stands with it. */
+const payFirst = (p: Pick<CarrierPermit, 'pauses'>): boolean => p.pauses.some((w) => w === 'unpaid' || w === 'denied');
+/** On hold is said above everything, with why and whom to ask (HoldNote.tsx). */
+const WHY: Record<Exclude<Pause, 'hold'>, MessageKey> = {
+  denied: 'partner.sell.why.denied',
   unpaid: 'partner.sell.why.unpaid',
   paper: 'partner.sell.why.paper',
   country: 'partner.sell.why.country',
@@ -44,13 +50,15 @@ export function PermitPanel({ p, payDays, busy, error, onAsk, onGo, t }: { p: Ca
       <p class="cfield__label">
         {t('partner.sell.permit')} <PermitTag p={p} t={t} />
       </p>
-      {p.pauses.map((w) => (
-        <p class="cerr" key={w}>
-          {t(WHY[w])}
-        </p>
-      ))}
+      {p.pauses.map((w) =>
+        w === 'hold' ? null : (
+          <p class="cerr" key={w}>
+            {t(WHY[w])}
+          </p>
+        ),
+      )}
       {p.state === 'given' && !p.sells ? <p class="chint">{t('partner.sell.goesOn')}</p> : null}
-      {p.pauses.includes('unpaid') ? (
+      {payFirst(p) ? (
         <button type="button" class="cbtn cbtn--primary cbtn--sm" onClick={() => onGo('pay')}>
           {t('partner.sell.openPay')}
         </button>
@@ -119,12 +127,12 @@ export function CarrierHomeBody({ permit, accounts, owed, failed, live, busy, er
         <LiveTag live={live} t={t} />
       </p>
       {failed ? <p class="cerr">{t('partner.app.failed')}</p> : null}
-      {accounts && (accounts.toPay > 0 || accounts.cashOut > 0.005) ? (
+      {accounts && (accounts.toPay > 0 || accounts.cashOut > 0.005 || notCome(accounts) > 0) ? (
         <section class="cons__panel">
-          <p class="pa-total">{accounts.toPay > 0 ? t('partner.sell.pay.now', { amount: cash(accounts.toPay, accounts.currency) }) : t('partner.sell.pay.none')}</p>
+          <PayTotal accounts={accounts} t={t} />
           {accounts.overdueHands > 0 && !permit.pauses.includes('unpaid') ? <LateLine accounts={accounts} t={t} /> : null}
           {accounts.cashOut > 0.005 ? <p class="chint">{t('partner.sell.pay.cashOut', { amount: cash(accounts.cashOut, accounts.currency) })}</p> : null}
-          {accounts.toPay > 0 && !permit.pauses.includes('unpaid') ? (
+          {accounts.toPay > 0 && !payFirst(permit) ? (
             <button type="button" class="cbtn cbtn--primary cbtn--sm" onClick={() => onGo('pay')}>
               {t('partner.sell.openPay')}
             </button>

@@ -151,6 +151,18 @@ describe('whom to pay', () => {
     expect(html).toContain('Nothing on my phone');
     expect(html).toContain(t('partner.sell.pay.deniedStops', { date: dayShort('2026-12-29') }));
     expect(html).toContain(t('partner.sell.pay.again'));
+    // With nothing new due, the head says the money that never came: nobody is paid while somebody waits. So does Home.
+    expect(html).toContain(t('partner.sell.pay.notCome', { amount: money(600) }));
+    expect(html).not.toContain(t('partner.sell.pay.none'));
+    const home = renderToString(<CarrierHomeBody permit={permit({ state: 'given', sells: true })} accounts={accounts({ toPay: 0, toPayHands: 0, hands: [hand({ due: sum(), open })] })} owed={null} failed={false} live="live" busy={false} error={null} onAsk={() => undefined} onGo={() => undefined} t={tt} />);
+    expect(home).toContain(t('partner.sell.pay.notCome', { amount: money(600) }));
+    // More due beside it: both are said. Said to be paid again: it waits for an answer, and is no longer counted.
+    expect(renderToString(<PayBody accounts={accounts({ hands: [hand(), hand({ payeeId: 'b', due: sum(), open })] })} failed={false} live="live" acts={{} as never} t={tt} />)).toContain(t('partner.sell.pay.notCome', { amount: money(600) }));
+    expect(renderToString(<PayBody accounts={accounts({ toPay: 0, toPayHands: 0, hands: [hand({ due: sum(), open: { ...(open as object), state: 'said', again: 1 } as never })] })} failed={false} live="live" acts={{} as never} t={tt} />)).toContain(t('partner.sell.pay.none'));
+    // Said a second time and denied again: no day to put it right in — its shops have stopped, and what starts them again is said.
+    const twice = renderToString(<PayBody accounts={accounts({ toPay: 0, toPayHands: 0, hands: [hand({ due: sum(), open: { ...(open as object), again: 1 } as never })] })} failed={false} live="live" acts={{} as never} t={tt} />);
+    expect(twice).toContain(t('partner.sell.pay.deniedTwice'));
+    expect(twice).not.toContain(t('partner.sell.pay.deniedStops', { date: dayShort('2026-12-29') }));
   });
 
   it('late is said as how many wait, never as an amount', () => {

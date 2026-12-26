@@ -243,6 +243,8 @@ export class ResolvedPresence {
   @ApiProperty() hasEntity: boolean;
   /** CA5 — capabilities switched off because a licence or policy lapsed, each naming the paper that did it. */
   @ApiProperty({ type: [CapabilityLapse] }) lapses: CapabilityLapse[];
+  /** 2026-12-26 — the partner that stands in for us here is on hold since then (PartnerHoldService): nothing new is taken in until it is lifted. */
+  @ApiPropertyOptional() heldSince?: string;
   /** Whether this country was ever recorded, or is simply unknown — which resolves to `observed`. */
   @ApiProperty() recorded: boolean;
   /** CL1 — the trade terms allowed here, per direction. Always present, empty where none are switched on. */

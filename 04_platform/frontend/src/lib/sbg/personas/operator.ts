@@ -530,6 +530,14 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/carrier-permit', { params: { path: { entityId } }, body })),
     carrierPermitDecide: (entityId: string, body: { give: boolean; note?: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/carrier-permit/decision', { params: { path: { entityId } }, body })),
+    /** 2026-12-26 — a partner on hold at once, and let go on; the proof of a payment its hand says never came; the companies that applied at seebuyget.com/partner. */
+    holdPartner: (entityId: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/hold', { params: { path: { entityId } }, body })),
+    liftPartnerHold: (entityId: string, body: { note?: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/hold/lift', { params: { path: { entityId } }, body })),
+    carrierPaymentProven: (entityId: string, settlementId: string, body: { reason: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/carrier-payments/{settlementId}/proven', { params: { path: { entityId, settlementId } }, body })),
+    partnerApplications: () => sbg.request((c) => c.GET('/v1/sbg/partner-applications')),
+    decidePartnerApplication: (reference: string, body: { takeOn: boolean; note?: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/partner-applications/{reference}/decision', { params: { path: { reference } }, body })),
     carrierPermitEnd: (entityId: string, body: { reason: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/carrier-permit/end', { params: { path: { entityId } }, body })),
     carrierAccounts: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/carrier-accounts', { params: { path: { entityId } } })),

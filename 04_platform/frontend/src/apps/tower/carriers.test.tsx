@@ -199,6 +199,11 @@ describe('how its weeks stand', () => {
     expect(renderToString(<CarrierWeeksBody a={late} t={tt} />)).toContain(money(1600));
     expect(weeksHint(accounts(), tt)).toBe(t('tower.sells.weeks.hintToPay', { amount: money(600), n: 1 }));
     expect(weeksHint(accounts({ toPay: 0, toPayHands: 0 }), tt)).toBe(t('tower.sells.weeks.hintPaid'));
+    // Said to be paid, and it never came: not "Everybody is paid".
+    const never = accounts({ toPay: 0, toPayHands: 0, hands: [hand({ due: sum(), open: { settlementId: 's', from: 'carrier', state: 'not_received', amount: 700, currency: 'UGX' } as never })] });
+    expect(weeksHint(never, tt)).toBe(t('tower.sells.weeks.hintNotCome', { amount: money(700) }));
+    expect(renderToString(<CarrierWeeksBody a={never} t={tt} />)).toContain(t('tower.sells.weeks.f.notCome'));
+    expect(renderToString(<CarrierWeeksBody a={accounts()} t={tt} />)).not.toContain(t('tower.sells.weeks.f.notCome'));
   });
 
   it('is read only: it pays people itself, and nothing here pays anybody', () => {

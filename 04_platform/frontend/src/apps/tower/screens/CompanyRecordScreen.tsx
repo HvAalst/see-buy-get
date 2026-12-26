@@ -6,6 +6,7 @@ import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
 import { InvoicingFold } from './InvoicingFold';
 import { CarrierPermitFold } from './CarrierPermitFold';
+import { PartnerHoldFold } from './PartnerHoldFold';
 import { NoCompanyOpen } from './NoCompanyOpen';
 import { useT } from '../../../shared/i18n';
 import { paperForUpload } from '../../../shared/media';
@@ -161,6 +162,19 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
         <>
           <Readiness view={view} />
           <RunningOut view={view} hint={runningOutHint(hands, reader)} />
+          {/* 2026-12-26 — any local partner, put on hold by one of our staff, and let go on. */}
+          {view.entity.kind === 'partner' && reader === 'operator' && client ? (
+            <PartnerHoldFold
+              entity={view.entity}
+              api={client.api}
+              may={papers}
+              by={who}
+              onChanged={() => {
+                actions.carriersChanged();
+                void load();
+              }}
+            />
+          ) : null}
           {/* 2026-12-26 — a local partner that may sell trips where we only match: our staff's permission, given by two of them. */}
           {view.entity.kind === 'partner' && reader === 'operator' && client && entityId ? (
             <CarrierPermitFold

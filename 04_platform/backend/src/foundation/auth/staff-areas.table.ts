@@ -801,6 +801,14 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/entities/:entityId/carrier-permit': 'vetting',
   'POST sbg/entities/:entityId/carrier-permit/decision': 'vetting',
   'POST sbg/entities/:entityId/carrier-permit/end': 'vetting',
+  // 2026-12-26 — a partner put on hold, and let go on (partner-staff.controller.ts): one member of staff who vets; the proof of a payment: money.
+  'POST sbg/entities/:entityId/hold': 'vetting',
+  'POST sbg/entities/:entityId/hold/lift': 'vetting',
+  'POST sbg/entities/:entityId/carrier-payments/:settlementId/proven': 'money',
+  // The companies that apply from seebuyget.com/partner: anybody applies, every member of staff reads, and whoever may make a company decides.
+  'POST sbg/partner-applications': 'none',
+  'GET sbg/partner-applications': 'any',
+  'POST sbg/partner-applications/:reference/decision': 'admin',
   'GET sbg/entities/:entityId/carrier-accounts': 'money',
   'GET sbg/entities/:entityId/carrier-fees': 'money',
   'GET sbg/entities/:entityId/carrier-fees/:invoiceId/page': 'money',

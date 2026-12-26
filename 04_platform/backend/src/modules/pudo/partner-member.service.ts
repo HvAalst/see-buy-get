@@ -119,6 +119,8 @@ export class PartnerMeView {
   @ApiProperty({ description: 'The person signed in, as our staff named them.' }) memberName: string;
   /** 2026-12-09 (the owner, weakness 6) — the office of the partner's country, for the Partner app's Settings. Absent where it gave no way to reach it. */
   @ApiPropertyOptional({ type: PartnerOfficeView, description: 'The SeeBuyGet office of the partner’s country, where it has said how to reach it.' }) office?: PartnerOfficeView;
+  /** 2026-12-26 — on hold: since when, and why in our staff's words. No new parcel under its name; the rest goes on (PartnerHoldService). */
+  @ApiPropertyOptional({ type: 'object', properties: { since: { type: 'string' }, reason: { type: 'string' } }, required: ['since', 'reason'] }) hold?: { since: string; reason: string };
 }
 
 /** What the partner owes, as its own people read it: the record our staff read, with each hand's name as the partner knows it. */
@@ -223,6 +225,36 @@ export class PartnerMemberService {
       // 2026-11-27 — in the language this member reads their app in, where all of it is written there.
       if (address) void this.mail?.send('account-safety', addresseeOf(this.readers, m.personDid, address), { headline: headlineSaid, what: whatSaid, next: nextSaid, when: c.at, ...(office ? { office } : {}) }).catch(() => false);
     }
+  }
+
+  /**
+   * 2026-12-26 — THE COMPANY WAS PUT ON HOLD, OR LET GO ON (PartnerHoldService): in its own bell, and by email to every person who joined,
+   * in the language each reads in — why, since when, what goes on, and the office of the country to answer. A platform that stops a
+   * company's trade tells it why in writing, at the moment it does.
+   */
+  tellHold(entityId: string, c: { on: boolean; reason?: string; at: string }): void {
+    const entity = this.partner(entityId);
+    const title = said(c.on ? 'hold.on.title' : 'hold.off.title', { name: entity.name });
+    const body = c.on ? said('hold.on.body', { reason: c.reason ?? '' }) : said('hold.off.body');
+    void this.notices?.notify(entity.did, { kind: 'partner_money', ...noticeOf(title, body), link: '/?go=home', tag: `hold:${entityId}:${c.at}` }).catch(() => undefined);
+    const office = this.contacts?.officeOf(entity.jurisdiction);
+    for (const { personDid, address } of this.addressesOf(entityId)) {
+      void this.mail?.send('partner-hold', addresseeOf(this.readers, personDid, address), { company: entity.name, on: c.on, when: c.at, ...(c.reason ? { reason: c.reason } : {}), ...(office ? { office } : {}) }).catch(() => false);
+    }
+  }
+
+  /** Where each person who joined this partner is written to, by the email of their own account. */
+  private addressesOf(entityId: string): Array<{ personDid: string; address: string }> {
+    return [...this.members.values()].flatMap((m) => {
+      if (m.entityId !== entityId || !m.personDid || m.removedAt || !m.joinedAt) return [];
+      try {
+        const person = this.persons.findByDid(m.personDid);
+        const address = person ? this.persons.emailOf(person) : undefined;
+        return address ? [{ personDid: m.personDid, address }] : [];
+      } catch {
+        return [];
+      }
+    });
   }
 
   /* ------------------------------------------------------------------ our staff -- */
@@ -422,7 +454,7 @@ export class PartnerMemberService {
   private meOf(entity: Entity, member: PartnerMember): PartnerMeView {
     // 2026-12-09 — and the office of its country, read now from that country's own card: the Partner app's Settings shows it.
     const office = this.contacts?.officeOf(entity.jurisdiction);
-    return { entityId: entity.entityId, name: entity.name, country: entity.jurisdiction ?? '', currency: this.entities.amountsFor(entity.entityId).currency ?? entity.currency ?? '', memberName: member.name, ...(office ? { office } : {}) };
+    return { entityId: entity.entityId, name: entity.name, country: entity.jurisdiction ?? '', currency: this.entities.amountsFor(entity.entityId).currency ?? entity.currency ?? '', memberName: member.name, ...(office ? { office } : {}), ...(entity.hold ? { hold: { since: entity.hold.at, reason: entity.hold.reason } } : {}) };
   }
 
   private partner(entityId: string): Entity {

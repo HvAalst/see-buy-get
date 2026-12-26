@@ -9,6 +9,7 @@ import { companyCreateBlocker } from '../company';
 import { ConsoleFold } from '../ConsoleFold';
 import { createCompanyHint, runningOutFold } from '../folds';
 import { CarriersFold } from './CarriersFold';
+import { PartnerApplicationsFold } from './PartnerApplicationsFold';
 import { LapsingPapers } from './LapsingPapers';
 import type { CompanyRow, TowerActions, TowerState } from '../useTowerApp';
 import { holds } from '../staffRoles';
@@ -39,7 +40,9 @@ export function CompaniesScreen({ state, actions }: { state: TowerState; actions
   const isOperator = state.who?.mode === 'operator';
   // 2026-12-26 — read as the screen opens: whoever keeps the money or the records sees who is late, not only whoever vets.
   useEffect(() => {
-    if (isOperator) actions.carriersChanged?.();
+    if (!isOperator) return;
+    actions.carriersChanged?.();
+    actions.applicationsChanged?.();
   }, [isOperator]);
 
   return (
@@ -67,6 +70,17 @@ export function CompaniesScreen({ state, actions }: { state: TowerState; actions
       {/* 2026-11-09 — first, and open while the group has no company yet: creating one is the whole of the first visit
           (it sat shut below the cards, on a screen offered only once two companies existed). */}
       {isOperator && holds(state.who?.roles, 'admin') ? <CreateCompany state={state} actions={actions} first={!(state.entities ?? []).some((e) => e.kind !== 'group')} /> : null}
+
+      {isOperator ? (
+        <PartnerApplicationsFold
+          list={state.partnerApplications ?? null}
+          api={actions.client?.()?.api ?? null}
+          may={holds(state.who?.roles, 'admin')}
+          by={state.who?.name}
+          onChanged={() => actions.applicationsChanged(true)}
+          onCompany={actions.openCompany}
+        />
+      ) : null}
 
       {isOperator ? <CarriersFold rows={state.carriers ?? null} onOpen={actions.openCompany} /> : null}
 

@@ -29,6 +29,7 @@ const CATALOGUES = [
   ['en.home', 'enHome'],
   ['en.front', 'enFront'],
   ['en.pages', 'enPages'],
+  ['en.for-partners', 'enForPartners'],
   ['en.privacy', 'enPrivacy'],
   ['en.energy', 'enEnergy'],
 ];

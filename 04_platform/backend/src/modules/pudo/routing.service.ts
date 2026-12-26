@@ -426,7 +426,7 @@ export class RoutingService {
   quoteShipment(originAgentDid: string, destAgentDid: string, size: ParcelSize = 'M', measured?: number, carriers: QuoteCarriers = {}): ShipmentQuote {
     // 2026-11-23 — two shops in two EU countries: only on a road route that is on, at its price (step 3b; P3-3).
     if (this.roadPair(this.agents.countryOf(this.agents.get(originAgentDid)), destAgentDid)) return this.quoteRoad({ agentDid: originAgentDid }, destAgentDid, size, carriers);
-    this.doorFor(originAgentDid, destAgentDid);
+    this.doorFor(originAgentDid, destAgentDid, carriers);
     return this.quoteJourney(this.planJourney({ originAgentDid, destAgentDid, weightKg: SIZE_WEIGHT_KG[size], siteKg: carriers.kg }), size, undefined, measured, carriers);
   }
 
@@ -441,7 +441,7 @@ export class RoutingService {
       const quote = this.quoteRoad({ agentDid: originAgentDid }, destAgentDid, size, carriers);
       return { plan: this.planJourney({ originAgentDid, destAgentDid, weightKg: SIZE_WEIGHT_KG[size], siteKg: carriers.kg, central: quote.byRoad!.hubMdpId }), quote };
     }
-    this.doorFor(originAgentDid, destAgentDid);
+    this.doorFor(originAgentDid, destAgentDid, carriers);
     const plan = this.planJourney({ originAgentDid, destAgentDid, weightKg: SIZE_WEIGHT_KG[size], siteKg: carriers.kg });
     return { plan, quote: this.quoteJourney(plan, size, undefined, measured, carriers) };
   }
@@ -455,7 +455,7 @@ export class RoutingService {
    */
   quoteShipmentFrom(from: RouteEnd, destAgentDid: string, size: ParcelSize = 'M', sellerEntityId?: string, measured?: number, carriers: QuoteCarriers = {}): ShipmentQuote {
     if (this.roadPair(from.country, destAgentDid)) return this.quoteRoad({ end: from, sellerEntityId }, destAgentDid, size, carriers);
-    this.doorFor(undefined, destAgentDid);
+    this.doorFor(undefined, destAgentDid, carriers);
     return this.quoteJourney(this.planJourney({ from, destAgentDid, weightKg: SIZE_WEIGHT_KG[size], siteKg: carriers.kg }), size, sellerEntityId, measured, carriers);
   }
 
@@ -467,7 +467,7 @@ export class RoutingService {
    * hubs on the way are paid their own fees out of it, as on a card.
    */
   quoteAbroad(originAgentDid: string, destAgentDid: string, size: ParcelSize, route: BookedRoute, carriers: QuoteCarriers = {}): ShipmentQuote {
-    this.doorFor(originAgentDid, destAgentDid);
+    this.doorFor(originAgentDid, destAgentDid, carriers);
     if (size === 'HEAVY') throw refused('CARGO_REQUIRES_DEDICATED', said('refuse.routing.aRouteAcrossABorder'));
     const plan = this.planJourney({ originAgentDid, destAgentDid, weightKg: SIZE_WEIGHT_KG[size], siteKg: carriers.kg, via: { departureMdpId: route.departure.mdpId, arrivalMdpId: route.arrival.mdpId } });
     this.refuseClosedOnArrival(plan, carriers);
@@ -549,11 +549,13 @@ export class RoutingService {
    * the parcel is not a person's send, or the scale is a guide: the booking's price stands. 2026-12-07 — priced as the parcel already
    * booked that it is: on a road route whose fleet SeeBuyGet staff stopped since, it is still taken in (the review of W5).
    */
-  weighedAtCounter(parcel: Parcel, agentDid: string, kg?: number): { kg: number; quote: ShipmentQuote } | undefined {
+  weighedAtCounter(parcel: Parcel, agentDid: string, kg?: number): { kg: number; quote?: ShipmentQuote } | undefined {
     if (kg == null || parcel.direction !== 'outbound' || parcel.senderMobile !== 'app' || parcel.vendorId || !parcel.destAgentDid || parcel.originAgentDid !== agentDid) return undefined;
     const shop = this.agents.get(agentDid);
     if (!scaleCounts(shop.tools, this.agents.countryOf(shop), Date.now())) return undefined;
     const weighed = Math.round(kg * 100) / 100;
+    // 2026-12-26 — booked with a carrier: its own list prices the weight, not a quote of ours (ParcelService.carrierAtIntake).
+    if (parcel.carrierBooked) return { kg: weighed };
     const dims = parcel.dimensionsCm;
     const size = dims ? classifySize({ ...dims, kg: weighed }) : parcel.size;
     // 2026-12-09 — a booking is honoured (the owner: "settle them the same way"): priced on the card in force when it was booked, and
@@ -571,7 +573,7 @@ export class RoutingService {
    */
   quoteRoad(start: { agentDid: string } | { end: RouteEnd; sellerEntityId?: string }, destAgentDid: string, size: ParcelSize, carriers: QuoteCarriers = {}): ShipmentQuote {
     const originAgentDid = 'agentDid' in start ? start.agentDid : undefined;
-    this.doorFor(originAgentDid, destAgentDid);
+    this.doorFor(originAgentDid, destAgentDid, carriers);
     const fromCountry = originAgentDid ? this.agents.countryOf(this.agents.get(originAgentDid)) : (start as { end: RouteEnd }).end.country.toUpperCase();
     const toCountry = this.agents.countryOf(this.agents.get(destAgentDid));
     const name = (c: string) => catalogueEntry(c)?.name ?? c;
@@ -663,12 +665,13 @@ export class RoutingService {
    * we may charge anyone at either end — before the route is planned, and long before a shop's fee resolves
    * to a sister that does not exist and refuses in words about a float the buyer has never heard of.
    */
-  private doorFor(originAgentDid: string | undefined, destAgentDid: string): void {
+  private doorFor(originAgentDid: string | undefined, destAgentDid: string, carriers: QuoteCarriers = {}): void {
     // P4 — THE JOURNEY DECIDES. The origin shop's sister SELLS the shipment, so it is asked whether we may
     // charge anyone there. The destination only has to be allowed to take goods in: where no sister stands
     // behind it, its leg is a service the seller buys (see quoteJourney).
     if (originAgentDid) this.presence.require(this.agents.countryOf(this.agents.get(originAgentDid)), 'merchantOfRecord');
-    this.presence.require(this.agents.countryOf(this.agents.get(destAgentDid)), 'takeIn');
+    // 2026-12-26 — a partner put on hold takes in nothing new; a parcel already sold is still planned on to its shop.
+    this.presence.requireTakeIn(this.agents.countryOf(this.agents.get(destAgentDid)), Boolean(carriers.replan));
   }
 
   /**
@@ -701,7 +704,7 @@ export class RoutingService {
     }
     for (const h of plan.hops) {
       if (h.type === 'mdp') this.presence.require(h.country ?? NETWORK_JURISDICTION, 'merchantOfRecord');
-      if (h.type === 'pudo') this.presence.require(h.country ?? NETWORK_JURISDICTION, 'takeIn');
+      if (h.type === 'pudo') this.presence.requireTakeIn(h.country ?? NETWORK_JURISDICTION, Boolean(carriers.replan));
     }
     // D3 — priced on the route without the road map's stops: the road's kilometres as without them.
     const priced = { hops: plan.priceHops ?? plan.hops, legs: plan.priceLegs ?? plan.legs };

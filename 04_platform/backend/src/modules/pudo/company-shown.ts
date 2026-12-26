@@ -40,11 +40,17 @@ export function documentShown<T extends CompanyDocument>(d: T, reader: CompanyRe
 }
 
 /**
- * A change only staff make, whether or not it was marked: switching a company on, and moving a business's check on from
+ * A change only staff make, whether or not it was marked: switching a company on, putting it on hold or letting it go on, and moving a business's check on from
  * the business's own asking (checking, verified, refused).
  */
 function onlyStaffMake(c: EntityChange): boolean {
-  return c.what === 'activated' || (c.what === 'verification' && c.to !== 'asked');
+  return c.what === 'activated' || c.what === 'hold' || c.what === 'holdLifted' || (c.what === 'verification' && c.to !== 'asked');
+}
+
+/** 2026-12-26 — a partner's hold: staff read who of them put it there, the company since when and why (PartnerHoldService). */
+export function holdShown(hold: { at: string; by: string; reason: string } | undefined, reader: CompanyReader): { hold?: { at: string; reason: string; by?: string } } {
+  if (!hold) return {};
+  return { hold: reader === 'staff' ? { ...hold } : { at: hold.at, reason: hold.reason } };
 }
 
 /** One line of a company's history as the company reads it: its own people by name, "SeeBuyGet staff" for ours. */

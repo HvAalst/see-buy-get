@@ -27,7 +27,7 @@ import { holdPhoto, mayHold } from '../../shared/heldPhotos';
 import { onOutboxSent } from '../../shared/outbox';
 import { isOfflineNow } from '../../shared/connectivity';
 import { priceFromRow, type CounterPriceRow } from './counterPrice';
-import { carrierBlock, carrierExtras, carrierOf, carriersHere, isNear, paidHow, priceOf, sizeHere, type SoldFor } from './carrier';
+import { bookedBlock, bookedExtras, carrierBlock, carrierExtras, carrierOf, carriersHere, isNear, paidHow, priceOf, sizeHere, soldSaid, type SoldFor } from './carrier';
 import { sealTries, type SealTries, type TamperUnit, type UnitHold } from '../../shared/tamper';
 import type { BagClosedWith } from '../../shared/bagSeal';
 import { t, type MessageKey } from '../../shared/i18n'; // plain t(): toasts/notes are built at action time in the shop's active locale
@@ -404,7 +404,7 @@ export interface AgentState {
   intakeWeighError: SbgError | null;
   /** The last completed intake — drives the "taken in, cash collected" sheet. */
   /** 2026-11-20 — `label`: a person's booking gets its label only once paid here (P4-e): printed from this sheet. */
-  intakeDone: { parcelId: string; kind: IntakePreview['kind']; cashDue: number; currency?: string; destShopName?: string; place?: TakenInPlace; label?: TakenIn } | null;
+  intakeDone: { parcelId: string; kind: IntakePreview['kind']; cashDue: number; currency?: string; /** 2026-12-26 — booked with a carrier: whose cash it is, or that it was paid straight. */ sold?: SoldFor; destShopName?: string; place?: TakenInPlace; label?: TakenIn } | null;
   /** P3 — whose promise a walk-up taken in here is under. Re-asked every time the take-in screen opens,
    *  because a country can move down the ladder while the shop stands open. */
   takeInTerms: TakeInTerms | null;
@@ -2617,6 +2617,8 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       setState((s) => (s.preMint || s.preMintState !== 'idle' || s.intakePhotoRef || s.intakeWeighed || s.intakeWeighError ? { ...s, preMint: null, preMintState: 'idle', preMintError: null, intakePhotoRef: '', intakeWeighed: '', intakeWeighError: null } : s));
       return;
     }
+    // 2026-12-26 — how the last booked parcel's sender paid its carrier goes with it: a reference is never read as the next one's.
+    if (stateRef.current.preMint?.carrier) setState((s) => ({ ...s, accept: { ...s.accept, carrierPaid: EMPTY_ACCEPT.carrierPaid, carrierReference: '' } }));
     // Drop the stale parcel + its photo the instant a new code is scheduled, not when the fetch lands — and the weight typed for it
     // and what that weight was refused for (2026-12-07: a weight left from the last parcel held the next one waiting on a price at
     // a weight nobody asked for, until it was typed again).
@@ -2682,8 +2684,13 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     // 2026-11-13 — weighed here: only once the cash shown is the price at that weight (the preview caught up with the scale).
     const weighed = weighedFor(pm, stateRef.current.intakeWeighed);
     if (weighed === null) return;
+    // 2026-12-26 — as the button: booked with a carrier, only while it sells and once its money is taken or paid.
+    const form = stateRef.current.accept;
+    if (bookedBlock(pm.carrier, form, t)) return;
+    const paid = bookedExtras(pm.carrier, form);
+    const sold: SoldFor | undefined = pm.carrier ? { name: pm.carrier.name, price: pm.carrier.price, currency: pm.carrier.currency, paid: paid.carrierPaid ?? 'cash' } : undefined;
     await run('intake', async () => {
-      const r = await client.api.intake(pm.parcelId, photo || undefined, takeInSeconds(), pm.papers ? papersInPouch : undefined, pm.kind === 'vendor_order' ? storeWeighed(pm, stateRef.current.intakeWeighed) : weighed, stickerEntry.current ?? undefined);
+      const r = await client.api.intake(pm.parcelId, photo || undefined, takeInSeconds(), pm.papers ? papersInPouch : undefined, pm.kind === 'vendor_order' ? storeWeighed(pm, stateRef.current.intakeWeighed) : weighed, stickerEntry.current ?? undefined, paid);
       if (r.error) return fail(r.error);
       buzz();
       previewEpoch.current++; // the form reset below must not race a stale preview into the cleared state
@@ -2701,6 +2708,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
           kind: pm.kind,
           cashDue: pm.cashDue,
           currency: pm.currency,
+          ...(sold ? { sold } : {}),
           destShopName: pm.destShopName,
           ...(placeOf(narrow<{ originSlot?: string; goesInBag?: { code: string; label: string } }>(r.data)) ? { place: placeOf(narrow<{ originSlot?: string; goesInBag?: { code: string; label: string } }>(r.data)) } : {}),
           // 2026-11-20 — a person's booking is labelled only now, paid (P4-e): its label, to print and stick on.
@@ -2709,7 +2717,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
             : {}),
         },
       }));
-      pushToast({ tone: 'ok', icon: 'wallet', title: t('agent.toast.parcelTakenIn'), detail: pm.kind === 'peer_send' ? t('agent.toast.takenInCash', { amount: money(pm.cashDue, pm.currency) }) : t('agent.toast.takenInPrepaid') });
+      pushToast({ tone: 'ok', icon: 'wallet', title: t('agent.toast.parcelTakenIn'), detail: sold ? soldSaid(sold, t) : pm.kind === 'peer_send' ? t('agent.toast.takenInCash', { amount: money(pm.cashDue, pm.currency) }) : t('agent.toast.takenInPrepaid') });
       await refresh();
     });
   }, [client, did, run, fail, pushToast, refresh]);

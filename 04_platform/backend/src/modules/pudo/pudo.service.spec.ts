@@ -17957,7 +17957,7 @@ it('a parcel priced from the card keeps what carrying it was planned to cost —
       // …but the one already booked is weighed and re-planned, on the card it was booked on.
       const weighed = routing.weighedAtCounter(parcels.get(sent.parcelId), west.did, 2);
       expect(weighed).toMatchObject({ kg: 2, quote: { zone: { amount: 80 } } });
-      expect(weighed!.quote.totalKm).toBeGreaterThan(0);
+      expect(weighed!.quote!.totalKm).toBeGreaterThan(0);
       // The counter's own read, heavier than booked: priced at its weight, not refused.
       expect(controller.intakePreview(sent.parcelId, { role: 'agent', did: west.did } as never, '3')).toMatchObject({ weighedKg: 3, bookedKg: 2 });
     });

@@ -10,6 +10,7 @@ import { CarrierSettleService } from './carrier-settle.service';
 import { AnswerPaidDto, CarrierAccounts, CarrierFeeView, CarrierPermitView, CarrierPricesDto, CarrierPricesView, CarrierRow, CarrierRows, FeePaidDto, MyCarrierAccounts, PermitAskDto, PermitDecisionDto, PermitEndDto, PermitTermsDto, SayAgainDto, SayPaidDto, SettlementRow } from './carrier.types';
 import { DriverService } from './driver.service';
 import { MdpService } from './mdp.service';
+import { PartnerHoldService } from './partner-hold.service';
 import { handIdsOf } from './partner-ledger.controller';
 import { PartnerMemberService } from './partner-member.service';
 import { staffOf } from './staff-of';
@@ -30,6 +31,7 @@ export class CarrierController {
     private readonly entities: EntityService,
     private readonly mdps: MdpService,
     private readonly drivers: DriverService,
+    private readonly holds: PartnerHoldService,
   ) {}
 
   /* ------------------------------------------------------------------------ our staff -- */
@@ -52,11 +54,18 @@ export class CarrierController {
           sells: v.sells,
           pauses: v.pauses,
           ...(p.pending ? { waits: 'confirm' as const, ...(me && p.pending.byKey === me ? { mine: true } : {}) } : p.state === 'asked' ? { waits: 'look' as const } : {}),
+          ...(e.hold ? { heldAt: e.hold.at } : {}),
           ...this.weeks.lateOf(p.entityId),
           currency: this.permits.currencyOf(e),
         },
       ];
     });
+    // 2026-12-26 — and every other partner on hold: the one that stands in for us in its country asked for no permission.
+    const listed = new Set(items.map((i) => i.entityId));
+    for (const e of this.holds.heldNow()) {
+      if (listed.has(e.entityId)) continue;
+      items.push({ entityId: e.entityId, name: e.name, country: e.jurisdiction ?? '', state: 'none', sells: false, pauses: ['hold'], heldAt: (e.hold as { at: string }).at, overdue: 0, overdueHands: 0, notReceived: 0, currency: this.permits.currencyOf(e) });
+    }
     return { items: items.sort((a, b) => Number(Boolean(b.waits)) - Number(Boolean(a.waits)) || b.overdueHands - a.overdueHands || a.name.localeCompare(b.name)) };
   }
 

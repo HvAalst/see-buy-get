@@ -1733,6 +1733,7 @@ export const words: Record<string, string> = {
   "partner.hand.state.received": "Получено",
   "partner.hand.state.silent": "Никой не възрази",
   "partner.hand.state.not_received": "Не са дошли",
+  "partner.hand.state.proven": "SeeBuyGet видя доказателство за плащането",
   "payouts.title": "Плащания към Вас",
   "payouts.open": "Вижте всички плащания",
   "payouts.lede": "Всяко плащане, което SeeBuyGet Ви е изпратил, най-новите първи. Ако някое не е пристигнало, посочете референцията му.",

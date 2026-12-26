@@ -6,6 +6,7 @@ import { en } from '../../shared/i18n/catalogs/en';
 import { enHome } from '../../shared/i18n/catalogs/en.home';
 import { enFront } from '../../shared/i18n/catalogs/en.front';
 import { enPages } from '../../shared/i18n/catalogs/en.pages';
+import { enForPartners } from '../../shared/i18n/catalogs/en.for-partners';
 import { enPrivacy } from '../../shared/i18n/catalogs/en.privacy';
 import { enEnergy } from '../../shared/i18n/catalogs/en.energy';
 
@@ -15,7 +16,7 @@ import { enEnergy } from '../../shared/i18n/catalogs/en.energy';
  * checked on what was built (scripts/check-start.mjs); this checks the words' English and the order they come in.
  */
 const src = (rel: string) => readFileSync(resolve(__dirname, rel), 'utf8');
-const all: Record<string, string> = { ...en, ...enHome, ...enFront, ...enPages, ...enPrivacy, ...enEnergy };
+const all: Record<string, string> = { ...en, ...enHome, ...enFront, ...enPages, ...enForPartners, ...enPrivacy, ...enEnergy };
 
 describe('the front page’s first words', () => {
   it('say what their catalogues say — run `npm run start-words` after changing one', () => {
@@ -31,7 +32,7 @@ describe('the front page’s first words', () => {
     const english = src('./english.ts');
     expect(english).not.toMatch(/^import [^;]*catalogs\/en(\.[a-z-]+)?';/m);
     expect(english).toContain('addEnglish(enStart)');
-    for (const c of ['en', 'en.home', 'en.front', 'en.pages', 'en.privacy', 'en.energy']) expect(english).toContain(`import('../../shared/i18n/catalogs/${c}')`);
+    for (const c of ['en', 'en.home', 'en.front', 'en.pages', 'en.for-partners', 'en.privacy', 'en.energy']) expect(english).toContain(`import('../../shared/i18n/catalogs/${c}')`);
   });
 
   it('every other app adds the common catalogue before its own', () => {

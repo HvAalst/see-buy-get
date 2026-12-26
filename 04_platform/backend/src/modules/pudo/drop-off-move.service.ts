@@ -3,6 +3,7 @@ import { AgentService } from './agent.service';
 import { measuredFactor } from './pudo.config';
 import { ParcelService } from './parcel.service';
 import { Parcel } from './pudo.types';
+import type { ParcelCarrierBooked } from './carrier.types';
 import { bookedOnOf, RoutingService, ShipmentQuote } from './routing.service';
 import { VendorService } from './vendor.service';
 import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
@@ -61,15 +62,16 @@ export class DropOffMoveService {
     const to = this.agents.find(toAgentDid);
     if (!to) throw refused('NOT_FOUND', said('refuse.dropOffMove.noSuchShop'));
     const base = this.frame(parcel, to.did, to.shopName);
-    let quote: ShipmentQuote;
+    let quote: ShipmentQuote | ParcelCarrierBooked;
     try {
       quote = this.quoteFor(parcel, to.did);
     } catch (err) {
       // A refusal's own phrase, said to whoever asks; an internal fault is never shown as it is.
-      return { ...base, was: parcel.shipmentCost ?? 0, now: parcel.shipmentCost ?? 0, difference: 0, canMove: false, why: say(whyOf(err, said('refuse.dropOffMove.cannotPriceFromThere'))) };
+      const was = parcel.carrierBooked?.price ?? parcel.shipmentCost ?? 0;
+      return { ...base, was, now: was, difference: 0, canMove: false, why: say(whyOf(err, said('refuse.dropOffMove.cannotPriceFromThere'))) };
     }
     const now = this.parcels.moveCostOf(parcel, quote);
-    const was = parcel.shipmentCost ?? 0;
+    const was = parcel.carrierBooked?.price ?? parcel.shipmentCost ?? 0;
     const moveRefusal = this.parcels.moveRefusal(parcel, to.did, now);
     const balance = parcel.vendorId ? this.vendors.balanceOf(parcel.vendorId) : undefined;
     const paidStore = Boolean(parcel.vendorId && parcel.paidStatus === 'ParcelPaid');
@@ -102,7 +104,7 @@ export class DropOffMoveService {
       to: { did: toAgentDid, shopName: this.agents.get(toAgentDid).shopName },
       was: done.was,
       now: done.now,
-      currency: done.parcel.currency,
+      currency: done.parcel.carrierBooked?.currency ?? done.parcel.currency,
       ...(done.parcel.label?.svg ? { svg: done.parcel.label.svg } : {}),
     };
   }
@@ -113,8 +115,16 @@ export class DropOffMoveService {
    * stopped since still takes it (the review of W5). Moved to another country, it is a route it was never booked on. 2026-12-09 —
    * priced from the route's card it was booked at, whatever the route's state now: switched off, or given to another fleet (F1).
    */
-  private quoteFor(parcel: Parcel, toAgentDid: string): ShipmentQuote {
+  private quoteFor(parcel: Parcel, toAgentDid: string): ShipmentQuote | ParcelCarrierBooked {
     if (!parcel.destAgentDid) throw refused('INVALID_STATE', said('refuse.dropOffMove.thisParcelHasNoShop'));
+    // 2026-12-26 — booked with a carrier: the same carrier, at its price from the new shop, near or far.
+    const booked = parcel.carrierBooked;
+    if (booked) {
+      const { carriers, near } = this.parcels.carrierQuote(toAgentDid, parcel.destAgentDid, parcel.size);
+      const c = carriers.find((x) => x.entityId === booked.entityId);
+      if (!c) throw refused('INVALID_STATE', said('refuse.sells.bookedCarrierStopped', { carrier: booked.name }));
+      return { entityId: c.entityId, name: c.name, price: c.price, currency: c.currency, near };
+    }
     const measured = parcel.dimensionsCm ? measuredFactor({ ...parcel.dimensionsCm, kg: parcel.weightKg }) : undefined;
     const from = parcel.originAgentDid ? this.agents.find(parcel.originAgentDid) : undefined;
     const sameCountry = Boolean(from) && this.agents.countryOf(from!) === this.agents.countryOf(this.agents.get(toAgentDid));

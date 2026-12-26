@@ -64,6 +64,8 @@ export const RECORD_KINDS = [
   'currency',
   // 2026-12-24 — a question our help did not answer: the country it was asked in, where the phone said one.
   'ask-question',
+  // 2026-12-26 — a company that applied to become a partner: the country it wants to work in.
+  'partner-application',
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
@@ -244,6 +246,8 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/entities/:entityId/carrier-permit': record('entity', 'entityId'),
   'GET sbg/entities/:entityId/carrier-accounts': record('entity', 'entityId'),
   'GET sbg/entities/:entityId/carrier-fees': record('entity', 'entityId'),
+  'GET sbg/partner-applications': list({ at: 'items', row: { field: 'country' } }),
+  'POST sbg/partner-applications/:reference/decision': record('partner-application', 'reference'),
   'GET sbg/clearing/desk/:entityId': record('entity', 'entityId'),
   'GET sbg/clearing/mandates/:entityId': record('entity', 'entityId'),
   // 2026-12-11 — licences: each row, and each act, for staff of the licence's own country (part 3).

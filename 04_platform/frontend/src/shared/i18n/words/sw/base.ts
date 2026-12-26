@@ -1733,6 +1733,7 @@ export const words: Record<string, string> = {
   "partner.hand.state.received": "Zimepokelewa",
   "partner.hand.state.silent": "Hakuna aliyepinga",
   "partner.hand.state.not_received": "Hazikufika",
+  "partner.hand.state.proven": "SeeBuyGet imeona uthibitisho wa malipo",
   "payouts.title": "Malipo kwako",
   "payouts.open": "Tazama malipo yote",
   "payouts.lede": "Kila malipo ambayo SeeBuyGet ilikutumia, ya karibuni kwanza. Ikiwa malipo hayakufika, taja kumbukumbu yake.",

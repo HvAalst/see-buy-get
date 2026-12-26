@@ -112,7 +112,9 @@ describe('the help centre', () => {
         // 2026-12-26 — a computer signed in from the phone: read at the computer, where nobody is signed in yet.
         'connect-computer',
         // 2026-12-26 — a form the phone closed halfway.
-        'form-kept'].sort(),
+        'form-kept',
+        // 2026-12-26 — a company that wants to become a partner: read before it has any account.
+        'become-a-partner'].sort(),
     );
     // One more, not about getting started: the procedures every consignment note refers to (e-CMR Art. 5(2): 'referred to in
     // the electronic consignment note and readily ascertainable') — read by whoever holds the note, with or without an app.

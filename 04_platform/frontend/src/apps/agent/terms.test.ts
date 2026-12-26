@@ -33,7 +33,7 @@ describe('P3 — what the counter says before it takes goods in', () => {
   });
 
   it('says the work is owed but not paid out, where the country cannot be paid out in', () => {
-    expect(takeInTermsNotice(terms({ jurisdiction: 'DE', paidOut: false }), t).detail).toMatch(/cannot pay out in DE yet/);
+    expect(takeInTermsNotice(terms({ jurisdiction: 'DE', paidOut: false }), t).detail).toMatch(/cannot pay out in Germany yet/);
     expect(takeInTermsNotice(terms(), t).detail).not.toMatch(/pay out/);
   });
 
@@ -52,7 +52,7 @@ describe('P3 — what the counter says before it takes goods in', () => {
     const n = takeInTermsNotice(terms({ promise: 'theirs', jurisdiction: 'TZ', answeredBy: undefined, coverLimit: 0, coverBasis: 'none' }), t);
     expect(n.tone).toBe('warn');
     expect(n.title).toMatch(/carrier answers/);
-    expect(n.detail).toMatch(/TZ/);
+    expect(n.detail).toMatch(/Tanzania/);
     expect(n.detail).toMatch(/cover is zero/);
     // 2026-11-20 — and where nobody holds money (P4-g): the carrier pays every hand itself; SeeBuyGet shares out no pay.
     expect(n.detail).not.toMatch(/share out the pay/);

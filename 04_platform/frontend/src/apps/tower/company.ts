@@ -149,7 +149,7 @@ export interface CompanyDeclaration {
 
 /** `GET /entities/:id/record`. */
 export interface CompanyRecordView {
-  entity: { entityId: string; name: string; kind: 'group' | 'sister' | 'partner'; jurisdiction?: string; currency?: string; status: 'draft' | 'active' };
+  entity: { entityId: string; name: string; kind: 'group' | 'sister' | 'partner'; jurisdiction?: string; currency?: string; status: 'draft' | 'active'; /** 2026-12-26 — a partner on hold, and why (by whom: our staff's to read). */ hold?: { at: string; reason: string; by?: string } };
   /** Who keeps this record: network staff until the company is switched on, the company itself from then. */
   keeper?: 'staff' | 'company';
   record: CompanyRecord;

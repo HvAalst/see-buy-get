@@ -31,6 +31,17 @@ describe('the pages written to be quoted', () => {
     }
   });
 
+  // 2026-12-26 — the page for partners (the owner: "marketing and informative content specific for partners on the landing page").
+  it('leads a company that wants to become a partner to the form, says it can be stopped, and is in the list machines read', () => {
+    const partners = AUDIENCES.find((a) => a.who === 'partners')!;
+    expect(partners.join).toBe('/partner/#apply');
+    expect(infoPageOf('/for/partners/')).toEqual({ kind: 'for', who: 'partners' });
+    expect(t(pageKey('partners', 'a4'))).toMatch(/put on hold/);
+    const seo = readFileSync(join('scripts', 'seo-files.mjs'), 'utf8');
+    for (const a of AUDIENCES) expect(seo, a.who).toContain(a.who);
+    expect(seo).toContain('/for/partners/');
+  });
+
   it('answers every question on its own, and never promises a text about a parcel', () => {
     const answers = AUDIENCES.flatMap((a) => range(a.questions).map((i) => t(pageKey(a.who, `a${i}`))));
     for (const a of answers) {
@@ -102,6 +113,9 @@ describe('the terms of use, your data, and cookies', () => {
     // The guard read the three: the terms' own heading, the data notice's, the cookie statement's.
     expect(seeds).toContain('## Who you agree with');
     expect(seeds).toContain('## How long it is kept');
+    // 2026-12-26 — what a company fills in to become a partner, and how long it is kept: the same days as the form and the server say.
+    expect(seeds).toMatch(/asks to become a partner[^']*180 days after that answer/);
+    expect(readFileSync(join('..', 'backend', 'src', 'modules', 'pudo', 'partner-application.service.ts'), 'utf8') + readFileSync(join('..', 'backend', 'src', 'modules', 'pudo', 'partner-application.types.ts'), 'utf8')).toMatch(/KEPT_DAYS = 180/);
     expect(seeds).toContain('## No cookies, no tracking');
     expect(seeds).not.toMatch(/sign(ing)? out (removes|clears|deletes|wipes|erases)/i);
     expect(seeds).not.toMatch(/(all|every(thing)?)( of)?( your| personal)? data is encrypted|everything is encrypted/i);

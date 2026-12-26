@@ -10,7 +10,7 @@ import type { NoticeKey } from '../../modules/pudo/notice-words/catalog';
  */
 
 /** The apps an email can send somebody to. */
-export type MailApp = 'agent' | 'mdp' | 'fleet' | 'driver' | 'vendor' | 'send' | 'console' | 'home' | 'business';
+export type MailApp = 'agent' | 'mdp' | 'fleet' | 'driver' | 'vendor' | 'send' | 'console' | 'home' | 'business' | 'partner';
 
 export const APP_NAMES: Record<MailApp, string> = {
   agent: 'Shop app',
@@ -22,6 +22,7 @@ export const APP_NAMES: Record<MailApp, string> = {
   console: 'operator console',
   home: 'SeeBuyGet',
   business: 'Business app',
+  partner: 'Partner app',
 };
 
 const PATHS: Record<MailApp, [number, string]> = {
@@ -34,6 +35,7 @@ const PATHS: Record<MailApp, [number, string]> = {
   home: [5180, '/'],
   console: [5181, '/'],
   business: [5182, '/business/'],
+  partner: [5183, '/partner/'],
 };
 
 /** Where a button goes. `SBG_PUBLIC_URL` in a deployment (e.g. https://app.seebuyget.com); the dev servers otherwise. */

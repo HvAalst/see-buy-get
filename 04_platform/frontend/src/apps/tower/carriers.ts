@@ -12,7 +12,7 @@ export type CarrierAccounts = components['schemas']['CarrierAccounts'];
 export type CarrierFees = components['schemas']['CarrierFeeView'];
 type Pause = CarrierPermit['pauses'][number];
 
-const PAUSE_WORD: Record<Pause, MessageKey> = { unpaid: 'tower.sells.pause.unpaid', paper: 'tower.sells.pause.paper', country: 'tower.sells.pause.country', prices: 'tower.sells.pause.prices' };
+const PAUSE_WORD: Record<Pause, MessageKey> = { hold: 'tower.sells.pause.hold', denied: 'tower.sells.pause.denied', unpaid: 'tower.sells.pause.unpaid', paper: 'tower.sells.pause.paper', country: 'tower.sells.pause.country', prices: 'tower.sells.pause.prices' };
 const STEP_WORD: Record<string, MessageKey> = {
   asked: 'tower.sells.step.asked',
   put_forward: 'tower.sells.step.put_forward',

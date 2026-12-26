@@ -53,6 +53,10 @@ const EVERY: Required<NoticeReads> = {
   fxRates: { staffWaiting: none, toLookAt: none },
   // 2026-12-26 — a carrier that asked to sell trips where we only match, or waits for a second member of staff.
   carriers: { staffWaiting: none },
+  // …one stopped over payments that never came, a partner long on hold, a company that applied to become one.
+  carriersDenied: { staffWaiting: none },
+  partnerHolds: { staffWaiting: none },
+  partnerApplications: { staffWaiting: none },
 };
 
 describe('staff notice sources', () => {
@@ -144,6 +148,30 @@ describe('staff notice sources', () => {
       { id: 'carrier:jiji:2026-12-26T08:00:00.000Z', country: 'UG' },
       { id: 'carrier:nile:2026-12-26T09:00:00.000Z:confirm', country: 'UG', group: 'second', notFor: [first] },
     ]);
+  });
+
+  it('2026-12-26 — a carrier stopped over payments that never came, a partner long on hold, a company that applied: each to whoever decides it, opening The companies', () => {
+    const asked: number[] = [];
+    const reads: NoticeReads = {
+      carriersDenied: { staffWaiting: (now) => (asked.push(now!), [{ entityId: 'nile', country: 'UG', id: 'nile:s1' }]) },
+      partnerHolds: { staffWaiting: (now) => (asked.push(now!), [{ entityId: 'jiji', country: 'UG', id: 'jiji:2026-12-01:1' }]) },
+      partnerApplications: { staffWaiting: (now) => (asked.push(now!), [{ reference: 'SBG-7K2MNP', country: 'SO' }]) },
+    };
+    const made = staffNoticeSources(reads);
+    const of = (key: string) => made.find((x) => x.key === key)!;
+    expect(['carriers-denied', 'partner-holds', 'partner-applications'].map((k) => [of(k).decidedAt, of(k).group, of(k).screen])).toEqual([
+      ['POST sbg/entities/:entityId/carrier-payments/:settlementId/proven', 'joining', 'companies'],
+      ['POST sbg/entities/:entityId/hold/lift', 'joining', 'companies'],
+      ['POST sbg/partner-applications/:reference/decision', 'joining', 'companies'],
+    ]);
+    // Who is told: whoever may decide it — money, whoever checks papers, whoever may make a company.
+    expect(['carriers-denied', 'partner-holds', 'partner-applications'].map((k) => STAFF_AREAS[of(k).decidedAt!])).toEqual(['money', 'vetting', 'admin']);
+    expect(['carriers-denied', 'partner-holds', 'partner-applications'].map((k) => of(k).read(7))).toEqual([
+      [{ id: 'carrier-denied:nile:s1', country: 'UG' }],
+      [{ id: 'partner-hold:jiji:2026-12-01:1', country: 'UG' }],
+      [{ id: 'partner-application:SBG-7K2MNP', country: 'SO' }],
+    ]);
+    expect(asked).toEqual([7, 7, 7]);
   });
 
   it('every screen the console counts as waiting has a source, and each source opens one of the console’s screens', () => {

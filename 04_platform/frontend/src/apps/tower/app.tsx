@@ -75,6 +75,7 @@ import { ConsolePhoneNav, ConsoleRail } from './ConsoleNav';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { carriersWaiting } from './carriers';
 import { joiningWaiting } from './fleets';
+import { applicationsOpen } from './partners';
 import { SCREEN_META, companyGroupsFor, companyLanding, companyPagesOf, groupsFor, inCompany, offersCompanies } from './nav';
 import { PilotScreen } from './screens/PilotScreen';
 import { waitingLine } from './queues';
@@ -384,6 +385,8 @@ export function App() {
     messages: messagesWaiting(state.supportStatus === 'open' ? state.support : null),
     // Asked by people whom none of our pages answered: a page to write.
     questions: questionsWaiting(state.questionStatus === 'open' ? state.questions : null),
+    // 2026-12-26 — companies that applied to become a partner wait for whoever may make a company. None: no number, never a nought.
+    ...(isOperator && holds(staffRoles, 'admin') ? { companies: applicationsOpen(state.partnerApplications).length || null } : {}),
     // A company's own record is not a queue — except when a licence or a policy of theirs has lapsed or is in its last
     // two weeks: that waits on them and on nobody else, and their console opens on another screen.
     ...(isOperator ? {} : { company: papersWaiting(state.expiring) }),

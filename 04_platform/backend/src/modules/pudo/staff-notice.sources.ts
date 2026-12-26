@@ -119,6 +119,12 @@ export interface NoticeReads {
   presence?: { staffWaiting(now?: number): Array<{ proposalId: string; jurisdiction: string; first: First }> };
   /** 2026-12-26 — carriers that asked to sell trips where we only match, or were put forward and wait for a second member of staff (carrier-permit.service.ts). */
   carriers?: { staffWaiting(): Array<{ entityId: string; country: string; at: string; first?: First }> };
+  /** 2026-12-26 — carriers stopped because their payments never came, said twice or by several (CarrierSettleService.struck). */
+  carriersDenied?: { staffWaiting(now?: number): Array<{ entityId: string; country: string; id: string }> };
+  /** 2026-12-26 — partners on hold longer than two weeks: lifted, or ended (partner-hold.service.ts). */
+  partnerHolds?: { staffWaiting(now?: number): Array<{ entityId: string; country: string; id: string }> };
+  /** 2026-12-26 — companies that applied to become a partner and wait for an answer (partner-application.service.ts). */
+  partnerApplications?: { staffWaiting(now?: number): Array<{ reference: string; country: string }> };
   /** 2026-12-15 — a country's tick list: answers waiting for a second member of staff, each with who gave it (country-checklist.service.ts). */
   checklists?: { staffWaiting(): Array<{ id: string; country: string; first: First }> };
   /**
@@ -519,6 +525,44 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'joining',
       screen: 'approvals',
       read: () => carriers.staffWaiting().map((c) => (c.first ? { id: `carrier:${c.entityId}:${c.at}:confirm`, country: c.country, group: 'second' as const, notFor: not(c.first) } : { id: `carrier:${c.entityId}:${c.at}`, country: c.country })),
+    });
+  }
+  // …one stopped over payments that its hands say never came: told to whoever keeps the money there, who sees the proof or calls it…
+  if (r.carriersDenied) {
+    const denied = r.carriersDenied;
+    add({
+      key: 'carriers-denied',
+      route: 'GET sbg/carriers',
+      at: 'items',
+      decidedAt: 'POST sbg/entities/:entityId/carrier-payments/:settlementId/proven',
+      group: 'joining',
+      screen: 'companies',
+      read: (now) => denied.staffWaiting(now).map((c) => ({ id: `carrier-denied:${c.id}`, country: c.country })),
+    });
+  }
+  // …a partner on hold longer than two weeks, to whoever may lift it or take its permission back; and a company that applied to become one.
+  if (r.partnerHolds) {
+    const holds = r.partnerHolds;
+    add({
+      key: 'partner-holds',
+      route: 'GET sbg/carriers',
+      at: 'items',
+      decidedAt: 'POST sbg/entities/:entityId/hold/lift',
+      group: 'joining',
+      screen: 'companies',
+      read: (now) => holds.staffWaiting(now).map((h) => ({ id: `partner-hold:${h.id}`, country: h.country })),
+    });
+  }
+  if (r.partnerApplications) {
+    const applications = r.partnerApplications;
+    add({
+      key: 'partner-applications',
+      route: 'GET sbg/partner-applications',
+      at: 'items',
+      decidedAt: 'POST sbg/partner-applications/:reference/decision',
+      group: 'joining',
+      screen: 'companies',
+      read: (now) => applications.staffWaiting(now).map((a) => ({ id: `partner-application:${a.reference}`, country: a.country })),
     });
   }
   // 2026-12-15 — an answer on a country's tick list, waiting for a second member of staff: told to the administrators of that

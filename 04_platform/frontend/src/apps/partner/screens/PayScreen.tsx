@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { Result, SbgError } from '../../../lib/sbg';
-import { dayShort, paidReady, paymentLine, SETTLE_WAYS, STATE_WORD, WAY_WORD, type SettlementRow, type SettleWay } from '../../../shared/carrierPay';
+import { dayShort, notCome, paidReady, paymentLine, SETTLE_WAYS, STATE_WORD, WAY_WORD, type SettlementRow, type SettleWay } from '../../../shared/carrierPay';
 import { toCsv } from '../../../shared/csv';
 import { triggerDownload } from '../../../shared/download';
 import { useT, type Translate } from '../../../shared/i18n';
@@ -37,7 +37,8 @@ function OpenPayment({ s, busy, acts, t }: { s: SettlementRow; busy: boolean; ac
         <span class="cerr">
           {t('partner.sell.pay.denied', { amount })}
           {s.note ? ` “${s.note}”` : null}
-          {s.stopsOn ? ` ${t('partner.sell.pay.deniedStops', { date: dayShort(s.stopsOn) })}` : null}
+          {/* 2026-12-26 — said a second time and denied again: stopped at once, and no day buys any more time. */}
+          {s.again ? ` ${t('partner.sell.pay.deniedTwice')}` : s.stopsOn ? ` ${t('partner.sell.pay.deniedStops', { date: dayShort(s.stopsOn) })}` : null}
         </span>
         <span class="pa-acts">
           <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => acts.onAgain(s)}>
@@ -122,6 +123,18 @@ export function HandRow({ a, busy, acts, t }: { a: HandAccount; busy: boolean; a
 }
 
 /** Somebody waits past the day: how many, and the day the shops stop taking parcels in for this carrier. On Pay, and on Home. */
+/** How much is to be paid now — or, with nothing new due, what was said to be paid and never came: nobody is paid while somebody waits. */
+export function PayTotal({ accounts, t }: { accounts: CarrierAccounts; t: Translate }) {
+  const missing = notCome(accounts);
+  const lost = missing > 0 ? t('partner.sell.pay.notCome', { amount: cash(missing, accounts.currency) }) : null;
+  return (
+    <>
+      <p class="pa-total">{accounts.toPay > 0 ? t('partner.sell.pay.now', { amount: cash(accounts.toPay, accounts.currency) }) : (lost ?? t('partner.sell.pay.none'))}</p>
+      {accounts.toPay > 0 && lost ? <p class="cerr">{lost}</p> : null}
+    </>
+  );
+}
+
 export function LateLine({ accounts, t }: { accounts: CarrierAccounts; t: Translate }) {
   const stops = deadlines(accounts).stops;
   return <p class="cerr">{t('partner.sell.pay.late', { n: accounts.overdueHands, date: stops ? dayShort(stops) : '' })}</p>;
@@ -146,7 +159,7 @@ export function PayBody({ accounts, failed, live, busy = false, error = null, ac
       ) : (
         <>
           <section class="cons__panel">
-            <p class="pa-total">{accounts.toPay > 0 ? t('partner.sell.pay.now', { amount: cash(accounts.toPay, accounts.currency) }) : t('partner.sell.pay.none')}</p>
+            <PayTotal accounts={accounts} t={t} />
             {accounts.toPay > 0 && when.by ? <p class="chint">{t('partner.sell.pay.hands', { n: accounts.toPayHands, date: dayShort(when.by) })}</p> : null}
             {accounts.overdueHands > 0 ? <LateLine accounts={accounts} t={t} /> : null}
             {accounts.cashOut > 0.005 ? <p class="chint">{t('partner.sell.pay.cashOut', { amount: cash(accounts.cashOut, accounts.currency) })}</p> : null}

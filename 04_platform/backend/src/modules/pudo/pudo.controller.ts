@@ -174,7 +174,8 @@ import { arrivalShown, entryShown, gateBookShown, registerShown, yardReaderOf, t
 import { CONTACT_BASIS, ContactCardService } from './contact-card.service';
 import { contactShown, entryReaderOf, importReaderOf, importRowShown, importShown, offerShown, transitShown, type EntryReader, type ImportHand } from './import-shown';
 import { loadReaderOf } from './load-shown';
-import { changesShown, companyReaderOf, documentShown, siteShown, type SiteShown } from './company-shown';
+import { changesShown, companyReaderOf, documentShown, holdShown, siteShown, type SiteShown } from './company-shown';
+import { CarrierQuote } from './carrier.types';
 import { CountryNoticeService } from './country-notice.service';
 import { JourneyPlanService } from './journey-plan.service';
 import { VehicleCareService } from './vehicle-care.service';
@@ -1665,7 +1666,7 @@ export class SbgController {
     this.requireReach(actor, entityId);
     const entity = this.entities.get(entityId);
     return {
-      entity: { entityId: entity.entityId, name: entity.name, kind: entity.kind, jurisdiction: entity.jurisdiction, currency: entity.currency, status: entity.status ?? 'active' },
+      entity: { entityId: entity.entityId, name: entity.name, kind: entity.kind, jurisdiction: entity.jurisdiction, currency: entity.currency, status: entity.status ?? 'active', ...holdShown(entity.hold, companyReaderOf(actor)) },
       // Their own public address. A company reading its own record should be able to see the page a
       // shipper reads about them, and until now the only way to learn your own handle was to be an
       // appointed clearing agent and read it off the clearance record.
@@ -3034,7 +3035,7 @@ export class SbgController {
     // screens. Businesses have their own staff list (`GET businesses`).
     const rows = (actor?.role === 'operator' ? this.entities.list() : this.entities.administrable(actor?.tenant)).filter((e) => e.kind !== 'business');
     // 2026-11-12 — its warnings still to see to (the owner: "fix these weaknesses indeed"): counted on the Companies list.
-    return rows.map((e) => ({ ...e, holdsCustody: this.entities.canHoldCustody(e.entityId), ...(e.kind !== 'group' ? { warnings: this.readiness.readinessOf(e.entityId).warnings.filter((w) => !w.met).length } : {}) }));
+    return rows.map((e) => ({ ...e, ...holdShown(e.hold, companyReaderOf(actor)), holdsCustody: this.entities.canHoldCustody(e.entityId), ...(e.kind !== 'group' ? { warnings: this.readiness.readinessOf(e.entityId).warnings.filter((w) => !w.met).length } : {}) }));
   }
 
   /**
@@ -6121,6 +6122,24 @@ export class SbgController {
     return { ...publicQuote(priced), ...(waiting ? { waiting } : {}) };
   }
 
+  /**
+   * 2026-12-26 — WHERE WE ONLY MATCH, THE CARRIERS' OWN PRICES between these two shops, the lowest first: the sender chooses one in the
+   * Send app and pays it at the shop. Public, as every price is; what a shop holds or where a carrier is paid is not in it. Refused in
+   * words where a company of ours or a partner sells here (`quote` answers there), and where no carrier sells yet.
+   */
+  @Public()
+  @ApiQuery({ name: 'size', required: false })
+  @ApiQuery({ name: 'l', required: false })
+  @ApiQuery({ name: 'w', required: false })
+  @ApiQuery({ name: 'h', required: false })
+  @ApiQuery({ name: 'kg', required: false })
+  @Get('quote/carriers')
+  carrierQuote(@Query('origin') origin: string, @Query('dest') dest: string, @Query('size') size?: string, @Query('l') l?: string, @Query('w') w?: string, @Query('h') h?: string, @Query('kg') kg?: string): CarrierQuote {
+    if (!origin || !dest) throw refused('FIELD_REQUIRED', said('refuse.controller.originAndDestAreRequired'));
+    const asked = (['S', 'M', 'L', 'HEAVY'] as const).find((x) => x === size);
+    return this.parcels.carrierQuote(origin, dest, this.measuredFrom(l, w, h, kg)?.size ?? asked ?? 'M');
+  }
+
   /** What a quote's query says about the parcel and the asker: its weight, whether it is fragile, where "near me" is. */
   private carriersFrom(kg?: string, fragile?: string, near?: string): QuoteCarriers {
     const weight = Number(kg);
@@ -7039,7 +7058,7 @@ export class SbgController {
   intake(@Param('id') id: string, @Body() dto: IntakeDto, @Actor() actor: IntrospectionResult) {
     const did = actingDid(actor, dto.agentDid);
     const parcel = this.parcels.get(id);
-    const taken = parcel.direction === 'outbound' ? this.parcels.intakeConsumerSend(id, did, dto.dropoffPhotoRef, dto.observedAt, this.routing.weighedAtCounter(parcel, did, dto.weighedKg)) : this.parcels.intakeInbound(id, did, dto.papersInPouch === true, dto.observedAt, { photoRef: dto.dropoffPhotoRef, weighedKg: dto.weighedKg });
+    const taken = parcel.direction === 'outbound' ? this.parcels.intakeConsumerSend(id, did, dto.dropoffPhotoRef, dto.observedAt, this.routing.weighedAtCounter(parcel, did, dto.weighedKg), { ...(dto.carrierPaid ? { carrierPaid: dto.carrierPaid } : {}), ...(dto.carrierReference ? { carrierReference: dto.carrierReference } : {}) }) : this.parcels.intakeInbound(id, did, dto.papersInPouch === true, dto.observedAt, { photoRef: dto.dropoffPhotoRef, weighedKg: dto.weighedKg });
     this.pilot?.noteTakeIn(id, did, dto.takeInSeconds, Date.now(), dto.entry);
     return taken;
   }
@@ -7066,6 +7085,8 @@ export class SbgController {
     const kg = weighedKg != null && weighedKg !== '' ? Number(weighedKg) : undefined;
     if (kg != null && !(Number.isFinite(kg) && kg > 0 && kg <= 1000)) throw refused('VALIDATION_FAILED', said('refuse.controller.aWeightIsANumberOf'), { field: 'weighedKg' });
     const weighedAt = kind === 'peer_send' && intakeReady && parcel.originAgentDid ? this.routing.weighedAtCounter(parcel, parcel.originAgentDid, kg) : undefined;
+    // 2026-12-26 — booked with a carrier: its price, whether it may be paid straight, and what the shop earns and holds.
+    const carrier = intakeReady ? this.parcels.carrierAtIntake(parcel, weighedAt?.kg) : undefined;
     return {
       parcelId: parcel.parcelId,
       kind,
@@ -7077,13 +7098,14 @@ export class SbgController {
       destZone: parcel.destZone,
       destShopName: parcel.destAgentDid ? this.agents.get(parcel.destAgentDid).shopName : undefined,
       // 2026-11-21 — paid online when booked (the payments plan, 5b): nothing to take at the counter.
-      cashDue: kind === 'peer_send' && !parcel.paidOnline ? (weighedAt?.quote.locked.gross ?? parcel.shipmentCost ?? 0) : 0,
+      cashDue: kind === 'peer_send' && !parcel.paidOnline ? (carrier?.price ?? weighedAt?.quote?.locked.gross ?? parcel.shipmentCost ?? 0) : 0,
+      ...(carrier ? { carrier } : {}),
       ...(parcel.paidOnline ? { paidOnline: true } : {}),
       // 2026-11-13 — this counter's scale counts (T2): a weight typed here sets the price; and what was booked, where it did.
       weighs,
-      ...(weighedAt ? { weighedKg: weighedAt.kg, bookedKg: parcel.weightKg, bookedCashDue: parcel.shipmentCost ?? 0 } : {}),
+      ...(weighedAt ? { weighedKg: weighedAt.kg, bookedKg: parcel.weightKg, bookedCashDue: parcel.carrierBooked?.price ?? parcel.shipmentCost ?? 0 } : {}),
       // The money the cash is counted in: the selling company's, stamped on the parcel when it was priced.
-      currency: parcelCurrency(parcel),
+      currency: carrier?.currency ?? parcelCurrency(parcel),
       // P3 — said in the same breath as the price: whose promise, who answers, and this parcel's own cover.
       ...(parcel.originAgentDid ? { terms: this.parcels.intakeTermsFor(parcel) } : {}),
       // Round 13 — a store's parcel crossing a border carries its papers: the shop looks for them before taking it in.

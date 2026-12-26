@@ -680,7 +680,7 @@ export function agentParcelsToCsv(rows: Parcel[], agentDid: string): string {
 import { qrSvgGroup } from '../../foundation/label/qr';
 import { carrierLine } from './parcel-label';
 import { soldBy } from './bought-by';
-import { CARRIER_NEAR_KM, type CarrierChoice, type CarrierPaid, type CarrierSize, type ParcelCarrier } from './carrier.types';
+import { CARRIER_NEAR_KM, type CarrierAtIntake, type CarrierChoice, type CarrierPaid, type CarrierQuote, type CarrierSize, type ParcelCarrier, type ParcelCarrierBooked } from './carrier.types';
 import { gs1_128SvgGroup, gs1_128Width, ssccHumanReadable, ssccSpaced } from '../../foundation/gs1/gs1';
 import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
@@ -695,6 +695,11 @@ import { factDayOf } from './fact-days';
  */
 function noteLine(n: Said): { note: string; noteSaid: Said } {
   return { note: sayEnglish(n), noteSaid: n };
+}
+
+/** Whether the two shops are near enough for a carrier's near price: as the crow flies (carrier.types CARRIER_NEAR_KM). */
+function nearOf(from: { location?: { lat: number; lng: number } }, to?: { location?: { lat: number; lng: number } }): boolean {
+  return Boolean(to?.location && from.location && haversineKm(from.location, to.location) <= CARRIER_NEAR_KM);
 }
 
 /** A note as it is kept in the custody chain, which keeps words: a phrase's English. */
@@ -929,6 +934,8 @@ export interface TakeInTerms {
   carrierPays?: boolean;
   /** 2026-12-26 — the carriers with our permission this counter may take a parcel in for, by name, each with its prices. Empty: none here yet. */
   carriers?: CarrierChoice[];
+  /** 2026-12-26 — the partner of this country is on hold: nothing new for now, and not because this country takes no parcels. */
+  onHold?: boolean;
 }
 
 /** 2026-12-26 — the carriers' desk, as the counter asks it (CarrierSettleService says itself here): who may sell, and what a sale moves. */
@@ -1015,6 +1022,8 @@ export class ParcelService implements OnApplicationBootstrap {
   private readonly parcelsOfVendor = this.parcels.indexBy('vendor', (p) => p.vendorId);
   private readonly parcelByTracking = this.parcels.indexBy('trackingKey', (p) => p.trackingKey);
   // 2026-12-08 — what stands at a hub (hub plan part 1): read by the hub's floor without reading the network's parcels.
+  /** 2026-12-26 — booked with a carrier and not handed in yet, by that carrier. */
+  private readonly parcelsBookedWith = this.parcels.indexBy('bookedWith', (p) => (p.status === 'Created' ? p.carrierBooked?.entityId : undefined));
   private readonly parcelsAtHub = this.parcels.indexBy('atHub', (p) => p.atMdpId);
   // 2026-12-09 — what stands on a hub's floor NOW (hub plan part 9): a parcel keeps the hub it was last at after it leaves, so the
   // list above grows with every parcel a hub ever passed on; the floor's own list holds only those there now (At_MDP).
@@ -1715,9 +1724,9 @@ export class ParcelService implements OnApplicationBootstrap {
       trackingKey: p.trackingKey,
       vendorOrder: Boolean(p.vendorId),
       ...(this.isSameShop(p) ? { sameShop: true } : {}),
-      ...(p.carrier ? { carriedBy: p.carrier.name } : {}),
+      ...((p.carrier ?? p.carrierBooked) ? { carriedBy: (p.carrier ?? p.carrierBooked)!.name } : {}),
       // 2026-11-06 — the sender's own booking, not dropped off yet: where, and what the counter takes for it — so they may move it.
-      ...(relation === 'sent' && !p.vendorId && p.status === 'Created' && p.originAgentDid ? { dropOff: { did: p.originAgentDid, shopName: this.agents.find(p.originAgentDid)?.shopName ?? '', price: p.shipmentCost ?? 0, ...(p.currency ? { currency: p.currency } : {}) } } : {}),
+      ...(relation === 'sent' && !p.vendorId && p.status === 'Created' && p.originAgentDid ? { dropOff: { did: p.originAgentDid, shopName: this.agents.find(p.originAgentDid)?.shopName ?? '', price: p.carrierBooked?.price ?? p.shipmentCost ?? 0, ...((p.carrierBooked?.currency ?? p.currency) ? { currency: p.carrierBooked?.currency ?? p.currency } : {}), ...(p.carrierBooked ? { carrier: this.bookedCarrierNow(p, p.carrierBooked) } : {}) } } : {}),
       createdAt: p.acceptedAt,
       updatedAt: p.scans.length ? p.scans[p.scans.length - 1].at : p.acceptedAt,
       // 2026-12-09 — each step's note in the reader's language (C2), as the shop's and the store's timelines say it.
@@ -1809,13 +1818,13 @@ export class ParcelService implements OnApplicationBootstrap {
     const agent = this.agents.get(agentDid);
     const country = this.agents.countryOf(agent);
     const promise = this.presence.takeInPromise(country, payerJurisdiction);
-    const level = this.presence.resolve(country).level;
+    const { level, heldSince } = this.presence.resolve(country);
     if (promise !== 'ours') {
       const phone = promise === 'theirs' ? this.phonePriceAt(country) : undefined;
       const carrierPays = promise === 'theirs' && !this.partners?.partnerAt(country);
       // 2026-12-26 — by name: the carriers with our permission, each with its prices and what this shop earns.
       const carriers = carrierPays ? this.desk?.choicesFor(agentDid, country) : undefined;
-      return { promise, jurisdiction: country, level, coverLimit: 0, coverBasis: 'none', currency: phone?.currency ?? carriers?.[0]?.currency ?? NETWORK_CURRENCY, ...(carriers ? { carriers } : {}), cashAccepted: false, paidOut: false, ...(phone ? { payByPhone: phone } : {}), ...(carrierPays ? { carrierPays: true } : {}) };
+      return { promise, jurisdiction: country, level, coverLimit: 0, coverBasis: 'none', currency: phone?.currency ?? carriers?.[0]?.currency ?? NETWORK_CURRENCY, ...(carriers ? { carriers } : {}), cashAccepted: false, paidOut: false, ...(heldSince ? { onHold: true } : {}), ...(phone ? { payByPhone: phone } : {}), ...(carrierPays ? { carrierPays: true } : {}) };
     }
     // This country's sister where one exists; otherwise the payer's, the leg here being a service it bought.
     const entityId = this.agents.entityIdOrNone(agent) ?? (payerJurisdiction ? this.entities.forJurisdiction(payerJurisdiction)?.entityId : undefined);
@@ -1864,6 +1873,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const agent = this.agents.get(agentDid);
     const promise = this.presence.takeInPromise(this.agents.countryOf(agent), this.payerJurisdictionOf(parcel));
     if (promise === 'none') {
+      this.presence.refuseHeld(this.agents.countryOf(agent));
       throw refused('FORBIDDEN', said('refuse.parcel.nothingCanBeTakenInAt', { shopName: agent.shopName, country: this.agents.countryOf(agent) }));
     }
     parcel.takeInPromise = promise;
@@ -1878,9 +1888,10 @@ export class ParcelService implements OnApplicationBootstrap {
     // A shop held over its national ID is named by no new parcel, at either end.
     for (const did of shopDids) this.agents.assertNamedAtMint(did);
     // A purchased stop (P4) is bought by the seller, so it only has to be allowed to take goods in.
-    for (const node of quote.nodes ?? []) this.presence.require(node.country, node.purchased ? 'takeIn' : 'merchantOfRecord');
+    // 2026-12-26 — a partner on hold takes in nothing new (requireTakeIn).
+    for (const node of quote.nodes ?? []) node.purchased ? this.presence.requireTakeIn(node.country, false) : this.presence.require(node.country, 'merchantOfRecord');
     if (quote.sellerEntityId) this.presence.require(this.entities.get(quote.sellerEntityId).jurisdiction, 'merchantOfRecord');
-    for (const did of shopDids) if (did) this.presence.require(this.agents.countryOf(this.agents.get(did)), 'takeIn');
+    for (const did of shopDids) if (did) this.presence.requireTakeIn(this.agents.countryOf(this.agents.get(did)), false);
   }
 
   /** Screen 1 — Accept Parcel (ingest). */
@@ -2003,7 +2014,8 @@ export class ParcelService implements OnApplicationBootstrap {
     const country = this.agents.countryOf(agent);
     // The terms the counter was shown (P3) — the same computation, so the stamp below is what was said.
     const terms = this.takeInTerms(input.agentDid);
-    const promise = terms.promise;
+    // 2026-12-26 — a hold stops new parcels: a sender who paid by phone at this counter before it is still served.
+    const promise = terms.onHold && this.askedBeforeHold(input, country) ? 'theirs' : terms.promise;
     // A parcel abroad is ours to price and to collect for: the route needs a company of ours selling here.
     if (abroad && promise !== 'ours') throw refused('FORBIDDEN', said('refuse.parcel.aParcelAbroadIsTakenIn', { country: countryShown(catalogueEntry(this.agents.countryOf(agent))?.name ?? this.agents.countryOf(agent), this.agents.countryOf(agent)) }));
     if (promise === 'none') {
@@ -2011,6 +2023,7 @@ export class ParcelService implements OnApplicationBootstrap {
       // at the far end of a money path the shopkeeper cannot see.
       // COMING (2026-10-25): the shop signed up before its country opened — said as that, and when it changes.
       if (this.agents.notOpenYet(agent)) throw refused('COUNTRY_NOT_OPEN', said('refuse.parcel.seebuygetIsNotOpenInCountry', { country: countryShown(catalogueEntry(country)?.name ?? country, country), shopName: agent.shopName }));
+      this.presence.refuseHeld(country);
       throw refused('FORBIDDEN', said('refuse.parcel.nothingCanBeTakenInAt', { shopName: agent.shopName, country }));
     }
 
@@ -2500,11 +2513,16 @@ export class ParcelService implements OnApplicationBootstrap {
     if (!choice) throw refused('FIELD_REQUIRED', said(input.carrierEntityId ? 'refuse.parcel.thatCarrierSellsNoMore' : 'refuse.parcel.sayWhichCarrier'), { field: 'carrierEntityId', carriers: choices.map((c) => c.name) });
     const dest = input.destPudoDid ? this.agents.get(input.destPudoDid) : undefined;
     if (dest && this.agents.countryOf(dest) !== country) throw refused('FORBIDDEN', said('refuse.parcel.aCarrierSellsWithinItsCountry', { carrier: choice.name, country: place }), { field: 'destPudoDid' });
-    const near = Boolean(dest?.location && agent.location && haversineKm(agent.location, dest.location) <= CARRIER_NEAR_KM);
+    const near = nearOf(agent, dest);
     const price = desk.priceFor(choice.entityId, size, near, at) ?? (near ? choice.near : choice.far)[size];
     if (!late && input.expectedTotal != null && Math.abs(price - input.expectedTotal) > 0.005) {
       throw refused('PRICE_CHANGED', said('refuse.parcel.thePriceIsNowPricedNot', { priced: price, expectedTotal: input.expectedTotal }), { expected: input.expectedTotal, now: price });
     }
+    return { entityId: choice.entityId, name: choice.name, price, currency: choice.currency, ...this.paidToCarrier(choice, input, late) };
+  }
+
+  /** In cash at this counter, or straight to the carrier with the payment's reference: refused where it cannot be. */
+  private paidToCarrier(choice: CarrierChoice, input: { carrierPaid?: CarrierPaid; carrierReference?: string }, late: boolean): Pick<ParcelCarrier, 'paid' | 'reference'> {
     const paid = input.carrierPaid ?? 'cash';
     const reference = input.carrierReference?.trim();
     if (paid === 'direct') {
@@ -2513,7 +2531,109 @@ export class ParcelService implements OnApplicationBootstrap {
     } else if (!late && choice.cashStop) {
       throw refused('INVALID_STATE', said(choice.cashStop === 'limit' ? 'refuse.parcel.cashLimitReached' : 'refuse.parcel.cashOverdue', { carrier: choice.name, amount: sumOfMoney(choice.youHold, choice.currency) }));
     }
-    return { entityId: choice.entityId, name: choice.name, price, currency: choice.currency, paid, ...(paid === 'direct' ? { reference } : {}) };
+    return { paid, ...(paid === 'direct' ? { reference } : {}) };
+  }
+
+  /* ---------------------------------------- 2026-12-26: a carrier's trip booked in the Send app -- */
+
+  /**
+   * A TRIP BOOKED WITH A CARRIER, WHERE WE ONLY MATCH (the owner: "the weaknesses should be fixed"; before, such a trip was sold at a
+   * counter only). The sender chooses the carrier and sees its price in the Send app, as for any booking; the shop takes the money for the
+   * carrier when the parcel is handed in, or the sender pays the carrier straight there. The sale is written then, at the price shown.
+   */
+  private carrierCountryOf(originAgentDid: string): string | undefined {
+    if (!this.desk) return undefined;
+    const country = this.agents.countryOf(this.agents.get(originAgentDid));
+    return this.presence.takeInPromise(country) === 'theirs' && !this.partners?.partnerAt(country) ? country : undefined;
+  }
+
+  /** Whether a parcel from this shop is sold by a carrier in its own name, not by a company of ours or a partner that stands in for us. */
+  soldByCarriersFrom(originAgentDid: string): boolean {
+    return this.carrierCountryOf(originAgentDid) !== undefined;
+  }
+
+  /** What each carrier that sells here asks for it between these two shops, the lowest first; refused in words where none does. */
+  carrierQuote(originAgentDid: string, destAgentDid: string, size: CarrierSize): CarrierQuote {
+    const origin = this.agents.get(originAgentDid);
+    const dest = this.agents.get(destAgentDid);
+    const shown = countryShown(catalogueEntry(this.agents.countryOf(origin))?.name ?? this.agents.countryOf(origin), this.agents.countryOf(origin));
+    const country = this.carrierCountryOf(originAgentDid);
+    if (!country) throw refused('INVALID_STATE', said('refuse.sells.notInThisCountry', { country: shown }));
+    this.agents.assertNamedAtMint(originAgentDid);
+    this.agents.assertNamedAtMint(destAgentDid);
+    if (this.agents.countryOf(dest) !== country) throw refused('FORBIDDEN', said('refuse.sells.withinTheCountryOnly', { country: shown }), { field: 'dest' });
+    const near = nearOf(origin, dest);
+    const carriers = this.desk!.choicesFor(originAgentDid, country)
+      .map((c) => ({ entityId: c.entityId, name: c.name, price: (near ? c.near : c.far)[size], currency: c.currency, straight: Boolean(c.payTo) }))
+      .sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));
+    if (!carriers.length) throw refused('FORBIDDEN', said('refuse.sells.nobodySellsYet', { country: shown }), { reason: 'no_carrier' });
+    return { country, size, near, carriers };
+  }
+
+  /** The carrier the sender chose, at the price they were shown: refused with the new one where it changed since. */
+  private carrierToBook(input: { originAgentDid: string; destAgentDid: string; carrier?: { entityId?: string; expectedTotal?: number } }, size: CarrierSize): ParcelCarrierBooked {
+    const { carriers, near } = this.carrierQuote(input.originAgentDid, input.destAgentDid, size);
+    const asked = input.carrier?.entityId;
+    const c = asked ? carriers.find((x) => x.entityId === asked) : carriers.length === 1 ? carriers[0] : undefined;
+    if (!c) throw refused('FIELD_REQUIRED', said(asked ? 'refuse.parcel.thatCarrierSellsNoMore' : 'refuse.parcel.sayWhichCarrier'), { field: 'carrierEntityId', carriers: carriers.map((x) => x.name) });
+    const expected = input.carrier?.expectedTotal;
+    if (expected != null && Math.abs(expected - c.price) > 0.005) throw refused('PRICE_CHANGED', said('refuse.identity.priceChanged', { price: numberShown(c.price.toFixed(2), c.price, 2) }), { newTotal: c.price });
+    return { entityId: c.entityId, name: c.name, price: c.price, currency: c.currency, near };
+  }
+
+  /** The booked carrier at this shop's counter now, or nothing where it takes no new parcels. */
+  private bookedChoice(parcel: Parcel, booked: ParcelCarrierBooked, at?: string): CarrierChoice | undefined {
+    if (!parcel.originAgentDid) return undefined;
+    const country = this.agents.countryOf(this.agents.get(parcel.originAgentDid));
+    return this.desk?.choicesFor(parcel.originAgentDid, country, at).find((c) => c.entityId === booked.entityId);
+  }
+
+  private bookedCarrierNow(parcel: Parcel, booked: ParcelCarrierBooked): { name: string; sells: boolean; straight: boolean } {
+    const choice = this.bookedChoice(parcel, booked);
+    return { name: booked.name, sells: Boolean(choice), straight: Boolean(choice?.payTo) };
+  }
+
+  /** What it costs now: the price booked — or, weighed into another size on a scale that counts, the carrier's price for that size. */
+  private bookedPriceAt(parcel: Parcel, booked: ParcelCarrierBooked, size: ParcelSize, at?: string): number {
+    return size === parcel.size ? booked.price : (this.desk?.priceFor(booked.entityId, size, booked.near, at) ?? booked.price);
+  }
+
+  /** The counter, before it takes a booked trip in: the carrier, what to take, how, and what the shop earns. */
+  carrierAtIntake(parcel: Parcel, kg?: number): CarrierAtIntake | undefined {
+    const booked = parcel.carrierBooked;
+    if (!booked || parcel.status !== 'Created') return undefined;
+    const choice = this.bookedChoice(parcel, booked);
+    const size = kg == null ? parcel.size : classifySize({ ...(parcel.dimensionsCm ?? { l: 1, w: 1, h: 1 }), kg });
+    return {
+      entityId: booked.entityId,
+      name: booked.name,
+      price: this.bookedPriceAt(parcel, booked, size),
+      currency: booked.currency,
+      sells: Boolean(choice),
+      youEarn: choice?.youEarn ?? 0,
+      youHold: choice?.youHold ?? 0,
+      ...(choice?.payTo ? { payTo: choice.payTo } : {}),
+      ...(choice?.cashLimit ? { cashLimit: choice.cashLimit } : {}),
+      ...(choice?.cashStop ? { cashStop: choice.cashStop } : {}),
+    };
+  }
+
+  /** The booked trip sold, as the shop takes it in: by the carrier the sender chose and no other, refused by name where it stopped since. */
+  private bookedTripSold(parcel: Parcel, booked: ParcelCarrierBooked, size: ParcelSize, how: { carrierPaid?: CarrierPaid; carrierReference?: string }, observedAt?: string): ParcelCarrier {
+    const seen = whenSeen(observedAt);
+    const late = seen.receivedAt != null;
+    const at = late ? new Date(seen.at).toISOString() : undefined;
+    const choice = this.bookedChoice(parcel, booked, at);
+    if (!choice) throw refused('INVALID_STATE', said('refuse.sells.bookedCarrierStopped', { carrier: booked.name }), { reason: 'carrier_stopped' });
+    return { entityId: booked.entityId, name: booked.name, price: this.bookedPriceAt(parcel, booked, size, at), currency: booked.currency, ...this.paidToCarrier(choice, how, late) };
+  }
+
+  /** Booked with this carrier and not handed in yet, with the account that booked it: who is told when the carrier stops. */
+  bookedWith(carrierEntityId: string): Array<{ parcelId: string; senderDid?: string }> {
+    return this.parcelsBookedWith.of(carrierEntityId).map((p) => {
+      const senderDid = this.senderOf(p).owner;
+      return { parcelId: p.parcelId, ...(senderDid ? { senderDid } : {}) };
+    });
   }
 
   /** 2026-11-05 — handed in and collected at the one shop: no road, no hub, no driver. */
@@ -2574,6 +2694,8 @@ export class ParcelService implements OnApplicationBootstrap {
     if (this.parcels.has(id)) throw refused('PARCEL_EXISTS', said('refuse.parcel.parcelIdAlreadyExists', { id }));
     const agent = this.agents.get(agentDid);
     const country = this.agents.countryOf(agent);
+    // 2026-12-26 — nobody is asked to pay for a parcel its partner, on hold, takes no more: said as that.
+    this.presence.refuseHeld(country);
     const due = this.presence.takeInPromise(country) === 'theirs' ? this.phonePriceAt(country) : undefined;
     const partner = due ? this.partners?.partnerAt(country) : undefined;
     if (!due || !partner || !this.hub) throw refused('FORBIDDEN', said('refuse.parcel.atShopNameTheSenderDoesNot', { shopName: agent.shopName }));
@@ -2581,6 +2703,13 @@ export class ParcelService implements OnApplicationBootstrap {
     if (!due.qr && !phone?.trim()) throw refused('FIELD_REQUIRED', said('refuse.parcel.giveThePhoneThePaymentIs'), { field: 'phone' });
     const p = await this.hub.collect(partner.entityId, { reference: id, amount: due.price, ...(due.qr ? {} : { payerPhone: phone }), description: `Parcel ${id}, taken in at ${agent.shopName}`, siteId: agentDid }, now);
     return hubViewOf(p);
+  }
+
+  /** The walk-up's payment by phone was asked at this counter before its partner was put on hold: the money is with the partner already. */
+  private askedBeforeHold(input: Pick<AcceptInput, 'agentDid' | 'parcelId' | 'paymentId'>, country: string): boolean {
+    const p = input.paymentId ? this.hub?.get(input.paymentId) : undefined;
+    const since = this.presence.resolve(country).heldSince;
+    return Boolean(p && since && p.siteId === input.agentDid && p.reference === input.parcelId && p.askedAt < since);
   }
 
   /** 4b — where the counter's payment stands now, asked of its provider; the counter that asked it alone reads it. */
@@ -3103,21 +3232,21 @@ export class ParcelService implements OnApplicationBootstrap {
    * collects it at the drop-off scan, so the label issues immediately (it is the sender's drop-off
    * credential, not a payment receipt).
    */
-  createConsumerSend(input: { senderPersonDid: string; senderPhoneHash: string; receiverMobile: string; originAgentDid: string; destAgentDid: string; dimensionsCm: { l: number; w: number; h: number }; weightKg: number; fragile?: boolean; natureCode?: CargoNature; quote: ShipmentQuote; noGoodsWithOwnRules?: boolean; nothingForbidden?: boolean }): { parcel: Parcel; code: PhygitalLabel } {
+  createConsumerSend(input: { senderPersonDid: string; senderPhoneHash: string; receiverMobile: string; originAgentDid: string; destAgentDid: string; dimensionsCm: { l: number; w: number; h: number }; weightKg: number; fragile?: boolean; natureCode?: CargoNature; /** Absent where a carrier sells the trip (`carrier`): its price is its own. */ quote?: ShipmentQuote; /** 2026-12-26 — where we only match: the carrier chosen, and the price shown. */ carrier?: { entityId?: string; expectedTotal?: number }; noGoodsWithOwnRules?: boolean; nothingForbidden?: boolean }): { parcel: Parcel; code: PhygitalLabel } {
     const origin = this.agents.get(input.originAgentDid);
     const dest = this.agents.get(input.destAgentDid);
     // 2026-11-05 — drop-off and collection at the one shop is a same-shop parcel (it was refused): priced as one stop by
     // its route, and shelved the moment it is handed in (intakeConsumerSend).
-    this.requireSellable(input.quote, [input.originAgentDid, input.destAgentDid]);
+    if (input.quote) this.requireSellable(input.quote, [input.originAgentDid, input.destAgentDid]);
     // 2026-11-13 — test mode: the sender and the receiver on the test list, refused before anything is written.
     const testMark = this.testMarkOf(
-      [this.agents.countryOf(origin), this.agents.countryOf(dest), ...(input.quote.nodes ?? []).map((n) => n.country)],
+      [this.agents.countryOf(origin), this.agents.countryOf(dest), ...(input.quote?.nodes ?? []).map((n) => n.country)],
       [{ phoneHash: input.senderPhoneHash, who: said('refuse.presence.what.sending') }, { phone: input.receiverMobile, who: said('refuse.presence.what.sendingToThisNumber') }],
     );
     // A person sending from a counter declares nothing — the flow asks for a size and a photo, not a
     // contents list and a value — so a crossing cannot be papered. Refusing is the honest answer: the
     // alternative is minting an undeclared international shipment and letting a border post discover it.
-    if (input.quote.crossesBorder) {
+    if (input.quote?.crossesBorder) {
       throw refused(
         'CUSTOMS_INCOMPLETE',
         said('refuse.parcel.counterSendAbroadNeedsDeclaration'),
@@ -3126,13 +3255,15 @@ export class ParcelService implements OnApplicationBootstrap {
     }
     // 2026-11-23 — to another EU country: only on a road route that is on, at its price (the quote asked it, step 3b), and with the
     // sender's word that it holds no alcohol, tobacco, medicines or weapons, before anything is written (BG-2).
-    requireNoGoodsWithOwnRules(input.quote.withinUnion, input.noGoodsWithOwnRules, 'noGoodsWithOwnRules', input.natureCode);
+    requireNoGoodsWithOwnRules(input.quote?.withinUnion, input.noGoodsWithOwnRules, 'noGoodsWithOwnRules', input.natureCode);
     const size = classifySize({ ...input.dimensionsCm, kg: input.weightKg });
     const natureCode: CargoNature = input.natureCode ?? 'GEN';
     const cargoClass = this.cargo.classify({ kg: input.weightKg, dimsCm: [input.dimensionsCm.l, input.dimensionsCm.w, input.dimensionsCm.h] });
     if (this.cargo.dedicatedRequired(cargoClass)) {
       throw refused('CARGO_REQUIRES_DEDICATED', said('refuse.parcel.cargoClassCargoClassIsTooLarge', { cargoClass }));
     }
+    // 2026-12-26 — sold by a carrier where we only match: the one chosen, at the price shown. Everywhere else our own quote is needed.
+    const booked = input.quote ? undefined : this.carrierToBook(input, size);
     // 2026-11-05 — PRE-DROP-OFF: the shop it is dropped off at holds a place for it; one with none left is refused first.
     this.assertRoomToBook(origin.did);
     const parcelId = `PUD-${randomBytes(5).toString('hex').toUpperCase()}`;
@@ -3159,8 +3290,9 @@ export class ParcelService implements OnApplicationBootstrap {
       originZone: origin.zone,
       destZone: dest.zone,
       destAgentDid: input.destAgentDid,
-      // R1 — a peer send is paid in cash at the drop-off counter, so the origin shop's sister collects.
-      collectingEntityId: this.agents.entityIdOf(origin),
+      // R1 — a peer send is paid in cash at the drop-off counter, so the origin shop's sister collects. A carrier's trip is the carrier's:
+      // no company of ours is party to it.
+      ...(booked ? { carrierBooked: booked } : { collectingEntityId: this.agents.entityIdOf(origin) }),
       // The sender is an authenticated PERSON: the join key is their verified-phone HASH (S32d — never the
       // number). 'app' marks an in-app mint the way 'vendor' marks a store mint.
       senderMobile: 'app',
@@ -3168,13 +3300,13 @@ export class ParcelService implements OnApplicationBootstrap {
       receiverMobile: input.receiverMobile,
       receiverPhoneHash: hashPhone(input.receiverMobile) || undefined,
       ...testMark,
-      paymentMode: 'cash', // collected by the shop at drop-off, against the locked price below
+      paymentMode: booked ? 'prepaid' : 'cash', // collected by the shop at drop-off, against the locked price below — a carrier's price is not our cash
       status: 'Created',
       trackingKey,
-      ...peerSendPriceOf(quote),
+      ...(quote ? peerSendPriceOf(quote) : {}),
       // 2026-11-23 — to another EU country on its road route (step 3b): the route, and the sender's word.
-      ...roadKeptOf(quote),
-      ...(quote.withinUnion ? { withinUnion: { ...quote.withinUnion, saidNoneAt: now } } : {}),
+      ...(quote ? roadKeptOf(quote) : {}),
+      ...(quote?.withinUnion ? { withinUnion: { ...quote.withinUnion, saidNoneAt: now } } : {}),
       paidStatus: 'unpaid',
       acceptedAt: now,
       // Minted with the parcel (see accept()): the sender holds the release code in their own twin from
@@ -3273,7 +3405,7 @@ export class ParcelService implements OnApplicationBootstrap {
       // promise is the page telling somebody nothing.
       ...(runningLate(parcel) ? { runningLate: runningLate(parcel) } : {}),
       ...(this.isSameShop(parcel) ? { sameShop: true } : {}),
-      ...(parcel.carrier ? { carriedBy: parcel.carrier.name } : {}),
+      ...((parcel.carrier ?? parcel.carrierBooked) ? { carriedBy: (parcel.carrier ?? parcel.carrierBooked)!.name } : {}),
       ...(dealtWithOf(parcel) ? { dealtWith: dealtWithOf(parcel) } : {}),
       // The reason line its steps carry, as the signed-in parcel says it: the page a sender or receiver follows reads it too.
       ...(leftAboardOf(parcel) ? { leftAboard: leftAboardOf(parcel) } : {}),
@@ -3292,7 +3424,7 @@ export class ParcelService implements OnApplicationBootstrap {
    * controller asks the route): that price is the cash taken, and the parcel keeps the weight and what was booked beside it.
    * Nothing is written until every check below has passed.
    */
-  intakeConsumerSend(parcelId: string, agentDid: string, dropoffPhotoRef?: string, observedAt?: string, weighed?: { kg: number; quote: ShipmentQuote }): Parcel {
+  intakeConsumerSend(parcelId: string, agentDid: string, dropoffPhotoRef?: string, observedAt?: string, weighed?: { kg: number; quote?: ShipmentQuote }, how: { carrierPaid?: CarrierPaid; carrierReference?: string } = {}): Parcel {
     const parcel = this.require(parcelId);
     if (parcel.direction !== 'outbound' || !parcel.senderPhoneHash || parcel.vendorId) throw refused('INVALID_STATE', said('refuse.parcel.notAPreMintedPeerSend'));
     if (parcel.status !== 'Created') throw refused('INVALID_STATE', said('refuse.parcel.parcelIsStatusExpectedCreated', { status: codeSaid('parcel', parcel.status) }));
@@ -3310,14 +3442,17 @@ export class ParcelService implements OnApplicationBootstrap {
     this.assertShopDeclared(agentDid); // round 39 — its security declaration in force
     this.admitBooked(parcel, agentDid);
     this.assertRoomAtDropOff(parcel, agentDid); // 2026-11-05 — its place ran out, and there is no room now
+    // 2026-12-26 — booked with a carrier: sold by it now, at the price booked, in cash for it or paid to it straight. Refused, before
+    // anything is written, where it takes no new parcels any more.
+    const sale = parcel.carrierBooked ? this.bookedTripSold(parcel, parcel.carrierBooked, weighedSize ?? parcel.size, how, observedAt) : undefined;
     // 2026-11-21 — PAID ONLINE WHEN BOOKED (the payments plan, 5b): no cash, nothing charged to the shop. Weighed heavier than was
     // paid for, it is refused and the sender books again (P5-c, the owner: "the sender books again, not on the credit line"); weighed lighter or the same, the price paid stands.
     const online = parcel.paidOnline;
-    if (online && weighed && weighed.quote.locked.gross > online.amount + 1e-9) {
+    if (online && weighed?.quote && weighed.quote.locked.gross > online.amount + 1e-9) {
       throw refused('INVALID_STATE', said('refuse.parcel.weighedAtKgKgItCosts', { kg: weighed.kg, amount: numberShown(online.amount.toFixed(2), online.amount, 2), currency: online.currency, weightKg: parcel.weightKg }));
     }
-    const due = online ? 0 : weighed ? weighed.quote.locked.gross : (parcel.shipmentCost ?? 0);
-    if (!online) {
+    const due = online || sale ? 0 : weighed?.quote ? weighed.quote.locked.gross : (parcel.shipmentCost ?? 0);
+    if (!online && !sale) {
       const gate = this.gate.canTransact(agentDid);
       if (!gate.moneyOk) throw refused('WALLET_INSUFFICIENT', said('refuse.parcel.insufficientFundsToRemitThisParcel'));
       // 2026-11-21 — the cash a booking is taken in for runs on the shop's credit line, as a walk-up's does (the owner: "yes"):
@@ -3328,11 +3463,12 @@ export class ParcelService implements OnApplicationBootstrap {
     const here = this.isSameShop(parcel);
     // 2026-11-13 — WEIGHED AT THE COUNTER on a scale that counts (T2): its weight sets the price, the booking kept beside it.
     // Paid online, the weight is kept and the price paid stands (it was refused above when heavier).
-    if (weighed && online) {
-      parcel.weighed = { kg: weighed.kg, at: new Date().toISOString(), by: agentDid, siteName: shop.shopName, bookedKg: parcel.weightKg, ...(parcel.shipmentCost != null ? { bookedCost: parcel.shipmentCost } : {}) };
+    const bookedAt = parcel.carrierBooked?.price ?? parcel.shipmentCost;
+    if (weighed && (online || !weighed.quote)) {
+      parcel.weighed = { kg: weighed.kg, at: new Date().toISOString(), by: agentDid, siteName: shop.shopName, bookedKg: parcel.weightKg, ...(bookedAt != null ? { bookedCost: bookedAt } : {}) };
       Object.assign(parcel, { weightKg: weighed.kg, size: weighedSize!, cargoClass: weighedClass! });
       parcel.weightSource = 'weighed';
-    } else if (weighed) {
+    } else if (weighed?.quote) {
       const bookedKg = parcel.weightKg;
       const bookedCost = parcel.shipmentCost;
       Object.assign(parcel, peerSendPriceOf(weighed.quote), { weightKg: weighed.kg, size: weighedSize!, cargoClass: weighedClass! });
@@ -3349,10 +3485,11 @@ export class ParcelService implements OnApplicationBootstrap {
     parcel.acceptedAt = step.at;
     parcel.dropoffPhotoRef = dropoffPhotoRef;
     parcel.paidStatus = 'ParcelPaid'; // the sender paid the shop in cash, against the price locked at mint — or online, when booked
+    if (sale) Object.assign(parcel, { carrier: sale, carrierPays: true });
     // 2026-11-20 — paid: its label is made now, for the counter to print and stick on (P4-e). Paid online, it was made then (5a).
     if (!online || !parcel.label) parcel.label = this.label(parcel, parcel.destAgentDid ? this.agents.find(parcel.destAgentDid)?.shopName : undefined);
     this.handTo(parcel, 'shop', agentDid, said('custodyNote.droppedOffAtCounter'), step);
-    this.scan(parcel, 'At_PUDO', agentDid, online ? said('scanNote.dropOffPaidOnline') : said('scanNote.dropOffCash'), step);
+    this.scan(parcel, 'At_PUDO', agentDid, online ? said('scanNote.dropOffPaidOnline') : sale?.paid === 'direct' ? said('scanNote.dropOffPaidCarrier') : said('scanNote.dropOffCash'), step);
     // adopt(), not link(): the photo id came from the CLIENT — only a photo the acting shop owns and that
     // isn't attached elsewhere may bind here (S29/S33a media-laundering guard).
     this.media.adopt(dropoffPhotoRef, agentDid, { type: 'parcel', id: parcelId }, 'dropoff');
@@ -3360,9 +3497,16 @@ export class ParcelService implements OnApplicationBootstrap {
     // 2026-11-21 — paid online: what was held as the sender's becomes our income now, with its tax (5b).
     if (online) this.onlineTakenIn?.(parcel);
     const pay = this.takeInPayOf(agentDid, parcel);
-    parcel.intakeLabour = pay;
-    this.gate.payLabour(agentDid, pay, parcelId, 'parcel', parcel.sellerEntityId, 'take_in');
-    void this.events.publish(GlosEvent.Pudo.ParcelAccepted, { parcelId, agentDid, destZone: parcel.destZone, mode: online ? 'prepaid' : 'cash' }, { source: 'pudo' }).catch(() => undefined);
+    if (sale) {
+      // The carrier that sold it owes the shop its take-in; its cash, where the shop took it, comes off that — as for a walk-up.
+      this.desk?.sold(parcel, this.agents.countryOf(shop));
+      if (this.gate.payLabour(agentDid, pay, parcelId, 'parcel', soldBy(parcel), 'take_in')) parcel.intakeLabour = pay;
+      this.persist(parcel);
+    } else {
+      parcel.intakeLabour = pay;
+      this.gate.payLabour(agentDid, pay, parcelId, 'parcel', parcel.sellerEntityId, 'take_in');
+    }
+    void this.events.publish(GlosEvent.Pudo.ParcelAccepted, { parcelId, agentDid, destZone: parcel.destZone, mode: online || sale ? 'prepaid' : 'cash' }, { source: 'pudo' }).catch(() => undefined);
     if (here) this.shelveHere(parcel, agentDid, step, said('scanNote.droppedOffHere', { shelf: parcel.binSlot }));
     return parcel;
   }
@@ -5582,7 +5726,8 @@ export class ParcelService implements OnApplicationBootstrap {
    * WHAT A BOOKING WOULD COST HANDED IN AT ANOTHER SHOP — the new quote's price, charged the way its first price was: a
    * store's order at its route mode with its cover, a person's send at the locked price they pay at the counter.
    */
-  moveCostOf(parcel: Parcel, quote: ShipmentQuote): number {
+  moveCostOf(parcel: Parcel, quote: ShipmentQuote | ParcelCarrierBooked): number {
+    if ('entityId' in quote) return quote.price;
     if (parcel.vendorId) {
       const chosen = parcel.routeMode === 'locked' ? quote.locked : quote.flexible;
       const cover = coverFor({ declaredValue: parcel.declaredValue ?? parcel.subtotal, ...quote.insurance });
@@ -5626,7 +5771,7 @@ export class ParcelService implements OnApplicationBootstrap {
    * say what happened; a person's send is simply priced anew for the counter. The place at the first shop is given back and
    * one held at the new shop; the label is made again; the new shop is told to expect it.
    */
-  moveDropOff(parcelId: string, toAgentDid: string, quote: ShipmentQuote, by: string, now: number = Date.now()): { parcel: Parcel; was: number; now: number } {
+  moveDropOff(parcelId: string, toAgentDid: string, quote: ShipmentQuote | ParcelCarrierBooked, by: string, now: number = Date.now()): { parcel: Parcel; was: number; now: number } {
     const parcel = this.require(parcelId);
     // 2026-11-21 — paid online when booked: the price paid stands at the new shop, nothing more to pay and nothing back (P5-d, the owner:
     // "as recommended").
@@ -5635,12 +5780,14 @@ export class ParcelService implements OnApplicationBootstrap {
     if (refusal) throw typeof refusal.why === 'string' ? new GlosError(refusal.code, refusal.why) : refused(refusal.code, refusal.why);
     const from = parcel.originAgentDid!;
     const to = this.agents.get(toAgentDid);
-    const was = parcel.shipmentCost ?? 0;
+    const was = parcel.carrierBooked?.price ?? parcel.shipmentCost ?? 0;
     const paidStore = Boolean(parcel.vendorId && parcel.paidStatus === 'ParcelPaid');
     // The first price back, the new one charged: checked above, so the bill below is covered.
     if (paidStore) this.vendors.rebate(parcel.vendorId!, parcelId, was, 'drop-off moved: the first price given back', parcel.shipmentTax ?? 0, (parcel.shipmentProvision ?? 0) + (parcel.shipmentPremium ?? 0), parcel.fx?.buffer ?? 0);
-    if (!parcel.paidOnline) this.repriceFor(parcel, quote, cost);
-    if (paidStore) {
+    // 2026-12-26 — booked with a carrier: the same carrier, at its price from the new shop.
+    if ('entityId' in quote) parcel.carrierBooked = quote;
+    else if (!parcel.paidOnline) this.repriceFor(parcel, quote, cost);
+    if (paidStore && !('entityId' in quote)) {
       const bill = this.vendors.billShipment(parcel.vendorId!, parcelId, cost, quote.fx?.buffer, parcel.shipmentTax ?? 0, Math.round(((parcel.shipmentProvision ?? 0) + (parcel.shipmentPremium ?? 0)) * 100) / 100, { note: 'drop-off moved' });
       if (!bill.paid) throw refused('WALLET_INSUFFICIENT', said('refuse.parcel.theBalanceNoLongerCoversThe'));
     }
@@ -5648,10 +5795,10 @@ export class ParcelService implements OnApplicationBootstrap {
     parcel.committedNodeDid = toAgentDid;
     parcel.originZone = to.zone;
     // The counter that takes the cash collects; paid online, the company whose account it was paid into keeps it.
-    if (!parcel.vendorId && !parcel.paidOnline) parcel.collectingEntityId = this.agents.entityIdOf(to);
+    if (!parcel.vendorId && !parcel.paidOnline && !parcel.carrierBooked) parcel.collectingEntityId = this.agents.entityIdOf(to);
     const dest = parcel.destAgentDid ? this.agents.find(parcel.destAgentDid) : undefined;
     if (dest && parcel.paidStatus === 'ParcelPaid') parcel.label = this.label(parcel, dest.shopName);
-    parcel.dropOffMoves = [...(parcel.dropOffMoves ?? []), { at: new Date(now).toISOString(), from, to: toAgentDid, by, was, now: cost, currency: parcel.currency }];
+    parcel.dropOffMoves = [...(parcel.dropOffMoves ?? []), { at: new Date(now).toISOString(), from, to: toAgentDid, by, was, now: cost, currency: parcel.carrierBooked?.currency ?? parcel.currency }];
     const sender = this.senderOf(parcel).owner;
     this.holds?.move(parcelId, toAgentDid, parcel.vendorId ? { vendorId: parcel.vendorId } : { personDid: sender ?? by }, now);
     this.persist(parcel);

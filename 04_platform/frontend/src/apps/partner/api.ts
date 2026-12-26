@@ -3,6 +3,7 @@ import { readDeviceKey, saveDeviceKey } from '../../shared/account/pin';
 import { secretBody } from '../../shared/account/unlock';
 import type { Agreement } from '../../shared/documents/documents';
 import { dropInvite, inviteBody } from '../../shared/invite';
+import type { components } from '../../lib/sbg/schema';
 import type { SettleWay, SettlementRow } from '../../shared/carrierPay';
 import type { PartnerOwedRow } from '../../shared/partnerOwed';
 import type { CarrierAccounts, CarrierFee, CarrierPermit, CarrierPrices, CarrierPricesInput } from './carrier';
@@ -32,6 +33,11 @@ const PARTNER_TOKEN = 'sbg:partner:session';
 export function requestOtp(phone: string, via?: CodeWay): Promise<Result<{ sent: boolean; code?: string }>> {
   return publicRequest(partnerConfig(), '/v1/sbg/auth/phone/request', { body: { phone, ...(via ? { via } : {}) } });
 }
+
+/** 2026-12-26 — the landing page's form: a company that wants to be a partner. Answered by our staff, by email. */
+export type PartnerApply = components['schemas']['PartnerApplyDto'];
+export type PartnerApplied = components['schemas']['PartnerApplied'];
+export const applyToBePartner = (body: PartnerApply): Promise<Result<PartnerApplied>> => publicRequest<PartnerApplied>(partnerConfig(), '/v1/sbg/partner-applications', { body });
 
 export function verifyOtp(phone: string, code: string): Promise<Result<{ verified: boolean }>> {
   return publicRequest(partnerConfig(), '/v1/sbg/auth/phone/verify', { body: { phone, code } });

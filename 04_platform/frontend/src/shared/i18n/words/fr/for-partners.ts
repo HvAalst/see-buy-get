@@ -1,0 +1,26 @@
+// Français — version 1, written in for en.for-partners.ts (2026-12-26). Fetched only when the language is chosen
+// (shared/i18n/index.ts); a country's own review is laid over it, and this stays as written. Generated: edit the review, not this.
+export const words: Record<string, string> = {
+  "pages.for.partners.metaTitle": "Devenir partenaire SeeBuyGet — vendre des trajets de colis dans son pays",
+  "pages.for.partners.metaDescription": "Un partenaire SeeBuyGet est une entreprise locale qui vend des trajets de colis en son nom et à ses prix. Les points relais, les hubs et les chauffeurs du réseau font le travail ; le partenaire les paie une fois par semaine.",
+  "pages.for.partners.title": "Vendez des trajets de colis en votre nom, à vos prix",
+  "pages.for.partners.lede": "Un partenaire SeeBuyGet est une entreprise locale qui vend des trajets de colis dans son pays. Les points relais, les hubs et les chauffeurs du réseau font le travail ; le partenaire les paie une fois par semaine et garde ce qui reste.",
+  "pages.for.partners.step1": "Remplissez le formulaire partenaire sur seebuyget.com/partner : l’entreprise, son pays et ce qu’elle fait aujourd’hui.",
+  "pages.for.partners.step2": "L’équipe de SeeBuyGet répond par e-mail et demande l’immatriculation de l’entreprise et les papiers exigés par son pays.",
+  "pages.for.partners.step3": "L’entreprise fixe ses prix dans l’application Partner de SeeBuyGet, et ce que rapporte chaque étape.",
+  "pages.for.partners.step4": "Deux membres de l’équipe de SeeBuyGet donnent l’autorisation. Dès lors, les points relais prennent des colis au nom de l’entreprise et les expéditeurs réservent ses trajets dans l’application Send.",
+  "pages.for.partners.need1": "Une entreprise immatriculée dans son pays, avec un numéro fiscal.",
+  "pages.for.partners.need2": "La licence et l’assurance que son pays exige d’un transporteur.",
+  "pages.for.partners.need3": "Quelqu’un de l’entreprise qui se connecte avec son propre numéro de téléphone et son code PIN.",
+  "pages.for.partners.q1": "Un partenaire SeeBuyGet a-t-il besoin de ses propres véhicules ?",
+  "pages.for.partners.a1": "Non. Les chauffeurs et les transporteurs du réseau SeeBuyGet acheminent les colis, et les points relais les prennent et les remettent. Un partenaire qui a des véhicules peut les inscrire dans l’application Fleet de SeeBuyGet, et il est payé pour les trajets qu’ils font.",
+  "pages.for.partners.q2": "Qui détient l’argent que les expéditeurs paient à un partenaire SeeBuyGet ?",
+  "pages.for.partners.a2": "Le partenaire lui-même. Un expéditeur paie en espèces au point relais ou directement sur le compte du partenaire, et le partenaire paie chaque point relais, hub et chauffeur une fois par semaine. SeeBuyGet compte les étapes, montre aux deux côtés ce qui est dû et ne détient rien de cet argent.",
+  "pages.for.partners.q3": "Que paie un partenaire à SeeBuyGet ?",
+  "pages.for.partners.a3": "Une part de chaque prix payé par ses expéditeurs. Le partenaire et SeeBuyGet conviennent de cette part avant que le partenaire vende son premier trajet, et SeeBuyGet la facture une fois par mois.",
+  "pages.for.partners.q4": "SeeBuyGet peut-il arrêter un partenaire ?",
+  "pages.for.partners.a4": "Oui. Aucun nouveau colis n’est pris pour un partenaire qui paie les gens avec plus d’une semaine de retard, qui dit avoir payé de l’argent qui n’est pas arrivé, dont les papiers ne sont plus valables, ou que l’équipe de SeeBuyGet a mis en pause en donnant la raison par écrit. Les colis en route continuent, et tous ceux qui s’en occupent sont payés.",
+  "pages.for.partners.q5": "Dans quels pays une entreprise peut-elle devenir partenaire de SeeBuyGet ?",
+  "pages.for.partners.a5": "Une entreprise peut faire sa demande depuis n’importe quel pays. Un partenaire vend des trajets dans un pays où SeeBuyGet n’a pas d’entreprise à lui et met seulement les gens en relation. L’équipe de SeeBuyGet répond à chaque demande par e-mail.",
+  "pages.for.partners.cta": "Devenir partenaire",
+};

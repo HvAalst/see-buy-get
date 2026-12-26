@@ -109,7 +109,7 @@ writeFileSync(
     `- [Front page](${abs('/')}): how it works, the network's live figures, who it is for, questions and answers`,
     `- [Send or track a parcel](${abs('/send/')}): prices, booking and tracking by tracking code`,
     `- [SeeBuyGet at a glance](${abs('/about/')}): what it is, how a parcel travels, where it runs, how prices are set, how parcels are kept safe`,
-    `- [For shops](${abs('/for/shops/')}), [for drivers](${abs('/for/drivers/')}), [for fleet offices](${abs('/for/fleets/')}), [for sort hubs](${abs('/for/hubs/')}), [for online stores](${abs('/for/stores/')}), [for businesses](${abs('/for/business/')}): how each works, what is needed, questions and answers`,
+    `- [For shops](${abs('/for/shops/')}), [for drivers](${abs('/for/drivers/')}), [for fleet offices](${abs('/for/fleets/')}), [for sort hubs](${abs('/for/hubs/')}), [for online stores](${abs('/for/stores/')}), [for businesses](${abs('/for/business/')}), [for partner companies](${abs('/for/partners/')}): how each works, what is needed, questions and answers`,
     `- [Terms of use](${abs('/terms/')}): the agreement every sign-up makes — who you agree with, your account, what SeeBuyGet does and does not do, and how the terms change`,
     `- [Your data at SeeBuyGet](${abs('/privacy/')}): what is kept, how it is protected, who sees it, which other companies handle it, how long it is kept and what you can do`,
     `- [Cookies](${abs('/cookies/')}): SeeBuyGet sets none; what its apps keep in your browser instead`,
@@ -170,7 +170,7 @@ const ARTICLE = /<article class="land pg">([\s\S]*?)<\/article>/;
 const HELP_ARTICLE = /<article\b[^>]*\bclass="hc__article"[^>]*>([\s\S]*?)<\/article>/;
 const wanted = [
   ['/about/', ARTICLE],
-  ...['shops', 'drivers', 'hubs', 'stores', 'business'].map((w) => [`/for/${w}/`, ARTICLE]),
+  ...['shops', 'drivers', 'fleets', 'hubs', 'stores', 'business', 'partners'].map((w) => [`/for/${w}/`, ARTICLE]),
   ['/terms/', ARTICLE],
   ['/privacy/', ARTICLE],
   ['/cookies/', ARTICLE],

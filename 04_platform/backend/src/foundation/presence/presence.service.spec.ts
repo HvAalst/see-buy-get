@@ -25,12 +25,14 @@ import { said } from '../../modules/pudo/notice-words/say';
  */
 describe('presence', () => {
   let presence: PresenceService;
+  let entities: EntityService;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
       providers: [PresenceService, EntityService, DidService, LedgerService, EventBus, { provide: LEDGER_ADAPTER, useClass: InMemoryLedgerAdapter }],
     }).compile();
-    moduleRef.get(EntityService).seed();
+    entities = moduleRef.get(EntityService);
+    entities.seed();
     presence = moduleRef.get(PresenceService);
   });
 
@@ -128,6 +130,29 @@ describe('presence', () => {
     it('says THEIRS where goods may move but no sister can answer', () => {
       presence.set({ jurisdiction: 'ZM', level: 'matched' });
       expect(presence.takeInPromise('ZM')).toBe('theirs');
+    });
+
+    it('2026-12-26 — a partner’s country while the partner is on hold: nothing new is taken in, said as a hold; what is under way goes on, and its level stands', () => {
+      const partner = entities.createCompany({ kind: 'partner', jurisdiction: 'UG', name: 'Kampala Courier Ltd' }, 'Amina');
+      entities.activate(partner.entityId, 'Brian');
+      presence.set({ jurisdiction: 'UG', level: 'partnered' });
+      expect(presence.takeInPromise('UG')).toBe('theirs');
+      const before = presence.resolve('UG');
+
+      entities.setHold(partner.entityId, { reason: 'Its cash was not handed over' }, { name: 'Amina', byStaff: true });
+      expect(presence.takeInPromise('UG')).toBe('none');
+      expect(presence.takeInPromise('UG', 'KE')).toBe('none'); // nor under the promise of whoever pays abroad: the partner does the work
+      expect(() => presence.requireTakeIn('UG', false)).toThrow(expect.objectContaining({ code: 'FORBIDDEN', params: { reason: 'on_hold' } }));
+      expect(() => presence.requireTakeIn('UG', true)).not.toThrow();
+      const held = presence.resolve('UG');
+      expect(held.heldSince).toBeTruthy();
+      expect(held).toMatchObject({ level: 'partnered', capabilities: before.capabilities });
+      // Its neighbours are not on hold with it.
+      expect(presence.takeInPromise('KE')).toBe('ours');
+
+      entities.setHold(partner.entityId, undefined, { name: 'Brian', byStaff: true });
+      expect(presence.takeInPromise('UG')).toBe('theirs');
+      expect(presence.resolve('UG').heldSince).toBeUndefined();
     });
 
     it('says OURS when the PAYER sits where a sister already carries it', () => {

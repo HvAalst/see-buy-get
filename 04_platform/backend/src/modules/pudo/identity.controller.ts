@@ -483,7 +483,9 @@ export class IdentityController {
     // ITEM 9 — a person sending from the app types real centimetres, so the transport is priced on what
     // the box measures rather than on the tier it lands in.
     // Priced from the vehicles that can carry this parcel — near the sender where they asked — as the quote was.
-    const quote = this.routing.quoteShipment(dto.originPudoDid, dto.destPudoDid, size, measuredFactor({ ...dto.dimensionsCm, kg: dto.weightKg }), { kg: dto.weightKg, fragile: dto.fragile, dims: dto.dimensionsCm, consumer: true, ...(dto.near ? { near: dto.near } : {}) });
+    // 2026-12-26 — where we only match, a carrier sells the trip in its own name: its price, chosen from `quote/carriers`, is checked as it is booked.
+    const sold = this.parcels.soldByCarriersFrom(dto.originPudoDid);
+    const quote = sold ? undefined : this.routing.quoteShipment(dto.originPudoDid, dto.destPudoDid, size, measuredFactor({ ...dto.dimensionsCm, kg: dto.weightKg }), { kg: dto.weightKg, fragile: dto.fragile, dims: dto.dimensionsCm, consumer: true, ...(dto.near ? { near: dto.near } : {}) });
     // Fail closed on price drift: a consumer send is billed the LOCKED leg (createConsumerSend), so the
     // sender's consented total must match the fresh locked quote. If the market moved between the quote
     // and this mint, refuse with the new total so the app can re-confirm — never silently bill a
@@ -491,7 +493,7 @@ export class IdentityController {
     // Against the GROSS, because that is the money the sender hands over at the counter. Consent is to a
     // figure a person can be asked for, and tax is part of what they are asked for — gating on the net
     // would agree a price and collect a different one, which is the exact failure this gate exists to stop.
-    if (dto.expectedTotal != null && Math.abs(dto.expectedTotal - quote.locked.gross) > 0.001) {
+    if (quote && dto.expectedTotal != null && Math.abs(dto.expectedTotal - quote.locked.gross) > 0.001) {
       throw refused('PRICE_CHANGED', said('refuse.identity.priceChanged', { price: number(quote.locked.gross.toFixed(2), quote.locked.gross, 2) }), { newTotal: quote.locked.gross });
     }
     const { parcel, code } = this.parcels.createConsumerSend({
@@ -504,7 +506,7 @@ export class IdentityController {
       weightKg: dto.weightKg,
       fragile: dto.fragile,
       natureCode: dto.natureCode,
-      quote,
+      ...(quote ? { quote } : { carrier: { ...(dto.carrierEntityId ? { entityId: dto.carrierEntityId } : {}), ...(dto.expectedTotal != null ? { expectedTotal: dto.expectedTotal } : {}) } }),
       // 2026-11-23 — to another EU country on its road route: the sender's word on what it holds (step 3b).
       noGoodsWithOwnRules: dto.noGoodsWithOwnRules,
       nothingForbidden: true,
@@ -526,7 +528,7 @@ export class IdentityController {
       // that is not ours, because a person is entitled to see the tax they paid and, in most places, a
       // receipt is required to say so. The platform's own three layers stay out of it: a buyer sees a price — in its
       // money, said beside it (a sum is never said bare).
-      price: { routeMode: parcel.routeMode, currency: parcelCurrency(parcel), total: parcel.shipmentCost, transport: parcel.transportCost, nodeFees: parcel.nodeFees, platformFee: parcel.platformFee, km: parcel.routeKm, ceiling: parcel.ceilingCost, tax: parcel.shipmentTax, taxLabel: parcel.taxLabel },
+      price: parcel.carrierBooked ? { routeMode: 'locked' as const, currency: parcel.carrierBooked.currency, total: parcel.carrierBooked.price } : { routeMode: parcel.routeMode, currency: parcelCurrency(parcel), total: parcel.shipmentCost, transport: parcel.transportCost, nodeFees: parcel.nodeFees, platformFee: parcel.platformFee, km: parcel.routeKm, ceiling: parcel.ceilingCost, tax: parcel.shipmentTax, taxLabel: parcel.taxLabel },
       journey,
     };
   }

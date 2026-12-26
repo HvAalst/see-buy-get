@@ -915,6 +915,17 @@ export class EntityService implements OnApplicationBootstrap {
     this.entities.set(entityId, entity);
   }
 
+  /** 2026-12-26 — a partner put on hold, or its hold lifted (PartnerHoldService asks what may be; this writes it, and the change log). */
+  setHold(entityId: string, hold: { reason: string } | undefined, by: { name: string; byStaff: true }, note?: string, now: number = Date.now()): Entity {
+    const entity = this.get(entityId);
+    const at = new Date(now).toISOString();
+    const { hold: before, ...rest } = entity;
+    const next: Entity = hold ? { ...rest, hold: { at, by: by.name, reason: hold.reason } } : rest;
+    this.entities.set(entityId, next);
+    this.record(entityId, { at, by, what: hold ? 'hold' : 'holdLifted', from: hold ? '—' : (before?.reason ?? '—'), to: hold ? hold.reason : (note ?? '—') });
+    return next;
+  }
+
   /**
    * Create a company of ours, or a partner, in a country from the catalogue — as a DRAFT.
    *

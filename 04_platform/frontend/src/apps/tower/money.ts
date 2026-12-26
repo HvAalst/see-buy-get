@@ -30,13 +30,16 @@ export interface EntityRow {
   status?: 'draft' | 'active';
   /** 2026-11-12 — its readiness warnings still to see to (never a block on switching it on), counted on the Companies list. */
   warnings?: number;
+  /** 2026-12-26 — a partner our staff put on hold: since when, and why. */
+  hold?: { at: string; reason: string; by?: string };
 }
 
 /** 2026-11-12 — the tags a company's card on the Companies list carries: a partner, a draft, and its warnings still to see to. */
-export function companyTags(entity: Pick<EntityRow, 'kind' | 'status' | 'warnings'>): Array<{ key: 'tower.companies.partner' | 'tower.companies.draft' | 'tower.companies.warnings'; tone: 'info' | 'warn'; n?: number }> {
+export function companyTags(entity: Pick<EntityRow, 'kind' | 'status' | 'warnings' | 'hold'>): Array<{ key: 'tower.companies.partner' | 'tower.companies.draft' | 'tower.companies.onHold' | 'tower.companies.warnings'; tone: 'info' | 'warn'; n?: number }> {
   return [
     ...(entity.kind === 'partner' ? [{ key: 'tower.companies.partner' as const, tone: 'info' as const }] : []),
     ...(entity.status === 'draft' ? [{ key: 'tower.companies.draft' as const, tone: 'warn' as const }] : []),
+    ...(entity.hold ? [{ key: 'tower.companies.onHold' as const, tone: 'warn' as const }] : []),
     ...(entity.warnings ? [{ key: 'tower.companies.warnings' as const, tone: 'warn' as const, n: entity.warnings }] : []),
   ];
 }

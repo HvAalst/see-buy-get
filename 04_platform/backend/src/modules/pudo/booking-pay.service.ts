@@ -247,6 +247,8 @@ export class BookingPayService implements OnModuleInit, OnApplicationBootstrap, 
     if (parcel.direction !== 'outbound' || !parcel.senderPhoneHash || parcel.vendorId) return no('not_booking');
     if (parcel.paidOnline) return no('paid');
     if (parcel.status !== 'Created' || parcel.paidStatus === 'ParcelPaid') return no('handed_in');
+    // 2026-12-26 — a carrier's trip is paid to the carrier, never into an account of ours.
+    if (parcel.carrierBooked) return no('not_here');
     const country = parcel.originAgentDid ? this.agents.find(parcel.originAgentDid)?.country : undefined;
     if (directPayWayOf(country) !== 'mollie') return no('not_here');
     const currency = parcelCurrency(parcel);

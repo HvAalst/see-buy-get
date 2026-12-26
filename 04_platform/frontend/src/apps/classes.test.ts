@@ -77,6 +77,8 @@ const FAMILIES: Record<string, { from: string; values: Record<string, Look> }> =
   'note--': { from: 'a note, and an error said as one', values: { info: 'look', warn: 'look', danger: 'look', ok: 'look' } satisfies Record<NonNullable<NoteProps['tone']> | ReturnType<typeof presentationFor>['tone'], Look> },
   'now--': { from: 'where a parcel is (statusPresentation)', values: { ok: 'look', danger: 'look', info: 'plain' } satisfies Record<ReturnType<typeof statusPresentation>['tone'], Look> },
   'occbar__fill--': { from: 'how full a shop’s shelves are', values: { ok: 'look', warn: 'look', danger: 'look' } },
+  // 2026-12-26 — one customer price in three parts, on the first page for a partner (apps/partner/screens/VisitScreen.tsx).
+  'pa-split__part--': { from: 'a part of one customer price: the carrier’s, the two shops’, ours', values: { 1: 'look', 2: 'look', 3: 'look' } },
   'pill--': { from: 'a pill’s tone', values: { ok: 'look', info: 'look', idle: 'look', warn: 'look', danger: 'look' } satisfies Record<PillTone, Look> },
   // swatchIndex: 0 to SWATCH_COUNT − 1 (apps/mdp/logic.ts; checked below against the code).
   'place--': { from: 'a hub’s colour for where a bag goes', values: { 0: 'look', 1: 'look', 2: 'look', 3: 'look', 4: 'look', 5: 'look', 6: 'look', 7: 'look' } },

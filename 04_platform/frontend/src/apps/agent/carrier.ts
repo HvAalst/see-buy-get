@@ -2,7 +2,7 @@ import { haversineKm, type GeoPoint } from '../../shared/geo';
 import type { Translate } from '../../shared/i18n';
 import { sizeClassOf, type CounterPriceRow } from './counterPrice';
 import { money, parseDims, type AcceptForm } from './logic';
-import type { CarrierChoice, ParcelSize, TakeInTerms } from './types';
+import type { BookedCarrier, CarrierChoice, CarrierMoney, ParcelSize, TakeInTerms } from './types';
 
 /**
  * 2026-12-26 — A PARCEL TAKEN IN FOR A CARRIER. Where SeeBuyGet only matches, a carrier with our permission sells the trip: this
@@ -30,12 +30,31 @@ export const isNear = (from: GeoPoint | undefined, to: GeoPoint | undefined, nea
 export const priceOf = (c: CarrierChoice, size: ParcelSize, near: boolean): number => (near ? c.near : c.far)[size];
 
 /** How the sender pays: as chosen, and straight to the carrier where this counter may take no more of its cash. */
-export const paidHow = (c: CarrierChoice, f: Pick<AcceptForm, 'carrierPaid'>): 'cash' | 'direct' => (c.payTo && (c.cashStop || f.carrierPaid === 'direct') ? 'direct' : 'cash');
+export const paidHow = (c: Pick<CarrierMoney, 'payTo' | 'cashStop'>, f: Pick<AcceptForm, 'carrierPaid'>): 'cash' | 'direct' => (c.payTo && (c.cashStop || f.carrierPaid === 'direct') ? 'direct' : 'cash');
 
 /** Why this counter may take no more cash for it, in words — or null. */
-export function cashStopSaid(c: CarrierChoice, t: Translate): string | null {
+export function cashStopSaid(c: CarrierMoney, t: Translate): string | null {
   if (!c.cashStop) return null;
   return t(c.cashStop === 'limit' ? 'agent.carrier.stopLimit' : 'agent.carrier.stopOverdue', { carrier: c.name, amount: money(c.youHold, c.currency) });
+}
+
+/** What the money for a carrier still needs — or null: the reference where it was paid straight, the cash handed over where no more may be held. */
+function moneyBlock(c: CarrierMoney, f: Pick<AcceptForm, 'carrierPaid' | 'carrierReference'>, t: Translate): string | null {
+  if (paidHow(c, f) === 'direct') return f.carrierReference.trim() ? null : t('agent.carrier.referenceFirst', { carrier: c.name });
+  return c.cashStop ? t('agent.carrier.handOverFirst', { carrier: c.name }) : null;
+}
+
+/** 2026-12-26 — what a trip booked in the Send app still needs before it is taken in, or null: a carrier that stopped since takes nothing. */
+export function bookedBlock(c: BookedCarrier | undefined, f: Pick<AcceptForm, 'carrierPaid' | 'carrierReference'>, t: Translate): string | null {
+  if (!c) return null;
+  return c.sells ? moneyBlock(c, f, t) : t('agent.carrier.stoppedTitle', { carrier: c.name });
+}
+
+/** …and what goes with taking it in: how the sender paid its carrier. Nothing for a parcel no carrier sold. */
+export function bookedExtras(c: BookedCarrier | undefined, f: Pick<AcceptForm, 'carrierPaid' | 'carrierReference'>): { carrierPaid?: 'cash' | 'direct'; carrierReference?: string } {
+  if (!c) return {};
+  const paid = paidHow(c, f);
+  return { carrierPaid: paid, ...(paid === 'direct' ? { carrierReference: f.carrierReference.trim() } : {}) };
 }
 
 /** What a parcel for a carrier still needs — or null. `price` is what the sender was told, null while it is not known. */
@@ -45,8 +64,7 @@ export function carrierBlock(carriers: CarrierChoice[] | undefined, f: Pick<Acce
   const c = carrierOf(carriers, f.carrierEntityId);
   if (!c) return t('agent.carrier.pickFirst');
   if (price == null) return t(online ? 'agent.carrier.priceComing' : 'agent.carrier.priceNeedsSignal');
-  if (paidHow(c, f) === 'direct') return f.carrierReference.trim() ? null : t('agent.carrier.referenceFirst', { carrier: c.name });
-  return c.cashStop ? t('agent.carrier.handOverFirst', { carrier: c.name }) : null;
+  return moneyBlock(c, f, t);
 }
 
 /** What goes with the take-in: the carrier, how it was paid, and the payment's reference. */

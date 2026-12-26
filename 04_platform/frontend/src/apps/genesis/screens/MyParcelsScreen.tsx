@@ -4,6 +4,7 @@ import { MoveDropOff } from './MoveDropOff';
 import { WaitingCard } from './WaitingCard';
 import { PaidLabelCard, PayOnlineCard } from './PayOnline';
 import { CancelBooking } from './CancelBooking';
+import { CarrierStopped } from './CarrierOffers';
 import { paidWay, refundLine } from '../payments';
 import { ConversationSheet } from '../../../shared/conversation/Conversations';
 import { narrow, type SbgClient } from '../../../lib/sbg';
@@ -279,6 +280,8 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
 
       {/* 2026-12-26 — where we only match: the carrier that sold this trip and answers for the parcel, to sender and receiver alike. */}
       {parcel.carriedBy ? <Note tone="info" icon="truck" title={t('send.carried.title', { carrier: parcel.carriedBy })} detail={t('send.carried.detail')} /> : null}
+
+      {parcel.relation === 'sent' ? <CarrierStopped parcel={parcel} /> : null}
 
       {/* 2026-12-22 — to its sender, once paid and handed in: what they paid, how and when (the receipt is under Account › Payments). */}
       {parcel.relation === 'sent' && parcel.paid && parcel.status !== 'Created' ? (

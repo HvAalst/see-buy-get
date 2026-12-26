@@ -1,0 +1,26 @@
+// العربية — version 1, written in for en.for-partners.ts (2026-12-26). Fetched only when the language is chosen
+// (shared/i18n/index.ts); a country's own review is laid over it, and this stays as written. Generated: edit the review, not this.
+export const words: Record<string, string> = {
+  "pages.for.partners.metaTitle": "كن شريكًا لـ SeeBuyGet — بِع رحلات الطرود في بلدك",
+  "pages.for.partners.metaDescription": "شريك SeeBuyGet شركة محلية تبيع رحلات الطرود باسمها وبأسعارها. تقوم محلات الطرود والمراكز والسائقون في الشبكة بالعمل، ويدفع لهم الشريك مرة في الأسبوع.",
+  "pages.for.partners.title": "بِع رحلات الطرود باسمك وبأسعارك",
+  "pages.for.partners.lede": "شريك SeeBuyGet شركة محلية تبيع رحلات الطرود في بلدها. تقوم محلات الطرود والمراكز والسائقون في الشبكة بالعمل، ويدفع لهم الشريك مرة في الأسبوع ويحتفظ بما يتبقى.",
+  "pages.for.partners.step1": "املأ استمارة الشركاء على seebuyget.com/partner: الشركة وبلدها وما تقوم به الآن.",
+  "pages.for.partners.step2": "يجيب موظفو SeeBuyGet بالبريد الإلكتروني، ويطلبون سجل الشركة والأوراق التي يشترطها بلدها.",
+  "pages.for.partners.step3": "تضع الشركة أسعارها في تطبيق SeeBuyGet Partner، وما تدفعه عن كل خطوة.",
+  "pages.for.partners.step4": "يعطي الإذنَ موظفان من SeeBuyGet. ومن ذلك الحين تستلم المحلات الطرود باسم الشركة ويحجز المرسلون رحلاتها في تطبيق Send.",
+  "pages.for.partners.need1": "شركة مسجلة في بلدها ولها رقم ضريبي.",
+  "pages.for.partners.need2": "الترخيص والتأمين اللذان يشترطهما بلدها على شركة النقل.",
+  "pages.for.partners.need3": "شخص من الشركة يسجّل الدخول برقم هاتفه ورمز PIN الخاص به.",
+  "pages.for.partners.q1": "هل يحتاج شريك SeeBuyGet إلى مركبات خاصة به؟",
+  "pages.for.partners.a1": "لا. ينقل الطرودَ السائقون وشركات النقل في شبكة SeeBuyGet، وتستلمها محلات الطرود وتسلّمها. ويمكن للشريك الذي لديه مركبات أن يسجلها في تطبيق SeeBuyGet Fleet، ويُدفع له عن الرحلات التي تقوم بها.",
+  "pages.for.partners.q2": "من يحتفظ بالمال الذي يدفعه المرسلون لشريك SeeBuyGet؟",
+  "pages.for.partners.a2": "الشريك نفسه. يدفع المرسل نقدًا في المحل أو مباشرة إلى حساب الشريك، ويدفع الشريك لكل محل ومركز وسائق مرة في الأسبوع. تحسب SeeBuyGet الخطوات وتُظهر للطرفين ما هو مستحق، ولا تحتفظ بشيء من ذلك المال.",
+  "pages.for.partners.q3": "ماذا يدفع الشريك إلى SeeBuyGet؟",
+  "pages.for.partners.a3": "حصة من كل سعر دفعه مرسلوه. يتفق الشريك و SeeBuyGet على هذه الحصة قبل أن يبيع الشريك رحلته الأولى، وتصدر SeeBuyGet فاتورتها مرة في الشهر.",
+  "pages.for.partners.q4": "هل يمكن لـ SeeBuyGet إيقاف شريك؟",
+  "pages.for.partners.a4": "نعم. لا يُستلم طرد جديد لشريك يتأخر في الدفع للناس أكثر من أسبوع، أو يقول إنه دفع مالًا لم يصل، أو انتهت صلاحية أوراقه، أو أوقفه موظفو SeeBuyGet مؤقتًا مع ذكر السبب كتابة. أما الطرود التي في الطريق فتستمر، ويُدفع لكل من يتعامل معها.",
+  "pages.for.partners.q5": "في أي بلدان يمكن للشركة أن تصبح شريكًا لـ SeeBuyGet؟",
+  "pages.for.partners.a5": "يمكن للشركة أن تتقدم بطلب من أي بلد. يبيع الشريك الرحلات في بلد ليس لـ SeeBuyGet فيه شركة خاصة بها وتكتفي فيه بالجمع بين الناس. ويجيب موظفو SeeBuyGet على كل طلب بالبريد الإلكتروني.",
+  "pages.for.partners.cta": "كن شريكًا",
+};

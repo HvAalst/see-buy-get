@@ -51,9 +51,127 @@ export interface CompanyMailParams {
   'store-developer-link': { store: string; name: string; link: string; until: string; invited: boolean };
   /** 2026-11-16 — a store's developer made a live secret key: the owner told by email, as code hosts do for a new token. */
   'store-live-key': { store: string; developer: string; key: SayValue; at: string; link: string };
+  /**
+   * 2026-12-26 — a partner put on hold by our staff, or let go on (PartnerMemberService.tellHold): why in their words, and the office of
+   * its country to answer — never a staff member's name.
+   */
+  'partner-hold': { company: string; on: boolean; reason?: string; when: string; office?: MailOffice };
+  /** 2026-12-26 — a company applied to become a partner (partner-application.service.ts): received, gone on with, or not now with why. */
+  'partner-application': { reference: string; company: string; country: SayValue; step: 'received' | 'taken_on' | 'not_now'; reason?: string };
 }
 
 export const COMPANIES_MAILS: MailTemplates<keyof CompanyMailParams> = {
+  /*
+   * 2026-12-26 — A PARTNER ON HOLD. A platform that stops a company's trade tells it why, in writing, at the moment it does, and where to
+   * answer (the EU's rules for platforms and the businesses on them ask it, and it is fair anywhere). The bell says it too; this is the
+   * copy it keeps.
+   */
+  'partner-hold': {
+    title: 'A partner put on hold, or let go on',
+    sentWhen: 'A member of staff puts a partner on hold, with why, or lifts the hold (to every person who joined that company in the Partner app).',
+    wired: true,
+    sendLater: 72,
+    sample: { company: 'Kilima Partners', on: true, reason: 'Three shops wrote that last week’s payments did not come. Send us the statement of your bank.', when: '2026-12-26T09:10:00Z', office: SAMPLE_OFFICE },
+    also: [{ key: 'lifted', label: 'The hold lifted', sample: { company: 'Kilima Partners', on: false, when: '2026-12-28T14:00:00Z', office: SAMPLE_OFFICE } }],
+    phrased: true,
+    build: (p, w) => {
+      const company = p.company;
+      const button = { kind: 'button' as const, label: w.say('mail.partner-hold.button', { app: w.app('partner') }), href: appUrl('partner') };
+      const reason = w.say('mail.partner-hold.reason');
+      if (!p.on) {
+        return {
+          subject: w.say('mail.partner-hold.off.subject', { company }),
+          preheader: w.say('mail.partner-hold.off.lede'),
+          blocks: [
+            { kind: 'heading', text: w.say('mail.partner-hold.off.subject', { company }) },
+            { kind: 'paragraph', text: w.say('mail.partner-hold.off.lede') },
+            { kind: 'facts', rows: [[w.say('mail.partner-hold.label.lifted'), w.when(p.when)]] },
+            button,
+          ],
+          reason,
+        };
+      }
+      return {
+        subject: w.say('mail.partner-hold.on.subject', { company }),
+        preheader: w.say('mail.partner-hold.on.preheader'),
+        blocks: [
+          { kind: 'heading', text: w.say('mail.partner-hold.on.heading', { company }) },
+          { kind: 'paragraph', text: w.say('mail.partner-hold.on.lede') },
+          ...(p.reason ? [{ kind: 'warning' as const, title: w.say('mail.partner-hold.on.why'), text: p.reason }] : []),
+          { kind: 'facts', rows: [[w.say('mail.partner-hold.label.since'), w.when(p.when)]] },
+          { kind: 'paragraph', text: w.say('mail.partner-hold.on.goesOn') },
+          { kind: 'paragraph', text: w.say('mail.partner-hold.on.answer') },
+          ...officeBlocks(p.office, w),
+          button,
+        ],
+        reason,
+      };
+    },
+  },
+  /*
+   * 2026-12-26 — A COMPANY THAT APPLIED TO BECOME A PARTNER, from seebuyget.com/partner. It has no app yet, so an email is the only place
+   * our answer can reach it, in the language it read the page in.
+   */
+  'partner-application': {
+    title: 'An application to become a partner',
+    sentWhen: 'A company applies at seebuyget.com/partner; then when a member of staff goes on with it, or says why not now (to the address it gave).',
+    wired: true,
+    sendLater: 72,
+    sample: { reference: 'SBG-7KQ2MN', company: 'Kilima Partners', country: 'Kenya', step: 'received' },
+    also: [
+      { key: 'taken-on', label: 'Gone on with', sample: { reference: 'SBG-7KQ2MN', company: 'Kilima Partners', country: 'Kenya', step: 'taken_on' } },
+      { key: 'not-now', label: 'Not now, with why', sample: { reference: 'SBG-7KQ2MN', company: 'Kilima Partners', country: 'Kenya', step: 'not_now', reason: 'We have a carrier for Mombasa now. Apply again when you also drive to Kisumu.' } },
+    ],
+    phrased: true,
+    build: (p, w) => {
+      const company = p.company;
+      const rows: Array<[string, string]> = [
+        [w.say('mail.partner-application.label.company'), company],
+        [w.say('mail.partner-application.label.country'), w.text(p.country)],
+        [w.say('mail.partner-application.label.reference'), p.reference],
+      ];
+      const reason = w.say('mail.partner-application.reason');
+      if (p.step === 'taken_on') {
+        return {
+          subject: w.say('mail.partner-application.taken_on.subject', { company }),
+          preheader: w.say('mail.partner-application.taken_on.preheader'),
+          blocks: [
+            { kind: 'heading', text: w.say('mail.partner-application.taken_on.heading', { company }) },
+            { kind: 'paragraph', text: w.say('mail.partner-application.taken_on.lede', { company }) },
+            { kind: 'facts', rows },
+            { kind: 'paragraph', text: w.say('mail.partner-application.taken_on.next') },
+            { kind: 'button', label: w.say('mail.partner-hold.button', { app: w.app('partner') }), href: `${appUrl('partner')}?go=signin` },
+          ],
+          reason,
+        };
+      }
+      if (p.step === 'not_now') {
+        return {
+          subject: w.say('mail.partner-application.received.subject', { reference: p.reference }),
+          preheader: w.say('mail.partner-application.not_now.preheader'),
+          blocks: [
+            { kind: 'heading', text: w.say('mail.partner-application.not_now.heading') },
+            { kind: 'paragraph', text: w.say('mail.partner-application.not_now.lede', { company }) },
+            ...(p.reason ? [{ kind: 'warning' as const, title: w.say('mail.partner-application.not_now.warningTitle'), text: p.reason }] : []),
+            { kind: 'facts', rows },
+            { kind: 'paragraph', text: w.say('mail.partner-application.not_now.next') },
+          ],
+          reason,
+        };
+      }
+      return {
+        subject: w.say('mail.partner-application.received.subject', { reference: p.reference }),
+        preheader: w.say('mail.partner-application.received.preheader'),
+        blocks: [
+          { kind: 'heading', text: w.say('mail.partner-application.received.heading') },
+          { kind: 'paragraph', text: w.say('mail.partner-application.received.lede', { company }) },
+          { kind: 'facts', rows },
+          { kind: 'paragraph', text: w.say('mail.partner-application.received.next') },
+        ],
+        reason,
+      };
+    },
+  },
   /*
    * A FLEET THAT SIGNED ITSELF UP IS TOLD EACH STEP, on the one channel it has: until it is active it has no app to open,
    * so an email is the only place a refusal's reason can reach it. Every step says what happens next, and whose it is.

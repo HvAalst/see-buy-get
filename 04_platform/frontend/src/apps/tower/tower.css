@@ -1215,6 +1215,11 @@
   gap: 0 14px;
   padding: 14px 16px 0;
 }
+/* A button beside its field keeps its own size: the grid would stretch it to a block. */
+.twr-corridorform > .cbtn {
+  align-self: center;
+  justify-self: start;
+}
 
 .twr-corridorsave {
   display: flex;

@@ -1431,11 +1431,53 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     ],
     notes: [
       "In a country where we only match, shops take in no new parcel until a carrier has the permission. Parcels on their way go on.",
-      "It stops by itself: when somebody waits more than a week past the day to be paid, when a payment it said it made never came and it says nothing more about it for a week, when a paper of the company runs out, or when the country’s switch is turned off. It starts again by itself once that is put right.",
+      "It stops by itself: when somebody waits more than a week past the day to be paid, when it says again that it paid what did not come, when three different ones say within 30 days that a payment did not come, when a paper of the company runs out, when one of you puts it on hold, or when the country’s switch is turned off. It starts again by itself once that is put right.",
       "One person may take the permission back, with a reason the company reads. It works at once, and the carrier still pays everybody for what is on its way.",
       "The switch and the days to pay are in Where we operate, in the country’s own list: “A local carrier sells trips, where we only match”.",
-      "Every week is read only here. A payment somebody says never came is counted beside the carrier: call it. One that keeps saying it paid, and never does, is for you to stop: take the permission back.",
+      "Every week is read only here. A payment somebody says never came is counted beside the carrier: call it. Did it show you that it paid, a statement of its bank or a message of the mobile-money company? Open that week on its Money page, write what you saw under “Paid, it says; and it did not come”, and press “Proof seen”: the payment then counts as paid, and both sides read what you wrote. Staff who handle money do this.",
       "“It also does the work on parcels our companies send into this country” is for one carrier per country. Our companies then owe it for that work, on its weekly statement."
+    ]
+  },
+  {
+    id: "console-partner-hold",
+    apps: [
+      "console"
+    ],
+    title: "Put a partner on hold, and let it go on",
+    summary: "A hold stops new parcels for one partner while something is looked into. It is for now: nothing is taken away from the partner, and everything on its way goes on.",
+    steps: [
+      "Open The companies and open the partner. On its Company record, open “Put this partner on hold”.",
+      "Under “Why, in words the company reads”, write what is wrong and what you need from the company.",
+      "Press “Put on hold now”. It works at once. The company reads your reason in the Partner app and by email, never your name.",
+      "Is it settled? Open the partner again, write what was settled if you want it on record, and press “Let it go on”. New parcels start again at once."
+    ],
+    notes: [
+      "One member of staff who checks papers does this alone, both ways: a hold that waits for a second person comes too late.",
+      "What stops: new parcels in its name, at the shops and in the Send app. What goes on: parcels already sold, loads, sign-ups, and the pay of everybody who handles its parcels.",
+      "In a country that has one partner, and no company of ours, its hold stops new parcels in the whole country. The shops there are told so on their own screen.",
+      "After two weeks a hold is brought back to you under the bell: lift it, or end it for good by taking the permission back.",
+      "The companies shows “On hold” beside every partner that is."
+    ]
+  },
+  {
+    id: "console-partner-applications",
+    apps: [
+      "console"
+    ],
+    title: "Answer a company that wants to become a partner",
+    summary: "The page at seebuyget.com/partner tells companies what a partner does and has a form. What they send waits for you in The companies.",
+    steps: [
+      "Open The companies. The number beside it in the menu says how many wait. Open “Companies that want to become a partner”.",
+      "Open one: what the company does now, who to ask for, and how to call or write to them. Call first if anything is not clear.",
+      "Do you go on with it? Press “Go on with it”. That makes a draft company in its name, and invites the person who applied to the Partner app on the phone number they gave.",
+      "Not now? Press “Not now”, write why in words the company reads, and press “Send the answer”.",
+      "Went on with it? “Open its record” brings you to the draft: its papers, its address and its permission come next, as for every partner."
+    ],
+    notes: [
+      "The company reads your answer by email, in the language it wrote in. It never reads who of us answered.",
+      "“Go on with it” is no permission to sell: that still takes two of you, once its papers and its prices are there.",
+      "Staff who may make a company answer. Everybody else on the staff can read what was sent.",
+      "An answered one is deleted after 180 days. One that waits stays until you answer it."
     ]
   }
 ];

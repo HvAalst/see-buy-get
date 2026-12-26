@@ -19,7 +19,7 @@ import {
   type SbgConfig,
   type SeededAppClient,
 } from '../../lib/sbg';
-import type { AuthResult, ClassifyView, NetworkPoint, ParcelSize, PersonRole, PlaceFound, QuoteView, AnyTrackView } from './types';
+import type { AuthResult, CarrierQuoteView, ClassifyView, NetworkPoint, ParcelSize, PersonRole, PlaceFound, QuoteView, AnyTrackView } from './types';
 
 const APP_VERSION = '1.0.0';
 
@@ -69,6 +69,13 @@ export function fetchQuote(
   if (carriers.fragile) q.set('fragile', 'true');
   if (carriers.near) q.set('near', `${carriers.near.lat},${carriers.near.lng}`);
   return publicRequest<QuoteView>(sendConfig(), `/v1/sbg/quote?${q.toString()}`);
+}
+
+/** 2026-12-26 — where we only match: the prices of the carriers that sell this trip themselves, asked where our own price is refused. */
+export function fetchCarrierQuote(originDid: string, destDid: string, size: ParcelSize, measure?: { l: number; w: number; h: number; kg: number }): Promise<Result<CarrierQuoteView>> {
+  const q = new URLSearchParams({ origin: originDid, dest: destDid, size });
+  if (measure) for (const [k, v] of Object.entries(measure)) q.set(k, String(v));
+  return publicRequest<CarrierQuoteView>(sendConfig(), `/v1/sbg/quote/carriers?${q.toString()}`);
 }
 
 export function fetchTrack(key: string): Promise<Result<AnyTrackView>> {

@@ -447,8 +447,8 @@ export function createAgentApi(sbg: SbgClient) {
 
     /** PG4 — take a PRE-MINTED parcel in: a peer send (collect the locked price in cash + proof photo)
      *  or a store order (prepaid, no photo). One scan surface; the parcel's record decides. */
-    intake: (id: string, dropoffPhotoRef?: string, takeInSeconds?: number, papersInPouch?: boolean, weighedKg?: number, entry?: 'scanned' | 'typed') =>
-      sbg.request((c) => c.POST('/v1/sbg/parcels/{id}/intake', { params: { path: { id } }, body: { ...(dropoffPhotoRef ? { dropoffPhotoRef } : {}), ...(takeInSeconds ? { takeInSeconds } : {}), ...(papersInPouch ? { papersInPouch } : {}), ...(weighedKg ? { weighedKg } : {}), ...(entry ? { entry } : {}), observedAt: new Date().toISOString() } })),
+    intake: (id: string, dropoffPhotoRef?: string, takeInSeconds?: number, papersInPouch?: boolean, weighedKg?: number, entry?: 'scanned' | 'typed', /** 2026-12-26 — booked with a carrier: how the sender paid it. */ paid?: { carrierPaid?: 'cash' | 'direct'; carrierReference?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/parcels/{id}/intake', { params: { path: { id } }, body: { ...(dropoffPhotoRef ? { dropoffPhotoRef } : {}), ...(takeInSeconds ? { takeInSeconds } : {}), ...(papersInPouch ? { papersInPouch } : {}), ...(weighedKg ? { weighedKg } : {}), ...(entry ? { entry } : {}), ...(paid ?? {}), observedAt: new Date().toISOString() } })),
 
     /**
      * Hand selected parcels to the scanned driver badge (the bus moment). The server runs the S25

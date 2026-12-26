@@ -5,6 +5,7 @@ import { en } from '../../shared/i18n/catalogs/en';
 import { enHome } from '../../shared/i18n/catalogs/en.home';
 import { enFront } from '../../shared/i18n/catalogs/en.front';
 import { enPages } from '../../shared/i18n/catalogs/en.pages';
+import { enForPartners } from '../../shared/i18n/catalogs/en.for-partners';
 import { enPrivacy } from '../../shared/i18n/catalogs/en.privacy';
 
 /*
@@ -111,7 +112,7 @@ describe('the front door’s own words', () => {
   });
 
   it('what it adds is its own: the front page, joining, the pages written to be quoted — and the core every app carries', () => {
-    const own = { ...enHome, ...enFront, ...enPages, ...enPrivacy };
+    const own = { ...enHome, ...enFront, ...enPages, ...enForPartners, ...enPrivacy };
     expect(Object.keys(own).every((k) => /^(home|front|pages)\./.test(k))).toBe(true);
     // The core holds none of an app's own words.
     expect(Object.keys(en).filter((k) => /^(agent|driver|fleet|mdp|vendor|business|home|help|front|pages)\./.test(k))).toEqual([]);

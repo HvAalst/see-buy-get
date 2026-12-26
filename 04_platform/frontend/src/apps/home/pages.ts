@@ -5,7 +5,7 @@ import type { HelpRole } from './help';
  * THE PAGES WRITTEN TO BE QUOTED — /about/ and /for/<who>/ (the user, 2026-10-22: "a marketing page for agentic search
  * optimization"). Built into HTML at build time, one address each, every word in the catalog (en.pages.ts).
  */
-export type Audience = 'shops' | 'drivers' | 'fleets' | 'hubs' | 'stores' | 'business';
+export type Audience = 'shops' | 'drivers' | 'fleets' | 'hubs' | 'stores' | 'business' | 'partners';
 export type Notice = 'terms' | 'privacy' | 'cookies' | 'conduct';
 export type InfoPage = { kind: 'about' } | { kind: 'for'; who: Audience } | { kind: 'notice'; which: Notice };
 
@@ -40,6 +40,9 @@ export const AUDIENCES: readonly AudienceSpec[] = [
   { who: 'hubs', join: '/?join=mdp', help: 'hub', steps: 4, needs: 2, questions: 2, label: 'home.role.mdp.label', blurb: 'home.role.mdp.blurb' },
   { who: 'stores', join: '/?join=vendor', help: 'store', steps: 4, needs: 3, questions: 3, label: 'home.role.vendor.label', blurb: 'home.role.vendor.blurb' },
   { who: 'business', join: '/business/', help: 'business', steps: 4, needs: 2, questions: 2, label: 'pages.for.business.title', blurb: 'pages.for.business.lede' },
+  // 2026-12-26 — a local company that sells parcel trips where we only match: its form is on the Partner app's own landing page. The words are in
+  // en.for-partners.ts, which that page reads too.
+  { who: 'partners', join: '/partner/#apply', help: 'partner', steps: 4, needs: 3, questions: 5, label: 'pages.for.partners.title', blurb: 'pages.for.partners.lede' },
 ];
 
 /**

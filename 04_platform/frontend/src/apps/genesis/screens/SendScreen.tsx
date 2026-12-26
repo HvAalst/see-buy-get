@@ -1,4 +1,5 @@
 import { PayOnlineCard } from './PayOnline';
+import { CarrierOffers, howPaid, offersAloud } from './CarrierOffers';
 import { WaitingCard } from './WaitingCard';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useState } from 'preact/hooks';
@@ -6,7 +7,7 @@ import { Button, Card, Checklist, ErrorNote, Icon, Listing, Note, OsmCredit, Pla
 import { useT, readerLocale } from '../../../shared/i18n';
 import { fromPlaceWords } from '../../../shared/placewords';
 import type { GeoPoint } from '../../../shared/geo';
-import { bookWaitsFor, closedDaysLine, carriersLine, coverLine, dimsBlocker, hoursNowLine, journeyLine, lockedPrice, mintChecklist, mintTaxLine, money, pointDistance, pointLine, quoteSummary, reputationLine, selectablePoints, servingSince, shopsInTown, sizeMeta, taxLine, type Translate } from '../logic';
+import { bookWaitsFor, carrierChosen, closedDaysLine, carriersLine, coverLine, dimsBlocker, hoursNowLine, journeyLine, lockedPrice, mintChecklist, mintTaxLine, money, pointDistance, pointLine, quoteSummary, reputationLine, selectablePoints, servingSince, shopsInTown, sizeMeta, taxLine, toPay, type Translate } from '../logic';
 import type { NetworkPoint } from '../types';
 import type { SendActions, SendState } from '../useSendApp';
 import { SizePriceNote } from '../../../shared/SizePriceNote';
@@ -474,19 +475,22 @@ function PointRow({ point, picked, away, full, tooHeavy, onPick }: { point: Netw
 function QuoteStep({ state, actions }: SendScreenProps) {
   const t = useT();
   const q = state.quote;
+  // 2026-12-26 — where we only match: the carriers' own prices, and the one the sender takes (CarrierOffers.tsx).
+  const cq = q ? null : state.carrierQuote;
+  const seller = carrierChosen(cq, state.carrierId);
   const from = state.points.find((p) => p.did === state.fromDid);
   const signedIn = Boolean(state.identity);
 
   return (
     <div class="scr">
       <StepDots at={4} />
-      <h1 class="scr__title">{t('send.quote.title')}</h1>
+      <h1 class="scr__title">{t(cq && cq.carriers.length > 1 ? 'send.carrier.titleMany' : 'send.quote.title')}</h1>
 
       {/* Which carriers set the price (the user, 2026-10-25: "the asker should be able to filter quotations from 'near
           me'"): all that can carry it, or only those near the shop it starts from. Outside the price, so it stays put
           while the price is asked again. A shop with no place on record offers no "near me". Not where the country's price card
           prices it (2026-11-08): whoever carries it, the price is the card's. */}
-      {from?.location && !q?.zone ? (
+      {from?.location && !q?.zone && !cq ? (
         <div class="seg" role="group" aria-label={t('send.quote.carriersAria')}>
           <button type="button" class={`seg__btn${state.nearMe ? '' : ' seg__btn--on'}`} aria-pressed={!state.nearMe} onClick={() => actions.setNearMe(false)}>
             <Icon name="truck" size={18} /> {t('send.quote.allCarriers')}
@@ -498,11 +502,24 @@ function QuoteStep({ state, actions }: SendScreenProps) {
       ) : null}
 
       {state.quoteState === 'loading' ? <p class="hint">{t('send.quote.working')}</p> : null}
-      {state.quoteState === 'error' && state.quoteError ? <ErrorNote error={state.quoteError} onRetry={actions.retryQuote} /> : null}
+      {state.quoteState === 'error' && state.quoteError ? <ErrorNote error={state.quoteError} onRetry={actions.retryQuote} asSaid={state.quoteError.code === 'FORBIDDEN'} /> : null}
 
       {/* The market moved between the price and the mint — we bounced back here with the fresh price to re-confirm. */}
       {state.mintError?.code === 'PRICE_CHANGED' ? (
-        <Note tone="warn" icon="wallet" title={t('send.quote.changedTitle')} detail={t('send.quote.changedDetail')} />
+        <Note tone="warn" icon="wallet" title={t('send.quote.changedTitle')} detail={t(cq ? 'send.carrier.changed' : 'send.quote.changedDetail')} />
+      ) : cq && state.mintError ? (
+        <ErrorNote error={state.mintError} asSaid />
+      ) : null}
+
+      {cq ? (
+        <>
+          <CarrierOffers q={cq} chosen={state.carrierId} onPick={actions.pickCarrier} />
+          {signedIn || !seller ? null : (
+            <Card title={t('send.quote.nextTitle')}>
+              <Checklist items={[t('send.quote.nextTake', { shop: from?.shopName ?? t('send.dropShop') }), howPaid(seller, t), t('send.quote.nextCode')]} />
+            </Card>
+          )}
+        </>
       ) : null}
 
       {q ? (
@@ -554,13 +571,18 @@ function QuoteStep({ state, actions }: SendScreenProps) {
         </>
       ) : null}
 
-      {q ? (
+      {q || cq ? (
         <div class="scr__cta">
           {signedIn ? (
-            <Button onClick={actions.toBook}>{t('send.quote.book')}</Button>
+            <Button disabled={!q && !seller} onClick={actions.toBook}>
+              {t('send.quote.book')}
+            </Button>
           ) : (
-            <Button onClick={() => actions.go('account')}>{t('send.quote.signIn')}</Button>
+            <Button disabled={!q && !seller} onClick={() => actions.go('account')}>
+              {t('send.quote.signIn')}
+            </Button>
           )}
+          {!q && !seller ? <p class="hint" style="margin-top:8px">{t('send.carrier.chooseFirst')}</p> : null}
         </div>
       ) : null}
 
@@ -571,7 +593,7 @@ function QuoteStep({ state, actions }: SendScreenProps) {
         <Button variant="link" icon="wallet" full={false} onClick={actions.startAgain}>
           {t('send.quote.another')}
         </Button>
-        <ReadAloud text={() => (q ? quoteSummary(q, t) : t('send.quote.aloudLoading'))} label={t('send.readAloud')} />
+        <ReadAloud text={() => (q ? quoteSummary(q, t) : cq ? offersAloud(cq, t) : t('send.quote.aloudLoading'))} label={t('send.readAloud')} />
       </div>
     </div>
   );
@@ -582,6 +604,9 @@ function QuoteStep({ state, actions }: SendScreenProps) {
 function BookStep({ state, actions }: SendScreenProps) {
   const t = useT();
   const q = state.quote;
+  // 2026-12-26 — what is paid, and to whom: our price, or the carrier the sender chose where we only match.
+  const pay = toPay(state);
+  const seller = q ? null : carrierChosen(state.carrierQuote, state.carrierId);
   const from = state.points.find((p) => p.did === state.fromDid);
   const to = state.points.find((p) => p.did === state.toDid);
   // 2026-11-23 — to another EU country: the sender's word on what it holds, before the label (step 3b).
@@ -621,13 +646,20 @@ function BookStep({ state, actions }: SendScreenProps) {
             <b>{sizeMeta(state.derived.size, t).label}</b>
           </div>
         ) : null}
-        {q ? (
+        {seller ? (
+          <div class="kv">
+            <span>{t('send.carrier.label')}</span>
+            <b>{seller.name}</b>
+          </div>
+        ) : null}
+        {pay ? (
           <div class="kv">
             <span>{t('send.youPay')}</span>
-            <b>{money(lockedPrice(q, t).total, q.currency)}</b>
+            <b>{money(pay.total, pay.currency)}</b>
           </div>
         ) : null}
         {q && taxLine(q, t) ? <p class="card__note">{taxLine(q, t)}</p> : null}
+        {seller ? <p class="card__note">{`${howPaid(seller, t)} ${t('send.carrier.answers')}`}</p> : null}
       </Card>
 
       <ForbiddenGoods said={state.nothingForbidden} onChange={actions.setNothingForbidden} />
@@ -654,7 +686,7 @@ function BookStep({ state, actions }: SendScreenProps) {
         <Button variant="link" icon="wallet" full={false} onClick={() => actions.backTo('quote')}>
           {t('send.book.backToPrice')}
         </Button>
-        <ReadAloud text={() => t('send.book.aloud', { price: q ? money(lockedPrice(q, t).total, q.currency) : t('send.book.thePrice'), shop: from?.shopName ?? t('send.book.theShop') })} label={t('send.readAloud')} />
+        <ReadAloud text={() => t('send.book.aloud', { price: pay ? money(pay.total, pay.currency) : t('send.book.thePrice'), shop: from?.shopName ?? t('send.book.theShop') })} label={t('send.readAloud')} />
       </div>
     </div>
   );
@@ -670,6 +702,7 @@ function DoneStep({ state, actions }: SendScreenProps) {
   if (!m) return null;
   // 2026-11-20 — a code to show at the shop, not a label (P4-e): the shop prints the label once the sender has paid there.
   const svg = m.code?.svg ?? null;
+  const carrier = m.parcel.dropOff?.carrier;
 
   return (
     <div class="scr">
@@ -684,7 +717,7 @@ function DoneStep({ state, actions }: SendScreenProps) {
       <PayOnlineCard parcelId={m.parcel.parcelId} look={actions.bookingPay} pay={actions.payBooking} onPaid={() => void actions.openParcel(m.parcel.parcelId)} />
 
       <Card title={t('send.done.nextTitle')}>
-        <Checklist items={mintChecklist(fromName, m.price.total, m.price.currency, t)} />
+        <Checklist items={mintChecklist(fromName, m.price.total, m.price.currency, t, carrier)} />
       </Card>
 
       {m.journey ? (
@@ -706,6 +739,12 @@ function DoneStep({ state, actions }: SendScreenProps) {
           <div class="kv">
             <span>{t('send.done.trackingKey')}</span>
             <b class="mono-t">{m.parcel.trackingKey}</b>
+          </div>
+        ) : null}
+        {carrier ? (
+          <div class="kv">
+            <span>{t('send.carrier.label')}</span>
+            <b>{carrier.name}</b>
           </div>
         ) : null}
         <div class="kv">

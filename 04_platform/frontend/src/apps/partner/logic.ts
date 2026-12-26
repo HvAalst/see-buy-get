@@ -1,3 +1,4 @@
+import type { MessageKey } from '../../shared/i18n';
 import type { Membership } from './api';
 
 /**
@@ -23,6 +24,31 @@ export function openOnArrival(items: Membership[], last: string | null): string 
 
 export function phoneReady(phone: string): boolean {
   return phone.replace(/\D/g, '').length >= 9;
+}
+
+/** 2026-12-26 — the form of the landing page, and the place of it on the page (`/partner/#apply`). */
+export const APPLY_AT = 'apply';
+export interface ApplyForm {
+  company: string;
+  country: string;
+  contact: string;
+  email: string;
+  phone: string;
+  about: string;
+  /** Empty when a person fills it in: the server drops what a form-filling machine sends. */
+  website: string;
+}
+export const blankApply = (country: string): ApplyForm => ({ company: '', country, contact: '', email: '', phone: '', about: '', website: '' });
+
+/** The first thing the form still needs, in words — or null when it can be sent. The server asks the same of it. */
+export function applyReady(f: ApplyForm): MessageKey | null {
+  if (f.company.trim().length < 2) return 'partner.land.form.needCompany';
+  if (!f.country) return 'partner.land.form.needCountry';
+  if (f.contact.trim().length < 2) return 'partner.land.form.needContact';
+  if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) return 'partner.land.form.needEmail';
+  if (!phoneReady(f.phone)) return 'partner.land.form.needPhone';
+  if (f.about.trim().length < 20) return 'partner.land.form.needAbout';
+  return null;
 }
 
 export function digitsReady(value: string, length: number): boolean {

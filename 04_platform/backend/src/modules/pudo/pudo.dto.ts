@@ -1804,7 +1804,8 @@ export class ConsumerSendDto {
   /** 2026-11-23 — to another EU country on its road route, which has no customs and so no list of contents (BG-2, step 3b): true
    *  says it holds no alcohol, tobacco, medicines or weapons. Required there, and refused without; not asked anywhere else. */
   @IsOptional() @IsBoolean() noGoodsWithOwnRules?: boolean;
-
+  /** 2026-12-26 — where we only match: the carrier chosen (GET quote/carriers), whose price `expectedTotal` then is. */
+  @IsOptional() @IsString() @MaxLength(60) carrierEntityId?: string;
 }
 
 export class IntakeDto {
@@ -1826,6 +1827,9 @@ export class IntakeDto {
    * said is kept with it and the store told; its price does not change.
    */
   @IsOptional() @IsNumber() @Min(0.01) @Max(1000) weighedKg?: number;
+  /** 2026-12-26 — booked with a carrier, where we only match: paid in cash here for it, or straight to it with the payment's reference. */
+  @IsOptional() @IsIn(['cash', 'direct']) carrierPaid?: 'cash' | 'direct';
+  @IsOptional() @IsString() @MaxLength(80) carrierReference?: string;
 }
 
 export class ShelveDto {

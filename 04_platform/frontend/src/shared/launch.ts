@@ -368,6 +368,15 @@ function start(): void {
 }
 
 /**
+ * 2026-12-26 — WHETHER THIS PAGE WAS OPENED FOR SOMETHING — a notice, a shortcut, a computer's code — that nobody has taken yet. Read and
+ * left where it is, for whoever listens for it: the Partner app shows a visitor its landing page only where the answer is no.
+ */
+export function openedForSomething(): boolean {
+  start();
+  return Object.values(pending).some((held) => held.length > 0);
+}
+
+/**
  * Listen for one kind of launch: 'go' (a screen's key, from a shortcut) or 'share' (what another app shared).
  * Whatever of that kind came before its first listener is handed to it at once. Returns the way to stop listening.
  */

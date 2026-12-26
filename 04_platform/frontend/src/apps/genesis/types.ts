@@ -106,6 +106,24 @@ export interface WaitingTerms {
   days?: number;
 }
 
+/**
+ * 2026-12-26 — WHERE WE ONLY MATCH: the carriers with our permission that sell this very trip in their own name, each with its price, the
+ * lowest first (GET /sbg/quote/carriers). `straight`: the sender may pay it straight, as well as in cash at the shop.
+ */
+export interface CarrierOffer {
+  entityId: string;
+  name: string;
+  price: number;
+  currency: string;
+  straight: boolean;
+}
+export interface CarrierQuoteView {
+  country: string;
+  size: ParcelSize;
+  near: boolean;
+  carriers: CarrierOffer[];
+}
+
 export interface QuoteView {
   /** 2026-12-18 — what waiting at the shop it goes to costs. */
   waiting?: WaitingTerms;
@@ -433,7 +451,7 @@ export interface ConsumerParcelView {
   /** 2026-12-26 — where we only match: the carrier that sold this trip in its own name and answers for the parcel. */
   carriedBy?: string;
   /** 2026-11-06 — to its sender, while not dropped off yet: the shop it is booked at and the cash the counter takes. */
-  dropOff?: { did: string; shopName: string; price: number; currency?: string };
+  dropOff?: { did: string; shopName: string; price: number; currency?: string; /** 2026-12-26 — booked with a carrier: whether it takes new parcels now, and may be paid straight. */ carrier?: { name: string; sells: boolean; straight: boolean } };
   /** 2026-11-05 — a store's order, to its receiver: the store, and whether this order was rated already. */
   store?: { vendorId: string; name: string; rated: boolean };
   createdAt: string;

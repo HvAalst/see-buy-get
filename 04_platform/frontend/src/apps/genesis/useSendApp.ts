@@ -45,9 +45,9 @@ import {
   type InviteEntry,
 } from './api';
 import { pickPhoneFromContacts, readSmsOtp } from '../../shared/device';
-import { classifyParcel } from './api';
-import { carriedTowns, carriersOf, cleanPhone, codeReady, followLanding, goodsWordBody, normalizeKey, parseDims, phoneReady, EMPTY_DIMS, type DimsForm } from './logic';
-import type { AnyTrackView, AuthResult, ClassifyView, ConsumerParcelView, DoorPreview, MoveView, InviteSummary, InviteView, MintResult, MyParcels, NetworkPoint, PersonRole, PersonView, PlaceFound, QuoteView, SwitchResult, BookingPayView, PaymentRow } from './types';
+import { classifyParcel, fetchCarrierQuote } from './api';
+import { carriedTowns, carrierChosen, carriersOf, cleanPhone, codeReady, followLanding, goodsWordBody, normalizeKey, parseDims, phoneReady, toPay, EMPTY_DIMS, type DimsForm } from './logic';
+import type { AnyTrackView, AuthResult, CarrierQuoteView, ClassifyView, ConsumerParcelView, DoorPreview, MoveView, InviteSummary, InviteView, MintResult, MyParcels, NetworkPoint, PersonRole, PersonView, PlaceFound, QuoteView, SwitchResult, BookingPayView, PaymentRow } from './types';
 import { refusalSentence } from '../../shared/ui/ErrorNote';
 
 // 2026-11-13 — 'load': posting something too big for a shop as a load (unusual loads, U5).
@@ -80,6 +80,9 @@ export interface SendState {
   quote: QuoteView | null;
   quoteState: 'idle' | 'loading' | 'ready' | 'error';
   quoteError: SbgError | null;
+  /** 2026-12-26 — where we only match: the carriers that sell this trip, and the one the sender chose. */
+  carrierQuote: CarrierQuoteView | null;
+  carrierId: string | null;
   /**
    * "Near me" (the user, 2026-10-25: "the asker should be able to filter quotations from 'near me'"): price the road
    * only from the carriers near the shop the parcel starts from. The booking sends the same, so it is charged the
@@ -200,6 +203,8 @@ const INITIAL: SendState = {
   quote: null,
   quoteState: 'idle',
   quoteError: null,
+  carrierQuote: null,
+  carrierId: null,
   nearMe: false,
   receiverMobile: '',
   noGoodsWithOwnRules: false,
@@ -429,17 +434,34 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
     const size = stateRef.current.derived?.size;
     if (!size) return;
     const epoch = ++quoteEpoch.current;
-    setState((s) => ({ ...s, step: 'quote', quote: null, quoteState: 'loading', quoteError: null }));
+    setState((s) => ({ ...s, step: 'quote', quote: null, carrierQuote: null, quoteState: 'loading', quoteError: null }));
     // The same dims the tier was derived from, so the figure shown here is the figure the mint charges —
     // and, because the mint refuses a total it did not quote, the figure that lets the send go through.
     const r = await fetchQuote(fromDid, toDid, size, parseDims(stateRef.current.dims) ?? undefined, carriersOf({ ...stateRef.current, fromDid, nearMe }));
     if (epoch !== quoteEpoch.current) return;
     if (r.error) {
+      // 2026-12-26 — no company of ours sells here: where we only match, a local carrier does, at its own price. Its answer is shown, or
+      // why there is none; where it is not such a country, why our own price was refused.
+      if (r.error.code === 'FORBIDDEN') {
+        const c = await fetchCarrierQuote(fromDid, toDid, size, parseDims(stateRef.current.dims) ?? undefined);
+        if (epoch !== quoteEpoch.current) return;
+        if (c.data?.carriers.length) {
+          const offers = c.data;
+          // The carrier chosen before stays chosen while it still sells: a new price for it is what the sender is asked about.
+          setState((s) => ({ ...s, carrierQuote: offers, carrierId: offers.carriers.some((x) => x.entityId === s.carrierId) ? s.carrierId : null, quoteState: 'ready' }));
+          return;
+        }
+        const why = c.error?.code === 'FORBIDDEN' ? c.error : r.error;
+        setState((s) => ({ ...s, quoteState: 'error', quoteError: why }));
+        return;
+      }
       setState((s) => ({ ...s, quoteState: 'error', quoteError: r.error }));
       return;
     }
     setState((s) => ({ ...s, quote: r.data, quoteState: 'ready' }));
   }, []);
+
+  const pickCarrier = useCallback((carrierId: string) => setState((s) => ({ ...s, carrierId, mintError: null })), []);
 
   const pickFrom = useCallback((did: string) => {
     // The same shop at both ends is a choice now (same-shop collection, 2026-11-05), so a collection shop is kept.
@@ -484,7 +506,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
 
   const backTo = useCallback((step: WizardStep) => {
     mintEpoch.current++; // abandoning the book step invalidates any in-flight mint (it must not yank us to 'done')
-    setState((s) => ({ ...s, step, quoteState: step === 'quote' ? s.quoteState : 'idle', quote: step === 'quote' ? s.quote : null, mintError: null }));
+    setState((s) => ({ ...s, step, quoteState: step === 'quote' ? s.quoteState : 'idle', quote: step === 'quote' ? s.quote : null, carrierQuote: step === 'quote' ? s.carrierQuote : null, mintError: null }));
   }, []);
 
   const startAgain = useCallback(() => {
@@ -846,6 +868,8 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
         quote: null,
         quoteState: 'idle',
         quoteError: null,
+        carrierQuote: null,
+        carrierId: null,
         nearMe: false,
         receiverMobile: '',
         noGoodsWithOwnRules: false,
@@ -894,19 +918,22 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
   /** The mint: the SAME genesis the vendor console gets, from the sender's own phone. On success the
    *  wizard lands on the label (their drop-off credential) and My Parcels refreshes underneath. */
   const submitMint = useCallback(async () => {
-    const { dims, fragile, fromDid, toDid, receiverMobile, quote, points } = stateRef.current;
+    const { dims, fragile, fromDid, toDid, receiverMobile, quote, points, carrierQuote, carrierId } = stateRef.current;
+    const seller = quote ? null : carrierChosen(carrierQuote, carrierId);
     const { near } = carriersOf(stateRef.current);
     const parsed = parseDims(dims);
     const receiver = cleanPhone(receiverMobile);
     if (!client || !parsed || !fromDid || !toDid || !phoneReady(receiver)) return;
     // 2026-12-13 — as the button: never booked without the sender’s word that nothing in it is on the list of goods we never carry.
     if (!stateRef.current.nothingForbidden) return;
+    // 2026-12-26 — and never without a carrier where the sender is the one to choose it.
+    if (carrierQuote && !quote && !seller) return;
     // Snapshot the drop-off shop name NOW: the done screen must name the shop the parcel was actually
     // minted at, even if the user back-navigates and re-picks a different shop while this is in flight.
     const fromName = points.find((p) => p.did === fromDid)?.shopName ?? null;
     // The GROSS, matching what the price card showed and what the counter will collect. The server gates on
     // the same figure — consent is to money a person hands over, and tax is part of that money.
-    const expectedTotal = quote?.locked.gross;
+    const expectedTotal = toPay({ quote, carrierQuote, carrierId })?.total;
     const epoch = ++mintEpoch.current;
     setState((s) => ({ ...s, mintBusy: true, mintError: null }));
     const r = await client.api.createParcel({
@@ -918,6 +945,8 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
       fragile: fragile || undefined,
       ...(near ? { near } : {}),
       expectedTotal,
+      // 2026-12-26 — where we only match: the carrier the sender chose, at the price shown.
+      ...(seller ? { carrierEntityId: seller.entityId } : {}),
       // 2026-11-23 — to another EU country on its road route: the sender's word (step 3b).
       ...goodsWordBody(quote, stateRef.current.noGoodsWithOwnRules),
       // 2026-12-13 — the sender’s word: nothing in it is on the list of goods we never carry.
@@ -927,7 +956,8 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
     if (r.error) {
       if (isSignInRequired(r.error)) return signOutRef.current(r.error);
       // The market moved between the quote and the mint: bounce the sender back to the fresh price to re-consent.
-      if (r.error.code === 'PRICE_CHANGED') {
+      // 2026-12-26 — and a carrier that sells no more since it was chosen: back to those that do, with why.
+      if (r.error.code === 'PRICE_CHANGED' || (seller && r.error.params?.field === 'carrierEntityId')) {
         setState((s) => ({ ...s, mintBusy: false, mintError: r.error }));
         if (fromDid && toDid) void runQuote(fromDid, toDid);
         return;
@@ -1536,6 +1566,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
       findPlace,
       pickTo,
       setNearMe,
+      pickCarrier,
       retryQuote,
       backTo,
       startAgain,

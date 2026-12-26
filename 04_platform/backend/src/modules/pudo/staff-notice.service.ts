@@ -11,6 +11,9 @@ import { sameSigner } from '../../foundation/entity/same-person';
 import { MailService } from '../../foundation/mail/mail.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { CarrierPermitService } from './carrier-permit.service';
+import { CarrierSettleService } from './carrier-settle.service';
+import { PartnerApplicationService } from './partner-application.service';
+import { PartnerHoldService } from './partner-hold.service';
 import { CountryChecklistService } from './country-checklist.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AccountMoveService } from './account-move.service';
@@ -102,6 +105,8 @@ const SCREEN_WORDS: Record<NoticeScreen, NoticeKey> = {
   money: 'staffNotice.screen.money',
   fxrates: 'staffNotice.screen.fxrates',
   presence: 'staffNotice.screen.presence',
+  // 2026-12-26 — a partner stopped, long on hold, or applying: on The companies, which administration, vetting and money all reach.
+  companies: 'staffNotice.screen.companies',
   documents: 'staffNotice.screen.documents',
   files: 'staffNotice.screen.files',
 };
@@ -247,6 +252,10 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() fxRates?: ExchangeRatesService,
     // 2026-12-26 — a carrier that asked to sell trips where we only match, or was put forward by one of us.
     @Optional() carriers?: CarrierPermitService,
+    // 2026-12-26 — a carrier stopped over payments that never came, a partner long on hold, a company that applied to become one.
+    @Optional() carrierWeeks?: CarrierSettleService,
+    @Optional() partnerHolds?: PartnerHoldService,
+    @Optional() partnerApplications?: PartnerApplicationService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -320,6 +329,9 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       presence,
       checklists: checklists ? { staffWaiting: () => checklists.staffWaiting() } : undefined,
       carriers: carriers ? { staffWaiting: () => carriers.staffWaiting() } : undefined,
+      carriersDenied: carrierWeeks ? { staffWaiting: (now?: number) => carrierWeeks.staffWaiting(now) } : undefined,
+      partnerHolds: partnerHolds ? { staffWaiting: (now?: number) => partnerHolds.staffWaiting(now) } : undefined,
+      partnerApplications: partnerApplications ? { staffWaiting: () => partnerApplications.staffWaiting() } : undefined,
       // 2026-12-16 — the countries whose standing lets goods be taken in, with no rule for goods nobody collects in force.
       unclaimedRule: checklists && presence ? { missing: () => checklists.withoutUnclaimedRule(presence.list().filter((p) => p.capabilities.takeIn).map((p) => p.jurisdiction)) } : undefined,
       // 2026-12-09 — new versions of the Terms waiting for a second person (C2); not one a company not yet switched on holds.

@@ -62,6 +62,15 @@ describe('a partner’s record, for our staff', () => {
     expect(html).toContain('Sorted at the hub');
   });
 
+  it('2026-12-26 — each hand by its name where the server says it; a carrier’s is what everybody earned: what it owes stands with its weeks', () => {
+    const html = renderToString(<PartnerOwedBody view={view({ names: { 'did:glos:courier': 'Okello' } })} t={tt} />);
+    expect(html).toContain('Okello');
+    expect(html).not.toContain('did:glos:courier');
+    const carrier = renderToString(<PartnerOwedBody view={view({ lines: [line({ carrier: true })] })} t={tt} />);
+    expect(carrier).toContain(' earned in all');
+    expect(carrier).not.toContain(' owed in all');
+  });
+
   it('nothing owed yet, said as that', () => {
     expect(renderToString(<PartnerOwedBody view={view({ owed: 0, byPayee: [], lines: [] })} t={tt} />)).toContain('Nothing owed yet.');
   });

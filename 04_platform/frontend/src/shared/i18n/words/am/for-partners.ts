@@ -1,0 +1,26 @@
+// አማርኛ — version 1, written in for en.for-partners.ts (2026-12-26). Fetched only when the language is chosen
+// (shared/i18n/index.ts); a country's own review is laid over it, and this stays as written. Generated: edit the review, not this.
+export const words: Record<string, string> = {
+  "pages.for.partners.metaTitle": "የSeeBuyGet አጋር ይሁኑ — በአገርዎ የጥቅል ጉዞዎችን ይሽጡ",
+  "pages.for.partners.metaDescription": "የSeeBuyGet አጋር በራሱ ስምና በራሱ ዋጋ የጥቅል ጉዞዎችን የሚሸጥ የአገር ውስጥ ድርጅት ነው። የኔትወርኩ የጥቅል ሱቆች፣ ማዕከሎችና አሽከርካሪዎች ሥራውን ይሠራሉ፤ አጋሩ በሳምንት አንድ ጊዜ ይከፍላቸዋል።",
+  "pages.for.partners.title": "የጥቅል ጉዞዎችን በራስዎ ስም፣ በራስዎ ዋጋ ይሽጡ",
+  "pages.for.partners.lede": "የSeeBuyGet አጋር በአገሩ የጥቅል ጉዞዎችን የሚሸጥ የአገር ውስጥ ድርጅት ነው። የኔትወርኩ የጥቅል ሱቆች፣ ማዕከሎችና አሽከርካሪዎች ሥራውን ይሠራሉ፤ አጋሩ በሳምንት አንድ ጊዜ ይከፍላቸውና የሚተርፈውን ይይዛል።",
+  "pages.for.partners.step1": "በseebuyget.com/partner ያለውን የአጋር ቅጽ ይሙሉ፦ ድርጅቱ፣ አገሩና አሁን የሚሠራው።",
+  "pages.for.partners.step2": "የSeeBuyGet ሠራተኞች በኢሜይል ይመልሳሉ፣ የድርጅቱን ምዝገባና አገሩ የሚጠይቃቸውን ሰነዶችም ይጠይቃሉ።",
+  "pages.for.partners.step3": "ድርጅቱ ዋጋዎቹንና እያንዳንዱ እርምጃ የሚከፍለውን በSeeBuyGet አጋር መተግበሪያ ያስቀምጣል።",
+  "pages.for.partners.step4": "ሁለት የSeeBuyGet ሠራተኞች ፈቃዱን ይሰጣሉ። ከዚያ ጀምሮ ሱቆች በድርጅቱ ስም ጥቅል ይቀበላሉ፣ ላኪዎችም ጉዞዎቹን በSend መተግበሪያ ያስይዛሉ።",
+  "pages.for.partners.need1": "በአገሩ የተመዘገበና የግብር ቁጥር ያለው ድርጅት።",
+  "pages.for.partners.need2": "አገሩ ከትራንስፖርት ድርጅት የሚጠይቀው ፈቃድና መድን።",
+  "pages.for.partners.need3": "በራሱ ስልክ ቁጥርና ፒን የሚገባ የድርጅቱ ሰው።",
+  "pages.for.partners.q1": "የSeeBuyGet አጋር የራሱ ተሽከርካሪዎች ያስፈልጉታል?",
+  "pages.for.partners.a1": "አይ። በSeeBuyGet ኔትወርክ ያሉ አሽከርካሪዎችና የተሽከርካሪ ድርጅቶች ጥቅሎቹን ያጓጉዛሉ፣ የጥቅል ሱቆችም ይቀበሏቸዋል፣ ያስረክቧቸዋልም። ተሽከርካሪ ያለው አጋር በSeeBuyGet Fleet መተግበሪያ ሊያስመዘግባቸው ይችላል፣ ለሚነዷቸው ጉዞዎችም ይከፈለዋል።",
+  "pages.for.partners.q2": "ላኪዎች ለSeeBuyGet አጋር የሚከፍሉትን ገንዘብ ማን ይይዛል?",
+  "pages.for.partners.a2": "አጋሩ ራሱ። ላኪ በሱቁ በጥሬ ገንዘብ ወይም በቀጥታ ወደ አጋሩ ሂሳብ ይከፍላል፣ አጋሩም ለእያንዳንዱ ሱቅ፣ ማዕከልና አሽከርካሪ በሳምንት አንድ ጊዜ ይከፍላል። SeeBuyGet እርምጃዎቹን ይቆጥራል፣ ለሁለቱም ወገኖች ያለውን ዕዳ ያሳያል፣ ከዚያ ገንዘብ ግን ምንም አይይዝም።",
+  "pages.for.partners.q3": "አጋር ለSeeBuyGet ምን ይከፍላል?",
+  "pages.for.partners.a3": "ላኪዎቹ ከከፈሉት እያንዳንዱ ዋጋ ድርሻ። አጋሩና SeeBuyGet አጋሩ የመጀመሪያ ጉዞውን ከመሸጡ በፊት በድርሻው ላይ ይስማማሉ፣ SeeBuyGetም በወር አንድ ጊዜ ደረሰኝ ይልካል።",
+  "pages.for.partners.q4": "SeeBuyGet አጋርን ማቆም ይችላል?",
+  "pages.for.partners.a4": "አዎ። ሰዎችን ለመክፈል ከአንድ ሳምንት በላይ የዘገየ፣ ያልደረሰን ገንዘብ ከፍያለሁ የሚል፣ ሰነዶቹ ጊዜ ያለፈባቸው፣ ወይም የSeeBuyGet ሠራተኞች በጽሑፍ ምክንያት ለጊዜው ያቆሙት አጋር አዲስ ጥቅል አይወሰድለትም። በመንገድ ላይ ያሉ ጥቅሎች ይቀጥላሉ፣ የሚያስተናግዷቸው ሁሉም ይከፈላቸዋል።",
+  "pages.for.partners.q5": "ድርጅት በየትኞቹ አገሮች የSeeBuyGet አጋር መሆን ይችላል?",
+  "pages.for.partners.a5": "ድርጅት ከማንኛውም አገር ማመልከት ይችላል። አጋር ጉዞ የሚሸጠው SeeBuyGet የራሱ ድርጅት በሌለውና ሰዎችን በሚያገናኝበት አገር ብቻ ነው። የSeeBuyGet ሠራተኞች ለእያንዳንዱ ማመልከቻ በኢሜይል ይመልሳሉ።",
+  "pages.for.partners.cta": "አጋር ይሁኑ",
+};

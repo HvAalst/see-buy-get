@@ -19,8 +19,12 @@ import type { PartnerPayeeKind } from './partner-ledger.service';
 export const PERMIT_STATES = ['none', 'asked', 'given', 'ended'] as const;
 export type PermitState = (typeof PERMIT_STATES)[number];
 
-/** Why a permitted carrier takes no new parcel now. What it already carries goes on, and is paid. */
-export const PERMIT_PAUSES = ['unpaid', 'paper', 'country', 'prices'] as const;
+/**
+ * Why a permitted carrier takes no new parcel now. What it already carries goes on, and is paid. `hold`: put on hold by a member of our
+ * staff, for now (partner-hold.service.ts). `denied`: it said it paid, and the one who was to get it said twice that it never came — or
+ * three of them said so within a month (CarrierSettleService).
+ */
+export const PERMIT_PAUSES = ['hold', 'denied', 'unpaid', 'paper', 'country', 'prices'] as const;
 export type PermitPause = (typeof PERMIT_PAUSES)[number];
 
 /** What was agreed with the carrier, put forward by one member of staff and confirmed by another. */
@@ -79,6 +83,9 @@ export class CarrierPermitView {
   @ApiPropertyOptional() givenAt?: string;
   @ApiPropertyOptional() endedAt?: string;
   @ApiPropertyOptional() endedReason?: string;
+  /** 2026-12-26 — on hold since then, with why in our staff's words: to be lifted by them. */
+  @ApiPropertyOptional() heldAt?: string;
+  @ApiPropertyOptional() heldReason?: string;
   /** Put forward by one member of staff, waiting for another: staff only. */
   @ApiPropertyOptional({ type: PermitTermsView }) pending?: PermitTermsView;
   @ApiPropertyOptional() pendingAt?: string;
@@ -190,6 +197,52 @@ export interface ParcelCarrier {
   reference?: string;
 }
 
+/**
+ * 2026-12-26 — A TRIP BOOKED WITH A CARRIER IN THE SEND APP, before the parcel is handed in: which carrier, and the price the sender was
+ * shown. Nothing is sold, owed or paid until a shop takes the parcel in; the sale (ParcelCarrier) is written there, at this price.
+ */
+export interface ParcelCarrierBooked {
+  entityId: string;
+  name: string;
+  price: number;
+  currency: string;
+  near: boolean;
+}
+
+/** One carrier's price for a trip, as a sender reads it. */
+export class CarrierOffer {
+  @ApiProperty() entityId: string;
+  @ApiProperty() name: string;
+  @ApiProperty() price: number;
+  @ApiProperty() currency: string;
+  /** It can be paid straight, on its own number, beside cash at the shop. The number itself is shown at the counter. */
+  @ApiProperty() straight: boolean;
+}
+
+/** What each carrier that sells in this country asks for this parcel between these two shops, the lowest first. */
+export class CarrierQuote {
+  @ApiProperty() country: string;
+  @ApiProperty({ enum: ['S', 'M', 'L', 'HEAVY'] }) size: 'S' | 'M' | 'L' | 'HEAVY';
+  /** Priced as a short trip: the shops lie near each other (CARRIER_NEAR_KM). */
+  @ApiProperty() near: boolean;
+  @ApiProperty({ type: [CarrierOffer] }) carriers: CarrierOffer[];
+}
+
+/** A booked trip as the counter reads it before taking the parcel in: what the sender pays now, how they may, and what the shop earns. */
+export class CarrierAtIntake {
+  @ApiProperty() entityId: string;
+  @ApiProperty() name: string;
+  @ApiProperty() price: number;
+  @ApiProperty() currency: string;
+  /** False: it takes no new parcels now, so this one is not taken in. Nothing was paid: the sender books again. */
+  @ApiProperty() sells: boolean;
+  @ApiProperty() youEarn: number;
+  @ApiProperty() youHold: number;
+  @ApiPropertyOptional() payTo?: string;
+  @ApiPropertyOptional() cashLimit?: number;
+  @ApiPropertyOptional({ enum: ['limit', 'overdue'] }) cashStop?: 'limit' | 'overdue';
+}
+
 /** Why this shop may not take cash for this carrier now. */
 export const CASH_STOPS = ['limit', 'overdue'] as const;
 export type CashStop = (typeof CASH_STOPS)[number];
@@ -216,8 +269,11 @@ export class CarrierChoice {
 export const SETTLE_WAYS = ['phone', 'bank', 'cash'] as const;
 export type SettleWay = (typeof SETTLE_WAYS)[number];
 
-/** said: the payer says it is paid · received: the payee says so too · silent: nobody said otherwise in time · not_received: the payee says no. */
-export const SETTLE_STATES = ['said', 'received', 'silent', 'not_received'] as const;
+/**
+ * said: the payer says it is paid · received: the payee says so too · silent: nobody said otherwise in time · not_received: the payee says
+ * no · proven: the payee said no, and a member of our staff saw the proof of the payment.
+ */
+export const SETTLE_STATES = ['said', 'received', 'silent', 'not_received', 'proven'] as const;
 export type SettleState = (typeof SETTLE_STATES)[number];
 
 export interface CarrierSettlement {
@@ -247,6 +303,8 @@ export interface CarrierSettlement {
   note?: string;
   /** Said paid again after "not received": how often. */
   again?: number;
+  /** 2026-12-26 — who of our staff saw its proof, for the record: never sent to either side. */
+  provenBy?: string;
 }
 
 export class SettlementRow {
@@ -270,6 +328,7 @@ export class SettlementRow {
   @ApiProperty({ enum: SETTLE_STATES }) state: SettleState;
   @ApiPropertyOptional() answeredAt?: string;
   @ApiPropertyOptional() note?: string;
+  @ApiPropertyOptional({ description: 'How often it was said to be paid again, after "it never came".' }) again?: number;
   @ApiPropertyOptional({ description: 'It never came, says who was to get it: with no new word from the carrier by this day, the carrier takes no new parcel.' }) stopsOn?: string;
 }
 
@@ -346,6 +405,12 @@ export class AnswerPaidDto {
   @IsOptional() @IsString() @MaxLength(300) note?: string;
 }
 
+/** Our staff saw the proof of a payment that its hand says never came: what they saw, read by both sides. */
+export class ProvenDto {
+  @IsString() @MinLength(10) @MaxLength(300) reason!: string;
+  @IsOptional() @IsString() @MaxLength(80) by?: string;
+}
+
 /* ---------------------------------------------------------------------- our own fee -- */
 
 /** A parcel a carrier sold, for our monthly fee: what it was sold for, and our share of it. */
@@ -408,6 +473,8 @@ export class CarrierRow {
   @ApiPropertyOptional({ enum: ['look', 'confirm'] }) waits?: 'look' | 'confirm';
   /** Put forward by the reader: it waits for somebody else. */
   @ApiPropertyOptional() mine?: boolean;
+  /** 2026-12-26 — on hold since then: a carrier, or the partner that stands in for us in a country (PartnerHoldService). */
+  @ApiPropertyOptional() heldAt?: string;
   @ApiProperty() overdue: number;
   @ApiProperty() overdueHands: number;
   @ApiProperty() notReceived: number;

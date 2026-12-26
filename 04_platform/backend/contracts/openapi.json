@@ -4437,6 +4437,228 @@
         ]
       }
     },
+    "/v1/sbg/entities/{entityId}/hold": {
+      "post": {
+        "operationId": "PartnerStaff.hold",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerHoldDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerHoldView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "On hold at once, by one member of staff with why: nothing new under its name. What is on its way goes on, and is paid.",
+        "tags": [
+          "PartnerStaff"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/hold/lift": {
+      "post": {
+        "operationId": "PartnerStaff.lift",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerHoldLiftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerHoldView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PartnerStaff"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/carrier-payments/{settlementId}/proven": {
+      "post": {
+        "operationId": "PartnerStaff.proven",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "settlementId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A payment its hand says never came, and the carrier showed our staff that it did: it stands, and what it stopped starts again.",
+        "tags": [
+          "PartnerStaff"
+        ]
+      }
+    },
+    "/v1/sbg/partner-applications": {
+      "post": {
+        "operationId": "PartnerStaff.apply",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerApplyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerApplied"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A company applies, from the Partner app's own page: no sign-in. Five from one caller in a quarter of an hour.",
+        "tags": [
+          "PartnerStaff"
+        ]
+      },
+      "get": {
+        "operationId": "PartnerStaff.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerApplications"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PartnerStaff"
+        ]
+      }
+    },
+    "/v1/sbg/partner-applications/{reference}/decision": {
+      "post": {
+        "operationId": "PartnerStaff.decide",
+        "parameters": [
+          {
+            "name": "reference",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerApplicationDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerApplicationView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Go on with it — a draft company, and its person invited to the Partner app — or not now, with why.",
+        "tags": [
+          "PartnerStaff"
+        ]
+      }
+    },
     "/v1/sbg/ask": {
       "post": {
         "operationId": "Ask.ask",
@@ -28746,6 +28968,85 @@
           }
         },
         "summary": "Quote a shipment from the open-data participant rates: flexible (any carrier) vs locked (cheapest).\n  (S13): the quote is derived ONLY from open-data prices — it is the SEE of See-Buy-Get,\n and a consumer holds no account to authenticate with.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/quote/carriers": {
+      "get": {
+        "operationId": "Sbg.carrierQuote",
+        "parameters": [
+          {
+            "name": "origin",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dest",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "l",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "w",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "h",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kg",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierQuote"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-26 — WHERE WE ONLY MATCH, THE CARRIERS' OWN PRICES between these two shops, the lowest first: the sender chooses one in the\nSend app and pays it at the shop. Public, as every price is; what a shop holds or where a carrier is paid is not in it. Refused in\nwords where a company of ours or a partner sells here (`quote` answers there), and where no carrier sells yet.",
         "tags": [
           "Sbg"
         ]
@@ -53903,7 +54204,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PartnerLedgerView"
+                  "$ref": "#/components/schemas/PartnerOwedForPartner"
                 }
               }
             }
@@ -64896,6 +65197,365 @@
         "required": [
           "glosShipmentId",
           "action"
+        ]
+      },
+      "PartnerHoldDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 400
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "PartnerHoldView": {
+        "type": "object",
+        "properties": {
+          "entityId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "held": {
+            "type": "boolean"
+          },
+          "since": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "entityId",
+          "name",
+          "held"
+        ]
+      },
+      "PartnerHoldLiftDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      },
+      "ProvenDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 300
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "SettlementRow": {
+        "type": "object",
+        "properties": {
+          "settlementId": {
+            "type": "string"
+          },
+          "carrierEntityId": {
+            "type": "string"
+          },
+          "carrierName": {
+            "type": "string"
+          },
+          "payeeId": {
+            "type": "string"
+          },
+          "payeeKind": {
+            "enum": [
+              "shop",
+              "hub",
+              "driver",
+              "fleet"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "from": {
+            "enum": [
+              "carrier",
+              "hand"
+            ],
+            "type": "string",
+            "description": "Who pays: the carrier its hand, or a shop the cash it held."
+          },
+          "steps": {
+            "type": "number"
+          },
+          "earned": {
+            "type": "number"
+          },
+          "cash": {
+            "type": "number"
+          },
+          "firstDay": {
+            "type": "string"
+          },
+          "lastDay": {
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "phone",
+              "bank",
+              "cash"
+            ],
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "saidAt": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "said",
+              "received",
+              "silent",
+              "not_received",
+              "proven"
+            ],
+            "type": "string"
+          },
+          "answeredAt": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "again": {
+            "type": "number",
+            "description": "How often it was said to be paid again, after \"it never came\"."
+          },
+          "stopsOn": {
+            "type": "string",
+            "description": "It never came, says who was to get it: with no new word from the carrier by this day, the carrier takes no new parcel."
+          }
+        },
+        "required": [
+          "settlementId",
+          "carrierEntityId",
+          "carrierName",
+          "payeeId",
+          "payeeKind",
+          "name",
+          "currency",
+          "amount",
+          "from",
+          "steps",
+          "earned",
+          "cash",
+          "firstDay",
+          "lastDay",
+          "way",
+          "saidAt",
+          "state"
+        ]
+      },
+      "PartnerApplyDto": {
+        "type": "object",
+        "properties": {
+          "company": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "country": {
+            "type": "string",
+            "description": "The country it works in, by its two letters.",
+            "pattern": "^[A-Za-z]{2}$"
+          },
+          "contact": {
+            "type": "string",
+            "description": "Who to ask for.",
+            "maxLength": 80
+          },
+          "email": {
+            "type": "string",
+            "description": "Where the answer goes.",
+            "maxLength": 254
+          },
+          "phone": {
+            "type": "string",
+            "description": "The number that person signs in to the Partner app with, if we go on together.",
+            "maxLength": 32
+          },
+          "about": {
+            "type": "string",
+            "description": "What the company does now, and where.",
+            "maxLength": 2000
+          },
+          "locale": {
+            "type": "string",
+            "description": "The language the page was read in: our answer is written in it.",
+            "maxLength": 12
+          },
+          "website": {
+            "type": "string",
+            "description": "Left empty by people. A form-filling machine fills every field it finds: what it sends is thanked for and dropped.",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "company",
+          "country",
+          "contact",
+          "email",
+          "phone",
+          "about"
+        ]
+      },
+      "PartnerApplied": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference"
+        ]
+      },
+      "PartnerApplicationView": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "about": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "taken_on",
+              "not_now"
+            ],
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": "string"
+          },
+          "decidedBy": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "Why not now, in the words the company read."
+          },
+          "entityId": {
+            "type": "string",
+            "description": "Taken on: the company made for it, as a draft."
+          }
+        },
+        "required": [
+          "reference",
+          "company",
+          "country",
+          "contact",
+          "email",
+          "phone",
+          "about",
+          "at",
+          "state"
+        ]
+      },
+      "PartnerApplications": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerApplicationView"
+            }
+          },
+          "keptDays": {
+            "type": "number",
+            "description": "Days a decided one is kept, then deleted with the person's details."
+          }
+        },
+        "required": [
+          "items",
+          "keptDays"
+        ]
+      },
+      "PartnerApplicationDecisionDto": {
+        "type": "object",
+        "properties": {
+          "takeOn": {
+            "type": "boolean",
+            "description": "Go on with it: a draft company is made and the person is invited to the Partner app."
+          },
+          "note": {
+            "type": "string",
+            "description": "Why not now: the company reads it.",
+            "minLength": 10,
+            "maxLength": 400
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "takeOn"
         ]
       },
       "AskDto": {
@@ -85034,6 +85694,10 @@
               "$ref": "#/components/schemas/CapabilityLapse"
             }
           },
+          "heldSince": {
+            "type": "string",
+            "description": "2026-12-26 — the partner that stands in for us here is on hold since then (PartnerHoldService): nothing new is taken in until it is lifted."
+          },
           "recorded": {
             "type": "boolean",
             "description": "Whether this country was ever recorded, or is simply unknown — which resolves to `observed`."
@@ -85967,6 +86631,25 @@
             },
             "required": [
               "since"
+            ]
+          },
+          "hold": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "by",
+              "reason"
             ]
           },
           "createdAt": {
@@ -91500,7 +92183,9 @@
               "created",
               "record",
               "activated",
-              "verification"
+              "verification",
+              "hold",
+              "holdLifted"
             ],
             "type": "string"
           },
@@ -98006,6 +98691,10 @@
             "type": "object",
             "description": "2026-12-26 — …and which carrier: the one with our permission that sold the trip, its price, and how its sender paid (carrier-permit.service.ts)."
           },
+          "carrierBooked": {
+            "type": "object",
+            "description": "2026-12-26 — booked in the Send app with a carrier, where we only match: its price as the sender was shown it. The sale is `carrier`, written as a shop takes it in."
+          },
           "paidByPhone": {
             "type": "object",
             "properties": {
@@ -100539,6 +101228,67 @@
           "kg"
         ]
       },
+      "CarrierOffer": {
+        "type": "object",
+        "properties": {
+          "entityId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "straight": {
+            "type": "boolean",
+            "description": "It can be paid straight, on its own number, beside cash at the shop. The number itself is shown at the counter."
+          }
+        },
+        "required": [
+          "entityId",
+          "name",
+          "price",
+          "currency",
+          "straight"
+        ]
+      },
+      "CarrierQuote": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "size": {
+            "enum": [
+              "S",
+              "M",
+              "L",
+              "HEAVY"
+            ],
+            "type": "string"
+          },
+          "near": {
+            "type": "boolean",
+            "description": "Priced as a short trip: the shops lie near each other (CARRIER_NEAR_KM)."
+          },
+          "carriers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CarrierOffer"
+            }
+          }
+        },
+        "required": [
+          "country",
+          "size",
+          "near",
+          "carriers"
+        ]
+      },
       "SetPriceDto": {
         "type": "object",
         "properties": {
@@ -101071,6 +101821,18 @@
             "description": "2026-11-13 — a person's send weighed at this counter (site tools, T2): on a scale that counts, its weight sets the price and the\ncash taken; on one that does not, it is a guide and changes nothing. 2026-12-13 — a store's order: a difference from what the store\nsaid is kept with it and the store told; its price does not change.",
             "minimum": 0.01,
             "maximum": 1000
+          },
+          "carrierPaid": {
+            "description": "2026-12-26 — booked with a carrier, where we only match: paid in cash here for it, or straight to it with the payment's reference.",
+            "enum": [
+              "cash",
+              "direct"
+            ],
+            "type": "string"
+          },
+          "carrierReference": {
+            "type": "string",
+            "maxLength": 80
           }
         }
       },
@@ -114355,6 +115117,11 @@
           "noGoodsWithOwnRules": {
             "type": "boolean",
             "description": "2026-11-23 — to another EU country on its road route, which has no customs and so no list of contents (BG-2, step 3b): true\n says it holds no alcohol, tobacco, medicines or weapons. Required there, and refused without; not asked anywhere else."
+          },
+          "carrierEntityId": {
+            "type": "string",
+            "description": "2026-12-26 — where we only match: the carrier chosen (GET quote/carriers), whose price `expectedTotal` then is.",
+            "maxLength": 60
           }
         },
         "required": [
@@ -125138,6 +125905,8 @@
             "items": {
               "type": "string",
               "enum": [
+                "hold",
+                "denied",
                 "unpaid",
                 "paper",
                 "country",
@@ -125156,6 +125925,10 @@
           "mine": {
             "type": "boolean",
             "description": "Put forward by the reader: it waits for somebody else."
+          },
+          "heldAt": {
+            "type": "string",
+            "description": "2026-12-26 — on hold since then: a carrier, or the partner that stands in for us in a country (PartnerHoldService)."
           },
           "overdue": {
             "type": "number"
@@ -125299,6 +126072,8 @@
             "items": {
               "type": "string",
               "enum": [
+                "hold",
+                "denied",
                 "unpaid",
                 "paper",
                 "country",
@@ -125336,6 +126111,13 @@
             "type": "string"
           },
           "endedReason": {
+            "type": "string"
+          },
+          "heldAt": {
+            "type": "string",
+            "description": "2026-12-26 — on hold since then, with why in our staff's words: to be lifted by them."
+          },
+          "heldReason": {
             "type": "string"
           },
           "pending": {
@@ -125464,116 +126246,6 @@
           "steps",
           "earned",
           "cash"
-        ]
-      },
-      "SettlementRow": {
-        "type": "object",
-        "properties": {
-          "settlementId": {
-            "type": "string"
-          },
-          "carrierEntityId": {
-            "type": "string"
-          },
-          "carrierName": {
-            "type": "string"
-          },
-          "payeeId": {
-            "type": "string"
-          },
-          "payeeKind": {
-            "enum": [
-              "shop",
-              "hub",
-              "driver",
-              "fleet"
-            ],
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "currency": {
-            "type": "string"
-          },
-          "amount": {
-            "type": "number"
-          },
-          "from": {
-            "enum": [
-              "carrier",
-              "hand"
-            ],
-            "type": "string",
-            "description": "Who pays: the carrier its hand, or a shop the cash it held."
-          },
-          "steps": {
-            "type": "number"
-          },
-          "earned": {
-            "type": "number"
-          },
-          "cash": {
-            "type": "number"
-          },
-          "firstDay": {
-            "type": "string"
-          },
-          "lastDay": {
-            "type": "string"
-          },
-          "way": {
-            "enum": [
-              "phone",
-              "bank",
-              "cash"
-            ],
-            "type": "string"
-          },
-          "reference": {
-            "type": "string"
-          },
-          "saidAt": {
-            "type": "string"
-          },
-          "state": {
-            "enum": [
-              "said",
-              "received",
-              "silent",
-              "not_received"
-            ],
-            "type": "string"
-          },
-          "answeredAt": {
-            "type": "string"
-          },
-          "note": {
-            "type": "string"
-          },
-          "stopsOn": {
-            "type": "string",
-            "description": "It never came, says who was to get it: with no new word from the carrier by this day, the carrier takes no new parcel."
-          }
-        },
-        "required": [
-          "settlementId",
-          "carrierEntityId",
-          "carrierName",
-          "payeeId",
-          "payeeKind",
-          "name",
-          "currency",
-          "amount",
-          "from",
-          "steps",
-          "earned",
-          "cash",
-          "firstDay",
-          "lastDay",
-          "way",
-          "saidAt",
-          "state"
         ]
       },
       "HandAccount": {
@@ -126284,7 +126956,7 @@
           "at"
         ]
       },
-      "PartnerLedgerView": {
+      "PartnerOwedForPartner": {
         "type": "object",
         "properties": {
           "partnerEntityId": {
@@ -126310,6 +126982,13 @@
             "items": {
               "$ref": "#/components/schemas/PartnerOwedRow"
             }
+          },
+          "names": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Each hand’s name: a shop’s, a hub’s, a courier’s shop-floor label, a fleet’s. Never a phone number."
           }
         },
         "required": [
@@ -126318,7 +126997,8 @@
           "currency",
           "owed",
           "byPayee",
-          "lines"
+          "lines",
+          "names"
         ]
       },
       "PartnerFlagFactsView": {
@@ -127282,6 +127962,17 @@
                 "$ref": "#/components/schemas/PartnerOfficeView"
               }
             ]
+          },
+          "hold": {
+            "type": "object",
+            "properties": {
+              "since": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
           }
         },
         "required": [
@@ -127410,51 +128101,6 @@
           "feeOwed",
           "ins",
           "payouts",
-          "names"
-        ]
-      },
-      "PartnerOwedForPartner": {
-        "type": "object",
-        "properties": {
-          "partnerEntityId": {
-            "type": "string"
-          },
-          "partnerName": {
-            "type": "string"
-          },
-          "currency": {
-            "type": "string"
-          },
-          "owed": {
-            "type": "number"
-          },
-          "byPayee": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PartnerOwedTotal"
-            }
-          },
-          "lines": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PartnerOwedRow"
-            }
-          },
-          "names": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            },
-            "description": "Each hand’s name: a shop’s, a hub’s, a courier’s shop-floor label, a fleet’s. Never a phone number."
-          }
-        },
-        "required": [
-          "partnerEntityId",
-          "partnerName",
-          "currency",
-          "owed",
-          "byPayee",
-          "lines",
           "names"
         ]
       },
@@ -137038,6 +137684,7 @@
               "money",
               "fxrates",
               "presence",
+              "companies",
               "documents",
               "files"
             ]

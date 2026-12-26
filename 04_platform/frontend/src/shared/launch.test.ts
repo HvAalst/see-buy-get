@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { followLink, intentOf, linkLeadsTo, onLaunch, resetLaunchForTests, withoutIntent } from './launch';
+import { followLink, intentOf, linkLeadsTo, onLaunch, openedForSomething, resetLaunchForTests, withoutIntent } from './launch';
 
 /*
  * HOW THE APP WAS OPENED (2026-11-02): a shortcut from holding the icon, or something shared to it from another app.
@@ -228,5 +228,26 @@ describe('where a notice points', () => {
     expect(linkLeadsTo('/agent/?lesson=shop.take-in')).toBe('lesson');
     expect(followLink('/agent/?lesson=shop.hand-out')).toBe(true);
     expect(asked[asked.length - 1]).toEqual({ module: 'shop.hand-out' });
+  });
+});
+
+// 2026-12-26 — the Partner app shows its landing page to somebody it does not know, and never to somebody a link brought (usePartnerApp).
+describe('whether the app was opened for something', () => {
+  const was = (globalThis as { window?: unknown }).window;
+  afterEach(() => {
+    resetLaunchForTests();
+    (globalThis as { window?: unknown }).window = was;
+  });
+
+  it('a notice, a shortcut or a computer to connect says so, and is still there for whoever listens; an ordinary address does not', () => {
+    page('https://seebuyget.example/partner/?go=pay');
+    expect(openedForSomething()).toBe(true);
+    // Only looked at: the screen it names is still handed to the navigation.
+    const went: string[] = [];
+    onLaunch('go', (screen) => void went.push(screen))();
+    expect(went).toEqual(['pay']);
+    resetLaunchForTests();
+    page('https://seebuyget.example/partner/#apply');
+    expect(openedForSomething()).toBe(false);
   });
 });

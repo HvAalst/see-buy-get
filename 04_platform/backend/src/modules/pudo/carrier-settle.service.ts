@@ -25,6 +25,9 @@ const LOOK_EVERY_MS = 60 * 60_000;
 export const CARRIER_STOP_AFTER_DAYS = 7;
 /** Days the other side has to say "not received"; after that a payment said to be made stands. */
 export const SETTLE_SILENT_DAYS = 7;
+/** "It never came", said by this many different hands within this many days, stops a carrier at once — as twice by one of them does. */
+export const DENIED_BY_HANDS = 3;
+export const DENIED_WITHIN_DAYS = 30;
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 const dayOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 const shown = sumOfMoney;
@@ -45,7 +48,9 @@ interface Hand {
  * SeeBuyGet and says so with the reference; the hand says yes or no. SeeBuyGet moves none of it: it counts, says who is late, and
  * stops a late carrier taking new parcels.
  *
- * BOTH SIDES ARE HEARD: a payment said to be made and not denied in a week stands; one denied stays open, with staff reading it.
+ * BOTH SIDES ARE HEARD: a payment said to be made and not denied in a week stands; one denied stays open, with staff reading it. Said
+ * again and denied again, "paid" buys no more time: the carrier takes no new parcel until it came, or until a member of our staff saw the
+ * proof — for a hand can say no wrongly too.
  */
 @Injectable()
 export class CarrierSettleService implements CarrierDesk, OnApplicationBootstrap, OnModuleDestroy {
@@ -71,7 +76,7 @@ export class CarrierSettleService implements CarrierDesk, OnApplicationBootstrap
     @Optional() private readonly notices?: NotificationService,
   ) {
     this.parcels.registerCarrierDesk(this);
-    this.permits.registerUnpaid((entityId, now) => this.stopped(entityId, now));
+    this.permits.registerMoneyStops((entityId, now) => [...(this.struck(entityId, now) ? (['denied'] as const) : []), ...(this.stopped(entityId, now) ? (['unpaid'] as const) : [])]);
   }
 
   onApplicationBootstrap(): void {
@@ -286,15 +291,35 @@ export class CarrierSettleService implements CarrierDesk, OnApplicationBootstrap
   answer(from: 'carrier' | 'hand', party: { carrierEntityId?: string; payeeIds?: string[] }, settlementId: string, received: boolean, note: string | undefined, by: string, now: number = Date.now()): SettlementRow {
     const s = this.between(settlementId, party);
     if (s.from === from) throw refused('FORBIDDEN', said('refuse.sells.otherSideAnswers'));
-    if (s.state === 'received' || (s.state === 'not_received' && !received)) throw refused('INVALID_STATE', said('refuse.sells.answeredAlready'));
+    if (s.state === 'received' || s.state === 'proven' || (s.state === 'not_received' && !received)) throw refused('INVALID_STATE', said('refuse.sells.answeredAlready'));
     const next: CarrierSettlement = { ...s, state: received ? 'received' : 'not_received', answeredAt: new Date(now).toISOString(), answeredBy: by, note: note?.trim() || undefined };
     this.settlements.set(settlementId, next);
     this.ledger.settle(s.lineIds, settlementId, !received);
     if (!received) {
       const name = s.from === 'carrier' ? (this.nameOf(s) ?? s.payeeId) : s.carrierName;
       const did = s.from === 'carrier' ? this.entities.get(s.carrierEntityId).did : this.didOf(s);
-      this.tell(did, said('sells.notReceived.title', { name, amount: shown(s.amount, s.currency) }), said('sells.notReceived.body', { reference: s.reference ?? '-' }), s.from === 'carrier' ? '/?go=pay' : earningsLink(s.payeeKind), `settle:${settlementId}:no:${s.again ?? 0}`);
+      // Said twice for one payment, or by several within a month: no new parcel from now, said in the same breath.
+      const stop = s.from === 'carrier' && this.struck(s.carrierEntityId, now);
+      this.tell(did, said('sells.notReceived.title', { name, amount: shown(s.amount, s.currency) }), stop ? said('sells.denied.body', { reference: s.reference ?? '-' }) : said('sells.notReceived.body', { reference: s.reference ?? '-' }), s.from === 'carrier' ? '/?go=pay' : earningsLink(s.payeeKind), `settle:${settlementId}:no:${s.again ?? 0}`);
     }
+    return this.rowOf(next, now);
+  }
+
+  /**
+   * 2026-12-26 — THE PROOF SEEN BY OUR STAFF: a payment its hand says never came, or came neither the second time, and the carrier showed
+   * that it did — a statement of its bank, a message of the mobile-money company. One member of staff, with what they saw in words both
+   * sides read. The payment then stands, and what it stopped starts again. Never for a payment nobody denied.
+   */
+  prove(carrierEntityId: string, settlementId: string, reason: string, by: string, now: number = Date.now()): SettlementRow {
+    const s = this.between(settlementId, { carrierEntityId });
+    if (s.from !== 'carrier' || !(s.state === 'not_received' || deniedTwice(s, now))) throw refused('INVALID_STATE', said('refuse.sells.onlyDeniedIsProven'));
+    const next: CarrierSettlement = { ...s, state: 'proven', answeredAt: new Date(now).toISOString(), answeredBy: 'SeeBuyGet staff', provenBy: by, note: reason.trim() };
+    this.settlements.set(settlementId, next);
+    this.ledger.settle(s.lineIds, settlementId);
+    const amount = shown(s.amount, s.currency);
+    const tag = `settle:${settlementId}:proven`;
+    this.tell(this.entities.get(s.carrierEntityId).did, said('sells.proven.carrier.title', { name: this.nameOf(s) ?? s.payeeId, amount }), said('sells.proven.body', { reason: reason.trim() }), '/?go=pay', tag);
+    this.tell(this.didOf(s), said('sells.proven.hand.title', { carrier: s.carrierName, amount }), said('sells.proven.body', { reason: reason.trim() }), earningsLink(s.payeeKind), tag);
     return this.rowOf(next, now);
   }
 
@@ -313,6 +338,26 @@ export class CarrierSettleService implements CarrierDesk, OnApplicationBootstrap
    */
   private stopped(carrierEntityId: string, now: number): boolean {
     return this.handsOf(carrierEntityId, now).some((h) => h.stopsOn && dayOf(now) >= h.stopsOn) || this.deniedOf(carrierEntityId).some((s) => dayOf(now) >= deniedStops(s));
+  }
+
+  /**
+   * 2026-12-26 — "PAID" THAT BUYS NO TIME: denied again after it was said a second time, or denied by several different hands within a
+   * month. At once, not after a week — until the money came, or its proof was seen by our staff.
+   */
+  private struck(carrierEntityId: string, now: number): boolean {
+    const mine = this.ofCarrier.of(carrierEntityId).filter((s) => s.from === 'carrier');
+    if (mine.some((s) => deniedTwice(s, now))) return true;
+    const lately = mine.filter((s) => s.state === 'not_received' && now - Date.parse(s.answeredAt ?? s.saidAt) < DENIED_WITHIN_DAYS * DAY);
+    return new Set(lately.map((s) => s.payeeId)).size >= DENIED_BY_HANDS;
+  }
+
+  /** What our staff look at: a carrier stopped over payments its hands say never came, each time anew (staff-notice.sources.ts). */
+  staffWaiting(now: number = Date.now()): Array<{ entityId: string; country: string; id: string }> {
+    return this.permits.known().flatMap((p) => {
+      if (p.state !== 'given' || !this.struck(p.entityId, now)) return [];
+      const denied = this.deniedOf(p.entityId).sort((a, b) => (b.answeredAt ?? '').localeCompare(a.answeredAt ?? ''))[0];
+      return [{ entityId: p.entityId, country: p.country, id: `${p.entityId}:${denied ? `${denied.settlementId}:${denied.again ?? 0}` : 'said-again'}` }];
+    });
   }
 
   /** Payments the carrier said it made, that never came. */
@@ -335,6 +380,7 @@ export class CarrierSettleService implements CarrierDesk, OnApplicationBootstrap
    * day has passed, with the day it stops taking new parcels; and once when it stopped. A shop holding a carrier's cash past the day is told once.
    */
   look(now: number = Date.now()): void {
+    this.lookAtBookings(now);
     for (const p of this.permits.known()) {
       const carrier = this.entities.find(p.entityId);
       if (!carrier) continue;
@@ -355,14 +401,35 @@ export class CarrierSettleService implements CarrierDesk, OnApplicationBootstrap
         }
       }
       // A payment that never came, and a week without a new word on it: stopped, and told once.
+      const struck = this.struck(p.entityId, now);
       for (const s of this.deniedOf(p.entityId)) {
-        if (dayOf(now) < deniedStops(s)) continue;
+        // Stopped at the "no" itself, and told so then: paying again is not what starts it.
+        if (struck || dayOf(now) < deniedStops(s)) continue;
         this.once(`stopped:${s.settlementId}:${s.again ?? 0}`, now, () => this.tell(carrier.did, said('sells.stopped.title', { amount: shown(s.amount, s.currency) }), said('sells.stopped.body'), '/?go=pay', `stopped:${s.settlementId}:${s.again ?? 0}`));
       }
       for (const h of hands) {
         if (!(h.due.amount < -0.005) || !h.payBy || h.open) continue;
         const did = this.didOf(h);
         if (did) this.once(`cash:${p.entityId}:${h.payeeId}:${h.payBy}`, now, () => this.tell(did, said('sells.cashDue.title', { amount: shown(round2(-h.due.amount), currency), carrier: carrier.name }), said('sells.cashDue.body', { by: ymd(h.payBy as string) }), earningsLink(h.payeeKind), `cash:${p.entityId}:${h.payBy}`));
+      }
+    }
+  }
+
+  /**
+   * 2026-12-26 — WHOEVER BOOKED WITH A CARRIER THAT TAKES NO NEW PARCELS NOW: its parcels not handed in yet are not taken in any more, so
+   * each sender is told once, in their bell — nothing was paid, and they book again. Asked at the moment a carrier is stopped by our staff,
+   * and every hour for what stops one by the clock. A carrier that starts again and stops again: told again.
+   */
+  lookAtBookings(now: number = Date.now()): void {
+    for (const p of this.permits.known()) {
+      const booked = this.parcels.bookedWith(p.entityId);
+      if (!booked.length) continue;
+      const s = this.permits.standing(p.entityId, now);
+      const carrier = this.entities.find(p.entityId)?.name ?? '';
+      for (const b of booked) {
+        const key = `booked:${b.parcelId}`;
+        if (s.given && !s.pauses.length) this.told.delete(key);
+        else if (b.senderDid) this.once(key, now, () => void this.notices?.notify(b.senderDid as string, { kind: 'drop_off_hold', ...noticeOf(said('sells.bookedStopped.title', { carrier }), said('sells.bookedStopped.body', { parcelId: b.parcelId })), link: `/?parcel=${b.parcelId}`, tag: key, data: { parcelId: b.parcelId } }).catch(() => undefined));
       }
     }
   }
@@ -411,8 +478,19 @@ export class CarrierSettleService implements CarrierDesk, OnApplicationBootstrap
       state,
       ...(s.answeredAt ? { answeredAt: s.answeredAt } : {}),
       ...(s.note ? { note: s.note } : {}),
+      ...(s.again ? { again: s.again } : {}),
       ...(s.from === 'carrier' && s.state === 'not_received' ? { stopsOn: deniedStops(s) } : {}),
     };
+  }
+
+  /** Every hand of a record by its name, for whoever reads that record: the partner itself, and our staff. */
+  namesOf(hands: Hand[]): Record<string, string> {
+    const names: Record<string, string> = {};
+    for (const h of hands) {
+      const name = names[h.payeeId] ? undefined : this.nameOf(h);
+      if (name) names[h.payeeId] = name;
+    }
+    return names;
   }
 
   /** The hand by the name the carrier knows it by — it pays them — and never a phone number. */
@@ -446,6 +524,9 @@ const earningsLink = (kind: PartnerPayeeKind): string => (kind === 'hub' ? '/?go
 
 /** The day a carrier takes no new parcel over a payment that never came: a week after the no. */
 const deniedStops = (s: Pick<CarrierSettlement, 'answeredAt' | 'saidAt'>): string => dayOf(Date.parse(s.answeredAt ?? s.saidAt) + CARRIER_STOP_AFTER_DAYS * DAY);
+
+/** Denied, said again and denied once more — or said a third time since, and not answered yet: its word counts no more. */
+const deniedTwice = (s: CarrierSettlement, now: number): boolean => (s.state === 'not_received' && (s.again ?? 0) >= 1) || (stateOf(s, now) === 'said' && (s.again ?? 0) >= 2);
 
 const newest = (a: CarrierSettlement, b: CarrierSettlement): number => b.saidAt.localeCompare(a.saidAt);
 

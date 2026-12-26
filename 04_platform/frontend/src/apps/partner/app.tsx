@@ -28,8 +28,10 @@ import { HandsScreen } from './screens/HandsScreen';
 import { MoneyScreen } from './screens/MoneyScreen';
 import { PayScreen } from './screens/PayScreen';
 import { PricesScreen } from './screens/PricesScreen';
+import { HoldNote } from './screens/HoldNote';
 import { HomeScreen } from './screens/HomeScreen';
 import { SignInScreen } from './screens/SignInScreen';
+import { VisitScreen } from './screens/VisitScreen';
 import { usePartnerApp } from './usePartnerApp';
 import '../../shared/screens.css';
 import '../../shared/console.css';
@@ -88,6 +90,7 @@ export function App() {
   useEffect(() => onLaunch('guide', () => setGuide(true)), []);
 
   if (state.phase === 'boot') return <div class="twr-boot" aria-busy="true" />;
+  if (state.phase === 'visit') return <VisitScreen onSignIn={actions.leavePage} />;
   if (state.phase === 'signin') return <SignInScreen state={state} actions={actions} />;
   if (state.phase === 'choose' || !state.partner) return <ChooseScreen state={state} actions={actions} />;
 
@@ -152,6 +155,7 @@ export function App() {
         <main class="cons__main">
           {/* Right after a sign-in that took a code: the fingerprint, offered once. */}
           <PasskeyOffer api={account.passkey} look="console" />
+          {section === 'home' && state.permit?.heldAt ? <HoldNote at={state.permit.heldAt} reason={state.permit.heldReason} office={partner.office} /> : null}
           {!known ? (
             <p class="cons__empty" aria-busy="true" />
           ) : section === 'hands' ? (

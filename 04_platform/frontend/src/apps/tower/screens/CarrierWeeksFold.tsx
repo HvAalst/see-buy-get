@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { narrow, type Result } from '../../../lib/sbg';
-import { STATE_WORD } from '../../../shared/carrierPay';
+import { notCome, STATE_WORD } from '../../../shared/carrierPay';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { cash } from '../../../shared/money';
 import { tabAtTheTap } from '../../../shared/openPage';
@@ -9,6 +9,7 @@ import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { Listing } from '../../../shared/ui/Listing';
 import { handsOpen, type CarrierAccounts, type CarrierFees } from '../carriers';
 import { ConsoleFold } from '../ConsoleFold';
+import { provable, reasonReady } from '../partners';
 import { Facts, Queue } from '../Queue';
 import { stampDay, stampMonth } from '../stamp';
 
@@ -18,6 +19,8 @@ const KIND: Record<Hand['payeeKind'], MessageKey> = { shop: 'tower.partner.kind.
 /** The fold's line: late, still to pay, or all paid. */
 export function weeksHint(a: CarrierAccounts, t: Translate): string {
   if (a.overdue > 0) return t('tower.sells.weeks.hintLate', { amount: cash(a.overdue, a.currency) });
+  // Money said to be paid that never came is nobody paid: said before what is due next.
+  if (notCome(a) > 0) return t('tower.sells.weeks.hintNotCome', { amount: cash(notCome(a), a.currency) });
   return a.toPay > 0 ? t('tower.sells.weeks.hintToPay', { amount: cash(a.toPay, a.currency), n: a.toPayHands }) : t('tower.sells.weeks.hintPaid');
 }
 
@@ -29,9 +32,14 @@ function standing(h: Hand, t: Translate): { word: string; tone: 'warn' | 'info' 
   return { word: t(Math.abs(h.due.amount) > 0.005 ? 'tower.sells.weeks.toPay' : 'tower.sells.weeks.running'), tone: 'quiet' };
 }
 
-/** How the carrier's weeks stand — read only: it pays people itself, and nothing here moves money. */
-export function CarrierWeeksBody({ a, t }: { a: CarrierAccounts; t: Translate }) {
+/**
+ * How the carrier's weeks stand: it pays people itself, and nothing here moves money. 2026-12-26 — where a hand says a payment never came
+ * and the carrier showed one of us that it did, that proof is put on record here (`onProven`), and the carrier sells again.
+ */
+export function CarrierWeeksBody({ a, t, busy = false, onProven }: { a: CarrierAccounts; t: Translate; busy?: boolean; onProven?: (settlementId: string, reason: string) => void }) {
+  const [saw, setSaw] = useState<Record<string, string>>({});
   const hands = handsOpen(a);
+  const denied = onProven ? hands.flatMap((h) => (h.open && provable(h.open) ? [{ h, s: h.open }] : [])) : [];
   return (
     <>
       <p class="chint">{t('tower.sells.weeks.lede', { n: a.payDays })}</p>
@@ -39,6 +47,7 @@ export function CarrierWeeksBody({ a, t }: { a: CarrierAccounts; t: Translate })
         rows={[
           [t('tower.sells.weeks.f.toPay'), t('tower.sells.weeks.f.toPayValue', { amount: cash(a.toPay, a.currency), n: a.toPayHands })],
           [t('tower.sells.weeks.f.late'), cash(a.overdue, a.currency)],
+          notCome(a) > 0 && [t('tower.sells.weeks.f.notCome'), cash(notCome(a), a.currency)],
           [t('tower.sells.weeks.f.cash'), cash(a.cashOut, a.currency)],
         ]}
       />
@@ -60,6 +69,24 @@ export function CarrierWeeksBody({ a, t }: { a: CarrierAccounts; t: Translate })
             )}
           </Listing>
           <p class="chint">{t('tower.sells.weeks.minus')}</p>
+          {denied.length ? (
+            <div data-proof>
+              <p class="cfield__label">{t('tower.sells.proof.title')}</p>
+              <p class="chint">{t('tower.sells.proof.lede')}</p>
+              {denied.map(({ h, s }) => (
+                <div key={s.settlementId} class="twr-corridorform">
+                  <label class="cfield">
+                    <span class="cfield__label">{t('tower.sells.proof.saw', { name: h.name, amount: cash(s.amount, s.currency), reference: s.reference ?? '—' })}</span>
+                    <input class="cinput" maxLength={400} value={saw[s.settlementId] ?? ''} onInput={(e) => setSaw({ ...saw, [s.settlementId]: e.currentTarget.value })} />
+                    <span class="chint">{t('tower.sells.proof.hint')}</span>
+                  </label>
+                  <button type="button" class="cbtn cbtn--primary" disabled={busy || !reasonReady(saw[s.settlementId] ?? '')} onClick={() => onProven?.(s.settlementId, (saw[s.settlementId] ?? '').trim())}>
+                    {t('tower.sells.proof.keep')}
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </>
       ) : (
         <p class="cons__empty">{t('tower.sells.weeks.none')}</p>
@@ -129,6 +156,7 @@ export function CarrierFeesBody({ f, busy = false, onOpen, onPaid, t }: { f: Car
 export interface WeeksApi {
   carrierPermit: (entityId: string) => Promise<Result<unknown>>;
   carrierAccounts: (entityId: string) => Promise<Result<unknown>>;
+  carrierPaymentProven: (entityId: string, settlementId: string, body: { reason: string; by?: string }) => Promise<Result<unknown>>;
   carrierFees: (entityId: string) => Promise<Result<unknown>>;
   carrierFeePaid: (entityId: string, invoiceId: string, body: { reference: string; by?: string }) => Promise<Result<unknown>>;
   carrierFeePage: (entityId: string, invoiceId: string) => Promise<Result<unknown>>;
@@ -141,6 +169,8 @@ export function CarrierWeeksFold({ entityId, api, by }: { entityId: string; api:
   const [fees, setFees] = useState<CarrierFees | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [notProven, setNotProven] = useState<string | null>(null);
+  const readAccounts = () => void api.carrierAccounts(entityId).then((r) => setAccounts(r.error || !r.data ? null : narrow<CarrierAccounts>(r.data)));
   const readFees = () => void api.carrierFees(entityId).then((r) => setFees(r.error || !r.data ? null : narrow<CarrierFees>(r.data)));
   useEffect(() => {
     setAccounts(null);
@@ -149,7 +179,7 @@ export function CarrierWeeksFold({ entityId, api, by }: { entityId: string; api:
     void api.carrierPermit(entityId).then((p) => {
       const state = p.data ? (p.data as { state?: string }).state : undefined;
       if (state !== 'given' && state !== 'ended') return;
-      void api.carrierAccounts(entityId).then((r) => setAccounts(r.error || !r.data ? null : narrow<CarrierAccounts>(r.data)));
+      readAccounts();
       readFees();
     });
   }, [entityId]);
@@ -164,6 +194,14 @@ export function CarrierWeeksFold({ entityId, api, by }: { entityId: string; api:
       tab.cancel();
     }
   };
+  const proven = async (settlementId: string, reason: string) => {
+    setBusy(true);
+    setNotProven(null);
+    const r = await api.carrierPaymentProven(entityId, settlementId, { reason, ...(by ? { by } : {}) });
+    setBusy(false);
+    if (r.error) return setNotProven(refusalSentence(r.error));
+    readAccounts();
+  };
   const paid = async (invoiceId: string, reference: string) => {
     setBusy(true);
     setProblem(null);
@@ -175,8 +213,9 @@ export function CarrierWeeksFold({ entityId, api, by }: { entityId: string; api:
   return (
     <>
       {accounts ? (
-        <ConsoleFold title={t('tower.sells.weeks.title')} hint={weeksHint(accounts, t)} defaultOpen={accounts.overdue > 0}>
-          <CarrierWeeksBody a={accounts} t={t} />
+        <ConsoleFold title={t('tower.sells.weeks.title')} hint={weeksHint(accounts, t)} defaultOpen={accounts.overdue > 0 || accounts.hands.some((h) => provable(h.open))}>
+          {notProven ? <p class="cerr">{notProven}</p> : null}
+          <CarrierWeeksBody a={accounts} t={t} busy={busy} onProven={(id, reason) => void proven(id, reason)} />
         </ConsoleFold>
       ) : null}
       {fees ? (

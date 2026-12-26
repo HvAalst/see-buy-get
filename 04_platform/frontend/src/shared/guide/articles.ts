@@ -255,9 +255,12 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-12-26 — a carrier that sells trips where SeeBuyGet only matches: the permission, its prices, paying everybody each week;
   // the shop's take-in for it, and what the hands see of its payments. The console's side is a staff article.
   { id: 'carrier-permission', apps: ['partner'], group: 'start', steps: 4, notes: ['careful', 'note'] },
+  // 2026-12-26 — the landing page of seebuyget.com/partner and its form, read before anybody signs in; and a hold put on by our staff.
+  { id: 'become-a-partner', apps: ['partner', 'home'], group: 'start', site: true, steps: 4, notes: ['note', 'note', 'note'] },
+  { id: 'partner-on-hold', apps: ['partner'], group: 'wrong', steps: 3, notes: ['careful', 'note'] },
   { id: 'carrier-prices', apps: ['partner'], group: 'start', steps: 4, notes: ['note', 'note'] },
-  { id: 'carrier-pay', apps: ['partner'], group: 'daily', steps: 4, notes: ['note', 'note'] },
-  { id: 'take-in-for-a-carrier', apps: ['agent'], group: 'daily', steps: 5, notes: ['careful', 'note'] },
+  { id: 'carrier-pay', apps: ['partner'], group: 'daily', steps: 4, notes: ['note', 'note', 'careful'] },
+  { id: 'take-in-for-a-carrier', apps: ['agent'], group: 'daily', steps: 5, notes: ['careful', 'note', 'note', 'careful'] },
   { id: 'carrier-pays-you', apps: ['agent', 'mdp', 'driver', 'fleet'], group: 'daily', steps: 4, notes: ['note', 'note'] },
   // 2026-12-06 — note 4: no badge photo under a driver's badge: their ID compared, and the number on it checked.
   { id: 'hub-floor-round', apps: ['mdp'], group: 'daily', steps: 6, notes: ['note', 'note', 'note', 'careful'] },
@@ -404,6 +407,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'your-seebuyget-apps', apps: ['agent', 'mdp', 'vendor'], group: 'account', steps: 4, notes: ['note'] },
   { id: 'send-a-parcel', apps: ['send'], group: 'start', steps: 6, notes: ['note', 'note', 'note', 'note', 'note', 'careful'] },
   { id: 'after-you-booked', apps: ['send'], group: 'daily', steps: 6, notes: ['note', 'note', 'note'] },
+  // 2026-12-26 — where we only match: who carries it is chosen in the app, at the carrier's own price, and paid at the shop.
+  { id: 'send-with-a-carrier', apps: ['send'], group: 'daily', steps: 5, notes: ['note', 'note', 'careful'] },
   // 2026-12-14 — note 4: given up, or no answer for 14 days past the free time: staff decide; still theirs until then.
   { id: 'collect-a-parcel', apps: ['send'], group: 'daily', steps: 5, notes: ['note', 'note', 'rare', 'note'] },
   { id: 'post-a-load-as-a-person', apps: ['send'], group: 'freight', steps: 9, notes: ['note', 'note', 'note', 'note'] },

@@ -1,6 +1,7 @@
 import { CarrierFeeService } from './carrier-fee.service';
 import { CarrierPermitService } from './carrier-permit.service';
 import { CarrierSettleService, stateOf, sumOf } from './carrier-settle.service';
+import { HOLD_LOOK_AGAIN_DAYS, PartnerHoldService } from './partner-hold.service';
 import { PartnerLedgerService } from './partner-ledger.service';
 import { WalletGateService } from './wallet-gate.service';
 
@@ -34,7 +35,11 @@ function aWorld() {
     lapsesFor: () => [...lapsed].map((entityId) => ({ entityId })),
     activate: () => undefined,
     setCarrier: () => undefined,
+    list: () => list,
+    setHold: (id: string, hold: { reason: string } | undefined, by: { name: string }, _note?: string, now = Date.now()) => void (list.find((e) => e.entityId === id)!.hold = hold ? { at: new Date(now).toISOString(), by: by.name, reason: hold.reason } : undefined),
   };
+  /** Booked in the Send app with a carrier, and not handed in yet. */
+  const booked: Array<{ parcelId: string; carrier: string; senderDid?: string }> = [];
   const presence = { resolve: (c: string) => ({ level: c === 'UG' ? country.level : 'established' }) };
   const notices = { notify: async (did: string, n: { title: string; body: string }) => void told.push({ did, title: n.title, body: n.body }) };
   const posted: Array<{ entityId: string; kind: string; lines: Array<{ code: string; amount: number }> }> = [];
@@ -44,7 +49,7 @@ function aWorld() {
   const fees = new CarrierFeeService(entities as never, permits, books as never, { convert: (n: number) => n / 30 } as never, notices as never);
   const agents = { get: (did: string) => ({ did, shopName: 'Nakasero Shop' }), entityIdOrNone: () => undefined, countryOf: () => 'UG' };
   const drivers = { get: (did: string) => ({ did, displayName: 'Okello' }), payeeOrNone: (id: string) => ({ payeeDid: id }), countryOfWork: () => 'UG' };
-  const weeks = new CarrierSettleService(ledger, permits, fees, { registerCarrierDesk: () => undefined } as never, entities as never, agents as never, {} as never, drivers as never, {} as never, undefined, notices as never);
+  const weeks = new CarrierSettleService(ledger, permits, fees, { registerCarrierDesk: () => undefined, bookedWith: (id: string) => booked.filter((b) => b.carrier === id) } as never, entities as never, agents as never, {} as never, drivers as never, {} as never, undefined, notices as never);
   const gate = new WalletGateService({} as never, agents as never, { publish: async () => undefined } as never, books as never, entities as never, {} as never, drivers as never, ledger);
   const give = (id: string, terms: { feePct?: number; arrivals?: boolean; feeEntityId?: string } = {}, at = WED - 30 * DAY) => {
     permits.setPrices(id, INPUT, 'Chantal', at);
@@ -53,7 +58,9 @@ function aWorld() {
     permits.decide(id, true, undefined, { name: 'Ben', key: 'b' }, at);
   };
   const parcel = (parcelId: string, entityId: string, price: number, more: Record<string, unknown> = {}) => ({ parcelId, originAgentDid: SHOP, acceptedAt: new Date(WED).toISOString(), carrier: { entityId, name: entityId, price, currency: 'UGX', paid: 'cash', ...more } }) as never;
-  return { list, lapsed, country, told, posted, ledger, permits, fees, weeks, gate, give, parcel };
+  const heldTold: Array<{ entityId: string; on: boolean; reason?: string }> = [];
+  const holds = new PartnerHoldService(entities as never, { tellHold: (entityId: string, c: { on: boolean; reason?: string }) => void heldTold.push({ entityId, on: c.on, ...(c.reason ? { reason: c.reason } : {}) }) } as never, weeks);
+  return { list, lapsed, country, told, posted, ledger, permits, fees, weeks, gate, give, parcel, booked, holds, heldTold };
 }
 
 describe('who pays each step of a parcel a carrier sold', () => {
@@ -243,6 +250,136 @@ describe('what stops a carrier by itself', () => {
     w.permits.setPrices('nile', { ...INPUT, near: row(1800) }, 'Chantal', WED);
     expect(w.permits.priceFor('nile', 'S', true)).toBe(1800);
     expect(w.permits.priceFor('nile', 'S', true, new Date(WED - 3_600_000).toISOString())).toBe(1500);
+  });
+});
+
+describe('“paid” that buys no time (2026-12-26)', () => {
+  const at = (d: string) => Date.parse(`${d}T09:00:00Z`);
+  const world = () => {
+    const w = aWorld();
+    w.give('nile');
+    const owe = (hand: string, reference: string, ms: number) => w.ledger.oweCarriers({ country: 'UG', payeeId: hand, payeeKind: 'driver', amount: 600, reference, refType: 'bag', step: 'haul', work: 'road' }, ['nile'], ms);
+    const pay = (hand: string, reference: string, ms: number) => w.weeks.sayPaid('carrier', 'nile', hand, { way: 'phone', reference, expected: 600 }, 'Chantal', ms).settlementId;
+    const no = (hand: string, id: string, ms: number) => w.weeks.answer('hand', { payeeIds: [hand] }, id, false, 'Nothing came', hand, ms);
+    const pauses = (ms: number) => w.permits.standing('nile', ms).pauses;
+    return { w, owe, pay, no, pauses };
+  };
+
+  it('denied, said again and denied again: no new parcel from that moment, told once, and a third “paid” does not start it', () => {
+    const { w, owe, pay, no, pauses } = world();
+    owe(DRIVER, 'BAG-1', WED);
+    const id = pay(DRIVER, 'MP1', at('2026-12-21'));
+    no(DRIVER, id, at('2026-12-21'));
+    // One no: a week to put it right, as before — a payment can take a day, and a number can be typed wrong.
+    expect(pauses(at('2026-12-22'))).toEqual([]);
+    expect(w.weeks.staffWaiting(at('2026-12-22'))).toEqual([]);
+    w.weeks.sayAgain('carrier', { carrierEntityId: 'nile' }, id, { way: 'phone', reference: 'MP2' }, 'Chantal', at('2026-12-22'));
+    expect(pauses(at('2026-12-22'))).toEqual([]);
+    w.told.length = 0;
+    no(DRIVER, id, at('2026-12-23'));
+    expect(pauses(at('2026-12-23'))).toEqual(['denied']);
+    expect(w.permits.sellingIn('UG', undefined, at('2026-12-23'))).toEqual([]);
+    expect(w.told).toEqual([{ did: 'did:glos:nile', title: 'Okello did not get UGX 600', body: expect.stringContaining('sells no new trips until it came') }]);
+    w.weeks.sayAgain('carrier', { carrierEntityId: 'nile' }, id, { way: 'phone', reference: 'MP3' }, 'Chantal', at('2026-12-24'));
+    expect(pauses(at('2026-12-24'))).toEqual(['denied']);
+    // Nor is it told a week later that saying “paid” starts it.
+    w.told.length = 0;
+    w.weeks.look(at('2027-01-04'));
+    expect(w.told.map((t) => t.title).filter((t) => t.includes('sells no new trips'))).toEqual([]);
+    // Our staff read it once, and again only when something new was denied.
+    expect(w.weeks.staffWaiting(at('2026-12-24')).map((s) => [s.entityId, s.country])).toEqual([['nile', 'UG']]);
+    // The money came after all: the driver says so, and it sells again.
+    w.weeks.answer('hand', { payeeIds: [DRIVER] }, id, true, undefined, DRIVER, at('2026-12-25'));
+    expect(pauses(at('2026-12-25'))).toEqual([]);
+  });
+
+  it('three hands within a month say it never came: stopped at the third; two do not stop it, nor three spread over more than a month', () => {
+    const three = (days: string[]) => {
+      const { owe, pay, no, pauses } = world();
+      days.forEach((day, i) => {
+        const hand = `did:glos:hand-${i}`;
+        owe(hand, `BAG-${i}`, WED);
+        no(hand, pay(hand, `MP${i}`, at(day)), at(day));
+      });
+      return pauses(at(days[days.length - 1])).includes('denied');
+    };
+    expect(three(['2026-12-21', '2026-12-22'])).toBe(false);
+    expect(three(['2026-12-21', '2026-12-22', '2026-12-23'])).toBe(true);
+    expect(three(['2026-12-21', '2026-12-22', '2027-01-25'])).toBe(false);
+  });
+
+  it('the proof seen by our staff: the payment stands, both sides read why, and it sells again — never for one nobody denied', () => {
+    const { w, owe, pay, no, pauses } = world();
+    owe(DRIVER, 'BAG-1', WED);
+    const id = pay(DRIVER, 'MP1', at('2026-12-21'));
+    expect(() => w.weeks.prove('nile', id, 'The statement of its bank', 'Ada', at('2026-12-21'))).toThrow('Only a payment that the other side says did not come');
+    no(DRIVER, id, at('2026-12-21'));
+    w.weeks.sayAgain('carrier', { carrierEntityId: 'nile' }, id, { way: 'phone', reference: 'MP2' }, 'Chantal', at('2026-12-22'));
+    no(DRIVER, id, at('2026-12-22'));
+    expect(pauses(at('2026-12-22'))).toEqual(['denied']);
+    expect(() => w.weeks.prove('lake', id, 'The statement of its bank', 'Ada', at('2026-12-22'))).toThrow('There is no such payment');
+    w.told.length = 0;
+    expect(w.weeks.prove('nile', id, 'The statement of its bank shows it', 'Ada', at('2026-12-22'))).toMatchObject({ state: 'proven' });
+    expect(pauses(at('2026-12-22'))).toEqual([]);
+    expect(w.told).toEqual([
+      { did: 'did:glos:nile', title: 'SeeBuyGet saw the proof that you paid Okello UGX 600', body: 'SeeBuyGet staff wrote: “The statement of its bank shows it”' },
+      { did: DRIVER, title: 'SeeBuyGet saw the proof that Nile Parcels paid you UGX 600', body: 'SeeBuyGet staff wrote: “The statement of its bank shows it”' },
+    ]);
+    // It is over: it cannot be denied once more, and nobody of staff is named to either side.
+    expect(() => no(DRIVER, id, at('2026-12-23'))).toThrow('answered already');
+    expect(JSON.stringify(w.weeks.mine([DRIVER], at('2026-12-23')))).not.toContain('Ada');
+    expect(JSON.stringify(w.weeks.accounts('nile', at('2026-12-23')))).not.toContain('Ada');
+  });
+});
+
+describe('a partner put on hold by our staff (2026-12-26)', () => {
+  it('no new parcel from that moment, with why; everything it owes stays; lifted by one of staff, and nothing else changed', () => {
+    const w = aWorld();
+    w.give('nile');
+    w.give('lake');
+    expect(() => w.holds.hold('sbg-ke', 'Not a partner at all', 'Ada', WED)).toThrow('There is no such partner');
+    expect(w.holds.hold('nile', '  Three shops wrote to us ', 'Ada', WED)).toMatchObject({ held: true, by: 'Ada', reason: 'Three shops wrote to us' });
+    expect(w.heldTold).toEqual([{ entityId: 'nile', on: true, reason: 'Three shops wrote to us' }]);
+    expect(w.permits.standing('nile', WED)).toEqual({ given: true, pauses: ['hold'] });
+    // That one alone: the other carrier of the country goes on.
+    expect(w.permits.sellingIn('UG', undefined, WED).map((e) => e.name)).toEqual(['Lake Couriers']);
+    expect(() => w.holds.hold('nile', 'Another reason here', 'Ben', WED)).toThrow('Nile Parcels is on hold already');
+    expect(w.permits.viewFor('nile', 'company', WED)).toMatchObject({ state: 'given', sells: false, heldReason: 'Three shops wrote to us' });
+    // While it is on hold its terms are not changed.
+    expect(() => w.permits.putForward('nile', { feePct: 7, arrivals: false }, { name: 'Ada', key: 'a' }, WED)).toThrow('lift the hold first');
+    // What its parcels cost others is still its to pay.
+    w.gate.payLabour(SHOP, 150, 'P-1', 'parcel', 'nile', 'release');
+    expect(w.ledger.openCarrierLines({ carrierEntityId: 'nile' })).toHaveLength(1);
+    w.holds.lift('nile', undefined, 'Ben', WED + DAY);
+    expect(w.permits.standing('nile', WED + DAY).pauses).toEqual([]);
+    expect(() => w.holds.lift('nile', undefined, 'Ben', WED + DAY)).toThrow('Nile Parcels is not on hold');
+    expect(w.permits.termsOf('nile')).toMatchObject({ feePct: 5 });
+  });
+
+  it('whoever booked with it and has not handed the parcel in is told at once, and once; told again only if it stops again', () => {
+    const w = aWorld();
+    w.give('nile');
+    w.give('lake');
+    w.booked.push({ parcelId: 'PUD-1', carrier: 'nile', senderDid: 'did:glos:sender' }, { parcelId: 'PUD-2', carrier: 'lake', senderDid: 'did:glos:other' });
+    w.told.length = 0;
+    w.holds.hold('nile', 'Three shops wrote to us', 'Ada', WED);
+    w.weeks.look(WED);
+    expect(w.told).toEqual([{ did: 'did:glos:sender', title: 'Nile Parcels takes no new parcels now', body: expect.stringContaining('Do not bring parcel PUD-1 to the shop') }]);
+    w.holds.lift('nile', undefined, 'Ada', WED);
+    expect(w.told).toHaveLength(1);
+    w.holds.hold('nile', 'It happened once more', 'Ada', WED + DAY);
+    expect(w.told).toHaveLength(2);
+  });
+
+  it('a hold is for now: after two weeks our staff are asked to look again, and every two weeks after', () => {
+    const w = aWorld();
+    w.give('nile');
+    w.holds.hold('nile', 'Three shops wrote to us', 'Ada', WED);
+    expect(w.holds.staffWaiting(WED + HOLD_LOOK_AGAIN_DAYS * DAY - 1)).toEqual([]);
+    const once = w.holds.staffWaiting(WED + HOLD_LOOK_AGAIN_DAYS * DAY);
+    expect(once).toEqual([expect.objectContaining({ entityId: 'nile', country: 'UG' })]);
+    expect(w.holds.staffWaiting(WED + 20 * DAY)).toEqual(once);
+    expect(w.holds.staffWaiting(WED + 28 * DAY)[0].id).not.toBe(once[0].id);
   });
 });
 

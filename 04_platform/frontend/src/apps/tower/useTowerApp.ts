@@ -24,6 +24,7 @@ import { readsAgainLive } from './live';
 import type { ConstraintView } from './logic';
 import type { EntityPricing, EntityRow } from './money';
 import type { CarrierRow } from './carriers';
+import type { PartnerApplicationList } from './partners';
 import type { AddressChangeRow, ShopHoursWatchRow, ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, BadgeStoppedRow, ClaimDecision, ClaimRow, CounterFoundRow, CounterReach, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, IdMissCounterStep, RiderIdRow, StalledRow } from './queues';
 import { LISTING_PAGE } from '../../shared/ui/Listing';
 import type { HoldRow } from './screens/HeldPayPanel';
@@ -158,6 +159,8 @@ export interface TowerState {
   addressChanges: AddressChangeRow[] | null;
   /** 2026-12-26 — every carrier that asked to sell trips where we only match, or sells them (carriers.ts); absent before that. */
   carriers?: CarrierRow[] | null;
+  /** 2026-12-26 — companies that applied to become a partner at seebuyget.com/partner (partners.ts); absent before that. */
+  partnerApplications?: PartnerApplicationList | null;
   /** 2026-12-15 (E6) — shops whose hours fell below a shop's least, and closures shops planned. Null while unread. */
   shopHoursWatch: ShopHoursWatchRow[] | null;
   /** Round 39 — light couriers whose photo of their ID waits for one of us to see it. Null while unread. */
@@ -421,6 +424,8 @@ export interface TowerActions {
   openCompany(entityId: string): void;
   /** 2026-12-26 — a carrier's permission changed, or the list is looked at: read again. */
   carriersChanged(): void;
+  /** 2026-12-26 — a company that applied was answered, or the list is looked at: read again, with the companies one of them became. */
+  applicationsChanged(answered?: boolean): void;
   /**
    * 2026-12-25 — OPEN ONE COMPANY: the console then wears that company's own sidebar (nav.ts, COMPANY_GROUPS), and every one of
    * its pages is about it. Without a page, the first one this person reaches: what is happening there.
@@ -716,6 +721,7 @@ const INITIAL: TowerState = {
   hubApplications: null,
   addressChanges: null,
   carriers: null,
+  partnerApplications: null,
   shopHoursWatch: null,
   riderIds: null,
   badgePhotos: null,
@@ -948,6 +954,12 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
   const loadCarriers = useCallback(async (client: TowerClient) => {
     const r = await client.api.carriers();
     if (!r.error) setState((s) => ({ ...s, carriers: narrow<{ items: CarrierRow[] }>(r.data)?.items ?? [] }));
+  }, []);
+
+  /** 2026-12-26 — the companies that applied to become a partner. A read that failed keeps what was known. */
+  const loadApplications = useCallback(async (client: TowerClient) => {
+    const r = await client.api.partnerApplications();
+    if (!r.error) setState((s) => ({ ...s, partnerApplications: narrow<PartnerApplicationList>(r.data) ?? null }));
   }, []);
 
   /**
@@ -1279,11 +1291,13 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       await loadPapers(client, roles);
       await loadNetwork(client);
       await loadEntities(client, roles);
+      // Whoever may make a company answers those that applied: the number beside The companies.
+      if (holds(roles, 'admin')) void loadApplications(client);
       await loadRisks(client, roles);
       await loadSupport(client, roles, 'open');
       await loadQuestions(client, roles, 'open');
     },
-    [loadHazards, loadCases, loadQueues, loadPapers, loadNetwork, loadEntities, loadRisks, loadSupport, loadQuestions],
+    [loadHazards, loadCases, loadQueues, loadPapers, loadNetwork, loadEntities, loadApplications, loadRisks, loadSupport, loadQuestions],
   );
 
   // Boot: a credential in this tab means the console picks up where it left off; nothing means sign-in.
@@ -1910,6 +1924,12 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       },
       carriersChanged: () => {
         if (clientRef.current && stateRef.current.who?.mode === 'operator') void loadCarriers(clientRef.current);
+      },
+      applicationsChanged: (answered = false) => {
+        const client = clientRef.current;
+        if (!client || stateRef.current.who?.mode !== 'operator') return;
+        void loadApplications(client);
+        if (answered) void loadEntities(client);
       },
       client: () => clientRef.current,
       notices: noticesApi,

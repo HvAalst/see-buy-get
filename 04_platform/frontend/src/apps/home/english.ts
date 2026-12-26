@@ -18,6 +18,7 @@ restOfEnglish(() =>
     import('../../shared/i18n/catalogs/en.home').then((m) => m.enHome),
     import('../../shared/i18n/catalogs/en.front').then((m) => m.enFront),
     import('../../shared/i18n/catalogs/en.pages').then((m) => m.enPages),
+    import('../../shared/i18n/catalogs/en.for-partners').then((m) => m.enForPartners),
     import('../../shared/i18n/catalogs/en.privacy').then((m) => m.enPrivacy),
     import('../../shared/i18n/catalogs/en.energy').then((m) => m.enEnergy),
   ]),
@@ -28,5 +29,5 @@ helpWordsAlso(() => import('../../shared/i18n/catalogs/en.abbr').then((m) => m.e
 
 // 2026-11-03 — the same catalogues in the other languages, fetched only when one is chosen (shared/i18n/index.ts).
 // 2026-12-17 — and a shop's week (shared/ui/ShopWeek.tsx adds its English as it loads, never in the first download).
-wordsOf('home', 'specialisms', 'front', 'pages', 'privacy', 'energy', 'shop-week');
+wordsOf('home', 'specialisms', 'front', 'pages', 'for-partners', 'privacy', 'energy', 'shop-week');
 helpWordsOf('abbr');

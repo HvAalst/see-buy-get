@@ -25,15 +25,16 @@ const round2 = (n: number): number => Math.round(n * 100) / 100;
  * somebody working in that app, and has set its prices. Everything the company decides — its prices, what each step pays, where its
  * senders pay — it sets itself, there.
  *
- * WHAT STOPS IT BY ITSELF: hands left unpaid (told by the service that counts the weeks), a licence or policy that lapsed, its country
- * no longer only matched or with this turned off, no prices. A stop is for NEW parcels: what is on its way goes on and is paid.
+ * WHAT STOPS IT BY ITSELF: hands left unpaid, or "paid" said twice for money that never came (told by the service that counts the weeks),
+ * a licence or policy that lapsed, its country no longer only matched or with this turned off, no prices. And one member of staff can put
+ * it on hold (partner-hold.service.ts). A stop is for NEW parcels: what is on its way goes on and is paid.
  */
 @Injectable()
 export class CarrierPermitService {
   private readonly permits = new PersistentMap<string, CarrierPermit>('carrier-permits');
   private readonly priceLists = new PersistentMap<string, CarrierPrices>('carrier-prices');
-  /** Whether its hands are left unpaid too long: said by CarrierSettleService, which counts. */
-  private unpaid: (entityId: string, now: number) => boolean = () => false;
+  /** Whether its hands are left unpaid too long, or say its payments never came: said by CarrierSettleService, which counts. */
+  private money: (entityId: string, now: number) => Array<'denied' | 'unpaid'> = () => [];
 
   constructor(
     private readonly entities: EntityService,
@@ -47,8 +48,8 @@ export class CarrierPermitService {
     ledger?.readPermits(this);
   }
 
-  registerUnpaid(fn: (entityId: string, now: number) => boolean): void {
-    this.unpaid = fn;
+  registerMoneyStops(fn: (entityId: string, now: number) => Array<'denied' | 'unpaid'>): void {
+    this.money = fn;
   }
 
   /* ---------------------------------------------------------------------------- read -- */
@@ -62,8 +63,8 @@ export class CarrierPermitService {
   standing(entityId: string, now: number = Date.now()): { given: boolean; pauses: PermitPause[] } {
     const p = this.permits.get(entityId);
     if (p?.state !== 'given') return { given: false, pauses: [] };
-    const pauses: PermitPause[] = [];
-    if (this.unpaid(entityId, now)) pauses.push('unpaid');
+    const pauses: PermitPause[] = this.entities.find(entityId)?.hold ? ['hold'] : [];
+    pauses.push(...this.money(entityId, now));
     if (this.entities.lapsesFor(p.country, now).some((l) => l.entityId === entityId)) pauses.push('paper');
     if (!this.possibleIn(p.country)) pauses.push('country');
     if (!this.priceLists.has(entityId)) pauses.push('prices');
@@ -145,6 +146,7 @@ export class CarrierPermitService {
       ...(p?.agreed ? { agreedAt: p.agreed.at, agreedBy: p.agreed.by } : {}),
       ...(p?.state === 'given' && p.given ? { terms: this.termsView(p.given.terms), givenAt: p.given.at } : {}),
       ...(p?.state === 'ended' && p.ended ? { endedAt: p.ended.at, endedReason: p.ended.reason } : {}),
+      ...(entity.hold ? { heldAt: entity.hold.at, heldReason: entity.hold.reason } : {}),
       ...(staff && p?.pending ? { pending: this.termsView(p.pending.terms), pendingAt: p.pending.at, pendingBy: p.pending.by, pendingMine: p.pending.byKey === (reader as { staffKey?: string }).staffKey } : {}),
       history: [...(p?.history ?? [])]
         .filter((h) => staff || h.what === 'asked' || h.what === 'given' || h.what === 'changed' || h.what === 'ended')
@@ -177,6 +179,7 @@ export class CarrierPermitService {
     const p = this.recordOf(entity);
     if (p.state === 'given') throw refused('INVALID_STATE', said('refuse.sells.alreadyGiven', { name: entity.name }));
     this.requirePossible(entity);
+    this.requireNotHeld(entity);
     if (!agreed) throw refused('FIELD_REQUIRED', said('refuse.sells.sayYesFirst'), { field: 'agreed' });
     const at = new Date(now).toISOString();
     this.keep({ ...p, state: 'asked', asked: { at, by }, agreed: { at, by }, history: [...p.history, { at, by, what: 'asked' }] });
@@ -189,6 +192,7 @@ export class CarrierPermitService {
   putForward(entityId: string, terms: PermitTerms, staff: { name: string; key: string }, now: number = Date.now()): CarrierPermitView {
     const entity = this.partner(entityId);
     this.requirePossible(entity);
+    this.requireNotHeld(entity);
     const p = this.recordOf(entity);
     const clean = this.checked(terms);
     this.requireReady(entity);
@@ -212,6 +216,7 @@ export class CarrierPermitService {
     }
     if (pending.byKey === staff.key) throw refused('FORBIDDEN', said('refuse.sells.anotherConfirms'));
     this.requirePossible(entity);
+    this.requireNotHeld(entity);
     this.requireReady(entity);
     const changed = p.state === 'given';
     // One carrier does the work on our own parcels in a country: the one before hands it on.
@@ -319,6 +324,11 @@ export class CarrierPermitService {
   private requirePossible(entity: Entity): void {
     if (this.possibleIn(entity.jurisdiction)) return;
     throw refused('INVALID_STATE', said('refuse.sells.notInThisCountry', { country: this.countrySaid(entity.jurisdiction ?? '') }));
+  }
+
+  /** A permission is not asked for, put forward or given while a hold stands: that is lifted first. */
+  private requireNotHeld(entity: Entity): void {
+    if (entity.hold) throw refused('INVALID_STATE', said('refuse.hold.liftFirst', { name: entity.name }));
   }
 
   private requireReady(entity: Entity): void {

@@ -324,6 +324,39 @@ describe('crossing a border', () => {
       expect(parcels.takeInTerms(ug.did).carrierPays).toBeUndefined();
     });
 
+    /* 2026-12-26 — the owner: "I recommend that staff can put the partner activities on hold". */
+    it('its partner on hold: the counter reads it before it fills anything in, no phone is asked to pay, no walk-up is taken in; a parcel it has goes on, and lifted it all works again', async () => {
+      const partner = entities.createCompany({ kind: 'partner', jurisdiction: 'UG', name: 'Kampala Courier Hold' }, 'Amina');
+      entities.setAmounts(partner.entityId, { labourFee: 1500, wholesale: 9000 }, 'Amina');
+      entities.activate(partner.entityId, 'Brian');
+      presence.set({ jurisdiction: 'UG', level: 'partnered' });
+      const ug = shop('Kampala Duka Hold', 'Kampala', { lat: 0.35, lng: 32.58 }, 'UG');
+      const walkUp = (parcelId: string, paymentId: string) =>
+        parcels.accept({ parcelId, agentDid: ug.did, destZone: 'Kampala2', size: 'M', paymentMode: 'prepaid', paymentId, senderMobile: '+256700111', receiverMobile: '+256700222', dropoffPhotoRef: photoBy(ug.did) } as never);
+      const first = await parcels.askPhonePayment(ug.did, 'PUD-UG-H1', '+256700111000');
+      await hub.settle(first.paymentId, Date.now() + STAND_IN_ANSWERS_AFTER_MS);
+      walkUp('PUD-UG-H1', first.paymentId);
+      const paidJustBefore = await parcels.askPhonePayment(ug.did, 'PUD-UG-H0', '+256700111000');
+      await hub.settle(paidJustBefore.paymentId, Date.now() + STAND_IN_ANSWERS_AFTER_MS);
+      await new Promise((r) => setTimeout(r, 5));
+
+      entities.setHold(partner.entityId, { reason: 'Its cash was not handed over' }, { name: 'Amina', byStaff: true });
+      expect(parcels.takeInTerms(ug.did)).toMatchObject({ promise: 'none', onHold: true });
+      await expect(parcels.askPhonePayment(ug.did, 'PUD-UG-H2', '+256700111000')).rejects.toMatchObject({ code: 'FORBIDDEN', params: { reason: 'on_hold' } });
+      expect(() => walkUp('PUD-UG-H2', first.paymentId)).toThrow(expect.objectContaining({ code: 'FORBIDDEN', params: { reason: 'on_hold' } }));
+      // Paid by phone before the hold: its money is with the partner, so it is taken in.
+      expect(walkUp('PUD-UG-H0', paidJustBefore.paymentId).status).toBe('At_PUDO');
+      // The parcel it already has: still the shop's to hand over, and what it earned for both still owed.
+      expect(parcels.get('PUD-UG-H1').status).toBe('At_PUDO');
+      expect(partners.ledgerOf(partner.entityId).owed).toBe(3000);
+
+      entities.setHold(partner.entityId, undefined, { name: 'Brian', byStaff: true });
+      expect(parcels.takeInTerms(ug.did).onHold).toBeUndefined();
+      const again = await parcels.askPhonePayment(ug.did, 'PUD-UG-H3', '+256700111000');
+      await hub.settle(again.paymentId, Date.now() + STAND_IN_ANSWERS_AFTER_MS);
+      expect(walkUp('PUD-UG-H3', again.paymentId).status).toBe('At_PUDO');
+    });
+
     it('takes nothing as owed under the carrier’s promise where no partner contracts — a country only Matched', () => {
       presence.set({ jurisdiction: 'TZ', level: 'matched' });
       const tz = shop('Dar Duka 5', 'DarEsSalaam', { lat: -6.79, lng: 39.21 }, 'TZ');

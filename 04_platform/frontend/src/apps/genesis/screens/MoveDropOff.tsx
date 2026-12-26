@@ -53,7 +53,8 @@ export function MoveDropOff({
   const [view, setView] = useState<MoveView | null>(null);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
-  if (!parcel.dropOff) return null;
+  // 2026-12-26 — its carrier takes no new parcels now: at no other shop either (CarrierStopped says what to do instead).
+  if (!parcel.dropOff || parcel.dropOff.carrier?.sells === false) return null;
   const from = parcel.dropOff;
 
   if (!open) {

@@ -90,10 +90,15 @@ export class PresenceService implements OnApplicationBootstrap {
     // CA5 — a lapsed licence or policy switches off what it supported, whatever the level says.
     // 2026-12-26 — save a carrier's own, where we only match: several sell there, and one's lapsed policy stops that one alone.
     const lapses = key ? this.entities.lapsesFor(key, now).filter((l) => level === 'partnered' || !this.entities.find(l.entityId)?.carrier) : [];
+    // 2026-12-26 — the partner that contracts here is on hold: no new PARCEL, until a member of staff lifts it (takeInPromise, requireTakeIn).
+    // What the country may do is as it was: loads are between a sender and a carrier, people sign up, its level did not change. A carrier's
+    // own hold, where we only match, stops that carrier alone (CarrierPermitService).
+    const heldSince = key && level === 'partnered' ? this.entities.partnerFor(key)?.hold?.at : undefined;
     return {
       jurisdiction: key || '',
       level,
       capabilities: withoutLapses(capabilitiesOf(level, record?.overrides), lapses),
+      ...(heldSince ? { heldSince } : {}),
       // CL1 — always an answer, never undefined: "no terms are switched on here" is a fact, not a missing field.
       incoterms: { origin: record?.incoterms?.origin ?? [], destination: record?.incoterms?.destination ?? [] },
       lapses,
@@ -249,7 +254,7 @@ export class PresenceService implements OnApplicationBootstrap {
    */
   takeInPromise(shopJurisdiction: string | undefined, payerJurisdiction?: string): TakeInPromise {
     const shop = this.resolve(shopJurisdiction);
-    if (!shop.capabilities.takeIn) return 'none';
+    if (!shop.capabilities.takeIn || shop.heldSince) return 'none';
     if (shop.capabilities.merchantOfRecord) return 'ours';
     // The payer's sister can answer for goods abroad; it cannot conjure a take-in where take-in is
     // refused, which is why this is asked second and not first.
@@ -280,6 +285,23 @@ export class PresenceService implements OnApplicationBootstrap {
     if (resolved.capabilities[capability]) return;
     const where = resolved.jurisdiction || said('refuse.presence.thatCountry');
     throw refused('FORBIDDEN', said('refuse.presence.reasonWhereLevel', { reason: said(REFUSAL[capability]), where, level: said(LEVEL_WORD[resolved.level]) }));
+  }
+
+  /** 2026-12-26 — refused by name where the partner of this country is on hold: it is for now, and not because we are not there. */
+  refuseHeld(jurisdiction: string | undefined): void {
+    const resolved = this.resolve(jurisdiction);
+    if (!resolved.heldSince) return;
+    const entry = catalogueEntry(resolved.jurisdiction);
+    throw refused('FORBIDDEN', said('refuse.hold.nothingNewHere', { country: entry ? countryName(entry.name, resolved.jurisdiction) : resolved.jurisdiction }), { reason: 'on_hold' });
+  }
+
+  /**
+   * May a parcel come to a shop here? `under`: it is on its way already — a partner's hold is for new parcels only, so it goes on. Every
+   * other reason a country takes nothing in holds for both.
+   */
+  requireTakeIn(jurisdiction: string | undefined, under: boolean): void {
+    if (!under) this.refuseHeld(jurisdiction);
+    this.require(jurisdiction, 'takeIn');
   }
 
   /** Every country on record, plus every one that has a sister — the operator's whole map. */

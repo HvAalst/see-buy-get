@@ -158,7 +158,17 @@ export function ChooseScreen({ state, actions }: { state: PartnerState; actions:
           </section>
         ) : null}
 
-        {!invited.length && !joined.length ? <p class="cons__empty">{t('partner.app.choose.none', { phone: state.phone || '—' })}</p> : null}
+        {!invited.length && !joined.length ? (
+          <>
+            <p class="cons__empty">{t('partner.app.choose.none', { phone: state.phone || '—' })}</p>
+            {/* 2026-12-26 — and somebody whose company is no partner yet: what it takes, and the form. */}
+            <p class="twr-signin__alt">
+              <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={actions.showPage}>
+                <Icon name="info" size={16} /> {t('partner.land.about')}
+              </button>
+            </p>
+          </>
+        ) : null}
 
         <p class="twr-signin__foot">
           <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={actions.signOut}>

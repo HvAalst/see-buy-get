@@ -23,7 +23,7 @@ export const HELP_PATH = '/help/';
 export const CONTACT_PATH = '/help/contact/';
 
 /** Who a reader is, in their words — and the apps whose help is theirs. */
-export type HelpRole = 'send' | 'shop' | 'hub' | 'driver' | 'fleet' | 'store' | 'business';
+export type HelpRole = 'send' | 'shop' | 'hub' | 'driver' | 'fleet' | 'store' | 'business' | 'partner';
 export const HELP_ROLES: ReadonlyArray<{ role: HelpRole; label: MessageKey; apps: GuideApp[] }> = [
   { role: 'send', label: 'help.ui.role.send', apps: ['send', 'home'] },
   { role: 'shop', label: 'help.ui.role.shop', apps: ['agent'] },
@@ -32,6 +32,7 @@ export const HELP_ROLES: ReadonlyArray<{ role: HelpRole; label: MessageKey; apps
   { role: 'store', label: 'help.ui.role.store', apps: ['vendor'] },
   { role: 'fleet', label: 'help.ui.role.fleet', apps: ['fleet'] },
   { role: 'business', label: 'help.ui.role.business', apps: ['business'] },
+  { role: 'partner', label: 'help.ui.role.partner', apps: ['partner'] },
 ];
 
 /** `?for=shop` → 'shop'; anything else → null (everyone). */

@@ -1,0 +1,26 @@
+// Kiswahili — version 1, written in for en.for-partners.ts (2026-12-26). Fetched only when the language is chosen
+// (shared/i18n/index.ts); a country's own review is laid over it, and this stays as written. Generated: edit the review, not this.
+export const words: Record<string, string> = {
+  "pages.for.partners.metaTitle": "Kuwa mshirika wa SeeBuyGet — uza safari za vifurushi nchini mwako",
+  "pages.for.partners.metaDescription": "Mshirika wa SeeBuyGet ni kampuni ya ndani inayouza safari za vifurushi kwa jina lake na kwa bei zake. Maduka ya vifurushi, vituo na madereva wa mtandao hufanya kazi; mshirika huwalipa mara moja kwa wiki.",
+  "pages.for.partners.title": "Uza safari za vifurushi kwa jina lako mwenyewe, kwa bei zako mwenyewe",
+  "pages.for.partners.lede": "Mshirika wa SeeBuyGet ni kampuni ya ndani inayouza safari za vifurushi nchini mwake. Maduka ya vifurushi, vituo na madereva wa mtandao hufanya kazi; mshirika huwalipa mara moja kwa wiki na kubaki na kinachosalia.",
+  "pages.for.partners.step1": "Jaza fomu ya mshirika kwenye seebuyget.com/partner: kampuni, nchi yake na inachofanya sasa.",
+  "pages.for.partners.step2": "Wafanyakazi wa SeeBuyGet hujibu kwa barua pepe, na huomba usajili wa kampuni na hati ambazo nchi yake inazihitaji.",
+  "pages.for.partners.step3": "Kampuni huweka bei zake kwenye programu ya SeeBuyGet ya Mshirika, na malipo ya kila hatua.",
+  "pages.for.partners.step4": "Wafanyakazi wawili wa SeeBuyGet hutoa ruhusa. Kuanzia hapo maduka hupokea vifurushi kwa jina la kampuni na watumaji huandikisha safari zake kwenye programu ya Send.",
+  "pages.for.partners.need1": "Kampuni iliyosajiliwa nchini mwake, yenye namba ya kodi.",
+  "pages.for.partners.need2": "Leseni na bima ambazo nchi yake inazihitaji kwa msafirishaji.",
+  "pages.for.partners.need3": "Mtu wa kampuni anayeingia kwa namba yake ya simu na PIN yake.",
+  "pages.for.partners.q1": "Je, mshirika wa SeeBuyGet anahitaji magari yake mwenyewe?",
+  "pages.for.partners.a1": "Hapana. Madereva na kampuni za magari kwenye mtandao wa SeeBuyGet husafirisha vifurushi, na maduka ya vifurushi huvipokea na kuvikabidhi. Mshirika mwenye magari anaweza kuyasajili kwenye programu ya SeeBuyGet Fleet, na hulipwa kwa safari yanazoendesha.",
+  "pages.for.partners.q2": "Nani hushikilia pesa ambazo watumaji humlipa mshirika wa SeeBuyGet?",
+  "pages.for.partners.a2": "Mshirika mwenyewe. Mtumaji hulipa taslimu dukani au moja kwa moja kwenye akaunti ya mshirika, na mshirika hulipa kila duka, kituo na dereva mara moja kwa wiki. SeeBuyGet huhesabu hatua, huonyesha pande zote mbili kinachodaiwa, na haishikilii pesa hizo.",
+  "pages.for.partners.q3": "Mshirika anailipa SeeBuyGet nini?",
+  "pages.for.partners.a3": "Sehemu ya kila bei ambayo watumaji wake walilipa. Mshirika na SeeBuyGet hukubaliana kuhusu sehemu hiyo kabla mshirika hajauza safari yake ya kwanza, na SeeBuyGet hutuma ankara yake mara moja kwa mwezi.",
+  "pages.for.partners.q4": "Je, SeeBuyGet inaweza kumsimamisha mshirika?",
+  "pages.for.partners.a4": "Ndiyo. Hakuna kifurushi kipya kinachopokelewa kwa ajili ya mshirika anayechelewa kulipa watu zaidi ya wiki moja, anayesema amelipa pesa ambazo hazikufika, ambaye hati zake zimepitwa na wakati, au ambaye wafanyakazi wa SeeBuyGet wamemsimamisha kwa muda na sababu imeandikwa. Vifurushi vilivyo njiani huendelea, na kila anayevishughulikia hulipwa.",
+  "pages.for.partners.q5": "Kampuni inaweza kuwa mshirika wa SeeBuyGet katika nchi zipi?",
+  "pages.for.partners.a5": "Kampuni inaweza kutuma ombi kutoka nchi yoyote. Mshirika huuza safari katika nchi ambayo SeeBuyGet haina kampuni yake na huunganisha watu tu. Wafanyakazi wa SeeBuyGet hujibu kila ombi kwa barua pepe.",
+  "pages.for.partners.cta": "Kuwa mshirika",
+};

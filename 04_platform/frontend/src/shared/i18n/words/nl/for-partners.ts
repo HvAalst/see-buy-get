@@ -1,0 +1,26 @@
+// Nederlands — version 1, written in for en.for-partners.ts (2026-12-26). Fetched only when the language is chosen
+// (shared/i18n/index.ts); a country's own review is laid over it, and this stays as written. Generated: edit the review, not this.
+export const words: Record<string, string> = {
+  "pages.for.partners.metaTitle": "Word SeeBuyGet-partner — verkoop pakketritten in je eigen land",
+  "pages.for.partners.metaDescription": "Een SeeBuyGet-partner is een lokaal bedrijf dat pakketritten verkoopt in eigen naam en voor eigen prijzen. Pakketwinkels, hubs en chauffeurs van het netwerk doen het werk; de partner betaalt hen één keer per week.",
+  "pages.for.partners.title": "Verkoop pakketritten in je eigen naam, voor je eigen prijzen",
+  "pages.for.partners.lede": "Een SeeBuyGet-partner is een lokaal bedrijf dat pakketritten verkoopt in het eigen land. Pakketwinkels, hubs en chauffeurs van het netwerk doen het werk; de partner betaalt hen één keer per week en houdt wat overblijft.",
+  "pages.for.partners.step1": "Vul het partnerformulier in op seebuyget.com/partner: het bedrijf, het land en wat het nu doet.",
+  "pages.for.partners.step2": "Medewerkers van SeeBuyGet antwoorden per e-mail, en vragen om de registratie van het bedrijf en de papieren die het land vraagt.",
+  "pages.for.partners.step3": "Het bedrijf zet zijn prijzen in de SeeBuyGet Partner-app, en wat elke stap oplevert.",
+  "pages.for.partners.step4": "Twee medewerkers van SeeBuyGet geven de toestemming. Vanaf dat moment nemen winkels pakketten aan onder de naam van het bedrijf en boeken verzenders de ritten in de Send-app.",
+  "pages.for.partners.need1": "Een bedrijf dat in het eigen land is ingeschreven, met een belastingnummer.",
+  "pages.for.partners.need2": "De vergunning en de verzekering die het land van een vervoerder vraagt.",
+  "pages.for.partners.need3": "Iemand van het bedrijf die inlogt met het eigen telefoonnummer en de eigen pincode.",
+  "pages.for.partners.q1": "Heeft een SeeBuyGet-partner eigen voertuigen nodig?",
+  "pages.for.partners.a1": "Nee. Chauffeurs en vervoerders op het SeeBuyGet-netwerk vervoeren de pakketten, en pakketwinkels nemen ze aan en geven ze af. Een partner met voertuigen kan die aanmelden in de SeeBuyGet Fleet-app, en krijgt de ritten betaald die ze rijden.",
+  "pages.for.partners.q2": "Wie houdt het geld vast dat verzenders aan een SeeBuyGet-partner betalen?",
+  "pages.for.partners.a2": "De partner zelf. Een verzender betaalt contant in de winkel of rechtstreeks op de rekening van de partner, en de partner betaalt elke winkel, hub en chauffeur één keer per week. SeeBuyGet telt de stappen, laat beide kanten zien wat er openstaat, en houdt niets van dat geld vast.",
+  "pages.for.partners.q3": "Wat betaalt een partner aan SeeBuyGet?",
+  "pages.for.partners.a3": "Een deel van elke prijs die zijn verzenders betaalden. De partner en SeeBuyGet spreken dat deel af voordat de partner de eerste rit verkoopt, en SeeBuyGet factureert het één keer per maand.",
+  "pages.for.partners.q4": "Kan SeeBuyGet een partner stilzetten?",
+  "pages.for.partners.a4": "Ja. Er wordt geen nieuw pakket aangenomen voor een partner die mensen meer dan een week te laat betaalt, die zegt geld te hebben betaald dat niet is gekomen, van wie de papieren verlopen zijn, of die door medewerkers van SeeBuyGet is stilgezet, met de reden op schrift. Pakketten die onderweg zijn gaan door, en iedereen die ze in handen heeft wordt betaald.",
+  "pages.for.partners.q5": "In welke landen kan een bedrijf SeeBuyGet-partner worden?",
+  "pages.for.partners.a5": "Een bedrijf kan zich vanuit elk land aanmelden. Een partner verkoopt ritten in een land waar SeeBuyGet geen eigen bedrijf heeft en alleen mensen bij elkaar brengt. Medewerkers van SeeBuyGet beantwoorden elke aanvraag per e-mail.",
+  "pages.for.partners.cta": "Word partner",
+};

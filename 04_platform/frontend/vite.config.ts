@@ -5,6 +5,7 @@ import { defineConfig, type Plugin, type PluginOption } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA, type ManifestOptions } from 'vite-plugin-pwa';
 import { sendHead } from './scripts/send-head.mjs';
+import { partnerHead } from './scripts/partner-head.mjs';
 import { bootShell } from './scripts/boot-shell.mjs';
 // 2026-12-10 — the site's language paths, from the one list (sitePaths.ts PAGE_LOCALES).
 import { OWN_PAGE, OWN_PAGE_DIRS, ownPageVisit } from './src/apps/home/sitePaths';
@@ -540,6 +541,11 @@ function sendHeadPlugin(): Plugin {
   return { name: 'sbg-send-head', transformIndexHtml: (html) => sendHead(html, process.env.SBG_PUBLIC_URL ?? '') };
 }
 
+/** 2026-12-26 — and the Partner page's (scripts/partner-head.mjs): seebuyget.com/partner is a page for companies that are no partner yet. */
+function partnerHeadPlugin(): Plugin {
+  return { name: 'sbg-partner-head', transformIndexHtml: (html) => partnerHead(html, process.env.SBG_PUBLIC_URL ?? '') };
+}
+
 /**
  * 2026-12-24 — THE VAN IN THE PAGE until the app's script runs (scripts/boot-shell.mjs). Before Vite reads the page ('pre'), so
  * its pictures get their hashed names there as they do in the app. Only when building: the dev server has no use for it.
@@ -760,6 +766,7 @@ export default defineConfig({
     cleanRootAssetsPlugin(),
     bootShellPlugin(),
     ...(APP_ID === 'genesis' ? [sendHeadPlugin()] : []),
+    ...(APP_ID === 'partner' ? [partnerHeadPlugin()] : []),
     ...(APP_ID === 'mdp' || APP_ID === 'tv' ? [versionFilePlugin()] : []),
     ...(INSTALLABLE ? installablePlugins() : NOTICES_ONLY ? noticesOnlyPlugins() : []),
   ],

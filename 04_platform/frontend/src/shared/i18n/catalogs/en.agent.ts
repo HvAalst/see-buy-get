@@ -954,6 +954,8 @@ export const enAgent = {
   'agent.freight.termSenderClaims': 'You carry the risk to delivery, so you claim for damage on the road.',
   'agent.accept.instructionsNote': 'Goes on the consignment note (box 13) and to the driver who takes the load. Not for the price — that is agreed on the load itself.',
   'agent.accept.closedNow': 'Closed right now',
+  'agent.accept.holdTitle': 'No new parcels here for now',
+  'agent.accept.holdDetail': 'SeeBuyGet takes in no new parcels in {country} for now. Parcels already on their way go on: receive them, hand them out and pass them to drivers as always, and you are paid as before.',
 
   // Collect an order (click-and-collect).
   // THE COUNTER — one screen, because one person is standing there wanting their parcel. The first
@@ -1717,8 +1719,8 @@ export const enAgent = {
   'agent.leftAboard.why.staff': 'SeeBuyGet staff ended the shift',
   'agent.leftAboard.why.system': 'the shift was ended for the driver',
   'agent.carrier.title': 'Who carries it',
-  'agent.carrier.noneTitle': 'No carrier sells trips here yet',
-  'agent.carrier.noneDetail': 'In {country} a local carrier sells the trips, with permission from SeeBuyGet. None has it yet, so no new parcel can be taken in here. A load too big for a parcel can still be booked.',
+  'agent.carrier.noneTitle': 'No carrier sells trips here now',
+  'agent.carrier.noneDetail': 'In {country} a local carrier sells the trips, with permission from SeeBuyGet. None sells them now, so no new parcel can be taken in here. A load too big for a parcel can still be booked.',
   'agent.carrier.pickFirst': 'Choose who carries it.',
   'agent.carrier.youEarn': 'You earn {amount}',
   'agent.carrier.priceAfter': 'Measure the parcel and choose its shop: then the price is said.',
@@ -1743,4 +1745,7 @@ export const enAgent = {
   'agent.carrier.told': 'I have told the customer {carrier} answers for these goods',
   'agent.carrier.soldCash': 'Take {amount} in cash. It is {carrier}’s.',
   'agent.carrier.soldDirect': '{amount} is paid straight to {carrier}: take no cash.',
+  'agent.carrier.stoppedTitle': '{carrier} takes no new parcels now',
+  'agent.carrier.stopped': 'Do not take this one in. The sender cancels the booking in the Send app and books again with another carrier. Nothing was paid yet.',
+  'agent.carrier.priceBooked': '{carrier}’s price, as the sender booked it.',
 };

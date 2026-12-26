@@ -7,6 +7,8 @@ import { numberOf, type ComputerSignedIn } from '../../shared/account/computers'
 import { isPinReset } from '../../shared/account/recovery';
 import { mollieBackOf, withoutMollieBack, type MollieBack } from '../../shared/account/mollie';
 import type { Agreement } from '../../shared/documents/documents';
+import { isInstalledApp } from '../../shared/frontDoor';
+import { openedForSomething } from '../../shared/launch';
 import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../../shared/live';
 import type { SbgError } from '../../lib/sbg';
 import { createNotificationsApi } from '../../lib/sbg/personas/notifications';
@@ -48,7 +50,8 @@ import { openOnArrival, type Section } from './logic';
 export type SignInStep = 'login' | 'phone' | 'code' | 'pin' | 'email';
 
 export interface PartnerState {
-  phase: 'boot' | 'signin' | 'choose' | 'ready';
+  /** `visit` (2026-12-26): somebody nobody knows here yet reads what a partner is, and can ask to be one (screens/VisitScreen.tsx). */
+  phase: 'boot' | 'visit' | 'signin' | 'choose' | 'ready';
   step: SignInStep;
   phone: string;
   /** The number was remembered from last time, so only the PIN is asked for. */
@@ -131,6 +134,9 @@ const INITIAL: PartnerState = {
 export interface PartnerActions {
   set: (patch: Partial<Pick<PartnerState, 'phone' | 'pin' | 'code' | 'email' | 'emailCode' | 'agreement'>>) => void;
   setStep: (step: SignInStep) => void;
+  /** 2026-12-26 — from the landing page to the sign-in (or, signed in and in no partner yet, back to the list), and to the page again. */
+  leavePage: () => void;
+  showPage: () => void;
   forgetPhone: () => void;
   submitLogin: (unlock?: string) => Promise<void>;
   /** 2026-12-26 — connected from the phone (shared/account/ComputerSignIn.tsx): the same person, and the partner their phone had open. */
@@ -163,11 +169,15 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
   const person = useRef<PersonClient>(createPersonClient());
   const partner = useRef<PartnerClient>(createPartnerClient());
   const [partnerOpen, setPartnerOpen] = useState(false);
+  // 2026-12-26 — SOMEBODY NOBODY KNOWS HERE: no number remembered, not the installed app, no link of a notice, a computer or another app.
+  // Read once, before anything takes what the page was opened for. Everybody else is let in as before.
+  const [visitor] = useState(() => !openedForSomething() && !isInstalledApp());
 
   const patch = (p: Partial<PartnerState>) => setState((s) => ({ ...s, ...p }));
 
   // Opened from another app of theirs: what it carried (shared/account/carry.ts), once taken.
   const carriedRef = useRef<Carried | null>(null);
+  const carrying = useRef(false);
   const fromCarried = (c: Carried): Partial<PartnerState> => {
     const entry = carriedEntry(c);
     return { phase: 'signin', step: entry.start === 'signin' ? 'login' : entry.start === 'choose' ? 'pin' : 'phone', phone: entry.phone, phoneKnown: entry.start === 'signin', ...(entry.email ? { email: entry.email } : {}), busy: false };
@@ -175,6 +185,7 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
   const toSignIn = () => {
     if (carriedRef.current) return patch(fromCarried(carriedRef.current));
     const remembered = readPhone();
+    if (!remembered && visitor && !carrying.current) return patch({ phase: 'visit', busy: false });
     patch({ phase: 'signin', step: remembered ? 'login' : 'phone', phone: remembered ?? '', phoneKnown: Boolean(remembered), busy: false });
   };
 
@@ -291,6 +302,7 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
   // Coming back: an open partner first, then the person's list, then the door.
   useEffect(() => {
     const carried = takeCarryFromAddress(partnerConfig());
+    carrying.current = Boolean(carried);
     void carried?.then((r) => {
       if (!r.data) return;
       carriedRef.current = r.data;
@@ -336,6 +348,8 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
   const actions: PartnerActions = {
     set: (p) => patch({ ...p, error: null }),
     setStep: (step) => patch({ step, error: null, pin: '', code: '' }),
+    leavePage: () => patch(stateRef.current.memberships ? { phase: 'choose', error: null } : { phase: 'signin', step: 'login', phone: readPhone() ?? '', phoneKnown: Boolean(readPhone()), error: null }),
+    showPage: () => patch({ phase: 'visit', error: null, pin: '', code: '' }),
     forgetPhone: () => {
       forgetPerson();
       patch({ phone: '', phoneKnown: false, step: 'phone', pin: '', error: null });

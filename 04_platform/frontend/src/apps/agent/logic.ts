@@ -16,7 +16,8 @@ import { EMPTY_WORK, workBlocker, type LoadWorkForm } from '../../shared/loadWor
 import { dangerousGoodsValue, isDangerousNature } from '../../shared/dangerousGoods';
 import { emptyLine, linesGap, type PackageKind, type PackageLineForm } from '../../shared/packageLines';
 import { distanceLabel, haversineKm, type GeoPoint } from '../../shared/geo';
-import type { MessageKey, Translate } from '../../shared/i18n';
+import { readerLocale, type MessageKey, type Translate } from '../../shared/i18n';
+import { countryNameIn } from '../../shared/documents/documents';
 import { cash } from '../../shared/money';
 
 /**
@@ -54,14 +55,19 @@ export interface TermsNotice {
   detail: string;
 }
 
+/** 2026-12-26 — the shop's country by its name, in the reader's language: a sentence for a customer never says "in UG". */
+export const termsCountry = (terms: Pick<TakeInTerms, 'jurisdiction'> | null | undefined): string => (terms?.jurisdiction ? countryNameIn(terms.jurisdiction, readerLocale() ?? 'en') : '—');
+
 /**
  * P3 — the words the counter reads out BEFORE the goods are accepted: whose promise, who answers, the cover.
  * Worded from the server's answer, never recomputed here, so the screen and the claim that may follow
  * cannot name two different promises.
  */
 export function takeInTermsNotice(terms: TakeInTerms, t: Translate, carrier?: string): TermsNotice {
-  const country = terms.jurisdiction || '—';
+  const country = termsCountry(terms);
   if (terms.promise === 'none') {
+    // 2026-12-26 — on hold: an open country where nothing new is taken in for now, and what is on its way goes on.
+    if (terms.onHold) return { tone: 'warn', icon: 'warning', title: t('agent.accept.holdTitle'), detail: t('agent.accept.holdDetail', { country }) };
     return { tone: 'danger', icon: 'warning', title: t('agent.accept.termsNoneTitle'), detail: t('agent.accept.termsNoneDetail', { country }) };
   }
   if (terms.promise === 'theirs') {

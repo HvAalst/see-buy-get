@@ -13,6 +13,7 @@ import { NotificationService } from '../src/modules/pudo/notification.service';
 import { ParcelService } from '../src/modules/pudo/parcel.service';
 import { PartnerMemberService } from '../src/modules/pudo/partner-member.service';
 import { PersonService } from '../src/modules/pudo/person.service';
+import { MailService } from '../src/foundation/mail/mail.service';
 import { shopPhotoOver } from './content-photo';
 import { declared } from './declared';
 import { staffOnboardsShop } from './staff-onboards-a-shop';
@@ -216,6 +217,8 @@ describe('carriers that sell trips where we only match, over the wire', () => {
     const read = (await http().get(`${V}/entities/${carrier}/carrier-accounts`).set(first).expect(200)).body;
     expect(read.history[0]).toMatchObject({ state: 'not_received', note: 'Not on my phone' });
     expect((await http().get(`${V}/carriers`).set(first).expect(200)).body.items[0]).toMatchObject({ notReceived: 1 });
+    // Our staff read every hand by its name, as the partner does.
+    expect((await http().get(`${V}/entities/${carrier}/partner-owed`).set(first).expect(200)).body.names).toMatchObject({ [shop]: expect.stringMatching(/Nakasero/) });
     // A stranger's payment is nobody's.
     const other = await as('agent', near);
     expect((await http().post(`${V}/partner-owed/payments/${paid.settlementId}/answer`).set(other).send({ received: true })).status).toBe(404);
@@ -223,16 +226,151 @@ describe('carriers that sell trips where we only match, over the wire', () => {
     await http().post(`${V}/partner-owed/payments/${paid.settlementId}/answer`).set(atShop).send({ received: true }).expect(201);
   });
 
+  describe('2026-12-26 — booked in the Send app with a carrier', () => {
+    let sender: Record<string, string>;
+    let senderDid = '';
+    const mint = (more: Record<string, unknown> = {}) =>
+      http().post(`${V}/identity/parcels`).set(sender).send({ receiverMobile: '+256772000009', originPudoDid: shop, destPudoDid: near, dimensionsCm: { l: 20, w: 15, h: 10 }, weightKg: 1, nothingForbidden: true, ...more });
+    const intake = async (id: string, more: Record<string, unknown> = {}) => http().post(`${V}/parcels/${id}/intake`).set(atShop).send({ dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), shop), ...more });
+    const seen = async (id: string) => (await http().get(`${V}/identity/parcels/${id}`).set(sender).expect(200)).body;
+
+    beforeAll(async () => {
+      const person = app.get(PersonService).ensurePerson(`+25675${Math.random().toString().slice(2, 9)}`);
+      senderDid = person.personDid;
+      sender = await as('consumer', senderDid);
+    });
+
+    it('our own quote still answers nothing there; the carriers answer with their prices, near and far, and nothing private', async () => {
+      const ask = (dest: string) => http().get(`${V}/quote/carriers`).query({ origin: shop, dest, l: 20, w: 15, h: 10, kg: 1 });
+      expect((await http().get(`${V}/quote`).query({ origin: shop, dest: near })).status).toBe(403);
+      const q = (await ask(near).expect(200)).body;
+      expect(q).toEqual({ country: 'UG', size: 'S', near: true, carriers: [{ entityId: carrier, name: `Nile Parcels ${tag}`, price: 1500, currency: 'UGX', straight: true }] });
+      expect((await ask(far).expect(200)).body).toMatchObject({ near: false, carriers: [expect.objectContaining({ price: 2500 })] });
+    });
+
+    it('at the price shown, in the carrier’s name: nothing is paid yet, and a price that moved is refused with the one of now', async () => {
+      const moved = await mint({ carrierEntityId: carrier, expectedTotal: 1400 });
+      expect([moved.status, moved.body.code]).toEqual([409, 'PRICE_CHANGED']);
+      expect(moved.body.detail).toMatch(/1,?500/);
+      const nobody = await mint({ carrierEntityId: 'nobody', expectedTotal: 1500 });
+      expect(nobody.body.detail).toMatch(/That carrier takes no new parcels now/);
+      // The Send app brings the sender back to the carriers by this field.
+      expect(nobody.body.params?.field).toBe('carrierEntityId');
+      const made = (await mint({ carrierEntityId: carrier, expectedTotal: 1500 }).expect(201)).body;
+      expect(made.price).toEqual({ routeMode: 'locked', currency: 'UGX', total: 1500 });
+      const id = made.parcel.parcelId as string;
+      expect(made.parcel).toMatchObject({ carriedBy: `Nile Parcels ${tag}`, dropOff: { price: 1500, currency: 'UGX', carrier: { name: `Nile Parcels ${tag}`, sells: true, straight: true } } });
+      // No online payment to us: it is the carrier's money.
+      expect((await http().get(`${V}/identity/parcels/${id}/pay`).set(sender).expect(200)).body).toMatchObject({ offered: false });
+
+      // The counter reads who it is for, what to take and what it earns, before it says yes.
+      const look = (await http().get(`${V}/parcels/${id}/intake-preview`).set(atShop).expect(200)).body;
+      expect(look).toMatchObject({ kind: 'peer_send', intakeReady: true, cashDue: 1500, currency: 'UGX', carrier: { entityId: carrier, price: 1500, sells: true, youEarn: 200, payTo: 'MTN 0772 000 111' } });
+      expect((await http().get(`${V}/parcels/${id}/intake-preview`).set(await as('agent', near))).status).toBe(403);
+
+      // Straight to the carrier needs its reference; then it is sold, and the shop is owed its take-in.
+      expect((await intake(id, { carrierPaid: 'direct' })).body.detail).toMatch(/Give the reference of the payment/);
+      expect(app.get(ParcelService).get(id).carrier).toBeUndefined();
+      expect((await intake(id, { carrierPaid: 'direct', carrierReference: 'MP250001' })).status).toBe(201);
+      expect(app.get(ParcelService).get(id)).toMatchObject({ status: 'At_PUDO', paidStatus: 'ParcelPaid', carrierPays: true, carrier: { entityId: carrier, price: 1500, paid: 'direct', reference: 'MP250001' } });
+      const owed = (await http().get(`${V}/partner-owed/accounts`).set(atShop).expect(200)).body.items[0];
+      expect(owed.running).toMatchObject({ steps: 1, earned: 200, cash: 0 });
+      expect((await seen(id)).carriedBy).toBe(`Nile Parcels ${tag}`);
+    });
+
+    it('moved to another shop at that carrier’s price from there; heavier on a scale that counts, the price of its list', async () => {
+      const id = (await mint({ carrierEntityId: carrier, expectedTotal: 1500 }).expect(201)).body.parcel.parcelId as string;
+      const path = `${V}/identity/parcels/${id}/move`;
+      expect((await http().get(path).query({ to: far }).set(sender).expect(200)).body).toMatchObject({ canMove: true, was: 1500, now: 2500, difference: 1000, currency: 'UGX' });
+      expect((await http().post(path).set(sender).send({ to: far, expectedTotal: 2400 })).status).toBe(409);
+      expect((await http().post(path).set(sender).send({ to: far, expectedTotal: 2500 }).expect(201)).body).toMatchObject({ moved: true, now: 2500 });
+      const atFar = await as('agent', far);
+      const look = (await http().get(`${V}/parcels/${id}/intake-preview`).set(atFar).expect(200)).body;
+      expect(look).toMatchObject({ cashDue: 2500, carrier: { price: 2500 } });
+      const taken = await http().post(`${V}/parcels/${id}/intake`).set(atFar).send({ dropoffPhotoRef: await shopPhotoOver(app.getHttpServer(), far), carrierPaid: 'cash' });
+      expect(taken.status).toBe(201);
+      expect(app.get(ParcelService).get(id).carrier).toMatchObject({ price: 2500, paid: 'cash' });
+    });
+
+    it('on hold by one of staff, with why: told in writing, no new parcel in its name, booked ones not taken in, and its senders told', async () => {
+      const booked = (await mint({ carrierEntityId: carrier, expectedTotal: 1500 }).expect(201)).body.parcel.parcelId as string;
+      const path = `${V}/entities/${carrier}/hold`;
+      await http().post(path).set(first).send({ reason: 'short' }).expect(400);
+      await http().post(path).set(partner).send({ reason: 'Three shops wrote to us' }).expect(403);
+      rung = [];
+      expect((await http().post(path).set(first).send({ reason: 'Three shops wrote to us' }).expect(201)).body).toMatchObject({ held: true, by: `Ada ${tag}`, reason: 'Three shops wrote to us' });
+      expect(rung.map((r) => r.title)).toEqual([`Nile Parcels ${tag} is on hold`, `Nile Parcels ${tag} takes no new parcels now`]);
+      expect(rung[1].did).toBe(senderDid);
+      // Its own people read why, and never who of our staff.
+      const me = (await http().get(`${V}/partner/me`).set(partner).expect(200)).body;
+      expect(me.hold).toMatchObject({ reason: 'Three shops wrote to us' });
+      expect(JSON.stringify([me, (await http().get(`${V}/partner/me/permit`).set(partner).expect(200)).body])).not.toContain(`Ada ${tag}`);
+      // The console reads both, on the list and on the company's record, with its line in the history.
+      expect((await http().get(`${V}/carriers`).set(first).expect(200)).body.items[0]).toMatchObject({ sells: false, pauses: ['hold'], heldAt: expect.any(String) });
+      const record = (await http().get(`${V}/entities/${carrier}/record`).set(first).expect(200)).body;
+      expect(record.entity.hold).toMatchObject({ by: `Ada ${tag}` });
+      expect(record.changes[0]).toMatchObject({ what: 'hold', to: 'Three shops wrote to us' });
+      // Nothing new: not at the counter, not in the Send app, not one booked before.
+      expect((await takeIn(`H-${tag}`)).status).toBe(403);
+      expect((await http().get(`${V}/quote/carriers`).query({ origin: shop, dest: near, size: 'S' })).body.detail).toMatch(/No carrier sells trips in Uganda yet/);
+      const late = await intake(booked);
+      expect([late.status, late.body.detail]).toEqual([400, expect.stringMatching(/takes no new parcels now. The sender cancels this booking/)]);
+      expect((await seen(booked)).dropOff.carrier).toMatchObject({ sells: false });
+      // Its sender cancels it: nothing was paid.
+      await http().post(`${V}/identity/parcels/${booked}/cancel`).set(sender).expect(201);
+      // Lifted by another: it sells again, at once.
+      expect((await http().post(`${path}/lift`).set(second).send({ note: 'Paid, and seen' }).expect(201)).body).toMatchObject({ held: false });
+      expect((await http().get(`${V}/partner/me`).set(partner).expect(200)).body.hold).toBeUndefined();
+      expect((await http().get(`${V}/quote/carriers`).query({ origin: shop, dest: near, size: 'S' }).expect(200)).body.carriers).toHaveLength(1);
+      expect((await http().post(`${path}/lift`).set(second).send({})).status).toBe(400);
+    });
+  });
+
+  it('2026-12-26 — a company applies at seebuyget.com/partner: thanked by email, read by staff, gone on with, or not now with why', async () => {
+    const body = { company: `Lake Couriers ${tag}`, country: 'ug', contact: 'Sarah', email: `office-${tag}@example.com`, phone: '+256 772 123 456', about: 'We bring parcels from Kampala to Jinja with six vans, every day.', locale: 'nl' };
+    const apply = (more: Record<string, unknown> = {}) => http().post(`${V}/partner-applications`).send({ ...body, ...more });
+    const sent = jest.spyOn(app.get(MailService), 'send');
+    // Every field says what is wrong with it, and a number without its country code is not guessed.
+    expect((await apply({ phone: '0772 123 456' })).body.detail).toMatch(/with its country code/);
+    expect((await apply({ about: 'Parcels' })).status).toBe(400);
+    const { reference } = (await apply().expect(201)).body;
+    expect(reference).toMatch(/^SBG-[A-Z2-9]{6}$/);
+    expect(sent).toHaveBeenLastCalledWith('partner-application', { address: body.email, lang: 'nl' }, expect.objectContaining({ step: 'received', reference }));
+    // A machine that fills every field is thanked, and kept by nobody.
+    const machine = (await apply({ website: 'http://x.example', email: 'm@example.com' }).expect(201)).body.reference;
+    await http().get(`${V}/partner-applications`).expect(401);
+    const list = (await http().get(`${V}/partner-applications`).set(first).expect(200)).body;
+    expect(list.items.map((a: { reference: string }) => a.reference)).toEqual([reference]);
+    expect(list.items[0]).toMatchObject({ country: 'UG', phone: '+256772123456', state: 'open' });
+    expect(JSON.stringify(list)).not.toContain(machine);
+
+    const decide = (ref: string, dto: Record<string, unknown>) => http().post(`${V}/partner-applications/${ref}/decision`).set(first).send(dto);
+    expect((await decide(reference, { takeOn: false })).status).toBe(400);
+    const taken = (await decide(reference, { takeOn: true }).expect(201)).body;
+    expect(taken).toMatchObject({ state: 'taken_on', entityId: expect.stringMatching(/^partner-ug-lake-couriers/) });
+    expect(app.get(EntityService).get(taken.entityId)).toMatchObject({ kind: 'partner', status: 'draft', jurisdiction: 'UG' });
+    expect(app.get(PartnerMemberService).membersOf(taken.entityId)).toEqual([expect.objectContaining({ name: 'Sarah', state: 'invited' })]);
+    expect(sent).toHaveBeenLastCalledWith('partner-application', expect.anything(), expect.objectContaining({ step: 'taken_on' }));
+    expect((await decide(reference, { takeOn: true })).status).toBe(400);
+    // A draft company is not put on hold: it does nothing yet.
+    expect((await http().post(`${V}/entities/${taken.entityId}/hold`).set(first).send({ reason: 'Nothing to stop here' })).body.detail).toMatch(/is not switched on yet/);
+
+    const second_ = (await apply({ company: 'Hill Riders' }).expect(201)).body.reference;
+    expect((await decide(second_, { takeOn: false, note: 'We have a carrier there now' }).expect(201)).body).toMatchObject({ state: 'not_now' });
+    expect(sent).toHaveBeenLastCalledWith('partner-application', expect.anything(), expect.objectContaining({ step: 'not_now', reason: 'We have a carrier there now' }));
+    sent.mockRestore();
+  });
+
   it('our fee: a share of each trip sold, invoiced when the month is over, and said paid by staff', async () => {
     const fees = app.get(CarrierFeeService);
     const running = (await http().get(`${V}/partner/me/fee`).set(partner).expect(200)).body;
-    // A 1,500, B 2,500, E 1,500 — C was called off: five percent of 5,500.
-    expect(running).toMatchObject({ currency: 'UGX', feePct: 5, parcels: 3, counting: 275, invoices: [] });
+    // A 1,500, B 2,500, E 1,500 — C was called off — and two booked in the Send app, 1,500 and 2,500: five percent of 9,500.
+    expect(running).toMatchObject({ currency: 'UGX', feePct: 5, parcels: 5, counting: 475, invoices: [] });
     // No company of ours was named to invoice it: the month waits, and staff read why.
     const next = Date.now() + 40 * DAY;
     fees.issueDue(next);
-    expect(fees.viewFor(carrier, next)).toMatchObject({ invoices: [], waiting: 275, waitsFor: 'no_company' });
-    expect((await http().get(`${V}/entities/${carrier}/carrier-fees`).set(first).expect(200)).body).toMatchObject({ counting: 275, invoices: [] });
+    expect(fees.viewFor(carrier, next)).toMatchObject({ invoices: [], waiting: 475, waitsFor: 'no_company' });
+    expect((await http().get(`${V}/entities/${carrier}/carrier-fees`).set(first).expect(200)).body).toMatchObject({ counting: 475, invoices: [] });
   });
 
   it('taken back by one of staff with why: no new parcel at once, those on their way go on, and the shop is still owed', async () => {
