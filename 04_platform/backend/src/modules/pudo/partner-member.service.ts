@@ -365,11 +365,11 @@ export class PartnerMemberService {
    * A session for one partner, for a person who is in it: the token carries the partner's own DID and its entityId as the
    * tenant, the person's name for the record, and the person — so changing their PIN ends this session too.
    */
-  session(personDid: string, entityId: string): PartnerSession {
+  session(personDid: string, entityId: string, computer?: string): PartnerSession {
     const entity = this.partner(entityId);
     const member = this.joined(entityId, personDid);
     if (!member) throw refused('NOT_FOUND', said('refuse.partnerMember.noSuchPartner'));
-    const token = this.auth.mintActorToken({ role: 'partner', did: entity.did, tenant: entity.entityId, actorName: member.name, personDid, revocationKey: personDid });
+    const token = this.auth.mintActorToken({ role: 'partner', did: entity.did, tenant: entity.entityId, actorName: member.name, personDid, revocationKey: personDid, ...(computer ? { computer } : {}) });
     return { token: token as unknown as PartnerToken, partner: this.meOf(entity, member) };
   }
 

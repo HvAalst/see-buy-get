@@ -9,6 +9,7 @@ import { AllAppsLink, frontDoorLink } from '../../../shared/ui/AllAppsLink';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { EmailStep } from '../../../shared/account/EmailStep';
 import { SignInHelp } from '../../../shared/account/TroubleSheet';
+import { ComputerSignIn } from '../../../shared/account/ComputerSignIn';
 import { NewDeviceSheet } from '../../../shared/account/NewDeviceSheet';
 import { PIN_LENGTH, isNewDevice, pinGuessable } from '../../../shared/account/pin';
 import { PinGuessHint } from '../../../shared/account/PinGuessHint';
@@ -223,6 +224,9 @@ export function SignInScreen({ state, actions, narrow }: { state: BusinessState;
             </p>
           ) : null}
         </form>
+
+        {/* 2026-12-26 — on a computer: the code its owner's phone scans (shared/account/ComputerSignIn.tsx). */}
+        {!phone && (step === 'login' || step === 'phone') ? <ComputerSignIn look="console" config={businessConfig()} app="business" onConnected={actions.computerConnected} /> : null}
 
         {/* 2026-11-02 — what the phone apps pin to the bottom of the screen before signing in (the owner: "that clutter
             would be better off in a sticky footer"), kept here in the card AT A DESK: a desk's card is the whole screen, its

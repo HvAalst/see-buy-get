@@ -14,6 +14,8 @@ import type { Uploaded } from '../../shared/upload';
 import { perKmText } from '../../shared/money';
 import type { IconName } from '../../shared/ui/Icon';
 import type { BadgePhotoNow } from '../../shared/ui/BadgePhotoShown';
+import { saveDeviceKey } from '../../shared/account/pin';
+import type { ComputerSignedIn } from '../../shared/account/computers';
 import { clearManager, createFleetClient, fleetConfig, managerLookup, managerSession, managerChoices, managerSessionByFleet, changeManagerPin, purgeFleetTokens, readManager, saveManager, type FleetClient } from './api';
 import { LIVE_READ_GAP_MS, openLive, throttleReads } from '../../shared/live';
 import { tellScreens } from '../../shared/useLiveTick';
@@ -521,6 +523,18 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       return;
     }
     const m = r.data!;
+    purgeFleetTokens(null);
+    saveManager(m.did, m.companyName);
+    await createFleetClient(m.did).client.seed(m.token);
+    setState((s) => ({ ...INITIAL, phase: 'boot', manager: { did: m.did, company: m.companyName }, toasts: s.toasts }));
+    setManagerDid(m.did);
+  }, []);
+
+  /** 2026-12-26 — connected from the phone (shared/account/ComputerSignIn.tsx): this computer is signed in, and remembered where its owner said it is theirs. */
+  const computerConnected = useCallback(async (c: ComputerSignedIn) => {
+    // What the office's own sign-in answers with (`managerSession`).
+    const m = c.signIn as unknown as NonNullable<Awaited<ReturnType<typeof managerSession>>['data']>;
+    if (c.who) saveDeviceKey(c.who, c.device);
     purgeFleetTokens(null);
     saveManager(m.did, m.companyName);
     await createFleetClient(m.did).client.seed(m.token);
@@ -1677,6 +1691,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       signOut,
       findMyFleets,
       signInToFleet,
+      computerConnected,
       loadFleetCode,
       rotateFleetCode,
       changeMyPin,

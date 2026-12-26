@@ -120,6 +120,8 @@ export const EN_DISPATCHER_A = {
   'dispatch.deviceConfirmed.body': 'A code sent to your number was typed on a phone or browser that had not signed in to your account before. Your PIN now works there too. If it was not you, replace your PIN straight away: “forgot your PIN” on the sign-in screen.',
   'dispatch.deviceConfirmedByEmail.title': 'A new phone or browser can use your password',
   'dispatch.deviceConfirmedByEmail.body': 'A code sent to your email address was typed on a phone or browser that had not signed in to your account before. Your password now works there too. If it was not you, change your password straight away.',
+  'dispatch.computerConnected.title': 'A computer is signed in to your account',
+  'dispatch.computerConnected.body': 'Connected from your phone: {computer}. If it was not you, open Settings, choose “Connect a computer” and disconnect it. Then replace your PIN or password straight away.',
 
   // Money back, a label paid for.
   'dispatch.bookingRefunded.waiting.title': 'Your money for {parcelId} goes back soon',

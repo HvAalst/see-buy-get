@@ -2,6 +2,7 @@ import type { AppWay, CodeWay } from './CodeWays';
 import type { Result, SbgError } from '../../lib/sbg';
 import type { PinDevices, PinDevicesApi } from './devices';
 import { accountPasskeyApi } from './passkey';
+import { computersApi } from './computers';
 import { dropAccountUnlockMark } from './unlock';
 
 /*
@@ -124,5 +125,7 @@ export function shopDevicesApi(post: Post, email: () => string | null, party: De
     passkey: accountPasskeyApi(post, email, key, party),
     // 2026-11-03 — a new phone linked from this one: the code it shows, scanned or typed here (pairing.ts).
     pair: (code) => post<{ linked: true }>('/v1/sbg/account/pair', { code, device: key() }),
+    // 2026-12-26 — a computer connected from this one, by the code it shows (computers.ts).
+    computers: computersApi(post, () => [key()].filter((k): k is string => Boolean(k))),
   };
 }

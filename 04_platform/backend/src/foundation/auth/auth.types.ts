@@ -76,6 +76,11 @@ export interface IssueTokenInput {
    * is not theirs alone — a shop's counter — where whoever can unlock the phone could have been the one.
    */
   openedBy?: 'passkey';
+  /**
+   * 2026-12-26 — THE COMPUTER THIS SIGN-IN LIVES ON, where a phone connected it (modules/pudo/computer-link.service.ts): its id,
+   * carried by every session opened from it, so disconnecting that one computer ends those and nothing else of theirs.
+   */
+  computer?: string;
   /** Revocation counter, copied from the actor's profile at mint; compared on introspect. */
   tokenVersion?: number;
   /**
@@ -122,6 +127,8 @@ export interface IntrospectionResult {
   personDid?: string;
   /** 'passkey' when a fingerprint or face opened it. See IssueTokenInput.openedBy. */
   openedBy?: 'passkey';
+  /** The computer it lives on, where a phone connected it. See IssueTokenInput.computer: pass it on to a session opened from this one. */
+  computer?: string;
   /** The sign-out key the token answers to; for a staff session `operator:<id>`, which says WHICH member of staff. */
   revocationKey?: string;
 }
@@ -146,6 +153,8 @@ export interface TokenClaims {
   personDid?: string;
   /** See IssueTokenInput.openedBy. */
   openedBy?: 'passkey';
+  /** See IssueTokenInput.computer. */
+  computer?: string;
   tokenVersion?: number;
   revocationKey?: string;
   revocationVersion?: number;

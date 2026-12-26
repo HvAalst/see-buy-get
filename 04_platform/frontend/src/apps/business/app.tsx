@@ -16,6 +16,9 @@ import { InstallGuideSheet } from '../../shared/ui/InstallBar';
 import { LinkedChat } from '../../shared/conversation/LinkedChat';
 import { createConversationsApi } from '../../lib/sbg';
 import { useAccount } from '../../shared/account/useAccount';
+import { useIsComputer } from '../../shared/account/ComputerSignIn';
+import { useComputerAsked } from '../../shared/account/useComputerAsked';
+import type { SettingsPage } from '../../shared/launch';
 import { ConsoleMenu } from '../tower/ConsoleMenu';
 import { DepotsScreen } from '../tower/screens/DepotsScreen';
 import { mayAct, navGroupsFor, navSectionOf, sectionsFor, type Section } from './logic';
@@ -100,6 +103,13 @@ export function App() {
   const chats = useMemo(() => (sbg ? createConversationsApi(sbg) : null), [sbg]);
   // The person's own account (PIN, recovery email, phone) — reached through the business session, which carries them.
   const account = useAccount(client?.client.sbg ?? null, state.phase === 'ready');
+  // 2026-12-26 — "Connect a computer": from the menu, or a computer's code scanned with the phone's own camera (`?computer=`).
+  const onComputer = useIsComputer();
+  const [settingsAt, setSettingsAt] = useState<SettingsPage | null>(null);
+  const computer = useComputerAsked(() => {
+    setSettingsAt('computer');
+    setSettings(true);
+  }, state.phase === 'ready' && Boolean(account.account));
   // 2026-11-02 — Back, as an app means it (shared/nav.ts), on a phone as at a desk: every section is top-level — the
   // rail's or the tab bar's — so they swap in place, keep their place on the page, and Back from any of them is home.
   useScreenNav<Section>({ screen: state.section, home: 'home', tabs: SECTIONS, ready: state.phase === 'ready' && Boolean(state.business) && !state.settingUp, go: actions.go, launch: SECTIONS, other: (key) => (key === 'licences' || key === 'authorisations' ? openPanel(key) : key === 'exports' || key === 'imports' ? askTrade(key === 'exports' ? 'export' : 'import') : undefined) });
@@ -218,6 +228,8 @@ export function App() {
             entries={[
               // ONE Settings entry for how this person signs in (the user: these actions live in Settings).
               { key: 'settings', icon: 'settings', label: t('business.menu.settings'), onGo: () => setSettings(true) },
+              // 2026-12-26 — a computer signed in from this phone, as a chat app's linked devices (the owner). Not offered on the computer itself.
+              ...(onComputer ? [] : [{ key: 'computer', icon: 'tv' as const, label: t('computer.row'), onGo: () => { setSettingsAt('computer'); setSettings(true); } }]),
               { key: 'share', icon: 'send', label: t('account.share.title'), onGo: () => setSharing(true) },
               // 2026-11-02 — installing, and letting its notifications through, kept here once the home's bar has gone.
               { key: 'install', icon: 'bell', label: t('install.menu'), onGo: () => setGuide(true) },
@@ -330,7 +342,7 @@ export function App() {
         </>
       )}
 
-      <SettingsSheet open={settings} onClose={() => setSettings(false)} api={account} onSignOut={actions.signOut} />
+      <SettingsSheet open={settings} onClose={() => { setSettings(false); setSettingsAt(null); computer.done(); }} api={account} startAt={settingsAt} computerCode={computer.code} onSignOut={actions.signOut} />
       <AppsSheet open={apps} onClose={() => setApps(false)} carry={() => account.carry(readPhone() ?? undefined)} />
       <ShareSheet open={sharing} onClose={() => setSharing(false)} api={account} app="business" />
       <InstallGuideSheet open={guide} onClose={() => setGuide(false)} app="business" />

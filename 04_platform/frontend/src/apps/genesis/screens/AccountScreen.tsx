@@ -3,6 +3,8 @@ import { HelpLink } from '../../../shared/guide/HelpLink';
 import { AppsSheet } from '../../../shared/ui/AppLauncher';
 import { usePageCamera } from '../../../shared/ui/usePageCamera';
 import { SettingsSheet } from '../../../shared/account/SettingsSheet';
+import { useIsComputer } from '../../../shared/account/ComputerSignIn';
+import type { SettingsPage } from '../../../shared/launch';
 import type { AccountApi } from '../../../shared/account/useAccount';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AuthImage, Button, ErrorNote, Icon, LanguageSwitcher, MediaLibrary, Note, OpensRow, Pill, ReadAloud, Sheet } from '../../../shared/ui';
@@ -23,6 +25,9 @@ export interface AccountScreenProps {
   /** 2026-11-02 — the bell's welcome asked for the guide (`?guide=1`): it opens as this screen does, once. */
   guideAsked?: number;
   onGuideShown?: () => void;
+  /** 2026-12-26 — a computer's code a link brought: Settings opens on "Connect a computer" with it. */
+  computerCode?: string | null;
+  onComputerDone?: () => void;
 }
 
 /**
@@ -31,9 +36,20 @@ export interface AccountScreenProps {
  * role's own app and opens it, so a sender who is also a driver never signs in twice. The PIN, the recovery
  * email and the phone number live in Settings — the same sheet as in every other app; sign-out is the outline action.
  */
-export function AccountScreen({ state, actions, account, guideAsked = 0, onGuideShown }: AccountScreenProps) {
+export function AccountScreen({ state, actions, account, guideAsked = 0, onGuideShown, computerCode, onComputerDone }: AccountScreenProps) {
   const t = useT(); // re-render this screen's translated strings when the language changes
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // 2026-12-26 — "Connect a computer", from its own row or a scanned code.
+  const onComputer = useIsComputer();
+  const [settingsAt, setSettingsAt] = useState<SettingsPage | null>(null);
+  const known = Boolean(account.account);
+  const openComputer = () => {
+    setSettingsAt('computer');
+    setSettingsOpen(true);
+  };
+  useEffect(() => {
+    if (computerCode && known) openComputer();
+  }, [computerCode, known]);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [paymentsOpen, setPaymentsOpen] = useState(false);
@@ -126,6 +142,7 @@ export function AccountScreen({ state, actions, account, guideAsked = 0, onGuide
         <h2 class="sect__title">{t('send.account.thisApp')}</h2>
         <div class="rows">
           <OpensRow icon="settings" title={t('account.settings.title')} sub={t('account.settings.sub')} onOpen={() => setSettingsOpen(true)} />
+          {onComputer ? null : <OpensRow icon="tv" title={t('computer.row')} sub={t('computer.rowSub')} onOpen={openComputer} />}
           {/* The language now chosen, named in itself: found by somebody who cannot read the rest. */}
           <OpensRow icon="globe" title={t('common.language')} sub={LOCALE_ENDONYMS[getLocale()]} onOpen={() => setLanguageOpen(true)} />
           {/* 2026-11-02 — the install guide, kept once the call to install has gone: notifications turned off or held back
@@ -190,10 +207,12 @@ export function AccountScreen({ state, actions, account, guideAsked = 0, onGuide
           Settings is the shared account, exactly as in the other apps. */}
       <SettingsSheet
         open={settingsOpen}
-        onClose={() => { setSettingsOpen(false); void account.reload(); }}
+        onClose={() => { setSettingsOpen(false); setSettingsAt(null); onComputerDone?.(); void account.reload(); }}
         api={account}
+        startAt={settingsAt}
+        computerCode={computerCode}
         onSignOut={() => actions.signOut()}
-        pin={{ change: actions.changePin, busy: state.accountBusy, error: state.accountError }}
+        pin={readPhone() ? { change: actions.changePin, busy: state.accountBusy, error: state.accountError } : undefined}
       />
 
       <Sheet open={profileOpen} onClose={() => setProfileOpen(false)} title={t('send.account.profileTitle')}>

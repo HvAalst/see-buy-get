@@ -773,6 +773,7 @@ export const words: Record<string, string> = {
   "common.scan.kind.pair": "simu mpya",
   "common.scan.kind.note": "kukagua hati ya mzigo",
   "common.scan.kind.screen": "skrini ya ukutani",
+  "common.scan.kind.computer": "msimbo wa kuingia wa kompyuta",
   "common.scan.kind.other": "kitu kingine",
   "common.scan.wrongKind": "Msimbo huo ni wa: {got}. Changanua msimbo wa: {want}.",
   "common.scan.pointAt": "Elekeza kamera kwenye msimbo.",

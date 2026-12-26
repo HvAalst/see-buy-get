@@ -18,6 +18,16 @@ export const TV_MOST_WAITING = 5_000;
 /** Eight of these: nothing that reads as another (no 0/O, 1/I/L). */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
+/** A code nobody is shown now: a television's, or (2026-12-26) a computer's beside a sign-in. */
+export function screenCode(taken: (code: string) => boolean): string {
+  let code = '';
+  do {
+    code = '';
+    for (let i = 0; i < 8; i++) code += CODE_ALPHABET[randomInt(0, CODE_ALPHABET.length)];
+  } while (taken(code));
+  return code;
+}
+
 /** As typed or scanned: any case, with or without a dash or spaces. */
 export const tvCodeOf = (typed: string): string => String(typed ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 export const keyFingerprint = (secret: string): string => createHash('sha256').update(secret).digest('hex');
@@ -42,11 +52,7 @@ export class TvService {
   ask(now: number = Date.now()): TvAskedView {
     this.sweep(now);
     while (this.byCode.size >= TV_MOST_WAITING) this.drop([...this.byCode.values()][0]);
-    let code = '';
-    do {
-      code = '';
-      for (let i = 0; i < 8; i++) code += CODE_ALPHABET[randomInt(0, CODE_ALPHABET.length)];
-    } while (this.byCode.has(code));
+    const code = screenCode((c) => this.byCode.has(c));
     const secret = randomBytes(32).toString('base64url');
     const ask: TvAsk = { code, keyHash: keyFingerprint(secret), until: now + TV_CODE_MS };
     this.byCode.set(code, ask);

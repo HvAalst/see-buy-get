@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'crypto';
 import type { DevicePasskey } from './passkeys';
 import type { CarKeyFound, DeviceCarKey } from './car-keys';
+import type { LinkedComputer } from './computer-link.types';
 
 /**
  * THE DEVICES A PERSON'S PIN WORKS ON (the user, 2026-10-11: "I thought that the pin was unique to the device. so
@@ -43,8 +44,15 @@ export interface KnownDevice {
    * by every path that forgets one. Only the key's hash. See car-keys.ts.
    */
   car?: DeviceCarKey;
+  /**
+   * 2026-12-26 — A COMPUTER, CONNECTED FROM THE PHONE (computer-link.service.ts): its id, what it says it is, and whether it is
+   * remembered. Not remembered: its key was never handed over, and it is forgotten once its one sign-in is over (COMPUTER_ONCE_MS).
+   */
+  computer?: LinkedComputer;
 }
 
+/** A computer connected for one time only is forgotten after this long: its sign-in is over by then (AuthService SHIFT_TTL_SECONDS). */
+export const COMPUTER_ONCE_MS = 12 * 3_600_000;
 /** The least recently used goes when an eleventh is added: a phone, a tablet, the office computer, and room to replace each twice. */
 export const MAX_DEVICES_PER_PERSON = 10;
 /** A device nobody has signed in on for this long is one its owner no longer has, more often than not. */
@@ -57,6 +65,8 @@ export interface DeviceSeen {
   usedAt?: string;
   /** The one that is asking. */
   here: boolean;
+  /** 2026-12-26 — a computer connected from the phone: which, and by what it is disconnected. */
+  computer?: LinkedComputer;
 }
 
 const hashOf = (key: string) => createHash('sha256').update(key).digest('hex');
@@ -76,11 +86,11 @@ export class DeviceBook {
   }
 
   /** A new key for a device of this person's. Returned ONCE; only its hash is kept. */
-  add(personDid: string, now: number = Date.now()): string {
+  add(personDid: string, now: number = Date.now(), computer?: LinkedComputer): string {
     const key = `dvc_${randomBytes(32).toString('hex')}`;
     const mine = this.mine(personDid, now).sort((a, b) => lastUse(a[1]).localeCompare(lastUse(b[1])));
     for (const [hash] of mine.slice(0, Math.max(0, mine.length - (MAX_DEVICES_PER_PERSON - 1)))) this.store.delete(hash);
-    this.store.set(hashOf(key), { personDid, addedAt: new Date(now).toISOString() });
+    this.store.set(hashOf(key), { personDid, addedAt: new Date(now).toISOString(), ...(computer ? { computer } : {}) });
     return key;
   }
 
@@ -98,6 +108,11 @@ export class DeviceBook {
       return false;
     }
     return true;
+  }
+
+  /** 2026-12-26 — the computer this key belongs to, where a phone connected it: a sign-in made there is that computer's, and ends with it. */
+  computerOf(personDid: string | undefined, key: string | undefined, now: number = Date.now()): string | undefined {
+    return this.knows(personDid, key, now) ? this.store.get(hashOf(key as string))?.computer?.id : undefined;
   }
 
   /**
@@ -292,7 +307,17 @@ export class DeviceBook {
     const here = hereKey ? hashOf(hereKey) : undefined;
     return this.mine(personDid, now)
       .sort((a, b) => lastUse(b[1]).localeCompare(lastUse(a[1])))
-      .map(([hash, d]) => ({ addedAt: d.addedAt, ...(d.usedAt ? { usedAt: d.usedAt } : {}), here: hash === here }));
+      .map(([hash, d]) => ({ addedAt: d.addedAt, ...(d.usedAt ? { usedAt: d.usedAt } : {}), here: hash === here, ...(d.computer ? { computer: d.computer } : {}) }));
+  }
+
+  /** One computer of this person's, by its id, is forgotten: the PIN needs a code there again. Whether there was one. */
+  forgetComputer(personDid: string, id: string): boolean {
+    for (const [hash, d] of [...this.store]) {
+      if (d.personDid !== personDid || !id || d.computer?.id !== id) continue;
+      this.store.delete(hash);
+      return true;
+    }
+    return false;
   }
 
   /** One device of this person's is forgotten: its key opens nothing from now on. Whether there was one. */
@@ -331,6 +356,7 @@ export class DeviceBook {
   }
 
   private lapsed(d: KnownDevice, now: number): boolean {
+    if (d.computer && !d.computer.kept) return now - Date.parse(d.addedAt) > COMPUTER_ONCE_MS;
     return now - Date.parse(lastUse(d)) > DEVICE_UNUSED_DAYS * DAY_MS;
   }
 }

@@ -6,7 +6,8 @@ import { businessConfig } from './api';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Agreement, MyAgreement } from '../../shared/documents/documents';
 import type { Result, SbgError } from '../../lib/sbg';
-import { isNewDevice } from '../../shared/account/pin';
+import { isNewDevice, saveDeviceKey } from '../../shared/account/pin';
+import { numberOf, type ComputerSignedIn } from '../../shared/account/computers';
 import { isPinReset } from '../../shared/account/recovery';
 import {
   clearBusinessSession,
@@ -100,6 +101,8 @@ export interface BusinessActions {
   forgetPhone: () => void;
   /** `unlock` (2026-11-02): a ticket a fingerprint or face on this device was just checked for, sent in the PIN's place. */
   submitLogin: (unlock?: string) => Promise<void>;
+  /** 2026-12-26 — connected from the phone (shared/account/ComputerSignIn.tsx): the same person, and the business their phone had open. */
+  computerConnected: (c: ComputerSignedIn) => Promise<void>;
   requestCode: (via?: CodeWay) => Promise<void>;
   /** 2026-11-17 — the number confirmed by Truecaller instead of a code: on to the PIN. */
   truecallerConfirmed: () => void;
@@ -190,9 +193,9 @@ export function useBusinessApp(): { state: BusinessState; actions: BusinessActio
 
   /** A person's token came back: keep it, remember who signed in here, then find their businesses. */
   const signedIn = useCallback(
-    async (auth: PersonAuth) => {
+    async (auth: PersonAuth, phone: string = stateRef.current.phone.trim()) => {
       await person.current.client.seed({ access_token: auth.token.access_token, expires_in: auth.token.expires_in ?? 3600 });
-      rememberPerson(auth.personId, stateRef.current.phone.trim());
+      rememberPerson(auth.personId, phone);
       patch({ pin: '', code: '', devCode: '', emailCode: '', error: null });
       await loadMine();
     },
@@ -238,6 +241,14 @@ export function useBusinessApp(): { state: BusinessState; actions: BusinessActio
       // A device that is new is not a wrong PIN: the PIN stays typed, for when the code has confirmed the device.
       if (r.error || !r.data) return patch({ busy: false, error: r.error, ...(isNewDevice(r.error) ? {} : { pin: '' }) });
       await signedIn(r.data);
+    },
+
+    computerConnected: async (c) => {
+      if (c.who) saveDeviceKey(c.who, c.device);
+      const phone = numberOf(c.who);
+      patch({ busy: true, error: null, phone, phoneKnown: Boolean(phone) });
+      if (c.openAt) rememberLast(c.openAt);
+      await signedIn(c.signIn as unknown as PersonAuth, phone);
     },
 
     requestCode: async (via?: CodeWay) => {

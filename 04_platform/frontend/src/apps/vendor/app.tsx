@@ -8,6 +8,8 @@ import { AccountMenu } from '../../shared/account/AccountMenu';
 import { ChangePasswordSheet } from '../../shared/account/ChangePasswordSheet';
 import { SettingsSheet } from '../../shared/account/SettingsSheet';
 import { useAccount } from '../../shared/account/useAccount';
+import { useComputerAsked } from '../../shared/account/useComputerAsked';
+import type { SettingsPage } from '../../shared/launch';
 import { ArchiveSection } from '../../shared/archive/ArchiveSection';
 import { useArchive, type ArchiveApiState } from '../../shared/archive/useArchive';
 import { useDestination, type DestinationApiState } from '../../shared/archive/useDestination';
@@ -47,6 +49,12 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const noPerson = account.error?.code === 'FORBIDDEN' && !account.account;
+  // 2026-12-26 — a computer's code scanned with the phone's camera: the menu opens it, or here where there is no person and no menu.
+  const [settingsAt, setSettingsAt] = useState<SettingsPage | null>(null);
+  const computer = useComputerAsked(() => {
+    setSettingsAt('computer');
+    setSettingsOpen(true);
+  }, noPerson);
   // A password to change exists only once the store has an account.
   const changePassword = state.vendor?.hasAccount ? () => setPasswordOpen(true) : undefined;
   // A store that ships is a party to a consignment note, and the note — not the order list — is what an
@@ -174,7 +182,7 @@ export function App() {
       <Toasts state={state} actions={actions} />
       {/* What they agreed to, asked again when a version since asks it, or first when somebody else signed them up (2026-10-25). */}
       <AgreementGate sbg={state.phase === 'ready' ? sbg : null} onSignOut={actions.signOut} />
-      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} api={account} onSignOut={actions.signOut} onChangePassword={changePassword} devices={actions.storeDevices} />
+      <SettingsSheet open={settingsOpen} onClose={() => { setSettingsOpen(false); setSettingsAt(null); if (noPerson) computer.done(); }} api={account} startAt={settingsAt} computerCode={noPerson ? computer.code : null} onSignOut={actions.signOut} onChangePassword={changePassword} devices={actions.storeDevices} />
       <ChangePasswordSheet open={passwordOpen} onClose={() => setPasswordOpen(false)} config={vendorConfig()} email={actions.readEmail()} onChanged={actions.adoptToken} />
       {/* 2026-11-02 — its papers abroad and an order's label, as they will print (the owner: "the print function in slide up"). */}
       <PaperSheet state={paper} />

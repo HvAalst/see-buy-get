@@ -12,6 +12,7 @@ import { UnlockFirst, useUnlockFirst } from '../../../shared/account/UnlockFirst
 import { shopDeviceKey } from '../../../shared/account/shopDevice';
 import { agentConfig } from '../api';
 import { PairThisPhone } from '../../../shared/account/PairThisPhone';
+import { ComputerSignIn } from '../../../shared/account/ComputerSignIn';
 
 /** 2026-11-02 — the shop's own fingerprint or face: by its address, with the key this phone holds for it. */
 const SHOP_PHONE = { keyOf: (email: string) => shopDeviceKey(email, 'shop') };
@@ -163,6 +164,9 @@ function EmailAndPassword({ actions, error, busy, onStaff }: { actions: AgentAct
       <div class="linkcol">
         <SignUpLink role="pudo" />
       </div>
+
+      {/* 2026-12-26 — on a computer: the code its owner's phone scans (shared/account/ComputerSignIn.tsx). */}
+      <ComputerSignIn config={agentConfig()} app="agent" onConnected={actions.computerConnected} />
 
       {/* Not the shop's password: the people at its counter sign in as themselves. */}
       <button type="button" class="row" onClick={onStaff}>

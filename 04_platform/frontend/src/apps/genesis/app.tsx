@@ -10,6 +10,7 @@ import { BottomNav, ConnectivityNote, Icon, NotificationBell, TopBar, type NavIt
 import { useT } from '../../shared/i18n';
 import type { SbgClient } from '../../lib/sbg';
 import { useAccount, type AccountApi } from '../../shared/account/useAccount';
+import { useComputerAsked } from '../../shared/account/useComputerAsked';
 import { SendScreen } from './screens/SendScreen';
 import { TrackScreen } from './screens/TrackScreen';
 import { AuthScreen } from './screens/AuthScreen';
@@ -57,6 +58,9 @@ export function App() {
     [],
   );
 
+  // 2026-12-26 — a computer's code, scanned with the phone's own camera (`?computer=`): Account asks who it is, then opens on it.
+  const computer = useComputerAsked(() => actions.go('account'), true);
+
   // 2026-12-22 — the messages waiting, on the Messages tab (the owner: "add the count"); none while signed out.
   const chats = useUnreadChats(state.identity ? actions.chatApi : null);
 
@@ -103,7 +107,7 @@ export function App() {
         {/* 2026-11-16 — right after a sign-in that took a code: the fingerprint, offered once (the plan's D5). */}
         {state.identity ? <PasskeyOffer api={account.passkey} /> : null}
         <NavScreen nav={nav}>
-          <Router state={state} actions={actions} account={account} sbg={sbg} guideAsked={guideAsked} onGuideShown={() => setGuideAsked(0)} onChatRead={chats.again} />
+          <Router state={state} actions={actions} account={account} sbg={sbg} guideAsked={guideAsked} onGuideShown={() => setGuideAsked(0)} computerCode={computer.code} onComputerDone={computer.done} onChatRead={chats.again} />
         </NavScreen>
       </main>
 
@@ -115,7 +119,7 @@ export function App() {
 }
 
 /** The authenticated tabs gate on sign-in; a stored session restores silently (the van, for a moment). */
-function Router({ state, actions, account, sbg, guideAsked = 0, onGuideShown, onChatRead }: { state: SendState; actions: SendActions; account: AccountApi; sbg: SbgClient | null; guideAsked?: number; onGuideShown?: () => void; onChatRead?: () => void }) {
+function Router({ state, actions, account, sbg, guideAsked = 0, onGuideShown, computerCode, onComputerDone, onChatRead }: { state: SendState; actions: SendActions; account: AccountApi; sbg: SbgClient | null; guideAsked?: number; onGuideShown?: () => void; computerCode?: string | null; onComputerDone?: () => void; onChatRead?: () => void }) {
   if (state.screen === 'track') return <TrackScreen state={state} actions={actions} />;
   if (state.screen === 'parcels' || state.screen === 'messages' || state.screen === 'account' || state.screen === 'load') {
     if (state.restoring) return <Boot />;
@@ -123,7 +127,7 @@ function Router({ state, actions, account, sbg, guideAsked = 0, onGuideShown, on
     // 2026-11-13 — posting a load is the signed-in person's own (unusual loads, U5).
     if (state.screen === 'load') return <LoadPostScreen state={state} actions={actions} client={sbg} />;
     if (state.screen === 'messages') return <MessagesScreen actions={actions} onRead={onChatRead} />;
-    return state.screen === 'parcels' ? <MyParcelsScreen state={state} actions={actions} client={sbg} /> : <AccountScreen state={state} actions={actions} account={account} guideAsked={guideAsked} onGuideShown={onGuideShown} />;
+    return state.screen === 'parcels' ? <MyParcelsScreen state={state} actions={actions} client={sbg} /> : <AccountScreen state={state} actions={actions} account={account} guideAsked={guideAsked} onGuideShown={onGuideShown} computerCode={computerCode} onComputerDone={onComputerDone} />;
   }
   return <SendScreen state={state} actions={actions} />;
 }

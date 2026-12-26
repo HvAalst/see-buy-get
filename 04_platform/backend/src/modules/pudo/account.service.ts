@@ -8,6 +8,7 @@ import { randomBytes, randomInt, scryptSync, timingSafeEqual } from 'crypto';
 import { isSandbox } from '../../foundation/runtime/sandbox';
 import { SmsService, notSentSaid } from '../../foundation/sms/sms.service';
 import { DEVICE_UNUSED_DAYS, DeviceBook, type DeviceSeen, type KnownDevice } from './person-devices';
+import type { LinkedComputer } from './computer-link.types';
 import { UNLOCK_TTL_MS, UnlockTickets, deviceHashOf, type DevicePasskey } from './passkeys';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AuthService } from '../../foundation/auth/auth.service';
@@ -385,7 +386,7 @@ export class AccountService implements OnApplicationBootstrap {
     // The password was right, and is not enough on a phone or browser this shop never confirmed: a code goes to its number.
     if (this.isBound(account) && !this.devices.knows(account.accountId, device, now)) throw await this.deviceUnknown(account, now);
     if (device) this.devices.used(account.accountId, device, now);
-    return { accountId: account.accountId, role: account.role, did: account.did, email: account.email, token: this.mint(account) };
+    return { accountId: account.accountId, role: account.role, did: account.did, email: account.email, token: this.mint(account, this.devices.computerOf(account.accountId, device, now)) };
   }
 
   /**
@@ -676,7 +677,7 @@ export class AccountService implements OnApplicationBootstrap {
    * of this account's own phones (`device`), as its sign-in is — a sign-in carried to another phone hands nothing over.
    * `targetDevice`: the key this phone already holds for the other kind, if any, so it is not counted as a new phone.
    */
-  handOver(did: string, role: AccountRole, device: string | undefined, targetDevice?: string, now: number = Date.now()): { code: string; expiresIn: number } {
+  handOver(did: string, role: AccountRole, device: string | undefined, targetDevice?: string, now: number = Date.now(), computer?: string): { code: string; expiresIn: number } {
     const account = this.boundAccountOf(did);
     if (!this.devices.knows(account.accountId, device, now)) throw refused('DEVICE_NOT_KNOWN', said('refuse.account.deviceNotYours', { party: PARTY_SAID[account.role] }));
     const target = account.linkPending ? undefined : this.find(account.email, role);
@@ -685,10 +686,10 @@ export class AccountService implements OnApplicationBootstrap {
     }
     for (const [code, held] of this.handovers) if (held.expires < now) this.handovers.delete(code);
     const code = `ho_${randomBytes(24).toString('base64url')}`;
-    this.handovers.set(code, { key: storeKeyOf(target), ...(targetDevice ? { device: targetDevice } : {}), expires: now + HANDOVER_TTL_MS });
+    this.handovers.set(code, { key: storeKeyOf(target), ...(targetDevice ? { device: targetDevice } : {}), ...(computer ? { computer } : {}), expires: now + HANDOVER_TTL_MS });
     return { code, expiresIn: HANDOVER_TTL_MS / 1000 };
   }
-  private readonly handovers = new Map<string, { key: string; device?: string; expires: number }>();
+  private readonly handovers = new Map<string, { key: string; device?: string; computer?: string; expires: number }>();
 
   /**
    * 2026-11-04 — ANOTHER SIGN-UP, STARTED FROM THIS SIGNED-IN APP ON THIS PHONE (the owner: "I am in the hub, click 'all sbg
@@ -782,7 +783,8 @@ export class AccountService implements OnApplicationBootstrap {
     if (!account || account.linkPending) throw refused('OTP_INVALID', said('refuse.account.handOverRanOut'));
     const device = held?.device && this.devices.knows(account.accountId, held.device, now) ? held.device : this.devices.add(account.accountId, now);
     this.devices.used(account.accountId, device, now);
-    return { accountId: account.accountId, role: account.role, did: account.did, email: account.email, token: this.mint(account), device };
+    // Handed over on a connected computer: that sign-in is the computer's too, and ends with it.
+    return { accountId: account.accountId, role: account.role, did: account.did, email: account.email, token: this.mint(account, held?.computer), device };
   }
 
   /** The phones and browsers this shop works on, and which one is asking. Read by the shop itself. */
@@ -802,7 +804,7 @@ export class AccountService implements OnApplicationBootstrap {
     if (!this.devices.knows(account.accountId, device, now)) throw refused('DEVICE_NOT_KNOWN', said('refuse.account.deviceNotYours', { party: PARTY_SAID[account.role] }));
     const forgotten = this.devices.forgetAll(account.accountId, device);
     this.auth.revokeAll(account.did);
-    return { accountId: account.accountId, role: account.role, did: account.did, email: account.email, token: this.mint(account), forgotten, kept: true };
+    return { accountId: account.accountId, role: account.role, did: account.did, email: account.email, token: this.mint(account, this.devices.computerOf(account.accountId, device, now)), forgotten, kept: true };
   }
 
   /** This phone or browser forgotten: signing in on it asks for a code again. */
@@ -842,13 +844,14 @@ export class AccountService implements OnApplicationBootstrap {
    * since S20 precisely so this join can be made — without it their app would have an account menu that
    * answered 403 to everything.
    */
-  private mint(account: Account): AccessToken {
+  private mint(account: Account, computer?: string): AccessToken {
     const person = account.phoneHash ? this.persons.findByHash(account.phoneHash) : undefined;
     return this.auth.mintActorToken({
       role: actorRoleForAccount(account.role),
       did: account.did,
       tenant: account.tenant,
       ...(person ? { personDid: person.personDid } : {}),
+      ...(computer ? { computer } : {}),
     });
   }
 
@@ -999,7 +1002,7 @@ export class AccountService implements OnApplicationBootstrap {
     // Round 40 — the password was right, and is not enough on a phone or browser this store never confirmed.
     if (!this.devices.knows(account.accountId, device, now)) throw await this.deviceUnknown(account, now);
     if (device) this.devices.used(account.accountId, device, now);
-    return { accountId: account.accountId, role: account.role, did: account.did, email: account.email, token: this.mint(account) };
+    return { accountId: account.accountId, role: account.role, did: account.did, email: account.email, token: this.mint(account, this.devices.computerOf(account.accountId, device, now)) };
   }
 
   /**
@@ -1064,7 +1067,7 @@ export class AccountService implements OnApplicationBootstrap {
     this.auth.revokeAll(account.did);
     this.dropPasskeys(account);
     this.tellPasswordChanged(account);
-    return { accountId: account.accountId, role: account.role, did: account.did, email: account.email, token: this.mint(account) };
+    return { accountId: account.accountId, role: account.role, did: account.did, email: account.email, token: this.mint(account, this.devices.computerOf(account.accountId, device)) };
   }
 
   reset(token: string, password: string): { ok: boolean } {
@@ -1141,6 +1144,35 @@ export class AccountService implements OnApplicationBootstrap {
    */
   confirmPassword(did: string, password: string): void {
     if (!this.passwordOpens(did, password)) throw refused('PASSWORD_WRONG', said('refuse.account.passwordWrong'));
+  }
+
+  /* ------------------------------------------- 2026-12-26: a computer connected from one of its phones -- */
+
+  /** Is this the key of one of the account's own phones or browsers? */
+  knowsPhone(did: string, device: string | undefined, now: number = Date.now()): boolean {
+    return this.devices.knows(this.boundAccountOf(did).accountId, device, now);
+  }
+
+  /**
+   * The password again — or the ticket a fingerprint or face on this phone was just checked for, in its place — from the account
+   * already signed in. The sign-in's own count and lock; a wrong one is a 403, never the 401 an app reads as "your sign-in ended".
+   */
+  confirmHolder(did: string, proof: { password?: string; unlock?: string; device?: string }): void {
+    if (!proof.unlock) return this.confirmPassword(did, proof.password ?? '');
+    const account = this.boundAccountOf(did);
+    this.passwordRight(account.email, undefined, { unlock: proof.unlock, device: proof.device, role: account.role });
+  }
+
+  /** The computer signed in as the account, and one of the places its sign-in works from now (computer-link.service.ts). */
+  signInComputer(did: string, computer: LinkedComputer, now: number = Date.now()): AccountSignIn & { device: string } {
+    const account = this.boundAccountOf(did);
+    const device = this.devices.add(account.accountId, now, computer);
+    return { accountId: account.accountId, role: account.role, did: account.did, email: account.email, token: this.mint(account, computer.id), device };
+  }
+
+  /** One of its computers, disconnected: forgotten here; its sessions are ended by the caller. */
+  forgetComputer(did: string, id: string): boolean {
+    return this.devices.forgetComputer(this.boundAccountOf(did).accountId, id);
   }
 
   /** Turn it on, on one of the account's own phones. The caller checked the password and the phone's answer. */

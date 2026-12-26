@@ -19,6 +19,8 @@ import { isInvitingApp, onInviteAsked, type InviteWho } from './invites';
 import { AppsSheet } from '../ui/AppLauncher';
 import type { GuideApp } from '../guide/articles';
 import { SettingsSheet, hasSettings } from './SettingsSheet';
+import { useIsComputer } from './ComputerSignIn';
+import { useComputerAsked } from './useComputerAsked';
 import type { ShiftsDownloadApi } from './ShiftsDownload';
 import { mollieBackOf, withoutMollieBack, type MollieBack } from './mollie';
 import type { PinDevicesApi } from './devices';
@@ -117,6 +119,15 @@ export function AccountMenu({ api, app, onSignOut, onOpenHandle, onInvite, onCha
   // app's board on a load paid upfront — Settings opens on that page, on one tap.
   const [startAt, setStartAt] = useState<SettingsPage | null>(null);
   useEffect(() => onLaunch('settings', (page) => { setStartAt(page); setSheet('settings'); }), []);
+  // 2026-12-26 — A COMPUTER'S CODE, scanned with the phone's own camera: Settings opens on "Connect a computer" with it.
+  const connects = app !== 'driver';
+  const onComputer = useIsComputer();
+  const openComputer = () => {
+    setOpen(false);
+    setStartAt('computer');
+    setSheet('settings');
+  };
+  const computer = useComputerAsked(openComputer, connects && Boolean(api.account));
   // 2026-11-19 — BACK FROM MOLLIE'S SIGN-IN (the payments plan, part 2): Settings opens on Mollie once, saying how it ended,
   // and the address loses those words, so a reload does not say it again.
   const [mollieBack, setMollieBack] = useState<MollieBack | null>(() => (typeof location === 'undefined' ? null : mollieBackOf(location.search)));
@@ -212,6 +223,8 @@ export function AccountMenu({ api, app, onSignOut, onOpenHandle, onInvite, onCha
           {hasSettings(api, onChangePassword, devices) ? (
             <MenuRow icon="settings" label={t('account.settings.title')} sub={t(onChangePassword ? 'account.settings.subPassword' : 'account.settings.sub')} onClick={() => { setOpen(false); setSheet('settings'); }} />
           ) : null}
+          {/* 2026-12-26 — a computer signed in from here, as a chat app's linked devices (the owner). Not offered on the computer itself. */}
+          {connects && !onComputer && hasSettings(api, onChangePassword, devices) ? <MenuRow icon="tv" label={t('computer.row')} sub={t('computer.rowSub')} onClick={openComputer} /> : null}
           {/*
             * THEIR PUBLIC PAGE — and only for somebody who HAS one.
             *
@@ -264,7 +277,7 @@ export function AccountMenu({ api, app, onSignOut, onOpenHandle, onInvite, onCha
       {installs ? <InstallGuideSheet open={sheet === 'install'} onClose={() => setSheet(null)} app={installs} /> : null}
       <AddressSheet open={sheet === 'address'} onClose={() => setSheet(null)} api={api} />
       {/* 2026-11-02 — messages in the car are the Driver app's alone (shown there only inside the Play app). */}
-      <SettingsSheet open={sheet === 'settings'} onClose={() => { setSheet(null); setMollieBack(null); setStartAt(null); }} api={api} onSignOut={onSignOut} onChangePassword={onChangePassword} devices={devices} car={app === 'driver' ? api.car : undefined} emailPassword={app === 'fleet'} mollieBack={mollieBack} startAt={startAt} shifts={app === 'driver' ? shifts : undefined} />
+      <SettingsSheet open={sheet === 'settings'} onClose={() => { setSheet(null); setMollieBack(null); setStartAt(null); computer.done(); }} api={api} computers={connects} computerCode={computer.code} onSignOut={onSignOut} onChangePassword={onChangePassword} devices={devices} car={app === 'driver' ? api.car : undefined} emailPassword={app === 'fleet'} mollieBack={mollieBack} startAt={startAt} shifts={app === 'driver' ? shifts : undefined} />
     </div>
   );
 }

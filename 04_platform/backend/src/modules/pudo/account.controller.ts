@@ -175,7 +175,7 @@ export class AccountController {
   @SignedIn()
   @Post('pin/change')
   changePin(@Body() dto: AccountPinDto, @Actor() actor: IntrospectionResult) {
-    const { person } = this.persons.changePinForPerson(actingPerson(actor), dto.currentPin, dto.newPin);
+    const { person } = this.persons.changePinForPerson(actingPerson(actor), dto.currentPin, dto.newPin, actor.computer);
     return { changed: true, pinChangedAt: person.pinChangedAt, signedOutEverywhere: true };
   }
 
@@ -235,7 +235,7 @@ export class AccountController {
   @Roles('agent', 'mdp', 'genesis')
   @Post('my-apps/hand-over')
   handOver(@Body() dto: HandOverDto, @Actor() actor: IntrospectionResult) {
-    return this.accounts.handOver(shopOf(actor), dto.role, dto.device, dto.targetDevice);
+    return this.accounts.handOver(shopOf(actor), dto.role, dto.device, dto.targetDevice, undefined, actor.computer);
   }
 
   /**

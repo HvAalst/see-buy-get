@@ -54553,6 +54553,175 @@
         ]
       }
     },
+    "/v1/sbg/computers/ask": {
+      "post": {
+        "operationId": "ComputerLink.ask",
+        "parameters": [
+          {
+            "name": "user-agent",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComputerAskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComputerAskedView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A code to show beside an app's sign-in for five minutes, and the computer's own secret. Counted per address, of a whole office.",
+        "tags": [
+          "ComputerLink"
+        ]
+      }
+    },
+    "/v1/sbg/computers/collect": {
+      "post": {
+        "operationId": "ComputerLink.collect",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComputerCollectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComputerCollectedView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Has somebody said yes? Asked every few seconds while the code shows — by a whole office behind one address; the sign-in is given once.",
+        "tags": [
+          "ComputerLink"
+        ]
+      }
+    },
+    "/v1/sbg/computers/look": {
+      "post": {
+        "operationId": "ComputerLink.look",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComputerLookDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComputerLookView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "On the phone: what computer shows this code. A POST although it only reads: the phone's keys travel in the body, never in an address.",
+        "tags": [
+          "ComputerLink"
+        ]
+      }
+    },
+    "/v1/sbg/computers/connect": {
+      "post": {
+        "operationId": "ComputerLink.connect",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComputerConnectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComputerConnectView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "On the phone: yes, with the PIN or the password again.",
+        "tags": [
+          "ComputerLink"
+        ]
+      }
+    },
+    "/v1/sbg/computers/disconnect": {
+      "post": {
+        "operationId": "ComputerLink.disconnect",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComputerDisconnectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComputerDisconnectView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One computer disconnected. Nothing asked: it takes something away and gives nothing.",
+        "tags": [
+          "ComputerLink"
+        ]
+      }
+    },
     "/v1/sbg/business/me/screens": {
       "get": {
         "operationId": "BusinessScreen.list",
@@ -126305,6 +126474,240 @@
           "now",
           "doingMore",
           "sound"
+        ]
+      },
+      "ComputerAskDto": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "enum": [
+              "business",
+              "fleet",
+              "genesis",
+              "partner",
+              "agent",
+              "mdp",
+              "vendor"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "app"
+        ]
+      },
+      "ComputerAskedView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Eight letters and digits, shown as a square code and in two fours."
+          },
+          "secret": {
+            "type": "string",
+            "description": "The computer's own, never shown."
+          },
+          "seconds": {
+            "type": "number",
+            "description": "How long the code works, in seconds from now."
+          }
+        },
+        "required": [
+          "code",
+          "secret",
+          "seconds"
+        ]
+      },
+      "ComputerCollectDto": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "secret"
+        ]
+      },
+      "ComputerCollectedView": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "waiting",
+              "connected",
+              "gone"
+            ],
+            "type": "string"
+          },
+          "signIn": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Connected: what the app's own sign-in door answers with, so the app opens as it always does."
+          },
+          "device": {
+            "type": "string",
+            "description": "Connected as the person's own computer: the key the PIN or the password is asked with there from now on."
+          },
+          "who": {
+            "type": "string",
+            "description": "…and what it is kept under: the end of the phone number or the email address, as the phone keeps its own."
+          },
+          "openAt": {
+            "type": "string",
+            "description": "The business or the partner the phone had open: the computer opens the same one."
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "ComputerLookDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 20
+          },
+          "devices": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "ComputerLookView": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "enum": [
+              "business",
+              "fleet",
+              "genesis",
+              "partner",
+              "agent",
+              "mdp",
+              "vendor"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Its browser and its system (\"Chrome, Windows\"), as the browser says them; empty where it does not."
+          },
+          "fits": {
+            "type": "boolean",
+            "description": "Whether this sign-in can connect it. False: it shows another app, which has to be open on the phone."
+          },
+          "which": {
+            "type": "number",
+            "description": "Which of the keys sent is this person's or account's own; -1: none, and nothing can be connected from this phone."
+          }
+        },
+        "required": [
+          "app",
+          "name",
+          "fits",
+          "which"
+        ]
+      },
+      "ComputerConnectDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 20
+          },
+          "devices": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          "secret": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "unlock": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "keep": {
+            "type": "boolean",
+            "description": "\"This is my own computer\": it is remembered, and the PIN or the password works on it from now on."
+          },
+          "who": {
+            "type": "string",
+            "description": "What the phone keeps its own key under, for the computer to keep its key the same way.",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "ComputerConnectView": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "enum": [
+              "business",
+              "fleet",
+              "genesis",
+              "partner",
+              "agent",
+              "mdp",
+              "vendor"
+            ],
+            "type": "string"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "app",
+          "connected",
+          "name"
+        ]
+      },
+      "ComputerDisconnectDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "ComputerDisconnectView": {
+        "type": "object",
+        "properties": {
+          "disconnected": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "disconnected"
         ]
       },
       "BusinessScreenView": {

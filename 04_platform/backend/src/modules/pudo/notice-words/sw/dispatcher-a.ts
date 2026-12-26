@@ -111,6 +111,8 @@ export const SW_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.deviceConfirmed.body': 'Msimbo uliotumwa kwenye nambari yako uliandikwa kwenye simu au kivinjari ambacho hakikuwahi kuingia kwenye akaunti yako. PIN yako sasa inafanya kazi huko pia. Kama si wewe, badilisha PIN yako mara moja: “nimesahau PIN” kwenye skrini ya kuingia.',
   'dispatch.deviceConfirmedByEmail.title': 'Simu au kivinjari kipya kinaweza kutumia nenosiri lako',
   'dispatch.deviceConfirmedByEmail.body': 'Msimbo uliotumwa kwa barua pepe yako uliandikwa kwenye simu au kivinjari ambacho hakikuwahi kuingia kwenye akaunti yako. Nenosiri lako sasa linafanya kazi huko pia. Kama si wewe, badilisha nenosiri lako mara moja.',
+  'dispatch.computerConnected.title': 'Kompyuta imeingia kwenye akaunti yako',
+  'dispatch.computerConnected.body': 'Imeunganishwa kutoka simu yako: {computer}. Kama si wewe, fungua Mipangilio, chagua “Unganisha kompyuta” na uiondoe. Kisha badilisha PIN au nenosiri lako mara moja.',
 
   'dispatch.bookingRefunded.waiting.title': 'Pesa zako za {parcelId} zitarudi hivi karibuni',
   'dispatch.bookingRefunded.waiting.body': '{amount} zitarudi kwenye akaunti iliyolipa mara tu huduma ya malipo itakapojibu. Hakuna unachohitaji kufanya.',

@@ -111,6 +111,8 @@ export const NL_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.deviceConfirmed.body': 'Een code die naar je nummer is gestuurd, is ingetypt op een telefoon of browser die nog niet eerder was ingelogd op je account. Je pincode werkt nu ook daar. Als jij het niet was, vervang je pincode meteen: “pincode vergeten” op het inlogscherm.',
   'dispatch.deviceConfirmedByEmail.title': 'Een nieuwe telefoon of browser kan je wachtwoord gebruiken',
   'dispatch.deviceConfirmedByEmail.body': 'Een code die naar je e-mailadres is gestuurd, is ingetypt op een telefoon of browser die nog niet eerder was ingelogd op je account. Je wachtwoord werkt nu ook daar. Als jij het niet was, wijzig je wachtwoord dan meteen.',
+  'dispatch.computerConnected.title': 'Er is een computer ingelogd op je account',
+  'dispatch.computerConnected.body': 'Gekoppeld vanaf je telefoon: {computer}. Was jij het niet, open dan Instellingen, kies “Een computer koppelen” en ontkoppel hem. Vervang daarna meteen je pincode of wachtwoord.',
 
   'dispatch.bookingRefunded.waiting.title': 'Je geld voor {parcelId} gaat binnenkort terug',
   'dispatch.bookingRefunded.waiting.body': '{amount} gaat terug naar de rekening waarmee is betaald zodra de betaaldienst antwoordt. Je hoeft niets te doen.',

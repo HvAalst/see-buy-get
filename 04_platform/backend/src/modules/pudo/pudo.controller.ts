@@ -8301,7 +8301,10 @@ export class SbgController {
     // then signed by the person, not by the company every manager of it shares.
     const view = this.persons.view(person);
     const name = (view as { displayName?: string }).displayName?.trim();
-    const token = this.auth.mintActorToken({ role: 'fleet_manager', did: m.did, tenant: m.did, revocationKey: person.personDid, personDid: person.personDid, ...(name ? { actorName: name } : {}) });
+    // 2026-12-26 — on a computer connected from the phone, the session is that computer's: disconnected, it ends.
+    const computer = this.persons.computerHere(person.personDid, dto.device);
+    const on = computer ? { computer } : {};
+    const token = this.auth.mintActorToken({ role: 'fleet_manager', did: m.did, tenant: m.did, revocationKey: person.personDid, personDid: person.personDid, ...(name ? { actorName: name } : {}), ...on });
     // 2026-12-09 — the first time only: from now a code staff replace is read in the app, not handed out (gap 1).
     this.managers.noteOfficeSignedIn(m.did);
     // Always the fleet's own office signing in: its record without the names of the staff who checked it (fleet-shown.ts).
@@ -9010,7 +9013,8 @@ export class SbgController {
     if (!held.length) throw refused('ROLE_NOT_HELD', said('refuse.controller.thisPhoneIsNotRegisteredTo'));
     const { link, driver } = held[held.length - 1]; // the most recent registration, when a phone drove for several
     this.auth.revokeAll(driver.did); // one phone at a time: every earlier session of this driver ends here
-    const token = this.auth.mintActorToken({ role: 'driver', did: driver.did, tenant: link.tenant, revocationKey: person.personDid, personDid: person.personDid });
+    const computer = this.persons.computerHere(person.personDid, dto.device);
+    const token = this.auth.mintActorToken({ role: 'driver', did: driver.did, tenant: link.tenant, revocationKey: person.personDid, personDid: person.personDid, ...(computer ? { computer } : {}) });
     return { did: driver.did, displayName: driver.displayName, status: driver.status, person: this.persons.view(person), token };
   }
 
@@ -9037,7 +9041,7 @@ export class SbgController {
     const { driver, companyName } = this.offersOf().accept(offerId, did);
     // Every session this driver held has just ended — each carried the old fleet. The phone that said yes is handed
     // a new one, as the new fleet's driver, on the same person.
-    const token = this.auth.mintActorToken({ role: 'driver', did, tenant: driver.managerDid, ...(actor.personDid ? { revocationKey: actor.personDid, personDid: actor.personDid } : {}) });
+    const token = this.auth.mintActorToken({ role: 'driver', did, tenant: driver.managerDid, ...(actor.personDid ? { revocationKey: actor.personDid, personDid: actor.personDid } : {}), ...(actor.computer ? { computer: actor.computer } : {}) });
     return { did, companyName, token };
   }
 
@@ -9052,7 +9056,7 @@ export class SbgController {
     const { companyName, runs } = this.mover().leave(did);
     // Every session this driver held has just ended — each carried the fleet. The phone that asked is handed a new
     // one that names no fleet, on the same person, so they are not thrown out of the app by their own decision.
-    const token = this.auth.mintActorToken({ role: 'driver', did, ...(actor.personDid ? { revocationKey: actor.personDid, personDid: actor.personDid } : {}) });
+    const token = this.auth.mintActorToken({ role: 'driver', did, ...(actor.personDid ? { revocationKey: actor.personDid, personDid: actor.personDid } : {}), ...(actor.computer ? { computer: actor.computer } : {}) });
     return { did, companyName, runs, token };
   }
 

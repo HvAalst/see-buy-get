@@ -447,11 +447,11 @@ export class BusinessService {
    * The token carries the BUSINESS's DID (it acts as the business, like a company's administrator does), its entityId
    * as the tenant, the member's name for the audit trail, and the person — so changing their PIN ends this session too.
    */
-  session(personDid: string, entityId: string) {
+  session(personDid: string, entityId: string, computer?: string) {
     const entity = this.business(entityId);
     const member = this.joined(entityId, personDid);
     if (!member) throw refused('NOT_FOUND', said('refuse.business.noSuchBusiness'));
-    const token = this.auth.mintActorToken({ role: 'business', did: entity.did, tenant: entity.entityId, actorName: member.name, personDid, revocationKey: personDid });
+    const token = this.auth.mintActorToken({ role: 'business', did: entity.did, tenant: entity.entityId, actorName: member.name, personDid, revocationKey: personDid, ...(computer ? { computer } : {}) });
     return { token, business: this.view(entityId, personDid) };
   }
 

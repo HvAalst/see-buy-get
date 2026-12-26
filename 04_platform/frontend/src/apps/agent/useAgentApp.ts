@@ -56,6 +56,7 @@ import { deviceAskOf, saveShopDeviceKey, shopDeviceKey, shopDevicesApi, type Dev
 import { myAppsApi, readHandOver, takeHandOverFromAddress } from '../../shared/account/myApps';
 import type { LoginView } from '../../lib/sbg/appclient';
 import type { Paired } from '../../shared/account/pairing';
+import type { ComputerSignedIn } from '../../shared/account/computers';
 import type {
   AgentLedgerRow,
   AgentParcelRow,
@@ -841,6 +842,16 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       setDid(login.did);
     },
     [],
+  );
+
+  /** 2026-12-26 — connected from the phone (shared/account/ComputerSignIn.tsx): this computer is signed in, and remembered where its owner said it is theirs. */
+  const computerConnected = useCallback(
+    async (c: ComputerSignedIn) => {
+      const login = c.signIn as unknown as LoginView;
+      saveShopDeviceKey(login.email, c.device, 'shop');
+      await enter(login, login.email);
+    },
+    [enter],
   );
 
   /** 2026-11-03 — opened from "Your SeeBuyGet apps" in another app on this phone: its one-time hand-over signs the shop in. */
@@ -3405,6 +3416,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       signIn,
       confirmDevice,
       devicePaired,
+      computerConnected,
       cancelDeviceAsk,
       enterAsStaff,
       shopDevices,

@@ -1,6 +1,7 @@
 import { practiceRun, registerInside, tellOutside } from './learn/practice-boot';
 import { LAUNCH_BESIDE, LAUNCH_NAMES } from './launchNames';
 import { tvCodeOf } from './tv/tvCode';
+import { computerCodeOf } from './account/computerCode';
 
 /**
  * 2026-11-02 — HOW THE APP WAS OPENED (the owner: "make it as native as today can be"; "it should show up in the share
@@ -121,6 +122,11 @@ export interface LaunchIntent {
    * app shows the code beside the screen's own, asks its name, and connects on a tap.
    */
   screen?: string;
+  /**
+   * 2026-12-26 — THE CODE A COMPUTER SHOWS beside an app's sign-in (`?computer=K7M2P9QX`): its square code scanned with the phone's own
+   * camera opens that app, and Settings on "Connect a computer" with the code filled in (shared/account/useComputerAsked.ts).
+   */
+  computer?: string;
 }
 
 /** A lesson a link names, and whether its practice round was just done. */
@@ -131,7 +137,8 @@ export interface LessonAsked {
 
 /** 2026-11-26 — the pages of Settings a link may open. Anything else is no page: Settings is not opened. */
 // 2026-12-07 — and `id`: the ID case of an account held for its ID (a driver's home screen opens it in one tap).
-export const SETTINGS_PAGES = ['payout', 'mollie', 'id'] as const;
+// 2026-12-26 — and `computer`: a computer connected from this phone.
+export const SETTINGS_PAGES = ['payout', 'mollie', 'id', 'computer'] as const;
 export type SettingsPage = (typeof SETTINGS_PAGES)[number];
 
 /** The part of a load a notice is about, where plain (backend notification.types.ts, loadLink). None: where the answer waits. */
@@ -220,7 +227,8 @@ export function intentOf(href: string): LaunchIntent | null {
   const invoices = id('invoices');
   const rate = /^[A-Za-z]{3}$/.test(p.get('rate')?.trim() ?? '') ? p.get('rate')!.trim().toUpperCase() : undefined;
   const screen = tvCodeOf(p.get('screen')) ?? undefined;
-  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson && !box && !record && !takeouts && !invoices && !rate && !screen) return null;
+  const computer = computerCodeOf(p.get('computer')) ?? undefined;
+  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson && !box && !record && !takeouts && !invoices && !rate && !screen && !computer) return null;
   return {
     ...(go ? { go } : {}),
     ...(shared ? { share: shared } : {}),
@@ -246,6 +254,7 @@ export function intentOf(href: string): LaunchIntent | null {
     ...(invoices ? { invoices } : {}),
     ...(rate ? { rate } : {}),
     ...(screen ? { screen } : {}),
+    ...(computer ? { computer } : {}),
   };
 }
 
@@ -286,6 +295,7 @@ export interface LaunchKinds {
   invoices: string;
   rate: string;
   screen: string;
+  computer: string;
 }
 type Kind = keyof LaunchKinds;
 type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
@@ -294,8 +304,8 @@ type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
  * Each kind waits for its own listener (the share helper's catch, 2026-11-02): a share made to a closed app arrives
  * before anybody listens, and must reach the share sheet when it mounts — not whichever listener came first.
  */
-const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set(), box: new Set(), record: new Set(), takeouts: new Set(), invoices: new Set(), rate: new Set(), screen: new Set() };
-const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [], box: [], record: [], takeouts: [], invoices: [], rate: [], screen: [] };
+const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set(), box: new Set(), record: new Set(), takeouts: new Set(), invoices: new Set(), rate: new Set(), screen: new Set(), computer: new Set() };
+const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [], box: [], record: [], takeouts: [], invoices: [], rate: [], screen: [], computer: [] };
 let started = false;
 
 function deliverKind<K extends Kind>(kind: K, value: LaunchKinds[K] | undefined): void {
@@ -332,6 +342,7 @@ function deliver(intent: LaunchIntent | null): void {
   deliverKind('invoices', intent.invoices);
   deliverKind('rate', intent.rate);
   deliverKind('screen', intent.screen);
+  deliverKind('computer', intent.computer);
 }
 
 /** Read the address the app was opened at, and the launch queue, once per page. */

@@ -19,6 +19,7 @@ import { BusinessDoorController } from './business-door.controller';
 import { CallOffController } from './call-off.controller';
 import { HubCarrierController } from './hub-carrier.controller';
 import { VehicleCareController } from './vehicle-care.controller';
+import { ComputerLinkController } from './computer-link.controller';
 import { TvController } from './tv.controller';
 import { WallScreenController } from './wall-screen.controller';
 
@@ -174,6 +175,9 @@ describe('every door anybody can knock on', () => {
     ['sbg/tv/board', 1800, TvController, 'sbg/tv/'],
     // a shop's board is read every few seconds: the place of the parcel in the counter's hands is on it
     ['sbg/tv/shop-board', 3600, TvController, 'sbg/tv/'],
+    // 2026-12-26 — a computer beside a sign-in: a code every five minutes at most, asked after every few seconds; a whole office behind one address
+    ['sbg/computers/ask', 120, ComputerLinkController, 'sbg/computers/'],
+    ['sbg/computers/collect', 3600, ComputerLinkController, 'sbg/computers/'],
   ] as const)('%s, a screen with no sign-in, counts one caller’s tries: %i in a quarter of an hour', (path, limit, controller, base) => {
     const d = doorsOf(controller, base).find((x) => x.path === path);
     expect(d).toMatchObject({ open: true, limit: { limit, windowSec: QUARTER_HOUR }, guarded: true });

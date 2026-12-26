@@ -773,6 +773,7 @@ export const words: Record<string, string> = {
   "common.scan.kind.pair": "nouveau téléphone",
   "common.scan.kind.note": "vérification d’une lettre de voiture",
   "common.scan.kind.screen": "écran au mur",
+  "common.scan.kind.computer": "code de connexion d’un ordinateur",
   "common.scan.kind.other": "autre chose",
   "common.scan.wrongKind": "Ce code est pour : {got}. Scannez le code pour : {want}.",
   "common.scan.pointAt": "Dirigez l’appareil photo vers le code.",

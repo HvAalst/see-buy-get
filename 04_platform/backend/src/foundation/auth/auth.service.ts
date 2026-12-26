@@ -21,6 +21,8 @@ export const DEFAULT_TTL_SECONDS = 900; // 15 min
 export const MAX_TTL_SECONDS = 12 * 60 * 60; // 12h
 /** Ceiling for the *public* grant, where the TTL is attacker-controlled. */
 export const PUBLIC_MAX_TTL_SECONDS = 900; // 15 min
+/** What a connected computer's sessions are ended by: one key per computer (modules/pudo/computer-link.service.ts). */
+const COMPUTER_KEY_PREFIX = 'computer:';
 /** Actor sessions are shift-length: long enough to survive a working day on a flaky network. */
 export const SHIFT_TTL_SECONDS = 10 * 60 * 60; // 10h
 
@@ -120,6 +122,7 @@ export class AuthService {
       tier: input.tier,
       personDid: input.personDid,
       ...(input.openedBy ? { openedBy: input.openedBy } : {}),
+      ...(input.computer ? { computer: input.computer } : {}),
       tokenVersion: input.tokenVersion,
       revocationKey: input.revocationKey,
       revocationVersion: input.revocationVersion,
@@ -193,7 +196,7 @@ export class AuthService {
    * replacement for the ?agent=<did> URL-param "session" — the token now carries who you are and
    * what you may do, verifiably. The DID must already be registered (issueToken enforces it).
    */
-  mintActorToken(input: { role: ActorRole; did: string; tenant?: string; tier?: Tier; actorName?: string; revocationKey?: string; personDid?: string; openedBy?: 'passkey' }): AccessToken {
+  mintActorToken(input: { role: ActorRole; did: string; tenant?: string; tier?: Tier; actorName?: string; revocationKey?: string; personDid?: string; openedBy?: 'passkey'; computer?: string }): AccessToken {
     const profile = this.profiles.get(input.did);
     // A PERSON SIGNED IN — at a PIN, a code, a password, or switching to one of their roles. Every one of those doors
     // ends here, so this is where it is noted once rather than at fifteen doors (it starts the 48 months after which
@@ -218,6 +221,7 @@ export class AuthService {
       tier: input.tier ?? profile?.tier,
       personDid: input.personDid,
       ...(input.openedBy ? { openedBy: input.openedBy } : {}),
+      ...(input.computer ? { computer: input.computer } : {}),
       tokenVersion: this.versionOf(input.did),
       ...(input.revocationKey ? { revocationKey: input.revocationKey, revocationVersion: this.revocations.get(input.revocationKey) ?? 0 } : {}),
       ttlSeconds: SHIFT_TTL_SECONDS,
@@ -236,6 +240,11 @@ export class AuthService {
    */
   revokeAll(key: string): void {
     this.revocations.set(key, (this.revocations.get(key) ?? 0) + 1);
+  }
+
+  /** 2026-12-26 — end every session on one connected computer, and none anywhere else. Its id is never used again. */
+  endComputer(computerId: string): void {
+    this.revokeAll(`${COMPUTER_KEY_PREFIX}${computerId}`);
   }
 
   /** A DID's sign-out counter: its profile's (shops, fleets, stores…) plus the one kept here (anything at all). */
@@ -259,6 +268,8 @@ export class AuthService {
     if (claims.revocationKey && (this.revocations.get(claims.revocationKey) ?? 0) > (claims.revocationVersion ?? 0)) {
       return { active: false, reason: 'revoked' };
     }
+    // …or the computer it lives on was disconnected (an id is one connection's: once ended, always ended).
+    if (claims.computer && (this.revocations.get(`${COMPUTER_KEY_PREFIX}${claims.computer}`) ?? 0) > 0) return { active: false, reason: 'revoked' };
     // WHITELIST PROJECTION — every actor field must be copied here or the guard never sees it.
     return {
       active: true,
@@ -276,6 +287,8 @@ export class AuthService {
       personDid: claims.personDid,
       // 2026-11-02 — opened by a fingerprint or face (IssueTokenInput.openedBy): a counter's staff door refuses it.
       ...(claims.openedBy ? { openedBy: claims.openedBy } : {}),
+      // 2026-12-26 — the connected computer it lives on: handed on to every session opened from this one.
+      ...(claims.computer ? { computer: claims.computer } : {}),
       // Which sign-out key this token answers to — for a staff session, which staff ACCOUNT it is (`operator:<id>`).
       ...(claims.revocationKey ? { revocationKey: claims.revocationKey } : {}),
     };

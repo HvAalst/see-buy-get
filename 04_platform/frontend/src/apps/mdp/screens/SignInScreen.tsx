@@ -13,6 +13,7 @@ import { ConfirmDevice } from '../../../shared/account/ConfirmDevice';
 import type { MdpState } from '../useMdpApp';
 import { UnlockFirst, useUnlockFirst } from '../../../shared/account/UnlockFirst';
 import { shopDeviceKey } from '../../../shared/account/shopDevice';
+import { ComputerSignIn } from '../../../shared/account/ComputerSignIn';
 
 /** 2026-11-02 — the hub's own fingerprint or face: by its address, with the key this phone holds for it. */
 const HUB_PHONE = { keyOf: (email: string) => shopDeviceKey(email, 'hub') };
@@ -105,6 +106,9 @@ export function SignInScreen({ actions, error, busy, deviceAsk }: SignInScreenPr
       <div class="linkcol">
         <SignUpLink role="mdp" />
       </div>
+
+      {/* 2026-12-26 — on a computer: the code its owner's phone scans (shared/account/ComputerSignIn.tsx). */}
+      <ComputerSignIn config={mdpConfig()} app="mdp" onConnected={actions.computerConnected} />
 
       {/* Not the hub's password: the people on its floor sign in as themselves — the same row as the shop's counter. */}
       <button type="button" class="row" onClick={() => setAsStaff(true)}>

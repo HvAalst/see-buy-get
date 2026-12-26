@@ -108,7 +108,9 @@ describe('the help centre', () => {
         // 2026-12-05 — signing up in the Netherlands: the ID number is the card's own, never the BSN.
         'id-number-netherlands',
         // 2026-12-24 — asking the help a question: the field stands at the top of the site's help too.
-        'ask-a-question'].sort(),
+        'ask-a-question',
+        // 2026-12-26 — a computer signed in from the phone: read at the computer, where nobody is signed in yet.
+        'connect-computer'].sort(),
     );
     // One more, not about getting started: the procedures every consignment note refers to (e-CMR Art. 5(2): 'referred to in
     // the electronic consignment note and readily ascertainable') — read by whoever holds the note, with or without an app.

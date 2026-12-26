@@ -2,6 +2,7 @@ import type { Result } from '../../lib/sbg';
 import { allDeviceKeys, dropDeviceKey } from './pin';
 import { dropUnlockMarkBySlot } from './unlock';
 import type { PasskeyApi } from './passkey';
+import { computersApi, type ComputersApi, type LinkedComputer } from './computers';
 
 /**
  * THE PHONES AND BROWSERS A PIN WORKS ON, as their owner sees them in Settings.
@@ -11,13 +12,16 @@ import type { PasskeyApi } from './passkey';
  * each was confirmed and last used, forget all the others (the PIN again), or sign out of this one and forget it —
  * which is what somebody on a borrowed computer wants.
  *
- * Dates and nothing else. No name of a device is kept anywhere to show: "a phone or browser" is all the server knows.
+ * Dates and nothing else. No name of a phone is kept anywhere to show: "a phone or browser" is all the server knows. A computer
+ * connected from the phone (2026-12-26, computers.ts) says what it is — "Chrome, Windows" — so its owner knows which one to end.
  */
 export interface PinDevice {
   addedAt: string;
   usedAt?: string;
   /** The one this is being read on. */
   here: boolean;
+  /** 2026-12-26 — a computer connected from the phone. */
+  computer?: LinkedComputer;
 }
 export interface PinDevices {
   count: number;
@@ -46,6 +50,8 @@ export interface PinDevicesApi {
   passkey?: PasskeyApi;
   /** 2026-11-03 — an account's own phones: a new phone linked from this one, by the code it shows (pairing.ts). */
   pair?: (code: string) => Promise<Result<{ linked: true }>>;
+  /** 2026-12-26 — a computer connected from this phone, and disconnected (computers.ts). */
+  computers?: ComputersApi;
 }
 
 /**
@@ -69,6 +75,7 @@ export function pinDevicesApi(post: Post): PinDevicesApi {
       }
       return r;
     },
+    computers: computersApi(post),
   };
 }
 
@@ -87,6 +94,7 @@ export function devicesLede(v: PinDevices, t: (key: never, vars?: Record<string,
 /** One device as a line: which it is, when it was confirmed, when it was last used. */
 export function deviceLine(d: PinDevice, t: (key: never, vars?: Record<string, string | number>) => string, day: (iso: string) => string): { title: string; sub: string } {
   const say = t as Say;
+  if (d.computer && !d.here) return { title: d.computer.name || say('computer.unnamed'), sub: say(d.computer.kept ? 'computer.keptLine' : 'computer.onceLine', { on: day(d.addedAt) }) };
   return {
     title: say(d.here ? 'account.devices.this' : 'account.devices.another'),
     sub: d.usedAt ? say('account.devices.confirmedUsed', { on: day(d.addedAt), used: day(d.usedAt) }) : say('account.devices.confirmed', { on: day(d.addedAt) }),

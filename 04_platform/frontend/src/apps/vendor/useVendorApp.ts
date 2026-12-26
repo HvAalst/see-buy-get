@@ -4,6 +4,7 @@ import { isMintSourced, isSignInRequired, narrow, sbgConfirmDevice, sbgDevicePho
 import { deviceAskOf, saveShopDeviceKey, shopDeviceKey, shopDevicesApi, type DeviceAsk } from '../../shared/account/shopDevice';
 import { myAppsApi, readHandOver, takeHandOverFromAddress } from '../../shared/account/myApps';
 import type { Paired } from '../../shared/account/pairing';
+import type { ComputerSignedIn } from '../../shared/account/computers';
 import { t } from '../../shared/i18n'; // plain t(): toasts/notes are built at action time in the store's active locale
 import { onLaunch } from '../../shared/launch';
 import { openLinkedLoad } from '../../shared/linkedLoad';
@@ -639,6 +640,17 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
     setState((s) => ({ ...INITIAL, phase: 'boot', toasts: s.toasts }));
     setCreds({ vendorId });
   }, []);
+
+  /** 2026-12-26 — connected from the phone (shared/account/ComputerSignIn.tsx): this computer is signed in, and remembered where its owner said it is theirs. */
+  const computerConnected = useCallback(
+    async (c: ComputerSignedIn) => {
+      const login = c.signIn as unknown as VendorLoginView;
+      if (!login.vendorId) return;
+      if (login.email) saveShopDeviceKey(login.email, c.device, 'store');
+      await enter(login.vendorId, login.token, login.email);
+    },
+    [enter],
+  );
 
   /** 2026-11-03 — opened from "Your SeeBuyGet apps" in another app on this phone: its one-time hand-over signs the store in. */
   useEffect(() => {
@@ -1980,6 +1992,7 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
       signIn,
       confirmDevice,
       devicePaired,
+      computerConnected,
       giveDevicePhone,
       cancelDeviceAsk,
       storeDevices,

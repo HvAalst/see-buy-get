@@ -4,6 +4,7 @@ import { enLearn } from '../../shared/i18n/catalogs/en.learn';
 import { enDriver } from '../../shared/i18n/catalogs/en.driver';
 import { enAbbr } from '../../shared/i18n/catalogs/en.abbr';
 import { enSiteHours } from '../../shared/i18n/catalogs/en.site-hours';
+import { enComputer } from '../../shared/i18n/catalogs/en.computer';
 
 /**
  * The Driver app's English, added before anything of it is evaluated: main.tsx imports this first. Its own words only,
@@ -11,9 +12,9 @@ import { enSiteHours } from '../../shared/i18n/catalogs/en.site-hours';
  * come when its Help opens, the articles about working in this app with them (en.help-app.ts), not on the public site.
  */
 // 2026-12-25 — a week of hours in a line (en.site-hours.ts): the receiving hours of the door a load goes to.
-addEnglish({ ...enDriver, ...enAbbr, ...enLearn, ...enSiteHours });
+addEnglish({ ...enDriver, ...enAbbr, ...enLearn, ...enSiteHours, ...enComputer });
 helpWordsAlso(() => import('../../shared/i18n/catalogs/en.help-app').then((m) => m.enHelpApp));
 
 // 2026-11-03 — the same catalogues in the other languages, fetched only when one is chosen (shared/i18n/index.ts).
-wordsOf('driver', 'vehicles', 'energy', 'equipment', 'trailers', 'abbr', 'learn', 'site-hours');
+wordsOf('driver', 'vehicles', 'energy', 'equipment', 'trailers', 'abbr', 'learn', 'site-hours', 'computer');
 helpWordsOf('help-app');

@@ -11,6 +11,7 @@ import { enAnotherWay } from '../../shared/i18n/catalogs/en.another-way';
 import { enDirectoryCard } from '../../shared/i18n/catalogs/en.directory-card';
 import { enNowWith } from '../../shared/i18n/catalogs/en.now-with';
 import { enScreens } from '../../shared/i18n/catalogs/en.screens';
+import { enComputer } from '../../shared/i18n/catalogs/en.computer';
 import { enLearn } from '../../shared/i18n/catalogs/en.learn';
 
 /**
@@ -22,9 +23,9 @@ import { enLearn } from '../../shared/i18n/catalogs/en.learn';
  * working in this app with them (en.help-app.ts), not on the public site. 2026-12-25: the lessons' words (en.learn.ts), as the
  * Hub and Fleet apps carry them, since Overview opens the lessons.
  */
-addEnglish({ ...enBusiness, ...enGoods, ...enSiteHours, ...enSpecialisms, ...enTowerBusiness, ...enAbbr, ...enRefusal, ...enDirectoryCard, ...enAnotherWay, ...enNowWith, ...enScreens, ...enLearn });
+addEnglish({ ...enBusiness, ...enGoods, ...enSiteHours, ...enSpecialisms, ...enTowerBusiness, ...enAbbr, ...enRefusal, ...enDirectoryCard, ...enAnotherWay, ...enNowWith, ...enScreens, ...enLearn, ...enComputer });
 helpWordsAlso(() => import('../../shared/i18n/catalogs/en.help-app').then((m) => m.enHelpApp));
 
 // 2026-11-03 — the same catalogues in the other languages, fetched only when one is chosen (shared/i18n/index.ts).
-wordsOf('business', 'abbr', 'goods', 'site-hours', 'specialisms', 'tower-business', 'refusal', 'directory-card', 'another-way', 'now-with', 'screens', 'learn');
+wordsOf('business', 'abbr', 'goods', 'site-hours', 'specialisms', 'tower-business', 'refusal', 'directory-card', 'another-way', 'now-with', 'screens', 'learn', 'computer');
 helpWordsOf('help-app');

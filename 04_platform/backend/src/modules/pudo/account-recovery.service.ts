@@ -110,10 +110,15 @@ export class AccountRecoveryService implements OnModuleInit, OnModuleDestroy {
         next: said('accountSafety.pinReplaced.next'),
       });
     });
-    this.events.subscribe<{ personDid: string; by?: 'email' }>(GlosEvent.Pudo.PersonDeviceConfirmed, (e) => {
+    this.events.subscribe<{ personDid: string; by?: 'email' | 'computer'; computer?: string }>(GlosEvent.Pudo.PersonDeviceConfirmed, (e) => {
       const person = this.persons.findByDid(e.payload.personDid);
       // 2026-12-23 — confirmed by a code to this very inbox: the email with the code said what it was for.
       if (!person || e.payload.by === 'email') return;
+      // 2026-12-26 — a computer connected from their phone (computer-link.service.ts): which one, and how it is ended.
+      if (e.payload.by === 'computer') {
+        this.tellByMail(person, { headline: said('accountSafety.computerConnected.title'), what: said('accountSafety.computerConnected.what', { computer: e.payload.computer || '–' }), next: said('accountSafety.computerConnected.next') });
+        return;
+      }
       this.tellByMail(person, { headline: said('accountSafety.newDevice.title'), what: said('accountSafety.newDevice.what'), next: said('accountSafety.newDevice.next') });
     });
     // 2026-12-23 — five wrong passwords at somebody's email address: the holder reads until when it is locked, and what opens it.

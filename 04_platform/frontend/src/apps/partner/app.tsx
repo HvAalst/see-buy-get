@@ -4,6 +4,9 @@ import { PasskeyOffer } from '../../shared/account/PasskeyOffer';
 import { SettingsSheet } from '../../shared/account/SettingsSheet';
 import { ShareSheet } from '../../shared/account/ShareSheet';
 import { useAccount } from '../../shared/account/useAccount';
+import { useIsComputer } from '../../shared/account/ComputerSignIn';
+import { useComputerAsked } from '../../shared/account/useComputerAsked';
+import type { SettingsPage } from '../../shared/launch';
 import { AgreementGate } from '../../shared/documents/Agreement';
 import { HelpLink } from '../../shared/guide/HelpLink';
 import { useT, type MessageKey } from '../../shared/i18n';
@@ -63,6 +66,13 @@ export function App() {
   const client = actions.partnerClient();
   // The person's own account (PIN, recovery email, phone), reached through the partner session, which carries them.
   const account = useAccount(client?.client.sbg ?? null, state.phase === 'ready');
+  // 2026-12-26 — "Connect a computer": from the menu, or a computer's code scanned with the phone's own camera (`?computer=`).
+  const onComputer = useIsComputer();
+  const [settingsAt, setSettingsAt] = useState<SettingsPage | null>(null);
+  const computer = useComputerAsked(() => {
+    setSettingsAt('computer');
+    setSettings(true);
+  }, state.phase === 'ready' && Boolean(account.account));
   const open = state.phase === 'ready' && Boolean(state.partner);
   // 2026-11-26 — THE PARTNER'S OWN BELL (the owner: "wire in the notification bell as well"): the company's inbox, read by its
   // people, through the session that reads for it; each notice opens where it is acted on (Money), on one tap.
@@ -97,6 +107,8 @@ export function App() {
             entries={[
               // ONE Settings entry for how this person signs in (the user: these actions live in Settings).
               { key: 'settings', icon: 'settings', label: t('partner.app.menu.settings'), onGo: () => setSettings(true) },
+              // 2026-12-26 — a computer signed in from this phone, as a chat app's linked devices (the owner). Not offered on the computer itself.
+              ...(onComputer ? [] : [{ key: 'computer', icon: 'tv' as const, label: t('computer.row'), onGo: () => { setSettingsAt('computer'); setSettings(true); } }]),
               { key: 'share', icon: 'send', label: t('account.share.title'), onGo: () => setSharing(true) },
               { key: 'install', icon: 'bell', label: t('install.menu'), onGo: () => setGuide(true) },
               { key: 'switch', icon: 'repeat', label: t('partner.app.menu.switch'), onGo: () => void actions.backToList() },
@@ -134,7 +146,7 @@ export function App() {
       {wide ? null : <BottomNav items={ORDER.map((s) => ({ key: s as string, label: t(SECTION[s].label), icon: SECTION[s].icon }))} active={state.section} onSelect={(s) => actions.go(s as Section)} />}
 
       {/* 2026-12-09 — and the office of the partner's country, with a button to call it (never a printed number). */}
-      <SettingsSheet open={settings} onClose={() => setSettings(false)} api={account} onSignOut={actions.signOut}>
+      <SettingsSheet open={settings} onClose={() => { setSettings(false); setSettingsAt(null); computer.done(); }} api={account} startAt={settingsAt} computerCode={computer.code} onSignOut={actions.signOut}>
         {partner.office ? <OfficeSettings office={partner.office} /> : null}
       </SettingsSheet>
       <AppsSheet open={apps} onClose={() => setApps(false)} carry={() => account.carry(readPhone() ?? undefined)} />

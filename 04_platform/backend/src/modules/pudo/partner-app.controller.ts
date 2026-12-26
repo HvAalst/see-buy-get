@@ -194,7 +194,7 @@ export class PartnerAppController {
   @Roles('consumer')
   @Post('partner/:entityId/session')
   session(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult): PartnerSession {
-    return this.members.session(personOf(actor), entityId);
+    return this.members.session(personOf(actor), entityId, actor.computer);
   }
 
   /* ------------------------------------------------------- reading for the partner -- */

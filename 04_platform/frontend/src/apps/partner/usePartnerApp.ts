@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { offerPasskeyAfterCode } from '../../shared/account/PasskeyOffer';
 import { rememberWay, type CodeWay } from '../../shared/account/CodeWays';
 import { carriedEntry, takeCarryFromAddress, type Carried } from '../../shared/account/carry';
-import { isNewDevice } from '../../shared/account/pin';
+import { isNewDevice, saveDeviceKey } from '../../shared/account/pin';
+import { numberOf, type ComputerSignedIn } from '../../shared/account/computers';
 import { isPinReset } from '../../shared/account/recovery';
 import { mollieBackOf, withoutMollieBack, type MollieBack } from '../../shared/account/mollie';
 import type { Agreement } from '../../shared/documents/documents';
@@ -119,6 +120,8 @@ export interface PartnerActions {
   setStep: (step: SignInStep) => void;
   forgetPhone: () => void;
   submitLogin: (unlock?: string) => Promise<void>;
+  /** 2026-12-26 — connected from the phone (shared/account/ComputerSignIn.tsx): the same person, and the partner their phone had open. */
+  computerConnected: (c: ComputerSignedIn) => Promise<void>;
   requestCode: (via?: CodeWay) => Promise<void>;
   truecallerConfirmed: () => void;
   submitCode: () => Promise<void>;
@@ -245,9 +248,9 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
 
   /** A person's token came back: keep it, remember who signed in here, then find their partners. */
   const signedIn = useCallback(
-    async (auth: PersonAuth) => {
+    async (auth: PersonAuth, phone: string = stateRef.current.phone.trim()) => {
       await person.current.client.seed({ access_token: auth.token.access_token, expires_in: auth.token.expires_in ?? 3600 });
-      rememberPerson(auth.personId, stateRef.current.phone.trim());
+      rememberPerson(auth.personId, phone);
       patch({ pin: '', code: '', devCode: '', emailCode: '', error: null });
       await loadMine();
     },
@@ -314,6 +317,14 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
       // A device that is new is not a wrong PIN: the PIN stays typed, for when the code has confirmed the device.
       if (r.error || !r.data) return patch({ busy: false, error: r.error, ...(isNewDevice(r.error) ? {} : { pin: '' }) });
       await signedIn(r.data);
+    },
+
+    computerConnected: async (c) => {
+      if (c.who) saveDeviceKey(c.who, c.device);
+      const phone = numberOf(c.who);
+      patch({ busy: true, error: null, phone, phoneKnown: Boolean(phone) });
+      if (c.openAt) rememberLast(c.openAt);
+      await signedIn(c.signIn as unknown as PersonAuth, phone);
     },
 
     requestCode: async (via?: CodeWay) => {

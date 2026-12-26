@@ -18,6 +18,7 @@ import { HubContactController } from './hub-contact.controller';
 import { HubSpaceController } from './hub-space.controller';
 import { ShopStaffController } from './shop-staff.controller';
 import { WallScreenController } from './wall-screen.controller';
+import { ComputerLinkController } from './computer-link.controller';
 import { TvController } from './tv.controller';
 import { BusinessScreenController } from './business-screen.controller';
 import { ShopScreenController } from './shop-screen.controller';
@@ -38,7 +39,7 @@ import { RATE_LIMIT_KEY, RateLimitGuard } from '../../foundation/http/rate-limit
  * This reads the door itself — of every controller the product has — so that a role taken off one of these fails
  * here rather than in production.
  */
-const CONTROLLERS = [SbgController, QuoteController, DocumentLinkController, ConversationController, AccountController, MediaController, AccountMoveController, IdDisputeController, CarController, HubSpaceController, ShopStaffController, WallScreenController, TvController, BusinessScreenController, ShopScreenController, HubContactController];
+const CONTROLLERS = [SbgController, QuoteController, DocumentLinkController, ConversationController, AccountController, MediaController, AccountMoveController, IdDisputeController, CarController, HubSpaceController, ShopStaffController, WallScreenController, TvController, ComputerLinkController, BusinessScreenController, ShopScreenController, HubContactController];
 const VERB: Record<number, string> = { [RequestMethod.GET]: 'GET', [RequestMethod.POST]: 'POST', [RequestMethod.PATCH]: 'PATCH', [RequestMethod.PUT]: 'PUT', [RequestMethod.DELETE]: 'DELETE' };
 
 interface Door {
@@ -143,6 +144,17 @@ describe('who the door lets in', () => {
   });
   it.each(['POST sbg/wall-screens/session', 'POST sbg/tv/ask', 'POST sbg/tv/collect', 'POST sbg/tv/board', 'POST sbg/tv/shop-board'])('%s needs no sign-in', (route) => {
     expect(door(route)).toMatchObject({ open: true });
+  });
+
+  /**
+   * 2026-12-26 — a computer connected from the phone: it asks for its code and after it with no sign-in, counted. What a phone says
+   * about it is for whoever is signed in there; whose computer it may be is the service's own question (computer-link.service.ts).
+   */
+  it.each(['POST sbg/computers/ask', 'POST sbg/computers/collect'])('%s needs no sign-in', (route) => {
+    expect(door(route)).toMatchObject({ open: true });
+  });
+  it.each(['POST sbg/computers/look', 'POST sbg/computers/connect', 'POST sbg/computers/disconnect'])('%s asks for a sign-in', (route) => {
+    expect(door(route)).toMatchObject({ open: false });
   });
 
   /** 2026-12-24 — a shop's screens: its owner's; staff pass the role check and are refused by name inside (ownerShopOf), the shop's people at work by the guard. */

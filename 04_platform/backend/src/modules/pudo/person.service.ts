@@ -20,6 +20,7 @@ import { MediaService } from './media.service';
 import { DEVICE_UNUSED_DAYS, DeviceBook, DeviceSeen, KnownDevice } from './person-devices';
 import { DevicePasskey, UNLOCK_TTL_MS, UnlockGrant, UnlockTickets, deviceHashOf } from './passkeys';
 import type { CarKeyFound, DeviceCarKey } from './car-keys';
+import type { LinkedComputer } from './computer-link.types';
 import { OldNumber, Person, PersonRole, PersonView, PhoneChange, ROLE_TO_ACTOR, RoleLink, hasNoPhone, noPhoneKey, toView } from './person.types';
 import { codeSaid } from './notice-words/codes';
 
@@ -467,7 +468,7 @@ export class PersonService {
     this.checkPassword(address, person, password);
     const known = person as Person;
     this.devices.used(known.personDid, device);
-    return { person: known, token: this.mintConsumerToken(known) };
+    return { person: known, token: this.mintConsumerToken(known, undefined, this.computerHere(known.personDid, device)) };
   }
 
   /** ONE DOOR, TWO WAYS THROUGH IT: the email address and its password where an address was given, else the phone number and its PIN. */
@@ -572,6 +573,33 @@ export class PersonService {
     const device = this.devices.add(person.personDid);
     if (person.pinHash) this.tellSignIn(GlosEvent.Pudo.PersonDeviceConfirmed, person, {});
     return device;
+  }
+
+  /**
+   * 2026-12-26 — A COMPUTER CONNECTED FROM THIS PERSON'S PHONE (computer-link.service.ts, which checked the phone and the PIN): one of
+   * the places their sign-in works from now, signed in with a session marked with the computer. They are told, in the bell and by
+   * email: the code on a screen can be put in front of somebody by a stranger.
+   */
+  signInComputer(personDid: string, computer: LinkedComputer, now: number = Date.now()): { person: Person; token: AccessToken; device: string } {
+    const person = this.requireByDid(personDid);
+    const device = this.devices.add(personDid, now, computer);
+    this.tellSignIn(GlosEvent.Pudo.PersonDeviceConfirmed, person, { by: 'computer', computer: computer.name });
+    return { person, token: this.auth.mintActorToken({ role: 'consumer', did: personDid, personDid, computer: computer.id }), device };
+  }
+
+  /** One of this person's computers, disconnected: forgotten here; its sessions are ended by the caller. */
+  forgetComputer(personDid: string, id: string): boolean {
+    return this.devices.forgetComputer(personDid, id);
+  }
+
+  /** The connected computer this key belongs to, where it is one: a session opened there is marked with it, and ends with it. */
+  computerHere(personDid: string, key: string | undefined): string | undefined {
+    return this.devices.computerOf(personDid, key);
+  }
+
+  /** Which of these keys is a phone or browser of this person's: its place in the list, or -1. */
+  whichDevice(personDid: string, keys: string[] | undefined): number {
+    return this.devices.whichOf(personDid, keys);
   }
 
   /** How many devices this person's PIN works on — for their own account screen. */
@@ -681,7 +709,7 @@ export class PersonService {
     // The right PIN, on this device, today: what its owner is shown, and what its ninety days are counted from.
     this.devices.used(person.personDid, device);
     // Opened by a fingerprint or face: the token says so, and a shop's counter will not take it (shop-staff.controller.ts).
-    return { person, token: this.mintConsumerToken(person, unlocked ? 'passkey' : undefined), ...(unlocked ? { unlocked } : {}) };
+    return { person, token: this.mintConsumerToken(person, unlocked ? 'passkey' : undefined, this.computerHere(person.personDid, device)), ...(unlocked ? { unlocked } : {}) };
   }
 
   /* ------------------------------------------- 2026-11-02: unlock with fingerprint or face (passkeys.ts) -- */
@@ -873,14 +901,14 @@ export class PersonService {
    * The wrong-PIN counter and the lockout are the door's, unchanged: an open session is not proof of who
    * is holding the phone, and a session left open at a counter must not become an unlimited guessing seat.
    */
-  changePinForPerson(personDid: string, currentPin: string, newPin: string): { person: Person; token: AccessToken } {
+  changePinForPerson(personDid: string, currentPin: string, newPin: string, computer?: string): { person: Person; token: AccessToken } {
     const person = this.requireByDid(personDid);
     this.checkPin(person, currentPin, 'PIN_WRONG', said('refuse.person.notYourCurrentPin'));
     if (currentPin === newPin) throw refused('PIN_INVALID', said('refuse.person.pinSame'));
     this.setPin(person.personDid, newPin);
     this.auth.revokeAll(person.personDid);
     const updated = this.requireByDid(person.personDid);
-    return { person: updated, token: this.mintConsumerToken(updated) };
+    return { person: updated, token: this.mintConsumerToken(updated, undefined, computer) };
   }
 
   changePin(phone: string, currentPin: string, newPin: string, device?: string): { person: Person; token: AccessToken } {
@@ -889,7 +917,7 @@ export class PersonService {
     this.setPin(person.personDid, newPin);
     this.auth.revokeAll(person.personDid);
     const updated = this.requireByDid(person.personDid);
-    return { person: updated, token: this.mintConsumerToken(updated) };
+    return { person: updated, token: this.mintConsumerToken(updated, undefined, this.computerHere(person.personDid, device)) };
   }
 
   // --- the recovery email ---
@@ -1188,11 +1216,11 @@ export class PersonService {
   // --- role switching ---
 
   /** The person's default identity token — acting as themselves (the consumer surface). */
-  mintConsumerToken(person: Person, openedBy?: 'passkey'): AccessToken {
+  mintConsumerToken(person: Person, openedBy?: 'passkey', computer?: string): AccessToken {
     // `did` and `personDid` are the same string here — a consumer acts as themselves — and it is still
     // stated, so the account surface can ask one question ("who is the person?") of every token it sees
     // rather than special-casing the one role where the answer happens to sit in another field.
-    return this.auth.mintActorToken({ role: 'consumer', did: person.personDid, personDid: person.personDid, ...(openedBy ? { openedBy } : {}) });
+    return this.auth.mintActorToken({ role: 'consumer', did: person.personDid, personDid: person.personDid, ...(openedBy ? { openedBy } : {}), ...(computer ? { computer } : {}) });
   }
 
   /**
@@ -1200,15 +1228,15 @@ export class PersonService {
    * role's own app carries, with that role's scopes and tenant. The person is allowed to mint it purely
    * because they hold the (active) RoleLink; no new authz.
    */
-  mintForRole(person: Person, role: PersonRole): { role: PersonRole; entityDid: string; token: AccessToken } {
+  mintForRole(person: Person, role: PersonRole, computer?: string): { role: PersonRole; entityDid: string; token: AccessToken } {
     const link = person.roles.find((r) => r.role === role && r.status === 'active');
     if (!link) throw refused('ROLE_NOT_HELD', said('refuse.person.roleNotHeld', { role: codeSaid('role', role) }));
     // ONE PHONE AT A TIME for a driver, exactly as at the driver app's own door (see driverSignIn).
     if (role === 'driver') this.auth.revokeAll(link.entityDid);
     const token = role === 'consumer'
-      ? this.mintConsumerToken(person)
+      ? this.mintConsumerToken(person, undefined, computer)
       : // Carries the person, so changing their PIN also ends the role sessions that PIN opened.
-        this.auth.mintActorToken({ role: ROLE_TO_ACTOR[role], did: link.entityDid, tenant: link.tenant, revocationKey: person.personDid, personDid: person.personDid });
+        this.auth.mintActorToken({ role: ROLE_TO_ACTOR[role], did: link.entityDid, tenant: link.tenant, revocationKey: person.personDid, personDid: person.personDid, ...(computer ? { computer } : {}) });
     return { role, entityDid: link.entityDid, token };
   }
 

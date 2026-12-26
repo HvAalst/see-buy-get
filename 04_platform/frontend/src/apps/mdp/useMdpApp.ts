@@ -8,6 +8,7 @@ import { deviceAskOf, saveShopDeviceKey, shopDeviceKey, shopDevicesApi, type Dev
 import { myAppsApi, readHandOver, takeHandOverFromAddress } from '../../shared/account/myApps';
 import type { LoginView } from '../../lib/sbg/appclient';
 import type { Paired } from '../../shared/account/pairing';
+import type { ComputerSignedIn } from '../../shared/account/computers';
 import type { IconName } from '../../shared/ui/Icon';
 import { signal } from '../../shared/feedback';
 import { drainNow, onOutboxSent, outboxItems, setOutboxActor, waitForSignalOn } from '../../shared/outbox';
@@ -616,6 +617,16 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     setState((s) => ({ ...INITIAL, phase: 'boot', toasts: s.toasts }));
     setDid(login.did);
   }, []);
+
+  /** 2026-12-26 — connected from the phone (shared/account/ComputerSignIn.tsx): this computer is signed in, and remembered where its owner said it is theirs. */
+  const computerConnected = useCallback(
+    async (c: ComputerSignedIn) => {
+      const login = c.signIn as unknown as LoginView;
+      saveShopDeviceKey(login.email, c.device, 'hub');
+      await enter(login, login.email);
+    },
+    [enter],
+  );
 
   /** 2026-11-03 — opened from "Your SeeBuyGet apps" in another app on this phone: its one-time hand-over signs the hub in. */
   useEffect(() => {
@@ -1845,6 +1856,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       signInInstead,
       confirmDevice,
       devicePaired,
+      computerConnected,
       giveDevicePhone,
       cancelDeviceAsk,
       hubDevices,

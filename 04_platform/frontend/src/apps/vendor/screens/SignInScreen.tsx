@@ -9,6 +9,7 @@ import type { VendorState, VendorActions } from '../useVendorApp';
 import { ConfirmDevice } from '../../../shared/account/ConfirmDevice';
 import { UnlockFirst, useUnlockFirst } from '../../../shared/account/UnlockFirst';
 import { shopDeviceKey } from '../../../shared/account/shopDevice';
+import { ComputerSignIn } from '../../../shared/account/ComputerSignIn';
 import { vendorConfig } from '../api';
 
 /** 2026-11-02 — the store's own fingerprint or face: by its address, with the key this phone holds for it. */
@@ -114,6 +115,9 @@ export function SignInScreen({ state, actions, error }: SignInScreenProps) {
           {t(bySecret ? 'vendor.signin.byEmail' : 'vendor.signin.bySecret')}
         </Button>
       </div>
+
+      {/* 2026-12-26 — on a computer: the code its owner's phone scans (shared/account/ComputerSignIn.tsx). */}
+      <ComputerSignIn config={vendorConfig()} app="vendor" onConnected={actions.computerConnected} />
 
       {/* 2026-11-02 — Help ("Trouble signing in?"), Read aloud and All apps, pinned to the bottom until signed in (the owner:
           "that clutter would be better off in a sticky footer for as long as the page goes. It changes after the sign in"). */}

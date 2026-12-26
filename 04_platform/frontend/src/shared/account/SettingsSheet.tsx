@@ -11,6 +11,7 @@ import { hasContract } from './contract';
 import { CredentialAge } from './CredentialAge';
 import { canForgetOthers, deviceLine, devicesLede, type PinDevices, type PinDevicesApi } from './devices';
 import { PARTY_WORD } from './ConfirmDevice';
+import { ConnectComputer } from './ConnectComputer';
 import { Scanner } from '../ui/Scanner';
 import { shownPairCode, typedPairCode } from './pairing';
 import { EmailStep } from './EmailStep';
@@ -31,7 +32,7 @@ import type { AccountApi, ClosingStanding } from './useAccount';
 import type { SettingsPage } from '../launch';
 import { ShiftsDownload, type ShiftsDownloadApi } from './ShiftsDownload';
 
-type View = 'list' | 'pin' | 'password' | 'email' | 'phone' | 'phone-done' | 'old-number' | 'id' | 'contract' | 'devices' | 'passkey' | 'car' | 'payout' | 'mollie' | 'mute' | 'close' | 'closed';
+type View = 'list' | 'pin' | 'password' | 'email' | 'phone' | 'phone-done' | 'old-number' | 'id' | 'contract' | 'devices' | 'computer' | 'passkey' | 'car' | 'payout' | 'mollie' | 'mute' | 'close' | 'closed';
 
 export interface SettingsSheetProps {
   open: boolean;
@@ -62,6 +63,10 @@ export interface SettingsSheetProps {
   mollieBack?: MollieBack | null;
   /** 2026-11-26 — a page a link asked for (`?settings=payout|mollie`): opened there, where this account has that page. */
   startAt?: SettingsPage | null;
+  /** 2026-12-26 — the code of a computer, where a link or the phone's own camera brought one (useComputerAsked.ts). */
+  computerCode?: string | null;
+  /** False: this app connects no computer (the Driver app: nobody drives at a desk). */
+  computers?: boolean;
   /**
    * 2026-12-09 — what one app adds under the list, in the sheet's own look: the Partner app's office of the country, with a
    * button to call it (OfficeSettings). Shown on the list only.
@@ -72,12 +77,13 @@ export interface SettingsSheetProps {
 }
 
 /** 2026-11-26 — the page Settings opens on: back from Mollie, a page a link asked for where this account has it, else the list. */
-export function firstView(api: AccountApi, mollieBack: MollieBack | null | undefined, startAt: SettingsPage | null | undefined): View {
+export function firstView(api: AccountApi, mollieBack: MollieBack | null | undefined, startAt: SettingsPage | null | undefined, computers = true): View {
   if (mollieBack) return 'mollie';
   if (startAt === 'payout' && hasPayoutNumber(api.payout)) return 'payout';
   if (startAt === 'mollie' && showsMollie(api.mollie)) return 'mollie';
   // 2026-12-07 — the ID case, where this account has one (a held driver's home screen asks for it).
   if (startAt === 'id' && api.account?.idDispute) return 'id';
+  if (startAt === 'computer' && computers) return 'computer';
   return 'list';
 }
 
@@ -101,7 +107,7 @@ export function hasSettings(api: AccountApi, onChangePassword?: () => void, devi
  * not shown rows that could do nothing for them but refuse. 2026-12-23 — somebody whose OWN account was made with an
  * email address and a password has the same rows, and is asked for that password where the PIN would be.
  */
-export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword, pin, devices, car, emailPassword, mollieBack, startAt, children, shifts }: SettingsSheetProps) {
+export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword, pin, devices, car, emailPassword, mollieBack, startAt, computerCode, computers = true, children, shifts }: SettingsSheetProps) {
   const t = useT();
   const [view, setView] = useState<View>('list');
   const [saved, setSaved] = useState(false);
@@ -116,7 +122,7 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
   const [added, setAdded] = useState<'phone' | 'password' | null>(null);
   useEffect(() => {
     if (open) {
-      const first = firstView(api, mollieBack, startAt);
+      const first = firstView(api, mollieBack, startAt, computers);
       // The case is kept from the moment it is opened, as the row's button keeps it.
       if (first === 'id' && api.account?.idDispute) setIdRef(api.account.idDispute.reference);
       setView(first);
@@ -127,7 +133,8 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
       setPayoutSaved(null);
       setAdded(null);
     }
-  }, [open]);
+    // A computer's code can arrive while Settings is open already.
+  }, [open, computerCode]);
   const stopMove = async () => {
     setStopping(true);
     const r = await api.stopMove();
@@ -151,7 +158,7 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
   const carSub = car ? carRowSub(carState, t as never) : null;
   // Once the number has moved the token is dead: every way out of the sheet is the sign-in screen.
   const close = view === 'phone-done' || view === 'closed' ? () => { onClose(); onSignOut(); } : onClose;
-  const title = view === 'close' || view === 'closed' ? t('account.close.title') : view === 'mute' ? t('account.mute.title') : view === 'payout' ? t(payoutTitleKey(api.payout)) : view === 'mollie' ? t('account.mollie.title') : view === 'devices' ? t('account.devices.title') : view === 'passkey' ? t('account.passkey.title') : view === 'car' ? t('account.car.title') : view === 'contract' ? t('account.contract.title') : view === 'old-number' ? t('account.settings.oldNumber.title') : view === 'id' ? t('account.settings.id.viewTitle') : view === 'pin' ? t('account.menu.pin') : view === 'password' ? t(me?.hasPassword ? 'account.menu.password' : 'account.settings.passwordAdd') : view === 'email' ? t(byPassword ? 'account.password.email' : 'account.settings.email') : view === 'phone' && me?.noPhone ? t('account.settings.phoneAdd') : view === 'phone' || view === 'phone-done' ? t('account.settings.phone') : t('account.settings.title');
+  const title = view === 'close' || view === 'closed' ? t('account.close.title') : view === 'mute' ? t('account.mute.title') : view === 'payout' ? t(payoutTitleKey(api.payout)) : view === 'mollie' ? t('account.mollie.title') : view === 'devices' ? t('account.devices.title') : view === 'computer' ? t('computer.row') : view === 'passkey' ? t('account.passkey.title') : view === 'car' ? t('account.car.title') : view === 'contract' ? t('account.contract.title') : view === 'old-number' ? t('account.settings.oldNumber.title') : view === 'id' ? t('account.settings.id.viewTitle') : view === 'pin' ? t('account.menu.pin') : view === 'password' ? t(me?.hasPassword ? 'account.menu.password' : 'account.settings.passwordAdd') : view === 'email' ? t(byPassword ? 'account.password.email' : 'account.settings.email') : view === 'phone' && me?.noPhone ? t('account.settings.phoneAdd') : view === 'phone' || view === 'phone-done' ? t('account.settings.phone') : t('account.settings.title');
   const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
   const old = oldNumberSays(me, t as never, when);
 
@@ -217,6 +224,8 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
             ) : null}
             {proves ? <Row icon="mail" label={t(byPassword ? 'account.password.email' : 'account.settings.email')} sub={recoveryEmailSays(me, t as never).sub} onClick={() => setView('email')} /> : null}
             {proves ? <Row icon="phone" label={t(me?.noPhone ? 'account.settings.phoneAdd' : 'account.settings.phone')} sub={t(me?.noPhone ? 'account.settings.phoneAddSub' : 'account.settings.phoneSub')} onClick={() => setView('phone')} /> : null}
+            {/* 2026-12-26 — A COMPUTER, CONNECTED FROM THIS PHONE (the owner: "like WhatsApp connect a device"), and the ones connected now. */}
+            {computers && (devices || proves) ? <Row icon="tv" label={t('computer.row')} sub={t('computer.rowSub')} onClick={() => setView('computer')} /> : null}
             {/* WHERE THE PIN WORKS: every phone and browser a code to the number was typed on. Seen, and forgotten, here. */}
             {devices ? <Row icon="lock" label={t('account.devices.title')} sub={t('account.shopDevices.sub', { party: t(PARTY_WORD[devices.party ?? 'shop']) })} onClick={() => setView('devices')} /> : proves ? <Row icon="lock" label={t('account.devices.title')} sub={t('account.devices.sub')} onClick={() => setView('devices')} /> : null}
             {/* UNLOCK WITH FINGERPRINT OR FACE (the owner, 2026-11-02): which is on, here — and the way back to the PIN. */}
@@ -301,6 +310,7 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
       {view === 'payout' && api.payout?.paysTo !== 'bank' ? <PayoutForm api={api} onDone={(saved) => { setPayoutSaved(saved); setView('list'); }} /> : null}
       {view === 'mollie' ? <MollieForm api={api} back={mollieBack ?? null} /> : null}
       {view === 'devices' ? <DevicesForm devices={devices ?? api.devices} ownPassword={!devices && byPassword} onSignedOut={() => { onClose(); onSignOut(); }} /> : null}
+      {view === 'computer' ? <ConnectComputer key={computerCode ?? ''} devices={devices ?? api.devices} byPassword={devices ? devices.secret === 'password' : byPassword} code={computerCode} onClose={onClose} /> : null}
       {view === 'passkey' ? <PasskeyForm api={passkeyApi} state={passkey} /> : null}
       {view === 'car' && car ? <CarForm api={car} state={carState} /> : null}
       {view === 'old-number' ? <OldNumberForm api={api} onDone={() => { setBlocked(true); setView('list'); }} /> : null}
@@ -585,7 +595,7 @@ function DevicesForm({ devices, ownPassword = false, onSignedOut }: { devices: P
             return (
               <div class="row row--static" role="listitem" key={i}>
                 <span class="row__ic">
-                  <Icon name={d.here ? 'check' : 'phone'} size={22} />
+                  <Icon name={d.here ? 'check' : d.computer ? 'tv' : 'phone'} size={22} />
                 </span>
                 <span class="row__body">
                   <span class="row__t">{line.title}</span>

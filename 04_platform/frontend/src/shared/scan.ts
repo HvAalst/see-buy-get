@@ -12,12 +12,14 @@
 import { QR_SCHEME } from './qr';
 import type { MessageKey } from './i18n';
 import { tvCodeOf } from './tv/tvCode';
+import { computerCodeOf } from './account/computerCode';
 
 // 2026-11-03 — 'pair': the code a new phone shows, to be linked by a phone the account already uses (account/pairing.ts).
 // 2026-12-10 — 'note': the code at the foot of a printed consignment note, which carries the check link — a plain
 // address, never `sbg:note:`, so it is wanted here but never read off a scheme (not in KINDS).
+// 2026-12-26 — 'computer': the square code a computer shows beside a sign-in, an app's own address (shared/account/computers.ts).
 // 2026-12-24 — 'screen': the square code a television shows at seebuyget.com/tv, a plain address too (shared/tv/tvCode.ts).
-export type ScanKind = 'parcel' | 'tote' | 'vehicle' | 'badge' | 'collect' | 'track' | 'load' | 'pair' | 'note' | 'screen';
+export type ScanKind = 'parcel' | 'tote' | 'vehicle' | 'badge' | 'collect' | 'track' | 'load' | 'pair' | 'note' | 'screen' | 'computer';
 
 const KINDS: readonly ScanKind[] = ['parcel', 'tote', 'vehicle', 'badge', 'collect', 'track', 'load', 'pair'];
 
@@ -74,6 +76,11 @@ export function checkScan(raw: string, expected: ScanKind): ScanCheck {
     const code = tvCodeOf(raw);
     return code ? { value: code, mismatch: false, scannedKind: 'screen' } : { value: null, mismatch: true, scannedKind: kind };
   }
+  // 2026-12-26 — and a computer's, the same way.
+  if (expected === 'computer') {
+    const code = computerCodeOf(raw);
+    return code ? { value: code, mismatch: false, scannedKind: 'computer' } : { value: null, mismatch: true, scannedKind: kind };
+  }
   if (kind === null || kind === expected) return { value: value || null, mismatch: false, scannedKind: kind };
   return { value: null, mismatch: true, scannedKind: kind };
 }
@@ -104,6 +111,8 @@ export function kindWord(kind: ScanKind | null): MessageKey {
       return 'common.scan.kind.note';
     case 'screen':
       return 'common.scan.kind.screen';
+    case 'computer':
+      return 'common.scan.kind.computer';
     default:
       return 'common.scan.kind.other';
   }

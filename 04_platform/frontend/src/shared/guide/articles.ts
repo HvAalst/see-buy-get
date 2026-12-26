@@ -109,6 +109,9 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'id-number-netherlands', apps: ['home', 'agent', 'mdp', 'driver', 'fleet', 'business'], group: 'start', site: true, steps: 4, notes: ['why'] },
   { id: 'change-password', apps: ['agent', 'mdp'], group: 'account', steps: 2, notes: ['careful', 'careful', 'note'] },
   { id: 'fleet-sign-in', apps: ['fleet'], group: 'start', site: true, steps: 6, notes: ['careful', 'why', 'note', 'note'] },
+  // 2026-12-26 — a computer signed in from the phone (the owner: "like WhatsApp connect a device"): on the public site too, since
+  // whoever reads it at the computer is not signed in there yet.
+  { id: 'connect-computer', apps: ['business', 'fleet', 'agent', 'mdp', 'vendor', 'send', 'partner'], group: 'start', site: true, steps: 4, notes: ['careful', 'note', 'note'] },
   // 2026-12-09 — and a code SeeBuyGet staff replaced: told with why, the code the fleet's alone (w2-fleet 2).
   { id: 'fleet-code', apps: ['fleet', 'console'], group: 'start', steps: 3, notes: ['note', 'note', 'note'] },
   { id: 'fleet-roster', apps: ['fleet'], group: 'start', steps: 4, notes: ['note', 'note', 'why', 'note', 'note', 'note', 'note', 'note', 'note'] },

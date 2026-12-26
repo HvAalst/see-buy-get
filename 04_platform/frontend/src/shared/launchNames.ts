@@ -38,6 +38,8 @@ export const LAUNCH_QUERY: Readonly<Record<keyof LaunchKinds, readonly string[]>
   rate: ['rate'],
   // 2026-12-24 — the code a television shows, opened on a phone: connected in the Hub or the Business app.
   screen: ['screen'],
+  // 2026-12-26 — the code a computer shows beside a sign-in, opened on a phone: connected under Settings.
+  computer: ['computer'],
 };
 
 /**

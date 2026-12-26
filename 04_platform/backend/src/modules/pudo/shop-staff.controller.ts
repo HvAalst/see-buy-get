@@ -220,7 +220,7 @@ export class ShopStaffController {
   @Roles('consumer')
   @Post('shops/:shopDid/staff-session')
   session(@Param('shopDid') shopDid: string, @Body() dto: StaffSessionDto, @Actor() actor: IntrospectionResult): ShopStaffSession {
-    const session = this.staff.session(byPin(actor), shopDid);
+    const session = this.staff.session(byPin(actor), shopDid, actor.computer);
     this.colleagueOn(shopDid, dto?.devices);
     return session;
   }
@@ -229,7 +229,7 @@ export class ShopStaffController {
   @Roles('consumer')
   @Post('hubs/:hubDid/staff-session')
   hubSession(@Param('hubDid') hubDid: string, @Body() dto: StaffSessionDto, @Actor() actor: IntrospectionResult): ShopStaffSession {
-    const session = this.staff.session(byPin(actor), hubDid);
+    const session = this.staff.session(byPin(actor), hubDid, actor.computer);
     this.colleagueOn(hubDid, dto?.devices);
     return session;
   }

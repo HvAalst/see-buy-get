@@ -13,6 +13,7 @@ import { PIN_LENGTH, isNewDevice, pinGuessable } from '../../../shared/account/p
 import { recoveryApi } from '../../../shared/account/recovery';
 import { UnlockFirst, useUnlockFirst } from '../../../shared/account/UnlockFirst';
 import { sendConfig } from '../api';
+import { ComputerSignIn } from '../../../shared/account/ComputerSignIn';
 import { TestingAsk } from '../../../shared/opening/TestingAsk';
 import { CodeWayChoice, OtherWays, rememberedWay, type CodeWay } from '../../../shared/account/CodeWays';
 import { TruecallerOffer } from '../../../shared/account/Truecaller';
@@ -46,6 +47,9 @@ export function AuthScreen({ state, actions }: AuthScreenProps) {
       ) : (
         <EnrollView state={state} actions={actions} busy={busy} />
       )}
+
+      {/* 2026-12-26 — on a computer: the code its owner's phone scans (shared/account/ComputerSignIn.tsx). Not once a code was sent to a number. */}
+      {state.authMode === 'login' || state.authStep === 'phone' ? <ComputerSignIn config={sendConfig()} app="genesis" onConnected={actions.computerConnected} /> : null}
 
       {/* 2026-11-02 — the bar every sign-in screen has (the owner: "that clutter would be better off in a sticky footer"):
           Back from a code or a PIN to the number, Help — the cases a code to the number cannot solve, and how signing in

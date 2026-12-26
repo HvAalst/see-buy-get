@@ -59,7 +59,7 @@ describe('the page Settings opens on', () => {
   it('the account menu opens Settings on the page a link asks for, and forgets it once closed', () => {
     const menu = readFileSync(join('src/shared/account', 'AccountMenu.tsx'), 'utf8');
     expect(menu).toContain("onLaunch('settings', (page) => { setStartAt(page); setSheet('settings'); })");
-    expect(menu).toContain('setStartAt(null); }}');
+    expect(menu).toContain('setStartAt(null); computer.done(); }}');
     expect(menu).toContain('startAt={startAt}');
   });
 });

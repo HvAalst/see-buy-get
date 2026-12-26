@@ -9,7 +9,8 @@ import type { Agreement } from '../../shared/documents/documents';
 import { t } from '../../shared/i18n'; // plain t(): toasts/outbound text are built at action time in the sender's active locale
 import { isSignInRequired, narrow, type SbgError } from '../../lib/sbg';
 import { asksForEmail, isPinReset } from '../../shared/account/recovery';
-import { PIN_LENGTH } from '../../shared/account/pin';
+import { PIN_LENGTH, saveDeviceKey } from '../../shared/account/pin';
+import { numberOf, type ComputerSignedIn } from '../../shared/account/computers';
 import type { MediaKind } from '../../lib/sbg/personas/media';
 import type { MerchantTag } from '../../lib/sbg/personas/consumer';
 import { downscaleImage, type MediaView } from '../../shared/media';
@@ -749,6 +750,14 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
       return;
     }
     await completeSignIn(r.data as AuthResult, phone);
+  }, [completeSignIn]);
+
+  /** 2026-12-26 — connected from the phone (shared/account/ComputerSignIn.tsx): this computer is signed in, and remembered where its owner said it is theirs. */
+  const computerConnected = useCallback(async (c: ComputerSignedIn) => {
+    if (c.who) saveDeviceKey(c.who, c.device);
+    const phone = numberOf(c.who);
+    setState((s) => ({ ...s, authPhone: phone, phoneKnown: Boolean(phone) }));
+    await completeSignIn(c.signIn as unknown as AuthResult, phone);
   }, [completeSignIn]);
 
   // WebOTP (mobile): on the enroll code step, auto-read the SMS one-time code on Android and submit it.
@@ -1525,6 +1534,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
       submitCode,
       submitEnroll,
       submitLogin,
+      computerConnected,
       signOut,
       // my parcels + account
       loadParcels,

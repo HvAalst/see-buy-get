@@ -81,7 +81,7 @@ export class BusinessController {
     const personDid = personOf(actor);
     this.agreements?.assertFor(actor, dto.agreement, 'business', dto.country);
     const { entity } = this.businesses.create(personDid, dto);
-    return this.businesses.session(personDid, entity.entityId);
+    return this.businesses.session(personDid, entity.entityId, actor.computer);
   }
 
   /** The businesses this person is in, and the ones they are invited to. */
@@ -107,7 +107,7 @@ export class BusinessController {
   @Roles('consumer')
   @Post('business/:entityId/session')
   session(@Param('entityId') entityId: string, @Actor() actor: IntrospectionResult): BusinessSession {
-    return this.businesses.session(personOf(actor), entityId);
+    return this.businesses.session(personOf(actor), entityId, actor.computer);
   }
 
   /* --------------------------------------------------------- acting for one -- */

@@ -1,0 +1,117 @@
+/*
+ * 2026-12-26 — A COMPUTER CONNECTED FROM THE PHONE (computers.ts): the square code beside a sign-in on a computer, and the code the
+ * phone holds beside it. Imported by the parts that draw them.
+ */
+.pcsign {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.pcsign > .t-body,
+.pcsign > .cons__lede {
+  justify-self: stretch;
+  margin: 0;
+}
+
+.pcsign__code {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  color: var(--navy);
+}
+
+/* In the Business and Partner apps' own sign-in card: a part of it, set apart by a line. */
+.pcsign__part {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--bd);
+}
+
+.pcsign__h {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+/* On the phone: the code large, to hold beside the computer's. */
+.pcask__code {
+  margin: 8px 0 4px;
+  padding: 12px 8px;
+  border: 2px dashed var(--navy);
+  border-radius: var(--r-card);
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--navy);
+}
+
+.pcask__type {
+  letter-spacing: 0.12em;
+}
+
+/*
+ * ROOM FOR IT BESIDE THE FORM: on a screen wide enough the code stands next to what is typed, in sight without scrolling — the other
+ * way in, not something under it. Narrower, it follows the form.
+ */
+@media (min-width: 960px) {
+  .app__scroll:has(> .scr > .card .pcsign),
+  .app__scroll:has(> * > .scr > .card .pcsign) {
+    max-width: 960px;
+  }
+  .scr:has(> .card .pcsign) {
+    display: grid;
+    grid-template-columns: minmax(0, 528px) minmax(0, 1fr);
+    column-gap: 40px;
+    justify-content: center;
+    align-items: start;
+  }
+  .scr:has(> .card .pcsign) > * {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .scr > .card:has(.pcsign) {
+    grid-column: 2;
+    grid-row: 1 / span 5;
+    border-top: 0;
+    border-inline-start: 1px solid var(--bd);
+    padding-top: 4px;
+    padding-inline-start: 40px;
+  }
+  /* The field apps' own look sets a card's top line and room again, as strongly as this. */
+  .app--sections .scr > .card:has(.pcsign):not(.card--soft):not(.card--flat) {
+    border-top: 0;
+    border-inline-start: 1px solid var(--bd);
+    padding-top: 4px;
+    padding-inline-start: 40px;
+  }
+
+  .twr-signin__card:has(> .pcsign__part) {
+    max-width: 820px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+    column-gap: 32px;
+    align-items: start;
+  }
+  .twr-signin__card:has(> .pcsign__part) > * {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .twr-signin__card:has(> .pcsign__part) > .twr-signin__brand {
+    grid-column: 1 / -1;
+  }
+  .twr-signin__card > .pcsign__part {
+    grid-column: 2;
+    grid-row: 2 / span 3;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+    border-inline-start: 1px solid var(--bd);
+    padding-inline-start: 32px;
+  }
+}

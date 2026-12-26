@@ -13,6 +13,7 @@ import { PIN_LENGTH, isNewDevice, pinReady } from '../../../shared/account/pin';
 import { looksLikeEmail, recoveryApi } from '../../../shared/account/recovery';
 import { UnlockFirst, useUnlockFirst } from '../../../shared/account/UnlockFirst';
 import { fleetConfig } from '../api';
+import { ComputerSignIn } from '../../../shared/account/ComputerSignIn';
 
 // Built once: the doors a person uses before they are signed in.
 const recovery = recoveryApi(fleetConfig());
@@ -294,6 +295,8 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
           </Button>
         </div>
 
+        {fleets === null ? <ComputerSignIn config={fleetConfig()} app="fleet" onConnected={actions.computerConnected} /> : null}
+
         {fleets === null ? (
           <Card title={t('fleet.signin.canDoTitle')} tone="soft">
             <Checklist items={[t('fleet.signin.can1'), t('fleet.signin.can2'), t('fleet.signin.can3')]} />
@@ -368,6 +371,9 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
           </Button>
         )}
       </div>
+
+      {/* 2026-12-26 — on a computer: the code its owner's phone scans (shared/account/ComputerSignIn.tsx). */}
+      <ComputerSignIn config={fleetConfig()} app="fleet" onConnected={actions.computerConnected} />
 
       <Card title={t('fleet.signin.canDoTitle')} tone="soft">
         <Checklist items={[t('fleet.signin.can1'), t('fleet.signin.can2'), t('fleet.signin.can3')]} />

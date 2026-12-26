@@ -285,11 +285,11 @@ export class ShopStaffService {
    * A SESSION AT THE COUNTER: a sign-in that acts as the shop, named for this person, revoked by their place at it — so
    * taking them out of this shop ends it, and nothing else of theirs.
    */
-  session(personDid: string, shopDid: string): ShopStaffSession {
+  session(personDid: string, shopDid: string, computer?: string): ShopStaffSession {
     const member = this.peopleAt.of(shopDid).find((m) => m.shopDid === shopDid && m.personDid === personDid && m.joinedAt && !m.removedAt);
     if (!member) throw refused('FORBIDDEN', said('refuse.shopStaff.youAreNotOneOf'));
     // A hub's people sign in as the hub, as a shop's do as the shop: what the place may do, under their own name.
-    const token = this.auth.mintActorToken({ role: member.kind === 'hub' ? 'mdp' : 'agent', did: shopDid, actorName: member.name, personDid, revocationKey: `${STAFF_KEY_PREFIX}${member.memberId}` });
+    const token = this.auth.mintActorToken({ role: member.kind === 'hub' ? 'mdp' : 'agent', did: shopDid, actorName: member.name, personDid, revocationKey: `${STAFF_KEY_PREFIX}${member.memberId}`, ...(computer ? { computer } : {}) });
     return { shopDid, shopName: this.placeName(shopDid, member.kind), name: member.name, memberId: member.memberId, ...(member.kind === 'hub' ? { role: member.role ?? 'clerk' } : {}), token };
   }
 
