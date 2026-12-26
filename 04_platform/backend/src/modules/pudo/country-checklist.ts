@@ -88,7 +88,7 @@ export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -147,6 +147,8 @@ export interface ChecklistValues {
   signup_papers: SignupPapersRule;
   /** 2026-12-25 — whether the steps of a sign-up are counted here (SignupCounts, below). */
   signup_counts: SignupCounts;
+  /** 2026-12-26 — whether a fleet's office sees where its drivers are while they are on a shift (LiveMapRule, below). */
+  live_map: LiveMapRule;
 }
 
 /**
@@ -372,6 +374,22 @@ export function signupCountsOn(country: string | undefined): boolean {
   const c = code(country);
   const set = c ? book?.answerOf(c, 'signup_counts') : undefined;
   return set?.on ?? SIGNUP_COUNTS_DEFAULT.on;
+}
+
+/**
+ * 2026-12-26 — A FLEET'S OFFICE SEES WHERE ITS DRIVERS ARE, PER COUNTRY (fleet-live.service.ts; the owner: "a screen where the
+ * vehicle/driver is at realtime" and "rules be turned on or off by country staff"). While a driver is on a shift, and never off it. On
+ * from the start, by the common practice of transport; a country whose law keeps an employer from it turns it off (legal question
+ * L107) — then no office there is shown where a driver is, and no phone there reports more often because an office is looking.
+ */
+export interface LiveMapRule {
+  on: boolean;
+}
+export const LIVE_MAP_DEFAULT: Readonly<LiveMapRule> = Object.freeze({ on: true });
+export function liveMapOn(country: string | undefined): boolean {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'live_map') : undefined;
+  return set?.on ?? LIVE_MAP_DEFAULT.on;
 }
 
 export interface CountryRuleBook {

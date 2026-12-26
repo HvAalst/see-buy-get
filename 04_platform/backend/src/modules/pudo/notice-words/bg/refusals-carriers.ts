@@ -152,6 +152,13 @@ export const BG_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fleetSignupDoor.signInFirst': 'Първо влезте',
   'refuse.fleetSiteDoor.staffReadAFleetS': 'Персоналът чете обектите на автопарка и не променя нито един от тях: записът се води от собствения му офис',
   'refuse.fleetSiteDoor.thisFleetIsNotYours': 'Този автопарк не е Ваш',
+  // 2026-12-26 — a fleet's live map, and the trip a driver shares with it (fleet-live.service.ts).
+  'refuse.liveMap.itsOwnOffice': 'Картата на живо на един автопарк е за собствения му офис.',
+  'refuse.liveMap.theDriver': 'Само шофьорът споделя пътуването си с офиса.',
+  'refuse.liveMap.noOffice': 'Карате за себе си, така че няма офис, с който да споделите пътуването си.',
+  'refuse.liveMap.offHere': 'В тази държава офисът не вижда къде са шофьорите му, така че няма с кого да споделите пътуването си.',
+  'refuse.liveMap.notATrip': 'Това не е връзка от Google Maps. В Google Maps стартирайте маршрута, изберете да споделите пътуването си и го споделете тук.',
+  'refuse.liveMap.noShift': 'Първо започнете смяната си. Пътуването се споделя, докато тя трае.',
   'refuse.fleetSystemDoor.networkStaffReadAFleet': 'Персоналът на мрежата чете системата на автопарка под „Превозвачи“; нищо в нея не променя',
   'refuse.fleetSystemDoor.thisFleetIsNotYours': 'Този автопарк не е Ваш',
   'refuse.fleetUse.aDayIsYyyyMm': 'Денят е във вида ГГГГ-ММ-ДД',

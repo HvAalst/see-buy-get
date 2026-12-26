@@ -1,5 +1,6 @@
 import { energyWord } from '../../shared/vehicleEnergy';
 import { forgetForms, formsHere, useKeptForm } from '../../shared/keptForm';
+import { hereUntilThere } from '../../shared/begunForms';
 import { triggerDownload } from '../../shared/download';
 import { equipmentToSend, equipmentWords } from '../../shared/equipment';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -18,7 +19,7 @@ import type { BadgePhotoNow } from '../../shared/ui/BadgePhotoShown';
 import { saveDeviceKey } from '../../shared/account/pin';
 import type { ComputerSignedIn } from '../../shared/account/computers';
 import { clearManager, createFleetClient, fleetConfig, managerLookup, managerSession, managerChoices, managerSessionByFleet, changeManagerPin, purgeFleetTokens, readManager, saveManager, type FleetClient } from './api';
-import { LIVE_READ_GAP_MS, openLive, throttleReads } from '../../shared/live';
+import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../../shared/live';
 import { tellScreens } from '../../shared/useLiveTick';
 import { EMPTY_DRIVER, EMPTY_LINE, EMPTY_RUN, EMPTY_VEHICLE, hazardArea, isHeavySelection, lineBlocker, runBlocker, type DriverForm, type LineForm, type RunForm, type VehicleForm } from './logic';
 import type { FleetEarningsSummary, FleetJobRow,
@@ -33,7 +34,7 @@ import type { FleetEarningsSummary, FleetJobRow,
   VehicleRow,
 } from './types';
 
-/** How often the dashboard’s map reads itself again while it is open and in front: a vehicle moves, a minute is long. */
+/** How often the dashboard’s numbers, and the loads and hazards beside the live map, are read again while either is open and in front. */
 export const MAP_EVERY_MS = 45_000;
 
 /** ONE LIVE VIEW: what the live connection says that the console's sweep reads again (a vehicle moving is the map's alone, a notice the bell's). */
@@ -71,7 +72,7 @@ export interface OwnPapers {
 
 export type OwnPaperKind = 'operator_licence' | 'carrier_insurance';
 
-export type Screen = 'dash' | 'vehicles' | 'drivers' | 'sessions' | 'lines' | 'runs' | 'orders' | 'sites' | 'earnings' | 'dispatch' | 'notes' | 'system';
+export type Screen = 'dash' | 'vehicles' | 'drivers' | 'sessions' | 'lines' | 'runs' | 'orders' | 'sites' | 'earnings' | 'dispatch' | 'notes' | 'system' | 'live';
 export type Phase = 'boot' | 'signin' | 'ready' | 'outdated';
 
 export interface Toast {
@@ -93,8 +94,8 @@ export interface FleetState {
   dashboard: DashboardView | null;
   /** What drivers reported on the roads around the fleet's vehicles. Empty is "nothing reported", never "clear". */
   hazards: HazardRow[];
-  /** When the map was last read: it reads itself again every MAP_EVERY_MS while the dashboard is open. */
-  mapReadAt: string | null;
+  /** 2026-12-26 — the live connection: open, trying again, or not to be had. The live map reads by itself more often without it. */
+  stream: LiveState;
   vehicles: VehicleRow[];
   drivers: DriverRow[];
   assignments: AssignmentRow[];
@@ -194,7 +195,7 @@ const INITIAL: FleetState = {
   manager: null,
   dashboard: null,
   hazards: [],
-  mapReadAt: null,
+  stream: 'off',
   vehicles: [],
   drivers: [],
   assignments: [],
@@ -306,8 +307,8 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
   );
 
   /**
-   * THE MAP, READ AGAIN — the positions, the loads and the hazards, and nothing else. What the dashboard runs every
-   * MAP_EVERY_MS while it is open and the tab is in front: a live map that has to be reopened to move is not live.
+   * THE SHIFTS, READ AGAIN — the hours, the loads and the hazards, and nothing else: every MAP_EVERY_MS while the dashboard or the live
+   * map is open and the tab is in front. Where each vehicle is, the live map reads itself (liveMap.ts).
    */
   const refreshMap = useCallback(async () => {
     if (!client || !managerDid) return;
@@ -323,7 +324,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       return;
     }
     const hazards = await readHazards(dashboard);
-    setState((s) => ({ ...s, dashboard, hazards: hazards ?? s.hazards, mapReadAt: new Date().toISOString() }));
+    setState((s) => ({ ...s, dashboard, hazards: hazards ?? s.hazards }));
   }, [client, managerDid, readHazards]);
 
   /** One sweep loads the whole console; partial failures keep what arrived and say so. */
@@ -361,7 +362,6 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
         phase: 'ready',
         dashboard: dashR.error ? s.dashboard : narrow<DashboardView>(dashR.data),
         hazards: hazards ?? s.hazards,
-        mapReadAt: dashR.error ? s.mapReadAt : new Date().toISOString(),
         vehicles: vehR.error ? s.vehicles : (narrow<VehicleRow[]>(vehR.data) ?? []),
         drivers: drvR.error ? s.drivers : (narrow<DriverRow[]>(drvR.data) ?? []),
         assignments: asgR.error ? s.assignments : (narrow<AssignmentRow[]>(asgR.data) ?? []),
@@ -386,14 +386,14 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
 
   /* ---------------------------------------------------------- the live map */
 
-  // While the dashboard is open and the tab is in front, the map reads itself again — and stops the moment either
+  // While the dashboard or the live map is open and the tab is in front, they are read again — and stop the moment either
   // is no longer true, so a fleet office's laptop left on another screen costs nobody's data.
   const refreshMapRef = useRef(refreshMap);
   useEffect(() => {
     refreshMapRef.current = refreshMap;
   });
   useEffect(() => {
-    if (state.screen !== 'dash' || state.phase !== 'ready') return;
+    if ((state.screen !== 'dash' && state.screen !== 'live') || state.phase !== 'ready') return;
     const tick = () => {
       if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
       if (refreshesRunning.current > 0) return;
@@ -416,7 +416,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
 
   // ONE LIVE VIEW (the user, 2026-10-25: "Console and fleet offices"). Signed in, the office listens (shared/live.ts) for
   // what its own people do and each step of its orders, loads, runs, vehicles and plan — the console's sweep reads them
-  // again — a vehicle on a shift moving — the map reads again, while the dashboard is open and in front — and a notice in
+  // again — a vehicle on a shift moving, which the live map reads itself while it is open (liveMap.ts) — and a notice in
   // its bell, which the bell reads itself. At most once every LIVE_READ_GAP_MS; the screens that read their own lists
   // are told too (shared/useLiveTick.ts). The 45-second map stays, for while the connection is down.
   const signedIn = Boolean(client && managerDid) && state.phase === 'ready';
@@ -428,9 +428,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       const topics = [...pending];
       pending.clear();
       tellScreens(topics);
-      const s = stateRef.current;
       if (topics.some((name) => SWEPT.has(name))) await refreshRef.current();
-      else if (topics.includes('map') && s.screen === 'dash' && (typeof document === 'undefined' || document.visibilityState === 'visible')) await refreshMapRef.current();
     }, LIVE_READ_GAP_MS);
     const live = openLive({
       url: `${config.baseUrl.replace(/\/$/, '')}/v1/sbg/live`,
@@ -440,6 +438,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
         for (const name of topics) pending.add(name);
         reads.tell();
       },
+      onState: (stream) => setState((s) => (s.stream === stream ? s : { ...s, stream })),
     });
     return () => {
       live.close();
@@ -830,12 +829,17 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
     setState((s) => ({ ...s, cForm: { ...s.cForm, ...p } }));
   }, []);
 
-  // 2026-12-26 — A DRIVER, A VEHICLE OR A RUN HALF FILLED IN IS NOT LOST when the phone closes the app: kept on it for a day. An ID number and
-  // a licence's number are not kept, nor the word that a criminal record was seen: those are asked again.
-  const forms = useMemo(() => formsHere('fleet', managerDid ?? undefined), [managerDid]);
-  const driverForm = useKeptForm({ store: forms, kind: 'driver', form: state.dForm, blank: EMPTY_DRIVER, put: setDForm, leave: ['nationalId', 'licenceNumber', 'criminalRecordClear'] });
-  const vehicleForm = useKeptForm({ store: forms, kind: 'vehicle', form: state.vForm, blank: EMPTY_VEHICLE, put: setVForm });
-  const runForm = useKeptForm({ store: forms, kind: 'run', form: state.rForm, blank: EMPTY_RUN, put: (rForm) => setState((s) => ({ ...s, rForm })) });
+  // 2026-12-26 — A DRIVER, A VEHICLE OR A RUN HALF FILLED IN IS NOT LOST when the phone closes the app, and what is begun on the phone goes on
+  // at the office's computer: kept by our server for whoever typed it, and on the phone until our server has it (shared/begunForms.ts). An
+  // ID number and a licence's number are not kept, nor the word that a criminal record was seen: those are asked again. Each is read as
+  // its screen opens, so a computer that was open all day finds what the phone began.
+  const forms = useMemo(() => {
+    const here = formsHere('fleet', managerDid ?? undefined);
+    return here && client?.begun ? hereUntilThere(here, client.begun) : here;
+  }, [managerDid, client]);
+  const driverForm = useKeptForm({ store: forms, kind: 'driver', form: state.dForm, blank: EMPTY_DRIVER, put: setDForm, live: state.screen === 'drivers', leave: ['nationalId', 'licenceNumber', 'criminalRecordClear'] });
+  const vehicleForm = useKeptForm({ store: forms, kind: 'vehicle', form: state.vForm, blank: EMPTY_VEHICLE, put: setVForm, live: state.screen === 'vehicles' });
+  const runForm = useKeptForm({ store: forms, kind: 'run', form: state.rForm, blank: EMPTY_RUN, live: state.screen === 'runs', put: (rForm) => setState((s) => ({ ...s, rForm })) });
 
   /* ------------------------------------------------------------ mutations */
 

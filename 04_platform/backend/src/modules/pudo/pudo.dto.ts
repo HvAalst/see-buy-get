@@ -3617,6 +3617,9 @@ export class LocateDto {
   @IsOptional() @IsNumber() @Min(0) @Max(300) speedKmh?: number;
   @IsOptional() @IsNumber() @Min(0) @Max(360) heading?: number;
   @IsOptional() @IsDateString() recordedAt?: string;
+  /** 2026-12-26 — how sure the phone was, in metres, and how long ago it took the reading, in seconds: its own clock may be wrong, its count is not. */
+  @IsOptional() @IsNumber() @Min(0) @Max(100000) accuracyM?: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(3600) ageS?: number;
 }
 
 /** 2026-11-24 — which system sends a fleet's positions (corridor compliance, slice 3). */

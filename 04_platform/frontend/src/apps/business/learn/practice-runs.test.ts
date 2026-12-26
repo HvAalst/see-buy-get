@@ -4,7 +4,7 @@ import { h, render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../../shared/i18n';
 import { runHook } from '../../../shared/hookHarness';
-import { practiceFetch, type PracticeLesson, type PracticeRun } from '../../../shared/learn/practice-boot';
+import { practiceFetch, practiceRun, type PracticeLesson, type PracticeRun } from '../../../shared/learn/practice-boot';
 import { stepAfter } from '../../../shared/learn/PracticeCoach';
 import { tap, withText } from '../../../shared/taps';
 import '../english';
@@ -24,6 +24,9 @@ import { DELIVERED, DELIVERED_CODE, NOTE_ID, REFUSED, REFUSED_CODE, SEAL_NUMBER,
  * sign-in under the names the app reads, every call answered by the lesson's world, none sent on. A change to the app that the
  * example business no longer answers fails here, not in front of somebody learning.
  */
+
+// The page is a round, as its boot makes it: what the app leaves out of one (a form kept by our server) is left out here too.
+vi.mock('../../../shared/learn/practice-boot', async (original) => ({ ...(await original<typeof import('../../../shared/learn/practice-boot')>()), practiceRun: vi.fn(() => null) }));
 
 const FREIGHT = '/v1/sbg/dispatch/freight';
 let host: HTMLElement;
@@ -61,6 +64,7 @@ function round() {
     },
   };
   vi.stubGlobal('fetch', practiceFetch(run, Promise.resolve(watched), server as unknown as typeof fetch, told));
+  vi.mocked(practiceRun).mockReturnValue(run);
   return { run, reached, unanswered };
 }
 
@@ -72,6 +76,7 @@ afterEach(async () => {
   await act(async () => render(null, host));
   document.body.innerHTML = '';
   vi.unstubAllGlobals();
+  vi.mocked(practiceRun).mockReturnValue(null);
   localStorage.clear();
   sessionStorage.clear();
 });
@@ -131,7 +136,7 @@ describe('“Sending a load in the country”, as the app runs it', () => {
     const sent = await sendLoad(
       { sites: () => client.api.sites(business.entityId) as never, post: (b) => client.postLoad(b) as never },
       form,
-      { country: business.country, ctx: { crossing: false, contract: false, today: '2000-01-01' }, receiving: null, contract: null, owner: 'practice', store: null },
+      { country: business.country, ctx: { crossing: false, contract: false, today: '2000-01-01' }, receiving: null, contract: null, forget: () => undefined },
     );
     expect(sent).toMatchObject({ posted: { code: expect.stringMatching(/^FRT-TRY\d+$/), status: 'available' } });
     const made = (sent as { posted: { freightId: string; code: string } }).posted;

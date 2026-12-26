@@ -2176,6 +2176,13 @@ button.chip--on::before,
   border-radius: 2px;
 }
 
+/* A vehicle not heard from: an open ring of dashes — where it was. */
+.pmap__pin--quiet .pmap__dot,
+.pmap__pin--quiet.pmap__pin--on .pmap__dot {
+  background: var(--bg);
+  border: 3px dashed var(--tx3);
+}
+
 /* Where a line ends: a ring, as on the tiled map. */
 .pmap__pin--stop .pmap__dot,
 .pmap__pin--stop.pmap__pin--on .pmap__dot {
@@ -2386,6 +2393,43 @@ button.chip--on::before,
 .pmap-marker__dot--dropped {
   background: var(--navy);
 }
+/* A vehicle not heard from (2026-12-26): an open ring of dashes, told from one that is heard (filled) without colour — it is where the
+   vehicle was. */
+.pmap-marker__dot--quiet,
+.pmap-marker__dot--quiet-on {
+  background: var(--bg);
+  border: 3px dashed var(--tx3);
+}
+.pmap-marker__dot--quiet-on {
+  width: 18px;
+  height: 18px;
+  margin-block: -2px 0; margin-inline: -2px 0;
+  border-color: var(--navy);
+}
+/* Which way it is going: an arrowhead at the dot's edge, at one of the eight points of the compass. */
+.pmap-marker__way {
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  width: 32px;
+  height: 32px;
+}
+.pmap-marker__way::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 10px;
+  border: 6px solid transparent;
+  border-top-width: 0;
+  border-bottom: 9px solid var(--navy);
+}
+.pmap-marker__way--1 { transform: rotate(45deg); }
+.pmap-marker__way--2 { transform: rotate(90deg); }
+.pmap-marker__way--3 { transform: rotate(135deg); }
+.pmap-marker__way--4 { transform: rotate(180deg); }
+.pmap-marker__way--5 { transform: rotate(225deg); }
+.pmap-marker__way--6 { transform: rotate(270deg); }
+.pmap-marker__way--7 { transform: rotate(315deg); }
 /* Where a line ends — somebody's next stop: a ring, so it is told from a vehicle (filled) and a hazard (a diamond)
    without colour, and its name a step quieter than theirs. */
 .pmap-marker__dot--stop,

@@ -12,6 +12,7 @@ import type { PillTone } from '../shared/ui/Pill';
 import type { PushFlash } from '../shared/usePush';
 import type { CheckStep } from './business/logic';
 import type { roadTone } from './driver/logic';
+import type { LIVE_TONE } from './fleet/liveMap';
 import type { AdviserTurn, tripLoadingLines, windowLine } from './fleet/orders';
 import type { statusPresentation } from './genesis/logic';
 import type { ParcelWay } from './tower/parcelWay';
@@ -92,6 +93,7 @@ const FAMILIES: Record<string, { from: string; values: Record<string, Look> }> =
   'steps__item--': { from: 'a step done, now, or still to come', values: { done: 'look', now: 'look', next: 'plain' } },
   'steps__seg--': { from: 'a step’s piece of the bar', values: { done: 'look', now: 'look', next: 'plain' } },
   'swatch--': { from: 'a bag’s colour for where it goes', values: { 0: 'look', 1: 'look', 2: 'look', 3: 'look', 4: 'look', 5: 'look', 6: 'look', 7: 'look' } },
+  'live__ic--': { from: 'how a vehicle is known on the Fleet app’s live map (LIVE_TONE)', values: { ok: 'look', warn: 'look', idle: 'look' } satisfies Record<(typeof LIVE_TONE)[keyof typeof LIVE_TONE], Look> },
   'twr-way__stop--': { from: 'a stop on a parcel’s way, in the console', values: { passed: 'around', here: 'around', next: 'plain', later: 'plain' } satisfies Record<ParcelWay['stops'][number]['state'], Look> },
 };
 
@@ -142,6 +144,7 @@ const CONTEXT: Record<string, string> = {
   'pmap-wrap--tall': 'a tall map: the map inside',
   'pmap__pin--on': 'a map pin chosen: its dot',
   'pmap__pin--stop': 'a stop on the map: its dot',
+  'pmap__pin--quiet': 'a vehicle not heard from: its dot an open ring',
   'wfield--console': 'a weight field in the console: its unit',
 };
 

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
 import type { BusinessView, CarriageContract, Client, NewLoad } from './api';
@@ -8,15 +8,8 @@ import { COLD_NATURES, isColdNature, isDangerousNature, loadGaps, nextDay, order
 import { NATURES } from '../agent/logic';
 import { dayShortDate } from '../fleet/sites';
 import {
-  DRAFT_KEEP_MS,
   EMPTY_POST,
-  draftOwner,
-  draftTouched,
-  dropLoadDraft,
-  dropLoadDrafts,
   gapWords,
-  keepLoadDraft,
-  keptLoadDraft,
   loadBody,
   loadEnds,
   postBack,
@@ -38,7 +31,7 @@ import {
 import { PostLoad, type PostStart } from './screens/PostLoad';
 import { EMPTY_WORK } from '../../shared/loadWork';
 import { emptyLine, linesBody, type PackageLineForm } from '../../shared/packageLines';
-import { LoadDetail, LoadsScreen } from './screens/LoadsScreen';
+import { LoadDetail } from './screens/LoadsScreen';
 import type { PostedLoad } from './api';
 
 /*
@@ -633,45 +626,42 @@ describe('nothing is sent before Post the load', () => {
     return { io: { sites, post, ...over } as SendIo, post, sites };
   };
   const ready = form({ description: 'Coffee', fromSiteId: 's1', toSiteId: 's2', weightKg: '18000' });
-  const owner = draftOwner('ent_kudu', 'mem_1');
+  const forget = vi.fn();
+  beforeEach(() => forget.mockClear());
 
   it('sends nothing — not even a read — while an answer is missing', async () => {
     const { io: x, post, sites } = io();
-    expect(await sendLoad(x, form({ description: 'Coffee' }), { country: 'KE', ctx: ctx(ready), receiving: null, contract: null, owner, store: memoryStore() })).toEqual({ refused: 'gaps' });
+    expect(await sendLoad(x, form({ description: 'Coffee' }), { country: 'KE', ctx: ctx(ready), receiving: null, contract: null, forget })).toEqual({ refused: 'gaps' });
     expect(post).not.toHaveBeenCalled();
     expect(sites).not.toHaveBeenCalled();
   });
 
-  it('sends the page’s own request once, and forgets the load kept on the phone only once the server has it', async () => {
-    const store = memoryStore();
-    keepLoadDraft(owner, { step: 'check', form: ready, toReceiver: false, typedCode: '' }, NOW.getTime(), store);
-    const { io: x, post } = io();
-    const sent = await sendLoad(x, ready, { country: 'KE', ctx: ctx(ready), receiving: null, contract: null, owner, store });
+  it('sends the page’s own request once, and forgets the load begun only once the server has it', async () => {
+    const { io: x } = io({ post: vi.fn(async () => (expect(forget).not.toHaveBeenCalled(), { data: { freightId: 'fr_1', code: 'FRT-7QX2', status: 'available' } })) as never });
+    const sent = await sendLoad(x, ready, { country: 'KE', ctx: ctx(ready), receiving: null, contract: null, forget });
     expect(sent).toEqual({ posted: { freightId: 'fr_1', code: 'FRT-7QX2', status: 'available' } });
-    expect(post).toHaveBeenCalledTimes(1);
-    expect(post).toHaveBeenCalledWith(loadBody(ready, { country: 'KE', from: SITES[0], to: SITES[1], receiving: null, contract: null }));
-    expect(keptLoadDraft(owner, NOW.getTime(), store)).toBeNull();
+    expect(x.post).toHaveBeenCalledTimes(1);
+    expect(x.post).toHaveBeenCalledWith(loadBody(ready, { country: 'KE', from: SITES[0], to: SITES[1], receiving: null, contract: null }));
+    expect(forget).toHaveBeenCalledTimes(1);
   });
 
   it('sends a cold load’s range with it, and nothing while the range still needs something', async () => {
     const cold = { ...ready, natureCode: 'FOP', tempMinC: '1', tempMaxC: '4' };
     const { io: x, post } = io();
-    await sendLoad(x, cold, { country: 'KE', ctx: ctx(cold), receiving: null, contract: null, owner, store: memoryStore() });
+    await sendLoad(x, cold, { country: 'KE', ctx: ctx(cold), receiving: null, contract: null, forget });
     expect(post).toHaveBeenCalledWith(expect.objectContaining({ natureCode: 'FOP', tempRange: { minC: 1, maxC: 4 } }));
     const upside = io();
-    expect(await sendLoad(upside.io, { ...cold, tempMinC: '4', tempMaxC: '1' }, { country: 'KE', ctx: ctx(cold), receiving: null, contract: null, owner, store: memoryStore() })).toEqual({ refused: 'gaps' });
+    expect(await sendLoad(upside.io, { ...cold, tempMinC: '4', tempMaxC: '1' }, { country: 'KE', ctx: ctx(cold), receiving: null, contract: null, forget })).toEqual({ refused: 'gaps' });
     expect(upside.post).not.toHaveBeenCalled();
   });
 
-  it('keeps the load on the phone when the server refuses it, and says a place gone before sending anything', async () => {
-    const store = memoryStore();
-    keepLoadDraft(owner, { step: 'check', form: ready, toReceiver: false, typedCode: '' }, NOW.getTime(), store);
+  it('keeps the load begun when the server refuses it, and says a place gone before sending anything', async () => {
     const refused = io({ post: vi.fn(async () => ({ error: { code: 'INVALID_INPUT', status: 400, title: 'Refused', detail: 'That day has gone — an order is for today or later', retryable: false } })) });
-    expect(await sendLoad(refused.io, ready, { country: 'KE', ctx: ctx(ready), receiving: null, contract: null, owner, store })).toEqual({ refused: 'server', error: 'That day has gone — an order is for today or later' });
-    expect(keptLoadDraft(owner, NOW.getTime(), store)?.form.description).toBe('Coffee');
+    expect(await sendLoad(refused.io, ready, { country: 'KE', ctx: ctx(ready), receiving: null, contract: null, forget })).toEqual({ refused: 'server', error: 'That day has gone — an order is for today or later' });
     const gone = io({ sites: vi.fn(async () => ({ data: { sites: [SITES[0]] } })) });
-    expect(await sendLoad(gone.io, ready, { country: 'KE', ctx: ctx(ready), receiving: null, contract: null, owner, store })).toEqual({ refused: 'placeGone' });
+    expect(await sendLoad(gone.io, ready, { country: 'KE', ctx: ctx(ready), receiving: null, contract: null, forget })).toEqual({ refused: 'placeGone' });
     expect(gone.post).not.toHaveBeenCalled();
+    expect(forget).not.toHaveBeenCalled();
   });
 
   it('is sent from the last step only: one call, behind the check step’s button', () => {
@@ -719,83 +709,9 @@ describe('the check says who will see it', () => {
   });
 });
 
-describe('the load kept on the phone', () => {
-  const owner = draftOwner('ent_kudu', 'mem_1');
+// What is kept of it, and where: load-draft.test.tsx.
+describe('a load begun', () => {
   const started = form({ description: 'Coffee', weightKg: '18000' });
-
-  it('keeps what was typed and where, per business and per person — and never what the server said', () => {
-    const store = memoryStore();
-    keepLoadDraft(owner, { step: 'goods', form: { ...started, receivingPoint: '7KQ3-PX9M' }, toReceiver: true, typedCode: '7kq3 px9m' }, NOW.getTime(), store);
-    const back = keptLoadDraft(owner, NOW.getTime() + 3600_000, store)!;
-    expect(back.step).toBe('goods');
-    expect(back.form.description).toBe('Coffee');
-    expect(back.form.lines).toEqual(started.lines);
-    expect(back.typedCode).toBe('7kq3 px9m');
-    // The point's code is looked up again when it is carried on: what it named is not on the phone.
-    expect(back.form.receivingPoint).toBe('');
-    expect([...store.m.values()].join('')).not.toContain('Tana Mills');
-    expect(keptLoadDraft(draftOwner('ent_kudu', 'mem_2'), NOW.getTime(), store)).toBeNull();
-    expect(keptLoadDraft(draftOwner('ent_other', 'mem_1'), NOW.getTime(), store)).toBeNull();
-  });
-
-  it('keeps a load only once something is typed', () => {
-    const fresh = startForm('KE', NOW);
-    expect(draftTouched({ form: fresh, toReceiver: false, typedCode: '' }, fresh)).toBe(false);
-    expect(draftTouched({ form: { ...fresh, description: 'C' }, toReceiver: false, typedCode: '' }, fresh)).toBe(true);
-    expect(draftTouched({ form: fresh, toReceiver: true, typedCode: '' }, fresh)).toBe(true);
-  });
-
-  it('forgets one older than three days, as it is read', () => {
-    const store = memoryStore();
-    keepLoadDraft(owner, { step: 'route', form: started, toReceiver: false, typedCode: '' }, NOW.getTime(), store);
-    expect(keptLoadDraft(owner, NOW.getTime() + DRAFT_KEEP_MS - 1000, store)).not.toBeNull();
-    expect(keptLoadDraft(owner, NOW.getTime() + DRAFT_KEEP_MS + 1000, store)).toBeNull();
-    expect(store.m.size).toBe(0);
-  });
-
-  it('opens a load kept by an older version with what still fits, and nothing that does not', () => {
-    const store = memoryStore();
-    store.setItem(`sbg-load-draft:${owner}`, JSON.stringify({ step: 'nowhere', savedAt: NOW.getTime(), form: { description: 'Tea', weightKg: 900, commitMode: 'auction', gone: 'x' } }));
-    const d = keptLoadDraft(owner, NOW.getTime(), store)!;
-    expect(d.step).toBe('route');
-    expect(d.form.description).toBe('Tea');
-    expect(d.form.weightKg).toBe('');
-    // 2026-12-24 — kept from before a load had lines: one line to fill in.
-    expect(d.form.lines).toEqual([emptyLine()]);
-    expect(d.form.commitMode).toBe('negotiate');
-    expect('gone' in d.form).toBe(false);
-    store.setItem(`sbg-load-draft:${owner}`, '{not json');
-    expect(keptLoadDraft(owner, NOW.getTime(), store)).toBeNull();
-  });
-
-  it('drops one started again, and every one at sign-out — nothing else on the phone', () => {
-    const store = memoryStore();
-    keepLoadDraft(owner, { step: 'route', form: started, toReceiver: false, typedCode: '' }, NOW.getTime(), store);
-    keepLoadDraft(draftOwner('ent_b', 'mem_9'), { step: 'route', form: started, toReceiver: false, typedCode: '' }, NOW.getTime(), store);
-    store.setItem('sbg.lang', 'en');
-    dropLoadDraft(owner, store);
-    expect(keptLoadDraft(owner, NOW.getTime(), store)).toBeNull();
-    expect(store.m.size).toBe(2);
-    dropLoadDrafts(store);
-    expect([...store.m.keys()]).toEqual(['sbg.lang']);
-    const hook = readFileSync(join(HERE, 'useBusinessApp.ts'), 'utf8');
-    expect(hook).toMatch(/signOut: \(\) => \{[^}]*dropLoadDrafts\(\);/);
-  });
-
-  it('is offered on opening Loads: carry on with it, or start again — and only to somebody who can post', () => {
-    phone.m.clear();
-    const loads = (b: BusinessView) => renderToString(<LoadsScreen business={b} actions={{} as never} client={null} />);
-    expect(loads(business())).toContain(`>${t('business.loads.newCta')}</button>`);
-    keepLoadDraft(owner, { step: 'goods', form: started, toReceiver: false, typedCode: '' });
-    const html = loads(business());
-    expect(html).toContain(t('business.post.keptTitle'));
-    expect(html).toContain('Coffee');
-    expect(html).toContain(`>${t('business.post.carryOn')}</button>`);
-    expect(html).toContain(`>${t('business.post.startAgain')}</button>`);
-    expect(html).not.toContain(`>${t('business.loads.newCta')}</button>`);
-    expect(loads(business({ you: { ...business().you, role: 'viewer' } }))).not.toContain(t('business.post.carryOn'));
-    phone.m.clear();
-  });
 
   it('carries on at the step it was left on, with its answers', () => {
     const html = renderToString(<PostLoad business={business()} client={null} resume={{ step: 'goods', form: started, toReceiver: false, typedCode: '', savedAt: NOW.getTime() }} start={{ now: NOW, contracts: [], clients: [] }} onLeave={noop} onPosted={noop} onOpen={noop} onAnother={noop} />);

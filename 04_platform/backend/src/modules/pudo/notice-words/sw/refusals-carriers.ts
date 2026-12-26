@@ -152,6 +152,13 @@ export const SW_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fleetSignupDoor.signInFirst': 'Ingia kwanza',
   'refuse.fleetSiteDoor.staffReadAFleetS': 'Wafanyakazi husoma maeneo ya kampuni ya magari na hawabadilishi hata moja: ofisi yake yenyewe hutunza rekodi',
   'refuse.fleetSiteDoor.thisFleetIsNotYours': 'Kampuni hii ya magari si yako',
+  // 2026-12-26 — a fleet's live map, and the trip a driver shares with it (fleet-live.service.ts).
+  'refuse.liveMap.itsOwnOffice': 'Ramani ya moja kwa moja ya kampuni ya magari ni ya ofisi yake yenyewe.',
+  'refuse.liveMap.theDriver': 'Ni dereva tu anayeshiriki safari yake na ofisi yake.',
+  'refuse.liveMap.noOffice': 'Unajiendeshea mwenyewe, kwa hiyo hakuna ofisi ya kushiriki nayo safari yako.',
+  'refuse.liveMap.offHere': 'Katika nchi hii ofisi haioni madereva wake walipo, kwa hiyo hakuna wa kushiriki naye safari yako.',
+  'refuse.liveMap.notATrip': 'Hicho si kiungo cha Google Maps. Katika Google Maps, anza maelekezo yako, chagua kushiriki safari yako, kisha uishiriki hapa.',
+  'refuse.liveMap.noShift': 'Anza zamu yako kwanza. Safari yako inashirikiwa kwa muda zamu inapoendelea.',
   'refuse.fleetSystemDoor.networkStaffReadAFleet': 'Wafanyakazi wa mtandao husoma mfumo wa kampuni ya magari chini ya “Kampuni za magari”; hawabadilishi chochote ndani yake',
   'refuse.fleetSystemDoor.thisFleetIsNotYours': 'Kampuni hii ya magari si yako',
   'refuse.fleetUse.aDayIsYyyyMm': 'Siku imeandikwa YYYY-MM-DD',

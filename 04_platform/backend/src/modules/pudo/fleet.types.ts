@@ -1098,6 +1098,29 @@ export interface ShiftLeftAboard {
 }
 
 /** The flexible coupling: which driver is operating which vehicle (and on which corridor) right now. */
+/** 2026-12-26 — what a reading says beside the place (fleet-live.service.ts): how fast, which way, how sure, and when it was taken. */
+export interface FixSaid {
+  speedKmh?: number;
+  /** Degrees from north, the way the vehicle is going; absent standing still. */
+  heading?: number;
+  accuracyM?: number;
+  /** When the reading was taken, where that is not now. */
+  at?: string;
+}
+
+/** 2026-12-26 — a place its vehicle's own GPS tracker gave (POST sbg/api/fleet/telematics/pings), beside what the driver's phone gives. */
+export interface TrackerFix extends FixSaid {
+  location: GeoPoint;
+  at: string;
+}
+
+/**
+ * 2026-12-26 — THE DRIVER APP ON THE PHONE, as it last said: in front (`open`), put away or another app over it (`away` — a web app
+ * gets no position then), or refused the phone's location (`no_location`).
+ */
+export const DRIVER_APP_STATES = ['open', 'away', 'no_location'] as const;
+export type DriverAppState = (typeof DRIVER_APP_STATES)[number];
+
 export class Assignment {
   assignmentId: string;
   driverDid: string;
@@ -1165,6 +1188,14 @@ export class Assignment {
   /** 2026-11-13 — a trailer hitched for this shift (plan D2): ends with the shift, as the snooze does. */
   trailer?: HitchedTrailer;
   lastLocatedAt?: string;
+  /** 2026-12-26 — what that reading said beside the place. Replaced with each one, gone when the shift ends. */
+  lastFix?: Omit<FixSaid, 'at'>;
+  /** 2026-12-26 — the vehicle's own GPS tracker, its newest place: the fleet's map reads it, and nothing that counts the driver's hours. */
+  tracker?: TrackerFix;
+  /** 2026-12-26 — what the Driver app last said of itself, and when: why a vehicle is quiet, on the office's map. */
+  app?: { state: DriverAppState; at: string };
+  /** 2026-12-26 — the link to this trip on Google Maps, handed to the office by the driver ("Share trip progress"). Ends with the shift. */
+  tripLink?: { url: string; at: string };
 }
 
 /** What the handover/bag-load flow needs once a badge is scanned. */

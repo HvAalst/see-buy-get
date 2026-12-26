@@ -3,8 +3,8 @@ import { InviteRow } from '../../../shared/account/InviteRow';
 import { CredentialAge } from '../../../shared/account/CredentialAge';
 import { pinChangeBlocker } from '../../../shared/account/password';
 import { PIN_LENGTH } from '../../../shared/account/pin';
-import { useState, useEffect, useMemo } from 'preact/hooks';
-import { Button, Card, CodeBoxes, ErrorNote, Icon, Listing, Note, PhotoField, PlaceMap, Pill, ReadAloud, Sheet, PhoneField } from '../../../shared/ui';
+import { useState, useEffect } from 'preact/hooks';
+import { Button, Card, CodeBoxes, ErrorNote, Icon, Listing, Note, PhotoField, Pill, ReadAloud, Sheet, PhoneField } from '../../../shared/ui';
 import { formatDate, readerLocale, useT } from '../../../shared/i18n';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
 import { FleetDetailsFirst } from '../../../shared/InvoiceDetailsFirst';
@@ -13,9 +13,7 @@ import { systemApi, systemSummary, type SystemView } from '../system';
 import { DirectoryCard } from './DirectoryCard';
 import { StandstillCard } from './StandstillCard';
 import { NoBadgePhotoCard } from './BadgePhotoSheet';
-import { CAUSE_WORD, careApi, whereWords, type VehicleBreakdown } from '../../../shared/upkeep/care';
-import { ageWords, signalState, dashboardSummary, fleetMap, hazardWords, hoursLabel, paperDay, paperKindLabel, paperLine, paperLineClass, papersAloud, stopDetail, vehicleDetail } from '../logic';
-import { vehicleWord } from '../../driver/vehicle-words';
+import { ageWords, signalState, dashboardSummary, hoursLabel, paperDay, paperKindLabel, paperLine, paperLineClass, papersAloud } from '../logic';
 import type { PapersReport } from '../types';
 import { OpensSoonNote } from '../../../shared/opening/OpensSoonNote';
 import type { FleetActions, FleetState, OwnPaperKind, OwnPapers } from '../useFleetApp';
@@ -48,34 +46,9 @@ export function FleetStoppedNote({ stop }: { stop: { reason: string; at: string 
 /** The live fleet: counts, GPS positions, working hours and cargo in motion. */
 export function DashboardScreen({ state, actions, sbg, lessonAsk = null, noPin = false }: DashboardScreenProps) {
   const t = useT();
-  const [bigMap, setBigMap] = useState(false);
-  const [picked, setPicked] = useState<string | null>(null);
   const d = state.dashboard;
   const sessions = d?.sessions.list ?? [];
   const cargo = d?.cargo.items ?? [];
-  // What is broken down now, read with the map (its 45-second reading) — so the map the office watches all day says it.
-  const careRead = useMemo(() => (sbg ? careApi(sbg) : null), [sbg]);
-  const [broken, setBroken] = useState<VehicleBreakdown[]>([]);
-  useEffect(() => {
-    const fleetDid = state.manager?.did;
-    if (!careRead || !fleetDid) return;
-    void careRead.fleetBreakdowns(fleetDid).then((r) => {
-      if (!r.error && r.data) setBroken(r.data);
-    });
-  }, [careRead, state.manager?.did, state.mapReadAt]);
-  const map = fleetMap(sessions, cargo, state.hazards, t, Date.now(), broken);
-  const vehicles = map.pins.filter((p) => p.id.startsWith('v:') || p.id.startsWith('b:'));
-  const downCount = map.pins.filter((p) => p.tone === 'down').length;
-  const pins = vehicles;
-  const vehicle = picked?.startsWith('v:') ? vehicleDetail(picked.slice(2), sessions, cargo, d?.hours?.limit) : null;
-  const hazard = picked?.startsWith('h:') ? state.hazards.find((h) => `h:${h.constraintId}` === picked) ?? null : null;
-  const stop = picked?.startsWith('s:') ? stopDetail(picked.slice(2), sessions, cargo) : null;
-  // The vehicle a tapped dot is, broken down now, if it is.
-  const vehicleDown = vehicle?.session.vehicleId ? broken.find((b) => b.vehicleId === vehicle.session.vehicleId && b.status === 'open') ?? null : null;
-  // A broken-down vehicle with nobody on shift in it: what happened, where, and the way to its upkeep.
-  const downed = picked?.startsWith('b:') ? broken.find((b) => b.vehicleId === picked.slice(2)) ?? null : null;
-  // A line belongs to its vehicle: tapping it opens the same sheet, which names the stop the line ends at.
-  const mapProps = { pins: map.pins, lines: map.lines, selectedId: picked, onPick: (id: string) => setPicked(id.startsWith('n:') ? `v:${id.slice(2)}` : id) };
 
   return (
     <div class="scr">
@@ -97,6 +70,14 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null, noPin =
         <Tile value={`${d?.cargo.count ?? 0}·${d?.cargo.totalKg ?? 0}kg`} label={t('fleet.dash.tileCargo')} />
         <Tile value={hoursLabel(d?.sessions.todayHours)} label={t('fleet.dash.tileHours')} />
       </div>
+
+      {/* 2026-12-26 — where every vehicle on a shift is now, on a screen of its own (LiveMapScreen.tsx): what an office opens this app for. */}
+      <Card title={t('fleet.live.title')}>
+        <p class="card__note">{d?.drivers.onShift ? t('fleet.live.cardLine', { count: d.drivers.onShift }) : t('fleet.live.none')}</p>
+        <Button variant="outline" onClick={() => actions.go('live')}>
+          {t('fleet.live.open')}
+        </Button>
+      </Card>
 
       {/* Round 16 — a vehicle standing still longer than the fleet allows, away from any reason to: read first. */}
       <StandstillCard sbg={sbg ?? null} did={state.manager?.did} />
@@ -131,150 +112,7 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null, noPin =
       {/* Its place in SeeBuyGet's public logistics directory as a haulier, its own line and the contact it shows (2026-10-30). */}
       <DirectoryCard sbg={sbg ?? null} did={state.manager?.did} />
 
-{/* A REAL map, and one that renders whether or not anything is on it.
-
-          It used to be a bespoke dot-plot projected onto an abstract grid, which meant that with nothing
-          reporting there was nothing to see — an empty grid says less than no map at all. A manager
-          opening this app at six in the morning, before a single driver has started, should still see
-          the place they operate in. The shared map handles that already: no pins simply means the
-          operating area at city zoom, and it falls back to the plot when the tiles cannot load.
-
-          A vehicle opens what an office asks next: who drives it, what it carries, where it goes next and the
-          hours left. A line runs to that next stop — straight, because nothing here knows the road — and ends at a
-          ring named for the place, which opens who is heading there. Red
-          diamonds are what drivers reported on the roads around the vehicles. It reads itself again every
-          45 seconds while this screen is open. */}
       <FleetCodeCard state={state} actions={actions} noPin={noPin} />
-
-      <Card title={t('fleet.dash.mapTitle')} label={t('fleet.dash.mapLabel')}>
-        <p class="card__note">{pins.length === 0 ? t('fleet.dash.mapNoneNote') : t('fleet.dash.mapNote')}</p>
-        <PlaceMap
-          {...mapProps}
-          label={pins.length === 1 ? t('fleet.dash.mapAriaOne', { count: pins.length }) : t('fleet.dash.mapAriaMany', { count: pins.length })}
-        />
-        <MapKey lines={map.lines.length} hazards={state.hazards.length} down={downCount} readAt={state.mapReadAt} />
-        {/* Its own control rather than a tap on the surface: the map underneath pans and zooms, and a
-            surface that both moves under your finger and opens something is a surface that does the
-            wrong one of those about half the time. */}
-        <div style="margin-top:12px">
-          <Button variant="outline" chevron={false} onClick={() => setBigMap(true)}>
-            {t('fleet.dash.mapExpand')}
-          </Button>
-        </div>
-      </Card>
-
-      {/* Mounted only while open, so Leaflet initialises once and against a box that already has its
-          real height — a map built inside a closed sheet comes up sized to nothing. */}
-      <Sheet open={bigMap} onClose={() => setBigMap(false)} title={t('fleet.dash.mapTitle')}>
-        {bigMap ? (
-          <>
-            <PlaceMap
-              tall
-              {...mapProps}
-              label={pins.length === 1 ? t('fleet.dash.mapAriaOne', { count: pins.length }) : t('fleet.dash.mapAriaMany', { count: pins.length })}
-            />
-            <p class="card__note">{pins.length === 0 ? t('fleet.dash.mapNoneNote') : t('fleet.dash.mapNote')}</p>
-            <MapKey lines={map.lines.length} hazards={state.hazards.length} down={downCount} readAt={state.mapReadAt} />
-          </>
-        ) : null}
-      </Sheet>
-
-      {/* WHAT A TAP OPENS. A vehicle: the driver, the hours left, each load and where it goes next. A stop: who is
-          heading there and what each does there, a tap from their vehicle. A hazard: what was reported, how many
-          agree, and whether somebody says it is gone. */}
-      <Sheet open={Boolean(vehicle)} onClose={() => setPicked(null)} title={vehicle ? `${vehicle.session.plate} · ${vehicle.session.driverName}` : ''}>
-        {vehicle ? (
-          <>
-            <p class="t-body">
-              {vehicleWord(vehicle.session.vehicleClass, t)} · {t('fleet.map.onDuty', { hours: hoursLabel(vehicle.session.hoursOnDuty) })}
-              {vehicle.hoursLeft != null ? ` · ${t('fleet.map.hoursLeft', { hours: hoursLabel(vehicle.hoursLeft) })}` : ''}
-            </p>
-            {vehicle.signal.kind === 'dark' ? <p class="hint">{t('fleet.map.dark', { age: ageWords(vehicle.signal.minutes, t) })}</p> : null}
-            {/* Broken down: what happened, first — the next stop below is where its loads were going, not where it is. */}
-            {vehicleDown ? (
-              <p class="t-body row__s--danger">
-                {t('fleet.map.brokenDown')} — {t(CAUSE_WORD[vehicleDown.cause])}: “{vehicleDown.note}”
-              </p>
-            ) : null}
-            {vehicle.next ? <p class="t-body">{t(vehicle.next.what === 'pickup' ? 'fleet.map.nextPickup' : 'fleet.map.nextDrop', { place: vehicle.next.label })}</p> : null}
-            {vehicle.loads.length === 0 ? (
-              <p class="hint">{t('fleet.map.noLoad')}</p>
-            ) : (
-              <ul class="rows">
-                {vehicle.loads.map((l) => (
-                  <li key={l.ref} class="row row--static">
-                    <span class="row__body">
-                      <span class="row__t">
-                        {l.ref} · {l.weightKg} kg
-                      </span>
-                      <span class="row__s">
-                        {l.nextStop ? t(l.nextStop.what === 'pickup' ? 'fleet.map.loadPickup' : 'fleet.map.loadDrop', { place: l.nextStop.label }) : l.destLabel}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <Button variant="link" icon="close" onClick={() => setPicked(null)}>
-              {t('common.close')}
-            </Button>
-          </>
-        ) : null}
-      </Sheet>
-      <Sheet open={Boolean(stop)} onClose={() => setPicked(null)} title={stop?.label ?? ''}>
-        {stop ? (
-          <>
-            <p class="hint">{t('fleet.map.stopNote', { count: stop.vehicles.length })}</p>
-            <div class="rows" role="list">
-              {stop.vehicles.map((v) => (
-                <button key={v.session.driverDid} type="button" class="row" role="listitem" onClick={() => setPicked(`v:${v.session.driverDid}`)}>
-                  <span class="row__body">
-                    <span class="row__t">
-                      {v.session.plate} · {v.session.driverName}
-                    </span>
-                    <span class="row__s">
-                      {v.loads.map((l) => t(l.nextStop?.what === 'pickup' ? 'fleet.map.stopCollects' : 'fleet.map.stopDelivers', { ref: l.ref, kg: l.weightKg })).join(', ')}
-                    </span>
-                  </span>
-                </button>
-              ))}
-            </div>
-            <Button variant="link" icon="close" onClick={() => setPicked(null)}>
-              {t('common.close')}
-            </Button>
-          </>
-        ) : null}
-      </Sheet>
-      <Sheet open={Boolean(hazard)} onClose={() => setPicked(null)} title={hazard ? hazardWords(hazard, t) : ''}>
-        {hazard ? (
-          <>
-            <p class="t-body">{t('fleet.map.hazardReported', { day: formatDate(hazard.reportedAt), agree: hazard.confirmations })}</p>
-            {hazard.status === 'disputed' ? <p class="hint">{t('fleet.map.hazardDisputedDetail', { count: hazard.refutations })}</p> : null}
-            <p class="hint">{t('fleet.map.hazardBasis')}</p>
-            <Button variant="link" icon="close" onClick={() => setPicked(null)}>
-              {t('common.close')}
-            </Button>
-          </>
-        ) : null}
-      </Sheet>
-
-      <Sheet open={Boolean(downed)} onClose={() => setPicked(null)} title={downed ? `${downed.plate} · ${t('fleet.map.brokenDown')}` : ''}>
-        {downed ? (
-          <>
-            <p class="t-body">
-              {t(CAUSE_WORD[downed.cause])}: “{downed.note}”
-            </p>
-            <p class="hint">{t('fleet.brk.reported', { who: downed.driverName ?? downed.reportedBy, when: formatDate(downed.reportedAt, { dateStyle: 'medium', timeStyle: 'short' }) })}</p>
-            <p class="hint">{whereWords(downed, t)}</p>
-            <Button variant="outline" chevron={false} onClick={() => { setPicked(null); actions.go('vehicles'); }}>
-              {t('fleet.map.downSheetOpen')}
-            </Button>
-            <Button variant="link" icon="close" onClick={() => setPicked(null)}>
-              {t('common.close')}
-            </Button>
-          </>
-        ) : null}
-      </Sheet>
 
       <Card title={t('fleet.dash.hoursTitle')}>
         {/* FP8 — the limits every figure below is read against, said once. */}
@@ -668,17 +506,5 @@ function SystemCard({ sbg, did, onOpen }: { sbg: SbgClient | null; did?: string;
     <Card title={t('fleet.system.cardTitle')} aside={<Button variant="link" icon="chevronRight" full={false} onClick={onOpen}>{t('fleet.system.cardOpen')}</Button>}>
       {line.warn ? <Note tone="warn" icon="warning" title={line.text} /> : <p class="card__note">{line.text}</p>}
     </Card>
-  );
-}
-
-/** What the lines and the diamonds are, said where they are drawn — and when the map was read. */
-function MapKey({ lines, hazards, down, readAt }: { lines: number; hazards: number; down: number; readAt: string | null }) {
-  const t = useT();
-  return (
-    <p class="hint">
-      {[down ? t('fleet.map.keyBrokenDown', { count: down }) : '', lines ? t('fleet.map.keyLines') : '', hazards ? t('fleet.map.keyHazards', { count: hazards }) : t('fleet.map.keyNoHazards'), readAt ? t('fleet.map.readAt', { time: formatDate(readAt, { hour: '2-digit', minute: '2-digit' }) }) : '']
-        .filter(Boolean)
-        .join(' ')}
-    </p>
   );
 }

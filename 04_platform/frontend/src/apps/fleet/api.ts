@@ -17,6 +17,8 @@ import {
   type SbgConfig,
 } from '../../lib/sbg';
 import { t } from '../../shared/i18n';
+import { begunAt, type BegunStore } from '../../shared/begunForms';
+import { practiceRun } from '../../shared/learn/practice-boot';
 import type { ManagerView } from './types';
 
 const APP_VERSION = '1.0.0';
@@ -95,11 +97,13 @@ export interface FleetClient {
    * had been addressing these to the fleet's DID for a long time; this app simply never asked for them.
    */
   notifications: NotificationsApi;
+  /** 2026-12-26 — a driver, a vehicle or a run begun and not sent, kept by our server for whoever typed it (shared/begunForms.ts). None in a practice round. */
+  begun: BegunStore | null;
 }
 
 export function createFleetClient(managerDid: string): FleetClient {
   const client = createSeededClient(fleetConfig(), tokenKeyFor(TOKEN_PREFIX, managerDid));
-  return { api: createFleetApi(client.sbg), client, conversations: createConversationsApi(client.sbg), notifications: createNotificationsApi(client.sbg) };
+  return { api: createFleetApi(client.sbg), client, conversations: createConversationsApi(client.sbg), notifications: createNotificationsApi(client.sbg), begun: practiceRun() ? null : begunAt(client.sbg, 'fleet') };
 }
 
 export function purgeFleetTokens(keepDid: string | null): void {

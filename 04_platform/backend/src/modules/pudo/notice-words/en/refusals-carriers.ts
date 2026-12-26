@@ -154,6 +154,13 @@ export const EN_REFUSALS_CARRIERS = {
   'refuse.fleetSignupDoor.signInFirst': 'Sign in first',
   'refuse.fleetSiteDoor.staffReadAFleetS': 'Staff read a fleet’s sites and change none of them: its own office keeps the record',
   'refuse.fleetSiteDoor.thisFleetIsNotYours': 'This fleet is not yours',
+  // 2026-12-26 — a fleet's live map, and the trip a driver shares with it (fleet-live.service.ts).
+  'refuse.liveMap.itsOwnOffice': 'A fleet’s live map is for its own office.',
+  'refuse.liveMap.theDriver': 'Only the driver shares their trip with their office.',
+  'refuse.liveMap.noOffice': 'You drive for yourself, so there is no office to share your trip with.',
+  'refuse.liveMap.offHere': 'In this country an office does not see where its drivers are, so there is nothing to share your trip with.',
+  'refuse.liveMap.notATrip': 'That is not a link from Google Maps. In Google Maps, start your directions, tap “Share trip progress” and share it here.',
+  'refuse.liveMap.noShift': 'Start your shift first. Your trip is shared for as long as it runs.',
   'refuse.fleetSystemDoor.networkStaffReadAFleet': 'Network staff read a fleet’s system under Fleets; they change nothing in it',
   'refuse.fleetSystemDoor.thisFleetIsNotYours': 'This fleet is not yours',
   'refuse.fleetUse.aDayIsYyyyMm': 'A day is YYYY-MM-DD',

@@ -30,13 +30,15 @@ export interface AppLayerProps {
    * our app"): where the app uses it. The Driver app makes it the end of a road; an app without it offers the chats alone.
    */
   onPlace?: (shared: SharedIn) => void;
+  /** 2026-12-26 — a trip shared from Google Maps, given to the driver's own office to follow (the Driver app, on a shift). */
+  onTrip?: (shared: SharedIn) => void;
 }
 
-export function AppLayer({ app, chats, onSignIn, onRefresh, onPlace }: AppLayerProps) {
+export function AppLayer({ app, chats, onSignIn, onRefresh, onPlace, onTrip }: AppLayerProps) {
   return (
     <>
       <InstallBar app={app} />
-      {receivesShares(app) ? <SharedInLayer app={app} chats={chats} onSignIn={onSignIn} onPlace={onPlace} /> : null}
+      {receivesShares(app) ? <SharedInLayer app={app} chats={chats} onSignIn={onSignIn} onPlace={onPlace} onTrip={onTrip} /> : null}
       {/* 2026-11-02 — the chat a message notice points at: a tapped notification, or Reply under it in the bell. Once
           signed in; a link that came first waits for it. */}
       {chats ? <LinkedChat api={chats} /> : null}

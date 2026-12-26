@@ -25,6 +25,7 @@ import { SitesScreen } from './screens/SitesScreen';
 import { DispatchScreen } from './screens/DispatchScreen';
 import { OrdersScreen } from './screens/OrdersScreen';
 import { SystemScreen } from './screens/SystemScreen';
+import { LiveMapScreen } from './screens/LiveMapScreen';
 import { useFleetApp, type FleetActions, type FleetState, type Screen } from './useFleetApp';
 import type { SbgClient } from '../../lib/sbg';
 import type { ArchiveApiState } from '../../shared/archive/useArchive';
@@ -38,7 +39,7 @@ import { NavScreen } from '../../shared/ui/NavScreen';
 // what is reached from the dashboard (earnings, a dispatch, the notes, its own system) comes in over it, and a shortcut
 // may open any screen.
 const TABS: readonly Screen[] = ['vehicles', 'drivers', 'sessions', 'lines', 'runs', 'orders', 'sites'];
-const LAUNCH = screensOf<Screen>({ dash: true, vehicles: true, drivers: true, sessions: true, lines: true, runs: true, orders: true, sites: true, earnings: true, dispatch: true, notes: true, system: true });
+const LAUNCH = screensOf<Screen>({ dash: true, vehicles: true, drivers: true, sessions: true, lines: true, runs: true, orders: true, sites: true, earnings: true, dispatch: true, notes: true, system: true, live: true });
 
 export function App() {
   const t = useT();
@@ -134,7 +135,7 @@ export function App() {
     <div class="app app--sections">
       <TopBar
         title={t('fleet.appTitle')}
-        subtitle={fleetWorkLine(state.dashboard, t)}
+        subtitle={state.screen === 'live' ? t('fleet.live.title') : fleetWorkLine(state.dashboard, t)}
         subtitleHint={state.manager?.company}
         onBack={state.screen === 'dash' ? undefined : nav.back}
         backLabel={nav.backTo && nav.backTo !== 'dash' ? t('common.back') : t('fleet.backLabel')}
@@ -176,7 +177,7 @@ export function App() {
         }
       />
 
-      <main class={'app__scroll' + (wide && state.screen === 'orders' ? ' app__scroll--wide' : '')}>
+      <main class={'app__scroll' + ((wide && state.screen === 'orders') || state.screen === 'live' ? ' app__scroll--wide' : '')}>
         {/* 2026-11-02 — what every installed app has: the call to install, what is shared to it, its gestures. */}
         <AppLayer app="fleet" chats={actions.chatApi} onRefresh={actions.refresh} />
         <ConnectivityNote stale={state.stale} />
@@ -222,6 +223,9 @@ function ScreenRouter({ screen, state, actions, formsBack, archive, destination,
       return <EarningsScreen state={state} actions={actions} sbg={sbg} />;
     case 'dispatch':
       return <DispatchScreen state={state} actions={actions} />;
+    // 2026-12-26 — where every vehicle on a shift is now. Reached from the top of the dashboard, never a tab of its own.
+    case 'live':
+      return <LiveMapScreen sbg={sbg} did={state.manager?.did} dashboard={state.dashboard} hazards={state.hazards} stream={state.stream} onVehicles={() => actions.go('vehicles')} />;
     // Round 11 — its own transport system, told of its work. Reached from the dashboard, never a tab of its own.
     case 'system':
       return <SystemScreen sbg={sbg} managerDid={state.manager?.did} />;

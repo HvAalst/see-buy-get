@@ -5,8 +5,10 @@ import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { DispatchService } from './dispatch.service';
+import { FleetLiveService } from './fleet-live.service';
 import { FleetService } from './fleet.service';
 import { countryNear } from './geo-gazetteer';
+import { takenWhen } from './live-place';
 import { insideRomania, kmFromRomania } from './romania-border';
 import {
   RO_OUTSIDE_READINGS,
@@ -61,6 +63,8 @@ export class TelemetryService {
     private readonly events: EventBus,
     // 2026-11-24 — a bag handed over at a hub across a border (slice 4): the driver's watch closes where nothing aboard asks for it.
     @Optional() transfers?: HubTransferService,
+    // 2026-12-26 — a fleet's own trackers move its live map, whether or not a run of theirs is watched for Romania.
+    @Optional() private readonly liveMap?: FleetLiveService,
   ) {
     transfers?.onRelease((driverDid) => void this.handedOver(driverDid));
   }
@@ -246,7 +250,7 @@ export class TelemetryService {
   }
 
   /** Positions a fleet's system pushes for one of its vehicles, by plate or by the watch's id: each kept as the app's are. */
-  pushPings(fleetDid: string, body: { plate?: string; sessionId?: string; pings: Array<{ lat: number; lng: number; speedKmh?: number; heading?: number; recordedAt?: string }> }, now: number = Date.now()): { kept: number; sessionId?: string; roStatus?: RoTransitStatusOrNone } {
+  pushPings(fleetDid: string, body: { plate?: string; sessionId?: string; pings: Array<{ lat: number; lng: number; speedKmh?: number; heading?: number; recordedAt?: string }> }, now: number = Date.now()): { kept: number; onMap: boolean; sessionId?: string; roStatus?: RoTransitStatusOrNone } {
     let driverDid: string;
     if (body.sessionId) {
       const s = this.sessions.get(body.sessionId);
@@ -262,7 +266,10 @@ export class TelemetryService {
     let last: TransportTelemetrySession | undefined;
     const sorted = [...body.pings].sort((a, b) => (a.recordedAt ?? '').localeCompare(b.recordedAt ?? ''));
     for (const p of sorted) last = this.ping(driverDid, p, source, now) ?? last;
-    return { kept: last ? sorted.length : 0, ...(last ? { sessionId: last.sessionId, roStatus: last.roStatus } : {}) };
+    // The newest of them is where the vehicle is. (One with no time of its own was taken now.)
+    const newest = body.pings.reduce((a, b) => (takenWhen(b.recordedAt, now) >= takenWhen(a.recordedAt, now) ? b : a));
+    const onMap = this.liveMap?.trackerSaw(driverDid, newest, { speedKmh: newest.speedKmh, heading: newest.heading, at: newest.recordedAt }, now) ?? false;
+    return { kept: last ? sorted.length : 0, onMap, ...(last ? { sessionId: last.sessionId, roStatus: last.roStatus } : {}) };
   }
 
   /**

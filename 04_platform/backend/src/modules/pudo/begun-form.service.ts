@@ -15,6 +15,7 @@ export const BEGUN_MOST = 20;
 const KIND = /^[a-z][A-Za-z0-9:_-]{1,79}$/;
 
 interface Begun {
+  /** The business it was begun in — or, 2026-12-26, the fleet. */
   businessDid: string;
   personDid: string;
   kind: string;
@@ -23,8 +24,8 @@ interface Begun {
 }
 
 /**
- * WHAT ONE PERSON BEGAN TYPING IN ONE BUSINESS (begun-form.types.ts). Theirs alone: not their colleagues', not staff's, in no list and
- * no search. Gone when it is sent, when they start again, after three days, and when they leave the business.
+ * WHAT ONE PERSON BEGAN TYPING IN ONE BUSINESS, OR ONE FLEET'S OFFICE (begun-form.types.ts). Theirs alone: not their colleagues', not
+ * staff's, in no list and no search. Gone when it is sent, when they start again, after three days, and when they leave the business.
  */
 @Injectable()
 export class BegunFormService {

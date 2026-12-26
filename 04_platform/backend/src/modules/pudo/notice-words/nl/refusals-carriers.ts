@@ -152,6 +152,13 @@ export const NL_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fleetSignupDoor.signInFirst': 'Meld je eerst aan',
   'refuse.fleetSiteDoor.staffReadAFleetS': 'Medewerkers lezen de locaties van een wagenpark en wijzigen er geen: het eigen kantoor houdt het bij',
   'refuse.fleetSiteDoor.thisFleetIsNotYours': 'Dit wagenpark is niet van jou',
+  // 2026-12-26 — a fleet's live map, and the trip a driver shares with it (fleet-live.service.ts).
+  'refuse.liveMap.itsOwnOffice': 'De livekaart van een wagenpark is voor het eigen kantoor.',
+  'refuse.liveMap.theDriver': 'Alleen de chauffeur deelt de rit met het kantoor.',
+  'refuse.liveMap.noOffice': 'Je rijdt voor jezelf, dus er is geen kantoor om je rit mee te delen.',
+  'refuse.liveMap.offHere': 'In dit land ziet een kantoor niet waar de chauffeurs zijn, dus je kunt je rit nergens mee delen.',
+  'refuse.liveMap.notATrip': 'Dat is geen link van Google Maps. Start in Google Maps je route, kies daar dat je je rit deelt, en deel die hier.',
+  'refuse.liveMap.noShift': 'Begin eerst je dienst. Je rit wordt gedeeld zolang die loopt.',
   'refuse.fleetSystemDoor.networkStaffReadAFleet': 'Netwerkmedewerkers lezen het systeem van een wagenpark onder ‘Vervoerders’; ze wijzigen er niets in',
   'refuse.fleetSystemDoor.thisFleetIsNotYours': 'Dit wagenpark is niet van jou',
   'refuse.fleetUse.aDayIsYyyyMm': 'Een dag is JJJJ-MM-DD',

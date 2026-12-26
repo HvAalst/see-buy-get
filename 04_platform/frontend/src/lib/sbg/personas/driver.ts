@@ -153,7 +153,8 @@ export function createDriverApi(sbg: SbgClient) {
     vehicleRates: () => sbg.request((c) => c.GET('/v1/sbg/pricing/near', { params: { query: { type: 'vehicle' } } })),
 
     /** Heartbeat + last-seen (drives the live fleet map). */
-    ping: (did: string) => sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/ping', { params: { path: { did } } })),
+    /** 2026-12-26 — with `app`: in front, put away, or refused the phone's location, for the office's live map. Sent also as the page goes. */
+    ping: (did: string, app?: 'open' | 'away' | 'no_location') => sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/ping', { params: { path: { did } }, ...(app ? { body: { app }, keepalive: true } : {}) } as never)),
 
     /** MDP hubs and PUDO agents — endpoints the driver can route toward. */
     mdps: () => sbg.request((c) => c.GET('/v1/sbg/mdps', {})),
@@ -369,8 +370,11 @@ export function createDriverApi(sbg: SbgClient) {
 
     /** GPS heartbeat: where the vehicle is now. Feeds the live map, the market's supply side, and the
      *  "a load on the road you are on" nudge — none of which can be true without it. */
-    locate: (did: string, at: { lat: number; lng: number }) =>
+    locate: (did: string, at: { lat: number; lng: number; speedKmh?: number; heading?: number; accuracyM?: number; ageS?: number }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/locate', { params: { path: { did } }, body: at })),
+
+    /** 2026-12-26 — the trip they share from Google Maps, handed to their office for this shift; none takes it back. */
+    shareTrip: (did: string, url?: string) => sbg.request((c) => c.PUT('/v1/sbg/fleet/drivers/{did}/trip-link', { params: { path: { did } }, body: url ? { url } : {} })),
 
     /** 2026-12-23 — "Did you rest?" of a silence as long as a rest on an open shift: yes starts the working day again. */
     answerRest: (did: string, rested: boolean) => sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/rest/answer', { params: { path: { did } }, body: { rested } })),

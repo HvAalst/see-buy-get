@@ -17,6 +17,8 @@ export interface WatchOptions {
   minMs?: number;
   /** …and never report a fix that has barely moved (km). A parked phone's GPS drifts all day. */
   minKm?: number;
+  /** 2026-12-26 — location is refused to this app, or switched off on the phone. */
+  onRefused?: () => void;
 }
 
 /** Stop watching. Safe to call twice. */
@@ -36,7 +38,7 @@ export type HandoverFix = { lat: number; lng: number; accuracyM?: number; fixAt?
 export const HANDOVER_FIX_FRESH_MS = 30_000;
 
 /** The latest reading the phone gave anywhere in this app, with how sure it was, when, and how fast it was going. */
-let lastFix: { lat: number; lng: number; accuracyM?: number; ms: number; speedMps?: number } | null = null;
+let lastFix: { lat: number; lng: number; accuracyM?: number; ms: number; speedMps?: number; heading?: number } | null = null;
 
 /** Two readings further apart than this say nothing about the speed between them. */
 const SPEED_FROM_TWO_MS = 5 * 60_000;
@@ -55,12 +57,33 @@ function speedOf(pos: GeolocationPosition, ms: number, accuracyM: number | undef
 }
 
 function remember(pos: GeolocationPosition): void {
-  const { latitude: lat, longitude: lng, accuracy } = pos.coords;
+  const { latitude: lat, longitude: lng, accuracy, heading } = pos.coords;
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
   const ms = Number.isFinite(pos.timestamp) ? pos.timestamp : Date.now();
   const accuracyM = Number.isFinite(accuracy) ? Math.round(accuracy) : undefined;
   const speedMps = speedOf(pos, ms, accuracyM);
-  lastFix = { lat, lng, ...(accuracyM !== undefined ? { accuracyM } : {}), ms, ...(speedMps !== undefined ? { speedMps } : {}) };
+  lastFix = { lat, lng, ...(accuracyM !== undefined ? { accuracyM } : {}), ms, ...(speedMps !== undefined ? { speedMps } : {}), ...(typeof heading === 'number' && heading >= 0 && heading <= 360 ? { heading } : {}) };
+}
+
+/** A reading older than this is not sent with an age: the phone's own count is not to be believed. */
+const AGE_MOST_S = 600;
+const SPEED_MOST_KMH = 300;
+const ACCURACY_MOST_M = 100_000;
+
+/**
+ * 2026-12-26 — WHAT GOES WITH A POSITION: how fast, which way, how sure the phone was, and how long ago it took the reading — in seconds, so
+ * a phone whose clock is wrong is still right about it. Only what the phone gave; a direction only on the move.
+ */
+export function readingSaid(now: number = Date.now()): { speedKmh?: number; heading?: number; accuracyM?: number; ageS?: number } {
+  if (!lastFix) return {};
+  const kmh = lastFix.speedMps === undefined ? undefined : Math.round(lastFix.speedMps * 3.6);
+  const ageS = Math.round((now - lastFix.ms) / 1000);
+  return {
+    ...(kmh !== undefined && kmh <= SPEED_MOST_KMH ? { speedKmh: kmh } : {}),
+    ...(lastFix.heading !== undefined && (lastFix.speedMps ?? 0) > 1 ? { heading: Math.round(lastFix.heading) } : {}),
+    ...(lastFix.accuracyM !== undefined && lastFix.accuracyM <= ACCURACY_MOST_M ? { accuracyM: lastFix.accuracyM } : {}),
+    ...(ageS > 0 && ageS <= AGE_MOST_S ? { ageS } : {}),
+  };
 }
 
 /** As sent: rounded to about a metre, the reading's own time. */
@@ -255,7 +278,10 @@ export function watchPosition(onFix: (p: GeoPoint) => void, opts: WatchOptions =
           /* a bad handler must not kill the watch — the next fix should still get through */
         }
       },
-      () => undefined, // refused, or no signal: silence is the honest outcome, not an error banner
+      // Refused, or no signal: silence is the honest outcome, not an error banner. A refusal is said to whoever asked to know.
+      (e) => {
+        if (e?.code === 1) opts.onRefused?.();
+      },
       { enableHighAccuracy: true, maximumAge: 30_000, timeout: 30_000 },
     );
   } catch {

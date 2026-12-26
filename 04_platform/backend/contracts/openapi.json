@@ -4714,6 +4714,172 @@
         ]
       }
     },
+    "/v1/sbg/fleet/me/begun/{kind}": {
+      "get": {
+        "operationId": "FleetBegunForm.read",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BegunFormAnswer"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "FleetBegunForm"
+        ]
+      },
+      "put": {
+        "operationId": "FleetBegunForm.keep",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BegunFormDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BegunFormSaved"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "FleetBegunForm"
+        ]
+      },
+      "delete": {
+        "operationId": "FleetBegunForm.drop",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BegunFormSaved"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "FleetBegunForm"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/managers/{did}/live-map": {
+      "get": {
+        "operationId": "FleetLive.read",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetLiveMap"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "FleetLive"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/drivers/{did}/trip-link": {
+      "put": {
+        "operationId": "FleetLive.share",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TripLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripLinkView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "FleetLive"
+        ]
+      }
+    },
     "/v1/sbg/join/steps": {
       "post": {
         "operationId": "JoinSteps.step",
@@ -36223,16 +36389,19 @@
             }
           }
         ],
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FleetDriver"
-                }
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriverPingDto"
               }
             }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
           }
         },
         "tags": [
@@ -64373,6 +64542,168 @@
           "kept"
         ]
       },
+      "LiveApp": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "description": "In front; put away, or another app over it; or refused the phone's location.",
+            "enum": [
+              "open",
+              "away",
+              "no_location"
+            ],
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "at"
+        ]
+      },
+      "LiveTrip": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "at"
+        ]
+      },
+      "LiveVehicle": {
+        "type": "object",
+        "properties": {
+          "driverDid": {
+            "type": "string"
+          },
+          "driverName": {
+            "type": "string"
+          },
+          "vehicleId": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "vehicleClass": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lng": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "lat",
+              "lng"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "description": "When that reading was taken."
+          },
+          "from": {
+            "description": "The driver's phone, or the vehicle's own GPS tracker.",
+            "enum": [
+              "app",
+              "tracker"
+            ],
+            "type": "string"
+          },
+          "speedKmh": {
+            "type": "number"
+          },
+          "heading": {
+            "type": "number"
+          },
+          "accuracyM": {
+            "type": "number"
+          },
+          "app": {
+            "description": "What the Driver app last said of itself: why a vehicle is quiet.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LiveApp"
+              }
+            ]
+          },
+          "onBreakUntil": {
+            "type": "string"
+          },
+          "trip": {
+            "description": "The driver's own link to this trip on Google Maps, where they handed one over.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LiveTrip"
+              }
+            ]
+          }
+        },
+        "required": [
+          "driverDid",
+          "driverName",
+          "vehicleId",
+          "plate",
+          "vehicleClass",
+          "startedAt"
+        ]
+      },
+      "FleetLiveMap": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "description": "The server's clock as this was read."
+          },
+          "off": {
+            "type": "boolean",
+            "description": "The country keeps an office from seeing where its drivers are (country-checklist.ts, live_map): no vehicle is said."
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveVehicle"
+            }
+          }
+        },
+        "required": [
+          "now",
+          "vehicles"
+        ]
+      },
+      "TripLinkDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "TripLinkView": {
+        "type": "object",
+        "properties": {
+          "trip": {
+            "$ref": "#/components/schemas/LiveTrip"
+          }
+        }
+      },
       "JoinStepDto": {
         "type": "object",
         "properties": {
@@ -80598,6 +80929,49 @@
           },
           "lastLocatedAt": {
             "type": "string"
+          },
+          "lastFix": {
+            "type": "object",
+            "description": "2026-12-26 — what that reading said beside the place. Replaced with each one, gone when the shift ends."
+          },
+          "tracker": {
+            "type": "object",
+            "description": "2026-12-26 — the vehicle's own GPS tracker, its newest place: the fleet's map reads it, and nothing that counts the driver's hours."
+          },
+          "app": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "enum": [
+                  "open",
+                  "away",
+                  "no_location"
+                ],
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "state",
+              "at"
+            ]
+          },
+          "tripLink": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url",
+              "at"
+            ]
           }
         },
         "required": [
@@ -107568,6 +107942,19 @@
           }
         }
       },
+      "DriverPingDto": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "enum": [
+              "open",
+              "away",
+              "no_location"
+            ],
+            "type": "string"
+          }
+        }
+      },
       "SuggestVehicleDto": {
         "type": "object",
         "properties": {
@@ -112501,6 +112888,17 @@
           },
           "recordedAt": {
             "type": "string"
+          },
+          "accuracyM": {
+            "type": "number",
+            "description": "2026-12-26 — how sure the phone was, in metres, and how long ago it took the reading, in seconds: its own clock may be wrong, its count is not.",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "ageS": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3600
           }
         },
         "required": [

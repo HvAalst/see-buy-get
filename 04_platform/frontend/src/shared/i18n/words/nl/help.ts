@@ -221,7 +221,7 @@ export const words: Record<string, string> = {
   "help.form-kept.step3": "Ga verder waar je was. Tik op “Opnieuw beginnen” als je een leeg formulier wilt.",
   "help.form-kept.note1": "Op een telefoon blijft het een dag bewaard. Een pakket dat een winkel aan het innemen is een uur, en de stappen bij het ophalen of afleveren twee uur. Op een computer staat het er tot je dat tabblad sluit.",
   "help.form-kept.note2": "Pincodes, codes, ID-nummers en rijbewijsnummers worden nooit bewaard: die geef je opnieuw. Uitloggen haalt het formulier van de telefoon.",
-  "help.form-kept.note3": "In de app Business bewaart SeeBuyGet een import, export, pakket of factuur waaraan je begon drie dagen, alleen voor jou. Wat je op je telefoon begint, kun je op een computer afmaken.",
+  "help.form-kept.note3": "Sommige formulieren bewaart SeeBuyGet drie dagen, alleen voor jou: een import, export, pakket, factuur of lading waaraan je begon in de app Business, en een chauffeur, voertuig of rit in de app Fleet. Wat je op je telefoon begint, kun je op een computer afmaken.",
   "help.driver-sign-in.title": "Inloggen bij de Driver-app",
   "help.driver-sign-in.summary": "Gebruik het telefoonnummer waarmee je je hebt aangemeld, of het nummer dat je vervoerder voor je heeft geregistreerd, en je PIN van 5 cijfers. Je chauffeurs-ID alleen logt je niet in.",
   "help.driver-sign-in.step1": "Typ je telefoonnummer en PIN en tik op Inloggen.",

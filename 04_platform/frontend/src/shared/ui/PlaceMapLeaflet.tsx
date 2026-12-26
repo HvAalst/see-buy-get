@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { framedPoints, tilesCannotShow, WORLD_VIEW, type PlaceMapProps } from './PlaceMap';
+import { compassPoint, framedPoints, HERE_ZOOM, tilesCannotShow, WORLD_VIEW, type PlaceMapPin, type PlaceMapProps } from './PlaceMap';
 import { PALETTE } from '../palette';
 import { useT } from '../i18n';
 
@@ -17,11 +17,19 @@ import { useT } from '../i18n';
  * any pin/reference the map fits to the points.
  */
 
-export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, reference, onDrop, dropped, label, nearest, maxZoom, start, onTilesFail }: PlaceMapProps) {
+export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, reference, onDrop, dropped, label, nearest, maxZoom, start, onTilesFail, frame, follow, onFollowEnd }: PlaceMapProps) {
   const t = useT();
   const hostRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
+  // 2026-12-26 — the pins, by their id: one that moved is moved, not drawn again. Drawn again every few seconds, a pin under a finger was gone
+  // before the tap landed.
+  const pinsRef = useRef(new Map<string, { marker: L.Marker; look: string }>());
+  const pointOf = useRef(new Map<string, PlaceMapPin['point']>());
+  /** Moved by hand since it was last framed: left as it is. */
+  const byHand = useRef(false);
+  const onFollowEndRef = useRef(onFollowEnd);
+  onFollowEndRef.current = onFollowEnd;
   // Keep the latest onPick/onDrop without re-initialising the map — the marker/click effects read these.
   const onPickRef = useRef(onPick);
   onPickRef.current = onPick;
@@ -57,17 +65,30 @@ export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, ref
         onTilesFailRef.current?.();
       }
     });
+    map.on('dragstart', () => {
+      byHand.current = true;
+      onFollowEndRef.current?.();
+    });
     map.on('click', (e: L.LeafletMouseEvent) => onDropRef.current?.({ lat: e.latlng.lat, lng: e.latlng.lng }));
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     // 2026-11-12 — a map in a sheet that is still sliding up, or a phone turned: Leaflet is told its box changed, or it
     // draws grey tiles where the box grew.
     const host = hostRef.current;
+    // A wheel, a pinch, a double tap or the zoom's own buttons: moved by hand as well.
+    const hand = (e: Event) => {
+      const pinch = 'touches' in e && (e as TouchEvent).touches.length > 1;
+      const zoom = e.type === 'click' && Boolean((e.target as Element | null)?.closest?.('.leaflet-control-zoom'));
+      if (pinch || zoom || e.type === 'wheel' || e.type === 'dblclick') byHand.current = true;
+    };
+    for (const kind of ['wheel', 'dblclick', 'touchstart', 'click']) host.addEventListener(kind, hand, { passive: true });
     const watch = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => map.invalidateSize()) : null;
     watch?.observe(host);
     return () => {
       watch?.disconnect();
+      for (const kind of ['wheel', 'dblclick', 'touchstart', 'click']) host.removeEventListener(kind, hand);
       map.remove();
+      pinsRef.current.clear();
       mapRef.current = null;
       layerRef.current = null;
     };
@@ -112,20 +133,38 @@ export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, ref
       line.addTo(layer);
       points.push([lane.from.lat, lane.from.lng], [lane.to.lat, lane.to.lng]);
     }
+    const gone = new Set(pinsRef.current.keys());
+    pointOf.current = new Map(pins.map((p) => [p.id, p.point]));
     for (const pin of pins) {
       const on = pin.id === selectedId;
-      const kind = pin.tone === 'warn' ? (on ? 'warn-on' : 'warn') : pin.tone === 'stop' ? (on ? 'stop-on' : 'stop') : pin.tone === 'down' ? (on ? 'down-on' : 'down') : on ? 'on' : 'pin';
+      const kind = `${pin.tone ?? (on ? 'on' : 'pin')}${pin.tone && on ? '-on' : ''}` as DotKind;
+      const way = pin.heading === undefined ? undefined : compassPoint(pin.heading);
+      const look = JSON.stringify([kind, way, pin.label]);
+      const drawn = pinsRef.current.get(pin.id);
+      gone.delete(pin.id);
+      points.push([pin.point.lat, pin.point.lng]);
+      if (drawn) {
+        drawn.marker.setLatLng([pin.point.lat, pin.point.lng]);
+        if (drawn.look !== look) drawn.marker.setIcon(dotIcon(kind, pin.label, way));
+        drawn.look = look;
+        continue;
+      }
       // Leaflet stacks markers by how far down the screen they stand; a stop goes beneath them all, whatever its place.
-      const marker = L.marker([pin.point.lat, pin.point.lng], { icon: dotIcon(kind, pin.label), zIndexOffset: pin.tone === 'stop' ? -1000 : 0 });
+      const marker = L.marker([pin.point.lat, pin.point.lng], { icon: dotIcon(kind, pin.label, way), zIndexOffset: pin.tone === 'stop' ? -1000 : 0 });
       marker.on('click', () => {
         // Tapping a pin flies the map in to it (the fit is signature-gated, so this zoom sticks), then
-        // hands the tap to the consumer — which opens its detail sheet.
+        // hands the tap to the consumer — which opens its detail sheet. A map that follows does it by `follow`.
         const m = mapRef.current;
-        if (m) m.flyTo([pin.point.lat, pin.point.lng], Math.max(m.getZoom(), 14), { duration: 0.5 });
+        const at = pointOf.current.get(pin.id) ?? pin.point;
+        if (m && !onFollowEndRef.current) m.flyTo([at.lat, at.lng], Math.max(m.getZoom(), HERE_ZOOM), { duration: 0.5 });
         onPickRef.current?.(pin.id);
       });
-      marker.addTo(layer);
-      points.push([pin.point.lat, pin.point.lng]);
+      marker.addTo(map);
+      pinsRef.current.set(pin.id, { marker, look });
+    }
+    for (const id of gone) {
+      pinsRef.current.get(id)?.marker.remove();
+      pinsRef.current.delete(id);
     }
     if (reference) {
       L.marker([reference.lat, reference.lng], { icon: dotIcon('ref', t('common.map.here')) }).addTo(layer);
@@ -140,6 +179,19 @@ export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, ref
     // unrelated re-render — so the user's manual pan/zoom (and a tap-to-zoom) survives.
     // A picker of shops near a marked place frames that place and its nearest shops, not the whole network (`nearest`).
     const framed: Array<[number, number]> = (reference || dropped) && nearest ? framedPoints({ pins, reference, dropped, nearest }).map((p) => [p.lat, p.lng]) : (points as Array<[number, number]>);
+    // A map somebody watches: framed once, when asked, and when a vehicle comes or goes — never because one moved, and not after
+    // it was moved by hand.
+    if (frame !== undefined && framed.length) {
+      const sig = `${frame}:${pins.filter((p) => p.tone !== 'warn' && p.tone !== 'stop').map((p) => p.id).sort().join('|')}`;
+      const asked = !fittedSigRef.current.startsWith(`${frame}:`);
+      if (sig === fittedSigRef.current || (byHand.current && !asked) || (follow && !asked)) return;
+      fittedSigRef.current = sig;
+      byHand.current = false;
+      const seen = pins.filter((p) => p.tone !== 'warn').map((p) => [p.point.lat, p.point.lng] as [number, number]);
+      const box = L.latLngBounds(seen.length ? seen : framed);
+      map.fitBounds(box, { padding: [36, 36], maxZoom: Math.min(HERE_ZOOM, maxZoom ?? HERE_ZOOM) });
+      return;
+    }
     // Nothing to frame: where it was told to start — and again when that changes (a country chosen), never after a pin.
     const sig = framed.length
       ? framed
@@ -155,16 +207,33 @@ export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, ref
       else if (framed.length > 1) map.fitBounds(L.latLngBounds(framed), { padding: [36, 36], maxZoom: Math.min(16, maxZoom ?? 16) });
       else if (start) map.setView([start.point.lat, start.point.lng], start.zoom);
     }
-  }, [pins, lines, selectedId, reference, dropped, nearest, maxZoom, start?.point.lat, start?.point.lng, start?.zoom, t]);
+  }, [pins, lines, selectedId, reference, dropped, nearest, maxZoom, start?.point.lat, start?.point.lng, start?.zoom, frame, t]);
+
+  // One vehicle followed: kept in the middle as it moves, at the zoom chosen — and close enough to see a road as it begins.
+  const followed = follow ? pins.find((p) => p.id === follow)?.point : undefined;
+  const following = useRef<string | null>(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !follow || !followed) {
+      following.current = null;
+      return;
+    }
+    const began = following.current !== follow;
+    following.current = follow;
+    if (began) map.setView([followed.lat, followed.lng], Math.max(map.getZoom(), HERE_ZOOM));
+    else map.panTo([followed.lat, followed.lng]);
+  }, [follow, followed?.lat, followed?.lng]);
 
   return <div ref={hostRef} class="pmap-leaflet keeps-light" role={onDrop ? 'button' : 'img'} aria-label={label} />;
 }
 
-/** A custom marker: a coloured dot + a name chip, drawn in HTML (no external PNGs, no emoji). */
-function dotIcon(kind: 'pin' | 'on' | 'ref' | 'dropped' | 'warn' | 'warn-on' | 'stop' | 'stop-on' | 'down' | 'down-on', text: string): L.DivIcon {
+type DotKind = 'pin' | 'on' | 'ref' | 'dropped' | 'warn' | 'warn-on' | 'stop' | 'stop-on' | 'down' | 'down-on' | 'quiet' | 'quiet-on';
+
+/** A custom marker: a coloured dot + a name chip, drawn in HTML (no external PNGs, no emoji) — and the way it is going, where it is. */
+function dotIcon(kind: DotKind, text: string, way?: number): L.DivIcon {
   return L.divIcon({
     className: 'pmap-marker',
-    html: `<span class="pmap-marker__dot pmap-marker__dot--${kind}"></span><span class="pmap-marker__lbl">${escapeHtml(text)}</span>`,
+    html: `${way === undefined ? '' : `<span class="pmap-marker__way pmap-marker__way--${way}"></span>`}<span class="pmap-marker__dot pmap-marker__dot--${kind}"></span><span class="pmap-marker__lbl">${escapeHtml(text)}</span>`,
     iconSize: [14, 14],
     iconAnchor: [7, 7],
   });

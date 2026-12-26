@@ -5,9 +5,10 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
  * closes an app while it is in the background — for a call, a photograph, the mail — and it starts again at its first screen. The
  * sign-up was kept from 2026-12-25; this is the same for the long forms inside the apps.
  *
- * WHERE. On a phone in the browser's storage, for a day; on a computer, which may be shared, in that tab only. The Business app keeps
- * nothing of a business on a device: its forms are kept by our server for the person who typed them (apps/business/begunForms.ts), so
- * what is begun on the phone goes on at the office's computer. A practice round has storage of its own that ends with the page.
+ * WHERE. On a phone in the browser's storage, for a day; on a computer, which may be shared, in that tab only. The Business and the Fleet
+ * app's are kept by our server for the person who typed them (shared/begunForms.ts), so what is begun on the phone goes on at the
+ * office's computer: the Business app's nowhere else, since it keeps nothing of a business on a device; the Fleet app's on the phone as
+ * well until our server has it, since a yard may have no signal. A practice round has storage of its own that ends with the page.
  *
  * WHAT IS NEVER KEPT: a PIN, a password, a code, an ID number or a photograph. A form names what it leaves out (`leave`), and what
  * cannot be kept is asked again.
@@ -188,6 +189,8 @@ export function useKeptForm<T extends object>({ store, kind, form, blank, put, l
     else take(kept);
     return () => {
       away = true;
+      // Left within a moment of the last letter: that letter is written too.
+      waiting.current?.();
       // Another form, or none for now: read again when it comes back, never written over by what is on the screen in between.
       keeping.current = null;
     };

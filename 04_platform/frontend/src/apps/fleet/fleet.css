@@ -305,6 +305,58 @@
   color: var(--dang);
 }
 
+/* 2026-12-26 — the live map: at a desk the list stands beside the map, which stays in sight while the list is read; on a phone, under it. */
+.live {
+  display: grid;
+  gap: 16px;
+}
+.live__map {
+  min-width: 0;
+}
+.live__map .pmap,
+.live__map .pmap-leaflet {
+  height: min(56vh, 560px);
+}
+.live__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  margin: 8px 0;
+}
+.live__list {
+  min-width: 0;
+}
+@media (min-width: 960px) {
+  .live {
+    grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+    align-items: start;
+  }
+  .live__map {
+    position: sticky;
+    top: 12px;
+  }
+  .live__map .pmap,
+  .live__map .pmap-leaflet {
+    height: 62vh;
+  }
+}
+.live__row--on {
+  outline: 3px solid var(--blue);
+  outline-offset: -3px;
+}
+.live__ic--ok {
+  color: var(--ok);
+}
+.live__ic--warn {
+  color: var(--warn-ink);
+}
+.live__ic--idle {
+  color: var(--tx3);
+}
+
 /* P3 — the plan board. Read at a desk: the app gives it the width while it is open, and each truck's day is a column
    beside the next where there is room for it. On a phone they stack. */
 .app__scroll--wide {

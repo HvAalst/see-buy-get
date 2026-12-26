@@ -18,7 +18,7 @@ import type { TowerActions, TowerState } from './useTowerApp';
 const row: PresenceRow = { jurisdiction: 'NL', level: 'matched', capabilities: {} as PresenceRow['capabilities'], hasEntity: false, recorded: true };
 const open = (item: string) => ({ item, state: 'open' as const, changes: [] });
 const list = (): CountryChecklist =>
-  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers'), open('open_longer'), open('signup_papers'), open('signup_counts')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
+  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers'), open('open_longer'), open('signup_papers'), open('signup_counts'), open('live_map')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
 
 describe('a country’s switches on the record and on bags overnight, under Where we operate', () => {
   let host: HTMLElement;
@@ -168,5 +168,16 @@ describe('a country’s switches on the record and on bags overnight, under Wher
     await tap(withText(counts(), 'button', t('tower.checklist.send')));
     await settle();
     expect(ticked[ticked.length - 1]).toEqual(['NL', 'signup_counts', expect.objectContaining({ value: { on: false } })]);
+
+    // 2026-12-26 — whether a fleet office sees where its drivers are.
+    const map = () => rowOf('tower.checklist.item.live_map');
+    expect(map().textContent).toContain(t('tower.checklist.map.lineOn'));
+    await tap(withText(map(), 'button', t('tower.checklist.tick')));
+    expect(map().querySelector('[data-live-map]')!.textContent).toContain(t('tower.checklist.map.onHint'));
+    await check(map(), 'tower.checklist.map.on');
+    await typeInto(inputOf(map(), 'tower.checklist.f.why'), 'The works council decides first');
+    await tap(withText(map(), 'button', t('tower.checklist.send')));
+    await settle();
+    expect(ticked[ticked.length - 1]).toEqual(['NL', 'live_map', expect.objectContaining({ value: { on: false } })]);
   });
 });

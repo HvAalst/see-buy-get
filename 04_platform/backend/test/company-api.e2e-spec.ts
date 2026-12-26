@@ -284,7 +284,7 @@ describe('a company’s own system, with its key, over the wire', () => {
 
     // 2026-11-24 — slice 3, the GPS watch: by key, its own vehicle only; nothing is watched on a vehicle carrying nothing abroad.
     expect((await http().get('/v1/sbg/api/fleet/telematics/active-uit').query({ plate: fleet.plate }).set(keyed(key)).expect(200)).body).toEqual({ plate: fleet.plate, uitCodes: [] });
-    expect((await http().post('/v1/sbg/api/fleet/telematics/pings').set(keyed(key)).send({ plate: fleet.plate, pings: [{ lat: 46.18, lng: 21.31 }] }).expect(201)).body).toEqual({ kept: 0 });
+    expect((await http().post('/v1/sbg/api/fleet/telematics/pings').set(keyed(key)).send({ plate: fleet.plate, pings: [{ lat: 46.18, lng: 21.31 }] }).expect(201)).body).toEqual({ kept: 0, onMap: true });
     await http().get('/v1/sbg/api/fleet/telematics/active-uit').query({ plate: fleet.plate }).set(keyed(otherKey)).expect(404);
     await http().post('/v1/sbg/api/fleet/telematics/pings').set(keyed(key)).send({ plate: fleet.plate, pings: [] }).expect(400);
     const located = (await http().post(`/v1/sbg/fleet/drivers/${encodeURIComponent(fleet.driverDid)}/locate`).set(bearer(fleet.driverToken)).send({ lat: 46.18, lng: 21.31, speedKmh: 60, heading: 90 }).expect(201)).body;

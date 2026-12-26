@@ -152,6 +152,13 @@ export const AM_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fleetSignupDoor.signInFirst': 'መጀመሪያ ይግቡ',
   'refuse.fleetSiteDoor.staffReadAFleetS': 'ሠራተኞች የመኪና ኩባንያን ጣቢያዎች ያነባሉ እንጂ አንዳቸውንም አይለውጡም፦ መዝገቡን የሚይዘው የራሱ ቢሮ ነው',
   'refuse.fleetSiteDoor.thisFleetIsNotYours': 'ይህ የመኪና ኩባንያ የእርስዎ አይደለም',
+  // 2026-12-26 — a fleet's live map, and the trip a driver shares with it (fleet-live.service.ts).
+  'refuse.liveMap.itsOwnOffice': 'የአንድ የመኪና ኩባንያ የቀጥታ ካርታ ለራሱ ቢሮ ነው።',
+  'refuse.liveMap.theDriver': 'ጉዞውን ለቢሮው የሚያጋራው አሽከርካሪው ብቻ ነው።',
+  'refuse.liveMap.noOffice': 'የሚነዱት ለራስዎ ስለሆነ ጉዞዎን የሚያጋሩት ቢሮ የለም።',
+  'refuse.liveMap.offHere': 'በዚህ አገር ቢሮ አሽከርካሪዎቹ የት እንዳሉ አያይም፤ ስለዚህ ጉዞዎን የሚያጋሩት የለም።',
+  'refuse.liveMap.notATrip': 'ያ የGoogle Maps ሊንክ አይደለም። በGoogle Maps አቅጣጫዎን ይጀምሩ፣ ጉዞዎን ማጋራትን ይምረጡና እዚህ ያጋሩት።',
+  'refuse.liveMap.noShift': 'መጀመሪያ ፈረቃዎን ይጀምሩ። ጉዞዎ የሚጋራው ፈረቃው እስካለ ድረስ ነው።',
   'refuse.fleetSystemDoor.networkStaffReadAFleet': 'የአውታረ መረብ ሠራተኞች የመኪና ኩባንያን ሥርዓት በ“የተሽከርካሪ ድርጅቶች” ስር ያነባሉ፤ በውስጡ ምንም አይለውጡም',
   'refuse.fleetSystemDoor.thisFleetIsNotYours': 'ይህ የመኪና ኩባንያ የእርስዎ አይደለም',
   'refuse.fleetUse.aDayIsYyyyMm': 'ቀን YYYY-MM-DD ነው',

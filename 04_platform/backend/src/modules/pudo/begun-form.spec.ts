@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { GlosError } from '../../foundation/http/glos-error';
+import { FleetBegunFormController } from './begun-form.controller';
 import { BEGUN_KEEP_MS, BEGUN_MAX_BYTES, BEGUN_MOST, BegunFormService } from './begun-form.service';
 
 /*
@@ -60,6 +61,22 @@ describe('a form begun and not sent', () => {
     expect(forms.read(biz, 'did:njeri', 'invoice:FRT-0', NOW + 100)).toBeUndefined();
     expect(forms.read(biz, 'did:njeri', 'invoice:FRT-1', NOW + 100)).toBeDefined();
     expect(forms.read(biz, 'did:njeri', `invoice:FRT-${BEGUN_MOST}`, NOW + 100)).toBeDefined();
+  });
+
+  it('in a fleet’s office the same: one person’s, in that fleet — never a colleague’s, another fleet’s, staff’s, or the setup key’s', () => {
+    const door = new FleetBegunFormController(new BegunFormService());
+    const [one, two] = [`did:fleet:${Math.random()}`, `did:fleet:${Math.random()}`];
+    const as = (tenant: string, personDid: string | undefined, role = 'fleet_manager') => ({ active: true, role, did: tenant, tenant, personDid }) as never;
+    const form = { displayName: 'Amos', classes: ['truck'] };
+    door.keep('driver', { form }, as(one, 'did:wanjiru'));
+    expect(door.read('driver', as(one, 'did:wanjiru')).begun?.form).toEqual(form);
+    expect([door.read('driver', as(one, 'did:kamau')), door.read('driver', as(two, 'did:wanjiru')), door.read('vehicle', as(one, 'did:wanjiru'))]).toEqual([{}, {}, {}]);
+    expect(codeOf(() => door.read('driver', as(one, 'did:wanjiru', 'operator')))).toBe('FORBIDDEN');
+    expect(codeOf(() => door.keep('driver', { form }, as(one, undefined)))).toMatch(/sign in with your phone and PIN/);
+    door.drop('driver', as(one, 'did:kamau'));
+    expect(door.read('driver', as(one, 'did:wanjiru')).begun).toBeDefined();
+    door.drop('driver', as(one, 'did:wanjiru'));
+    expect(door.read('driver', as(one, 'did:wanjiru'))).toEqual({});
   });
 
   it('goes with whoever leaves the business, and with a closed account', () => {

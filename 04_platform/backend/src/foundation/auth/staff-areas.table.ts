@@ -668,6 +668,12 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/business/me/begun/:kind': 'none',
   'PUT sbg/business/me/begun/:kind': 'none',
   'DELETE sbg/business/me/begun/:kind': 'none',
+  'GET sbg/fleet/me/begun/:kind': 'none',
+  'PUT sbg/fleet/me/begun/:kind': 'none',
+  'DELETE sbg/fleet/me/begun/:kind': 'none',
+  // 2026-12-26 — where a fleet's drivers are now, for its own office; and the trip a driver hands that office from Google Maps.
+  'GET sbg/fleet/managers/:did/live-map': 'none',
+  'PUT sbg/fleet/drivers/:did/trip-link': 'none',
   // 2026-12-26 — a computer connected from the phone: whoever's sign-in it is, and nobody of ours for them.
   'POST sbg/computers/ask': 'none',
   'POST sbg/computers/collect': 'none',

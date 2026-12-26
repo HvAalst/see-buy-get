@@ -153,6 +153,13 @@ export const FR_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fleetSignupDoor.signInFirst': 'Connectez-vous d’abord',
   'refuse.fleetSiteDoor.staffReadAFleetS': 'L’équipe SeeBuyGet consulte les sites d’un transporteur et n’en change aucun : son propre bureau tient le dossier',
   'refuse.fleetSiteDoor.thisFleetIsNotYours': 'Ce transporteur n’est pas le vôtre',
+  // 2026-12-26 — a fleet's live map, and the trip a driver shares with it (fleet-live.service.ts).
+  'refuse.liveMap.itsOwnOffice': 'La carte en direct d’un transporteur est réservée à son propre bureau.',
+  'refuse.liveMap.theDriver': 'Seul le chauffeur partage son trajet avec son bureau.',
+  'refuse.liveMap.noOffice': 'Vous conduisez pour vous-même : il n’y a pas de bureau avec qui partager votre trajet.',
+  'refuse.liveMap.offHere': 'Dans ce pays, un bureau ne voit pas où sont ses chauffeurs : il n’y a personne avec qui partager votre trajet.',
+  'refuse.liveMap.notATrip': 'Ce n’est pas un lien de Google Maps. Dans Google Maps, démarrez l’itinéraire, choisissez d’y partager votre trajet, puis partagez-le ici.',
+  'refuse.liveMap.noShift': 'Commencez d’abord votre service. Votre trajet est partagé tant qu’il dure.',
   'refuse.fleetSystemDoor.networkStaffReadAFleet': 'L’équipe du réseau consulte le système d’un transporteur sous Transporteurs ; elle n’y change rien',
   'refuse.fleetSystemDoor.thisFleetIsNotYours': 'Ce transporteur n’est pas le vôtre',
   'refuse.fleetUse.aDayIsYyyyMm': 'Un jour s’écrit AAAA-MM-JJ',

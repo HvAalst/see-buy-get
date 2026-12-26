@@ -1,5 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { aiAnswersOn, bagsOvernightOf, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, openLongerOn, returnToSenderOn, signupCountsOn, signupPapersOn, selfBillingOn, senderPaysHoldingOn } from './country-checklist';
+import { aiAnswersOn, bagsOvernightOf, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, liveMapOn, openLongerOn, returnToSenderOn, signupCountsOn, signupPapersOn, selfBillingOn, senderPaysHoldingOn } from './country-checklist';
 import { criminalRecordAsked, criminalRecordCountries, driverHoursBad, driverHoursOf, DRIVER_HOURS_DEFAULT, hoursForVehicle, ruleBookOf, vehicleIsHeavy, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 
 /*
@@ -124,6 +124,7 @@ describe('a country’s tick list', () => {
       { item: 'open_longer', state: 'open', changes: [] },
       { item: 'signup_papers', state: 'open', changes: [] },
       { item: 'signup_counts', state: 'open', changes: [] },
+      { item: 'live_map', state: 'open', changes: [] },
     ]);
     // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
     for (const bad of [
@@ -404,6 +405,15 @@ describe('a country’s tick list', () => {
     list.confirm('NL', 'signup_counts', boris, NOW);
     expect([signupCountsOn('nl'), signupCountsOn('KE')]).toEqual([false, true]);
     expect(list.view('NL').total).toBe(lines);
+  });
+
+  it('2026-12-26 (L107) — an office sees where its drivers are: on in every country until two of its staff turn it off', () => {
+    expect([liveMapOn('NL'), liveMapOn(undefined)]).toEqual([true, true]);
+    expect(() => list.tick('NL', 'live_map', { value: { on: 1 }, source: 'The works council has to agree first' }, amina, NOW)).toThrow();
+    list.tick('NL', 'live_map', { value: { on: false }, source: 'The works council has to agree first' }, amina, NOW);
+    expect(liveMapOn('NL')).toBe(true);
+    list.confirm('NL', 'live_map', boris, NOW);
+    expect([liveMapOn('nl'), liveMapOn('KE')]).toEqual([false, true]);
   });
 
   it('2026-12-18 (L20) — a store is offered back its parcel nobody collects unless the country’s rule turned it off; no rule: on', () => {

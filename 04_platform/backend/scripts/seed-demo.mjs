@@ -523,11 +523,13 @@ const run = async () => {
     (c) => c.originZone === 'Z-A' && c.destZone === 'Z-B',
   );
   const assignments = need(await req('GET', '/v1/sbg/fleet/assignments?status=active', { token: fm }), 'assignments');
+  // A shift starts from the sticker on the vehicle: read by the office that owns it, as it would print it.
+  const stickerOf = async (vehicleId) => need(await req('GET', `/v1/sbg/vehicles/${encodeURIComponent(vehicleId)}/sticker`, { token: fm }), 'the sticker').qr;
   if (!assignments.some((x) => x.driverDid === amos.did)) {
     need(
       await req('POST', `/v1/sbg/fleet/drivers/${encodeURIComponent(amos.did)}/start-session`, {
         token: amosToken,
-        body: { vehicleId: bike.vehicleId, pin: DRIVER_PIN },
+        body: { vehicleQr: await stickerOf(bike.vehicleId), pin: DRIVER_PIN },
       }),
       'amos starts his shift',
     );
@@ -556,6 +558,9 @@ const run = async () => {
           senderMobile: '+254700100100',
           receiverMobile: '+254700200200',
           dropoffPhotoRef,
+          // What the sender says at the counter, ticked there.
+          nothingForbidden: true,
+          noGoodsWithOwnRules: true,
         },
       }),
       `accept ${id}`,
@@ -845,7 +850,7 @@ const run = async () => {
   const live = need(await req('GET', '/v1/sbg/fleet/assignments?status=active', { token: fm }), 'active assignments');
   const startShift = async (driver, driverToken, vehicle, corridorId) => {
     const path = (tail) => `/v1/sbg/fleet/drivers/${encodeURIComponent(driver.did)}/${tail}`;
-    const started = await req('POST', path('start-session'), { token: driverToken, body: { vehicleId: vehicle.vehicleId, pin: DRIVER_PIN } });
+    const started = await req('POST', path('start-session'), { token: driverToken, body: { vehicleQr: await stickerOf(vehicle.vehicleId), pin: DRIVER_PIN } });
     if (!started.ok) return started;
     return corridorId ? req('POST', path('assign-corridor'), { token: fm, body: { corridorId } }) : started;
   };

@@ -242,7 +242,7 @@ export const enHelp = {
   'help.form-kept.step3': 'Go on where you were. Tap “Start again” if you want an empty form.',
   'help.form-kept.note1': 'On a phone it is kept for a day. A parcel being taken in at a shop is kept for an hour, and the steps at a pickup or a delivery for two hours. On a computer it is there until you close that tab.',
   'help.form-kept.note2': 'PINs, codes, ID numbers and licence numbers are never kept: you give them again. Signing out removes the form from the phone.',
-  'help.form-kept.note3': 'In the Business app, an import, an export, a parcel or an invoice you began is kept by SeeBuyGet for three days, for you alone. What you begin on your phone you can finish on a computer.',
+  'help.form-kept.note3': 'SeeBuyGet keeps some forms for three days, for you alone: an import, an export, a parcel, an invoice or a load begun in the Business app, and a driver, a vehicle or a run in the Fleet app. What you begin on your phone you can finish on a computer.',
   // driver-sign-in
   'help.driver-sign-in.title': 'Sign in to the Driver app',
   'help.driver-sign-in.summary': 'Use the phone number you signed up with, or the one your fleet registered for you, and your 5-digit PIN. Your driver ID alone does not sign you in.',

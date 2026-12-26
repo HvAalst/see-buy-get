@@ -51,6 +51,9 @@ afterEach(async () => {
   await act(async () => render(null, host));
   host.remove();
   document.body.innerHTML = '';
+  // Each test is a check of its own: what one left half done is kept on the phone for the next time that load is opened (gateForms.ts).
+  sessionStorage.clear();
+  localStorage.clear();
 });
 const open = async (...claims: Claimable[]) => openWith({}, ...claims);
 const openWith = async (over: Record<string, unknown>, ...claims: Claimable[]) => {
@@ -250,6 +253,7 @@ describe('at the door', () => {
     expect(deliverFreight.mock.calls[0][1]).not.toHaveProperty('scannedPackages');
     await act(async () => render(null, host));
     document.body.innerHTML = '';
+    sessionStorage.clear(); // delivered: the app keeps nothing of that check (useDriverApp, gateDone)
     await door(aboard({ labelled: undefined, labels: undefined }));
     expect(button(t('driver.loads.confirmDelivery')).disabled).toBe(false);
     expect(page()).not.toContain(t('driver.scan.doorTitle'));

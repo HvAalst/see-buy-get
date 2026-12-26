@@ -51,7 +51,8 @@ import { atLegEnd, legOf } from './arrival';
 import type { SaidPassage } from './passage';
 import { boardOriginPin, cardReader, cardWords, DEFAULT_WORK_RADIUS_KM, endAboardRefusal, endPathOf, type EndShiftAnswer, keptEndRefused, lastReadingBreached, leftDetail, minEarnFilter, nearOnOpen, originReady, secondLook, workRadius } from './logic';
 import { pinAfterRename, type GeoPoint, type PinSource } from '../../shared/geo';
-import { askEvery, currentPosition, handoverFix, herePosition, watchPosition } from '../../shared/position';
+import { currentPosition, handoverFix, herePosition } from '../../shared/position';
+import { usePlaceReport } from './placeReport';
 import { formatDate, t } from '../../shared/i18n';
 import { downscaleImage } from '../../shared/media';
 import { uploadFailureSentence, refusalSentence } from '../../shared/ui/ErrorNote';
@@ -223,9 +224,6 @@ export interface CustomPlace {
   pin: GeoPoint | null;
   from: PinSource;
 }
-
-/** Round 16 — how often a phone on a shift is asked where it is, moving or not. */
-const ASK_EVERY_MS = 4 * 60_000;
 
 /** 2026-12-03 — "Loads near me" goes to the account this long after the last change: one send for five taps of "+". */
 const NEAR_SEND_AFTER_MS = 1_200;
@@ -687,48 +685,31 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
   }, [client, did, fail, endQueued, keepNotes, sendNear]);
 
   /**
-   * Follow the phone while the shift lasts.
-   *
-   * Until now this app never told the server where it was: the only fix it ever sent was the START of a
-   * route the driver typed, which meant the live fleet map, the market's read on supply, and the whole
-   * "a load on the road you are on" nudge were all running on a position nobody was reporting. A driver on
-   * shift is the one person whose position is genuinely operational, so it is reported while they are on
-   * shift and never a moment longer — the watch is released the instant the shift ends or the app unmounts.
-   *
-   * A refusal is a normal outcome. Everything degrades to what it was: they can still name a place, still
-   * find work, still be offered loads at the moment those loads appear.
+   * WHERE THE DRIVER IS, sent while the shift lasts (placeReport.ts). The live fleet map, the market's read on supply and "a load on the
+   * road you are on" all run on it.
    */
-  // 2026-11-24 — each position's answer says whether the run is watched for RO e-Transport, and how often to send.
-  const everyMinute = Boolean(state.telemetry?.everyMinute);
-  useEffect(() => {
-    if (!client || !did || !state.session.active) return;
-    const send = (p: { lat: number; lng: number }) => {
-      // 2026-12-22 — at the end of the road said: "You're at …" at once (arrival.ts), signal or not; the server notes it from this position too.
+  usePlaceReport<{ telemetry?: TelemetryView; hours?: SessionView['hours'] }>({
+    client,
+    did,
+    active: state.session.active,
+    // 2026-11-24 — each position's answer says whether the run is watched for RO e-Transport, and how often to send.
+    everyMinute: Boolean(state.telemetry?.everyMinute),
+    // 2026-12-22 — at the end of the road said: "You're at …" at once (arrival.ts), signal or not; the server notes it from this position too.
+    onPlace: (p) =>
       setState((s) => {
         const leg = legOf(s.session.assignment?.work);
         if (!leg || leg.arrivedAt || !atLegEnd(leg, p) || !s.session.assignment) return s;
         globalThis.navigator?.vibrate?.([200, 100, 200]);
         return { ...s, session: { ...s.session, assignment: { ...s.session.assignment, work: { ...leg, arrivedAt: new Date().toISOString() } } } };
-      });
-      return void client.api.locate(did, p).then((r) => {
-        if (r.error) return;
-        const said = narrow<{ telemetry?: TelemetryView; hours?: SessionView['hours'] }>(r.data);
-        const tm = said?.telemetry ?? null;
-        setState((s) => (JSON.stringify(s.telemetry) === JSON.stringify(tm) ? s : { ...s, telemetry: tm }));
-        // 2026-12-23 — and the hours as they stand: heard from where the vehicle stood all night, they rested, and the warning goes at once.
-        const hours = said?.hours;
-        if (hours) setState((s) => (s.session.active && JSON.stringify(s.session.hours) !== JSON.stringify(hours) ? { ...s, session: { ...s.session, hours } } : s));
-      });
-    };
-    const stop = watchPosition(send);
-    // Round 16 — a parked phone may never call the watch; asked every few minutes, a vehicle standing still is heard standing there.
-    // 2026-11-24 — every minute in Romania or near it: ANAF wants positions at most 2 minutes apart.
-    const stopAsking = askEvery(send, everyMinute ? 60_000 : ASK_EVERY_MS);
-    return () => {
-      stop();
-      stopAsking();
-    };
-  }, [client, did, state.session.active, everyMinute]);
+      }),
+    onAnswer: (said) => {
+      const tm = said?.telemetry ?? null;
+      setState((s) => (JSON.stringify(s.telemetry) === JSON.stringify(tm) ? s : { ...s, telemetry: tm }));
+      // 2026-12-23 — and the hours as they stand: heard from where the vehicle stood all night, they rested, and the warning goes at once.
+      const hours = said?.hours;
+      if (hours) setState((s) => (s.session.active && JSON.stringify(s.session.hours) !== JSON.stringify(hours) ? { ...s, session: { ...s.session, hours } } : s));
+    },
+  });
 
   /**
    * A notification tap lands here: `?offer=<id>` opens THAT offer and nothing else.
@@ -1839,6 +1820,26 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       });
     },
     [client, did, run, fail, pushToast, refresh],
+  );
+
+  /** 2026-12-26 — the trip they share from Google Maps, given to their office for this shift; none takes it back (TripForOffice.tsx). */
+  const shareTrip = useCallback(
+    async (url?: string): Promise<SbgError | null> => {
+      if (!client || !did) return null;
+      let refusedWith: SbgError | null = null;
+      await run('share-trip', async () => {
+        const r = await client.api.shareTrip(did, url);
+        if (r.error) {
+          refusedWith = r.error;
+          return;
+        }
+        const trip = narrow<{ trip?: { url: string; at: string } }>(r.data)?.trip;
+        setState((s) => (s.session.assignment ? { ...s, session: { ...s.session, assignment: { ...s.session.assignment, tripLink: trip } } } : s));
+        pushToast({ tone: 'ok', icon: 'check', title: t(trip ? 'driver.trip.shared' : 'driver.trip.stopped') });
+      });
+      return refusedWith;
+    },
+    [client, did, run, pushToast],
   );
 
   /**
@@ -3127,6 +3128,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       loadHandOversWaiting,
       tellWhenRested,
       answerRest,
+      shareTrip,
       /** 2026-11-20 — what a partner company owes this courier for the road, named (the payments plan, 3a). */
       partnerOwed: () => (client ? client.api.partnerOwed() : Promise.resolve({ data: null, error: null })),
       /** 2026-12-22 — every payment SeeBuyGet sent this driver as a courier, a page at a time (money slice 2). */

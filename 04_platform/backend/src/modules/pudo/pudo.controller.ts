@@ -152,6 +152,9 @@ import { ConsignmentService } from './consignment.service';
 import { VehicleService } from './vehicle.service';
 import { takeOffVehicle } from './vehicle-take-off';
 import { DriverService } from './driver.service';
+import { FleetLiveService } from './fleet-live.service';
+import { shiftFor } from './live-place';
+import { DriverPingDto } from './fleet-live.types';
 import { FleetService } from './fleet.service';
 import { DispatchService, markingOf } from './dispatch.service';
 import { withPacking, type Marking } from './packing';
@@ -564,6 +567,8 @@ export class SbgController {
     @Optional() private readonly storeInvoices?: StoreInvoiceService,
     // 2026-12-24 — a shop's screens: the place of the parcel being handed out goes large on them (shop-screen.service.ts).
     @Optional() private readonly shopScreens?: ShopScreenService,
+    // 2026-12-26 — whether a driver's office is looking at its live map, and what the Driver app says of itself (fleet-live.service.ts).
+    @Optional() private readonly liveMap?: FleetLiveService,
   ) {}
 
   /** 2026-12-11 (part 6) — where a company stands with the code of conduct; nothing where it cannot be read. */
@@ -8486,6 +8491,8 @@ export class SbgController {
     this.assertFleetSelf(did, actor);
     const manager = this.managers.get(did);
     const { dids, nameOf } = this.fleetDrivers(did);
+    // 2026-12-26 — a country that keeps an office from seeing where its drivers are (live_map): judged from the depot, as before a phone reported.
+    const hidden = actor?.role !== 'operator' && this.liveMap && !this.liveMap.onFor(did);
     const drivers = this.fleet
       .list({ status: 'active' })
       .filter((a) => dids.has(a.driverDid))
@@ -8499,8 +8506,7 @@ export class SbgController {
           vehicleClass: v?.vehicleClass ?? '',
           truckSubtype: v?.truckSubtype,
           remainingKg: this.dispatch.remainingCapacity(a.driverDid),
-          location: a.location,
-          lastLocatedAt: a.lastLocatedAt,
+          ...(hidden ? {} : { location: a.location, lastLocatedAt: a.lastLocatedAt }),
           // 2026-12-18 — on a break until then (shift-breaks.ts): a load put on them now waits in their bell, rung by nothing, until it ends.
           ...(this.fleet.onBreakUntil(a.driverDid) ? { onBreakUntil: this.fleet.onBreakUntil(a.driverDid) } : {}),
         };
@@ -10337,9 +10343,12 @@ export class SbgController {
 
   @Roles('driver', 'operator')
   @Post('fleet/drivers/:did/ping')
-  pingDriver(@Param('did') did: string, @Actor() actor: IntrospectionResult) {
+  pingDriver(@Param('did') did: string, @Actor() actor: IntrospectionResult, @Body() dto?: DriverPingDto) {
     this.assertDriverActs(did, actor);
-    return this.driverFor(this.drivers.ping(did), actor);
+    // 2026-12-26 — in front, put away, or refused the phone's location: why a vehicle is quiet, on its office's live map.
+    if (dto?.app) this.liveMap?.appSays(did, dto.app);
+    // Their office is looking at it now: the phone reports where it is every few seconds for as long.
+    return { ...this.driverFor(this.drivers.ping(did), actor), ...(this.liveMap?.lookedAt(did) ? { looking: true } : {}) };
   }
 
   // --- fleet: flexible driver ↔ vehicle coupling ---
@@ -10715,14 +10724,23 @@ export class SbgController {
     const near = me?.near;
     // 2026-12-08 — the vehicle on the shift without a name of SeeBuyGet staff on what it takes (vehicleFor; the staff-names sweep).
     const session = this.fleet.sessionFor(did);
-    const shown = 'vehicle' in session && session.vehicle ? { ...session, vehicle: this.vehicleFor(session.vehicle, actor) } : session;
+    const themselves = actor?.role === 'driver' && actor.did === did;
+    const mapOn = Boolean(me?.managerDid && this.liveMap?.onFor(me.managerDid));
+    const sees = themselves ? 'all' : actor?.role === 'operator' ? 'staff' : mapOn || !this.liveMap ? 'all' : 'hidden';
+    const shown = {
+      ...session,
+      ...('vehicle' in session && session.vehicle ? { vehicle: this.vehicleFor(session.vehicle, actor) } : {}),
+      ...('assignment' in session && session.assignment ? { assignment: shiftFor(session.assignment, sees) } : {}),
+    };
+    // 2026-12-26 — to the driver: that their office sees where they are while the shift runs.
+    const officeSees = themselves && session.active && mapOn ? { officeSees: true } : {};
     // 2026-12-18 — the break running, and — to the driver's own sign-in only — whether one is due (shift-breaks.ts).
     const onBreak = this.fleet.breakFor(did, actor?.role === 'driver' && actor.did === did);
     const breakShown = onBreak && (onBreak.until || onBreak.due) ? { break: onBreak } : {};
     // 2026-12-18 (L97) — the country's rule for bags kept aboard overnight, where it is not the default: "End your shift?" says it before
     // anything is sent — an end made with no signal included.
     const bagsRule = this.bagsOvernightFor(did);
-    return { ...shown, ...breakShown, ...(bagsRule ? { bagsOvernight: bagsRule } : {}), ...(helpers ? { helpers } : {}), ...(near ? { near } : {}), quiet: this.dispatch.quietReport(did), hours: this.fleet.hoursFor(did), ...(currency ? { currency } : {}), ...(handoverPass ? { handoverPass } : {}), ...(handoverQr ? { handoverQr } : {}), ...(positionsTo ? { positionsToFleetSystem: positionsTo } : {}), ...(standstillMin ? { standstillWatchMin: standstillMin } : {}), ...(silentMin ? { silentWatchMin: silentMin } : {}) };
+    return { ...shown, ...officeSees, ...breakShown, ...(bagsRule ? { bagsOvernight: bagsRule } : {}), ...(helpers ? { helpers } : {}), ...(near ? { near } : {}), quiet: this.dispatch.quietReport(did), hours: this.fleet.hoursFor(did), ...(currency ? { currency } : {}), ...(handoverPass ? { handoverPass } : {}), ...(handoverQr ? { handoverQr } : {}), ...(positionsTo ? { positionsToFleetSystem: positionsTo } : {}), ...(standstillMin ? { standstillWatchMin: standstillMin } : {}), ...(silentMin ? { silentWatchMin: silentMin } : {}) };
   }
 
   @Roles('driver', 'fleet_manager', 'operator')
@@ -10739,11 +10757,13 @@ export class SbgController {
     // It answered any sign-in with every shift of every fleet — a shop, a store or another fleet's office could
     // follow any driver's position. (The same defect as the driver list: see listFleetDrivers.)
     const all = this.fleet.list({ status: status as never });
-    if (actor?.role === 'operator') return all;
+    if (actor?.role === 'operator') return all.map((a) => shiftFor(a, 'staff'));
     const fleet = actingTenant(actor);
     if (!fleet) throw refused('FORBIDDEN', said('refuse.controller.theShiftListBelongsToA'));
     const own = new Set(this.drivers.list({ managerDid: fleet }).map((d) => d.did));
-    return all.filter((a) => own.has(a.driverDid));
+    // 2026-12-26 — and no place in a country that keeps an office from seeing where its drivers are (live_map).
+    const sees = this.liveMap && !this.liveMap.onFor(fleet) ? 'hidden' : 'all';
+    return all.filter((a) => own.has(a.driverDid)).map((a) => shiftFor(a, sees));
   }
 
   // --- PUDO outbound totes + the dispatch marketplace (opportunistic line-haul) ---
@@ -11920,12 +11940,14 @@ export class SbgController {
   @Post('fleet/drivers/:did/locate')
   locate(@Param('did') did: string, @Body() dto: LocateDto, @Actor() actor: IntrospectionResult) {
     this.assertDriverActs(did, actor);
-    const a = this.fleet.reportLocation(did, dto);
+    // 2026-12-26 — dated by how long ago the phone took it: a phone whose clock is wrong is still right about that.
+    const recordedAt = dto.recordedAt ?? (dto.ageS !== undefined ? new Date(Date.now() - dto.ageS * 1000).toISOString() : undefined);
+    const a = this.fleet.reportLocation(did, dto, { speedKmh: dto.speedKmh, heading: dto.heading, accuracyM: dto.accuracyM, at: recordedAt });
     // 2026-11-24 — and to the GPS watch where the vehicle is watched: the app is told where it stands and how often to send.
-    this.telemetry?.ping(did, dto, 'DRIVER_APP_GPS');
+    this.telemetry?.ping(did, { ...dto, recordedAt }, 'DRIVER_APP_GPS');
     const telemetry = this.telemetry?.driverView(did, dto);
     // 2026-12-23 — and their hours: a position from where the vehicle stood all night says they rested, and the screen says so at once.
-    return { located: Boolean(a), location: a?.location, ...(a ? { hours: this.fleet.hoursFor(did) } : {}), ...(telemetry ? { telemetry } : {}) };
+    return { located: Boolean(a), location: a?.location, ...(a ? { hours: this.fleet.hoursFor(did) } : {}), ...(telemetry ? { telemetry } : {}), ...(a && this.liveMap?.lookedAt(did) ? { looking: true } : {}) };
   }
 
   /** Fleet-manager dashboard: vehicle/driver/session counts, working hours, live positions + cargo.
@@ -11938,7 +11960,10 @@ export class SbgController {
     // "No fleet" is the network's whole picture — every shift, every position, every load on the road — and it was
     // handed to any sign-in that had no fleet: a shop, a store, a courier on their own. A fleet's own drivers got theirs.
     if (actor?.role !== 'operator' && !managerDid) throw refused('FORBIDDEN', said('refuse.controller.theDashboardBelongsToAFleet'));
-    const overview = this.fleet.overview(managerDid);
+    const whole = this.fleet.overview(managerDid);
+    // 2026-12-26 — a country that keeps an office from seeing where its drivers are (live_map): their hours and loads, and no place.
+    const hidden = actor?.role !== 'operator' && managerDid && this.liveMap && !this.liveMap.onFor(managerDid);
+    const overview = hidden ? { ...whole, positions: [], sessions: { ...whole.sessions, list: whole.sessions.list.map((s) => ({ ...s, location: undefined, lastLocatedAt: undefined })) } } : whole;
     const driverDids = managerDid ? new Set(this.drivers.list().filter((d) => d.managerDid === managerDid).map((d) => d.did)) : undefined;
     const cargo = this.dispatch.activeCargo(driverDids);
     const items = cargo.items.map((c) => ({ ...c, driver: this.driverNameOf(c.driverDid) }));

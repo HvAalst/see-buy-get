@@ -21,13 +21,9 @@ import { isColdNature, isDangerousNature, nextDay, orderableContracts } from '..
 import { codeOf, receivesOn, type ReceivingPointNamed } from '../inbound';
 import { closedDaysLine, dayName, hoursLine, weekdayOf } from '../../fleet/sites';
 import {
-  draftOwner,
-  draftTouched,
-  dropLoadDraft,
   gapStep,
   gapWords,
   isLoose,
-  keepLoadDraft,
   postBack,
   postGaps,
   postNext,
@@ -39,12 +35,12 @@ import {
   tempRangeOf,
   todayIn,
   waitsUntil,
-  type LoadDraft,
   type PostAt,
   type PostForm,
   type PostGap,
   type PostStep,
 } from '../postLoad';
+import { draftTouched, type Draft, type LoadDraft } from '../loadDraft';
 import { SentFor } from './SentFor';
 import { LoadWorkFields } from '../../../shared/load-work/LoadWorkFields';
 import { PackageLinesFields } from '../../../shared/packages/PackageLinesFields';
@@ -116,13 +112,15 @@ export interface PostStart {
  * code and where it is now.
  *
  * Every answer the one page asked is asked here, and the request is that page's own (postLoad.ts, loadBody). What is
- * typed is kept on the phone as it goes, for three days, so a phone call does not lose it.
+ * typed is kept by our server as it goes, for three days (loadDraft.ts), so a phone call does not lose it.
  */
 export function PostLoad({
   business,
   client,
   resume,
   start,
+  onDraft,
+  onDone,
   onLeave,
   onPosted,
   onOpen,
@@ -130,9 +128,13 @@ export function PostLoad({
 }: {
   business: BusinessView;
   client: BusinessClient | null;
-  /** The load kept on this phone, carried on with. */
+  /** The load kept for this person, carried on with. */
   resume?: LoadDraft | null;
   start?: PostStart;
+  /** What is typed, to be kept; null while nothing is. */
+  onDraft?: (d: Draft | null) => void;
+  /** Our server has the load: what was kept of it goes. */
+  onDone?: () => void;
   /** Left for now: what was typed stays kept. */
   onLeave: () => void;
   /** It is posted: the list is read again, so it is there to open. */
@@ -141,7 +143,6 @@ export function PostLoad({
   onAnother: () => void;
 }) {
   const t = useT();
-  const owner = draftOwner(business.entityId, business.you.memberId);
   // The first answers, as a new load has them: what is kept is only a load somebody has started.
   const fresh = useRef(startForm(business.country, start?.now)).current;
   const [form, setForm] = useState<PostForm>(start?.form ?? resume?.form ?? fresh);
@@ -222,17 +223,16 @@ export function PostLoad({
     setForm((prev) => ({ ...prev, receivingPoint: code }));
   };
 
-  // A load carried on to another business's place: what its code names is asked again, never kept on the phone.
+  // A load carried on to another business's place: what its code names is asked again, never kept.
   useEffect(() => {
     if (resume?.toReceiver && resume.typedCode.trim() && !start?.receiving) void lookUp(resume.typedCode);
   }, []);
 
-  // Kept on the phone as it is typed — or forgotten again, while nothing is.
+  // Kept as it is typed — or forgotten again, while nothing is.
   useEffect(() => {
     if (step === 'done' || !ready) return;
     const d = { step, form, toReceiver, typedCode };
-    if (draftTouched(d, fresh)) keepLoadDraft(owner, d);
-    else dropLoadDraft(owner);
+    onDraft?.(draftTouched(d, fresh) ? d : null);
   }, [form, step, toReceiver, typedCode, ready]);
 
   // The check names the two ends by the business's own places.
@@ -269,7 +269,7 @@ export function PostLoad({
     const sent = await sendLoad(
       { sites: () => client.api.sites(business.entityId) as never, post: (body) => client.postLoad(body) as never },
       form,
-      { country: business.country, ctx, receiving, contract, owner },
+      { country: business.country, ctx, receiving, contract, forget: () => onDone?.() },
     );
     sending.current = false;
     setBusy(false);

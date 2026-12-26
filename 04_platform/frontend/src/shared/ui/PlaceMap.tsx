@@ -15,9 +15,17 @@ export interface PlaceMapPin {
    * A warning — something reported on a road — drawn as a red diamond, so it is told from a place without colour. A
    * stop — the place a line ends, somebody's next stop — drawn as a ring, under everything else, so a vehicle or a
    * warning standing on top of it keeps its tap. A vehicle that broke down — `down` — a dot like any vehicle, in the
-   * danger red: told from a hazard by its shape and from a vehicle on the move by its colour (2026-10-25).
+   * danger red: told from a hazard by its shape and from a vehicle on the move by its colour (2026-10-25). A vehicle not
+   * heard from — `quiet` — is an open, broken ring: it is where the vehicle was (2026-12-26).
    */
-  tone?: 'warn' | 'stop' | 'down';
+  tone?: 'warn' | 'stop' | 'down' | 'quiet';
+  /** 2026-12-26 — which way it is going, in degrees from north: an arrowhead at the dot's edge. Only for something on the move. */
+  heading?: number;
+}
+
+/** The arrowhead stands at one of eight points of the compass: 0 is north, 2 east. */
+export function compassPoint(heading: number): number {
+  return Math.round((((heading % 360) + 360) % 360) / 45) % 8;
 }
 
 /**
@@ -96,6 +104,16 @@ export interface PlaceMapProps {
    * when its tiles do not arrive (thin data). A sign-up then lets a shop go on from its typed address — never held on a map tile.
    */
   onCannotShow?: (cannot: boolean) => void;
+  /**
+   * 2026-12-26 — A MAP THAT MOVES UNDER SOMEBODY WATCHING IT (the Fleet app's live map). By itself a map frames its points again whenever
+   * one of them moves, which would throw away the zoom of somebody watching a vehicle. With `frame` it frames them once, again when this
+   * changes ("Show everyone"), and when another vehicle comes or goes — until the map is moved by hand.
+   */
+  frame?: number;
+  /** The pin kept in the middle as it moves. */
+  follow?: string | null;
+  /** The map was dragged by hand: whoever is looking wants to see somewhere else. */
+  onFollowEnd?: () => void;
   /** Internal: the tile map tells its wrapper its tiles do not arrive (PlaceMapLeaflet; see tilesCannotShow). */
   onTilesFail?: () => void;
 }

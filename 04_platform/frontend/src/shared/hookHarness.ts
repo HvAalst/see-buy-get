@@ -62,11 +62,11 @@ export function standInServer<C>(answers: Record<string, Answer> = {}) {
   };
 }
 
-export type Reading = { lat: number; lng: number; accuracyM?: number; speedMps?: number | null; ageMs?: number };
+export type Reading = { lat: number; lng: number; accuracyM?: number; speedMps?: number | null; heading?: number; ageMs?: number };
 
 function asPosition(p: Reading): GeolocationPosition {
   return {
-    coords: { latitude: p.lat, longitude: p.lng, accuracy: p.accuracyM ?? 10, speed: p.speedMps ?? null, altitude: null, altitudeAccuracy: null, heading: null },
+    coords: { latitude: p.lat, longitude: p.lng, accuracy: p.accuracyM ?? 10, speed: p.speedMps ?? null, altitude: null, altitudeAccuracy: null, heading: p.heading ?? null },
     timestamp: Date.now() - (p.ageMs ?? 0),
   } as unknown as GeolocationPosition;
 }
@@ -80,14 +80,19 @@ export function standInPhone() {
   forgetFix();
   const asks: Array<{ ok: PositionCallback; no?: PositionErrorCallback | null }> = [];
   const watches = new Map<number, PositionCallback>();
+  const refusals = new Map<number, PositionErrorCallback>();
   let n = 0;
   const geolocation = {
     getCurrentPosition: (ok: PositionCallback, no?: PositionErrorCallback | null) => void asks.push({ ok, no }),
-    watchPosition: (ok: PositionCallback) => {
+    watchPosition: (ok: PositionCallback, no?: PositionErrorCallback | null) => {
       watches.set(++n, ok);
+      if (no) refusals.set(n, no);
       return n;
     },
-    clearWatch: (id: number) => void watches.delete(id),
+    clearWatch: (id: number) => {
+      watches.delete(id);
+      refusals.delete(id);
+    },
   };
   Object.defineProperty(globalThis.navigator, 'geolocation', { value: geolocation, configurable: true });
   return {
@@ -109,6 +114,13 @@ export function standInPhone() {
       const a = asks.shift();
       if (!a) throw new Error('the app did not ask the phone where it is');
       await act(async () => a.no?.({ code: 1, message: 'refused' } as GeolocationPositionError));
+      await settle();
+    },
+    /** 2026-12-26 — location switched off for the app while its watch runs: a phone says so once, and tells the watch nothing more. */
+    async refuseWatch() {
+      await act(async () => {
+        for (const no of refusals.values()) no({ code: 1, message: 'refused' } as GeolocationPositionError);
+      });
       await settle();
     },
     /** A reading the phone took `ageMs` ago, left as its latest. */

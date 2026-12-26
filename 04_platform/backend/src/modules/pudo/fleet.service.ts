@@ -14,7 +14,7 @@ import { VehicleService, vehicleClassSaid } from './vehicle.service';
 import { CLASS_TO_CORRIDOR_VEHICLE } from './fleet.config';
 import { MAX_SNOOZE_MIN, MAX_WORK_RADIUS_KM, NEAR_LOCATED_H } from './pudo.config';
 import { PersistentMap } from '../../foundation/store/persistent-map';
-import { Assignment, DeclaredLeg, DeclaredWork, ResolvedBadge, type HitchedTrailer, type ShiftEndedBy, type ShiftLeftAboard, type Vehicle } from './fleet.types';
+import { Assignment, DeclaredLeg, DeclaredWork, ResolvedBadge, type DriverAppState, type FixSaid, type HitchedTrailer, type ShiftEndedBy, type ShiftLeftAboard, type Vehicle } from './fleet.types';
 import { TrailerService, type TrailerInput } from './trailer.service';
 import { payloadOf, towingRefusalSaid, type TrailerSpec } from './trailer-rules';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
@@ -48,6 +48,7 @@ import { haversineKm } from './geo';
  */
 export const LEG_ARRIVED_KM = 0.3;
 import { handedAt } from './observed-at';
+import { beside, placeShown, takenWhen } from './live-place';
 // 2026-12-18 (helper J) — a driver's break within a shift, and a shift left running (shift-breaks.ts).
 import { BREAK_MAX_MIN, BREAK_MIN_MIN, BREAKS_KEPT, breakDue, breakEnd, breakLeftMs, breakNow, dayStartOf, withRest, type BreakDue } from './shift-breaks';
 import { codeSaid } from './notice-words/codes';
@@ -1234,6 +1235,8 @@ export class FleetService {
     if (active.breaks?.some((b) => b.rest && b.endedAt! > ended.at)) active.breaks = active.breaks.filter((b) => !(b.rest && b.endedAt! > ended.at));
     delete active.restAsk;
     if (ended.receivedAt) active.endReceivedAt = ended.receivedAt;
+    // 2026-12-26 — nobody follows a driver whose shift is over: the trip they shared, their tracker's place and their app's word go with it.
+    for (const k of ['tripLink', 'tracker', 'app', 'lastFix'] as const) delete active[k];
     // 2026-12-18 — the vehicle's "last used on", kept on the vehicle when its shifts are long deleted (shift-keeping.service.ts).
     this.vehicles.noteUsedOn?.(active.vehicleId, ended.at);
     this.drivers.setAssignedVehicle(driverDid, undefined);
@@ -1242,17 +1245,55 @@ export class FleetService {
   }
 
   /** Driver heartbeat — record the vehicle's GPS position on the active session (live fleet map). */
-  reportLocation(driverDid: string, location: { lat: number; lng: number }): Assignment | undefined {
+  reportLocation(driverDid: string, at: { lat: number; lng: number }, said: FixSaid = {}, now: number = Date.now()): Assignment | undefined {
     const active = this.activeForDriver(driverDid);
     if (!active) return undefined;
+    const location = { lat: at.lat, lng: at.lng };
+    // 2026-12-26 — dated by when the phone took it (never ahead of now). An older reading arriving late never takes the vehicle back.
+    const takenAt = takenWhen(said.at, now);
+    active.app = { state: 'open', at: new Date(now).toISOString() };
+    if (active.lastLocatedAt && takenAt < active.lastLocatedAt) return active;
     active.location = location;
-    active.lastLocatedAt = new Date().toISOString();
+    active.lastLocatedAt = takenAt;
+    active.lastFix = beside(said);
     // 2026-12-22 — at the end of the road they said: noted once, for the driver app's "You're at …" and the fleet office.
     if (active.work?.kind === 'leg' && !active.work.arrivedAt && haversineKm(location, active.work.to) <= LEG_ARRIVED_KM) active.work.arrivedAt = active.lastLocatedAt;
     // "The driver moved" is a fact worth publishing: it is the trigger for telling them about a load they
     // are about to drive past. Everything that decides whether that is worth an interruption — how far they
     // actually moved, their heading, the cooldown — lives with the rule, not here.
     void this.events.publish(GlosEvent.Pudo.DriverMoved, { driverDid, location }, { source: 'pudo' }).catch(() => undefined);
+    return active;
+  }
+
+  /**
+   * 2026-12-26 — WHERE A VEHICLE'S OWN GPS TRACKER SAYS IT IS, for the office's map alone (fleet-live.service.ts). Kept beside the phone's
+   * place and never over it: the driver's rest and the loads near them are read from the phone in their hand, and a tracker goes on
+   * all night in a vehicle nobody sits in.
+   */
+  trackerSaw(driverDid: string, at: { lat: number; lng: number }, said: FixSaid = {}, now: number = Date.now()): boolean {
+    const active = this.activeForDriver(driverDid);
+    if (!active) return false;
+    const takenAt = takenWhen(said.at, now);
+    // Older than what it said already, or from before this shift: not where it is now.
+    if (takenAt < (active.tracker?.at ?? active.startedAt)) return false;
+    active.tracker = { location: { lat: at.lat, lng: at.lng }, ...beside(said), at: takenAt };
+    return true;
+  }
+
+  /** 2026-12-26 — what the Driver app says of itself: in front, put away, or refused the phone's location. Off shift nothing is kept. */
+  appSays(driverDid: string, state: DriverAppState, now: number = Date.now()): boolean {
+    const active = this.activeForDriver(driverDid);
+    if (!active) return false;
+    active.app = { state, at: new Date(now).toISOString() };
+    return true;
+  }
+
+  /** 2026-12-26 — the driver's own link to their trip on Google Maps, for this shift; none takes it away. */
+  setTripLink(driverDid: string, url: string | undefined, now: number = Date.now()): Assignment | undefined {
+    const active = this.activeForDriver(driverDid);
+    if (!active) return undefined;
+    if (url) active.tripLink = { url, at: new Date(now).toISOString() };
+    else delete active.tripLink;
     return active;
   }
 
@@ -1285,7 +1326,9 @@ export class FleetService {
       const limit = this.hoursRuleOf(a.driverDid).shiftHours;
       // 2026-12-23 — this working day's, as the driver's own screen and the board count them (a rest on an open shift starts them again).
       const onDuty = this.hoursOnDuty(a.driverDid, now);
-      return { driverDid: a.driverDid, driverName: d.displayName, vehicleId: v.vehicleId, plate: v.plate, vehicleClass: v.vehicleClass, startedAt: a.startedAt, hoursOnDuty: onDuty, overLimit: onDuty > limit, limit, location: a.location, ...(a.lastLocatedAt ? { lastLocatedAt: a.lastLocatedAt } : {}) };
+      // 2026-12-26 — its own tracker's place while that is heard, as the live map shows it.
+      const place = placeShown(a, now);
+      return { driverDid: a.driverDid, driverName: d.displayName, vehicleId: v.vehicleId, plate: v.plate, vehicleClass: v.vehicleClass, startedAt: a.startedAt, hoursOnDuty: onDuty, overLimit: onDuty > limit, limit, location: place?.location, ...(place ? { lastLocatedAt: place.at } : {}) };
     });
     const todayHours = Math.round(all.filter((a) => new Date(a.startedAt).getTime() >= dayStart).reduce((s, a) => s + hoursOf(a), 0) * 100) / 100;
 

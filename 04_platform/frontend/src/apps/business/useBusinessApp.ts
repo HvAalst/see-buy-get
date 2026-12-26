@@ -32,7 +32,7 @@ import {
   type PersonClient,
 } from './api';
 import { openOnArrival, sectionsFor, type Section } from './logic';
-import { dropLoadDrafts } from './postLoad';
+import { forgetPhoneLoads } from './loadDraft';
 import { forgetForms } from '../../shared/keptForm';
 import { leaveDevice } from '../../shared/push';
 
@@ -205,6 +205,7 @@ export function useBusinessApp(): { state: BusinessState; actions: BusinessActio
 
   // Coming back: an open business first, then the person's list, then the door.
   useEffect(() => {
+    forgetPhoneLoads();
     // 2026-12-01 — an invitation that opens here (/business/?invite=…): its token is kept, as the front page keeps one.
     captureInvite();
     const carried = takeCarryFromAddress(businessConfig());
@@ -357,8 +358,6 @@ export function useBusinessApp(): { state: BusinessState; actions: BusinessActio
       if (businessOpen) void leaveDevice(biz.current.notifications);
       clearSessions();
       signedOutHere();
-      // 2026-11-03 — a load half posted names its goods, its receiver and a phone number: not left for whoever signs in next.
-      dropLoadDrafts();
       forgetForms('business');
       person.current = createPersonClient();
       biz.current = createBusinessClient();

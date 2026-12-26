@@ -221,7 +221,7 @@ export const words: Record<string, string> = {
   "help.form-kept.step3": "Endelea ulipokuwa. Gusa “Anza upya” ukitaka fomu tupu.",
   "help.form-kept.note1": "Kwenye simu huhifadhiwa kwa siku moja. Kifurushi kinachopokelewa dukani huhifadhiwa kwa saa moja, na hatua za kuchukua au kufikisha mzigo kwa saa mbili. Kwenye kompyuta kipo hadi ufunge kichupo hicho.",
   "help.form-kept.note2": "PIN, misimbo, namba za kitambulisho na za leseni hazihifadhiwi kamwe: unazitoa tena. Kutoka kwenye akaunti kunaondoa fomu kwenye simu.",
-  "help.form-kept.note3": "Katika programu ya Business, uagizaji, usafirishaji nje, kifurushi au ankara uliyoanza huhifadhiwa na SeeBuyGet kwa siku tatu, kwa ajili yako peke yako. Unachoanza kwenye simu unaweza kukimaliza kwenye kompyuta.",
+  "help.form-kept.note3": "SeeBuyGet huhifadhi baadhi ya fomu kwa siku tatu, kwa ajili yako peke yako: uagizaji, usafirishaji nje, kifurushi, ankara au mzigo ulioanza kwenye programu ya Business, na dereva, gari au safari ya ratiba kwenye programu ya Fleet. Unachoanza kwenye simu unaweza kukimaliza kwenye kompyuta.",
   "help.driver-sign-in.title": "Ingia kwenye programu ya Driver",
   "help.driver-sign-in.summary": "Tumia nambari ya simu uliyojisajili nayo, au ile ambayo kampuni yako ya magari ilikusajilia, na PIN yako ya tarakimu 5. ID yako ya dereva peke yake haikuingizi.",
   "help.driver-sign-in.step1": "Andika nambari yako ya simu na PIN, na uguse Ingia.",

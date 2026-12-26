@@ -16,7 +16,7 @@ import { QuotePanel } from '../../tower/screens/QuotePanel';
 import { LoadReservations } from './LoadReservations';
 import type { BusinessClient, BusinessView, LoadProposal, PostedLoad } from '../api';
 import { deliverySays, loadSectionFor, loadStage, mayAct, noteKept, planDo, planSays, roadSays, type LoadStage } from '../logic';
-import { draftOwner, dropLoadDraft, keptLoadDraft, type LoadDraft } from '../postLoad';
+import { useLoadDraft, type LoadDraft } from '../loadDraft';
 import { PostLoad } from './PostLoad';
 import type { LoadAsked } from '../../../shared/launch';
 import { openLinkedLoad } from '../../../shared/linkedLoad';
@@ -76,11 +76,20 @@ export function LoadsScreen({ business, client, asked, onAsked }: { business: Bu
   // The section a notice opened the load on, and which asking it was: a later tap on a row opens it as ever.
   const [openOn, setOpenOn] = useState<{ section: string; seq: number } | null>(null);
   // 2026-11-03 — posting a load is a wizard of its own screens (PostLoad.tsx): open afresh, or carrying on the load kept
-  // on this phone. `n` draws a new one for "Post another".
-  const owner = draftOwner(business.entityId, business.you.memberId);
+  // for this person. `n` draws a new one for "Post another".
   const [posting, setPosting] = useState<{ resume: LoadDraft | null; n: number } | null>(null);
-  const [kept, setKept] = useState<LoadDraft | null>(() => (act ? keptLoadDraft(owner) : null));
+  const draft = useLoadDraft(client?.begun ?? null, act);
+  const kept = draft.kept;
+  const [starting, setStarting] = useState(false);
   const startPosting = (resume: LoadDraft | null) => setPosting((p) => ({ resume, n: (p?.n ?? 0) + 1 }));
+  // Tapped before our server said whether one was begun: waited for, so a new load is never written over it.
+  const startNew = async () => {
+    if (starting) return;
+    setStarting(true);
+    const begun = await draft.asked();
+    setStarting(false);
+    if (!begun) startPosting(null);
+  };
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
@@ -124,7 +133,7 @@ export function LoadsScreen({ business, client, asked, onAsked }: { business: Bu
         setError(null);
       },
       open: (row) => {
-        // A load being posted stays kept on the phone; the load the notice is about is what is wanted now.
+        // A load being posted stays kept; the load the notice is about is what is wanted now.
         setPosting(null);
         setOpenOn({ section: loadSectionFor(want.about), seq: want.seq });
         setOpen(row);
@@ -145,24 +154,19 @@ export function LoadsScreen({ business, client, asked, onAsked }: { business: Bu
         business={business}
         client={client}
         resume={posting.resume}
-        onLeave={() => {
-          setPosting(null);
-          setKept(keptLoadDraft(owner));
-        }}
+        onDraft={draft.keep}
+        onDone={draft.forget}
+        onLeave={() => setPosting(null)}
         onPosted={load}
         onOpen={async (freightId) => {
           setPosting(null);
-          setKept(null);
           const items = await readLoads();
           if (!items) return;
           setRows(items);
           setOpenOn(null);
           setOpen(items.find((r) => r.freightId === freightId) ?? null);
         }}
-        onAnother={() => {
-          setKept(null);
-          startPosting(null);
-        }}
+        onAnother={() => startPosting(null)}
       />
     );
   }
@@ -178,7 +182,7 @@ export function LoadsScreen({ business, client, asked, onAsked }: { business: Bu
 
       {act ? (
         kept ? (
-          // A load started on this phone and not posted — a phone call, or "Leave it for now": carried on, or begun afresh.
+          // A load started and not posted — a phone call, "Leave it for now", or begun on another device: carried on, or begun afresh.
           <section class="cons__panel" aria-labelledby="biz-loads-kept">
             <div class="cons__panelhead">
               <span class="cons__panelt" id="biz-loads-kept">
@@ -194,8 +198,7 @@ export function LoadsScreen({ business, client, asked, onAsked }: { business: Bu
                 type="button"
                 class="cbtn cbtn--ghost"
                 onClick={() => {
-                  dropLoadDraft(owner);
-                  setKept(null);
+                  draft.forget();
                   startPosting(null);
                 }}
               >
@@ -205,7 +208,7 @@ export function LoadsScreen({ business, client, asked, onAsked }: { business: Bu
           </section>
         ) : (
           <div class="twr-panelend biz-loads__new">
-            <button type="button" class="cbtn cbtn--primary" onClick={() => startPosting(null)}>
+            <button type="button" class="cbtn cbtn--primary" disabled={starting} aria-busy={starting} onClick={() => void startNew()}>
               {t('business.loads.newCta')}
             </button>
           </div>

@@ -1,11 +1,11 @@
 import { PasskeyOffer } from '../../shared/account/PasskeyOffer';
 import { AppLayer } from '../../shared/ui/AppLayer';
-import type { SbgClient } from '../../lib/sbg';
+import type { SbgClient, SbgError } from '../../lib/sbg';
 import { AgreementGate } from '../../shared/documents/Agreement';
 import { BootScreen } from '../../shared/ui/BootScreen';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
 import { useMemo, useState } from 'preact/hooks';
-import { ConnectivityNote, BottomNav, Button, Checklist, FeedbackFlash, Icon, NotificationBell, OutboxNote, Pill, TopBar, type NavItem } from '../../shared/ui';
+import { ConnectivityNote, BottomNav, Button, Checklist, ErrorNote, FeedbackFlash, Icon, NotificationBell, OutboxNote, Pill, TopBar, type NavItem } from '../../shared/ui';
 import { useT } from '../../shared/i18n';
 import { BoardScreen } from './screens/BoardScreen';
 import { EarningsScreen } from './screens/EarningsScreen';
@@ -66,6 +66,13 @@ export function App() {
     const link = mapsLinkOf(shared);
     if (link) setLinkPlace({ link, name: placeNameOf(shared) });
   };
+  // 2026-12-26 — or the trip they are on, for their office to follow: on a shift, for a fleet whose office sees where they are.
+  const takeTrip = (shared: SharedIn) => {
+    const link = mapsLinkOf(shared);
+    setTripError(null);
+    if (link) void actions.shareTrip(link).then((error) => (error ? setTripError({ error, shared }) : undefined));
+  };
+  const [tripError, setTripError] = useState<{ error: SbgError; shared: SharedIn } | null>(null);
   // 2026-11-13 — their own insurance cover, reachable on every screen (the owner could not find it after skipping the papers).
   const [coverOpen, setCoverOpen] = useState(false);
   // 2026-12-02 — "End your shift?" is the frame's: the status in the bar opens it on every screen (the owner), and so does
@@ -217,7 +224,8 @@ export function App() {
 
       <main class="app__scroll">
         {/* 2026-11-02 — what every installed app has: the call to install, what is shared to it, its gestures. */}
-        <AppLayer app="driver" chats={actions.chatApi} onRefresh={actions.refresh} onPlace={takePlace} />
+        <AppLayer app="driver" chats={actions.chatApi} onRefresh={actions.refresh} onPlace={takePlace} onTrip={state.session.officeSees ? takeTrip : undefined} />
+        {tripError ? <ErrorNote error={tripError.error} asSaid onRetry={() => takeTrip(tripError.shared)} /> : null}
         {linkPlace ? (
           <PlaceFromLinkSheet
             link={linkPlace.link}

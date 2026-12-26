@@ -185,6 +185,29 @@ export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
           },
         };
       }
+      if (path === `${officePath}/live-map`) {
+        // Both driving with the app open: the one place is a few seconds old, the other a minute.
+        const how = [{ ago: 0.1, speedKmh: 46, heading: 80 }, { ago: 1, speedKmh: 0 }];
+        return {
+          data: {
+            now: new Date().toISOString(),
+            vehicles: sessions().map((x, i) => ({
+              driverDid: x.driverDid,
+              driverName: x.driverName,
+              vehicleId: x.vehicleId,
+              plate: x.plate,
+              vehicleClass: x.vehicleClass,
+              startedAt: assignments[i].startedAt,
+              location: x.location,
+              at: exampleAt(-how[i].ago),
+              from: 'app',
+              speedKmh: how[i].speedKmh,
+              ...(how[i].heading === undefined ? {} : { heading: how[i].heading }),
+              app: { state: 'open', at: exampleAt(-how[i].ago) },
+            })),
+          },
+        };
+      }
       if (path === '/v1/sbg/vehicles') return { data: vehicles() };
       if (path === '/v1/sbg/fleet/drivers') return { data: drivers() };
       if (path === '/v1/sbg/fleet/assignments') return { data: assignments };

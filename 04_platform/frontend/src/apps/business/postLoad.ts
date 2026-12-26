@@ -1,8 +1,8 @@
 import { fiscalBody, fiscalCountriesOf, fiscalReady, type FiscalCountry, type FiscalForm } from '../../shared/fiscal-codes';
 import type { NewLoad } from './api';
 import { euPassage } from '../../shared/eu';
-import { EMPTY_WORK, cleanWorkForm, workBlocker, workBody, type LoadWorkForm } from '../../shared/loadWork';
-import { cleanLines, emptyLine, linesBody, linesGap, totalsOf, type PackageLineForm } from '../../shared/packageLines';
+import { EMPTY_WORK, workBlocker, workBody, type LoadWorkForm } from '../../shared/loadWork';
+import { emptyLine, linesBody, linesGap, totalsOf, type PackageLineForm } from '../../shared/packageLines';
 import { isColdNature, isDangerousNature, loadGaps, nextDay, type LoadForm } from './logic';
 import { defaultReaderLanguage } from '../../shared/readerLanguage';
 import { refusalSentence } from '../../shared/ui/ErrorNote';
@@ -355,10 +355,10 @@ export type Sent = { posted: { freightId: string; code: string; status: string; 
 /**
  * POST THE LOAD — the one way a load leaves the phone, from the last step's button only. It refuses before it writes
  * anything while an answer is missing; reads the two places afresh (a place deleted since is said so, never sent as
- * nothing); sends the page's own request; and forgets the load kept on the phone once the server has it — not before,
- * so a refusal or a dropped signal leaves it there to try again.
+ * nothing); sends the page's own request; and forgets the load that was kept (loadDraft.ts) once the server has it — not
+ * before, so a refusal or a dropped signal leaves it there to try again.
  */
-export async function sendLoad(io: SendIo, form: PostForm, at: { country: string; ctx: PostCtx; receiving: (ReceivingAt & { code: string }) | null; contract: { contractId: string } | null; owner: string; store?: Store | null }): Promise<Sent> {
+export async function sendLoad(io: SendIo, form: PostForm, at: { country: string; ctx: PostCtx; receiving: (ReceivingAt & { code: string }) | null; contract: { contractId: string } | null; forget: () => void }): Promise<Sent> {
   if (postGaps(form, at.ctx).length) return { refused: 'gaps' };
   // The two ends are saved places: their name and point are what the board and the consignment note carry.
   const r = await io.sites();
@@ -366,7 +366,7 @@ export async function sendLoad(io: SendIo, form: PostForm, at: { country: string
   if (!ends) return { refused: 'placeGone' };
   const sent = await io.post(loadBody(form, { country: at.country, ...ends, receiving: at.receiving, contract: at.contract }));
   if (sent.error || !sent.data) return { refused: 'server', error: (sent.error && refusalSentence(sent.error)) || null };
-  dropLoadDraft(at.owner, at.store === undefined ? local() : at.store);
+  at.forget();
   return { posted: sent.data };
 }
 
@@ -382,107 +382,4 @@ export function todayIn(now: Date = new Date()): string {
 export function waitsUntil(form: Pick<PostForm, 'pickupOn'>, contract: boolean, now: number = Date.now()): string | null {
   if (contract || !form.pickupOn) return null;
   return new Date(`${form.pickupOn}T08:00:00`).getTime() > now ? form.pickupOn : null;
-}
-
-/* ------------------------------------------------------------------------------------- the load kept on the phone -- */
-
-/**
- * 2026-11-03 — A HALF-FILLED LOAD IS KEPT ON THE PHONE, so a phone call does not lose it (the owner's brief). Only what
- * the person typed and where they were: never anything the server said — a receiving point's name is looked up again by
- * its code when the load is carried on, so this app still keeps no copy of its data (keeps-no-data.test.ts). Per
- * business and per person; three days at most; dropped once posted, once started again, and at sign-out.
- */
-export interface LoadDraft {
-  step: PostStep;
-  form: PostForm;
-  /** Delivered to another business by the code it gave, and the code as typed. */
-  toReceiver: boolean;
-  typedCode: string;
-  savedAt: number;
-}
-
-export const DRAFT_KEEP_MS = 3 * 24 * 3600 * 1000;
-const PREFIX = 'sbg-load-draft:';
-const STEPS: readonly PostStep[] = ['carrier', 'route', 'goods', 'when', 'value', 'day', 'check'];
-
-type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
-
-function local(): Store | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/** Whose load it is: the business, and the person in it. */
-export const draftOwner = (entityId: string, memberId: string) => `${entityId}:${memberId}`;
-
-/** Something was typed or chosen: a load nobody has started is not kept. */
-export function draftTouched(d: Pick<LoadDraft, 'form' | 'toReceiver' | 'typedCode'>, start: PostForm): boolean {
-  if (d.toReceiver || d.typedCode.trim()) return true;
-  return (Object.keys(start) as Array<keyof PostForm>).some((k) => d.form[k] !== start[k]);
-}
-
-export function keepLoadDraft(owner: string, d: Omit<LoadDraft, 'savedAt'>, now: number = Date.now(), store: Store | null = local()): void {
-  if (!store || !owner) return;
-  try {
-    // The receiving point's code is the person's own typing, kept as typed; what it named is asked again.
-    store.setItem(PREFIX + owner, JSON.stringify({ step: d.step, form: { ...d.form, receivingPoint: '' }, toReceiver: d.toReceiver, typedCode: d.typedCode, savedAt: now } satisfies LoadDraft));
-  } catch {
-    /* full, or blocked: the load is still on the screen */
-  }
-}
-
-/** The load kept for this person, if one is — and none older than three days, which is forgotten as it is read. */
-export function keptLoadDraft(owner: string, now: number = Date.now(), store: Store | null = local()): LoadDraft | null {
-  if (!store || !owner) return null;
-  try {
-    const raw = store.getItem(PREFIX + owner);
-    if (!raw) return null;
-    const d = JSON.parse(raw) as Partial<LoadDraft> | null;
-    if (!d || typeof d.savedAt !== 'number' || !d.form || typeof d.form !== 'object' || now - d.savedAt > DRAFT_KEEP_MS || d.savedAt > now + 60_000) {
-      store.removeItem(PREFIX + owner);
-      return null;
-    }
-    // Only the answers this version asks, each of the kind it is: a load kept by an older version opens with what still fits.
-    const form = { ...EMPTY_POST };
-    for (const k of Object.keys(EMPTY_POST) as Array<keyof PostForm>) {
-      const v = (d.form as unknown as Record<string, unknown>)[k];
-      if (typeof v === typeof EMPTY_POST[k]) (form as unknown as Record<string, unknown>)[k] = v;
-    }
-    if (form.commitMode !== 'negotiate' && form.commitMode !== 'instant') form.commitMode = 'negotiate';
-    form.receivingPoint = '';
-    // 2026-11-13 — what it takes to move it, read back only as this version asks it.
-    form.work = cleanWorkForm(form.work);
-    // 2026-12-24 — and its packages, line by line.
-    form.lines = cleanLines(form.lines, emptyLine());
-    return { step: STEPS.includes(d.step as PostStep) ? (d.step as PostStep) : 'route', form, toReceiver: d.toReceiver === true, typedCode: typeof d.typedCode === 'string' ? d.typedCode : '', savedAt: d.savedAt };
-  } catch {
-    return null;
-  }
-}
-
-export function dropLoadDraft(owner: string, store: Store | null = local()): void {
-  if (!store || !owner) return;
-  try {
-    store.removeItem(PREFIX + owner);
-  } catch {
-    /* blocked: nothing was kept */
-  }
-}
-
-/** At sign-out: every load kept on this phone, whoever's — the next person to sign in here is somebody else. */
-export function dropLoadDrafts(store: Store | null = local()): void {
-  if (!store) return;
-  try {
-    const mine: string[] = [];
-    for (let i = 0; i < store.length; i++) {
-      const k = store.key(i);
-      if (k?.startsWith(PREFIX)) mine.push(k);
-    }
-    for (const k of mine) store.removeItem(k);
-  } catch {
-    /* blocked: nothing was kept */
-  }
 }

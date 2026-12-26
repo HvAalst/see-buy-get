@@ -127,6 +127,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'vehicle-out-of-service', apps: ['fleet', 'driver', 'console'], group: 'daily', steps: 3, notes: ['note'] },
   { id: 'driver-sign-in', apps: ['driver'], group: 'start', site: true, steps: 4, notes: ['careful', 'careful', 'why', 'why', 'rare', 'rare', 'note'] },
   { id: 'driver-fleet', apps: ['driver'], group: 'start', steps: 3, notes: ['note', 'why', 'note', 'note', 'note', 'note', 'note'] },
+  // 2026-12-26 — the office's live map, as the driver reads of it: what is seen, and the trip given from Google Maps.
+  { id: 'office-sees-you', apps: ['driver'], group: 'daily', steps: 4, notes: ['note', 'note', 'rare'] },
   { id: 'change-pin', apps: ['fleet', 'driver', 'send'], group: 'account', steps: 3, notes: ['careful', 'note', 'careful', 'note', 'rare', 'careful', 'note', 'note'] },
   { id: 'close-account', apps: ['agent', 'mdp', 'fleet', 'driver', 'vendor', 'send', 'business', 'partner'], group: 'account', steps: 3, notes: ['careful', 'note', 'note', 'why'] },
   { id: 'mute-account', apps: ['agent', 'mdp', 'fleet', 'driver', 'vendor', 'send', 'business'], group: 'account', steps: 3, notes: ['note', 'note', 'why'] },
@@ -305,7 +307,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'fleet-upkeep', apps: ['fleet'], group: 'daily', steps: 6, notes: ['note', 'careful', 'note'] },
   { id: 'standing-still', apps: ['fleet'], group: 'daily', steps: 4, notes: ['note', 'why'] },
   { id: 'company-papers', apps: ['fleet'], group: 'account', steps: 4, notes: ['careful', 'note'] },
-  { id: 'fleet-live-map', apps: ['fleet'], group: 'daily', steps: 5, notes: ['note', 'why'] },
+  { id: 'fleet-live-map', apps: ['fleet'], group: 'daily', steps: 5, notes: ['why', 'note', 'note', 'note'] },
   { id: 'fleet-runs', apps: ['fleet'], group: 'freight', steps: 6, notes: ['note', 'note', 'why'] },
   { id: 'fleet-lines', apps: ['fleet'], group: 'freight', steps: 3, notes: ['note'] },
   { id: 'fleet-sites', apps: ['fleet'], group: 'start', steps: 5, notes: ['note', 'note'] },

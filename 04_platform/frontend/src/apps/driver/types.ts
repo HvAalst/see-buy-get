@@ -264,6 +264,8 @@ export interface AssignmentView {
   /** 2026-11-13 — a trailer hitched for this shift (trailer plan D2). */
   trailer?: import('../../shared/trailers').HitchedTrailer;
   startedAt: string;
+  /** 2026-12-26 — the trip on Google Maps they gave their office to follow, for this shift. */
+  tripLink?: { url: string; at: string };
 }
 
 export interface SessionView {
@@ -314,6 +316,8 @@ export interface SessionView {
   handoverQr?: string;
   /** Round 11 — their fleet's own system is told where they are while on this shift, at most this often. Absent otherwise. */
   positionsToFleetSystem?: { fleetName: string; everyMin: number };
+  /** 2026-12-26 — their office sees where they are while this shift runs (the fleet's live map). Absent where it does not. */
+  officeSees?: boolean;
   /** Round 16 — their fleet's office is told if the vehicle stands in one place longer than this, away from any reason to. Absent when the fleet has it off. */
   standstillWatchMin?: number;
   /** Round 17 — their fleet's office is told if this phone says nothing on a shift longer than this. Absent when the fleet has it off. */

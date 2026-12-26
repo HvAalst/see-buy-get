@@ -9,6 +9,7 @@ import { useT } from '../i18n';
  * between this and the Leaflet tile map (G3a); the props are identical so either can render a picker.
  */
 export function PlaceMapPlot({ pins = [], lines = [], selectedId, onPick, reference, onDrop, dropped, label }: PlaceMapProps) {
+  const t = useT();
   const bounds = fitBounds([...pins.map((p) => p.point), ...lines.flatMap((l) => [l.from, l.to]), reference ?? null, dropped ?? null]);
 
   const drop = (e: MouseEvent) => {
@@ -27,7 +28,7 @@ export function PlaceMapPlot({ pins = [], lines = [], selectedId, onPick, refere
       aria-label={label}
       onClick={onDrop ? (drop as unknown as (e: Event) => void) : undefined}
     >
-      {pins.length === 0 && lines.length === 0 && !reference && !dropped ? <p class="pmap__empty">Nothing to show here yet.</p> : null}
+      {pins.length === 0 && lines.length === 0 && !reference && !dropped ? <p class="pmap__empty">{t('common.map.empty')}</p> : null}
 
       {/* Under the pins, in the same 0-100 projection. preserveAspectRatio is none because the square
           the projection produces gets stretched to whatever box this is drawn in, and a line has to be
@@ -60,7 +61,7 @@ export function PlaceMapPlot({ pins = [], lines = [], selectedId, onPick, refere
           <button
             key={pin.id}
             type="button"
-            class={`pmap__pin${on ? ' pmap__pin--on' : ''}${pin.tone === 'warn' ? ' pmap__pin--warn' : ''}${pin.tone === 'stop' ? ' pmap__pin--stop' : ''}${pin.tone === 'down' ? ' pmap__pin--down' : ''}`}
+            class={`pmap__pin${on ? ' pmap__pin--on' : ''}${pin.tone === 'warn' ? ' pmap__pin--warn' : ''}${pin.tone === 'stop' ? ' pmap__pin--stop' : ''}${pin.tone === 'down' ? ' pmap__pin--down' : ''}${pin.tone === 'quiet' ? ' pmap__pin--quiet' : ''}`}
             style={`left:${x}%;top:${y}%`}
             aria-pressed={on}
             aria-label={pin.label}

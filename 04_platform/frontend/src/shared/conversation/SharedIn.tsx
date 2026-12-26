@@ -22,7 +22,7 @@ import { hold, held, letGo, linkOf, mapsLinkOf, messageBlocker, messageOf, newes
  * Mounted once per app through AppLayer, in the five apps with chats. Signed out, what was shared waits an hour and
  * opens right after the sign-in.
  */
-export function SharedInLayer({ app, chats, onSignIn, onPlace }: { app: InstallApp; chats: ConversationsApi | null | undefined; onSignIn?: () => void; onPlace?: (shared: SharedIn) => void }) {
+export function SharedInLayer({ app, chats, onSignIn, onPlace, onTrip }: { app: InstallApp; chats: ConversationsApi | null | undefined; onSignIn?: () => void; onPlace?: (shared: SharedIn) => void; onTrip?: (shared: SharedIn) => void }) {
   const t = useT();
   const [shared, setShared] = useState<SharedIn | null>(() => held(app));
   // 2026-11-02 — photos shared from the gallery: the name they wait under on this phone (shared/sharedFiles.ts).
@@ -116,6 +116,10 @@ export function SharedInLayer({ app, chats, onSignIn, onPlace }: { app: InstallA
               onPlace(shared);
               close();
             } : undefined}
+            onTrip={onTrip && shared && mapsLinkOf(shared) ? () => {
+              onTrip(shared);
+              close();
+            } : undefined}
             onClose={close}
             onOpenChat={(x) => {
               close();
@@ -135,6 +139,7 @@ export function SharedInSheet({
   api,
   shared,
   onPlace,
+  onTrip,
   onClose,
   onOpenChat,
 }: {
@@ -143,6 +148,8 @@ export function SharedInSheet({
   shared: SharedIn | null;
   /** 2026-12-21 — a Google Maps place shared to an app that takes places (the Driver app's roads): use it there. */
   onPlace?: () => void;
+  /** 2026-12-26 — or a trip being driven, which has the same kind of link: for the driver's office to follow. */
+  onTrip?: () => void;
   onClose: () => void;
   onOpenChat: (thread: ChatThread) => void;
 }) {
@@ -210,6 +217,7 @@ export function SharedInSheet({
           onRetry={() => void load()}
           onOpenChat={onOpenChat}
           onPlace={onPlace}
+          onTrip={onTrip}
           onClose={onClose}
         />
       ) : null}
@@ -241,6 +249,8 @@ export interface SharedInViewProps {
   onOpenChat: (thread: ChatThread) => void;
   /** A map place: used as the end of a road, first, before the chats. */
   onPlace?: () => void;
+  /** …or the trip being driven, for their office to follow. */
+  onTrip?: () => void;
   onClose: () => void;
 }
 
@@ -275,6 +285,11 @@ export function SharedInView(p: SharedInViewProps) {
           <Button chevron={false} onClick={p.onPlace}>
             {t('sharedIn.place.use')}
           </Button>
+          {p.onTrip ? (
+            <Button variant="link" icon="send" onClick={p.onTrip}>
+              {t('sharedIn.place.trip')}
+            </Button>
+          ) : null}
         </div>
       ) : null}
       <h3 class="scr__section">{t('sharedIn.what')}</h3>

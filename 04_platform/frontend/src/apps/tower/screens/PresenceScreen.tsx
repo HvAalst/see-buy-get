@@ -1350,6 +1350,15 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
           </label>
           <p class="chint">{t('tower.checklist.counts.onHint')}</p>
         </div>
+      ) : item === 'live_map' ? (
+        // 2026-12-26 — whether a fleet office sees where its drivers are during their shift: one switch, with what on and off do.
+        <div style="margin-top:8px" data-live-map>
+          <label class="docs__check">
+            <input type="checkbox" checked={draft.liveMap} onChange={(e) => set({ liveMap: e.currentTarget.checked })} />
+            <span>{t('tower.checklist.map.on')}</span>
+          </label>
+          <p class="chint">{t('tower.checklist.map.onHint')}</p>
+        </div>
       ) : item === 'bags_overnight' ? (
         // 2026-12-18 (L97) — bags kept aboard overnight: two switches, each with one line saying what it does.
         <div style="margin-top:8px">

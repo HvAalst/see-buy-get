@@ -4,6 +4,7 @@ import { ManifestSheet } from '../../../shared/ui/ManifestSheet';
 import { createDriverApi } from '../../../lib/sbg/personas/driver';
 import { EnergyChoice } from '../../../shared/ui/EnergyChoice';
 import { DarkSpellNote } from './DarkSpellNote';
+import { TripForOffice } from './TripForOffice';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Checklist, ErrorNote, Explainer, ExplainerBlock, GlanceNumber, Icon, Note, OpenInMaps, PhotoField, Pill, PushPrompt, QrBlock, ReadAloud, Sheet } from '../../../shared/ui';
 import { formatDate, useT, readerLocale } from '../../../shared/i18n';
@@ -692,6 +693,8 @@ function WorkCard({ state, actions }: HomeScreenProps) {
       {state.session.positionsToFleetSystem ? (
         <p class="card__note">{t('driver.home.positionsToFleet', { fleet: state.session.positionsToFleetSystem.fleetName, n: state.session.positionsToFleetSystem.everyMin })}</p>
       ) : null}
+      {/* 2026-12-26 — and their office sees it on its live map; and the trip in Google Maps, for when that is over this app. */}
+      <TripForOffice state={state} actions={actions} />
       {/* Round 16 — the fleet's watch on a vehicle standing still: said to the one it watches, while it watches. */}
       {state.session.active && state.session.standstillWatchMin ? <p class="card__note">{t('driver.home.standstillWatch', { n: state.session.standstillWatchMin })}</p> : null}
       {/* Round 17 — and its watch on a phone gone silent: the driver learns the app must stay open to be heard. */}

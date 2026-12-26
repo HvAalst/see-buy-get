@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { afterEach, beforeEach } from 'vitest';
-import { askEvery, currentPosition, forgetFix, handoverFix, HANDOVER_FIX_FRESH_MS, HERE_FRESH_MOVING_MS, HERE_FRESH_MS, herePosition, readingUnsure, recentPosition, shouldReport } from './position';
+import { askEvery, currentPosition, forgetFix, handoverFix, HANDOVER_FIX_FRESH_MS, HERE_FRESH_MOVING_MS, HERE_FRESH_MS, herePosition, readingSaid, readingUnsure, recentPosition, shouldReport, watchPosition } from './position';
 
 const at = (lat: number, lng: number) => ({ lat, lng });
 
@@ -46,6 +46,51 @@ describe('askEvery — a phone standing still is asked, not waited for (round 16
     await vi.advanceTimersByTimeAsync(480_000);
     expect(heard).toHaveLength(2);
     vi.useRealTimers();
+  });
+});
+
+describe('readingSaid — what goes with a position (2026-12-26)', () => {
+  type Coords = { speed?: number | null; heading?: number | null; accuracy?: number };
+  const read = async (coords: Coords, agoMs = 0) => {
+    forgetFix();
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: (ok: (p: GeolocationPosition) => void) => ok({ coords: { latitude: 1, longitude: 2, accuracy: 9.6, ...coords }, timestamp: Date.now() - agoMs } as unknown as GeolocationPosition) },
+    });
+    await currentPosition(100);
+    return readingSaid();
+  };
+
+  it('only what the phone gave, in the units it is sent in; no phone, nothing', async () => {
+    forgetFix();
+    expect(readingSaid()).toEqual({});
+    expect(await read({ speed: 10, heading: 359.6 }, 3_000)).toEqual({ speedKmh: 36, heading: 360, accuracyM: 10, ageS: 3 });
+    expect(await read({ speed: null, heading: null })).toEqual({ accuracyM: 10 });
+  });
+
+  it('a direction only on the move, and never one that is not a direction', async () => {
+    expect(await read({ speed: 0.4, heading: 90 })).toEqual({ speedKmh: 1, accuracyM: 10 });
+    expect(await read({ speed: 10, heading: Number.NaN })).toEqual({ speedKmh: 36, accuracyM: 10 });
+  });
+
+  it('nothing the server would refuse: a speed or an accuracy no vehicle or phone has, an age from a wrong clock', async () => {
+    expect(await read({ speed: 200, accuracy: 250_000 }, 3 * 60 * 60_000)).toEqual({});
+    expect(await read({ speed: 0 }, -60_000)).toEqual({ speedKmh: 0, accuracyM: 10 });
+  });
+});
+
+describe('watchPosition — a refusal is said to whoever asked to know (2026-12-26)', () => {
+  it('refused, once each time the phone says so; a signal lost is not a refusal', () => {
+    let no: ((e: { code: number }) => void) | undefined;
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition: (_ok: unknown, e: typeof no) => ((no = e), 1), clearWatch: () => undefined } });
+    const onRefused = vi.fn();
+    const stop = watchPosition(() => undefined, { onRefused });
+    no!({ code: 3 });
+    no!({ code: 2 });
+    expect(onRefused).not.toHaveBeenCalled();
+    no!({ code: 1 });
+    expect(onRefused).toHaveBeenCalledTimes(1);
+    stop();
   });
 });
 

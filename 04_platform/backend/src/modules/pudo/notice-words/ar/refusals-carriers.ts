@@ -153,6 +153,13 @@ export const AR_REFUSALS_CARRIERS: Record<keyof typeof EN_REFUSALS_CARRIERS, str
   'refuse.fleetSignupDoor.signInFirst': 'سجّل الدخول أولًا',
   'refuse.fleetSiteDoor.staffReadAFleetS': 'يقرأ الفريق مواقع شركة النقل ولا يغيّر منها شيئًا: مكتبها هو من يحتفظ بالسجل',
   'refuse.fleetSiteDoor.thisFleetIsNotYours': 'شركة النقل هذه ليست لك',
+  // 2026-12-26 — a fleet's live map, and the trip a driver shares with it (fleet-live.service.ts).
+  'refuse.liveMap.itsOwnOffice': 'الخريطة المباشرة لشركة النقل مخصّصة لمكتبها وحده.',
+  'refuse.liveMap.theDriver': 'السائق وحده يشارك رحلته مع مكتبه.',
+  'refuse.liveMap.noOffice': 'أنت تقود لحسابك، فلا يوجد مكتب تشارك رحلتك معه.',
+  'refuse.liveMap.offHere': 'في هذا البلد لا يرى المكتب أماكن سائقيه، فلا يوجد من تشارك رحلتك معه.',
+  'refuse.liveMap.notATrip': 'هذا ليس رابطًا من Google Maps. ابدأ الاتجاهات في Google Maps، واختر هناك مشاركة رحلتك، ثم شاركها هنا.',
+  'refuse.liveMap.noShift': 'ابدأ ورديتك أولًا. تُشارَك رحلتك ما دامت الوردية مستمرة.',
   'refuse.fleetSystemDoor.networkStaffReadAFleet': 'يقرأ فريق الشبكة نظام شركة النقل ضمن Fleets؛ ولا يغيّرون فيه شيئًا',
   'refuse.fleetSystemDoor.thisFleetIsNotYours': 'شركة النقل هذه ليست لك',
   'refuse.fleetUse.aDayIsYyyyMm': 'اليوم بالصيغة YYYY-MM-DD',
