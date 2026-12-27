@@ -1347,16 +1347,20 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "console"
     ],
     title: "Where people stop in our apps",
-    summary: "“Where people stop” shows what people tried in our apps and could not do, the most often first, with the reason they read. The counts hold nobody: no name, number, account or parcel. A country is counted only once two of its staff turn it on.",
+    summary: "“Where people stop” shows how far people get in our apps and at which step most of them stop, and below it what the server refused, with the reason they read. The counts hold nobody: no name, number, account or parcel. A country is counted only once two of its staff turn it on.",
     steps: [
       "Turn it on first, once for each country. Open Where we operate, choose the country, and find “Counting how our apps are used” in its tick list. Do this only after “Your data” has been published with the sentence about counting. A second member of staff confirms it.",
       "Open Where people stop, under Money and figures. Choose the last 7, 30 or 90 days, and one app or all of them.",
-      "Read the list from the top: what people tried, in which app and country, how often it was refused, that number as a share of all the times it was tried, and the reason most of them read.",
-      "Open a line. It lists every reason, and then the same refusals by kind of device, by language, by version of the app and by town.",
+      "Start with “How far people get”. Each line is one thing people come to do: how many finished it, out of how many who began, and the step most of them stop at.",
+      "Open a line and read it step by step: how many stopped at each step, how long the step took, and what went wrong there. A step where many stop and nothing went wrong is a step people do not understand or do not want.",
+      "Under “Show who stopped, for”, pick one step. The blocks below then say who stopped there, by kind of device, by language, by version of the app and by town.",
+      "Then read “What the server refused”: what people tried, in which app and country, how often it was refused, that number as a share of all the times it was tried, and the reason most of them read. Open a line for every reason and the same four blocks.",
       "Compare within one block. If one language is refused far more often than the others, read that screen’s words in that language. If one version stands out, a release changed something. If one kind of phone stands out, try it on such a phone."
     ],
     notes: [
       "A number under ten is said as “fewer than 10”, and a town is named only where at least ten accounts of that kind work there. So nobody can be recognised, and a small country shows little at first.",
+      "A long form on one screen counts as steps too: the step is the first part that is not filled in yet. A form nobody touched is not counted as begun.",
+      "Signing up on the front page has a count of its own: “Where sign-ups stop”, at the end of Joining the network.",
       "What people only look up is counted when it is refused, and not when it goes well. Those lines have a number and no share.",
       "The console is never counted. Somebody who turned “Help improve the app” off in their own Settings is not counted either.",
       "Never use these counts to judge a shop, a driver or a colleague. They cannot say who it was, and they are not meant to: they say what we should make easier."

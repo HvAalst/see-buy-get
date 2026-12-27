@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import type { ChatThread } from '../../../shared/conversation/logic';
 import { slotName } from '../../../shared/shelfSlot';
 import { ConversationList, ConversationSheet } from '../../../shared/conversation/Conversations';
@@ -43,6 +44,7 @@ export function ReleaseScreen({ state, actions, sbg = null }: ReleaseScreenProps
   const stage = p ? releaseStage(p.status) : null;
   const route = handoverRoute(state.collect.code);
   const found = state.collect.found;
+  useStep('hand-out', found || stage === 'arrive' || stage === 'otp' ? 'check' : !p && Boolean(state.collect.code.trim()) && 'look');
   // HANDING OVER STAYS A SERVER CHECK (the user, 2026-10-18): a 4-digit code the phone could check is a code someone at
   // the counter could try all 10,000 of. So with no signal this screen says it first, in words, rather than failing at
   // the button — and says what still works.

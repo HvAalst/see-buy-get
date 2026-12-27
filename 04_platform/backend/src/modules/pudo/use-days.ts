@@ -11,6 +11,8 @@ export interface UseDay {
   n: number;
   ok: number;
   codes?: Record<string, number>;
+  /** Of a step the apps count: how many of those that went on took how long, a number per band (USE_TOOK). */
+  took?: number[];
   by: Partial<Record<UseCut, Record<string, [n: number, ok: number]>>>;
 }
 
@@ -57,6 +59,49 @@ export function useActOf(method: string, path: string | undefined): string | und
 
 export const useKey = (day: string, country: string, app: string, kind: string, name: string): string => `${day}|${country}|${app}|${kind}|${name}`;
 
+/** The most different codes one row holds: a made-up one at an open door cannot make it grow without end. */
+const CODES_KEPT = 40;
+
+/** What an app added up of one step (UseStepDto), put on the row in place. */
+export function addSteps(row: UseDay, from: UseFrom, got: { n: number; ok: number; took?: readonly number[]; codes?: readonly string[] }): void {
+  row.n += got.n;
+  row.ok += got.ok;
+  got.took?.forEach((n, i) => ((row.took ??= [])[i] = (row.took[i] ?? 0) + n));
+  for (const code of got.codes ?? []) {
+    const codes = (row.codes ??= {});
+    if (codes[code] !== undefined || Object.keys(codes).length < CODES_KEPT) codes[code] = (codes[code] ?? 0) + 1;
+  }
+  for (const cut of USE_CUTS) {
+    const part = from[cut];
+    if (!part) continue;
+    const at = ((row.by[cut] ??= {})[part] ??= [0, 0]);
+    at[0] += got.n;
+    at[1] += got.ok;
+  }
+}
+
+/**
+ * Somebody who reached a step before midnight and went on after it is one day's "reached" and the next day's "went on": over the days read, no more
+ * went on than came.
+ */
+export function settled(sum: UseDay): UseDay {
+  const by: UseDay['by'] = {};
+  for (const cut of USE_CUTS) if (sum.by[cut]) by[cut] = Object.fromEntries(Object.entries(sum.by[cut]!).map(([k, [n, ok]]) => [k, [n, Math.min(n, ok)] as [number, number]]));
+  return { ...sum, ok: Math.min(sum.n, sum.ok), by };
+}
+
+/** The band the middle one took, from ten on. */
+export function middleBand(took: readonly number[] | undefined): number | undefined {
+  const all = (took ?? []).reduce((a, n) => a + (n ?? 0), 0);
+  if (all < USE_LEAST) return undefined;
+  let seen = 0;
+  for (let i = 0; i < took!.length; i += 1) {
+    seen += took![i] ?? 0;
+    if (seen * 2 >= all) return i;
+  }
+  return undefined;
+}
+
 /** One more, added to the row in place: the store's own backstop writes it (PersistentMap), so a busy minute is one write and not a hundred. */
 export function addUse(row: UseDay, from: UseFrom, ok: boolean, code?: string): void {
   row.n += 1;
@@ -79,6 +124,7 @@ export function sumUse(rows: Iterable<UseDay>): UseDay {
     sum.n += r.n;
     sum.ok += r.ok;
     for (const [code, n] of Object.entries(r.codes ?? {})) sum.codes![code] = (sum.codes![code] ?? 0) + n;
+    r.took?.forEach((n, i) => ((sum.took ??= [])[i] = (sum.took[i] ?? 0) + (n ?? 0)));
     for (const cut of USE_CUTS) {
       for (const [part, [n, ok]] of Object.entries(r.by[cut] ?? {})) {
         const at = ((sum.by[cut] ??= {})[part] ??= [0, 0]);

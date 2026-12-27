@@ -1,3 +1,4 @@
+import { pathDone } from '../../shared/steps';
 import { offerPasskeyAfterCode } from '../../shared/account/PasskeyOffer';
 import { captureInvite } from '../../shared/invite';
 import { rememberWay, type CodeWay } from '../../shared/account/CodeWays';
@@ -195,6 +196,7 @@ export function useBusinessApp(): { state: BusinessState; actions: BusinessActio
   /** A person's token came back: keep it, remember who signed in here, then find their businesses. */
   const signedIn = useCallback(
     async (auth: PersonAuth, phone: string = stateRef.current.phone.trim()) => {
+      pathDone('sign-in');
       await person.current.client.seed({ access_token: auth.token.access_token, expires_in: auth.token.expires_in ?? 3600 });
       rememberPerson(auth.personId, phone);
       patch({ pin: '', code: '', devCode: '', emailCode: '', error: null });
@@ -317,6 +319,7 @@ export function useBusinessApp(): { state: BusinessState; actions: BusinessActio
         return r.error;
       }
       await biz.current.client.seed({ access_token: r.data.token.access_token, expires_in: r.data.token.expires_in ?? 3600 });
+      pathDone('set-up-business');
       // Open, and its sign-up goes on: the papers and the ask come next, before the start screen (2026-11-02).
       patch({ settingUp: true });
       enterBusiness(r.data.business);

@@ -1,3 +1,4 @@
+import { pathDone } from '../../shared/steps';
 import { forgetForms, formsHere, useKeptForm } from '../../shared/keptForm';
 import type { CodeWay } from '../../shared/account/CodeWays';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -636,6 +637,7 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
    * computer: every other token goes first.
    */
   const enter = useCallback(async (vendorId: string, token: { access_token: string; expires_in?: number }, email?: string) => {
+    pathDone('sign-in');
     purgeVendorTokens(null);
     saveCreds(vendorId);
     if (email) saveEmail(email);
@@ -1339,6 +1341,7 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
         const sites = gaps.map((g) => (g === 'origin' ? t('vendor.toast.sitePickup') : t('vendor.toast.siteDestination'))).join(' and ');
         const gapNote = gaps.length ? ' ' + t('vendor.toast.freightGap', { sites }) : '';
         orderSent();
+        pathDone('store-order');
         setState((s) => ({ ...s, minted: null, mintStep: 'source', form: { ...EMPTY_MINT } }));
         pushToast({ tone: 'info', icon: 'truck', title: t('vendor.toast.freightTitle'), detail: t('vendor.toast.freightDetail', { cls: diverted.cargoClass ?? '' }) + gapNote });
         await refresh();
@@ -1346,6 +1349,7 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
       }
       const minted = narrow<MintView>(r.data);
       orderSent();
+      pathDone('store-order');
       setState((s) => ({ ...s, minted, mintedJourney: null, mintStep: 'label' }));
       pushToast(
         minted.paid

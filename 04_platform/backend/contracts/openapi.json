@@ -5201,6 +5201,74 @@
         ]
       }
     },
+    "/v1/sbg/ops/use/paths": {
+      "get": {
+        "operationId": "UseDays.paths",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                7,
+                30,
+                90
+              ],
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsePathsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "How far people get in the longer paths of our apps, the path that loses most people first: over the last 7, 30 (unless asked) or 90 days.",
+        "tags": [
+          "UseDays"
+        ]
+      }
+    },
+    "/v1/sbg/use/report": {
+      "post": {
+        "operationId": "UseReport.report",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UseReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UseReportTaken"
+                }
+              }
+            }
+          }
+        },
+        "summary": "An app's sums since the last time. Open to everybody, for a sign-in is where many stop. A sign-in that is sent along is read for the country and\nthe town of its account, as with every other request, and a wrong or old one is read as none. One answer whatever was sent that the door could read.",
+        "tags": [
+          "UseReport"
+        ]
+      }
+    },
     "/v1/sbg/figures": {
       "get": {
         "operationId": "Figures.list",
@@ -67034,6 +67102,243 @@
           "since",
           "days",
           "least"
+        ]
+      },
+      "UseStepRow": {
+        "type": "object",
+        "properties": {
+          "reached": {
+            "type": "number",
+            "description": "Absent under ten."
+          },
+          "left": {
+            "type": "number"
+          },
+          "took": {
+            "type": "number",
+            "description": "The band of time the middle one of them took: 0 is under 10 seconds, 4 over three minutes. Absent under ten."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UseReason"
+            }
+          },
+          "device": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePart"
+            }
+          },
+          "lang": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePart"
+            }
+          },
+          "version": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePart"
+            }
+          },
+          "town": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePart"
+            }
+          },
+          "step": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "problems",
+          "device",
+          "lang",
+          "version",
+          "town",
+          "step"
+        ]
+      },
+      "UsePathRow": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "enum": [
+              "driver",
+              "agent",
+              "mdp",
+              "fleet",
+              "vendor",
+              "business",
+              "genesis",
+              "home",
+              "partner"
+            ],
+            "type": "string"
+          },
+          "begun": {
+            "type": "number",
+            "description": "Absent under ten."
+          },
+          "finished": {
+            "type": "number"
+          },
+          "took": {
+            "type": "number"
+          },
+          "device": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePart"
+            }
+          },
+          "lang": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePart"
+            }
+          },
+          "version": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePart"
+            }
+          },
+          "town": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePart"
+            }
+          },
+          "steps": {
+            "description": "In the order they come on screen.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UseStepRow"
+            }
+          },
+          "country": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "app",
+          "device",
+          "lang",
+          "version",
+          "town",
+          "steps",
+          "country",
+          "path"
+        ]
+      },
+      "UsePathsView": {
+        "type": "object",
+        "properties": {
+          "countingIn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePathRow"
+            }
+          },
+          "since": {
+            "type": "string"
+          },
+          "days": {
+            "type": "number"
+          },
+          "least": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "countingIn",
+          "items",
+          "since",
+          "days",
+          "least"
+        ]
+      },
+      "UseStepDto": {
+        "type": "object",
+        "properties": {
+          "took": {
+            "description": "Of those that went on, how many in each band of time (USE_TOOK).",
+            "type": "array",
+            "items": {
+              "type": "number",
+              "maximum": 50,
+              "minimum": 0
+            }
+          },
+          "codes": {
+            "description": "What went wrong while they were on it, each once per time they were there: our own codes, never a message.",
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]{1,39}$"
+            }
+          },
+          "step": {
+            "type": "string",
+            "pattern": "^[a-z][a-z-]{1,30}(\\/[a-z][a-z-]{1,30})?$"
+          },
+          "n": {
+            "type": "number",
+            "description": "How often it came on screen; of a whole path: how often it was begun.",
+            "minimum": 0,
+            "maximum": 50
+          },
+          "ok": {
+            "type": "number",
+            "description": "How often they went on from it; of a whole path: how often it was finished.",
+            "minimum": 0,
+            "maximum": 50
+          }
+        },
+        "required": [
+          "step",
+          "n",
+          "ok"
+        ]
+      },
+      "UseReportDto": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "maxItems": 80,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UseStepDto"
+            }
+          }
+        },
+        "required": [
+          "steps"
+        ]
+      },
+      "UseReportTaken": {
+        "type": "object",
+        "properties": {
+          "counting": {
+            "type": "boolean",
+            "description": "Whether this is counted in the caller's country. When not, the app stops sending until it is opened again."
+          }
+        },
+        "required": [
+          "counting"
         ]
       },
       "FigureProposeDto": {

@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { BackStep } from '../../../shared/ui/BackStep';
@@ -48,6 +49,7 @@ export function FreightBooking({ state, actions, onTakeIn, start, now }: { state
   const t = useT();
   const f = state.accept;
   const [step, setStep] = useState<FreightStep>(start ?? 'price');
+  useStep('counter-load', step);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   const at = FREIGHT_STEPS.indexOf(step);

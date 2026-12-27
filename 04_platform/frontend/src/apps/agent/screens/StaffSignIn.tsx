@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { OtherWays, rememberWay, rememberedWay, type CodeWay } from '../../../shared/account/CodeWays';
 import { useMemo, useState } from 'preact/hooks';
 import { AgreementBlock } from '../../../shared/documents/Agreement';
@@ -63,6 +64,7 @@ export function StaffSignIn({
   /** Only the places of this app's kind: a shop's phone opens counters, a hub's opens floors — and, switching, this one. */
   const mine = (all: CounterPlace[]) => placesHere(all, place, onlyPlace);
   const [step, setStep] = useState<Step>('login');
+  useStep('sign-in', step === 'places' ? null : ({ login: 'ask', phone: 'new', code: 'code', pin: 'pin', email: 'mail' } as const)[step]);
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [code, setCode] = useState('');

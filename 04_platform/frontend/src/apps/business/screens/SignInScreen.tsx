@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { CodeWayChoice, OtherWays, rememberedWay, type CodeWay } from '../../../shared/account/CodeWays';
 import { TruecallerOffer } from '../../../shared/account/Truecaller';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -78,6 +79,7 @@ export function SignInScreen({ state, actions, narrow }: { state: BusinessState;
   // A PIN typed on a phone or browser no code was ever typed on: not an error, a step — the code, once.
   const [closedFor, setClosedFor] = useState<unknown>(null);
   const confirming = step === 'login' && isNewDevice(state.error) && closedFor !== state.error;
+  useStep('sign-in', confirming ? 'device' : ({ login: 'ask', phone: 'new', code: 'code', pin: 'pin', email: 'mail' } as const)[step]);
   const error = state.error && !confirming ? refusalSentence(state.error) : null;
   const unlock = useUnlockFirst(state.phone);
   // 2026-11-16 — how the code comes: by text, or an app offered for this number (the plan's D2 and D3).

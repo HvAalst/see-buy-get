@@ -1,3 +1,4 @@
+import { cameraWrong, wentWrong } from '../steps';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useT } from '../i18n';
 import { useBackLayer } from '../nav';
@@ -78,8 +79,9 @@ export function CameraCapture({ open, title, onTaken, onUseGallery, onClose, fac
         video.muted = true;
         await video.play().catch(() => undefined);
         setPhase('live');
-      } catch {
+      } catch (e) {
         if (!done) setPhase('denied');
+        wentWrong(cameraWrong(e));
       }
     })();
     return () => {

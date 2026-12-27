@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { DeviceCodeAgain } from '../../../shared/account/CodeWays';
 import { SignUpLink } from '../../../shared/ui/AllAppsLink';
 import { SignedOutBar } from '../../../shared/ui/SignedOutBar';
@@ -43,6 +44,7 @@ export function SignInScreen({ actions, error, busy, deviceAsk }: SignInScreenPr
  */
 function ConfirmPhone({ actions, error, busy, ask }: { actions: AgentActions; error: SbgError | null; busy: boolean; ask: NonNullable<AgentState['deviceAsk']> }) {
   const t = useT();
+  useStep('sign-in', 'device');
   const [code, setCode] = useState('');
   // 2026-11-03 — no code could be texted to the shop's number: linked by one of its phones, or not at all.
   if (ask.pairOnly) {
@@ -91,6 +93,7 @@ function ConfirmPhone({ actions, error, busy, ask }: { actions: AgentActions; er
 
 function EmailAndPassword({ actions, error, busy, onStaff }: { actions: AgentActions; error: SbgError | null; busy: boolean; onStaff: () => void }) {
   const t = useT();
+  useStep('sign-in', 'ask');
   const [email, setEmail] = useState(actions.readEmail() ?? '');
   const [password, setPassword] = useState('');
   const [help, setHelp] = useState(false);

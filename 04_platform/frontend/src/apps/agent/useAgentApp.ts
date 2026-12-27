@@ -1,3 +1,4 @@
+import { pathDone } from '../../shared/steps';
 import { unsentPapersOf } from '../../shared/papers';
 import { forgetForms, formsHere, useKeptForm } from '../../shared/keptForm';
 import { slotName } from '../../shared/shelfSlot';
@@ -886,6 +887,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
    * under their name. Everything of the last sign-in on this phone is dropped first, the shop's own included.
    */
   const enterAsStaff = useCallback(async (session: StaffSession) => {
+    pathDone('sign-in');
     purgeAgentTokens(null);
     saveDid(session.shopDid);
     const who = { shopDid: session.shopDid, shopName: session.shopName, name: session.name, memberId: session.memberId };
@@ -2220,6 +2222,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         return fail(r.error);
       }
       buzz();
+      pathDone('take-in');
       // Taken in without a signal: it is in the outbox, and says so. Its label and release code are made when it
       // reaches SeeBuyGet, and shown then (lateTakeIns).
       if (narrow<{ queued?: boolean }>(r.data)?.queued) {
@@ -2336,6 +2339,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       if (fiscalAsk) return setState((s) => ({ ...s, accept: { ...s.accept, fiscalAsk } }));
       if (r.error) return fail(r.error);
       buzz();
+      pathDone('counter-load');
       const fr = narrow<AgentState['bookedFreight']>(r.data);
       setState((s) => ({ ...s, accept: { ...EMPTY_ACCEPT }, acceptDerived: null, acceptNear: null, acceptGeoNote: null, bookedFreight: fr }));
       pushToast({ tone: 'ok', icon: 'truck', title: t('agent.toast.freightBooked'), detail: fr ? t('agent.toast.freightBookedCode', { code: fr.code }) : t('agent.toast.freightBookedFallback') });
@@ -2729,6 +2733,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       const r = await client.api.intake(pm.parcelId, photo || undefined, takeInSeconds(), pm.papers ? papersInPouch : undefined, pm.kind === 'vendor_order' ? storeWeighed(pm, stateRef.current.intakeWeighed) : weighed, stickerEntry.current ?? undefined, paid);
       if (r.error) return fail(r.error);
       buzz();
+      pathDone('booked-in');
       previewEpoch.current++; // the form reset below must not race a stale preview into the cleared state
       setState((s) => ({
         ...s,
@@ -3095,6 +3100,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         return;
       }
       buzz();
+      pathDone('to-driver');
       const v = narrow<HandoverView>(r.data);
       const left = v?.missed?.length ?? 0;
       // Round 38 — left at the counter because the rider carries the most a new rider may: said as that, not as missing.
@@ -3320,6 +3326,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       const r = await client.api.pickup(f.parcel!.parcelId, did, f.otp.trim(), f.photoRef || undefined, counterPaid(paying));
       if (r.error) return fail(r.error);
       buzz();
+      pathDone('hand-out');
       if (paying) setState((s) => ({ ...s, ...NOTHING_PAID }));
       const again = await client.api.parcel(f.parcel!.parcelId);
       setRelease({ parcel: again.error ? f.parcel : narrow<ParcelView>(again.data), otp: '' });
@@ -3404,6 +3411,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       const r = await client.api.collectConfirm(f.found!.parcel.parcelId, did, f.code.trim(), f.handPhotoRef || undefined, f.found!.checkName ? f.nameChecked : undefined, counterPaid(paying));
       if (r.error) return fail(r.error);
       buzz();
+      pathDone('hand-out');
       setState((s) => ({ ...s, ...(paying ? NOTHING_PAID : {}), collect: { ...EMPTY_COLLECT }, screen: 'home' }));
       pushToast({ tone: 'ok', icon: 'check', title: t('agent.toast.handedOver'), detail: t('agent.toast.handedOverDetail') });
     });

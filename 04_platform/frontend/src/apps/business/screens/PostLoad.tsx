@@ -1,3 +1,4 @@
+import { pathDone, useStep } from '../../../shared/steps';
 import { fiscalCountriesOf } from '../../../shared/fiscal-codes';
 import { useFiscalAsked } from '../../../shared/fiscalAsked';
 import { FiscalFields } from './FiscalFields';
@@ -176,6 +177,7 @@ export function PostLoad({
   const ready = contracts !== null && clients !== null;
   const steps = postSteps({ choice: offered.length > 0 || sentFor, contract: Boolean(contract) });
   const step: PostAt = at === 'done' ? 'done' : stepIn(at, steps);
+  useStep('business-load', ready && step !== 'done' && step);
   // Across a border the consignment note asks more of the form (the CMR check, 2026-10-28).
   const crossing = Boolean(form.destCountry && form.destCountry !== business.country);
   // 2026-11-22 — to another EU country: no customs, and the business's word on what it holds instead (BG-2).
@@ -278,6 +280,7 @@ export function PostLoad({
       else if (sent.refused === 'server') setError(sent.error);
       return;
     }
+    pathDone('business-load');
     setPosted({
       freightId: sent.posted.freightId,
       code: sent.posted.code,

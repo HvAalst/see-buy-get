@@ -1,3 +1,4 @@
+import { pathDone } from '../../shared/steps';
 import type { CodeWay } from '../../shared/account/CodeWays';
 import { unsentPapersOf } from '../../shared/papers';
 import { stickerProof, stickerScanned } from '../../shared/sticker';
@@ -925,6 +926,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
         return fail(r.error);
       }
       signal('ok');
+      pathDone('hub-bag');
       // 2026-12-08 — RECEIVED WITH NO SIGNAL (hub plan part 2): kept on the phone, its seal checked when the signal is back; its
       // parcels, as the kept table has them, join the line to sort.
       if (r.status === 202) {
@@ -1518,6 +1520,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       const r = await client.api.finishLoadOut(mdpId, codes);
       if (r.error) return fail(r.error);
       buzz();
+      pathDone('hub-load');
       setState((s) => ({ ...s, loaded: [], loadOut: narrow<HubLoadOutView>(r.data), form: { ...s.form, badge: '', loadCode: '' } }));
     });
   }, [client, run, fail]);

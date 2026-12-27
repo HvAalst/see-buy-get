@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { PlateClaimsCard, PlateTakenAsk } from '../../../shared/plates/PlateClaims';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { AuthImage, Button, Card, ErrorNote, Icon, Listing, Note, OptionInfo, OptionPicker, Pill, ReadAloud, Sheet } from '../../../shared/ui';
@@ -124,6 +125,9 @@ export interface VehiclesScreenProps {
 export function VehiclesScreen({ state, actions, back = false, sbg = null, careAsk = null, onCareShown }: VehiclesScreenProps) {
   const t = useT();
   const [careFor, setCareFor] = useState<VehicleRow | null>(null);
+  // The form is always on this screen: begun once a plate or an owner was typed in it.
+  const { plate, ownerName } = state.vForm;
+  useStep('add-vehicle', Boolean(plate.trim() || ownerName.trim()) && (!plate.trim() || !ownerName.trim() ? 'owner' : vehicleMissing(state.vForm, t) ? 'kind' : 'ready'));
   // A notice's vehicle: its upkeep sheet opens as soon as the vehicle is in the list, and the ask is let go.
   useEffect(() => {
     if (careAsk == null) return;

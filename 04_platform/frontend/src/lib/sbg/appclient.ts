@@ -1,5 +1,6 @@
 import { isBrowserOffline, markOffline, markOnline } from '../../shared/connectivity';
 import { createSbgClient, readerHeaders, type Result, type SbgClient } from './client';
+import { wentWrong } from '../../shared/steps';
 import type { SbgConfig } from './config';
 import { clientError, toSbgError, type SbgError } from './errors';
 import { Session, type MintedToken } from './session';
@@ -139,11 +140,16 @@ function traceId(): string {
  * phone (apps/agent/staff.ts). A signed-in client would start this page's outbox loop under that sign-in and send the
  * counter's queued acts with it; one call with the header does not.
  */
-export async function publicRequest<T>(
-  config: SbgConfig,
-  path: string,
-  init?: { method?: 'GET' | 'POST'; body?: unknown; fetch?: typeof fetch; bearer?: string },
-): Promise<Result<T>> {
+export async function publicRequest<T>(config: SbgConfig, path: string, init?: PublicInit): Promise<Result<T>> {
+  const answer = await publicCall<T>(config, path, init);
+  // 2026-12-27 — by its code, on the step now on screen (shared/steps.ts): a sign-in is where many stop.
+  if (answer.error) wentWrong(answer.error.code);
+  return answer;
+}
+
+type PublicInit = { method?: 'GET' | 'POST'; body?: unknown; fetch?: typeof fetch; bearer?: string };
+
+async function publicCall<T>(config: SbgConfig, path: string, init?: PublicInit): Promise<Result<T>> {
   const doFetch = init?.fetch ?? fetch;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), config.timeoutMs);

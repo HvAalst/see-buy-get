@@ -1,3 +1,4 @@
+import { pathDone } from '../../shared/steps';
 import { offerPasskeyAfterCode } from '../../shared/account/PasskeyOffer';
 import { rememberWay, type CodeWay } from '../../shared/account/CodeWays';
 import { carriedEntry, takeCarryFromAddress } from '../../shared/account/carry';
@@ -659,6 +660,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
   /* -------------------------------------------------- sign in / out */
 
   const completeSignIn = useCallback(async (data: AuthResult, phone: string) => {
+    pathDone('sign-in');
     purgeConsumerTokens(null);
     saveDid(data.personId);
     savePhone(phone);
@@ -966,6 +968,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
       return;
     }
     parcelSent();
+    pathDone('send-parcel');
     setState((s) => ({ ...s, mintBusy: false, minted: narrow<MintResult>(r.data), mintedFromName: fromName, step: 'done' }));
     void loadParcels(); // the new send is already in their home
   }, [client, loadParcels, runQuote, parcelSent]);

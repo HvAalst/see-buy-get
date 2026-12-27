@@ -1,3 +1,4 @@
+import { pathDone } from '../../shared/steps';
 import { energyWord } from '../../shared/vehicleEnergy';
 import { forgetForms, formsHere, useKeptForm } from '../../shared/keptForm';
 import { hereUntilThere } from '../../shared/begunForms';
@@ -901,6 +902,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       });
       if (r.error) return fail(r.error);
       const v = narrow<VehicleRow>(r.data);
+      pathDone('add-vehicle');
       setState((s) => ({ ...s, vForm: { ...EMPTY_VEHICLE } }));
       pushToast({
         tone: 'ok',
@@ -947,6 +949,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
         return fail(r.error);
       }
       const d = narrow<DriverRow>(r.data);
+      pathDone('add-driver');
       setState((s) => ({ ...s, dForm: { ...EMPTY_DRIVER }, driverDuplicate: null }));
       pushToast({
         tone: 'ok',

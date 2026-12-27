@@ -1,11 +1,15 @@
-import { Controller, Get, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiQuery } from '@nestjs/swagger';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
+import { AuthService } from '../../foundation/auth/auth.service';
+import { Public } from '../../foundation/auth/public.decorator';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { COUNTRY_PICKED_HEADER, pickedScope } from '../../foundation/auth/staff-country.interceptor';
+import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
+import { USE_OFF_HEADER } from './use-days.middleware';
 import { UseDaysService } from './use-days.service';
-import { USE_SPANS, UseActsView } from './use-days.types';
+import { USE_SPANS, UseActsView, UsePathsView, UseReportDto, UseReportTaken } from './use-days.types';
 
 type Asked = { header(name: string): string | undefined };
 
@@ -20,6 +24,40 @@ export class UseDaysController {
   @ApiQuery({ name: 'days', required: false, enum: [...USE_SPANS] })
   acts(@Query('days') days?: string, @Actor() actor?: IntrospectionResult, @Req() req?: Asked): UseActsView {
     return this.use.acts(days ? Number(days) : undefined, scopeOf(actor, req));
+  }
+
+  /** How far people get in the longer paths of our apps, the path that loses most people first: over the last 7, 30 (unless asked) or 90 days. */
+  @Roles('operator')
+  @Get('paths')
+  @ApiQuery({ name: 'days', required: false, enum: [...USE_SPANS] })
+  paths(@Query('days') days?: string, @Actor() actor?: IntrospectionResult, @Req() req?: Asked): UsePathsView {
+    return this.use.paths(days ? Number(days) : undefined, scopeOf(actor, req));
+  }
+}
+
+/** SLICE 4 — what the apps add up of their own steps comes in here (shared/steps.ts). */
+@Controller('sbg/use')
+export class UseReportController {
+  constructor(private readonly use: UseDaysService, private readonly auth: AuthService) {}
+
+  /**
+   * An app's sums since the last time. Open to everybody, for a sign-in is where many stop. A sign-in that is sent along is read for the country and
+   * the town of its account, as with every other request, and a wrong or old one is read as none. One answer whatever was sent that the door could read.
+   */
+  @Public()
+  @UseGuards(RateLimitGuard)
+  @RateLimit(600, 10 * 60)
+  @HttpCode(200)
+  @Post('report')
+  report(@Body() dto: UseReportDto, @Req() req: Asked): UseReportTaken {
+    const token = /^Bearer (.+)$/.exec(req.header('authorization') ?? '')?.[1];
+    const who = token ? this.auth.introspect(token) : undefined;
+    return {
+      counting: this.use.report(
+        { client: req.header('x-sbg-client'), userAgent: req.header('user-agent'), lang: req.header('x-sbg-lang'), readCountry: req.header('cf-ipcountry'), off: req.header(USE_OFF_HEADER) === 'off', auth: who?.active ? who : undefined },
+        dto.steps,
+      ),
+    };
   }
 }
 

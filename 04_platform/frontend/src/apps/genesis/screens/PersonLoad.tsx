@@ -1,3 +1,4 @@
+import { pathDone, useStep } from '../../../shared/steps';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
 import { Button, Card, DocumentButton, Listing, Note, OlderRecords, PhoneField, Pill, refusalSentence } from '../../../shared/ui';
@@ -55,6 +56,10 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [posted, setPosted] = useState<{ freightId: string; code: string } | null>(null);
+  // One long form: the step is the first part that is not ready yet, begun once something was filled in.
+  const gap = personLoadBlocker(form);
+  const begun = Boolean(form.description.trim() || form.from.pin || form.to.pin);
+  useStep('person-load', !posted && begun && (gap === null ? 'send' : gap === 'send.load.needFrom' || gap === 'send.load.needTo' ? 'places' : !form.from.pin || !form.to.pin ? 'what' : 'people'));
   // 2026-12-22 — CMR box 1: the name and address in their Settings, offered for this load, asked to be confirmed or changed for it.
   const [saved, setSaved] = useState<{ name: string; address: string } | null>(null);
   const [changing, setChanging] = useState(false);
@@ -105,6 +110,7 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
     if (r.error) return setProblem(refusalSentence(r.error as SbgError));
     const made = r.data as { freightId?: string; code?: string } | undefined;
     before.done();
+    pathDone('person-load');
     setPosted({ freightId: made?.freightId ?? '', code: made?.code ?? '' });
   };
 

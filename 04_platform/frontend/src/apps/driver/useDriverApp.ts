@@ -1,3 +1,4 @@
+import { pathDone } from '../../shared/steps';
 import type { TelemetryView } from './screens/TelemetryStrip';
 import { offerPasskeyAfterCode } from '../../shared/account/PasskeyOffer';
 import { forgetForms } from '../../shared/keptForm';
@@ -833,6 +834,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       return false;
     }
     const signedIn = r.data!;
+    pathDone('sign-in');
     // Whatever is in sessionStorage belongs to whoever used this phone before.
     client?.client.session.clear();
     purgeDriverTokens(null);
@@ -1524,6 +1526,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
         return;
       }
       buzz();
+      pathDone('shift');
       setState((s) => ({ ...s, form: { ...EMPTY_FORM } }));
       pushToast({ tone: 'ok', icon: 'truck', title: t('driver.toast.shiftStarted'), detail: t('driver.toast.shiftStartedDetail') });
       await refresh();
@@ -2705,6 +2708,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
         }
         buzz();
         gateDone(did, 'pickup', ref);
+        pathDone('load-pickup');
         pushToast({ tone: 'ok', icon: 'truck', title: t('driver.toast.freightPickedUp'), detail: t('driver.toast.freightPickedUpDetail') });
         await refresh();
       });
@@ -2726,6 +2730,7 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
         }
         buzz();
         gateDone(did, 'deliver', ref);
+        pathDone('load-deliver');
         // A part refused at the handover (2026-10-27): said as it is delivered — those packages stay with the driver.
         const refused = check.exceptions?.find((x) => x.kind === 'refused')?.count ?? 0;
         // 2026-11-15 — paid first by a person: the pay waits 24 hours for a problem to be reported (the hold).

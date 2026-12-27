@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { FiscalCodeLines } from '../../../shared/ui/FiscalCodes';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { DocumentButton, Button, Card, CheckGate, Checklist, ErrorNote, GlanceNumber, HubReach, Icon, Listing, LiveBagTag, Note, OpenInMaps, PaidDirectSheet, PhotoField, Pill, ScanField, Sheet } from '../../../shared/ui';
@@ -710,6 +711,9 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
   const scansOk = !toRead || allScanned(toRead, scanned) || byHand || foundOpen;
   const receiptOk = isPickup || shed?.side !== 'acceptance' || receipt.trim().length >= 3;
   const foundWrong = !isPickup && foundOpen ? foundProblem(found, claim?.packages) : null;
+  // 2026-12-27 — how far a pickup and a delivery get (shared/steps.ts): the first part of the form that is not ready yet.
+  useStep('load-pickup', Boolean(claim) && isPickup && (!allChecked ? 'check' : !photoOk ? 'photo' : sealsOk && inspectionOk && countOk && packagesOk ? 'ready' : 'seals'));
+  useStep('load-deliver', Boolean(claim) && !isPickup && (!allChecked ? 'check' : !receiverOk ? 'receiver' : !podOk ? 'photo' : sealsOk && scansOk && receiptOk && packagesOk ? 'ready' : 'seals'));
   const held = claim?.held;
   const busy = claim ? state.busy === `freight:${claim.ref}` : false;
 

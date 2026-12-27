@@ -5,6 +5,8 @@ import './english';
 import { render } from 'preact';
 import '../../shared/tokens.css';
 import { App } from './app';
+import { fleetConfig } from './api';
+import { countSteps } from '../../lib/sbg';
 import { initI18n } from '../../shared/i18n';
 
 /**
@@ -20,6 +22,7 @@ import { initI18n } from '../../shared/i18n';
  */
 const host = document.getElementById('app');
 initI18n(); // adopt the saved/device language + stamp <html lang/dir> before first paint
+if (!practice) countSteps(fleetConfig()); // how far people get, counted without them (shared/steps.ts)
 // A practice round that could not put its stand-ins in place does not start: said in place of the app, and no call is answered.
 if (host && practice && !practice.safe) void import('../../shared/learn/PracticeCoach').then((m) => render(<m.PracticeBlocked />, host));
 else if (host) render(<App />, host);

@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { SignUpLink } from '../../../shared/ui/AllAppsLink';
 import { SignedOutBar } from '../../../shared/ui/SignedOutBar';
 import { useRef, useState } from 'preact/hooks';
@@ -76,6 +77,7 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
   const [closedFor, setClosedFor] = useState<unknown>(null);
   const again = useRef<() => void>(() => undefined);
   const confirming = isNewDevice(error) && closedFor !== error;
+  useStep('sign-in', confirming ? 'device' : 'ask');
   /**
    * 2026-11-02 — where the fingerprint or face was turned on for this number here, it is the first choice; the PIN is one
    * tap away. The ticket it brings is held apart from the PIN box, and sent wherever the PIN would be — "which fleets are

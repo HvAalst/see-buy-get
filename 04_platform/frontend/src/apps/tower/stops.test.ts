@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
-import { ACT_LABEL, STOP_APPS, STOP_CUTS, STOP_SPANS, actName, plainAct, refusedShare, stopRows, type StopRow, type StopsView } from './stops';
+import { PATHS } from '../../shared/steps';
+import { ACT_LABEL, PATH_LABEL, PHONE_CODE, STEP_LABEL, STOP_APPS, STOP_CUTS, STOP_SPANS, actName, mostStopAt, pathName, plainAct, refusedShare, stepName, stopRows, tookWords, type PathRow, type StopRow, type StopsView } from './stops';
 
 /** WHERE PEOPLE STOP (stops.ts, 2026-12-27): the names of what people did, and the arithmetic of the console's side. */
 const row = (over: Partial<StopRow>): StopRow => ({ country: 'KE', app: 'driver', act: 'POST sbg/parcels/:id/pickup', reasons: [], device: [], lang: [], version: [], town: [], ...over });
@@ -48,5 +49,31 @@ describe('where people stop, as the console reads it', () => {
     expect(stopRows(view, 'agent').map((r) => r.app)).toEqual(['agent']);
     expect(stopRows(null, '')).toEqual([]);
     expect(stopRows({} as StopsView, '')).toEqual([]);
+  });
+
+  it('has a name for every path and every step the apps count, no two steps of a path alike, and its own words for one it does not know', () => {
+    for (const [path, steps] of Object.entries(PATHS)) {
+      const names = steps.map((s) => stepName(path, s, t));
+      expect(new Set(names).size, path).toBe(steps.length);
+      expect(Object.keys(STEP_LABEL[path as keyof typeof PATHS])).toEqual([...steps]);
+      expect(PATH_LABEL[path as keyof typeof PATHS], path).toBeTruthy();
+    }
+    expect([pathName('a-new-one', t), stepName('take-in', 'one-more', t), stepName('a-new-one', 'x-y', t)]).toEqual(['a new one', 'one more', 'x y']);
+  });
+
+  it('has words for everything the phone itself says no to', () => {
+    // Every code named beside `wentWrong` in the apps, and every reason a file is refused for on the phone.
+    const from = (f: string) => readFileSync(f, 'utf8');
+    const said = [...(from('src/shared/steps.ts') + from('src/shared/ui/Scanner.tsx') + from('src/shared/ui/CameraCapture.tsx')).matchAll(/'((?:CAMERA|SCANNED)_[A-Z_]+)'/g)].map((m) => m[1]);
+    const files = /type RefusalReason = ([^;]+);/.exec(from('src/shared/upload.ts'))![1].split('|').map((r) => `FILE_${r.trim().replace(/'/g, '').replace(/-/g, '_').toUpperCase()}`);
+    expect([...new Set([...said, ...files])].sort()).toEqual(Object.keys(PHONE_CODE).sort());
+  });
+
+  it('says where most of them stop only from numbers that are said, and the time in words', () => {
+    const step = (name: string, left?: number) => ({ step: name, left, problems: [], device: [], lang: [], version: [], town: [] });
+    const path = (steps: ReturnType<typeof step>[]) => ({ steps }) as unknown as PathRow;
+    expect(mostStopAt(path([step('size', 12), step('photo', 40), step('pay')]))?.step).toBe('photo');
+    expect(mostStopAt(path([step('size'), step('photo')]))).toBeNull();
+    expect([tookWords(0, t), tookWords(undefined, t), tookWords(9, t)]).toEqual([t('tower.stops.took.0'), null, null]);
   });
 });

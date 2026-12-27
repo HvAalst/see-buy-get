@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { useState } from 'preact/hooks';
 import { slotName } from '../../../shared/shelfSlot';
 import { OffPlanSheet } from './OffPlanSheet';
@@ -38,6 +39,7 @@ export function HandoverScreen({ state, actions, sbg = null, did = null }: Hando
   const t = useT();
   const f = state.handover;
   const list = f.list;
+  useStep('to-driver', Boolean(f.badge.trim()) && (f.listState === 'ready' ? 'choose' : 'pass'));
   const [leaveOpen, setLeaveOpen] = useState(false);
   const busy = state.busy === 'handover';
   const scanned = new Set(f.selected);

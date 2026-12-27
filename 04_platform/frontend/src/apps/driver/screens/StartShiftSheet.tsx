@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, CodeBoxes, Icon, Pill, RefusalNote, ErrorNote, Sheet } from '../../../shared/ui';
 import { StepList } from '../../../shared/ui/StepList';
@@ -53,6 +54,7 @@ export function StartShiftSheet({ open, onClose, state, actions, sbg }: StartShi
   const detailsFirst = useDetailsFirst(sbg, 'courier', state.driver?.managerDid ? undefined : state.driver?.did, open, detailsAgain);
   const steps = shiftSteps(state.legs.length > 0 || Boolean(state.trips?.length));
   const [at, setAt] = useState<ShiftStep>('vehicle');
+  useStep('shift', open && at);
   // Which vehicle, before walking to it: the one they drove yesterday is one tap, the sticker the way a new one joins.
   const [vehicleId, setVehicleId] = useState<string | null>(null);
   // Which road today. Optional: "Decide later" is chosen until another is (2026-12-21, the owner: a road they did not want

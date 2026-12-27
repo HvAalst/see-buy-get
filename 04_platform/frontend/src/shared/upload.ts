@@ -1,3 +1,4 @@
+import { wentWrong } from './steps';
 import { getLocale, t, type MessageKey } from './i18n';
 
 /**
@@ -51,6 +52,8 @@ export class UploadRefusal extends Error {
   ) {
     super(`upload refused: ${reason}`);
     this.name = 'UploadRefusal';
+    // 2026-12-27 — said by its reason on the step on screen (shared/steps.ts): the server never sees a file refused here.
+    wentWrong(`FILE_${reason.replace(/-/g, '_').toUpperCase()}`);
   }
 }
 

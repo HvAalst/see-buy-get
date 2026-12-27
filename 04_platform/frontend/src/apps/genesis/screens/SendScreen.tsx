@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { PayOnlineCard } from './PayOnline';
 import { CarrierOffers, howPaid, offersAloud } from './CarrierOffers';
 import { WaitingCard } from './WaitingCard';
@@ -32,6 +33,8 @@ export interface SendScreenProps {
  * their own phone, not a "pay there and hope" checklist. Guests still price + walk up.
  */
 export function SendScreen({ state, actions, parcelBack = false }: SendScreenProps) {
+  // This is the app's first screen: a parcel is begun once something of it was typed.
+  useStep('send-parcel', state.step === 'done' ? null : state.step === 'quote' ? 'price' : state.step !== 'parcel' ? state.step : Object.values(state.dims).some((v) => v.trim()) && 'parcel');
   switch (state.step) {
     case 'parcel':
       return <ParcelStep state={state} actions={actions} parcelBack={parcelBack} />;

@@ -1,10 +1,12 @@
 import 'reflect-metadata';
 import { ROLES_KEY } from '../../foundation/auth/scopes.decorator';
 import { useCountryRuleBook } from './country-checklist';
-import { addUse, partsOf, reasonsOf, sumUse, useActOf, useClientOf, useDeviceOf, useLangOf, type UseDay } from './use-days';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
+import { addSteps, addUse, middleBand, partsOf, reasonsOf, settled, sumUse, useActOf, useClientOf, useDeviceOf, useLangOf, type UseDay } from './use-days';
 import { UseDaysController } from './use-days.controller';
 import { UseDaysService, type UseSeen } from './use-days.service';
-import { USE_KEPT_DAYS } from './use-days.types';
+import { USE_KEPT_DAYS, USE_PATHS, UseReportDto } from './use-days.types';
 
 /*
  * 2026-12-27 — WHERE PEOPLE STOP IN OUR APPS (slice 3 of analytics.html). What these hold: that nothing is counted in a country that did not switch
@@ -152,7 +154,86 @@ describe('the count of what our apps are refused', () => {
     expect([...kept.keys()].some((k) => k.startsWith('2026-09-28'))).toBe(false);
   });
 
+  it('the apps’ own counting is not something people did', () => {
+    const { service, kept } = build();
+    on('KE');
+    for (const route of ['/v1/sbg/use/report', '/v1/sbg/join/steps']) service.seen(refusal({ route, status: 200, code: undefined }), T0);
+    expect(kept.size).toBe(0);
+  });
+
   it('is staff’s to read', () => {
-    expect(Reflect.getMetadata(ROLES_KEY, UseDaysController.prototype.acts)).toEqual(['operator']);
+    for (const read of [UseDaysController.prototype.acts, UseDaysController.prototype.paths]) expect(Reflect.getMetadata(ROLES_KEY, read)).toEqual(['operator']);
+  });
+
+  /* SLICE 4 — how far people get: what the apps add up of their own steps. */
+  const app = (over: Partial<UseSeen> = {}) => ({ client: 'agent/v1', userAgent: ANDROID, lang: 'sw', auth: shop('did:Nairobi:0'), ...over });
+
+  it('takes an app’s sums where the country counts, and says so; elsewhere it takes nothing and tells the app to stop', () => {
+    const { service, kept } = build();
+    useCountryRuleBook(undefined as never);
+    expect(service.report(app(), [{ step: 'take-in', n: 1, ok: 0 }], T0)).toBe(false);
+    on('KE');
+    expect(service.report(app({ off: true }), [{ step: 'take-in', n: 1, ok: 0 }], T0)).toBe(false);
+    expect(service.report(app({ client: 'tower/v1' }), [{ step: 'take-in', n: 1, ok: 0 }], T0)).toBe(false);
+    expect(service.report(app({ auth: undefined }), [{ step: 'take-in', n: 1, ok: 0 }], T0)).toBe(false);
+    expect(kept.size).toBe(0);
+    expect(service.report(app(), [{ step: 'take-in', n: 1, ok: 0 }, { step: 'take-in/size', n: 1, ok: 1, took: [0, 1, 0, 0, 0], codes: ['CAMERA_DENIED'] }], T0)).toBe(true);
+    expect([...kept.entries()]).toEqual([
+      ['2026-12-27|KE|agent|step|take-in', { n: 1, ok: 0, by: { device: { android: [1, 0] }, lang: { sw: [1, 0] }, version: { v1: [1, 0] }, town: { Nairobi: [1, 0] } } }],
+      ['2026-12-27|KE|agent|step|take-in/size', { n: 1, ok: 1, took: [0, 1, 0, 0, 0], codes: { CAMERA_DENIED: 1 }, by: { device: { android: [1, 1] }, lang: { sw: [1, 1] }, version: { v1: [1, 1] }, town: { Nairobi: [1, 1] } } }],
+    ]);
+    // And they are not read as something the server refused.
+    expect(service.acts(7, null, T0).items).toEqual([]);
+  });
+
+  it('takes only the paths and steps of the list', () => {
+    const { service, kept } = build();
+    on('KE');
+    service.report(app(), [{ step: 'take-in/elsewhere', n: 5, ok: 0 }, { step: 'my-name-is', n: 5, ok: 0 }, { step: 'constructor', n: 5, ok: 0 }, { step: 'take-in', n: 0, ok: 0 }], T0);
+    expect(kept.size).toBe(0);
+  });
+
+  it('says how far people got: the path that loses most first, its steps in order, where they stop and why', () => {
+    const { service } = build();
+    on('KE');
+    for (let i = 0; i < 4; i += 1) {
+      service.report(app(), [{ step: 'hand-out', n: 10, ok: 9, took: [0, 9, 0, 0, 0] }], T0);
+      service.report(app(), [
+        { step: 'take-in/photo', n: 6, ok: 3, took: [0, 0, 0, 3, 0], codes: ['CAMERA_DENIED', 'CAMERA_DENIED', 'CAMERA_DENIED'] },
+        { step: 'take-in/size', n: 10, ok: 8, took: [8, 0, 0, 0, 0] },
+        { step: 'take-in', n: 10, ok: 5, took: [0, 0, 0, 0, 5] },
+      ], T0);
+    }
+    const view = service.paths(7, null, T0);
+    expect(view).toMatchObject({ days: 7, least: 10, countingIn: ['KE'] });
+    expect(view.items.map((r) => [r.path, r.begun, r.finished, r.took])).toEqual([['take-in', 40, 20, 4], ['hand-out', 40, 36, 1]]);
+    expect(view.items[0].steps.map((s) => [s.step, s.reached, s.left, s.took, s.problems])).toEqual([
+      // Eight did not go on: under ten is no number.
+      ['size', 40, undefined, 0, []],
+      ['photo', 24, 12, 3, [{ code: 'CAMERA_DENIED', times: 12 }]],
+    ]);
+    expect(view.items[0].device).toEqual([{ name: 'android', asked: 40, refused: 20 }]);
+    expect(service.paths(7, ['NL'], T0).items).toEqual([]);
+  });
+
+  it('reached before midnight and gone on after it: never more gone on than came', () => {
+    expect(settled({ n: 1, ok: 3, by: { device: { android: [1, 3] } } })).toEqual({ n: 1, ok: 1, by: { device: { android: [1, 1] } } });
+  });
+
+  it('the middle band of time, from ten on', () => {
+    expect([middleBand(undefined), middleBand([9, 0, 0, 0, 0]), middleBand([4, 1, 5, 0, 0]), middleBand([4, 0, 6, 0, 0]), middleBand([0, 0, 0, 0, 10])]).toEqual([undefined, undefined, 1, 2, 4]);
+  });
+
+  it('a made-up code cannot make a row grow without end', () => {
+    const row: UseDay = { n: 0, ok: 0, by: {} };
+    addSteps(row, { country: 'KE', device: 'other' }, { n: 1, ok: 0, codes: Array.from({ length: 60 }, (_, i) => `CODE_${i}`) });
+    expect(Object.keys(row.codes!).length).toBe(40);
+  });
+
+  it('at the door: names, small numbers and codes, and never a sentence', () => {
+    const wrong = (step: object) => validateSync(plainToInstance(UseReportDto, { steps: [step] }), { whitelist: true, forbidNonWhitelisted: true }).length;
+    expect(wrong({ step: 'take-in/size', n: 1, ok: 1, took: [1, 0, 0, 0, 0], codes: ['NOT_FOUND'] })).toBe(0);
+    for (const bad of [{ step: 'take-in/size/more', n: 1, ok: 1 }, { step: 'Wanjiru', n: 1, ok: 1 }, { step: 'take-in', n: 51, ok: 1 }, { step: 'take-in', n: 1.5, ok: 1 }, { step: 'take-in', n: 1, ok: 1, codes: ['My number is 0712'] }, { step: 'take-in', n: 1, ok: 1, took: [1, 1, 1, 1, 1, 1] }, { step: 'take-in', n: 1, ok: 1, note: 'x' }]) expect(wrong(bad)).toBeGreaterThan(0);
+    for (const [path, steps] of Object.entries(USE_PATHS)) for (const step of steps) expect(wrong({ step: `${path}/${step}`, n: 1, ok: 0 })).toBe(0);
   });
 });

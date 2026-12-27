@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { AskToOpen } from '../../../shared/opening/AskToOpen';
 import { slotName } from '../../../shared/shelfSlot';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -8,7 +9,7 @@ import { Button, Card, CheckGate, ErrorNote, Listing, Explainer, GlanceNumber, I
 import { useConnectivity } from '../../../shared/connectivity';
 import { agentConfig } from '../api';
 import { useT, type Translate, readerLocale } from '../../../shared/i18n';
-import { BODY_HINTS, NATURES, bookedWithNoSignal, walkUpOffered, storeWeighed, abroadBlock, abroadRouteFor, acceptMissing, freightStepMissing, money, parcelStatusWord, pointDistance, selectablePoints, sizeMeta, takeInTermsNotice, termsCountry, phonePayBlock, termsBlock, termsNeedTelling, weighedFor, waitingToSay } from '../logic';
+import { BODY_HINTS, NATURES, bookedWithNoSignal, walkUpOffered, storeWeighed, abroadBlock, abroadRouteFor, acceptMissing, freightStepMissing, money, parcelStatusWord, parseDims, pointDistance, selectablePoints, sizeMeta, takeInTermsNotice, termsCountry, phonePayBlock, termsBlock, termsNeedTelling, weighedFor, waitingToSay } from '../logic';
 import { FreightBooking } from './FreightBooking';
 import type { AbroadRoute, NetworkPoint, TakeInTerms } from '../types';
 import type { AgentActions, AgentState, TakenInPlace } from '../useAgentApp';
@@ -118,6 +119,11 @@ export function AcceptScreen({ state, actions, back = false, onEarnings }: Accep
   // 2026-12-13 — booked to be handed in here and no signal to read it: set aside, never the walk-up form (logic.bookedWithNoSignal).
   const setAside = bookedWithNoSignal({ state: state.preMintState, error: state.preMintError }, state.shelf?.expected, state.accept.parcelId);
   const walkUp = walkUpOffered(state.preMintState, setAside);
+
+  // 2026-12-27 — how far a take-in gets (shared/steps.ts): one long form, so the step is the first part not ready yet; begun once it is measured.
+  const measuring = Object.values(f.dims).some((v) => v.trim());
+  useStep('take-in', walkUp && !booked && !isDedicated && Boolean(f.parcelId.trim()) && measuring && (!parseDims(f.dims) ? 'size' : !f.destPudoDid ? 'where' : !f.photoRef ? 'photo' : beforePay ? 'terms' : 'pay'));
+  useStep('booked-in', Boolean(booked) && (theirBlock || !state.intakePhotoRef ? 'check' : 'pay'));
 
   // Booked (the take-in is cleared) or no longer too big: the next walk-up starts at the take-in again.
   useEffect(() => {

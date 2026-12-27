@@ -5,6 +5,8 @@ import './english';
 import { render } from 'preact';
 import '../../shared/tokens.css';
 import { HubOrWallScreen } from './app';
+import { mdpConfig } from './api';
+import { countSteps } from '../../lib/sbg';
 import { initI18n } from '../../shared/i18n';
 import { startApp } from '../../shared/takeVersion';
 
@@ -21,6 +23,7 @@ import { startApp } from '../../shared/takeVersion';
  */
 const host = document.getElementById('app');
 initI18n(); // adopt the saved/device language + stamp <html lang/dir> before first paint
+if (!practice) countSteps(mdpConfig()); // how far people get, counted without them (shared/steps.ts)
 // 2026-12-09 — the Hub app, or a wall screen paired with a hub (weakness A2): nobody signs in on that one.
 // A practice round that could not put its stand-ins in place does not start: said in place of the app, and no call is answered.
 if (host && practice && !practice.safe) void import('../../shared/learn/PracticeCoach').then((m) => render(<m.PracticeBlocked />, host));

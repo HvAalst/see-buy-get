@@ -173,6 +173,7 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/ops/join-steps': list({ at: 'items', row: { field: 'country' } }),
   // 2026-12-27 — where people stop in our apps: each row is one country's, and the service adds up the reader's countries alone.
   'GET sbg/ops/use/acts': list({ at: 'items', row: { field: 'country' } }),
+  'GET sbg/ops/use/paths': list({ at: 'items', row: { field: 'country' } }),
   'POST sbg/ops/questions/:id': record('ask-question', 'id'),
   'POST sbg/ops/ask': network('a question to the staff’s own help'),
   // 2026-12-15 — returns buyers asked for: each row in its parcel's country (the shop it was collected at).

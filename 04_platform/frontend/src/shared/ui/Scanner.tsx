@@ -1,3 +1,4 @@
+import { cameraWrong, wentWrong } from '../steps';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { checkScan, kindWord, type ScanKind } from '../scan';
 import { useT } from '../i18n';
@@ -149,6 +150,7 @@ export function Scanner({ open, expect, title, onResult, onClose, continuous = f
           fallback = createFallbackDetector() as BarcodeDetectorLike;
         } catch {
           if (!done) setPhase('unsupported');
+          wentWrong('CAMERA_NO_READER');
           return;
         }
         if (done) return;
@@ -223,11 +225,13 @@ export function Scanner({ open, expect, title, onResult, onClose, continuous = f
               lastMismatchAt = Date.now();
               signal('error');
               setMismatch({ got: scannedKind });
+              wentWrong('SCANNED_ANOTHER_CODE');
             }
           }
         }, 220);
-      } catch {
+      } catch (e) {
         if (!done) setPhase('denied');
+        wentWrong(cameraWrong(e));
       }
     })();
 

@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { SignUpLink } from '../../../shared/ui/AllAppsLink';
 import { SignedOutBar } from '../../../shared/ui/SignedOutBar';
 import { useEffect, useState } from 'preact/hooks';
@@ -44,6 +45,7 @@ export function SignInScreen({ state, actions, error }: SignInScreenProps) {
   // first choice; the password one tap away.
   const unlock = useUnlockFirst(email, STORE_PHONE);
   const faceFirst = !bySecret && unlock.offered;
+  useStep('sign-in', state.deviceAsk ? 'device' : 'ask');
 
   const submit = (e: JSX.TargetedEvent<HTMLFormElement>) => {
     e.preventDefault();

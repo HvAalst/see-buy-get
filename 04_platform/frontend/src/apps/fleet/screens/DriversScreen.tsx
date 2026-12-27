@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { AuthImage, Button, Card, ErrorNote, Listing, Note, PhotoField, Pill, ReadAloud, RefusalNote, Sheet, PhoneField } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
@@ -45,6 +46,9 @@ export function DriversScreen({ state, actions, back = false }: DriversScreenPro
   const f = state.dForm;
   const missing = driverMissing(f, t);
   const heavy = isHeavySelection(f.classes);
+  // The form is always on this screen: begun once something was typed in it.
+  const begun = [f.displayName, f.fullName, f.nationalId, f.mobile].some((v) => v.trim());
+  useStep('add-driver', begun && (!missing ? 'ready' : !f.displayName.trim() || !f.fullName.trim() ? 'name' : !f.nationalId.trim() || !f.mobile.trim() ? 'number' : 'licence'));
   // CV3 — the thread a driver shared, open read-only.
   const [thread, setThread] = useState<ChatThread | null>(null);
   // FP4 — whose renewed licence is being recorded. Held by id and read off the list each time: a driver who

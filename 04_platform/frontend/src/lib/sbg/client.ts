@@ -10,6 +10,7 @@ import { isBrowserOffline } from '../../shared/connectivity';
 import { getLocale } from '../../shared/i18n';
 import { firstGuess } from '../../shared/phone/dial';
 import { countHeader } from '../../shared/counting';
+import { startSteps, stepsSignedInAs, wentWrong } from '../../shared/steps';
 
 /** 2026-11-26 — the language the app speaks, on every call (read by the server's notifications: notifications.controller.ts). */
 export const LANG_HEADER = 'x-sbg-lang';
@@ -28,6 +29,11 @@ export const WORDS_COUNTRY_HEADER = 'x-sbg-words-country';
 export function readerHeaders(): Record<string, string> {
   const locale = getLocale();
   return { [LANG_HEADER]: locale, ...(locale === 'en' ? {} : { [WORDS_COUNTRY_HEADER]: firstGuess() }), ...countHeader() };
+}
+
+/** 2026-12-27 — an app starts counting how far people get in it (shared/steps.ts): once, as it opens, and never in a practice round (main.tsx). */
+export function countSteps(config: SbgConfig): void {
+  startSteps({ baseUrl: config.baseUrl, clientId: config.clientId, headers: readerHeaders });
 }
 
 /**
@@ -112,6 +118,7 @@ export function createSbgClient(opts: SbgClientOptions): SbgClient {
   const headerMiddleware: Middleware = {
     async onRequest({ request }) {
       const token = await session.getToken();
+      stepsSignedInAs(token);
       request.headers.set('Authorization', `Bearer ${token}`);
       request.headers.set('X-SBG-Client', config.clientId);
       request.headers.set('X-SBG-Trace-Id', genTrace());
@@ -148,7 +155,10 @@ export function createSbgClient(opts: SbgClientOptions): SbgClient {
       session.clear();
       outcome = await attempt(fn);
     }
-    return normalize<T>(outcome);
+    const answer = normalize<T>(outcome);
+    // 2026-12-27 — by its code, on the step now on screen (shared/steps.ts): also what never reached the server, as no signal.
+    if (answer.error) wentWrong(answer.error.code);
+    return answer;
   }
 
   async function attempt<T>(fn: (c: Client<paths>) => Promise<Raw<T>>): Promise<Attempt<T>> {

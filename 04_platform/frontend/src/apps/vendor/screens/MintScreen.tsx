@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useState } from 'preact/hooks';
 import { Button, Card, Checklist, Choice, CodeCard, ErrorNote, Icon, Info, Listing, Note, PlaceMap, Pill, ReadAloud, ShopDetailSheet, PhoneField, WeightInput } from '../../../shared/ui';
@@ -26,6 +27,7 @@ export interface MintScreenProps {
  * cheapest-first against the destination), which price to lock, then the LABEL.
  */
 export function MintScreen({ state, actions }: MintScreenProps) {
+  useStep('store-order', state.mintStep === 'label' ? null : state.mintStep === 'dest' ? 'to' : state.mintStep === 'origin' ? 'from' : state.mintStep);
   switch (state.mintStep) {
     case 'parcel':
       return <ParcelStep state={state} actions={actions} />;

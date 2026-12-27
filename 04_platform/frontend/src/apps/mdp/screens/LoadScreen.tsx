@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { useEffect, useState } from 'preact/hooks';
 import { BadgeHolder, Button, Card, ErrorNote, Explainer, Icon, Listing, Note, ReadAloud, ScanField } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
@@ -37,6 +38,7 @@ export function LoadScreen({ state, actions, sbg }: LoadScreenProps) {
   // 2026-11-02 — a bag held here for room at the hub it goes to is handed to no driver until it goes on by itself.
   const ready = Boolean(picked?.closedWith) && !picked?.held && !picked?.waitsForRoom;
   const passKept = Boolean(f.badge.trim()) && state.loaded.length > 0;
+  useStep('hub-load', state.loaded.length ? 'finish' : picked ? 'bag' : Boolean(f.badge.trim()) && 'pass');
   const scanTag = (v: string) => {
     setTag('');
     void actions.loadScanned(v);

@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { SignedOutBar } from '../../../shared/ui/SignedOutBar';
 import { AgreementBlock } from '../../../shared/documents/Agreement';
 import { countryOfNumber } from '../../../shared/phone/dial';
@@ -35,6 +36,7 @@ export interface AuthScreenProps {
 export function AuthScreen({ state, actions }: AuthScreenProps) {
   const t = useT();
   const busy = state.authBusy;
+  useStep('sign-in', state.authMode === 'login' ? (isNewDevice(state.authError) ? 'device' : 'ask') : ({ phone: 'new', code: 'code', pin: 'pin', email: 'mail' } as const)[state.authStep]);
 
   return (
     <div class="scr">

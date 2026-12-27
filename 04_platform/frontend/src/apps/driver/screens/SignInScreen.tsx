@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { CodeWayChoice, OtherWays, rememberedWay, type CodeWay } from '../../../shared/account/CodeWays';
 import { TruecallerOffer } from '../../../shared/account/Truecaller';
 import { SignUpLink } from '../../../shared/ui/AllAppsLink';
@@ -60,6 +61,7 @@ export function SignInScreen({ onSignIn, onSendCode, onSetPin, onPhoneConfirmed,
   // A PIN typed on a phone no code was ever typed on: not an error, a step — the code, once.
   const [closedFor, setClosedFor] = useState<unknown>(null);
   const confirming = step === 'pin' && isNewDevice(error) && closedFor !== error;
+  useStep('sign-in', confirming ? 'device' : ({ pin: 'ask', phone: 'new', code: 'code', email: 'mail' } as const)[step]);
   // 2026-11-02 — where the fingerprint or face was turned on for this number here, it is the first choice; the PIN is one tap away.
   const unlock = useUnlockFirst(phone);
   const faceFirst = step === 'pin' && unlock.offered;

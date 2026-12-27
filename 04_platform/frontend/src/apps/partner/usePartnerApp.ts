@@ -1,3 +1,4 @@
+import { pathDone } from '../../shared/steps';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { offerPasskeyAfterCode } from '../../shared/account/PasskeyOffer';
 import { rememberWay, type CodeWay } from '../../shared/account/CodeWays';
@@ -291,6 +292,7 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
   /** A person's token came back: keep it, remember who signed in here, then find their partners. */
   const signedIn = useCallback(
     async (auth: PersonAuth, phone: string = stateRef.current.phone.trim()) => {
+      pathDone('sign-in');
       await person.current.client.seed({ access_token: auth.token.access_token, expires_in: auth.token.expires_in ?? 3600 });
       rememberPerson(auth.personId, phone);
       patch({ pin: '', code: '', devCode: '', emailCode: '', error: null });

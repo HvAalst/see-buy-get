@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Checklist, ErrorNote, Explainer, Listing, Note, ReadAloud } from '../../../shared/ui';
 import { StickerField } from '../../../shared/ui/StickerField';
@@ -35,6 +36,7 @@ export function DropScreen({ state, actions, sbg }: DropScreenProps) {
   const bag = state.drop.bag;
   const looked = bag !== undefined && bag !== null;
   const busy = state.busy === 'drop';
+  useStep('hub-bag', looked ? 'receipt' : Boolean(state.form.dropCode.trim()) && 'look');
   // 2026-11-06 — late, or on time, beside each parcel waiting to be sorted.
   const due = dueById(state.inbound);
   const [receipt, setReceipt] = useState<BagReceiptForm>(EMPTY_BAG_RECEIPT);

@@ -3,6 +3,8 @@ import { render } from 'preact';
 import '../../shared/tokens.css';
 import { keepNoReads } from '../../shared/readcache';
 import { App } from './app';
+import { partnerConfig } from './api';
+import { countSteps } from '../../lib/sbg';
 import { initI18n } from '../../shared/i18n';
 
 /**
@@ -15,4 +17,5 @@ import { initI18n } from '../../shared/i18n';
 keepNoReads();
 const host = document.getElementById('app');
 initI18n();
+countSteps(partnerConfig()); // how far people get, counted without them (shared/steps.ts)
 if (host) render(<App />, host);

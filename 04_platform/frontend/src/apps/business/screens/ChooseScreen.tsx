@@ -1,3 +1,4 @@
+import { useStep } from '../../../shared/steps';
 import { ctag } from '../../../shared/ui/ctag';
 import { BackStep } from '../../../shared/ui/BackStep';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -218,6 +219,8 @@ export function SignUpBusiness({ state, actions, onCancel, start }: { state: Bus
   const moved = useRef(false);
   const business = state.settingUp ? state.business : null;
   const created = Boolean(business);
+  // Until it is signed up: the papers after that can wait for the start screen, and are no reason to call it unfinished.
+  useStep('set-up-business', !created && (step === 'business' || step === 'activities' || step === 'you') && step);
   const client = business ? actions.businessClient() : null;
   // 2026-12-26 — until it is signed up there is no business to keep it for: on this phone, for the person signed in, as on the front page.
   const here = useMemo(() => formsHere('business', state.phone), [state.phone]);

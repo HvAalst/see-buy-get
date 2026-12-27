@@ -403,9 +403,11 @@ export function createOperatorApi(sbg: SbgClient) {
     dashboard: () => sbg.request((c) => c.GET('/v1/sbg/dashboard', {})),
     /** Each lane against the plans kept when its parcels were taken in: on time, how late, which way they went. */
     planVsActual: (days?: number) => sbg.request((c) => c.GET('/v1/sbg/network/plan-vs-actual', { params: { query: days ? { days: String(days) } : {} } })),
-    /** 2026-12-25 — each step of the front page's sign-up, counted over the last days: reached, gone on from, stopped at. Counts only. */
     /** 2026-12-27 — what our apps were refused, counted: per country, app and act, over the last 7, 30 or 90 days. */
     useActs: (days?: number) => sbg.request((c) => c.GET('/v1/sbg/ops/use/acts', { params: { query: days ? { days: days as 7 | 30 | 90 } : {} } })),
+    /** 2026-12-27 — how far people get in the longer paths of our apps, step by step, over the same days. */
+    usePaths: (days?: number) => sbg.request((c) => c.GET('/v1/sbg/ops/use/paths', { params: { query: days ? { days: days as 7 | 30 | 90 } : {} } })),
+    /** 2026-12-25 — each step of the front page's sign-up, counted over the last days: reached, gone on from, stopped at. Counts only. */
     joinSteps: (days?: number) => sbg.request((c) => c.GET('/v1/sbg/ops/join-steps', { params: { query: days ? { days: String(days) } : {} } })),
 
     /** Every shop on the network, light: its name, its place, its state and when it last checked in — for the map, the count and a pick by name. */

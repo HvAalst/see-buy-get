@@ -1,4 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, IsArray, IsInt, IsOptional, Matches, Max, Min, ValidateNested } from 'class-validator';
 
 /**
  * 2026-12-27 — WHERE PEOPLE STOP IN OUR APPS (the owner: "I also want to know where the user faces friction, where they usually drop out against
@@ -71,4 +73,110 @@ export class UseActsView {
   /** The countries of the reader where counting is switched on: with none, nothing is counted anywhere. */
   @ApiProperty({ type: [String] }) countingIn!: string[];
   @ApiProperty({ type: [UseActRow] }) items!: UseActRow[];
+}
+
+/*
+ * SLICE 4 — HOW FAR PEOPLE GET. A refusal says where the server said no; most people who stop were never refused: they closed the app at the price.
+ * So the apps count too: how often a step came on screen, how often somebody went on from it, how long that took in five broad bands, and what
+ * went wrong while they were on it. The app adds these up by itself and sends the sums; the server never learns which belonged together.
+ */
+
+/**
+ * THE PATHS COUNTED, AND THEIR STEPS IN ORDER. Nothing outside this list is taken at the door. The apps' own copy is shared/steps.ts, held to this
+ * one by its test: a new step is written in both, by the one who writes the screen, and seen in the release like every other change.
+ */
+export const USE_PATHS = {
+  /* Getting in: the number, PIN or password asked; a code to a device not known yet; a first account's number, code, PIN and email address. */
+  'sign-in': ['ask', 'device', 'new', 'code', 'pin', 'mail'],
+  /* Send app. */
+  'send-parcel': ['parcel', 'from', 'to', 'price', 'book'],
+  'person-load': ['what', 'places', 'people', 'send'],
+  /* Shop app. */
+  'take-in': ['size', 'where', 'photo', 'terms', 'pay'],
+  'booked-in': ['check', 'pay'],
+  'counter-load': ['price', 'load', 'people', 'day', 'check'],
+  'hand-out': ['look', 'check'],
+  'to-driver': ['pass', 'choose'],
+  /* Driver app. */
+  'shift': ['vehicle', 'where', 'check', 'start'],
+  'load-pickup': ['check', 'photo', 'seals', 'ready'],
+  'load-deliver': ['check', 'receiver', 'photo', 'seals', 'ready'],
+  /* Hub app. */
+  'hub-bag': ['look', 'receipt'],
+  'hub-load': ['pass', 'bag', 'finish'],
+  /* Store app. */
+  'store-order': ['source', 'parcel', 'to', 'from', 'price'],
+  /* Business app. */
+  'set-up-business': ['business', 'activities', 'you'],
+  'business-load': ['carrier', 'route', 'goods', 'when', 'value', 'day', 'check'],
+  /* Fleet app. */
+  'add-driver': ['name', 'number', 'licence', 'ready'],
+  'add-vehicle': ['owner', 'kind', 'ready'],
+} as const satisfies Record<string, readonly string[]>;
+export type UsePath = keyof typeof USE_PATHS;
+
+/** The bands a step's time falls in, in seconds: under 10, under 30, under a minute, under three minutes, and longer. */
+export const USE_TOOK = [10, 30, 60, 180] as const;
+const TOOK_BANDS = USE_TOOK.length + 1;
+
+/** What one app adds up between two sends, of one step (`take-in/size`) or of a whole path (`take-in`). */
+export class UseStepDto {
+  @Matches(/^[a-z][a-z-]{1,30}(\/[a-z][a-z-]{1,30})?$/) step!: string;
+  /** How often it came on screen; of a whole path: how often it was begun. */
+  @IsInt() @Min(0) @Max(50) n!: number;
+  /** How often they went on from it; of a whole path: how often it was finished. */
+  @IsInt() @Min(0) @Max(50) ok!: number;
+  /** Of those that went on, how many in each band of time (USE_TOOK). */
+  @ApiPropertyOptional({ type: [Number] }) @IsOptional() @IsArray() @ArrayMaxSize(TOOK_BANDS) @IsInt({ each: true }) @Min(0, { each: true }) @Max(50, { each: true }) took?: number[];
+  /** What went wrong while they were on it, each once per time they were there: our own codes, never a message. */
+  @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @ArrayMaxSize(40) @Matches(/^[A-Z][A-Z0-9_]{1,39}$/, { each: true }) codes?: string[];
+}
+
+export class UseReportDto {
+  @ApiProperty({ type: [UseStepDto] }) @IsArray() @ArrayMaxSize(80) @ValidateNested({ each: true }) @Type(() => UseStepDto) steps!: UseStepDto[];
+}
+
+export class UseReportTaken {
+  /** Whether this is counted in the caller's country. When not, the app stops sending until it is opened again. */
+  counting!: boolean;
+}
+
+/** One step of a path: how many reached it, how many did not go on, how long it took those who did. In `UsePart`, "asked" is reached and "refused" is left. */
+export class UseStepRow {
+  step!: string;
+  /** Absent under ten. */
+  @ApiPropertyOptional() reached?: number;
+  @ApiPropertyOptional() left?: number;
+  /** The band of time the middle one of them took: 0 is under 10 seconds, 4 over three minutes. Absent under ten. */
+  @ApiPropertyOptional() took?: number;
+  @ApiProperty({ type: [UseReason] }) problems!: UseReason[];
+  @ApiProperty({ type: [UsePart] }) device!: UsePart[];
+  @ApiProperty({ type: [UsePart] }) lang!: UsePart[];
+  @ApiProperty({ type: [UsePart] }) version!: UsePart[];
+  @ApiProperty({ type: [UsePart] }) town!: UsePart[];
+}
+
+/** One path of one app in one country, over the days read. */
+export class UsePathRow {
+  country!: string;
+  @ApiProperty({ enum: USE_APPS }) app!: UseApp;
+  path!: string;
+  /** Absent under ten. */
+  @ApiPropertyOptional() begun?: number;
+  @ApiPropertyOptional() finished?: number;
+  @ApiPropertyOptional() took?: number;
+  @ApiProperty({ type: [UsePart] }) device!: UsePart[];
+  @ApiProperty({ type: [UsePart] }) lang!: UsePart[];
+  @ApiProperty({ type: [UsePart] }) version!: UsePart[];
+  @ApiProperty({ type: [UsePart] }) town!: UsePart[];
+  /** In the order they come on screen. */
+  @ApiProperty({ type: [UseStepRow] }) steps!: UseStepRow[];
+}
+
+export class UsePathsView {
+  since!: string;
+  days!: number;
+  least!: number;
+  @ApiProperty({ type: [String] }) countingIn!: string[];
+  @ApiProperty({ type: [UsePathRow] }) items!: UsePathRow[];
 }

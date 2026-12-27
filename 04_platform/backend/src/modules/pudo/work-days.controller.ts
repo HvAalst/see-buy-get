@@ -78,8 +78,7 @@ export class WorkDaysController {
   @ApiQuery({ name: 'period', required: false, enum: NUMBERS_PERIODS })
   @ApiQuery({ name: 'at', required: false })
   store(@Param('id') id: string, @Actor() actor: IntrospectionResult, @Query('period') period?: string, @Query('at') at?: string): NumbersView {
-    const store = this.vendors.get(id); // 404 if unknown
-    if (!actor?.did || actor.did !== store.did) throw refused('FORBIDDEN', said('refuse.numbers.notYours'));
+    this.assertStoreReads(id, actor);
     return this.work.numbers('store', id, { period, at });
   }
 
@@ -93,5 +92,12 @@ export class WorkDaysController {
     if (actor?.role !== 'fleet_manager' || actor.tenant !== did) throw refused('FORBIDDEN', said('refuse.numbers.notYours'));
     this.fleets.get(did); // 404 if unknown
     return this.work.numbers('fleet', did, { period, at });
+  }
+
+  /** A store's own records are the store's: its numbers are read by its own sign-ins. Staff read the console's figures. */
+  private assertStoreReads(id: string, actor: IntrospectionResult): void {
+    const store = this.vendors.get(id); // 404 if unknown
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.storeDeveloperDoor.aStoreSOwnRecords'));
+    if (!actor?.did || actor.did !== store.did) throw refused('FORBIDDEN', said('refuse.numbers.notYours'));
   }
 }
