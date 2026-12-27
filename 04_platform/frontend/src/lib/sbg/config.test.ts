@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { publicPageUrl } from './config';
+import { builtVersion, makeConfig, publicPageUrl } from './config';
 
 /**
  * The address of a participant's public page.
@@ -34,5 +34,31 @@ describe('the public page of a participant', () => {
     expect(publicPageUrl('evil.com/path')).toBeNull();
     expect(publicPageUrl('javascript:alert(1)')).toBeNull();
     expect(publicPageUrl('a'.repeat(65))).toBeNull();
+  });
+});
+
+/** 2026-12-27 — the release every request names (backend use-days: where people stop, before and after a release). */
+describe('the release an app says it is', () => {
+  const page = (src: string | null) => {
+    (globalThis as { document?: unknown }).document = { querySelector: () => (src === null ? null : { getAttribute: () => src }) };
+  };
+  afterEach(() => {
+    delete (globalThis as { document?: unknown }).document;
+  });
+
+  it('is the mark its first file was built with', () => {
+    page('/driver/assets/driver-gi_gfJOA.js');
+    expect(builtVersion('1.0.0')).toBe('gi_gfJOA');
+    expect(makeConfig('driver', '1.0.0').clientId).toBe('driver/gi_gfJOA');
+    page('/assets/home-BQc-LCxw.js');
+    expect(builtVersion('1.0.0')).toBe('BQc-LCxw');
+  });
+
+  it('is the version it was given where there is no page, or no built one', () => {
+    expect(builtVersion('1.0.0')).toBe('1.0.0');
+    page(null);
+    expect(builtVersion('1.0.0')).toBe('1.0.0');
+    page('/assets/main.js');
+    expect(builtVersion('1.0.0')).toBe('1.0.0');
   });
 });

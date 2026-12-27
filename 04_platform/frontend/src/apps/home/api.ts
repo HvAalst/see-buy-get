@@ -4,6 +4,7 @@ import { takeCarry as takeCarryShared, type Carried } from '../../shared/account
 import type { AddressFormat, AddressParts } from '../../shared/account/address';
 import { makeConfig, publicDownload, publicRequest, type Result, type SbgConfig } from '../../lib/sbg';
 import type { JoinStepBody } from './joinSteps';
+import { countedHere } from '../../shared/counting';
 import type { Agreement, MyAgreement } from '../../shared/documents/documents';
 import type { DocumentLinkView, LinkAnswer } from '../../shared/archive/documentLink';
 import type { ReportLinkAnswer, ReportLinkView } from '../../shared/damage/damageReport';
@@ -433,9 +434,11 @@ export interface OperatingCountry {
  */
 /**
  * 2026-12-25 — one step of a sign-up came on screen (joinSteps.ts): the server adds one to a count and keeps nothing of anybody.
- * Nobody waits for its answer, and a count that could not be sent is simply not counted.
+ * Nobody waits for its answer, and a count that could not be sent is simply not counted. 2026-12-27 — nor is it sent by somebody who turned the
+ * counting off (shared/counting.ts).
  */
 export function countJoinStep(body: JoinStepBody): Promise<Result<{ ok: boolean }>> {
+  if (!countedHere()) return Promise.resolve({ data: { ok: false }, error: null, status: 0 });
   return publicRequest<{ ok: boolean }>(homeConfig(), '/v1/sbg/join/steps', { body });
 }
 

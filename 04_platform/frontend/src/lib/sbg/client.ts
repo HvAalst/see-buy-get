@@ -9,6 +9,7 @@ import { CACHED_AT_HEADER, cachedFetch } from '../../shared/readcache';
 import { isBrowserOffline } from '../../shared/connectivity';
 import { getLocale } from '../../shared/i18n';
 import { firstGuess } from '../../shared/phone/dial';
+import { countHeader } from '../../shared/counting';
 
 /** 2026-11-26 — the language the app speaks, on every call (read by the server's notifications: notifications.controller.ts). */
 export const LANG_HEADER = 'x-sbg-lang';
@@ -22,10 +23,11 @@ export const WORDS_COUNTRY_HEADER = 'x-sbg-words-country';
  * The two above, as they are now: on every call (the middleware below), and — 2026-12-08 — on every step the phone kept while
  * it had no signal, when it sends it later (startOutbox, and the driver app's own send before a shift ends), so the server
  * writes a refusal of a kept step in the reader's language as well. The queue sent neither, and was answered in English.
+ * 2026-12-27 — and "do not count me", where they turned the counting off (shared/counting.ts).
  */
 export function readerHeaders(): Record<string, string> {
   const locale = getLocale();
-  return locale === 'en' ? { [LANG_HEADER]: locale } : { [LANG_HEADER]: locale, [WORDS_COUNTRY_HEADER]: firstGuess() };
+  return { [LANG_HEADER]: locale, ...(locale === 'en' ? {} : { [WORDS_COUNTRY_HEADER]: firstGuess() }), ...countHeader() };
 }
 
 /**

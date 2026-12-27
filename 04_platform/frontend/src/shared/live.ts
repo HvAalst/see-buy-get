@@ -1,3 +1,5 @@
+import { countHeader } from './counting';
+
 /**
  * ONE LIVE VIEW, the screen's half (backend modules/pudo/live.service.ts; the user, 2026-10-25: "Console and fleet
  * offices"). An open stream from the server that says, by name only, that something this screen shows may have
@@ -175,7 +177,7 @@ export function openLive(opts: LiveOptions): { close: () => void } {
     const mine = ctrl;
     try {
       const res = await doFetch(opts.url, {
-        headers: { accept: 'text/event-stream', authorization: `Bearer ${token}`, ...(opts.clientId ? { 'X-SBG-Client': opts.clientId } : {}) },
+        headers: { accept: 'text/event-stream', authorization: `Bearer ${token}`, ...(opts.clientId ? { 'X-SBG-Client': opts.clientId } : {}), ...countHeader() },
         signal: mine.signal,
         cache: 'no-store',
       });

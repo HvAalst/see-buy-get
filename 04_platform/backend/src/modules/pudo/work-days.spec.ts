@@ -327,7 +327,7 @@ describe('kept, and read by its owner alone', () => {
       { list: () => parcels, workedOn: (days: string[]) => parcels.filter((p) => workDaysOfParcel(p)?.some((d) => days.includes(d))) } as unknown as ParcelService,
       { deliveredOn: (days: string[]) => loads.filter((f) => days.includes(workDayOfLoad(f) ?? '')) } as unknown as DispatchService,
       { find: (did: string) => (did === DRIVER ? { did, createdAt: joined } : undefined), list: () => [{ did: DRIVER }], homeCountryOf: () => 'KE' } as unknown as DriverService,
-      { find: (did: string) => ({ did, createdAt: joined }), list: () => [{ did: A }, { did: B }], clockOf: () => 'Africa/Nairobi' } as unknown as AgentService,
+      { find: (did: string) => ({ did, createdAt: joined }), list: () => [{ did: A }, { did: B }], clockOf: () => 'Africa/Nairobi', countryOf: () => 'KE' } as unknown as AgentService,
     );
 
   it('counted twice it is written once, and says the same', () => {

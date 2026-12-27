@@ -54,6 +54,8 @@ export class WorkDaysService {
   /** The drivers ever counted for a fleet: whose rows go when the fleet, or the driver, does. */
   private readonly crews = new PersistentMap<string, { drivers: string[] }>('work-crews');
   private standings = new Map<string, NumbersStanding>();
+  /** The town each driver brought most to lately, worked out with where they stand: a driver has no address of ours. */
+  private driversIn = new Map<string, { country: string; town: string }>();
   private wholeOn?: string;
 
   constructor(
@@ -214,11 +216,14 @@ export class WorkDaysService {
     };
     const day = (n: number): string => new Date(now - n * 86_400_000).toISOString().slice(0, 10);
     const drivers: StandingRow[] = [];
+    this.driversIn = new Map();
     for (const d of this.drivers.list()) {
+      const most = [...(places.get(d.did) ?? [])].sort((a, b) => b[1] - a[1])[0]?.[0];
+      const town = most && townOf(most);
+      if (town) this.driversIn.set(d.did, town);
       const { timed = 0, onTime = 0 } = sumBetween('driver', (month) => this.months.get(workKey('driver', d.did, month)), day(7 * NUMBERS_LIMITS.busyWeeks), today).parts;
       if (timed < NUMBERS_LIMITS.standWork) continue;
-      const most = [...(places.get(d.did) ?? [])].sort((a, b) => b[1] - a[1])[0]?.[0];
-      const at = (most && townOf(most)) || { country: this.drivers.homeCountryOf(d.did) ?? '', town: '' };
+      const at = town || { country: this.drivers.homeCountryOf(d.did) ?? '', town: '' };
       if (at.country && townStandingOn(at.country)) drivers.push({ id: `driver|${d.did}`, ...at, value: onTime / timed });
     }
     const shops: StandingRow[] = [];
@@ -230,12 +235,22 @@ export class WorkDaysService {
     return new Map([...standingsOf('onTime', drivers), ...standingsOf('rating', shops)]);
   }
 
+  /** The town a driver brought most to lately, or nothing: used to count where our apps give trouble (use-days.service.ts), never shown of one. */
+  townOfDriver(did: string): { country: string; town: string } | undefined {
+    return this.driversIn.get(did);
+  }
+
+  driverTowns(): Array<{ country: string; town: string }> {
+    return [...this.driversIn.values()];
+  }
+
   /** Everything counted of one party, gone: its owner closed the account. A driver's lines in every fleet's list go too. */
   forget(id: string, now: number = Date.now()): void {
     const month = new Date(now + 86_400_000).toISOString().slice(0, 7);
     const drop = (kind: WorkOwner, of: string): void => {
       for (let n = 0; n <= NUMBERS_LIMITS.keptMonths + FORGET_BACK; n += 1) this.months.delete(workKey(kind, of, monthBack(month, n)));
     };
+    this.driversIn.delete(id);
     for (const kind of WORK_KINDS) {
       drop(kind, id);
       this.standings.delete(`${kind}|${id}`);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Icon } from '../../../shared/ui';
+import { CountHere } from '../../../shared/account/CountHere';
 import { formatDate, useLocale, useT } from '../../../shared/i18n';
 import { Markdown } from '../../../shared/documents/markdown';
 import { countryNameIn, fetchDocument, fetchDocumentCountries, fetchDocumentHistory, type DocumentCountry, type PublishedDocument, type PublishedVersionLine } from '../../../shared/documents/documents';
@@ -117,6 +118,14 @@ function NoticePage({ which }: { which: Notice }) {
       ) : (
         <p class="pg__asof">{t(failed ? 'pages.notice.unavailable' : 'pages.notice.loading')}</p>
       )}
+
+      {/* 2026-12-27 — the choice Settings has in every app, for somebody who has no account. In the reader's language, as the button is theirs. */}
+      {which === 'privacy' || which === 'cookies' ? (
+        <section class="land__sec" id="count">
+          <h2 class="land__h2">{t('account.count.title')}</h2>
+          <CountHere />
+        </section>
+      ) : null}
 
       {doc && doc.number > 1 && doc.changeNote ? <p class="pg__changed">{t('pages.notice.changed', { note: doc.changeNote })}</p> : null}
 

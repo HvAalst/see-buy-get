@@ -2203,4 +2203,14 @@ export const enHelpApp = {
   'help.driver-breaks.note1': '“No new offers until I start again” is not a break: you may drive on with it, and it ends when your shift does.',
   'help.driver-breaks.note2': 'A shift left running past its limit, with nothing aboard and no sign of work for two hours, is ended for you at your last sign of work, and you and your fleet office are told. Your rest after a working day counts from then, so a forgotten shift does not keep you off the road the next morning.',
   'help.driver-breaks.note3': 'Some countries also count a week, Sunday to Saturday on the country’s own clock: 60 hours on shift at most, unless the country set its own, and a weekly rest of 24 hours before the next week’s first shift. Home tells you when the week is nearly full; once it is full, no new work comes until the week ends. A vehicle over 3.5 tonnes may have its own figures. Which of these apply is your country’s choice.',
+  // WHETHER YOU ARE COUNTED (2026-12-27): "Help improve the app" in Settings (shared/account/CountHere.tsx).
+  'help.whether-you-are-counted.title': 'Choose whether you are counted',
+  'help.whether-you-are-counted.summary': 'SeeBuyGet counts where people get stuck in its apps, without your name, your number or your account. You can turn that off in Settings.',
+  'help.whether-you-are-counted.step1': 'Open Settings. Shop, Hub, Driver, Fleet and Store app: tap your picture, then “Settings”. Send app: “Account › Settings”. Business and Partner app: the menu under your name, then “Settings”.',
+  'help.whether-you-are-counted.step2': 'Tap “Help improve the app”. It says what is counted and what never is.',
+  'help.whether-you-are-counted.step3': 'Tap “Do not count me here”. From then on nothing you do in this browser is counted, in any SeeBuyGet app.',
+  'help.whether-you-are-counted.step4': 'To be counted again, open the same row and tap “Count me here again”.',
+  'help.whether-you-are-counted.note1': 'The choice is kept in this browser only. On another phone or computer you choose again.',
+  'help.whether-you-are-counted.note2': 'Some browsers ask websites not to follow you. There it is off from the start, until you turn it on.',
+  'help.whether-you-are-counted.note3': 'The counts show SeeBuyGet where an app is hard to use, on which kind of phone and in which language. No other company’s counter runs in the apps.',
 };

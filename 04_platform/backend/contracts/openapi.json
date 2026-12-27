@@ -5165,6 +5165,42 @@
         ]
       }
     },
+    "/v1/sbg/ops/use/acts": {
+      "get": {
+        "operationId": "UseDays.acts",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                7,
+                30,
+                90
+              ],
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UseActsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What the server refused, per country, app and act, the most refused first: over the last 7, 30 (unless asked) or 90 days.",
+        "tags": [
+          "UseDays"
+        ]
+      }
+    },
     "/v1/sbg/figures": {
       "get": {
         "operationId": "Figures.list",
@@ -66847,6 +66883,157 @@
           "items",
           "since",
           "days"
+        ]
+      },
+      "UseReason": {
+        "type": "object",
+        "properties": {
+          "times": {
+            "type": "number",
+            "description": "Absent under ten."
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "UsePart": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "A version's first day on this server, to put them in order and to say which is which."
+          },
+          "asked": {
+            "type": "number",
+            "description": "How often it was asked for. Absent under ten, and for reads, of which only the refusals are counted."
+          },
+          "refused": {
+            "type": "number",
+            "description": "How often it was refused. Absent under ten."
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UseActRow": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "enum": [
+              "driver",
+              "agent",
+              "mdp",
+              "fleet",
+              "vendor",
+              "business",
+              "genesis",
+              "home",
+              "partner"
+            ],
+            "type": "string"
+          },
+          "asked": {
+            "type": "number",
+            "description": "Absent under ten, and for reads."
+          },
+          "refused": {
+            "type": "number"
+          },
+          "read": {
+            "type": "boolean",
+            "description": "Something looked up, not done: only its refusals are counted, so no share can be said."
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UseReason"
+            }
+          },
+          "device": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePart"
+            }
+          },
+          "lang": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePart"
+            }
+          },
+          "version": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePart"
+            }
+          },
+          "town": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePart"
+            }
+          },
+          "country": {
+            "type": "string"
+          },
+          "act": {
+            "type": "string",
+            "description": "The method and the route as written, with no record's number in it: `POST sbg/parcels/:id/pickup`."
+          }
+        },
+        "required": [
+          "app",
+          "reasons",
+          "device",
+          "lang",
+          "version",
+          "town",
+          "country",
+          "act"
+        ]
+      },
+      "UseActsView": {
+        "type": "object",
+        "properties": {
+          "countingIn": {
+            "description": "The countries of the reader where counting is switched on: with none, nothing is counted anywhere.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UseActRow"
+            }
+          },
+          "since": {
+            "type": "string",
+            "description": "The first day counted, and how many days."
+          },
+          "days": {
+            "type": "number"
+          },
+          "least": {
+            "type": "number",
+            "description": "The number under which only \"fewer than\" is said."
+          }
+        },
+        "required": [
+          "countingIn",
+          "items",
+          "since",
+          "days",
+          "least"
         ]
       },
       "FigureProposeDto": {

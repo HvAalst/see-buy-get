@@ -64,7 +64,7 @@ code { font-size: 13.5px; }
 <body>
 <div class="wrap">
 <h1>Analytics: what we measure, for whom, and how far we are</h1>
-<p class="sub">Six slices. Two are built: a driver, a shop, a hub, a store and a fleet see their own numbers, and where they stand. Nothing of it is on the live site yet.</p>
+<p class="sub">Six slices. Three are built: people see their own numbers and where they stand, and the console shows where people are refused in our apps. Nothing of it is on the live site yet.</p>
 <p class="soft">Brought up to date 27 December 2026, and again with every slice. The checks for you to do are in progress.html, the lawyer’s questions in legal.html.</p>
 <p class="jump"><a href="#slices">Slices</a> <a href="#you">Your steps</a> <a href="#analysis">Analysis</a> <a href="#measures">Analytics</a> <a href="#practice">Common practice</a> <a href="#best">Best practices</a> <a href="#conduct">Code of conduct</a> <a href="#ai">AI</a> <a href="#scale">Economies of scale</a> <a href="#chances">Opportunities</a> <a href="#log">Log</a></p>
 
@@ -72,8 +72,8 @@ code { font-size: 13.5px; }
 <div class="scroll"><table><thead><tr><th scope="col">Slice</th><th scope="col">State</th><th scope="col">What people see</th><th scope="col">What we learn from it</th></tr></thead><tbody>
 <tr><th scope="row">1. Your own numbers<span class="soft why">Driver and Shop apps</span></th><td><span class="st st--done"><span class="mk" aria-hidden="true">✔</span> Built</span><span class="soft why">Not on the live site yet</span></td><td>“Your numbers”: how many in a week, a month or a year, day by day, the busiest day and hour, how much was on time, the rating so far.</td><td>How much each driver and shop does per day and hour, and how much is on time. Not a person’s speed.</td></tr>
 <tr><th scope="row">2. Hubs, stores, fleets, and where you stand</th><td><span class="st st--done"><span class="mk" aria-hidden="true">✔</span> Built</span><span class="soft why">Not on the live site yet</span></td><td>The same page for a hub, a store and a fleet. A fleet sees its own drivers by name. A driver or shop reads how many of the others in its town do better, in quarters, without names.</td><td>Three times in the console’s Figures: how much is ready by the time promised, how long a parcel takes, and how long it waits to be collected, per town.</td></tr>
-<tr><th scope="row">3. Where people are refused</th><td><span class="st st--now"><span class="mk" aria-hidden="true">▶</span> Next</span><span class="soft why">Goes live after the privacy page is changed</span></td><td>Nothing new for them.</td><td>Console, Figures, “Where people stop”: every time the server says no, by step, app, version, kind of device and country.</td></tr>
-<tr><th scope="row">4. Where people leave</th><td><span class="st st--later"><span class="mk" aria-hidden="true">○</span> Not started</span></td><td>A switch in Settings: “Help improve the app”.</td><td>From which step people leave, how long a step takes, and on which kind of device, in which country and language.</td></tr>
+<tr><th scope="row">3. Where people are refused</th><td><span class="st st--done"><span class="mk" aria-hidden="true">✔</span> Built</span><span class="soft why">Off in every country until two of your staff turn it on</span></td><td>In Settings of every app: “Help improve the app”, with what is counted, what never is, and one tap to turn it off.</td><td>Console, “Where people stop”: every time the server says no, with the reason they read, by step, app and country, and by kind of device, language, version and town.</td></tr>
+<tr><th scope="row">4. Where people leave</th><td><span class="st st--now"><span class="mk" aria-hidden="true">▶</span> Next</span></td><td>Nothing new for them.</td><td>From which step people leave, how long a step takes, and on which kind of device, in which country and language.</td></tr>
 <tr><th scope="row">5. Health of the apps</th><td><span class="st st--later"><span class="mk" aria-hidden="true">○</span> Not started</span></td><td>Fewer errors.</td><td>Console, “App health”: errors and slow screens per release, compared with the release before. Staff are told when a step suddenly gets worse.</td></tr>
 <tr><th scope="row">6. The year, and asking in words</th><td><span class="st st--later"><span class="mk" aria-hidden="true">○</span> Not started</span></td><td>“Your year on SeeBuyGet”, to read and to share if they want.</td><td>You ask the console a question in your own words and it picks the right figure.</td></tr>
 </tbody></table></div>
@@ -82,7 +82,9 @@ code { font-size: 13.5px; }
 <ol>
 <li>Read the code of conduct below. Is there a promise you do not want to make, or one that is missing? Say so.</li>
 <li>Send L113, L114 and L115 in legal.html to the lawyer. L114 matters most: it is about ranking drivers, and about a low rating that already stops a driver from taking loads.</li>
-<li>Try both slices with the steps in progress.html, at the top: “Your numbers for hubs, stores and fleets, and where you stand”, and the row below it.</li>
+<li>Publish “Your data” and “Cookies” in the console. They now say that we count how our apps are used. The row “Publish the privacy sentences in the console” in progress.html says how.</li>
+<li>Then turn the counting on, first in one country. In the console, open Where we operate, choose the country, and find “Counting how our apps are used” in its tick list. A second member of staff confirms it.</li>
+<li>Try slices 1 and 2 with the steps in progress.html, near the top: “Your numbers for hubs, stores and fleets, and where you stand”, and the row below it.</li>
 <li>Decide per country whether a fleet’s office may read its drivers’ numbers. It is on everywhere. In the console it is under Where we operate, in the country’s tick list: “A fleet office sees its drivers’ numbers”.</li>
 </ol>
 
@@ -92,8 +94,13 @@ code { font-size: 13.5px; }
 <li><strong>Every parcel carries a promise.</strong> When a shop takes a parcel in, the system freezes the time it should be ready to collect. In my plan I wrote that no such promise existed. That was wrong, and it is good news: “on time” is measured against that promise, not against an average.</li>
 <li><strong>A driver is not blamed for somebody else’s delay.</strong> A parcel that was already late when the driver received it is left out of their “on time”. Without that rule the driver at the end of the chain would carry every delay before it.</li>
 <li><strong>A number already decides something by itself.</strong> When a driver’s rating falls below 2.5 out of 5, after at least three ratings, the board of loads closes for them without a person looking at it. It has been so for a while. Common practice, and in the European Union a directive, asks for a person in such a decision. It is in L114, and it is the first opportunity below.</li>
-<li><strong>Nobody can see where people give up.</strong> Today we count how often each step of a sign-up is reached, and nothing else. A sender who stops at the price, or a shop whose camera does not read a code, leaves no trace. Slices 3, 4 and 5 are for that.</li>
-<li><strong>One sentence stands in the way, on purpose.</strong> “Your data” says that no analytics runs in our apps. It stays true for slices 1 and 2. It is changed before slice 3 is switched on: there our own server starts counting, and a reader would not expect that from this sentence.</li>
+<li><strong>Nobody could see where people give up.</strong> We counted how often each step of a sign-up was reached, and nothing else. A shop whose code was refused ten times left no trace. Since slice 3 it does. A sender who stops at the price and closes the app still leaves none: that is slice 4.</li>
+<li><strong>One sentence stood in the way, on purpose.</strong> “Your data” said that no analytics runs in our apps. It now says that no other company’s does, and what we count ourselves. The counting is off in every country until that text is published.</li>
+<li><strong>It could be more private than planned, and simpler.</strong> The plan had a number for each visit, and separate rows kept for 30 days. Neither was needed. A request adds one to that day’s number and is forgotten, so there is nothing to look up, to lose or to hand over.</li>
+<li><strong>What we give up for that.</strong> We can say “refused more often on iPhones” and “refused more often in Swahili”, but not “on iPhones in Swahili”. Two cuts together would make groups so small that you could recognise somebody.</li>
+<li><strong>A town can be one shop.</strong> Twelve refusals in Kisii, when Kisii has one shop, is a report about that shop. So a town is named only where at least ten accounts of that kind work.</li>
+<li><strong>Every app said it was version 1.0.0, always.</strong> So nobody could have seen whether a release helped. Now each app names the release it is. It reads that from its own page, so no phone downloads more because of it.</li>
+<li><strong>One refusal we do not see yet.</strong> A photo that is too large is turned away before the server knows what it was for. The app itself will report it in slice 4.</li>
 <li><strong>A fleet’s number is not the sum of its drivers’ numbers.</strong> A driver who changes fleets would bring their old work along. So we now keep from when to when somebody drove for a fleet, and count each parcel for the fleet they were in at that moment.</li>
 <li><strong>On time is not a store’s doing.</strong> A store hands a parcel in; we carry it. Its page says so, beside the number, and shows what the store can change: how soon it hands in.</li>
 <li><strong>The console hides small groups, and that would have hidden good news.</strong> A share is hidden when fewer than ten parcels make it up. With 5 late parcels of 100, a town that does well would show nothing. Being late is our own failing and names nobody, so for “on time” only the total has to be ten or more.</li>
@@ -119,6 +126,9 @@ code { font-size: 13.5px; }
 <tr><th scope="row">Ready by the time promised<span class="soft why">Console, per town, vehicle or week</span></th><td>Of the parcels promised a time when they were taken in, the share that could be collected by then.</td><td>Staff who keep the figures</td><td>2</td></tr>
 <tr><th scope="row">Average time from taken in to ready<span class="soft why">Console</span></th><td>Over the parcels carried to where they are collected.</td><td>Staff who keep the figures</td><td>2</td></tr>
 <tr><th scope="row">Average wait until collected<span class="soft why">Console</span></th><td>Over the parcels collected at a shop.</td><td>Staff who keep the figures</td><td>2</td></tr>
+<tr><th scope="row">Refused<span class="soft why">Console, “Where people stop”</span></th><td>Each time an app asked the server something and got no for an answer. Beside it the share: refused, of all the times it was tried. A sign-in that ran out and renews itself is not counted. What people only look up has no share.</td><td>Every member of staff, for their own countries</td><td>3</td></tr>
+<tr><th scope="row">Why it was refused</th><td>The reason the app gave, in the words the person read. The six most frequent.</td><td>The same</td><td>3</td></tr>
+<tr><th scope="row">By device, language, version and town</th><td>The same refusals again, one cut at a time. An iPad counts as a computer, because it says that it is one. A country comes from the account’s own record, or else from the visitor’s internet address, which is not kept.</td><td>The same</td><td>3</td></tr>
 </tbody></table></div>
 <h3 class="gap">Your questions, and where each is answered</h3>
 <div class="scroll"><table><thead><tr><th scope="col">You asked</th><th scope="col">Where the answer stands</th><th scope="col">State</th></tr></thead><tbody>
@@ -127,9 +137,9 @@ code { font-size: 13.5px; }
 <tr><th scope="row">Who is the fastest?</th><td>Nowhere. You agreed: on time and quality instead. Nothing in the system keeps how fast a driver was.</td><td><span class="st st--no"><span class="mk" aria-hidden="true">✖</span> Not built, on purpose</span></td></tr>
 <tr><th scope="row">Who is the best?</th><td>“Where you stand”, on the same page: how many of the others do better, in quarters and without names.</td><td><span class="st st--done"><span class="mk" aria-hidden="true">✔</span> Built</span></td></tr>
 <tr><th scope="row">What do we learn from it?</th><td>Console, Figures: how much is on time, how long a parcel takes, and how long it waits, per town.</td><td><span class="st st--done"><span class="mk" aria-hidden="true">✔</span> Built</span></td></tr>
-<tr><th scope="row">Where do people meet friction?</th><td>Every refusal, by step.</td><td><span class="st st--later"><span class="mk" aria-hidden="true">○</span> Slice 3</span></td></tr>
+<tr><th scope="row">Where do people meet friction?</th><td>Console, “Where people stop”: every refusal, by step, with the reason.</td><td><span class="st st--done"><span class="mk" aria-hidden="true">✔</span> Built</span></td></tr>
 <tr><th scope="row">Where do they drop out?</th><td>The step they left from.</td><td><span class="st st--later"><span class="mk" aria-hidden="true">○</span> Slice 4</span></td></tr>
-<tr><th scope="row">On which devices, in which places?</th><td>Kind of device, app version, country and language. The town only from the place an account gave itself.</td><td><span class="st st--later"><span class="mk" aria-hidden="true">○</span> Slices 3 to 5</span></td></tr>
+<tr><th scope="row">On which devices, in which places?</th><td>Open a line in “Where people stop”: kind of device, app version, language, and the town an account gave itself. Each line is one country.</td><td><span class="st st--done"><span class="mk" aria-hidden="true">✔</span> Built</span><span class="soft why">For refusals. Slices 4 and 5 add leaving and errors</span></td></tr>
 </tbody></table></div>
 
 <h2 id="practice">Common practice, and what we do with it</h2>
@@ -140,7 +150,8 @@ code { font-size: 13.5px; }
 <tr><th scope="row">A funnel: count each step, and look at the biggest loss first.</th><td>Slice 4, with a fixed list of steps. Nothing outside the list can be counted.</td><td>General practice</td></tr>
 <tr><th scope="row">Compare each release with the one before, and stop when it is worse.</th><td>Slice 5. Today only the tests stop a release.</td><td>General practice</td></tr>
 <tr><th scope="row">Never show a figure about very few people.</th><td>Ours is ten. Below it the console says that there are too few.</td><td>Already built for the console’s Figures</td></tr>
-<tr><th scope="row">In France, a site may measure its own audience without asking first, under conditions: only for itself, never combined with others.<span class="soft why">Vendors read the limits as 13 months for a cookie and 25 for the data.</span></th><td>We stay well inside: no cookie, no lasting number for a person, 30 days for the raw rows.</td><td><a href="https://cnil.fr/fr/solutions-pour-les-cookies-de-mesure-daudience" rel="noopener noreferrer" target="_blank">cnil.fr</a></td></tr>
+<tr><th scope="row">In France, a site may measure its own audience without asking first, under conditions: only for itself, never combined with others.<span class="soft why">Vendors read the limits as 13 months for a cookie and 25 for the data.</span></th><td>We stay well inside: no cookie, no number for a person, a visit or a device, and 90 days for the totals.</td><td><a href="https://cnil.fr/fr/solutions-pour-les-cookies-de-mesure-daudience" rel="noopener noreferrer" target="_blank">cnil.fr</a></td></tr>
+<tr><th scope="row">Some browsers send a request not to be followed: Global Privacy Control.<span class="soft why">In California companies have to respect it. For Europe we found opinions, and no rule of a regulator.</span></th><td>Where a browser sends it, we count nothing, anywhere in the world, until the person turns it on.</td><td><a href="https://w3c.github.io/gpc/explainer" rel="noopener noreferrer" target="_blank">w3c.github.io</a>, <a href="https://www.wsgr.com/en/insights/california-attorney-general-mandates-ccpa-covered-businesses-honor-the-global-privacy-control-and-announces-update-on-ccpa-enforcement-activity.html" rel="noopener noreferrer" target="_blank">wsgr.com</a></td></tr>
 <tr><th scope="row">The European directive on platform work asks that people are told about automatic monitoring, and that a person oversees decisions.<span class="soft why">Every member state had to have it in its law by 2 December 2026. We could not confirm how the Netherlands did it.</span></th><td>People see the numbers about themselves, with how they are counted. Whether that is enough is L114.</td><td><a href="https://osha.europa.eu/en/legislation/directive/directive-20242831eu-platform-work" rel="noopener noreferrer" target="_blank">osha.europa.eu</a></td></tr>
 <tr><th scope="row">In the Netherlands a works council has to agree to a system that can be used to follow staff.</th><td>The Fleet app says, under the list of drivers, that staff or those who speak for them may have to agree first. A country can turn the list off.</td><td><a href="https://www.dirkzwager.nl/kennis/artikelen/instemmingsrecht-van-de-or-volgens-het-or-privacyboekje-van-de-ap" rel="noopener noreferrer" target="_blank">dirkzwager.nl</a></td></tr>
 </tbody></table></div>
@@ -153,6 +164,8 @@ code { font-size: 13.5px; }
 <li><strong>Say when there is too little to tell.</strong> No busiest day below 20, no rating below three.</li>
 <li><strong>Never by colour alone.</strong> Each bar has its number beside it.</li>
 <li><strong>Count once, from what was really handed over.</strong> The counts are worked out again from the hand-overs themselves, so a mistake repairs itself within the day.</li>
+<li><strong>Show the reason, not only the number.</strong> “Refused 30 times” helps nobody. “30 times: this code is not known” does.</li>
+<li><strong>Start with what goes wrong most, not with what is easiest.</strong> The list opens with the most refused step.</li>
 <li><strong>A definition of a figure takes two people:</strong> one proposes it, another approves it. That is how the console works already.</li>
 <li><strong>Watch for a number that people start to work for.</strong> As soon as a number is a target, people serve the number. So no reward or penalty hangs on these.</li>
 </ul>
@@ -164,10 +177,11 @@ code { font-size: 13.5px; }
 <li><strong>You see your own numbers first.</strong> Whatever we count about your work, you can open yourself, in your own language.</li>
 <li><strong>No public ranking, no names.</strong> Where you stand is shown to you alone, in quarters of your town, and only where there are enough others.</li>
 <li><strong>No number decides alone.</strong> Nobody is paid less, refused work or closed because of these numbers. A person decides, after hearing the other side. The rating that already stops a driver from taking loads breaks this promise today; see the first opportunity.</li>
-<li><strong>How you use the app is counted without you.</strong> No name, number, account or address goes with it, and it can be turned off.</li>
+<li><strong>How you use the app is counted without you.</strong> No name, number, account or address goes with it, and nothing is kept of a single visit. Anybody can turn it off, also without an account.</li>
 <li><strong>No other company watches.</strong> No script or tool of somebody else runs in the apps.</li>
-<li><strong>We do not keep it longer than it is useful.</strong> Your own numbers: 13 months beside the running one. The raw counting of steps: 30 days.</li>
-<li><strong>We say it before we do it.</strong> “Your data” changes first, then the counting starts.</li>
+<li><strong>We do not keep it longer than it is useful.</strong> Your own numbers: 13 months beside the running one. How the apps are used: 90 days, and only totals.</li>
+<li><strong>We say it before we do it.</strong> “Your data” changes first, then the counting starts. That is why its switch is off in every country.</li>
+<li><strong>These counts are about our apps, never about a shop or a driver.</strong> Staff may not use them to judge anybody, and the staff help says so.</li>
 <li><strong>It is not sold and not shared.</strong> Not with advertisers, not with insurers, not with a new employer.</li>
 </ol>
 
@@ -187,14 +201,15 @@ code { font-size: 13.5px; }
 <div class="scroll"><table><thead><tr><th scope="col">For this many people</th><th scope="col">1</th><th scope="col">1,000</th><th scope="col">10,000</th><th scope="col">100,000</th></tr></thead><tbody>
 <tr><th scope="row">A driver’s or shop’s own numbers<span class="soft why">14 months. Measured: about 3.5 kB for a full month</span></th><td class="num">49 kB</td><td class="num">0.05 GB</td><td class="num">0.5 GB</td><td class="num">4.5 GB</td></tr>
 <tr><th scope="row">Storage for that, a month<span class="soft why">At $0.10 per GB</span></th><td class="num">$0</td><td class="num">under $0.01</td><td class="num">$0.05</td><td class="num">$0.45</td></tr>
-<tr><th scope="row">Steps in the apps<span class="soft why">Slice 4, by how many people use the apps in a day. Estimate: 12 rows each, 150 bytes a row, kept 30 days</span></th><td class="num">54 kB</td><td class="num">0.05 GB</td><td class="num">0.5 GB</td><td class="num">5 GB</td></tr>
-<tr><th scope="row">The same steps in a bought tool, a month<span class="soft why">First million a month free, then $0.00005 to $0.0002 each; two sources disagree, and large users pay less</span></th><td class="num">$0</td><td class="num">$0</td><td class="num">$130 to $515</td><td class="num">$1,750 to $7,000</td></tr>
+<tr><th scope="row">Where people stop<span class="soft why">One country, 90 days. A full line for one step on one day is about 0.7 kB. Estimate: 300 different steps a day, whatever the number of people</span></th><td class="num">under 0.02 GB</td><td class="num">0.02 GB</td><td class="num">0.02 GB</td><td class="num">0.02 GB</td></tr>
+<tr><th scope="row">The same steps in a bought tool, a month<span class="soft why">12 steps a person a day. First million a month free, then $0.00005 to $0.0002 each; two sources disagree, and large users pay less</span></th><td class="num">$0</td><td class="num">$0</td><td class="num">$130 to $515</td><td class="num">$1,750 to $7,000</td></tr>
 </tbody></table></div>
-<p class="soft">Prices read on 27 December 2026: storage at <a href="https://docs.digitalocean.com/products/volumes/details/pricing/" rel="noopener noreferrer" target="_blank">docs.digitalocean.com</a>, a bought tool at <a href="https://posthog.com/pricing" rel="noopener noreferrer" target="_blank">posthog.com</a> and <a href="https://www.withorb.com/pricing-atlas/posthog" rel="noopener noreferrer" target="_blank">withorb.com</a>. The estimate becomes a measured number in slice 4.</p>
+<p class="soft">Prices read on 27 December 2026: storage at <a href="https://docs.digitalocean.com/products/volumes/details/pricing/" rel="noopener noreferrer" target="_blank">docs.digitalocean.com</a>, a bought tool at <a href="https://posthog.com/pricing" rel="noopener noreferrer" target="_blank">posthog.com</a> and <a href="https://www.withorb.com/pricing-atlas/posthog" rel="noopener noreferrer" target="_blank">withorb.com</a>. The estimate of 300 steps is checked again after the first month.</p>
 <ul>
+<li><strong>The counting of the apps does not grow with people at all.</strong> A thousand refusals of one step are one line with a larger number in it. Only a new country or a new step adds a line. A bought tool charges for every single one.</li>
 <li><strong>What does not grow:</strong> the screens, the definitions, the words in seven languages and the lawyer’s answer per country are made once.</li>
 <li><strong>What does grow is what it is worth.</strong> A town needs about ten drivers before a quarter means something, and ten people before a figure may be shown. Numbers get better with every country and shop, at almost the same cost.</li>
-<li><strong>The limit to watch</strong> is the server’s work, not its storage: one server writes all records. That is why the counting of steps gets its own table, beside them.</li>
+<li><strong>The limit to watch</strong> is the server’s work, not its storage: one server writes all records. So a busy minute of counting is written once, not a hundred times. The separate table I planned was not needed.</li>
 </ul>
 
 <h2 id="chances">Opportunities</h2>
@@ -204,6 +219,7 @@ code { font-size: 13.5px; }
 <tr><th scope="row">The promise itself</th><td>If 97% is on time, the promise is too wide; if 70% is, it is too tight. A promise that fits sells better than a fast one.</td><td>Read it in slice 2’s figures after the first month.</td></tr>
 <tr><th scope="row">Proof for a new customer</th><td>A fleet or shop that can show “96% on time, 1,200 parcels” wins work with it.</td><td>Later, and only when the fleet or shop itself shares it.</td></tr>
 <tr><th scope="row">A quiet hour is a chance</th><td>Where the network knows its quiet hours, a store can be offered a lower price then.</td><td>Later. It touches the price, so first with real numbers.</td></tr>
+<tr><th scope="row">A better sentence is the cheapest repair</th><td>The list shows the very words people read when they were refused. If one reason is on top in every country, its sentence probably does not say what to do next.</td><td>Read the top ten once a month and rewrite one or two. No release of new features costs so little.</td></tr>
 <tr><th scope="row">The first screens in a new country</th><td>Slices 3 and 4 show within days where a new country gets stuck: a camera, a word, a document people do not have.</td><td>Switch it on together with each new country.</td></tr>
 </tbody></table></div>
 
@@ -215,6 +231,9 @@ code { font-size: 13.5px; }
 </ul>
 
 <h2 id="log">Log</h2>
+<h3>27 December 2026, slice 3</h3>
+<p>Built: “Where people stop” in the console, under Money and figures; a switch per country, off until two of your staff turn it on; “Help improve the app” in Settings of every app and under “Your data” and “Cookies”; the real version of each app on every request; and new sentences in both texts. In seven languages, with a help page for users and one for staff.</p>
+<p>Decided on the way: no number for a visit and no rows of single visits; one cut at a time; no town with fewer than ten accounts of a kind; the choice of somebody who turns it off is kept in their own browser and not in their account, because a list of who said no would be a list of people.</p>
 <h3>27 December 2026, slice 2</h3>
 <p>Built: “Your numbers” in the Hub app (under Hub settings), the Store app (under My store) and the Fleet app (under Earnings); “Where you stand” for drivers and shops; three figures about time in the console; and a switch per country for both comparisons. In seven languages, with the help page for all five apps.</p>
 <p>Decided on the way: a fleet’s drivers are listed by name and cannot be sorted by how they did, so the list does not become a table of winners. Where somebody stands is worked out once a day and not kept, so there is no history of it that anybody could ask for. A driver in a fleet reads in their own app that the office sees these numbers.</p>

@@ -91,6 +91,8 @@ export class ProblemFilter implements ExceptionFilter {
       instance: req?.url ?? '',
     };
 
+    // 2026-12-27 — the code beside the answer, for the count of what our apps are refused (use-days.middleware.ts): the code, never the words.
+    if (res.locals) res.locals.problemCode = code;
     res.status(status).json(problem);
   }
 }

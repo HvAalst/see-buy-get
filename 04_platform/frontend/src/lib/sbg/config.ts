@@ -10,7 +10,7 @@
 export interface SbgConfig {
   /** Server origin, e.g. https://api.seebuyget.com — NOT including /v1/sbg. */
   baseUrl: string;
-  /** Sent as `X-SBG-Client: <app>/<version>` so the server can 426 an out-of-date app in the field. */
+  /** Sent as `X-SBG-Client: <app>/<version>` so the server can 426 an out-of-date app in the field, and tell one release of it from the next (`builtVersion`). */
   clientId: string;
   /** Per-request timeout (ms) before the AbortController fires — a hung socket on EDGE must not wedge the UI. */
   timeoutMs: number;
@@ -52,10 +52,27 @@ export function publicPageUrl(handle: string): string | null {
   return `${site.replace(/\/$/, '')}/@${handle}`;
 }
 
+/**
+ * 2026-12-27 — WHICH RELEASE OF THE APP THIS IS, as the server counts them (where people stop, before and after a release): the mark its own first
+ * file was given when it was built, `index-BrT5x9aQ.js` → `BrT5x9aQ`. Every app said 1.0.0 before, for a year of releases.
+ *
+ * READ OFF THE PAGE, NEVER BUILT IN. A number built into the code changes the code: every phone would fetch that file again at every release, also
+ * where nothing in its app changed. This mark changes exactly when the app did. No page (tests, the build of the site) or no mark (development):
+ * the version it was given.
+ */
+export function builtVersion(given: string): string {
+  try {
+    const src = globalThis.document?.querySelector?.('script[type="module"][src*="/assets/"]')?.getAttribute('src') ?? '';
+    return /-([\w-]{6,24})\.js(?:\?.*)?$/.exec(src)?.[1] ?? given;
+  } catch {
+    return given;
+  }
+}
+
 export function makeConfig(app: string, version: string, overrides: Partial<SbgConfig> = {}): SbgConfig {
   return {
     baseUrl: overrides.baseUrl ?? resolveBaseUrl(),
-    clientId: overrides.clientId ?? `${app}/${version}`,
+    clientId: overrides.clientId ?? `${app}/${builtVersion(version)}`,
     timeoutMs: overrides.timeoutMs ?? 15000,
   };
 }

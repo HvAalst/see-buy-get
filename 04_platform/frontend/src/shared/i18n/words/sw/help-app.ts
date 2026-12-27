@@ -2123,4 +2123,13 @@ export const words: Record<string, string> = {
   "help.driver-breaks.note1": "“Hakuna ofa mpya hadi nianze tena” si mapumziko: unaweza kuendelea kuendesha nacho, na kinaisha zamu yako inapoisha.",
   "help.driver-breaks.note2": "Zamu iliyoachwa ikiendelea baada ya kikomo chake, bila mzigo ndani na bila dalili ya kazi kwa saa mbili, inamalizwa kwa niaba yako kwenye dalili yako ya mwisho ya kazi, nawe pamoja na ofisi ya kampuni yako ya magari mnaarifiwa. Mapumziko yako baada ya siku ya kazi yanahesabiwa kuanzia hapo, ili zamu iliyosahaulika isikuzuie barabarani asubuhi inayofuata.",
   "help.driver-breaks.note3": "Baadhi ya nchi pia huhesabu wiki, Jumapili hadi Jumamosi kwa saa ya nchi yenyewe: saa 60 za zamu zaidi, isipokuwa nchi imeweka zake, na pumziko la wiki la saa 24 kabla ya zamu ya kwanza ya wiki inayofuata. Nyumbani hukuambia wiki inapokaribia kujaa; ikijaa, hakuna kazi mpya inayokuja hadi wiki iishe. Gari la zaidi ya tani 3.5 linaweza kuwa na takwimu zake. Ni ipi kati ya hizi inatumika, ni uamuzi wa nchi yako.",
+  "help.whether-you-are-counted.title": "Chagua kama utahesabiwa",
+  "help.whether-you-are-counted.summary": "SeeBuyGet huhesabu mahali watu wanapokwama kwenye programu zake, bila jina lako, nambari yako au akaunti yako. Unaweza kuzima hilo kwenye Mipangilio.",
+  "help.whether-you-are-counted.step1": "Fungua Mipangilio. Programu ya Shop, Hub, Driver, Fleet na Store: gusa picha yako, kisha “Mipangilio”. Programu ya Send: “Akaunti › Mipangilio”. Programu ya Business na Mshirika: menyu iliyo chini ya jina lako, kisha “Mipangilio”.",
+  "help.whether-you-are-counted.step2": "Gusa “Saidia kuboresha programu”. Inaeleza kinachohesabiwa na kisichohesabiwa kamwe.",
+  "help.whether-you-are-counted.step3": "Gusa “Usinihesabu hapa”. Kuanzia hapo hakuna unachofanya kwenye kivinjari hiki kinachohesabiwa, katika programu yoyote ya SeeBuyGet.",
+  "help.whether-you-are-counted.step4": "Ili uhesabiwe tena, fungua mstari huo huo na uguse “Nihesabu hapa tena”.",
+  "help.whether-you-are-counted.note1": "Chaguo huhifadhiwa kwenye kivinjari hiki tu. Kwenye simu au kompyuta nyingine utachagua tena.",
+  "help.whether-you-are-counted.note2": "Baadhi ya vivinjari huomba tovuti zisikufuatilie. Huko imezimwa tangu mwanzo, hadi uiwashe.",
+  "help.whether-you-are-counted.note3": "Hesabu huionyesha SeeBuyGet mahali programu ni ngumu kutumia, kwenye simu ya aina gani na kwa lugha gani. Hakuna kihesabu cha kampuni nyingine kwenye programu.",
 };

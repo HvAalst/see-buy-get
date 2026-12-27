@@ -14,7 +14,7 @@ export const CHECKLIST_ITEMS = ['unclaimed_goods', 'criminal_record'] as const;
  * 2026-12-17 (round 4) — a country's own figures, on the same list (backend country-checklist.ts SETTING_ITEMS): ticked and confirmed
  * the same way, with why in place of where the law is; never counted in the tick list's total, and the defaults hold until set.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers', 'use_counts'] as const;
 export type ChecklistItem = (typeof CHECKLIST_ITEMS)[number] | (typeof SETTING_ITEMS)[number];
 export const isSetting = (item: ChecklistItem): boolean => (SETTING_ITEMS as readonly string[]).includes(item);
 
@@ -263,17 +263,19 @@ export const CARRIER_SALES_DEFAULT: Readonly<CarrierSalesRule> = { on: true, pay
 export const CARRIER_PAY_DAYS_BOUNDS = { least: 1, most: 30 } as const;
 
 /**
- * 2026-12-27 — SWITCHES THAT ARE ONLY ON OR OFF, on until two of the country's staff turn them off: the item, and what its words are filed
+ * 2026-12-27 — SWITCHES THAT ARE ONLY ON OR OFF, on until two of the country's staff turn them off (`use_counts` alone the other way round: off until
+ * two turn it on, since "Your data" has to say it first): the item, and what its words are filed
  * under (`tower.checklist.<that>.on`, `onHint`, `lineOn`, `lineOff`). One more is one line here and its words; the form, its line and what
  * it sends follow. (backend country-checklist.ts)
  */
-export const ON_ITEMS = { town_standing: 'standing', fleet_numbers: 'crew' } as const;
+export const ON_ITEMS = { town_standing: 'standing', fleet_numbers: 'crew', use_counts: 'use' } as const;
 export type OnItem = keyof typeof ON_ITEMS;
 export const isOnItem = (item: ChecklistItem): item is OnItem => item in ON_ITEMS;
 const ON: Readonly<{ on: boolean }> = { on: true };
+const OFF: Readonly<{ on: boolean }> = { on: false };
 
 /** The defaults of one of the country's own figures, said while it set none. */
-export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours | BagsOvernight | CapitalCities | TownNames | SelfBilling | AiAnswers | OpenLongerRule | SignupPapersRule | SignupCounts | LiveMapRule | CarrierSalesRule | CounterCashRule> = { town_standing: ON, fleet_numbers: ON, carrier_sales: CARRIER_SALES_DEFAULT, counter_cash: COUNTER_CASH_DEFAULT, waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT, bags_overnight: BAGS_OVERNIGHT_DEFAULT, capital_cities: CAPITAL_CITIES_DEFAULT, town_names: TOWN_NAMES_DEFAULT, self_billing: SELF_BILLING_DEFAULT, ai_answers: AI_ANSWERS_DEFAULT, open_longer: OPEN_LONGER_DEFAULT, signup_papers: SIGNUP_PAPERS_DEFAULT, signup_counts: SIGNUP_COUNTS_DEFAULT, live_map: LIVE_MAP_DEFAULT };
+export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours | BagsOvernight | CapitalCities | TownNames | SelfBilling | AiAnswers | OpenLongerRule | SignupPapersRule | SignupCounts | LiveMapRule | CarrierSalesRule | CounterCashRule> = { town_standing: ON, fleet_numbers: ON, use_counts: OFF, carrier_sales: CARRIER_SALES_DEFAULT, counter_cash: COUNTER_CASH_DEFAULT, waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT, bags_overnight: BAGS_OVERNIGHT_DEFAULT, capital_cities: CAPITAL_CITIES_DEFAULT, town_names: TOWN_NAMES_DEFAULT, self_billing: SELF_BILLING_DEFAULT, ai_answers: AI_ANSWERS_DEFAULT, open_longer: OPEN_LONGER_DEFAULT, signup_papers: SIGNUP_PAPERS_DEFAULT, signup_counts: SIGNUP_COUNTS_DEFAULT, live_map: LIVE_MAP_DEFAULT };
 
 export const UNCLAIMED_NOTICES = ['app', 'letter', 'public'] as const;
 export const UNCLAIMED_AFTER = ['kept', 'charity', 'destroyed', 'sold'] as const;
@@ -380,6 +382,7 @@ export const ITEM_LABEL: Record<ChecklistItem, MessageKey> = {
   counter_cash: 'tower.checklist.item.counter_cash',
   town_standing: 'tower.checklist.item.town_standing',
   fleet_numbers: 'tower.checklist.item.fleet_numbers',
+  use_counts: 'tower.checklist.item.use_counts',
 };
 export const STATE_LABEL: Record<ChecklistState, MessageKey> = {
   open: 'tower.checklist.state.open',
@@ -434,7 +437,7 @@ export function answerLine(item: ChecklistItem, value: ChecklistAnswer['value'],
   if (item === 'signup_counts') return t((value as Partial<SignupCounts>).on ?? SIGNUP_COUNTS_DEFAULT.on ? 'tower.checklist.counts.lineOn' : 'tower.checklist.counts.lineOff');
   if (item === 'live_map') return t((value as Partial<LiveMapRule>).on ?? LIVE_MAP_DEFAULT.on ? 'tower.checklist.map.lineOn' : 'tower.checklist.map.lineOff');
   if (item === 'counter_cash') return t((value as Partial<CounterCashRule>).on ?? COUNTER_CASH_DEFAULT.on ? 'tower.checklist.cash.lineOn' : 'tower.checklist.cash.lineOff');
-  if (isOnItem(item)) return t(`tower.checklist.${ON_ITEMS[item]}.${(value as { on?: boolean }).on === false ? 'lineOff' : 'lineOn'}`);
+  if (isOnItem(item)) return t(`tower.checklist.${ON_ITEMS[item]}.${(value as { on?: boolean }).on ?? (SETTING_DEFAULT[item] as { on: boolean }).on ? 'lineOn' : 'lineOff'}`);
   if (item === 'carrier_sales') {
     const v = { ...CARRIER_SALES_DEFAULT, ...(value as Partial<CarrierSalesRule>) };
     return v.on ? t('tower.checklist.carriers.lineOn', { n: v.payDays }) : t('tower.checklist.carriers.lineOff');
@@ -573,7 +576,7 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
     signupCounts: v.on ?? SIGNUP_COUNTS_DEFAULT.on,
     liveMap: v.on ?? LIVE_MAP_DEFAULT.on,
     counterCash: v.on ?? COUNTER_CASH_DEFAULT.on,
-    on: v.on ?? true,
+    on: v.on ?? (isOnItem(view.item) ? (SETTING_DEFAULT[view.item] as { on: boolean }).on : true),
     carrierSales: v.on ?? CARRIER_SALES_DEFAULT.on,
     carrierPayDays: String(v.payDays ?? CARRIER_SALES_DEFAULT.payDays),
     capitals: Array.from({ length: CAPITAL_CITIES_MOST }, (_, i) => v.cities?.[i] ?? ''),

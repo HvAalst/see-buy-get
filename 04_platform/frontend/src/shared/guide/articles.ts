@@ -132,6 +132,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'change-pin', apps: ['fleet', 'driver', 'send'], group: 'account', steps: 3, notes: ['careful', 'note', 'careful', 'note', 'rare', 'careful', 'note', 'note'] },
   { id: 'close-account', apps: ['agent', 'mdp', 'fleet', 'driver', 'vendor', 'send', 'business', 'partner'], group: 'account', steps: 3, notes: ['careful', 'note', 'note', 'why'] },
   { id: 'mute-account', apps: ['agent', 'mdp', 'fleet', 'driver', 'vendor', 'send', 'business'], group: 'account', steps: 3, notes: ['note', 'note', 'why'] },
+  // 2026-12-27 — "Help improve the app": the phone's own switch on being counted, in Settings of every app (shared/counting.ts).
+  { id: 'whether-you-are-counted', apps: ['agent', 'mdp', 'driver', 'fleet', 'vendor', 'send', 'business', 'partner'], group: 'account', steps: 4, notes: ['note', 'note', 'why'] },
   { id: 'who-you-contract-with', apps: ['agent', 'mdp', 'fleet', 'driver', 'vendor', 'business'], group: 'account', steps: 4, notes: ['note', 'why', 'rare'] },
   { id: 'account-recovery', apps: ['fleet', 'driver', 'send'], group: 'account', site: true, steps: 5, notes: ['note', 'why', 'note', 'note', 'careful', 'rare', 'rare', 'rare', 'careful', 'rare', 'rare', 'rare', 'rare', 'rare', 'note', 'why', 'note', 'rare', 'why', 'note', 'careful', 'rare', 'note'] },
   { id: 'store-sign-in', apps: ['vendor'], group: 'start', site: true, steps: 10, notes: ['note'] },

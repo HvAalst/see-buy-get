@@ -12,6 +12,7 @@ import { CredentialAge } from './CredentialAge';
 import { canForgetOthers, deviceLine, devicesLede, type PinDevices, type PinDevicesApi } from './devices';
 import { PARTY_WORD } from './ConfirmDevice';
 import { ConnectComputer } from './ConnectComputer';
+import { CountHere, useCounted } from './CountHere';
 import { Scanner } from '../ui/Scanner';
 import { shownPairCode, typedPairCode } from './pairing';
 import { EmailStep } from './EmailStep';
@@ -32,7 +33,7 @@ import type { AccountApi, ClosingStanding } from './useAccount';
 import type { SettingsPage } from '../launch';
 import { ShiftsDownload, type ShiftsDownloadApi } from './ShiftsDownload';
 
-type View = 'list' | 'pin' | 'password' | 'email' | 'phone' | 'phone-done' | 'old-number' | 'id' | 'contract' | 'devices' | 'computer' | 'passkey' | 'car' | 'payout' | 'mollie' | 'mute' | 'close' | 'closed';
+type View = 'list' | 'pin' | 'password' | 'email' | 'phone' | 'phone-done' | 'old-number' | 'id' | 'contract' | 'devices' | 'computer' | 'passkey' | 'car' | 'payout' | 'mollie' | 'mute' | 'count' | 'close' | 'closed';
 
 export interface SettingsSheetProps {
   open: boolean;
@@ -143,6 +144,7 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
     if (!r.error) setStopped(true);
   };
 
+  const counted = useCounted();
   const me = api.account;
   // What proves, a second time, that it is them: the PIN, or the password of an account that has none (2026-12-23).
   const proves = Boolean(me?.hasPin || me?.hasPassword);
@@ -158,7 +160,7 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
   const carSub = car ? carRowSub(carState, t as never) : null;
   // Once the number has moved the token is dead: every way out of the sheet is the sign-in screen.
   const close = view === 'phone-done' || view === 'closed' ? () => { onClose(); onSignOut(); } : onClose;
-  const title = view === 'close' || view === 'closed' ? t('account.close.title') : view === 'mute' ? t('account.mute.title') : view === 'payout' ? t(payoutTitleKey(api.payout)) : view === 'mollie' ? t('account.mollie.title') : view === 'devices' ? t('account.devices.title') : view === 'computer' ? t('computer.row') : view === 'passkey' ? t('account.passkey.title') : view === 'car' ? t('account.car.title') : view === 'contract' ? t('account.contract.title') : view === 'old-number' ? t('account.settings.oldNumber.title') : view === 'id' ? t('account.settings.id.viewTitle') : view === 'pin' ? t('account.menu.pin') : view === 'password' ? t(me?.hasPassword ? 'account.menu.password' : 'account.settings.passwordAdd') : view === 'email' ? t(byPassword ? 'account.password.email' : 'account.settings.email') : view === 'phone' && me?.noPhone ? t('account.settings.phoneAdd') : view === 'phone' || view === 'phone-done' ? t('account.settings.phone') : t('account.settings.title');
+  const title = view === 'close' || view === 'closed' ? t('account.close.title') : view === 'mute' ? t('account.mute.title') : view === 'count' ? t('account.count.title') : view === 'payout' ? t(payoutTitleKey(api.payout)) : view === 'mollie' ? t('account.mollie.title') : view === 'devices' ? t('account.devices.title') : view === 'computer' ? t('computer.row') : view === 'passkey' ? t('account.passkey.title') : view === 'car' ? t('account.car.title') : view === 'contract' ? t('account.contract.title') : view === 'old-number' ? t('account.settings.oldNumber.title') : view === 'id' ? t('account.settings.id.viewTitle') : view === 'pin' ? t('account.menu.pin') : view === 'password' ? t(me?.hasPassword ? 'account.menu.password' : 'account.settings.passwordAdd') : view === 'email' ? t(byPassword ? 'account.password.email' : 'account.settings.email') : view === 'phone' && me?.noPhone ? t('account.settings.phoneAdd') : view === 'phone' || view === 'phone-done' ? t('account.settings.phone') : t('account.settings.title');
   const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' });
   const old = oldNumberSays(me, t as never, when);
 
@@ -243,6 +245,8 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
             {/* TO REST IT (the user, 2026-10-22: "an account can be muted by the user") — and to wake it again. */}
             {me ? <Row icon="moon" label={t(me.mutedAt ? 'account.mute.unmuteTitle' : 'account.mute.title')} sub={me.mutedAt ? t('account.mute.since', { when: when(me.mutedAt) }) : t('account.mute.sub')} onClick={() => setView('mute')} /> : null}
             {/* ONLY ONCE ITS OWNER WAS TOLD: four years without a sign-in (the user, 2026-10-22). Never offered before. */}
+            {/* 2026-12-27 — whether this phone is counted (shared/counting.ts): everybody's, and in the browser only. */}
+            <Row icon="bars" label={t('account.count.title')} sub={t(counted ? 'account.count.onSub' : 'account.count.offSub')} onClick={() => setView('count')} />
             {me?.closableSince ? <Row icon="warning" label={t('account.close.title')} sub={t('account.close.sub')} onClick={() => setView('close')} /> : null}
           </div>
           {children}
@@ -315,6 +319,7 @@ export function SettingsSheet({ open, onClose, api, onSignOut, onChangePassword,
       {view === 'car' && car ? <CarForm api={car} state={carState} /> : null}
       {view === 'old-number' ? <OldNumberForm api={api} onDone={() => { setBlocked(true); setView('list'); }} /> : null}
       {view === 'mute' ? <MuteForm api={api} onDone={() => setView('list')} /> : null}
+      {view === 'count' ? <CountHere /> : null}
       {view === 'close' ? <CloseForm api={api} onClosed={() => setView('closed')} /> : null}
       {view === 'closed' ? (
         <>

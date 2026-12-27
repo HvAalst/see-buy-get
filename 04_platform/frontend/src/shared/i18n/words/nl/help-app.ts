@@ -2123,4 +2123,13 @@ export const words: Record<string, string> = {
   "help.driver-breaks.note1": "“Geen nieuwe aanbiedingen tot ik weer begin” is geen pauze: je mag ermee doorrijden, en het eindigt als je dienst eindigt.",
   "help.driver-breaks.note2": "Een dienst die na zijn grens blijft lopen, zonder lading aan boord en zonder teken van werk gedurende twee uur, wordt voor je beëindigd op je laatste teken van werk, en jij en het kantoor van je vervoerder krijgen bericht. Je rust na een werkdag telt vanaf dan, zodat een vergeten dienst je de volgende ochtend niet van de weg houdt.",
   "help.driver-breaks.note3": "Sommige landen tellen ook een week, zondag tot en met zaterdag op de eigen klok van het land: hoogstens 60 uur in dienst, tenzij het land iets anders koos, en een wekelijkse rust van 24 uur voor de eerste dienst van de volgende week. Home zegt het als de week bijna vol is; is hij vol, dan komt er geen nieuw werk tot de week voorbij is. Een voertuig boven 3,5 ton kan eigen cijfers hebben. Welke hiervan gelden, kiest je land.",
+  "help.whether-you-are-counted.title": "Kies of je wordt meegeteld",
+  "help.whether-you-are-counted.summary": "SeeBuyGet telt waar mensen in de apps vastlopen, zonder je naam, je nummer of je account. In Instellingen zet je dat uit.",
+  "help.whether-you-are-counted.step1": "Open Instellingen. Shop-, Hub-, Driver-, Fleet- en Store-app: tik op je foto en dan op “Instellingen”. Send-app: “Account › Instellingen”. Business- en Partner-app: het menu onder je naam, en dan “Instellingen”.",
+  "help.whether-you-are-counted.step2": "Tik op “Help de app beter te maken”. Daar staat wat wordt geteld en wat nooit.",
+  "help.whether-you-are-counted.step3": "Tik op “Tel mij hier niet mee”. Vanaf dan wordt niets van wat je in deze browser doet geteld, in geen enkele SeeBuyGet-app.",
+  "help.whether-you-are-counted.step4": "Wil je weer meetellen, open dan dezelfde regel en tik op “Tel mij hier weer mee”.",
+  "help.whether-you-are-counted.note1": "De keuze staat alleen in deze browser. Op een andere telefoon of computer kies je opnieuw.",
+  "help.whether-you-are-counted.note2": "Sommige browsers vragen websites je niet te volgen. Daar staat het vanaf het begin uit, tot je het aanzet.",
+  "help.whether-you-are-counted.note3": "Aan de tellingen ziet SeeBuyGet waar een app lastig is, op welk soort telefoon en in welke taal. Er draait geen teller van een ander bedrijf in de apps.",
 };

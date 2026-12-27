@@ -2123,4 +2123,13 @@ export const words: Record<string, string> = {
   "help.driver-breaks.note1": "“Plus de nouvelles offres jusqu’à ma reprise” n’est pas une pause : vous pouvez continuer à conduire avec, et elle se termine avec votre service.",
   "help.driver-breaks.note2": "Un service laissé en cours au-delà de sa limite, sans rien à bord et sans signe de travail depuis deux heures, est terminé pour vous à votre dernier signe de travail, et vous et le bureau de votre transporteur en êtes informés. Votre repos après une journée de travail compte à partir de là, si bien qu’un service oublié ne vous empêche pas de reprendre la route le lendemain matin.",
   "help.driver-breaks.note3": "Certains pays comptent aussi une semaine, du dimanche au samedi à l’heure propre du pays : 60 heures de service au plus, sauf si le pays a fixé la sienne, et un repos hebdomadaire de 24 heures avant le premier service de la semaine suivante. L’accueil vous dit quand la semaine est presque pleine; une fois pleine, aucun nouveau travail n’arrive avant la fin de la semaine. Un véhicule de plus de 3,5 tonnes peut avoir ses propres chiffres. Ce qui s’applique est le choix de votre pays.",
+  "help.whether-you-are-counted.title": "Choisissez d’être compté ou non",
+  "help.whether-you-are-counted.summary": "SeeBuyGet compte les endroits où l’on reste bloqué dans ses applications, sans votre nom, votre numéro ni votre compte. Vous pouvez le désactiver dans Paramètres.",
+  "help.whether-you-are-counted.step1": "Ouvrez Paramètres. Applications Shop, Hub, Driver, Fleet et Store : touchez votre photo, puis “Paramètres”. Application Send : “Compte › Paramètres”. Applications Business et Partner : le menu sous votre nom, puis “Paramètres”.",
+  "help.whether-you-are-counted.step2": "Touchez “Aider à améliorer l’application”. Vous y lisez ce qui est compté et ce qui ne l’est jamais.",
+  "help.whether-you-are-counted.step3": "Touchez “Ne pas me compter ici”. Dès lors, rien de ce que vous faites dans ce navigateur n’est compté, dans aucune application SeeBuyGet.",
+  "help.whether-you-are-counted.step4": "Pour être compté de nouveau, ouvrez la même ligne et touchez “Me compter de nouveau ici”.",
+  "help.whether-you-are-counted.note1": "Le choix n’est gardé que dans ce navigateur. Sur un autre téléphone ou ordinateur, vous choisissez de nouveau.",
+  "help.whether-you-are-counted.note2": "Certains navigateurs demandent aux sites de ne pas vous suivre. Là, c’est désactivé dès le départ, jusqu’à ce que vous l’activiez.",
+  "help.whether-you-are-counted.note3": "Ces comptes montrent à SeeBuyGet où une application est difficile à utiliser, sur quel type de téléphone et dans quelle langue. Aucun compteur d’une autre société ne tourne dans les applications.",
 };

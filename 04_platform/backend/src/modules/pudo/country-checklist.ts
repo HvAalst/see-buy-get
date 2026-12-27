@@ -88,7 +88,7 @@ export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers', 'use_counts'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -157,6 +157,8 @@ export interface ChecklistValues {
   town_standing: TownStandingRule;
   /** 2026-12-27 — whether a fleet's office reads its own drivers' numbers side by side (FleetNumbersRule, below). */
   fleet_numbers: FleetNumbersRule;
+  /** 2026-12-27 — whether the use of our apps is counted here (UseCountsRule, below): off until two turn it on. */
+  use_counts: UseCountsRule;
 }
 
 /**
@@ -446,6 +448,22 @@ export function fleetNumbersOn(country: string | undefined): boolean {
   const c = code(country);
   const set = c ? book?.answerOf(c, 'fleet_numbers') : undefined;
   return set?.on ?? FLEET_NUMBERS_DEFAULT.on;
+}
+
+/**
+ * 2026-12-27 — THE USE OF OUR APPS COUNTED, PER COUNTRY (use-days.service.ts; the owner: "where the user faces friction, where they usually drop
+ * out"): what the server refused, the steps finished and left, and what went wrong, as counts with nobody in them. OFF UNTIL TWO OF THE COUNTRY'S
+ * STAFF TURN IT ON, unlike the rest of this list: the "Your data" page a country has published may still say that nothing is counted, and it
+ * has to say otherwise first (legal question L113).
+ */
+export interface UseCountsRule {
+  on: boolean;
+}
+export const USE_COUNTS_DEFAULT: Readonly<UseCountsRule> = Object.freeze({ on: false });
+export function useCountsOn(country: string | undefined): boolean {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'use_counts') : undefined;
+  return set?.on ?? USE_COUNTS_DEFAULT.on;
 }
 
 /**

@@ -1340,6 +1340,28 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Under the figures, “Towns the map does not know” lists towns shops and hubs gave that are not on the map, with how many gave each: perhaps another town’s spelling. Merge them in the country’s tick list under “Town names merged”."
     ]
   },
+  // 2026-12-27 — where people stop in our apps (StopsScreen.tsx, use-days.service.ts); the country's switch is use_counts.
+  {
+    id: "where-people-stop",
+    apps: [
+      "console"
+    ],
+    title: "Where people stop in our apps",
+    summary: "“Where people stop” shows what people tried in our apps and could not do, the most often first, with the reason they read. The counts hold nobody: no name, number, account or parcel. A country is counted only once two of its staff turn it on.",
+    steps: [
+      "Turn it on first, once for each country. Open Where we operate, choose the country, and find “Counting how our apps are used” in its tick list. Do this only after “Your data” has been published with the sentence about counting. A second member of staff confirms it.",
+      "Open Where people stop, under Money and figures. Choose the last 7, 30 or 90 days, and one app or all of them.",
+      "Read the list from the top: what people tried, in which app and country, how often it was refused, that number as a share of all the times it was tried, and the reason most of them read.",
+      "Open a line. It lists every reason, and then the same refusals by kind of device, by language, by version of the app and by town.",
+      "Compare within one block. If one language is refused far more often than the others, read that screen’s words in that language. If one version stands out, a release changed something. If one kind of phone stands out, try it on such a phone."
+    ],
+    notes: [
+      "A number under ten is said as “fewer than 10”, and a town is named only where at least ten accounts of that kind work there. So nobody can be recognised, and a small country shows little at first.",
+      "What people only look up is counted when it is refused, and not when it goes well. Those lines have a number and no share.",
+      "The console is never counted. Somebody who turned “Help improve the app” off in their own Settings is not counted either.",
+      "Never use these counts to judge a shop, a driver or a colleague. They cannot say who it was, and they are not meant to: they say what we should make easier."
+    ]
+  },
   // 2026-12-27 — whether a counter takes cash (country-checklist.ts, counter_cash): counter-pay.service.ts, carrier-settle.service.ts.
   {
     id: "counter-cash",

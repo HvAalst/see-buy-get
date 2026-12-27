@@ -1147,6 +1147,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   // 2026-12-25 — where people stop when they sign up: the front page counts each step (no sign-in), and staff who check sign-ups read the counts.
   'POST sbg/join/steps': 'none',
   'GET sbg/ops/join-steps': 'vetting',
+  // 2026-12-27 — where people stop in our apps (use-days.controller.ts): read by every working role, for they are counts and no person.
+  'GET sbg/ops/use/acts': 'any',
   'POST sbg/ask/helped': 'none',
   'POST sbg/agents/:did/licence': 'vetting',
   'POST sbg/agents/:did/licence-renewal': 'none',

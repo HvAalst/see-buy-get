@@ -120,6 +120,10 @@ describe('the terms of use, your data, and cookies', () => {
     expect(seeds).toMatch(/payment code on which a sender pays it directly[^']*the one shown before it[^']*read on the device and is not sent/);
     expect(readFileSync(join('src', 'shared', 'codePicture.ts'), 'utf8')).not.toMatch(/fetch\(|\bapi\b|https?:/);
     expect(seeds).toContain('## No cookies, no tracking');
+    // 2026-12-27 — how the apps are used is counted: said with its days, the ten it needs, and the switch on this very page.
+    expect(seeds).toMatch(/how its own apps are used there[^']*at least ten accounts[^']*below ten[^']*deleted after 90 days/);
+    expect(readFileSync(join('..', 'backend', 'src', 'modules', 'pudo', 'use-days.types.ts'), 'utf8')).toMatch(/USE_KEPT_DAYS = 90;[\s\S]*USE_LEAST = 10;/);
+    expect(seeds).toContain('no other company’s analytics or tracking script runs');
     expect(seeds).not.toMatch(/sign(ing)? out (removes|clears|deletes|wipes|erases)/i);
     expect(seeds).not.toMatch(/(all|every(thing)?)( of)?( your| personal)? data is encrypted|everything is encrypted/i);
     expect(seeds).not.toMatch(/(you can|to) (delete|close) your account (in|from|under)/i);
