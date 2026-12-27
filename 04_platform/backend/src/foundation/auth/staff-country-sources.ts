@@ -342,6 +342,8 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   // the service over the reader's countries only (pickedScope: theirs, or the one picked), so it never holds another country's counts.
   'GET sbg/figures': network('the list of figure definitions — the same for everybody, no country’s record'),
   'GET sbg/figures/:figureId/answer': network('worked out over the reader’s own countries only (figures.controller.ts, pickedScope)'),
+  'GET sbg/figures/changes': network('worked out over the reader’s own countries only (figures.controller.ts, pickedScope)'),
+  'POST sbg/figures/ask': network('a question about the figures, answered with which figure to open — no country’s record; the figure is then counted over the reader’s own'),
   'POST sbg/figures': network('a figure definition — no country’s record'),
   'POST sbg/figures/:figureId/approve': network('a figure definition — no country’s record'),
   'POST sbg/figures/:figureId/decline': network('a figure definition — no country’s record'),

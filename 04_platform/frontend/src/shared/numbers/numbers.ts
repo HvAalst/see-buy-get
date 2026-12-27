@@ -1,6 +1,7 @@
 import type { NumbersOf, NumbersView } from '../../lib/sbg/personas/numbers';
 import { formatDate, formatNumber, getLocale, type MessageKey, type Translate } from '../i18n';
 import { countryNameIn } from '../documents/documents';
+import type { RecapSays } from './recapPicture';
 
 /** What each kind of party's row, total and foot are called. */
 export const ROW_WORD: Record<NumbersOf, MessageKey> = { driver: 'numbers.row.driver', shop: 'numbers.row.shop', hub: 'numbers.row.hub', store: 'numbers.row.store', fleet: 'numbers.row.fleet' };
@@ -149,6 +150,48 @@ export function whoSees(v: Pick<NumbersView, 'kind' | 'seenBy'>, t: Translate): 
   if (v.kind === 'hub') return t('numbers.who.hub');
   if (v.kind === 'fleet') return t('numbers.who.fleet');
   return t('numbers.who.driver');
+}
+
+/* ---------------------------------------------------------------------------------------------------------- a year looked back on -- */
+
+/** The row that opens it, and the year's own words on the picture. */
+export const MY_WORD: Record<NumbersOf, MessageKey> = { driver: 'numbers.recap.my.driver', shop: 'numbers.recap.my.shop', hub: 'numbers.recap.my.hub', store: 'numbers.recap.my.store', fleet: 'numbers.recap.my.fleet' };
+
+const monthName = (month: string): string => formatDate(`${month}-15T12:00:00.000Z`, { month: 'long', timeZone: 'UTC' });
+const dayLong = (day: string): string => formatDate(`${day}T12:00:00.000Z`, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+/** When the year was busiest, in lines: its date and month with how many, its day of the week, its hour. */
+export function yearLines(y: NonNullable<NumbersView['year']>, t: Translate): WellLine[] {
+  return [
+    { key: 'month', label: t('numbers.recap.month'), value: `${monthName(y.topMonth.at)} (${y.topMonth.count})` },
+    { key: 'date', label: t('numbers.recap.date'), value: `${dayLong(y.topDate.at)} (${y.topDate.count})` },
+    { key: 'weekday', label: t('numbers.recap.weekday'), value: weekdayName(y.topDay) },
+    { key: 'hour', label: t('numbers.busy.hour'), value: hourSpan(y.topHour) },
+  ];
+}
+
+/** The one figure of how well it went that a picture carries: a share of ten or more, or a shop's rating once it has one. */
+export function recapWell(v: Pick<NumbersView, 'kind' | 'parts' | 'rating' | 'within'>, t: Translate): RecapSays['facts'][number] | undefined {
+  const share = (n: number, of: number) => formatNumber(n / of, { style: 'percent', maximumFractionDigits: 0 });
+  const p = v.parts;
+  if (v.kind === 'shop') return v.rating && !v.rating.isNew ? { value: formatNumber(v.rating.average, { maximumFractionDigits: 1 }), label: t('numbers.recap.my.rating') } : undefined;
+  if (v.kind === 'hub') return v.within && (p.sentOn ?? 0) >= PERCENT_LEAST ? { value: share(p.soon ?? 0, p.sentOn!), label: t('numbers.recap.my.soon', { hours: v.within }) } : undefined;
+  return (p.timed ?? 0) >= PERCENT_LEAST ? { value: share(p.onTime ?? 0, p.timed!), label: t('numbers.recap.my.onTime') } : undefined;
+}
+
+/** EVERYTHING ON THE PICTURE, and nothing else is: no name, no town, no money, nobody else. */
+export function recapSays(v: NumbersView, well: boolean, t: Translate): RecapSays {
+  const fact = well ? recapWell(v, t) : undefined;
+  const y = v.year;
+  return {
+    year: v.period.from.slice(0, 4),
+    total: formatNumber(v.total),
+    what: t(MY_WORD[v.kind]),
+    facts: [
+      ...(fact ? [fact] : []),
+      ...(y ? [{ value: weekdayName(y.topDay), label: t('numbers.recap.my.weekday') }, { value: `${dayLong(y.topDate.at)} (${y.topDate.count})`, label: t('numbers.recap.my.date') }] : []),
+    ],
+  };
 }
 
 /** What the total is made of. */

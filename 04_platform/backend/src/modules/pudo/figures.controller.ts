@@ -5,6 +5,8 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { COUNTRY_PICKED_HEADER, pickedScope } from '../../foundation/auth/staff-country.interceptor';
+import { FigureAskDto, FigureAskView, FigureChanges } from './figure-ask.types';
+import { FigureAskService } from './figure-ask.service';
 import { FIGURE_MEASURES, FIGURE_PERIODS, type FigureAnswer } from './figures';
 import { FiguresService, type FigureList, type FigureView } from './figures.service';
 import { staffOf } from './staff-of';
@@ -41,15 +43,32 @@ export class FigureReasonDto {
  */
 @Controller('sbg/figures')
 export class FiguresController {
-  constructor(private readonly figures: FiguresService) {}
+  constructor(
+    private readonly figures: FiguresService,
+    private readonly asks: FigureAskService,
+  ) {}
 
   /** Every figure: built-in first, then those in use and waiting; the wishes the facts could not give; when the counts were last worked out. */
   @Roles('operator')
   @Get()
-  list(@Actor() actor?: IntrospectionResult, @Req() req?: { header(name: string): string | undefined }): FigureList {
+  list(@Actor() actor?: IntrospectionResult, @Req() req?: { header(name: string): string | undefined }): FigureList & { ai: boolean } {
     // The towns to merge: in the reader's countries only, as the answers are.
     const scope = actor?.staffCountries ? pickedScope(req?.header(COUNTRY_PICKED_HEADER), actor.staffCountries) : null;
-    return this.figures.list(this.reader(actor), Date.now(), scope);
+    return { ...this.figures.list(this.reader(actor), Date.now(), scope), ai: this.asks.on() };
+  }
+
+  /** 2026-12-27 — the largest changes of the last whole week against the one before, over the reader's countries: what moved, never why. */
+  @Roles('operator')
+  @Get('changes')
+  changes(@Actor() actor?: IntrospectionResult, @Req() req?: { header(name: string): string | undefined }): FigureChanges {
+    return this.figures.changes(actor?.staffCountries ? pickedScope(req?.header(COUNTRY_PICKED_HEADER), actor.staffCountries) : null);
+  }
+
+  /** 2026-12-27 — a question in the reader's own words: which figure answers it, and for which days. The figure is counted when it is opened, over the reader's countries. */
+  @Roles('operator')
+  @Post('ask')
+  ask(@Body() dto: FigureAskDto, @Actor() actor: IntrospectionResult): Promise<FigureAskView> {
+    return this.asks.ask(dto.question, staffOf(actor, dto.by));
   }
 
   /**

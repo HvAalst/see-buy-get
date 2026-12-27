@@ -6,6 +6,7 @@ import { Card, GlanceNumber, Icon, Listing, ReadAloud, Sheet } from '../ui';
 import { ErrorNote } from '../ui/ErrorNote';
 import { OpensRow } from '../ui/OpensRow';
 import { againstBefore, barsOf, crewGone, crewLines, dayShort, hourBars, hourSpan, madeOf, periodName, ROW_WORD, standingLines, stepFrom, TOTAL_WORD, wellLines, weekdayBars, weekdayName, whoSees, type Bar } from './numbers';
+import { YearBody } from './YourYear';
 import './numbers.css';
 
 const PERIODS: ReadonlyArray<{ kind: NumbersPeriod; word: MessageKey }> = [
@@ -34,6 +35,7 @@ export function YourNumbersRow({ api, kind, bare = false }: { api: NumbersApi; k
   const [week, setWeek] = useState<NumbersView | null>(null);
   const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
+  const [back, setBack] = useState(false);
   useEffect(() => {
     let here = true;
     void api.read('week').then((r) => {
@@ -52,6 +54,14 @@ export function YourNumbersRow({ api, kind, bare = false }: { api: NumbersApi; k
       <Sheet open={open} onClose={() => setOpen(false)} title={t('numbers.title')}>
         {open ? <NumbersBody api={api} kind={kind} first={week} /> : null}
       </Sheet>
+      {week?.recapOf ? (
+        <>
+          <OpensRow icon="star" title={t('numbers.recap.title')} sub={t('numbers.recap.row', { year: String(week.recapOf) })} onOpen={() => setBack(true)} />
+          <Sheet open={back} onClose={() => setBack(false)} title={t('numbers.recap.title')}>
+            {back ? <YearBody api={api} kind={kind} year={week.recapOf} /> : null}
+          </Sheet>
+        </>
+      ) : null}
     </>
   );
   return bare ? row : <div class="rows">{row}</div>;
@@ -185,7 +195,7 @@ function CrewCard({ v }: { v: NumbersView }) {
   );
 }
 
-function Fact({ label, value, note }: { label: string; value: string; note?: string }) {
+export function Fact({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div class="nums__fact">
       <dt>{label}</dt>

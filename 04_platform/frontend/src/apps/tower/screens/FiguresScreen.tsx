@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { formatNumber, useT } from '../../../shared/i18n';
 import { Listing, Sheet, refusalSentence } from '../../../shared/ui';
 import { triggerDownload } from '../../../shared/download';
@@ -23,13 +23,17 @@ import {
   approveBlocker,
   barOf,
   cellWord,
+  changeSaid,
   dayWord,
   draftBlocker,
   draftBody,
+  draftOf,
   howLines,
   stepped,
   valueWord,
   type FigureAnswer,
+  type FigureAsked,
+  type FigureChanges,
   type FigureDraft,
   type FigureList,
   type FigurePeriodKind,
@@ -48,16 +52,28 @@ import { Queue } from '../Queue';
  * Staff who keep the money propose a figure, approve another's, or ask to take one out of use; what the counts cannot give is kept as a
  * wish, shown at the foot.
  */
-export function FiguresScreen({ state, actions, asked }: { state: TowerState; actions: TowerActions; /** 2026-12-21 — the figure Ask in the console's bar chose: opened with its answer. */ asked?: { id: string; seq: number } | null }) {
+export function FiguresScreen({ state, actions, asked }: { state: TowerState; actions: TowerActions; /** 2026-12-21 — the figure Ask in the console's bar chose: opened with its answer; or one it wrote out, to propose (2026-12-27). */ asked?: FigureAsked | null }) {
   const t = useT();
   const client = actions.client();
   const [list, setList] = useState<FigureList | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(asked?.id ?? null);
+  // Opened for days of its own: by a question, or by a change of last week.
+  const [with_, setWith] = useState<FigureAsked | null>(asked ?? null);
+  const [proposing, setProposing] = useState<FigureDraft | null>(asked?.drafted ? draftOf(asked.drafted) : null);
+  const openWith = (a: FigureAsked) => {
+    setWith(a);
+    if (a.id) setOpenId(a.id);
+    if (a.drafted) setProposing(draftOf(a.drafted));
+  };
   useEffect(() => {
-    if (asked) setOpenId(asked.id);
+    if (asked) openWith(asked);
   }, [asked?.seq]);
-  const [proposing, setProposing] = useState(false);
+  const card = useRef<HTMLDivElement>(null);
+  // The list is longer than a screen, and the card stands under it.
+  useEffect(() => {
+    if (with_?.id && list) card.current?.scrollIntoView?.({ block: 'start' });
+  }, [with_?.seq, Boolean(list)]);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState<{ id: string; kind: 'decline' | 'withdraw'; reason: string } | null>(null);
   const by = state.who?.name ? { by: state.who.name } : {};
@@ -104,10 +120,11 @@ export function FiguresScreen({ state, actions, asked }: { state: TowerState; ac
           {failed}
         </p>
       ) : null}
+      <ChangesPanel actions={actions} onOpen={(id, at) => openWith({ seq: Date.now(), id, period: { kind: 'week', at } })} />
       <section class="cons__panel">
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between">
           <p class="chint">{list?.counts?.lastAt ? t('tower.figures.countedAt', { when: stamp(list.counts.lastAt) }) : t('tower.figures.countedHourly')}</p>
-          <button type="button" class="cbtn cbtn--sm" onClick={() => setProposing(true)}>
+          <button type="button" class="cbtn cbtn--sm" onClick={() => setProposing({ ...EMPTY_FIGURE_DRAFT, filters: [{ ...EMPTY_FILTER }], share: [{ ...EMPTY_FILTER }] })}>
             {t('tower.figures.propose')}
           </button>
         </div>
@@ -121,7 +138,10 @@ export function FiguresScreen({ state, actions, asked }: { state: TowerState; ac
                 rowKey={(v) => v.figure.id}
                 rowProps={(v) => ({ 'data-figure': v.figure.id })}
                 openKey={openId}
-                onOpen={(v) => setOpenId(openId === v.figure.id ? null : v.figure.id)}
+                onOpen={(v) => {
+                  setWith(null);
+                  setOpenId(openId === v.figure.id ? null : v.figure.id);
+                }}
                 cols={[
                   {
                     head: t('tower.col.state'),
@@ -171,7 +191,11 @@ export function FiguresScreen({ state, actions, asked }: { state: TowerState; ac
           </Listing>
         )}
       </section>
-      {open ? <FigureCard key={open.figure.id} view={open} actions={actions} /> : null}
+      {open ? (
+        <div ref={card}>
+          <FigureCard key={`${open.figure.id}|${with_?.id === open.figure.id ? with_.seq : ''}`} view={open} actions={actions} asked={with_?.id === open.figure.id ? with_ : null} />
+        </div>
+      ) : null}
       {list?.unknownTowns?.length ? (
         <section class="cons__panel" data-unknown-towns>
           <h2 class="cons__panelt">{t('tower.figures.unknownTowns')}</h2>
@@ -210,8 +234,10 @@ export function FiguresScreen({ state, actions, asked }: { state: TowerState; ac
       ) : null}
       {proposing ? (
         <ProposeSheet
+          key={proposing.name}
+          first={proposing}
           busy={busy}
-          onClose={() => setProposing(false)}
+          onClose={() => setProposing(null)}
           onSend={async (d) => {
             if (!client) return;
             setBusy(true);
@@ -219,7 +245,7 @@ export function FiguresScreen({ state, actions, asked }: { state: TowerState; ac
             setBusy(false);
             if (r.error) return setFailed(refusalSentence(r.error));
             setFailed(null);
-            setProposing(false);
+            setProposing(null);
             await load();
           }}
         />
@@ -240,14 +266,45 @@ export function FiguresScreen({ state, actions, asked }: { state: TowerState; ac
   );
 }
 
-/** One figure answered: its period chosen, the table with a bar beside each number, how it is counted, and the file. */
-function FigureCard({ view, actions }: { view: FigureView; actions: TowerActions }) {
+/**
+ * 2026-12-27 — WHAT CHANGED LAST WEEK (backend figure-changes.ts): at most three sentences in fixed words, each opening the figure it is from, for
+ * that week. Its own failure is its own: the figures under it still open.
+ */
+function ChangesPanel({ actions, onOpen }: { actions: TowerActions; onOpen: (id: string, at: string) => void }) {
   const t = useT();
   const client = actions.client();
-  const [kind, setKind] = useState<FigurePeriodKind>(view.figure.period);
-  const [at, setAt] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [c, setC] = useState<FigureChanges | null>(null);
+  useEffect(() => {
+    let live = true;
+    void client?.api.figureChanges().then((r) => {
+      if (live && r.data) setC(r.data as FigureChanges);
+    });
+    return () => {
+      live = false;
+    };
+  }, [client]);
+  if (!c) return null;
+  return (
+    <section class="cons__panel" data-changes>
+      <h2 class="cons__panelt">{t('tower.figures.ch.title')}</h2>
+      <p class="chint">{t('tower.figures.ch.lede', { from: dayWord(c.week.from), to: dayWord(c.week.to) })}</p>
+      {c.items.length ? (
+        <Queue rows={c.items} rowKey={(i) => i.figureId} onOpen={(i) => onOpen(i.figureId, c.week.from)} cols={[{ head: t('tower.company.s.changes'), lead: true, words: true, cell: (i) => changeSaid(i, t) }]} />
+      ) : (
+        <p class="cons__empty">{t(c.compared ? 'tower.figures.ch.none' : 'tower.figures.ch.few')}</p>
+      )}
+    </section>
+  );
+}
+
+/** One figure answered: its period chosen, the table with a bar beside each number, how it is counted, and the file. */
+function FigureCard({ view, actions, asked }: { view: FigureView; actions: TowerActions; asked: FigureAsked | null }) {
+  const t = useT();
+  const client = actions.client();
+  const [kind, setKind] = useState<FigurePeriodKind>(asked?.period?.kind ?? view.figure.period);
+  const [at, setAt] = useState(asked?.period?.at ?? '');
+  const [from, setFrom] = useState(asked?.period?.from ?? '');
+  const [to, setTo] = useState(asked?.period?.to ?? '');
   const [answer, setAnswer] = useState<(FigureAnswer & { places?: Record<string, string> }) | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const days = kind === 'days';
@@ -273,6 +330,11 @@ function FigureCard({ view, actions }: { view: FigureView; actions: TowerActions
   return (
     <section class="cons__panel" data-figure-card={view.figure.id}>
       <h2 class="cons__panelt">{view.figure.name}</h2>
+      {asked?.question ? (
+        <p class="chint" data-asked>
+          {t('tower.figures.askedNote', { question: asked.question })}
+        </p>
+      ) : null}
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end">
         <ConsolePick label={t('tower.figures.period')} value={kind} onChange={(v) => setKind(v as FigurePeriodKind)} options={FIGURE_PERIODS.map((p) => ({ value: p, label: t(PERIOD_LABEL[p]) }))} />
         {days ? (
@@ -423,9 +485,9 @@ function FilterFields({ f, set, label }: { f: FilterDraft; set: (f: FilterDraft)
 }
 
 /** Propose a figure: its name, what it measures, what it keeps to, a share if it is one, its split and period. A second person approves. */
-function ProposeSheet({ busy, onClose, onSend }: { busy: boolean; onClose: () => void; onSend: (d: FigureDraft) => Promise<void> }) {
+function ProposeSheet({ first, busy, onClose, onSend }: { /** Empty, or one the AI wrote out: read and changed here before anybody is asked to approve it. */ first: FigureDraft; busy: boolean; onClose: () => void; onSend: (d: FigureDraft) => Promise<void> }) {
   const t = useT();
-  const [d, setD] = useState<FigureDraft>({ ...EMPTY_FIGURE_DRAFT, filters: [{ ...EMPTY_FILTER }], share: [{ ...EMPTY_FILTER }] });
+  const [d, setD] = useState<FigureDraft>(first);
   const blocker = draftBlocker(d);
   const splits = [...FIGURE_DIMENSIONS, ...TIME_SPLITS].map((s) => ({ value: s, label: t(DIMENSION_LABEL[s]) }));
   return (

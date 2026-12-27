@@ -6,6 +6,7 @@ import { BrandMark, NotificationBell } from '../../shared/ui';
 import { useT } from '../../shared/i18n';
 import { CountryPick } from './CountryPick';
 import { ConsoleBar } from './ConsoleBar';
+import type { FigureAsked } from './figures';
 import type { BarHit, HitKind } from './bar';
 import type { SupportAsked } from './screens/SupportScreen';
 import { CompaniesScreen } from './screens/CompaniesScreen';
@@ -136,7 +137,7 @@ export function App() {
   const [askedShop, setAskedShop] = useState<{ name: string; seq: number } | null>(null);
   const [askedCase, setAskedCase] = useState<{ id: string; seq: number } | null>(null);
   const [askedBusiness, setAskedBusiness] = useState<{ id: string; seq: number } | null>(null);
-  const [askedFigure, setAskedFigure] = useState<{ id: string; seq: number } | null>(null);
+  const [askedFigure, setAskedFigure] = useState<FigureAsked | null>(null);
   // Opened by the link a new member of staff was emailed: they choose their password before anything else is shown.
   const [welcome, setWelcome] = useState<string | null>(() => welcomeTokenFrom(typeof location === 'undefined' ? '' : location.hash));
   const [welcomed, setWelcomed] = useState<string | null>(null);
@@ -450,9 +451,10 @@ export function App() {
             onOpenHit={openHit}
             onOpenPage={actions.go}
             asks={available.includes('figures')}
-            onOpenFigure={(id) => {
+            by={state.who?.name}
+            onFigure={(asked) => {
               actions.go('figures');
-              setAskedFigure({ id, seq: Date.now() });
+              setAskedFigure({ ...asked, seq: Date.now() });
             }}
           />
         ) : null}

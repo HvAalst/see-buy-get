@@ -1,4 +1,6 @@
-import { formatMoney, formatNumber, type MessageKey, type Translate } from '../../shared/i18n';
+import type { components } from '../../lib/sbg';
+import { countryNameIn } from '../../shared/documents/documents';
+import { formatMoney, formatNumber, getLocale, type MessageKey, type Translate } from '../../shared/i18n';
 import { toCsv } from '../../shared/csv';
 import { stampDayUtc, stampMonth } from './stamp';
 
@@ -73,6 +75,25 @@ export interface FigureList {
   /** 2026-12-20 — towns shops and hubs gave that the map does not know: perhaps another's spelling, to merge in the country's tick list. */
   unknownTowns?: Array<{ country: string; town: string; places: number }>;
   counts?: { lastAt?: string; windowStart?: string };
+  /** 2026-12-27 — an AI picks the figure for a question typed in the bar. */
+  ai?: boolean;
+}
+
+/* -------------------------------------------------------------------------------------------------------- asked, and what changed -- */
+
+/** 2026-12-27 — what became of a question put to the figures (backend figure-ask.types.ts). */
+export type FigureAskView = components['schemas']['FigureAskView'];
+export type FigureChanges = components['schemas']['FigureChanges'];
+export type FigureChange = FigureChanges['items'][number];
+
+/** What another part of the console asks this screen to open: a figure, for days of its own where it says so, or one written out to propose. */
+export interface FigureAsked {
+  seq: number;
+  id?: string;
+  period?: { kind: FigurePeriodKind; at?: string; from?: string; to?: string };
+  /** The words it was asked with, where the AI chose it. */
+  question?: string;
+  drafted?: Omit<FigureDefinition, 'id'>;
 }
 
 export interface FigureCell {
@@ -312,6 +333,38 @@ export function draftBlocker(d: FigureDraft): MessageKey | null {
   if (new Set(split).size !== split.length) return 'tower.figures.block.splitTwice';
   if (split.filter((s) => (TIME_SPLITS as readonly string[]).includes(s)).length > 1) return 'tower.figures.block.oneTime';
   return null;
+}
+
+/** A figure written out (by the AI, backend figure-ask.ts) as the sheet holds it: read, changed and sent by a person like any other. */
+export function draftOf(def: Omit<FigureDefinition, 'id'>): FigureDraft {
+  const filters = (f: FigureFilters | undefined): FilterDraft[] => {
+    const all = (Object.entries(f ?? {}) as Array<[FigureDimension, string[]]>).map(([dim, values]) => (FIXED_VALUES[dim] ? { dim, values, typed: '' } : { dim, values: [], typed: values.join(', ') }));
+    return all.length ? all : [{ ...EMPTY_FILTER }];
+  };
+  return { name: def.name, measure: def.measure, filters: filters(def.filters), shareOn: Boolean(def.share), share: filters(def.share), split: [def.split[0] ?? '', def.split[1] ?? ''], period: def.period };
+}
+
+/** A figure in words, before it is one: what is measured, what is kept to, how it is split. */
+export function definitionLines(def: Omit<FigureDefinition, 'id'>, t: Translate): string[] {
+  return [
+    t(MEASURE_LABEL[def.measure]),
+    ...(Object.keys(def.filters).length ? [t('tower.figures.how.only', { what: filtersSaid(def.filters, t) })] : []),
+    ...(def.share ? [t('tower.figures.how.share', { what: filtersSaid(def.share, t) })] : []),
+    ...(def.split.length ? [t('tower.figures.how.split', { what: def.split.map((s) => t(DIMENSION_LABEL[s])).join(', ') })] : []),
+  ];
+}
+
+/** ONE LARGE CHANGE, SAID: what moved, from what to what — in fixed words filled with what was counted, never why. */
+export function changeSaid(c: FigureChange, t: Translate): string {
+  const where = c.by === 'country' ? countryNameIn(c.where, getLocale()) : valueWord(c.by as FigureSplit, c.where, t);
+  if (c.measure === 'count' && !c.isShare) {
+    if (c.now === undefined) return t('tower.figures.ch.gone', { where, least: MIN_CELL, before: c.before ?? 0 });
+    if (c.before === undefined) return t('tower.figures.ch.came', { where, least: MIN_CELL, now: c.now });
+    return t(c.now > c.before ? 'tower.figures.ch.more' : 'tower.figures.ch.fewer', { where, now: c.now, by: Math.abs(c.now - c.before) });
+  }
+  const said = (v: number | undefined) => cellWord({ key: [], ...(c.isShare ? { share: v } : { value: v }) }, c.measure, t);
+  const word: MessageKey = c.measure === 'onTime' ? 'tower.figures.ch.onTime' : c.measure === 'tripHours' ? 'tower.figures.ch.tripHours' : c.measure === 'shelfHours' ? 'tower.figures.ch.shelfHours' : 'tower.figures.ch.notCollected';
+  return t(word, { where, now: said(c.now), before: said(c.before) });
 }
 
 /** What a proposal sends. */

@@ -142,3 +142,35 @@
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
+/* A year as a picture (YourYear.tsx), shown whole before anything is done with it. */
+.nums__pic {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin: 0 auto 12px;
+  border-radius: var(--r-card);
+}
+.nums__pic[hidden] {
+  display: none;
+}
+.nums__tick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  font-size: 15px;
+  color: var(--tx2);
+}
+.nums__tick input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--blue);
+}
+.nums__pic ~ .btn {
+  margin-top: 12px;
+}
+.nums__pic ~ .hint {
+  margin-top: 10px;
+}

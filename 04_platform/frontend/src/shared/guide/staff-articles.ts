@@ -1323,16 +1323,19 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Figures: questions answered from the daily counts",
     summary: "Figures answers named questions — how many deliveries in each country, what share went by bike in the capital, what SeeBuyGet paid for holding days — from daily counts of the parcels that reached their end. The counts hold no names, phone numbers, addresses or codes, are worked out again every hour (yesterday and today; every day of the last 59 once a day), and are counted in your own countries only.",
     steps: [
-      "Open Figures, under Money and figures. Every figure in use is listed, the built-in ones first; search by any word of its name.",
+      "Open Figures, under Money and figures. At the top, “What changed last week” names at most three changes, the largest first; press one to read its figure for that week. Under it every figure in use is listed, the built-in ones first; search by any word of its name.",
+      "Or ask in your own words: press “Search or ask” at the top of any screen (Ctrl+K), then “Ask”, and type your question. Where an AI is switched on, press “Find the figure”: it picks the figure and the days, and they open with your question above them. Read the question and the days before you use the number, for the AI can choose wrongly. Without an AI, the figures whose names hold your words are offered.",
       "Open a figure. Choose its period: this week (Sunday to Saturday), this month, this quarter, or your own first and last day. Before and After step a whole period back or on.",
       "Read the table: each row a group, with its bar. A group of fewer than 10 deliveries says so instead of its number, and a share is worked out on the groups that are shown. Money stays in its own currency, one row for each; where the figure can, a converted total is given below it, and a currency with no exchange rate today is named there as left out of it.",
       "Read “How it is counted” under the table: what is counted, what is left out, how it is split, and the smallest group shown.",
       "Press “Download for a spreadsheet” to take the table as it stands: the same rows, the small groups still hidden.",
-      "To ask a new question, if you keep the money: press “Propose a figure”, name it, choose what it counts, how it is split and what it keeps to, and propose it. It can be read at once, so a second member of staff who keeps the money sees what it gives before they press “Approve” or “Decline” with a reason. You cannot approve your own.",
+      "To ask a new question, if you keep the money: press “Propose a figure”, name it, choose what it counts, how it is split and what it keeps to, and propose it. It can be read at once, so a second member of staff who keeps the money sees what it gives before they press “Approve” or “Decline” with a reason. You cannot approve your own. Where no figure answers a question you asked, the AI writes one out: press “Read it and propose it”, change what is wrong, and propose it as your own.",
       "A figure no longer needed: press “Take out of use” and write why. It stays in use until a second member of staff who keeps the money approves. Built-in figures cannot be changed or taken out of use."
     ],
     notes: [
-      "A question the counts cannot answer — a fact they do not keep — is refused, and kept under “Figures asked for that the counts cannot give”, so the people who build the counts see what staff wanted.",
+      "A question the counts cannot answer — a fact they do not keep — is refused, and kept under “Figures asked for that the counts cannot give”, so the people who build the counts see what staff wanted. A question to the AI about such a fact is noted there too.",
+      "The AI is given your question, without addresses, codes and long numbers, and the list of the figures. It is given none of our numbers and nobody’s name, so leave names out of your question. It never writes a number: SeeBuyGet counts the figure, in your own countries, and a group of fewer than 10 stays hidden.",
+      "“What changed last week” is written by fixed rules, not by an AI. A change is named only where it is larger than chance would make it. It says what moved and not why: look at the figure, and ask the people there.",
       "A figure split by capital reads each country’s capital cities when it is read, from the country’s tick list under Where we operate; a change applies to past days too. A country with none set counts nothing as a capital, and the figure says so.",
       "A parcel is counted on the day it reached its end: collected at a shop, handed over at the door, sent back, or given up after nobody collected it. A door parcel counts only once its driver is at the door. Days older than 59 are never counted again.",
       "The kind of vehicle is the kind that carried the parcel’s last leg, as it stood when that leg ended; unknown where it was not known. It is never changed afterwards. A figure that reads the vehicle says under its table what share of its deliveries has no known vehicle: parcels that ended before 20 December 2026 have none.",
@@ -1483,12 +1486,12 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Search: type a parcel’s number, a load’s or a bag’s code, a number plate, a driver’s pass, a case’s number, or the start of a shop’s, hub’s or company’s name (three letters or more). Each thing found opens where it lives with one tap; Enter opens the first.",
       "A page is found by its name too: type “fig” for Figures.",
       "To find a person, type their whole phone number. Part of a number finds nobody: numbers are kept only as fingerprints. A driver, shop or hub shows as that account; a customer shows under Customers, with how many parcels they sent and received in your countries, and opens on their latest parcel. A number written without its country code is read in each country you work in (every country, if you work in all); with + and the code it is read as written.",
-      "Ask: type a question, such as “bike deliveries in capitals”. The figures whose names hold your words are offered; the one you choose opens with its answer."
+      "Ask: type a question, such as “bike deliveries in capitals”. The figures whose names hold your words are offered; the one you choose opens with its answer. Where an AI is switched on, press “Find the figure”: the one it chooses opens at once, for the days in your question."
     ],
     notes: [
       "You find only what your roles and countries let you open on its own screen: the search never shows more than the screens do.",
       "A search by a person’s phone number is noted in What staff opened, with who and when and which accounts it found; never the number.",
-      "Ask works from the figures list. Until an AI is switched on it matches the words of the figures’ names; when one is, it will choose the figure and its filters from your question, and still never see a person’s record. A question no figure answers can be proposed as a new figure on the Figures screen."
+      "Ask works from the figures list. Where an AI is switched on, it chooses the figure and the days from your question, and never sees a number, a name or a record; SeeBuyGet counts the figure. Without one, the words you type are matched with the figures’ names. Where no figure answers, the AI writes one out for you to read and propose, or propose one yourself on the Figures screen."
     ]
   },
   {

@@ -1349,6 +1349,10 @@ export function createOperatorApi(sbg: SbgClient) {
     /** 2026-12-21 — the console’s one search: records by code or number, names from three letters, a person by their full number (noted). */
     consoleSearch: (q: string) => sbg.request((c) => c.GET('/v1/sbg/console/search', { params: { query: { q } } })),
     figures: () => sbg.request((c) => c.GET('/v1/sbg/figures', {})),
+    /** 2026-12-27 — a question in the reader's own words: which figure answers it, and for which days (backend figure-ask.ts). */
+    askFigures: (body: { question: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/figures/ask', { body })),
+    /** …and the largest changes of the last whole week. */
+    figureChanges: () => sbg.request((c) => c.GET('/v1/sbg/figures/changes', {})),
     figureAnswer: (figureId: string, ask: { period?: string; at?: string; from?: string; to?: string }) =>
       sbg.request((c) => c.GET('/v1/sbg/figures/{figureId}/answer', { params: { path: { figureId }, query: ask } } as never)),
     proposeFigure: (body: { name: string; measure: string; filters?: Record<string, string[]>; share?: Record<string, string[]>; split?: string[]; period?: string; by?: string }) =>

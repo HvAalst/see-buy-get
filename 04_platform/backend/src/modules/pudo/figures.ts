@@ -88,7 +88,7 @@ export interface FigureDefinition {
 }
 
 /** The values a dimension can take, where they are a fixed list; a country is checked against the catalogue; a city or place is free. */
-const FIXED_VALUES: Partial<Record<FigureDimension, readonly string[]>> = {
+export const FIXED_VALUES: Partial<Record<FigureDimension, readonly string[]>> = {
   capital: ['yes', 'no'],
   placeKind: FACT_PLACE_KINDS,
   vehicle: FACT_VEHICLES,

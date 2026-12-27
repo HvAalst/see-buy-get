@@ -308,6 +308,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   // withdrawn by staff who keep the money — the practice of finance owning the reporting catalogue — one asks, a different one approves.
   'GET sbg/figures': 'any',
   'GET sbg/figures/:figureId/answer': 'any',
+  'GET sbg/figures/changes': 'any',
+  'POST sbg/figures/ask': 'any',
   'POST sbg/figures': 'money',
   'POST sbg/figures/:figureId/approve': 'money',
   'POST sbg/figures/:figureId/decline': 'money',

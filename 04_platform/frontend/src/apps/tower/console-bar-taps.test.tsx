@@ -5,7 +5,7 @@ import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { ConsoleBar } from './ConsoleBar';
 import { figuresMatching, readsAsQuestion, searchable, type BarHit, type HitKind } from './bar';
-import type { FigureView } from './figures';
+import type { FigureAsked, FigureAskView, FigureView } from './figures';
 import type { Screen } from './useTowerApp';
 
 /*
@@ -23,6 +23,10 @@ describe('the console bar', () => {
   let opened: Array<[HitKind, BarHit]>;
   let pages: Screen[];
   let figures: string[];
+  let taken: Array<Omit<FigureAsked, 'seq'>>;
+  let ai: boolean;
+  let answers: FigureAskView;
+  let put: unknown[];
   beforeEach(() => {
     host = document.createElement('div');
     document.body.appendChild(host);
@@ -30,6 +34,9 @@ describe('the console bar', () => {
     opened = [];
     pages = [];
     figures = [];
+    taken = [];
+    ai = false;
+    put = [];
   });
   afterEach(async () => {
     await act(async () => render(null, host));
@@ -45,7 +52,11 @@ describe('the console bar', () => {
         if (q === '0799000111') return { data: { ...EMPTY, q, byPhone: true, customers: [{ id: 'P-301', label: '…0111', sent: 1, received: 2, screen: 'support', open: 'P-301' }], parcels: [{ id: 'P-301', label: 'P-301', line: 'AT_DEST', screen: 'support', open: 'P-301' }] } };
         return { data: { ...EMPTY, q } };
       },
-      figures: async () => ({ data: { items: FIGURES, wishes: [] } }),
+      figures: async () => ({ data: { items: FIGURES, wishes: [], ai } }),
+      askFigures: async (body: unknown) => {
+        put.push(body);
+        return { data: answers };
+      },
     },
   };
   const names: Partial<Record<Screen, string>> = { figures: 'Figures', support: 'Find a parcel', cases: 'Cases' };
@@ -58,7 +69,11 @@ describe('the console bar', () => {
           nameOf={(s) => names[s] ?? s}
           onOpenHit={(k, h) => opened.push([k, h])}
           onOpenPage={(s) => pages.push(s)}
-          onOpenFigure={(id) => figures.push(id)}
+          onFigure={(a) => {
+            taken.push(a);
+            if (a.id) figures.push(a.id);
+          }}
+          by="Ada"
           asks={asks}
         />,
         host,
@@ -131,6 +146,68 @@ describe('the console bar', () => {
     expect(offered).toEqual(['Bike deliveries in capitals']);
     await act(async () => (document.querySelector('[data-bar-figures] button') as HTMLButtonElement).click());
     expect(figures).toEqual(['f-bike']);
+  });
+
+  /** Ask opened with this typed; `send` puts it to the AI. */
+  const ask = async (question: string) => {
+    ai = true;
+    await mount();
+    await act(async () => button(t('tower.bar.open'))!.click());
+    await act(async () => button(t('tower.bar.modeAsk'))!.click());
+    await settle();
+    await type(question);
+  };
+  const send = async () => {
+    await act(async () => (document.querySelector('[data-ask-do]') as HTMLButtonElement).click());
+    await settle();
+  };
+
+  it('with an AI: the figure it picks opens at once, for the days it read in the question, with the words it was asked in', async () => {
+    answers = { outcome: 'figure', figureId: 'f-paid', period: { kind: 'month', at: '2026-11-01' } };
+    await ask('what came in in November?');
+    expect(put).toEqual([]);
+    expect(document.body.textContent).toContain(t('tower.bar.askAi'));
+    await send();
+    expect(put).toEqual([{ question: 'what came in in November?', by: 'Ada' }]);
+    expect(taken).toEqual([{ id: 'f-paid', period: { kind: 'month', at: '2026-11-01' }, question: 'what came in in November?' }]);
+    expect(input()).toBeNull();
+  });
+  it('none fits: the one it wrote out is read here, and proposed by a person; Enter asks as the button does', async () => {
+    const drafted = { name: 'Weight by truck', measure: 'kg', filters: { vehicle: ['truck'] }, split: ['week'], period: 'week' } as const;
+    answers = { outcome: 'new_figure', drafted: { ...drafted, split: ['week'] } };
+    await ask('kilos by truck');
+    await act(async () => void input().form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    await settle();
+    const said = document.querySelector('[data-ask-new]')!;
+    expect(said.textContent).toContain('Weight by truck');
+    expect(said.textContent).toContain(t('tower.figures.v.truck'));
+    expect(taken).toEqual([]);
+    await act(async () => button(t('tower.bar.askNewDo'))!.click());
+    expect(taken).toEqual([{ drafted }]);
+  });
+  it('what we do not count is said; where it finds nothing the figures by words are still there to open', async () => {
+    answers = { outcome: 'not_counted', wanted: 'fuel used' };
+    await ask('fuel for bike deliveries');
+    await send();
+    expect(document.querySelector('[data-ask-said]')?.textContent).toBe(t('tower.bar.askNotCounted', { wanted: 'fuel used' }));
+    answers = { outcome: 'by_words', why: 'no_answer' };
+    await type('bike things');
+    expect(document.querySelector('[data-ask-said]')).toBeNull();
+    await send();
+    expect(document.querySelector('[data-ask-said]')?.textContent).toBe(t('tower.bar.askByWords'));
+    await act(async () => (document.querySelector('[data-bar-figures] button') as HTMLButtonElement).click());
+    expect(taken).toEqual([{ id: 'f-bike' }]);
+  });
+  it('closed before the answer came: nothing opens by itself', async () => {
+    answers = { outcome: 'figure', figureId: 'f-paid', period: { kind: 'month' } };
+    await ask('money paid?');
+    await act(async () => {
+      (document.querySelector('[data-ask-do]') as HTMLButtonElement).click();
+      input().value = 'money paid per week?';
+      input().dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await settle();
+    expect(taken).toEqual([]);
   });
 
   it('without the Figures screen there is no Ask', async () => {

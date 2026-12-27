@@ -1,6 +1,6 @@
 import { ruleBookOf, useCountryRuleBook } from './country-checklist';
 import { WORK_KINDS } from './work-days.types';
-import { actsOfLoad, actsOfParcel, busyOf, clockReader, daysBetween, mergedMonth, numbersOf, numbersPeriod, periodBefore, rollWork, sameMonth, standingsOf, workDayOfLoad, workDaysOfParcel, workFrom, workKey, type WorkMonth } from './work-days';
+import { actsOfLoad, actsOfParcel, busyOf, clockReader, daysBetween, mergedMonth, numbersOf, numbersPeriod, periodBefore, recapYear, rollWork, sameMonth, standingsOf, workDayOfLoad, workDaysOfParcel, workFrom, workKey, type WorkMonth } from './work-days';
 import { clockAt } from './fleet-clock';
 import { keptSince, monthBack, WorkDaysService } from './work-days.service';
 import type { AgentService } from './agent.service';
@@ -227,6 +227,30 @@ describe('what the party reads', () => {
     expect(busyOf('driver', days, '', '')).not.toHaveProperty('topDay');
     const more = [...days, { day: '2026-12-13', work: { parcels: 10, h: { '16': 10 } } }];
     expect(busyOf('driver', more, '', '')).toMatchObject({ enough: true, topDay: 0, topHour: 16, quietDay: 1 });
+  });
+});
+
+describe('a year looked back on (slice 6)', () => {
+  const months: Record<string, WorkMonth> = {
+    '2026-03': { kind: 'driver', id: 'd', month: '2026-03', days: { '06': { parcels: 9, h: { '16': 7, '9': 2 } }, '13': { parcels: 9, h: { '16': 9 } } } },
+    '2026-08': { kind: 'driver', id: 'd', month: '2026-08', days: { '02': { parcels: 4, h: { '10': 4 } } } },
+  } as never;
+  const of = (month: string) => months[month];
+  const read = (today: string, kind = 'year', at = '2026-12-31') => numbersOf('driver', numbersPeriod(kind, at, today)!, today, 'Africa/Nairobi', of, '2026-01-01');
+
+  it('its busiest date, the first of two alike, its busiest month, weekday and hour — over the whole year, not eight weeks of it', () => {
+    expect(read('2026-12-27').year).toEqual({ year: 2026, topDate: { at: '2026-03-06', count: 9 }, topMonth: { at: '2026-03', count: 18 }, topDay: 5, topHour: 16 });
+    expect(read('2026-12-27').busy.enough).toBe(false);
+  });
+  it('only a year has it, and only one with twenty pieces of work in it', () => {
+    expect(read('2026-12-27', 'month', '2026-03-10').year).toBeUndefined();
+    const few = numbersOf('driver', numbersPeriod('year', '2026-12-31', '2026-12-31')!, '2026-12-31', 'UTC', (m) => (m === '2026-03' ? months[m] : undefined), '2026-01-01');
+    expect(few.year).toBeUndefined();
+    expect(few.recapOf).toBeUndefined();
+  });
+  it('offered in December, and in January and February for the year that is over; on every read, so a row asks nothing more', () => {
+    expect(['2026-11-30', '2026-12-01', '2027-01-15', '2027-02-28', '2027-03-01', '2027-12-01'].map((day) => recapYear('driver', day, of))).toEqual([undefined, 2026, 2026, 2026, undefined, undefined]);
+    expect(read('2027-01-15', 'week', '2027-01-15').recapOf).toBe(2026);
   });
 });
 

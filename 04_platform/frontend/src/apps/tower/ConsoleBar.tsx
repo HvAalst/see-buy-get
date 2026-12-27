@@ -3,7 +3,7 @@ import { Icon, Sheet, refusalSentence } from '../../shared/ui';
 import { useT } from '../../shared/i18n';
 import type { SbgError } from '../../lib/sbg';
 import { HIT_HEADING, HIT_KINDS, figuresMatching, pagesMatching, readsAsQuestion, searchable, type BarFound, type BarHit, type BarMode, type HitKind } from './bar';
-import type { FigureList, FigureView } from './figures';
+import { definitionLines, type FigureAsked, type FigureAskView, type FigureList, type FigureView } from './figures';
 import type { TowerClient } from './api';
 import type { Screen } from './useTowerApp';
 
@@ -14,7 +14,10 @@ export interface ConsoleBarProps {
   nameOf: (screen: Screen) => string;
   onOpenHit: (kind: HitKind, hit: BarHit) => void;
   onOpenPage: (screen: Screen) => void;
-  onOpenFigure: (figureId: string) => void;
+  /** A figure to open, for days of its own where a question named them; or one written out, to be proposed. */
+  onFigure: (asked: Omit<FigureAsked, 'seq'>) => void;
+  /** Who is at the keyboard, where the sign-in cannot say. */
+  by?: string;
   /** Whether the Figures screen is offered: Ask is only for somebody who reads it. */
   asks: boolean;
 }
@@ -23,8 +26,12 @@ export interface ConsoleBarProps {
  * 2026-12-21 — THE CONSOLE'S ONE BAR (bar.ts): a box in the masthead on every screen, opened by a tap or Ctrl+K, with two modes.
  * Search finds records, people and pages; Ask answers from the figures. A sheet, as every console choice is, so it is the same at a
  * desk and on a phone.
+ *
+ * 2026-12-27 — ASK, WITH AN AI (backend figure-ask.ts): it reads the question and picks the figure and the days, which open at once; the
+ * figure is counted by the server like any other. Where none fits it writes one out, for a person to propose. The figures whose names hold the
+ * words stay under the box all the while: they are the quick way, and the only one where no AI is on or it finds nothing.
  */
-export function ConsoleBar({ client, offered, nameOf, onOpenHit, onOpenPage, onOpenFigure, asks }: ConsoleBarProps) {
+export function ConsoleBar({ client, offered, nameOf, onOpenHit, onOpenPage, onFigure, by, asks }: ConsoleBarProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<BarMode>('search');
@@ -33,6 +40,9 @@ export function ConsoleBar({ client, offered, nameOf, onOpenHit, onOpenPage, onO
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [figures, setFigures] = useState<FigureView[] | null>(null);
+  const [ai, setAi] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [got, setGot] = useState<FigureAskView | null>(null);
   const asked = useRef(0);
 
   // Ctrl+K (or Cmd+K) opens it from anywhere in the console.
@@ -74,15 +84,36 @@ export function ConsoleBar({ client, offered, nameOf, onOpenHit, onOpenPage, onO
     void client.api.figures().then((r: { data?: unknown; error?: SbgError | null }) => {
       if (r.error) return setFailed(refusalSentence(r.error));
       setFigures((r.data as FigureList).items);
+      setAi(Boolean((r.data as FigureList).ai));
     });
   }, [open, mode, client, figures]);
 
-  const close = () => setOpen(false);
+  const close = () => {
+    setOpen(false);
+    setGot(null);
+    asked.current += 1;
+  };
+  const put = async () => {
+    const question = q.trim();
+    if (!client || asking || question.length < 3) return;
+    const mine = ++asked.current;
+    setAsking(true);
+    setGot(null);
+    const r = (await client.api.askFigures({ question, ...(by ? { by } : {}) })) as { data?: FigureAskView; error?: SbgError | null };
+    setAsking(false);
+    // Closed, or typed on, meanwhile: nothing opens by itself any more.
+    if (mine !== asked.current) return;
+    setFailed(r.error ? refusalSentence(r.error) : null);
+    if (r.data?.outcome === 'figure' && r.data.figureId) {
+      onFigure({ id: r.data.figureId, period: r.data.period, question });
+      close();
+    } else setGot(r.data ?? null);
+  };
   const pages = mode === 'search' ? pagesMatching(q, offered, nameOf) : [];
   const matches = mode === 'ask' && figures ? figuresMatching(q, figures) : [];
   const total = found ? HIT_KINDS.reduce((n, k) => n + (found[k]?.length ?? 0), 0) : 0;
   const first = (): (() => void) | null => {
-    if (mode === 'ask') return matches[0] ? () => onOpenFigure(matches[0].figure.id) : null;
+    if (mode === 'ask') return matches[0] ? () => onFigure({ id: matches[0].figure.id }) : null;
     const kind = found ? HIT_KINDS.find((k) => found[k]?.length) : undefined;
     if (kind && found) return () => onOpenHit(kind, found[kind][0]);
     return pages[0] ? () => onOpenPage(pages[0]) : null;
@@ -108,6 +139,7 @@ export function ConsoleBar({ client, offered, nameOf, onOpenHit, onOpenPage, onO
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (mode === 'ask' && ai) return void put();
               const go = first();
               if (go) {
                 go();
@@ -120,7 +152,14 @@ export function ConsoleBar({ client, offered, nameOf, onOpenHit, onOpenPage, onO
               data-bar-input
               value={q}
               autoFocus
-              onInput={(e) => setQ((e.target as HTMLInputElement).value)}
+              maxLength={400}
+              onInput={(e) => {
+                setQ((e.target as HTMLInputElement).value);
+                if (mode === 'ask') {
+                  setGot(null);
+                  asked.current += 1;
+                }
+              }}
               placeholder={t(mode === 'search' ? 'tower.bar.searchPh' : 'tower.bar.askPh')}
               aria-label={t(mode === 'search' ? 'tower.bar.searchPh' : 'tower.bar.askPh')}
             />
@@ -189,7 +228,42 @@ export function ConsoleBar({ client, offered, nameOf, onOpenHit, onOpenPage, onO
             </>
           ) : (
             <>
-              <p class="chint">{t('tower.bar.askNoAi')}</p>
+              {ai ? (
+                <>
+                  <button type="button" class="cbtn cbtn--primary cbtn--sm" data-ask-do disabled={asking || q.trim().length < 3} onClick={() => void put()}>
+                    {t(asking ? 'tower.bar.asking' : 'tower.bar.askDo')}
+                  </button>
+                  <p class="chint">{t('tower.bar.askAi')}</p>
+                </>
+              ) : (
+                <p class="chint">{t('tower.bar.askNoAi')}</p>
+              )}
+              {got?.outcome === 'new_figure' && got.drafted ? (
+                <div class="twr-bar__group" role="status" data-ask-new>
+                  <p class="chint">{t('tower.bar.askNew')}</p>
+                  <b class="crow__name">{got.drafted.name}</b>
+                  <ul class="chint">
+                    {definitionLines(got.drafted as NonNullable<FigureAsked['drafted']>, t).map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    class="cbtn cbtn--sm"
+                    onClick={() => {
+                      onFigure({ drafted: got.drafted as FigureAsked['drafted'] });
+                      close();
+                    }}
+                  >
+                    {t('tower.bar.askNewDo')}
+                  </button>
+                  <p class="chint">{t('tower.bar.askNewNote')}</p>
+                </div>
+              ) : got ? (
+                <p class="cnote" role="status" data-ask-said>
+                  {got.outcome === 'not_counted' ? t('tower.bar.askNotCounted', { wanted: got.wanted ?? '' }) : t(got.why === 'enough_today' ? 'tower.bar.askEnough' : 'tower.bar.askByWords')}
+                </p>
+              ) : null}
               {matches.length ? (
                 <div class="twr-bar__group" data-bar-figures>
                   <span class="cfield__label">{t('tower.bar.figures')}</span>
@@ -200,7 +274,7 @@ export function ConsoleBar({ client, offered, nameOf, onOpenHit, onOpenPage, onO
                         type="button"
                         class="crow"
                         onClick={() => {
-                          onOpenFigure(v.figure.id);
+                          onFigure({ id: v.figure.id });
                           close();
                         }}
                       >
@@ -211,7 +285,7 @@ export function ConsoleBar({ client, offered, nameOf, onOpenHit, onOpenPage, onO
                     ))}
                   </div>
                 </div>
-              ) : figures && q.trim().length >= 3 ? (
+              ) : figures && !ai && q.trim().length >= 3 ? (
                 <p class="cons__empty" data-ask-none>{t('tower.bar.askNone')}</p>
               ) : null}
             </>

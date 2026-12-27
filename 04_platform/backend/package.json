@@ -15,6 +15,7 @@
     "test:watch": "jest --watch",
     "words": "jest src/modules/pudo/notice-words --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
+    "figure-asks": "nest build && node dist/spec/figure-asks.js",
     "seed:demo": "node scripts/seed-demo.mjs",
     "sync:illustrations": "node scripts/sync-illustrations.mjs"
   },

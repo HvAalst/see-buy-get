@@ -67,9 +67,17 @@ Nothing goes out until this is done. Everything else already works.
        ASK_AI_CLAUDE=on only if Claude may be asked where the first gives no answer; needs ANTHROPIC_API_KEY
        ASK_AI_DAILY=500 the most questions a day that go to it
 
+   To try the AI before anybody uses it: fill in the address, the key and the model, leave `ASK_AI=off`, start the api again, and run in
+   its container `ASK_AI=on node dist/spec/figure-asks.js`. It puts 20 questions about figures, in seven languages, to the model and says how
+   many it had right. Under 18 of 20 the model is not good enough for the console, or its brief (`figure-ask.ts`) is mended first.
+
 4. **Start the api again** so it reads them.
 5. **Read the line** at the top of Questions in the help: "AI writes answers from our pages: 0 of at most 500 questions put to it today."
    It says so too when the key is missing.
 6. **Ask ten real questions** in two languages, two of them about something we do not do, and read every answer against its page.
+
+The same switch opens **Ask** in the console's bar for staff (`figure-ask.service.ts`, 2026-12-27): there the AI is given the question and the list
+of approved figures, and chooses one with its period, or writes one out to be proposed. It is given no number. At most 200 questions a day, beside
+the 500 of the help.
 
 To stop it: `ASK_AI=off` and start the api again, or one country's switch.

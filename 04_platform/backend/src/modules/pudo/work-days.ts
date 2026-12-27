@@ -5,7 +5,7 @@ import type { Freight } from './dispatch.types';
 import type { Parcel } from './pudo.types';
 import { MDP_DWELL_H } from './pudo.config';
 import { minutesBetween as minutes } from './parcel-turn';
-import { NUMBERS_LIMITS, type NumbersBusy, type NumbersPeriodKind, type NumbersStanding, type NumbersView, type StandingMeasure, type StandingQuarter, type WorkKind, type WorkMeasure, type WorkOwner } from './work-days.types';
+import { NUMBERS_LIMITS, type NumbersBusy, type NumbersPeriodKind, type NumbersStanding, type NumbersView, type NumbersYear, type StandingMeasure, type StandingQuarter, type WorkKind, type WorkMeasure, type WorkOwner } from './work-days.types';
 
 /**
  * 2026-12-27 — EACH ONE'S OWN WORK, COUNTED PER DAY (the owner: "like Spotify, I want the user to know in an overview how many parcels they
@@ -342,6 +342,32 @@ export function busyOf(kind: WorkKind, days: ReadonlyArray<{ day: string; work: 
   return { from, to, total, enough, weekdays, hours, ...(enough ? { topDay: top(weekdays), topHour: top(hours), ...(quiet !== undefined && quiet !== top(weekdays) ? { quietDay: quiet } : {}) } : {}) };
 }
 
+/** When a year was busiest (NumbersYear), from its days; nothing with too little in it to say so. */
+export function yearOf(kind: WorkKind, year: number, days: ReadonlyArray<{ day: string; work: WorkDay }>): NumbersYear | undefined {
+  const all = busyOf(kind, days, `${year}-01-01`, `${year}-12-31`);
+  if (!all.enough) return undefined;
+  const months = new Map<string, number>();
+  let topDate = { at: '', count: 0 };
+  for (const { day, work } of [...days].sort((a, b) => (a.day < b.day ? -1 : 1))) {
+    const count = headline(kind, work);
+    if (count > topDate.count) topDate = { at: day, count };
+    months.set(day.slice(0, 7), (months.get(day.slice(0, 7)) ?? 0) + count);
+  }
+  const [at, count] = [...months].reduce((a, b) => (b[1] > a[1] ? b : a));
+  return { year, topDate, topMonth: { at, count }, topDay: all.topDay!, topHour: all.topHour! };
+}
+
+/**
+ * THE YEAR TO LOOK BACK ON TODAY: this one from the first of December, the last until the end of February, which is as long as all of it is
+ * kept (thirteen months). Nothing the rest of the year, and nothing with too little in it.
+ */
+export function recapYear(kind: WorkKind, today: string, monthOf: (month: string) => WorkMonth | undefined): number | undefined {
+  const [y, m] = today.split('-').map(Number);
+  const year = m === 12 ? y : m <= 2 ? y - 1 : undefined;
+  if (year === undefined) return undefined;
+  return sumBetween(kind, monthOf, `${year}-01-01`, `${year}-12-31`).total >= NUMBERS_LIMITS.busyLeast ? year : undefined;
+}
+
 /** A PARTY'S OWN NUMBERS for a period: what it did, against the period before as far as this one has gone, when it is busy, and how well. */
 export function numbersOf(kind: WorkKind, period: NumbersPeriod, today: string, timeZone: string, monthOf: (month: string) => WorkMonth | undefined, keptFrom: string): Omit<NumbersView, 'rating' | 'standing' | 'seenBy' | 'crew'> {
   const days = daysBetween(monthOf, period.from, period.to);
@@ -363,6 +389,8 @@ export function numbersOf(kind: WorkKind, period: NumbersPeriod, today: string, 
   const busyTo = addDays(today, -1);
   const busyFrom = addDays(today, -7 * NUMBERS_LIMITS.busyWeeks);
   const sums = sumOf(days);
+  const year = period.kind === 'year' ? yearOf(kind, Number(period.from.slice(0, 4)), days) : undefined;
+  const recapOf = recapYear(kind, today, monthOf);
   return {
     kind,
     period: { kind: period.kind, from: period.from, to: period.to, running },
@@ -374,6 +402,8 @@ export function numbersOf(kind: WorkKind, period: NumbersPeriod, today: string, 
     busy: busyOf(kind, daysBetween(monthOf, busyFrom, busyTo), busyFrom, busyTo),
     keptFrom,
     ...(kind === 'hub' ? { within: HUB_WITHIN_H } : kind === 'store' ? { within: STORE_WITHIN_H } : {}),
+    ...(year ? { year } : {}),
+    ...(recapOf ? { recapOf } : {}),
   };
 }
 

@@ -53,11 +53,11 @@ export function fileNameFor(number: string): string {
   return `${number.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'consignment-note'}.zip`;
 }
 
-/** Can this browser hand a file to the operating system's own share sheet? Asked with a file of the right kind. */
-export function canShareFiles(): boolean {
+/** Can this browser hand a file to the operating system's own share sheet? Asked with a file of the right kind: a bundle, unless said. */
+export function canShareFiles(type = 'application/zip', name = 'x.zip'): boolean {
   if (typeof File !== 'function' || typeof navigator === 'undefined' || !navigator.canShare) return false;
   try {
-    return navigator.canShare({ files: [new File([new Uint8Array(0)], 'x.zip', { type: 'application/zip' })] });
+    return navigator.canShare({ files: [new File([new Uint8Array(0)], name, { type })] });
   } catch {
     return false;
   }
@@ -72,8 +72,8 @@ export function canShareFiles(): boolean {
  * no share target says yes and then rejects. Found by driving: the button did nothing at all, silently, which is the
  * worst outcome for the one control that gets somebody their evidence. So everything but a cancel ends in a download.
  */
-export async function handOverFile(name: string, blob: Blob, title: string): Promise<HandedOver> {
-  const file = typeof File === 'function' ? new File([blob], name, { type: 'application/zip' }) : null;
+export async function handOverFile(name: string, blob: Blob, title: string, type = 'application/zip'): Promise<HandedOver> {
+  const file = typeof File === 'function' ? new File([blob], name, { type }) : null;
   if (file && typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title });

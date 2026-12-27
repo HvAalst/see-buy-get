@@ -4,7 +4,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
-import { cellWord, draftBlocker, draftBody, EMPTY_FIGURE_DRAFT, type FigureAnswer, type FigureList, type FigureView } from './figures';
+import { cellWord, changeSaid, draftBlocker, draftBody, draftOf, EMPTY_FIGURE_DRAFT, type FigureAnswer, type FigureChanges, type FigureList, type FigureView } from './figures';
 import { FiguresScreen } from './screens/FiguresScreen';
 import type { TowerActions, TowerState } from './useTowerApp';
 
@@ -38,12 +38,15 @@ describe('figures, under Money and figures', () => {
   let host: HTMLElement;
   let calls: Array<[string, ...unknown[]]>;
   let actions: TowerActions;
+  let changes: FigureChanges | null;
   beforeEach(() => {
+    changes = null;
     host = document.createElement('div');
     document.body.appendChild(host);
     calls = [];
     const answers: Record<string, unknown> = {
       figures: async () => ({ data: { items: views(), wishes: [], unknownTowns: [{ country: 'KE', town: 'Kisumu Townn', places: 2 }] } satisfies FigureList }),
+      figureChanges: async () => ({ data: changes }),
       figureAnswer: async (id: string, q: unknown) => {
         calls.push(['figureAnswer', id, q]);
         return { data: answer() };
@@ -166,6 +169,52 @@ describe('figures, under Money and figures', () => {
     await tap(other);
     await settle();
     expect(calls).toContainEqual(['approveFigure', 'fig-other', { by: 'Amina Otieno' }]);
+  });
+
+  it('a figure the AI chose opens for the days it read, with the question over it; opened from the list it is its usual days again (2026-12-27)', async () => {
+    const asked = { seq: 1, id: 'deliveries-by-country', period: { kind: 'days' as const, from: '2026-11-01', to: '2026-11-15' }, question: 'How many in early November?' };
+    await act(async () => render(<FiguresScreen state={state} actions={actions} asked={asked} />, host));
+    await settle();
+    expect(calls).toEqual([['figureAnswer', 'deliveries-by-country', { period: 'days', from: '2026-11-01', to: '2026-11-15' }]]);
+    expect(host.querySelector('[data-asked]')!.textContent).toBe(t('tower.figures.askedNote', { question: 'How many in early November?' }));
+    await tap(withText(rowOf('deliveries-by-country'), 'button', 'Deliveries by country'));
+    await tap(withText(rowOf('deliveries-by-country'), 'button', 'Deliveries by country'));
+    await settle();
+    expect(calls[1]).toEqual(['figureAnswer', 'deliveries-by-country', { period: 'month' }]);
+    expect(host.querySelector('[data-asked]')).toBeNull();
+  });
+
+  it('one the AI wrote out is in the sheet to read and change, and nothing is sent before it is (2026-12-27)', async () => {
+    const drafted = { name: 'Weight by truck in Kenya', measure: 'kg' as const, filters: { vehicle: ['truck'], country: ['KE'] }, split: ['week' as const], period: 'week' as const };
+    expect(draftBody(draftOf(drafted))).toEqual(drafted);
+    expect(draftBody(draftOf({ ...drafted, share: { border: ['cross'] } }))).toEqual({ ...drafted, share: { border: ['cross'] } });
+    await act(async () => render(<FiguresScreen state={state} actions={actions} asked={{ seq: 1, drafted }} />, host));
+    await settle();
+    expect(calls).toEqual([]);
+    await tap(withText(document.body, 'button', t('tower.figures.proposeDo')));
+    await settle();
+    expect(calls).toEqual([['proposeFigure', { ...drafted, by: 'Amina Otieno' }]]);
+  });
+
+  it('what changed last week: fixed words filled with what was counted, each opening its figure for that week (2026-12-27)', async () => {
+    const at = { figureId: 'deliveries-by-country', measure: 'count' as const, isShare: false, by: 'country', where: 'KE' };
+    expect(changeSaid({ ...at, now: 170, before: 100 }, t)).toBe('Kenya: 170 delivered, 70 more than the week before.');
+    expect(changeSaid({ ...at, before: 80 }, t)).toBe('Kenya: fewer than 10 delivered, after 80 the week before.');
+    expect(changeSaid({ figureId: 'on-time-by-city', measure: 'onTime', isShare: true, by: 'city', where: 'Nakuru', now: 0.6, before: 0.9 }, t)).toBe('Nakuru: 60% ready by the time promised. It was 90%.');
+    expect(changeSaid({ figureId: 'not-collected-share', measure: 'count', isShare: true, by: 'country', where: 'KE', now: 0.2, before: 0.1 }, t)).toBe('Kenya: 20% not collected. It was 10%.');
+    expect(changeSaid({ figureId: 'trip-hours-by-week', measure: 'tripHours', isShare: false, by: 'border', where: 'domestic', now: 26, before: 20 }, t)).toBe('Within the country: 26 hours on average from taken in to ready. It was 20 hours.');
+    changes = { week: { from: '2026-12-13', to: '2026-12-19' }, before: { from: '2026-12-06', to: '2026-12-12' }, items: [{ ...at, now: 170, before: 100 }], compared: 3 };
+    await act(async () => render(<FiguresScreen state={state} actions={actions} />, host));
+    await settle();
+    const panel = () => host.querySelector('[data-changes]')!;
+    await tap(withText(panel(), 'button', changeSaid(changes.items[0], t)));
+    await settle();
+    expect(calls).toEqual([['figureAnswer', 'deliveries-by-country', { period: 'week', at: '2026-12-13' }]]);
+    await act(async () => render(null, host));
+    changes = { ...changes, items: [], compared: 0 };
+    await act(async () => render(<FiguresScreen state={state} actions={actions} />, host));
+    await settle();
+    expect(panel().textContent).toContain(t('tower.figures.ch.few'));
   });
 
   it('a proposal: held until it has a name and a measure, then sent as filled in', async () => {

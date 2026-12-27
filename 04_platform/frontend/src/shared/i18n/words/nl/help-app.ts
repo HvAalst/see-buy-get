@@ -2132,4 +2132,6 @@ export const words: Record<string, string> = {
   "help.whether-you-are-counted.note1": "De keuze staat alleen in deze browser. Op een andere telefoon of computer kies je opnieuw.",
   "help.whether-you-are-counted.note2": "Sommige browsers vragen websites je niet te volgen. Daar staat het vanaf het begin uit, tot je het aanzet.",
   "help.whether-you-are-counted.note3": "Aan de tellingen ziet SeeBuyGet waar een app lastig is, op welk soort telefoon en in welke taal. Er draait geen teller van een ander bedrijf in de apps.",
+  "help.your-numbers.step7": "In december, en tot eind februari, staat “Je jaar bij SeeBuyGet” eronder, zodra je er in dat jaar 20 of meer deed: je totaal, je drukste maand, datum, dag en uur, en hoe goed het ging. Onderaan staat er een plaatje van. Haal het vinkje weg bij “Laat zien hoe goed het ging” om dat eraf te laten, en tik op “Dit plaatje delen” of “Dit plaatje opslaan”.",
+  "help.your-numbers.note4": "Je telefoon maakt dat plaatje zelf, en wij zien niet waar je het heen stuurt. Je naam, je plaats en wat je verdiende staan er niet op. We tellen niet hoeveel dagen achter elkaar of hoeveel uur je werkte: rusten kost je hier niets.",
 };

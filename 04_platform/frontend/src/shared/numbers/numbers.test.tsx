@@ -8,8 +8,10 @@ import '../i18n/base';
 import { addEnglish, t } from '../i18n';
 import { enNumbers } from '../i18n/catalogs/en.numbers';
 import { tap } from '../taps';
-import { againstBefore, barsOf, crewGone, crewLines, hourBars, madeOf, ofThem, periodName, standingLines, stepFrom, waitSaid, weekdayName, wellLines, whoSees } from './numbers';
+import { againstBefore, barsOf, crewGone, crewLines, hourBars, madeOf, ofThem, periodName, standingLines, recapSays, recapWell, stepFrom, waitSaid, weekdayName, wellLines, whoSees, yearLines } from './numbers';
+import { drawRecap, linesOf } from './recapPicture';
 import { NumbersBody, YourNumbersRow } from './YourNumbers';
+import { YearBody } from './YourYear';
 
 /*
  * 2026-12-27 — YOUR NUMBERS (analytics.html, slice 1). Held to here: a small count is never said as a percentage, a period is compared only
@@ -113,6 +115,47 @@ describe('what is drawn', () => {
   });
 });
 
+const YEAR = { year: 2026, topDate: { at: '2026-03-06', count: 24 }, topMonth: { at: '2026-03', count: 180 }, topDay: 5, topHour: 16 };
+const yearView = (over: Partial<NumbersView> = {}) =>
+  view({ period: { kind: 'year', from: '2026-01-01', to: '2026-12-31', running: true }, total: 1234, year: YEAR, recapOf: 2026, bars: [{ at: '2026-03', count: 180 }], keptFrom: '2025-12-01', ...over });
+
+describe('a year looked back on (slice 6)', () => {
+  it('when it was busiest: its month and date with how many, its day of the week, its hour', () => {
+    expect(yearLines(YEAR, t).map((l) => l.value)).toEqual(['March (180)', expect.stringMatching(/6.*\(24\)|\(24\)/), 'Friday', '16:00 – 17:00']);
+  });
+  it('the picture says what was done, how well and when — and no name, town or money; how well only where its owner leaves it on', () => {
+    const says = recapSays(yearView({ seenBy: 'Kilima Haulage', standing: { measure: 'onTime', quarter: 1, among: 12, town: 'Nakuru', country: 'KE', middle: 0.9 } }), true, t);
+    expect(says).toMatchObject({ year: '2026', what: 'parcels and loads I handed over' });
+    expect(says.facts.map((f) => f.label)).toEqual(['on time', 'my busiest day of the week', 'my busiest date']);
+    expect(JSON.stringify(says)).not.toMatch(/Kilima|Nakuru|KE/);
+    expect(recapSays(yearView(), false, t).facts.map((f) => f.label)).toEqual(['my busiest day of the week', 'my busiest date']);
+  });
+  it('a share of fewer than ten, and a rating too new, are not on it', () => {
+    expect(recapWell(yearView({ parts: { timed: 9, onTime: 9 } }), t)).toBeUndefined();
+    expect(recapWell(yearView({ kind: 'shop', parts: {}, rating: { average: 5, count: 1, isNew: true } }), t)).toBeUndefined();
+    expect(recapWell(yearView({ kind: 'shop', parts: {}, rating: { average: 4.64, count: 23, isNew: false } }), t)).toEqual({ value: '4.6', label: 'out of 5, from my customers' });
+    expect(recapWell(yearView({ kind: 'hub', within: 12, parts: { sentOn: 50, soon: 40 } }), t)).toEqual({ value: '80%', label: 'sent on within 12 hours' });
+  });
+  it('drawn: every word of it, from the right for Arabic, and none cut: a line too long is set smaller', () => {
+    vi.stubGlobal('Path2D', class {});
+    const drawn: Array<{ words: string; x: number; size: number }> = [];
+    const ctx = {
+      font: '',
+      measureText: (s: string) => ({ width: (s.length * Number(/(\d+)px/.exec(ctx.font)?.[1] ?? 0)) / 2 }),
+      fillText: (words: string, x: number) => drawn.push({ words, x, size: Number(/(\d+)px/.exec(ctx.font)![1]) }),
+      fillRect: () => undefined, fill: () => undefined, save: () => undefined, restore: () => undefined, translate: () => undefined, scale: () => undefined,
+    };
+    const says = recapSays(yearView(), true, t);
+    drawRecap(ctx as never, says, true);
+    vi.unstubAllGlobals();
+    const words = drawn.map((d) => d.words).join(' ');
+    for (const w of [says.year, says.total, ...says.what.split(' '), ...says.facts.flatMap((f) => [f.value, f.label])]) expect(words).toContain(w);
+    expect(drawn.find((d) => d.words === says.total)!.x).toBe(990);
+    for (const d of drawn) expect((d.words.length * d.size) / 2).toBeLessThanOrEqual(900);
+    expect(linesOf('a b c d', 3, (s) => s.length)).toEqual(['a b', 'c d']);
+  });
+});
+
 describe('on the phone', () => {
   let host: HTMLElement;
   beforeEach(() => {
@@ -138,6 +181,45 @@ describe('on the phone', () => {
     expect(said).toContain('Friday');
     expect(said).toContain('16:00 – 17:00');
     expect(said).toContain('Only you see these numbers.');
+  });
+
+  it('a year to look back on is a row of its own, only when the server says there is one; its picture is made before the tap and goes nowhere by itself', async () => {
+    const read = vi.fn(async (period?: string) => answer(period === 'year' ? yearView() : view({ recapOf: 2026 })));
+    await show({ read } as never);
+    expect(host.textContent).toContain('Look back on 2026');
+    expect(read).toHaveBeenCalledTimes(1);
+    await act(async () => tap(button('Your year on SeeBuyGet')));
+    await act(async () => undefined);
+    expect(read).toHaveBeenLastCalledWith('year', '2026-12-31');
+    expect(document.body.textContent).toContain('2026 is still running');
+    await act(async () => render(null, host));
+    await show({ read: vi.fn(async () => answer(view())) } as never);
+    expect(host.textContent).not.toContain('Look back');
+
+    const make = vi.fn(async () => new Blob(['x'], { type: 'image/png' }));
+    const share = vi.fn(async () => undefined);
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { canShare: () => true, share }));
+    await act(async () => render(<YearBody api={{ read } as never} kind="driver" year={2026} make={make as never} />, host));
+    await act(async () => undefined);
+    await act(async () => undefined);
+    expect(make).toHaveBeenCalledTimes(1);
+    expect(share).not.toHaveBeenCalled();
+    await act(async () => (host.querySelector('input[type="checkbox"]') as HTMLInputElement).click());
+    await act(async () => undefined);
+    expect((make.mock.calls as unknown[][])[make.mock.calls.length - 1][1]).toMatchObject({ facts: [{ label: 'my busiest day of the week' }, { label: 'my busiest date' }] });
+    await act(async () => tap(button('Share this picture')));
+    await act(async () => undefined);
+    const files = (share.mock.calls as unknown as Array<[{ files: File[] }]>)[0][0].files;
+    expect([files[0].name, files[0].type]).toEqual(['seebuyget-2026.png', 'image/png']);
+    vi.unstubAllGlobals();
+  });
+  it('a phone that cannot draw says so, and the numbers stand', async () => {
+    await act(async () => render(<YearBody api={{ read: async () => answer(yearView()) } as never} kind="driver" year={2026} make={async () => null} />, host));
+    await act(async () => undefined);
+    await act(async () => undefined);
+    expect(host.textContent).toContain('This phone cannot make the picture.');
+    expect(host.textContent).toContain('1234');
+    expect(button('Share this picture')).toBeUndefined();
   });
 
   it('a person the server refuses sees no row; one with no signal still does', async () => {

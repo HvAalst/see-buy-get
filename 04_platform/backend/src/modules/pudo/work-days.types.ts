@@ -128,6 +128,20 @@ export class CrewNumbers {
   @ApiPropertyOptional({ type: NumbersRating }) rating?: NumbersRating;
 }
 
+/**
+ * A YEAR LOOKED BACK ON (slice 6): when it was busiest, over the whole of it. What is NOT here is left out on purpose: days worked, days in
+ * a row and hours, which would praise somebody for never resting.
+ */
+export class NumbersYear {
+  year!: number;
+  /** The busiest date and month, each with what was done in it; the first of two alike. */
+  @ApiProperty({ type: NumbersBar }) topDate!: NumbersBar;
+  @ApiProperty({ type: NumbersBar }) topMonth!: NumbersBar;
+  /** The busiest day of the week (Sunday 0) and hour of their own clock. */
+  topDay!: number;
+  topHour!: number;
+}
+
 /** What a driver, a shop, a hub, a store or a fleet reads of its own work (2026-12-27). */
 export class NumbersView {
   @ApiProperty({ enum: WORK_KINDS }) kind!: WorkKind;
@@ -146,6 +160,10 @@ export class NumbersView {
   /** Hours within which `soon` counts: a hub's sending on, a store's handing in. */
   @ApiPropertyOptional() within?: number;
   @ApiPropertyOptional({ type: NumbersStanding }) standing?: NumbersStanding;
+  /** A year read with enough work in it to look back on (NUMBERS_LIMITS.busyLeast). */
+  @ApiPropertyOptional({ type: NumbersYear }) year?: NumbersYear;
+  /** The year to look back on now: this one in December, the last in January and February. Absent the rest of the year, and with too little in it. */
+  @ApiPropertyOptional() recapOf?: number;
   /** A fleet's driver: the company whose office sees what they did for it. */
   @ApiPropertyOptional() seenBy?: string;
   /** A fleet: its drivers, by name and never by how they did. Absent where its country has turned this off. */

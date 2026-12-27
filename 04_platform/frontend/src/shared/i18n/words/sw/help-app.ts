@@ -2132,4 +2132,6 @@ export const words: Record<string, string> = {
   "help.whether-you-are-counted.note1": "Chaguo huhifadhiwa kwenye kivinjari hiki tu. Kwenye simu au kompyuta nyingine utachagua tena.",
   "help.whether-you-are-counted.note2": "Baadhi ya vivinjari huomba tovuti zisikufuatilie. Huko imezimwa tangu mwanzo, hadi uiwashe.",
   "help.whether-you-are-counted.note3": "Hesabu huionyesha SeeBuyGet mahali programu ni ngumu kutumia, kwenye simu ya aina gani na kwa lugha gani. Hakuna kihesabu cha kampuni nyingine kwenye programu.",
+  "help.your-numbers.step7": "Mwezi wa Desemba, na hadi mwisho wa Februari, “Mwaka wako kwenye SeeBuyGet” huonekana chini yake, ukishafanya 20 au zaidi katika mwaka huo: jumla yako, mwezi, tarehe, siku na saa yenye kazi nyingi zaidi, na jinsi kazi ilivyoenda. Mwishoni kuna picha yake. Ondoa alama kwenye “Onyesha jinsi kazi ilivyoenda” ili isiwepo, kisha gusa “Shiriki picha hii” au “Hifadhi picha hii”.",
+  "help.your-numbers.note4": "Simu yako hutengeneza picha hiyo yenyewe, na hatuoni unapoituma. Jina lako, mji wako na ulichopata havipo juu yake. Hatuhesabu ulifanya kazi siku ngapi mfululizo wala saa ngapi: kupumzika hakukugharimu chochote hapa.",
 };

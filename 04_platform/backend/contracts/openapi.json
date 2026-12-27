@@ -5356,6 +5356,60 @@
         ]
       }
     },
+    "/v1/sbg/figures/changes": {
+      "get": {
+        "operationId": "Figures.changes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FigureChanges"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-27 — the largest changes of the last whole week against the one before, over the reader's countries: what moved, never why.",
+        "tags": [
+          "Figures"
+        ]
+      }
+    },
+    "/v1/sbg/figures/ask": {
+      "post": {
+        "operationId": "Figures.ask",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FigureAskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FigureAskView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-27 — a question in the reader's own words: which figure answers it, and for which days. The figure is counted when it is opened, over the reader's countries.",
+        "tags": [
+          "Figures"
+        ]
+      }
+    },
     "/v1/sbg/figures/{figureId}/answer": {
       "get": {
         "operationId": "Figures.answer",
@@ -67677,6 +67731,229 @@
           "counting"
         ]
       },
+      "FigureChange": {
+        "type": "object",
+        "properties": {
+          "measure": {
+            "enum": [
+              "count",
+              "kg",
+              "paid",
+              "fee",
+              "holdingByUs",
+              "onTime",
+              "tripHours",
+              "shelfHours"
+            ],
+            "type": "string"
+          },
+          "now": {
+            "type": "number",
+            "description": "Last week, and the week before; absent where that was fewer than ten, which is all a figure says of it."
+          },
+          "before": {
+            "type": "number"
+          },
+          "figureId": {
+            "type": "string"
+          },
+          "isShare": {
+            "type": "boolean",
+            "description": "A share from 0 to 1, not a count or hours."
+          },
+          "by": {
+            "type": "string",
+            "description": "What the place is a value of (`country`, `city`, `border`), and the value."
+          },
+          "where": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "measure",
+          "figureId",
+          "isShare",
+          "by",
+          "where"
+        ]
+      },
+      "FigureSpan": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "FigureChanges": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "At most three, the largest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FigureChange"
+            }
+          },
+          "week": {
+            "$ref": "#/components/schemas/FigureSpan"
+          },
+          "before": {
+            "$ref": "#/components/schemas/FigureSpan"
+          },
+          "compared": {
+            "type": "number",
+            "description": "How many figures and places had enough in both weeks to be compared: none is not the same as nothing changed."
+          }
+        },
+        "required": [
+          "items",
+          "week",
+          "before",
+          "compared"
+        ]
+      },
+      "FigureAskDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "Who is at the keyboard, where the sign-in cannot say (a sandbox's shared key).",
+            "maxLength": 80
+          },
+          "question": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "question"
+        ]
+      },
+      "FigureAskPeriod": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "week",
+              "month",
+              "quarter",
+              "days"
+            ],
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "FigureDrafted": {
+        "type": "object",
+        "properties": {
+          "measure": {
+            "enum": [
+              "count",
+              "kg",
+              "paid",
+              "fee",
+              "holdingByUs",
+              "onTime",
+              "tripHours",
+              "shelfHours"
+            ],
+            "type": "string"
+          },
+          "filters": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "share": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "split": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "period": {
+            "enum": [
+              "week",
+              "month",
+              "quarter",
+              "days"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "measure",
+          "filters",
+          "split",
+          "period",
+          "name"
+        ]
+      },
+      "FigureAskView": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "enum": [
+              "figure",
+              "new_figure",
+              "not_counted",
+              "by_words"
+            ],
+            "type": "string"
+          },
+          "figureId": {
+            "type": "string"
+          },
+          "period": {
+            "$ref": "#/components/schemas/FigureAskPeriod"
+          },
+          "drafted": {
+            "$ref": "#/components/schemas/FigureDrafted"
+          },
+          "wanted": {
+            "type": "string",
+            "description": "What was asked for that we do not count, in a few words."
+          },
+          "why": {
+            "enum": [
+              "off",
+              "no_key",
+              "enough_today",
+              "no_answer"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
       "FigureProposeDto": {
         "type": "object",
         "properties": {
@@ -67817,6 +68094,39 @@
           "among",
           "country",
           "middle"
+        ]
+      },
+      "NumbersYear": {
+        "type": "object",
+        "properties": {
+          "topDate": {
+            "description": "The busiest date and month, each with what was done in it; the first of two alike.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NumbersBar"
+              }
+            ]
+          },
+          "topMonth": {
+            "$ref": "#/components/schemas/NumbersBar"
+          },
+          "year": {
+            "type": "number"
+          },
+          "topDay": {
+            "type": "number",
+            "description": "The busiest day of the week (Sunday 0) and hour of their own clock."
+          },
+          "topHour": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "topDate",
+          "topMonth",
+          "year",
+          "topDay",
+          "topHour"
         ]
       },
       "NumbersParts": {
@@ -68026,6 +68336,18 @@
           },
           "standing": {
             "$ref": "#/components/schemas/NumbersStanding"
+          },
+          "year": {
+            "description": "A year read with enough work in it to look back on (NUMBERS_LIMITS.busyLeast).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NumbersYear"
+              }
+            ]
+          },
+          "recapOf": {
+            "type": "number",
+            "description": "The year to look back on now: this one in December, the last in January and February. Absent the rest of the year, and with too little in it."
           },
           "seenBy": {
             "type": "string",

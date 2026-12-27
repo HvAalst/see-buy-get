@@ -7,7 +7,9 @@ import { capitalCitiesOf, townCorrectOf, townMergesOf } from './country-checklis
 import { cityKey } from './fact-days';
 import { lookupPlace } from './geo-gazetteer';
 import { FactDaysService } from './fact-days.service';
-import { answerFigure, townNamed, BUILT_IN_FIGURES, BUILT_IN_IDS, definitionOf, periodOf, type FigureAnswer, type FigureDefinition } from './figures';
+import { changesOf } from './figure-changes';
+import type { FigureChanges } from './figure-ask.types';
+import { answerFigure, townNamed, BUILT_IN_FIGURES, BUILT_IN_IDS, definitionOf, periodOf, type AnswerContext, type FigureAnswer, type FigureDefinition } from './figures';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 
@@ -133,29 +135,7 @@ export class FiguresService {
     const def = this.usable(figureId);
     const period = periodOf(ask.period || def.period, ask.at, ask.from, ask.to, now);
     if (!period) throw refused('VALIDATION_FAILED', said('refuse.figures.badPeriod'), { field: 'period' });
-    const fx = this.fx;
-    const answered = answerFigure(
-      { ...def, builtIn: BUILT_IN_IDS.has(def.id) },
-      this.facts.between(period.from, period.to),
-      period,
-      {
-        scope,
-        capitalsOf: (country) => capitalCitiesOf(country),
-        townMergesOf: (country) => townMergesOf(country),
-        ...(fx
-          ? {
-              convert: (amount: number, from: string) => {
-                try {
-                  return { value: fx.convert(amount, from, FX_BASE), currency: FX_BASE };
-                } catch {
-                  return undefined;
-                }
-              },
-            }
-          : {}),
-      },
-      this.facts.windowStart(now),
-    );
+    const answered = answerFigure({ ...def, builtIn: BUILT_IN_IDS.has(def.id) }, this.facts.between(period.from, period.to), period, this.context(scope), this.facts.windowStart(now));
     // Split by place: each shop's or hub counter's own name beside its id (a business's name, never a person's).
     const at = answered.how.split.indexOf('place');
     if (at < 0 || !this.agents) return answered;
@@ -166,6 +146,37 @@ export class FiguresService {
       if (a?.shopName) places[id] = a.shopName;
     }
     return { ...answered, places };
+  }
+
+  /** 2026-12-27 — the largest changes of the last whole week, over the reader's countries (figure-changes.ts). */
+  changes(scope: readonly string[] | null, now: number = Date.now()): FigureChanges {
+    const day = (n: number): string => new Date(now - n * 86_400_000).toISOString().slice(0, 10);
+    return changesOf(this.facts.between(day(21), day(0)), this.context(scope), now);
+  }
+
+  /** The figures a question can be answered with: built-in and in use. One that waits for a second person is not in use yet. */
+  inUse(): FigureDefinition[] {
+    return [...BUILT_IN_FIGURES, ...[...this.figures.values()].filter((s) => s.state === 'approved').map((s) => s.def)];
+  }
+
+  private context(scope: readonly string[] | null): AnswerContext {
+    const fx = this.fx;
+    return {
+      scope,
+      capitalsOf: (country) => capitalCitiesOf(country),
+      townMergesOf: (country) => townMergesOf(country),
+      ...(fx
+        ? {
+            convert: (amount: number, from: string) => {
+              try {
+                return { value: fx.convert(amount, from, FX_BASE), currency: FX_BASE };
+              } catch {
+                return undefined;
+              }
+            },
+          }
+        : {}),
+    };
   }
 
   /* ----------------------------------------------------------------- write -- */
@@ -282,7 +293,8 @@ export class FiguresService {
     return s;
   }
 
-  private noteWish(name: string, wanted: string, by: FigureStaff, now: number): void {
+  /** What the facts cannot give, kept as a wish: a proposal refused for it, or a question that asked for it (figure-ask.service.ts). */
+  noteWish(name: string, wanted: string, by: FigureStaff, now: number): void {
     const at = new Date(now).toISOString();
     const id = `${at}-${randomBytes(3).toString('hex')}`;
     this.wishes.set(id, { id, at, by: by.name, name, wanted });
