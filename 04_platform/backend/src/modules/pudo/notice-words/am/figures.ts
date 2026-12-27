@@ -12,4 +12,7 @@ export const AM_FIGURES: Record<keyof typeof EN_FIGURES, string> = {
   'refuse.figures.notInUse': 'ከጥቅም ውጭ ሊደረግ የሚችለው በጥቅም ላይ ያለ አሃዝ ብቻ ነው',
   'refuse.figures.alreadyAsked': 'ይህን አሃዝ ከጥቅም ውጭ ማድረግ ቀድሞውኑ ሁለተኛ ሰው እየጠበቀ ነው',
   'refuse.figures.badPeriod': 'ሳምንት፣ ወር፣ ሩብ ዓመት ወይም ከአንድ ቀን እስከ ሌላ ቀን ያሉ ቀናትን ይምረጡ — ቢበዛ አንድ ዓመት',
+  // 2026-12-27 — a driver's or a shop's own numbers (work-days.controller.ts).
+  'refuse.numbers.notYours': 'እነዚህን አሃዞች ማየት አይፈቀድልዎትም',
+  'refuse.numbers.badPeriod': 'የጀመረ ሳምንት፣ ወር ወይም ዓመት ይምረጡ',
 };

@@ -5405,6 +5405,110 @@
         ]
       }
     },
+    "/v1/sbg/drivers/{did}/numbers": {
+      "get": {
+        "operationId": "WorkDays.driver",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "week",
+                "month",
+                "year"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "at",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumbersView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A driver's own numbers: `period` week (Sunday to Saturday), month or year, holding `at` (YYYY-MM-DD; today where none).",
+        "tags": [
+          "WorkDays"
+        ]
+      }
+    },
+    "/v1/sbg/agents/{did}/numbers": {
+      "get": {
+        "operationId": "WorkDays.shop",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "week",
+                "month",
+                "year"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "at",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumbersView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A shop's own numbers, the same way: its owner's to read.",
+        "tags": [
+          "WorkDays"
+        ]
+      }
+    },
     "/v1/sbg/fx": {
       "get": {
         "operationId": "ExchangeRates.list",
@@ -66648,6 +66752,236 @@
             "type": "string"
           }
         }
+      },
+      "NumbersBar": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "A day (YYYY-MM-DD), or in a year a month (YYYY-MM)."
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "at",
+          "count"
+        ]
+      },
+      "NumbersRating": {
+        "type": "object",
+        "properties": {
+          "average": {
+            "type": "number"
+          },
+          "count": {
+            "type": "number"
+          },
+          "isNew": {
+            "type": "boolean",
+            "description": "Too few ratings for an average to mean anything (rating.service.ts MIN_PUBLIC_RATINGS)."
+          }
+        },
+        "required": [
+          "average",
+          "count",
+          "isNew"
+        ]
+      },
+      "NumbersPeriodView": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "week",
+              "month",
+              "year"
+            ],
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "running": {
+            "type": "boolean",
+            "description": "Today is in it: it is not over."
+          }
+        },
+        "required": [
+          "kind",
+          "from",
+          "to",
+          "running"
+        ]
+      },
+      "NumbersBefore": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "known": {
+            "type": "boolean",
+            "description": "Whether it was counted at all: false where it reaches back to before their first counted day, and then nothing is compared."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "total",
+          "known"
+        ]
+      },
+      "NumbersParts": {
+        "type": "object",
+        "properties": {
+          "parcels": {
+            "type": "number"
+          },
+          "loads": {
+            "type": "number"
+          },
+          "timed": {
+            "type": "number"
+          },
+          "onTime": {
+            "type": "number"
+          },
+          "visited": {
+            "type": "number"
+          },
+          "firstVisit": {
+            "type": "number"
+          },
+          "takenIn": {
+            "type": "number"
+          },
+          "arrived": {
+            "type": "number"
+          },
+          "handedOut": {
+            "type": "number"
+          },
+          "waitedMin": {
+            "type": "number"
+          }
+        }
+      },
+      "NumbersBusy": {
+        "type": "object",
+        "properties": {
+          "weekdays": {
+            "description": "Sunday first.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "hours": {
+            "description": "By the hour of their own clock, 0 to 23.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "topDay": {
+            "type": "number"
+          },
+          "topHour": {
+            "type": "number"
+          },
+          "quietDay": {
+            "type": "number",
+            "description": "The quietest of the days they work."
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "enough": {
+            "type": "boolean",
+            "description": "Enough work in it to say when they are busy."
+          }
+        },
+        "required": [
+          "weekdays",
+          "hours",
+          "from",
+          "to",
+          "total",
+          "enough"
+        ]
+      },
+      "NumbersView": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "driver",
+              "shop"
+            ],
+            "type": "string"
+          },
+          "bars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NumbersBar"
+            }
+          },
+          "rating": {
+            "$ref": "#/components/schemas/NumbersRating"
+          },
+          "period": {
+            "$ref": "#/components/schemas/NumbersPeriodView"
+          },
+          "before": {
+            "$ref": "#/components/schemas/NumbersBefore"
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "The clock its days and hours are read on."
+          },
+          "total": {
+            "type": "number",
+            "description": "A driver's hand-overs; a shop's parcels over the counter."
+          },
+          "parts": {
+            "$ref": "#/components/schemas/NumbersParts"
+          },
+          "busy": {
+            "$ref": "#/components/schemas/NumbersBusy"
+          },
+          "keptFrom": {
+            "type": "string",
+            "description": "The first day they could have been counted on: nothing before it is a nought."
+          }
+        },
+        "required": [
+          "kind",
+          "bars",
+          "period",
+          "before",
+          "timeZone",
+          "total",
+          "parts",
+          "busy",
+          "keptFrom"
+        ]
       },
       "RateByHandDto": {
         "type": "object",

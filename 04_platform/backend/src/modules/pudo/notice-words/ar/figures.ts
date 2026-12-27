@@ -13,4 +13,7 @@ export const AR_FIGURES: Record<keyof typeof EN_FIGURES, string> = {
   'refuse.figures.notInUse': 'لا يمكن إيقاف استخدام إلا مؤشر قيد الاستخدام',
   'refuse.figures.alreadyAsked': 'إيقاف استخدام هذا المؤشر ينتظر شخصًا ثانيًا بالفعل',
   'refuse.figures.badPeriod': 'اختر أسبوعًا أو شهرًا أو ربع سنة، أو أيامًا من تاريخ إلى آخر، على ألا تزيد عن سنة',
+  // 2026-12-27 — a driver's or a shop's own numbers (work-days.controller.ts).
+  'refuse.numbers.notYours': 'ليس لك أن تطّلع على هذه الأرقام',
+  'refuse.numbers.badPeriod': 'اختر أسبوعًا أو شهرًا أو سنة بدأت بالفعل',
 };

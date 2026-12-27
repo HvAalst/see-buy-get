@@ -12,4 +12,7 @@ export const NL_FIGURES: Record<keyof typeof EN_FIGURES, string> = {
   'refuse.figures.notInUse': 'Alleen een cijfer dat in gebruik is, kan uit gebruik worden genomen',
   'refuse.figures.alreadyAsked': 'Dit cijfer uit gebruik nemen wacht al op een tweede persoon',
   'refuse.figures.badPeriod': 'Kies een week, een maand, een kwartaal of dagen van de ene datum tot de andere — hoogstens een jaar',
+  // 2026-12-27 — a driver's or a shop's own numbers (work-days.controller.ts).
+  'refuse.numbers.notYours': 'Je mag deze cijfers niet bekijken',
+  'refuse.numbers.badPeriod': 'Kies een week, een maand of een jaar dat al begonnen is',
 };

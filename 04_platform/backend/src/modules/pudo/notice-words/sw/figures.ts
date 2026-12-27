@@ -12,4 +12,7 @@ export const SW_FIGURES: Record<keyof typeof EN_FIGURES, string> = {
   'refuse.figures.notInUse': 'Takwimu inayotumika tu ndiyo inayoweza kuondolewa kwenye matumizi',
   'refuse.figures.alreadyAsked': 'Kuondoa takwimu hii kwenye matumizi tayari kunamsubiri mtu wa pili',
   'refuse.figures.badPeriod': 'Chagua wiki, mwezi, robo mwaka, au siku kutoka tarehe moja hadi nyingine — mwaka mmoja zaidi',
+  // 2026-12-27 — a driver's or a shop's own numbers (work-days.controller.ts).
+  'refuse.numbers.notYours': 'Takwimu hizi si zako kuziona',
+  'refuse.numbers.badPeriod': 'Chagua wiki, mwezi au mwaka ambao tayari umeanza',
 };

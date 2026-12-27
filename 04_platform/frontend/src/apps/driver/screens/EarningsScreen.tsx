@@ -1,5 +1,6 @@
 import { CarrierPayCard } from '../../../shared/carrierPay';
 import { PartnerOwedCard } from '../../../shared/partnerOwed';
+import { YourNumbers } from '../../../shared/numbers/YourNumbers';
 import { PaymentsToYouButton } from '../../../shared/PaymentsToYou';
 import { SelfBilledInvoices } from '../../../shared/SelfBilledInvoices';
 import type { SbgClient } from '../../../lib/sbg';
@@ -117,6 +118,9 @@ export function EarningsScreen({ state, actions, sbg = null }: EarningsScreenPro
       {sum?.settlement && (sum.settlement.standing === 'own' || sum.settlement.settled > 0 || sum.settlement.inFlight > 0) ? <PaymentsToYouButton read={actions.payouts ?? null} /> : null}
       {/* 2026-12-22 — the invoices we make for them each month, where SeeBuyGet pays them themselves (self-billing). */}
       {sum?.settlement && (sum.settlement.standing === 'own' || sum.settlement.settled > 0 || sum.settlement.inFlight > 0) ? <SelfBilledInvoices sbg={sbg} kind="courier" id={state.driver?.did} /> : null}
+
+      {/* 2026-12-27 — what they did, not what they earned: how much, when they are busiest, and how much of it was on time. */}
+      <YourNumbers sbg={sbg} kind="driver" did={state.driver?.did} />
 
       {/* 2026-12-17 (round 6, E13) — their own count of shifts ended with bags aboard: what their office and SeeBuyGet staff read. */}
       <LeftAboardMine state={state} />

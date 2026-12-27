@@ -37,6 +37,7 @@ import { enReturns } from './en.returns';
 import { enShopWeek } from './en.shop-week';
 import { enScreens } from './en.screens';
 import { enComputer } from './en.computer';
+import { enNumbers } from './en.numbers';
 import { enTv } from './en.tv';
 import { enForPartners } from './en.for-partners';
 
@@ -80,6 +81,8 @@ export const enApps = {
   ...enTv,
   // 2026-12-26 — a computer connected from the phone, said by every app that has it (shared/account/computers.ts).
   ...enComputer,
+  // 2026-12-27 — a driver's and a shop's own numbers (shared/numbers/).
+  ...enNumbers,
   // 2026-12-26 — becoming a partner: the Partner app's landing page and the public site's page for partners say the same.
   ...enForPartners,
 };

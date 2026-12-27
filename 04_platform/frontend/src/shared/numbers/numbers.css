@@ -1,0 +1,118 @@
+/* 2026-12-27 — your numbers (YourNumbers.tsx): the period and its arrows, facts in lines, bars in rows with their number on each. */
+.nums {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.nums__step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.nums__go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--navy);
+}
+.nums__go:disabled {
+  color: var(--signal);
+  border-color: var(--bd-soft);
+}
+[dir='rtl'] .nums__go svg {
+  transform: scaleX(-1);
+}
+.nums__when {
+  flex: 1;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.nums__facts {
+  margin: 0;
+}
+.nums__fact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--bd-soft);
+}
+.nums__fact:last-child {
+  border-bottom: 0;
+}
+.nums__fact dt {
+  font-size: 16px;
+  color: var(--tx2);
+}
+.nums__fact dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.nums__fact .nums__note {
+  flex-basis: 100%;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--tx2);
+}
+.nums__chart {
+  margin-top: 16px;
+}
+.nums__chart + .hint {
+  margin-top: 12px;
+}
+.nums__title {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--tx2);
+}
+/* Every row the same three columns, so every bar starts on one line; no subgrid, which the browsers of older phones do not know. */
+.nums__bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nums__bar {
+  display: grid;
+  grid-template-columns: 38% minmax(0, 1fr) minmax(3ch, max-content);
+  gap: 10px;
+  align-items: center;
+}
+.nums__label {
+  font-size: 15px;
+  color: var(--tx);
+}
+.nums__track {
+  display: block;
+  height: 14px;
+  border-inline-start: 1px solid var(--bd);
+}
+.nums__fill {
+  display: block;
+  height: 100%;
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
+  background: var(--blue);
+}
+.nums__count {
+  min-width: 2ch;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}

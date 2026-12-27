@@ -19,6 +19,7 @@ import { PartnerMemberService } from './partner-member.service';
 import { noticeOf, said } from './notice-words/say';
 import { ReaderLanguageService, addresseeOf } from './reader-language.service';
 import { TrainingService } from './training.service';
+import { WorkDaysService } from './work-days.service';
 import { PayoutService } from '../../foundation/payouts/payout.service';
 import { refused } from './notice-words/refuse';
 
@@ -105,6 +106,8 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
     @Optional() private readonly payouts?: PayoutService,
     // 2026-12-26 — what it began filling in for a business and never sent.
     @Optional() private readonly begun?: BegunFormService,
+    // 2026-12-27 — what was counted of its work, for its own numbers.
+    @Optional() private readonly work?: WorkDaysService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -242,6 +245,7 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
       this.payoutNumbers.forget(did);
       this.payouts?.forgetRunOutcomes(did);
       this.training?.forget(did);
+      this.work?.forget(did, now); // 2026-12-27 — what was counted of their work (work-days.service.ts)
     }
     // A fleet's office learns under the person's own name.
     this.training?.forget(personDid);

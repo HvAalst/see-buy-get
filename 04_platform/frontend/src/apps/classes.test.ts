@@ -46,7 +46,7 @@ import type { ParcelWay } from './tower/parcelWay';
  *  `row--on` (a chosen row, drawn by its aria-pressed instead; the sticker's vehicle had neither), `chip--neg` on the
  *  front page's store page, and `steps--open`.
  */
-const SHARED_SHEETS = ['src/shared/tokens.css', 'src/shared/screens.css', 'src/shared/console.css', 'src/shared/ui/ui.css', 'src/shared/ui/mapsheet.css', 'src/shared/guide/guide.css', 'src/shared/tv/connect.css', 'src/shared/tv/notice-band.css', 'src/shared/account/computer.css'];
+const SHARED_SHEETS = ['src/shared/tokens.css', 'src/shared/screens.css', 'src/shared/console.css', 'src/shared/ui/ui.css', 'src/shared/ui/mapsheet.css', 'src/shared/guide/guide.css', 'src/shared/tv/connect.css', 'src/shared/tv/notice-band.css', 'src/shared/account/computer.css', 'src/shared/numbers/numbers.css'];
 
 /** Classes that are hooks, not looks: read by a test or by code, never drawn. Each with who reads it. */
 const HOOKS: Record<string, string> = {

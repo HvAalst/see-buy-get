@@ -12,4 +12,7 @@ export const BG_FIGURES: Record<keyof typeof EN_FIGURES, string> = {
   'refuse.figures.notInUse': 'Само показател в употреба може да бъде изваден от употреба',
   'refuse.figures.alreadyAsked': 'Изваждането на този показател от употреба вече чака втори човек',
   'refuse.figures.badPeriod': 'Изберете седмица, месец, тримесечие или дни от една дата до друга — най-много година',
+  // 2026-12-27 — a driver's or a shop's own numbers (work-days.controller.ts).
+  'refuse.numbers.notYours': 'Не можете да разглеждате тези числа',
+  'refuse.numbers.badPeriod': 'Изберете седмица, месец или година, които вече са започнали',
 };

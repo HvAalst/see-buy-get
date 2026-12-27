@@ -1,4 +1,5 @@
 ﻿import type { PlannedOn } from './fleet-plan.types';
+import { workDayOfLoad } from './work-days';
 import { DEFAULT_DAY_START } from './fleet-plan.types';
 import { FleetManagerService } from './fleet-manager.service';
 import { isKnownCurrency } from '../../foundation/countries/catalogue';
@@ -534,6 +535,8 @@ export class DispatchService {
     f.handOn?.partner?.fleetDid,
     f.handOn?.via?.fleetDid,
   ]);
+  // 2026-12-27 — the loads delivered on a day (work-days.ts): what the count of each driver's work reads.
+  private readonly freightsDeliveredOn = this.freights.indexBy('workDay', (f) => workDayOfLoad(f));
   /** 2026-11-29 — a load done for 60 days is archived: in the database, out of memory (freightDoneAt). */
   private readonly archiving = this.freights.archiveWhen(freightDoneAt);
   /** How many of each shipper's matched loads are said unpaid after a week — read at most once a minute (unpaidByShipper). */
@@ -2877,6 +2880,11 @@ export class DispatchService {
     const facts = this.passageFacts(f, now);
     const at = facts.arrival?.expectedAt ?? facts.crossing?.expectedAt;
     return at && Number.isFinite(Date.parse(at)) ? Date.parse(at) : undefined;
+  }
+
+  /** 2026-12-27 — the live loads delivered on these days (UTC dates), by index. */
+  deliveredOn(days: readonly string[]): Freight[] {
+    return days.flatMap((d) => this.freightsDeliveredOn.of(d));
   }
 
   /** The time zone of the fleet that must carry an order — the clock its day, its plan and its deliveries are read on. */

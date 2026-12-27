@@ -13,4 +13,7 @@ export const FR_FIGURES: Record<keyof typeof EN_FIGURES, string> = {
   'refuse.figures.notInUse': 'Seul un chiffre en usage peut être retiré de l’usage',
   'refuse.figures.alreadyAsked': 'Le retrait de ce chiffre attend déjà une deuxième personne',
   'refuse.figures.badPeriod': 'Choisissez une semaine, un mois, un trimestre, ou des jours d’une date à une autre — un an au maximum',
+  // 2026-12-27 — a driver's or a shop's own numbers (work-days.controller.ts).
+  'refuse.numbers.notYours': 'Ces chiffres ne sont pas à vous : vous ne pouvez pas les consulter',
+  'refuse.numbers.badPeriod': 'Choisissez une semaine, un mois ou une année qui a déjà commencé',
 };

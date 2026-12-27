@@ -14,4 +14,7 @@ export const EN_FIGURES = {
   'refuse.figures.notInUse': 'Only a figure in use can be taken out of use',
   'refuse.figures.alreadyAsked': 'Taking this figure out of use already waits for a second person',
   'refuse.figures.badPeriod': 'Choose a week, a month, a quarter, or days from one date to another — a year at most',
+  // 2026-12-27 — a driver's or a shop's own numbers (work-days.controller.ts).
+  'refuse.numbers.notYours': 'These numbers are not yours to view',
+  'refuse.numbers.badPeriod': 'Choose a week, a month or a year that has begun',
 } as const;

@@ -597,6 +597,9 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/fleet/drivers/:did/manifest/export': 'support',
   'GET sbg/fleet/managers/:did/vehicles/:vehicleId/manifest': 'support',
   'GET sbg/fleet/managers/:did/vehicles/:vehicleId/manifest/export': 'support',
+  // 2026-12-27 — a driver's and a shop's own numbers: theirs alone to read (work-days.controller.ts); staff read the figures, with nobody in them.
+  'GET sbg/drivers/:did/numbers': 'none',
+  'GET sbg/agents/:did/numbers': 'none',
   'GET sbg/fleet/drivers/:did/jobs/summary': 'money',
   'GET sbg/fleet/drivers/:did/payouts': 'money',
   'GET sbg/fleet/drivers/:did/legs': 'support',
