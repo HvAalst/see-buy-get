@@ -77,6 +77,10 @@ function aWorld(opts: { routing?: boolean; currency?: string; connection?: Recor
 const sum = (posts: Post[], kind: string, code: string) => posts.filter((p) => p.kind === kind).flatMap((p) => p.lines).filter((l) => l.code === code).reduce((s, l) => s + l.amount, 0);
 
 describe('a load paid first through Mollie pays its carrier there (route plan part 9b, step 2)', () => {
+  // The day of the payment: where a turn is given no time it is still that day, and never past Mollie's 90 days whenever this runs.
+  beforeEach(() => void jest.spyOn(Date, 'now').mockReturnValue(T0));
+  afterEach(() => jest.restoreAllMocks());
+
   it('where the carrier’s pay goes is decided when the person pays — only to an account connected through the Connect app, able to take payments', async () => {
     const yes = aWorld();
     await yes.payAndConfirm();

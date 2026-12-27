@@ -27,6 +27,9 @@ describe('a load posted to another EU country', () => {
   };
 
   beforeEach(() => (made.length = 0));
+  afterEach(() => jest.restoreAllMocks());
+  /** The day before Romania's and Bulgaria's codes are asked of a company's system (2027-02-21): until then it is only warned. */
+  const beforeTheRule = () => jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2027-02-20T12:00:00Z'));
 
   it('is refused without the poster’s word, and with a false one — before anything is made', () => {
     const r = refusal(() => svc.post(load(), business));
@@ -73,6 +76,7 @@ describe('a load posted to another EU country', () => {
   it('refuses the codes without the sender’s certification; a company’s system is warned of it first', () => {
     expect(refusal(() => svc.post(load({ noGoodsWithOwnRules: true, fiscalCodes: { bg: { exempt: 'not-listed' } } }), business))).toMatchObject({ code: 'FIELD_REQUIRED', params: expect.objectContaining({ field: 'fiscalCodes.indemnity' }) });
     expect(made).toHaveLength(0);
+    beforeTheRule();
     const store = { warned: [] as Array<{ id: string }> };
     runAsSystemsCall(store as never, () => svc.post(load({ noGoodsWithOwnRules: true, fiscalCodes: { bg: { exempt: 'not-listed' } } }), business));
     expect(made).toHaveLength(1);
@@ -111,6 +115,7 @@ describe('a load posted to another EU country', () => {
   });
 
   it('a company’s system is warned, not refused, until the rule’s day; a code it gives is still checked', () => {
+    beforeTheRule();
     const store = { warned: [] as Array<{ id: string }> };
     runAsSystemsCall(store as never, () => svc.post(load({ noGoodsWithOwnRules: true }), business));
     expect(made).toHaveLength(1);

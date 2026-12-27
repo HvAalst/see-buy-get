@@ -250,10 +250,10 @@ describe('a question asked in the help', () => {
     expect(a.answer).toBeUndefined();
     expect(a.pages[0]).toMatchObject({ id: 'shop-closures', title: 'Close your shop for some days, planned ahead', apps: ['agent'] });
     expect(asked).toEqual([]);
-    expect(svc.questions().items).toEqual([]);
+    expect(svc.questions(undefined, NOW).items).toEqual([]);
     expect(svc.helped(a.askId, true, NOW)).toEqual({ kept: false });
     expect(svc.helped(a.askId, false, NOW)).toEqual({ kept: true });
-    expect(svc.questions().items).toMatchObject([{ why: 'not_helped', words: 'ik ga op vakantie, winkel dicht', apps: ['agent'], lang: 'en', country: 'KE', times: 1 }]);
+    expect(svc.questions(undefined, NOW).items).toMatchObject([{ why: 'not_helped', words: 'ik ga op vakantie, winkel dicht', apps: ['agent'], lang: 'en', country: 'KE', times: 1 }]);
   });
 
   it('what no page comes near is said to be so, and kept without a number that points at anybody', async () => {

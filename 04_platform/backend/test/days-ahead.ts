@@ -1,5 +1,6 @@
 /**
- * 2026-12-18 — THE TESTS RUN WITH THE CLOCK MOVED FORWARD (a jest setup file: package.json `jest.setupFiles`).
+ * 2026-12-18 — THE TESTS RUN WITH THE CLOCK MOVED FORWARD (a jest setup file: package.json `jest.setupFiles`; since 2026-12-27 also of the
+ * end-to-end tests, jest-e2e.json, and of the apps' tests, frontend/src/test-setup.ts).
  *
  * A test that wrote a fixed day and let the code read today's clock passed for weeks, then failed the day today passed the day it wrote
  * (buyer-return.service.spec.ts, 2026-12-18). The common practice against such time bombs: now and then run the tests with the clock

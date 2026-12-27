@@ -321,7 +321,7 @@ describe('bags kept aboard when a shift ends (E13)', () => {
       expect(() => service.assertReason(DRIVER, 'closed')).toThrow('Say where the bags are kept overnight before you end your shift');
       expect(() => service.assertReason(DRIVER, 'closed', undefined, 'garage')).toThrow('Say where the bags are kept overnight');
       expect(() => service.assertReason(DRIVER, 'closed', undefined, 'vehicle_home')).not.toThrow();
-      const kept = service.record(DRIVER, { assignmentId: 'asg_w', endedAt: ENDED }, { why: 'closed', keptWhere: 'vehicle_home' });
+      const kept = service.record(DRIVER, { assignmentId: 'asg_w', endedAt: ENDED }, { why: 'closed', keptWhere: 'vehicle_home' }, Date.parse(ENDED));
       expect(kept[0].keptWhere).toBe('vehicle_home');
       expect(service.rowsOf(DRIVER)[0].keptWhere).toBe('vehicle_home');
       expect(service.patternOf(DRIVER, Date.parse(ENDED) + 1000).kept).toEqual({ vehicle_home: 1 });

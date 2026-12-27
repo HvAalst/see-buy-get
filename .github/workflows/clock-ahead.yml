@@ -1,4 +1,4 @@
-# THE UNIT TESTS WITH THE CLOCK MOVED FORWARD (2026-12-18). A backend test passed for weeks, then failed the day today passed a fixed day
+# THE TESTS WITH THE CLOCK MOVED FORWARD (2026-12-18; since 2026-12-27 the end-to-end and the apps' tests too: each of them stops a release). A backend test passed for weeks, then failed the day today passed a fixed day
 # written in it. The common practice against such time bombs: run the tests now and then with the clock moved forward, so a test that
 # only holds near the day it was written fails here first, long before the calendar reaches it. Only Date is moved (400 days: past any
 # yearly figure, a retention of 12 months included); every timer runs as it does (04_platform/backend/test/days-ahead.ts).
@@ -29,9 +29,9 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend unit tests, clock ahead
+    name: Backend, clock ahead
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
     defaults:
@@ -47,6 +47,42 @@ jobs:
       - run: npm ci
       # The store's own Postgres tests need a database this run does not start; they skip without one, as on a laptop.
       - name: Unit tests, the clock moved ahead
-        run: npm test -- --reporters=default --reporters=github-actions
+        run: npm test -- --reporters=default --json --outputFile=unit.json
         env:
           SBG_TEST_DAYS_AHEAD: ${{ github.event.inputs.days || '400' }}
+      - name: Which failed (unit)
+        if: failure()
+        run: node test/failed-tests.mjs unit.json 'Unit tests, clock ahead'
+      - name: End-to-end tests, the clock moved ahead
+        if: ${{ !cancelled() }}
+        run: npm run test:e2e -- --reporters=default --json --outputFile=e2e.json
+        env:
+          SBG_TEST_DAYS_AHEAD: ${{ github.event.inputs.days || '400' }}
+      - name: Which failed (end-to-end)
+        if: failure()
+        run: node test/failed-tests.mjs e2e.json 'End-to-end tests, clock ahead'
+
+  frontend:
+    name: Frontend, clock ahead
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: 04_platform/frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: 04_platform/frontend/package-lock.json
+      - run: npm ci
+      - name: The apps' tests, the clock moved ahead
+        run: npm test -- --reporter=default --reporter=json --outputFile.json=apps.json
+        env:
+          SBG_TEST_DAYS_AHEAD: ${{ github.event.inputs.days || '400' }}
+      - name: Which failed
+        if: failure()
+        run: node ../backend/test/failed-tests.mjs apps.json 'Apps, clock ahead'

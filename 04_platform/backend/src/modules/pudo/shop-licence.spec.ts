@@ -67,6 +67,10 @@ import type { Agent } from './pudo.types';
  */
 const DAY = 86_400_000;
 const at = (iso: string) => Date.parse(iso);
+/** A day still ahead whenever this runs: a licence recorded today runs to one. */
+const ahead = (days: number) => new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
+const RUNS_TO = ahead(370);
+const RENEWED_TO = ahead(550);
 
 describe('a shop’s trading licence', () => {
   describe('where it stands, from the date alone', () => {
@@ -668,9 +672,9 @@ describe('a shop’s trading licence', () => {
 
       it('notes the date, the licence it was read from, and who read it', () => {
         const did = applying();
-        const a = agents.decideKyc(did, true, 'Amina', undefined, '2027-12-31');
+        const a = agents.decideKyc(did, true, 'Amina', undefined, RUNS_TO);
         expect(a.status).toBe('APPROVED_UNFUNDED');
-        expect(a.licence).toMatchObject({ expiresAt: '2027-12-31', copyRef: 'tl.jpg', recordedBy: 'Amina' });
+        expect(a.licence).toMatchObject({ expiresAt: RUNS_TO, copyRef: 'tl.jpg', recordedBy: 'Amina' });
       });
 
       it('asks nothing of a refusal', () => {
@@ -733,8 +737,8 @@ describe('a shop’s trading licence', () => {
       it('is sent by the shop: its own photograph, and the date it reads', () => {
         const did = open();
         const photo = photoBy(did);
-        const a = agents.sendLicenceRenewal(did, { copyRef: photo, expiresAt: '2028-06-30' });
-        expect(a.licenceRenewal).toMatchObject({ copyRef: photo, expiresAt: '2028-06-30' });
+        const a = agents.sendLicenceRenewal(did, { copyRef: photo, expiresAt: RENEWED_TO });
+        expect(a.licenceRenewal).toMatchObject({ copyRef: photo, expiresAt: RENEWED_TO });
         expect(agents.licenceStandingOf(did).renewalSent).toBe(true);
         // What it sent switches nothing on: the date on record is still the one staff read.
         expect(agents.get(did).licence?.expiresAt).toBe('2099-12-31');
@@ -743,48 +747,48 @@ describe('a shop’s trading licence', () => {
       it('is refused as somebody else’s photograph, or the licence already on record', () => {
         const did = open();
         const other = open();
-        expect(codeOf(() => agents.sendLicenceRenewal(did, { copyRef: photoBy(other), expiresAt: '2028-06-30' }))).toBe('PHOTO_REQUIRED');
-        expect(codeOf(() => agents.sendLicenceRenewal(did, { copyRef: 'tl.jpg', expiresAt: '2028-06-30' }))).toBe('PHOTO_REQUIRED');
+        expect(codeOf(() => agents.sendLicenceRenewal(did, { copyRef: photoBy(other), expiresAt: RENEWED_TO }))).toBe('PHOTO_REQUIRED');
+        expect(codeOf(() => agents.sendLicenceRenewal(did, { copyRef: 'tl.jpg', expiresAt: RENEWED_TO }))).toBe('PHOTO_REQUIRED');
         expect(agents.get(did).licenceRenewal).toBeUndefined();
         // A photograph we hold, the shop's own — and already the licence on record: refused as not a renewed one.
         const first = photoBy(did);
-        agents.sendLicenceRenewal(did, { copyRef: first, expiresAt: '2028-06-30' });
-        agents.recordLicence(did, '2028-06-30', 'Brian');
-        expect(() => agents.sendLicenceRenewal(did, { copyRef: first, expiresAt: '2029-06-30' })).toThrow(/already on record/);
+        agents.sendLicenceRenewal(did, { copyRef: first, expiresAt: RENEWED_TO });
+        agents.recordLicence(did, RENEWED_TO, 'Brian');
+        expect(() => agents.sendLicenceRenewal(did, { copyRef: first, expiresAt: ahead(900) })).toThrow(/already on record/);
         expect(agents.get(did).licenceRenewal).toBeUndefined();
         expect(media.get(first)).toBeDefined();
       });
 
       it('is not sent by a shop still joining: its licence goes with its other papers', () => {
         const did = applying();
-        expect(codeOf(() => agents.sendLicenceRenewal(did, { copyRef: photoBy(did), expiresAt: '2028-06-30' }))).toBe('INVALID_STATE');
+        expect(codeOf(() => agents.sendLicenceRenewal(did, { copyRef: photoBy(did), expiresAt: RENEWED_TO }))).toBe('INVALID_STATE');
       });
 
       it('is recorded by staff from the photograph sent — and a stopped shop starts new parcels again at once', () => {
         const did = open();
         ranTo(did, daysAgo(LICENCE_GRACE_DAYS + 1));
         const photo = photoBy(did);
-        agents.sendLicenceRenewal(did, { copyRef: photo, expiresAt: '2028-06-30' });
+        agents.sendLicenceRenewal(did, { copyRef: photo, expiresAt: RENEWED_TO });
         const told: unknown[] = [];
         events.subscribe(GlosEvent.Pudo.ShopLicenceChecked, (e) => void told.push(e.payload));
-        const a = agents.recordLicence(did, '2028-06-30', 'Brian');
-        expect(a.licence).toMatchObject({ expiresAt: '2028-06-30', copyRef: photo, recordedBy: 'Brian' });
+        const a = agents.recordLicence(did, RENEWED_TO, 'Brian');
+        expect(a.licence).toMatchObject({ expiresAt: RENEWED_TO, copyRef: photo, recordedBy: 'Brian' });
         expect(a.licenceRenewal).toBeUndefined();
         expect(agents.takesNew(agents.get(did))).toBe(true);
         expect(walkUp(did, 'PUD-LIC-3').status).toBe('At_PUDO');
-        expect(told).toEqual([{ did, accepted: true, expiresAt: '2028-06-30' }]);
+        expect(told).toEqual([{ did, accepted: true, expiresAt: RENEWED_TO }]);
       });
 
       it('can date a shop approved before a date was asked, from the licence on record', () => {
         const did = open();
         delete agents.get(did).licence;
-        expect(agents.recordLicence(did, '2027-03-31', 'Brian').licence).toMatchObject({ expiresAt: '2027-03-31', copyRef: 'tl.jpg' });
+        expect(agents.recordLicence(did, RUNS_TO, 'Brian').licence).toMatchObject({ expiresAt: RUNS_TO, copyRef: 'tl.jpg' });
       });
 
       it('is sent back with the reason the shop is shown, and the photograph is not kept', () => {
         const did = open();
         const photo = photoBy(did);
-        agents.sendLicenceRenewal(did, { copyRef: photo, expiresAt: '2028-06-30' });
+        agents.sendLicenceRenewal(did, { copyRef: photo, expiresAt: RENEWED_TO });
         expect(codeOf(() => agents.refuseLicenceRenewal(did, '  ', 'Brian'))).toBe('REASON_REQUIRED');
         const a = agents.refuseLicenceRenewal(did, 'The date on it is 2027, not 2028', 'Brian');
         expect(a.licenceRenewal).toBeUndefined();
