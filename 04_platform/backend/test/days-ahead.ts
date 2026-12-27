@@ -6,35 +6,29 @@
  * moved forward, so a test that only holds near the day it was written fails on that run, long before the calendar gets there. The
  * scheduled workflow `.github/workflows/clock-ahead.yml` does it every week, 400 days ahead.
  *
- * With `SBG_TEST_DAYS_AHEAD` set to a number of days, ONLY Date is moved: Date.now() and `new Date()` read that many days ahead and go on
- * running at the real pace. Every timer is left as it is (setTimeout, setInterval, setImmediate, nextTick, queueMicrotask, hrtime,
- * performance), so nothing waits differently. Without it, nothing changes. A test that fakes timers itself takes over as before.
+ * With `SBG_TEST_DAYS_AHEAD` set to a number of days, ONLY Date is moved: Date.now(), `new Date()` and `Date()` read that many days ahead
+ * of the real clock. Every timer is left as it is. Without it, nothing changes. A test that fakes timers itself takes over as before.
+ *
+ * 2026-12-27 — Date itself, not jest's fake timers: theirs moves on by an interval, so it stood still while a test waited without
+ * letting go (one-writer.spec.ts), that wait never ended, and no weekly run had ever finished.
  */
 
-/** Every timer the fake clock would otherwise take over: none of them is touched. */
-export const TIMERS_LEFT_ALONE = [
-  'hrtime',
-  'nextTick',
-  'performance',
-  'queueMicrotask',
-  'requestAnimationFrame',
-  'cancelAnimationFrame',
-  'requestIdleCallback',
-  'cancelIdleCallback',
-  'setImmediate',
-  'clearImmediate',
-  'setInterval',
-  'clearInterval',
-  'setTimeout',
-  'clearTimeout',
-] as const;
-
-/** The jest object, as far as this needs it. */
-type FakeClock = Pick<typeof jest, 'useFakeTimers'>;
-
-/** Moves Date `days` ahead of the real clock, running on at the real pace; nothing else. */
-export function moveDateAhead(clock: FakeClock, days: number): void {
-  clock.useFakeTimers({ now: Date.now() + days * 86_400_000, advanceTimers: true, doNotFake: [...TIMERS_LEFT_ALONE] } as Parameters<FakeClock['useFakeTimers']>[0]);
+/** Puts a Date in `scope` that reads `days` ahead of its real one. Gives back what puts the real one back. */
+export function moveDateAhead(days: number, scope: { Date: DateConstructor } = globalThis): () => void {
+  const Real = scope.Date;
+  const now = (): number => Real.now() + days * 86_400_000;
+  function Ahead(...args: unknown[]): unknown {
+    if (!new.target) return new Real(now()).toString();
+    const self = new.target as unknown;
+    return Reflect.construct(Real, args.length ? args : [now()], self === Ahead ? Real : (self as DateConstructor));
+  }
+  // The same prototype: a day made before the clock moved is a Date after it, and the other way round.
+  Object.defineProperty(Ahead, 'prototype', { value: Real.prototype });
+  Object.defineProperty(Ahead, 'name', { value: 'Date' });
+  scope.Date = Object.assign(Ahead, { now, parse: Real.parse, UTC: Real.UTC }) as unknown as DateConstructor;
+  return () => {
+    scope.Date = Real;
+  };
 }
 
 /** The days asked for, or nothing: a whole number, positive. */
@@ -44,4 +38,4 @@ export function daysAheadOf(raw: string | undefined): number | undefined {
 }
 
 const days = daysAheadOf(process.env.SBG_TEST_DAYS_AHEAD);
-if (days) moveDateAhead(jest, days);
+if (days) moveDateAhead(days);

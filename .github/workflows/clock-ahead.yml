@@ -2,6 +2,7 @@
 # written in it. The common practice against such time bombs: run the tests now and then with the clock moved forward, so a test that
 # only holds near the day it was written fails here first, long before the calendar reaches it. Only Date is moved (400 days: past any
 # yearly figure, a retention of 12 months included); every timer runs as it does (04_platform/backend/test/days-ahead.ts).
+# A run that ends as "cancelled" ran out of its minutes: some test waits for a clock that stands still. That is a fault too.
 #
 # It reports and stops nothing else: a failure here is a test to fix by passing its own time, never a reason to hold a release.
 name: Tests with the clock ahead
@@ -9,6 +10,12 @@ name: Tests with the clock ahead
 on:
   schedule:
     - cron: '0 3 * * 0' # Sunday 03:00 UTC: a week runs Sunday to Saturday
+  # …and as soon as the moving of the clock itself is changed: a week is long to find out that it never ends (2026-12-27).
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/clock-ahead.yml'
+      - '04_platform/backend/test/days-ahead.ts'
   workflow_dispatch:
     inputs:
       days:
