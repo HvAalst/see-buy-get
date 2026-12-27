@@ -33,6 +33,8 @@ export const FR_REFUSALS_LOADS: Record<keyof typeof EN_REFUSALS_LOADS, string> =
   'refuse.loadPosting.aPersonPostsALoad': 'Une personne publie un chargement pour elle-même : pas de contrat, de client ni de point de réception',
   'refuse.loadPosting.weCannotTellWhichCountry': 'Nous ne savons pas dans quel pays se trouve l’enlèvement : placez le repère plus près d’une ville',
   'refuse.loadPosting.seebuygetDoesNotCarryLoads': 'SeeBuyGet ne transporte pas encore de chargements en {name}',
+  'refuse.loadPosting.notToOrFrom': 'SeeBuyGet ne transporte pas encore de chargements vers ce pays ni depuis ce pays : {name}',
+  'refuse.loadPosting.weCannotTellWhereItGoes': 'Nous ne savons pas pour l’instant dans quel pays va le chargement : réessayez dans quelques minutes, ou placez le repère plus près d’une ville',
   'refuse.loadPosting.giveANumberTheDriver': 'Indiquez un numéro que le chauffeur peut appeler au sujet du chargement',
   'refuse.loadPosting.onlyABusinessSendsFor': 'Seule une entreprise envoie pour un client à elle',
   'refuse.loadPosting.aDeliveryDayBelongsTo': 'Un jour de livraison appartient à une commande sous contrat — indiquez le contrat',

@@ -14,6 +14,7 @@ import { requiredUnloadKeys } from '../src/modules/pudo/heavy-cargo';
 import { RateLimitGuard } from '../src/foundation/http/rate-limit.guard';
 import { OutboxMailSender } from '../src/foundation/mail/outbox-mail.sender';
 import { MailBounces } from '../src/foundation/mail/mail-bounces.service';
+import { AddressSearchService } from '../src/modules/pudo/geocoder';
 
 /**
  * A PERSON POSTS A LOAD FROM THE SEND APP, over the wire (the owner, 2026-11-13: plan U5, "a person posts a load in the Send
@@ -88,6 +89,37 @@ describe('a person posts a load, over the wire', () => {
     expect(await said(fridge({ contactPhone: '' }))).toMatch(/number the driver can call/);
     expect(await said(fridge({ pickupLocation: { lat: -20, lng: 60 } }))).toMatch(/cannot tell which country the pickup is in/);
     expect(await said(fridge({ contractId: 'ctr_x' }))).toMatch(/for themselves/);
+  });
+
+  // 2026-12-27 — the owner: "In the Netherlands the destination doesn't find a foreign address".
+  it('2b · to a country we know no place in: written down as that country, its place found anywhere — and none to a country under sanctions', async () => {
+    const map = app.get(AddressSearchService);
+    const asked: URL[] = [];
+    const before = { url: process.env.GLOS_GEOCODER_URL, fetcher: map.fetcher };
+    process.env.GLOS_GEOCODER_URL = 'http://10.0.0.7:8080';
+    map.fetcher = async (url) => {
+      const at = new URL(url);
+      asked.push(at);
+      const lat = Number(at.searchParams.get('lat'));
+      const answer = at.pathname === '/search' ? [{ lat: '-11.6647', lon: '27.4794', place_rank: 16, address: { city: 'Lubumbashi', country: 'Congo-Kinshasa', country_code: 'cd' } }] : { address: { country_code: lat > 50 ? 'ru' : lat < -5 ? 'cd' : 'ug' } };
+      return { ok: true, status: 200, json: async () => answer };
+    };
+    try {
+      const found = (await http().get('/v1/sbg/geocode').query({ q: 'Lubumbashi', near: '0.3,32.6', lang: 'nl' }).expect(200)).body;
+      expect(found).toMatchObject({ location: { lat: -11.6647, lng: 27.4794 }, matched: 'Lubumbashi, Congo-Kinshasa' });
+      expect(asked[0].searchParams.get('countrycodes')).toBeNull();
+      expect(asked[0].searchParams.get('accept-language')).toBe('nl');
+      const load = (await post(person, fridge({ destLabel: 'Lubumbashi', destLocation: found.location })).expect(201)).body;
+      expect(load).toMatchObject({ pickupCountry: 'UG', destCountry: 'CD' });
+      const refusedTo = await post(person, fridge({ destLabel: 'Moscow', destLocation: { lat: 55.75, lng: 37.62 } }));
+      expect([refusedTo.status, refusedTo.body.detail]).toEqual([403, 'SeeBuyGet carries no loads to or from Russia yet']);
+      const ways = (await http().get('/v1/sbg/dispatch/freight/pay-ways').query({ lat: '0.3476', lng: '32.5825' }).set(bearer(person)).expect(200)).body;
+      expect(ways).toEqual({ country: 'UG', ways: ['direct'] });
+    } finally {
+      map.fetcher = before.fetcher;
+      if (before.url === undefined) delete process.env.GLOS_GEOCODER_URL;
+      else process.env.GLOS_GEOCODER_URL = before.url;
+    }
   });
 
   it('3 · a driver names a price; the person accepts it from their own sign-in, and nobody else can', async () => {

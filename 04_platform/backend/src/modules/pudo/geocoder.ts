@@ -83,6 +83,37 @@ export class GazetteerGeocoder implements Geocoder {
   }
 }
 
+/**
+ * 2026-12-27 — WHAT HELPS A SEARCH THAT MAY FIND A PLACE ANYWHERE (the owner: "In the Netherlands the destination doesn't find a
+ * foreign address"): the language its names are said in, and a place it is probably near — the other end of the load. Neither limits
+ * it: `near` only decides between houses of one address, where a street and a number were given with no town.
+ */
+export interface SearchHelp {
+  near?: GeoPoint;
+  lang?: string;
+}
+
+/** Around the place it is near: a degree each way, about a hundred kilometres. */
+const NEAR_DEGREES = 1;
+
+/** The words of an address, to compare: no capitals, accents or signs, and the German sharp s written out. */
+const plainWords = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ß/g, 'ss').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/** Whether only a street and a number were typed ("Kerkstraat 10"): every town may have one, and nobody said which. */
+export function streetAndNumberAlone(query: string, found: AddressParts | undefined): boolean {
+  if (!found?.house_number || !found.road) return false;
+  const [q, road, no] = [plainWords(query), plainWords(found.road), plainWords(found.house_number)];
+  return q === `${road} ${no}` || q === `${no} ${road}`;
+}
+
+/** The box around a place, as the service takes it — or none, where the place does not read. To a tenth of a degree: about where. */
+function boxAround(near: GeoPoint | undefined): string | undefined {
+  const [lat, lng] = [Number(near?.lat), Number(near?.lng)];
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return undefined;
+  const edge = (v: number, most: number) => String(Math.max(-most, Math.min(most, Math.round(v * 10) / 10)));
+  return [edge(lng - NEAR_DEGREES, 180), edge(lat - NEAR_DEGREES, 90), edge(lng + NEAR_DEGREES, 180), edge(lat + NEAR_DEGREES, 90)].join(',');
+}
+
 /** How long one answer is kept: a street does not move, and the outside service is asked as little as it can be. */
 const KEEP_MS = 24 * 3_600_000;
 /** How many answers are kept at most — the oldest goes first. */
@@ -181,8 +212,8 @@ export class AddressSearchService {
     return (process.env.GLOS_GEOCODER_URL ?? '').trim().replace(/\/+$/, '');
   }
 
-  /** A place for `query`, in one of `countries` (ISO-3166 alpha-2) where they are named — or nothing found. */
-  async search(query: string, countries: string[] = [], now: number = Date.now()): Promise<GeocodeResult | null> {
+  /** A place for `query`, in one of `countries` (ISO-3166 alpha-2) where they are named, else anywhere — or nothing found. */
+  async search(query: string, countries: string[] = [], now: number = Date.now(), help: SearchHelp = {}): Promise<GeocodeResult | null> {
     const q = query.trim();
     if (!q) return null;
     const codes = [...new Set(countries.map((c) => c.trim().toLowerCase()).filter((c) => /^[a-z]{2}$/.test(c)))].sort();
@@ -190,11 +221,13 @@ export class AddressSearchService {
     const known = this.offlineHit(q, codes);
     const base = this.base();
     if (!base) return known;
-    const id = `${codes.join(',')}|${q.toLowerCase()}`;
+    const lang = /^[a-z]{2}$/.test(help.lang ?? '') ? help.lang : undefined;
+    const box = boxAround(help.near);
+    const id = `${codes.join(',')}|${lang ?? ''}|${box ?? ''}|${q.toLowerCase()}`;
     const kept = this.kept.get(id);
     if (kept && now - kept.at < KEEP_MS) return kept.found ?? known;
     if (this.waiting >= MOST_WAITING) return known;
-    const found = await this.ask(base, q, codes);
+    const found = await this.ask(base, q, codes, lang, box);
     if (found === undefined) return known; // out of reach, slow or refused: what the gazetteer knows, kept nowhere
     this.kept.set(id, { at: now, found });
     if (this.kept.size > KEEP_MOST) this.kept.delete(this.kept.keys().next().value!);
@@ -256,18 +289,32 @@ export class AddressSearchService {
   }
 
   /** Search the service. `null` = it found nothing; `undefined` = no answer. */
-  private async ask(base: string, q: string, codes: string[]): Promise<GeocodeResult | null | undefined> {
-    const params = new URLSearchParams({ q, format: 'jsonv2', addressdetails: '1', limit: '1' });
-    if (codes.length) params.set('countrycodes', codes.join(','));
-    const hits = (await this.fetchJson(base, 'search', params)) as NominatimHit[] | undefined;
-    if (hits === undefined) return undefined;
-    const hit = Array.isArray(hits) ? hits[0] : undefined;
-    const lat = Number(hit?.lat);
-    const lng = Number(hit?.lon);
-    if (!hit || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  private async ask(base: string, q: string, codes: string[], lang?: string, box?: string): Promise<GeocodeResult | null | undefined> {
+    const first = await this.firstHit(base, q, codes, lang);
+    if (!first) return first;
+    // 2026-12-27 — a street and a number with no town: the one around the other end, where there is one, before one far away. Never
+    // asked for a town or a named place: the service would sooner answer a bus stop called Berlin nearby than Berlin.
+    const nearer = box && streetAndNumberAlone(q, first.address) ? await this.firstHit(base, q, codes, lang, box) : undefined;
+    const hit = nearer?.address?.house_number ? nearer : first;
+    const [lat, lng] = [Number(hit.lat), Number(hit.lon)];
     const street = Boolean(hit.address?.house_number) || Number(hit.place_rank) >= STREET_PLACE_RANK;
     const matched = addressWords(hit.address, hit.name) ?? hit.display_name;
     return { location: { lat, lng }, confidence: hit.address?.house_number ? 'exact' : 'approx', ...(matched ? { matched } : {}), precision: street ? 'street' : 'town' };
+  }
+
+  /** The service's first answer, where it has a place on the map: anywhere, in `codes` where they are named, inside `box` where one is given. */
+  private async firstHit(base: string, q: string, codes: string[], lang?: string, box?: string): Promise<NominatimHit | null | undefined> {
+    const params = new URLSearchParams({ q, format: 'jsonv2', addressdetails: '1', limit: '1' });
+    if (codes.length) params.set('countrycodes', codes.join(','));
+    if (lang) params.set('accept-language', lang);
+    if (box) {
+      params.set('viewbox', box);
+      params.set('bounded', '1');
+    }
+    const hits = (await this.fetchJson(base, 'search', params)) as NominatimHit[] | undefined;
+    if (hits === undefined) return undefined;
+    const hit = Array.isArray(hits) ? hits[0] : undefined;
+    return hit && Number.isFinite(Number(hit.lat ?? NaN)) && Number.isFinite(Number(hit.lon ?? NaN)) ? hit : null;
   }
 
   /** Ask the service — one on the internet no faster than it allows, our own as fast as asked. `undefined` = no answer: out of reach, slow or refused. */

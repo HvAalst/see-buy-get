@@ -36,6 +36,8 @@ export const EN_REFUSALS_LOADS = {
   'refuse.loadPosting.aPersonPostsALoad': 'A person posts a load for themselves: no contract, client or receiving point',
   'refuse.loadPosting.weCannotTellWhichCountry': 'We cannot tell which country the pickup is in: put the pin nearer a town',
   'refuse.loadPosting.seebuygetDoesNotCarryLoads': 'SeeBuyGet does not carry loads in {name} yet',
+  'refuse.loadPosting.notToOrFrom': 'SeeBuyGet carries no loads to or from {name} yet',
+  'refuse.loadPosting.weCannotTellWhereItGoes': 'We cannot tell just now which country it goes to: try again in a few minutes, or put the pin nearer a town',
   'refuse.loadPosting.giveANumberTheDriver': 'Give a number the driver can call about the load',
   'refuse.loadPosting.onlyABusinessSendsFor': 'Only a business sends for a client of its own',
   'refuse.loadPosting.aDeliveryDayBelongsTo': 'A delivery day belongs to an order under a contract — name the contract',

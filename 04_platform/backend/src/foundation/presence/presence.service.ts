@@ -72,6 +72,11 @@ export class PresenceService implements OnApplicationBootstrap {
     this.lawyerFirst = waits;
   }
 
+  /** 2026-12-27 — whether a country is one of those: no load goes there, or comes from there, before the lawyer's answer is written down. */
+  waitsForTheLawyer(country: string | undefined): boolean {
+    return Boolean(country?.trim()) && this.lawyerFirst(country!.trim().toUpperCase());
+  }
+
   /**
    * DEVELOPMENT ONLY: several countries, so trade across borders by truck can be tried end to end (user,
    * 2026-09-13). Production switches countries on from the catalogue, two people at a time — never from a seed.

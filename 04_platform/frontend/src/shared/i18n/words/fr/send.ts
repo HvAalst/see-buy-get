@@ -272,6 +272,8 @@ export const words: Record<string, string> = {
   "send.load.geoFound": "Trouvé : {where}",
   "send.load.geoNotFound": "Introuvable : marquez-le sur la carte",
   "send.load.pinned": "Marqué sur la carte",
+  "send.load.farTitle": "À environ {km} km",
+  "send.load.farDetail": "Un chauffeur livre le chargement par la route. À cette distance, les marchandises partent le plus souvent par bateau ou par avion, et SeeBuyGet ne réserve pas ces transports. Vous pouvez publier le chargement, mais il se peut qu’aucun chauffeur ne propose de prix.",
   "send.load.phone": "Un numéro que le chauffeur peut appeler",
   "send.load.note": "Tout ce que le chauffeur doit savoir (le cas échéant)",
   "send.load.post": "Publier le chargement",

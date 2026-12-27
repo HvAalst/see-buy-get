@@ -13,7 +13,7 @@ import { runAsSystemsCall } from '../../foundation/http/api-rules';
 describe('a load posted to another EU country', () => {
   const made: Array<Record<string, unknown>> = [];
   const dispatch = { registerFreight: (input: Record<string, unknown>) => (made.push(input), { freightId: `frt_${made.length}`, ...input }) } as unknown as DispatchService;
-  const svc = new LoadPostingService(dispatch, {} as PresenceService, {} as BusinessClientService);
+  const svc = new LoadPostingService(dispatch, { waitsForTheLawyer: () => false } as unknown as PresenceService, {} as BusinessClientService);
   const business = { role: 'business', did: 'did:glos:biz-1', tenant: 'biz-1' } as never;
   const load = (over: Partial<RegisterFreightDto> = {}) =>
     ({ description: 'Pallets of tiles', pickupLocation: { lat: 52.37, lng: 4.9 }, pickupLabel: 'Amsterdam yard', destLocation: { lat: 42.7, lng: 23.32 }, destLabel: 'Sofia depot', weightKg: 800, pickupCountry: 'NL', destCountry: 'BG', ...over }) as RegisterFreightDto;

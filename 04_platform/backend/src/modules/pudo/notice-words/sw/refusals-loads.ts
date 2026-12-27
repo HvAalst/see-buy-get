@@ -32,6 +32,8 @@ export const SW_REFUSALS_LOADS: Record<keyof typeof EN_REFUSALS_LOADS, string> =
   'refuse.loadPosting.aPersonPostsALoad': 'Mtu hutangaza mzigo wake mwenyewe: hakuna mkataba, mteja wala mahali pa kupokelea',
   'refuse.loadPosting.weCannotTellWhichCountry': 'Hatuwezi kujua mahali pa kuchukua pako nchi gani: weka alama karibu na mji',
   'refuse.loadPosting.seebuygetDoesNotCarryLoads': 'SeeBuyGet bado haisafirishi mizigo nchini {name}',
+  'refuse.loadPosting.notToOrFrom': 'SeeBuyGet bado haisafirishi mizigo kwenda au kutoka {name}',
+  'refuse.loadPosting.weCannotTellWhereItGoes': 'Kwa sasa hatuwezi kujua mzigo unakwenda nchi gani: jaribu tena baada ya dakika chache, au weka alama karibu na mji',
   'refuse.loadPosting.giveANumberTheDriver': 'Andika namba ambayo dereva anaweza kupiga kuhusu mzigo',
   'refuse.loadPosting.onlyABusinessSendsFor': 'Ni biashara pekee inayotuma kwa mteja wake mwenyewe',
   'refuse.loadPosting.aDeliveryDayBelongsTo': 'Siku ya kufikisha inahusu oda ya mkataba — taja mkataba',

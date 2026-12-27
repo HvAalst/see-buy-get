@@ -378,6 +378,59 @@ export function LoadDetail({ row, start, business, client, act, onClose, onChang
             attention: Boolean(proposals?.some((p) => p.status === 'open')),
             content: (
               <>
+                {/* 2026-12-27 — what waits for an answer stands first: the drivers' prices, above what the load is. */}
+                {proposals && proposals.some((p) => p.status === 'open') ? (
+                  <section class="cons__panel">
+                    <div class="cons__panelhead">
+                      <span class="cons__panelt">{t('business.loads.offersTitle')}</span>
+                    </div>
+                    <p class="cons__lede">{t('business.loads.offersLede')}</p>
+                    <div class="crows">
+                      {proposals
+                        .filter((p) => p.status === 'open')
+                        .map((p) => (
+                          <div class="crow" key={p.proposalId}>
+                            <span class="crow__body">
+                              <span class="crow__top">
+                                <span class="crow__name">{priced(p.price, row.currency)}</span>
+                              </span>
+                              {p.note ? <span class="crow__sub">{p.note}</span> : null}
+                              {p.counter ? <span class="crow__sub">{t('business.loads.countered', { amount: priced(p.counter.price, row.currency) })}</span> : null}
+                              {act && answering === p.proposalId ? (
+                                <span class="biz-answer">
+                                  <label class="cfield">
+                                    <span class="cfield__label">{t('business.loads.counterPrice')}</span>
+                                    <input class="cinput" type="number" inputMode="decimal" min="0.01" step="any" value={answer} onInput={(e) => setAnswer((e.target as HTMLInputElement).value)} />
+                                  </label>
+                                  <button
+                                    type="button"
+                                    class="cbtn cbtn--primary cbtn--sm"
+                                    disabled={busy || !(Number(answer.replace(',', '.')) > 0) || Number(answer.replace(',', '.')) === p.price}
+                                    onClick={() => void run(() => client!.shipping.counterProposal(p.proposalId, Number(answer.replace(',', '.'))) as never, t('business.loads.counterSent')).then(() => setAnswering(null))}
+                                  >
+                                    {t('business.loads.counterSend')}
+                                  </button>
+                                </span>
+                              ) : null}
+                            </span>
+                            {act ? (
+                              <span class="crow__tail biz-choose__acts">
+                                <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => void run(() => client!.shipping.acceptProposal(p.proposalId) as never, t('business.loads.accepted'))}>
+                                  {t('business.loads.accept')}
+                                </button>
+                                <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void run(() => client!.shipping.declineProposal(p.proposalId) as never, t('business.loads.declined'))}>
+                                  {t('business.loads.decline')}
+                                </button>
+                                <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => { setAnswer(''); setAnswering(answering === p.proposalId ? null : p.proposalId); }}>
+                                  {t('business.loads.counter')}
+                                </button>
+                              </span>
+                            ) : null}
+                          </div>
+                        ))}
+                    </div>
+                  </section>
+                ) : null}
                 <section class="cons__panel">
                   <div class="cons__panelhead">
                     <span class="cons__panelt">
@@ -545,59 +598,6 @@ export function LoadDetail({ row, start, business, client, act, onClose, onChang
                 <LoadRefusal row={row} client={client} business={business} act={act} onChanged={onChanged} />
                 {/* A driver said it was not paid: the business answers that it paid, with a reference — both sides heard (2026-10-27). */}
                 <LoadPaidAnswer row={row} client={client} act={act} onChanged={onChanged} />
-                {proposals && proposals.some((p) => p.status === 'open') ? (
-                  <section class="cons__panel">
-                    <div class="cons__panelhead">
-                      <span class="cons__panelt">{t('business.loads.offersTitle')}</span>
-                    </div>
-                    <p class="cons__lede">{t('business.loads.offersLede')}</p>
-                    <div class="crows">
-                      {proposals
-                        .filter((p) => p.status === 'open')
-                        .map((p) => (
-                          <div class="crow" key={p.proposalId}>
-                            <span class="crow__body">
-                              <span class="crow__top">
-                                <span class="crow__name">{priced(p.price, row.currency)}</span>
-                              </span>
-                              {p.note ? <span class="crow__sub">{p.note}</span> : null}
-                              {p.counter ? <span class="crow__sub">{t('business.loads.countered', { amount: priced(p.counter.price, row.currency) })}</span> : null}
-                              {act && answering === p.proposalId ? (
-                                <span class="biz-answer">
-                                  <label class="cfield">
-                                    <span class="cfield__label">{t('business.loads.counterPrice')}</span>
-                                    <input class="cinput" type="number" inputMode="decimal" min="0.01" step="any" value={answer} onInput={(e) => setAnswer((e.target as HTMLInputElement).value)} />
-                                  </label>
-                                  <button
-                                    type="button"
-                                    class="cbtn cbtn--primary cbtn--sm"
-                                    disabled={busy || !(Number(answer.replace(',', '.')) > 0) || Number(answer.replace(',', '.')) === p.price}
-                                    onClick={() => void run(() => client!.shipping.counterProposal(p.proposalId, Number(answer.replace(',', '.'))) as never, t('business.loads.counterSent')).then(() => setAnswering(null))}
-                                  >
-                                    {t('business.loads.counterSend')}
-                                  </button>
-                                </span>
-                              ) : null}
-                            </span>
-                            {act ? (
-                              <span class="crow__tail biz-choose__acts">
-                                <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => void run(() => client!.shipping.acceptProposal(p.proposalId) as never, t('business.loads.accepted'))}>
-                                  {t('business.loads.accept')}
-                                </button>
-                                <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void run(() => client!.shipping.declineProposal(p.proposalId) as never, t('business.loads.declined'))}>
-                                  {t('business.loads.decline')}
-                                </button>
-                                <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => { setAnswer(''); setAnswering(answering === p.proposalId ? null : p.proposalId); }}>
-                                  {t('business.loads.counter')}
-                                </button>
-                              </span>
-                            ) : null}
-                          </div>
-                        ))}
-                    </div>
-                  </section>
-                ) : null}
-
                 {act && row.canCancel ? (
                   <section class="cons__panel">
                     <div class="cons__panelhead">

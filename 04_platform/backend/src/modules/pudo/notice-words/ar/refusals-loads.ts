@@ -33,6 +33,8 @@ export const AR_REFUSALS_LOADS: Record<keyof typeof EN_REFUSALS_LOADS, string> =
   'refuse.loadPosting.aPersonPostsALoad': 'ينشر الفرد حمولة لنفسه: دون عقد أو عميل أو نقطة استلام',
   'refuse.loadPosting.weCannotTellWhichCountry': 'لا نستطيع تحديد البلد الذي يقع فيه مكان الاستلام: ضع الدبّوس أقرب إلى بلدة',
   'refuse.loadPosting.seebuygetDoesNotCarryLoads': 'لا تنقل SeeBuyGet الحمولات في {name} بعد',
+  'refuse.loadPosting.notToOrFrom': 'لا تنقل SeeBuyGet الحمولات إلى {name} أو منها بعد',
+  'refuse.loadPosting.weCannotTellWhereItGoes': 'لا نستطيع الآن تحديد البلد الذي تذهب إليه الحمولة: حاول مجدداً بعد بضع دقائق، أو ضع الدبّوس أقرب إلى بلدة',
   'refuse.loadPosting.giveANumberTheDriver': 'أدخل رقمًا يمكن للسائق الاتصال به بخصوص الحمولة',
   'refuse.loadPosting.onlyABusinessSendsFor': 'النشاط التجاري وحده يرسل لعميل خاص به',
   'refuse.loadPosting.aDeliveryDayBelongsTo': 'يوم التسليم يخص طلبًا بموجب عقد: اذكر العقد',

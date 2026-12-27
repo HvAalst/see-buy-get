@@ -1,4 +1,5 @@
 import { pathDone } from '../../shared/steps';
+import { countryOfNumber, deviceCountry } from '../../shared/phone/dial';
 import { offerPasskeyAfterCode } from '../../shared/account/PasskeyOffer';
 import { rememberWay, type CodeWay } from '../../shared/account/CodeWays';
 import { carriedEntry, takeCarryFromAddress } from '../../shared/account/carry';
@@ -8,7 +9,7 @@ import { onLaunch } from '../../shared/launch';
 import { forgetForms, formsHere, useKeptForm } from '../../shared/keptForm';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Agreement } from '../../shared/documents/documents';
-import { t } from '../../shared/i18n'; // plain t(): toasts/outbound text are built at action time in the sender's active locale
+import { getLocale, t } from '../../shared/i18n'; // plain t(): toasts/outbound text are built at action time in the sender's active locale
 import { isSignInRequired, narrow, type SbgError } from '../../lib/sbg';
 import { asksForEmail, isPinReset } from '../../shared/account/recovery';
 import { PIN_LENGTH, saveDeviceKey } from '../../shared/account/pin';
@@ -476,6 +477,21 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
   const findPlace = useCallback(async (q: string): Promise<PlaceFound | null> => {
     const countries = [...new Set(stateRef.current.points.map((p) => p.country).filter((c): c is string => Boolean(c)))];
     const r = await fetchPlace(q, countries);
+    if (r.error || !r.data || r.data.confidence === 'fallback') return null;
+    return r.data;
+  }, []);
+
+  /**
+   * 2026-12-27 — AN ADDRESS OF A LOAD, LOOKED FOR ANYWHERE (the owner: "In the Netherlands the destination doesn't find a foreign
+   * address"). A load goes from door to door, by a driver who may drive to another country: the countries our shops are in say nothing
+   * about where it goes. A street and a number with no town is looked for around the other end first — or, before there is one,
+   * around a shop of ours in the person's own country — and the names come in the language they read.
+   */
+  const findLoadPlace = useCallback(async (q: string, otherEnd?: { lat: number; lng: number } | null): Promise<PlaceFound | null> => {
+    const { points, authPhone } = stateRef.current;
+    const home = countryOfNumber(authPhone) ?? deviceCountry();
+    const near = otherEnd ?? points.find((p) => p.location && p.country === home)?.location;
+    const r = await fetchPlace(q, [], { near, lang: getLocale() });
     if (r.error || !r.data || r.data.confidence === 'fallback') return null;
     return r.data;
   }, []);
@@ -1567,6 +1583,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
       submitParcel,
       pickFrom,
       findPlace,
+      findLoadPlace,
       pickTo,
       setNearMe,
       pickCarrier,

@@ -12,7 +12,7 @@ import { PlacePicker, type PlaceNote } from '../../../shared/ui/PlacePicker';
 import { formatMoney, useT, readerLocale } from '../../../shared/i18n';
 import { LoadWorkFields } from '../../../shared/load-work/LoadWorkFields';
 import { LoadWorkSummary } from '../../../shared/load-work/LoadWorkSummary';
-import { EMPTY_PERSON_LOAD, choosesPayWay, personLoadApi, personLoadBlocker, personLoadBody, type LoadOffer, type LoadPaymentView, type LoadPayWays, type PersonLoadForm, type PersonLoadRow } from '../personLoads';
+import { EMPTY_PERSON_LOAD, choosesPayWay, farByRoad, personLoadApi, personLoadBlocker, personLoadBody, type LoadOffer, type LoadPaymentView, type LoadPayWays, type PersonLoadForm, type PersonLoadRow } from '../personLoads';
 import type { SendActions, SendState } from '../useSendApp';
 import type { Uploaded } from '../../../shared/upload';
 import { HoldBlock } from './HoldBlock';
@@ -95,6 +95,7 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
   const [fiscalAsk, setFiscalAsk] = useState<FiscalCountry[] | null>(null);
   const [fiscal, setFiscal] = useState<FiscalForm>({});
   const blocker = personLoadBlocker(form);
+  const far = farByRoad(form);
   const set = (patch: Partial<PersonLoadForm>) => setForm((f) => ({ ...f, ...patch }));
   const note = (n: PlaceNote) => (n.kind === 'notFound' ? t('send.load.geoNotFound') : n.kind === 'found' ? t('send.load.geoFound', { where: n.where }) : n.kind === 'pinned' ? t('send.load.pinned') : '');
   const post = async () => {
@@ -175,7 +176,7 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
           onLabel={(label) => set({ from: { ...form.from, label } })}
           onPin={(pin) => set({ from: { ...form.from, pin } })}
           onUnpin={() => setForm((f) => ({ ...f, from: { ...f.from, pin: null } }))}
-          geocode={actions.findPlace}
+          geocode={(q) => actions.findLoadPlace(q, form.to.pin)}
           noteText={note}
           startHere
         />
@@ -190,10 +191,12 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
           onLabel={(label) => set({ to: { ...form.to, label } })}
           onPin={(pin) => set({ to: { ...form.to, pin } })}
           onUnpin={() => setForm((f) => ({ ...f, to: { ...f.to, pin: null } }))}
-          geocode={actions.findPlace}
+          geocode={(q) => actions.findLoadPlace(q, form.from.pin)}
           noteText={note}
           {...(form.from.pin ? { reference: form.from.pin } : {})}
         />
+        {/* 2026-12-27 — found anywhere, and said honestly: a driver goes by road, and this is further than a load goes that way. */}
+        {far !== null ? <Note tone="info" icon="route" title={t('send.load.farTitle', { km: far.toLocaleString(readerLocale()) })} detail={t('send.load.farDetail')} /> : null}
       </Card>
       <Card label={t('work.title')}>
         <LoadWorkFields value={form.work} onChange={(work) => set({ work })} />
@@ -352,7 +355,7 @@ function OfferRow({ offer, currency, api, onChanged, escrow = false, freightId, 
         {offer.counterTaken ? <span class="row__s">{t('send.load.counterTaken')}</span> : null}
         {offer.note ? <span class="row__s">“{offer.note}”</span> : null}
         {offer.counter ? <span class="row__s">{t('send.load.countered', { amount: formatMoney(offer.counter.price, currency) })}</span> : null}
-        <span class="freight__acts">
+        <span class="linkcol">
           {escrow ? (
             needsPhone ? (
               <Button variant="link" icon="wallet" full={false} onClick={() => setPaying(!paying)}>
@@ -446,30 +449,10 @@ function LoadCard({ load, api, onChanged, phone, client, upload, sought }: { loa
       {/* 2026-12-23 — on its way: when it is expected; later than that, or a time the driver gave, is said by LoadContact. Its
           photographs, and a message to its driver, stand with it: what a sender looks for once a driver has the load. */}
       {load.status === 'in_transit' && !load.late && expected ? <p class="hint">{t('common.load.late.expected', { when: loadMoment(expected) })}</p> : null}
-      {/* 2026-12-27 — its tracking code, to copy or to pass on as a link; one called off is followed no more. */}
-      <TrackingCode code={load.trackingKey} of={load.code} share={load.status !== 'cancelled'} />
-      <LoadContact load={load} sbg={client} />
-      {/* 2026-12-24 — what it is made of, and its packing list to print. */}
-      <PackageList load={load} paper={{ sbg: client, freightId: load.freightId, code: load.code, ...(load.labelsOpen ? { change: onChanged } : {}) }} />
-      <LoadWorkSummary work={load.work} forDriver={false} />
-      {/* 2026-11-23 — its UIT (Romania) or UTN (Bulgaria), or the word that none is needed; a new one until it is delivered. */}
-      <FiscalCodeLines cards={load.fiscalCodes} compliance={load.fiscalCompliance} />
-      {/* 2026-12-22 — its consignment note, from the moment it is posted; and our label on each package, as they choose. */}
-      {client ? <DocumentButton label={t('common.cmr.open')} title={t('common.cmr.title')} fetch={() => client.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/consignment-note.html', { params: { path: { id: load.freightId } }, parseAs: 'text' }))} /> : null}
-      <LoadLabels sbg={client} freightId={load.freightId} code={load.code} labelled={load.labelled} marking={load.marking} receiver={load.receiverNamed} open={load.labelsOpen} onChanged={onChanged} />
-      {['scheduled', 'available', 'ordered', 'claimed', 'in_transit'].includes(load.status) ? (
-        <FiscalNewCode
-          cards={load.fiscalCodes}
-          awaited={load.fiscalWordAwaited}
-          idPrefix={`fiscal-${load.freightId}`}
-          save={async (body) => {
-            const r = await api.fiscalCodes(load.freightId, body);
-            if (r.error) return refusalSentence(r.error as SbgError);
-            onChanged();
-            return null;
-          }}
-        />
-      ) : null}
+      {/* 2026-12-27 — WHAT WAITS FOR AN ANSWER STANDS FIRST (the owner: "The price offer for a load should be shown on higher up the top of
+          the load info"): the drivers' prices, the payment whose time runs, and once a driver has it the code to give at the door. What
+          the load is, and its papers, come under it. */}
+      {payment?.state === 'lapsed' && waiting ? <p class="hint">{t('send.load.lapsed')}</p> : null}
       {waiting ? (
         offers === null ? null : offers.length === 0 ? (
           <p class="hint">{t('send.load.noOffers')}</p>
@@ -530,7 +513,30 @@ function LoadCard({ load, api, onChanged, phone, client, upload, sought }: { loa
           ) : null}
         </>
       ) : null}
-      {payment?.state === 'lapsed' && waiting ? <p class="hint">{t('send.load.lapsed')}</p> : null}
+      {/* 2026-12-27 — its tracking code, to copy or to pass on as a link; one called off is followed no more. */}
+      <TrackingCode code={load.trackingKey} of={load.code} share={load.status !== 'cancelled'} />
+      <LoadContact load={load} sbg={client} />
+      {/* 2026-12-24 — what it is made of, and its packing list to print. */}
+      <PackageList load={load} paper={{ sbg: client, freightId: load.freightId, code: load.code, ...(load.labelsOpen ? { change: onChanged } : {}) }} />
+      <LoadWorkSummary work={load.work} forDriver={false} />
+      {/* 2026-11-23 — its UIT (Romania) or UTN (Bulgaria), or the word that none is needed; a new one until it is delivered. */}
+      <FiscalCodeLines cards={load.fiscalCodes} compliance={load.fiscalCompliance} />
+      {/* 2026-12-22 — its consignment note, from the moment it is posted; and our label on each package, as they choose. */}
+      {client ? <DocumentButton label={t('common.cmr.open')} title={t('common.cmr.title')} fetch={() => client.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/consignment-note.html', { params: { path: { id: load.freightId } }, parseAs: 'text' }))} /> : null}
+      <LoadLabels sbg={client} freightId={load.freightId} code={load.code} labelled={load.labelled} marking={load.marking} receiver={load.receiverNamed} open={load.labelsOpen} onChanged={onChanged} />
+      {['scheduled', 'available', 'ordered', 'claimed', 'in_transit'].includes(load.status) ? (
+        <FiscalNewCode
+          cards={load.fiscalCodes}
+          awaited={load.fiscalWordAwaited}
+          idPrefix={`fiscal-${load.freightId}`}
+          save={async (body) => {
+            const r = await api.fiscalCodes(load.freightId, body);
+            if (r.error) return refusalSentence(r.error as SbgError);
+            onChanged();
+            return null;
+          }}
+        />
+      ) : null}
       {/* 2026-11-15 — delivered: the driver's pay held 24 hours; a problem reported within them, decided by the protocol. */}
       <HoldBlock freightId={load.freightId} hold={load} client={client} upload={upload} onChanged={onChanged} />
       {payment?.owedBack ? <p class="hint">{t(payment.backTo === 'account' ? 'send.load.refundedAccount' : 'send.load.refunded', { amount: formatMoney(payment.owedBack, payment.currency) })}</p> : null}

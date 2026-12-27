@@ -272,6 +272,8 @@ export const words: Record<string, string> = {
   "send.load.geoFound": "Gevonden: {where}",
   "send.load.geoNotFound": "Niet gevonden: markeer het op de kaart",
   "send.load.pinned": "Gemarkeerd op de kaart",
+  "send.load.farTitle": "Ongeveer {km} km ver",
+  "send.load.farDetail": "Een chauffeur brengt een lading over de weg. Zo ver gaan goederen meestal per schip of vliegtuig, en dat boekt SeeBuyGet niet. Je kunt de lading plaatsen, maar misschien noemt geen chauffeur een prijs.",
   "send.load.phone": "Een nummer dat de chauffeur kan bellen",
   "send.load.note": "Wat de chauffeur moet weten (als er iets is)",
   "send.load.post": "Lading plaatsen",

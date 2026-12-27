@@ -1,4 +1,4 @@
-import { AddressSearchService, GazetteerGeocoder, addressFoundTo, spacedOut } from './geocoder';
+import { AddressSearchService, GazetteerGeocoder, addressFoundTo, spacedOut, streetAndNumberAlone } from './geocoder';
 
 /*
  * AN ADDRESS, ANYWHERE THE NETWORK RUNS (the user, 2026-10-25: "A map is the better option and a toggle for an address
@@ -141,6 +141,68 @@ describe('finding an address', () => {
     for (const out of ['https://nominatim.openstreetmap.org', 'https://us1.locationiq.com/v1', 'http://172.32.0.1:8080', 'http://11.0.0.1', 'http://203.0.113.9:8080', 'not an address', '']) {
       expect([out, spacedOut(out)]).toEqual([out, true]);
     }
+  });
+
+  /*
+   * 2026-12-27 — A PLACE ANYWHERE (the owner: "In the Netherlands the destination doesn't find a foreign address"). A load goes from
+   * door to door, to any country: no country limits it, its names come in the reader's language, and only a street and a number with
+   * no town is looked for around the other end first.
+   */
+  describe('for a load, anywhere', () => {
+    const UTRECHT = { lat: 52.0907, lng: 5.1214 };
+    const FAR = { lat: '51.05', lon: '3.72', address: { house_number: '10', road: 'Kerkstraat', city: 'Gent', country: 'België', country_code: 'be' } };
+    const NEAR = { lat: '52.084', lon: '5.039', address: { house_number: '10', road: 'Kerkstraat', city: 'Utrecht', country: 'Nederland', country_code: 'nl' } };
+    /** A service that answers by whether it was asked inside a box. */
+    function boxed(inBox: unknown[], anywhere: unknown[]) {
+      process.env.GLOS_GEOCODER_URL = 'http://10.0.0.7:8080';
+      const svc = new AddressSearchService(new GazetteerGeocoder());
+      const asked: Array<Record<string, string>> = [];
+      svc.fetcher = async (url) => {
+        const params = Object.fromEntries(new URL(url).searchParams);
+        asked.push(params);
+        return { ok: true, status: 200, json: async () => (params.viewbox ? inBox : anywhere) };
+      };
+      return { svc, asked };
+    }
+
+    it('limits it to no country, and asks for its names in the reader’s language', async () => {
+      const { svc, asked } = boxed([], [{ lat: '52.51', lon: '13.38', place_rank: 8, name: 'Berlijn', address: { city: 'Berlijn', country: 'Duitsland', country_code: 'de' } }]);
+      expect(await svc.search('Berlin', [], undefined, { near: UTRECHT, lang: 'nl' })).toMatchObject({ matched: 'Berlijn, Duitsland', precision: 'town' });
+      // Once, and never inside a box: a stop called Berlin around the corner is not Berlin.
+      expect(asked).toEqual([{ q: 'Berlin', format: 'jsonv2', addressdetails: '1', limit: '1', 'accept-language': 'nl' }]);
+      // A language that is not two letters is not passed on.
+      await svc.search('Köln', [], undefined, { lang: 'nl&limit=50' });
+      expect(asked[1]).not.toHaveProperty('accept-language');
+    });
+
+    it('a street and a number with no town: the one around the other end, before one far away', async () => {
+      const { svc, asked } = boxed([NEAR], [FAR]);
+      expect(await svc.search('kerkstraat 10', [], undefined, { near: UTRECHT, lang: 'nl' })).toMatchObject({ location: { lat: 52.084, lng: 5.039 }, matched: 'Kerkstraat 10, Utrecht, Nederland' });
+      expect(asked[1]).toMatchObject({ q: 'kerkstraat 10', viewbox: '4.1,51.1,6.1,53.1', bounded: '1' });
+      // Kept with where it was near: the same words around another end are another question.
+      expect(await svc.search('kerkstraat 10', [], undefined, { near: UTRECHT, lang: 'nl' })).toMatchObject({ location: { lat: 52.084, lng: 5.039 } });
+      expect(asked).toHaveLength(2);
+      expect(await svc.search('kerkstraat 10')).toMatchObject({ location: { lat: 51.05, lng: 3.72 } });
+      expect(asked).toHaveLength(3);
+    });
+
+    it('with its town said, or with none around the other end, the first answer stands', async () => {
+      const said = boxed([NEAR], [FAR]);
+      expect(await said.svc.search('Kerkstraat 10, Gent', [], undefined, { near: UTRECHT })).toMatchObject({ location: { lat: 51.05, lng: 3.72 } });
+      expect(said.asked).toHaveLength(1);
+      const alone = boxed([], [FAR]);
+      expect(await alone.svc.search('Kerkstraat 10', [], undefined, { near: UTRECHT })).toMatchObject({ location: { lat: 51.05, lng: 3.72 } });
+      const street = boxed([{ ...NEAR, address: { road: 'Kerkstraat', city: 'Utrecht' } }], [FAR]);
+      expect(await street.svc.search('Kerkstraat 10', [], undefined, { near: UTRECHT })).toMatchObject({ location: { lat: 51.05, lng: 3.72 } }); // a street without the house is no better
+    });
+
+    it('reads a street and a number however they are written, and nothing else as one', () => {
+      const berlin = { house_number: '43', road: 'Friedrichstraße' };
+      for (const q of ['Friedrichstrasse 43', '43 friedrichstraße', ' Friedrichstraße, 43 ']) expect([q, streetAndNumberAlone(q, berlin)]).toEqual([q, true]);
+      for (const q of ['Friedrichstraße 43 Berlin', 'Friedrichstraße', '43', '']) expect([q, streetAndNumberAlone(q, berlin)]).toEqual([q, false]);
+      expect(streetAndNumberAlone('Rue de l’Église 5', { house_number: '5', road: 'Rue de l\'Eglise' })).toBe(true);
+      expect(streetAndNumberAlone('Kerkstraat 10', undefined)).toBe(false);
+    });
   });
 
   /* The country a pin is in (the user, 2026-10-27: "Look up the pin's country"): a door across a border is refused by it. */

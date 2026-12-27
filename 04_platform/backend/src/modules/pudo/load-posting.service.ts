@@ -20,6 +20,7 @@ import { doorShutOn } from './receiving-door';
 import { EntityService } from '../../foundation/entity/entity.service';
 import type { RegisterFreightDto } from './pudo.dto';
 import { countryNear } from './geo-gazetteer';
+import { AddressSearchService } from './geocoder';
 import { MollieConnectService } from '../../foundation/mollie/mollie-connect.service';
 import { directPayWayOf } from '../../foundation/mollie/mollie.types';
 import { PersonService } from './person.service';
@@ -28,6 +29,9 @@ import { ShipperCodesService, clientCoder } from './shipper-codes.service';
 import { refused } from './notice-words/refuse';
 import { withPacking } from './packing';
 import { countryName, said } from './notice-words/say';
+
+/** 2026-12-27 — how far from any place we know a delivery may be and still be in the pickup's country, where no map service says. */
+const FAR_FROM_TOWN_KM = 250;
 
 /**
  * POSTING A LOAD — one way, whoever posts it: a person in an app, or a business's own system with its key (round 12:
@@ -56,7 +60,30 @@ export class LoadPostingService {
     @Optional() private readonly fx?: FxService,
     // 2026-11-24 — whether a person may pay the driver at pickup by QR (route plan part 9; the payments plan, 2b).
     @Optional() private readonly mollie?: MollieConnectService,
+    // 2026-12-27 — the country a pin is in, anywhere in the world, as the map service says it.
+    @Optional() private readonly places?: AddressSearchService,
   ) {}
+
+  /**
+   * 2026-12-27 — THE COUNTRY A PIN IS IN: as the map service says it, which knows every country and its border; where it cannot say
+   * (none set, out of reach), the country of the nearest place we know, within 60 km — or nothing.
+   */
+  async countryOf(at: { lat: number; lng: number }): Promise<string | undefined> {
+    return (await this.places?.countryAt(at)) ?? countryNear(at);
+  }
+
+  /**
+   * 2026-12-27 — A PERSON'S LOAD, WITH THE COUNTRIES ITS TWO PINS ARE IN, before it is posted. The places we know are those of the
+   * countries we work in: a load from Utrecht to Berlin had its destination in no country we knew, and was written down as going to
+   * the Netherlands — on its consignment note, and for every rule between the two. What the map service says is taken before anything
+   * a caller says: a pin is where the goods go.
+   */
+  async withItsCountries(dto: RegisterFreightDto, actor: IntrospectionResult): Promise<RegisterFreightDto> {
+    if (actor?.role !== 'consumer' || !this.places) return dto;
+    const pickupCountry = await this.places.countryAt(dto.pickupLocation);
+    const destCountry = dto.destLocation ? await this.places.countryAt(dto.destLocation) : undefined;
+    return { ...dto, ...(pickupCountry ? { pickupCountry } : {}), ...(destCountry ? { destCountry } : {}) };
+  }
 
   /**
    * 2026-11-24 — WHEN A PERSON MAY PAY FOR A LOAD THEY POST, IN A COUNTRY (route plan part 9; the owner: "sender can choose", and
@@ -94,6 +121,11 @@ export class LoadPostingService {
     // directly at the price they agree; where a company of ours takes the money, paying up front is coming (part 3b) and it is
     // refused until then — never a load nobody is billed for. Asked before anything is worked out.
     const person = actor?.role === 'consumer' ? this.personMayPost(dto, actor) : undefined;
+    // 2026-12-27 — to or from a country under sanctions, whoever posts it: not before the lawyer's answer is written down in the
+    // console (country-payment.service.ts). A place anywhere can be found now, so this is said here rather than left to a map.
+    for (const end of [person?.pickupCountry ?? dto.pickupCountry, person?.destCountry ?? dto.destCountry]) {
+      if (this.presence.waitsForTheLawyer(end)) throw refused('FORBIDDEN', said('refuse.loadPosting.notToOrFrom', { name: countryName(catalogueEntry(end)?.name ?? end!, end!) }));
+    }
     // FB0b — the DTO carries dimensions as {l,w,h} (the shape every other measured route uses); the service
     // takes the orientation-free tuple. Convert here, as createInbound/accept already do.
     const dimensionsCm: [number, number, number] | undefined = dto.dimensionsCm ? [dto.dimensionsCm.l, dto.dimensionsCm.w, dto.dimensionsCm.h] : undefined;
@@ -170,7 +202,8 @@ export class LoadPostingService {
     if (dto.contractId || dto.forClientId || dto.receivingPoint) throw refused('FORBIDDEN', said('refuse.loadPosting.aPersonPostsALoad'));
     const country = (dto.pickupCountry?.toUpperCase() || countryNear(dto.pickupLocation)) ?? '';
     if (!country) throw refused('VALIDATION_FAILED', said('refuse.loadPosting.weCannotTellWhichCountry'), { field: 'pickupLocation' });
-    const dest = (dto.destCountry?.toUpperCase() || (dto.destLocation ? countryNear(dto.destLocation) : undefined)) ?? country;
+    const dest = dto.destCountry?.toUpperCase() || (dto.destLocation ? this.goesTo(dto.destLocation, country) : country);
+    if (!dest) throw refused('VALIDATION_FAILED', said('refuse.loadPosting.weCannotTellWhereItGoes'), { field: 'destLocation' });
     const name = catalogueEntry(country)?.name ?? country;
     if (!this.presence.can(country, 'takeIn')) throw refused('FORBIDDEN', said('refuse.loadPosting.seebuygetDoesNotCarryLoads', { name: countryName(name, country) }));
     if (this.presence.closedTo(country, this.persons?.findByDid(actor.did ?? '')?.phoneHash)) this.presence.requireTester(country, undefined, said('refuse.presence.what.postingALoad'));
@@ -186,6 +219,15 @@ export class LoadPostingService {
     const company = this.entities?.forJurisdiction(country);
     if (way === 'held' && company) return { pickupCountry: country, destCountry: dest, commitMode: 'negotiate', sellerEntityId: company.entityId, escrow: true };
     return { pickupCountry: country, destCountry: dest, commitMode: 'negotiate', betweenParties: true };
+  }
+
+  /**
+   * 2026-12-27 — The country a load goes to, where no map service says it: that of the nearest place we know. Far from any, it is the
+   * pickup's only where the nearest we know for a long way round is in the pickup's country (a farm far from any town). Else nothing:
+   * the person is asked again, and the load is never written down as going where it does not.
+   */
+  private goesTo(at: { lat: number; lng: number }, pickupCountry: string): string | undefined {
+    return countryNear(at) ?? (countryNear(at, FAR_FROM_TOWN_KM) === pickupCountry ? pickupCountry : undefined);
   }
 
   /**

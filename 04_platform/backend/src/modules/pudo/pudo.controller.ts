@@ -6777,10 +6777,14 @@ export class SbgController {
   @RateLimit(60, 15 * 60)
   // Optional and declared so: without it an address is looked for anywhere.
   @ApiQuery({ name: 'country', required: false, description: 'ISO-3166 alpha-2 codes, comma-separated — where to look' })
+  // 2026-12-27 — for a load, which goes anywhere: the other end of it, and the language the reader reads.
+  @ApiQuery({ name: 'near', required: false, description: 'A place it is probably near, as "lat,lng": decides between houses of one address, never limits' })
+  @ApiQuery({ name: 'lang', required: false, description: 'The language its names are said in: two letters' })
   @Get('geocode')
-  async geocode(@Query('q') q?: string, @Query('country') country?: string) {
+  async geocode(@Query('q') q?: string, @Query('country') country?: string, @Query('near') near?: string, @Query('lang') lang?: string) {
     if (!q || !q.trim()) throw refused('FIELD_REQUIRED', said('refuse.controller.enterAnAddressOrAPlace'));
-    const found = await (this.places ?? new AddressSearchService(this.geocoder)).search(q, (country ?? '').split(','));
+    const [lat, lng] = (near ?? '').split(',');
+    const found = await (this.places ?? new AddressSearchService(this.geocoder)).search(q, (country ?? '').split(','), Date.now(), { ...(lat && lng ? { near: { lat: Number(lat), lng: Number(lng) } } : {}), lang });
     if (!found) throw refused('NOT_FOUND', said('refuse.controller.noPlaceFoundForThatTry'));
     return found;
   }
@@ -10888,10 +10892,10 @@ export class SbgController {
    */
   @SignedIn()
   @Get('dispatch/freight/pay-ways')
-  loadPayWays(@Query('lat') lat: string, @Query('lng') lng: string) {
+  async loadPayWays(@Query('lat') lat: string, @Query('lng') lng: string) {
     const at = { lat: Number(lat), lng: Number(lng) };
     if (!Number.isFinite(at.lat) || !Number.isFinite(at.lng) || Math.abs(at.lat) > 90 || Math.abs(at.lng) > 180) throw refused('VALIDATION_FAILED', said('refuse.controller.giveThePickupSPin'), { field: 'lat' });
-    const country = countryNear(at);
+    const country = await this.loadPosting!.countryOf(at);
     if (!country) return { ways: ['direct'] };
     return { country, ways: this.loadPosting!.payWaysIn(country) };
   }
@@ -10899,12 +10903,13 @@ export class SbgController {
   /** Register a bulk freight job (trucks only) into the same marketplace as totes. */
   @SignedIn()
   @Post('dispatch/freight')
-  registerFreight(@Body() dto: RegisterFreightDto, @Actor() actor: IntrospectionResult) {
+  async registerFreight(@Body() dto: RegisterFreightDto, @Actor() actor: IntrospectionResult) {
     // 2026-12-09 — S5 and S7 (the owner: "refuse staff acting for a company"; "Only a sender can declare what's on their CMR"): a
     // load is posted by its sender, signed in as itself. Staff post none, in anybody's name.
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aLoadIsPostedByItsSender'));
     // One way to post a load, whoever posts it: a person here, or a business's own system with its key (LoadPostingService).
-    return this.loadPosting!.post(dto, actor);
+    // 2026-12-27 — a person's pins may be in any country: which, is asked of the map service first.
+    return this.loadPosting!.post(await this.loadPosting!.withItsCountries(dto, actor), actor);
   }
 
   @Roles('operator')

@@ -272,6 +272,8 @@ export const words: Record<string, string> = {
   "send.load.geoFound": "ተገኝቷል፦ {where}",
   "send.load.geoNotFound": "አልተገኘም፦ በካርታው ላይ ምልክት ያድርጉ",
   "send.load.pinned": "በካርታው ላይ ምልክት ተደርጓል",
+  "send.load.farTitle": "ወደ {km} ኪ.ሜ. ያህል ይርቃል",
+  "send.load.farDetail": "ሾፌር ጭነትን የሚወስደው በመንገድ ነው። ይህን ያህል ሩቅ ዕቃዎች አብዛኛውን ጊዜ በመርከብ ወይም በአውሮፕላን ይሄዳሉ፣ እነዚህን ደግሞ SeeBuyGet አያስይዝም። ጭነቱን መለጠፍ ይችላሉ፣ ግን ዋጋ የሚጠራ ሾፌር ላይኖር ይችላል።",
   "send.load.phone": "ሾፌሩ ሊደውልበት የሚችል ቁጥር",
   "send.load.note": "ሾፌሩ ማወቅ ያለበት ነገር (ካለ)",
   "send.load.post": "ጭነቱን ይለጥፉ",

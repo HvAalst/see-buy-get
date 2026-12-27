@@ -5,6 +5,7 @@ import type { NowWith } from '../../shared/nowWith';
 import type { LoadLateView, LoadPhotoView } from '../../shared/LoadContact';
 import { EMPTY_WORK, workBlocker, workBody, type LoadWorkForm, type LoadWorkView } from '../../shared/loadWork';
 import { defaultReaderLanguage } from '../../shared/readerLanguage';
+import { haversineKm } from '../../shared/geo';
 import { emptyLine, linesBody, linesGap, totalsOf, type PackageLineForm, type PackingView } from '../../shared/packageLines';
 import type { Marking } from '../../shared/LoadLabels';
 
@@ -72,6 +73,16 @@ export function personLoadBlocker(f: PersonLoadForm): MessageKey | null {
   if (!f.senderConfirmed) return 'send.load.needSenderConfirm';
   if (f.receiverEmail.trim() && !/^\S+@\S+\.\S+$/.test(f.receiverEmail.trim())) return 'send.load.needEmail';
   return workBlocker(f.work);
+}
+
+/** 2026-12-27 — further than this, as the crow flies, goods go by ship or by plane: no driver takes a load that far by road. */
+export const FAR_BY_ROAD_KM = 4000;
+
+/** How far it goes, in whole hundreds of kilometres, where that is further than a load goes by road — or null. */
+export function farByRoad(f: Pick<PersonLoadForm, 'from' | 'to'>): number | null {
+  if (!f.from.pin || !f.to.pin) return null;
+  const km = haversineKm(f.from.pin, f.to.pin);
+  return km > FAR_BY_ROAD_KM ? Math.round(km / 100) * 100 : null;
 }
 
 /** The request: only what was said. A person names no rate — the server makes it negotiated. */

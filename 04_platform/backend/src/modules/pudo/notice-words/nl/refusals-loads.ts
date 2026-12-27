@@ -32,6 +32,8 @@ export const NL_REFUSALS_LOADS: Record<keyof typeof EN_REFUSALS_LOADS, string> =
   'refuse.loadPosting.aPersonPostsALoad': 'Een persoon plaatst een lading voor zichzelf: geen contract, klant of ontvangstpunt',
   'refuse.loadPosting.weCannotTellWhichCountry': 'We kunnen niet zien in welk land het ophaaladres ligt: zet de pin dichter bij een stad',
   'refuse.loadPosting.seebuygetDoesNotCarryLoads': 'SeeBuyGet vervoert nog geen ladingen in {name}',
+  'refuse.loadPosting.notToOrFrom': 'SeeBuyGet vervoert nog geen ladingen van of naar {name}',
+  'refuse.loadPosting.weCannotTellWhereItGoes': 'We kunnen nu niet zien naar welk land het gaat: probeer het over een paar minuten opnieuw, of zet de pin dichter bij een stad',
   'refuse.loadPosting.giveANumberTheDriver': 'Geef een nummer waarop de chauffeur over de lading kan bellen',
   'refuse.loadPosting.onlyABusinessSendsFor': 'Alleen een bedrijf verstuurt voor een eigen klant',
   'refuse.loadPosting.aDeliveryDayBelongsTo': 'Een afleverdag hoort bij een bestelling onder een contract — noem het contract',

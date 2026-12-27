@@ -41,9 +41,12 @@ export function fetchPoints(): Promise<Result<NetworkPoint[]>> {
  * An address or a place typed to find the nearest shops — looked for in `countries`, where the shops are. No account:
  * a price is seen before anybody signs up. What is not found comes back as NOT_FOUND, never as a made-up point.
  */
-export function fetchPlace(q: string, countries: string[] = []): Promise<Result<PlaceFound>> {
+export function fetchPlace(q: string, countries: string[] = [], help: { near?: { lat: number; lng: number } | null; lang?: string } = {}): Promise<Result<PlaceFound>> {
   const params = new URLSearchParams({ q });
   if (countries.length) params.set('country', countries.join(','));
+  // 2026-12-27 — for a load, looked for anywhere: about where the other end is (to a tenth of a degree), and the reader's language.
+  if (help.near) params.set('near', `${help.near.lat.toFixed(1)},${help.near.lng.toFixed(1)}`);
+  if (help.lang) params.set('lang', help.lang);
   return publicRequest<PlaceFound>(sendConfig(), `/v1/sbg/geocode?${params}`);
 }
 

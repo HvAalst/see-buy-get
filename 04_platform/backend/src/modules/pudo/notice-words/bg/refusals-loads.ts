@@ -32,6 +32,8 @@ export const BG_REFUSALS_LOADS: Record<keyof typeof EN_REFUSALS_LOADS, string> =
   'refuse.loadPosting.aPersonPostsALoad': 'Човек публикува товар за себе си: без договор, клиент или точка за получаване',
   'refuse.loadPosting.weCannotTellWhichCountry': 'Не можем да определим в коя държава е мястото на вземане: поставете пина по-близо до населено място',
   'refuse.loadPosting.seebuygetDoesNotCarryLoads': 'SeeBuyGet още не превозва товари в {name}',
+  'refuse.loadPosting.notToOrFrom': 'SeeBuyGet още не превозва товари до или от {name}',
+  'refuse.loadPosting.weCannotTellWhereItGoes': 'В момента не можем да определим в коя държава отива товарът: опитайте отново след няколко минути или поставете пина по-близо до населено място',
   'refuse.loadPosting.giveANumberTheDriver': 'Посочете номер, на който шофьорът може да се обади за товара',
   'refuse.loadPosting.onlyABusinessSendsFor': 'Само фирма изпраща за свой клиент',
   'refuse.loadPosting.aDeliveryDayBelongsTo': 'Денят на доставка принадлежи на поръчка по договор — посочете договора',

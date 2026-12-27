@@ -13,7 +13,7 @@ describe('when a person pays for a load they post', () => {
   const made: Array<Record<string, unknown>> = [];
   const dispatch = { registerFreight: (input: Record<string, unknown>) => (made.push(input), { freightId: `frt_${made.length}`, ...input }) } as unknown as DispatchService;
   const holds = new Set(['NL', 'KE']);
-  const presence = { can: (c: string, what: string) => (what === 'holdFloat' ? holds.has(c) : true), closedTo: () => false } as unknown as PresenceService;
+  const presence = { can: (c: string, what: string) => (what === 'holdFloat' ? holds.has(c) : true), closedTo: () => false, waitsForTheLawyer: () => false } as unknown as PresenceService;
   const entities = { forJurisdiction: (c: string) => (holds.has(c) ? { entityId: `sbg-${c.toLowerCase()}` } : undefined) };
   let mollieOn = true;
   const mollie = { via: () => (mollieOn ? 'oauth' : undefined) };

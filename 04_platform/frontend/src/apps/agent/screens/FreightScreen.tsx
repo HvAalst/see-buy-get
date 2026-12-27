@@ -216,6 +216,27 @@ function Prices({ load, state, actions, sbg }: { load: PostedFreight } & Freight
           {load.claimant ? ' ' + t(load.claimant === 'receiver' ? 'agent.freight.termReceiverClaims' : 'agent.freight.termSenderClaims') : ''}
         </p>
       ) : null}
+      {/* 2026-12-27 — WHAT WAITS FOR AN ANSWER STANDS FIRST: the drivers' open prices, above what the load is and its papers. */}
+      {state.error ? <ErrorNote error={state.error} /> : null}
+      {loading ? (
+        <p class="scr__lede" aria-live="polite">
+          {t('common.loading')}
+        </p>
+      ) : state.prices.length === 0 && (load.status === 'available' || load.status === 'scheduled') ? (
+        <Card tone="soft">
+          <p class="card__note">{t('agent.freight.pricesEmpty')}</p>
+        </Card>
+      ) : open.length > 0 ? (
+        <Listing rows={open} words={(p) => [p.price, p.note, p.status]}>
+          {(shown) => (
+            <div class="rows" role="list">
+              {shown.map((p) => (
+                <PriceRow key={p.proposalId} p={p} load={load} state={state} actions={actions} onTake={() => setConfirm(p)} />
+              ))}
+            </div>
+          )}
+        </Listing>
+      ) : null}
       {/* FP8 — every hand-back, with the driver's reason: the load is on the market again and nothing has moved. */}
       {load.handBacks?.length ? (
         <Card tone="soft">
@@ -320,42 +341,20 @@ function Prices({ load, state, actions, sbg }: { load: PostedFreight } & Freight
 
       <TrackingSheet load={load} open={sharing} onClose={() => setSharing(false)} />
       <RatingSheet load={load} open={rating} onClose={() => setRating(false)} state={state} actions={actions} />
-      {state.error ? <ErrorNote error={state.error} /> : null}
 
-      {loading ? (
-        <p class="scr__lede" aria-live="polite">
-          {t('common.loading')}
-        </p>
-      ) : state.prices.length === 0 ? (
-        <Card tone="soft">
-          <p class="card__note">{t('agent.freight.pricesEmpty')}</p>
-        </Card>
-      ) : (
-        <>
-          <Listing rows={open} words={(p) => [p.price, p.note, p.status]}>
-            {(shown) => (
-              <div class="rows" role="list">
-                {shown.map((p) => (
-                  <PriceRow key={p.proposalId} p={p} load={load} state={state} actions={actions} onTake={() => setConfirm(p)} />
-                ))}
-              </div>
-            )}
-          </Listing>
-          {/* Decided prices stay visible. A shop deciding whether to hold out for a better number needs to
-              see what it has already turned down, and what was withdrawn from under it. */}
-          {decided.length > 0 ? (
-            <Listing rows={decided} words={(p) => [p.price, p.note, p.status]}>
-              {(shown) => (
-                <div class="rows" role="list" style="margin-top:16px">
-                  {shown.map((p) => (
-                    <PriceRow key={p.proposalId} p={p} load={load} state={state} actions={actions} onTake={() => undefined} />
-                  ))}
-                </div>
-              )}
-            </Listing>
-          ) : null}
-        </>
-      )}
+      {/* Decided prices stay visible. A shop deciding whether to hold out for a better number needs to
+          see what it has already turned down, and what was withdrawn from under it. */}
+      {decided.length > 0 ? (
+        <Listing rows={decided} words={(p) => [p.price, p.note, p.status]}>
+          {(shown) => (
+            <div class="rows" role="list" style="margin-top:16px">
+              {shown.map((p) => (
+                <PriceRow key={p.proposalId} p={p} load={load} state={state} actions={actions} onTake={() => undefined} />
+              ))}
+            </div>
+          )}
+        </Listing>
+      ) : null}
 
       <Button variant="outline" onClick={() => void actions.openPrices(null)}>
         {t('agent.freight.back')}
@@ -501,7 +500,7 @@ function PriceRow({ p, load, state, actions, onTake }: { p: FreightPrice; load: 
                 <Pill tone="warn">{t('agent.freight.overBudget')}</Pill>
               </span>
             ) : null}
-            <span class="freight__acts">
+            <span class="linkcol">
               {/* Link-weight, because the screen's one solid CTA belongs in the confirming sheet — a list of
                   blue buttons would make eight equivalent prices look like eight recommendations. */}
               <Button variant="link" icon="check" full={false} disabled={overBudget} onClick={onTake}>

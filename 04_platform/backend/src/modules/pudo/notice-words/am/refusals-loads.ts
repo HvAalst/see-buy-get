@@ -32,6 +32,8 @@ export const AM_REFUSALS_LOADS: Record<keyof typeof EN_REFUSALS_LOADS, string> =
   'refuse.loadPosting.aPersonPostsALoad': 'አንድ ግለሰብ ጭነት የሚለጥፈው ለራሱ ነው፦ ውል፣ ደንበኛ ወይም መቀበያ ቦታ የለውም',
   'refuse.loadPosting.weCannotTellWhichCountry': 'ጭነቱ የሚነሳበት አገር የትኛው እንደሆነ መለየት አልቻልንም፦ ፒኑን ወደ አንድ ከተማ ቀረብ አድርገው ያስቀምጡ',
   'refuse.loadPosting.seebuygetDoesNotCarryLoads': 'SeeBuyGet በ{name} ጭነት ገና አያጓጉዝም',
+  'refuse.loadPosting.notToOrFrom': 'SeeBuyGet ከ{name} ወይም ወደዚያ ጭነት ገና አያጓጉዝም',
+  'refuse.loadPosting.weCannotTellWhereItGoes': 'ጭነቱ ወደ የትኛው አገር እንደሚሄድ አሁን መለየት አልቻልንም፦ ከጥቂት ደቂቃዎች በኋላ እንደገና ይሞክሩ፣ ወይም ፒኑን ወደ አንድ ከተማ ቀረብ አድርገው ያስቀምጡ',
   'refuse.loadPosting.giveANumberTheDriver': 'አሽከርካሪው ስለ ጭነቱ የሚደውልበት ቁጥር ይስጡ',
   'refuse.loadPosting.onlyABusinessSendsFor': 'ለራሱ ደንበኛ የሚልከው ንግድ ብቻ ነው',
   'refuse.loadPosting.aDeliveryDayBelongsTo': 'የማድረሻ ቀን በውል ስር ያለ ትዕዛዝ ነው — ውሉን ይጥቀሱ',

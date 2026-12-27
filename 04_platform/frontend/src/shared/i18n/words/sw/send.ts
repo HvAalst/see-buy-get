@@ -272,6 +272,8 @@ export const words: Record<string, string> = {
   "send.load.geoFound": "Imepatikana: {where}",
   "send.load.geoNotFound": "Haijapatikana: weka alama kwenye ramani",
   "send.load.pinned": "Imewekwa alama kwenye ramani",
+  "send.load.farTitle": "Takriban km {km} kutoka hapo",
+  "send.load.farDetail": "Dereva hupeleka mzigo kwa barabara. Kwa umbali huu mizigo kwa kawaida huenda kwa meli au ndege, na SeeBuyGet haiweki nafasi hizo. Unaweza kuuweka mzigo, lakini huenda dereva yeyote asitaje bei.",
   "send.load.phone": "Namba ambayo dereva anaweza kupiga",
   "send.load.note": "Chochote dereva anapaswa kujua (kama kipo)",
   "send.load.post": "Weka mzigo",

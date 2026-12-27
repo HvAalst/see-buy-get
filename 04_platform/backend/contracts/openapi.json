@@ -30861,6 +30861,24 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "near",
+            "required": false,
+            "in": "query",
+            "description": "A place it is probably near, as \"lat,lng\": decides between houses of one address, never limits",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "required": false,
+            "in": "query",
+            "description": "The language its names are said in: two letters",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {

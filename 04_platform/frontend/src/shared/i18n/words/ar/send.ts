@@ -272,6 +272,8 @@ export const words: Record<string, string> = {
   "send.load.geoFound": "تم العثور على: {where}",
   "send.load.geoNotFound": "لم يتم العثور عليه: حدّده على الخريطة",
   "send.load.pinned": "تم تحديده على الخريطة",
+  "send.load.farTitle": "على بُعد نحو {km} كم",
+  "send.load.farDetail": "ينقل السائق الحمولة برًا. وعلى هذا البعد تُرسل البضائع عادةً بحرًا أو جوًا، وSeeBuyGet لا تحجز ذلك. يمكنك نشر الحمولة، لكن قد لا يقترح أي سائق سعرًا.",
   "send.load.phone": "رقم يستطيع السائق الاتصال به",
   "send.load.note": "أي شيء يجب أن يعرفه السائق (إن وُجد)",
   "send.load.post": "نشر الحمولة",

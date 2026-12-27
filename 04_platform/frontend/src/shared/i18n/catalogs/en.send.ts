@@ -315,6 +315,8 @@ export const enSend = {
   'send.load.geoFound': 'Found: {where}',
   'send.load.geoNotFound': 'Not found: mark it on the map',
   'send.load.pinned': 'Marked on the map',
+  'send.load.farTitle': 'About {km} km away',
+  'send.load.farDetail': 'A driver brings a load by road. This far, goods usually go by ship or by plane, and SeeBuyGet does not book those. You can post it, but perhaps no driver names a price.',
   'send.load.phone': 'A number the driver can call',
   'send.load.note': 'Anything the driver should know (if any)',
   'send.load.post': 'Post the load',
