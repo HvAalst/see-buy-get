@@ -11,6 +11,11 @@ import { OutboxMailSender } from '../src/foundation/mail/outbox-mail.sender';
  * the user decided (2026-10-09) is about WHO: the company once it is switched on, and no longer staff; staff until
  * then, as before. That lives in the routes, and only a request with a real token can prove it.
  */
+/** Days still ahead whenever this runs: a licence is in date only on one. */
+const ahead = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+const RUNS_TO = ahead(370);
+const RENEWED_TO = ahead(1100);
+
 describe('a company keeps its own record, over the wire', () => {
   let app: INestApplication;
   let http: () => ReturnType<typeof request>;
@@ -47,7 +52,7 @@ describe('a company keeps its own record, over the wire', () => {
     const otieno = await anAdmin('sbg-ke', 'Otieno Odhiambo');
     const selam = await anAdmin('sbg-et', 'Selam Tesfaye');
     const ref = `CA/CL/${digits()}`;
-    const licence = { kind: 'courier', number: ref, issuer: 'Communications Authority', expiresAt: '2027-12-10' };
+    const licence = { kind: 'courier', number: ref, issuer: 'Communications Authority', expiresAt: RUNS_TO };
 
     expect((await recordAs(wanjiru.token, 'sbg-ke')).keeper).toBe('company');
 
@@ -77,10 +82,10 @@ describe('a company keeps its own record, over the wire', () => {
     expect(told(selam.email)).toEqual([]);
 
     // Nobody else makes that change: not staff, and not another company's administrator.
-    await http().post('/v1/sbg/entities/sbg-ke/record/declare').set(bearer(operator)).send({ section: 'licences', was: ref, item: { ...licence, expiresAt: '2030-01-01' }, paperDataUrl: pdf('by staff') }).expect(403);
-    await http().post('/v1/sbg/entities/sbg-ke/record/declare').set(bearer(selam.token)).send({ section: 'licences', was: ref, item: { ...licence, expiresAt: '2030-01-01' }, paperDataUrl: pdf('by a stranger') }).expect(404);
+    await http().post('/v1/sbg/entities/sbg-ke/record/declare').set(bearer(operator)).send({ section: 'licences', was: ref, item: { ...licence, expiresAt: RENEWED_TO }, paperDataUrl: pdf('by staff') }).expect(403);
+    await http().post('/v1/sbg/entities/sbg-ke/record/declare').set(bearer(selam.token)).send({ section: 'licences', was: ref, item: { ...licence, expiresAt: RENEWED_TO }, paperDataUrl: pdf('by a stranger') }).expect(404);
     await http().post('/v1/sbg/entities/sbg-ke/record').set(bearer(selam.token)).send({ tradingName: 'Not theirs' }).expect(404);
-    expect((await recordAs(operator, 'sbg-ke')).record.licences[0].expiresAt).toBe('2027-12-10');
+    expect((await recordAs(operator, 'sbg-ke')).record.licences[0].expiresAt).toBe(RUNS_TO);
   });
 
   it('a paper the company puts on record about itself counts at once and is not one person’s to turn down; the papers of a consignment are as they were', async () => {
@@ -114,14 +119,14 @@ describe('a company keeps its own record, over the wire', () => {
     const draft = (await http().post('/v1/sbg/entities').set(bearer(operator)).send({ kind: 'sister', jurisdiction: 'UG', name: 'SeeBuyGet Uganda', by: 'Amina Otieno' }).expect(201)).body;
     expect(draft.status).toBe('draft');
     const nakato = await anAdmin(draft.entityId, 'Nakato Namuli');
-    const licence = { kind: 'courier', number: 'UCC/CL/0007', issuer: 'Uganda Communications Commission', expiresAt: '2027-12-10' };
+    const licence = { kind: 'courier', number: 'UCC/CL/0007', issuer: 'Uganda Communications Commission', expiresAt: RUNS_TO };
 
     expect((await recordAs(nakato.token, draft.entityId)).keeper).toBe('staff');
     await http().post(`/v1/sbg/entities/${draft.entityId}/record`).set(bearer(operator)).send({ by: 'Amina Otieno', legalName: 'SeeBuyGet Uganda Ltd', licences: [licence] }).expect(201);
     const no = await http().post(`/v1/sbg/entities/${draft.entityId}/record`).set(bearer(nakato.token)).send({ legalName: 'Typed by the company' }).expect(403);
     expect(no.body.detail).toContain('not switched on yet');
-    expect((await http().post(`/v1/sbg/entities/${draft.entityId}/record/declare`).set(bearer(nakato.token)).send({ section: 'licences', was: licence.number, item: { ...licence, expiresAt: '2030-01-01' }, paperDataUrl: pdf('early') })).body.code).toBe('INVALID_STATE');
-    expect((await recordAs(operator, draft.entityId)).record).toMatchObject({ legalName: 'SeeBuyGet Uganda Ltd', licences: [{ expiresAt: '2027-12-10' }] });
+    expect((await http().post(`/v1/sbg/entities/${draft.entityId}/record/declare`).set(bearer(nakato.token)).send({ section: 'licences', was: licence.number, item: { ...licence, expiresAt: RENEWED_TO }, paperDataUrl: pdf('early') })).body.code).toBe('INVALID_STATE');
+    expect((await recordAs(operator, draft.entityId)).record).toMatchObject({ legalName: 'SeeBuyGet Uganda Ltd', licences: [{ expiresAt: RUNS_TO }] });
 
     // Its papers: put on record by either, waiting for a second person, and the checklist still asks for exactly that.
     const paper = await http().post(`/v1/sbg/entities/${draft.entityId}/documents`).set(bearer(nakato.token)).send({ kind: 'licence', title: 'Courier licence', relatesTo: licence.number, dataUrl: pdf('ug licence') }).expect(201);

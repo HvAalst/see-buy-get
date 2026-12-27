@@ -79,6 +79,9 @@ jobs:
           cache: npm
           cache-dependency-path: 04_platform/frontend/package-lock.json
       - run: npm ci
+      # As in ci.yml: some tests read the contract's types, which are made and never kept in the repository.
+      - name: Types, from the backend's contract
+        run: npm run types
       - name: The apps' tests, the clock moved ahead
         run: npm test -- --reporter=default --reporter=json --outputFile.json=apps.json
         env:
