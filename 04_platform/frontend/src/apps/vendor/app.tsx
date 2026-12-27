@@ -205,7 +205,7 @@ function ScreenRouter({ screen, state, actions, archive, destination, client }: 
     case 'dock':
       return <DockScreen state={state} actions={actions} />;
     case 'store':
-      return <StoreScreen state={state} actions={actions} />;
+      return <StoreScreen state={state} actions={actions} sbg={client} />;
     case 'connect':
       return <ConnectScreen state={state} actions={actions} />;
     default:

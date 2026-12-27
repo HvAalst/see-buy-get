@@ -85,7 +85,7 @@ export function RecordsScreen({ state, actions, archive, destination, fiscal, ha
       </div>
 
       {/* 2026-12-27 — the shop's own numbers over its list of parcels: its owner's; a counter person is refused and sees no row. */}
-      {view === 'parcels' && handOvers ? <YourNumbers sbg={handOvers.sbg} kind="shop" did={handOvers.did} /> : null}
+      {view === 'parcels' && handOvers ? <YourNumbers sbg={handOvers.sbg} kind="shop" id={handOvers.did} /> : null}
       {/* 2026-12-26 — where we only match: what a carrier owes this shop each week, and what the shop holds of its cash. */}
       {view === 'earnings' && handOvers ? <CarrierPayCard sbg={handOvers.sbg} /> : null}
       {view === 'handovers' && handOvers ? <HandOversView sbg={handOvers.sbg} did={handOvers.did} /> : view === 'notes' ? <ArchiveSection archive={archive} destination={destination} /> : view === 'parcels' ? <ParcelHistory state={state} actions={actions} /> : <Earnings state={state} actions={actions} />}

@@ -911,6 +911,21 @@ describe('a driver changing fleet', () => {
       expect(notifications.inboxFor(b.did).filter((n) => n.kind === 'papers_checked')).toEqual([]);
     });
 
+    it('2026-12-27 — which fleet a driver was in is written down as it was then: a move changes nothing before it', () => {
+      const kilima = aFleet('Kilima Logistics');
+      const pwani = aFleet('Pwani Haulage');
+      const { driver } = aDriver(kilima.did);
+      const before = Date.now();
+      moves.join(driver.did, pwani.did, before + 86_400_000);
+      expect([before, before + 86_400_000 - 1, before + 86_400_000].map((at) => drivers.fleetAt(driver.did, at))).toEqual([kilima.did, kilima.did, pwani.did]);
+      expect(drivers.fleetAt(driver.did, before - 86_400_000)).toBeUndefined();
+      // Taken off: in no fleet from then on.
+      const left = moves.remove(pwani.did, driver.did, { reason: 'left' }, before + 2 * 86_400_000);
+      expect(drivers.fleetAt(driver.did, before + 2 * 86_400_000 + 1)).toBeUndefined();
+      expect(drivers.fleetAt(driver.did, before + 86_400_000)).toBe(pwani.did);
+      expect(left).toBeDefined();
+    });
+
     it('taking a fleet’s place while the ask waits ends the ask: they chose', () => {
       const { did } = aTruckerOutOf('Kilima Logistics');
       moves.rideAlone(did, { country: 'KE', vehicleClass: 'truck', energy: 'diesel', truckSubtype: 'flatbed', plate: 'KCD 200T', ...papersOf(did) });

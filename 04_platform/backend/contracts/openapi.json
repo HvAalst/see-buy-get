@@ -5509,6 +5509,162 @@
         ]
       }
     },
+    "/v1/sbg/mdps/{id}/numbers": {
+      "get": {
+        "operationId": "WorkDays.hub",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "week",
+                "month",
+                "year"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "at",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumbersView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A hub's: its owner's and its supervisors' to read, as everybody's counts on its floor are; a clerk is refused.",
+        "tags": [
+          "WorkDays"
+        ]
+      }
+    },
+    "/v1/sbg/vendors/{id}/numbers": {
+      "get": {
+        "operationId": "WorkDays.store",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "week",
+                "month",
+                "year"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "at",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumbersView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A store's: what it handed in, and how that went.",
+        "tags": [
+          "WorkDays"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/managers/{did}/numbers": {
+      "get": {
+        "operationId": "WorkDays.fleet",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "week",
+                "month",
+                "year"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "at",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumbersView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A fleet's: the sum of what its drivers did for it, and, where its country lets an office read it, each of them by name.",
+        "tags": [
+          "WorkDays"
+        ]
+      }
+    },
     "/v1/sbg/fx": {
       "get": {
         "operationId": "ExchangeRates.list",
@@ -66703,7 +66859,10 @@
               "kg",
               "paid",
               "fee",
-              "holdingByUs"
+              "holdingByUs",
+              "onTime",
+              "tripHours",
+              "shelfHours"
             ]
           },
           "filters": {
@@ -66789,6 +66948,125 @@
           "isNew"
         ]
       },
+      "NumbersStanding": {
+        "type": "object",
+        "properties": {
+          "measure": {
+            "enum": [
+              "onTime",
+              "rating"
+            ],
+            "type": "string"
+          },
+          "quarter": {
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "type": "number"
+          },
+          "town": {
+            "type": "string",
+            "description": "The town they work in most; absent where too few work there, and their whole country is taken."
+          },
+          "among": {
+            "type": "number",
+            "description": "How many were compared, themselves included."
+          },
+          "country": {
+            "type": "string"
+          },
+          "middle": {
+            "type": "number",
+            "description": "What the one in the middle has: a share from 0 to 1, or stars."
+          }
+        },
+        "required": [
+          "measure",
+          "quarter",
+          "among",
+          "country",
+          "middle"
+        ]
+      },
+      "NumbersParts": {
+        "type": "object",
+        "properties": {
+          "parcels": {
+            "type": "number"
+          },
+          "loads": {
+            "type": "number"
+          },
+          "timed": {
+            "type": "number"
+          },
+          "onTime": {
+            "type": "number"
+          },
+          "visited": {
+            "type": "number"
+          },
+          "firstVisit": {
+            "type": "number"
+          },
+          "takenIn": {
+            "type": "number"
+          },
+          "arrived": {
+            "type": "number"
+          },
+          "handedOut": {
+            "type": "number"
+          },
+          "waitedMin": {
+            "type": "number"
+          },
+          "sentOn": {
+            "type": "number"
+          },
+          "soon": {
+            "type": "number"
+          },
+          "handedIn": {
+            "type": "number"
+          },
+          "collected": {
+            "type": "number"
+          },
+          "back": {
+            "type": "number"
+          }
+        }
+      },
+      "CrewNumbers": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "$ref": "#/components/schemas/NumbersRating"
+          },
+          "did": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "parts": {
+            "$ref": "#/components/schemas/NumbersParts"
+          }
+        },
+        "required": [
+          "did",
+          "name",
+          "total",
+          "parts"
+        ]
+      },
       "NumbersPeriodView": {
         "type": "object",
         "properties": {
@@ -66841,41 +67119,6 @@
           "total",
           "known"
         ]
-      },
-      "NumbersParts": {
-        "type": "object",
-        "properties": {
-          "parcels": {
-            "type": "number"
-          },
-          "loads": {
-            "type": "number"
-          },
-          "timed": {
-            "type": "number"
-          },
-          "onTime": {
-            "type": "number"
-          },
-          "visited": {
-            "type": "number"
-          },
-          "firstVisit": {
-            "type": "number"
-          },
-          "takenIn": {
-            "type": "number"
-          },
-          "arrived": {
-            "type": "number"
-          },
-          "handedOut": {
-            "type": "number"
-          },
-          "waitedMin": {
-            "type": "number"
-          }
-        }
       },
       "NumbersBusy": {
         "type": "object",
@@ -66933,7 +67176,10 @@
           "kind": {
             "enum": [
               "driver",
-              "shop"
+              "shop",
+              "hub",
+              "store",
+              "fleet"
             ],
             "type": "string"
           },
@@ -66945,6 +67191,24 @@
           },
           "rating": {
             "$ref": "#/components/schemas/NumbersRating"
+          },
+          "within": {
+            "type": "number",
+            "description": "Hours within which `soon` counts: a hub's sending on, a store's handing in."
+          },
+          "standing": {
+            "$ref": "#/components/schemas/NumbersStanding"
+          },
+          "seenBy": {
+            "type": "string",
+            "description": "A fleet's driver: the company whose office sees what they did for it."
+          },
+          "crew": {
+            "description": "A fleet: its drivers, by name and never by how they did. Absent where its country has turned this off.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewNumbers"
+            }
           },
           "period": {
             "$ref": "#/components/schemas/NumbersPeriodView"
@@ -66958,7 +67222,7 @@
           },
           "total": {
             "type": "number",
-            "description": "A driver's hand-overs; a shop's parcels over the counter."
+            "description": "Hand-overs of a driver, or of a fleet's drivers; a shop's parcels over the counter; a hub's in and out; what a store handed in."
           },
           "parts": {
             "$ref": "#/components/schemas/NumbersParts"

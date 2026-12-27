@@ -1,5 +1,10 @@
-import type { NumbersView } from '../../lib/sbg/personas/numbers';
-import { formatDate, formatNumber, type Translate } from '../i18n';
+import type { NumbersOf, NumbersView } from '../../lib/sbg/personas/numbers';
+import { formatDate, formatNumber, getLocale, type MessageKey, type Translate } from '../i18n';
+import { countryNameIn } from '../documents/documents';
+
+/** What each kind of party's row, total and foot are called. */
+export const ROW_WORD: Record<NumbersOf, MessageKey> = { driver: 'numbers.row.driver', shop: 'numbers.row.shop', hub: 'numbers.row.hub', store: 'numbers.row.store', fleet: 'numbers.row.fleet' };
+export const TOTAL_WORD: Record<NumbersOf, MessageKey> = { driver: 'numbers.total.driver', shop: 'numbers.total.shop', hub: 'numbers.total.hub', store: 'numbers.total.store', fleet: 'numbers.total.fleet' };
 
 /** A share is said as a share only from this many on: "3 of 4" says it better than "75%", and "100%" of one says too much. */
 export const PERCENT_LEAST = 10;
@@ -87,20 +92,70 @@ export interface WellLine {
   note?: string;
 }
 
+const ratingSaid = (r: { average: number; count: number }, t: Translate): string => t('numbers.well.rated', { average: formatNumber(r.average, { maximumFractionDigits: 1 }), count: r.count });
+
 /** HOW WELL IT WENT, in lines of a label and what it was. A line with nothing behind it is not there. */
-export function wellLines(v: Pick<NumbersView, 'kind' | 'parts' | 'rating'>, t: Translate): WellLine[] {
+export function wellLines(v: Pick<NumbersView, 'kind' | 'parts' | 'rating' | 'within'>, t: Translate): WellLine[] {
   const p = v.parts;
   const lines: WellLine[] = [];
-  if (p.timed) lines.push({ key: 'onTime', label: t('numbers.well.onTime'), value: ofThem(p.onTime ?? 0, p.timed, t), note: t('numbers.well.onTimeNote') });
+  if (v.kind === 'store') {
+    if (p.handedIn && v.within) lines.push({ key: 'soon', label: t('numbers.well.storeSoon', { hours: v.within }), value: ofThem(p.soon ?? 0, p.handedIn, t) });
+    if (p.timed) lines.push({ key: 'onTime', label: t('numbers.well.storeOnTime'), value: ofThem(p.onTime ?? 0, p.timed, t), note: t('numbers.well.storeOnTimeNote') });
+    const ended = (p.collected ?? 0) + (p.back ?? 0);
+    if (ended) lines.push({ key: 'collected', label: t('numbers.well.collected'), value: ofThem(p.collected ?? 0, ended, t), note: t('numbers.well.collectedNote') });
+    if (p.collected) lines.push({ key: 'wait', label: t('numbers.well.storeWait'), value: waitSaid((p.waitedMin ?? 0) / p.collected, t) });
+  } else if (p.timed) lines.push({ key: 'onTime', label: t('numbers.well.onTime'), value: ofThem(p.onTime ?? 0, p.timed, t), note: t(v.kind === 'fleet' ? 'numbers.well.fleetOnTimeNote' : 'numbers.well.onTimeNote') });
+  if (v.kind === 'hub' && p.sentOn) {
+    if (v.within) lines.push({ key: 'soon', label: t('numbers.well.hubSoon', { hours: v.within }), value: ofThem(p.soon ?? 0, p.sentOn, t) });
+    lines.push({ key: 'wait', label: t('numbers.well.hubWait'), value: waitSaid((p.waitedMin ?? 0) / p.sentOn, t) });
+  }
   if (p.visited) lines.push({ key: 'firstVisit', label: t('numbers.well.firstVisit'), value: ofThem(p.firstVisit ?? 0, p.visited, t) });
   if (p.handedOut) lines.push({ key: 'shelf', label: t('numbers.well.shelf'), value: waitSaid((p.waitedMin ?? 0) / p.handedOut, t) });
-  if (v.rating && !v.rating.isNew) lines.push({ key: 'rating', label: t('numbers.well.rating'), value: t('numbers.well.rated', { average: formatNumber(v.rating.average, { maximumFractionDigits: 1 }), count: v.rating.count }) });
+  if (v.rating && !v.rating.isNew) lines.push({ key: 'rating', label: t(v.kind === 'fleet' ? 'numbers.well.fleetRating' : 'numbers.well.rating'), value: ratingSaid(v.rating, t) });
   return lines;
+}
+
+/**
+ * WHERE ONE STANDS among those who do the same work in the same town, or country where too few do in the town: how many of the others do
+ * better, in quarters, and what half of them have. Never a place in a row, a name, or somebody else's figure.
+ */
+export function standingLines(s: NonNullable<NumbersView['standing']>, t: Translate): { says: string; middle: string; basis: string } {
+  const rated = s.measure === 'rating';
+  return {
+    says: t(`numbers.stand.${s.measure}.${s.quarter}`),
+    middle: rated
+      ? t('numbers.stand.middleRating', { average: formatNumber(s.middle, { maximumFractionDigits: 1 }) })
+      : t('numbers.stand.middleOnTime', { percent: formatNumber(s.middle, { style: 'percent', maximumFractionDigits: 0 }) }),
+    basis: [t('numbers.stand.basis', { place: s.town ?? countryNameIn(s.country, getLocale()), count: s.among }), rated ? '' : t('numbers.busy.basis')].filter(Boolean).join(' '),
+  };
+}
+
+/** One driver of a fleet, in lines: how much, how much of it on time, and their rating. */
+export function crewLines(c: NonNullable<NumbersView['crew']>[number], t: Translate): string[] {
+  return [
+    t('numbers.crew.count', { count: c.total }),
+    c.parts.timed ? `${t('numbers.well.onTime')}: ${ofThem(c.parts.onTime ?? 0, c.parts.timed, t)}` : '',
+    c.rating && !c.rating.isNew ? ratingSaid(c.rating, t) : '',
+  ].filter(Boolean);
+}
+
+/** What the fleet's drivers did who are no longer with it: in its total, and in nobody's line. */
+export const crewGone = (v: Pick<NumbersView, 'total' | 'crew'>): number => Math.max(0, v.total - (v.crew ?? []).reduce((n, c) => n + c.total, 0));
+
+/** Who sees these numbers, and how long they are kept. */
+export function whoSees(v: Pick<NumbersView, 'kind' | 'seenBy'>, t: Translate): string {
+  if (v.kind === 'driver' && v.seenBy) return t('numbers.who.driverFleet', { company: v.seenBy });
+  if (v.kind === 'shop') return t('numbers.who.shop');
+  if (v.kind === 'hub') return t('numbers.who.hub');
+  if (v.kind === 'fleet') return t('numbers.who.fleet');
+  return t('numbers.who.driver');
 }
 
 /** What the total is made of. */
 export function madeOf(v: Pick<NumbersView, 'kind' | 'parts' | 'total'>, t: Translate): string | undefined {
-  if (!v.total) return undefined;
+  // A store's total is one thing: the parcels it handed in.
+  if (!v.total || v.kind === 'store') return undefined;
   const p = v.parts;
-  return v.kind === 'driver' ? t('numbers.split.driver', { parcels: p.parcels ?? 0, loads: p.loads ?? 0 }) : t('numbers.split.shop', { taken: p.takenIn ?? 0, out: p.handedOut ?? 0 });
+  if (v.kind === 'hub') return t('numbers.split.hub', { arrived: p.arrived ?? 0, sent: p.sentOn ?? 0 });
+  return v.kind === 'driver' || v.kind === 'fleet' ? t('numbers.split.driver', { parcels: p.parcels ?? 0, loads: p.loads ?? 0 }) : t('numbers.split.shop', { taken: p.takenIn ?? 0, out: p.handedOut ?? 0 });
 }

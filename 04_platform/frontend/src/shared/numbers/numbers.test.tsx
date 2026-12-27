@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { clientError } from '../../lib/sbg/errors';
-import type { NumbersApi, NumbersView } from '../../lib/sbg/personas/numbers';
+import type { NumbersApi, NumbersOf, NumbersView } from '../../lib/sbg/personas/numbers';
 import '../i18n/base';
 import { addEnglish, t } from '../i18n';
 import { enNumbers } from '../i18n/catalogs/en.numbers';
 import { tap } from '../taps';
-import { againstBefore, barsOf, hourBars, madeOf, ofThem, periodName, stepFrom, waitSaid, weekdayName, wellLines } from './numbers';
+import { againstBefore, barsOf, crewGone, crewLines, hourBars, madeOf, ofThem, periodName, standingLines, stepFrom, waitSaid, weekdayName, wellLines, whoSees } from './numbers';
 import { NumbersBody, YourNumbersRow } from './YourNumbers';
 
 /*
@@ -57,6 +57,44 @@ describe('what is said of them', () => {
   });
 });
 
+describe('a hub, a store and a fleet (slice 2)', () => {
+  it('a hub reads what came in and went on, how much of it soon, and how long a parcel stands there', () => {
+    const hub = view({ kind: 'hub', within: 12, parts: { arrived: 60, sentOn: 50, soon: 45, waitedMin: 50 * 300 } });
+    expect(madeOf(hub, t)).toBe('60 arrived, 50 sent on');
+    expect(wellLines(hub, t).map((l) => [l.label, l.value])).toEqual([['Sent on within 12 hours', '45 of 50 (90%)'], ['Average wait at your hub', '5 hours']]);
+  });
+  it('a store reads how soon it hands in, what was there on time, what was collected and what came back; its total is one thing', () => {
+    const store = view({ kind: 'store', within: 24, parts: { handedIn: 40, soon: 38, timed: 30, onTime: 27, collected: 36, back: 4, waitedMin: 36 * 1440 } });
+    expect(madeOf(store, t)).toBeUndefined();
+    expect(wellLines(store, t).map((l) => l.value)).toEqual(['38 of 40 (95%)', '27 of 30 (90%)', '36 of 40 (90%)', '24 hours']);
+    expect(wellLines(store, t)[1].note).toContain('not your part');
+  });
+  it('a fleet reads its drivers by name, and what those who left did is said apart', () => {
+    const crew = [
+      { did: 'd1', name: 'Amos', total: 20, parts: { parcels: 20, timed: 12, onTime: 11 }, rating: { average: 4.6, count: 23, isNew: false } },
+      { did: 'd2', name: 'Zawadi', total: 4, parts: { parcels: 4 }, rating: { average: 5, count: 1, isNew: true } },
+    ];
+    expect(crewLines(crew[0], t)).toEqual(['20 handed over', 'On time: 11 of 12 (92%)', '4.6 out of 5, from 23 ratings']);
+    expect(crewLines(crew[1], t)).toEqual(['4 handed over']);
+    expect([crewGone(view({ kind: 'fleet', total: 30, crew })), crewGone(view({ kind: 'fleet', total: 24, crew })), crewGone(view({ kind: 'fleet', total: 5 }))]).toEqual([6, 0, 5]);
+  });
+  it('where one stands: how many of the others do better, in quarters, among how many and where', () => {
+    const s = standingLines({ measure: 'onTime', quarter: 1, among: 14, town: 'Nairobi', country: 'KE', middle: 0.88 }, t);
+    expect(s.says).toBe('Fewer than a quarter of the others are on time more often than you.');
+    expect(s.middle).toBe('Half of them all are on time for 88% of their work or more.');
+    expect(s.basis).toBe('Nairobi: 14 compared. From the last eight weeks.');
+    const shop = standingLines({ measure: 'rating', quarter: 4, among: 11, country: 'KE', middle: 4.52 }, t);
+    expect(shop.says).toBe('Three quarters or more of the others have a higher rating than you.');
+    expect([shop.middle, shop.basis]).toEqual(['Half of them all have 4.5 out of 5 or more.', 'Kenya: 11 compared.']);
+  });
+  it('who sees them is said as it is: a driver in a fleet reads that its office does too', () => {
+    expect(whoSees(view(), t)).toMatch(/^Only you see/);
+    expect(whoSees(view({ seenBy: 'Kilima Transport' }), t)).toContain('The office of Kilima Transport also sees what you do for it, and your rating.');
+    expect(whoSees(view({ kind: 'hub' }), t)).toContain('its supervisors');
+    expect(whoSees(view({ kind: 'store' }), t)).toMatch(/^Only you see/);
+  });
+});
+
 describe('what is drawn', () => {
   it('a month by its weeks, Sunday to Saturday, never thirty-one bars', () => {
     const days = Array.from({ length: 31 }, (_, i) => ({ at: `2026-12-${String(i + 1).padStart(2, '0')}`, count: 1 }));
@@ -84,7 +122,7 @@ describe('on the phone', () => {
     await act(async () => render(null, host));
     host.remove();
   });
-  const show = async (api: NumbersApi, body = false, kind: 'driver' | 'shop' = 'driver') => {
+  const show = async (api: NumbersApi, body = false, kind: NumbersOf = 'driver') => {
     await act(async () => render(body ? <NumbersBody api={api} kind={kind} /> : <YourNumbersRow api={api} kind={kind} />, host));
     await act(async () => undefined);
   };
@@ -128,6 +166,21 @@ describe('on the phone', () => {
     await show({ read: async () => answer(view({ busy: { ...view().busy, enough: false, total: 12, topDay: undefined, topHour: undefined, quietDay: undefined } })) } as never, true);
     expect(host.textContent).toContain('There are 12 so far.');
     expect(host.textContent).not.toContain('Busiest day');
+  });
+
+  it('a fleet’s drivers stand by name; where the country turned that off, the total stands alone; and one’s own standing is one card', async () => {
+    const crew = [{ did: 'd1', name: 'Amos', total: 40, parts: { parcels: 40 } }];
+    await show({ read: async () => answer(view({ kind: 'fleet', crew })) } as never, true, 'fleet');
+    expect(host.querySelector('.nums__mate')?.textContent).toBe('Amos40 handed over');
+    expect(host.textContent).toContain('Drivers who are no longer with you handed over 2.');
+    await act(async () => render(null, host));
+    await show({ read: async () => answer(view({ kind: 'fleet' })) } as never, true, 'fleet');
+    expect(host.textContent).not.toContain('Your drivers');
+    expect(host.textContent).toContain('Handed over by your drivers');
+    await act(async () => render(null, host));
+    await show({ read: async () => answer(view({ standing: { measure: 'onTime', quarter: 2, among: 12, country: 'KE', middle: 0.8 } })) } as never, true);
+    expect(host.textContent).toContain('Where you stand');
+    expect(host.textContent).toContain('Only you see this.');
   });
 
   it('each bar carries its number in words, so its length and colour say nothing alone', async () => {

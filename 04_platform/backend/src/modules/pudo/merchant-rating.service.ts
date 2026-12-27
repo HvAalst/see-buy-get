@@ -220,6 +220,16 @@ export class MerchantRatingService {
     return [...this.ratings.values()].find((r) => r.parcelId === parcelId);
   }
 
+  private ratingsOf(vendorId: string): MerchantRatingRecord[] {
+    return [...this.ratings.values()].filter((r) => r.vendorId === vendorId);
+  }
+
+  /** Its stars alone: the scorecard's own, without reading its shipments. */
+  ratingOf(vendorId: string): MerchantScorecard['rating'] {
+    const mine = this.ratingsOf(vendorId);
+    return { average: mine.length ? round2(mine.reduce((s, r) => s + r.stars, 0) / mine.length) : 0, count: mine.length, isNew: mine.length < MIN_PUBLIC_RATINGS };
+  }
+
   /**
    * The scorecard — measured first, opinions second.
    *
@@ -249,10 +259,9 @@ export class MerchantRatingService {
     // it as upheld put a verdict on the store that no company ever reached (damage is reported, not judged).
     const upheld = old.upheld + recent.upheld;
 
-    const mine = [...this.ratings.values()].filter((r) => r.vendorId === vendorId);
+    const mine = this.ratingsOf(vendorId);
     const counts = new Map<MerchantTag, number>();
     for (const r of mine) for (const tag of r.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-    const sum = mine.reduce((s, r) => s + r.stars, 0);
 
     return {
       vendorId,
@@ -271,11 +280,7 @@ export class MerchantRatingService {
       tags: [...counts.entries()]
         .map(([tag, count]) => ({ tag, count, positive: POSITIVE_TAGS.has(tag) }))
         .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag)),
-      rating: {
-        average: mine.length ? round2(sum / mine.length) : 0,
-        count: mine.length,
-        isNew: mine.length < MIN_PUBLIC_RATINGS,
-      },
+      rating: this.ratingOf(vendorId),
       ...(this.replies.get(vendorId) ? { reply: this.replies.get(vendorId) } : {}),
     };
   }

@@ -384,6 +384,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         'POST sbg/agents/:did/ping', 'POST sbg/agents/:did/availability',
         // 2026-12-24 — today's closing time moved later: the counter's, as "close for now" is; at a hub the door asks the role inside
         'POST sbg/agents/:did/open-longer', 'POST sbg/mdps/:id/open-longer',
+        // 2026-12-27 — a hub's own numbers: its owner's and its supervisors' (readAllCounts), a clerk refused inside; a shop's stay its owner's
+        'GET sbg/mdps/:id/numbers',
         // bags
         'POST sbg/totes/:code/assign', 'POST sbg/totes/:code/fill', 'POST sbg/totes/:code/load', 'POST sbg/totes/:code/release', 'GET sbg/totes/:code', 'GET sbg/totes/:code/tag',
         // 2026-12-03 — a bag's QR code and check code, shown on the screen of the place it stands at; a hub prints a new tag

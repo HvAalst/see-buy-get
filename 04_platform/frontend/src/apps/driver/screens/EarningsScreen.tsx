@@ -120,7 +120,7 @@ export function EarningsScreen({ state, actions, sbg = null }: EarningsScreenPro
       {sum?.settlement && (sum.settlement.standing === 'own' || sum.settlement.settled > 0 || sum.settlement.inFlight > 0) ? <SelfBilledInvoices sbg={sbg} kind="courier" id={state.driver?.did} /> : null}
 
       {/* 2026-12-27 — what they did, not what they earned: how much, when they are busiest, and how much of it was on time. */}
-      <YourNumbers sbg={sbg} kind="driver" did={state.driver?.did} />
+      <YourNumbers sbg={sbg} kind="driver" id={state.driver?.did} />
 
       {/* 2026-12-17 (round 6, E13) — their own count of shifts ended with bags aboard: what their office and SeeBuyGet staff read. */}
       <LeftAboardMine state={state} />

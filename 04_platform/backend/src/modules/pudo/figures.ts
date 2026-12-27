@@ -1,5 +1,5 @@
 import { catalogueEntry } from '../../foundation/countries/catalogue';
-import { cityKey, dayOf, FACT_BORDERS, FACT_HANDOVERS, FACT_OUTCOMES, FACT_PLACE_KINDS, FACT_VEHICLES, type FactDay, type FactRow } from './fact-days';
+import { cityKey, dayOf, FACT_BORDERS, FACT_HANDOVERS, FACT_OUTCOMES, FACT_PLACE_KINDS, FACT_VEHICLES, type FactDay, type FactRow, type FactTime } from './fact-days';
 
 /**
  * 2026-12-20 — THE LIST OF NAMED FIGURES (the console's figures, step 1; the owner: "AI should generate new lines to the store of facts if
@@ -23,9 +23,20 @@ export const TIME_SPLITS = ['day', 'week', 'month'] as const;
 export type TimeSplit = (typeof TIME_SPLITS)[number];
 export type FigureSplit = FigureDimension | TimeSplit;
 /** What a figure measures. Money ones are split by currency, always. */
-export const FIGURE_MEASURES = ['count', 'kg', 'paid', 'fee', 'holdingByUs'] as const;
+export const FIGURE_MEASURES = ['count', 'kg', 'paid', 'fee', 'holdingByUs', 'onTime', 'tripHours', 'shelfHours'] as const;
 export type FigureMeasure = (typeof FIGURE_MEASURES)[number];
 export const MONEY_MEASURES: readonly FigureMeasure[] = ['paid', 'fee', 'holdingByUs'];
+/**
+ * 2026-12-27 — RATES (analytics.html, slice 2): one sum of the facts over another, so what is counted in a cell — and what the rule of no small
+ * groups reads — is the parcels the rate is of (those promised a time, those carried, those collected at a shop), never every parcel. Each
+ * is already a share or an average: it takes no share of its own. A day kept before times were counted adds nothing to it.
+ */
+export const RATE_MEASURES = {
+  onTime: { over: 'timed', sum: 'onTime' },
+  tripHours: { over: 'trips', sum: 'tripMin' },
+  shelfHours: { over: 'shelved', sum: 'shelfMin' },
+} as const satisfies Partial<Record<FigureMeasure, { over: FactTime; sum: FactTime }>>;
+const rateOf = (m: FigureMeasure): { over: FactTime; sum: FactTime } | undefined => (RATE_MEASURES as Partial<Record<FigureMeasure, { over: FactTime; sum: FactTime }>>)[m];
 export const FIGURE_PERIODS = ['week', 'month', 'quarter', 'days'] as const;
 export type FigurePeriodKind = (typeof FIGURE_PERIODS)[number];
 
@@ -129,7 +140,7 @@ export function definitionOf(raw: unknown): { def: Omit<FigureDefinition, 'id'> 
   if ('field' in filters) return { refused: filters as FigureRefusal };
   const share = v.share === undefined || v.share === null ? undefined : filtersBad(v.share, 'share');
   if (share && 'field' in share) return { refused: share as FigureRefusal };
-  if (share && !Object.keys(share).length) return { refused: { field: 'share' } };
+  if (share && (!Object.keys(share).length || rateOf(v.measure))) return { refused: { field: 'share' } };
   const split = v.split === undefined ? [] : v.split;
   if (!Array.isArray(split) || split.length > FIGURE_LIMITS.splits) return { refused: { field: 'split' } };
   for (const s of split) if (!isIn(FIGURE_DIMENSIONS, s) && !isIn(TIME_SPLITS, s)) return { refused: { field: 'split', ...(typeof s === 'string' && s.trim() ? { wanted: s.trim().slice(0, 40) } : {}) } };
@@ -155,6 +166,9 @@ export const BUILT_IN_FIGURES: readonly FigureDefinition[] = Object.freeze([
   { id: 'cross-border-share', name: 'Share of deliveries across a border', measure: 'count', filters: { outcome: ['delivered'] }, share: { border: ['cross'] }, split: ['country'], period: 'quarter' },
   { id: 'busiest-places', name: 'Busiest shops and hub counters', measure: 'count', filters: { outcome: ['delivered'] }, split: ['place'], period: 'month' },
   { id: 'kg-by-city', name: 'Weight delivered by city', measure: 'kg', filters: { outcome: ['delivered'] }, split: ['city'], period: 'month' },
+  { id: 'on-time-by-city', name: 'Ready to collect by the time promised, by city', measure: 'onTime', filters: {}, split: ['city'], period: 'month' },
+  { id: 'trip-hours-by-week', name: 'Average hours from taken in to ready to collect, by week', measure: 'tripHours', filters: {}, split: ['week', 'border'], period: 'quarter' },
+  { id: 'shelf-hours-by-city', name: 'Average hours a parcel waits to be collected, by city', measure: 'shelfHours', filters: {}, split: ['city'], period: 'month' },
 ] as FigureDefinition[]);
 
 export const BUILT_IN_IDS: ReadonlySet<string> = new Set(BUILT_IN_FIGURES.map((f) => f.id));
@@ -280,7 +294,7 @@ export interface AnswerContext {
   convert?(amount: number, from: string): { value: number; currency: string } | undefined;
 }
 
-const MEASURE_SUM: Record<FigureMeasure, keyof FactRow> = { count: 'count', kg: 'grams', paid: 'paid', fee: 'fee', holdingByUs: 'holdingByUs' };
+const MEASURE_SUM: Record<FigureMeasure, keyof FactRow> = { count: 'count', kg: 'grams', paid: 'paid', fee: 'fee', holdingByUs: 'holdingByUs', onTime: 'onTime', tripHours: 'tripMin', shelfHours: 'shelfMin' };
 const valueOf = (measure: FigureMeasure, sum: number): number => (measure === 'count' ? sum : measure === 'kg' ? Math.round(sum) / 1000 : Math.round(sum) / 100);
 
 /**
@@ -302,7 +316,11 @@ export function townNamed(country: string, city: string, merges: ReadonlyArray<{
 /** ANSWER A FIGURE over these days (any order; days outside the period are ignored). */
 export function answerFigure(def: FigureDefinition & { builtIn?: boolean }, days: readonly FactDay[], period: FigurePeriod, ctx: AnswerContext, keptBefore?: string): FigureAnswer {
   const money = MONEY_MEASURES.includes(def.measure);
-  const sumField = MEASURE_SUM[def.measure];
+  const rate = rateOf(def.measure);
+  // On time is a share itself: the part that was on time, of those promised a time.
+  const isShare = Boolean(def.share) || def.measure === 'onTime';
+  const sumField = def.measure === 'onTime' ? 'timed' : MEASURE_SUM[def.measure];
+  const countOf = (row: FactRow): number => (rate ? (row[rate.over] ?? 0) : row.count);
   const inPeriod = days.filter((d) => d.day >= period.from && d.day <= period.to);
   // Each country's capitals, by their compared names, once.
   const capitals = new Map<string, Set<string>>();
@@ -334,11 +352,14 @@ export function answerFigure(def: FigureDefinition & { builtIn?: boolean }, days
   const add = (into: typeof cells, key: string[], currency: string | undefined, row: FactRow, inPart: boolean) => {
     const k = JSON.stringify([key, currency ?? null]);
     const cell = into.get(k) ?? { key, ...(currency !== undefined ? { currency } : {}), deliveries: 0, sum: 0, part: 0, partDeliveries: 0 };
-    cell.deliveries += row.count;
-    cell.sum += Number(row[sumField]);
-    if (inPart) {
-      cell.part += Number(row[sumField]);
-      cell.partDeliveries += row.count;
+    cell.deliveries += countOf(row);
+    cell.sum += Number(row[sumField] ?? 0);
+    if (def.measure === 'onTime') {
+      cell.part += row.onTime ?? 0;
+      cell.partDeliveries += row.onTime ?? 0;
+    } else if (inPart) {
+      cell.part += Number(row[sumField] ?? 0);
+      cell.partDeliveries += countOf(row);
     }
     into.set(k, cell);
   };
@@ -347,6 +368,8 @@ export function answerFigure(def: FigureDefinition & { builtIn?: boolean }, days
       // Never another country's: a row of no known country only for somebody who works in every country.
       if (scope && !scope.has(row.country)) continue;
       if (!keeps(row, d.day, def.filters)) continue;
+      // A rate is read over what it is a rate of: a town with nothing promised has no line, rather than a small group of none.
+      if (rate && !countOf(row)) continue;
       const inPart = def.share ? keeps(row, d.day, def.share) : true;
       const key = def.split.map((s) => dimOf(row, d.day, s));
       const currency = money ? row.currency : undefined;
@@ -358,8 +381,11 @@ export function answerFigure(def: FigureDefinition & { builtIn?: boolean }, days
   const shown = (c: Tally): FigureCell => {
     const base = { key: c.key, ...(c.currency !== undefined ? { currency: c.currency } : {}) };
     if (c.deliveries < MIN_CELL) return { ...base, small: true };
+    // On time says how SeeBuyGet did, not what a person did: five late of a hundred names nobody, and hiding it would hide a town that does well.
     if (def.share && (smallGroup(c.partDeliveries) || smallGroup(c.deliveries - c.partDeliveries))) return { ...base, deliveries: c.deliveries, held: true };
-    if (def.share) return { ...base, deliveries: c.deliveries, share: c.sum > 0 ? Math.round((c.part / c.sum) * 10_000) / 10_000 : 0 };
+    if (isShare) return { ...base, deliveries: c.deliveries, share: c.sum > 0 ? Math.round((c.part / c.sum) * 10_000) / 10_000 : 0 };
+    // An average, in hours to one decimal.
+    if (rate) return { ...base, deliveries: c.deliveries, value: Math.round((c.sum / c.deliveries / 60) * 10) / 10 };
     return { ...base, deliveries: c.deliveries, value: valueOf(def.measure, c.sum) };
   };
   const order = (a: FigureCell, b: FigureCell) => {
@@ -399,8 +425,8 @@ export function answerFigure(def: FigureDefinition & { builtIn?: boolean }, days
     for (const d of inPeriod)
       for (const row of d.rows) {
         if ((scope && !scope.has(row.country)) || !keeps(row, d.day, others)) continue;
-        all += row.count;
-        if (row.vehicle === 'unknown') unknown += row.count;
+        all += countOf(row);
+        if (row.vehicle === 'unknown') unknown += countOf(row);
       }
     if (all >= MIN_CELL && unknown > 0) vehicleUnknown = Math.round((unknown / all) * 10_000) / 10_000;
   }

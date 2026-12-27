@@ -6,7 +6,8 @@ import { CopyButton } from '../../../shared/CopyButton';
 import { getLocale, useT, readerLocale } from '../../../shared/i18n';
 import { countryNameIn } from '../../../shared/documents/documents';
 import type { GeoPoint } from '../../../shared/geo';
-import type { SbgError } from '../../../lib/sbg';
+import type { SbgClient, SbgError } from '../../../lib/sbg';
+import { YourNumbers } from '../../../shared/numbers/YourNumbers';
 import { callbackLine, insurerLine, money, policyLine, returnsLine, storePlace } from '../logic';
 import type { VendorActions, VendorState } from '../useVendorApp';
 import { CallbacksInfo, callbacksAloud } from './CallbacksInfo';
@@ -17,6 +18,8 @@ import { PinOnMap } from '../../../shared/ui/PinOnMap';
 export interface StoreScreenProps {
   state: VendorState;
   actions: VendorActions;
+  /** The signed-in client, for the store's own numbers. */
+  sbg?: SbgClient | null;
 }
 
 /**
@@ -27,7 +30,7 @@ export interface StoreScreenProps {
  * heading of their own with a line between, each row one thing that opens and how it stands now. Where the store is stays on the page
  * itself, the address first. The list of every entry on its balance was on this page and in Books both: the row opens Books.
  */
-export function StoreScreen({ state, actions }: StoreScreenProps) {
+export function StoreScreen({ state, actions, sbg = null }: StoreScreenProps) {
   const t = useT();
   const [open, setOpen] = useState<'policy' | 'record' | 'emailCode' | 'gs1' | null>(null);
   const close = () => setOpen(null);
@@ -70,6 +73,8 @@ export function StoreScreen({ state, actions }: StoreScreenProps) {
           <OpensRow icon="wallet" title={t('vendor.store.buyerPaysTitle')} sub={v ? policyLine(v.shippingPolicy, t, v.currency) : ''} onOpen={() => setOpen('policy')} />
           {/* 2026-11-05 — what a buyer sees of this store, and the setting that shows it at the checkout. */}
           <OpensRow icon="star" title={t('vendor.record.title')} sub={t('vendor.record.rowSub')} onOpen={() => setOpen('record')} />
+          {/* 2026-12-27 — how much it sent, when it is busy, how soon it hands in, and how much is collected (shared/numbers/). */}
+          <YourNumbers sbg={sbg} kind="store" id={v?.vendorId} bare />
           {/* 2026-11-15 — the collection code by email: the owner's choice, about the buyers (plan R3). */}
           <OpensRow icon="mail" title={t('vendor.store.emailCodeTitle')} sub={t(v?.emailCodeToBuyers ? 'vendor.store.emailCodeRowOn' : 'vendor.store.emailCodeRowOff')} onOpen={() => setOpen('emailCode')} />
         </div>

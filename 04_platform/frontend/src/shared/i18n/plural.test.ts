@@ -59,10 +59,12 @@ describe('a counted word', () => {
   });
 
   it('reads right at exactly one: a number before a counted noun is a plural, outside the “many” half of a pair', () => {
+    // A plural's own `other` form is that half as well: "{n, plural, one {{hours} hour} other {{hours} hours}}" reads right at one (2026-12-27).
+    const outsideMany = (text: string): string => text.replace(/\bother \{(?:[^{}]|\{[^{}]*\})*\}/g, '');
     // "1 bags on the road" was on the console's front screen. A string named …Many is only ever shown for many.
     const COUNTED = /\{\w+\} (days|hours|minutes|loads|orders|parcels|shops|vehicles|drivers|papers|slots|bags|jobs|fleets|kilograms|kilometres|ratings|lanes|hubs|stores|shipments|consignments|buyers|deliveries)\b/;
     const all = Object.entries(en as Record<string, string>);
-    expect(all.filter(([key, text]) => !/Many$|many$|N$/.test(key) && COUNTED.test(text)).map(([key]) => key)).toEqual([]);
+    expect(all.filter(([key, text]) => !/Many$|many$|N$/.test(key) && COUNTED.test(outsideMany(text))).map(([key]) => key)).toEqual([]);
     expect(t('driver.board.countAll', { n: 1 })).toBe('1 load');
     expect(t('driver.board.countAll', { n: 4 })).toBe('4 loads');
     expect(t('fleet.orders.planNew', { n: 1 })).toBe('1 order has come in since — plan again.');

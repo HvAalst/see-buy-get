@@ -238,6 +238,8 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
     for (const role of person.roles) {
       const did = role.entityDid;
       if (!did || role.role === 'consumer') continue;
+      // Its numbers are kept under the store's own id, not its sign-in's: read before the store forgets its owner.
+      const storeId = role.role === 'vendor' ? this.vendors.byDid(did)?.vendorId : undefined;
       if (role.role === 'agent') this.agents.forgetOwner(did);
       else if (role.role === 'driver') this.drivers.forgetOwner(did);
       else if (role.role === 'fleet_manager') this.fleets.forgetOwner(did);
@@ -245,7 +247,7 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
       this.payoutNumbers.forget(did);
       this.payouts?.forgetRunOutcomes(did);
       this.training?.forget(did);
-      this.work?.forget(did, now); // 2026-12-27 — what was counted of their work (work-days.service.ts)
+      this.work?.forget(storeId ?? did, now); // 2026-12-27 — what was counted of their work (work-days.service.ts)
     }
     // A fleet's office learns under the person's own name.
     this.training?.forget(personDid);

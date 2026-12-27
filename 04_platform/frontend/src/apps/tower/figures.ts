@@ -14,9 +14,11 @@ export const FIGURE_DIMENSIONS = ['country', 'city', 'capital', 'place', 'placeK
 export type FigureDimension = (typeof FIGURE_DIMENSIONS)[number];
 export const TIME_SPLITS = ['day', 'week', 'month'] as const;
 export type FigureSplit = FigureDimension | (typeof TIME_SPLITS)[number];
-export const FIGURE_MEASURES = ['count', 'kg', 'paid', 'fee', 'holdingByUs'] as const;
+export const FIGURE_MEASURES = ['count', 'kg', 'paid', 'fee', 'holdingByUs', 'onTime', 'tripHours', 'shelfHours'] as const;
 export type FigureMeasure = (typeof FIGURE_MEASURES)[number];
 export const MONEY_MEASURES: readonly FigureMeasure[] = ['paid', 'fee', 'holdingByUs'];
+/** 2026-12-27 — already a share or an average (backend RATE_MEASURES): no share is taken of it. */
+export const RATE_MEASURES: readonly FigureMeasure[] = ['onTime', 'tripHours', 'shelfHours'];
 export const FIGURE_PERIODS = ['week', 'month', 'quarter', 'days'] as const;
 export type FigurePeriodKind = (typeof FIGURE_PERIODS)[number];
 export const MIN_CELL = 10;
@@ -108,6 +110,9 @@ export const MEASURE_LABEL: Record<FigureMeasure, MessageKey> = {
   paid: 'tower.figures.m.paid',
   fee: 'tower.figures.m.fee',
   holdingByUs: 'tower.figures.m.holdingByUs',
+  onTime: 'tower.figures.m.onTime',
+  tripHours: 'tower.figures.m.tripHours',
+  shelfHours: 'tower.figures.m.shelfHours',
 };
 /** How each measure is counted, in one line. */
 export const MEASURE_HOW: Record<FigureMeasure, MessageKey> = {
@@ -116,6 +121,9 @@ export const MEASURE_HOW: Record<FigureMeasure, MessageKey> = {
   paid: 'tower.figures.how.paid',
   fee: 'tower.figures.how.fee',
   holdingByUs: 'tower.figures.how.holdingByUs',
+  onTime: 'tower.figures.how.onTime',
+  tripHours: 'tower.figures.how.tripHours',
+  shelfHours: 'tower.figures.how.shelfHours',
 };
 export const DIMENSION_LABEL: Record<FigureSplit, MessageKey> = {
   country: 'tower.figures.d.country',
@@ -214,6 +222,7 @@ export function cellWord(c: FigureCell, measure: FigureMeasure, t: Translate): s
   if (c.share !== undefined) return formatNumber(c.share, { style: 'percent', maximumFractionDigits: 1 });
   if (c.value === undefined) return '—';
   if (MONEY_MEASURES.includes(measure)) return formatMoney(c.value, c.currency);
+  if (RATE_MEASURES.includes(measure)) return t('tower.figures.hoursValue', { n: c.value, hours: formatNumber(c.value, { maximumFractionDigits: 1 }) });
   if (measure === 'kg') return t('tower.figures.kgValue', { kg: formatNumber(c.value, { maximumFractionDigits: 1 }) });
   return formatNumber(c.value);
 }
@@ -291,12 +300,14 @@ export function filterValues(f: FilterDraft): string[] {
 const filtersOf = (fs: FilterDraft[]): FigureFilters => Object.fromEntries(fs.filter((f) => f.dim && filterValues(f).length).map((f) => [f.dim, filterValues(f)]));
 
 /** Why a proposal cannot be sent yet, said beside the button; null when it can. */
+export const takesShare = (d: Pick<FigureDraft, 'measure' | 'shareOn'>): boolean => d.shareOn && !(d.measure && RATE_MEASURES.includes(d.measure));
+
 export function draftBlocker(d: FigureDraft): MessageKey | null {
   const name = d.name.trim();
   if (name.length < 3 || name.length > 80) return 'tower.figures.block.name';
   if (!d.measure) return 'tower.figures.block.measure';
-  for (const f of [...d.filters, ...(d.shareOn ? d.share : [])]) if (f.dim && !filterValues(f).length) return 'tower.figures.block.values';
-  if (d.shareOn && !Object.keys(filtersOf(d.share)).length) return 'tower.figures.block.share';
+  for (const f of [...d.filters, ...(takesShare(d) ? d.share : [])]) if (f.dim && !filterValues(f).length) return 'tower.figures.block.values';
+  if (takesShare(d) && !Object.keys(filtersOf(d.share)).length) return 'tower.figures.block.share';
   const split = d.split.filter(Boolean);
   if (new Set(split).size !== split.length) return 'tower.figures.block.splitTwice';
   if (split.filter((s) => (TIME_SPLITS as readonly string[]).includes(s)).length > 1) return 'tower.figures.block.oneTime';
@@ -309,7 +320,7 @@ export function draftBody(d: FigureDraft): { name: string; measure: string; filt
     name: d.name.trim(),
     measure: d.measure,
     filters: filtersOf(d.filters),
-    ...(d.shareOn ? { share: filtersOf(d.share) } : {}),
+    ...(takesShare(d) ? { share: filtersOf(d.share) } : {}),
     split: d.split.filter(Boolean),
     period: d.period,
   };

@@ -13,6 +13,7 @@ import { addPictureGroup } from '../../../shared/learn/pictures';
 import { HUB_PEOPLE_WORDS, HUB_PEOPLE_WORDS_SUPERVISOR } from '../staffWords';
 import { handOnFloor, hubRoleWords, runsTheFloor } from '../people';
 import { PeopleCountsCard } from './PeopleCountsCard';
+import { YourNumbers } from '../../../shared/numbers/YourNumbers';
 import { HubPaidCard } from './HubPaidCard';
 import type { SbgClient } from '../../../lib/sbg';
 import { HubReachCard } from './HubReachCard';
@@ -185,6 +186,8 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
       {/* 2026-12-09 — the screens on the floor that show the wall board by themselves (weakness A2); 2026-12-24 — connected by the
           code they show. A clerk who scanned one is told who connects it. */}
       {runs ? <WallScreensCard sbg={sbg ?? null} owner={!state.staff} asked={screenAsk} {...(onScreenShown ? { onAsked: onScreenShown } : {})} /> : screenAsk ? <Note tone="info" icon="info" title={t('mdp.wallScreens.clerk')} /> : null}
+      {/* 2026-12-27 — the hub's own numbers: a week, a month or a year of parcels in and out. Its owner's and its supervisors'; a clerk is refused and sees no row. */}
+      {runs ? <YourNumbers sbg={sbg ?? null} kind="hub" id={hub?.mdpId} /> : null}
       {/* 2026-12-08 — who did how much on the floor (hub plan part 7, D8): everybody's for the owner and supervisors, a clerk's own. */}
       <PeopleCountsCard sbg={sbg ?? null} mdpId={hub?.mdpId} />
       {/* 2026-12-14 — the hub's lessons, for its owner and each person on its floor as themselves (training, slice 2). */}

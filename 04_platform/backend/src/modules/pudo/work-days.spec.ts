@@ -1,11 +1,13 @@
+import { ruleBookOf, useCountryRuleBook } from './country-checklist';
 import { WORK_KINDS } from './work-days.types';
-import { actsOfLoad, actsOfParcel, busyOf, clockReader, daysBetween, mergedMonth, numbersOf, numbersPeriod, periodBefore, rollWork, sameMonth, workDayOfLoad, workDaysOfParcel, workFrom, workKey, type WorkMonth } from './work-days';
+import { actsOfLoad, actsOfParcel, busyOf, clockReader, daysBetween, mergedMonth, numbersOf, numbersPeriod, periodBefore, rollWork, sameMonth, standingsOf, workDayOfLoad, workDaysOfParcel, workFrom, workKey, type WorkMonth } from './work-days';
 import { clockAt } from './fleet-clock';
 import { keptSince, monthBack, WorkDaysService } from './work-days.service';
 import type { AgentService } from './agent.service';
 import type { DispatchService } from './dispatch.service';
 import type { Freight } from './dispatch.types';
 import type { DriverService } from './driver.service';
+import type { FleetManagerService } from './fleet-manager.service';
 import type { ParcelService } from './parcel.service';
 import type { CustodyKind, Parcel } from './pudo.types';
 
@@ -74,6 +76,66 @@ describe('what a parcel’s hand-overs show', () => {
     expect(workDaysOfParcel(parcel(THROUGH, { test: true }))).toBeUndefined();
     expect(actsOfLoad(load({ test: true }))).toEqual([]);
     expect(workDayOfLoad(load({ test: true }))).toBeUndefined();
+  });
+});
+
+describe('what a hub and a store read of the same parcel', () => {
+  const HUB = 'Westlands hub';
+  const viaHub: Leg[] = [
+    ['sender', 'V1', '2026-12-01T06:00:00.000Z', '2026-12-01T10:00:00.000Z'],
+    ['shop', A, '2026-12-01T10:00:00.000Z', '2026-12-01T12:00:00.000Z'],
+    ['driver', DRIVER, '2026-12-01T12:00:00.000Z', '2026-12-01T13:00:00.000Z'],
+    ['hub', HUB, '2026-12-01T13:00:00.000Z', '2026-12-01T19:00:00.000Z'],
+    ['driver', DRIVER, '2026-12-01T19:00:00.000Z', '2026-12-02T09:00:00.000Z'],
+    ['shop', B, '2026-12-02T09:00:00.000Z', '2026-12-02T19:00:00.000Z'],
+    ['receiver', 'r', '2026-12-02T19:00:00.000Z'],
+  ];
+  const store = (over: Partial<Parcel> = {}) => actsOfParcel(parcel(viaHub, { vendorId: 'V1', ...promise('2026-12-02T12:00:00.000Z'), ...over })).filter((a) => a.kind === 'store').map((a) => a.add);
+
+  it('a hub: in, and on after six hours, which is within its limit; after thirteen it is not', () => {
+    expect(only(parcel(viaHub), HUB)).toEqual([{ arrived: 1 }, { sentOn: 1, waitedMin: 360, soon: 1 }]);
+    const slow = viaHub.map((l) => [...l] as Leg);
+    slow[3][3] = slow[4][2] = '2026-12-02T02:00:00.000Z';
+    expect(only(parcel(slow), HUB)[1]).toEqual({ sentOn: 1, waitedMin: 780 });
+  });
+
+  it('one turned round at the hub was brought in by nobody', () => {
+    expect(only(parcel([['hub', HUB, '2026-12-01T13:00:00.000Z', '2026-12-01T19:00:00.000Z'], ['driver', DRIVER, '2026-12-01T19:00:00.000Z']]), HUB)).toEqual([{ sentOn: 1, waitedMin: 360, soon: 1 }]);
+  });
+
+  it('a store: handed in the day it was sold, there before its time, collected after ten hours', () => {
+    expect(store()).toEqual([{ handedIn: 1, soon: 1 }, { timed: 1, onTime: 1 }, { collected: 1, waitedMin: 600 }]);
+  });
+
+  it('there after its time is late; come back to the store it is no sale collected', () => {
+    expect(store(promise('2026-12-02T08:00:00.000Z'))[1]).toEqual({ timed: 1 });
+    const back = parcel(viaHub.slice(0, 6), { vendorId: 'V1', status: 'Returned', scans: [{ status: 'Returned', at: '2026-12-09T09:00:00.000Z', by: B }] } as unknown as Partial<Parcel>);
+    expect(actsOfParcel(back).filter((a) => a.kind === 'store').map((a) => [a.add, a.at])).toEqual([[{ handedIn: 1, soon: 1 }, Date.parse('2026-12-01T10:00:00Z')], [{ back: 1 }, Date.parse('2026-12-09T09:00:00Z')]]);
+    expect(workDaysOfParcel(back)).toContain('2026-12-09');
+  });
+
+  it('a buyer’s return, and an order still on its packing table, are nothing a store handed in', () => {
+    expect(store({ buyerReturnOf: { parcelId: 'P0', returnId: 'R' } })).toEqual([]);
+    expect(store({ returnOf: { parcelId: 'P0', at: '' } })).toEqual([]);
+    expect(actsOfParcel(parcel([viaHub[0]], { vendorId: 'V1' }))).toEqual([]);
+  });
+});
+
+describe('where one stands', () => {
+  const rows = (values: number[], town = 'Nairobi') => values.map((value, i) => ({ id: `${town}${i}`, country: 'KE', town, value }));
+  it('by how many of the others do better, in quarters', () => {
+    const s = standingsOf('onTime', rows([1, 0.98, 0.95, 0.94, 0.93, 0.9, 0.85, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3]));
+    expect([0, 2, 3, 5, 6, 8, 9, 12].map((i) => s.get(`Nairobi${i}`)?.quarter)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
+    expect(s.get('Nairobi0')).toEqual({ measure: 'onTime', quarter: 1, among: 13, town: 'Nairobi', country: 'KE', middle: 0.85 });
+  });
+  it('equals stand alike: where all did the same, nobody is told that others do better', () => {
+    expect([...standingsOf('rating', rows(Array.from({ length: 10 }, () => 5))).values()].map((x) => x.quarter)).toEqual(Array.from({ length: 10 }, () => 1));
+  });
+  it('fewer than ten in the town: among the country; fewer there too: nowhere', () => {
+    const s = standingsOf('onTime', [...rows([0.9, 0.8, 0.7], 'Nakuru'), ...rows([1, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1], 'Mombasa')]);
+    expect(s.get('Nakuru0')).toMatchObject({ among: 10, quarter: 1, country: 'KE' });
+    expect(s.get('Nakuru0')).not.toHaveProperty('town');
+    expect(standingsOf('onTime', rows([1, 0.9, 0.8])).size).toBe(0);
   });
 });
 
@@ -168,6 +230,96 @@ describe('what the party reads', () => {
   });
 });
 
+describe('a fleet and its drivers', () => {
+  const NOW = Date.parse('2026-12-02T15:00:00Z');
+  const FLEET = 'did:fleet:one';
+  const OTHER = 'did:driver:beth';
+  const legs = (driver: string): Leg[] => THROUGH.map((l) => (l[0] === 'driver' ? [l[0], driver, l[2], l[3]] : l) as Leg);
+  /** Amos joined this fleet at noon on the first; what he did that morning was for somebody else. */
+  const make = (parcels: Parcel[], loads: Freight[] = [], spellFrom = '2026-01-01T00:00:00Z') => {
+    const known = [
+      { did: DRIVER, displayName: 'Amos', managerDid: FLEET, createdAt: '2026-01-01T00:00:00Z' },
+      { did: OTHER, displayName: 'Abel', managerDid: FLEET, createdAt: '2026-01-01T00:00:00Z' },
+    ];
+    return new WorkDaysService(
+      { list: () => parcels, workedOn: () => parcels } as unknown as ParcelService,
+      { deliveredOn: () => loads } as unknown as DispatchService,
+      {
+        find: (did: string) => known.find((d) => d.did === did),
+        list: (f: { managerDid?: string } = {}) => known.filter((d) => !f.managerDid || d.managerDid === f.managerDid),
+        homeCountryOf: () => 'KE',
+        countryOfOffice: () => 'KE',
+        noteFleets: () => undefined,
+        fleetAt: (did: string, at: number) => (did === OTHER || at >= Date.parse(spellFrom) ? FLEET : 'did:fleet:before'),
+      } as unknown as DriverService,
+      { find: (did: string) => ({ did }), list: () => [], clockOf: () => 'Africa/Nairobi', countryOf: () => 'KE' } as unknown as AgentService,
+      { zoneOf: () => 'Africa/Nairobi', get: () => ({ companyName: 'Kilima Haulage', createdAt: '2026-01-01T00:00:00Z' }), list: () => [{ did: FLEET }] } as unknown as FleetManagerService,
+    );
+  };
+  afterEach(() => useCountryRuleBook(undefined));
+
+  it('its sum, and each driver by name and not by how they did', () => {
+    const s = make([parcel(legs(DRIVER), promise('2026-12-01T12:00:00.000Z')), parcel(legs(OTHER))], [load()]);
+    s.sweep(NOW);
+    const v = s.numbers('fleet', FLEET, {}, NOW);
+    expect(v).toMatchObject({ total: 3, parts: { parcels: 2, loads: 1, timed: 1, onTime: 1 } });
+    expect(v.crew?.map((c) => [c.name, c.total])).toEqual([['Abel', 1], ['Amos', 2]]);
+  });
+
+  it('what a driver did before they joined is not this office’s to read, and still the driver’s own', () => {
+    const s = make([parcel(legs(DRIVER))], [load()], '2026-12-01T11:30:00.000Z');
+    s.sweep(NOW);
+    expect(s.numbers('fleet', FLEET, {}, NOW)).toMatchObject({ total: 1, parts: { loads: 1 } });
+    expect(s.numbers('driver', DRIVER, {}, NOW).total).toBe(2);
+    expect(s.numbers('fleet', 'did:fleet:before', {}, NOW).total).toBe(1);
+  });
+
+  it('a driver is told which office reads it; where the country turned it off nobody does, and the office reads its sum', () => {
+    const s = make([parcel(legs(DRIVER))]);
+    s.sweep(NOW);
+    expect(s.numbers('driver', DRIVER, {}, NOW).seenBy).toBe('Kilima Haulage');
+    useCountryRuleBook(ruleBookOf({ KE: { fleet_numbers: { on: false } } }));
+    expect(s.numbers('driver', DRIVER, {}, NOW)).not.toHaveProperty('seenBy');
+    expect(s.numbers('fleet', FLEET, {}, NOW)).not.toHaveProperty('crew');
+    expect(s.numbers('fleet', FLEET, {}, NOW).total).toBe(1);
+  });
+
+  it('a driver who closes their account leaves every office’s list; a fleet that closes takes its list with it', () => {
+    const s = make([parcel(legs(DRIVER)), parcel(legs(OTHER))]);
+    s.sweep(NOW);
+    s.forget(DRIVER, NOW);
+    expect(s.numbers('fleet', FLEET, {}, NOW).crew?.map((c) => [c.name, c.total])).toEqual([['Abel', 1], ['Amos', 0]]);
+    s.forget(FLEET, NOW);
+    expect(s.numbers('fleet', FLEET, {}, NOW).crew?.map((c) => c.total)).toEqual([0, 0]);
+    expect(s.numbers('fleet', FLEET, {}, NOW).total).toBe(0);
+  });
+});
+
+describe('where a driver stands, worked out from the records', () => {
+  const NOW = Date.parse('2026-12-02T15:00:00Z');
+  const dids = Array.from({ length: 12 }, (_, i) => `did:driver:${i}`);
+  const make = () => {
+    // Each brought twenty parcels with a promise to shop B; driver n was late with n of them.
+    const parcels = dids.flatMap((did, n) => Array.from({ length: 20 }, (_, k) => parcel(THROUGH.map((l) => (l[0] === 'driver' ? [l[0], did, l[2], l[3]] : l) as Leg), promise(k < n ? '2026-12-01T10:00:00.000Z' : '2026-12-01T12:00:00.000Z'))));
+    return new WorkDaysService(
+      { list: () => parcels, workedOn: () => parcels } as unknown as ParcelService,
+      { deliveredOn: () => [] } as unknown as DispatchService,
+      { find: (did: string) => ({ did, createdAt: '2026-01-01T00:00:00Z' }), list: () => dids.map((did) => ({ did })), homeCountryOf: () => 'KE' } as unknown as DriverService,
+      { find: (did: string) => ({ did, city: 'Nairobi' }), list: () => [], clockOf: () => 'Africa/Nairobi', countryOf: () => 'KE' } as unknown as AgentService,
+    );
+  };
+  afterEach(() => useCountryRuleBook(undefined));
+
+  it('in the town they bring most to, and never in a country that turned it off', () => {
+    const s = make();
+    s.sweep(NOW);
+    expect(s.numbers('driver', dids[0], {}, NOW).standing).toEqual({ measure: 'onTime', quarter: 1, among: 12, town: 'Nairobi', country: 'KE', middle: 0.725 });
+    expect(s.numbers('driver', dids[11], {}, NOW).standing?.quarter).toBe(4);
+    useCountryRuleBook(ruleBookOf({ KE: { town_standing: { on: false } } }));
+    expect(s.numbers('driver', dids[0], {}, NOW)).not.toHaveProperty('standing');
+  });
+});
+
 describe('kept, and read by its owner alone', () => {
   const NOW = Date.parse('2026-12-02T15:00:00Z');
   const make = (parcels: Parcel[], loads: Freight[] = [], joined = '2026-01-01T00:00:00Z') =>
@@ -231,6 +383,6 @@ describe('kept, and read by its owner alone', () => {
   it('the window never reaches records that may have left memory', () => {
     expect(workFrom(NOW, true) > new Date(NOW - 59 * 86_400_000).toISOString().slice(0, 10)).toBe(true);
     expect(workFrom(NOW, false)).toBe('2026-12-01');
-    expect(WORK_KINDS).toEqual(['driver', 'shop']);
+    expect(WORK_KINDS).toEqual(['driver', 'shop', 'hub', 'store', 'fleet']);
   });
 });

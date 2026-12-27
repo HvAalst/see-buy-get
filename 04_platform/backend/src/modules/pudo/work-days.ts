@@ -3,7 +3,9 @@ import { weekStartOf } from './figures';
 import { archiveAgeMs } from '../../foundation/store/persistent-map';
 import type { Freight } from './dispatch.types';
 import type { Parcel } from './pudo.types';
-import { NUMBERS_LIMITS, type NumbersBusy, type NumbersPeriodKind, type NumbersView, type WorkKind, type WorkMeasure } from './work-days.types';
+import { MDP_DWELL_H } from './pudo.config';
+import { minutesBetween as minutes } from './parcel-turn';
+import { NUMBERS_LIMITS, type NumbersBusy, type NumbersPeriodKind, type NumbersStanding, type NumbersView, type StandingMeasure, type StandingQuarter, type WorkKind, type WorkMeasure, type WorkOwner } from './work-days.types';
 
 /**
  * 2026-12-27 — EACH ONE'S OWN WORK, COUNTED PER DAY (the owner: "like Spotify, I want the user to know in an overview how many parcels they
@@ -20,6 +22,9 @@ import { NUMBERS_LIMITS, type NumbersBusy, type NumbersPeriodKind, type NumbersV
  *     time. One already late when it was handed to them is nobody's lateness of theirs, and is left out;
  *   - a load: the day, and the hours, its receiver was promised (Freight.deliveryTiming). One with neither is left out.
  *
+ * SLICE 2 — the same for a sort hub, a store and a fleet. A FLEET'S numbers are what its drivers did FOR IT: each piece of
+ * work by the fleet its driver was in at that moment (DriverService.fleetAt), so nobody brings what they did for one office to the next. WHERE ONE STANDS (standingsOf) is a quarter among those of the same town, shown to that one alone and kept nowhere.
+ *
  * ON THE PARTY'S OWN CLOCK: a day and an hour are the ones their own clock showed, so "Friday at five" is their Friday at five.
  *
  * BUILT BY A SWEEP, IDEMPOTENT, as the facts are: the days of the window are worked out again from the records and written where they
@@ -31,7 +36,7 @@ export type WorkDay = Partial<Record<WorkMeasure, number>> & { h?: Record<string
 
 /** A party's month, as kept: `YYYY-MM`, and its days by their number (`01` to `31`). */
 export interface WorkMonth {
-  kind: WorkKind;
+  kind: WorkOwner;
   id: string;
   month: string;
   days: Record<string, WorkDay>;
@@ -39,24 +44,38 @@ export interface WorkMonth {
 
 /** One act of work: whose, when, what it adds, and how much of it is the work the busy hours are drawn from. */
 export interface WorkAct {
-  kind: WorkKind;
+  kind: WorkOwner;
   id: string;
   at: number;
   add: Partial<Record<WorkMeasure, number>>;
   busy: number;
+  /** A driver's: the shop it was brought to, or whose town its receiver is in — for the town they work in most. */
+  place?: string;
 }
 
 /** What a party's headline number adds up: a driver's hand-overs, a shop's parcels over the counter (the public's, never a driver's). */
-export const HEADLINE: Record<WorkKind, readonly WorkMeasure[]> = {
+export const HEADLINE: Record<WorkOwner, readonly WorkMeasure[]> = {
   driver: ['parcels', 'loads'],
   shop: ['takenIn', 'handedOut'],
+  hub: ['arrived', 'sentOn'],
+  store: ['handedIn'],
+  fleet: ['parcels', 'loads'],
+  crew: ['parcels', 'loads'],
 };
+
+/** Sent on from a hub within the hours after which staff are told that a parcel stands still there. */
+export const HUB_WITHIN_H = MDP_DWELL_H;
+/** Handed in within a day of its sale: the same day the store's public page counts by (merchant-rating.service.ts). */
+export const STORE_WITHIN_H = 24;
+
+/** One driver's work for one fleet: whose month it is. */
+export const crewId = (fleetDid: string, driverDid: string): string => `${fleetDid}~${driverDid}`;
 
 const DAY = 86_400_000;
 const time = (iso: string | undefined): number => Date.parse(iso ?? '');
 
 /** THE WORK A PARCEL'S CHAIN OF CUSTODY SHOWS, each hand-over once. A test parcel is counted nowhere. */
-export function actsOfParcel(p: Pick<Parcel, 'custody' | 'plan' | 'destAgentDid' | 'doorLoad' | 'test' | 'birthplace' | 'acceptedAt'>): WorkAct[] {
+export function actsOfParcel(p: Pick<Parcel, 'custody' | 'plan' | 'destAgentDid' | 'doorLoad' | 'test' | 'birthplace' | 'acceptedAt' | 'vendorId' | 'returnOf' | 'buyerReturnOf' | 'status' | 'scans'>): WorkAct[] {
   if (p.test) return [];
   const legs = p.custody ?? [];
   const promised = time(p.plan?.pickupReadyAt);
@@ -73,7 +92,16 @@ export function actsOfParcel(p: Pick<Parcel, 'custody' | 'plan' | 'destAgentDid'
       if (!delivered) return;
       const last = next.holderKind === 'receiver' || (next.holderKind === 'shop' && next.holderId === p.destAgentDid);
       const timed = last && Number.isFinite(promised) && from <= promised;
-      acts.push({ kind: 'driver', id: leg.holderId, at: to, busy: 1, add: { parcels: 1, ...(timed ? { timed: 1, ...(to <= promised ? { onTime: 1 } : {}) } : {}) } });
+      const place = next.holderKind === 'shop' ? next.holderId : next.holderKind === 'receiver' ? p.destAgentDid : undefined;
+      acts.push({ kind: 'driver', id: leg.holderId, at: to, busy: 1, add: { parcels: 1, ...(timed ? { timed: 1, ...(to <= promised ? { onTime: 1 } : {}) } : {}) }, ...(place ? { place } : {}) });
+    }
+    if (leg.holderKind === 'hub' && Number.isFinite(from)) {
+      // One turned round at the hub is born there: nobody brought it in.
+      if (before) acts.push({ kind: 'hub', id: leg.holderId, at: from, busy: 1, add: { arrived: 1 } });
+      if (next && Number.isFinite(to)) {
+        const stood = minutes(from, to);
+        acts.push({ kind: 'hub', id: leg.holderId, at: to, busy: 1, add: { sentOn: 1, waitedMin: stood, ...(stood <= HUB_WITHIN_H * 60 ? { soon: 1 } : {}) } });
+      }
     }
     if (leg.holderKind === 'shop' && Number.isFinite(from)) {
       // Taken in from its sender: handed over by one, or born at this counter. A parcel going back is born on the shelf: nobody handed it in.
@@ -81,10 +109,34 @@ export function actsOfParcel(p: Pick<Parcel, 'custody' | 'plan' | 'destAgentDid'
       if (before?.holderKind === 'sender' || bornHere) acts.push({ kind: 'shop', id: leg.holderId, at: from, busy: 1, add: { takenIn: 1 } });
       else if (before) acts.push({ kind: 'shop', id: leg.holderId, at: from, busy: 0, add: { arrived: 1 } });
       if (next?.holderKind === 'receiver' && Number.isFinite(to)) {
-        acts.push({ kind: 'shop', id: leg.holderId, at: to, busy: 1, add: { handedOut: 1, waitedMin: Math.max(0, Math.round((to - from) / 60_000)) } });
+        acts.push({ kind: 'shop', id: leg.holderId, at: to, busy: 1, add: { handedOut: 1, waitedMin: minutes(from, to) } });
       }
     }
   });
+  return [...acts, ...actsOfStore(p, promised)];
+}
+
+const turnedAt = (p: Pick<Parcel, 'scans'>): number => time(p.scans?.find((s) => s.status === 'Returned')?.at);
+
+/** What a store's parcel shows of the store: handed in, how soon after its sale, there in time, collected or come back. */
+function actsOfStore(p: Pick<Parcel, 'custody' | 'destAgentDid' | 'vendorId' | 'returnOf' | 'buyerReturnOf' | 'status' | 'scans'>, promised: number): WorkAct[] {
+  const legs = p.custody ?? [];
+  const id = p.vendorId;
+  // A parcel on its way back is no sale of the store's; one that never left its packing table is not handed in.
+  if (!id || p.returnOf || p.buyerReturnOf || legs[0]?.holderKind !== 'sender' || !legs[1]) return [];
+  const acts: WorkAct[] = [];
+  const add = (at: number, busy: number, what: WorkAct['add']): void => {
+    if (Number.isFinite(at)) acts.push({ kind: 'store', id, at, busy, add: what });
+  };
+  const handed = time(legs[1].from);
+  add(handed, 1, { handedIn: 1, ...(minutes(time(legs[0].from), handed) <= STORE_WITHIN_H * 60 ? { soon: 1 } : {}) });
+  const there = legs.find((l, i) => i > 0 && l.holderKind === 'shop' && l.holderId === p.destAgentDid);
+  if (there && Number.isFinite(promised)) add(time(there.from), 0, { timed: 1, ...(time(there.from) <= promised ? { onTime: 1 } : {}) });
+  const last = legs[legs.length - 1];
+  const shelf = legs[legs.length - 2];
+  // It ends here and its way home is a parcel of its own: back the moment it was turned round.
+  if (p.status === 'Returned') add(turnedAt(p), 0, { back: 1 });
+  else if (last.holderKind === 'receiver') add(time(last.from), 0, { collected: 1, waitedMin: shelf.holderKind === 'shop' ? minutes(time(shelf.from), time(last.from)) : 0 });
   return acts;
 }
 
@@ -104,10 +156,11 @@ export function actsOfLoad(f: Pick<Freight, 'status' | 'deliveredAt' | 'carriage
 const utcDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
 /** The UTC days a parcel's hand-overs fell on: the key of ParcelService's index, so an hourly count reads yesterday's and today's alone. */
-export function workDaysOfParcel(p: Pick<Parcel, 'custody' | 'test'>): string[] | undefined {
+export function workDaysOfParcel(p: Pick<Parcel, 'custody' | 'test' | 'status' | 'vendorId' | 'scans'>): string[] | undefined {
   if (p.test || !p.custody?.length) return undefined;
   const days = new Set<string>();
   for (const leg of p.custody) for (const at of [time(leg.from), time(leg.to)]) if (Number.isFinite(at)) days.add(utcDay(at));
+  if (p.status === 'Returned' && p.vendorId && Number.isFinite(turnedAt(p))) days.add(utcDay(turnedAt(p)));
   return [...days];
 }
 
@@ -117,7 +170,7 @@ export function workDayOfLoad(f: Pick<Freight, 'status' | 'deliveredAt' | 'test'
   return f.status === 'delivered' && !f.test && Number.isFinite(at) ? utcDay(at) : undefined;
 }
 
-export const workKey = (kind: WorkKind, id: string, month: string): string => `${kind}|${id}|${month}`;
+export const workKey = (kind: WorkOwner, id: string, month: string): string => `${kind}|${id}|${month}`;
 
 /**
  * THE FIRST LOCAL DAY A SWEEP WORKS OUT AGAIN. The whole window: two days less than a done record stays in memory, one for the clock of a
@@ -153,7 +206,7 @@ export function clockReader(): (at: number, zone: string) => { day: string; hour
 }
 
 /** These acts as days of work from `from` on, by party and month, on each party's own clock. */
-export function rollWork(acts: Iterable<WorkAct>, from: string, zoneOf: (kind: WorkKind, id: string) => string): Map<string, WorkMonth> {
+export function rollWork(acts: Iterable<WorkAct>, from: string, zoneOf: (kind: WorkOwner, id: string) => string): Map<string, WorkMonth> {
   const months = new Map<string, WorkMonth>();
   const read = clockReader();
   for (const a of acts) {
@@ -257,7 +310,7 @@ export function daysBetween(monthOf: (month: string) => WorkMonth | undefined, f
   );
 }
 
-const headline = (kind: WorkKind, w: WorkDay): number => HEADLINE[kind].reduce((n, k) => n + (w[k] ?? 0), 0);
+const headline = (kind: WorkOwner, w: WorkDay): number => HEADLINE[kind].reduce((n, k) => n + (w[k] ?? 0), 0);
 
 const sumOf = (days: ReadonlyArray<{ work: WorkDay }>): Partial<Record<WorkMeasure, number>> => {
   const out: Partial<Record<WorkMeasure, number>> = {};
@@ -290,7 +343,7 @@ export function busyOf(kind: WorkKind, days: ReadonlyArray<{ day: string; work: 
 }
 
 /** A PARTY'S OWN NUMBERS for a period: what it did, against the period before as far as this one has gone, when it is busy, and how well. */
-export function numbersOf(kind: WorkKind, period: NumbersPeriod, today: string, timeZone: string, monthOf: (month: string) => WorkMonth | undefined, keptFrom: string): Omit<NumbersView, 'rating'> {
+export function numbersOf(kind: WorkKind, period: NumbersPeriod, today: string, timeZone: string, monthOf: (month: string) => WorkMonth | undefined, keptFrom: string): Omit<NumbersView, 'rating' | 'standing' | 'seenBy' | 'crew'> {
   const days = daysBetween(monthOf, period.from, period.to);
   const prior = periodBefore(period, today);
   const priorDays = daysBetween(monthOf, prior.from, prior.to);
@@ -320,5 +373,50 @@ export function numbersOf(kind: WorkKind, period: NumbersPeriod, today: string, 
     bars,
     busy: busyOf(kind, daysBetween(monthOf, busyFrom, busyTo), busyFrom, busyTo),
     keptFrom,
+    ...(kind === 'hub' ? { within: HUB_WITHIN_H } : kind === 'store' ? { within: STORE_WITHIN_H } : {}),
   };
+}
+
+/** What was done between two days, summed: a driver's line in their fleet's list. */
+export function sumBetween(kind: WorkOwner, monthOf: (month: string) => WorkMonth | undefined, from: string, to: string): { total: number; parts: Partial<Record<WorkMeasure, number>> } {
+  const days = daysBetween(monthOf, from, to);
+  return { total: days.reduce((n, d) => n + headline(kind, d.work), 0), parts: sumOf(days) };
+}
+
+/* --------------------------------------------------------------------------------------------------------------- where one stands -- */
+
+/** One of those compared: where they work, and how well. */
+export interface StandingRow {
+  id: string;
+  country: string;
+  town: string;
+  value: number;
+}
+
+/**
+ * WHERE EACH OF THESE STANDS: among those of their town, or, where fewer than NUMBERS_LIMITS.standAmong work there, among those of their
+ * country; with too few there as well, nowhere. By how many do BETTER, so equals stand alike and nobody is last among people who all did
+ * the same.
+ */
+export function standingsOf(measure: StandingMeasure, rows: readonly StandingRow[]): Map<string, NumbersStanding> {
+  const pools = new Map<string, number[]>();
+  const add = (key: string, v: number): void => void (pools.get(key)?.push(v) ?? pools.set(key, [v]));
+  for (const r of rows) {
+    add(r.country, r.value);
+    if (r.town) add(`${r.country}|${r.town}`, r.value);
+  }
+  for (const p of pools.values()) p.sort((a, b) => b - a);
+  const out = new Map<string, NumbersStanding>();
+  for (const r of rows) {
+    const inTown = r.town ? pools.get(`${r.country}|${r.town}`)! : [];
+    const town = inTown.length >= NUMBERS_LIMITS.standAmong;
+    const pool = town ? inTown : pools.get(r.country)!;
+    if (pool.length < NUMBERS_LIMITS.standAmong) continue;
+    const share = pool.indexOf(r.value) / (pool.length - 1);
+    const mid = pool.length / 2;
+    const middle = pool.length % 2 ? pool[Math.floor(mid)] : (pool[mid - 1] + pool[mid]) / 2;
+    const quarter = (share < 0.25 ? 1 : share < 0.5 ? 2 : share < 0.75 ? 3 : 4) as StandingQuarter;
+    out.set(r.id, { measure, quarter, among: pool.length, ...(town ? { town: r.town } : {}), country: r.country, middle: Math.round(middle * 10_000) / 10_000 });
+  }
+  return out;
 }

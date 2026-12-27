@@ -4,7 +4,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
-import type { FigureAnswer, FigureList, FigureView } from './figures';
+import { cellWord, draftBlocker, draftBody, EMPTY_FIGURE_DRAFT, type FigureAnswer, type FigureList, type FigureView } from './figures';
 import { FiguresScreen } from './screens/FiguresScreen';
 import type { TowerActions, TowerState } from './useTowerApp';
 
@@ -132,6 +132,26 @@ describe('figures, under Money and figures', () => {
     const again = host.querySelector('[data-figure-card="deliveries-by-country"]')!;
     expect(again.querySelector('[data-no-rate]')!.textContent).toBe(t('tower.figures.noRate', { currencies: 'ETB, KES' }));
     expect(again.querySelector('[data-vehicle-unknown]')!.textContent).toContain('25');
+  });
+
+  it('an average in hours, and on time as a share, each said as what it is (2026-12-27)', async () => {
+    expect(cellWord({ key: [], deliveries: 40, value: 1.5 }, 'tripHours', t)).toBe('1.5 hours');
+    expect(cellWord({ key: [], deliveries: 40, value: 1 }, 'shelfHours', t)).toBe('1 hour');
+    expect(cellWord({ key: [], deliveries: 40, share: 0.925 }, 'onTime', t)).toBe('92.5%');
+  });
+
+  it('what is a share already takes no share: the tick is not there, and one ticked before is not sent (2026-12-27)', async () => {
+    const typed = { ...EMPTY_FIGURE_DRAFT, name: 'On time by town', measure: 'onTime' as const, shareOn: true };
+    expect(draftBlocker(typed)).toBeNull();
+    expect(draftBody(typed)).not.toHaveProperty('share');
+    await act(async () => render(<FiguresScreen state={state} actions={actions} />, host));
+    await settle();
+    await tap(withText(host, 'button', t('tower.figures.propose')));
+    const sheet = () => withText(document.body, 'button', t('tower.figures.proposeDo'))!.parentElement!;
+    expect(sheet().textContent).toContain(t('tower.figures.f.shareOn'));
+    await pick(sheet(), t('tower.figures.f.measure'), t('tower.figures.m.onTime'));
+    expect(sheet().textContent).not.toContain(t('tower.figures.f.shareOn'));
+    expect(sheet().textContent).toContain(t('tower.figures.f.rateHint'));
   });
 
   it('what the reader asked for cannot be approved by them; another’s is approved with their name', async () => {

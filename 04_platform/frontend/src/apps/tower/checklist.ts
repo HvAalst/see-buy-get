@@ -14,7 +14,7 @@ export const CHECKLIST_ITEMS = ['unclaimed_goods', 'criminal_record'] as const;
  * 2026-12-17 (round 4) — a country's own figures, on the same list (backend country-checklist.ts SETTING_ITEMS): ticked and confirmed
  * the same way, with why in place of where the law is; never counted in the tick list's total, and the defaults hold until set.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers'] as const;
 export type ChecklistItem = (typeof CHECKLIST_ITEMS)[number] | (typeof SETTING_ITEMS)[number];
 export const isSetting = (item: ChecklistItem): boolean => (SETTING_ITEMS as readonly string[]).includes(item);
 
@@ -262,8 +262,18 @@ export interface CarrierSalesRule {
 export const CARRIER_SALES_DEFAULT: Readonly<CarrierSalesRule> = { on: true, payDays: 7 };
 export const CARRIER_PAY_DAYS_BOUNDS = { least: 1, most: 30 } as const;
 
+/**
+ * 2026-12-27 — SWITCHES THAT ARE ONLY ON OR OFF, on until two of the country's staff turn them off: the item, and what its words are filed
+ * under (`tower.checklist.<that>.on`, `onHint`, `lineOn`, `lineOff`). One more is one line here and its words; the form, its line and what
+ * it sends follow. (backend country-checklist.ts)
+ */
+export const ON_ITEMS = { town_standing: 'standing', fleet_numbers: 'crew' } as const;
+export type OnItem = keyof typeof ON_ITEMS;
+export const isOnItem = (item: ChecklistItem): item is OnItem => item in ON_ITEMS;
+const ON: Readonly<{ on: boolean }> = { on: true };
+
 /** The defaults of one of the country's own figures, said while it set none. */
-export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours | BagsOvernight | CapitalCities | TownNames | SelfBilling | AiAnswers | OpenLongerRule | SignupPapersRule | SignupCounts | LiveMapRule | CarrierSalesRule | CounterCashRule> = { carrier_sales: CARRIER_SALES_DEFAULT, counter_cash: COUNTER_CASH_DEFAULT, waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT, bags_overnight: BAGS_OVERNIGHT_DEFAULT, capital_cities: CAPITAL_CITIES_DEFAULT, town_names: TOWN_NAMES_DEFAULT, self_billing: SELF_BILLING_DEFAULT, ai_answers: AI_ANSWERS_DEFAULT, open_longer: OPEN_LONGER_DEFAULT, signup_papers: SIGNUP_PAPERS_DEFAULT, signup_counts: SIGNUP_COUNTS_DEFAULT, live_map: LIVE_MAP_DEFAULT };
+export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours | BagsOvernight | CapitalCities | TownNames | SelfBilling | AiAnswers | OpenLongerRule | SignupPapersRule | SignupCounts | LiveMapRule | CarrierSalesRule | CounterCashRule> = { town_standing: ON, fleet_numbers: ON, carrier_sales: CARRIER_SALES_DEFAULT, counter_cash: COUNTER_CASH_DEFAULT, waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT, bags_overnight: BAGS_OVERNIGHT_DEFAULT, capital_cities: CAPITAL_CITIES_DEFAULT, town_names: TOWN_NAMES_DEFAULT, self_billing: SELF_BILLING_DEFAULT, ai_answers: AI_ANSWERS_DEFAULT, open_longer: OPEN_LONGER_DEFAULT, signup_papers: SIGNUP_PAPERS_DEFAULT, signup_counts: SIGNUP_COUNTS_DEFAULT, live_map: LIVE_MAP_DEFAULT };
 
 export const UNCLAIMED_NOTICES = ['app', 'letter', 'public'] as const;
 export const UNCLAIMED_AFTER = ['kept', 'charity', 'destroyed', 'sold'] as const;
@@ -368,6 +378,8 @@ export const ITEM_LABEL: Record<ChecklistItem, MessageKey> = {
   live_map: 'tower.checklist.item.live_map',
   carrier_sales: 'tower.checklist.item.carrier_sales',
   counter_cash: 'tower.checklist.item.counter_cash',
+  town_standing: 'tower.checklist.item.town_standing',
+  fleet_numbers: 'tower.checklist.item.fleet_numbers',
 };
 export const STATE_LABEL: Record<ChecklistState, MessageKey> = {
   open: 'tower.checklist.state.open',
@@ -422,6 +434,7 @@ export function answerLine(item: ChecklistItem, value: ChecklistAnswer['value'],
   if (item === 'signup_counts') return t((value as Partial<SignupCounts>).on ?? SIGNUP_COUNTS_DEFAULT.on ? 'tower.checklist.counts.lineOn' : 'tower.checklist.counts.lineOff');
   if (item === 'live_map') return t((value as Partial<LiveMapRule>).on ?? LIVE_MAP_DEFAULT.on ? 'tower.checklist.map.lineOn' : 'tower.checklist.map.lineOff');
   if (item === 'counter_cash') return t((value as Partial<CounterCashRule>).on ?? COUNTER_CASH_DEFAULT.on ? 'tower.checklist.cash.lineOn' : 'tower.checklist.cash.lineOff');
+  if (isOnItem(item)) return t(`tower.checklist.${ON_ITEMS[item]}.${(value as { on?: boolean }).on === false ? 'lineOff' : 'lineOn'}`);
   if (item === 'carrier_sales') {
     const v = { ...CARRIER_SALES_DEFAULT, ...(value as Partial<CarrierSalesRule>) };
     return v.on ? t('tower.checklist.carriers.lineOn', { n: v.payDays }) : t('tower.checklist.carriers.lineOff');
@@ -516,6 +529,8 @@ export interface ChecklistDraft {
   liveMap: boolean;
   /** 2026-12-27 — cash at a shop's counter. */
   counterCash: boolean;
+  /** 2026-12-27 — a switch that is only on or off (ON_ITEMS). */
+  on: boolean;
   /** 2026-12-26 — a carrier with our permission may sell trips, on or off, and its days to pay as typed. */
   carrierSales: boolean;
   carrierPayDays: string;
@@ -558,6 +573,7 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
     signupCounts: v.on ?? SIGNUP_COUNTS_DEFAULT.on,
     liveMap: v.on ?? LIVE_MAP_DEFAULT.on,
     counterCash: v.on ?? COUNTER_CASH_DEFAULT.on,
+    on: v.on ?? true,
     carrierSales: v.on ?? CARRIER_SALES_DEFAULT.on,
     carrierPayDays: String(v.payDays ?? CARRIER_SALES_DEFAULT.payDays),
     capitals: Array.from({ length: CAPITAL_CITIES_MOST }, (_, i) => v.cities?.[i] ?? ''),
@@ -587,7 +603,7 @@ export function draftBlocker(item: ChecklistItem, d: ChecklistDraft): MessageKey
     if (!typed.length || typed.some((c) => c.length < CAPITAL_CITY_CHARS.least || c.length > CAPITAL_CITY_CHARS.most)) return 'tower.checklist.block.capitals';
     return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
   }
-  if (item === 'bags_overnight' || item === 'self_billing' || item === 'ai_answers' || item === 'open_longer' || item === 'signup_papers' || item === 'signup_counts' || item === 'live_map' || item === 'counter_cash') return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
+  if (item === 'bags_overnight' || item === 'self_billing' || item === 'ai_answers' || item === 'open_longer' || item === 'signup_papers' || item === 'signup_counts' || item === 'live_map' || item === 'counter_cash' || isOnItem(item)) return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
   if (item === 'carrier_sales') {
     const n = Number(d.carrierPayDays);
     if (!/^\d+$/.test(d.carrierPayDays.trim()) || n < CARRIER_PAY_DAYS_BOUNDS.least || n > CARRIER_PAY_DAYS_BOUNDS.most) return 'tower.checklist.block.carrierDays';
@@ -638,6 +654,7 @@ export function valueOf(item: ChecklistItem, d: ChecklistDraft): Record<string, 
   if (item === 'signup_counts') return { on: d.signupCounts };
   if (item === 'live_map') return { on: d.liveMap };
   if (item === 'counter_cash') return { on: d.counterCash };
+  if (isOnItem(item)) return { on: d.on };
   if (item === 'carrier_sales') return { on: d.carrierSales, payDays: Number(d.carrierPayDays) };
   if (item === 'town_names') return { merges: pairsTyped(d.towns), correct: correctTyped(d.correctTowns) };
   if (item === 'capital_cities') return { cities: d.capitals.map((c) => c.trim().replace(/\s+/g, ' ')).filter(Boolean) };

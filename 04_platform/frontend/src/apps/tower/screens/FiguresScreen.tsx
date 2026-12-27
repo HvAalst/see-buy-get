@@ -9,6 +9,8 @@ import {
   EMPTY_FILTER,
   FIGURE_DIMENSIONS,
   FIGURE_MEASURES,
+  RATE_MEASURES,
+  takesShare,
   FIGURE_PERIODS,
   FIXED_VALUES,
   MEASURE_LABEL,
@@ -442,12 +444,18 @@ function ProposeSheet({ busy, onClose, onSend }: { busy: boolean; onClose: () =>
           {t('tower.figures.f.addFilter')}
         </button>
       ) : null}
-      <label class="docs__check">
-        <input type="checkbox" checked={d.shareOn} onChange={(e) => setD({ ...d, shareOn: e.currentTarget.checked })} />
-        <span>{t('tower.figures.f.shareOn')}</span>
-      </label>
-      <p class="chint">{t('tower.figures.f.shareHint')}</p>
-      {d.shareOn ? d.share.map((f, i) => <FilterFields key={`s${i}`} f={f} label={t('tower.figures.f.part')} set={(next) => setD({ ...d, share: d.share.map((x, j) => (j === i ? next : x)) })} />) : null}
+      {d.measure && RATE_MEASURES.includes(d.measure) ? (
+        <p class="chint">{t('tower.figures.f.rateHint')}</p>
+      ) : (
+        <>
+          <label class="docs__check">
+            <input type="checkbox" checked={d.shareOn} onChange={(e) => setD({ ...d, shareOn: e.currentTarget.checked })} />
+            <span>{t('tower.figures.f.shareOn')}</span>
+          </label>
+          <p class="chint">{t('tower.figures.f.shareHint')}</p>
+        </>
+      )}
+      {takesShare(d) ? d.share.map((f, i) => <FilterFields key={`s${i}`} f={f} label={t('tower.figures.f.part')} set={(next) => setD({ ...d, share: d.share.map((x, j) => (j === i ? next : x)) })} />) : null}
       {d.split.map((s, i) => (
         <ConsolePick key={`split${i}`} label={t('tower.figures.f.split', { n: i + 1 })} value={s} placeholder={t('tower.figures.f.noSplit')} onChange={(v) => setD({ ...d, split: d.split.map((x, j) => (j === i ? (v as FigureDraft['split'][number]) : x)) })} options={[{ value: '', label: t('tower.figures.f.noSplit') }, ...splits]} />
       ))}

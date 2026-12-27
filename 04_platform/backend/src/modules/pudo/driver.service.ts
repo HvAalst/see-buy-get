@@ -31,6 +31,13 @@ import { refuseBsn, refuseBsnOnPassport } from './id-numbers';
 import { criminalRecordAsked, fleetTickCounts, recordDueAgain, recordKeepsWorking } from './country-checklist';
 import { IdMissCounters } from './id-miss-counters';
 
+/** A time a driver was in one fleet. */
+export interface FleetSpell {
+  fleetDid: string;
+  from: string;
+  to?: string;
+}
+
 interface RegisterDriverInput {
   displayName: string; // shop-floor label (non-PII)
   fullName: string;
@@ -163,6 +170,11 @@ export class DriverService {
   // index does not, handover badge resolution breaks after a restart — so both persist.
   private readonly drivers = new PersistentMap<string, FleetDriver>('pudo-drivers'); // keyed by DID
   private readonly badges = new PersistentMap<string, string>('pudo-driver-badges'); // badgeId → DID
+  /**
+   * 2026-12-27 — WHICH FLEET A DRIVER WAS IN, AND WHEN (work-days.service.ts): a fleet's numbers count what its drivers did for it, and a
+   * driver who moves takes none of it to the next office. Keyed by DID, oldest first; it goes with the account.
+   */
+  private readonly fleetSpells = new PersistentMap<string, FleetSpell[]>('pudo-driver-fleet-spells');
   // 2026-12-06 — each driver's badge photo history, for staff: written as it happens, never changed (badgePhotoHistory).
   private readonly badgeHistory = new PersistentMap<string, BadgePhotoStep[]>('pudo-badge-photo-history'); // keyed by DID
   // 2026-12-06 — numbers typed at counters that were not the driver's: each driver's day, and what waits on staff. Never a number.
@@ -481,6 +493,7 @@ export class DriverService {
       lastSeenAt: now,
     };
     this.drivers.set(did, driver);
+    if (input.managerDid) this.startSpell(did, input.managerDid, now);
 
     // Light registry (a bicycle): no KYC gate — activate immediately and issue a badge. A motorcycle is checked like a
     // van since 2026-10-30 (the owner: "Motorcycle and up"): it needs a licence by law almost everywhere.
@@ -924,8 +937,9 @@ export class DriverService {
    * A courier joining a fleet drops their residence and their sister: a fleet driver carries neither, because
    * the network contracts with the fleet and has no business knowing where a supplier's staff live.
    */
-  setFleet(did: string, managerDid: string): FleetDriver {
+  setFleet(did: string, managerDid: string, now: number = Date.now()): FleetDriver {
     const driver = this.require(did);
+    this.startSpell(did, managerDid, new Date(now).toISOString());
     driver.managerDid = managerDid;
     delete driver.jurisdiction;
     delete driver.entityId;
@@ -950,7 +964,28 @@ export class DriverService {
     delete driver.entityId;
     driver.removedFrom = removal;
     this.drivers.set(did, driver);
+    this.endSpell(did, removal.at);
     return driver;
+  }
+
+  /** The fleet this driver was in at a moment, as it was written down then; none before anything was. */
+  fleetAt(did: string, at: number): string | undefined {
+    return this.fleetSpells.get(did)?.find((s) => Date.parse(s.from) <= at && (!s.to || at < Date.parse(s.to)))?.fleetDid;
+  }
+
+  /** A driver who was in their fleet before this was kept: in it from now on, as far as anything counted goes. */
+  noteFleets(now: number = Date.now()): void {
+    for (const d of this.drivers.values()) if (d.managerDid && !this.fleetSpells.has(d.did)) this.startSpell(d.did, d.managerDid, new Date(now).toISOString());
+  }
+
+  private startSpell(did: string, fleetDid: string, from: string): void {
+    this.endSpell(did, from);
+    this.fleetSpells.set(did, [...(this.fleetSpells.get(did) ?? []), { fleetDid, from }]);
+  }
+
+  private endSpell(did: string, to: string): void {
+    const spells = this.fleetSpells.get(did);
+    if (spells?.some((s) => !s.to)) this.fleetSpells.set(did, spells.map((s) => (s.to ? s : { ...s, to })));
   }
 
 
@@ -1019,6 +1054,7 @@ export class DriverService {
   forgetOwner(did: string): void {
     const driver = this.drivers.get(did);
     if (!driver) return;
+    this.fleetSpells.delete(did);
     if (driver.vaultRef && this.vault.exists(driver.vaultRef)) {
       const pii = this.vault.reveal(driver.vaultRef, { purpose: 'account-closed', requesterDid: did });
       this.prints.release('nationalId', typeof pii.governmentId === 'string' ? pii.governmentId : undefined, did);

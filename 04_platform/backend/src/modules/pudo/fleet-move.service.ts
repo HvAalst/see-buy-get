@@ -116,7 +116,7 @@ export class FleetMoveService {
     if (blockers.length) throw refused('INVALID_STATE', said('refuse.fleetMove.finishThisFirst', { blockers: listOf(blockersSaid, '; ') }), { blockers });
 
     const from = before.managerDid;
-    const driver = this.drivers.setFleet(driverDid, fleetDid);
+    const driver = this.drivers.setFleet(driverDid, fleetDid, now);
     this.repoint(driverDid, fleetDid);
     void this.events
       .publish(

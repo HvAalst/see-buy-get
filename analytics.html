@@ -64,15 +64,15 @@ code { font-size: 13.5px; }
 <body>
 <div class="wrap">
 <h1>Analytics: what we measure, for whom, and how far we are</h1>
-<p class="sub">Six slices. The first is built: a driver and a shop see their own numbers. Nothing of it is on the live site yet.</p>
+<p class="sub">Six slices. Two are built: a driver, a shop, a hub, a store and a fleet see their own numbers, and where they stand. Nothing of it is on the live site yet.</p>
 <p class="soft">Brought up to date 27 December 2026, and again with every slice. The checks for you to do are in progress.html, the lawyer’s questions in legal.html.</p>
 <p class="jump"><a href="#slices">Slices</a> <a href="#you">Your steps</a> <a href="#analysis">Analysis</a> <a href="#measures">Analytics</a> <a href="#practice">Common practice</a> <a href="#best">Best practices</a> <a href="#conduct">Code of conduct</a> <a href="#ai">AI</a> <a href="#scale">Economies of scale</a> <a href="#chances">Opportunities</a> <a href="#log">Log</a></p>
 
 <h2 id="slices">Where we are</h2>
 <div class="scroll"><table><thead><tr><th scope="col">Slice</th><th scope="col">State</th><th scope="col">What people see</th><th scope="col">What we learn from it</th></tr></thead><tbody>
 <tr><th scope="row">1. Your own numbers<span class="soft why">Driver and Shop apps</span></th><td><span class="st st--done"><span class="mk" aria-hidden="true">✔</span> Built</span><span class="soft why">Not on the live site yet</span></td><td>“Your numbers”: how many in a week, a month or a year, day by day, the busiest day and hour, how much was on time, the rating so far.</td><td>How much each driver and shop does per day and hour, and how much is on time. Not a person’s speed.</td></tr>
-<tr><th scope="row">2. Hubs, stores, fleets, and where you stand</th><td><span class="st st--now"><span class="mk" aria-hidden="true">▶</span> Next</span></td><td>The same page for a hub, a store and a fleet. A fleet sees its own drivers side by side. A driver or shop sees in which quarter of its town it stands, without names.</td><td>Times in the console’s Figures: how long a parcel takes, how much is on time, per town.</td></tr>
-<tr><th scope="row">3. Where people are refused</th><td><span class="st st--later"><span class="mk" aria-hidden="true">○</span> Not started</span><span class="soft why">Goes live after the privacy page is changed</span></td><td>Nothing new for them.</td><td>Console, Figures, “Where people stop”: every time the server says no, by step, app, version, kind of device and country.</td></tr>
+<tr><th scope="row">2. Hubs, stores, fleets, and where you stand</th><td><span class="st st--done"><span class="mk" aria-hidden="true">✔</span> Built</span><span class="soft why">Not on the live site yet</span></td><td>The same page for a hub, a store and a fleet. A fleet sees its own drivers by name. A driver or shop reads how many of the others in its town do better, in quarters, without names.</td><td>Three times in the console’s Figures: how much is ready by the time promised, how long a parcel takes, and how long it waits to be collected, per town.</td></tr>
+<tr><th scope="row">3. Where people are refused</th><td><span class="st st--now"><span class="mk" aria-hidden="true">▶</span> Next</span><span class="soft why">Goes live after the privacy page is changed</span></td><td>Nothing new for them.</td><td>Console, Figures, “Where people stop”: every time the server says no, by step, app, version, kind of device and country.</td></tr>
 <tr><th scope="row">4. Where people leave</th><td><span class="st st--later"><span class="mk" aria-hidden="true">○</span> Not started</span></td><td>A switch in Settings: “Help improve the app”.</td><td>From which step people leave, how long a step takes, and on which kind of device, in which country and language.</td></tr>
 <tr><th scope="row">5. Health of the apps</th><td><span class="st st--later"><span class="mk" aria-hidden="true">○</span> Not started</span></td><td>Fewer errors.</td><td>Console, “App health”: errors and slow screens per release, compared with the release before. Staff are told when a step suddenly gets worse.</td></tr>
 <tr><th scope="row">6. The year, and asking in words</th><td><span class="st st--later"><span class="mk" aria-hidden="true">○</span> Not started</span></td><td>“Your year on SeeBuyGet”, to read and to share if they want.</td><td>You ask the console a question in your own words and it picks the right figure.</td></tr>
@@ -82,7 +82,8 @@ code { font-size: 13.5px; }
 <ol>
 <li>Read the code of conduct below. Is there a promise you do not want to make, or one that is missing? Say so.</li>
 <li>Send L113, L114 and L115 in legal.html to the lawyer. L114 matters most: it is about ranking drivers, and about a low rating that already stops a driver from taking loads.</li>
-<li>Try the first slice with the steps in progress.html, at the top: “Your numbers in the Driver and Shop apps”.</li>
+<li>Try both slices with the steps in progress.html, at the top: “Your numbers for hubs, stores and fleets, and where you stand”, and the row below it.</li>
+<li>Decide per country whether a fleet’s office may read its drivers’ numbers. It is on everywhere. In the console it is under Where we operate, in the country’s tick list: “A fleet office sees its drivers’ numbers”.</li>
 </ol>
 
 <h2 id="analysis">Analysis: what we found while building</h2>
@@ -93,6 +94,10 @@ code { font-size: 13.5px; }
 <li><strong>A number already decides something by itself.</strong> When a driver’s rating falls below 2.5 out of 5, after at least three ratings, the board of loads closes for them without a person looking at it. It has been so for a while. Common practice, and in the European Union a directive, asks for a person in such a decision. It is in L114, and it is the first opportunity below.</li>
 <li><strong>Nobody can see where people give up.</strong> Today we count how often each step of a sign-up is reached, and nothing else. A sender who stops at the price, or a shop whose camera does not read a code, leaves no trace. Slices 3, 4 and 5 are for that.</li>
 <li><strong>One sentence stands in the way, on purpose.</strong> “Your data” says that no analytics runs in our apps. It stays true for slices 1 and 2. It is changed before slice 3 is switched on: there our own server starts counting, and a reader would not expect that from this sentence.</li>
+<li><strong>A fleet’s number is not the sum of its drivers’ numbers.</strong> A driver who changes fleets would bring their old work along. So we now keep from when to when somebody drove for a fleet, and count each parcel for the fleet they were in at that moment.</li>
+<li><strong>On time is not a store’s doing.</strong> A store hands a parcel in; we carry it. Its page says so, beside the number, and shows what the store can change: how soon it hands in.</li>
+<li><strong>The console hides small groups, and that would have hidden good news.</strong> A share is hidden when fewer than ten parcels make it up. With 5 late parcels of 100, a town that does well would show nothing. Being late is our own failing and names nobody, so for “on time” only the total has to be ten or more.</li>
+<li><strong>An average can mislead.</strong> One parcel that stands two weeks on a shelf lifts the whole town’s average. The console says so under each average. The better number is the middle one; it needs more kept per day, and is worth it only when somebody steers by it.</li>
 <li><strong>Corrected: slice 1 did need a privacy sentence.</strong> I wrote that it did not. It stores counts per person per month, so “Your data” now says so.</li>
 </ul>
 
@@ -104,15 +109,24 @@ code { font-size: 13.5px; }
 <tr><th scope="row">On time<span class="soft why">Driver</span></th><td>Of the parcels with a promised time, the share that reached the last shop, or the door, before it. A parcel already late when the driver got it is left out. For a load: the delivery time agreed on it.</td><td>The driver</td><td>1</td></tr>
 <tr><th scope="row">Delivered at the first visit<span class="soft why">Loads</span></th><td>The share of loads delivered without coming back a second time. A receiver who refuses the goods does not count against the driver.</td><td>The driver</td><td>1</td></tr>
 <tr><th scope="row">Average wait on the shelf<span class="soft why">Shop</span></th><td>From arrival to hand-out, for the parcels handed out in that period.</td><td>The shop’s owner</td><td>1</td></tr>
-<tr><th scope="row">Busiest day and hour</th><td>The last eight weeks, from 20 pieces of work on. Below that the screen says how many there are so far.</td><td>The driver or the shop’s owner</td><td>1</td></tr>
+<tr><th scope="row">Busiest day and hour</th><td>The last eight weeks, from 20 pieces of work on. Below that the screen says how many there are so far.</td><td>Each of its own</td><td>1</td></tr>
 <tr><th scope="row">Rating so far</th><td>The stars given by customers. From three ratings on.</td><td>The driver or the shop’s owner</td><td>1</td></tr>
+<tr><th scope="row">In and out, and sent on within 12 hours<span class="soft why">Hub</span></th><td>Each parcel that came in, and each that went on. Twelve hours is when staff are told that a parcel stands still.</td><td>The hub’s owner and supervisors</td><td>2</td></tr>
+<tr><th scope="row">Handed in, and within 24 hours of the sale<span class="soft why">Store</span></th><td>Each parcel the store brought to a counter or gave to a driver. The same 24 hours as on the store’s public page.</td><td>The store</td><td>2</td></tr>
+<tr><th scope="row">Collected by the buyer<span class="soft why">Store</span></th><td>Of the parcels that ended in the period, the share that was collected. The others came back.</td><td>The store</td><td>2</td></tr>
+<tr><th scope="row">Each driver of a fleet</th><td>What that driver did for this fleet, from the day this went live. In order of name.</td><td>The fleet’s office, and the driver</td><td>2</td></tr>
+<tr><th scope="row">Where you stand<span class="soft why">Driver: on time. Shop: rating</span></th><td>How many of the others do better, in quarters. At least ten to compare, in the town, or else in the country. A driver needs 20 promised parcels in eight weeks, a shop five ratings.</td><td>The driver or the shop’s owner</td><td>2</td></tr>
+<tr><th scope="row">Ready by the time promised<span class="soft why">Console, per town, vehicle or week</span></th><td>Of the parcels promised a time when they were taken in, the share that could be collected by then.</td><td>Staff who keep the figures</td><td>2</td></tr>
+<tr><th scope="row">Average time from taken in to ready<span class="soft why">Console</span></th><td>Over the parcels carried to where they are collected.</td><td>Staff who keep the figures</td><td>2</td></tr>
+<tr><th scope="row">Average wait until collected<span class="soft why">Console</span></th><td>Over the parcels collected at a shop.</td><td>Staff who keep the figures</td><td>2</td></tr>
 </tbody></table></div>
 <h3 class="gap">Your questions, and where each is answered</h3>
 <div class="scroll"><table><thead><tr><th scope="col">You asked</th><th scope="col">Where the answer stands</th><th scope="col">State</th></tr></thead><tbody>
 <tr><th scope="row">How many did I deliver?</th><td>“Your numbers”, week, month or year, beside the period before it.</td><td><span class="st st--done"><span class="mk" aria-hidden="true">✔</span> Built</span></td></tr>
 <tr><th scope="row">When did I get busy, when did I slow down?</th><td>The same page: day by day, the busiest day and hour, the quietest day.</td><td><span class="st st--done"><span class="mk" aria-hidden="true">✔</span> Built</span></td></tr>
 <tr><th scope="row">Who is the fastest?</th><td>Nowhere. You agreed: on time and quality instead. Nothing in the system keeps how fast a driver was.</td><td><span class="st st--no"><span class="mk" aria-hidden="true">✖</span> Not built, on purpose</span></td></tr>
-<tr><th scope="row">Who is the best?</th><td>Where each stands in its own town, in quarters and without names.</td><td><span class="st st--now"><span class="mk" aria-hidden="true">▶</span> Slice 2</span></td></tr>
+<tr><th scope="row">Who is the best?</th><td>“Where you stand”, on the same page: how many of the others do better, in quarters and without names.</td><td><span class="st st--done"><span class="mk" aria-hidden="true">✔</span> Built</span></td></tr>
+<tr><th scope="row">What do we learn from it?</th><td>Console, Figures: how much is on time, how long a parcel takes, and how long it waits, per town.</td><td><span class="st st--done"><span class="mk" aria-hidden="true">✔</span> Built</span></td></tr>
 <tr><th scope="row">Where do people meet friction?</th><td>Every refusal, by step.</td><td><span class="st st--later"><span class="mk" aria-hidden="true">○</span> Slice 3</span></td></tr>
 <tr><th scope="row">Where do they drop out?</th><td>The step they left from.</td><td><span class="st st--later"><span class="mk" aria-hidden="true">○</span> Slice 4</span></td></tr>
 <tr><th scope="row">On which devices, in which places?</th><td>Kind of device, app version, country and language. The town only from the place an account gave itself.</td><td><span class="st st--later"><span class="mk" aria-hidden="true">○</span> Slices 3 to 5</span></td></tr>
@@ -128,7 +142,7 @@ code { font-size: 13.5px; }
 <tr><th scope="row">Never show a figure about very few people.</th><td>Ours is ten. Below it the console says that there are too few.</td><td>Already built for the console’s Figures</td></tr>
 <tr><th scope="row">In France, a site may measure its own audience without asking first, under conditions: only for itself, never combined with others.<span class="soft why">Vendors read the limits as 13 months for a cookie and 25 for the data.</span></th><td>We stay well inside: no cookie, no lasting number for a person, 30 days for the raw rows.</td><td><a href="https://cnil.fr/fr/solutions-pour-les-cookies-de-mesure-daudience" rel="noopener noreferrer" target="_blank">cnil.fr</a></td></tr>
 <tr><th scope="row">The European directive on platform work asks that people are told about automatic monitoring, and that a person oversees decisions.<span class="soft why">Every member state had to have it in its law by 2 December 2026. We could not confirm how the Netherlands did it.</span></th><td>People see the numbers about themselves, with how they are counted. Whether that is enough is L114.</td><td><a href="https://osha.europa.eu/en/legislation/directive/directive-20242831eu-platform-work" rel="noopener noreferrer" target="_blank">osha.europa.eu</a></td></tr>
-<tr><th scope="row">In the Netherlands a works council has to agree to a system that can be used to follow staff.</th><td>A fleet with a works council must ask it before comparing its drivers. The Fleet app will say so in slice 2.</td><td><a href="https://www.dirkzwager.nl/kennis/artikelen/instemmingsrecht-van-de-or-volgens-het-or-privacyboekje-van-de-ap" rel="noopener noreferrer" target="_blank">dirkzwager.nl</a></td></tr>
+<tr><th scope="row">In the Netherlands a works council has to agree to a system that can be used to follow staff.</th><td>The Fleet app says, under the list of drivers, that staff or those who speak for them may have to agree first. A country can turn the list off.</td><td><a href="https://www.dirkzwager.nl/kennis/artikelen/instemmingsrecht-van-de-or-volgens-het-or-privacyboekje-van-de-ap" rel="noopener noreferrer" target="_blank">dirkzwager.nl</a></td></tr>
 </tbody></table></div>
 
 <h2 id="best">Best practices we hold ourselves to</h2>
@@ -201,6 +215,9 @@ code { font-size: 13.5px; }
 </ul>
 
 <h2 id="log">Log</h2>
+<h3>27 December 2026, slice 2</h3>
+<p>Built: “Your numbers” in the Hub app (under Hub settings), the Store app (under My store) and the Fleet app (under Earnings); “Where you stand” for drivers and shops; three figures about time in the console; and a switch per country for both comparisons. In seven languages, with the help page for all five apps.</p>
+<p>Decided on the way: a fleet’s drivers are listed by name and cannot be sorted by how they did, so the list does not become a table of winners. Where somebody stands is worked out once a day and not kept, so there is no history of it that anybody could ask for. A driver in a fleet reads in their own app that the office sees these numbers.</p>
 <h3>27 December 2026, slice 1</h3>
 <p>Built: “Your numbers” in the Driver app (under Earnings) and the Shop app (under Records), in seven languages, with a help page. The server counts each hour from the hand-overs themselves. Tested with 31 tests of the counting, and the screens at the width of a small phone in English, Dutch, Arabic and Bulgarian.</p>
 <p>Decided on the way: a parcel that was already late does not count against the driver; the people at a shop’s counter do not see the owner’s numbers; no duration of a driver is kept at all, so nobody can build a speed list from it later.</p>

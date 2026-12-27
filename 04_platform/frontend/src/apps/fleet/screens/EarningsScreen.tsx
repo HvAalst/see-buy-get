@@ -3,6 +3,7 @@ import { PartnerOwedCard } from '../../../shared/partnerOwed';
 import { PaymentsToYouButton } from '../../../shared/PaymentsToYou';
 import { SelfBilledInvoices } from '../../../shared/SelfBilledInvoices';
 import type { SbgClient } from '../../../lib/sbg';
+import { YourNumbers } from '../../../shared/numbers/YourNumbers';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Chip, DocumentButton, ErrorNote, Explainer, GlanceNumber, Icon, PaidDirectSheet, Pager, Pill, ReadAloud, SearchInput, Sheet } from '../../../shared/ui';
 import { maySayNotPaid, maySayPaid, paidWhen, shipperAnswerLine } from '../../../shared/paidDirect';
@@ -101,6 +102,9 @@ export function EarningsScreen({ state, actions, sbg = null }: EarningsScreenPro
         value={sum ? money(sum.earned, currency) : '—'}
         sub={sum ? t('fleet.earn.sub', { booked: money(sum.paid, currency), pending: money(sum.unpaid, currency), delivered: sum.delivered, count: sum.count }) : t('fleet.earn.subEmpty')}
       />
+
+      {/* 2026-12-27 — what the fleet's drivers did for it, not what it earned: all together, and each by name where the country lets an office read it. */}
+      <YourNumbers sbg={sbg} kind="fleet" id={state.manager?.did} />
 
       {/* The money itself — three facts, three lines, never one number. */}
       {sum?.settlement ? (

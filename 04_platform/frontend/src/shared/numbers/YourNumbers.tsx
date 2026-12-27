@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { SbgClient, SbgError } from '../../lib/sbg';
 import { createNumbersApi, type NumbersApi, type NumbersOf, type NumbersPeriod, type NumbersView } from '../../lib/sbg/personas/numbers';
 import { useT, type MessageKey } from '../i18n';
-import { Card, GlanceNumber, Icon, ReadAloud, Sheet } from '../ui';
+import { Card, GlanceNumber, Icon, Listing, ReadAloud, Sheet } from '../ui';
 import { ErrorNote } from '../ui/ErrorNote';
 import { OpensRow } from '../ui/OpensRow';
-import { againstBefore, barsOf, dayShort, hourBars, hourSpan, madeOf, periodName, stepFrom, wellLines, weekdayBars, weekdayName, type Bar } from './numbers';
+import { againstBefore, barsOf, crewGone, crewLines, dayShort, hourBars, hourSpan, madeOf, periodName, ROW_WORD, standingLines, stepFrom, TOTAL_WORD, wellLines, weekdayBars, weekdayName, whoSees, type Bar } from './numbers';
 import './numbers.css';
 
 const PERIODS: ReadonlyArray<{ kind: NumbersPeriod; word: MessageKey }> = [
@@ -20,15 +20,16 @@ export const BUSY_LEAST = 20;
 /**
  * 2026-12-27 — YOUR NUMBERS (the owner: "like Spotify, I want the user to know in an overview how many parcels they delivered and when they
  * got busy or slowed down"): a row that says this week at once, and opens the rest. One part for every app that has it, so a driver and a
- * shop learn it once. Shown only to whoever the server answers: a person at a shop's counter is refused, and sees no row.
+ * shop learn it once. Shown only to whoever the server answers: a person at a shop's counter is refused, and sees no row. A hub, a store
+ * and a fleet have it too (slice 2): `id` is a hub's or a store's number. `bare`: the row alone, inside a list that is there already.
  */
-export function YourNumbers({ sbg, kind, did }: { sbg: SbgClient | null; kind: NumbersOf; did: string | undefined }) {
-  const api = useMemo(() => (sbg && did ? createNumbersApi(sbg, kind, did) : null), [sbg, kind, did]);
-  return api ? <YourNumbersRow api={api} kind={kind} /> : null;
+export function YourNumbers({ sbg, kind, id, bare }: { sbg: SbgClient | null; kind: NumbersOf; id: string | undefined; bare?: boolean }) {
+  const api = useMemo(() => (sbg && id ? createNumbersApi(sbg, kind, id) : null), [sbg, kind, id]);
+  return api ? <YourNumbersRow api={api} kind={kind} bare={bare} /> : null;
 }
 
 /** The row and what it opens, from any client that answers the one call — for the test. */
-export function YourNumbersRow({ api, kind }: { api: NumbersApi; kind: NumbersOf }) {
+export function YourNumbersRow({ api, kind, bare = false }: { api: NumbersApi; kind: NumbersOf; bare?: boolean }) {
   const t = useT();
   const [week, setWeek] = useState<NumbersView | null>(null);
   const [hidden, setHidden] = useState(false);
@@ -45,14 +46,15 @@ export function YourNumbersRow({ api, kind }: { api: NumbersApi; kind: NumbersOf
     };
   }, [api]);
   if (hidden) return null;
-  return (
-    <div class="rows">
-      <OpensRow icon="bars" title={t('numbers.title')} sub={week?.total ? t(kind === 'driver' ? 'numbers.row.driver' : 'numbers.row.shop', { count: week.total }) : t('numbers.row.none')} onOpen={() => setOpen(true)} />
+  const row = (
+    <>
+      <OpensRow icon="bars" title={t('numbers.title')} sub={week?.total ? t(ROW_WORD[kind], { count: week.total }) : t('numbers.row.none')} onOpen={() => setOpen(true)} />
       <Sheet open={open} onClose={() => setOpen(false)} title={t('numbers.title')}>
         {open ? <NumbersBody api={api} kind={kind} first={week} /> : null}
       </Sheet>
-    </div>
+    </>
   );
+  return bare ? row : <div class="rows">{row}</div>;
 }
 
 /** What the row opens: the period chosen, its number, its bars, when they are busy, and how well it went. */
@@ -79,6 +81,7 @@ export function NumbersBody({ api, kind, first = null }: { api: NumbersApi; kind
   const v = view;
   const against = v ? againstBefore(v, t) : undefined;
   const lines = v ? wellLines(v, t) : [];
+  const stand = v?.standing ? standingLines(v.standing, t) : undefined;
   return (
     <div class="nums" aria-busy={busy}>
       <div class="seg" role="group" aria-label={t('numbers.period')}>
@@ -102,7 +105,7 @@ export function NumbersBody({ api, kind, first = null }: { api: NumbersApi; kind
               <Icon name="chevronRight" size={24} />
             </button>
           </div>
-          <GlanceNumber label={t(kind === 'driver' ? 'numbers.total.driver' : 'numbers.total.shop')} value={v.total} sub={madeOf(v, t) ?? t('numbers.none')} also={against} />
+          <GlanceNumber label={t(TOTAL_WORD[kind])} value={v.total} sub={v.total ? madeOf(v, t) : t('numbers.none')} also={against} />
           {v.total ? <Bars title={t(BARS_WORD[v.period.kind])} bars={barsOf(v)} /> : null}
           {v.period.from < v.keptFrom ? <p class="hint">{t('numbers.since', { date: dayShort(v.keptFrom) })}</p> : null}
 
@@ -132,8 +135,17 @@ export function NumbersBody({ api, kind, first = null }: { api: NumbersApi; kind
               </dl>
             </Card>
           ) : null}
-          <p class="hint">{t(kind === 'driver' ? 'numbers.who.driver' : 'numbers.who.shop')}</p>
-          <ReadAloud text={() => [periodName(v.period), `${t(kind === 'driver' ? 'numbers.total.driver' : 'numbers.total.shop')}: ${v.total}`, madeOf(v, t), against, ...lines.map((l) => `${l.label}: ${l.value}`)].filter(Boolean).join('. ')} label={t('common.readAloud')} />
+          {stand ? (
+            <Card title={t('numbers.stand.title')}>
+              <p class="t-body">{stand.says}</p>
+              <p class="t-body">{stand.middle}</p>
+              <p class="hint">{stand.basis}</p>
+              <p class="hint">{t('numbers.stand.private')}</p>
+            </Card>
+          ) : null}
+          {v.crew?.length ? <CrewCard v={v} /> : null}
+          <p class="hint">{whoSees(v, t)}</p>
+          <ReadAloud text={() => [periodName(v.period), `${t(TOTAL_WORD[kind])}: ${v.total}`, madeOf(v, t), against, ...lines.map((l) => `${l.label}: ${l.value}`), stand?.says].filter(Boolean).join('. ')} label={t('common.readAloud')} />
         </>
       ) : !error ? (
         <p class="hint" role="status">
@@ -141,6 +153,35 @@ export function NumbersBody({ api, kind, first = null }: { api: NumbersApi; kind
         </p>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * A FLEET'S DRIVERS, SIDE BY SIDE: what each did for it, by name and never by how they did, so the list is no table of winners. Each reads
+ * the same of themselves in their own app. What a driver did who has left stays in the fleet's total and is said under the list.
+ */
+function CrewCard({ v }: { v: NumbersView }) {
+  const t = useT();
+  const gone = crewGone(v);
+  return (
+    <Card title={t('numbers.crew.title')}>
+      <Listing rows={v.crew!} words={(c) => [c.name]}>
+        {(shown) => (
+          <ul class="nums__crew">
+            {shown.map((c) => (
+              <li key={c.did} class="nums__mate">
+                <b class="nums__name">{c.name}</b>
+                {crewLines(c, t).map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Listing>
+      {gone ? <p class="hint">{t('numbers.crew.gone', { count: gone })}</p> : null}
+      <p class="hint">{t('numbers.crew.hint')}</p>
+    </Card>
   );
 }
 

@@ -65,11 +65,37 @@
   font-weight: 400;
   color: var(--tx2);
 }
+.nums__crew {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nums__mate {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--bd-soft);
+  font-size: 15px;
+  color: var(--tx2);
+}
+.nums__mate:last-child {
+  border-bottom: 0;
+}
+.nums__name {
+  font-size: 17px;
+  color: var(--navy);
+}
 .nums__chart {
   margin-top: 16px;
 }
-.nums__chart + .hint {
-  margin-top: 12px;
+.nums__chart + .hint,
+.nums__crew + .hint,
+.nums__crew ~ .hint + .hint,
+.nums .t-body + .t-body,
+.nums .t-body + .hint,
+.nums .t-body + .hint + .hint {
+  margin-top: 10px;
 }
 .nums__title {
   margin: 0 0 8px;

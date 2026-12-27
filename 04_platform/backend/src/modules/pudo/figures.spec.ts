@@ -93,6 +93,30 @@ describe('the store of facts: a daily roll-up with no people in it', () => {
     expect(rows.find((r) => r.outcome === 'delivered')?.border).toBe('cross');
   });
 
+  it('a parcel’s times: ready by the time promised, taken in to ready, and how long it stood; none for one never carried, or going back (2026-12-27)', () => {
+    const leg = (holderKind: string, holderId: string, from: string) => ({ holderKind, holderId, from: `2026-12-02T${from}:00.000Z` });
+    const carried = (over: Partial<Parcel> = {}) =>
+      parcel({
+        acceptedAt: '2026-12-02T06:00:00.000Z',
+        plan: { pickupReadyAt: '2026-12-02T09:00:00.000Z' } as never,
+        custody: [leg('shop', 'did:shop:nak', '06:00'), leg('driver', 'did:driver:1', '07:00'), leg('shop', 'did:shop:nbo', '08:30'), leg('receiver', 'r', '10:00')] as never,
+        ...over,
+      });
+    const late = carried({ plan: { pickupReadyAt: '2026-12-02T08:00:00.000Z' } as never });
+    const rows = rollUp([carried(), late, carried({ plan: undefined }), parcel()], ['2026-12-02'], ctx).get('2026-12-02')!;
+    // Four parcels: three carried, two promised, one of them on time.
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ count: 4, timed: 2, onTime: 1, trips: 3, tripMin: 450, shelved: 3, shelfMin: 270 });
+    // Brought by its sender to the shop it is collected from: no trip. Going back to its sender: promised to nobody.
+    const here = parcel({ custody: [leg('sender', 's', '06:00'), leg('shop', 'did:shop:nbo', '06:10'), leg('receiver', 'r', '10:00')] as never });
+    const back = carried({ returnOf: { parcelId: 'P0' } as never });
+    for (const p of [here, back]) {
+      const [row] = rollUp([p], ['2026-12-02'], ctx).get('2026-12-02')!;
+      expect(row.timed ?? row.trips ?? row.shelved).toBeUndefined();
+    }
+    expect(JSON.stringify(rows)).not.toMatch(/driver:1/);
+  });
+
   it('the window stops a day short of the archive: an older day is never worked out again, and the sweep writes only days that changed', () => {
     const now = Date.parse('2026-12-20T12:00:00.000Z');
     const w = windowDays(now);
@@ -228,6 +252,21 @@ describe('answering a figure', () => {
     expect(a.cells.find((c) => c.key[0] === 'Mombasa')).toEqual({ key: ['Mombasa'], held: true });
     const fine = rollUp([...many(28), ...many(12, { lastLegVehicle: 'car' })], ['2026-12-02'], ctx).get('2026-12-02')!;
     expect(answerFigure(def({ share: { vehicle: ['car'] }, split: ['city'] }), [day(fine)], period, answerCtx).cells[0]).toMatchObject({ deliveries: 40, share: 0.3 });
+  });
+
+  it('on time, and average hours: read over the parcels they are a rate of; a day without times adds nothing; no share of a share (2026-12-27)', () => {
+    const row = (city: string, over: Partial<FactRow>): FactRow => ({ country: 'KE', city, place: city, placeKind: 'shop', vehicle: 'van', handover: 'shop', border: 'domestic', outcome: 'delivered', currency: 'KES', count: 100, grams: 0, paid: 0, fee: 0, holdingByUs: 0, ...over });
+    const days = [day([row('Nairobi', { timed: 40, onTime: 37, trips: 50, tripMin: 50 * 90, shelved: 20, shelfMin: 20 * 60 * 26 }), row('Nakuru', {})]), day([row('Nairobi', { count: 5 })], '2026-12-03')];
+    const period = periodOf('month', '2026-12-10', undefined, undefined)!;
+    const ask = (measure: string) => answerFigure({ id: 'x', name: 'x', measure, filters: {}, split: ['city'], period: 'month' } as FigureDefinition, days, period, { scope: null, capitalsOf: () => [] });
+    // Three late of forty: said, for it is our own lateness; Nakuru promised nothing, so it has no line.
+    expect(ask('onTime').cells).toEqual([{ key: ['Nairobi'], deliveries: 40, share: 0.925 }]);
+    expect(ask('tripHours').cells).toEqual([{ key: ['Nairobi'], deliveries: 50, value: 1.5 }]);
+    expect(ask('shelfHours').total).toEqual([{ key: [], deliveries: 20, value: 26 }]);
+    expect(definitionOf({ name: 'On time by bike', measure: 'onTime', share: { vehicle: ['bike'] } })).toEqual({ refused: { field: 'share' } });
+    // Fewer than ten promised: no figure, however many were delivered.
+    const few = answerFigure({ id: 'x', name: 'x', measure: 'onTime', filters: {}, split: [], period: 'month' } as FigureDefinition, [day([row('Nairobi', { timed: 9, onTime: 9 })])], period, { scope: null, capitalsOf: () => [] });
+    expect(few.cells).toEqual([{ key: [], small: true }]);
   });
 
   it('money is split by currency, never added; a converted total beside it, marked', () => {

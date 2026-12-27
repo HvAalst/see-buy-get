@@ -2,6 +2,7 @@ import { archiveAgeMs } from '../../foundation/store/persistent-map';
 import { GAZETTEER, lookupPlace, normalizePlace } from './geo-gazetteer';
 import { haversineKm } from './geo';
 import { LAST_LEG_VEHICLES, type LastLegVehicle } from './last-leg';
+import { minutesBetween, turnOf } from './parcel-turn';
 import type { GeoPoint, Parcel } from './pudo.types';
 
 /**
@@ -16,6 +17,7 @@ import type { GeoPoint, Parcel } from './pudo.types';
  *   the way it was handed over (at the door, collected at a shop, other), cross-border or domestic, outcome, currency.
  * - MEASURES: how many, grams, what was paid for the carriage, SeeBuyGet's fee, and holding days SeeBuyGet paid a shop and nobody paid back
  *   — money in hundredths of its currency (whole numbers), each row in ONE currency: sums of different moneys are never added here.
+ *   And since 2026-12-27 a parcel's times (FACT_TIMES): ready by the time promised, taken in to ready, and how long it stood.
  * - "Capital" is NOT kept: it is derived when a figure is read, from each country's list of capitals (country-checklist.ts
  *   capitalCitiesOf), so changing that list applies to the past too.
  *
@@ -65,6 +67,18 @@ export interface FactRow {
   fee: number;
   /** Holding days SeeBuyGet paid a shop and nobody paid back, in hundredths. */
   holdingByUs: number;
+  /**
+   * 2026-12-27 — TIMES (analytics.html, slice 2). Absent where none, and in every day kept before they were counted: read as nothing, never as
+   * zero minutes. `timed`: parcels promised a time when they were taken in; `onTime`: ready to collect by it. `trips` and `tripMin`: parcels
+   * carried to where they end, and the minutes from taken in to ready there. `shelved` and `shelfMin`: parcels collected at a shop, and the
+   * minutes they stood there. Of parcels, never of a driver: no figure can be split by who drove.
+   */
+  timed?: number;
+  onTime?: number;
+  trips?: number;
+  tripMin?: number;
+  shelved?: number;
+  shelfMin?: number;
 }
 
 /** One day's rows, as kept. */
@@ -77,6 +91,8 @@ export interface FactDay {
 /** The dimensions of a row, in the order its key is built. */
 export const FACT_KEY_FIELDS = ['country', 'city', 'place', 'placeKind', 'vehicle', 'handover', 'border', 'outcome', 'currency'] as const;
 export const FACT_SUMS = ['count', 'grams', 'paid', 'fee', 'holdingByUs'] as const;
+export const FACT_TIMES = ['timed', 'onTime', 'trips', 'tripMin', 'shelved', 'shelfMin'] as const;
+export type FactTime = (typeof FACT_TIMES)[number];
 
 /** Where a parcel ended, as the sweep reads it from the shop or hub counter. */
 export interface FactPlace {
@@ -199,6 +215,24 @@ export function factDayOf(p: Parcel): string | undefined {
   return end ? dayOf(end.at) : undefined;
 }
 
+/**
+ * 2026-12-27 — A PARCEL'S TIMES, from its chain of custody: promised and ready by then, taken in to ready, and how long it stood until it
+ * was collected. A parcel going back to its sender has none: nobody was promised it. One taken in at the shop it is collected from made no
+ * trip.
+ */
+export function factTimesOf(p: Pick<Parcel, 'custody' | 'plan' | 'destAgentDid' | 'acceptedAt' | 'returnOf' | 'buyerReturnOf'>, outcome: FactOutcome): Partial<Record<FactTime, number>> {
+  if (outcome === 'voided' || p.returnOf || p.buyerReturnOf) return {};
+  const { ready, collected } = turnOf(p);
+  if (!Number.isFinite(ready)) return {};
+  const promised = Date.parse(p.plan?.pickupReadyAt ?? '');
+  const from = Date.parse(p.acceptedAt);
+  return {
+    ...(Number.isFinite(promised) ? { timed: 1, ...(ready <= promised ? { onTime: 1 } : {}) } : {}),
+    ...(Number.isFinite(from) ? { trips: 1, tripMin: minutesBetween(from, ready) } : {}),
+    ...(outcome === 'delivered' && Number.isFinite(collected) ? { shelved: 1, shelfMin: minutesBetween(ready, collected) } : {}),
+  };
+}
+
 /** Money in hundredths of its currency, a whole number. */
 const hundredths = (n: number | undefined): number => (typeof n === 'number' && Number.isFinite(n) ? Math.round(n * 100) : 0);
 
@@ -228,7 +262,7 @@ export function factPartsOf(p: Parcel, end: { outcome: FactOutcome; handover: Fa
   const fee = end.outcome === 'voided' ? 0 : hundredths(p.platformFee);
   const holding = p.holdingByUs && p.holdingByUs.amount > 0 ? p.holdingByUs : undefined;
   const own = holding && holding.currency.toUpperCase() !== currency ? 0 : hundredths(holding?.amount);
-  const rows: FactRow[] = [{ ...base, currency, count: 1, grams: Math.max(0, Math.round((p.weightKg ?? 0) * 1000)), paid, fee, holdingByUs: own }];
+  const rows: FactRow[] = [{ ...base, currency, count: 1, grams: Math.max(0, Math.round((p.weightKg ?? 0) * 1000)), paid, fee, holdingByUs: own, ...factTimesOf(p, end.outcome) }];
   // In another money: its own row, counting no parcel, so no sum ever mixes two currencies.
   if (holding && !own) rows.push({ ...base, currency: holding.currency.toUpperCase(), count: 0, grams: 0, paid: 0, fee: 0, holdingByUs: hundredths(holding.amount) });
   return rows;
@@ -254,7 +288,10 @@ export function rollUp(parcels: Iterable<Parcel>, days: readonly string[], ctx: 
       const key = factKeyOf(part);
       const row = rows.get(key);
       if (!row) rows.set(key, part);
-      else for (const s of FACT_SUMS) row[s] += part[s];
+      else {
+        for (const s of FACT_SUMS) row[s] += part[s];
+        for (const s of FACT_TIMES) if (part[s] !== undefined) row[s] = (row[s] ?? 0) + part[s];
+      }
     }
   }
   return new Map([...byDay].map(([day, rows]) => [day, [...rows.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, r]) => r)]));

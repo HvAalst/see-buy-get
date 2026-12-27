@@ -1,5 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { aiAnswersOn, bagsOvernightOf, counterCashOn, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, liveMapOn, openLongerOn, returnToSenderOn, signupCountsOn, signupPapersOn, selfBillingOn, senderPaysHoldingOn } from './country-checklist';
+import { aiAnswersOn, bagsOvernightOf, counterCashOn, criminalRecordRuleOf, fleetNumbersOn, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, liveMapOn, openLongerOn, returnToSenderOn, signupCountsOn, signupPapersOn, selfBillingOn, senderPaysHoldingOn, townStandingOn } from './country-checklist';
 import { criminalRecordAsked, criminalRecordCountries, driverHoursBad, driverHoursOf, DRIVER_HOURS_DEFAULT, hoursForVehicle, ruleBookOf, vehicleIsHeavy, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 
 /*
@@ -127,6 +127,8 @@ describe('a country’s tick list', () => {
       { item: 'live_map', state: 'open', changes: [] },
       { item: 'carrier_sales', state: 'open', changes: [] },
       { item: 'counter_cash', state: 'open', changes: [] },
+      { item: 'town_standing', state: 'open', changes: [] },
+      { item: 'fleet_numbers', state: 'open', changes: [] },
     ]);
     // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
     for (const bad of [
@@ -427,6 +429,18 @@ describe('a country’s tick list', () => {
     expect(liveMapOn('NL')).toBe(true);
     list.confirm('NL', 'live_map', boris, NOW);
     expect([liveMapOn('nl'), liveMapOn('KE')]).toEqual([false, true]);
+  });
+
+  it('2026-12-27 (L114) — where one stands in its town, and an office reading its drivers side by side: each on until two of its staff turn it off, without the other', () => {
+    expect([townStandingOn('NL'), fleetNumbersOn('NL'), townStandingOn(undefined), fleetNumbersOn(undefined)]).toEqual([true, true, true, true]);
+    expect(() => list.tick('NL', 'fleet_numbers', { value: { on: 'no' }, source: 'The works council has to agree first' }, amina, NOW)).toThrow();
+    list.tick('NL', 'fleet_numbers', { value: { on: false }, source: 'The works council has to agree first' }, amina, NOW);
+    expect(fleetNumbersOn('NL')).toBe(true);
+    list.confirm('NL', 'fleet_numbers', boris, NOW);
+    expect([fleetNumbersOn('nl'), fleetNumbersOn('KE'), townStandingOn('NL')]).toEqual([false, true, true]);
+    list.tick('NL', 'town_standing', { value: { on: false }, source: 'The lawyer answered L114' }, amina, NOW);
+    list.confirm('NL', 'town_standing', boris, NOW);
+    expect([townStandingOn('NL'), townStandingOn('KE')]).toEqual([false, true]);
   });
 
   it('2026-12-18 (L20) — a store is offered back its parcel nobody collects unless the country’s rule turned it off; no rule: on', () => {

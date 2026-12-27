@@ -63,6 +63,8 @@ import {
   confirmBlocker,
   draftBlocker,
   draftOf,
+  isOnItem,
+  ON_ITEMS,
   valueOf,
   IMPACT_LABEL,
   TOLD_HOW,
@@ -1368,6 +1370,15 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
             <span>{t('tower.checklist.cash.on')}</span>
           </label>
           <p class="chint">{t('tower.checklist.cash.onHint')}</p>
+        </div>
+      ) : isOnItem(item) ? (
+        // 2026-12-27 — a switch that is only on or off, with what each does (checklist.ts ON_ITEMS).
+        <div style="margin-top:8px" data-on-item={item}>
+          <label class="docs__check">
+            <input type="checkbox" checked={draft.on} onChange={(e) => set({ on: e.currentTarget.checked })} />
+            <span>{t(`tower.checklist.${ON_ITEMS[item]}.on`)}</span>
+          </label>
+          <p class="chint">{t(`tower.checklist.${ON_ITEMS[item]}.onHint`)}</p>
         </div>
       ) : item === 'carrier_sales' ? (
         // 2026-12-26 — whether a carrier with our permission may sell trips here, and in how many days it pays everybody after a week.

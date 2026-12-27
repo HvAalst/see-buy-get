@@ -88,7 +88,7 @@ export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -153,6 +153,10 @@ export interface ChecklistValues {
   carrier_sales: CarrierSalesRule;
   /** 2026-12-27 — whether a shop's counter takes cash here, where a payment by phone or QR code works (CounterCashRule, below). */
   counter_cash: CounterCashRule;
+  /** 2026-12-27 — whether a driver or a shop reads where it stands in its town (TownStandingRule, below). */
+  town_standing: TownStandingRule;
+  /** 2026-12-27 — whether a fleet's office reads its own drivers' numbers side by side (FleetNumbersRule, below). */
+  fleet_numbers: FleetNumbersRule;
 }
 
 /**
@@ -411,6 +415,37 @@ export function liveMapOn(country: string | undefined): boolean {
   const c = code(country);
   const set = c ? book?.answerOf(c, 'live_map') : undefined;
   return set?.on ?? LIVE_MAP_DEFAULT.on;
+}
+
+/**
+ * 2026-12-27 — A DRIVER AND A SHOP READ WHERE THEY STAND IN THEIR TOWN, PER COUNTRY (work-days.ts standingsOf; the owner: "quality is better
+ * and so is on time"): a quarter among the others of the town, without a name, a place in a row or a speed, seen by that one alone. On from
+ * the start; a country whose law keeps such a comparison out turns it off, and then none is worked out there (legal question L114).
+ */
+export interface TownStandingRule {
+  on: boolean;
+}
+export const TOWN_STANDING_DEFAULT: Readonly<TownStandingRule> = Object.freeze({ on: true });
+export function townStandingOn(country: string | undefined): boolean {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'town_standing') : undefined;
+  return set?.on ?? TOWN_STANDING_DEFAULT.on;
+}
+
+/**
+ * 2026-12-27 — A FLEET'S OFFICE READS WHAT EACH OF ITS DRIVERS DID, PER COUNTRY (work-days.service.ts): how many, how much on time, their
+ * rating, for that fleet and since they joined it; each driver's own page says that their office sees it. On from the start, as offices
+ * keep such lists everywhere; a country that wants staff or a works council asked first turns it off (L114), and the office then reads the
+ * fleet's sums alone.
+ */
+export interface FleetNumbersRule {
+  on: boolean;
+}
+export const FLEET_NUMBERS_DEFAULT: Readonly<FleetNumbersRule> = Object.freeze({ on: true });
+export function fleetNumbersOn(country: string | undefined): boolean {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'fleet_numbers') : undefined;
+  return set?.on ?? FLEET_NUMBERS_DEFAULT.on;
 }
 
 /**

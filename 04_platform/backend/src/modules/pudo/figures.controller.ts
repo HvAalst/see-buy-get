@@ -12,7 +12,7 @@ import { staffOf } from './staff-of';
 export class FigureProposeDto {
   /** Staff words, as typed: 3 to 80 characters. */
   @IsString() @MaxLength(120) name!: string;
-  /** count, kg, paid, fee or holdingByUs. A measure the facts do not keep is refused with why, and kept as a wish. */
+  /** count, kg, paid, fee, holdingByUs, onTime, tripHours or shelfHours. A measure the facts do not keep is refused with why, and kept as a wish. */
   @ApiProperty({ enum: FIGURE_MEASURES }) @IsString() @MaxLength(40) measure!: string;
   /** Dimension → the values kept, e.g. `{ outcome: ['delivered'], capital: ['yes'] }`. Dimensions: country, city, capital, place, placeKind, vehicle, handover, border, outcome. */
   @ApiPropertyOptional({ type: 'object', additionalProperties: true }) @IsOptional() @IsObject() filters?: Record<string, unknown>;
