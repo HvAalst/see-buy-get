@@ -237,7 +237,8 @@ export class FiscalInvoiceService implements OnModuleInit, OnApplicationBootstra
    * flat price, which the shop buys at wholesale and sells on at its own, is the shop's.
    */
   private buyerOf(payer: { code: AccountCode; counterparty: string } | undefined, parcel: Parcel | undefined): { buyer: FiscalBuyer; paidBy: 'cash' | 'prepaid' } {
-    if (parcel?.paymentMode === 'cash' && !parcel.vendorId && (parcel.senderMobile === 'app' || parcel.shipmentCost != null)) return { buyer: { kind: 'person', name: PERSON }, paidBy: 'cash' };
+    // 2026-12-27 — paid by phone or QR code at the counter: a person's still, and not in cash.
+    if (parcel?.paymentMode === 'cash' && !parcel.vendorId && (parcel.senderMobile === 'app' || parcel.shipmentCost != null)) return { buyer: { kind: 'person', name: PERSON }, paidBy: parcel.paidAtCounter || parcel.collectionPaid ? 'prepaid' : 'cash' };
     if (payer && SHOP_CODES.has(payer.code)) return { buyer: { kind: 'shop', id: payer.counterparty, name: this.agents.find(payer.counterparty)?.shopName ?? 'Shop' }, paidBy: 'prepaid' };
     if (payer) return { buyer: { kind: 'store', id: payer.counterparty, name: this.vendorName(payer.counterparty) }, paidBy: 'prepaid' };
     return { buyer: { kind: 'person', name: PERSON }, paidBy: 'cash' };

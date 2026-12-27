@@ -11,7 +11,7 @@ import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { fromPlaceWords } from '../../../shared/placewords';
 import { MapSearchSheet } from '../../../shared/ui/MapSearchSheet';
 import { canLocate, currentPosition } from '../../../shared/position';
-import { canAccept, gateNotice, openHoursLine, homeSummary, licenceNotice, licenceReady, money, papersReady, papersStep, papersWaitFor, setUpLeft, setUpOpens, MIN_SHELF_SLOTS, type SetUpItem } from '../logic';
+import { canAccept, canAcceptPaid, gateNotice, openHoursLine, homeSummary, licenceNotice, licenceReady, money, papersReady, papersStep, papersWaitFor, setUpLeft, setUpOpens, MIN_SHELF_SLOTS, type SetUpItem } from '../logic';
 import { PhotoField } from './PhotoField';
 // 2026-11-03 — the shop's ID and trading licence: a photo, or a photo or PDF from the phone (the shared field).
 import { PhotoField as PaperField } from '../../../shared/ui/PhotoField';
@@ -145,6 +145,7 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
       }),
     [],
   );
+  const [topUpBy, setTopUpBy] = useState<{ amount: number } | null>(null);
   const gate = gateNotice(agent, state.gate, t);
   // Papers first, money after: a shop that is not approved yet is not told to top up to take a parcel in.
   const step = papersStep(agent);
@@ -343,7 +344,9 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
       <Card title={t('agent.home.jobsTitle')}>
       <div class="rows" role="list">
         {JOBS.filter((j) => !(staff && j.owner)).map((j) => {
-          const disabled = j.gated ? !canAccept(state.gate) : false;
+          // 2026-12-27 — the balance too low for cash: open all the same, for a parcel paid by phone or QR code.
+          const paidOnly = Boolean(j.gated) && canAcceptPaid(state.gate);
+          const disabled = j.gated ? !canAccept(state.gate) && !paidOnly : false;
           return (
             <button key={j.screen} type="button" class="row" disabled={disabled} onClick={() => actions.go(j.screen)}>
               <span class="row__ic">
@@ -351,7 +354,7 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
               </span>
               <span class="row__body">
                 <span class="row__t">{t(j.titleKey)}</span>
-                <span class="row__s">{disabled ? t(awaitingApproval ? 'agent.home.approvalFirst' : 'agent.home.topUpFirst') : t(j.subKey)}</span>
+                <span class="row__s">{disabled ? t(awaitingApproval ? 'agent.home.approvalFirst' : 'agent.home.topUpFirst') : t(paidOnly ? 'agent.counterPay.homeSub' : j.subKey)}</span>
               </span>
               <span class="row__end">
                 {j.screen === 'handover' && state.shopParcels.length ? <span class="row__count">{state.shopParcels.length}</span> : null}
@@ -404,9 +407,25 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
         <ReadAloud text={() => homeSummary(state.agent, state.gate, t)} label={t('agent.readAloud')} />
       </div>
 
-      <TopUpSheet open={sheet === 'topup'} onClose={() => setSheet(null)} state={state} actions={actions} />
+      <TopUpSheet open={sheet === 'topup'} onClose={() => setSheet(null)} state={state} actions={actions} start={topUpBy} />
       {!staff ? <TakeOutSheet open={sheet === 'takeout'} onClose={() => setSheet(null)} view={state.takeOut} busy={state.busy === 'takeout'} onAsk={actions.askTakeOut} onCancel={actions.cancelTakeOut} /> : null}
-      {sheet === 'cashup' ? <CashUpSheet read={actions.cashUp} staff={!!staff} onClose={() => setSheet(null)} /> : null}
+      {sheet === 'cashup' ? (
+        <CashUpSheet
+          read={actions.cashUp}
+          staff={!!staff}
+          onClose={() => setSheet(null)}
+          sheet={staff ? undefined : { page: actions.cashSheet, file: actions.cashSheetFile, busy: state.busy === 'cash-sheet' }}
+          onTopUp={
+            staff
+              ? undefined
+              : (amount) => {
+                  // 2026-12-27 — exactly what the day's cash took off the balance, filled in: one tap from the figure to the top-up.
+                  setTopUpBy({ amount });
+                  setSheet('topup');
+                }
+          }
+        />
+      ) : null}
       <PriceSheet open={sheet === 'price'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <PhotoSheet open={sheet === 'photo'} onClose={() => setSheet(null)} state={state} actions={actions} />
       <LocationSheet open={sheet === 'location'} onClose={() => setSheet(null)} state={state} actions={actions} />
@@ -491,10 +510,14 @@ function SettingRow({ icon, title, sub, onClick }: { icon: IconName; title: stri
  *
  * So the sheet has two faces. With a request waiting, it shows the reference and the rail's own words and
  * offers nothing else, because there is nothing else to do. With none, it asks for an amount.
+ * `start` (2026-12-27): asked for from the cash-up, the amount to start from — anew each time it is asked.
  */
-export function TopUpSheet({ open, onClose, state, actions }: { open: boolean; onClose: () => void; state: AgentState; actions: AgentActions }) {
+export function TopUpSheet({ open, onClose, state, actions, start }: { open: boolean; onClose: () => void; state: AgentState; actions: AgentActions; start?: { amount: number } | null }) {
   const t = useT();
   const [amount, setAmount] = useState('50');
+  useEffect(() => {
+    if (start) setAmount(String(start.amount));
+  }, [start]);
   const [phone, setPhone] = useState('');
   const value = Number(amount);
   // Asked of M-Pesa through SeeBuyGet: with no signal it is said here, and the button waits, rather than an error behind the sheet.
@@ -561,7 +584,7 @@ export function TopUpSheet({ open, onClose, state, actions }: { open: boolean; o
         <label class="field__label" for="topup">
           {currency ? t('agent.home.amountIn', { currency }) : t('agent.home.amount')}
         </label>
-        <input id="topup" class="input" type="number" inputMode="decimal" min="1" step="1" value={amount} onInput={(e) => setAmount(e.currentTarget.value)} />
+        <input id="topup" class="input" type="number" inputMode="decimal" min="1" step="any" value={amount} onInput={(e) => setAmount(e.currentTarget.value)} />
       </div>
       {/*
        * WHAT IT COSTS, HERE, WHERE THE AMOUNT IS BEING DECIDED.

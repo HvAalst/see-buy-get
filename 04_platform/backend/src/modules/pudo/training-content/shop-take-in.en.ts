@@ -34,7 +34,7 @@ export const en: TrainingWords = {
     },
     pay: {
       title: 'The price on the screen',
-      body: 'A cash booking shows “Collect in cash” and an amount. That price was locked when the sender booked: it does not change at the counter, whatever the sender says or offers. Your float is charged the full amount, so anything less you take comes out of your own pocket.',
+      body: 'A cash booking shows “Collect in cash” and an amount. That price was locked when the sender booked: it does not change at the counter, whatever the sender says or offers. Your float is charged the full amount, so anything less you take comes out of your own pocket. Where the screen asks “How is it paid?”, offer by phone or QR code first: that money goes to SeeBuyGet itself, and no cash is taken.',
       steps: [
         '“Collect in cash”: take that amount, or do not take the parcel in.',
         '“Paid online when booked”: the sender paid already. Take nothing.',

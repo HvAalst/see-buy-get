@@ -22,6 +22,9 @@ import { splitBySeller, type BoughtShare } from './bought-by';
 
 /* ------------------- agent earnings-ledger register (R4) — the mirror of the vendor ledger (R3) ------- */
 
+/** A shop our staff approved, with or without money on its balance. */
+const APPROVED_SHOP: ReadonlySet<string> = new Set(['APPROVED_UNFUNDED', 'ACTIVE', 'LOCKED']);
+
 /** The shop's word for a ledger entry: it earns handling pay + shipping fees, tops up its float, and takes
  *  refunds / emergency credit. */
 export function agentLedgerTypeWord(type: LedgerType): string {
@@ -41,6 +44,9 @@ export function agentLedgerTypeWord(type: LedgerType): string {
     // 2026-12-15 (E2) — money the shop took out of its balance (minus), or a take-out put back into it (plus).
     case 'TAKE_OUT':
       return 'Taken out';
+    // 2026-12-27 — paid by whoever stood at the counter, by phone or QR code (plus), or given back to them (minus).
+    case 'COUNTER_PAID':
+      return 'Paid by phone or QR code';
     default:
       // Includes historical 'OVERDRAFT' rows, which render as their raw type — the concept is gone.
       return type;
@@ -207,7 +213,7 @@ export class WalletGateService {
    * new field; `ok` is kept as an alias so the shipped agent app keeps working. `code` lets a
    * low-literacy UI pick the right icon (top-up vs unlock) and `shortfall` names the exact gap.
    */
-  canTransact(did: string): { ok: boolean; canTransact: boolean; moneyOk: boolean; code: string | null; balance: number; threshold: number; shortfall: number; currency: string; credit: { limit: number; used: number; available: number } } {
+  canTransact(did: string): { ok: boolean; canTransact: boolean; moneyOk: boolean; paidOk: boolean; code: string | null; balance: number; threshold: number; shortfall: number; currency: string; credit: { limit: number; used: number; available: number } } {
     // The price of one parcel at this shop's company, and the credit line measured in parcels at that price.
     const list = this.agents.amountsOf(did);
     const threshold = lockThresholdOf(list);
@@ -244,6 +250,8 @@ export class WalletGateService {
       ok,
       canTransact: ok,
       moneyOk,
+      // 2026-12-27 — a parcel paid by phone or QR code at the counter asks no money of the shop: open to it whatever its balance is.
+      paidOk: !notOpen && !held && !lapsed && !stopped && APPROVED_SHOP.has(this.agents.get(did).status),
       code,
       balance,
       threshold,
@@ -314,6 +322,42 @@ export class WalletGateService {
     this.agents.refreshLock(did);
     void this.events.publish(GlosEvent.Pudo.WalletToppedUp, { did, amount, bankRef }, { source: 'pudo' }).catch(() => undefined);
     return entry;
+  }
+
+  /**
+   * 2026-12-27 — PAID AT THIS COUNTER BY PHONE OR QR CODE (counter-pay.service.ts; the owner: "all money should enter our system
+   * digital"). The money is with our company already, held as the payer's; here it goes onto the shop's balance, in the same write as
+   * the parcel's price comes off it. So a parcel paid this way costs the shop nothing to take in, and everything after it — its price,
+   * its tax, what the shop is paid, an undo — is exactly as for cash. Credit owed is settled first, as at a top-up; there is no top-up
+   * fee, as the shop moved no money.
+   */
+  counterPaid(did: string, amount: number, reference: string, paymentId: string): PudoLedgerEntry {
+    if (!(amount > 0)) throw refused('AMOUNT_INVALID', said('refuse.walletGate.topUpPositive'));
+    return allOrNothing(() => {
+      const repay = Math.min(amount, this.agents.creditOwed(did));
+      const toDeposit = Math.round((amount - repay) * 100) / 100;
+      const entryId = this.postAgent(did, 'counter-paid', reference, [
+        { code: ACCOUNT_CODES.DEPOSIT_PERSON, counterparty: paymentId, amount },
+        ...(repay > 0 ? [{ code: ACCOUNT_CODES.RECEIVABLE_AGENT, counterparty: did, amount: -repay }] : []),
+        ...(toDeposit > 0 ? [{ code: ACCOUNT_CODES.DEPOSIT_AGENT, counterparty: did, amount: -toDeposit }] : []),
+      ]);
+      const entry = this.record('COUNTER_PAID', '+', amount, did, reference, 'parcel', entryId);
+      this.agents.refreshLock(did);
+      return entry;
+    });
+  }
+
+  /** …and off the balance again, back to being the payer's, where the parcel was undone or called off at the counter. */
+  counterPaidBack(did: string, amount: number, reference: string, paymentId: string): PudoLedgerEntry {
+    return allOrNothing(() => {
+      const entryId = this.postAgent(did, 'counter-paid-back', reference, [
+        { code: ACCOUNT_CODES.DEPOSIT_AGENT, counterparty: did, amount },
+        { code: ACCOUNT_CODES.DEPOSIT_PERSON, counterparty: paymentId, amount: -amount },
+      ]);
+      const entry = this.record('COUNTER_PAID', '-', amount, did, reference, 'parcel', entryId);
+      this.agents.refreshLock(did);
+      return entry;
+    });
   }
 
   /**

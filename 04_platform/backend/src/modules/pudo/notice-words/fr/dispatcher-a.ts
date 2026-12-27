@@ -162,7 +162,7 @@ export const FR_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.parcelLost.found.title': '{yours} {parcelId} a été retrouvé',
   'dispatch.parcelLost.found.body': 'Il avait été déclaré perdu, et a réapparu : {words} Il poursuit son chemin depuis l’endroit où il se trouvait.',
   'dispatch.withdrawn.sender.title': 'Votre colis {parcelId} vous revient',
-  'dispatch.withdrawn.sender.body': 'Il a été retiré du circuit à {hubName}. Il revient à {shopName}, où vous l’avez déposé, sous le numéro {returnParcelId} : retirez-le là-bas avec son code, sous Reçus. Vous y payez {cash} en espèces pour le trajet retour.',
+  'dispatch.withdrawn.sender.body': 'Il a été retiré du circuit à {hubName}. Il revient à {shopName}, où vous l’avez déposé, sous le numéro {returnParcelId} : retirez-le là-bas avec son code, sous Reçus. Vous y payez {cash} pour le trajet retour.',
   'dispatch.withdrawn.receiver.title': 'Le colis {parcelId} ne viendra pas',
   'dispatch.withdrawn.receiver.body': 'Il a été retiré du circuit à {hubName} et retourne à son expéditeur.',
   'dispatch.failed.why.absent': 'personne n’était là pour le recevoir',

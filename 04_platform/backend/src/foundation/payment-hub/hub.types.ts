@@ -305,6 +305,9 @@ export class PartnerFeeDto {
   pct: number;
 }
 
+/** 2026-12-27 — the number of a payment at a counter: a partner's (`hp_`) or our own company's (`cp_`, counter-pay.service.ts). */
+export const COUNTER_PAYMENT_ID = /^(hp|cp)_[A-Za-z0-9_-]{6,40}$/;
+
 /** A payment prompt asked by a counter for a walk-up it is taking in (4b): the parcel's number and the payer's phone. */
 export class PhonePaymentDto {
   @ApiPropertyOptional({ description: 'The shop asking; taken from the sign-in for a shop.' })

@@ -97,7 +97,7 @@ code { font-size: 13.5px; }
 <h2>Country by country</h2>
 <section class="card" id="NL">
 <h3>Netherlands</h3>
-<p>Mollie is built. It costs €0.32 a payment, which is 5.3% of a parcel of €6. The fixed fee hurts only where one small parcel is paid alone: a store that tops up €50 pays 0.6%.</p>
+<p>Mollie is built. It costs €0.32 a payment, which is 5.3% of a parcel of €6. The fixed fee hurts only where one small parcel is paid alone: a store that tops up €50 pays 0.6%. Since 27 December 2026 a sender can also pay by QR code at a shop’s counter, at the same €0.32.</p>
 <p><strong>Next:</strong> Put the Mollie test key on the server and pay one test parcel (05_engineering/mollie_sandbox_setup.md). Stay with Mollie until about 270 payments a month; then ask Pay.nl for an offer.</p>
 <div class="scroll"><table><thead><tr><th scope="col">Way to pay</th><th scope="col">Fee</th><th scope="col">On EUR 6</th><th scope="col">3% limit</th><th scope="col">The sender pays</th><th scope="col">Where it was read</th></tr></thead><tbody>
 <tr class="grp"><th colspan="6" scope="rowgroup"><span class="stick">Step 1. The carrier’s own number or code</span></th></tr>
@@ -409,7 +409,8 @@ code { font-size: 13.5px; }
 <li><strong>Lawyer first:</strong> Belarus, Iran, North Korea. Under sanctions of the European Union, as Russia is. The console holds them in the same way: no way to pay is chosen and the country is not switched on before somebody writes down what the lawyer said. For Iran the question about sign-in codes (L51) is open already; nothing is researched for payments before that answer.</li></ol>
 
 <h2>What changed</h2>
-<ul><li><strong>27 December 2026.</strong> The two lawyer questions, L109 and L110, are in legal.html. The console holds Russia, Belarus, Iran and North Korea until the lawyer’s answer is written down there.</li>
+<ul><li><strong>27 December 2026.</strong> At a shop’s counter a sender now pays our own company by phone (Kenya) or by QR code (the Netherlands) first, and in cash second. Each country can turn cash off. The European Union agreed in December 2026 on a law that makes shops accept cash, so L111 asks the lawyer first; L112 asks whose turnover the cash is.</li>
+<li><strong>27 December 2026.</strong> The two lawyer questions, L109 and L110, are in legal.html. The console holds Russia, Belarus, Iran and North Korea until the lawyer’s answer is written down there.</li>
 <li><strong>26 December 2026.</strong> Page made. Eight countries researched with the same ten questions: the Netherlands, Kenya, Uganda, Tanzania, Ethiopia, South Africa, India and Russia. A carrier’s own payment code works in the Partner app and the Shop app, and the console has a card per country.</li></ul>
 
 <p class="soft foot">Kept with the code. This page and the console’s cards are made from 05_engineering/payments: change progress.json or a file in countries, then run <code>node 05_engineering/payments/build.cjs</code>. What staff decide in the console stays in the console; the steps here are brought up to date by hand.</p>

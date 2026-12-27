@@ -17,7 +17,7 @@ export const sw: TrainingWords = {
     },
     late: {
       title: 'Kuchukuliwa kwa kuchelewa: siku za ziada kwanza',
-      body: 'Baada ya muda wa bure hakuna kinachoondolewa: kifurushi kinabaki mahali pake, na msimbo wa mpokeaji bado unakifungua. Kuanzia hapo kila siku kinayosubiri inagharimu kiasi kidogo kilichowekwa na SeeBuyGet, kwa siku 14 zaidi na kamwe si zaidi ya gharama ya safari ya kifurushi. Programu ya mpokeaji inamwonyesha kiasi hichohicho. Anakulipa taslimu, na duka lako linabaki nacho: hakikatwi kwenye float yako.',
+      body: 'Baada ya muda wa bure hakuna kinachoondolewa: kifurushi kinabaki mahali pake, na msimbo wa mpokeaji bado unakifungua. Kuanzia hapo kila siku kinayosubiri inagharimu kiasi kidogo kilichowekwa na SeeBuyGet, kwa siku 14 zaidi na kamwe si zaidi ya gharama ya safari ya kifurushi. Programu ya mpokeaji inamwonyesha kiasi hichohicho. Anakulipa taslimu, na duka lako linabaki nacho: hakikatwi kwenye float yako. Skrini ikiuliza “Inalipwa vipi?”, wanaweza kulipa pia kwa simu au msimbo wa QR, na pesa zinaingia kwenye salio lako.',
       steps: [
         'Omba msimbo, uchanganue au uuandike, na uguse “Tafuta kifurushi”, kama kawaida.',
         'Juu ya kitufe cha kukabidhi skrini inasema “Chukua … kwa siku za ziada”.',
@@ -70,7 +70,7 @@ export const sw: TrainingWords = {
     },
     wayback: {
       title: 'Bidhaa zinazorudi kwa mtumaji wake',
-      body: 'Wafanyakazi wa SeeBuyGet wakikiondoa kifurushi cha mtu kwenye kituo, kinarudi kwenye duka kilipokabidhiwa, kwa nambari mpya kwenye lebo mpya. Kinaelekezwa kwa mtumaji wake, anayekichukua kwa msimbo wa tarakimu nne kutoka kwenye programu yake ya SeeBuyGet, na kulipa gharama ya kurudi kwake taslimu kwenye kaunta yako. Kifurushi cha duka la mtandaoni kilichositishwa kwenye kituo kinaweza kurudi vivyo hivyo: duka la mtandaoni linakilipia, na linakichukua kwa msimbo wake lenyewe.',
+      body: 'Wafanyakazi wa SeeBuyGet wakikiondoa kifurushi cha mtu kwenye kituo, kinarudi kwenye duka kilipokabidhiwa, kwa nambari mpya kwenye lebo mpya. Kinaelekezwa kwa mtumaji wake, anayekichukua kwa msimbo wa tarakimu nne kutoka kwenye programu yake ya SeeBuyGet, na kulipa gharama ya kurudi kwake taslimu kwenye kaunta yako. Kifurushi cha duka la mtandaoni kilichositishwa kwenye kituo kinaweza kurudi vivyo hivyo: duka la mtandaoni linakilipia, na linakichukua kwa msimbo wake lenyewe. Skrini ikiuliza “Inalipwa vipi?”, toa kwanza simu au msimbo wa QR: pesa hizo zinakwenda kwa SeeBuyGet yenyewe, na hupokei taslimu.',
       steps: [
         'Andika msimbo wa tarakimu nne wa mtumaji kwenye “Toa” na uguse “Tafuta kifurushi”; kisha changanua lebo ya kifurushi na uguse “Tafuta kifurushi” tena.',
         'Skrini inasema “Chukua … taslimu: gharama ya kurudi kwake”. Chukua pesa hizo kwanza.',

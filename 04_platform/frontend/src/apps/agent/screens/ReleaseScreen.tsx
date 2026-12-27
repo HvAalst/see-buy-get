@@ -8,7 +8,9 @@ import { useT, readerLocale } from '../../../shared/i18n';
 import { useConnectivity } from '../../../shared/connectivity';
 import { dueDetail, handoverRoute, money, otpValid, releaseBlockedDetail, releaseStage } from '../logic';
 import type { AgentActions, AgentState } from '../useAgentApp';
+import { counterBlock, counterMoney, releaseDue } from '../counterPay';
 import { CollectBody } from './CollectScreen';
+import { CounterPay } from './CounterPayCard';
 import { PhotoField } from './PhotoField';
 import { DoorHandoverCard } from './DoorHandoverCard';
 import type { SbgClient } from '../../../lib/sbg';
@@ -45,6 +47,10 @@ export function ReleaseScreen({ state, actions, sbg = null }: ReleaseScreenProps
   // the counter could try all 10,000 of. So with no signal this screen says it first, in words, rather than failing at
   // the button — and says what still works.
   const signal = useConnectivity().online;
+  // 2026-12-27 — what is still to be paid, by phone or QR code where that works here (counterPay.ts): before the code and the hand-over.
+  const paying = stage === 'otp' ? counterMoney({ terms: state.takeInTerms, due: releaseDue(p), pay: state.phonePay, cashFor: state.payCashFor, moved: state.payMoved, gate: state.gate, online: signal }) : null;
+  const digital = paying?.way === 'digital';
+  const unpaid = counterBlock(paying, signal, t);
 
   return (
     <div class="scr">
@@ -128,11 +134,12 @@ export function ReleaseScreen({ state, actions, sbg = null }: ReleaseScreenProps
             <Note
               tone="warn"
               icon="wallet"
-              title={t(p.crossedFrom ? 'agent.release.abroadTitle' : 'agent.release.wayBackTitle', { amount: money(p.payAtCollection.amount, p.payAtCollection.currency) })}
-              detail={dueDetail(p.payAtCollection, p.crossedFrom, t)}
+              title={t(digital ? (p.crossedFrom ? 'agent.counterPay.dueAbroad' : 'agent.counterPay.dueWayBack') : p.crossedFrom ? 'agent.release.abroadTitle' : 'agent.release.wayBackTitle', { amount: money(p.payAtCollection.amount, p.payAtCollection.currency) })}
+              detail={dueDetail(p.payAtCollection, p.crossedFrom, t, !digital)}
             />
           ) : null}
           {p.holdingOwed ? <Note tone="warn" icon="clock" title={t('agent.collect.holdingTitle', { amount: money(p.holdingOwed, p.holdingCurrency) })} detail={t('agent.collect.holdingDetail')} /> : null}
+          {paying ? <CounterPay m={paying} online={signal} busy={state.busy} actions={actions} /> : null}
           <div class="field" style="margin-top:8px">
             <span class="field__label">{t('agent.release.enterCode')}</span>
             <CodeBoxes id="otp" label={t('agent.release.codeBoxLabel')} value={f.otp} onInput={(otp) => actions.setRelease({ otp })} />
@@ -150,9 +157,10 @@ export function ReleaseScreen({ state, actions, sbg = null }: ReleaseScreenProps
             />
           </div>
           <div style="margin-top:12px">
-            <Button chevron onClick={() => void actions.submitPickup()} disabled={!otpValid(f.otp) || (Boolean(p.sameShop || (p.originAgentDid && p.originAgentDid === p.destAgentDid)) && !f.photoRef)} busy={state.busy === 'pickup'}>
+            <Button chevron onClick={() => void actions.submitPickup()} disabled={!otpValid(f.otp) || (Boolean(p.sameShop || (p.originAgentDid && p.originAgentDid === p.destAgentDid)) && !f.photoRef) || Boolean(unpaid)} busy={state.busy === 'pickup'}>
               {t('agent.release.confirmHandover')}
             </Button>
+            {unpaid ? <p class="hint" style="margin-top:8px">{unpaid}</p> : null}
           </div>
         </Card>
       ) : null}

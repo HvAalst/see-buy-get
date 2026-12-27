@@ -135,6 +135,15 @@ export function sendAsMine(fromKey: string): void {
 }
 
 /**
+ * 2026-12-27 — a parcel paid by phone or QR code to our own company (a payment's number begins with `cp_`) is taken in with a signal
+ * only: a payment nobody took a parcel in for goes back by itself after some hours, and one kept on a phone overnight would be refused.
+ */
+function paidHere(body: unknown): boolean {
+  const id = body && typeof body === 'object' ? (body as { paymentId?: unknown }).paymentId : undefined;
+  return typeof id === 'string' && id.startsWith('cp_');
+}
+
+/**
  * The writes that may be completed without a server.
  *
  * Every one of them is a CUSTODY event — a statement about where a physical thing is, which the person
@@ -144,11 +153,11 @@ export function sendAsMine(fromKey: string): void {
 const QUEUEABLE: Array<{ method: string; test: RegExp; label: string; word: MessageKey; unless?: (body: unknown) => boolean }> = [
   // 2026-11-18 — …except a parcel abroad (parcels across a border, step 2b): its price, its route and its papers come from
   // SeeBuyGet while the sender stands there, so with no signal it is not taken in at all.
-  { method: 'POST', test: /^\/v1\/sbg\/parcels\/accept$/, label: 'Parcel taken in at the counter', word: 'common.outbox.step.parcelTakenInCounter', unless: (body) => Boolean(body && typeof body === 'object' && 'abroad' in body) },
+  { method: 'POST', test: /^\/v1\/sbg\/parcels\/accept$/, label: 'Parcel taken in at the counter', word: 'common.outbox.step.parcelTakenInCounter', unless: (body) => Boolean(body && typeof body === 'object' && 'abroad' in body) || paidHere(body) },
   // 2026-12-04 — PARCELS HANDED TO A DRIVER ARE NOT HERE (the owner: "a counter should wait for signal for handing a bag to a
   // driver", and on parcels: "I agree with your recommendation"): only the server can say the pass shown is this shift's
   // and the driver's, so a counter hands over only with signal, as release waits (below).
-  { method: 'POST', test: /^\/v1\/sbg\/parcels\/[^/]+\/intake$/, label: 'Parcel taken in', word: 'common.outbox.step.parcelTakenIn' },
+  { method: 'POST', test: /^\/v1\/sbg\/parcels\/[^/]+\/intake$/, label: 'Parcel taken in', word: 'common.outbox.step.parcelTakenIn', unless: paidHere },
   { method: 'POST', test: /^\/v1\/sbg\/parcels\/[^/]+\/arrive$/, label: 'Parcel arrived', word: 'common.outbox.step.parcelArrived' },
   { method: 'POST', test: /^\/v1\/sbg\/parcels\/[^/]+\/shelve$/, label: 'Parcel shelved', word: 'common.outbox.step.parcelShelved' },
   { method: 'POST', test: /^\/v1\/sbg\/totes\/[^/]+\/(fill|assign|release)$/, label: 'Bag moved', word: 'common.outbox.step.bagMoved' },

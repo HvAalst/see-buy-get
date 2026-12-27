@@ -29,8 +29,9 @@ export const nl: TrainingWords = {
     },
     takein: {
       title: 'Wat een pakket kost, en wat het oplevert',
-      body: 'Neem je een pakket aan dat contant wordt betaald, dan gaat de hele prijs van je tegoed af op het moment dat je op de knop tikt. Het geld dat de afzender je gaf, blijft in je kassa: het komt in de plaats van wat van je tegoed afging. Daarna komt je vergoeding voor het aannemen op je tegoed. Een pakket dat online is betaald, of vooruitbetaald door een webwinkel, haalt niets van je tegoed af, en je krijgt toch betaald voor het aannemen.',
+      body: 'Neem je een pakket aan dat contant wordt betaald, dan gaat de hele prijs van je tegoed af op het moment dat je op de knop tikt. Het geld dat de afzender je gaf, blijft in je kassa: het komt in de plaats van wat van je tegoed afging. Daarna komt je vergoeding voor het aannemen op je tegoed. Een pakket dat online is betaald, aan je balie per telefoon of QR-code, of vooruitbetaald door een webwinkel, haalt niets van je tegoed af, en je krijgt toch betaald voor het aannemen.',
       steps: [
+        '“Hoe wordt het betaald?”: bied eerst “Per telefoon” of “Met een QR-code” aan, en wacht tot het scherm zegt dat er is betaald. “Contant” is de tweede keus, en gaat zo:',
         '“Contant ontvangen” toont 350 KES: ontvang eerst de 350 KES en tik dan op “Ontvang … en neem het aan”.',
         'Je tegoed gaat 350 KES omlaag, en je vergoeding voor het aannemen komt erop.',
         'Per ongeluk aangenomen? Gebruik binnen vijf minuten “Een inlevering ongedaan maken”: de 350 KES komt terug op je tegoed, en de vergoeding voor het aannemen gaat terug. Geef de afzender daarna zijn geld terug.',
@@ -39,11 +40,12 @@ export const nl: TrainingWords = {
     },
     cash: {
       title: 'Contant geld aan de balie, in twee richtingen',
-      body: 'Ontvang precies het bedrag dat het scherm toont. Je tegoed betaalt dat bedrag, wat je ook ontving: ontvang je minder, dan komt het verschil uit je eigen zak. Ook bij het meegeven kan er geld te ontvangen zijn. Goederen die teruggaan naar hun afzender, en een pakket uit het buitenland, worden contant betaald bij het ophalen, en dat bedrag gaat van je tegoed af als je ze meegeeft. De extra dagen dat een pakket na zijn gratis tijd wachtte, worden contant aan je winkel betaald, en daarvoor gaat niets van je tegoed af.',
+      body: 'Ontvang precies het bedrag dat het scherm toont. Je tegoed betaalt dat bedrag, wat je ook ontving: ontvang je minder, dan komt het verschil uit je eigen zak. Ook bij het meegeven kan er geld te ontvangen zijn. Goederen die teruggaan naar hun afzender, en een pakket uit het buitenland, worden betaald bij het ophalen: eerst per telefoon of QR-code, daarna contant. Contant gaat dat bedrag van je tegoed af als je ze meegeeft. De extra dagen dat een pakket na zijn gratis tijd wachtte, worden contant aan je winkel betaald, en daarvoor gaat niets van je tegoed af. Vraagt het scherm “Hoe wordt het betaald?”, dan kan het ook per telefoon of QR-code, en komt het op je tegoed.',
       steps: [
         '“Ontvang … contant: de weg terug”: ontvang eerst het geld. Het gaat van je tegoed af als je de goederen meegeeft.',
         '“Ontvang … voor de extra dagen”: ontvang eerst het geld. Het is van je winkel.',
         'Geef het pakket daarna zoals altijd mee, met de code die de klant je laat zien.',
+        'Aan het eind van de dag: “Kassa opmaken” op “Mijn winkel” zegt wat er voor de contante pakketten van je tegoed afging. “Waardeer … op” zet precies dat terug.',
       ],
       remember: 'Eerst het geld, en altijd het bedrag op het scherm.',
     },
@@ -65,7 +67,7 @@ export const nl: TrainingWords = {
       body: 'Een leeg tegoed stuurt een betalende klant niet meteen weg. Je winkel kan contante pakketten blijven aannemen op krediet, tot een grens die SeeBuyGet stelt. Je tegoed staat dan onder nul: dat is wat je winkel verschuldigd is. De volgende opwaardering betaalt dat eerst terug, en alleen wat overblijft, komt op je tegoed. “Mijn winkel” toont de grens onder je tegoed, met wat er nu nog van over is: “Krediet over: … van …”.',
       steps: [
         'Is het krediet op, dan zegt “Mijn winkel” “Account vergrendeld” en “Waardeer je portemonnee op om weer pakketten aan te nemen.”',
-        'Bij “Neem een pakket aan” staat dan “Waardeer eerst je portemonnee op”, en er kan niets nieuws worden aangenomen.',
+        'Bij “Neem een pakket aan” staat dan “Waardeer eerst je portemonnee op”, en er kan geen pakket contant worden aangenomen. Waar betalen per telefoon of QR-code werkt, kun je een pakket dat zo wordt betaald nog wel aannemen.',
         'Meegeven gaat door: de pakketten op je schap gaan nog steeds naar hun mensen. Geld dat bij het meegeven te ontvangen is, heeft nog steeds ruimte nodig in je tegoed en je krediet.',
         'Waardeer op. Zodra de betaling is bevestigd en je tegoed hoog genoeg is, gaat de balie vanzelf weer open.',
       ],
@@ -78,6 +80,7 @@ export const nl: TrainingWords = {
         'Tik op “Dossier” en dan op “Verdiensten”. Bovenaan: “Tegoed”.',
         '“Opwaardering”: geld dat je stortte. “Opwaardeerkosten”: wat het overmaken kostte, op een eigen regel.',
         '“Verzendvergoeding”: geld dat een pakket van je tegoed afhaalde, bij het aannemen of bij het meegeven. “Afhandelingsvergoeding”: je vergoeding voor een stap.',
+        '“Betaald per telefoon of QR-code”: wat een klant aan je balie aan SeeBuyGet zelf betaalde, met een plus. De “Verzendvergoeding” van het pakket haalt er ernaast hetzelfde bedrag af.',
         '“Terugbetaling”: een prijs die terugkwam op je tegoed, bijvoorbeeld na “Een inlevering ongedaan maken”.',
         'Met “Filters” kies je het soort, geld erin of eruit, en de data. De lijst kan worden bewaard als CSV-bestand.',
         '“Opgenomen”: geld dat je naar je uitbetalingsnummer opnam, met een min. Een opname die terugkwam staat op een eigen regel, met een plus.',
@@ -184,7 +187,7 @@ export const nl: TrainingWords = {
           then: 'Het geld is van je winkel, voor de dagen dat hij het pakket bewaarde. Er gaat niets van je tegoed af.',
         },
       },
-      rule: 'Geld dat bij het meegeven te ontvangen is, ontvang je contant voordat je het pakket meegeeft.',
+      rule: 'Geld dat bij het meegeven te ontvangen is, wordt betaald voordat je het pakket meegeeft.',
     },
     less: {
       situation: 'Een boeking toont “Contant ontvangen” en 350 KES. De afzender heeft maar 300 KES, en belooft de rest morgen te brengen.',

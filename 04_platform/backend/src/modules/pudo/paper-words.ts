@@ -174,6 +174,34 @@ export const PAPER_WORDS = {
   'self.what.handling': { en: 'Parcel handling', nl: 'Pakketafhandeling', bg: 'Обработка на пратки', fr: 'Manutention de colis', sw: 'Kushughulikia vifurushi', am: 'ጥቅል አያያዝ', ar: 'مناولة الطرود' },
   'self.what.partner_week': { en: 'A week’s work by your shops, hubs and drivers', nl: 'Een week werk van je winkels, hubs en chauffeurs', bg: 'Седмица работа на Вашите магазини, хъбове и шофьори', fr: 'Une semaine de travail de vos boutiques, hubs et chauffeurs', sw: 'Kazi ya wiki ya maduka, vituo na madereva wako', am: 'የሱቆችዎ፣ የማዕከላትዎና የሾፌሮችዎ የአንድ ሳምንት ሥራ', ar: 'عمل أسبوع لمتاجرك ومراكزك وسائقيك' },
   'self.what.taken_back': { en: 'Taken back', nl: 'Teruggenomen', bg: 'Удържано обратно', fr: 'Repris', sw: 'Imerudishwa kwetu', am: 'የተመለሰልን', ar: 'مُسترد' },
+  /** 2026-12-27 — a month of a shop's counter, for its bookkeeper (shop-cash-sheet.ts). */
+  'cash.sheet': { en: 'Money at the counter', nl: 'Geld aan de balie', bg: 'Пари на гишето', fr: 'Argent au comptoir', sw: 'Pesa za kaunta', am: 'በካውንተሩ የተከፈለ ገንዘብ', ar: 'الأموال عند الكاونتر' },
+  'cash.taken': { en: 'Cash taken', nl: 'Contant ontvangen', bg: 'Получени в брой', fr: 'Espèces reçues', sw: 'Taslimu iliyopokelewa', am: 'የተቀበሉት ጥሬ ገንዘብ', ar: 'النقد المستلم' },
+  'cash.givenBack': { en: 'Cash given back', nl: 'Contant teruggegeven', bg: 'Върнати в брой', fr: 'Espèces rendues', sw: 'Taslimu iliyorudishwa', am: 'የተመለሰ ጥሬ ገንዘብ', ar: 'النقد المُعاد' },
+  'cash.forUs': { en: 'Cash for SeeBuyGet', nl: 'Contant voor SeeBuyGet', bg: 'В брой за SeeBuyGet', fr: 'Espèces pour SeeBuyGet', sw: 'Taslimu ya SeeBuyGet', am: 'ለSeeBuyGet የሆነ ጥሬ ገንዘብ', ar: 'نقد يخص SeeBuyGet' },
+  'cash.forCarriers': { en: 'Cash for carriers', nl: 'Contant voor vervoerders', bg: 'В брой за превозвачи', fr: 'Espèces pour les transporteurs', sw: 'Taslimu ya wasafirishaji', am: 'ለትራንስፖርት ድርጅቶች የሆነ ጥሬ ገንዘብ', ar: 'نقد يخص شركات النقل' },
+  'cash.own': { en: 'The shop’s own cash', nl: 'Contant van de winkel zelf', bg: 'В брой за магазина', fr: 'Espèces de la boutique', sw: 'Taslimu ya duka lenyewe', am: 'የሱቁ የራሱ ጥሬ ገንዘብ', ar: 'نقد المحل نفسه' },
+  'cash.otherwise': { en: 'Paid by phone or QR code', nl: 'Betaald met telefoon of QR-code', bg: 'Платено с телефон или QR код', fr: 'Payé par téléphone ou code QR', sw: 'Kulipwa kwa simu au msimbo wa QR', am: 'በስልክ ወይም በQR ኮድ የተከፈለ', ar: 'المدفوع بالهاتف أو برمز QR' },
+  'cash.otherwiseOwn': { en: 'Of that, the shop’s own', nl: 'Daarvan voor de winkel zelf', bg: 'От тях за магазина', fr: 'Dont la part de la boutique', sw: 'Sehemu ya duka lenyewe', am: 'ከዚያ የሱቁ የራሱ', ar: 'منه ما يخص المحل' },
+  'cash.toppedUp': { en: 'Topped up this month', nl: 'Opgewaardeerd in deze maand', bg: 'Заредено през този месец', fr: 'Rechargé ce mois-ci', sw: 'Salio lililoongezwa mwezi huu', am: 'በዚህ ወር የተሞላ', ar: 'المبلغ المشحون هذا الشهر' },
+  'cash.whose': {
+    en: 'The cash for SeeBuyGet and for carriers is not the shop’s: the shop took it for them. The shop’s own part is what it asks above the price of a parcel, and what receivers pay for extra days. Your bookkeeper says how each is booked.',
+    nl: 'Het contante geld voor SeeBuyGet en voor vervoerders is niet van de winkel: de winkel nam het voor hen aan. Van de winkel zelf is wat hij boven de prijs van een pakket vraagt, en wat ontvangers voor extra dagen betalen. Je boekhouder zegt hoe elk deel wordt geboekt.',
+    bg: 'Парите в брой за SeeBuyGet и за превозвачите не са на магазина: той ги е приел за тях. Негово е онова, което иска над цената на пратката, и онова, което получателите плащат за допълнителните дни. Вашият счетоводител казва как се осчетоводява всяка част.',
+    fr: 'Les espèces pour SeeBuyGet et pour les transporteurs ne sont pas à la boutique : elle les a reçues pour eux. Sa part est ce qu’elle demande au-dessus du prix d’un colis, et ce que les destinataires paient pour les jours supplémentaires. Votre comptable vous dit comment comptabiliser chaque partie.',
+    sw: 'Pesa taslimu ya SeeBuyGet na ya wasafirishaji si ya duka: duka liliipokea kwa niaba yao. Ya duka lenyewe ni kile linachotoza juu ya bei ya kifurushi, na kile wapokeaji wanacholipa kwa siku za ziada. Mhasibu wako anasema jinsi kila sehemu inavyoandikwa.',
+    am: 'ለSeeBuyGet እና ለትራንስፖርት ድርጅቶች የሆነው ጥሬ ገንዘብ የሱቁ አይደለም፦ ሱቁ የተቀበለው ለእነሱ ነው። የሱቁ የራሱ የሆነው ከጥቅሉ ዋጋ በላይ የሚጠይቀው እና ተቀባዮች ለተጨማሪ ቀናት የሚከፍሉት ነው። እያንዳንዱ እንዴት እንደሚመዘገብ የሂሳብ ባለሙያዎ ይነግርዎታል።',
+    ar: 'النقد الذي يخص SeeBuyGet وشركات النقل ليس ملكًا للمحل: فقد استلمه نيابة عنهم. أما ما يخص المحل نفسه فهو ما يطلبه فوق سعر الطرد، وما يدفعه المستلمون عن الأيام الإضافية. يخبرك محاسبك كيف يُقيَّد كل جزء.',
+  },
+  'cash.notHere': {
+    en: 'What SeeBuyGet pays the shop for its work is not on this page: it is on the invoices SeeBuyGet makes for the shop.',
+    nl: 'Wat SeeBuyGet de winkel voor zijn werk betaalt, staat niet op deze pagina: dat staat op de facturen die SeeBuyGet voor de winkel maakt.',
+    bg: 'Онова, което SeeBuyGet плаща на магазина за работата му, не е на тази страница: то е във фактурите, които SeeBuyGet изготвя за магазина.',
+    fr: 'Ce que SeeBuyGet paie à la boutique pour son travail ne figure pas sur cette page : c’est sur les factures que SeeBuyGet établit pour la boutique.',
+    sw: 'Kile SeeBuyGet inacholipa duka kwa kazi yake hakipo kwenye ukurasa huu: kipo kwenye ankara ambazo SeeBuyGet hulitengenezea duka.',
+    am: 'SeeBuyGet ለሱቁ ለሥራው የሚከፍለው በዚህ ገጽ ላይ የለም፦ SeeBuyGet ለሱቁ በሚያዘጋጃቸው ደረሰኞች ላይ ይገኛል።',
+    ar: 'ما تدفعه SeeBuyGet للمحل مقابل عمله ليس في هذه الصفحة: بل في الفواتير التي تُعدّها SeeBuyGet للمحل.',
+  },
 } satisfies Record<string, Said>;
 
 export type PaperWord = keyof typeof PAPER_WORDS;

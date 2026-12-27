@@ -3,7 +3,7 @@ import { randomBytes } from 'crypto';
 import { refused } from '../../modules/pudo/notice-words/refuse';
 import { said } from '../../modules/pudo/notice-words/say';
 import { PersistentMap } from '../store/persistent-map';
-import { FUNDING_BACK_OF, FUNDING_OPEN, FUNDING_RAIL, Funding, FundingBackTo, FundingPayer, FundingPayerKind, FundingPurpose, FundingRail, FundingStatus, HeldPayment, RailCheckAnswer, RailPayment, UnmatchedPayment } from './funding.types';
+import { FUNDING_BACK_OF, FUNDING_OPEN, FUNDING_RAIL, Funding, FundingBackTo, FundingPayer, FundingPayerKind, FundingPurpose, FundingRail, FundingStatus, HeldPayment, RailCheckAnswer, RailPayment, UnmatchedPayment, isPayment } from './funding.types';
 import { codeSaid } from '../../modules/pudo/notice-words/codes';
 import { at } from '../../modules/pudo/notice-words/say';
 
@@ -86,7 +86,7 @@ export class FundingService {
    * paid against the first one's number and lands in the unmatched pile.
    */
   async open(
-    input: { payerKind: FundingPayerKind; payerDid: string; purpose?: FundingPurpose; amount: number; payerPhone?: string; back?: FundingBackTo },
+    input: { payerKind: FundingPayerKind; payerDid: string; purpose?: FundingPurpose; amount: number; payerPhone?: string; back?: FundingBackTo; backUrl?: string; about?: string },
     now: number = Date.now(),
   ): Promise<Funding> {
     const amount = Math.round((Number.isFinite(input.amount) ? input.amount : 0) * 100) / 100;
@@ -102,7 +102,7 @@ export class FundingService {
     }
 
     const fundingId = `fnd_${randomBytes(8).toString('hex')}`;
-    const railed = await this.rail.open({ fundingId, payerDid: input.payerDid, purpose, amount, currency, payerPhone: input.payerPhone, back: input.back ?? FUNDING_BACK_OF[input.payerKind] });
+    const railed = await this.rail.open({ fundingId, payerDid: input.payerDid, purpose, amount, currency, payerPhone: input.payerPhone, back: input.back ?? FUNDING_BACK_OF[input.payerKind], ...(input.backUrl ? { backUrl: input.backUrl } : {}), ...(input.about ? { about: input.about } : {}) });
     const funding: Funding = {
       fundingId,
       entityId,
@@ -247,7 +247,9 @@ export class FundingService {
 
   confirm(payment: RailPayment, now: number = Date.now()): { funding?: Funding; unmatched?: UnmatchedPayment; held?: HeldPayment; duplicate: boolean } {
     const amount = Math.round((Number.isFinite(payment.amount) ? payment.amount : 0) * 100) / 100;
-    const fee = Math.max(0, Math.round((Number.isFinite(payment.fee ?? 0) ? (payment.fee as number) : 0) * 100) / 100);
+    // A provider that names no fee charged none that we know of: nought, never "not a number" (2026-12-27: Mollie and M-Pesa name none,
+    // and whoever books it as a line of its own was handed one).
+    const fee = typeof payment.fee === 'number' && Number.isFinite(payment.fee) ? Math.max(0, Math.round(payment.fee * 100) / 100) : 0;
 
     // Idempotency, first and before anything else can have an effect. A provider that retries its
     // callback until it gets a 200 — which is how every one of them behaves — must not credit twice.
@@ -357,6 +359,22 @@ export class FundingService {
     funding.failedAt = new Date(now).toISOString();
     funding.failureReason = outcome.reason;
     return this.save(funding);
+  }
+
+  /**
+   * 2026-12-27 — WHAT BECAME OF IT, ASKED OF THE PROVIDER NOW (FundingRail.look), for a counter with somebody waiting at it: paid, it is
+   * confirmed here exactly as the provider's own notice would; refused, it is closed. Still open, or a rail that cannot ask, or one that
+   * did not answer: as it stands.
+   */
+  async look(fundingId: string, now: number = Date.now()): Promise<Funding> {
+    const funding = this.require(fundingId);
+    if (funding.status !== 'awaiting' || !funding.railRef) return funding;
+    const rail = this.rail.forProvider?.(funding.provider) ?? this.rail;
+    const outcome = rail.look ? await rail.look(funding.railRef).catch(() => undefined) : undefined;
+    if (!outcome) return this.require(fundingId);
+    if (isPayment(outcome)) this.confirm(outcome, now);
+    else this.notePaymentRefused(outcome, now);
+    return this.require(fundingId);
   }
 
   /** Nobody ever paid it. A list full of stale "waiting" rows reads as money on its way, and it is not. */

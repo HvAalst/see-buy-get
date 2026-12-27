@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, GlanceNumber, Note, PhoneField, Pill } from '../../../shared/ui';
+import { Button, Card, GlanceNumber, Note, PhoneField } from '../../../shared/ui';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { money } from '../logic';
 import type { PhonePay, TakeInTerms } from '../types';
@@ -22,6 +22,15 @@ export function phonePayWords(pay: PhonePay | null, t: Translate): { tone: 'info
   if (pay.state === 'asked') return { tone: 'info', text: pay.byQr ? t('agent.accept.pay.waitingQr') : t('agent.accept.pay.waiting', { ends: pay.phoneEnds }) };
   if (pay.state === 'paid') return { tone: 'ok', text: t('agent.accept.pay.paid', { amount: money(pay.amount, pay.currency) }) };
   return { tone: 'warn', text: t('agent.accept.pay.failed', { why: t(WHY[pay.why ?? 'unreachable']) }) };
+}
+
+/** …said across the card: a chip never breaks its line, and a reason in Bulgarian ran off a phone's screen. */
+export function PaySaid({ tone, text }: { tone: 'info' | 'ok' | 'warn'; text: string }) {
+  return (
+    <div style="margin-top:12px">
+      <Note tone={tone} icon={tone === 'ok' ? 'check' : tone === 'warn' ? 'warning' : 'clock'} title={text} />
+    </div>
+  );
 }
 
 export function PhonePayCard({ pay, terms, parcelId, senderPhone, online, busy, onAsk }: { pay: PhonePay | null; terms: TakeInTerms & { payByPhone: NonNullable<TakeInTerms['payByPhone']> }; parcelId: string; senderPhone: string; online: boolean; busy?: boolean; onAsk: (phone: string) => void }) {
@@ -51,13 +60,7 @@ export function PhonePayCard({ pay, terms, parcelId, senderPhone, online, busy, 
           <PhoneField id="pay-phone" value={payer} onInput={setPhone} autoComplete="off" />
         </div>
       )}
-      {said ? (
-        <div style="margin-top:12px">
-          <Pill tone={said.tone} dot={said.tone === 'info'}>
-            {said.text}
-          </Pill>
-        </div>
-      ) : null}
+      {said ? <PaySaid {...said} /> : null}
       {mine?.test ? <p class="card__note">{t('agent.accept.pay.test')}</p> : null}
       {!online ? <Note tone="warn" icon="warning" title={t('agent.accept.pay.needsSignal')} detail="" /> : null}
       {mine?.state === 'paid' ? null : (

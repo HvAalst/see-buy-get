@@ -30,7 +30,7 @@ export const sw: TrainingWords = {
     },
     pay: {
       title: 'Bei iliyo kwenye skrini',
-      body: 'Nafasi iliyowekwa ya kulipwa taslimu inaonyesha “Chukua pesa taslimu” na kiasi. Bei hiyo ilifungwa mtumaji alipoweka nafasi: haibadiliki kaunta, hata mtumaji aseme nini au akupe nini. Float yako inakatwa kiasi kamili, kwa hiyo chochote kidogo zaidi unachochukua kinatoka mfukoni mwako mwenyewe.',
+      body: 'Nafasi iliyowekwa ya kulipwa taslimu inaonyesha “Chukua pesa taslimu” na kiasi. Bei hiyo ilifungwa mtumaji alipoweka nafasi: haibadiliki kaunta, hata mtumaji aseme nini au akupe nini. Float yako inakatwa kiasi kamili, kwa hiyo chochote kidogo zaidi unachochukua kinatoka mfukoni mwako mwenyewe. Skrini ikiuliza “Inalipwa vipi?”, toa kwanza simu au msimbo wa QR: pesa hizo zinakwenda kwa SeeBuyGet yenyewe, na hupokei taslimu.',
       steps: [
         '“Chukua pesa taslimu”: chukua kiasi hicho, au usipokee kifurushi.',
         '“Kimelipwa mtandaoni wakati wa kuweka nafasi”: mtumaji ameshalipa. Usichukue chochote.',

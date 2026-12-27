@@ -1603,7 +1603,7 @@ describe('crossing a border', () => {
       let n = 0;
       const take = (extra: object) =>
         parcels.accept({ parcelId: `PUD-NLBG-${(n += 1)}`, agentDid: counter.did, destPudoDid: to.did, destZone: 'Sofia', size: 'M', senderMobile: '+31612345678', receiverMobile: '+359888123456', dropoffPhotoRef: photoBy(counter.did), walkInQuote: quote, ...extra } as never);
-      expect(() => take({ paymentMode: 'credit', noGoodsWithOwnRules: true })).toThrow(/A parcel to another country is paid at this counter, in cash/);
+      expect(() => take({ paymentMode: 'credit', noGoodsWithOwnRules: true })).toThrow(/A parcel to another country is paid at this counter/);
       expect(() => take({})).toThrow(/from NL to BG: say that it holds no alcohol, tobacco, medicines or weapons/);
       expect(() => take({ noGoodsWithOwnRules: true, natureCode: 'HUM' })).toThrow(/medicines do not go to another country with us/);
       const parcel = take({ noGoodsWithOwnRules: true });
@@ -1612,6 +1612,10 @@ describe('crossing a border', () => {
       expect(parcel.customs).toBeUndefined();
       expect(parcel.border).toBeUndefined();
       expect(parcel.currency).toBe('EUR');
+      // 2026-12-27 — undone at the counter, the shop gets back all that came off its balance: the route's price, not the flat price of a parcel.
+      expect(100 - gate.canTransact(counter.did).balance).toBeGreaterThan(20);
+      parcels.void(parcel.parcelId, counter.did, photoBy(counter.did));
+      expect(gate.canTransact(counter.did).balance).toBe(100);
     });
 
     it('a person sends from a Dutch shop to a Bulgarian one on the route, with their word on what it holds — kept with the parcel', () => {

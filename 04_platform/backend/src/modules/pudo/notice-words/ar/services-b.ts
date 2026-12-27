@@ -52,7 +52,7 @@ export const AR_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'personDoor.toShopHub.title': '{parcel}: بطاقة شحن جديدة',
   'personDoor.toShopHub.body': 'سُحبت حمولته إلى باب مرسله ({code}): يذهب إلى {shop} باسم {back}. اطبع بطاقة الشحن الجديدة وألصقها فوق القديمة، ثم افرز {back}.',
   'personDoor.toShop.title': 'يذهب إلى {shop} بدلًا من ذلك',
-  'personDoor.toShop.body': 'بصفته الطرد {back}: تدفع {price} نقدًا هناك عند استلامه. يعود {owed} إلى رقمك مع صرف المستحقات التالي.',
+  'personDoor.toShop.body': 'بصفته الطرد {back}: تدفع {price} هناك عند استلامه. يعود {owed} إلى رقمك مع صرف المستحقات التالي.',
   'personDoor.raised.title': 'تم الرفع: يُبلَّغ السائقون من جديد',
   'personDoor.raised.body': 'وصل مبلغ {amount}. تسمح الحمولة {code} الآن بما يصل إلى {to}. ما يقل عن هذا المبلغ مما يتقاضاه السائق يعود إلى رقمك.',
   'personDoor.raiseBack.title': 'يعود دفعك إليك',

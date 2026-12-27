@@ -1,4 +1,4 @@
-import { Body, CallHandler, Controller, ExecutionContext, Get, Injectable, NestInterceptor, Optional, Param, Post, Query, Req } from '@nestjs/common';
+import { Body, CallHandler, Controller, ExecutionContext, Get, Header, Injectable, NestInterceptor, Optional, Param, Post, Query, Req } from '@nestjs/common';
 import { langOf, type AskedIn } from './reader-language.service';
 import { TRAINING_LANGS, type TrainingLang } from './training.types';
 import { ApiProperty, ApiPropertyOptional, ApiQuery } from '@nestjs/swagger';
@@ -114,6 +114,30 @@ export class ShopStaffController {
   @ApiQuery({ name: 'day', required: false, description: 'YYYY-MM-DD on the shop’s clock; today where absent.' })
   cashUp(@Actor() actor: IntrospectionResult, @Query('day') day?: string): CashUpView {
     return this.cashUps.cashUp(actor, day);
+  }
+
+  /**
+   * 2026-12-27 — A MONTH OF THE COUNTER FOR THE SHOP'S BOOKKEEPER (shop-cash-sheet.ts): each day's cash and whose it was. The shop's own
+   * sign-in alone: refused by name to a person at its counter, and to SeeBuyGet's staff.
+   */
+  @Roles('agent')
+  @Get('shop/cash-sheet.html')
+  @ApiQuery({ name: 'month', required: false, description: 'YYYY-MM, up to this month; this month where absent.' })
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  @Header('Cache-Control', 'private, no-store')
+  cashSheetPage(@Actor() actor: IntrospectionResult, @Query('month') month?: string): string {
+    return this.cashUps.sheetPage(actor, month);
+  }
+
+  /** The same as a file for a bookkeeper's program: a line for each day. */
+  @Roles('agent')
+  @Get('shop/cash-sheet.csv')
+  @ApiQuery({ name: 'month', required: false, description: 'YYYY-MM, up to this month; this month where absent.' })
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  @Header('Content-Disposition', 'attachment; filename="counter-money.csv"')
+  @Header('Cache-Control', 'private, no-store')
+  cashSheetFile(@Actor() actor: IntrospectionResult, @Query('month') month?: string): string {
+    return this.cashUps.sheetFile(actor, month);
   }
 
   /**

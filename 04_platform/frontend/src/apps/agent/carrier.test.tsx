@@ -344,17 +344,34 @@ describe('booked with a carrier in the Send app', () => {
 });
 
 describe('choosing how it is paid', () => {
-  it('cash or straight to it, where it takes that; the number to pay on is said with it', async () => {
+  it('2026-12-27 — straight to it first where it takes that, its number said with it; cash is the second choice', async () => {
     const onForm = vi.fn();
     const node = (f: AcceptForm) => <CarrierCard carriers={[nile({ payTo: 'Till 4455' })]} form={f} size="S" from={KAMPALA} to={NTINDA} price={5000} onForm={onForm} />;
     const el = await draw(node(form({ destPudoDid: OTHER })));
-    expect(el.textContent).not.toContain('Till 4455');
-    const direct = withText(el, 'button, label', t('agent.carrier.direct', { carrier: 'Nile Couriers' }));
-    await tap(direct?.querySelector('input') ?? direct);
-    expect(onForm).toHaveBeenCalledWith({ carrierPaid: 'direct' });
-    await act(async () => render(node(form({ destPudoDid: OTHER, carrierPaid: 'direct' })), el));
     expect(el.textContent).toContain('Till 4455');
     expect(el.querySelector('#carrier-ref')).not.toBeNull();
+    // The way without cash stands first.
+    expect(el.textContent!.indexOf(t('agent.carrier.direct', { carrier: 'Nile Couriers' }))).toBeLessThan(el.textContent!.indexOf(t('agent.carrier.cash')));
+    const cash = withText(el, 'button, label', t('agent.carrier.cash'));
+    await tap(cash?.querySelector('input') ?? cash);
+    expect(onForm).toHaveBeenCalledWith({ carrierPaid: 'cash' });
+    await act(async () => render(node(form({ destPudoDid: OTHER, carrierPaid: 'cash' })), el));
+    expect(el.textContent).not.toContain('Till 4455');
+    expect(el.querySelector('#carrier-ref')).toBeNull();
+    expect(el.textContent).toContain(t('agent.carrier.cashNote', { carrier: 'Nile Couriers' }));
+  });
+
+  it('2026-12-27 — nothing chosen: straight to it where it can be paid so, cash where it cannot; no cash in its country, and that is said', () => {
+    expect([paidHow(nile({ payTo: 'Till' }), form()), paidHow(nile({ payCode: 'W' }), form()), paidHow(nile(), form())]).toEqual(['direct', 'direct', 'cash']);
+    const none = nile({ payTo: 'Till 4455', payCode: 'WALLET', payee: 'NILE COURIERS LTD', cashStop: 'country' });
+    expect(paidHow(none, form({ carrierPaid: 'cash' }))).toBe('direct');
+    expect(cashStopSaid(none, t)).toBe(t('agent.carrier.stopCountry', { carrier: 'Nile Couriers' }));
+    const html = renderToString(<CarrierCard carriers={[none]} form={form({ destPudoDid: OTHER })} size="S" from={KAMPALA} to={NTINDA} price={5000} onForm={() => undefined} onEarnings={() => undefined} />);
+    expect(html).toContain(t('agent.carrier.stopCountry', { carrier: 'Nile Couriers' }));
+    // No choice, nothing to hand over first, and no word of taking cash where the name does not match.
+    for (const not of [t('agent.carrier.how'), t('agent.carrier.toEarnings'), t('agent.carrier.payeeCheck', { name: 'NILE COURIERS LTD' }), t('agent.carrier.stopDirect', { carrier: 'Nile Couriers' })]) expect(html).not.toContain(not);
+    expect(html).toContain(t('agent.carrier.payeeCheckOnly', { name: 'NILE COURIERS LTD' }));
+    expect(renderToString(<CarrierCard carriers={[{ ...none, payee: undefined }]} form={form({ destPudoDid: OTHER })} size="S" from={KAMPALA} to={NTINDA} price={5000} onForm={() => undefined} />)).toContain(t('agent.carrier.payeeAskOnly', { carrier: 'Nile Couriers' }));
   });
 
   it('2026-12-26 — its own payment code: drawn for the sender to scan, with the amount to type and the name their phone must show', () => {

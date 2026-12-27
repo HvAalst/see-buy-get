@@ -27,6 +27,7 @@ import { holdPhoto, mayHold } from '../../shared/heldPhotos';
 import { onOutboxSent } from '../../shared/outbox';
 import { isOfflineNow } from '../../shared/connectivity';
 import { priceFromRow, type CounterPriceRow } from './counterPrice';
+import { bookedDue, counterBlock, counterMoney, counterPaid, dueKey, orderDue, readFor, releaseDue, walkUpDue, type CounterDue, type CounterMoney, type PriceMoved } from './counterPay';
 import { bookedBlock, bookedExtras, carrierBlock, carrierExtras, carrierOf, carriersHere, isNear, paidHow, priceOf, sizeHere, soldSaid, type SoldFor } from './carrier';
 import { sealTries, type SealTries, type TamperUnit, type UnitHold } from '../../shared/tamper';
 import type { BagClosedWith } from '../../shared/bagSeal';
@@ -231,7 +232,7 @@ export function histApiQuery(q: HistQuery) {
 
 export interface EarnQuery {
   q: string;
-  type: '' | 'TOP_UP' | 'FEE' | 'LABOR_PAYOUT' | 'REFUND' | 'TAKE_OUT';
+  type: '' | 'TOP_UP' | 'FEE' | 'LABOR_PAYOUT' | 'REFUND' | 'TAKE_OUT' | 'COUNTER_PAID';
   direction: '' | 'in' | 'out';
   from: string;
   to: string;
@@ -350,6 +351,9 @@ export interface AgentState {
   acceptWaiting: WaitingTerms | null;
   /** 2026-11-20 — the walk-up's payment by phone, where the counter takes no cash (a partner's country, 4b). */
   phonePay: PhonePay | null;
+  /** 2026-12-27 — paid at the counter where our own company sells (counterPay.ts): the one thing cash was chosen for, and a price that moved. */
+  payCashFor: string;
+  payMoved: PriceMoved | null;
   /** 2026-11-08 — the price list this counter keeps, to price a walk-up with no signal (step 3b): the last the server gave. */
   counterPrices: CounterPriceRow | null;
   /** The geocoded point for the Address mode's nearest-first sort (+ a plain note on the match/quality). */
@@ -404,7 +408,7 @@ export interface AgentState {
   intakeWeighError: SbgError | null;
   /** The last completed intake — drives the "taken in, cash collected" sheet. */
   /** 2026-11-20 — `label`: a person's booking gets its label only once paid here (P4-e): printed from this sheet. */
-  intakeDone: { parcelId: string; kind: IntakePreview['kind']; cashDue: number; currency?: string; /** 2026-12-26 — booked with a carrier: whose cash it is, or that it was paid straight. */ sold?: SoldFor; destShopName?: string; place?: TakenInPlace; label?: TakenIn } | null;
+  intakeDone: { parcelId: string; kind: IntakePreview['kind']; cashDue: number; currency?: string; /** 2026-12-26 — booked with a carrier: whose cash it is, or that it was paid straight. */ sold?: SoldFor; /** 2026-12-27 — paid by phone or QR code: no cash to take. */ paidHere?: boolean; destShopName?: string; place?: TakenInPlace; label?: TakenIn } | null;
   /** P3 — whose promise a walk-up taken in here is under. Re-asked every time the take-in screen opens,
    *  because a country can move down the ladder while the shop stands open. */
   takeInTerms: TakeInTerms | null;
@@ -495,6 +499,8 @@ const INITIAL: AgentState = {
   acceptPrice: null,
   acceptWaiting: null,
   phonePay: null,
+  payCashFor: '',
+  payMoved: null,
   counterPrices: null,
   acceptNear: null,
   acceptGeoBusy: false,
@@ -524,6 +530,9 @@ const INITIAL: AgentState = {
   driverRating: null,
 };
 
+/** 2026-12-27 — nothing asked, chosen or moved: the counter's payments start afresh with the next parcel (counterPay.ts). */
+const NOTHING_PAID: Pick<AgentState, 'phonePay' | 'payCashFor' | 'payMoved'> = { phonePay: null, payCashFor: '', payMoved: null };
+
 /** What a take-in hands the counter: the label to stick on, the tracking key, and the release code for the sender. */
 export interface TakenIn {
   parcelId: string;
@@ -534,6 +543,8 @@ export interface TakenIn {
   here?: { binSlot?: string; cashDue?: number; currency?: string };
   /** 2026-11-08 — a walk-up priced from the country's price card: the cash to take for it. */
   cash?: { amount: number; currency?: string };
+  /** 2026-12-27 — paid by phone or QR code at this counter: said so, and that no cash is taken. */
+  paidHere?: { amount: number; currency?: string };
   /** 2026-11-08 — taken in with no signal: the price the counter told the sender, where the one charged differs. */
   told?: number;
   /** 2026-12-26 — sold by a carrier (carrier.ts): whose cash the counter holds, or that it was paid straight. */
@@ -1272,6 +1283,8 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         void loadCounterPrices();
         void loadAbroadRoutes();
       }
+      // 2026-12-27 — what is to be paid as a parcel is collected may be paid by phone or QR code: whether that works here is asked too.
+      if (screen === 'release') void loadTakeInTerms();
       if (screen === 'consignments') void loadConsignments();
       if (screen === 'freight') void loadPosted();
       if (screen === 'shelf') void loadShelf();
@@ -1797,6 +1810,16 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     });
   }, [client, did, run, fail, pushToast]);
 
+  /** 2026-12-27 — a month of the counter as a file (CSV), a line for each day (CashUpSheet.tsx). */
+  const cashSheetFile = useCallback(async (month: string) => {
+    if (!client) return;
+    await run('cash-sheet', async () => {
+      const r = await client.api.cashSheetFile(month);
+      if (r.error) return fail(r.error);
+      triggerDownload(`counter-money-${month}.csv`, String(r.data ?? ''));
+    });
+  }, [client, run, fail]);
+
   /** Reconfigure the pickup shelf (rows × colour columns + bundle slots) → refresh the agent record + re-read the grid. */
   const saveShelf = useCallback(
     async (rows: number, cols: number, consolidationSlots: string[]) => {
@@ -2156,6 +2179,10 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     const sellers = carriersHere(terms);
     const seller = carrierOf(sellers, f.carrierEntityId);
     if (carrierBlock(sellers, f, stateRef.current.acceptPrice?.gross ?? null, !isOfflineNow(), t)) return;
+    // 2026-12-27 — as the button: paid by phone or QR code first, unless cash was chosen for this very parcel.
+    const paying = moneyOf(sellers ? null : walkUpDue(f.parcelId, stateRef.current.acceptPrice, agent?.pricePerParcel, agent?.currency));
+    if (counterBlock(paying, !isOfflineNow(), t)) return;
+    const paymentId = counterPaid(paying);
     await run('accept', async () => {
       const r = await client.api.accept({
         agentDid: did,
@@ -2177,13 +2204,15 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         ...(stickerEntry.current ? { entry: stickerEntry.current } : {}),
         // Cash at this counter is OUR cash. Where no cash of ours may cross it, the take-in books nothing of
         // ours — the carrier prices and collects its own work — so it is not sent as a cash take-in.
-        ...(terms && !terms.cashAccepted ? { paymentMode: 'prepaid' as const } : {}),
+        // 2026-12-27 — where our own company can be paid by phone or QR code, it is priced and charged as cash is, paid or not.
+        ...(terms && !terms.cashAccepted && !terms.counterPay ? { paymentMode: 'prepaid' as const } : {}),
         // 2026-11-08 — the price the sender was told: refused, and said anew, if it has moved since.
         ...(stateRef.current.acceptPrice ? { expectedTotal: stateRef.current.acceptPrice.gross } : {}),
         ...abroadExtras(abroad, f),
         ...carrierExtras(sellers, f),
         // 2026-11-20 — paid by phone first (a partner's country, 4b): the payment for this very parcel.
         ...(terms?.payByPhone && stateRef.current.phonePay?.state === 'paid' ? { paymentId: stateRef.current.phonePay.paymentId } : {}),
+        ...(paymentId ? { paymentId } : {}),
       });
       if (r.error) {
         const now = (r.error as { params?: { now?: unknown } }).params?.now;
@@ -2203,10 +2232,11 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       // (peer-send parcels never had one). Clearing the form but staying on the accept screen; a Sheet shows it.
       const p = narrow<{ parcelId: string; trackingKey?: string; otp?: string; label?: { svg?: string }; originAgentDid?: string; destAgentDid?: string; binSlot?: string; shipmentCost?: number; currency?: string; carrier?: SoldFor; originSlot?: string; goesInBag?: { code: string; label: string }; border?: { papers?: { svg?: string } } }>(r.data);
       // Collected here (2026-11-05): on the shelf already, and taken in for its route's price, in cash.
-      const here = p && p.destAgentDid && p.originAgentDid === p.destAgentDid ? { binSlot: p.binSlot, cashDue: p.shipmentCost, currency: p.currency } : undefined;
+      const here = p && p.destAgentDid && p.originAgentDid === p.destAgentDid ? { binSlot: p.binSlot, ...(paymentId ? {} : { cashDue: p.shipmentCost, currency: p.currency }) } : undefined;
       // A walk-up priced from the country's card: the cash to take, said again on the label sheet.
-      const cash = p && !here && !p.carrier && p.shipmentCost != null ? { amount: p.shipmentCost, currency: p.currency } : undefined;
-      setState((s) => ({ ...s, accept: { ...EMPTY_ACCEPT }, acceptDerived: null, acceptPrice: null, acceptWaiting: null, phonePay: null, acceptNear: null, acceptGeoNote: null, acceptedLabel: p ? { parcelId: p.parcelId, trackingKey: p.trackingKey, svg: p.label?.svg, releaseCode: p.otp, ...(here ? { here } : {}), ...(cash ? { cash } : {}), ...(p.carrier ? { sold: p.carrier } : {}), ...(placeOf(p) ? { place: placeOf(p) } : {}), ...(p.border?.papers?.svg ? { papersSvg: p.border.papers.svg } : {}) } : null }));
+      const cash = p && !here && !p.carrier && !paymentId && p.shipmentCost != null ? { amount: p.shipmentCost, currency: p.currency } : undefined;
+      const paidHere = paymentId ? { amount: paying!.due.amount ?? paying!.mine!.amount, currency: paying!.offer.currency } : undefined;
+      setState((s) => ({ ...s, ...NOTHING_PAID, accept: { ...EMPTY_ACCEPT }, acceptDerived: null, acceptPrice: null, acceptWaiting: null, acceptNear: null, acceptGeoNote: null, acceptedLabel: p ? { parcelId: p.parcelId, trackingKey: p.trackingKey, svg: p.label?.svg, releaseCode: p.otp, ...(here ? { here } : {}), ...(cash ? { cash } : {}), ...(paidHere ? { paidHere } : {}), ...(p.carrier ? { sold: p.carrier } : {}), ...(placeOf(p) ? { place: placeOf(p) } : {}), ...(p.border?.papers?.svg ? { papersSvg: p.border.papers.svg } : {}) } : null }));
       pushToast({ tone: 'ok', icon: 'box', title: t('agent.toast.parcelAccepted'), detail: t('agent.toast.parcelAcceptedDetail') });
       await refresh();
     });
@@ -2687,7 +2717,13 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     // 2026-12-26 — as the button: booked with a carrier, only while it sells and once its money is taken or paid.
     const form = stateRef.current.accept;
     if (bookedBlock(pm.carrier, form, t)) return;
-    const paid = bookedExtras(pm.carrier, form);
+    // 2026-12-27 — and paid by phone or QR code first where it is not carried by one, unless cash was chosen for it.
+    const paying = moneyOf(bookedDue(pm), pm.terms);
+    if (counterBlock(paying, !isOfflineNow(), t)) return;
+    const paymentId = counterPaid(paying);
+    const paid = { ...bookedExtras(pm.carrier, form), ...(paymentId ? { paymentId } : {}) };
+    // What was paid, where the price moved after this counter showed it.
+    const price = paymentId ? (paying!.due.amount ?? pm.cashDue) : pm.cashDue;
     const sold: SoldFor | undefined = pm.carrier ? { name: pm.carrier.name, price: pm.carrier.price, currency: pm.carrier.currency, paid: paid.carrierPaid ?? 'cash' } : undefined;
     await run('intake', async () => {
       const r = await client.api.intake(pm.parcelId, photo || undefined, takeInSeconds(), pm.papers ? papersInPouch : undefined, pm.kind === 'vendor_order' ? storeWeighed(pm, stateRef.current.intakeWeighed) : weighed, stickerEntry.current ?? undefined, paid);
@@ -2696,6 +2732,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       previewEpoch.current++; // the form reset below must not race a stale preview into the cleared state
       setState((s) => ({
         ...s,
+        ...(paying ? NOTHING_PAID : {}),
         accept: { ...EMPTY_ACCEPT },
         intakePhotoRef: '',
         intakeWeighed: '',
@@ -2706,9 +2743,10 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         intakeDone: {
           parcelId: pm.parcelId,
           kind: pm.kind,
-          cashDue: pm.cashDue,
+          cashDue: price,
           currency: pm.currency,
           ...(sold ? { sold } : {}),
+          ...(paymentId ? { paidHere: true } : {}),
           destShopName: pm.destShopName,
           ...(placeOf(narrow<{ originSlot?: string; goesInBag?: { code: string; label: string } }>(r.data)) ? { place: placeOf(narrow<{ originSlot?: string; goesInBag?: { code: string; label: string } }>(r.data)) } : {}),
           // 2026-11-20 — a person's booking is labelled only now, paid (P4-e): its label, to print and stick on.
@@ -2717,7 +2755,7 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
             : {}),
         },
       }));
-      pushToast({ tone: 'ok', icon: 'wallet', title: t('agent.toast.parcelTakenIn'), detail: sold ? soldSaid(sold, t) : pm.kind === 'peer_send' ? t('agent.toast.takenInCash', { amount: money(pm.cashDue, pm.currency) }) : t('agent.toast.takenInPrepaid') });
+      pushToast({ tone: 'ok', icon: 'wallet', title: t('agent.toast.parcelTakenIn'), detail: sold ? soldSaid(sold, t) : paymentId ? t('agent.counterPay.done', { amount: money(price, pm.currency) }) : pm.kind === 'peer_send' ? t('agent.toast.takenInCash', { amount: money(pm.cashDue, pm.currency) }) : t('agent.toast.takenInPrepaid') });
       await refresh();
     });
   }, [client, did, run, fail, pushToast, refresh]);
@@ -3158,16 +3196,86 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     [client, did, run, fail],
   );
 
+  /** 2026-12-27 — how what is to be paid here is paid (counterPay.ts), as it stands now. */
+  function moneyOf(due: CounterDue | null, terms: TakeInTerms | null | undefined = stateRef.current.takeInTerms): CounterMoney | null {
+    const s = stateRef.current;
+    return counterMoney({ terms, due, pay: s.phonePay, cashFor: s.payCashFor, moved: s.payMoved, gate: s.gate, online: !isOfflineNow() });
+  }
+
+  /**
+   * 2026-12-27 — ASK TO BE PAID WITHOUT CASH, by our own company (counterPay.ts): a code on this screen, or a prompt on the payer's
+   * phone. The server works the price out itself; where it is not the one shown, that is said first and nothing is asked. Asked again for
+   * the same thing at the same price, the server answers with the same payment, and says so where it was paid meanwhile.
+   */
+  const askCounterPay = useCallback(
+    async (m: CounterMoney, phone: string) => {
+      if (!client || !did) return;
+      const s = stateRef.current;
+      const { due } = m;
+      if (m.offer.by === 'phone' && !phone.trim()) return;
+      const dims = due.for === 'take_in' ? parseDims(s.accept.dims) : null;
+      if (due.for === 'take_in' && (!dims || !s.accept.destPudoDid)) return;
+      const weighed = due.for === 'booked' && s.preMint ? weighedFor(s.preMint, s.intakeWeighed) : undefined;
+      if (weighed === null) return; // the price at that weight is still on its way
+      await run('counterPay', async () => {
+        const r = await client.api.askCounterPay({
+          agentDid: did,
+          parcelId: due.ref,
+          for: due.for,
+          ...(m.offer.by === 'phone' ? { phone: phone.trim() } : {}),
+          ...(dims ? { destPudoDid: s.accept.destPudoDid, dimensionsCm: { l: dims.l, w: dims.w, h: dims.h }, weightKg: dims.kg, ...(s.accept.fragile ? { fragile: true } : {}) } : {}),
+          ...(weighed ? { weighedKg: weighed } : {}),
+          ...(due.amount != null ? { expectedTotal: due.amount } : {}),
+        });
+        if (r.error) {
+          const now = (r.error as { params?: { now?: unknown } }).params?.now;
+          if (r.error.code === 'PRICE_CHANGED' && typeof now === 'number') {
+            setState((x) => ({ ...x, payMoved: { key: dueKey(due), was: m.shown, now }, ...(due.for === 'take_in' && x.acceptPrice ? { acceptPrice: { ...x.acceptPrice, gross: now } } : {}) }));
+          }
+          return fail(r.error);
+        }
+        const p = narrow<Omit<PhonePay, 'parcelId'>>(r.data);
+        if (p) setState((x) => ({ ...x, phonePay: { ...p, for: due.for, parcelId: due.ref.trim().toUpperCase() } }));
+      });
+    },
+    [client, did, run, fail],
+  );
+
+  /** Cash for this one thing, or not after all: the next parcel starts at a payment without cash again. */
+  const payInCash = useCallback((due: CounterDue, cash: boolean) => setState((s) => ({ ...s, payCashFor: cash ? dueKey(due) : '' })), []);
+
+  /** Paid, and the parcel does not go after all: the whole payment back to whoever paid it, now. */
+  const giveCounterPayBack = useCallback(
+    async (paymentId: string) => {
+      if (!client) return;
+      await run('payBack', async () => {
+        const r = await client.api.giveCounterPayBack(paymentId);
+        if (r.error) return fail(r.error);
+        const back = narrow<{ givenBack: number; currency: string }>(r.data);
+        const again = await client.api.phonePayment(paymentId);
+        const now = again.error ? null : narrow<Omit<PhonePay, 'parcelId'>>(again.data);
+        buzz();
+        setState((s) => (s.phonePay?.paymentId === paymentId ? { ...s, phonePay: { ...s.phonePay, ...(now ?? { state: 'failed' as const, givenBack: back?.givenBack }), parcelId: s.phonePay.parcelId, for: s.phonePay.for } } : s));
+      });
+    },
+    [client, run, fail],
+  );
+
   // While the prompt waits on the phone, read it again every few seconds — never past the time a prompt can wait.
   useEffect(() => {
     const pay = state.phonePay;
+    if (!client || !pay || pay.state !== 'asked' || pay.quiet) return;
     // A page opened from a QR code may be paid for as long as Mollie keeps it open: read for a quarter of an hour, not three minutes.
-    if (!client || !pay || pay.state !== 'asked' || Date.now() - Date.parse(pay.askedAt) > (pay.byQr ? 16 : 3) * 60_000) return;
+    // 2026-12-27 — read no longer, the counter can ask again: the server answers how the same payment stands (a phone's clock may be off).
+    if (Date.now() - Date.parse(pay.askedAt) > readFor(pay)) {
+      setState((s) => (s.phonePay?.paymentId === pay.paymentId ? { ...s, phonePay: { ...s.phonePay, quiet: true } } : s));
+      return;
+    }
     const timer = setTimeout(() => {
       void client.api.phonePayment(pay.paymentId).then((r) => {
         const next = r.error ? null : narrow<Omit<PhonePay, 'parcelId'>>(r.data);
         if (!next) return;
-        setState((s) => (s.phonePay?.paymentId === pay.paymentId ? { ...s, phonePay: { ...next, parcelId: pay.parcelId } } : s));
+        setState((s) => (s.phonePay?.paymentId === pay.paymentId ? { ...s, phonePay: { ...next, parcelId: pay.parcelId, ...(pay.for ? { for: pay.for } : {}) } } : s));
         if (next.state === 'paid') buzz();
       });
     }, 3_000);
@@ -3205,10 +3313,14 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     if (!client || !did) return;
     const f = stateRef.current.release;
     if (!f.parcel || !otpValid(f.otp)) return;
+    // 2026-12-27 — what is still to be paid, by phone or QR code first unless cash was chosen for it (counterPay.ts).
+    const paying = moneyOf(releaseDue(f.parcel));
+    if (counterBlock(paying, !isOfflineNow(), t)) return;
     await run('pickup', async () => {
-      const r = await client.api.pickup(f.parcel!.parcelId, did, f.otp.trim(), f.photoRef || undefined);
+      const r = await client.api.pickup(f.parcel!.parcelId, did, f.otp.trim(), f.photoRef || undefined, counterPaid(paying));
       if (r.error) return fail(r.error);
       buzz();
+      if (paying) setState((s) => ({ ...s, ...NOTHING_PAID }));
       const again = await client.api.parcel(f.parcel!.parcelId);
       setRelease({ parcel: again.error ? f.parcel : narrow<ParcelView>(again.data), otp: '' });
       pushToast({ tone: 'ok', icon: 'check', title: t('agent.toast.delivered'), detail: t('agent.toast.deliveredDetail') });
@@ -3286,11 +3398,13 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     if (!client || !did) return;
     const f = stateRef.current.collect;
     if (!f.found) return;
+    const paying = moneyOf(orderDue(f.found));
+    if (counterBlock(paying, !isOfflineNow(), t)) return;
     await run('collect-confirm', async () => {
-      const r = await client.api.collectConfirm(f.found!.parcel.parcelId, did, f.code.trim(), f.handPhotoRef || undefined, f.found!.checkName ? f.nameChecked : undefined);
+      const r = await client.api.collectConfirm(f.found!.parcel.parcelId, did, f.code.trim(), f.handPhotoRef || undefined, f.found!.checkName ? f.nameChecked : undefined, counterPaid(paying));
       if (r.error) return fail(r.error);
       buzz();
-      setState((s) => ({ ...s, collect: { ...EMPTY_COLLECT }, screen: 'home' }));
+      setState((s) => ({ ...s, ...(paying ? NOTHING_PAID : {}), collect: { ...EMPTY_COLLECT }, screen: 'home' }));
       pushToast({ tone: 'ok', icon: 'check', title: t('agent.toast.handedOver'), detail: t('agent.toast.handedOverDetail') });
     });
   }, [client, did, run, fail, pushToast]);
@@ -3472,6 +3586,9 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       partnerOwed: () => (client ? client.api.partnerOwed() : Promise.resolve({ data: null, error: null })),
       /** 2026-12-22 — the day's cash at the counter (CashUpSheet.tsx): the owner's every line, a person at the counter their own. */
       cashUp: (day?: string) => (client ? client.api.cashUp(day) : Promise.resolve({ data: null, error: null })),
+      /** 2026-12-27 — a month of the counter for the shop's bookkeeper: the page, and the file for their program. */
+      cashSheet: (month: string) => (client ? client.api.cashSheet(month) : Promise.resolve({ data: null, error: null })),
+      cashSheetFile,
       signIn,
       confirmDevice,
       devicePaired,
@@ -3547,6 +3664,11 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       saveShopfront,
       submitAccept,
       askPhonePayment,
+      askCounterPay,
+      payInCash,
+      giveCounterPayBack,
+      /** …taken in or handed over outside this hook (a buyer's return): the next one starts with nothing paid. */
+      paymentUsed: () => setState((s) => ({ ...s, ...NOTHING_PAID })),
       /** CV1 — the conversations API for this shop (null until signed in). */
       chatApi: client?.conversations ?? null,
       setTermsTold,

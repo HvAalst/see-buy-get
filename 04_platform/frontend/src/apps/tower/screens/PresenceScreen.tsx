@@ -1360,6 +1360,15 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
           </label>
           <p class="chint">{t('tower.checklist.map.onHint')}</p>
         </div>
+      ) : item === 'counter_cash' ? (
+        // 2026-12-27 — whether a shop's counter takes cash, where a payment by phone or QR code works: one switch, with what on and off do.
+        <div style="margin-top:8px" data-counter-cash>
+          <label class="docs__check">
+            <input type="checkbox" checked={draft.counterCash} onChange={(e) => set({ counterCash: e.currentTarget.checked })} />
+            <span>{t('tower.checklist.cash.on')}</span>
+          </label>
+          <p class="chint">{t('tower.checklist.cash.onHint')}</p>
+        </div>
       ) : item === 'carrier_sales' ? (
         // 2026-12-26 — whether a carrier with our permission may sell trips here, and in how many days it pays everybody after a week.
         <div style="margin-top:8px" data-carrier-sales>

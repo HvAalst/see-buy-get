@@ -211,7 +211,7 @@ export const words: Record<string, string> = {
   "partner.sell.missing.country": "Wafanyakazi wa SeeBuyGet bado wanaweka kanuni yao kwa {country}. Huna la kufanya kuhusu hilo.",
   "partner.sell.takes.title": "Majukumu ambayo kampuni yako inachukua",
   "partner.sell.takes.sells": "Inauza safari kwa jina lake, kwa bei zake, na inawajibika kwa mtumaji kuhusu kifurushi.",
-  "partner.sell.takes.price": "Bei ni yako: maduka yanaipokea taslimu kwa niaba yako, au mtumaji anakulipa moja kwa moja.",
+  "partner.sell.takes.price": "Bei ni yako: mtumaji anakulipa moja kwa moja, au maduka yanaipokea taslimu kwa niaba yako.",
   "partner.sell.takes.pays": "{n, plural, one {Kila wiki, Jumapili hadi Jumamosi, inalipa kila duka, kituo na dereva kwa hatua zake, ndani ya siku # baada ya wiki kuisha.} other {Kila wiki, Jumapili hadi Jumamosi, inalipa kila duka, kituo na dereva kwa hatua zake, ndani ya siku # baada ya wiki kuisha.}}",
   "partner.sell.takes.stops": "Ikichelewa kulipa zaidi ya wiki moja, au ikisema imelipa pesa ambazo hazikufika, maduka hayapokei vifurushi vipya kwa ajili yake hadi wote walipwe.",
   "partner.sell.takes.tick": "Ndiyo, kampuni yetu inachukua majukumu haya",

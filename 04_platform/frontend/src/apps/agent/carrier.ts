@@ -32,12 +32,16 @@ export const priceOf = (c: CarrierChoice, size: ParcelSize, near: boolean): numb
 /** A sender can pay it straight: it gave a number or a payment code, and neither changed since yesterday (the server leaves them out then). */
 export const takesStraight = (c: Pick<CarrierMoney, 'payTo' | 'payCode'>): boolean => Boolean(c.payTo || c.payCode);
 
-/** How the sender pays: as chosen, and straight to the carrier where this counter may take no more of its cash. */
-export const paidHow = (c: Pick<CarrierMoney, 'payTo' | 'payCode' | 'cashStop'>, f: Pick<AcceptForm, 'carrierPaid'>): 'cash' | 'direct' => (takesStraight(c) && (c.cashStop || f.carrierPaid === 'direct') ? 'direct' : 'cash');
+/**
+ * How the sender pays: straight to the carrier wherever it can be paid so, unless cash was chosen (2026-12-27, the owner: "We have to
+ * avoid cash payments") — and always so where this counter may take no more of its cash, or its country takes none.
+ */
+export const paidHow = (c: Pick<CarrierMoney, 'payTo' | 'payCode' | 'cashStop'>, f: Pick<AcceptForm, 'carrierPaid'>): 'cash' | 'direct' => (takesStraight(c) && (c.cashStop || f.carrierPaid !== 'cash') ? 'direct' : 'cash');
 
 /** Why this counter may take no more cash for it, in words — or null. */
 export function cashStopSaid(c: CarrierMoney, t: Translate): string | null {
   if (!c.cashStop) return null;
+  if (c.cashStop === 'country') return t('agent.carrier.stopCountry', { carrier: c.name });
   return t(c.cashStop === 'limit' ? 'agent.carrier.stopLimit' : 'agent.carrier.stopOverdue', { carrier: c.name, amount: money(c.youHold, c.currency) });
 }
 

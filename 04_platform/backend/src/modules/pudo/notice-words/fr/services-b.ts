@@ -52,7 +52,7 @@ export const FR_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'personDoor.toShopHub.title': '{parcel} : une nouvelle étiquette',
   'personDoor.toShopHub.body': 'Son chargement jusqu’à la porte de son expéditeur ({code}) est retiré : il va à {shop} sous la référence {back}. Imprimez sa nouvelle étiquette, collez-la sur l’ancienne, puis triez {back}.',
   'personDoor.toShop.title': 'Il va plutôt à {shop}',
-  'personDoor.toShop.body': 'Sous la référence {back} : vous payez {price} en espèces là-bas au retrait. {owed} sont rendus sur votre numéro avec le prochain versement.',
+  'personDoor.toShop.body': 'Sous la référence {back} : vous payez {price} là-bas au retrait. {owed} sont rendus sur votre numéro avec le prochain versement.',
   'personDoor.raised.title': 'Augmenté : les chauffeurs sont de nouveau prévenus',
   'personDoor.raised.body': '{amount} sont arrivés. Le chargement {code} autorise maintenant jusqu’à {to}. Ce que le chauffeur facture en moins vous est rendu sur votre numéro.',
   'personDoor.raiseBack.title': 'Votre paiement vous est rendu',

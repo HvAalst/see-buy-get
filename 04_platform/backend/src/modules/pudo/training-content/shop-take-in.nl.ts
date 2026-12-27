@@ -30,7 +30,7 @@ export const nl: TrainingWords = {
     },
     pay: {
       title: 'De prijs op het scherm',
-      body: 'Een contante boeking toont “Contant ontvangen” en een bedrag. Die prijs lag vast toen de afzender boekte: die verandert niet aan de balie, wat de afzender ook zegt of biedt. Het volle bedrag gaat van je tegoed af, dus wat je minder ontvangt, betaal je uit eigen zak.',
+      body: 'Een contante boeking toont “Contant ontvangen” en een bedrag. Die prijs lag vast toen de afzender boekte: die verandert niet aan de balie, wat de afzender ook zegt of biedt. Het volle bedrag gaat van je tegoed af, dus wat je minder ontvangt, betaal je uit eigen zak. Vraagt het scherm “Hoe wordt het betaald?”, bied dan eerst per telefoon of QR-code aan: dat geld gaat naar SeeBuyGet zelf, en je neemt geen contant geld aan.',
       steps: [
         '“Contant ontvangen”: ontvang dat bedrag, of neem het pakket niet aan.',
         '“Online betaald bij het boeken”: de afzender heeft al betaald. Ontvang niets.',

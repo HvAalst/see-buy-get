@@ -210,7 +210,7 @@ export const words: Record<string, string> = {
   "partner.sell.missing.country": "L’équipe SeeBuyGet doit encore fixer une règle du pays ({country}). Vous n’avez rien à faire pour cela.",
   "partner.sell.takes.title": "Ce que votre entreprise prend en charge",
   "partner.sell.takes.sells": "Elle vend le trajet en son nom, à ses propres prix, et répond du colis devant l’expéditeur.",
-  "partner.sell.takes.price": "Le prix est pour vous : les points relais l’encaissent en espèces pour vous, ou l’expéditeur vous paie directement.",
+  "partner.sell.takes.price": "Le prix est pour vous : l’expéditeur vous paie directement, ou les points relais l’encaissent en espèces pour vous.",
   "partner.sell.takes.pays": "{n, plural, one {Chaque semaine, du dimanche au samedi, elle paie chaque point relais, hub et chauffeur pour ses étapes, dans un délai de # jour après la fin de la semaine.} other {Chaque semaine, du dimanche au samedi, elle paie chaque point relais, hub et chauffeur pour ses étapes, dans les # jours qui suivent la semaine.}}",
   "partner.sell.takes.stops": "Si elle paie avec plus d’une semaine de retard, ou dit avoir payé ce qui n’est pas arrivé, les points relais ne prennent plus de colis pour elle tant que tout le monde n’est pas payé.",
   "partner.sell.takes.tick": "Oui, notre entreprise prend tout cela en charge",

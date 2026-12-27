@@ -54,7 +54,7 @@ export const NL_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'personDoor.toShopHub.title': '{parcel}: een nieuw label',
   'personDoor.toShopHub.body': 'De lading naar de deur van de afzender ({code}) is ingetrokken: het gaat naar {shop} als {back}. Print het nieuwe label, plak het over het oude en sorteer dan {back}.',
   'personDoor.toShop.title': 'Het gaat in plaats daarvan naar {shop}',
-  'personDoor.toShop.body': 'Als pakket {back}: je betaalt daar {price} contant als je het ophaalt. {owed} gaat met de volgende uitbetaling terug naar je nummer.',
+  'personDoor.toShop.body': 'Als pakket {back}: je betaalt daar {price} als je het ophaalt. {owed} gaat met de volgende uitbetaling terug naar je nummer.',
   'personDoor.raised.title': 'Verhoogd: chauffeurs worden opnieuw gewaarschuwd',
   'personDoor.raised.body': '{amount} kwam binnen. Lading {code} staat nu op maximaal {to}. Wat de chauffeur minder rekent dan dit bedrag, gaat terug naar je nummer.',
   'personDoor.raiseBack.title': 'Je betaling gaat terug naar jou',

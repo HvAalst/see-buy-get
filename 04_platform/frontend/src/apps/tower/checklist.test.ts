@@ -28,7 +28,7 @@ describe('a country’s tick list', () => {
 
   it('refuses a tick with a part unsaid, a day count out of the law’s range, or no source', () => {
     const limits = { recordRemindDays: '14', recordOverdueDays: '30', boxAtShopDays: '7', boxWithDriverDays: '2' };
-    const d = { keptDays: '30', notice: 'app', after: 'charity', shopDoes: 'to_hub', who: [], limits, hours: { shiftHours: '13', restHours: '9', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15', weekHours: '60', weeklyRestHours: '24' }, heavy: { shiftHours: '13', restHours: '11', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15' }, switches: { breakReminder: true, endForgottenShift: true, weeklyLimits: false, heavySet: false }, record: { keepWorkingWhileOutstanding: true, fleetTickCounts: true }, months: '0', returnToSender: true, senderPaysHolding: true, bags: { allowed: true, askWhereKept: false }, selfBilling: true, detailsFirst: true, aiAnswers: true, openLonger: true, signupPapers: true, signupCounts: true, liveMap: true, carrierSales: true, carrierPayDays: '7', capitals: ['', '', '', ''], towns: Array.from({ length: 8 }, () => ({ from: '', to: '' })), source: 'Unclaimed Goods Act, s. 12', note: '' };
+    const d = { keptDays: '30', notice: 'app', after: 'charity', shopDoes: 'to_hub', who: [], limits, hours: { shiftHours: '13', restHours: '9', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15', weekHours: '60', weeklyRestHours: '24' }, heavy: { shiftHours: '13', restHours: '11', breakAfterMinutes: '270', breakMinutes: '45', breakPartMinutes: '15' }, switches: { breakReminder: true, endForgottenShift: true, weeklyLimits: false, heavySet: false }, record: { keepWorkingWhileOutstanding: true, fleetTickCounts: true }, months: '0', returnToSender: true, senderPaysHolding: true, bags: { allowed: true, askWhereKept: false }, selfBilling: true, detailsFirst: true, aiAnswers: true, openLonger: true, signupPapers: true, signupCounts: true, liveMap: true, counterCash: true, carrierSales: true, carrierPayDays: '7', capitals: ['', '', '', ''], towns: Array.from({ length: 8 }, () => ({ from: '', to: '' })), source: 'Unclaimed Goods Act, s. 12', note: '' };
     expect(draftBlocker('unclaimed_goods', d)).toBeNull();
     expect(draftBlocker('unclaimed_goods', { ...d, keptDays: '0' })).toBe('tower.checklist.block.days');
     expect(draftBlocker('unclaimed_goods', { ...d, keptDays: '366' })).toBe('tower.checklist.block.days');
@@ -73,6 +73,9 @@ describe('a country’s tick list', () => {
     // 2026-12-26 — whether an office sees where its drivers are: its one switch, with why, and nobody else's.
     expect([valueOf('live_map', { ...d, liveMap: false }), valueOf('live_map', d), valueOf('live_map', { ...d, signupCounts: false })]).toEqual([{ on: false }, { on: true }, { on: true }]);
     expect([draftBlocker('live_map', { ...d, source: 'no' }), draftBlocker('live_map', d)]).toEqual(['tower.checklist.block.why', null]);
+    // 2026-12-27 — cash at a shop's counter: its own switch, and why.
+    expect([valueOf('counter_cash', { ...d, counterCash: false }), valueOf('counter_cash', d), valueOf('counter_cash', { ...d, liveMap: false })]).toEqual([{ on: false }, { on: true }, { on: true }]);
+    expect([draftBlocker('counter_cash', { ...d, source: 'no' }), draftBlocker('counter_cash', d)]).toEqual(['tower.checklist.block.why', null]);
     // 2026-12-26 — carriers selling trips where we only match: on or off, and in how many whole days they pay everybody after a week.
     expect([valueOf('carrier_sales', d), valueOf('carrier_sales', { ...d, carrierSales: false, carrierPayDays: ' 14 ' })]).toEqual([{ on: true, payDays: 7 }, { on: false, payDays: 14 }]);
     for (const wrong of ['0', '31', '', '2.5', 'a week']) expect(`${wrong}: ${draftBlocker('carrier_sales', { ...d, carrierPayDays: wrong })}`).toBe(`${wrong}: tower.checklist.block.carrierDays`);
@@ -132,6 +135,10 @@ describe('a country’s tick list', () => {
     expect(draftOf({ item: 'live_map', state: 'open', changes: [] })).toMatchObject({ liveMap: true });
     expect(draftOf({ item: 'live_map', state: 'done', current: { value: { on: false }, source: 'The works council decides first', by: 'Amina Otieno', at: '2026-12-26T08:00:00Z', mine: false }, changes: [] })).toMatchObject({ liveMap: false });
     expect([answerLine('live_map', {}, t), answerLine('live_map', { on: false }, t)]).toEqual(['tower.checklist.map.lineOn', 'tower.checklist.map.lineOff']);
+    // 2026-12-27 — cash at a shop's counter.
+    expect(draftOf({ item: 'counter_cash', state: 'open', changes: [] })).toMatchObject({ counterCash: true });
+    expect(draftOf({ item: 'counter_cash', state: 'done', current: { value: { on: false }, source: 'All money digital here', by: 'Amina Otieno', at: '2026-12-27T08:00:00Z', mine: false }, changes: [] })).toMatchObject({ counterCash: false });
+    expect([answerLine('counter_cash', {}, t), answerLine('counter_cash', { on: false }, t)]).toEqual(['tower.checklist.cash.lineOn', 'tower.checklist.cash.lineOff']);
     expect(draftOf({ item: 'carrier_sales', state: 'open', changes: [] })).toMatchObject({ carrierSales: true, carrierPayDays: '7' });
     expect(draftOf({ item: 'carrier_sales', state: 'done', current: { value: { on: false, payDays: 14 }, source: 'No carrier licensed here yet', by: 'Amina Otieno', at: '2026-12-26T08:00:00Z', mine: false }, changes: [] })).toMatchObject({ carrierSales: false, carrierPayDays: '14' });
     expect([answerLine('carrier_sales', {}, t), answerLine('carrier_sales', { on: false, payDays: 14 }, t)]).toEqual(['tower.checklist.carriers.lineOn{"n":7}', 'tower.checklist.carriers.lineOff']);

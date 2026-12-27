@@ -30,7 +30,7 @@ export const fr: TrainingWords = {
     },
     "pay": {
       "title": "Le prix affiché à l’écran",
-      "body": "Une réservation à payer en espèces affiche “Encaisser en espèces” et un montant. Ce prix a été fixé quand la personne a réservé : il ne change pas au comptoir, quoi qu’elle dise ou propose. Votre solde est débité du montant complet, donc tout ce que vous encaissez en moins sort de votre poche.",
+      "body": "Une réservation à payer en espèces affiche “Encaisser en espèces” et un montant. Ce prix a été fixé quand la personne a réservé : il ne change pas au comptoir, quoi qu’elle dise ou propose. Votre solde est débité du montant complet, donc tout ce que vous encaissez en moins sort de votre poche. Quand l’écran demande “Comment est-ce payé ?”, proposez d’abord le téléphone ou le code QR : cet argent va à SeeBuyGet directement, et vous ne prenez pas d’espèces.",
       "steps": [
         "“Encaisser en espèces” : encaissez ce montant, ou ne prenez pas le colis en charge.",
         "“Payé en ligne à la réservation” : la personne a déjà payé. N’encaissez rien.",

@@ -6,7 +6,7 @@ import { AgentService } from './agent.service';
 import { CarrierFeeService } from './carrier-fee.service';
 import { CarrierPermitService } from './carrier-permit.service';
 import { CARRIER_NEAR_KM, type CarrierAccounts, type CarrierChoice, type CarrierSettlement, type CarrierSize, type HandAccount, type MyCarrierAccounts, type SettleSum, type SettleWay, type SettlementRow } from './carrier.types';
-import { carrierSalesOf } from './country-checklist';
+import { carrierSalesOf, counterCashOn } from './country-checklist';
 import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { MdpService } from './mdp.service';
@@ -104,6 +104,9 @@ export class CarrierSettleService implements CarrierDesk, OnApplicationBootstrap
       const a = this.accountOf(e.entityId, { payeeId: agentDid, payeeKind: 'shop' }, now);
       const youHold = Math.max(0, round2(-(a.due.amount + a.running.amount)));
       const late = a.due.amount < -0.005 && a.overdue;
+      const straight = this.permits.straightOf(e.entityId, now);
+      // 2026-12-27 — a country that takes no cash at its counters: none for a carrier that can be paid itself (counterCashOn).
+      const noCash = Boolean(straight.payTo || straight.payCode) && !counterCashOn(country);
       return [
         {
           entityId: e.entityId,
@@ -113,10 +116,10 @@ export class CarrierSettleService implements CarrierDesk, OnApplicationBootstrap
           far: { ...p.far },
           nearKm: CARRIER_NEAR_KM,
           youEarn: this.entities.amountsFor(e.entityId).labourFee,
-          ...this.permits.straightOf(e.entityId, now),
+          ...straight,
           youHold,
           ...(p.cashLimit ? { cashLimit: p.cashLimit } : {}),
-          ...(late ? { cashStop: 'overdue' as const } : p.cashLimit && youHold >= p.cashLimit ? { cashStop: 'limit' as const } : {}),
+          ...(noCash ? { cashStop: 'country' as const } : late ? { cashStop: 'overdue' as const } : p.cashLimit && youHold >= p.cashLimit ? { cashStop: 'limit' as const } : {}),
         },
       ];
     });

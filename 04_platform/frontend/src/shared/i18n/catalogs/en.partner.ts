@@ -213,7 +213,7 @@ export const enPartner = {
   'partner.sell.missing.country': 'SeeBuyGet’s staff still set a rule of their own for {country}. There is nothing for you to do about that.',
   'partner.sell.takes.title': 'What your company takes on',
   'partner.sell.takes.sells': 'It sells the trip in its own name, at its own prices, and answers to the sender for the parcel.',
-  'partner.sell.takes.price': 'The price is yours: shops take it in cash for you, or the sender pays you directly.',
+  'partner.sell.takes.price': 'The price is yours: the sender pays you directly, or shops take it in cash for you.',
   'partner.sell.takes.pays': '{n, plural, one {Every week, Sunday to Saturday, it pays each shop, hub and driver for its steps, within # day after the week is over.} other {Every week, Sunday to Saturday, it pays each shop, hub and driver for its steps, within # days after the week is over.}}',
   'partner.sell.takes.stops': 'If it pays more than a week late, or says it paid what did not come, shops take no new parcels in for it until everybody is paid.',
   'partner.sell.takes.tick': 'Yes, our company takes this on',

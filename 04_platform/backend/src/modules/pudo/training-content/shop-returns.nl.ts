@@ -17,7 +17,7 @@ export const nl: TrainingWords = {
     },
     late: {
       title: 'Laat opgehaald: eerst de extra dagen',
-      body: 'Na de gratis termijn wordt er niets afgenomen: het pakket blijft op zijn plek, en de code van de ontvanger opent het nog steeds. Vanaf dan kost elke dag dat het wacht een klein bedrag dat SeeBuyGet vaststelt, voor hoogstens 14 dagen en nooit meer dan wat de reis van het pakket kostte. De app van de ontvanger toont hetzelfde bedrag. De ontvanger betaalt het jou contant, en je winkel houdt het: het gaat niet van je tegoed af.',
+      body: 'Na de gratis termijn wordt er niets afgenomen: het pakket blijft op zijn plek, en de code van de ontvanger opent het nog steeds. Vanaf dan kost elke dag dat het wacht een klein bedrag dat SeeBuyGet vaststelt, voor hoogstens 14 dagen en nooit meer dan wat de reis van het pakket kostte. De app van de ontvanger toont hetzelfde bedrag. De ontvanger betaalt het jou contant, en je winkel houdt het: het gaat niet van je tegoed af. Vraagt het scherm “Hoe wordt het betaald?”, dan kan het ook per telefoon of QR-code, en komt het op je tegoed.',
       steps: [
         'Vraag om de code, scan of typ hem, en tik op “Zoek het pakket”, zoals altijd.',
         'Boven de knop om mee te geven staat “Ontvang … voor de extra dagen”.',
@@ -70,7 +70,7 @@ export const nl: TrainingWords = {
     },
     wayback: {
       title: 'Goederen die teruggaan naar hun afzender',
-      body: 'Trekken medewerkers van SeeBuyGet het pakket van een persoon in bij een hub, dan komt het terug naar de winkel waar het is afgegeven, onder een nieuw nummer op een nieuw label. Het is gericht aan de afzender, die het ophaalt met een code van vier cijfers uit de SeeBuyGet-app en de weg terug contant aan je balie betaalt. Het pakket van een webwinkel dat bij een hub is teruggeroepen, kan op dezelfde manier terugkomen: de webwinkel betaalt ervoor, en haalt het op met zijn eigen code.',
+      body: 'Trekken medewerkers van SeeBuyGet het pakket van een persoon in bij een hub, dan komt het terug naar de winkel waar het is afgegeven, onder een nieuw nummer op een nieuw label. Het is gericht aan de afzender, die het ophaalt met een code van vier cijfers uit de SeeBuyGet-app en de weg terug contant aan je balie betaalt. Het pakket van een webwinkel dat bij een hub is teruggeroepen, kan op dezelfde manier terugkomen: de webwinkel betaalt ervoor, en haalt het op met zijn eigen code. Vraagt het scherm “Hoe wordt het betaald?”, bied dan eerst per telefoon of QR-code aan: dat geld gaat naar SeeBuyGet zelf, en je neemt geen contant geld aan.',
       steps: [
         'Typ de code van vier cijfers van de afzender in “Meegeven” en tik op “Zoek het pakket”; scan dan het label van het pakket en tik nog eens op “Zoek het pakket”.',
         'Op het scherm staat “Ontvang … contant: de weg terug”. Ontvang dat geld eerst.',

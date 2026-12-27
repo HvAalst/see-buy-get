@@ -213,8 +213,24 @@ describe('a return a buyer asks for', () => {
       const done = w.service.takeIn(w.code, 'shop-buyer', 'photo-1', askAt + 2 * DAY);
       expect(done).toMatchObject({ cashTaken: 7 });
       expect(w.parcels.createConsumerSend).toHaveBeenCalledWith(expect.objectContaining({ senderPersonDid: BUYER.personDid, receiverMobile: '+254700000001' }));
-      expect(w.parcels.intakeConsumerSend).toHaveBeenCalledWith('PUD-BACK1', 'shop-buyer', 'photo-1');
+      expect(w.parcels.intakeConsumerSend).toHaveBeenCalledWith('PUD-BACK1', 'shop-buyer', 'photo-1', undefined, undefined, {});
       expect(w.parcels.createInbound).not.toHaveBeenCalled();
+    });
+
+    it('2026-12-27 — paid by phone or QR code at the counter: asked by the return’s own code, handed on with the take-in, and no cash said', () => {
+      const w = accepted({ returnsPaidBy: 'buyer' });
+      expect(w.service.toPay(w.code, 'shop-buyer', askAt + 2 * DAY)).toEqual({ ref: w.code, amount: 7, currency: 'KES' });
+      expect(() => w.service.toPay(w.code, 'shop-other', askAt + 2 * DAY)).toThrow(/handed in at Buyer Corner, not here/);
+      w.parcels.intakeConsumerSend.mockImplementationOnce((id: string) => Object.assign(w.parcels.get(id)!, { paidAtCounter: { paymentId: 'cp_1' } }));
+      const done = w.service.takeIn(w.code, 'shop-buyer', 'photo-1', askAt + 2 * DAY, 'cp_1');
+      expect(w.parcels.intakeConsumerSend).toHaveBeenCalledWith('PUD-BACK1', 'shop-buyer', 'photo-1', undefined, undefined, { paymentId: 'cp_1', paidAs: { for: 'buyer_return', ref: w.code } });
+      expect(done).toMatchObject({ parcelId: 'PUD-BACK1' });
+      expect(done).not.toHaveProperty('cashTaken');
+    });
+
+    it('where the store pays, the buyer is asked nothing at the counter', () => {
+      const w = accepted();
+      expect(() => w.service.toPay(w.code, 'shop-buyer', askAt + 2 * DAY)).toThrow(/There is nothing to pay here for/);
     });
 
     it('a store gone short since its yes: refused, the store told, the code still good', () => {

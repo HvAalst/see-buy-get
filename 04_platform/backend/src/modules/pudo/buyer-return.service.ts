@@ -233,11 +233,18 @@ export class BuyerReturnService {
     };
   }
 
+  /** 2026-12-27 — what the buyer pays here for the way back, for a payment by phone or QR code asked before it is taken in. */
+  toPay(code: string, agentDid: string, now: number = Date.now()): { ref: string; amount: number; currency: string } {
+    const r = this.usable(code, agentDid, now);
+    if (r.paidBy !== 'buyer') throw refused('INVALID_STATE', said('refuse.counterPay.nothingToPay', { parcelId: r.code! }));
+    return { ref: r.code!, amount: r.price!.amount, currency: r.price!.currency };
+  }
+
   /**
    * The buyer hands it in. The return is made from the held price and taken in by this counter as one act: billed to the store, or
-   * the buyer's cash taken as any booking's is. Refused, nothing of it is kept — no parcel, no bill, the code still good.
+   * the buyer's cash taken as any booking's is — or, 2026-12-27, paid by phone or QR code at this counter (`paymentId`). Refused, nothing of it is kept — no parcel, no bill, the code still good.
    */
-  takeIn(code: string, agentDid: string, photoRef: string, now: number = Date.now()): CounterReturnDone {
+  takeIn(code: string, agentDid: string, photoRef: string, now: number = Date.now(), paymentId?: string): CounterReturnDone {
     const r = this.usable(code, agentDid, now);
     if (!photoRef?.trim()) throw refused('PHOTO_REQUIRED', said('refuse.buyerReturn.photoNeeded'), { field: 'photoRef' });
     if (!this.media.mayAdopt(photoRef.trim(), agentDid)) throw refused('PHOTO_REQUIRED', said('refuse.media.weDoNotHoldThat'), { field: 'photoRef' });
@@ -291,7 +298,7 @@ export class BuyerReturnService {
         }).parcel;
       }
       this.parcels.markBuyerReturn(made.parcelId, { personDid: r.buyerPersonDid, returnOf: r.parcelId, returnId: r.returnId });
-      const inHand = r.paidBy === 'vendor' ? this.parcels.intakeInbound(made.parcelId, agentDid, false, undefined, { photoRef: photoRef.trim() }) : this.parcels.intakeConsumerSend(made.parcelId, agentDid, photoRef.trim());
+      const inHand = r.paidBy === 'vendor' ? this.parcels.intakeInbound(made.parcelId, agentDid, false, undefined, { photoRef: photoRef.trim() }) : this.parcels.intakeConsumerSend(made.parcelId, agentDid, photoRef.trim(), undefined, undefined, paymentId ? { paymentId, paidAs: { for: 'buyer_return', ref: r.code! } } : {});
       this.quotes.markRedeemed(held.quoteId, inHand.parcelId);
       Object.assign(r, { state: 'handed_in', returnParcelId: inHand.parcelId, handedInAt: at, handedInBy: agentDid } satisfies Partial<BuyerReturn>);
       this.returns.set(r.returnId, r);
@@ -303,7 +310,7 @@ export class BuyerReturnService {
     return {
       returnId: r.returnId,
       parcelId: taken.parcelId,
-      ...(r.paidBy === 'buyer' ? { cashTaken: taken.shipmentCost ?? r.price!.amount } : {}),
+      ...(r.paidBy === 'buyer' && !taken.paidAtCounter ? { cashTaken: taken.shipmentCost ?? r.price!.amount } : {}),
       currency: parcelCurrency(taken),
       ...(taken.label ? { label: taken.label } : {}),
     };

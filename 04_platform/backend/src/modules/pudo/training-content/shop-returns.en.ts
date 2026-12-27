@@ -28,7 +28,7 @@ export const en: TrainingWords = {
     },
     late: {
       title: 'A late collection: the extra days first',
-      body: 'Past the free window nothing is taken away: the parcel stays in its slot, and its receiver’s code still opens it. From then on each day it waits costs a small amount set by SeeBuyGet, for 14 days at most and never more than the parcel’s journey cost. The receiver’s app shows them the same figure. They pay it to you in cash, and your shop keeps it: it does not come off your float.',
+      body: 'Past the free window nothing is taken away: the parcel stays in its slot, and its receiver’s code still opens it. From then on each day it waits costs a small amount set by SeeBuyGet, for 14 days at most and never more than the parcel’s journey cost. The receiver’s app shows them the same figure. They pay it to you in cash, and your shop keeps it: it does not come off your float. Where the screen asks “How is it paid?”, they can pay by phone or QR code too, and it comes onto your balance.',
       steps: [
         'Ask for the code, scan or type it, and tap “Find the parcel”, as always.',
         'Above the hand-over button the screen says “Collect … for the extra days”.',
@@ -81,7 +81,7 @@ export const en: TrainingWords = {
     },
     wayback: {
       title: 'Goods coming back to their sender',
-      body: 'When SeeBuyGet staff withdraw a person’s parcel at a hub, it comes back to the shop it was handed in at, under a new number on a new label. It is addressed to its sender, who collects it with a code of four digits from their SeeBuyGet app and pays the way back in cash at your counter. A store’s parcel called off at a hub can come back the same way: the store pays for it, and collects it with its own code.',
+      body: 'When SeeBuyGet staff withdraw a person’s parcel at a hub, it comes back to the shop it was handed in at, under a new number on a new label. It is addressed to its sender, who collects it with a code of four digits from their SeeBuyGet app and pays the way back in cash at your counter. A store’s parcel called off at a hub can come back the same way: the store pays for it, and collects it with its own code. Where the screen asks “How is it paid?”, offer by phone or QR code first: that money goes to SeeBuyGet itself, and no cash is taken.',
       steps: [
         'Type the sender’s four-digit code in “Hand out” and tap “Find the parcel”; then scan the parcel’s label and tap “Find the parcel” again.',
         'The screen says “Collect … in cash: its way back”. Take that cash first.',

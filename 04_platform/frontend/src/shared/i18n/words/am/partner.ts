@@ -211,7 +211,7 @@ export const words: Record<string, string> = {
   "partner.sell.missing.country": "የSeeBuyGet ሠራተኞች ለ{country} የራሳቸውን ደንብ ገና ያስገባሉ። ለዚህ እርስዎ የሚያደርጉት ነገር የለም።",
   "partner.sell.takes.title": "ድርጅትዎ የሚወስደው ኃላፊነት",
   "partner.sell.takes.sells": "ጉዞውን በራሱ ስም፣ በራሱ ዋጋ ይሸጣል፣ ስለ ጥቅሉም ለላኪው ተጠያቂ ነው።",
-  "partner.sell.takes.price": "ዋጋው የእርስዎ ነው፦ ሱቆች በጥሬው ይቀበሉልዎታል፣ ወይም ላኪው በቀጥታ ይከፍልዎታል።",
+  "partner.sell.takes.price": "ዋጋው የእርስዎ ነው፦ ላኪው በቀጥታ ይከፍልዎታል፣ ወይም ሱቆች በጥሬው ይቀበሉልዎታል።",
   "partner.sell.takes.pays": "{n, plural, one {በየሳምንቱ፣ ከእሁድ እስከ ቅዳሜ፣ ሳምንቱ ካለቀ በኋላ በ# ቀን ውስጥ ለእያንዳንዱ ሱቅ፣ ማዕከልና አሽከርካሪ ለእርምጃዎቹ ይከፍላል።} other {በየሳምንቱ፣ ከእሁድ እስከ ቅዳሜ፣ ሳምንቱ ካለቀ በኋላ በ# ቀናት ውስጥ ለእያንዳንዱ ሱቅ፣ ማዕከልና አሽከርካሪ ለእርምጃዎቹ ይከፍላል።}}",
   "partner.sell.takes.stops": "ከአንድ ሳምንት በላይ ዘግይቶ ከከፈለ፣ ወይም ያልደረሰን ገንዘብ ከፍያለሁ ካለ፣ ሁሉም እስኪከፈሉ ድረስ ሱቆች አዲስ ጥቅል አይቀበሉለትም።",
   "partner.sell.takes.tick": "አዎ፣ ድርጅታችን ይህን ይወስዳል",

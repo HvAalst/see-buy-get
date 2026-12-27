@@ -115,7 +115,7 @@ export class BuyerReturnController {
   @AtTheCounter()
   counterTakeIn(@Param('did') did: string, @Param('code') code: string, @Body() dto: TakeInReturnDto, @Actor() actor: IntrospectionResult): CounterReturnDone {
     this.atOwnCounter(did, actor);
-    return this.returns.takeIn(code, did, dto.photoRef);
+    return this.returns.takeIn(code, did, dto.photoRef, Date.now(), dto.paymentId);
   }
 
   /* --- staff --- */

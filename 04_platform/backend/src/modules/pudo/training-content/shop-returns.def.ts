@@ -22,7 +22,8 @@ export const SHOP_RETURNS: TrainingModule = {
     // the shop does with the box changed.
     // 4 (2026-12-16): a box for the hub is scanned out to the driver taking a bag there, on “Hand to the bus”; the
     // notice opens where the shop does it. Not asked again: what the shop does is unchanged, only where it is done.
-    version: 4,
+    // 5 (2026-12-27): extra days and a way back paid by phone or QR code too, where the screen asks how it is paid.
+    version: 5,
     asksAgainFrom: 3,
     minutes: 8,
     pages: [

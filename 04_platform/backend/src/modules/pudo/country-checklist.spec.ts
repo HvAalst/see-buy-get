@@ -1,5 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { aiAnswersOn, bagsOvernightOf, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, liveMapOn, openLongerOn, returnToSenderOn, signupCountsOn, signupPapersOn, selfBillingOn, senderPaysHoldingOn } from './country-checklist';
+import { aiAnswersOn, bagsOvernightOf, counterCashOn, criminalRecordRuleOf, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, liveMapOn, openLongerOn, returnToSenderOn, signupCountsOn, signupPapersOn, selfBillingOn, senderPaysHoldingOn } from './country-checklist';
 import { criminalRecordAsked, criminalRecordCountries, driverHoursBad, driverHoursOf, DRIVER_HOURS_DEFAULT, hoursForVehicle, ruleBookOf, vehicleIsHeavy, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 
 /*
@@ -126,6 +126,7 @@ describe('a country’s tick list', () => {
       { item: 'signup_counts', state: 'open', changes: [] },
       { item: 'live_map', state: 'open', changes: [] },
       { item: 'carrier_sales', state: 'open', changes: [] },
+      { item: 'counter_cash', state: 'open', changes: [] },
     ]);
     // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
     for (const bad of [
@@ -389,6 +390,17 @@ describe('a country’s tick list', () => {
     expect(openLongerOn('NL')).toBe(true);
     list.confirm('NL', 'open_longer', boris, NOW);
     expect([openLongerOn('nl'), openLongerOn('KE')]).toEqual([false, true]);
+    expect(list.view('NL').total).toBe(lines);
+  });
+
+  it('2026-12-27 (L111) — cash at a shop’s counter: taken in every country until two of its staff turn it off; never a line of readiness', () => {
+    const lines = list.view('NL').total;
+    expect([counterCashOn('NL'), counterCashOn(undefined)]).toEqual([true, true]);
+    expect(() => list.tick('NL', 'counter_cash', { value: { on: 'no' }, source: 'All money enters digitally' }, amina, NOW)).toThrow();
+    list.tick('NL', 'counter_cash', { value: { on: false }, source: 'All money enters digitally' }, amina, NOW);
+    expect(counterCashOn('NL')).toBe(true);
+    list.confirm('NL', 'counter_cash', boris, NOW);
+    expect([counterCashOn('nl'), counterCashOn('KE')]).toEqual([false, true]);
     expect(list.view('NL').total).toBe(lines);
   });
 

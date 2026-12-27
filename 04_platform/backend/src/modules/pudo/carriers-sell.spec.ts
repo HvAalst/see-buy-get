@@ -1,6 +1,7 @@
 import { CarrierFeeService } from './carrier-fee.service';
 import { CarrierPermitService } from './carrier-permit.service';
 import { CarrierSettleService, stateOf, sumOf } from './carrier-settle.service';
+import { ruleBookOf, useCountryRuleBook } from './country-checklist';
 import { HOLD_LOOK_AGAIN_DAYS, PartnerHoldService } from './partner-hold.service';
 import { PartnerLedgerService } from './partner-ledger.service';
 import { WalletGateService } from './wallet-gate.service';
@@ -225,6 +226,21 @@ describe('a carrier’s weeks', () => {
       { did: 'did:glos:nile', title: 'Pay UGX 600 by 2026-12-26', body: expect.stringContaining('to be paid: 1.') },
       { did: SHOP, title: 'Hand over UGX 1,300 to Nile Parcels', body: expect.stringContaining('by 2026-12-26') },
     ]);
+  });
+
+  it('2026-12-27 — a country that takes no cash at its counters: none for a carrier that is paid itself, and still for one with no way to be', () => {
+    const w = aWeek();
+    const nile = () => w.weeks.choicesFor(SHOP, 'UG', undefined, WED).find((c) => c.entityId === 'nile')!;
+    try {
+      useCountryRuleBook(ruleBookOf({ UG: { counter_cash: { on: false } } }));
+      expect(nile()).not.toHaveProperty('cashStop');
+      w.permits.setPayWay('nile', { payTo: 'Till 4455' }, 'Chantal', WED);
+      expect(nile()).toMatchObject({ payTo: 'Till 4455', cashStop: 'country' });
+      useCountryRuleBook(ruleBookOf({ KE: { counter_cash: { on: false } } }));
+      expect(nile()).not.toHaveProperty('cashStop');
+    } finally {
+      useCountryRuleBook(undefined);
+    }
   });
 
   it('“paid” buys no time where nothing came: a week after the no without a new word, no new parcel — until it is said paid again', () => {

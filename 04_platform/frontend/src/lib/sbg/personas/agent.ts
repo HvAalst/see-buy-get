@@ -67,7 +67,7 @@ export interface AgentParcelsQuery {
 /** The agent earnings-ledger register query (all optional). */
 export interface AgentLedgerQuery {
   q?: string;
-  type?: 'TOP_UP' | 'FEE' | 'LABOR_PAYOUT' | 'REFUND' | 'TAKE_OUT';
+  type?: 'TOP_UP' | 'FEE' | 'LABOR_PAYOUT' | 'REFUND' | 'TAKE_OUT' | 'COUNTER_PAID';
   direction?: 'in' | 'out';
   from?: string;
   to?: string;
@@ -343,6 +343,9 @@ export function createAgentApi(sbg: SbgClient) {
     partnerOwed: () => sbg.request((c) => c.GET('/v1/sbg/partner-owed/mine')),
     /** 2026-12-22 — the day's cash at the counter (money slice 3): the owner reads everybody's lines, a person at it their own. */
     cashUp: (day?: string) => sbg.request((c) => c.GET('/v1/sbg/shop/cash-up', day ? { params: { query: { day } } } : {})),
+    /** 2026-12-27 — a month of the counter for the shop's bookkeeper (the owner's own): as a page, and as a file for their program. */
+    cashSheet: (month?: string) => sbg.request((c) => c.GET('/v1/sbg/shop/cash-sheet.html', { params: { query: month ? { month } : {} }, parseAs: 'text' })),
+    cashSheetFile: (month?: string) => sbg.request((c) => c.GET('/v1/sbg/shop/cash-sheet.csv', { params: { query: month ? { month } : {} }, parseAs: 'text' })),
     freightNote: (freightId: string) => sbg.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/consignment-note.html', { params: { path: { id: freightId } }, parseAs: 'text' })),
     /** FP3 — withdraw a posted load before the goods are taken over. The reason goes on the consignment note. */
     /** 2026-11-15 — the receiver lost the code: it arrived. */
@@ -439,6 +442,11 @@ export function createAgentApi(sbg: SbgClient) {
 
     /** 2026-11-20 — a walk-up paid by phone (a partner's country, 4b): the prompt asked of the payer's phone, and where it stands. */
     askPhonePayment: (agentDid: string, parcelId: string, phone?: string) => sbg.request((c) => c.POST('/v1/sbg/parcels/phone-payment', { body: { agentDid, parcelId, ...(phone ? { phone } : {}) } })),
+    /** 2026-12-27 — paid to our own company: for what (counterPay.ts), and what its price is worked out from; the same door as above. */
+    askCounterPay: (body: { agentDid: string; parcelId: string; for: 'take_in' | 'booked' | 'collection' | 'buyer_return'; phone?: string; destPudoDid?: string; dimensionsCm?: { l: number; w: number; h: number }; weightKg?: number; fragile?: boolean; weighedKg?: number; expectedTotal?: number }) =>
+      sbg.request((c) => c.POST('/v1/sbg/parcels/phone-payment', { body })),
+    /** …given back before the parcel was taken in: the sender changed their mind, or the parcel cannot go. */
+    giveCounterPayBack: (paymentId: string) => sbg.request((c) => c.POST('/v1/sbg/parcels/phone-payment/{paymentId}/give-back', { params: { path: { paymentId } } })),
     phonePayment: (paymentId: string) => sbg.request((c) => c.GET('/v1/sbg/parcels/phone-payment/{paymentId}', { params: { path: { paymentId } } })),
 
     /** Round 27 — a parcel this shop took in, its label for the counter's thermal printer (ZPL). */
@@ -447,7 +455,7 @@ export function createAgentApi(sbg: SbgClient) {
 
     /** PG4 — take a PRE-MINTED parcel in: a peer send (collect the locked price in cash + proof photo)
      *  or a store order (prepaid, no photo). One scan surface; the parcel's record decides. */
-    intake: (id: string, dropoffPhotoRef?: string, takeInSeconds?: number, papersInPouch?: boolean, weighedKg?: number, entry?: 'scanned' | 'typed', /** 2026-12-26 — booked with a carrier: how the sender paid it. */ paid?: { carrierPaid?: 'cash' | 'direct'; carrierReference?: string }) =>
+    intake: (id: string, dropoffPhotoRef?: string, takeInSeconds?: number, papersInPouch?: boolean, weighedKg?: number, entry?: 'scanned' | 'typed', /** 2026-12-26 — booked with a carrier: how the sender paid it. 2026-12-27 — or the payment by phone or QR code asked for it here. */ paid?: { carrierPaid?: 'cash' | 'direct'; carrierReference?: string; paymentId?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/parcels/{id}/intake', { params: { path: { id } }, body: { ...(dropoffPhotoRef ? { dropoffPhotoRef } : {}), ...(takeInSeconds ? { takeInSeconds } : {}), ...(papersInPouch ? { papersInPouch } : {}), ...(weighedKg ? { weighedKg } : {}), ...(entry ? { entry } : {}), ...(paid ?? {}), observedAt: new Date().toISOString() } })),
 
     /**
@@ -512,11 +520,11 @@ export function createAgentApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/parcels/{id}/arrive', { params: { path: { id: parcelId } }, body: { destAgentDid, observedAt: new Date().toISOString() } })),
 
     /** Verify the customer's 4-digit code and hand the parcel over (photo optional, kept as proof). */
-    pickup: (parcelId: string, agentDid: string, otp: string, deliveredPhotoRef?: string) =>
+    pickup: (parcelId: string, agentDid: string, otp: string, deliveredPhotoRef?: string, /** 2026-12-27 — what was to be paid, paid by phone or QR code. */ paymentId?: string) =>
       sbg.request((c) =>
         c.POST('/v1/sbg/parcels/{id}/pickup', {
           params: { path: { id: parcelId } },
-          body: { agentDid, otp, ...(deliveredPhotoRef ? { deliveredPhotoRef } : {}) },
+          body: { agentDid, otp, ...(deliveredPhotoRef ? { deliveredPhotoRef } : {}), ...(paymentId ? { paymentId } : {}) },
         }),
       ),
 
@@ -529,9 +537,9 @@ export function createAgentApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/parcels/collect', { body: { agentDid, collectionCode } })),
 
     /** Buyer checked the contents — close the order. */
-    collectConfirm: (parcelId: string, agentDid: string, collectionCode: string, deliveredPhotoRef?: string, nameChecked?: boolean) =>
+    collectConfirm: (parcelId: string, agentDid: string, collectionCode: string, deliveredPhotoRef?: string, nameChecked?: boolean, paymentId?: string) =>
       sbg.request((c) =>
-        c.POST('/v1/sbg/parcels/{id}/collect-confirm', { params: { path: { id: parcelId } }, body: { agentDid, collectionCode, ...(deliveredPhotoRef ? { deliveredPhotoRef } : {}), ...(nameChecked ? { nameChecked: true } : {}) } }),
+        c.POST('/v1/sbg/parcels/{id}/collect-confirm', { params: { path: { id: parcelId } }, body: { agentDid, collectionCode, ...(deliveredPhotoRef ? { deliveredPhotoRef } : {}), ...(nameChecked ? { nameChecked: true } : {}), ...(paymentId ? { paymentId } : {}) } }),
       ),
 
     /** Buyer refused the parcel — file the dispute with a reason + proof photo. */

@@ -2,8 +2,11 @@ import { Button, Card, Checklist, Note, QrBlock, Sheet } from '../../../shared/u
 import { slotName } from '../../../shared/shelfSlot';
 import { useT } from '../../../shared/i18n';
 import { qrPayload } from '../../../shared/qr';
+import { useConnectivity } from '../../../shared/connectivity';
+import { counterBlock, counterMoney, orderDue } from '../counterPay';
 import { dueDetail, money } from '../logic';
 import type { AgentActions, AgentState } from '../useAgentApp';
+import { CounterPayCard } from './CounterPayCard';
 import { PhotoField } from './PhotoField';
 
 export interface CollectScreenProps {
@@ -25,6 +28,11 @@ export function CollectBody({ state, actions }: CollectScreenProps) {
   const found = f.found;
   const items = found?.parcel.items ?? [];
   const slot = f.found?.binSlot || found?.parcel.binSlot;
+  // 2026-12-27 — by phone or QR code where that works here (counterPay.ts): before the hand-over, as cash is.
+  const { online } = useConnectivity();
+  const paying = counterMoney({ terms: state.takeInTerms, due: orderDue(found), pay: state.phonePay, cashFor: state.payCashFor, moved: state.payMoved, gate: state.gate, online });
+  const digital = paying?.way === 'digital';
+  const unpaid = counterBlock(paying, online, t);
 
   return (
     <>
@@ -55,8 +63,8 @@ export function CollectBody({ state, actions }: CollectScreenProps) {
             <Note
               tone="warn"
               icon="wallet"
-              title={t(found.parcel.crossedFrom ? 'agent.release.abroadTitle' : 'agent.release.wayBackTitle', { amount: money(found.payAtCollection.amount, found.payAtCollection.currency) })}
-              detail={dueDetail(found.payAtCollection, found.parcel.crossedFrom, t)}
+              title={t(digital ? (found.parcel.crossedFrom ? 'agent.counterPay.dueAbroad' : 'agent.counterPay.dueWayBack') : found.parcel.crossedFrom ? 'agent.release.abroadTitle' : 'agent.release.wayBackTitle', { amount: money(found.payAtCollection.amount, found.payAtCollection.currency) })}
+              detail={dueDetail(found.payAtCollection, found.parcel.crossedFrom, t, !digital)}
             />
           ) : null}
           {found.holdingOwed ? (
@@ -67,6 +75,8 @@ export function CollectBody({ state, actions }: CollectScreenProps) {
               detail={t('agent.collect.holdingDetail')}
             />
           ) : null}
+
+          {paying ? <CounterPayCard m={paying} online={online} busy={state.busy} actions={actions} /> : null}
 
           <Card label={t('agent.collect.checkContents')}>
             {items.length ? (
@@ -94,9 +104,10 @@ export function CollectBody({ state, actions }: CollectScreenProps) {
             </>
           ) : null}
           <div class="scr__cta">
-            <Button onClick={() => void actions.confirmCollect()} busy={state.busy === 'collect-confirm'} disabled={(Boolean(found.parcel.originAgentDid && found.parcel.originAgentDid === found.parcel.destAgentDid) && !f.handPhotoRef) || (Boolean(found.checkName) && !f.nameChecked)}>
+            <Button onClick={() => void actions.confirmCollect()} busy={state.busy === 'collect-confirm'} disabled={Boolean(unpaid) || (Boolean(found.parcel.originAgentDid && found.parcel.originAgentDid === found.parcel.destAgentDid) && !f.handPhotoRef) || (Boolean(found.checkName) && !f.nameChecked)}>
               {t('agent.collect.handOverGood')}
             </Button>
+            {unpaid ? <p class="hint" style="margin-top:8px">{unpaid}</p> : null}
           </div>
           <Button variant="outline" onClick={() => actions.setCollect({ disputing: true })}>
             {t('agent.collect.reportProblem')}

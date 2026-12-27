@@ -170,7 +170,7 @@ export const BG_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.parcelLost.found.title': '{yours} {parcelId} беше намерена',
   'dispatch.parcelLost.found.body': 'Беше обявена за изгубена и се появи: {words} Продължава от мястото, където беше.',
   'dispatch.withdrawn.sender.title': 'Вашата пратка {parcelId} се връща при вас',
-  'dispatch.withdrawn.sender.body': 'Беше изтеглена от {hubName}. Връща се в {shopName}, където я предадохте, като {returnParcelId}: вземете я там с нейния код, под Получени. Плащате {cash} в брой там за обратния път.',
+  'dispatch.withdrawn.sender.body': 'Беше изтеглена от {hubName}. Връща се в {shopName}, където я предадохте, като {returnParcelId}: вземете я там с нейния код, под Получени. Плащате {cash} там за обратния път.',
   'dispatch.withdrawn.receiver.title': 'Пратка {parcelId} няма да дойде',
   'dispatch.withdrawn.receiver.body': 'Беше изтеглена от {hubName} и се връща при подателя си.',
 

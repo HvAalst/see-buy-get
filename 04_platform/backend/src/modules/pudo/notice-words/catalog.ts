@@ -49,6 +49,7 @@ import { EN_LINES } from './en/lines';
 import { EN_CARRIERS_SELL } from './en/carriers-sell';
 import { EN_PARTNERS } from './en/partners';
 import { EN_PAY_WAYS } from './en/pay-ways';
+import { EN_COUNTER_PAY } from './en/counter-pay';
 import { EN_SITE_STOP } from './en/site-stop';
 import { EN_STAFF_ORDERS } from './en/staff-orders';
 import { EN_BUYER_RETURNS } from './en/buyer-returns';
@@ -108,6 +109,7 @@ import { SW_LINES } from './sw/lines';
 import { SW_CARRIERS_SELL } from './sw/carriers-sell';
 import { SW_PARTNERS } from './sw/partners';
 import { SW_PAY_WAYS } from './sw/pay-ways';
+import { SW_COUNTER_PAY } from './sw/counter-pay';
 import { SW_SITE_STOP } from './sw/site-stop';
 import { SW_STAFF_ORDERS } from './sw/staff-orders';
 import { SW_BUYER_RETURNS } from './sw/buyer-returns';
@@ -167,6 +169,7 @@ import { NL_LINES } from './nl/lines';
 import { NL_CARRIERS_SELL } from './nl/carriers-sell';
 import { NL_PARTNERS } from './nl/partners';
 import { NL_PAY_WAYS } from './nl/pay-ways';
+import { NL_COUNTER_PAY } from './nl/counter-pay';
 import { NL_SITE_STOP } from './nl/site-stop';
 import { NL_STAFF_ORDERS } from './nl/staff-orders';
 import { NL_BUYER_RETURNS } from './nl/buyer-returns';
@@ -226,6 +229,7 @@ import { AM_LINES } from './am/lines';
 import { AM_CARRIERS_SELL } from './am/carriers-sell';
 import { AM_PARTNERS } from './am/partners';
 import { AM_PAY_WAYS } from './am/pay-ways';
+import { AM_COUNTER_PAY } from './am/counter-pay';
 import { AM_SITE_STOP } from './am/site-stop';
 import { AM_STAFF_ORDERS } from './am/staff-orders';
 import { AM_BUYER_RETURNS } from './am/buyer-returns';
@@ -285,6 +289,7 @@ import { BG_LINES } from './bg/lines';
 import { BG_CARRIERS_SELL } from './bg/carriers-sell';
 import { BG_PARTNERS } from './bg/partners';
 import { BG_PAY_WAYS } from './bg/pay-ways';
+import { BG_COUNTER_PAY } from './bg/counter-pay';
 import { BG_SITE_STOP } from './bg/site-stop';
 import { BG_STAFF_ORDERS } from './bg/staff-orders';
 import { BG_BUYER_RETURNS } from './bg/buyer-returns';
@@ -344,6 +349,7 @@ import { FR_LINES } from './fr/lines';
 import { FR_CARRIERS_SELL } from './fr/carriers-sell';
 import { FR_PARTNERS } from './fr/partners';
 import { FR_PAY_WAYS } from './fr/pay-ways';
+import { FR_COUNTER_PAY } from './fr/counter-pay';
 import { FR_SITE_STOP } from './fr/site-stop';
 import { FR_STAFF_ORDERS } from './fr/staff-orders';
 import { FR_BUYER_RETURNS } from './fr/buyer-returns';
@@ -403,6 +409,7 @@ import { AR_LINES } from './ar/lines';
 import { AR_CARRIERS_SELL } from './ar/carriers-sell';
 import { AR_PARTNERS } from './ar/partners';
 import { AR_PAY_WAYS } from './ar/pay-ways';
+import { AR_COUNTER_PAY } from './ar/counter-pay';
 import { AR_SITE_STOP } from './ar/site-stop';
 import { AR_STAFF_ORDERS } from './ar/staff-orders';
 import { AR_BUYER_RETURNS } from './ar/buyer-returns';
@@ -465,6 +472,7 @@ export const NOTICE_AREAS = {
   'carriers-sell': EN_CARRIERS_SELL,
   partners: EN_PARTNERS,
   'pay-ways': EN_PAY_WAYS,
+  'counter-pay': EN_COUNTER_PAY,
   'site-stop': EN_SITE_STOP,
   'staff-orders': EN_STAFF_ORDERS,
   'buyer-returns': EN_BUYER_RETURNS,
@@ -527,6 +535,7 @@ export const NOTICE_EN = {
   ...EN_CARRIERS_SELL,
   ...EN_PARTNERS,
   ...EN_PAY_WAYS,
+  ...EN_COUNTER_PAY,
   ...EN_SITE_STOP,
   ...EN_STAFF_ORDERS,
   ...EN_BUYER_RETURNS,
@@ -593,6 +602,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'carriers-sell': SW_CARRIERS_SELL,
     partners: SW_PARTNERS,
     'pay-ways': SW_PAY_WAYS,
+    'counter-pay': SW_COUNTER_PAY,
     'site-stop': SW_SITE_STOP,
     'staff-orders': SW_STAFF_ORDERS,
     'buyer-returns': SW_BUYER_RETURNS,
@@ -654,6 +664,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'carriers-sell': NL_CARRIERS_SELL,
     partners: NL_PARTNERS,
     'pay-ways': NL_PAY_WAYS,
+    'counter-pay': NL_COUNTER_PAY,
     'site-stop': NL_SITE_STOP,
     'staff-orders': NL_STAFF_ORDERS,
     'buyer-returns': NL_BUYER_RETURNS,
@@ -715,6 +726,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'carriers-sell': AM_CARRIERS_SELL,
     partners: AM_PARTNERS,
     'pay-ways': AM_PAY_WAYS,
+    'counter-pay': AM_COUNTER_PAY,
     'site-stop': AM_SITE_STOP,
     'staff-orders': AM_STAFF_ORDERS,
     'buyer-returns': AM_BUYER_RETURNS,
@@ -776,6 +788,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'carriers-sell': BG_CARRIERS_SELL,
     partners: BG_PARTNERS,
     'pay-ways': BG_PAY_WAYS,
+    'counter-pay': BG_COUNTER_PAY,
     'site-stop': BG_SITE_STOP,
     'staff-orders': BG_STAFF_ORDERS,
     'buyer-returns': BG_BUYER_RETURNS,
@@ -837,6 +850,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'carriers-sell': FR_CARRIERS_SELL,
     partners: FR_PARTNERS,
     'pay-ways': FR_PAY_WAYS,
+    'counter-pay': FR_COUNTER_PAY,
     'site-stop': FR_SITE_STOP,
     'staff-orders': FR_STAFF_ORDERS,
     'buyer-returns': FR_BUYER_RETURNS,
@@ -898,6 +912,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'carriers-sell': AR_CARRIERS_SELL,
     partners: AR_PARTNERS,
     'pay-ways': AR_PAY_WAYS,
+    'counter-pay': AR_COUNTER_PAY,
     'site-stop': AR_SITE_STOP,
     'staff-orders': AR_STAFF_ORDERS,
     'buyer-returns': AR_BUYER_RETURNS,

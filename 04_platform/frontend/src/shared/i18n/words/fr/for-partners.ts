@@ -15,7 +15,7 @@ export const words: Record<string, string> = {
   "pages.for.partners.q1": "Un partenaire SeeBuyGet a-t-il besoin de ses propres véhicules ?",
   "pages.for.partners.a1": "Non. Les chauffeurs et les transporteurs du réseau SeeBuyGet acheminent les colis, et les points relais les prennent et les remettent. Un partenaire qui a des véhicules peut les inscrire dans l’application Fleet de SeeBuyGet, et il est payé pour les trajets qu’ils font.",
   "pages.for.partners.q2": "Qui détient l’argent que les expéditeurs paient à un partenaire SeeBuyGet ?",
-  "pages.for.partners.a2": "Le partenaire lui-même. Un expéditeur paie en espèces au point relais ou directement sur le compte du partenaire, et le partenaire paie chaque point relais, hub et chauffeur une fois par semaine. SeeBuyGet compte les étapes, montre aux deux côtés ce qui est dû et ne détient rien de cet argent.",
+  "pages.for.partners.a2": "Le partenaire lui-même. Un expéditeur paie directement sur le compte du partenaire, ou en espèces au point relais, et le partenaire paie chaque point relais, hub et chauffeur une fois par semaine. SeeBuyGet compte les étapes, montre aux deux côtés ce qui est dû et ne détient rien de cet argent.",
   "pages.for.partners.q3": "Que paie un partenaire à SeeBuyGet ?",
   "pages.for.partners.a3": "Une part de chaque prix payé par ses expéditeurs. Le partenaire et SeeBuyGet conviennent de cette part avant que le partenaire vende son premier trajet, et SeeBuyGet la facture une fois par mois.",
   "pages.for.partners.q4": "SeeBuyGet peut-il arrêter un partenaire ?",

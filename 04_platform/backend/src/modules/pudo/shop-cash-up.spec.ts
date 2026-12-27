@@ -114,6 +114,76 @@ describe('cashUpOf — the day’s cash at a shop’s counter', () => {
   });
 });
 
+/**
+ * 2026-12-27 — "TOP UP WHAT YOU TOOK" ("Build these 4", the first), and what was paid by phone or QR code beside the cash. What it guards: a
+ * shop that tops up too little runs dry at its counter, and one told to top up twice for the same cash is out of its own money.
+ */
+describe('what the day’s cash took off the balance', () => {
+  const top = (at: string, amount: number, over: Partial<PudoLedgerEntry> = {}) => row({ type: 'TOP_UP', sign: '+', refType: 'bank', reference: `b-${at}`, amount, at, ...over });
+
+  it('is what the shop tops up: not what is in the till, where the shop asks its own higher price', () => {
+    const view = cashUpOf(
+      base({
+        ledger: [row({ reference: 'w1', amount: 3.48 }), row({ reference: 'p2', amount: 7.5 }), row({ reference: 'p3', amount: 2 }), row({ type: 'REFUND', sign: '+', reference: 'p3', amount: 2, at: '2026-12-22T10:01:00.000Z' })],
+        parcels: [{ parcelId: 'w1', counterAsked: 5 }, { parcelId: 'e', destAgentDid: SHOP, deliveredAt: '2026-12-22T12:00:00.000Z', holdingCash: 2 }],
+      }),
+    );
+    expect(view.inTill).toBe(14.5);
+    expect(view.topUp).toEqual({ left: 10.98, toppedUp: 0, amount: 10.98 });
+  });
+
+  it('less what was topped up for it since — the day itself or later — and never below nothing', () => {
+    const ledger = [row({ amount: 30 }), top('2026-12-22T18:00:00.000Z', 20)];
+    expect(cashUpOf(base({ ledger })).topUp).toEqual({ left: 30, toppedUp: 20, amount: 10 });
+    expect(cashUpOf(base({ ledger: [...ledger, top('2026-12-23T08:00:00.000Z', 50)] })).topUp).toEqual({ left: 30, toppedUp: 30, amount: 0 });
+    // Money put on the balance before the day's cash was taken is not for it.
+    expect(cashUpOf(base({ ledger: [top('2026-12-22T07:00:00.000Z', 50), row({ amount: 30 })] })).topUp).toEqual({ left: 30, toppedUp: 0, amount: 30 });
+  });
+
+  it('a top-up the morning after is yesterday’s: today’s cash is still to do', () => {
+    const ledger = [row({ amount: 30 }), top('2026-12-23T07:00:00.000Z', 30), row({ reference: 'p2', amount: 12, at: '2026-12-23T10:00:00.000Z' })];
+    const on = (day: string) => cashUpOf(base({ day, today: '2026-12-23', ledger })).topUp;
+    expect(on('2026-12-22')).toEqual({ left: 30, toppedUp: 30, amount: 0 });
+    expect(on('2026-12-23')).toEqual({ left: 12, toppedUp: 0, amount: 12 });
+  });
+
+  it('one top-up is never counted for two days: the newest day first', () => {
+    const ledger = [row({ amount: 30 }), row({ reference: 'p2', amount: 12, at: '2026-12-23T10:00:00.000Z' }), top('2026-12-23T18:00:00.000Z', 20)];
+    const on = (day: string) => cashUpOf(base({ day, today: '2026-12-23', ledger })).topUp;
+    expect(on('2026-12-23')).toEqual({ left: 12, toppedUp: 12, amount: 0 });
+    expect(on('2026-12-22')).toEqual({ left: 30, toppedUp: 8, amount: 22 });
+  });
+
+  it('one that was recalled counts for nothing', () => {
+    const ledger = [row({ amount: 30 }), top('2026-12-22T18:00:00.000Z', 30, { reference: 'gone' }), top('2026-12-22T19:00:00.000Z', 30, { reference: 'gone', sign: '-' })];
+    expect(cashUpOf(base({ ledger })).topUp).toEqual({ left: 30, toppedUp: 0, amount: 30 });
+  });
+
+  it('a parcel paid by phone or QR code is not in the till and asks no top-up; it is counted beside', () => {
+    const ledger = [
+      row({ type: 'COUNTER_PAID', sign: '+', reference: 'q1', amount: 6, at: '2026-12-22T10:00:00.000Z' }),
+      row({ reference: 'q1', amount: 4.2, at: '2026-12-22T10:00:00.005Z' }),
+      row({ reference: 'p1', amount: 3 }),
+    ];
+    const view = cashUpOf(base({ ledger }));
+    expect(view).toMatchObject({ taken: 3, inTill: 3, count: 1, topUp: { left: 3 }, paidOtherwise: { count: 1, amount: 6 } });
+    expect(view.lines.map((l) => l.parcelId)).toEqual(['p1']);
+    // …and undone: neither cash given back, nor money of the shop's.
+    const undone = cashUpOf(base({ ledger: [...ledger, row({ type: 'REFUND', sign: '+', reference: 'q1', amount: 4.2, at: '2026-12-22T10:04:00.000Z' }), row({ type: 'COUNTER_PAID', sign: '-', reference: 'q1', amount: 6, at: '2026-12-22T10:04:00.005Z' })] }));
+    expect(undone).toMatchObject({ givenBack: 0, inTill: 3, paidOtherwise: { count: 1, amount: 0 } });
+  });
+
+  it('is its owner’s to read: a person at the counter reads their own cash alone', () => {
+    const ledger = [row({ amount: 30 }), row({ type: 'COUNTER_PAID', sign: '+', reference: 'q1', amount: 6 })];
+    const view = cashUpOf(base({ ledger, reader: { memberId: 'm1' }, acts: [act({ by: 'Amina', staff: true, memberId: 'm1' })] }));
+    expect(view.taken).toBe(30);
+    expect(view).not.toHaveProperty('topUp');
+    expect(view).not.toHaveProperty('paidOtherwise');
+    // Nothing left the balance: nothing to top up.
+    expect(cashUpOf(base({}))).not.toHaveProperty('topUp');
+  });
+});
+
 describe('ShopCashUpService — who may read a shop’s till', () => {
   const NOW = Date.parse('2026-12-22T12:00:00.000Z');
   const make = (seen: { day?: string } = {}) =>

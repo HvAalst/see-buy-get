@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { narrow, type Result, type SbgError } from '../../../lib/sbg';
 import { readerLocale, useT, type MessageKey, type Translate } from '../../../shared/i18n';
-import { Button, ErrorNote, GlanceNumber, Icon, Note, Sheet } from '../../../shared/ui';
+import { Button, ErrorNote, GlanceNumber, Icon, Note, PaperSheet, Sheet, usePaper } from '../../../shared/ui';
+import { pageGot } from '../../../shared/ui/PaperSheet';
 import { money } from '../logic';
 
 /**
@@ -47,6 +48,10 @@ export interface CashUpView {
   count: number;
   people: CashUpPerson[];
   lines: CashUpLine[];
+  /** 2026-12-27 — to the owner: what the day's cash took off the balance, what was topped up for it since, and what is left to top up. */
+  topUp?: { left: number; toppedUp: number; amount: number };
+  /** …and what was paid by phone or QR code: never in the till. */
+  paidOtherwise?: { count: number; amount: number };
 }
 
 /** An app with no client yet answers nothing: read as no day. */
@@ -84,13 +89,15 @@ export function whoOf(p: { name?: string; owner?: boolean }, t: Translate): stri
 }
 
 /** The day's figures, people and lines, from what the server said — pure, for the test. */
-export function CashUpBody({ view, t }: { view: CashUpView; t: Translate }) {
+export function CashUpBody({ view, t, onTopUp }: { view: CashUpView; t: Translate; onTopUp?: (amount: number) => void }) {
   const sums = (p: { taken: number; givenBack: number; extraDays: number }) =>
     t('agent.cashUp.sums', { taken: money(p.taken, view.currency), back: money(p.givenBack, view.currency), extra: money(p.extraDays, view.currency) });
   return (
     <>
       <GlanceNumber label={t('agent.cashUp.inTill')} value={signed(view.inTill, view.currency)} sub={sums(view)} />
       {view.count === 0 ? <Note tone="info" icon="info" title={t('agent.cashUp.none')} /> : null}
+      <ToTopUp view={view} t={t} onTopUp={onTopUp} />
+      {view.paidOtherwise ? <p class="t-body">{t('agent.cashUp.paidOtherwise', { count: view.paidOtherwise.count, amount: money(view.paidOtherwise.amount, view.currency) })}</p> : null}
       {!view.onlyYours && view.people.length ? (
         <>
           <p class="t-label">{t('agent.cashUp.people')}</p>
@@ -138,8 +145,36 @@ export function CashUpBody({ view, t }: { view: CashUpView; t: Translate }) {
   );
 }
 
-/** The sheet: today as it opens; the day before and the day after (never after today). */
-export function CashUpSheet({ read, staff, onClose }: { read: ReadCashUp; staff: boolean; onClose: () => void }) {
+/**
+ * 2026-12-27 — WHAT THE SHOP TOPS UP FOR THIS DAY (the owner: "Build these 4"): what left its balance for the day's cash, not what is in the
+ * till, as whatever it asked above our price is its own. One tap opens the top-up with that amount.
+ */
+function ToTopUp({ view, t, onTopUp }: { view: CashUpView; t: Translate; onTopUp?: (amount: number) => void }) {
+  const due = view.topUp;
+  if (!due) return null;
+  if (!(due.amount > 0)) return <Note tone="ok" icon="check" title={t('agent.cashUp.topUpDone', { amount: money(due.left, view.currency) })} />;
+  return (
+    <>
+      <Note
+        tone="warn"
+        icon="wallet"
+        title={t('agent.cashUp.topUpTitle', { amount: money(due.amount, view.currency) })}
+        detail={due.toppedUp > 0 ? t('agent.cashUp.topUpPart', { left: money(due.left, view.currency), done: money(due.toppedUp, view.currency) }) : t('agent.cashUp.topUpDetail')}
+      />
+      {onTopUp ? (
+        <Button chevron={false} onClick={() => onTopUp(due.amount)}>
+          {t('agent.cashUp.topUpNow', { amount: money(due.amount, view.currency) })}
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The sheet: today as it opens; the day before and the day after (never after today). To the owner (2026-12-27) `onTopUp`, the top-up
+ * with the day's amount in it, and `sheet`, a month for the bookkeeper.
+ */
+export function CashUpSheet({ read, staff, onClose, onTopUp, sheet }: { read: ReadCashUp; staff: boolean; onClose: () => void; onTopUp?: (amount: number) => void; sheet?: BookkeeperSheet }) {
   const t = useT();
   const [view, setView] = useState<CashUpView | null>(null);
   const [error, setError] = useState<SbgError | null>(null);
@@ -179,7 +214,7 @@ export function CashUpSheet({ read, staff, onClose }: { read: ReadCashUp; staff:
       ) : !view && !error ? (
         <Note tone="info" icon="info" title={t('agent.cashUp.none')} />
       ) : null}
-      {view ? <CashUpBody view={view} t={t} /> : null}
+      {view ? <CashUpBody view={view} t={t} onTopUp={onTopUp} /> : null}
       {view ? (
         <div class="home__shopactions">
           <Button variant="link" icon="chevronLeft" full={false} busy={busy} onClick={() => void load(shiftDay(view.day, -1))}>
@@ -192,10 +227,65 @@ export function CashUpSheet({ read, staff, onClose }: { read: ReadCashUp; staff:
           ) : null}
         </div>
       ) : null}
+      {view && sheet && !view.onlyYours ? <ForBookkeeper sheet={sheet} today={view.today} /> : null}
       <Button variant="link" icon="check" onClick={onClose}>
         {t('common.done')}
       </Button>
     </Sheet>
+  );
+}
+
+/** 2026-12-27 — a month of the counter for the shop's bookkeeper: the server's own page, and a file for their program. */
+export interface BookkeeperSheet {
+  page: (month: string) => Promise<Result<unknown> | { data: null; error: null }>;
+  file: (month: string) => Promise<void>;
+  busy: boolean;
+}
+
+/** A month the server wrote as YYYY-MM, moved by whole months. */
+export function shiftMonth(month: string, by: number): string {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + by, 15)).toISOString().slice(0, 7);
+}
+
+/**
+ * WHOSE THE CASH WAS, day by day: what was for SeeBuyGet, and what is the shop's own income — so a shop pays tax on its own part alone.
+ * Until the tenth it opens on the month before, the one a bookkeeper asks for then.
+ */
+export function ForBookkeeper({ sheet, today }: { sheet: BookkeeperSheet; today: string }) {
+  const t = useT();
+  const newest = today.slice(0, 7);
+  const [month, setMonth] = useState(() => (Number(today.slice(8, 10)) <= 10 ? shiftMonth(newest, -1) : newest));
+  const paper = usePaper();
+  const shown = new Date(`${month}-15T12:00:00Z`).toLocaleDateString(readerLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const open = () => paper.show(t('agent.cashUp.sheetTitle'), async () => pageGot(await sheet.page(month), t('agent.cashUp.sheetGone')));
+  return (
+    <section aria-label={t('agent.cashUp.sheetTitle')} style="margin-top:20px">
+      <PaperSheet state={paper} />
+      <p class="t-label">{t('agent.cashUp.sheetTitle')}</p>
+      <p class="card__note">{t('agent.cashUp.sheetNote')}</p>
+      <p class="t-body">
+        <b>{shown}</b>
+      </p>
+      <div class="home__shopactions">
+        <Button variant="link" icon="chevronLeft" full={false} onClick={() => setMonth(shiftMonth(month, -1))}>
+          {t('agent.cashUp.prevMonth')}
+        </Button>
+        {month < newest ? (
+          <Button variant="link" icon="chevronRight" full={false} onClick={() => setMonth(shiftMonth(month, 1))}>
+            {t('agent.cashUp.nextMonth')}
+          </Button>
+        ) : null}
+      </div>
+      <div class="linkcol">
+        <Button variant="link" icon="paper" full={false} onClick={open}>
+          {t('agent.cashUp.sheetOpen')}
+        </Button>
+        <Button variant="link" icon="download" full={false} busy={sheet.busy} onClick={() => void sheet.file(month)}>
+          {t('agent.cashUp.sheetFile')}
+        </Button>
+      </div>
+    </section>
   );
 }
 

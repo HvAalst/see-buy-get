@@ -34,8 +34,9 @@ export const en: TrainingWords = {
     },
     takein: {
       title: 'What a parcel takes, and what it gives',
-      body: 'When you take in a parcel paid in cash, its whole price leaves your balance the moment you tap the button. The cash the sender gave you stays in your till: it takes the place of what left your balance. Then your pay for taking it in comes into your balance. A parcel paid online, or prepaid by a store, takes nothing from your balance, and you are still paid for taking it in.',
+      body: 'When you take in a parcel paid in cash, its whole price leaves your balance the moment you tap the button. The cash the sender gave you stays in your till: it takes the place of what left your balance. Then your pay for taking it in comes into your balance. A parcel paid online, one paid at your counter by phone or QR code, or one prepaid by a store, takes nothing from your balance, and you are still paid for taking it in.',
       steps: [
+        '“How is it paid?”: offer “By phone” or “With a QR code” first, and wait until the screen says it is paid. “In cash” is the second choice, and goes like this:',
         '“Collect in cash” shows 350 KES: take the 350 KES first, then tap “Collect … and take it in”.',
         'Your balance goes down by 350 KES, and your take-in pay comes into it.',
         'Took one in by mistake? Use “Undo a drop-off” within five minutes: the 350 KES comes back to your balance, and the take-in pay goes back. Then give the sender back their cash.',
@@ -44,11 +45,12 @@ export const en: TrainingWords = {
     },
     cash: {
       title: 'Cash at the counter, both ways',
-      body: 'Take exactly the amount the screen shows. Your balance pays that amount whatever you took: take less, and the difference comes out of your own pocket. At hand-out, money can be due too. Goods coming back to their sender, and a parcel from abroad, are paid for in cash as they are collected, and that amount leaves your balance as you hand them over. The extra days a parcel waited past its free time are paid to your shop in cash, and nothing leaves your balance for them.',
+      body: 'Take exactly the amount the screen shows. Your balance pays that amount whatever you took: take less, and the difference comes out of your own pocket. At hand-out, money can be due too. Goods coming back to their sender, and a parcel from abroad, are paid for as they are collected: by phone or QR code first, in cash second. In cash, that amount leaves your balance as you hand them over. The extra days a parcel waited past its free time are paid to your shop in cash, and nothing leaves your balance for them. Where the screen asks “How is it paid?”, they can pay by phone or QR code too, and it comes onto your balance.',
       steps: [
         '“Collect … in cash: its way back”: take the money first. It leaves your balance as you hand the goods over.',
         '“Collect … for the extra days”: take the money first. It is your shop’s.',
         'Then hand the parcel over as usual, with the code the customer shows you.',
+        'At the end of the day: “Cash-up” on “My shop” says what left your balance for the cash parcels. “Top up …” puts just that back.',
       ],
       remember: 'Cash first, and always the amount on the screen.',
     },
@@ -70,7 +72,7 @@ export const en: TrainingWords = {
       body: 'An empty balance does not turn a paying customer away at once. Your shop can go on taking in cash parcels on credit, up to a limit SeeBuyGet sets. The balance then reads below zero: that is what your shop owes. The next top-up pays that back first, and only what is left is added to your balance. “My shop” shows the limit under your balance, with what is left of it now: “Credit left: … of …”.',
       steps: [
         'At the end of the credit, “My shop” says “Account locked” and “Top up your wallet to start accepting parcels again.”',
-        '“Take in a parcel” then says “Top up your wallet first”, and nothing new can be taken in.',
+        '“Take in a parcel” then says “Top up your wallet first”, and no parcel can be taken in for cash. Where paying by phone or QR code works, a parcel paid that way still goes in.',
         'Handing out goes on: the parcels on your shelf still go to their people. Money due at hand-out still needs room in your balance and its credit.',
         'Top up. Once the payment is confirmed and the balance is high enough, the counter opens again by itself.',
       ],
@@ -83,6 +85,7 @@ export const en: TrainingWords = {
         'Tap “Records”, then “Earnings”. At the top: “Wallet balance”.',
         '“Top-up”: money you paid in. “Top-up fee”: what moving it cost, on a line of its own.',
         '“Shipping fee”: money a parcel took from your balance, at take-in or at hand-out. “Handling pay”: your pay for a step.',
+        '“Paid by phone or QR code”: what a customer paid at your counter to SeeBuyGet itself, with a plus. The parcel’s “Shipping fee” takes the same amount off beside it.',
         '“Refund”: a price given back to your balance, for example after “Undo a drop-off”.',
         '“Filters” chooses the type, money in or out, and the dates. The list can be saved as a CSV file.',
         '“Taken out”: money you took out to your payout number, with a minus. One that came back has a line of its own, with a plus.',
@@ -189,7 +192,7 @@ export const en: TrainingWords = {
           then: 'The money is your shop’s, for the days it kept the parcel. Nothing leaves your balance for it.',
         },
       },
-      rule: 'Money due at hand-out is taken in cash before the parcel is handed over.',
+      rule: 'Money due at hand-out is paid before the parcel is handed over.',
     },
     less: {
       situation: 'A booking shows “Collect in cash” and 350 KES. The sender has only 300 KES, and promises to bring the rest tomorrow.',

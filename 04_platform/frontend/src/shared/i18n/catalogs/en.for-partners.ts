@@ -18,7 +18,7 @@ export const enForPartners = {
   'pages.for.partners.q1': 'Does a SeeBuyGet partner need its own vehicles?',
   'pages.for.partners.a1': 'No. Drivers and fleets on the SeeBuyGet network carry the parcels, and parcel shops take them in and hand them out. A partner that has vehicles can sign them up in the SeeBuyGet Fleet app, and is paid for the trips they drive.',
   'pages.for.partners.q2': 'Who holds the money that senders pay to a SeeBuyGet partner?',
-  'pages.for.partners.a2': 'The partner does. A sender pays in cash at the shop or straight to the partner’s own account, and the partner pays every shop, hub and driver once a week. SeeBuyGet counts the steps, shows both sides what is owed, and holds none of that money.',
+  'pages.for.partners.a2': 'The partner does. A sender pays straight to the partner’s own account, or in cash at the shop, and the partner pays every shop, hub and driver once a week. SeeBuyGet counts the steps, shows both sides what is owed, and holds none of that money.',
   'pages.for.partners.q3': 'What does a partner pay SeeBuyGet?',
   'pages.for.partners.a3': 'A share of each price its senders paid. The partner and SeeBuyGet agree on that share before the partner sells its first trip, and SeeBuyGet invoices it once a month.',
   'pages.for.partners.q4': 'Can SeeBuyGet stop a partner?',

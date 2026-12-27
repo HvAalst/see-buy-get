@@ -10,8 +10,8 @@ Written 2026-12-22. Test money only: nothing here moves real money.
   Tanzania or Ethiopia take payments. East Africa needs a mobile-money provider (see `mpesa_rail.md`).
 - **The server chooses the provider per country.** Users never pick or see the provider, so another one can be added
   later beside Mollie.
-- **Where paying online is offered today:** only for a parcel dropped at a shop in the Netherlands, in euros. Everywhere
-  else, people pay at the shop counter.
+- **Where it is offered today:** in the Send app for a parcel dropped at a shop in the Netherlands, and since 2026-12-27
+  at that shop's counter too, by a QR code on the shop's screen. In euros only.
 
 ## Setting it up
 
@@ -45,6 +45,12 @@ as paid within a few seconds.
 not paid, and paying at the shop counter still works.
 
 (9) Hand the paid parcel in at the shop. The Shop app shows it as already paid and asks for no money.
+
+(10) In the Shop app, take in a parcel that nobody booked. Under the price, tap "Show the code for …", scan it with your
+phone, and choose **Paid** on Mollie's test page. The Shop app says it is paid within a few seconds.
+
+(11) Do the same once more, but tap "Give the money back" instead of taking the parcel in. In Mollie's dashboard the
+payment then shows a refund.
 
 ## Later, not now
 

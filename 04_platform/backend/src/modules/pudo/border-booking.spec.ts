@@ -194,7 +194,7 @@ describe('a parcel abroad at the counter', () => {
     const base = (id: string) => ({ parcelId: id, agentDid: from.did, destPudoDid: to.did, destZone: 'AddisAbaba', size: 'M' as const, senderMobile: '+254700111', receiverMobile: '+251900111', dropoffPhotoRef: photoBy(from.did) });
     expect(() => parcels.accept(base('PUD-AB1'))).toThrow(/no route from Kenya to Ethiopia is on/);
     expect(() => parcels.accept({ ...base('PUD-AB2'), abroadRoute: route, abroadQuote: quote })).toThrow(/needs its declaration first/);
-    expect(() => parcels.accept({ ...base('PUD-AB3'), abroadRoute: route, abroadQuote: quote, abroad: declaration(from.did), paymentMode: 'prepaid' })).toThrow(/paid at this counter, in cash/);
+    expect(() => parcels.accept({ ...base('PUD-AB3'), abroadRoute: route, abroadQuote: quote, abroad: declaration(from.did), paymentMode: 'prepaid' })).toThrow(/paid at this counter/);
     expect(() => parcels.accept({ ...base('PUD-AB4'), abroadRoute: route, abroadQuote: quote, abroad: declaration(from.did, { currency: 'KSH' }) })).toThrow(/KSH is not a currency/);
     const twice = base('PUD-AB5');
     expect(() => parcels.accept({ ...twice, abroadRoute: route, abroadQuote: quote, abroad: declaration(from.did, { invoicePhotoRef: twice.dropoffPhotoRef }) })).toThrow(/three photos/);

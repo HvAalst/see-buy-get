@@ -29,8 +29,9 @@ export const fr: TrainingWords = {
     },
     "takein": {
       "title": "Ce qu’un colis prélève, et ce qu’il verse",
-      "body": "Quand vous prenez en charge un colis payé en espèces, son prix entier quitte votre solde dès que vous touchez le bouton. Les espèces que l’expéditeur vous a données restent dans votre caisse : elles prennent la place de ce qui a quitté votre solde. Ensuite, votre rémunération pour la prise en charge entre dans votre solde. Un colis payé en ligne, ou prépayé par une boutique en ligne, ne prélève rien sur votre solde, et vous êtes quand même payé pour sa prise en charge.",
+      "body": "Quand vous prenez en charge un colis payé en espèces, son prix entier quitte votre solde dès que vous touchez le bouton. Les espèces que l’expéditeur vous a données restent dans votre caisse : elles prennent la place de ce qui a quitté votre solde. Ensuite, votre rémunération pour la prise en charge entre dans votre solde. Un colis payé en ligne, à votre comptoir par téléphone ou par code QR, ou prépayé par une boutique en ligne, ne prélève rien sur votre solde, et vous êtes quand même payé pour sa prise en charge.",
       "steps": [
+        "“Comment est-ce payé ?” : proposez d’abord “Par téléphone” ou “Avec un code QR”, et attendez que l’écran dise que c’est payé. “En espèces” vient en second, et se passe ainsi :",
         "“Encaisser en espèces” affiche 350 KES : encaissez d’abord les 350 KES, puis touchez “Encaisser … et le prendre en charge”.",
         "Votre solde baisse de 350 KES, et votre rémunération de prise en charge y entre.",
         "Vous en avez pris un en charge par erreur ? Utilisez “Annuler un dépôt” dans les cinq minutes : les 350 KES reviennent sur votre solde, et la rémunération de prise en charge est reprise. Rendez ensuite ses espèces à l’expéditeur."
@@ -39,11 +40,12 @@ export const fr: TrainingWords = {
     },
     "cash": {
       "title": "Espèces au comptoir, dans les deux sens",
-      "body": "Encaissez exactement le montant que l’écran affiche. Votre solde paie ce montant, quoi que vous ayez encaissé : si vous encaissez moins, la différence sort de votre poche. À la remise, de l’argent peut aussi être dû. Des marchandises qui retournent à leur expéditeur, et un colis de l’étranger, se paient en espèces au retrait, et ce montant quitte votre solde quand vous les remettez. Les jours supplémentaires qu’un colis a attendu après son délai gratuit sont payés à votre point relais en espèces, et rien ne quitte votre solde pour eux.",
+      "body": "Encaissez exactement le montant que l’écran affiche. Votre solde paie ce montant, quoi que vous ayez encaissé : si vous encaissez moins, la différence sort de votre poche. À la remise, de l’argent peut aussi être dû. Des marchandises qui retournent à leur expéditeur, et un colis de l’étranger, se paient au retrait : d’abord par téléphone ou par code QR, ensuite en espèces. En espèces, ce montant quitte votre solde quand vous les remettez. Les jours supplémentaires qu’un colis a attendu après son délai gratuit sont payés à votre point relais en espèces, et rien ne quitte votre solde pour eux. Quand l’écran demande “Comment est-ce payé ?”, ils peuvent aussi payer par téléphone ou par code QR, et cela entre dans votre solde.",
       "steps": [
         "“Encaisser … en espèces : son retour” : encaissez d’abord l’argent. Il quitte votre solde quand vous remettez les marchandises.",
         "“Encaisser … pour les jours supplémentaires” : encaissez d’abord l’argent. Il est à votre point relais.",
-        "Remettez ensuite le colis comme d’habitude, avec le code que le client vous montre."
+        "Remettez ensuite le colis comme d’habitude, avec le code que le client vous montre.",
+        "En fin de journée : “Caisse du jour” dans “Mon point relais” dit ce qui a quitté votre solde pour les colis en espèces. “Recharger …” remet exactement cela."
       ],
       "remember": "Les espèces d’abord, et toujours le montant de l’écran."
     },
@@ -65,7 +67,7 @@ export const fr: TrainingWords = {
       "body": "Un solde vide ne renvoie pas tout de suite un client qui paie. Votre point relais peut continuer à prendre en charge des colis payés en espèces à crédit, jusqu’à une limite que SeeBuyGet fixe. Le solde passe alors sous zéro : c’est ce que doit votre point relais. La prochaine recharge rembourse d’abord cette somme, et seul le reste s’ajoute à votre solde. “Mon point relais” montre la limite sous votre solde, avec ce qu’il en reste maintenant : “Crédit restant : … sur …”.",
       "steps": [
         "Quand le crédit est épuisé, “Mon point relais” affiche “Compte bloqué” et “Rechargez votre portefeuille pour recommencer à accepter des colis.”",
-        "“Prendre un colis en charge” affiche alors “Rechargez d’abord votre portefeuille”, et plus rien de nouveau ne peut être pris en charge.",
+        "“Prendre un colis en charge” affiche alors “Rechargez d’abord votre portefeuille”, et aucun colis ne peut être pris en charge en espèces. Là où le paiement par téléphone ou par code QR fonctionne, un colis payé ainsi peut encore entrer.",
         "La remise continue : les colis sur votre étagère vont toujours à leurs destinataires. L’argent dû à la remise a toujours besoin de place dans votre solde et son crédit.",
         "Rechargez. Une fois le paiement confirmé et le solde assez haut, le comptoir se rouvre tout seul."
       ],
@@ -78,6 +80,7 @@ export const fr: TrainingWords = {
         "Touchez “Historique”, puis “Gains”. En haut : “Solde du portefeuille”.",
         "“Recharge” : l’argent que vous avez versé. “Frais de recharge” : ce que son transfert a coûté, sur une ligne à part.",
         "“Frais d’expédition” : l’argent qu’un colis a prélevé sur votre solde, à la prise en charge ou à la remise. “Rémunération du traitement” : votre rémunération pour une étape.",
+        "“Payé par téléphone ou code QR” : ce qu’un client a payé à votre comptoir directement à SeeBuyGet, avec un plus. Les “Frais d’expédition” du colis retirent à côté le même montant.",
         "“Remboursement” : un prix rendu à votre solde, par exemple après “Annuler un dépôt”.",
         "“Filtres” choisit le type, l’argent entrant ou sortant, et les dates. La liste peut être enregistrée en fichier CSV.",
         "“Retiré” : l’argent que vous avez retiré vers votre numéro de versement, avec un moins. Un retrait qui est revenu a sa propre ligne, avec un plus."
@@ -184,7 +187,7 @@ export const fr: TrainingWords = {
           "then": "L’argent est à votre point relais, pour les jours où il a gardé le colis. Rien ne quitte votre solde pour cela."
         }
       },
-      "rule": "L’argent dû à la remise s’encaisse en espèces avant que le colis soit remis."
+      "rule": "L’argent dû à la remise se paie avant que le colis soit remis."
     },
     "less": {
       "situation": "Une réservation affiche “Encaisser en espèces” et 350 KES. L’expéditeur n’a que 300 KES, et promet d’apporter le reste demain.",

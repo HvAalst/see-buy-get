@@ -18,7 +18,7 @@
       "group": "ours",
       "example": 6,
       "readOn": "2026-12-26",
-      "headline": "Mollie is built. It costs €0.32 a payment, which is 5.3% of a parcel of €6. The fixed fee hurts only where one small parcel is paid alone: a store that tops up €50 pays 0.6%.",
+      "headline": "Mollie is built. It costs €0.32 a payment, which is 5.3% of a parcel of €6. The fixed fee hurts only where one small parcel is paid alone: a store that tops up €50 pays 0.6%. Since 27 December 2026 a sender can also pay by QR code at a shop’s counter, at the same €0.32.",
       "ways": [
         { "id": "bank-qr", "name": "Rabobank payment request (QR)", "step": 1, "fixed": 0.17, "payer": 0, "from": "official", "link": "https://www.rabobank.nl/bedrijven/betalen/klanten-laten-betalen/rabo-betaalverzoek-zakelijk/qr", "note": "Rabobank’s price. A code used again and again is good for two years; another bank has its own price." },
         { "id": "mollie-connect", "name": "Mollie Connect", "step": 2, "fixed": 0.32, "payer": 0, "several": true, "from": "official", "link": "https://www.mollie.com/pricing", "note": "Built. The carrier connects its own Mollie account; Mollie works in the whole European Economic Area." },
@@ -237,6 +237,7 @@
   ],
   "log": [
     { "on": "2026-12-26", "said": "Page made. Eight countries researched with the same ten questions: the Netherlands, Kenya, Uganda, Tanzania, Ethiopia, South Africa, India and Russia. A carrier’s own payment code works in the Partner app and the Shop app, and the console has a card per country." },
-    { "on": "2026-12-27", "said": "The two lawyer questions, L109 and L110, are in legal.html. The console holds Russia, Belarus, Iran and North Korea until the lawyer’s answer is written down there." }
+    { "on": "2026-12-27", "said": "The two lawyer questions, L109 and L110, are in legal.html. The console holds Russia, Belarus, Iran and North Korea until the lawyer’s answer is written down there." },
+    { "on": "2026-12-27", "said": "At a shop’s counter a sender now pays our own company by phone (Kenya) or by QR code (the Netherlands) first, and in cash second. Each country can turn cash off. The European Union agreed in December 2026 on a law that makes shops accept cash, so L111 asks the lawyer first; L112 asks whose turnover the cash is." }
   ]
 }

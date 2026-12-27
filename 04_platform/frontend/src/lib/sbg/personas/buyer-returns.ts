@@ -50,7 +50,8 @@ export function createBuyerReturnsApi(sbg: SbgClient) {
     /** The counter: what a code is, before anything is taken in. */
     atCounter: (did: string, code: string) => sbg.request((c) => c.GET('/v1/sbg/agents/{did}/buyer-returns/{code}', { params: { path: { did, code } } })),
     /** The counter takes it in, with its photo: made, billed and on the shelf. */
-    takeIn: (did: string, code: string, photoRef: string) => sbg.request((c) => c.POST('/v1/sbg/agents/{did}/buyer-returns/{code}/take-in', { params: { path: { did, code } }, body: { photoRef } })),
+    takeIn: (did: string, code: string, photoRef: string, /** 2026-12-27 — paid by phone or QR code at this counter. */ paymentId?: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/agents/{did}/buyer-returns/{code}/take-in', { params: { path: { did, code } }, body: { photoRef, ...(paymentId ? { paymentId } : {}) } })),
 
     /**
      * Support: every return and where it stands, each in its parcel's country. 2026-12-16 — a page at a time, searched on the server as

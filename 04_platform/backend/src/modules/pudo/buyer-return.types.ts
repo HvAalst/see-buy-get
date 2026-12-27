@@ -1,4 +1,5 @@
-import { ArrayMaxSize, IsArray, IsBoolean, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { COUNTER_PAYMENT_ID } from '../../foundation/payment-hub/hub.types';
 
 /**
  * 2026-12-15 — A RETURN A BUYER ASKS FOR (exceptional-cases E7, decided "as per recommendation": built to the owner's design of
@@ -184,4 +185,6 @@ export class AnswerReturnDto {
 
 export class TakeInReturnDto {
   @IsString() @MaxLength(200) photoRef!: string;
+  /** 2026-12-27 — the buyer paid the way back by phone or QR code at this counter: that payment's number. */
+  @IsOptional() @IsString() @Matches(COUNTER_PAYMENT_ID) paymentId?: string;
 }

@@ -856,6 +856,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/partner/me/money': 'none',
   'POST sbg/parcels/phone-payment': 'none',
   'GET sbg/parcels/phone-payment/:paymentId': 'none',
+  // 2026-12-27 — given back before the parcel is taken in: the counter that asked it, never staff in its name (refused inside).
+  'POST sbg/parcels/phone-payment/:paymentId/give-back': 'none',
   // 2026-11-20 — a partner's own people (3c): read by any staff role, as its record is; added and taken out by admin. The
   // Partner app's own doors are a person's, or the partner's, never staff's.
   'GET sbg/entities/:entityId/partner-members': 'any',
@@ -888,6 +890,9 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/scan/parcel': 'support',
   'GET sbg/shop-invitations': 'none',
   'GET sbg/shop/cash-up': 'none',
+  // 2026-12-27 — a month of the counter for the shop's bookkeeper: the shop's own sign-in alone.
+  'GET sbg/shop/cash-sheet.html': 'none',
+  'GET sbg/shop/cash-sheet.csv': 'none',
   'GET sbg/shop/counter-log': 'none',
   'GET sbg/shop/staff': 'none',
   'GET sbg/staff-reads': 'admin',

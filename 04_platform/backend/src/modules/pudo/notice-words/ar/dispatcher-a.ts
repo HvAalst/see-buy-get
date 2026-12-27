@@ -162,7 +162,7 @@ export const AR_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.parcelLost.found.title': 'تم العثور على {yours} {parcelId}',
   'dispatch.parcelLost.found.body': 'كان قد أُعلن فقدانه ثم ظهر: {words} يواصل طريقه من حيث كان.',
   'dispatch.withdrawn.sender.title': 'طردك {parcelId} يعود إليك',
-  'dispatch.withdrawn.sender.body': 'تم سحبه في {hubName}. يعود إلى {shopName}، حيث سلّمته، باسم {returnParcelId}: استلمه هناك برمزه، ضمن المستلَم. تدفع {cash} نقدًا هناك مقابل طريق العودة.',
+  'dispatch.withdrawn.sender.body': 'تم سحبه في {hubName}. يعود إلى {shopName}، حيث سلّمته، باسم {returnParcelId}: استلمه هناك برمزه، ضمن المستلَم. تدفع {cash} هناك مقابل طريق العودة.',
   'dispatch.withdrawn.receiver.title': 'الطرد {parcelId} لن يصل',
   'dispatch.withdrawn.receiver.body': 'تم سحبه في {hubName} ويعود إلى مرسله.',
   'dispatch.failed.why.absent': 'لم يكن هناك من يستلمه',

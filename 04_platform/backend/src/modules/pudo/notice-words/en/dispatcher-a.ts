@@ -185,7 +185,7 @@ export const EN_DISPATCHER_A = {
   'dispatch.parcelLost.found.title': '{yours} {parcelId} was found',
   'dispatch.parcelLost.found.body': 'It had been declared lost, and turned up: {words} It carries on from where it was.',
   'dispatch.withdrawn.sender.title': 'Your parcel {parcelId} comes back to you',
-  'dispatch.withdrawn.sender.body': 'It was withdrawn at {hubName}. It comes back to {shopName}, where you handed it in, as {returnParcelId}: collect it there with its code, under Received. You pay {cash} in cash there for the way back.',
+  'dispatch.withdrawn.sender.body': 'It was withdrawn at {hubName}. It comes back to {shopName}, where you handed it in, as {returnParcelId}: collect it there with its code, under Received. You pay {cash} there for the way back.',
   'dispatch.withdrawn.receiver.title': 'Parcel {parcelId} will not come',
   'dispatch.withdrawn.receiver.body': 'It was withdrawn at {hubName} and goes back to its sender.',
 

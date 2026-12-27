@@ -377,6 +377,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         'GET sbg/agents/:did/counter-prices',
         // 2026-11-20 — a walk-up paid by phone in a partner's country: asked at the counter, and read until it is paid (step 4b)
         'POST sbg/parcels/phone-payment', 'GET sbg/parcels/phone-payment/:paymentId',
+        // 2026-12-27 — …and given back there before the parcel is taken in
+        'POST sbg/parcels/phone-payment/:paymentId/give-back',
         // 2026-11-18 — where this counter can send a parcel abroad (parcels across a border, step 2b)
         'GET sbg/agents/:did/abroad',
         'POST sbg/agents/:did/ping', 'POST sbg/agents/:did/availability',

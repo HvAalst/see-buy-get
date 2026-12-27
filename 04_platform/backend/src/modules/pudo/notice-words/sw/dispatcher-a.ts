@@ -170,7 +170,7 @@ export const SW_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.parcelLost.found.title': '{yours} {parcelId} kimepatikana',
   'dispatch.parcelLost.found.body': 'Kilikuwa kimetangazwa kimepotea, kisha kikapatikana: {words} Kinaendelea kutoka kilipokuwa.',
   'dispatch.withdrawn.sender.title': 'Kifurushi chako {parcelId} kinarudi kwako',
-  'dispatch.withdrawn.sender.body': 'Kiliondolewa kwenye {hubName}. Kinarudi kwenye {shopName}, ulikokikabidhi, kama {returnParcelId}: kichukue huko kwa msimbo wake, chini ya Zilizopokelewa. Unalipa {cash} taslimu huko kwa njia ya kurudi.',
+  'dispatch.withdrawn.sender.body': 'Kiliondolewa kwenye {hubName}. Kinarudi kwenye {shopName}, ulikokikabidhi, kama {returnParcelId}: kichukue huko kwa msimbo wake, chini ya Zilizopokelewa. Unalipa {cash} huko kwa njia ya kurudi.',
   'dispatch.withdrawn.receiver.title': 'Kifurushi {parcelId} hakitakuja',
   'dispatch.withdrawn.receiver.body': 'Kiliondolewa kwenye {hubName} na kinarudi kwa mtumaji wake.',
 

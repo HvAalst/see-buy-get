@@ -170,7 +170,7 @@ export const NL_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.parcelLost.found.title': '{yours} {parcelId} is gevonden',
   'dispatch.parcelLost.found.body': 'Het was als verloren verklaard en is opgedoken: {words} Het gaat verder vanaf waar het was.',
   'dispatch.withdrawn.sender.title': 'Je pakket {parcelId} komt terug naar jou',
-  'dispatch.withdrawn.sender.body': 'Het is teruggetrokken bij {hubName}. Het komt terug bij {shopName}, waar je het hebt afgegeven, als {returnParcelId}: haal het daar op met de code, onder Ontvangen. Je betaalt daar {cash} contant voor de terugweg.',
+  'dispatch.withdrawn.sender.body': 'Het is teruggetrokken bij {hubName}. Het komt terug bij {shopName}, waar je het hebt afgegeven, als {returnParcelId}: haal het daar op met de code, onder Ontvangen. Je betaalt daar {cash} voor de terugweg.',
   'dispatch.withdrawn.receiver.title': 'Pakket {parcelId} komt niet',
   'dispatch.withdrawn.receiver.body': 'Het is teruggetrokken bij {hubName} en gaat terug naar de afzender.',
 

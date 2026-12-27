@@ -22,7 +22,9 @@ export const SHOP_FLOAT: TrainingModule = {
     // 2026-12-14 — version 2: "My shop" shows the credit line under the balance, and the credit page says where it is seen.
     // 2026-12-15 (E2) — version 3: where a country lets shops take money out, "What you are paid" says how, and Records names the
     // "Taken out" line.
-    version: 3,
+    // 2026-12-27 — version 4: by phone or QR code first, cash second (CounterPayCard), such a parcel in at a locked counter, its
+    // line in Records, and “Cash-up” that tops up what left the balance.
+    version: 4,
     asksAgainFrom: 1,
     minutes: 8,
     pages: [

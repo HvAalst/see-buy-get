@@ -25,7 +25,8 @@ export const TRAINING_MODULES: readonly TrainingModule[] = [
       id: 'shop.take-in',
       audience: 'shop',
       // 2026-12-24 — version 3: a television that shows the place on the shelf; nobody who passed is asked again.
-      version: 3,
+      // 2026-12-27 — version 4: a counter where phone or QR code comes first and cash second; nobody who passed is asked again.
+      version: 4,
       asksAgainFrom: 1,
       minutes: 8,
       practice: { app: 'agent', lesson: 'take-in' },

@@ -285,11 +285,11 @@ export class CarrierAtIntake {
   /** Where it is paid changed: cash only until this moment. */
   @ApiPropertyOptional() payPausedUntil?: string;
   @ApiPropertyOptional() cashLimit?: number;
-  @ApiPropertyOptional({ enum: ['limit', 'overdue'] }) cashStop?: 'limit' | 'overdue';
+  @ApiPropertyOptional({ enum: ['country', 'limit', 'overdue'] }) cashStop?: 'country' | 'limit' | 'overdue';
 }
 
-/** Why this shop may not take cash for this carrier now. */
-export const CASH_STOPS = ['limit', 'overdue'] as const;
+/** Why this shop may not take cash for this carrier now: `country` (2026-12-27), its country takes none where the carrier can be paid itself. */
+export const CASH_STOPS = ['country', 'limit', 'overdue'] as const;
 export type CashStop = (typeof CASH_STOPS)[number];
 
 /** A carrier a shop may take a parcel in for. */

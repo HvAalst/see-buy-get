@@ -105,7 +105,9 @@ import { COUNTRY_CATALOGUE, catalogueEntry, countryOfPhone } from '../../foundat
 import { checkAddress, formatAddress } from '../../foundation/countries/address-format';
 import { ApiHeader, ApiQuery } from '@nestjs/swagger';
 import { GlosError } from '../../foundation/http/glos-error';
-import { HubPaymentView, PhonePaymentDto } from '../../foundation/payment-hub/hub.types';
+import { BuyerReturnService } from './buyer-return.service';
+import { CounterPayService } from './counter-pay.service';
+import { CounterPayBackResult, CounterPaymentView, type CounterPayAsk } from './counter-pay.types';
 import { Public } from '../../foundation/auth/public.decorator';
 import { AgreementService } from '../../foundation/documents/agreement.service';
 import { DocumentsService } from '../../foundation/documents/documents.service';
@@ -194,7 +196,7 @@ import { AccountUnlockDto, AccountUnlockOptionsDto } from './passkey.dto';
 import { OTP_TTL_MINUTES, OtpService } from './otp.service';
 import { PersonService } from './person.service';
 import { TRUCK_SUBTYPE_CATALOG } from './fleet.config';
-import { AcceptParcelDto, BookFreightDto, OpenConsignmentDto, ConsignmentDepositDto, ArriveDto, AssignCorridorDto, AssignNodeDto, AssignToteDto, AvailabilityDto, CheckoutDto, ClassifyDto, CollectDto, CorridorDto, CorridorStatusDto,
+import { AcceptParcelDto, CounterPaymentDto, BookFreightDto, OpenConsignmentDto, ConsignmentDepositDto, ArriveDto, AssignCorridorDto, AssignNodeDto, AssignToteDto, AvailabilityDto, CheckoutDto, ClassifyDto, CollectDto, CorridorDto, CorridorStatusDto,
   ProposeLineDto,
   RegisterImportDto,
   AppointAgentDto,
@@ -357,6 +359,12 @@ function queuedAtOf(req?: { headers?: Record<string, unknown> }): string | undef
   const v = req?.headers?.['sbg-queued-at'];
   return typeof v === 'string' && v.trim() ? v.trim() : undefined;
 }
+
+/** 2026-12-27 — a payment asked at a counter where our own company sells (counter-pay.service.ts), not a partner's. */
+const isOurs = (paymentId?: string): boolean => Boolean(paymentId?.startsWith('cp_'));
+
+/** What a walk-up is priced from: as it is taken in, or — 2026-12-27 — as its payment is asked. */
+type WalkUpAsked = Pick<AcceptParcelDto, 'destPudoDid' | 'dimensionsCm' | 'size' | 'weightKg' | 'fragile'> & Partial<Pick<AcceptParcelDto, 'observedAt' | 'paymentMode' | 'paymentId'>>;
 
 /** 2026-12-09 — the most bag tags a hub reads in one call (weakness A2): a print batch, not the whole network's bags. */
 export const BAG_TAGS_AT_ONCE = 200;
@@ -570,6 +578,9 @@ export class SbgController {
     @Optional() private readonly shopScreens?: ShopScreenService,
     // 2026-12-26 — whether a driver's office is looking at its live map, and what the Driver app says of itself (fleet-live.service.ts).
     @Optional() private readonly liveMap?: FleetLiveService,
+    // 2026-12-27 — paid by phone or QR code at a shop's counter, to our own company; and a buyer's return paid so.
+    @Optional() private readonly counterPay?: CounterPayService,
+    @Optional() private readonly buyerReturns?: BuyerReturnService,
   ) {}
 
   /** 2026-12-11 (part 6) — where a company stands with the code of conduct; nothing where it cannot be read. */
@@ -4643,7 +4654,9 @@ export class SbgController {
     // 2026-12-09 — STOPPED: the sentence a walk-up is refused with at this counter, in the reader's language, so the home screen
     // says it before anybody walks up — one message in both places (S12). A hub's counter reads its hub's name and why.
     const stop = gate.code === 'SHOP_STOPPED' ? this.agents.stopSaidOf(did) : undefined;
-    return { ...gate, ...(stop ? { stopSaid: saidFor(req, stop.said), ...(stop.hub ? { stoppedHub: stop.hub } : {}) } : {}) };
+    // 2026-12-27 — open for a parcel the sender pays by phone or QR code, whatever the shop's balance is: only where that works here.
+    const paidOk = gate.paidOk && Boolean(this.counterPay?.offerAt(did));
+    return { ...gate, paidOk, ...(stop ? { stopSaid: saidFor(req, stop.said), ...(stop.hub ? { stoppedHub: stop.hub } : {}) } : {}) };
   }
 
   /**
@@ -4833,6 +4846,16 @@ export class SbgController {
     // 2026-12-13 — the counter asked the sender: nothing in it is on the list of goods we never carry. Refused first.
     requireNothingForbidden(dto.nothingForbidden);
     const agentDid = actingDid(actor, dto.agentDid);
+    const { sameShopQuote, walkInQuote, abroad } = this.walkUpQuotes(agentDid, dto);
+    const taken = this.parcels.accept({ ...dto, agentDid, ...(sameShopQuote ? { sameShopQuote } : {}), ...(walkInQuote ? { walkInQuote } : {}), ...(abroad ? { abroadRoute: abroad.route, abroadQuote: abroad.quote } : {}) });
+    // How long it took at the counter, by the app's own clock: kept beside the parcel for the pilot, never on it. Counted in
+    // the week it reached us, not the week it was done: a pilot week is frozen when it ends, and a late one must not vanish.
+    this.pilot?.noteTakeIn((taken as { parcelId?: string }).parcelId ?? dto.parcelId, agentDid, dto.takeInSeconds, Date.now(), dto.entry);
+    return taken;
+  }
+
+  /** What prices a walk-up at this counter, for its take-in and — 2026-12-27 — for a payment asked before it. */
+  private walkUpQuotes(agentDid: string, dto: WalkUpAsked): { sameShopQuote?: ShipmentQuote; walkInQuote?: ShipmentQuote; abroad?: { route: BookedRoute; quote: ShipmentQuote } } {
     // 2026-11-05 — collected at this same shop: priced by its route, one stop (the shop's fee once, no transport), as a
     // Send parcel is — the counter collects that price in cash.
     // 2026-11-09 — a walk-up to or from a zone its company does not serve: refused by name, whatever prices it.
@@ -4850,33 +4873,62 @@ export class SbgController {
     const road = !sameShopQuote && dto.destPudoDid ? this.roadQuote(agentDid, dto) : undefined;
     const abroad = !sameShopQuote && !road && dto.destPudoDid ? this.abroadQuote(agentDid, dto) : undefined;
     const walkInQuote = road ?? (!sameShopQuote && !abroad && dto.destPudoDid ? this.walkInQuote(agentDid, dto) : undefined);
-    const taken = this.parcels.accept({ ...dto, agentDid, ...(sameShopQuote ? { sameShopQuote } : {}), ...(walkInQuote ? { walkInQuote } : {}), ...(abroad ? { abroadRoute: abroad.route, abroadQuote: abroad.quote } : {}) });
-    // How long it took at the counter, by the app's own clock: kept beside the parcel for the pilot, never on it. Counted in
-    // the week it reached us, not the week it was done: a pilot week is frozen when it ends, and a late one must not vanish.
-    this.pilot?.noteTakeIn((taken as { parcelId?: string }).parcelId ?? dto.parcelId, agentDid, dto.takeInSeconds, Date.now(), dto.entry);
-    return taken;
+    return { ...(sameShopQuote ? { sameShopQuote } : {}), ...(walkInQuote ? { walkInQuote } : {}), ...(abroad ? { abroad } : {}) };
   }
 
   /**
    * 2026-11-20 — A WALK-UP PAID BY PHONE (the payments plan, 4b; P3-c "payment by phone only" in a partner's country): the counter
    * asks for the payment — a prompt on the payer's phone, into the partner's account, for the partner's price — and takes the
    * parcel in once it is paid. A shop asks at its own counter; staff ask nothing in its name.
+   *
+   * 2026-12-27 — and where our own company sells: by a prompt or a QR code, as its country's money goes, for whatever is paid at a
+   * counter (`for`), at the price the take-in itself would charge. The price is worked out here, never taken from the counter.
    */
   @Roles('agent', 'operator')
   @Post('parcels/phone-payment')
   @AtTheCounter()
-  askPhonePayment(@Body() dto: PhonePaymentDto, @Actor() actor: IntrospectionResult): Promise<HubPaymentView> {
+  askPhonePayment(@Body() dto: CounterPaymentDto, @Actor() actor: IntrospectionResult): Promise<CounterPaymentView> {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aPaymentIsAskedAtThe'));
-    return this.parcels.askPhonePayment(actingDid(actor, dto.agentDid), dto.parcelId, dto.phone);
+    const agentDid = actingDid(actor, dto.agentDid);
+    const due = this.counterPay ? this.dueAtCounter(agentDid, dto) : undefined;
+    if (due) return this.counterPay!.ask(agentDid, { ...due, ...(dto.expectedTotal != null ? { expected: dto.expectedTotal } : {}) }, dto.phone);
+    return this.parcels.askPhonePayment(agentDid, dto.parcelId, dto.phone);
+  }
+
+  /** What is paid for at this counter and how much, where our own company sells; nothing where a partner's price is asked instead. */
+  private dueAtCounter(agentDid: string, dto: CounterPaymentDto): CounterPayAsk | undefined {
+    const ref = dto.parcelId.trim().toUpperCase();
+    const what = dto.for ?? 'take_in';
+    if (what === 'booked') return { for: what, ref, ...this.parcels.bookingToPay(ref, agentDid, this.routing.weighedAtCounter(this.parcels.get(ref), agentDid, dto.weighedKg)) };
+    if (what === 'collection') return { for: what, ref, ...this.parcels.collectionToPay(ref, agentDid) };
+    if (what === 'buyer_return') return this.buyerReturns ? { for: what, ...this.buyerReturns.toPay(ref, agentDid) } : undefined;
+    const terms = this.parcels.takeInTerms(agentDid);
+    if (terms.promise !== 'ours' || !terms.counterPay) return undefined;
+    const { sameShopQuote, walkInQuote, abroad } = this.walkUpQuotes(agentDid, dto);
+    return { for: what, ref, ...this.parcels.walkUpToPay({ ...dto, agentDid, parcelId: ref, ...(sameShopQuote ? { sameShopQuote } : {}), ...(walkInQuote ? { walkInQuote } : {}), ...(abroad ? { abroadQuote: abroad.quote } : {}) }) };
   }
 
   /** Where the counter's payment stands: asked of its provider now. The counter that asked it alone reads it. */
   @Roles('agent', 'operator')
   @Get('parcels/phone-payment/:paymentId')
   @AtTheCounter()
-  phonePayment(@Param('paymentId') paymentId: string, @Actor() actor: IntrospectionResult): Promise<HubPaymentView> {
+  phonePayment(@Param('paymentId') paymentId: string, @Actor() actor: IntrospectionResult): Promise<CounterPaymentView> {
     if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aPaymentIsReadAtThe'));
+    if (this.counterPay && isOurs(paymentId)) return this.counterPay.state(actingDid(actor), paymentId);
     return this.parcels.phonePaymentState(actingDid(actor), paymentId);
+  }
+
+  /**
+   * 2026-12-27 — GIVEN BACK BEFORE THE PARCEL WAS TAKEN IN: the sender changed their mind, or the parcel cannot go. The whole payment, to
+   * the account or the phone it came from. One a parcel was taken in with goes back as that parcel is undone.
+   */
+  @Roles('agent', 'operator')
+  @Post('parcels/phone-payment/:paymentId/give-back')
+  @AtTheCounter()
+  givePhonePaymentBack(@Param('paymentId') paymentId: string, @Actor() actor: IntrospectionResult): CounterPayBackResult {
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.aPaymentIsReadAtThe'));
+    if (!this.counterPay || !isOurs(paymentId)) throw refused('NOT_FOUND', said('refuse.parcel.noPaymentAskedAtThisCounter'));
+    return this.counterPay.backAtTheCounter(actingDid(actor), paymentId);
   }
 
   /**
@@ -4884,8 +4936,9 @@ export class SbgController {
    * cash of ours, or a route the card does not price (a pin in no zone). A quote that cannot be made at all leaves the
    * walk-up at the flat price it always had, rather than turning a customer away at the counter.
    */
-  private walkInQuote(agentDid: string, dto: AcceptParcelDto) {
-    if (!this.priceCards || (dto.paymentMode && dto.paymentMode !== 'cash')) return undefined;
+  private walkInQuote(agentDid: string, dto: WalkUpAsked) {
+    // 2026-12-27 — paid by phone or QR code to our own company, it is priced as cash is.
+    if (!this.priceCards || (dto.paymentMode && dto.paymentMode !== 'cash' && !isOurs(dto.paymentId))) return undefined;
     // At the moment it was taken in: a take-in kept with no signal is priced from the card in force then (step 3b).
     const at = whenSeen(dto.observedAt).at;
     if (!this.priceCards.inForceFor(this.agents.countryOf(this.agents.get(agentDid)), at)) return undefined;
@@ -4906,7 +4959,7 @@ export class SbgController {
    * name here, before the parcel is looked at.
    */
   /** 2026-11-23 — a walk-up to a shop in another EU country: its price on the road route that is on (step 3b), or refused by name. */
-  private roadQuote(agentDid: string, dto: AcceptParcelDto): ShipmentQuote | undefined {
+  private roadQuote(agentDid: string, dto: WalkUpAsked): ShipmentQuote | undefined {
     const from = this.agents.countryOf(this.agents.get(agentDid));
     const to = this.agents.countryOf(this.agents.get(dto.destPudoDid!));
     if (!unionBetween(from, to)) return undefined;
@@ -4915,7 +4968,7 @@ export class SbgController {
     return this.routing.quoteRoad({ agentDid }, dto.destPudoDid!, size, { kg, fragile: dto.fragile, ...(dto.dimensionsCm ? { dims: dto.dimensionsCm } : {}), consumer: true, at: whenSeen(dto.observedAt).at });
   }
 
-  private abroadQuote(agentDid: string, dto: AcceptParcelDto): { route: BookedRoute; quote: ShipmentQuote } | undefined {
+  private abroadQuote(agentDid: string, dto: WalkUpAsked): { route: BookedRoute; quote: ShipmentQuote } | undefined {
     const from = this.agents.countryOf(this.agents.get(agentDid));
     const to = this.agents.countryOf(this.agents.get(dto.destPudoDid!));
     if (from === to || !this.borderRoutes) return undefined;
@@ -4948,7 +5001,7 @@ export class SbgController {
   }
 
   /** A parcel's price where it is handed in and collected at the one shop: its size as the counter measured it, one stop. */
-  private sameShopQuote(agentDid: string, dto: AcceptParcelDto) {
+  private sameShopQuote(agentDid: string, dto: WalkUpAsked) {
     const kg = dto.weightKg ?? SIZE_WEIGHT_KG[dto.size ?? 'M'];
     const size = dto.dimensionsCm ? classifySize({ ...dto.dimensionsCm, kg }) : (dto.size ?? 'M');
     const measured = dto.dimensionsCm ? measuredFactor({ ...dto.dimensionsCm, kg }) : undefined;
@@ -5244,7 +5297,7 @@ export class SbgController {
   @AtTheCounter()
   pickup(@Param('id') id: string, @Body() dto: PickupDto, @Actor() actor: IntrospectionResult) {
     const shop = actingDid(actor, dto.agentDid);
-    const handed = this.parcels.pickup(id, shop, dto.otp, dto.deliveredPhotoRef);
+    const handed = this.parcels.pickup(id, shop, dto.otp, dto.deliveredPhotoRef, dto.paymentId);
     this.shopScreens?.handedOut(shop, id);
     return handed;
   }
@@ -7058,7 +7111,7 @@ export class SbgController {
   intake(@Param('id') id: string, @Body() dto: IntakeDto, @Actor() actor: IntrospectionResult) {
     const did = actingDid(actor, dto.agentDid);
     const parcel = this.parcels.get(id);
-    const taken = parcel.direction === 'outbound' ? this.parcels.intakeConsumerSend(id, did, dto.dropoffPhotoRef, dto.observedAt, this.routing.weighedAtCounter(parcel, did, dto.weighedKg), { ...(dto.carrierPaid ? { carrierPaid: dto.carrierPaid } : {}), ...(dto.carrierReference ? { carrierReference: dto.carrierReference } : {}) }) : this.parcels.intakeInbound(id, did, dto.papersInPouch === true, dto.observedAt, { photoRef: dto.dropoffPhotoRef, weighedKg: dto.weighedKg });
+    const taken = parcel.direction === 'outbound' ? this.parcels.intakeConsumerSend(id, did, dto.dropoffPhotoRef, dto.observedAt, this.routing.weighedAtCounter(parcel, did, dto.weighedKg), { ...(dto.carrierPaid ? { carrierPaid: dto.carrierPaid } : {}), ...(dto.carrierReference ? { carrierReference: dto.carrierReference } : {}), ...(dto.paymentId ? { paymentId: dto.paymentId } : {}) }) : this.parcels.intakeInbound(id, did, dto.papersInPouch === true, dto.observedAt, { photoRef: dto.dropoffPhotoRef, weighedKg: dto.weighedKg });
     this.pilot?.noteTakeIn(id, did, dto.takeInSeconds, Date.now(), dto.entry);
     return taken;
   }
@@ -7141,7 +7194,7 @@ export class SbgController {
   @AtTheCounter()
   collectConfirm(@Param('id') id: string, @Body() dto: CollectDto, @Actor() actor: IntrospectionResult) {
     const shop = actingDid(actor, dto.agentDid);
-    const handed = this.parcels.collectConfirm(id, shop, dto.collectionCode, dto.deliveredPhotoRef, dto.nameChecked);
+    const handed = this.parcels.collectConfirm(id, shop, dto.collectionCode, dto.deliveredPhotoRef, dto.nameChecked, dto.paymentId);
     this.shopScreens?.handedOut(shop, id);
     return handed;
   }

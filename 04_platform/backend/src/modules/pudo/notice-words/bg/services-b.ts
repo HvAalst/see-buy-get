@@ -54,7 +54,7 @@ export const BG_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'personDoor.toShopHub.title': '{parcel}: нов етикет',
   'personDoor.toShopHub.body': 'Товарът ѝ до вратата на подателя ({code}) е оттеглен: пратката отива в {shop} като {back}. Отпечатайте новия ѝ етикет, залепете го върху стария, после сортирайте {back}.',
   'personDoor.toShop.title': 'Отива в {shop} вместо това',
-  'personDoor.toShop.body': 'Като пратка {back}: плащате {price} в брой там, когато я вземете. {owed} се връщат на вашия номер със следващото изплащане.',
+  'personDoor.toShop.body': 'Като пратка {back}: плащате {price} там, когато я вземете. {owed} се връщат на вашия номер със следващото изплащане.',
   'personDoor.raised.title': 'Увеличено: шофьорите са уведомени отново',
   'personDoor.raised.body': '{amount} постъпиха. Товар {code} вече позволява до {to}. Каквото шофьорът вземе по-малко от тази сума, се връща на вашия номер.',
   'personDoor.raiseBack.title': 'Плащането ви се връща при вас',

@@ -15,7 +15,7 @@ export const words: Record<string, string> = {
   "pages.for.partners.q1": "Heeft een SeeBuyGet-partner eigen voertuigen nodig?",
   "pages.for.partners.a1": "Nee. Chauffeurs en vervoerders op het SeeBuyGet-netwerk vervoeren de pakketten, en pakketwinkels nemen ze aan en geven ze af. Een partner met voertuigen kan die aanmelden in de SeeBuyGet Fleet-app, en krijgt de ritten betaald die ze rijden.",
   "pages.for.partners.q2": "Wie houdt het geld vast dat verzenders aan een SeeBuyGet-partner betalen?",
-  "pages.for.partners.a2": "De partner zelf. Een verzender betaalt contant in de winkel of rechtstreeks op de rekening van de partner, en de partner betaalt elke winkel, hub en chauffeur één keer per week. SeeBuyGet telt de stappen, laat beide kanten zien wat er openstaat, en houdt niets van dat geld vast.",
+  "pages.for.partners.a2": "De partner zelf. Een verzender betaalt rechtstreeks op de rekening van de partner, of contant in de winkel, en de partner betaalt elke winkel, hub en chauffeur één keer per week. SeeBuyGet telt de stappen, laat beide kanten zien wat er openstaat, en houdt niets van dat geld vast.",
   "pages.for.partners.q3": "Wat betaalt een partner aan SeeBuyGet?",
   "pages.for.partners.a3": "Een deel van elke prijs die zijn verzenders betaalden. De partner en SeeBuyGet spreken dat deel af voordat de partner de eerste rit verkoopt, en SeeBuyGet factureert het één keer per maand.",
   "pages.for.partners.q4": "Kan SeeBuyGet een partner stilzetten?",

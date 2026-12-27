@@ -29,8 +29,9 @@ export const sw: TrainingWords = {
     },
     takein: {
       title: 'Kifurushi kinachukua nini, na kinatoa nini',
-      body: 'Unapopokea kifurushi kinacholipwa kwa pesa taslimu, bei yake yote inatoka kwenye salio lako wakati ule ule unapogusa kitufe. Pesa taslimu alizokupa mtumaji zinabaki kwenye droo yako: zinachukua nafasi ya kilichotoka kwenye salio lako. Kisha malipo yako ya kukipokea yanaingia kwenye salio lako. Kifurushi kilicholipwa mtandaoni, au kilicholipiwa mapema na duka la mtandaoni, hakichukui chochote kwenye salio lako, na bado unalipwa kwa kukipokea.',
+      body: 'Unapopokea kifurushi kinacholipwa kwa pesa taslimu, bei yake yote inatoka kwenye salio lako wakati ule ule unapogusa kitufe. Pesa taslimu alizokupa mtumaji zinabaki kwenye droo yako: zinachukua nafasi ya kilichotoka kwenye salio lako. Kisha malipo yako ya kukipokea yanaingia kwenye salio lako. Kifurushi kilicholipwa mtandaoni, kwenye kaunta yako kwa simu au msimbo wa QR, au kilicholipiwa mapema na duka la mtandaoni, hakichukui chochote kwenye salio lako, na bado unalipwa kwa kukipokea.',
       steps: [
+        '“Inalipwa vipi?”: toa kwanza “Kwa simu” au “Kwa msimbo wa QR”, na usubiri hadi skrini iseme imelipwa. “Kwa taslimu” ni chaguo la pili, na linakwenda hivi:',
         '“Chukua pesa taslimu” inaonyesha 350 KES: chukua 350 KES kwanza, kisha gusa “Chukua … kisha ukipokee”.',
         'Salio lako linashuka kwa 350 KES, na malipo yako ya kupokea yanaingia ndani yake.',
         'Ulipokea kimoja kwa makosa? Tumia “Tengua upokeaji” ndani ya dakika tano: 350 KES zinarudi kwenye salio lako, na malipo ya kupokea yanarudishwa. Kisha mrudishie mtumaji pesa zake.',
@@ -39,11 +40,12 @@ export const sw: TrainingWords = {
     },
     cash: {
       title: 'Pesa taslimu kaunta, pande zote mbili',
-      body: 'Chukua kiasi kamili kinachoonyeshwa na skrini. Salio lako linalipa kiasi hicho hata ukichukua kiasi gani: ukichukua kidogo, tofauti inatoka mfukoni mwako mwenyewe. Wakati wa kukabidhi pia kunaweza kuwa na pesa za kuchukua. Bidhaa zinazorudi kwa mtumaji wake, na kifurushi kutoka nje ya nchi, zinalipiwa taslimu zinapochukuliwa, na kiasi hicho kinatoka kwenye salio lako unapozikabidhi. Siku za ziada ambazo kifurushi kilisubiri baada ya muda wake wa bure zinalipwa kwa duka lako taslimu, na hakuna kinachotoka kwenye salio lako kwa ajili yake.',
+      body: 'Chukua kiasi kamili kinachoonyeshwa na skrini. Salio lako linalipa kiasi hicho hata ukichukua kiasi gani: ukichukua kidogo, tofauti inatoka mfukoni mwako mwenyewe. Wakati wa kukabidhi pia kunaweza kuwa na pesa za kuchukua. Bidhaa zinazorudi kwa mtumaji wake, na kifurushi kutoka nje ya nchi, zinalipiwa zinapochukuliwa: kwanza kwa simu au msimbo wa QR, kisha kwa taslimu. Kwa taslimu, kiasi hicho kinatoka kwenye salio lako unapozikabidhi. Siku za ziada ambazo kifurushi kilisubiri baada ya muda wake wa bure zinalipwa kwa duka lako taslimu, na hakuna kinachotoka kwenye salio lako kwa ajili yake. Skrini ikiuliza “Inalipwa vipi?”, wanaweza kulipa pia kwa simu au msimbo wa QR, na pesa zinaingia kwenye salio lako.',
       steps: [
         '“Chukua … taslimu: gharama ya kurudi kwake”: chukua pesa kwanza. Zinatoka kwenye salio lako unapokabidhi bidhaa.',
         '“Chukua … kwa siku za ziada”: chukua pesa kwanza. Ni za duka lako.',
         'Kisha kabidhi kifurushi kama kawaida, kwa msimbo anaokuonyesha mteja.',
+        'Mwishoni mwa siku: “Hesabu ya fedha taslimu” kwenye “Duka langu” inasema kilichotoka kwenye salio lako kwa vifurushi vya taslimu. “Ongeza …” inarudisha kiasi hicho tu.',
       ],
       remember: 'Pesa kwanza, na kila mara kiasi kilicho kwenye skrini.',
     },
@@ -65,7 +67,7 @@ export const sw: TrainingWords = {
       body: 'Salio tupu halimfukuzi mara moja mteja anayelipa. Duka lako linaweza kuendelea kupokea vifurushi vya pesa taslimu kwa mkopo, hadi kikomo kinachowekwa na SeeBuyGet. Salio basi linasoma chini ya sifuri: hilo ndilo deni la duka lako. Salio litakaloongezwa linalofuata linalipa deni hilo kwanza, na kinachobaki tu ndicho kinachoongezwa kwenye salio lako. “Duka langu” linaonyesha kikomo chini ya salio lako, pamoja na kilichobaki sasa: “Mkopo uliobaki: … kati ya …”.',
       steps: [
         'Mkopo ukiisha, “Duka langu” linasema “Akaunti imefungwa” na “Ongeza salio kwenye pochi yako ili uanze kupokea vifurushi tena.”',
-        '“Pokea kifurushi” basi kinasema “Ongeza salio kwenye pochi yako kwanza”, na hakuna kipya kinachoweza kupokelewa.',
+        '“Pokea kifurushi” basi kinasema “Ongeza salio kwenye pochi yako kwanza”, na hakuna kifurushi kinachoweza kupokelewa kwa taslimu. Pale malipo kwa simu au msimbo wa QR yanapofanya kazi, kifurushi kinacholipwa hivyo bado kinapokelewa.',
         'Kukabidhi kunaendelea: vifurushi vilivyo kwenye rafu yako bado vinawafikia watu wake. Pesa za kuchukua wakati wa kukabidhi bado zinahitaji nafasi kwenye salio lako na mkopo wake.',
         'Ongeza salio. Malipo yakishathibitishwa na salio likitosha, kaunta inafunguka tena yenyewe.',
       ],
@@ -78,6 +80,7 @@ export const sw: TrainingWords = {
         'Gusa “Rekodi”, kisha “Mapato”. Juu kabisa: “Salio la pochi”.',
         '“Kuongeza salio”: pesa ulizoweka. “Ada ya kuongeza salio”: gharama ya kuzihamisha, kwenye mstari wake.',
         '“Ada ya usafirishaji”: pesa ambazo kifurushi kilichukua kwenye salio lako, wakati wa kupokea au wakati wa kukabidhi. “Malipo ya kushughulikia”: malipo yako kwa hatua.',
+        '“Imelipwa kwa simu au msimbo wa QR”: kiasi ambacho mteja alilipa kwenye kaunta yako kwa SeeBuyGet yenyewe, kwa alama ya kujumlisha. “Ada ya usafirishaji” ya kifurushi inaondoa kiasi hicho hicho kando yake.',
         '“Marejesho ya pesa”: bei iliyorudishwa kwenye salio lako, kwa mfano baada ya “Tengua upokeaji”.',
         '“Vichujio” inachagua aina, pesa zilizoingia au zilizotoka, na tarehe. Orodha inaweza kuhifadhiwa kama faili la CSV.',
         '“Imetolewa”: pesa uliyotoa kwenda kwa nambari yako ya malipo, yenye alama ya kutoa. Iliyorudi ina mstari wake, yenye alama ya kujumlisha.',
@@ -184,7 +187,7 @@ export const sw: TrainingWords = {
           then: 'Pesa ni za duka lako, kwa siku lilizokihifadhi kifurushi. Hakuna kinachotoka kwenye salio lako kwa ajili yake.',
         },
       },
-      rule: 'Pesa za kuchukua wakati wa kukabidhi zinachukuliwa taslimu kabla kifurushi hakijakabidhiwa.',
+      rule: 'Pesa za kuchukua wakati wa kukabidhi zinalipwa kabla kifurushi hakijakabidhiwa.',
     },
     less: {
       situation: 'Nafasi iliyowekwa inaonyesha “Chukua pesa taslimu” na 350 KES. Mtumaji ana 300 KES tu, na anaahidi kuleta zilizobaki kesho.',

@@ -10,6 +10,7 @@ import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { AgentService } from './agent.service';
+import { CounterPayService } from './counter-pay.service';
 import { DriverService } from './driver.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { MdpService } from './mdp.service';
@@ -74,6 +75,8 @@ export class PartnerAppController {
     @Optional() private readonly statements?: PartnerStatementService,
     // 2026-11-26 — the partner's own Mollie account, for the money its counters take (the European Union).
     @Optional() private readonly mollie?: MollieConnectService,
+    // 2026-12-27 — payments asked at a counter where our own company sells: a payer comes back to the same page.
+    @Optional() private readonly counterPay?: CounterPayService,
   ) {}
 
   /* ------------------------------------------- the partner's own Mollie account (2026-11-26) -- */
@@ -127,7 +130,8 @@ export class PartnerAppController {
   @RateLimit(120, 15 * 60)
   @Get('payment-hub/paid/:paymentId')
   async paidPage(@Param('paymentId') paymentId: string, @Res() res: Response): Promise<void> {
-    const html = this.hub ? await this.hub.paidPage(paymentId) : '<!doctype html><title>SeeBuyGet</title><p>This link is not known.</p>';
+    // 2026-12-27 — or one asked at a counter where our own company sells: the same page.
+    const html = this.counterPay && paymentId.startsWith('cp_') ? await this.counterPay.paidPage(paymentId) : this.hub ? await this.hub.paidPage(paymentId) : '<!doctype html><title>SeeBuyGet</title><p>This link is not known.</p>';
     res.status(200).type('html').send(html);
   }
 

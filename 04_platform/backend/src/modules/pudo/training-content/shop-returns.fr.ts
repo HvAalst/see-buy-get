@@ -17,7 +17,7 @@ export const fr: TrainingWords = {
     },
     "late": {
       "title": "Un retrait tardif : d’abord les jours supplémentaires",
-      "body": "Passé le délai gratuit, rien n’est enlevé : le colis reste dans son emplacement, et le code de son destinataire l’ouvre toujours. À partir de là, chaque jour d’attente coûte un petit montant fixé par SeeBuyGet, pendant 14 jours au maximum et jamais plus que le coût du trajet du colis. L’application du destinataire lui montre le même chiffre. Il vous le paie en espèces, et votre point relais le garde : il ne sort pas de votre solde.",
+      "body": "Passé le délai gratuit, rien n’est enlevé : le colis reste dans son emplacement, et le code de son destinataire l’ouvre toujours. À partir de là, chaque jour d’attente coûte un petit montant fixé par SeeBuyGet, pendant 14 jours au maximum et jamais plus que le coût du trajet du colis. L’application du destinataire lui montre le même chiffre. Il vous le paie en espèces, et votre point relais le garde : il ne sort pas de votre solde. Quand l’écran demande “Comment est-ce payé ?”, ils peuvent aussi payer par téléphone ou par code QR, et cela entre dans votre solde.",
       "steps": [
         "Demandez le code, scannez-le ou saisissez-le, et touchez “Trouver le colis”, comme toujours.",
         "Au-dessus du bouton de remise, l’écran dit “Encaisser … pour les jours supplémentaires”.",
@@ -70,7 +70,7 @@ export const fr: TrainingWords = {
     },
     "wayback": {
       "title": "Des marchandises qui retournent à leur expéditeur",
-      "body": "Quand l’équipe SeeBuyGet retire le colis d’une personne dans un hub, il revient au point relais où il a été déposé, sous un nouveau numéro et sur une nouvelle étiquette. Il est adressé à son expéditeur, qui le retire avec un code de quatre chiffres depuis son application SeeBuyGet et paie le retour en espèces à votre comptoir. Le colis d’une boutique en ligne rappelé dans un hub peut revenir de la même façon : la boutique en ligne le paie, et le retire avec son propre code.",
+      "body": "Quand l’équipe SeeBuyGet retire le colis d’une personne dans un hub, il revient au point relais où il a été déposé, sous un nouveau numéro et sur une nouvelle étiquette. Il est adressé à son expéditeur, qui le retire avec un code de quatre chiffres depuis son application SeeBuyGet et paie le retour en espèces à votre comptoir. Le colis d’une boutique en ligne rappelé dans un hub peut revenir de la même façon : la boutique en ligne le paie, et le retire avec son propre code. Quand l’écran demande “Comment est-ce payé ?”, proposez d’abord le téléphone ou le code QR : cet argent va à SeeBuyGet directement, et vous ne prenez pas d’espèces.",
       "steps": [
         "Saisissez le code à quatre chiffres de l’expéditeur dans “Remettre” et touchez “Trouver le colis” ; puis scannez l’étiquette du colis et touchez de nouveau “Trouver le colis”.",
         "L’écran dit “Encaisser … en espèces : son retour”. Encaissez d’abord cet argent.",

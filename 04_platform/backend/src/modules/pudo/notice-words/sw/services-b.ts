@@ -54,7 +54,7 @@ export const SW_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'personDoor.toShopHub.title': '{parcel}: lebo mpya',
   'personDoor.toShopHub.body': 'Mzigo wake wa kwenda mlangoni kwa mtumaji ({code}) umeondolewa: kinaenda {shop} kama {back}. Chapisha lebo yake mpya, ibandike juu ya ile ya zamani, kisha kipange {back}.',
   'personDoor.toShop.title': 'Kinaenda {shop} badala yake',
-  'personDoor.toShop.body': 'Kama kifurushi {back}: unalipa {price} taslimu huko unapokichukua. {owed} yanarudi kwenye nambari yako pamoja na malipo yajayo.',
+  'personDoor.toShop.body': 'Kama kifurushi {back}: unalipa {price} huko unapokichukua. {owed} yanarudi kwenye nambari yako pamoja na malipo yajayo.',
   'personDoor.raised.title': 'Imeongezwa: madereva wanaambiwa tena',
   'personDoor.raised.body': '{amount} yamefika. Mzigo {code} sasa unaruhusu hadi {to}. Kile ambacho dereva anatoza chini ya kiasi hiki kinarudi kwenye nambari yako.',
   'personDoor.raiseBack.title': 'Malipo yako yanarudi kwako',

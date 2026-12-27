@@ -15,7 +15,7 @@ export const words: Record<string, string> = {
   "pages.for.partners.q1": "Je, mshirika wa SeeBuyGet anahitaji magari yake mwenyewe?",
   "pages.for.partners.a1": "Hapana. Madereva na kampuni za magari kwenye mtandao wa SeeBuyGet husafirisha vifurushi, na maduka ya vifurushi huvipokea na kuvikabidhi. Mshirika mwenye magari anaweza kuyasajili kwenye programu ya SeeBuyGet Fleet, na hulipwa kwa safari yanazoendesha.",
   "pages.for.partners.q2": "Nani hushikilia pesa ambazo watumaji humlipa mshirika wa SeeBuyGet?",
-  "pages.for.partners.a2": "Mshirika mwenyewe. Mtumaji hulipa taslimu dukani au moja kwa moja kwenye akaunti ya mshirika, na mshirika hulipa kila duka, kituo na dereva mara moja kwa wiki. SeeBuyGet huhesabu hatua, huonyesha pande zote mbili kinachodaiwa, na haishikilii pesa hizo.",
+  "pages.for.partners.a2": "Mshirika mwenyewe. Mtumaji hulipa moja kwa moja kwenye akaunti ya mshirika, au taslimu dukani, na mshirika hulipa kila duka, kituo na dereva mara moja kwa wiki. SeeBuyGet huhesabu hatua, huonyesha pande zote mbili kinachodaiwa, na haishikilii pesa hizo.",
   "pages.for.partners.q3": "Mshirika anailipa SeeBuyGet nini?",
   "pages.for.partners.a3": "Sehemu ya kila bei ambayo watumaji wake walilipa. Mshirika na SeeBuyGet hukubaliana kuhusu sehemu hiyo kabla mshirika hajauza safari yake ya kwanza, na SeeBuyGet hutuma ankara yake mara moja kwa mwezi.",
   "pages.for.partners.q4": "Je, SeeBuyGet inaweza kumsimamisha mshirika?",

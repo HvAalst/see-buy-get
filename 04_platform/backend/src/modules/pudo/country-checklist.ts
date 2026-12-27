@@ -88,7 +88,7 @@ export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -151,6 +151,8 @@ export interface ChecklistValues {
   live_map: LiveMapRule;
   /** 2026-12-26 — whether a carrier with our permission may sell trips here, and in how many days it pays (CarrierSalesRule, below). */
   carrier_sales: CarrierSalesRule;
+  /** 2026-12-27 — whether a shop's counter takes cash here, where a payment by phone or QR code works (CounterCashRule, below). */
+  counter_cash: CounterCashRule;
 }
 
 /**
@@ -345,6 +347,23 @@ export function openLongerOn(country: string | undefined): boolean {
   const c = code(country);
   const set = c ? book?.answerOf(c, 'open_longer') : undefined;
   return set?.on ?? OPEN_LONGER_DEFAULT.on;
+}
+
+/**
+ * 2026-12-27 — CASH AT A SHOP'S COUNTER, PER COUNTRY (counter-pay.service.ts; the owner: "We have to avoid cash payments, all money
+ * should enter our system digital"). On from the start: the counter offers a payment by phone or QR code first and cash second. Turned
+ * off, a counter takes no cash for a parcel: the sender pays our company by phone or QR code, or — where we only match — the carrier
+ * itself. It holds only where a payment by phone or QR code works; where our company has none set up, cash is still taken, so no
+ * counter is closed by it. Whether a country's law lets a shop refuse cash is the lawyer's (legal question L111).
+ */
+export interface CounterCashRule {
+  on: boolean;
+}
+export const COUNTER_CASH_DEFAULT: Readonly<CounterCashRule> = Object.freeze({ on: true });
+export function counterCashOn(country: string | undefined): boolean {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'counter_cash') : undefined;
+  return set?.on ?? COUNTER_CASH_DEFAULT.on;
 }
 
 /**

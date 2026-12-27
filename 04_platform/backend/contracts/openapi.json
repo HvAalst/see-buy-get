@@ -25724,7 +25724,8 @@
                 "FEE",
                 "LABOR_PAYOUT",
                 "REFUND",
-                "TAKE_OUT"
+                "TAKE_OUT",
+                "COUNTER_PAID"
               ]
             }
           },
@@ -25830,7 +25831,8 @@
                 "FEE",
                 "LABOR_PAYOUT",
                 "REFUND",
-                "TAKE_OUT"
+                "TAKE_OUT",
+                "COUNTER_PAID"
               ]
             }
           },
@@ -25936,7 +25938,8 @@
                 "FEE",
                 "LABOR_PAYOUT",
                 "REFUND",
-                "TAKE_OUT"
+                "TAKE_OUT",
+                "COUNTER_PAID"
               ]
             }
           },
@@ -26533,7 +26536,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PhonePaymentDto"
+                "$ref": "#/components/schemas/CounterPaymentDto"
               }
             }
           }
@@ -26544,13 +26547,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HubPaymentView"
+                  "$ref": "#/components/schemas/CounterPaymentView"
                 }
               }
             }
           }
         },
-        "summary": "2026-11-20 — A WALK-UP PAID BY PHONE (the payments plan, 4b; P3-c \"payment by phone only\" in a partner's country): the counter\nasks for the payment — a prompt on the payer's phone, into the partner's account, for the partner's price — and takes the\nparcel in once it is paid. A shop asks at its own counter; staff ask nothing in its name.",
+        "summary": "2026-11-20 — A WALK-UP PAID BY PHONE (the payments plan, 4b; P3-c \"payment by phone only\" in a partner's country): the counter\nasks for the payment — a prompt on the payer's phone, into the partner's account, for the partner's price — and takes the\nparcel in once it is paid. A shop asks at its own counter; staff ask nothing in its name.\n\n2026-12-27 — and where our own company sells: by a prompt or a QR code, as its country's money goes, for whatever is paid at a\ncounter (`for`), at the price the take-in itself would charge. The price is worked out here, never taken from the counter.",
         "tags": [
           "Sbg"
         ]
@@ -26575,13 +26578,44 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HubPaymentView"
+                  "$ref": "#/components/schemas/CounterPaymentView"
                 }
               }
             }
           }
         },
         "summary": "Where the counter's payment stands: asked of its provider now. The counter that asked it alone reads it.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
+    "/v1/sbg/parcels/phone-payment/{paymentId}/give-back": {
+      "post": {
+        "operationId": "Sbg.givePhonePaymentBack",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterPayBackResult"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-27 — GIVEN BACK BEFORE THE PARCEL WAS TAKEN IN: the sender changed their mind, or the parcel cannot go. The whole payment, to\nthe account or the phone it came from. One a parcel was taken in with goes back as that parcel is undone.",
         "tags": [
           "Sbg"
         ]
@@ -55404,6 +55438,70 @@
         ]
       }
     },
+    "/v1/sbg/shop/cash-sheet.html": {
+      "get": {
+        "operationId": "ShopStaff.cashSheetPage",
+        "parameters": [
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM, up to this month; this month where absent.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-27 — A MONTH OF THE COUNTER FOR THE SHOP'S BOOKKEEPER (shop-cash-sheet.ts): each day's cash and whose it was. The shop's own\nsign-in alone: refused by name to a person at its counter, and to SeeBuyGet's staff.",
+        "tags": [
+          "ShopStaff"
+        ]
+      }
+    },
+    "/v1/sbg/shop/cash-sheet.csv": {
+      "get": {
+        "operationId": "ShopStaff.cashSheetFile",
+        "parameters": [
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "YYYY-MM, up to this month; this month where absent.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The same as a file for a bookkeeper's program: a line for each day.",
+        "tags": [
+          "ShopStaff"
+        ]
+      }
+    },
     "/v1/sbg/hub/staff": {
       "get": {
         "operationId": "ShopStaff.hubList",
@@ -64053,6 +64151,7 @@
             "enum": [
               "agent",
               "vendor",
+              "counter",
               "person"
             ],
             "type": "string"
@@ -64066,6 +64165,7 @@
           },
           "purpose": {
             "enum": [
+              "counter",
               "load",
               "float",
               "activation",
@@ -67062,6 +67162,10 @@
           "photoRef": {
             "type": "string",
             "maxLength": 200
+          },
+          "paymentId": {
+            "type": "string",
+            "description": "2026-12-27 — the buyer paid the way back by phone or QR code at this counter: that payment's number."
           }
         },
         "required": [
@@ -80870,9 +80974,9 @@
             "enum": [
               "held",
               "put",
+              "out",
               "move",
-              "shelf",
-              "out"
+              "shelf"
             ]
           },
           "parcelId": {
@@ -83878,7 +83982,7 @@
             "type": "string"
           },
           "outcome": {
-            "description": "`void`: withdrawn where it is — not yet handed in, or still at `atShop`, which gives back what was paid there.\n`turn_round`: at `atHub`, it goes back to `backTo`, the shop it was handed in at, as a new parcel to its sender, who\npays `amount` in cash there as they collect it. `no`: `why`.",
+            "description": "`void`: withdrawn where it is — not yet handed in, or still at `atShop`, which gives back what was paid there.\n`turn_round`: at `atHub`, it goes back to `backTo`, the shop it was handed in at, as a new parcel to its sender, who\npays `amount` there as they collect it. `no`: `why`.",
             "enum": [
               "no",
               "void",
@@ -97458,8 +97562,7 @@
           },
           "paymentId": {
             "type": "string",
-            "description": "2026-11-20 — the payment by phone asked for this parcel at this counter, paid (4b): where the counter takes no cash.",
-            "pattern": "^hp_[A-Za-z0-9_-]{6,40}$"
+            "description": "2026-11-20 — the payment by phone asked for this parcel at this counter, paid (4b): where the counter takes no cash."
           },
           "parcelId": {
             "type": "string"
@@ -98947,6 +99050,13 @@
               "partnerEntityId"
             ]
           },
+          "paidAtCounter": {
+            "type": "object",
+            "description": "2026-12-27 — paid by phone or QR code at the counter that took it in, to our own company (counter-pay.service.ts): put on the shop's\nbalance and charged from it like cash, so nothing of it is in the till. `collectionPaid`: the same, for what was paid as it was collected."
+          },
+          "collectionPaid": {
+            "type": "object"
+          },
           "paidOnline": {
             "description": "2026-11-21 — a Send-app booking paid online when booked (the payments plan, 5a): by iDEAL through Mollie into our own company's account. Held as the sender's until it is handed in (5b).",
             "allOf": [
@@ -99254,7 +99364,7 @@
           "scans"
         ]
       },
-      "PhonePaymentDto": {
+      "CounterPaymentDto": {
         "type": "object",
         "properties": {
           "agentDid": {
@@ -99270,13 +99380,57 @@
             "type": "string",
             "pattern": "^\\+\\d{9,15}$",
             "description": "The phone the prompt goes to, with its country code. None where the sender pays from a QR code on the counter’s screen (2026-11-26)."
+          },
+          "for": {
+            "enum": [
+              "take_in",
+              "booked",
+              "collection",
+              "buyer_return"
+            ],
+            "type": "string",
+            "description": "What it is for. Absent: a parcel handed in with no booking."
+          },
+          "destPudoDid": {
+            "type": "string",
+            "description": "A parcel with no booking: the shop it goes to and what the counter measured, as the take-in names them."
+          },
+          "dimensionsCm": {
+            "$ref": "#/components/schemas/DimensionsDto"
+          },
+          "size": {
+            "enum": [
+              "S",
+              "M",
+              "L",
+              "HEAVY"
+            ],
+            "type": "string"
+          },
+          "weightKg": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "fragile": {
+            "type": "boolean"
+          },
+          "weighedKg": {
+            "type": "number",
+            "description": "A booked parcel weighed at this counter: on a scale that counts, its price follows.",
+            "minimum": 0.01,
+            "maximum": 1000
+          },
+          "expectedTotal": {
+            "type": "number",
+            "description": "The price the counter showed: refused where it has moved.",
+            "minimum": 0
           }
         },
         "required": [
           "parcelId"
         ]
       },
-      "HubPaymentView": {
+      "CounterPaymentView": {
         "type": "object",
         "properties": {
           "paymentId": {
@@ -99361,6 +99515,35 @@
           "qrSvg": {
             "type": "string",
             "description": "…and the same page as a QR code, an SVG image for the counter’s screen."
+          },
+          "for": {
+            "enum": [
+              "take_in",
+              "booked",
+              "collection",
+              "buyer_return"
+            ],
+            "type": "string"
+          },
+          "payRef": {
+            "type": "string",
+            "description": "No prompt could be sent: the payer pays by this reference instead."
+          },
+          "payHow": {
+            "type": "string",
+            "description": "…in the payment provider’s own words."
+          },
+          "givenBack": {
+            "type": "number",
+            "description": "Paid, and given back: how much, and whether it left already."
+          },
+          "backState": {
+            "enum": [
+              "waiting",
+              "sent",
+              "owed"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -99373,6 +99556,25 @@
           "state",
           "test",
           "askedAt"
+        ]
+      },
+      "CounterPayBackResult": {
+        "type": "object",
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "givenBack": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "paymentId",
+          "givenBack",
+          "currency"
         ]
       },
       "CounterAbroadRoute": {
@@ -100222,6 +100424,10 @@
           },
           "deliveredPhotoRef": {
             "type": "string"
+          },
+          "paymentId": {
+            "type": "string",
+            "description": "2026-12-27 — what was still to pay, paid by phone or QR code at this counter: that payment's number."
           }
         },
         "required": [
@@ -102058,6 +102264,10 @@
           "carrierReference": {
             "type": "string",
             "maxLength": 80
+          },
+          "paymentId": {
+            "type": "string",
+            "description": "2026-12-27 — a booking paid by phone or QR code at this counter: that payment's number."
           }
         }
       },
@@ -102089,6 +102299,10 @@
             "type": "string",
             "description": "2026-11-05 — the hand-over photo: required where the parcel was taken in at this same shop.",
             "maxLength": 200
+          },
+          "paymentId": {
+            "type": "string",
+            "description": "2026-12-27 — what was still to pay, paid by phone or QR code at this counter: that payment's number."
           }
         },
         "required": [
@@ -128096,6 +128310,105 @@
           "paidOut"
         ]
       },
+      "HubPaymentView": {
+        "type": "object",
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "in",
+              "out",
+              "refund"
+            ],
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "phoneEnds": {
+            "type": "string",
+            "description": "The last three digits of the phone, or of the bank account paid to."
+          },
+          "toBank": {
+            "type": "boolean",
+            "description": "Paid to a bank account rather than a phone."
+          },
+          "state": {
+            "enum": [
+              "asked",
+              "paid",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "why": {
+            "enum": [
+              "declined",
+              "expired",
+              "unreachable",
+              "insufficient"
+            ],
+            "type": "string",
+            "description": "Why it did not go. Absent where the provider gave a reason of its own."
+          },
+          "test": {
+            "type": "boolean"
+          },
+          "askedAt": {
+            "type": "string"
+          },
+          "settledAt": {
+            "type": "string"
+          },
+          "askedBy": {
+            "type": "string",
+            "description": "A try of the account: the member of staff who asked it."
+          },
+          "usedFor": {
+            "type": "string",
+            "description": "The parcel it paid for, once taken in."
+          },
+          "fee": {
+            "type": "number",
+            "description": "Our fee on it: the partner’s percentage, counted when it was paid."
+          },
+          "refundOf": {
+            "type": "string",
+            "description": "A refund: the payment it gives back."
+          },
+          "byQr": {
+            "type": "boolean",
+            "description": "2026-11-26 — asked by a page the payer opens from a QR code: no phone was asked."
+          },
+          "link": {
+            "type": "string",
+            "description": "…that page, while it can still be paid."
+          },
+          "qrSvg": {
+            "type": "string",
+            "description": "…and the same page as a QR code, an SVG image for the counter’s screen."
+          }
+        },
+        "required": [
+          "paymentId",
+          "kind",
+          "reference",
+          "amount",
+          "currency",
+          "phoneEnds",
+          "state",
+          "test",
+          "askedAt"
+        ]
+      },
       "PaymentAccountRead": {
         "type": "object",
         "properties": {
@@ -128871,6 +129184,43 @@
           "staff"
         ]
       },
+      "CashUpTopUp": {
+        "type": "object",
+        "properties": {
+          "left": {
+            "type": "number",
+            "description": "What left the balance for the day’s cash parcels, less what came back for those undone."
+          },
+          "toppedUp": {
+            "type": "number",
+            "description": "Topped up for it already."
+          },
+          "amount": {
+            "type": "number",
+            "description": "left − toppedUp, never below zero."
+          }
+        },
+        "required": [
+          "left",
+          "toppedUp",
+          "amount"
+        ]
+      },
+      "CashUpPaidOtherwise": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "amount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "count",
+          "amount"
+        ]
+      },
       "CashUpPerson": {
         "type": "object",
         "properties": {
@@ -128990,6 +129340,22 @@
           "inTill": {
             "type": "number",
             "description": "taken − givenBack + extraDays: what the till should hold from the day."
+          },
+          "topUp": {
+            "description": "To the owner, where something left the balance for the day’s cash.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CashUpTopUp"
+              }
+            ]
+          },
+          "paidOtherwise": {
+            "description": "To the owner, where somebody paid by phone or QR code.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CashUpPaidOtherwise"
+              }
+            ]
           },
           "count": {
             "type": "number",

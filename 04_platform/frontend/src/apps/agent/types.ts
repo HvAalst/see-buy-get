@@ -241,6 +241,8 @@ export interface ExpectedDropOff {
 export interface GateView {
   ok: boolean;
   canTransact?: boolean;
+  /** 2026-12-27 — open for a parcel paid by phone or QR code here, whatever the balance is: only where that works. */
+  paidOk?: boolean;
   code?: 'WALLET_INSUFFICIENT' | 'AGENT_LOCKED' | 'ID_HELD' | 'LICENCE_LAPSED' | 'COUNTRY_NOT_OPEN' | 'SHOP_STOPPED' | string;
   balance: number;
   shortfall?: number;
@@ -456,6 +458,15 @@ export interface WaitingTerms {
   senderPaysDays: boolean;
 }
 
+/** 2026-12-27 — paid at this counter without cash, to our own company (backend counter-pay.types.ts): by a code on this screen, or a prompt on the payer's phone. */
+export interface CounterPayOffer {
+  by: 'qr' | 'phone';
+  currency: string;
+  test?: true;
+}
+/** …and what for: a parcel with no booking, a booked one, one collected with something to pay, or a buyer's return. */
+export type CounterPayFor = 'take_in' | 'booked' | 'collection' | 'buyer_return';
+
 export interface TakeInTerms {
   promise: 'ours' | 'theirs' | 'none';
   jurisdiction: string;
@@ -470,6 +481,8 @@ export interface TakeInTerms {
   /** 2026-11-20 — where the sender pays by phone first, before the label (a partner's country, 4b): to whom, how much. */
   /** …`qr` (2026-11-26): from a QR code on this screen, on a page that opens on the sender’s phone (the partner’s Mollie account). */
   payByPhone?: { to: string; price: number; currency: string; qr?: boolean };
+  /** 2026-12-27 — where our own company sells and it can be paid without cash at this counter: how, and in which money. */
+  counterPay?: CounterPayOffer;
   /** 2026-11-20 — where nobody holds money (P4-g): the carrier pays every hand itself, and SeeBuyGet shares out no pay. */
   carrierPays?: boolean;
   /** 2026-12-26 — the carriers with our permission this counter may take a parcel in for, each with its prices. Empty: none here yet. */
@@ -503,7 +516,8 @@ export interface CarrierChoice {
   youHold: number;
   cashLimit?: number;
   /** Why no more of its cash may be taken here now. */
-  cashStop?: 'limit' | 'overdue';
+  /** …`country` (2026-12-27): its country takes no cash at the counter where the carrier can be paid itself. */
+  cashStop?: 'country' | 'limit' | 'overdue';
 }
 
 /** 2026-12-26 — what a counter has to know of a carrier to take money for it. */
@@ -531,6 +545,14 @@ export interface PhonePay {
   /** …the page, and its QR code, while it can still be paid. */
   link?: string;
   qrSvg?: string;
+  /** 2026-12-27 — paid to our own company (counterPay.ts): what for; the reference to pay by where no prompt could be sent; and what went back. */
+  for?: CounterPayFor;
+  payRef?: string;
+  payHow?: string;
+  givenBack?: number;
+  backState?: 'waiting' | 'sent' | 'owed';
+  /** This phone reads it no longer by itself: it is asked again, and the server says how it stands. */
+  quiet?: boolean;
 }
 
 export interface HandoverView {

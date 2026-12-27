@@ -24,8 +24,14 @@ import { cash } from '../../shared/money';
  * 2026-12-18 — WHAT THE COUNTER SAYS UNDER THE SUM IT TAKES AS A PARCEL IS COLLECTED: from abroad, our clearance and the last leg; back from
  * another shop where nobody collected it, that — and, where its sender pays them, how much of the sum is the days it waited there; else
  * goods withdrawn at a hub. The figures are the server's (its payAtCollection).
+ * `cash` false (2026-12-27): it is paid by phone or QR code, so nothing is taken in cash or comes off the balance for it.
  */
-export function dueDetail(due: { amount: number; currency: string; holding?: number; holdingDays?: number; fromShop?: true }, crossedFrom: string | undefined, t: Translate): string {
+export function dueDetail(due: { amount: number; currency: string; holding?: number; holdingDays?: number; fromShop?: true }, crossedFrom: string | undefined, t: Translate, cash = true): string {
+  if (!cash) {
+    if (crossedFrom) return t('agent.counterPay.why.abroad');
+    if (due.fromShop && due.holding) return t('agent.counterPay.why.uncollectedDays', { amount: money(due.holding, due.currency), days: due.holdingDays ?? 1 });
+    return t(due.fromShop ? 'agent.counterPay.why.uncollected' : 'agent.counterPay.why.wayBack');
+  }
   if (crossedFrom) return t('agent.release.abroadDetail');
   if (due.fromShop && due.holding) return t('agent.release.uncollectedBackDays', { amount: money(due.holding, due.currency), days: due.holdingDays ?? 1 });
   if (due.fromShop) return t('agent.release.uncollectedBackDetail');
@@ -161,6 +167,8 @@ export function gateNotice(agent: Pick<AgentView, 'status' | 'kycRejection' | 's
   // accepting parcels AGAIN" under the request for its papers: money asked for before anybody had agreed to anything,
   // in words for a shop that had been open. What it is waiting on is said once, by papersStep.
   if (papersStep(agent)) return null;
+  // 2026-12-27 — too low for cash, and open all the same for a parcel paid by phone or QR code: said as that.
+  if (canAcceptPaid(gate)) return { tone: 'warn', title: t('agent.logic.gateLowTitle'), detail: t('agent.counterPay.gateLow') };
   if (agent.status === 'LOCKED' || gate.code === 'AGENT_LOCKED') {
     return {
       tone: 'danger',
@@ -217,6 +225,9 @@ export function licenceReady(v: { photo: string; expiresAt: string }): boolean {
 export function canAccept(gate: GateView | null): boolean {
   return Boolean(gate?.ok);
 }
+
+/** 2026-12-27 — …or a parcel paid by phone or QR code, which costs the shop's balance nothing (counterPay.ts): the take-in opens for that alone. */
+export const canAcceptPaid = (gate: GateView | null): boolean => Boolean(gate && !gate.ok && gate.paidOk);
 
 /**
  * WHERE A SHOP STANDS BEFORE IT CAN TAKE A PARCEL, AND WHOSE MOVE IT IS.
@@ -485,7 +496,8 @@ export interface AcceptForm {
   photoRef: string;
   /** 2026-12-26 — where a carrier sells the trip (carrier.ts): which one ('' = not chosen yet), how the sender pays it, and that payment's reference. */
   carrierEntityId: string;
-  carrierPaid: 'cash' | 'direct';
+  /** 2026-12-27 — empty until chosen: then straight to the carrier where it can be, cash the second choice (carrier.ts). */
+  carrierPaid: '' | 'cash' | 'direct';
   carrierReference: string;
   /** 2026-11-18 — to a shop in another country: its declaration (step 2b). */
   abroad: AbroadForm;
@@ -676,7 +688,7 @@ export const EMPTY_ACCEPT: AcceptForm = {
   receiverMobile: '',
   photoRef: '',
   carrierEntityId: '',
-  carrierPaid: 'cash',
+  carrierPaid: '',
   carrierReference: '',
   abroad: EMPTY_ABROAD,
   budgetCap: '',
@@ -1015,7 +1027,7 @@ export function priceBand(pricePerParcel: number | null | undefined, benchmark: 
 
 export function homeSummary(agent: AgentView | null, gate: GateView | null, t: Translate): string {
   if (!agent) return t('agent.logic.homeConnecting');
-  const canScan = Boolean(gate?.ok);
+  const canScan = Boolean(gate?.ok || gate?.paidOk);
   // 2026-11-04 — where no money is held for the shop, no wallet figure in the bar either.
   const bits = [agent.balance === null ? t('agent.home.noFloat') + '.' : t('agent.logic.homeWallet', { balance: money(agent.balance, agent.currency) })];
   bits.push(canScan ? t('agent.logic.homeCanAccept') : gate?.code === 'COUNTRY_NOT_OPEN' ? t('agent.logic.gateNotOpenTitle') : t('agent.logic.homeTopUp'));
@@ -1178,6 +1190,9 @@ export function agentLedgerTypeWord(type: string, t: Translate): string {
       return t('agent.logic.ledgerPayout');
     case 'REFUND':
       return t('agent.logic.ledgerRefund');
+    // 2026-12-27 — paid by phone or QR code at the counter: on the balance for the parcel's price (plus), or given back (minus).
+    case 'COUNTER_PAID':
+      return t('agent.logic.ledgerCounterPaid');
     // 2026-12-15 (E2) — money the shop took out of its balance (minus), or a take-out that came back (plus).
     case 'TAKE_OUT':
       return t('agent.logic.ledgerTakeOut');

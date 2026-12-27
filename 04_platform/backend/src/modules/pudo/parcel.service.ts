@@ -21,7 +21,8 @@ import { CorridorService } from './corridor.service';
 import { ShelfService } from './shelf.service';
 import { FleetService } from './fleet.service';
 import type { Amounts } from './amounts';
-import { returnToSenderOn, senderPaysHoldingOn } from './country-checklist';
+import { counterCashOn, returnToSenderOn, senderPaysHoldingOn } from './country-checklist';
+import type { CounterPayDoor, CounterPayFor, CounterPayOffer, PaidAtCounter } from './counter-pay.types';
 import { DEFAULT_TAX_LABEL, LABEL_TZ_OFFSET_MIN, LABOUR_FEE, NETWORK_CURRENCY, NOT_SEEN_H, OTP_MAX_ATTEMPTS, PARCEL_LATE_GRACE_H, SIZE_TRANSPORT_FACTOR, SIZE_WEIGHT_KG, UNCOLLECTED_H, VOID_WINDOW_MS, WHOLESALE, classifySize, coverFor, holdingFeeFor, taxOn, withPlatformFee } from './pudo.config';
 import { EntityService } from '../../foundation/entity/entity.service';
 import type { ResolvedTax } from '../../foundation/entity/entity.types';
@@ -833,10 +834,19 @@ export function dueShown(p: Parcel): { amount: number; currency: string; holding
   };
 }
 
+/** How a booking is paid as it is handed in: to its carrier, or — 2026-12-27 — by phone or QR code to our own company, by that payment's number. */
+export interface BookingPaid {
+  carrierPaid?: CarrierPaid;
+  carrierReference?: string;
+  paymentId?: string;
+  /** What that payment was asked for, where it is not the parcel itself: a buyer's return, by its code. */
+  paidAs?: { for: 'buyer_return'; ref: string };
+}
+
 interface AcceptInput {
   /** 2026-12-13 — the counter asked the sender: nothing in it is on the list of goods we never carry (checked at the door). */
   nothingForbidden?: boolean;
-  /** 2026-11-20 — the payment by phone asked for this parcel at this counter (4b). */
+  /** 2026-11-20 — the payment by phone asked for this parcel at this counter (4b). 2026-12-27 — or by phone or QR code to our own company. */
   paymentId?: string;
   /** 2026-11-08 — a walk-up to another shop priced from its country's price card (the controller works it out), and the price the counter showed. */
   walkInQuote?: ShipmentQuote;
@@ -930,6 +940,8 @@ export interface TakeInTerms {
    * and how much — the partner's own price for a parcel. Absent where the counter takes cash, or where nobody can be paid yet.
    */
   payByPhone?: { to: string; price: number; currency: string; qr?: boolean };
+  /** 2026-12-27 — a payment by phone or QR code to our own company works at this counter, and how: offered first, cash second. */
+  counterPay?: CounterPayOffer;
   /**
    * 2026-11-20 — where nobody holds money (Matched; P4-g, the owner: "we mention for parcels that no one of sbg facilitates the
    * distribution of the pay among the beneficiaries"): the carrier pays the hubs, the drivers and the shop at the far end itself.
@@ -1833,6 +1845,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const entityId = this.agents.entityIdOrNone(agent) ?? (payerJurisdiction ? this.entities.forJurisdiction(payerJurisdiction)?.entityId : undefined);
     const entity = entityId ? this.entities.get(entityId) : undefined;
     const limit = entity ? this.presence.coverCeiling(entity.jurisdiction, this.entities.insuranceFor(entity.entityId).freeLimit) : 0;
+    const counterPay = this.counterPay?.offerAt(agentDid);
     return {
       promise,
       jurisdiction: country,
@@ -1841,7 +1854,9 @@ export class ParcelService implements OnApplicationBootstrap {
       coverLimit: limit,
       coverBasis: limit > 0 ? 'free-limit' : 'no-stated-limit',
       currency: entity?.currency ?? NETWORK_CURRENCY,
-      cashAccepted: this.presence.can(country, 'cashOnDelivery'),
+      // 2026-12-27 — a country that takes no cash at its counters: refused only where a payment by phone or QR code works.
+      cashAccepted: this.presence.can(country, 'cashOnDelivery') && (!counterPay || counterCashOn(country)),
+      ...(counterPay ? { counterPay } : {}),
       paidOut: this.presence.can(country, 'payouts'),
     };
   }
@@ -1935,7 +1950,7 @@ export class ParcelService implements OnApplicationBootstrap {
     }
     const d = input.abroad;
     if (!d) throw refused('CUSTOMS_INCOMPLETE', said('refuse.parcel.shopNameIsInAnotherCountrySo', { shopName: dest.shopName }), { missing: ['declaration'] });
-    if ((input.paymentMode ?? 'cash') !== 'cash') throw refused('INVALID_INPUT', said('refuse.parcel.aParcelAbroadIsPaidAt'), { field: 'paymentMode' });
+    if ((input.paymentMode ?? 'cash') !== 'cash' && !input.paymentId) throw refused('INVALID_INPUT', said('refuse.parcel.aParcelAbroadIsPaidAt'), { field: 'paymentMode' });
     if (!isKnownCurrency(d.currency)) throw refused('INVALID_INPUT', said('refuse.parcel.currencyIsNotACurrencyAny', { currency: d.currency }), { field: 'abroad.currency' });
     if (new Set([input.dropoffPhotoRef, d.invoicePhotoRef, d.contentsPhotoRef]).size !== 3) {
       throw refused('PHOTO_REQUIRED', said('refuse.parcel.theParcelItsInvoiceAndWhat'), { field: 'abroad.invoicePhotoRef' });
@@ -2003,7 +2018,7 @@ export class ParcelService implements OnApplicationBootstrap {
     // 2026-11-23 — A WALK-UP ON A ROAD ROUTE (step 3b): paid here in cash, as any parcel to another country, and only with the
     // sender's word that it holds no alcohol, tobacco, medicines or weapons (BG-2). Refused before anything is written.
     if (input.walkInQuote?.byRoad) {
-      if ((input.paymentMode ?? 'cash') !== 'cash') throw refused('INVALID_INPUT', said('refuse.parcel.aParcelToAnotherCountryIs'), { field: 'paymentMode' });
+      if ((input.paymentMode ?? 'cash') !== 'cash' && !input.paymentId) throw refused('INVALID_INPUT', said('refuse.parcel.aParcelToAnotherCountryIs'), { field: 'paymentMode' });
       requireNoGoodsWithOwnRules(input.walkInQuote.withinUnion, input.noGoodsWithOwnRules, 'noGoodsWithOwnRules', input.natureCode);
     }
     /**
@@ -2039,7 +2054,10 @@ export class ParcelService implements OnApplicationBootstrap {
     this.assertShopDeclared(input.agentDid);
     this.agents.assertNamedAtMint(input.destPudoDid);
 
-    const mode: PaymentMode = input.paymentMode ?? 'cash';
+    // 2026-12-27 — PAID BY PHONE OR QR CODE AT THIS COUNTER, TO OUR OWN COMPANY: priced and charged as cash is, with the payment put on
+    // the shop's balance first (counter-pay.service.ts). So it is a cash parcel to everything below, and to an undo.
+    const byCounter = promise === 'ours' ? input.paymentId : undefined;
+    const mode: PaymentMode = byCounter ? 'cash' : (input.paymentMode ?? 'cash');
 
     /**
      * WHERE THE PROMISE IS THE CARRIER’S, NO MONEY OF OURS MOVES — so there is nothing for us to
@@ -2053,14 +2071,20 @@ export class ParcelService implements OnApplicationBootstrap {
     // counter takes cash, and a walk-up sent as anything else is refused. Asked before anything is written.
     const byPhone = mode !== 'cash' ? this.phonePaidFor(input, promise, country, agent.shopName) : undefined;
 
-    // 'No money, no scan' gate applies to cash parcels (they consume a platform credit).
-    if (mode === 'cash' && !this.gate.canTransact(input.agentDid).ok) {
+    // 2026-12-27 — a country that takes no cash at its counters: the sender pays by phone or QR code first.
+    if (promise === 'ours' && mode === 'cash' && !byCounter && !late) this.refuseCash(input.agentDid);
+    // 'No money, no scan' gate applies to cash parcels (they consume a platform credit). One the sender paid by phone or QR code puts in
+    // the money itself: only a shop that is closed to everything new refuses it.
+    const gate = mode === 'cash' ? this.gate.canTransact(input.agentDid) : undefined;
+    if (gate && !(byCounter ? gate.paidOk : gate.ok)) {
       throw refused('WALLET_INSUFFICIENT', said('refuse.parcel.insufficientFundsTopUpToAccept'));
     }
     // 2026-11-20 — …and the parcel's REAL price, not one parcel at the list price: covered by the float and its credit, asked
     // before anything is written (the payments plan, P4-a). It used to be asked only as the charge was tried, after the parcel
     // was kept — so a parcel whose route cost more than the float covered stayed kept, label and all, and unpaid.
-    if (promise === 'ours' && mode === 'cash') this.gate.requireCharge(input.agentDid, this.walkUpDue(input, sameShop, abroad));
+    const price = promise === 'ours' && mode === 'cash' ? this.walkUpDue(input, sameShop, abroad) : 0;
+    const paid = byCounter ? this.paidAtThisCounter(byCounter, { agentDid: input.agentDid, for: 'take_in', ref: input.parcelId, due: this.walkUpAsked(input, sameShop, abroad) }) : undefined;
+    if (price > (paid?.amount ?? 0)) this.gate.requireCharge(input.agentDid, price - (paid?.amount ?? 0));
 
     // The redesigned counter MEASURES the parcel (dims + weight) → derive the tier + cargo class exactly
     // like the vendor/Send mint (createInbound), so a size can't be under-declared. Dims present → derive
@@ -2165,10 +2189,13 @@ export class ParcelService implements OnApplicationBootstrap {
     // 2026-11-05 — any other walk-up is told where it goes, as a booking is: the open bag for its next stop, or a shelf slot.
     else this.placeTakenIn(parcel, input.agentDid);
     if (byPhone) Object.assign(parcel, { paidStatus: 'ParcelPaid', paidByPhone: byPhone });
+    if (paid) Object.assign(parcel, { paidStatus: 'ParcelPaid', paidAtCounter: paid });
     parcel.label = this.label(parcel);
     if (parcel.border) parcel.border.papers = { svg: this.borderPapers(parcel) };
     this.parcels.set(parcel.parcelId, parcel);
     if (byPhone) this.hub?.use(byPhone.paymentId, parcel.parcelId);
+    // 2026-12-27 — what the sender paid goes onto the shop's balance, before the parcel's price comes off it below.
+    if (paid) this.counterPay!.use(paid.paymentId, paid.amount, parcel.parcelId);
     // The account each number is certainly for today, so the parcel stays theirs when the number does not.
     this.keep(parcel.parcelId, { sender: this.accountAt(parcel.senderPhoneHash), receiver: this.accountAt(parcel.receiverPhoneHash) });
     // S26: attach the drop-off proof to this parcel → shipment-proof bin (clock starts at terminal state).
@@ -2231,7 +2258,7 @@ export class ParcelService implements OnApplicationBootstrap {
     }
 
 
-    void this.events.publish(GlosEvent.Pudo.ParcelAccepted, { parcelId: parcel.parcelId, agentDid: input.agentDid, destZone: input.destZone, mode }, { source: 'pudo' }).catch(() => undefined);
+    void this.events.publish(GlosEvent.Pudo.ParcelAccepted, { parcelId: parcel.parcelId, agentDid: input.agentDid, destZone: input.destZone, mode: paid ? 'prepaid' : mode }, { source: 'pudo' }).catch(() => undefined);
     if (sameShop) this.shelveHere(parcel, input.agentDid, { at: now, ...received }, said('scanNote.takenInHere', { shelf: parcel.binSlot }));
     return parcel;
   }
@@ -2495,6 +2522,31 @@ export class ParcelService implements OnApplicationBootstrap {
     return { parcelId, status: parcel.status, binSlot: parcel.binSlot };
   }
 
+  /** 2026-12-27 — payments by phone or QR code to our own company at a counter (CounterPayService registers itself). */
+  private counterPay?: CounterPayDoor;
+  registerCounterPay(door: CounterPayDoor): void {
+    this.counterPay = door;
+  }
+
+  /** A payment asked at this counter for this very thing, paid, and enough for what it costs now: or refused before anything is written. */
+  private paidAtThisCounter(paymentId: string, want: { agentDid: string; for: CounterPayFor; ref: string; due: number }): PaidAtCounter {
+    if (!this.counterPay) throw refused('SHIPMENT_NOT_PAID', said('refuse.parcel.noPaymentForParcelIdWasAsked', { parcelId: want.ref }));
+    return this.counterPay.paidFor(paymentId, want);
+  }
+
+  /**
+   * 2026-12-27 — WHERE A COUNTRY TAKES NO CASH AT ITS COUNTERS (counterCashOn), a sender or receiver pays by phone or QR code first. Asked
+   * only where that works, in the money it works in: a counter is never closed by it. One taken in with no signal is not asked: it
+   * happened, and refusing it would only keep it on the phone.
+   */
+  private refuseCash(agentDid: string, currency?: string): void {
+    const shop = this.agents.get(agentDid);
+    if (counterCashOn(this.agents.countryOf(shop))) return;
+    const offer = this.counterPay?.offerAt(agentDid);
+    if (!offer || (currency && currency.toUpperCase() !== offer.currency.toUpperCase())) return;
+    throw refused('SHIPMENT_NOT_PAID', said('refuse.counterPay.cashOffHere', { shopName: shop.shopName }));
+  }
+
   /** 2026-12-26 — the carriers' desk (CarrierSettleService registers itself): absent where it is not on this server. */
   private desk?: CarrierDesk;
   registerCarrierDesk(desk: CarrierDesk): void {
@@ -2533,6 +2585,7 @@ export class ParcelService implements OnApplicationBootstrap {
       if (!late && !takesStraight(choice)) throw refused('INVALID_INPUT', said('refuse.parcel.thatCarrierTakesCash', { carrier: choice.name }), { field: 'carrierPaid' });
       if (!reference) throw refused('FIELD_REQUIRED', said('refuse.parcel.giveThePaymentReference', { carrier: choice.name }), { field: 'carrierReference' });
     } else if (!late && choice.cashStop) {
+      if (choice.cashStop === 'country') throw refused('SHIPMENT_NOT_PAID', said('refuse.counterPay.carrierNoCash', { carrier: choice.name }), { field: 'carrierPaid' });
       throw refused('INVALID_STATE', said(choice.cashStop === 'limit' ? 'refuse.parcel.cashLimitReached' : 'refuse.parcel.cashOverdue', { carrier: choice.name, amount: sumOfMoney(choice.youHold, choice.currency) }));
     }
     return { paid, ...(paid === 'direct' ? { reference } : {}) };
@@ -2670,6 +2723,7 @@ export class ParcelService implements OnApplicationBootstrap {
    */
   private phonePaidFor(input: AcceptInput, promise: 'ours' | 'theirs' | 'none', country: string, shopName: string): NonNullable<Parcel['paidByPhone']> | undefined {
     if (promise === 'ours') {
+      this.refuseCash(input.agentDid);
       if (this.presence.can(country, 'cashOnDelivery')) throw refused('SHIPMENT_NOT_PAID', said('refuse.parcel.atShopNameTheSenderPaysIn', { shopName }));
       throw refused('SHIPMENT_NOT_PAID', said('refuse.parcel.shopNameCanTakeNoPaymentYet', { shopName }));
     }
@@ -2730,10 +2784,116 @@ export class ParcelService implements OnApplicationBootstrap {
    * (collected where it is handed in, abroad, or priced from the country's card), else one parcel at the shop company's list
    * price, tax and all (P4-a). Asked before the parcel is kept; the charge itself follows from the parcel as kept.
    */
-  private walkUpDue(input: AcceptInput, sameShop: boolean, abroad: { quote: ShipmentQuote } | undefined): number {
+  private walkUpDue(input: Pick<AcceptInput, 'agentDid' | 'sameShopQuote' | 'walkInQuote'>, sameShop: boolean, abroad: { quote: ShipmentQuote } | undefined): number {
     const quoted = sameShop ? input.sameShopQuote : abroad ? abroad.quote : input.walkInQuote;
     if (quoted) return quoted.locked.gross;
     return taxOn(this.amountsAt(input.agentDid).wholesale, this.wholesaleTax(input.agentDid).ratePct).gross;
+  }
+
+  /**
+   * 2026-12-27 — what the sender of a walk-up is asked at the counter: its route's price where it has one; else the shop's own price for a
+   * parcel, which it asks in cash too, and what is above the network's price stays the shop's, on its balance.
+   */
+  private walkUpAsked(input: Pick<AcceptInput, 'agentDid' | 'sameShopQuote' | 'walkInQuote'>, sameShop: boolean, abroad: { quote: ShipmentQuote } | undefined): number {
+    const quoted = sameShop ? input.sameShopQuote : abroad ? abroad.quote : input.walkInQuote;
+    const own = this.agents.find(input.agentDid)?.pricePerParcel;
+    if (!quoted && typeof own === 'number' && own > 0) return Math.round(own * 100) / 100;
+    return this.walkUpDue(input, sameShop, abroad);
+  }
+
+  /**
+   * 2026-12-27 — WHAT A PARCEL HANDED IN WITH NO BOOKING COSTS, for a payment by phone or QR code asked before it is taken in. Refused as
+   * the take-in would be — the number is taken, the shop may take nothing in, the price moved — so nobody pays for a parcel this
+   * counter then turns away. What the take-in alone can check (its photo, a declaration) is put right there, with the payment kept.
+   */
+  walkUpToPay(input: Pick<AcceptInput, 'agentDid' | 'parcelId' | 'size' | 'dimensionsCm' | 'weightKg' | 'destPudoDid' | 'sameShopQuote' | 'walkInQuote' | 'abroadQuote'>): { amount: number; currency: string } {
+    if (this.parcels.has(input.parcelId)) throw refused('PARCEL_EXISTS', said('refuse.parcel.parcelIdAlreadyExists', { id: input.parcelId }));
+    const agent = this.agents.get(input.agentDid);
+    if (this.takeInTerms(input.agentDid).promise !== 'ours') throw refused('FORBIDDEN', said('refuse.counterPay.notHere', { shopName: agent.shopName }));
+    this.agents.assertMayTakeIn(input.agentDid);
+    this.assertShopWithinCap(input.agentDid);
+    this.assertShopDeclared(input.agentDid);
+    this.agents.assertNamedAtMint(input.destPudoDid);
+    if (!this.gate.canTransact(input.agentDid).paidOk) throw refused('WALLET_INSUFFICIENT', said('refuse.parcel.insufficientFundsTopUpToAccept'));
+    const kg = input.weightKg ?? SIZE_WEIGHT_KG[input.size ?? 'M'];
+    const cargoClass = this.cargo.classify({ kg, dimsCm: input.dimensionsCm ? [input.dimensionsCm.l, input.dimensionsCm.w, input.dimensionsCm.h] : undefined });
+    if (this.cargo.dedicatedRequired(cargoClass)) throw refused('CARGO_REQUIRES_DEDICATED', said('refuse.parcel.cargoClassCargoClassIsTooLarge', { cargoClass }));
+    const sameShop = Boolean(input.destPudoDid) && input.destPudoDid === input.agentDid;
+    const quote = sameShop ? input.sameShopQuote : (input.abroadQuote ?? input.walkInQuote);
+    const amount = this.walkUpAsked(input, sameShop, input.abroadQuote ? { quote: input.abroadQuote } : undefined);
+    return { amount, currency: quote?.currency ?? this.gate.canTransact(input.agentDid).currency };
+  }
+
+  /** 2026-12-27 — the same for a parcel booked in the Send app and brought in, at what it weighs where this counter's scale counts. */
+  bookingToPay(parcelId: string, agentDid: string, weighed?: { kg: number; quote?: ShipmentQuote }): { amount: number; currency: string } {
+    const parcel = this.require(parcelId);
+    this.assertBookingHere(parcel, agentDid);
+    if (parcel.paidOnline || parcel.carrierBooked) throw refused('INVALID_STATE', said('refuse.counterPay.nothingToPay', { parcelId }));
+    this.bookingTakeable(parcel, agentDid, weighed);
+    if (!this.gate.canTransact(agentDid).paidOk) throw refused('WALLET_INSUFFICIENT', said('refuse.parcel.insufficientFundsToRemitThisParcel'));
+    return { amount: weighed?.quote ? weighed.quote.locked.gross : (parcel.shipmentCost ?? 0), currency: weighed?.quote?.currency ?? parcelCurrency(parcel) };
+  }
+
+  /** 2026-12-27 — …and for what is still to be paid as a parcel is collected here: its way back or its clearance, and the days it waited. */
+  collectionToPay(parcelId: string, agentDid: string): { amount: number; currency: string } {
+    const parcel = this.require(parcelId);
+    this.refuseIfLost(parcel);
+    this.refuseIfHeld(parcel);
+    if (!isCollectable(parcel.status)) throw refused('INVALID_STATE', said('refuse.parcel.parcelIsStatusExpectedReadyFor', { status: codeSaid('parcel', parcel.status) }));
+    if (parcel.destAgentDid !== agentDid) throw refused('WRONG_PUDO', said('refuse.parcel.releaseOnlyAtTheDestinationPudo'));
+    const owed = this.owedAtCollection(parcel);
+    if (!(owed.total > 0) || owed.mixed) throw refused('INVALID_STATE', said('refuse.counterPay.nothingToPay', { parcelId }));
+    return { amount: owed.total, currency: owed.currency };
+  }
+
+  /** What is paid as this parcel is collected: what was left to pay for it, the extra days, and both together. */
+  private owedAtCollection(parcel: Parcel): { due?: NonNullable<Parcel['payAtCollection']>; holding: number; total: number; currency: string; mixed: boolean } {
+    const due = parcel.payAtCollection && !parcel.payAtCollection.paidAt ? parcel.payAtCollection : undefined;
+    const holding = this.holdingOwed(parcel);
+    const mixed = Boolean(due && holding.amount > 0 && due.currency !== holding.currency);
+    return { ...(due ? { due } : {}), holding: holding.amount, total: Math.round(((due?.amount ?? 0) + holding.amount) * 100) / 100, currency: due?.currency ?? holding.currency, mixed };
+  }
+
+  /**
+   * 2026-12-27 — THE MONEY AS A PARCEL IS COLLECTED, ASKED BEFORE THE CODE IS LOOKED AT, on either way out (pickup, collectConfirm): paid by
+   * phone or QR code at this counter, or in cash the shop's balance and its credit must cover. A short balance never costs anybody
+   * one of their tries.
+   */
+  private collectionMoney(parcel: Parcel, agentDid: string, paymentId: string | undefined): { due?: NonNullable<Parcel['payAtCollection']>; holding: number; paid?: PaidAtCounter } {
+    const owed = this.owedAtCollection(parcel);
+    if (paymentId && owed.total > 0) {
+      const paid = this.paidAtThisCounter(paymentId, { agentDid, for: 'collection', ref: parcel.parcelId, due: owed.total });
+      return { ...(owed.due ? { due: owed.due } : {}), holding: owed.holding, paid };
+    }
+    if (owed.total > 0 && !owed.mixed) this.refuseCash(agentDid, owed.currency);
+    if (owed.due) {
+      const float = this.gate.canTransact(agentDid);
+      if (!float.moneyOk || float.balance - owed.due.amount < -float.credit.limit - 1e-9) {
+        throw refused('WALLET_INSUFFICIENT', said('refuse.parcel.topUpFirstAmountCurrencyIs', { amount: numberShown(owed.due.amount.toFixed(2), owed.due.amount, 2), currency: owed.due.currency }));
+      }
+    }
+    return { ...(owed.due ? { due: owed.due } : {}), holding: owed.holding };
+  }
+
+  /**
+   * …and taken, once the code was right: what was left to pay is charged as a take-in is. The extra days are the shop's: in cash they are in
+   * its till, and nothing is posted; paid by phone or QR code they stay on its balance. Recorded, so the parcel says they were paid.
+   */
+  private settleCollection(parcel: Parcel, agentDid: string, money: { due?: NonNullable<Parcel['payAtCollection']>; holding: number; paid?: PaidAtCounter }): void {
+    if (money.paid) {
+      parcel.collectionPaid = money.paid;
+      this.counterPay!.use(money.paid.paymentId, money.paid.amount, parcel.parcelId);
+    }
+    if (money.due) {
+      this.gate.chargeShipping(agentDid, money.due.amount, parcel.parcelId, money.due.tax, money.due.provision);
+      parcel.payAtCollection = { ...money.due, paidAt: new Date().toISOString() };
+      parcel.paidStatus = 'ParcelPaid';
+    }
+    if (money.holding > 0) {
+      parcel.holdingSettled = (parcel.holdingSettled ?? 0) + money.holding;
+      // 2026-12-22 — cash in the till, for the shop's cash-up (shop-cash-up.ts).
+      if (!money.paid) parcel.holdingCash = (parcel.holdingCash ?? 0) + money.holding;
+    }
   }
 
   /** The price a parcel keeps, from the quote it was sold at: the locked leg, its tax, its cover, what it was made of. */
@@ -2792,7 +2952,7 @@ export class ParcelService implements OnApplicationBootstrap {
   }
 
   /** Screen 3 — Customer Pickup (release) with the code the CUSTOMER brings. */
-  pickup(parcelId: string, agentDid: string, otp: string, deliveredPhotoRef?: string): Parcel {
+  pickup(parcelId: string, agentDid: string, otp: string, deliveredPhotoRef?: string, paymentId?: string): Parcel {
     const parcel = this.require(parcelId);
     this.refuseIfLost(parcel);
     this.refuseIfHeld(parcel);
@@ -2812,15 +2972,8 @@ export class ParcelService implements OnApplicationBootstrap {
     if (deliveredPhotoRef) this.media.requireHeld(deliveredPhotoRef, agentDid, { type: 'parcel', id: parcelId }, 'deliveredPhotoRef');
     // A PERSON'S GOODS TURNED ROUND AT A HUB (2026-10-27): the way back is paid here, in cash, as they are collected — charged
     // to the shop's float as a take-in is. The float and its credit must cover it (2026-11-21, the owner: "yes collection on the
-    // credit line too", as a walk-up's and a booking's cash): asked before the code is looked at, so a short float never costs the
-    // person one of their tries.
-    const due = parcel.payAtCollection && !parcel.payAtCollection.paidAt ? parcel.payAtCollection : undefined;
-    if (due) {
-      const float = this.gate.canTransact(agentDid);
-      if (!float.moneyOk || float.balance - due.amount < -float.credit.limit - 1e-9) {
-        throw refused('WALLET_INSUFFICIENT', said('refuse.parcel.topUpFirstAmountCurrencyIs', { amount: numberShown(due.amount.toFixed(2), due.amount, 2), currency: due.currency }));
-      }
-    }
+    // credit line too", as a walk-up's and a booking's cash) — or, 2026-12-27, it was paid by phone or QR code (collectionMoney).
+    const money = this.collectionMoney(parcel, agentDid, paymentId);
 
     if (parcel.otp !== (otp || '').trim()) {
       parcel.otpAttempts = (parcel.otpAttempts ?? 0) + 1;
@@ -2834,19 +2987,8 @@ export class ParcelService implements OnApplicationBootstrap {
       throw refused('OTP_INVALID', said('refuse.parcel.incorrectOtp'));
     }
 
-    if (due) {
-      this.gate.chargeShipping(agentDid, due.amount, parcelId, due.tax, due.provision);
-      parcel.payAtCollection = { ...due, paidAt: new Date().toISOString() };
-      parcel.paidStatus = 'ParcelPaid';
-    }
-    // The holding fee, where its free window ran out: paid in cash here and kept by the shop, so nothing is posted — as for an
-    // order collected by its code (collectConfirm). Recorded, so the parcel says it was paid — and, 2026-12-22, that it was cash in
-    // the till (the shop's cash-up, shop-cash-up.ts).
-    const holdingPaid = this.holdingOwed(parcel).amount;
-    if (holdingPaid > 0) {
-      parcel.holdingSettled = (parcel.holdingSettled ?? 0) + holdingPaid;
-      parcel.holdingCash = (parcel.holdingCash ?? 0) + holdingPaid;
-    }
+    // What was left to pay for it, and the holding fee where its free window ran out (settleCollection).
+    this.settleCollection(parcel, agentDid, money);
     parcel.status = 'Delivered';
     parcel.deliveredAt = new Date().toISOString();
     parcel.deliveredPhotoRef = deliveredPhotoRef;
@@ -2894,6 +3036,8 @@ export class ParcelService implements OnApplicationBootstrap {
     if (parcel.paidOnline) this.onlineCalledOff?.(parcel, 'voided at the counter');
     // 2026-11-20 — paid by phone (4b): given back to the phone it came from, at once (P4-d), from the partner's account.
     if (parcel.paidByPhone) void this.hub?.refund(parcel.paidByPhone.paymentId, `${parcel.parcelId} voided at the counter`).catch(() => undefined);
+    // 2026-12-27 — …and paid so to our own company: off the shop's balance again, and back to whoever paid.
+    if (parcel.paidAtCounter) this.counterPay?.giveBack(parcel.paidAtCounter.paymentId, 'voided at the counter');
     void this.events.publish(GlosEvent.Pudo.ParcelVoided, { parcelId, agentDid }, { source: 'pudo' }).catch(() => undefined);
     return parcel;
   }
@@ -2918,7 +3062,8 @@ export class ParcelService implements OnApplicationBootstrap {
     // A same-shop walk-up (2026-11-05) was charged as a Send parcel is — its route's price, then its take-in paid — and is
     // reversed as one.
     // 2026-11-08 — a walk-up priced from its country's card was charged that price, as a booking is: given back the same way.
-    if (parcel.senderMobile === 'app' || (this.isSameShop(parcel) && parcel.shipmentCost != null) || (parcel.zonePrice != null && parcel.shipmentCost != null)) {
+    // 2026-12-27 — and so is one priced by its route to another country, by air or by road: it was given back the flat price of a parcel.
+    if (parcel.senderMobile === 'app' || parcel.shipmentCost != null) {
       // The locked price the shop remitted, and the tax inside it — reversed together, because a voided
       // sale un-owes its tax as surely as it un-earns its revenue.
       this.gate.refund(agentDid, parcel.shipmentCost ?? 0, parcel.parcelId, parcel.shipmentTax, parcel.shipmentProvision);
@@ -2998,6 +3143,7 @@ export class ParcelService implements OnApplicationBootstrap {
     // 2026-11-21 — paid by phone at the counter (4b) and called off there: given back to the phone it came from, as a void does.
     // It used to be given back only on a void.
     if (parcel.status === 'At_PUDO' && parcel.paidByPhone) void this.hub?.refund(parcel.paidByPhone.paymentId, `${parcel.parcelId} called off at the counter`).catch(() => undefined);
+    if (parcel.status === 'At_PUDO' && parcel.paidAtCounter) this.counterPay?.giveBack(parcel.paidAtCounter.paymentId, 'called off at the counter');
     parcel.status = 'Voided';
     this.media.anchorParcelTerminal(parcel.parcelId); // S26: shipment-proof retention starts at this terminal state
     this.scan(parcel, 'Voided', by, reason ? said('scanNote.cancelledWhy', { reason }) : said('scanNote.cancelled'));
@@ -3430,13 +3576,44 @@ export class ParcelService implements OnApplicationBootstrap {
    * controller asks the route): that price is the cash taken, and the parcel keeps the weight and what was booked beside it.
    * Nothing is written until every check below has passed.
    */
-  intakeConsumerSend(parcelId: string, agentDid: string, dropoffPhotoRef?: string, observedAt?: string, weighed?: { kg: number; quote?: ShipmentQuote }, how: { carrierPaid?: CarrierPaid; carrierReference?: string } = {}): Parcel {
+  intakeConsumerSend(parcelId: string, agentDid: string, dropoffPhotoRef?: string, observedAt?: string, weighed?: { kg: number; quote?: ShipmentQuote }, how: BookingPaid = {}): Parcel {
     const parcel = this.require(parcelId);
+    this.assertBookingHere(parcel, agentDid);
+    if (!dropoffPhotoRef) throw refused('PHOTO_REQUIRED', said('refuse.parcel.aDropOffPhotoIsMandatory'));
+    this.media.requireHeld(dropoffPhotoRef, agentDid, { type: 'parcel', id: parcelId }, 'dropoffPhotoRef'); // round 31 — before the cash is counted
+    const { shop, weighedSize, weighedClass } = this.bookingTakeable(parcel, agentDid, weighed);
+    // 2026-12-26 — booked with a carrier: sold by it now, at the price booked, in cash for it or paid to it straight. Refused, before
+    // anything is written, where it takes no new parcels any more.
+    const sale = parcel.carrierBooked ? this.bookedTripSold(parcel, parcel.carrierBooked, weighedSize ?? parcel.size, how, observedAt) : undefined;
+    // 2026-11-21 — PAID ONLINE WHEN BOOKED (the payments plan, 5b): no cash, nothing charged to the shop. Weighed heavier than was
+    // paid for, it is refused and the sender books again (P5-c, the owner: "the sender books again, not on the credit line"); weighed lighter or the same, the price paid stands.
+    const online = parcel.paidOnline;
+    if (online && weighed?.quote && weighed.quote.locked.gross > online.amount + 1e-9) {
+      throw refused('INVALID_STATE', said('refuse.parcel.weighedAtKgKgItCosts', { kg: weighed.kg, amount: numberShown(online.amount.toFixed(2), online.amount, 2), currency: online.currency, weightKg: parcel.weightKg }));
+    }
+    const due = online || sale ? 0 : weighed?.quote ? weighed.quote.locked.gross : (parcel.shipmentCost ?? 0);
+    // 2026-12-27 — paid by phone or QR code at this counter: put on the shop's balance as the price comes off it, below.
+    const paid = how.paymentId && due > 0 ? this.paidAtThisCounter(how.paymentId, { agentDid, for: how.paidAs?.for ?? 'booked', ref: how.paidAs?.ref ?? parcelId, due }) : undefined;
+    if (!online && !sale) {
+      if (!paid && due > 0 && whenSeen(observedAt).receivedAt == null) this.refuseCash(agentDid, weighed?.quote?.currency ?? parcelCurrency(parcel));
+      const gate = this.gate.canTransact(agentDid);
+      if (!(paid ? gate.paidOk || gate.moneyOk : gate.moneyOk)) throw refused('WALLET_INSUFFICIENT', said('refuse.parcel.insufficientFundsToRemitThisParcel'));
+      // 2026-11-21 — the cash a booking is taken in for runs on the shop's credit line, as a walk-up's does (the owner: "yes"):
+      // the float and its credit cover the booking's price, asked before anything is written. It used to be the float alone.
+      if (due > (paid?.amount ?? 0)) this.gate.requireCharge(agentDid, due - (paid?.amount ?? 0));
+    }
+    return this.bookingTakenIn(parcel, agentDid, dropoffPhotoRef, observedAt, weighed, { shop, weighedSize, weighedClass, sale, online, due, paid, asked: how.paymentId });
+  }
+
+  /** A booking of a person's, waiting to be handed in at this very shop. */
+  private assertBookingHere(parcel: Parcel, agentDid: string): void {
     if (parcel.direction !== 'outbound' || !parcel.senderPhoneHash || parcel.vendorId) throw refused('INVALID_STATE', said('refuse.parcel.notAPreMintedPeerSend'));
     if (parcel.status !== 'Created') throw refused('INVALID_STATE', said('refuse.parcel.parcelIsStatusExpectedCreated', { status: codeSaid('parcel', parcel.status) }));
     if (parcel.originAgentDid !== agentDid) throw refused('WRONG_PUDO', said('refuse.parcel.dropOffOnlyAtTheShop'));
-    if (!dropoffPhotoRef) throw refused('PHOTO_REQUIRED', said('refuse.parcel.aDropOffPhotoIsMandatory'));
-    this.media.requireHeld(dropoffPhotoRef, agentDid, { type: 'parcel', id: parcelId }, 'dropoffPhotoRef'); // round 31 — before the cash is counted
+  }
+
+  /** Whether this counter may take that booking in now, at what it weighs: asked by the take-in, and before a payment for it is. */
+  private bookingTakeable(parcel: Parcel, agentDid: string, weighed: { kg: number } | undefined): { shop: Agent; weighedSize?: ParcelSize; weighedClass?: Parcel['cargoClass'] } {
     this.assertShopWithinCap(agentDid); // round 38 — a new shop's cap, before the cash is counted
     // 2026-11-13 — heavier than this shop's tools let it take now (they changed since the booking): refused, named (site tools, T3).
     const shop = this.agents.get(agentDid);
@@ -3448,23 +3625,19 @@ export class ParcelService implements OnApplicationBootstrap {
     this.assertShopDeclared(agentDid); // round 39 — its security declaration in force
     this.admitBooked(parcel, agentDid);
     this.assertRoomAtDropOff(parcel, agentDid); // 2026-11-05 — its place ran out, and there is no room now
-    // 2026-12-26 — booked with a carrier: sold by it now, at the price booked, in cash for it or paid to it straight. Refused, before
-    // anything is written, where it takes no new parcels any more.
-    const sale = parcel.carrierBooked ? this.bookedTripSold(parcel, parcel.carrierBooked, weighedSize ?? parcel.size, how, observedAt) : undefined;
-    // 2026-11-21 — PAID ONLINE WHEN BOOKED (the payments plan, 5b): no cash, nothing charged to the shop. Weighed heavier than was
-    // paid for, it is refused and the sender books again (P5-c, the owner: "the sender books again, not on the credit line"); weighed lighter or the same, the price paid stands.
-    const online = parcel.paidOnline;
-    if (online && weighed?.quote && weighed.quote.locked.gross > online.amount + 1e-9) {
-      throw refused('INVALID_STATE', said('refuse.parcel.weighedAtKgKgItCosts', { kg: weighed.kg, amount: numberShown(online.amount.toFixed(2), online.amount, 2), currency: online.currency, weightKg: parcel.weightKg }));
-    }
-    const due = online || sale ? 0 : weighed?.quote ? weighed.quote.locked.gross : (parcel.shipmentCost ?? 0);
-    if (!online && !sale) {
-      const gate = this.gate.canTransact(agentDid);
-      if (!gate.moneyOk) throw refused('WALLET_INSUFFICIENT', said('refuse.parcel.insufficientFundsToRemitThisParcel'));
-      // 2026-11-21 — the cash a booking is taken in for runs on the shop's credit line, as a walk-up's does (the owner: "yes"):
-      // the float and its credit cover the booking's price, asked before anything is written. It used to be the float alone.
-      this.gate.requireCharge(agentDid, due);
-    }
+    return { shop, ...(weighedSize ? { weighedSize } : {}), ...(weighedClass ? { weighedClass } : {}) };
+  }
+
+  /** Every check passed and its money asked: taken in, written, and paid. */
+  private bookingTakenIn(
+    parcel: Parcel,
+    agentDid: string,
+    dropoffPhotoRef: string,
+    observedAt: string | undefined,
+    weighed: { kg: number; quote?: ShipmentQuote } | undefined,
+    { shop, weighedSize, weighedClass, sale, online, due, paid, asked }: { shop: Agent; weighedSize?: ParcelSize; weighedClass?: Parcel['cargoClass']; sale?: ParcelCarrier; online?: Parcel['paidOnline']; due: number; paid?: PaidAtCounter; asked?: string },
+  ): Parcel {
+    const parcelId = parcel.parcelId;
     // A same-shop parcel takes its shelf slot before anything is written (2026-11-05).
     const here = this.isSameShop(parcel);
     // 2026-11-13 — WEIGHED AT THE COUNTER on a scale that counts (T2): its weight sets the price, the booking kept beside it.
@@ -3492,13 +3665,17 @@ export class ParcelService implements OnApplicationBootstrap {
     parcel.dropoffPhotoRef = dropoffPhotoRef;
     parcel.paidStatus = 'ParcelPaid'; // the sender paid the shop in cash, against the price locked at mint — or online, when booked
     if (sale) Object.assign(parcel, { carrier: sale, carrierPays: true });
+    if (paid) parcel.paidAtCounter = paid;
     // 2026-11-20 — paid: its label is made now, for the counter to print and stick on (P4-e). Paid online, it was made then (5a).
     if (!online || !parcel.label) parcel.label = this.label(parcel, parcel.destAgentDid ? this.agents.find(parcel.destAgentDid)?.shopName : undefined);
     this.handTo(parcel, 'shop', agentDid, said('custodyNote.droppedOffAtCounter'), step);
-    this.scan(parcel, 'At_PUDO', agentDid, online ? said('scanNote.dropOffPaidOnline') : sale?.paid === 'direct' ? said('scanNote.dropOffPaidCarrier') : said('scanNote.dropOffCash'), step);
+    this.scan(parcel, 'At_PUDO', agentDid, online ? said('scanNote.dropOffPaidOnline') : sale?.paid === 'direct' ? said('scanNote.dropOffPaidCarrier') : paid ? said('scanNote.dropOffPaidCounter') : said('scanNote.dropOffCash'), step);
     // adopt(), not link(): the photo id came from the CLIENT — only a photo the acting shop owns and that
     // isn't attached elsewhere may bind here (S29/S33a media-laundering guard).
     this.media.adopt(dropoffPhotoRef, agentDid, { type: 'parcel', id: parcelId }, 'dropoff');
+    if (paid) this.counterPay!.use(paid.paymentId, paid.amount, parcelId);
+    // Its sender paid online after the counter asked for it: what was paid at the counter goes back.
+    else if (asked) this.counterPay?.giveBack(asked, 'it was paid already');
     if (due > 0) this.gate.chargeShipping(agentDid, due, parcelId, parcel.shipmentTax, parcel.shipmentProvision); // remit the collected cash, tax and all (a 0-priced route charges nothing)
     // 2026-11-21 — paid online: what was held as the sender's becomes our income now, with its tax (5b).
     if (online) this.onlineTakenIn?.(parcel);
@@ -3512,7 +3689,7 @@ export class ParcelService implements OnApplicationBootstrap {
       parcel.intakeLabour = pay;
       this.gate.payLabour(agentDid, pay, parcelId, 'parcel', parcel.sellerEntityId, 'take_in');
     }
-    void this.events.publish(GlosEvent.Pudo.ParcelAccepted, { parcelId, agentDid, destZone: parcel.destZone, mode: online || sale ? 'prepaid' : 'cash' }, { source: 'pudo' }).catch(() => undefined);
+    void this.events.publish(GlosEvent.Pudo.ParcelAccepted, { parcelId, agentDid, destZone: parcel.destZone, mode: online || sale || paid ? 'prepaid' : 'cash' }, { source: 'pudo' }).catch(() => undefined);
     if (here) this.shelveHere(parcel, agentDid, step, said('scanNote.droppedOffHere', { shelf: parcel.binSlot }));
     return parcel;
   }
@@ -4144,7 +4321,7 @@ export class ParcelService implements OnApplicationBootstrap {
    * this, a wrong code could be retried forever; the code is no longer printed on the parcel, so
    * getting it wrong repeatedly is someone guessing.
    */
-  collectConfirm(parcelId: string, agentDid: string, collectionCode: string, deliveredPhotoRef?: string, nameChecked?: boolean): Parcel {
+  collectConfirm(parcelId: string, agentDid: string, collectionCode: string, deliveredPhotoRef?: string, nameChecked?: boolean, paymentId?: string): Parcel {
     const parcel = this.require(parcelId);
     this.refuseIfLost(parcel);
     this.refuseIfHeld(parcel);
@@ -4156,15 +4333,8 @@ export class ParcelService implements OnApplicationBootstrap {
     // counter, so a collection it records must carry evidence the receiver can dispute. Refused before a code is counted.
     if (this.isSameShop(parcel) && !deliveredPhotoRef) throw refused('PHOTO_REQUIRED', said('refuse.parcel.takenInHereAndCollectedHere'));
     if (deliveredPhotoRef) this.media.requireHeld(deliveredPhotoRef, agentDid, { type: 'parcel', id: parcelId }, 'deliveredPhotoRef');
-    // 2026-12-14 — MONEY TAKEN AT COLLECTION, whichever code opens it (found writing the lesson on returns): as pickup() asks it,
-    // the float and its credit must cover it, asked before the code is looked at so a short float never costs a try.
-    const due = parcel.payAtCollection && !parcel.payAtCollection.paidAt ? parcel.payAtCollection : undefined;
-    if (due) {
-      const float = this.gate.canTransact(agentDid);
-      if (!float.moneyOk || float.balance - due.amount < -float.credit.limit - 1e-9) {
-        throw refused('WALLET_INSUFFICIENT', said('refuse.parcel.topUpFirstAmountCurrencyIs', { amount: numberShown(due.amount.toFixed(2), due.amount, 2), currency: due.currency }));
-      }
-    }
+    // 2026-12-14 — MONEY TAKEN AT COLLECTION, whichever code opens it (found writing the lesson on returns): as pickup() asks it.
+    const money = this.collectionMoney(parcel, agentDid, paymentId);
     const supplied = (collectionCode || '').trim();
     // EITHER code opens it: the receiver's own, or the one held by somebody they named. Nominating a
     // neighbour to collect does not stop you collecting it yourself, and the shop still learns neither.
@@ -4184,20 +4354,9 @@ export class ParcelService implements OnApplicationBootstrap {
       this.persist(parcel); // keep the attempt counter durable so a restart can't reset the lockout
       throw refused('CODE_MISMATCH', said('refuse.parcel.collectionCodeDoesNotMatch'));
     }
-    // Settled BEFORE the status flips, while the clock still has an end to measure to. The receiver
-    // pays the shop in cash at the counter and the shop keeps it, so nothing is posted — this records
-    // that the debt is gone, which is what stops the network paying the shop for it a second time. 2026-12-22 — and that it was cash
-    // in the till (the shop's cash-up, shop-cash-up.ts).
-    const holdingPaid = this.holdingOwed(parcel).amount;
-    if (holdingPaid > 0) {
-      parcel.holdingSettled = (parcel.holdingSettled ?? 0) + holdingPaid;
-      parcel.holdingCash = (parcel.holdingCash ?? 0) + holdingPaid;
-    }
-    if (due) {
-      this.gate.chargeShipping(agentDid, due.amount, parcelId, due.tax, due.provision);
-      parcel.payAtCollection = { ...due, paidAt: new Date().toISOString() };
-      parcel.paidStatus = 'ParcelPaid';
-    }
+    // Settled BEFORE the status flips, while the clock still has an end to measure to: recorded, so the debt is gone, which is
+    // what stops the network paying the shop for it a second time (settleCollection).
+    this.settleCollection(parcel, agentDid, money);
 
     parcel.status = 'Delivered';
     parcel.deliveredAt = new Date().toISOString();
@@ -6031,7 +6190,8 @@ export class ParcelService implements OnApplicationBootstrap {
     const handedIn = p.scans.find((s) => s.status !== 'Created' && s.status !== 'CREATED' && s.status !== 'Voided');
     if (!handedIn) return undefined;
     if (p.paidByPhone) return { amount: p.paidByPhone.amount, currency: p.paidByPhone.currency, way: 'phone', at: handedIn.at, ...tax, ...(p.paidByPhone.test ? { test: true } : {}) };
-    return { amount: p.shipmentCost ?? 0, currency: parcelCurrency(p), way: 'counter', at: handedIn.at, ...tax, ...(p.test ? { test: true } : {}) };
+    if (p.paidAtCounter) return { amount: p.shipmentCost ?? p.paidAtCounter.amount, currency: p.paidAtCounter.currency, way: 'phone', at: handedIn.at, ...tax, ...(p.paidAtCounter.test ? { test: true } : {}) };
+    return { amount: p.shipmentCost ?? p.counterAsked ?? 0, currency: parcelCurrency(p), way: 'counter', at: handedIn.at, ...tax, ...(p.test ? { test: true } : {}) };
   }
 
   /** 2026-12-22 — every payment this person made for a parcel they sent, newest first: the Send app's Payments and its receipts. */

@@ -18,6 +18,7 @@ import type { Said } from './notice-words/say';
 import { SiteStop } from './site-stop';
 import type { ShopClosure } from './shop-closure';
 import type { LastLegVehicle } from './last-leg';
+import type { PaidAtCounter } from './counter-pay.types';
 import type { ParcelCarrier, ParcelCarrierBooked } from './carrier.types';
 
 /** 2026-12-10 (w6-hub round 3) — an approved place's address change that staff have not looked at yet: the address before, and when. */
@@ -2474,6 +2475,12 @@ export class Parcel {
   carrierBooked?: ParcelCarrierBooked;
   /** 2026-11-20 — a walk-up paid by phone at the counter, into the partner's account through the payment hub (4b): which payment, how much, test money or not. */
   paidByPhone?: { paymentId: string; amount: number; currency: string; test: boolean; partnerEntityId: string };
+  /**
+   * 2026-12-27 — paid by phone or QR code at the counter that took it in, to our own company (counter-pay.service.ts): put on the shop's
+   * balance and charged from it like cash, so nothing of it is in the till. `collectionPaid`: the same, for what was paid as it was collected.
+   */
+  paidAtCounter?: PaidAtCounter;
+  collectionPaid?: PaidAtCounter;
   /** 2026-11-21 — a Send-app booking paid online when booked (the payments plan, 5a): by iDEAL through Mollie into our own company's account. Held as the sender's until it is handed in (5b). */
   paidOnline?: PaidOnline;
   /** 2026-12-13 — each time the shop it is booked at refused it at its counter before taking it in: why, and a photo. */
@@ -2694,7 +2701,9 @@ export class Parcel {
 // 'OVERDRAFT' was removed with the trade-credit line — there is no way to create one any more. Any row
 // on disk from before still renders (the type word falls back to the raw string), it just cannot recur.
 // 2026-12-15 (E2) — `TAKE_OUT`: money a shop took out of its balance (minus), or a take-out put back into it (plus).
-export type LedgerType = 'TOP_UP' | 'TOP_UP_FEE' | 'FEE' | 'LABOR_PAYOUT' | 'DRIVER_PAYOUT' | 'DRIVER_CLAWBACK' | 'REFUND' | 'SETTLEMENT' | 'BILLING' | 'REBATE' | 'TAKE_OUT';
+// 2026-12-27 — `COUNTER_PAID`: what a sender or receiver paid by phone or QR code at this counter, put on the shop's balance against the
+// parcel's price (plus), or taken off it again as it was given back (minus). Never cash: the cash-up leaves such a parcel out.
+export type LedgerType = 'TOP_UP' | 'TOP_UP_FEE' | 'FEE' | 'LABOR_PAYOUT' | 'DRIVER_PAYOUT' | 'DRIVER_CLAWBACK' | 'REFUND' | 'SETTLEMENT' | 'BILLING' | 'REBATE' | 'TAKE_OUT' | 'COUNTER_PAID';
 
 export class PudoLedgerEntry {
   id: string;

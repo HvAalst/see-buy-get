@@ -170,7 +170,7 @@ export const AM_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.parcelLost.found.title': '{yours} {parcelId} ተገኝቷል',
   'dispatch.parcelLost.found.body': 'እንደጠፋ ታውጆ ነበር፣ አሁን ተገኝቷል፦ {words} ከነበረበት ቦታ ይቀጥላል።',
   'dispatch.withdrawn.sender.title': 'ጥቅልዎ {parcelId} ወደ እርስዎ ይመለሳል',
-  'dispatch.withdrawn.sender.body': 'በ{hubName} ተመልሷል። ባስረከቡበት {shopName} እንደ {returnParcelId} ይመለሳል፦ በኮዱ ከዚያ ይውሰዱት፣ በተቀበሉ ስር። ለመመለሻው መንገድ እዚያ {cash} በጥሬ ገንዘብ ይከፍላሉ።',
+  'dispatch.withdrawn.sender.body': 'በ{hubName} ተመልሷል። ባስረከቡበት {shopName} እንደ {returnParcelId} ይመለሳል፦ በኮዱ ከዚያ ይውሰዱት፣ በተቀበሉ ስር። ለመመለሻው መንገድ እዚያ {cash} ይከፍላሉ።',
   'dispatch.withdrawn.receiver.title': 'ጥቅል {parcelId} አይመጣም',
   'dispatch.withdrawn.receiver.body': 'በ{hubName} ተመልሷል፣ ወደ ላኪው ይመለሳል።',
 

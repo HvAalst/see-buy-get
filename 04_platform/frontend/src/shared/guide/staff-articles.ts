@@ -471,7 +471,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Watch the first week on Parcels abroad and on Cases. A driver held by police or customs, or goods standing still, shows on Cases."
     ],
     notes: [
-      "Once a road route is on, parcels to the other country are booked only on it, at its price per size, which the sender pays the whole way: in the Send app, in the Business app, at a shop’s counter (in cash at a counter of ours; at a partner’s counter from the sender’s own phone, never in cash) and by stores. Each asks the sender’s word on what the parcel does not hold. With no route on, every one of them refuses, by name.",
+      "Once a road route is on, parcels to the other country are booked only on it, at its price per size, which the sender pays the whole way: in the Send app, in the Business app, at a shop’s counter (by phone, QR code or in cash at a counter of ours; at a partner’s counter from the sender’s own phone, never in cash) and by stores. Each asks the sender’s word on what the parcel does not hold. With no route on, every one of them refuses, by name.",
       "On a road route, each parcel goes in a bag from its first shop to the route’s central hub, and on from there inside the arrival country. Those bags are offered only to the drivers of the route’s fleet. In the Driver app they see every bag waiting for the route across the sending country, the way to each, and how full their vehicle would be, and take the ones that fit in one tap. They hand them in at the central hub as any bag is handed in.",
       "One member of staff switches a route off. Parcels already on the way finish their journey."
     ]
@@ -1335,6 +1335,27 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "A parcel is counted on the day it reached its end: collected at a shop, handed over at the door, sent back, or given up after nobody collected it. A door parcel counts only once its driver is at the door. Days older than 59 are never counted again.",
       "The kind of vehicle is the kind that carried the parcel’s last leg, as it stood when that leg ended; unknown where it was not known. It is never changed afterwards. A figure that reads the vehicle says under its table what share of its deliveries has no known vehicle: parcels that ended before 20 December 2026 have none.",
       "Under the figures, “Towns the map does not know” lists towns shops and hubs gave that are not on the map, with how many gave each: perhaps another town’s spelling. Merge them in the country’s tick list under “Town names merged”."
+    ]
+  },
+  // 2026-12-27 — whether a counter takes cash (country-checklist.ts, counter_cash): counter-pay.service.ts, carrier-settle.service.ts.
+  {
+    id: "counter-cash",
+    apps: [
+      "console"
+    ],
+    title: "Whether a shop’s counter takes cash",
+    summary: "A counter always offers a payment by phone or QR code first. Each country decides whether cash is still taken as the second choice; two members of staff set it.",
+    steps: [
+      "Read first what the lawyer says about refusing cash in that country (L111 in legal.html): in some countries a shop may not refuse it.",
+      "Open Where we operate, then the country’s Change, then its tick list.",
+      "Under “A shop’s counter takes cash”, tick or untick “Let shops take cash at the counter”. Write why, and send it.",
+      "A second, different member of staff confirms it. Shops then take no more cash from their next parcel on."
+    ],
+    notes: [
+      "Off, cash is still taken where no payment by phone or QR code works: where our server has no payment provider for that country’s money (the one shops top up with), or a carrier that sells the trip gave no number or code to pay to. No shop is closed by this switch.",
+      "Where we only match and a carrier sells the trip, the sender pays that carrier straight. SeeBuyGet does not see that money.",
+      "A payment by phone or QR code at the counter is money of SeeBuyGet. The list of money in names it with the parcel and the shop. One that no parcel used goes back by itself after four hours.",
+      "Off, a phone with no signal can take in no paid parcel until the signal is back. Think of that before you turn cash off where the signal is weak."
     ]
   },
   // 2026-12-20 — a country's capital cities (country-checklist.ts, capital_cities): read by figures split by capital.

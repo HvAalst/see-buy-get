@@ -201,6 +201,18 @@ describe('the outbox', () => {
       expect(outboxCount()).toBe(1);
     });
 
+    it('2026-12-27 — does NOT queue a parcel paid by phone or QR code to our own company: a payment nobody used goes back by itself; one paid to a partner, or in cash, is kept as before', async () => {
+      const base = (async () => {
+        throw new TypeError('Failed to fetch');
+      }) as unknown as typeof fetch;
+      for (const path of ['/v1/sbg/parcels/accept', '/v1/sbg/parcels/PUD-1/intake']) {
+        const send = (body: object) => wrap(base)(`${ORIGIN}${path}`, { method: 'POST', body: JSON.stringify(body) });
+        await expect(send({ parcelId: 'PUD-1', paymentId: 'cp_12' }), path).rejects.toThrow('Failed to fetch');
+        expect((await send({ parcelId: 'PUD-1', paymentId: 'hp_12' })).status, path).toBe(202);
+        expect((await send({ parcelId: 'PUD-1' })).status, path).toBe(202);
+      }
+    });
+
     it('does NOT queue a bag loaded on its number and check code: only the server can say the code is the tag’s (2026-12-04)', async () => {
       // The reason a release waits: a code nobody checked, kept on the phone, would say a bag was taken when the code was
       // wrong or the phone was nowhere near it. Scanned where the phone surely stood by the bag, it is kept — said as not

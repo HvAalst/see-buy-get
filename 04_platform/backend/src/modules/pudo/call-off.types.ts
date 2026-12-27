@@ -100,7 +100,7 @@ export class WithdrawView {
   /**
    * `void`: withdrawn where it is — not yet handed in, or still at `atShop`, which gives back what was paid there.
    * `turn_round`: at `atHub`, it goes back to `backTo`, the shop it was handed in at, as a new parcel to its sender, who
-   * pays `amount` in cash there as they collect it. `no`: `why`.
+   * pays `amount` there as they collect it. `no`: `why`.
    */
   outcome!: WithdrawOutcome;
   amount?: number;

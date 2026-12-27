@@ -14,6 +14,8 @@ import { PaperCaseView } from '../../foundation/entity/company-paper-reports.ser
 import { HUMAN_OFF_PLAN_REASONS, type HumanOffPlanReason } from './route-plan.types';
 import { CODE_WAYS, CodeWay } from '../../foundation/sms/code-routes.types';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsEmail, IsDefined, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateIf, ValidateNested } from 'class-validator';
+import { COUNTER_PAYMENT_ID, PhonePaymentDto } from '../../foundation/payment-hub/hub.types';
+import { COUNTER_PAY_FOR, type CounterPayFor } from './counter-pay.types';
 import { COUNTER_REFUSAL_REASONS, LEFT_ABOARD_REASONS, type CounterRefusalReason, type LeftAboardReason, type ShopDay } from './pudo.types';
 import { KEPT_WHERE, type KeptWhere } from './country-checklist';
 import { INCOTERM_CODES } from '../../foundation/incoterms/catalogue';
@@ -350,7 +352,7 @@ export class DriverDto {
 
 /** A measured parcel: length × width × height in cm. Declared here (before its first user) so the
  *  emitDecoratorMetadata reference in AcceptParcelDto's @Type resolves without a temporal-dead-zone error. */
-class DimensionsDto {
+export class DimensionsDto {
   // 1 mm floor, not 1 cm — a thin item (an envelope / a letter at ~0.5 cm thick) is a valid parcel.
   @IsNumber() @Min(0.1) l!: number;
   @IsNumber() @Min(0.1) w!: number;
@@ -388,7 +390,7 @@ export class AcceptParcelDto {
   /** 2026-12-13 — how the sticker's code reached the app: read by the camera, or typed by hand (the pilot's numbers). */
   @IsOptional() @IsIn(['scanned', 'typed']) entry?: 'scanned' | 'typed';
   /** 2026-11-20 — the payment by phone asked for this parcel at this counter, paid (4b): where the counter takes no cash. */
-  @IsOptional() @IsString() @Matches(/^hp_[A-Za-z0-9_-]{6,40}$/) paymentId?: string;
+  @IsOptional() @IsString() @Matches(COUNTER_PAYMENT_ID) paymentId?: string;
   @IsString() parcelId!: string;
   /** The redesigned counter measures the parcel: dims + weight → the tier is DERIVED (like the vendor/Send
    *  mint). `size` remains for the legacy declared-tier path; at least one of {dimensionsCm+weightKg, size}
@@ -505,6 +507,8 @@ export class PickupDto {
   @IsOptional() @IsString() agentDid?: string; // operator-override only; normal actors are pinned to their token
   @IsString() otp!: string;
   @IsOptional() @IsString() deliveredPhotoRef?: string;
+  /** 2026-12-27 — what was still to pay, paid by phone or QR code at this counter: that payment's number. */
+  @IsOptional() @IsString() @Matches(COUNTER_PAYMENT_ID) paymentId?: string;
 }
 
 /** 2026-12-13 — a booked parcel refused at the counter it is booked for: why, from the list, a photo, and for "other" a few words. */
@@ -1664,7 +1668,7 @@ export class NoteArchiveQueryDto {
 /** R4 — the agent earnings-ledger register query. */
 export class AgentLedgerQueryDto {
   @IsOptional() @IsString() q?: string; // reference (parcel id / bank ref) or type word
-  @IsOptional() @IsIn(['TOP_UP', 'TOP_UP_FEE', 'FEE', 'LABOR_PAYOUT', 'REFUND', 'TAKE_OUT']) type?: 'TOP_UP' | 'TOP_UP_FEE' | 'FEE' | 'LABOR_PAYOUT' | 'REFUND' | 'TAKE_OUT';
+  @IsOptional() @IsIn(['TOP_UP', 'TOP_UP_FEE', 'FEE', 'LABOR_PAYOUT', 'REFUND', 'TAKE_OUT', 'COUNTER_PAID']) type?: 'TOP_UP' | 'TOP_UP_FEE' | 'FEE' | 'LABOR_PAYOUT' | 'REFUND' | 'TAKE_OUT' | 'COUNTER_PAID';
   @IsOptional() @IsIn(['in', 'out']) direction?: 'in' | 'out';
   @IsOptional() @IsString() from?: string; // ISO or YYYY-MM-DD (inclusive)
   @IsOptional() @IsString() to?: string;
@@ -1830,6 +1834,24 @@ export class IntakeDto {
   /** 2026-12-26 — booked with a carrier, where we only match: paid in cash here for it, or straight to it with the payment's reference. */
   @IsOptional() @IsIn(['cash', 'direct']) carrierPaid?: 'cash' | 'direct';
   @IsOptional() @IsString() @MaxLength(80) carrierReference?: string;
+  /** 2026-12-27 — a booking paid by phone or QR code at this counter: that payment's number. */
+  @IsOptional() @IsString() @Matches(COUNTER_PAYMENT_ID) paymentId?: string;
+}
+
+/** 2026-12-27 — a payment by phone or QR code asked at a counter: what it is for, and what its price is worked out from. */
+export class CounterPaymentDto extends PhonePaymentDto {
+  @ApiPropertyOptional({ enum: COUNTER_PAY_FOR, description: 'What it is for. Absent: a parcel handed in with no booking.' })
+  @IsOptional() @IsIn(COUNTER_PAY_FOR) for?: CounterPayFor;
+  /** A parcel with no booking: the shop it goes to and what the counter measured, as the take-in names them. */
+  @IsOptional() @IsString() destPudoDid?: string;
+  @IsOptional() @ValidateNested() @Type(() => DimensionsDto) dimensionsCm?: DimensionsDto;
+  @IsOptional() @IsIn(['S', 'M', 'L', 'HEAVY']) size?: 'S' | 'M' | 'L' | 'HEAVY';
+  @IsOptional() @IsNumber() @Min(0.01) weightKg?: number;
+  @IsOptional() @IsBoolean() fragile?: boolean;
+  /** A booked parcel weighed at this counter: on a scale that counts, its price follows. */
+  @IsOptional() @IsNumber() @Min(0.01) @Max(1000) weighedKg?: number;
+  /** The price the counter showed: refused where it has moved. */
+  @IsOptional() @IsNumber() @Min(0) expectedTotal?: number;
 }
 
 export class ShelveDto {
@@ -1844,6 +1866,8 @@ export class CollectDto {
   @IsOptional() @IsBoolean() nameChecked?: boolean;
   /** 2026-11-05 — the hand-over photo: required where the parcel was taken in at this same shop. */
   @IsOptional() @IsString() @MaxLength(200) deliveredPhotoRef?: string;
+  /** 2026-12-27 — what was still to pay, paid by phone or QR code at this counter: that payment's number. */
+  @IsOptional() @IsString() @Matches(COUNTER_PAYMENT_ID) paymentId?: string;
 }
 
 /** Open a bag at a shop. With a destZone it is addressed at the same time; without, it is a bare tote. */

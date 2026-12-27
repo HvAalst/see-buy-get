@@ -53,7 +53,7 @@ export const EN_SERVICES_B = {
   'personDoor.toShopHub.title': '{parcel}: a new label',
   'personDoor.toShopHub.body': "Its load to its sender's door ({code}) is withdrawn: it goes to {shop} as {back}. Print its new label, put it over the old one, then sort {back}.",
   'personDoor.toShop.title': 'It goes to {shop} instead',
-  'personDoor.toShop.body': 'As parcel {back}: you pay {price} in cash there as you collect it. {owed} goes back to your number with the next payout.',
+  'personDoor.toShop.body': 'As parcel {back}: you pay {price} there as you collect it. {owed} goes back to your number with the next payout.',
   'personDoor.raised.title': 'Raised: drivers are told again',
   'personDoor.raised.body': '{amount} came in. Load {code} now allows up to {to}. What the driver charges less than this goes back to your number.',
   'personDoor.raiseBack.title': 'Your payment goes back to you',

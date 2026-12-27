@@ -66,11 +66,13 @@ function HowPaid({ c, price, sub, form, onForm, onEarnings }: { c: CarrierMoney;
   const t = useT();
   const direct = paidHow(c, form) === 'direct';
   const stop = cashStopSaid(c, t);
+  // 2026-12-27 — its country takes no cash at the counter: nothing to hand over first, only the other way to pay.
+  const noCash = c.cashStop === 'country';
   return (
     <>
       {price != null ? <GlanceNumber label={t(direct ? 'agent.accept.pay.amount' : 'agent.accept.collectCash')} value={money(price, c.currency)} sub={sub} /> : null}
-      {stop ? <Note tone="warn" icon="wallet" title={stop} detail={takesStraight(c) ? t('agent.carrier.stopDirect', { carrier: c.name }) : ''} /> : null}
-      {stop && onEarnings ? (
+      {stop ? <Note tone={noCash ? 'info' : 'warn'} icon="wallet" title={stop} detail={takesStraight(c) && !noCash ? t('agent.carrier.stopDirect', { carrier: c.name }) : ''} /> : null}
+      {stop && !noCash && onEarnings ? (
         <div class="linkcol">
           <Button variant="link" icon="wallet" full={false} onClick={onEarnings}>
             {t('agent.carrier.toEarnings')}
@@ -83,8 +85,8 @@ function HowPaid({ c, price, sub, form, onForm, onEarnings }: { c: CarrierMoney;
           id="carrier-paid"
           label={t('agent.carrier.how')}
           options={[
-            { value: 'cash', label: t('agent.carrier.cash') },
             { value: 'direct', label: t('agent.carrier.direct', { carrier: c.name }) },
+            { value: 'cash', label: t('agent.carrier.cash') },
           ]}
           value={direct ? 'direct' : 'cash'}
           onChange={(v) => onForm({ carrierPaid: v as AcceptForm['carrierPaid'] })}
@@ -96,7 +98,7 @@ function HowPaid({ c, price, sub, form, onForm, onEarnings }: { c: CarrierMoney;
             <div class="paycode">
               {price != null ? <p class="t-body">{t('agent.carrier.scanToPay', { amount: money(price, c.currency) })}</p> : null}
               <QrBlock value={c.payCode} size={264} ecc="M" label={t('agent.carrier.payCodeLabel', { carrier: c.name })} />
-              <p class="t-body">{c.payee ? t('agent.carrier.payeeCheck', { name: c.payee }) : t('agent.carrier.payeeAsk', { carrier: c.name })}</p>
+              <p class="t-body">{c.payee ? t(stop ? 'agent.carrier.payeeCheckOnly' : 'agent.carrier.payeeCheck', { name: c.payee }) : t(stop ? 'agent.carrier.payeeAskOnly' : 'agent.carrier.payeeAsk', { carrier: c.name })}</p>
             </div>
           ) : null}
           {c.payTo ? (

@@ -45,15 +45,17 @@ export const FUNDING_OPEN: FundingStatus[] = ['awaiting'];
  *  the driver's price, and what is left goes back to the number it came from. */
 // 2026-11-13 — and `load`: what a person pays for a load they posted, once they accept a driver's price — held for that load
 // until it is delivered (unusual loads, part 3b).
-export type FundingPurpose = 'float' | 'activation' | 'door' | 'load';
+// 2026-12-27 — and `counter`: what a sender pays by phone or QR code at a shop's counter, for one parcel (counter-pay.service.ts).
+export type FundingPurpose = 'float' | 'activation' | 'door' | 'load' | 'counter';
 
 /** Who is putting money in. Each kind knows its own sister, its own currency and its own deposit account;
  *  see the registered `FundingPayer` below, which is where that knowledge stays. */
-export type FundingPayerKind = 'agent' | 'vendor' | 'person';
+// 2026-12-27 — `counter`: whoever stands at a shop's counter and pays for one parcel; its `payerDid` is that payment's own number.
+export type FundingPayerKind = 'agent' | 'vendor' | 'person' | 'counter';
 
 /** 2026-12-22 — the app a payer comes back to from a payment page: by who pays, unless the caller says (a business's account). */
 export type FundingBackTo = 'agent' | 'vendor' | 'business' | 'send';
-export const FUNDING_BACK_OF: Readonly<Record<FundingPayerKind, FundingBackTo>> = { agent: 'agent', vendor: 'vendor', person: 'send' };
+export const FUNDING_BACK_OF: Readonly<Record<FundingPayerKind, FundingBackTo>> = { agent: 'agent', vendor: 'vendor', person: 'send', counter: 'send' };
 
 export class Funding {
   fundingId: string;
@@ -224,6 +226,10 @@ export interface FundingInstruction {
    * page went back to the Send app, a shop's and a store's too (the money audit).
    */
   back?: FundingBackTo;
+  /** 2026-12-27 — a page of our own the payer comes back to instead of an app: they paid from a QR code at a counter and have none. */
+  backUrl?: string;
+  /** 2026-12-27 — what the payer reads on the payment page and on their bank's statement, before the reference. */
+  about?: string;
   /**
    * THE NUMBER THE PAYMENT PROMPT IS SENT TO, where the payer gave one.
    *
@@ -353,6 +359,12 @@ export interface FundingRail {
    * it: a provider signs its own callbacks, and we have no business being able to.
    */
   simulate?(payment: Omit<RailPayment, 'provider'>): { headers: Record<string, string>; body: Record<string, unknown> };
+  /**
+   * 2026-12-27 — WHAT BECAME OF A REQUEST, ASKED NOW, by the provider's own handle for it: money, a straight answer that none is coming,
+   * or nothing while it is still open. A counter with somebody waiting at it does not wait for the provider's notice (Mollie). A rail
+   * that cannot ask has none.
+   */
+  look?(railRef: string): Promise<RailCallback | undefined>;
   /**
    * CAN THIS RAIL ASK THE PROVIDER, LATER, WHETHER A PAYMENT IS REAL (2026-11-01)? M-Pesa's transaction status query, when
    * the deployment holds its initiator's credentials. A rail that cannot leaves an uncorroborated payment to be credited

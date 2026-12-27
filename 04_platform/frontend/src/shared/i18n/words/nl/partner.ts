@@ -211,7 +211,7 @@ export const words: Record<string, string> = {
   "partner.sell.missing.country": "De medewerkers van SeeBuyGet stellen nog een eigen regel voor {country} vast. Daar hoef je niets voor te doen.",
   "partner.sell.takes.title": "Wat je bedrijf op zich neemt",
   "partner.sell.takes.sells": "Het verkoopt de rit op eigen naam, tegen eigen prijzen, en is tegenover de afzender verantwoordelijk voor het pakket.",
-  "partner.sell.takes.price": "De prijs is voor jou: winkels nemen hem contant voor je aan, of de afzender betaalt je rechtstreeks.",
+  "partner.sell.takes.price": "De prijs is voor jou: de afzender betaalt je rechtstreeks, of winkels nemen hem contant voor je aan.",
   "partner.sell.takes.pays": "{n, plural, one {Elke week, zondag tot en met zaterdag, betaalt het elke winkel, hub en chauffeur voor de stappen, binnen # dag na de week.} other {Elke week, zondag tot en met zaterdag, betaalt het elke winkel, hub en chauffeur voor de stappen, binnen # dagen na de week.}}",
   "partner.sell.takes.stops": "Betaalt het meer dan een week te laat, of zegt het dat iets betaald is wat niet is gekomen, dan nemen winkels geen nieuwe pakketten voor het aan tot iedereen betaald is.",
   "partner.sell.takes.tick": "Ja, ons bedrijf neemt dit op zich",

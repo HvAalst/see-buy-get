@@ -17,6 +17,10 @@ import type { Parcel, PudoLedgerEntry } from './pudo.types';
  * Who did each is read from the counter's own record of who did what (ShopStaffService), by the parcel and the time: a line with
  * no act beside it says so, never a guess. A person at the counter reads their own lines; the shop's owner reads everybody's.
  * Paid by phone at the counter, or online, a parcel moves no cash and is not here.
+ *
+ * 2026-12-27 (the owner: "Build these 4") — paid by phone or QR code at the counter to our own company, a parcel's price goes through the
+ * shop's balance and not through its till: a line of its own (COUNTER_PAID) beside the price, by which it is left out here. And the
+ * owner reads what left the balance for the day's cash, so the shop tops up that much and no more (`topUp`).
  */
 export const CASH_UP_KINDS = ['taken', 'given_back', 'extra_days'] as const;
 export type CashUpKind = (typeof CASH_UP_KINDS)[number];
@@ -55,6 +59,22 @@ export class CashUpPerson {
   @ApiProperty({ description: 'taken − givenBack + extraDays: what this person’s cash in the till should come to.' }) inTill: number;
 }
 
+/**
+ * 2026-12-27 — what the day's cash took off the shop's balance: what the shop tops up. A top-up counts for the newest cash not topped up
+ * yet: one made the morning after is yesterday's, and today's cash is still to come (toppedUpFor).
+ */
+export class CashUpTopUp {
+  @ApiProperty({ description: 'What left the balance for the day’s cash parcels, less what came back for those undone.' }) left: number;
+  @ApiProperty({ description: 'Topped up for it already.' }) toppedUp: number;
+  @ApiProperty({ description: 'left − toppedUp, never below zero.' }) amount: number;
+}
+
+/** 2026-12-27 — what was paid by phone or QR code at the counter on the day: on the balance, never in the till. */
+export class CashUpPaidOtherwise {
+  @ApiProperty() count: number;
+  @ApiProperty() amount: number;
+}
+
 export class CashUpView {
   @ApiProperty({ description: 'The day, YYYY-MM-DD, on the shop’s clock.' }) day: string;
   @ApiProperty({ description: 'Today on the shop’s clock.' }) today: string;
@@ -65,6 +85,8 @@ export class CashUpView {
   @ApiProperty() givenBack: number;
   @ApiProperty() extraDays: number;
   @ApiProperty({ description: 'taken − givenBack + extraDays: what the till should hold from the day.' }) inTill: number;
+  @ApiPropertyOptional({ type: CashUpTopUp, description: 'To the owner, where something left the balance for the day’s cash.' }) topUp?: CashUpTopUp;
+  @ApiPropertyOptional({ type: CashUpPaidOtherwise, description: 'To the owner, where somebody paid by phone or QR code.' }) paidOtherwise?: CashUpPaidOtherwise;
   @ApiProperty({ description: 'Money lines.' }) count: number;
   @ApiProperty({ type: [CashUpPerson], description: 'The owner first, then by name; lines with no act on record last.' }) people: CashUpPerson[];
   @ApiProperty({ type: [CashUpLine], description: 'Newest first.' }) lines: CashUpLine[];
@@ -101,29 +123,105 @@ const OWNER = 'owner';
 const UNKNOWN = '?';
 const cents = (n: number): number => Math.round(n * 100) / 100;
 
-/** The day's cash at the counter, as the reader may read it. Pure. */
-export function cashUpOf(input: CashUpInput): CashUpView {
-  const onDay = (iso: string | undefined): boolean => typeof iso === 'string' && Number.isFinite(Date.parse(iso)) && dayAndHour(iso, input.clock).day === input.day;
-  const money: { at: string; kind: CashUpKind; parcelId: string; amount: number }[] = [];
+/** One line of cash at the counter, and what it moved on the shop's balance. */
+export interface CashLine {
+  at: string;
+  kind: CashUpKind;
+  parcelId: string;
+  /** The cash. */
+  amount: number;
+  /** What came off the balance for it (given back: what came back onto it). Nothing for extra days, or a carrier's cash. */
+  balance: number;
+  /** Held for the carrier that sold the trip. */
+  carrier?: true;
+}
+
+/** One payment by phone or QR code at the counter, and what its parcel took off the balance: minus both where it was given back. */
+export interface PaidOtherwiseLine {
+  at: string;
+  parcelId: string;
+  amount: number;
+  balance: number;
+}
+
+/** How far apart a payment's line and its parcel's price may stand and be one act: they are written in the same one. */
+const SAME_ACT_MS = 60_000;
+
+/**
+ * 2026-12-27 — ALL MONEY AT ONE COUNTER within a time: the cash, and beside it what was paid by phone or QR code. Read by the day (the
+ * cash-up) and by the month (shop-cash-sheet.ts), so the two never tell two stories. Pure.
+ */
+export function counterMoneyOf(input: Pick<CashUpInput, 'shopDid' | 'ledger' | 'parcels'>, within: (iso: string | undefined) => boolean): { cash: CashLine[]; otherwise: PaidOtherwiseLine[] } {
+  const cash: CashLine[] = [];
+  const otherwise: PaidOtherwiseLine[] = [];
   // A walk-up the shop priced itself: the cash is what the sender was asked, in and back alike — not the network's price.
   const asked = new Map(input.parcels.filter((p) => typeof p.counterAsked === 'number').map((p) => [p.parcelId, p.counterAsked!]));
-  for (const e of input.ledger) {
-    if (e.did !== input.shopDid || e.refType !== 'parcel' || !onDay(e.at)) continue;
-    const cash = asked.get(e.reference) ?? e.amount;
-    if (e.type === 'FEE' && e.sign === '-') money.push({ at: e.at, kind: 'taken', parcelId: e.reference, amount: cash });
-    else if (e.type === 'REFUND' && e.sign === '+') money.push({ at: e.at, kind: 'given_back', parcelId: e.reference, amount: cash });
+  const rows = input.ledger.filter((e) => e.did === input.shopDid && e.refType === 'parcel' && within(e.at));
+  // What was paid by phone or QR code, and what of it is matched to a price already.
+  const paid = rows.filter((e) => e.type === 'COUNTER_PAID').map((e) => ({ e, balance: 0 }));
+  const paidFor = (e: PudoLedgerEntry, sign: '+' | '-') =>
+    paid.find((x) => x.e.sign === sign && x.e.reference === e.reference && x.balance === 0 && Math.abs(Date.parse(x.e.at) - Date.parse(e.at)) <= SAME_ACT_MS);
+  for (const e of rows) {
+    const back = e.type === 'REFUND' && e.sign === '+';
+    if (!back && !(e.type === 'FEE' && e.sign === '-')) continue;
+    const digital = paidFor(e, back ? '-' : '+');
+    if (digital) digital.balance = e.amount;
+    else cash.push({ at: e.at, kind: back ? 'given_back' : 'taken', parcelId: e.reference, amount: asked.get(e.reference) ?? e.amount, balance: e.amount });
+  }
+  for (const { e, balance } of paid) {
+    const way = e.sign === '+' ? 1 : -1;
+    otherwise.push({ at: e.at, parcelId: e.reference, amount: way * e.amount, balance: way * balance });
   }
   for (const p of input.parcels) {
-    if (p.destAgentDid === input.shopDid && (p.holdingCash ?? 0) > 0 && onDay(p.deliveredAt)) {
-      money.push({ at: p.deliveredAt!, kind: 'extra_days', parcelId: p.parcelId, amount: p.holdingCash! });
+    if (p.destAgentDid === input.shopDid && (p.holdingCash ?? 0) > 0 && within(p.deliveredAt)) {
+      cash.push({ at: p.deliveredAt!, kind: 'extra_days', parcelId: p.parcelId, amount: p.holdingCash!, balance: 0 });
     }
     // 2026-12-26 — a trip a carrier sold, paid in cash here: in the till, held for the carrier. No row of our ledger says so.
     if (p.carrier?.paid === 'cash' && p.originAgentDid === input.shopDid) {
-      if (onDay(p.acceptedAt)) money.push({ at: p.acceptedAt!, kind: 'taken', parcelId: p.parcelId, amount: p.carrier.price });
+      if (within(p.acceptedAt)) cash.push({ at: p.acceptedAt!, kind: 'taken', parcelId: p.parcelId, amount: p.carrier.price, balance: 0, carrier: true });
       const undone = p.scans?.find((s) => s.status === 'Voided')?.at;
-      if (onDay(undone)) money.push({ at: undone!, kind: 'given_back', parcelId: p.parcelId, amount: p.carrier.price });
+      if (within(undone)) cash.push({ at: undone!, kind: 'given_back', parcelId: p.parcelId, amount: p.carrier.price, balance: 0, carrier: true });
     }
   }
+  return { cash, otherwise };
+}
+
+/**
+ * How much of a day's cash was topped up since: every line from that day on in the order it happened, each top-up taken off the newest day
+ * with something left. So one top-up is never counted for two days, and a shop that tops up in the morning for the day before reads
+ * today's cash as still to do. One that came back (a recalled payment) counts for nothing. Pure.
+ */
+function toppedUpFor(day: string, cash: readonly CashLine[], ledger: readonly PudoLedgerEntry[], shopDid: string, dayOf: (iso: string | undefined) => string | undefined): number {
+  const tops = ledger.filter((e) => e.did === shopDid && e.type === 'TOP_UP' && (dayOf(e.at) ?? '') >= day);
+  const recalled = new Set(tops.filter((e) => e.sign === '-').map((e) => e.reference));
+  const events = [
+    ...cash.map((m) => ({ at: m.at, day: dayOf(m.at)!, left: m.kind === 'given_back' ? -m.balance : m.balance, top: 0 })),
+    ...tops.filter((e) => e.sign === '+' && !recalled.has(e.reference)).map((e) => ({ at: e.at, day: dayOf(e.at)!, left: 0, top: e.amount })),
+  ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const open = new Map<string, number>();
+  let covered = 0;
+  for (const e of events) {
+    if (!e.top) {
+      open.set(e.day, (open.get(e.day) ?? 0) + e.left);
+      continue;
+    }
+    let have = e.top;
+    for (const d of [...open.keys()].sort().reverse()) {
+      const part = Math.min(have, Math.max(0, open.get(d)!));
+      open.set(d, open.get(d)! - part);
+      have -= part;
+      if (d === day) covered += part;
+    }
+  }
+  return covered;
+}
+
+/** The day's cash at the counter, as the reader may read it. Pure. */
+export function cashUpOf(input: CashUpInput): CashUpView {
+  const dayOf = (iso: string | undefined): string | undefined => (typeof iso === 'string' && Number.isFinite(Date.parse(iso)) ? dayAndHour(iso, input.clock).day : undefined);
+  const since = counterMoneyOf(input, (iso) => (dayOf(iso) ?? '') >= input.day);
+  const money = since.cash.filter((m) => dayOf(m.at) === input.day);
+  const otherwise = since.otherwise.filter((o) => dayOf(o.at) === input.day);
 
   const actsOf = new Map<string, CashUpAct[]>();
   for (const a of input.acts) if (a.ref) actsOf.set(a.ref, [...(actsOf.get(a.ref) ?? []), a]);
@@ -173,7 +271,14 @@ export function cashUpOf(input: CashUpInput): CashUpView {
   const givenBack = sum('givenBack');
   const extraDays = sum('extraDays');
   lines.sort((a, b) => b.at.localeCompare(a.at));
+  // What the shop tops up is its owner's to know and to do: a person at the counter reads their own cash.
+  const whole = mine === OWNER;
+  const left = cents(money.reduce((s, m) => s + (m.kind === 'given_back' ? -m.balance : m.balance), 0));
+  const toppedUp = whole && left > 0.005 ? Math.min(left, cents(toppedUpFor(input.day, since.cash, input.ledger, input.shopDid, dayOf))) : 0;
+  const paidIn = otherwise.filter((o) => o.amount > 0);
   return {
+    ...(whole && left > 0.005 ? { topUp: { left, toppedUp, amount: cents(left - toppedUp) } } : {}),
+    ...(whole && paidIn.length ? { paidOtherwise: { count: paidIn.length, amount: cents(otherwise.reduce((s, o) => s + o.amount, 0)) } } : {}),
     day: input.day,
     today: input.today,
     clock: input.clock,

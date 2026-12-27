@@ -1,4 +1,5 @@
 import { randomBytes } from 'crypto';
+import { GlosError } from '../http/glos-error';
 import { appUrl } from '../mail/mail.templates';
 import type { MollieConnectService } from '../mollie/mollie-connect.service';
 import type { CallbackMeta, FundingInstruction, FundingRail, RailCallback, RailOpening } from './funding.types';
@@ -33,10 +34,11 @@ export class MollieFundingRail implements FundingRail {
     const hooked = base && !/\/\/(localhost|127\.|\[::1\])/.test(base);
     const body: Record<string, unknown> = {
       amount: { currency: instruction.currency.toUpperCase(), value: instruction.amount.toFixed(2) },
-      description: `SeeBuyGet ${reference}`,
+      description: `SeeBuyGet ${instruction.about ? `${instruction.about} ` : ''}${reference}`.slice(0, 255),
       method: 'ideal',
       // Back to the app that asked (2026-12-22): a shop to the Shop app, a store to the Store app, a business to its own.
-      redirectUrl: `${appUrl(instruction.back ?? 'send')}?paid=${encodeURIComponent(reference)}`,
+      // 2026-12-27 — or to a page of ours, where whoever paid stands at a counter with no app of theirs.
+      redirectUrl: instruction.backUrl ?? `${appUrl(instruction.back ?? 'send')}?paid=${encodeURIComponent(reference)}`,
       ...(hooked ? { webhookUrl: `${base}/v1/rails/funding/mollie/callback` } : {}),
       metadata: { fundingId: instruction.fundingId, reference, purpose: instruction.purpose },
       locale: 'nl_NL',
@@ -47,6 +49,16 @@ export class MollieFundingRail implements FundingRail {
     const link = links?.checkout?.href;
     if (!id || !link) throw refused('INVALID_STATE', said('refuse.mollieFundingRail.mollieDidNotOpenThe'));
     return { reference, railRef: id, link, provider: this.provider, instructions: 'Pay on the iDEAL page that opens.' };
+  }
+
+  /** 2026-12-27 — asked now, for a counter with somebody waiting: Mollie's own answer, or nothing while the payment is still open. */
+  async look(railRef: string): Promise<RailCallback | undefined> {
+    try {
+      return await this.verify({}, { id: railRef });
+    } catch (err) {
+      if (err instanceof GlosError && err.code === 'INVALID_STATE') return undefined;
+      throw err;
+    }
   }
 
   /**

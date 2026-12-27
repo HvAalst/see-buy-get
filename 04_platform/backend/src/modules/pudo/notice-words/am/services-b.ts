@@ -54,7 +54,7 @@ export const AM_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'personDoor.toShopHub.title': '{parcel}፦ አዲስ መለያ',
   'personDoor.toShopHub.body': 'ወደ ላኪው በር የሚሄደው ጭነቱ ({code}) ተነስቷል፦ እንደ {back} ወደ {shop} ይሄዳል። አዲሱን መለያ ያትሙ፣ በአሮጌው ላይ ይለጥፉት፣ ከዚያ {back}ን ይደርድሩ።',
   'personDoor.toShop.title': 'በምትኩ ወደ {shop} ይሄዳል',
-  'personDoor.toShop.body': 'እንደ ጥቅል {back}፦ ሲወስዱት እዚያ {price} በጥሬ ገንዘብ ይከፍላሉ። {owed} ከሚቀጥለው ክፍያ ጋር ወደ ቁጥርዎ ይመለሳል።',
+  'personDoor.toShop.body': 'እንደ ጥቅል {back}፦ ሲወስዱት እዚያ {price} ይከፍላሉ። {owed} ከሚቀጥለው ክፍያ ጋር ወደ ቁጥርዎ ይመለሳል።',
   'personDoor.raised.title': 'ጨምሯል፦ ሹፌሮች እንደገና ይነገራሉ',
   'personDoor.raised.body': '{amount} ገብቷል። ጭነት {code} አሁን እስከ {to} ድረስ ይፈቅዳል። ሹፌሩ ከዚህ መጠን ያነሰ ቢያስከፍል የቀረው ወደ ቁጥርዎ ይመለሳል።',
   'personDoor.raiseBack.title': 'የከፈሉት ገንዘብ ወደ እርስዎ ይመለሳል',

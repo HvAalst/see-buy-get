@@ -521,17 +521,13 @@ export class PaymentHubService implements OnApplicationBootstrap, OnModuleDestro
   async paidPage(paymentId: string, now: number = Date.now()): Promise<string> {
     const kept = this.payments.get(paymentId);
     const p = kept?.kind === 'in' && kept.byQr ? await this.settle(paymentId, now).catch(() => kept) : undefined;
-    const said = !p ? PAID_PAGE.unknown : p.state === 'paid' ? PAID_PAGE.paid : p.state === 'failed' ? PAID_PAGE.failed : PAID_PAGE.waiting;
-    let lang: 'bg' | 'nl' | undefined;
+    let country: string | undefined;
     try {
-      const country = p ? this.entities.get(p.ownerEntityId).jurisdiction : undefined;
-      lang = country === 'BG' ? 'bg' : country === 'NL' ? 'nl' : undefined;
+      country = p ? this.entities.get(p.ownerEntityId).jurisdiction : undefined;
     } catch {
-      lang = undefined;
+      country = undefined;
     }
-    const ref = p ? `<p class="ref">${escapeHtml(p.reference)}</p>` : '';
-    const own = lang ? `<p lang="${lang}">${escapeHtml(said[lang])}</p>` : '';
-    return `<!doctype html><html lang="${lang ?? 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SeeBuyGet</title><style>body{font-family:system-ui,sans-serif;margin:0;padding:48px 20px;background:#f7f7f8;color:#1a1a1a;text-align:center}main{max-width:420px;margin:0 auto;background:#fff;border-radius:12px;padding:28px 20px}p{font-size:18px;line-height:1.45;margin:0 0 12px}.en{color:#555;font-size:16px}.ref{color:#777;font-size:14px}</style></head><body><main>${ref}${own}<p class="${lang ? 'en' : ''}" lang="en">${escapeHtml(said.en)}</p></main></body></html>`;
+    return paidPageHtml(!p ? 'unknown' : p.state === 'asked' ? 'waiting' : p.state, country, p?.reference);
   }
 
   /**
@@ -670,7 +666,16 @@ const PAID_PAGE: Record<'paid' | 'waiting' | 'failed' | 'unknown', { en: string;
   unknown: { en: 'This link is not known.', bg: 'Тази връзка не е позната.', nl: 'Deze link is onbekend.' },
 };
 
+/** 2026-12-27 — that page, for a payment made at a counter of a partner's or of our own company's (counter-pay.service.ts): nothing but how it went. */
+export function paidPageHtml(state: 'paid' | 'waiting' | 'failed' | 'unknown', country: string | undefined, reference: string | undefined): string {
+  const said = PAID_PAGE[state];
+  const lang: 'bg' | 'nl' | undefined = country === 'BG' ? 'bg' : country === 'NL' ? 'nl' : undefined;
+  const ref = reference ? `<p class="ref">${escapeHtml(reference)}</p>` : '';
+  const own = lang ? `<p lang="${lang}">${escapeHtml(said[lang])}</p>` : '';
+  return `<!doctype html><html lang="${lang ?? 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SeeBuyGet</title><style>body{font-family:system-ui,sans-serif;margin:0;padding:48px 20px;background:#f7f7f8;color:#1a1a1a;text-align:center}main{max-width:420px;margin:0 auto;background:#fff;border-radius:12px;padding:28px 20px}p{font-size:18px;line-height:1.45;margin:0 0 12px}.en{color:#555;font-size:16px}.ref{color:#777;font-size:14px}</style></head><body><main>${ref}${own}<p class="${lang ? 'en' : ''}" lang="en">${escapeHtml(said.en)}</p></main></body></html>`;
+}
+
 /** A payment page as a QR code, for the counter's screen. */
-function qrSvgOf(url: string): string {
+export function qrSvgOf(url: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img">${qrSvgGroup(url, 0, 0, 240, 'M')}</svg>`;
 }
