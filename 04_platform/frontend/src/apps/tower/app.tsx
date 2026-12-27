@@ -51,6 +51,7 @@ import { CountryPaymentsScreen } from './screens/CountryPaymentsScreen';
 import { ExchangeRatesScreen } from './screens/ExchangeRatesScreen';
 import { FiguresScreen } from './screens/FiguresScreen';
 import { StopsScreen } from './screens/StopsScreen';
+import { HealthScreen } from './screens/HealthScreen';
 import { PicturesScreen } from './screens/PicturesScreen';
 import { SupportScreen } from './screens/SupportScreen';
 import { NetworkScreen, StaffSetupScreen } from './screens/NetworkScreen';
@@ -241,7 +242,7 @@ export function App() {
      * company administrator saw on signing in. COMPANY moved out, because their own record is theirs to
      * keep — an operator picks a company from a list, an administrator IS one.
      */
-    ...(isOperator ? (['network', 'pilot', 'stores', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'reports', 'support', 'corridors', 'presence', 'pictures', 'borders', 'abroad', 'movers', 'rates', 'corules', 'ledger', 'connections', 'codes', 'rules', 'files', 'training', 'staffreads', 'staff', 'risks', 'messages', 'documents', 'languages', 'figures', 'fxrates', 'payways', 'questions', 'stops'] as Screen[]) : []),
+    ...(isOperator ? (['network', 'pilot', 'stores', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'reports', 'support', 'corridors', 'presence', 'pictures', 'borders', 'abroad', 'movers', 'rates', 'corules', 'ledger', 'connections', 'codes', 'rules', 'files', 'training', 'staffreads', 'staff', 'risks', 'messages', 'documents', 'languages', 'figures', 'fxrates', 'payways', 'questions', 'stops', 'apphealth'] as Screen[]) : []),
     // 2026-11-09 — staff always: the first company is created there (it was offered only once two existed, so on a
     // server with the group alone nobody could create one — the owner: "'the companies' doesn't have the option").
     ...(offersCompanies(isOperator, state.entities?.length ?? 0) ? (['companies'] as Screen[]) : []),
@@ -597,6 +598,8 @@ export function App() {
             <RisksScreen state={state} actions={actions} />
           ) : state.screen === 'stops' ? (
             <StopsScreen actions={actions} />
+          ) : state.screen === 'apphealth' ? (
+            <HealthScreen actions={actions} />
           ) : state.screen === 'questions' ? (
             <QuestionsScreen state={state} actions={actions} />
           ) : state.screen === 'messages' ? (

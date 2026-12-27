@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setCountedHere } from './counting';
-import { PATHS, SEND_EVERY_MS, TOOK, forgetSteps, pathDone, pathShut, sendSteps, startSteps, stepSeen, stepsSignedInAs, wentWrong, type PathId } from './steps';
+import { PATHS, SEND_EVERY_MS, TOOK, WAIT, forgetSteps, pathDone, pathShut, sendSteps, startSteps, stepSeen, stepsSignedInAs, wentWrong, type PathId } from './steps';
 
 /*
  * 2026-12-27 — HOW FAR PEOPLE GET (steps.ts), without a screen: a step counted when it is reached and again when they go on, once per go; going
@@ -158,6 +158,7 @@ describe('the list of paths', () => {
   it('is the server’s, word for word, and so are the bands of time', () => {
     expect(block('src/shared/steps.ts', 'PATHS')).toBe(block('../backend/src/modules/pudo/use-days.types.ts', 'USE_PATHS'));
     expect(readFileSync('../backend/src/modules/pudo/use-days.types.ts', 'utf8')).toContain(`USE_TOOK = [${TOOK.join(', ')}]`);
+    expect(readFileSync('../backend/src/modules/pudo/use-days.types.ts', 'utf8').replace(/_(?=\d{3}\b)/g, '')).toContain(`USE_WAIT = [${WAIT.join(', ')}]`);
     for (const [p, steps] of Object.entries(PATHS)) for (const name of [p, ...steps]) expect(name).toMatch(/^[a-z][a-z-]{1,30}$/);
   });
 

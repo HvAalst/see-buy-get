@@ -2,6 +2,10 @@ import type { EN_EXCHANGE_RATES } from '../en/exchange-rates';
 
 export const SW_EXCHANGE_RATES: Record<keyof typeof EN_EXCHANGE_RATES, string> = {
   'staffNotice.screen.fxrates': 'Viwango vya kubadilisha fedha',
+  // 2026-12-27 — app health (../../use-health.service.ts): the screen's name, and the notice to a country's administrators.
+  'staffNotice.screen.apphealth': 'Hali ya programu',
+  'staffNotice.appHealth.title': 'Programu zetu haziendi vizuri kama awali: {count}',
+  'staffNotice.appHealth.body': 'Huko {country}, {count, plural, one {jambo # haliendi} other {mambo # hayaendi}} vizuri katika programu zetu kama awali. Hali ya programu inasema ni nini, katika programu ipi, na lilianza na toleo gani.',
   'refuse.fxRates.notARate': 'Taja ni kiasi gani cha sarafu hiyo dola moja ya Marekani inanunua: namba iliyo juu ya sifuri',
   'refuse.fxRates.reasonNeeded': 'Sema kwa maneno machache kwa nini kiwango cha siku hakifai',
   'refuse.fxRates.alreadyWaits': 'Kiwango cha {currency} tayari kinamsubiri mtu wa pili',

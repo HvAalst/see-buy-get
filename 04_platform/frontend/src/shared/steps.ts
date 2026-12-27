@@ -14,6 +14,9 @@ import { countedHere } from './counting';
  *
  * Off where they turned it off (counting.ts), in a practice round (main.tsx does not start it), and in a country that does not count: the server says
  * so once and the app goes quiet until it is opened again.
+ *
+ * SLICE 5 — with the same message, and by the same rules, goes how the app itself does: the errors in our own code, by kind and place (faults.ts), and
+ * how long people waited, for the app to open and for the server to answer.
  */
 
 /** The paths and their steps, in the order they come on screen: the server's own list (use-days.types.ts USE_PATHS), held to it by steps.test.ts. */
@@ -50,12 +53,19 @@ export type StepOf<P extends PathId> = (typeof PATHS)[P][number];
 
 /** The bands a time falls in, in seconds: the server's USE_TOOK. */
 export const TOOK = [10, 30, 60, 180] as const;
+/** The bands a wait falls in, in milliseconds: the server's USE_WAIT. */
+export const WAIT = [1000, 2500, 4000, 10_000] as const;
+/** What people wait for: the app they opened, and the server's answer. */
+export type WaitFor = 'open' | 'answer';
 /** How often the sums are sent while the app is open; and whenever it goes out of sight. */
 export const SEND_EVERY_MS = 5 * 60 * 1000;
 /** Somebody back on the same path within this long goes on where they were: it is not begun twice. */
 const SAME_GO_MS = 30 * 60 * 1000;
 /** The most of one step the door takes at once (UseStepDto). */
 const MOST = 50;
+/** The most different errors one message holds, and of one error, and of one band of waits (UseReportDto). */
+const FAULTS = 20;
+const WAITS = 500;
 
 interface Go {
   begun: number;
@@ -90,6 +100,9 @@ let hiddenAt: number | null = null;
 let hiddenFor = 0;
 const goes = new Map<PathId, Go>();
 let sums = new Map<string, Sum>();
+/** Errors by kind and place, `TypeError driver:1:20345`: how often. */
+let faults = new Map<string, number>();
+let waits = new Map<WaitFor, number[]>();
 /** The path on screen: what goes wrong is counted there. */
 let current: PathId | null = null;
 
@@ -102,6 +115,7 @@ const listening = (): boolean => Boolean(sender) && !quiet && countedHere();
 export function startSteps(s: StepSender): void {
   sender = s;
   if (typeof document === 'undefined') return;
+  if (document.visibilityState === 'hidden') hiddenAt ??= clock();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       hiddenAt ??= clock();
@@ -123,11 +137,44 @@ function sumOf(name: string): Sum {
   if (known) return known;
   const made: Sum = { n: 0, ok: 0, took: [], codes: [] };
   sums.set(name, made);
+  soon();
+  return made;
+}
+
+/** There is something to send: with the next message, five minutes from the first of it. */
+function soon(): void {
   timer ??= setTimeout(() => {
     timer = null;
     void sendSteps();
   }, SEND_EVERY_MS);
-  return made;
+}
+
+/** An error in our own code (faults.ts): its kind and its place, never its words. It is also what went wrong on the step on screen. */
+export function faultSeen(name: string, at?: string): void {
+  if (!listening()) return;
+  wentWrong('APP_FAULT');
+  const key = at ? `${name} ${at}` : name;
+  if (!faults.has(key) && faults.size >= FAULTS) return;
+  faults.set(key, Math.min(MOST, (faults.get(key) ?? 0) + 1));
+  soon();
+}
+
+/**
+ * Somebody waits from now on; what is given back is called when it came. A wait with the app out of sight, for any part of it, is nobody's: a phone
+ * in a pocket stops its clocks. `since`: when it began, where that was before this was called (0: when the page was asked for).
+ */
+export function waitFor(what: WaitFor, since: number = clock()): (never?: boolean) => void {
+  const away = hiddenFor;
+  const hidden = hiddenAt !== null;
+  return (never) => {
+    if (hidden || hiddenAt !== null || hiddenFor !== away || !listening()) return;
+    const band = never ? -1 : WAIT.findIndex((ms) => clock() - since < ms);
+    const sum = waits.get(what) ?? [0, 0, 0, 0, 0];
+    const i = band < 0 ? WAIT.length : band;
+    sum[i] = Math.min(WAITS, sum[i] + 1);
+    waits.set(what, sum);
+    soon();
+  };
 }
 
 function took(sum: Sum, ms: number): void {
@@ -202,14 +249,11 @@ export function wentWrong(code: string | undefined): void {
 
 /** What was added up since the last time, on its way. It is put back where it could not leave the phone, and sent with the next. */
 export async function sendSteps(): Promise<void> {
-  if (!sender || !sums.size) return;
-  if (!listening()) {
-    sums = new Map();
-    return;
-  }
-  if (globalThis.navigator?.onLine === false) return;
-  const going = sums;
-  sums = new Map();
+  if (!sender || !(sums.size || faults.size || waits.size)) return;
+  const [going, broke, waited] = [sums, faults, waits];
+  if (listening() && globalThis.navigator?.onLine === false) return soon();
+  [sums, faults, waits] = [new Map(), new Map(), new Map()];
+  if (!listening()) return;
   if (timer) clearTimeout(timer);
   timer = null;
   const steps = [...going].slice(0, 80).map(([step, s]) => ({
@@ -225,7 +269,11 @@ export async function sendSteps(): Promise<void> {
       // The page may be closing: the browser finishes sending it.
       keepalive: true,
       headers: { ...sender.headers(), 'content-type': 'application/json', 'X-SBG-Client': sender.clientId, ...(lastToken ? { authorization: `Bearer ${lastToken}` } : {}) },
-      body: JSON.stringify({ steps }),
+      body: JSON.stringify({
+        ...(steps.length ? { steps } : {}),
+        ...(broke.size ? { faults: [...broke].map(([key, n]) => ({ name: key.split(' ')[0], ...(key.includes(' ') ? { at: key.split(' ')[1] } : {}), n })) } : {}),
+        ...(waited.size ? { waits: [...waited].map(([what, took]) => ({ what, took })) } : {}),
+      }),
     });
     if (!res.ok) return; // refused at the door: these sums are dropped, never sent again and again
     const said = (await res.json().catch(() => null)) as { counting?: boolean } | null;
@@ -238,6 +286,9 @@ export async function sendSteps(): Promise<void> {
       s.took.forEach((n, i) => (into.took[i] = (into.took[i] ?? 0) + n));
       into.codes.push(...s.codes.slice(0, 40 - into.codes.length));
     }
+    for (const [key, n] of broke) if (faults.has(key) || faults.size < FAULTS) faults.set(key, Math.min(MOST, (faults.get(key) ?? 0) + n));
+    for (const [what, took] of waited) waits.set(what, took.map((n, i) => Math.min(WAITS, n + (waits.get(what)?.[i] ?? 0))));
+    soon();
   }
 }
 
@@ -267,6 +318,6 @@ export function forgetSteps(): void {
   hiddenAt = null;
   hiddenFor = 0;
   goes.clear();
-  sums = new Map();
+  [sums, faults, waits] = [new Map(), new Map(), new Map()];
   current = null;
 }

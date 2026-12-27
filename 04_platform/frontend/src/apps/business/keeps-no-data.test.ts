@@ -68,7 +68,7 @@ describe('a read the network cannot answer', () => {
     const main = readFileSync('src/apps/business/main.tsx', 'utf8');
     const off = main.indexOf('keepNoReads();');
     expect(off).toBeGreaterThan(-1);
-    expect(off).toBeLessThan(main.indexOf('render(<App />'));
+    expect(off).toBeLessThan(main.indexOf('render(<Safe><App />'));
   });
 });
 

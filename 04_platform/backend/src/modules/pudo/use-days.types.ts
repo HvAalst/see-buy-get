@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsInt, IsOptional, Matches, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, Matches, Max, Min, ValidateNested } from 'class-validator';
 
 /**
  * 2026-12-27 — WHERE PEOPLE STOP IN OUR APPS (the owner: "I also want to know where the user faces friction, where they usually drop out against
@@ -132,8 +132,37 @@ export class UseStepDto {
   @ApiPropertyOptional({ type: [String] }) @IsOptional() @IsArray() @ArrayMaxSize(40) @Matches(/^[A-Z][A-Z0-9_]{1,39}$/, { each: true }) codes?: string[];
 }
 
+/*
+ * SLICE 5 — THE HEALTH OF THE APPS. An error in an app reaches no server either: the screen stops and somebody stops with it. So the app says that
+ * it happened, what kind it was and where in our own code — never the message, which can hold what somebody typed. And it says how long people
+ * waited: until an app they opened was there, and until the server answered. Everything as sums, as the steps are.
+ */
+
+/** The bands a wait falls in, in milliseconds: under one second, under 2.5, under 4, under 10, and longer or never. 2.5 is what is commonly called good. */
+export const USE_WAIT = [1000, 2500, 4000, 10_000] as const;
+const WAIT_BANDS = USE_WAIT.length + 1;
+/** Of those bands, how many are good. */
+export const USE_WAIT_GOOD = 2;
+export const USE_WAITS = ['open', 'answer'] as const;
+export type UseWait = (typeof USE_WAITS)[number];
+
+/** One error in an app: its kind (`TypeError`) and the place in our own code (`SendScreen:1:20345`). */
+export class UseFaultDto {
+  @Matches(/^[A-Z][A-Za-z]{2,30}$/) name!: string;
+  @ApiPropertyOptional() @IsOptional() @Matches(/^[\w-]{1,40}:\d{1,7}:\d{1,7}$/) at?: string;
+  @IsInt() @Min(1) @Max(50) n!: number;
+}
+
+/** How long people waited: for the app to open, or for the server to answer. */
+export class UseWaitDto {
+  @ApiProperty({ enum: USE_WAITS }) @IsIn([...USE_WAITS]) what!: UseWait;
+  @ApiProperty({ type: [Number] }) @IsArray() @ArrayMaxSize(WAIT_BANDS) @IsInt({ each: true }) @Min(0, { each: true }) @Max(500, { each: true }) took!: number[];
+}
+
 export class UseReportDto {
-  @ApiProperty({ type: [UseStepDto] }) @IsArray() @ArrayMaxSize(80) @ValidateNested({ each: true }) @Type(() => UseStepDto) steps!: UseStepDto[];
+  @ApiPropertyOptional({ type: [UseStepDto] }) @IsOptional() @IsArray() @ArrayMaxSize(80) @ValidateNested({ each: true }) @Type(() => UseStepDto) steps?: UseStepDto[];
+  @ApiPropertyOptional({ type: [UseFaultDto] }) @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => UseFaultDto) faults?: UseFaultDto[];
+  @ApiPropertyOptional({ type: [UseWaitDto] }) @IsOptional() @IsArray() @ArrayMaxSize(4) @ValidateNested({ each: true }) @Type(() => UseWaitDto) waits?: UseWaitDto[];
 }
 
 export class UseReportTaken {

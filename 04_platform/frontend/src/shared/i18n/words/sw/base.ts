@@ -1354,7 +1354,7 @@ export const words: Record<string, string> = {
   "account.count.onSub": "Imewashwa: hatua zinahesabiwa, kamwe si wewe ni nani",
   "account.count.offSub": "Imezimwa: hakuna unachofanya hapa kinachohesabiwa",
   "account.count.lede": "Tunahesabu mahali watu wanapokwama katika programu zetu, ili tujue cha kuboresha.",
-  "account.count.what1": "Kinachohesabiwa: hatua, muda iliochukua, kama ilienda vizuri na, kama haikwenda, sababu iliyotolewa na programu au hitilafu ya programu.",
+  "account.count.what1": "Kinachohesabiwa: hatua, muda iliochukua, jinsi programu ilivyofunguka na kujibu haraka, kama ilienda vizuri na, kama haikwenda, sababu iliyotolewa na programu au hitilafu ya programu.",
   "account.count.what2": "Pembeni yake huhesabiwa, kila kimoja peke yake: aina ya kifaa, lugha, toleo la programu, nchi na, panapofanya kazi watu wengi, mji.",
   "account.count.what3": "Haihesabiwi kamwe: jina lako, nambari yako, akaunti yako, vifurushi vyako au ulichoandika.",
   "account.count.what4": "Hesabu za kila siku hufutwa baada ya siku 90.",
@@ -2462,4 +2462,7 @@ export const words: Record<string, string> = {
   "common.recordDeclaration.thanks": "Asante: tamko lako linahifadhiwa pamoja na nyaraka zako.",
   "common.kept.title": "Ulichojaza bado kipo hapa",
   "common.kept.again": "Anza upya",
+  "stopped.title": "Skrini hii imesimama",
+  "stopped.body": "Kuna hitilafu imetokea katika programu yetu; si simu wala kompyuta yako. Ulichokuwa umeshatutumia kiko salama. Fungua programu tena uendelee kutoka hapo.",
+  "stopped.again": "Fungua tena",
 };

@@ -1366,6 +1366,32 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Never use these counts to judge a shop, a driver or a colleague. They cannot say who it was, and they are not meant to: they say what we should make easier."
     ]
   },
+  // 2026-12-27 — how our apps do (HealthScreen.tsx, use-health.service.ts): each release beside the one before it.
+  {
+    id: "app-health",
+    apps: [
+      "console"
+    ],
+    title: "Whether our apps do as well as they did",
+    summary: "“App health” compares each version of an app with the one before it, and the last two days with the two weeks before them: how fast it opens, how fast our server answers, how many errors it makes, and how many people finish what they began. Administrators of a country get a notice when something goes less well.",
+    steps: [
+      "The counting must be on for the country: it is the same switch as for “Where people stop”.",
+      "Open App health, under Money and figures. The notice opens it for you.",
+      "Read “Less well than before” first. Each line says what goes less well, in which app and country, how it is now and how it was, and since which version. Where no version of ours began it, look at what we depend on: the text messages, a payment provider, our own server.",
+      "Open a line to see the last versions of that app beside each other. If people finish less, open “Where people stop” from there: it says at which step, and what went wrong.",
+      "After every release, look at “The newest version of each app” the next day and again after a week. Compare each number with the one under it, which is the version before.",
+      "Open an error under “Errors in our own code” and give the line in it to whoever repairs the code: it brings them to the exact place."
+    ],
+    notes: [
+      "A version is named by the day and time it was first used. Its technical name stands under it once you open the line.",
+      "Nothing is compared on fewer than 50 on either side, and nothing under ten is a number. A new version says little in its first days.",
+      "An app counts as opened quickly within 2.5 seconds. That is the line commonly used for websites.",
+      "“A part of the app did not arrive” is no fault in the code: the connection fell away, or a new version had just replaced that part.",
+      "Of an error only its kind and place are sent, never what it said. A photo or a paper on its way to us does not count as a slow answer: it says how big it was.",
+      "You get one notice for all that was found on one day, not one every day. If it goes away and comes back after three days, you get a new one.",
+      "An app that does not start at all, on a very old phone, cannot count itself. Those people write to us, or stay away."
+    ]
+  },
   // 2026-12-27 — whether a counter takes cash (country-checklist.ts, counter_cash): counter-pay.service.ts, carrier-settle.service.ts.
   {
     id: "counter-cash",

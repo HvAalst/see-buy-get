@@ -33,7 +33,7 @@ describe('the console’s worker', () => {
 
   it('is registered, and the browser’s offer to install held, as the console starts — before it draws', () => {
     const main = readFileSync(join(__dirname, 'main.tsx'), 'utf8').replace(/\r\n/g, '\n');
-    expect(main).toMatch(/\ninitI18n\(\);\nlistenForInstall\(\);\nregisterNoticeWorker\(\);\nif \(host\) render\(<App \/>, host\);\n/);
+    expect(main).toMatch(/\ninitI18n\(\);\nlistenForInstall\(\);\nregisterNoticeWorker\(\);\nif \(host\) render\(<Safe><App \/><\/Safe>, host\);\n/);
   });
 
   it('is never registered while the console is being worked on: the worker is written only by the build', () => {

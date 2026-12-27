@@ -1354,7 +1354,7 @@ export const words: Record<string, string> = {
   "account.count.onSub": "Activé : les étapes sont comptées, jamais qui vous êtes",
   "account.count.offSub": "Désactivé : rien de ce que vous faites ici n’est compté",
   "account.count.lede": "Nous comptons les endroits où l’on reste bloqué dans nos applications, pour savoir quoi améliorer.",
-  "account.count.what1": "Ce qui est compté : l’étape, le temps qu’elle a pris, si elle s’est bien passée et, sinon, la raison donnée par l’application ou le défaut de l’application.",
+  "account.count.what1": "Ce qui est compté : l’étape, le temps qu’elle a pris, la vitesse à laquelle l’application s’est ouverte et a répondu, si cela s’est bien passé et, sinon, la raison donnée par l’application ou le défaut de l’application.",
   "account.count.what2": "À côté, chacun séparément : le type d’appareil, la langue, la version de l’application, le pays et, là où beaucoup de gens travaillent, la ville.",
   "account.count.what3": "Jamais compté : votre nom, votre numéro, votre compte, vos colis ou ce que vous avez saisi.",
   "account.count.what4": "Les comptes de chaque jour sont supprimés au bout de 90 jours.",
@@ -2462,4 +2462,7 @@ export const words: Record<string, string> = {
   "common.recordDeclaration.thanks": "Merci : votre déclaration est conservée avec vos documents.",
   "common.kept.title": "Ce que vous avez rempli est toujours là",
   "common.kept.again": "Recommencer",
+  "stopped.title": "Cet écran s’est arrêté",
+  "stopped.body": "Un problème est survenu dans notre application ; votre téléphone ou votre ordinateur n’y est pour rien. Ce que vous nous aviez déjà envoyé est en sécurité. Rouvrez l’application et continuez à partir de là.",
+  "stopped.again": "Rouvrir",
 };

@@ -4,6 +4,10 @@
  */
 export const EN_EXCHANGE_RATES = {
   'staffNotice.screen.fxrates': 'Exchange rates',
+  // 2026-12-27 — app health (../../use-health.service.ts): the screen's name, and the notice to a country's administrators.
+  'staffNotice.screen.apphealth': 'App health',
+  'staffNotice.appHealth.title': 'Our apps go less well than they did: {count}',
+  'staffNotice.appHealth.body': 'In {country}, {count, plural, one {# thing goes} other {# things go}} less well in our apps than before. App health says what, in which app, and with which version it began.',
   'refuse.fxRates.notARate': 'Give how many of the currency one US dollar buys: a number above zero',
   'refuse.fxRates.reasonNeeded': 'Say in a few words why the daily rate does not serve',
   'refuse.fxRates.alreadyWaits': 'A rate for {currency} already waits for a second person',

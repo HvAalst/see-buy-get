@@ -2,6 +2,7 @@ import './english';
 import { render } from 'preact';
 import '../../shared/tokens.css';
 import { App } from './app';
+import { Safe } from '../../shared/ui/Safe';
 import { initI18n } from '../../shared/i18n';
 import { startApp } from '../../shared/takeVersion';
 
@@ -16,7 +17,7 @@ initI18n(); // the television's own language, or the one chosen on it, stamped o
 // new version stops this one before it mounts itself (shared/takeVersion.ts).
 if (host) {
   startApp(() => {
-    render(<App />, host);
+    render(<Safe byItself={60}><App /></Safe>, host);
     return () => render(null, host);
   });
 }

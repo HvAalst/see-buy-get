@@ -10,7 +10,8 @@ import { isBrowserOffline } from '../../shared/connectivity';
 import { getLocale } from '../../shared/i18n';
 import { firstGuess } from '../../shared/phone/dial';
 import { countHeader } from '../../shared/counting';
-import { startSteps, stepsSignedInAs, wentWrong } from '../../shared/steps';
+import { startFaults } from '../../shared/faults';
+import { startSteps, stepsSignedInAs, waitFor, wentWrong } from '../../shared/steps';
 
 /** 2026-11-26 — the language the app speaks, on every call (read by the server's notifications: notifications.controller.ts). */
 export const LANG_HEADER = 'x-sbg-lang';
@@ -31,9 +32,29 @@ export function readerHeaders(): Record<string, string> {
   return { [LANG_HEADER]: locale, ...(locale === 'en' ? {} : { [WORDS_COUNTRY_HEADER]: firstGuess() }), ...countHeader() };
 }
 
-/** 2026-12-27 — an app starts counting how far people get in it (shared/steps.ts): once, as it opens, and never in a practice round (main.tsx). */
+/**
+ * 2026-12-27 — an app starts counting how far people get in it (shared/steps.ts), the errors in it and how long people wait (shared/faults.ts): once,
+ * as it opens, and never in a practice round (main.tsx).
+ */
 export function countSteps(config: SbgConfig): void {
   startSteps({ baseUrl: config.baseUrl, clientId: config.clientId, headers: readerHeaders });
+  startFaults();
+}
+
+/**
+ * How long somebody waits for the server's answer: every request that left the phone, by when its answer began to come. One that ran out of time is
+ * the longest there is; one that never left (no signal) is no wait for us. A photo or a paper on its way up says how big it is and not how fast we are.
+ */
+export async function timedAnswer<T>(url: string, ask: () => Promise<T>, ranOut: () => boolean): Promise<T> {
+  const came = /\/sbg\/media(\/|\?|$)/.test(url) ? null : waitFor('answer');
+  try {
+    const answer = await ask();
+    came?.();
+    return answer;
+  } catch (e) {
+    if (ranOut()) came?.(true);
+    throw e;
+  }
 }
 
 /**
@@ -96,7 +117,8 @@ export function createSbgClient(opts: SbgClientOptions): SbgClient {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), config.timeoutMs);
     try {
-      return await baseFetch(input as RequestInfo, { ...init, signal: controller.signal });
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      return await timedAnswer(url, () => baseFetch(input as RequestInfo, { ...init, signal: controller.signal }), () => controller.signal.aborted);
     } finally {
       clearTimeout(timer);
     }

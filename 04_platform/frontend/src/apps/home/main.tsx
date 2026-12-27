@@ -2,6 +2,7 @@ import './english';
 import { hydrate, render } from 'preact';
 import '../../shared/tokens.css';
 import { App } from './app';
+import { Safe } from '../../shared/ui/Safe';
 import { homeConfig } from './api';
 import { countSteps } from '../../lib/sbg';
 import { loadDirectoryPage, loadHelpPage } from './lazyScreens';
@@ -34,10 +35,10 @@ if (fromAddress.locale !== 'en') setLocale(fromAddress.locale);
  * the app never replaces. A page with nothing prerendered in it — dev, or a deep screen — is simply rendered.
  */
 function mount(el: HTMLElement): void {
-  if (el.firstElementChild && getLocale() === 'en') hydrate(<App />, el);
+  if (el.firstElementChild && getLocale() === 'en') hydrate(<Safe><App /></Safe>, el);
   else {
     el.textContent = '';
-    render(<App />, el);
+    render(<Safe><App /></Safe>, el);
   }
 }
 /*

@@ -2,6 +2,7 @@ import './english';
 import { render } from 'preact';
 import '../../shared/tokens.css';
 import { App } from './app';
+import { Safe } from '../../shared/ui/Safe';
 import { vendorConfig } from './api';
 import { countSteps } from '../../lib/sbg';
 import { initI18n } from '../../shared/i18n';
@@ -20,4 +21,4 @@ import { initI18n } from '../../shared/i18n';
 const host = document.getElementById('app');
 initI18n(); // adopt the saved/device language + stamp <html lang/dir> before first paint
 countSteps(vendorConfig()); // how far people get, counted without them (shared/steps.ts)
-if (host) render(<App />, host);
+if (host) render(<Safe><App /></Safe>, host);

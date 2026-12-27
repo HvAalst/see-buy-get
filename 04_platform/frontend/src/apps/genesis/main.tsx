@@ -2,6 +2,7 @@ import './english';
 import { render } from 'preact';
 import '../../shared/tokens.css';
 import { App } from './app';
+import { Safe } from '../../shared/ui/Safe';
 import { sendConfig } from './api';
 import { countSteps } from '../../lib/sbg';
 import { initI18n } from '../../shared/i18n';
@@ -27,5 +28,5 @@ countSteps(sendConfig()); // how far people get, counted without them (shared/st
 // 2026-11-18 — the page arrives with a short summary for readers that run no script (scripts/send-head.mjs): the app takes its place.
 if (host) {
   host.textContent = '';
-  render(<App />, host);
+  render(<Safe><App /></Safe>, host);
 }

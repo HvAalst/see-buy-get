@@ -69,7 +69,7 @@ describe('the console, light or dark', () => {
     expect(read('screens/SettingsScreen.tsx')).toContain('<LookPanel />');
     const main = read('main.tsx');
     expect(main).toContain('startLook();');
-    expect(main.indexOf('startLook();')).toBeLessThan(main.indexOf('render(<App />'));
+    expect(main.indexOf('startLook();')).toBeLessThan(main.indexOf('render(<Safe><App />'));
   });
 
   it('follows the computer until the person chooses, and the choice wins over the computer', () => {

@@ -17,6 +17,7 @@
     "words:page": "node scripts/words-to-check.mjs",
     "start-words": "node scripts/start-words.mjs",
     "ask-pages": "node scripts/ask-pages.mjs",
+    "fault": "node scripts/where-fault.mjs",
     "preview:site": "npx http-server dist -p 8080 -c-1",
     "shots": "node scripts/phone-shots.mjs"
   },

@@ -25,7 +25,8 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
 // 2026-12-24 — `rates`: an exchange rate to look at (a daily one held back, one nobody confirmed for two days, one set by hand that drifted).
 // 2026-12-23 — `detailsasked`, `detailslast`: whoever we pay was reminded that its invoice details are not complete, and, two days before
 // the month ends, how many still are not. Told like `takeouts`: on its own, once each, opening who they are on Money.
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates'] as const;
+// 2026-12-27 — `apphealth`: something in our apps goes less well than it did, in a release or since two days. On its own, once.
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'apphealth'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */
@@ -36,7 +37,7 @@ export const URGENT_GROUPS: ReadonlySet<StaffNoticeGroup> = new Set<StaffNoticeG
  * The console screens a notice opens, in the order the console's menu lists them (apps/tower/nav.ts): a notice's lines
  * are said in the same order, each by the screen's own name.
  */
-export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks', 'network', 'money', 'fxrates', 'presence', 'companies', 'documents', 'files'] as const;
+export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'risks', 'network', 'money', 'fxrates', 'apphealth', 'presence', 'companies', 'documents', 'files'] as const;
 export type NoticeScreen = (typeof NOTICE_SCREENS)[number];
 
 /** An urgent thing nobody has opened this long after it was first told is told to everybody it is for, and emailed. */

@@ -173,6 +173,26 @@ describe('staff notices: who is told', () => {
     expect(other.bell(IMANI)[0]).toMatchObject({ title: 'A shop’s take-out was brought in line with its payout', body: expect.stringMatching(/^The night’s look put 1 take-out right/) });
   });
 
+  it('2026-12-27 — something in our apps goes less well: told on its own, once, to the administrators of that country, opening App health', async () => {
+    const HANNAH = person('op-hannah', 'Hannah Kamau', ['admin'], ['KE']);
+    const HANS = person('op-hans', 'Hans Bakker', ['admin'], ['NL']);
+    const { svc, bell } = setUp([HANNAH, HANS, ESTHER, AMINA, CHLOE]);
+    const rows = [{ country: 'KE', since: '2026-12-04', count: 2 }];
+    svc.useReads({ appHealth: { toTell: () => rows } });
+    await svc.sweep(T0);
+    for (const p of [HANNAH, ESTHER]) {
+      expect(bell(p)).toHaveLength(1);
+      expect(bell(p)[0]).toMatchObject({ kind: 'staff_waiting', tag: 'staff:own:apphealth:KE:2026-12-04', title: 'Our apps go less well than they did: 2', body: expect.stringMatching(/^In Kenya, 2 things go less well/), link: '/?go=apphealth' });
+    }
+    for (const p of [HANS, AMINA, CHLOE]) expect(bell(p)).toEqual([]);
+    // As long as it lasts, not again; found on another day, it is another one.
+    for (const later of [T0 + 61 * MIN, T0 + 25 * 60 * MIN, T0 + 49 * 60 * MIN]) await svc.sweep(later);
+    expect(bell(HANNAH)).toHaveLength(1);
+    rows.push({ country: 'KE', since: '2026-12-07', count: 1 });
+    await svc.sweep(T0 + 72 * 60 * MIN);
+    expect(bell(HANNAH)).toHaveLength(2);
+  });
+
   it('2026-12-23 — invoice details not complete as the month ends: how many were reminded, then how many are left, each once, to money staff of that country, opening who on Money', async () => {
     const GRACE = person('op-grace', 'Grace Achieng', ['money'], ['KE']);
     const HANS = person('op-hans', 'Hans Bakker', ['money'], ['NL']);

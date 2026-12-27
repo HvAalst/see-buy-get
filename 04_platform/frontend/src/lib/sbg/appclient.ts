@@ -1,5 +1,5 @@
 import { isBrowserOffline, markOffline, markOnline } from '../../shared/connectivity';
-import { createSbgClient, readerHeaders, type Result, type SbgClient } from './client';
+import { createSbgClient, readerHeaders, timedAnswer, type Result, type SbgClient } from './client';
 import { wentWrong } from '../../shared/steps';
 import type { SbgConfig } from './config';
 import { clientError, toSbgError, type SbgError } from './errors';
@@ -156,20 +156,22 @@ async function publicCall<T>(config: SbgConfig, path: string, init?: PublicInit)
   try {
     let res: Response;
     try {
-      res = await doFetch(`${config.baseUrl}${path}`, {
-        method: init?.method ?? (init?.body !== undefined ? 'POST' : 'GET'),
-        headers: {
-          // 2026-12-08 — the reader's language, as every signed-in call carries it: every sign-in's refusal ("Wrong email or
-          // password", a sign-in locked) came back in English, as the server writes its words only in a language it is told.
-          ...readerHeaders(),
-          ...(init?.body !== undefined ? { 'content-type': 'application/json' } : {}),
-          ...(init?.bearer ? { authorization: `Bearer ${init.bearer}` } : {}),
-          'X-SBG-Client': config.clientId,
-          'X-SBG-Trace-Id': traceId(),
-        },
-        body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
-        signal: ctl.signal,
-      });
+      const ask = () =>
+        doFetch(`${config.baseUrl}${path}`, {
+          method: init?.method ?? (init?.body !== undefined ? 'POST' : 'GET'),
+          headers: {
+            // 2026-12-08 — the reader's language, as every signed-in call carries it: every sign-in's refusal ("Wrong email or
+            // password", a sign-in locked) came back in English, as the server writes its words only in a language it is told.
+            ...readerHeaders(),
+            ...(init?.body !== undefined ? { 'content-type': 'application/json' } : {}),
+            ...(init?.bearer ? { authorization: `Bearer ${init.bearer}` } : {}),
+            'X-SBG-Client': config.clientId,
+            'X-SBG-Trace-Id': traceId(),
+          },
+          body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+          signal: ctl.signal,
+        });
+      res = await timedAnswer(path, ask, () => ctl.signal.aborted);
     } catch (e) {
       if (ctl.signal.aborted) {
         return { data: null, error: clientError('TIMEOUT', `No answer within ${config.timeoutMs} ms.`), status: 0 };

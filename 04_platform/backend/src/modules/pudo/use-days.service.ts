@@ -9,7 +9,7 @@ import { cityOfPlace } from './fact-days';
 import { townNamed } from './figures';
 import { MdpService } from './mdp.service';
 import { addSteps, addUse, enough, middleBand, partsOf, reasonsOf, settled, sumUse, useActOf, useClientOf, useDeviceOf, useKey, useLangOf, type UseDay, type UseFrom } from './use-days';
-import { USE_KEPT_DAYS, USE_LEAST, USE_PATHS, USE_SPANS, type UseActRow, type UseActsView, type UseApp, type UseCut, type UsePath, type UsePathRow, type UsePathsView, type UseStepDto } from './use-days.types';
+import { USE_KEPT_DAYS, USE_LEAST, USE_PATHS, USE_SPANS, USE_WAIT_GOOD, type UseActRow, type UseActsView, type UseApp, type UseCut, type UsePart, type UsePath, type UsePathRow, type UsePathsView, type UseReportDto } from './use-days.types';
 import { VendorService } from './vendor.service';
 import { WorkDaysService } from './work-days.service';
 
@@ -23,6 +23,10 @@ const VERSIONS_KEPT = 40;
 const QUIET_CODES: ReadonlySet<string> = new Set(['UNAUTHORIZED']);
 /** The most rows one answer holds: the most refused first. */
 const ROWS = 250;
+/** Different errors kept of one app in one country on one day: a door open to everybody cannot be made to write a thousand. */
+const FAULTS_KEPT = 60;
+/** What a day's row is of. */
+export type UseKind = 'act' | 'step' | 'fault' | 'wait';
 /** The apps' own counting is not something people do. */
 const OWN_ACTS: ReadonlySet<string> = new Set(['POST sbg/use/report', 'POST sbg/join/steps']);
 
@@ -87,20 +91,28 @@ export class UseDaysService {
   }
 
   /**
-   * SLICE 4 — WHAT AN APP ADDED UP OF ITS OWN STEPS since it last said so. The door is open to somebody who has not signed in yet: a sign-in is where
-   * many stop. Answers whether it is counted here at all, so that an app in a country that is not counted goes quiet.
+   * SLICES 4 AND 5 — WHAT AN APP ADDED UP BY ITSELF since it last said so: how far people got, the errors in it, and how long they waited. The door
+   * is open to somebody who has not signed in yet: a sign-in is where many stop. Answers whether it is counted here at all, so that an app in a country that is not counted goes quiet.
    */
-  report(r: Pick<UseSeen, 'client' | 'userAgent' | 'lang' | 'readCountry' | 'off' | 'auth'>, steps: readonly UseStepDto[], now: number = Date.now()): boolean {
+  report(r: Pick<UseSeen, 'client' | 'userAgent' | 'lang' | 'readCountry' | 'off' | 'auth'>, sums: UseReportDto, now: number = Date.now()): boolean {
     const client = useClientOf(r.client);
     if (r.off || !client) return false;
     const place = this.placeOf(r.auth, r.readCountry, now);
     if (!place.country || !useCountsOn(place.country)) return false;
     const from = this.fromOf(r, client, { ...place, country: place.country }, now);
-    for (const got of steps) {
+    for (const got of sums.steps ?? []) {
       const [path, step] = got.step.split('/');
       const known = Object.prototype.hasOwnProperty.call(USE_PATHS, path) ? (USE_PATHS[path as UsePath] as readonly string[]) : undefined;
       if (!known || (step !== undefined && !known.includes(step)) || !(got.n || got.ok || got.codes?.length)) continue;
       addSteps(this.rowOf(client.app, 'step', got.step, place.country, now), from, got);
+    }
+    for (const { name, at, n } of sums.faults ?? []) {
+      const row = this.faultRow(client.app, at ? `${name} ${at}` : name, place.country, now);
+      if (row) addSteps(row, from, { n, ok: 0 });
+    }
+    for (const { what, took } of sums.waits ?? []) {
+      const all = (of: readonly number[]) => of.reduce((a, b) => a + b, 0);
+      if (all(took)) addSteps(this.rowOf(client.app, 'wait', what, place.country, now), from, { n: all(took), ok: all(took.slice(0, USE_WAIT_GOOD)), took });
     }
     return true;
   }
@@ -113,10 +125,7 @@ export class UseDaysService {
     for (const [key, sum] of sums) {
       const [country, app, path] = key.split('|');
       if (path.includes('/')) continue;
-      const cuts = (of: UseDay) => {
-        const cut = (c: UseCut) => partsOf(of, c, { firstDay: (v) => this.versions.get(`${app}|${v}`)?.from });
-        return { device: cut('device'), lang: cut('lang'), version: cut('version'), town: cut('town') };
-      };
+      const cuts = (of: UseDay) => this.cutsOf(of, app);
       const steps = (USE_PATHS[path as UsePath] as readonly string[]).flatMap((step) => {
         const s = sums.get(`${country}|${app}|${path}/${step}`);
         if (!s) return [];
@@ -144,7 +153,6 @@ export class UseDaysService {
       const refused = sum.n - sum.ok;
       if (!refused) continue;
       const read = act.startsWith('GET ');
-      const cut = (of: 'device' | 'lang' | 'version' | 'town') => partsOf(sum, of, { read, firstDay: (v) => this.versions.get(`${app}|${v}`)?.from });
       items.push({
         country,
         app: app as UseApp,
@@ -153,18 +161,34 @@ export class UseDaysService {
         ...(enough(refused) ? { refused } : {}),
         ...(read ? { read } : {}),
         reasons: reasonsOf(sum),
-        device: cut('device'),
-        lang: cut('lang'),
-        version: cut('version'),
-        town: cut('town'),
+        ...this.cutsOf(sum, app, read),
       });
     }
     items.sort((a, b) => (b.refused ?? 0) - (a.refused ?? 0) || (b.asked ?? 0) - (a.asked ?? 0) || `${a.act}${a.app}${a.country}`.localeCompare(`${b.act}${b.app}${b.country}`));
     return { since, days: span, least: USE_LEAST, countingIn: this.countingIn(scope), items: items.slice(0, ROWS) };
   }
 
+  /** One count four times over, one cut at a time. `read`: only what went wrong is counted, so no whole is said. */
+  cutsOf(of: UseDay, app: string, read = false): Record<UseCut, UsePart[]> {
+    const cut = (c: UseCut) => partsOf(of, c, { read, firstDay: (v) => this.firstDayOf(app, v) });
+    return { device: cut('device'), lang: cut('lang'), version: cut('version'), town: cut('town') };
+  }
+
+  /** The moment a release of an app was first seen by this server. */
+  firstDayOf(app: string, version: string): string | undefined {
+    return this.versions.get(`${app}|${version}`)?.from;
+  }
+
+  /** Every row kept, with what it is of: for what compares days with days (use-health.service.ts). */
+  *rows(): Iterable<{ day: string; country: string; app: UseApp; kind: UseKind; name: string; row: UseDay }> {
+    for (const [key, row] of this.days.entries()) {
+      const [day, country, app, kind, name] = key.split('|');
+      yield { day, country, app: app as UseApp, kind: kind as UseKind, name, row };
+    }
+  }
+
   /** The days kept of one kind of thing, put together per country, app and name. */
-  private between(days: number | undefined, kind: string, scope: readonly string[] | null, now: number): { span: number; since: string; found: Map<string, UseDay[]> } {
+  between(days: number | undefined, kind: string, scope: readonly string[] | null, now: number): { span: number; since: string; found: Map<string, UseDay[]> } {
     const span = (USE_SPANS as readonly number[]).includes(Number(days)) ? Number(days) : 30;
     const since = dayOf(now - (span - 1) * DAY_MS);
     const found = new Map<string, UseDay[]>();
@@ -178,19 +202,29 @@ export class UseDaysService {
   }
 
   /** The countries that switched counting on, of the reader's. */
-  private countingIn(scope: readonly string[] | null): string[] {
+  countingIn(scope: readonly string[] | null): string[] {
     const known = scope ?? [...new Set([...(this.agents?.list() ?? []).map((a) => this.agents!.countryOf(a) ?? ''), ...[...this.days.keys()].map((k) => k.split('|')[1])])];
     return [...new Set(known)].filter((c) => c && useCountsOn(c)).sort();
   }
 
   /** Today's row of one thing, made if there is none yet: changed in place by whoever asked for it. */
-  private rowOf(app: UseApp, kind: 'act' | 'step', name: string, country: string, now: number): UseDay {
+  private rowOf(app: UseApp, kind: UseKind, name: string, country: string, now: number): UseDay {
     this.prune(now);
     const key = useKey(dayOf(now), country, app, kind, name);
     const known = this.days.get(key);
     if (known) return known;
     this.days.set(key, { n: 0, ok: 0, by: {} });
     return this.days.get(key)!;
+  }
+
+  /** The row of one error, while there is room for one more kind of it today. */
+  private faultRow(app: UseApp, name: string, country: string, now: number): UseDay | undefined {
+    const key = useKey(dayOf(now), country, app, 'fault', name);
+    if (!this.days.has(key)) {
+      const like = useKey(dayOf(now), country, app, 'fault', '');
+      if ([...this.days.keys()].filter((k) => k.startsWith(like)).length >= FAULTS_KEPT) return undefined;
+    }
+    return this.rowOf(app, 'fault', name, country, now);
   }
 
   /** A version by its own name while there is room for one more, and the day it was first seen. */
@@ -273,6 +307,6 @@ export class UseDaysService {
   }
 }
 
-function dayOf(ms: number): string {
+export function dayOf(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }

@@ -64,7 +64,7 @@ describe('where people stop, as the console reads it', () => {
   it('has words for everything the phone itself says no to', () => {
     // Every code named beside `wentWrong` in the apps, and every reason a file is refused for on the phone.
     const from = (f: string) => readFileSync(f, 'utf8');
-    const said = [...(from('src/shared/steps.ts') + from('src/shared/ui/Scanner.tsx') + from('src/shared/ui/CameraCapture.tsx')).matchAll(/'((?:CAMERA|SCANNED)_[A-Z_]+)'/g)].map((m) => m[1]);
+    const said = [...(from('src/shared/steps.ts') + from('src/shared/ui/Scanner.tsx') + from('src/shared/ui/CameraCapture.tsx')).matchAll(/'((?:APP|CAMERA|SCANNED)_[A-Z_]+)'/g)].map((m) => m[1]);
     const files = /type RefusalReason = ([^;]+);/.exec(from('src/shared/upload.ts'))![1].split('|').map((r) => `FILE_${r.trim().replace(/'/g, '').replace(/-/g, '_').toUpperCase()}`);
     expect([...new Set([...said, ...files])].sort()).toEqual(Object.keys(PHONE_CODE).sort());
   });

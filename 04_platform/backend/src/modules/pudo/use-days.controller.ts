@@ -9,6 +9,8 @@ import { COUNTRY_PICKED_HEADER, pickedScope } from '../../foundation/auth/staff-
 import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
 import { USE_OFF_HEADER } from './use-days.middleware';
 import { UseDaysService } from './use-days.service';
+import { UseHealthService } from './use-health.service';
+import { UseHealthView } from './use-health.types';
 import { USE_SPANS, UseActsView, UsePathsView, UseReportDto, UseReportTaken } from './use-days.types';
 
 type Asked = { header(name: string): string | undefined };
@@ -16,7 +18,7 @@ type Asked = { header(name: string): string | undefined };
 /** 2026-12-27 — WHERE PEOPLE STOP IN OUR APPS (use-days.service.ts), read by staff: counts with nobody in them, over the reader's countries only. */
 @Controller('sbg/ops/use')
 export class UseDaysController {
-  constructor(private readonly use: UseDaysService) {}
+  constructor(private readonly use: UseDaysService, private readonly healths: UseHealthService) {}
 
   /** What the server refused, per country, app and act, the most refused first: over the last 7, 30 (unless asked) or 90 days. */
   @Roles('operator')
@@ -33,9 +35,17 @@ export class UseDaysController {
   paths(@Query('days') days?: string, @Actor() actor?: IntrospectionResult, @Req() req?: Asked): UsePathsView {
     return this.use.paths(days ? Number(days) : undefined, scopeOf(actor, req));
   }
+
+  /** Each release of each app beside the one before, the errors in our own code, and what goes less well than it did. */
+  @Roles('operator')
+  @Get('health')
+  @ApiQuery({ name: 'days', required: false, enum: [...USE_SPANS] })
+  health(@Query('days') days?: string, @Actor() actor?: IntrospectionResult, @Req() req?: Asked): UseHealthView {
+    return this.healths.health(days ? Number(days) : undefined, scopeOf(actor, req));
+  }
 }
 
-/** SLICE 4 — what the apps add up of their own steps comes in here (shared/steps.ts). */
+/** SLICES 4 AND 5 — what the apps add up by themselves comes in here (shared/steps.ts, shared/faults.ts). */
 @Controller('sbg/use')
 export class UseReportController {
   constructor(private readonly use: UseDaysService, private readonly auth: AuthService) {}
@@ -55,7 +65,7 @@ export class UseReportController {
     return {
       counting: this.use.report(
         { client: req.header('x-sbg-client'), userAgent: req.header('user-agent'), lang: req.header('x-sbg-lang'), readCountry: req.header('cf-ipcountry'), off: req.header(USE_OFF_HEADER) === 'off', auth: who?.active ? who : undefined },
-        dto.steps,
+        dto,
       ),
     };
   }

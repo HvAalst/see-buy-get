@@ -5,6 +5,7 @@ import './english';
 import { render } from 'preact';
 import '../../shared/tokens.css';
 import { HubOrWallScreen } from './app';
+import { Safe } from '../../shared/ui/Safe';
 import { mdpConfig } from './api';
 import { countSteps } from '../../lib/sbg';
 import { initI18n } from '../../shared/i18n';
@@ -31,7 +32,7 @@ if (host && practice && !practice.safe) void import('../../shared/learn/Practice
 // the new version stops this one before it mounts itself (shared/takeVersion.ts).
 else if (host) {
   startApp(() => {
-    render(<HubOrWallScreen />, host);
+    render(<Safe byItself={60}><HubOrWallScreen /></Safe>, host);
     return () => render(null, host);
   });
 }

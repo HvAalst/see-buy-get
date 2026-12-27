@@ -5,8 +5,8 @@ import { ConsoleDetail } from '../ConsoleDetail';
 import { ConsolePick } from '../ConsolePick';
 import { countryNameOf } from '../presence';
 import { Queue } from '../Queue';
-import { STOP_APPS, mostStopAt, pathName, stepName, stopRows, tookWords, type PathRow, type PathsView } from '../stops';
-import { CutPanels, OutOf, Reasons, reasonWords } from './StopParts';
+import { mostStopAt, pathName, stepName, stopRows, tookWords, type PathRow, type PathsView } from '../stops';
+import { CutPanels, OutOf, Reasons, appName, reasonWords } from './StopParts';
 
 /**
  * 2026-12-27 — HOW FAR PEOPLE GET (slice 4 of analytics.html; stops.ts): each longer thing people do in our apps, how many who began it finished it,
@@ -22,7 +22,6 @@ export function StopPathsPanel({ view, app, failed }: { view: PathsView | null; 
   const open = rows.find((r) => keyOf(r) === openKey) ?? null;
   const least = view?.least ?? 10;
   const few = t('tower.figures.small', { n: least });
-  const appName = (id: string) => (STOP_APPS[id] ? t(STOP_APPS[id]) : id);
   const stopsAt = (r: PathRow) => {
     const most = mostStopAt(r);
     return most ? stepName(r.path, most.step, t) : null;

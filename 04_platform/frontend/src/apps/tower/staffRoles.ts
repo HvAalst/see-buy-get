@@ -68,6 +68,7 @@ export const SCREEN_ROLES: Partial<Record<Screen, readonly StaffRole[]>> = {
   figures: ['support', 'vetting', 'money', 'admin'],
   // 2026-12-27 — where people stop in our apps: counts as well, read by every working role.
   stops: ['support', 'vetting', 'money', 'admin'],
+  apphealth: ['admin'],
   // administration — staff and settings
   pilot: ['admin'],
   rates: ['admin'],

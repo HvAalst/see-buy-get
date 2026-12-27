@@ -4,13 +4,11 @@ import { Listing } from '../../../shared/ui';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { ConsoleDetail } from '../ConsoleDetail';
-import { ConsolePick } from '../ConsolePick';
 import { countryNameOf } from '../presence';
 import { Queue } from '../Queue';
-import { stampDay } from '../stamp';
-import { STOP_APPS, STOP_SPANS, actName, stopRows, type PathsView, type StopRow, type StopSpan, type StopsView } from '../stops';
+import { actName, stopRows, type PathsView, type StopRow, type StopSpan, type StopsView } from '../stops';
 import type { TowerActions } from '../useTowerApp';
-import { CutPanels, OutOf, Reasons, reasonWords } from './StopParts';
+import { CountingOff, CountsPick, CutPanels, OutOf, Reasons, appName, reasonWords } from './StopParts';
 import { StopPathsPanel } from './StopPathsPanel';
 
 /**
@@ -47,7 +45,6 @@ export function StopsScreen({ actions }: { actions: TowerActions }) {
   const rows = stopRows(view, app);
   const keyOf = (r: StopRow) => `${r.country}|${r.app}|${r.act}`;
   const open = rows.find((r) => keyOf(r) === openKey) ?? null;
-  const appName = (id: string) => (STOP_APPS[id] ? t(STOP_APPS[id]) : id);
   const least = view?.least ?? 10;
   const few = t('tower.figures.small', { n: least });
   const most = (r: StopRow) => (r.reasons[0] ? reasonWords(r.reasons[0].code) : null);
@@ -66,26 +63,10 @@ export function StopsScreen({ actions }: { actions: TowerActions }) {
           <Abbreviated text={failed} />
         </p>
       ) : null}
-      {view && !countingIn.length ? (
-        <section class="cons__panel" data-stops-off>
-          <h2 class="cons__panelt">{t('tower.stops.offTitle')}</h2>
-          <p class="chint">{t('tower.stops.off', { where: t('tower.nav.presence'), what: t('tower.checklist.item.use_counts') })}</p>
-        </section>
-      ) : null}
+      {view && !countingIn.length ? <CountingOff /> : null}
       {silent ? null : (
         <>
-          <section class="cons__panel" data-stops-pick>
-            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end">
-              <ConsolePick label={t('tower.stops.period')} value={String(days)} onChange={(v) => setDays(Number(v) as StopSpan)} options={STOP_SPANS.map((n) => ({ value: String(n), label: t('tower.stops.days', { n }) }))} />
-              <ConsolePick label={t('tower.stops.app')} value={app} onChange={setApp} options={[{ value: '', label: t('tower.stops.allApps') }, ...Object.entries(STOP_APPS).map(([value, key]) => ({ value, label: t(key) }))]} />
-            </div>
-            {view && countingIn.length ? (
-              <p class="chint" data-stops-on>
-                {t('tower.stops.on', { countries: countingIn.map((c) => countryNameOf(c, null)).join(', '), since: stampDay(view.since) })}
-              </p>
-            ) : null}
-            <p class="chint">{t('tower.stops.kept')}</p>
-          </section>
+          <CountsPick days={days} setDays={setDays} app={app} setApp={setApp} view={view} />
           <StopPathsPanel view={paths} app={app} failed={Boolean(failed)} />
           <section class="cons__panel">
             <h2 class="cons__panelt">{t('tower.stops.refusedTitle')}</h2>

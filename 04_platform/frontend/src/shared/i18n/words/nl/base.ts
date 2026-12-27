@@ -1354,7 +1354,7 @@ export const words: Record<string, string> = {
   "account.count.onSub": "Aan: stappen worden geteld, nooit wie je bent",
   "account.count.offSub": "Uit: niets van wat je hier doet, wordt geteld",
   "account.count.lede": "We tellen waar mensen in onze apps vastlopen, zodat we weten wat beter moet.",
-  "account.count.what1": "Wat we tellen: de stap, hoe lang die duurde, of die goed ging en zo niet, de reden die de app gaf of de fout in de app.",
+  "account.count.what1": "Wat we tellen: de stap, hoe lang die duurde, hoe snel de app openging en antwoordde, of het goed ging en zo niet, de reden die de app gaf of de fout in de app.",
   "account.count.what2": "Daarnaast tellen we, elk apart: het soort apparaat, de taal, de versie van de app, het land en, waar veel mensen werken, de plaats.",
   "account.count.what3": "Wat we nooit tellen: je naam, je nummer, je account, je pakketten of wat je hebt getypt.",
   "account.count.what4": "De tellingen van een dag worden na 90 dagen verwijderd.",
@@ -2462,4 +2462,7 @@ export const words: Record<string, string> = {
   "common.recordDeclaration.thanks": "Dank je: je verklaring wordt bij je papieren bewaard.",
   "common.kept.title": "Wat je hebt ingevuld is er nog",
   "common.kept.again": "Opnieuw beginnen",
+  "stopped.title": "Dit scherm is gestopt",
+  "stopped.body": "Er ging iets mis in onze app; het ligt niet aan je telefoon of computer. Wat je ons al had gestuurd, is veilig. Open de app opnieuw en ga daar verder.",
+  "stopped.again": "Opnieuw openen",
 };

@@ -5382,3 +5382,25 @@ html.practice-on .sheet--full {
 html.practice-on .sheet:not(.sheet--full) {
   max-height: min(calc(var(--vvh, 100dvh) * 0.88), calc(var(--vvh, 100dvh) - var(--practice-h, 0px) - 8px));
 }
+
+/* 2026-12-27 — a screen that stopped by an error of ours (Safe.tsx): in place of white, what happened and one button. */
+.stopped {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 460px;
+  margin: 12vh auto 0;
+  padding: 24px 20px;
+}
+.stopped__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--tx);
+}
+.stopped__body {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--tx2);
+}

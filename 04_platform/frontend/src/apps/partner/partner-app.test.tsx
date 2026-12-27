@@ -350,7 +350,7 @@ describe('wired', () => {
     const hook = read('apps', 'partner', 'usePartnerApp.ts');
     expect(hook).toMatch(/openLive\(\{[\s\S]{0,400}if \(topics\.includes\('owed'\)\) reads\.tell\(\);/);
     expect(hook).toMatch(/throttleReads\(refresh, LIVE_READ_GAP_MS\)/);
-    expect(read('apps', 'partner', 'main.tsx')).toMatch(/keepNoReads\(\);[\s\S]*render\(<App \/>/);
+    expect(read('apps', 'partner', 'main.tsx')).toMatch(/keepNoReads\(\);[\s\S]*render\(<Safe><App \/>/);
   });
 
   it('on our staff’s page for the partner, and in every list of apps', () => {

@@ -49,6 +49,8 @@ const EVERY: Required<NoticeReads> = {
   takeOutFixes: { broughtInLine: none },
   // 2026-12-23 — those we pay whose invoice details are not complete as the month ends.
   invoiceDetails: { detailsNotices: none },
+  // 2026-12-27 — what goes less well in our apps than it did.
+  appHealth: { toTell: none },
   // 2026-12-24 — an exchange rate waiting for a second person, or to look at.
   fxRates: { staffWaiting: none, toLookAt: none },
   // 2026-12-26 — a carrier that asked to sell trips where we only match, or waits for a second member of staff.

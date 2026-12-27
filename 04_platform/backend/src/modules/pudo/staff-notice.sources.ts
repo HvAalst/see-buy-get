@@ -158,6 +158,8 @@ export interface NoticeReads {
    * (ShopTakeOutService.broughtInLine).
    */
   takeOutFixes?: { broughtInLine(now: number): Array<{ entityId: string; country: string; day: string; count: number }> };
+  /** 2026-12-27 — what goes less well in our apps than it did: how much, by country and by the day it was first seen (use-health.service.ts). */
+  appHealth?: { toTell(now: number): Array<{ country: string; since: string; count: number }> };
   /** 2026-12-23 — in a month's last days: how many we pay were reminded of their invoice details, then how many still lack some. */
   invoiceDetails?: { detailsNotices(now: number): Array<{ entityId: string; country: string; month: string; step: 'asked' | 'last'; count: number }> };
   /** 2026-12-24 — the exchange rates: one asked for by hand waiting for a second person, and the ones to look at (exchange-rates.service.ts). */
@@ -375,6 +377,20 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'takeouts',
       screen: 'money',
       read: (now) => fixes.broughtInLine(now).map((f) => ({ id: `takeoutfix:${f.entityId}:${f.day}`, country: f.country, count: f.count, opens: f.entityId, alone: true })),
+    });
+  }
+
+  // 2026-12-27 — SOMETHING IN OUR APPS GOES LESS WELL THAN IT DID (slice 5 of analytics.html): told to the country's administrators on its
+  // own, once for what was found on one day, opening App health. The common practice of a release: it is watched after it went out.
+  if (r.appHealth) {
+    const health = r.appHealth;
+    add({
+      key: 'app-health',
+      route: 'GET sbg/ops/use/health',
+      at: 'worse',
+      group: 'apphealth',
+      screen: 'apphealth',
+      read: (now) => health.toTell(now).map((h) => ({ id: `apphealth:${h.country}:${h.since}`, country: h.country, count: h.count, alone: true })),
     });
   }
 

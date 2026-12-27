@@ -36,7 +36,7 @@ describe('the Send page’s head', () => {
     expect(html).toContain(`<div id="app">${SEND_SUMMARY}</div>`);
     expect(SEND_SUMMARY).toMatch(/See the price before you send, with no account/);
     // The app takes the summary’s place when it starts.
-    expect(readFileSync(join('src/apps/genesis/main.tsx'), 'utf8')).toMatch(/host\.textContent = '';\s*render\(<App \/>, host\)/);
+    expect(readFileSync(join('src/apps/genesis/main.tsx'), 'utf8')).toMatch(/host\.textContent = '';\s*render\(<Safe><App \/><\/Safe>, host\)/);
   });
 
   it('without the site’s address, writes no absolute address at all', () => {

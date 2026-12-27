@@ -2,6 +2,10 @@ import type { EN_EXCHANGE_RATES } from '../en/exchange-rates';
 
 export const FR_EXCHANGE_RATES: Record<keyof typeof EN_EXCHANGE_RATES, string> = {
   'staffNotice.screen.fxrates': 'Taux de change',
+  // 2026-12-27 — app health (../../use-health.service.ts): the screen's name, and the notice to a country's administrators.
+  'staffNotice.screen.apphealth': 'Santé des applications',
+  'staffNotice.appHealth.title': 'Nos applications marchent moins bien qu’avant : {count}',
+  'staffNotice.appHealth.body': 'En {country}, {count, plural, one {# chose marche} other {# choses marchent}} moins bien qu’avant dans nos applications. Santé des applications dit quoi, dans quelle application, et avec quelle version cela a commencé.',
   'refuse.fxRates.notARate': 'Indiquez combien d’unités de la monnaie achète un dollar américain : un nombre supérieur à zéro',
   'refuse.fxRates.reasonNeeded': 'Dites en quelques mots pourquoi le taux du jour ne convient pas',
   'refuse.fxRates.alreadyWaits': 'Un taux pour {currency} attend déjà une deuxième personne',

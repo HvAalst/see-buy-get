@@ -227,7 +227,7 @@ export function stepName(path: string, step: string, t: Translate): string {
   return key ? t(key) : step.replace(/-/g, ' ');
 }
 
-/** What the phone itself said no to: a camera, a file, a code of another kind. The server never saw these, so no refusal has words for them. */
+/** What the phone itself said no to: a camera, a file, a code of another kind; and an error of the app's own (slice 5). The server never saw these, so no refusal has words for them. */
 export const PHONE_CODE: Record<string, MessageKey> = {
   CAMERA_DENIED: 'tower.stops.code.CAMERA_DENIED',
   CAMERA_NONE: 'tower.stops.code.CAMERA_NONE',
@@ -239,6 +239,7 @@ export const PHONE_CODE: Record<string, MessageKey> = {
   FILE_UNREADABLE: 'tower.stops.code.FILE_UNREADABLE',
   FILE_EMPTY: 'tower.stops.code.FILE_EMPTY',
   FILE_NOT_READ: 'tower.stops.code.FILE_NOT_READ',
+  APP_FAULT: 'tower.stops.code.APP_FAULT',
 };
 
 const TOOK_LABEL: readonly MessageKey[] = ['tower.stops.took.0', 'tower.stops.took.1', 'tower.stops.took.2', 'tower.stops.took.3', 'tower.stops.took.4'];

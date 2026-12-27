@@ -5,6 +5,7 @@ import './english';
 import { render } from 'preact';
 import '../../shared/tokens.css';
 import { App } from './app';
+import { Safe } from '../../shared/ui/Safe';
 import { agentConfig } from './api';
 import { countSteps } from '../../lib/sbg';
 import { initI18n } from '../../shared/i18n';
@@ -25,7 +26,7 @@ initI18n(); // adopt the saved/device language + stamp <html lang/dir> before fi
 if (!practice) countSteps(agentConfig()); // how far people get, counted without them (shared/steps.ts)
 // A practice round that could not put its stand-ins in place does not start: said in place of the app, and no call is answered.
 if (host && practice && !practice.safe) void import('../../shared/learn/PracticeCoach').then((m) => render(<m.PracticeBlocked />, host));
-else if (host) render(<App />, host);
+else if (host) render(<Safe><App /></Safe>, host);
 // The strip that says each step of the round, over the app (fetched only for a round).
 const round = practice;
 if (round?.safe) void import('./learn/coach').then((m) => m.startCoach(round));

@@ -58,4 +58,21 @@ describe('what our apps are refused, counted', () => {
     expect(view.items).toEqual([expect.objectContaining({ country: 'KE', app: 'driver', path: 'sign-in', begun: 20, device: [{ name: 'android', asked: 20, refused: 20 }], steps: [expect.objectContaining({ step: 'ask', reached: 24, left: 22, problems: [{ code: 'TIMEOUT' }] })] })]);
     await http().get('/v1/sbg/ops/use/paths').expect(401);
   });
+
+  it('takes what went wrong in the app itself and how long it took, and says of each release how it does', async () => {
+    const send = (version: string, body: object) => http().post('/v1/sbg/use/report').set(from('KE', { 'x-sbg-client': `fleet/${version}` })).send(body);
+    for (let i = 0; i < 10; i += 1) await send('v1', { faults: [{ name: 'TypeError', at: 'index:1:20345', n: 1 }], waits: [{ what: 'open', took: [6, 0, 0, 4, 0] }, { what: 'answer', took: [2, 1, 0, 0, 0] }] }).expect(200);
+    // A message of an error can hold a name: it is not taken.
+    await send('v1', { faults: [{ name: 'TypeError', message: 'x of Amina is undefined', n: 1 }], waits: [{ what: 'open', took: [1] }] }).expect(200);
+    await send('v1', { faults: [{ name: 'Cannot read x', n: 1 }] }).expect(400);
+    const token = (await http().post('/v1/auth/token').send({ role: 'operator' })).body.access_token as string;
+    const view = (await http().get('/v1/sbg/ops/use/health?days=7').set({ authorization: `Bearer ${token}` }).expect(200)).body as { items: Array<{ app: string }>; faults: unknown[]; worse: unknown[] };
+    expect(view.items.filter((r) => r.app === 'fleet')).toEqual([{ country: 'KE', app: 'fleet', releases: [expect.objectContaining({ version: 'v1', opened: 101, openedFast: 61, answered: 30, answeredFast: 30, faults: 11 })] }]);
+    expect(view.faults).toEqual([expect.objectContaining({ country: 'KE', app: 'fleet', name: 'TypeError', at: 'index:1:20345', times: 10 }), expect.not.objectContaining({ at: expect.anything() })]);
+    // One time is under ten: named, and no number to it.
+    expect(view.faults[1]).toEqual({ country: 'KE', app: 'fleet', name: 'TypeError', device: [{ name: 'android' }], lang: [{ name: 'sw' }], version: [{ name: 'v1', from: expect.any(String) }], town: [] });
+    expect(JSON.stringify(view)).not.toContain('Amina');
+    expect(view.worse).toEqual([]);
+    await http().get('/v1/sbg/ops/use/health').expect(401);
+  });
 });

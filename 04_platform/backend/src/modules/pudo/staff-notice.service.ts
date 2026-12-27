@@ -68,6 +68,7 @@ import {
 } from './staff-notice.types';
 import { SupportService } from './support.service';
 import { UnclaimedService } from './unclaimed.service';
+import { UseHealthService } from './use-health.service';
 import { DocumentsService } from '../../foundation/documents/documents.service';
 import { CountryTermsService } from './country-terms.service';
 
@@ -104,6 +105,7 @@ const SCREEN_WORDS: Record<NoticeScreen, NoticeKey> = {
   network: 'staffNotice.screen.network',
   money: 'staffNotice.screen.money',
   fxrates: 'staffNotice.screen.fxrates',
+  apphealth: 'staffNotice.screen.apphealth',
   presence: 'staffNotice.screen.presence',
   // 2026-12-26 — a partner stopped, long on hold, or applying: on The companies, which administration, vetting and money all reach.
   companies: 'staffNotice.screen.companies',
@@ -256,6 +258,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() carrierWeeks?: CarrierSettleService,
     @Optional() partnerHolds?: PartnerHoldService,
     @Optional() partnerApplications?: PartnerApplicationService,
+    // 2026-12-27 — what goes less well in our apps than it did.
+    @Optional() health?: UseHealthService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -300,6 +304,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       shopHours: agents ? { watch: (now: number) => shopHoursWatch(agents, now) } : undefined,
       records: records ? { overdue: (now: number) => records.overdue(now) } : undefined,
       takeOutFixes: takeOuts ? { broughtInLine: (now: number) => takeOuts.broughtInLine(now) } : undefined,
+      appHealth: health ? { toTell: (now: number) => health.toTell(now) } : undefined,
       invoiceDetails: selfBilling ? { detailsNotices: (now: number) => selfBilling.detailsNotices(now) } : undefined,
       fxRates: fxRates ? { staffWaiting: () => fxRates.staffWaiting(), toLookAt: (now: number) => fxRates.toLookAt(now) } : undefined,
       businesses,
@@ -595,6 +600,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       const [title, text] = i.group === 'detailsasked' ? (['staffNotice.detailsAsked.title', 'staffNotice.detailsAsked.body'] as const) : (['staffNotice.detailsLast.title', 'staffNotice.detailsLast.body'] as const);
       return this.tell(key, ownTag(i), said(title, { count }), said(text, { count, country: where ?? country ?? '' }), i.screen, undefined, i.opens, OPENS_PARAM_OF_GROUP[i.group]);
     }
+    // 2026-12-27 — an app that goes less well than it did: how much of it, and where; which and since when is on the screen it opens.
+    if (i.group === 'apphealth') return this.tell(key, ownTag(i), said('staffNotice.appHealth.title', { count: i.count ?? 0 }), said('staffNotice.appHealth.body', { count: i.count ?? 0, country: where ?? country ?? '' }), i.screen);
     const body = where ? said('staffNotice.takeOutsInLine.bodyIn', { count: i.count ?? 0, country: where }) : said('staffNotice.takeOutsInLine.body', { count: i.count ?? 0 });
     return this.tell(key, ownTag(i), said('staffNotice.takeOutsInLine.title', { count: i.count ?? 0 }), body, i.screen, undefined, i.opens);
   }

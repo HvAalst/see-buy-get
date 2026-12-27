@@ -5237,6 +5237,42 @@
         ]
       }
     },
+    "/v1/sbg/ops/use/health": {
+      "get": {
+        "operationId": "UseDays.health",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                7,
+                30,
+                90
+              ],
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UseHealthView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Each release of each app beside the one before, the errors in our own code, and what goes less well than it did.",
+        "tags": [
+          "UseDays"
+        ]
+      }
+    },
     "/v1/sbg/use/report": {
       "post": {
         "operationId": "UseReport.report",
@@ -67270,6 +67306,249 @@
           "least"
         ]
       },
+      "UseWorseRow": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "enum": [
+              "driver",
+              "agent",
+              "mdp",
+              "fleet",
+              "vendor",
+              "business",
+              "genesis",
+              "home",
+              "partner"
+            ],
+            "type": "string"
+          },
+          "what": {
+            "enum": [
+              "finish",
+              "faults",
+              "open",
+              "answer"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "What people came to do, where `what` is `finish` (USE_PATHS)."
+          },
+          "from": {
+            "type": "string",
+            "description": "The release it began with, by its first day. Absent where no release explains it: then it is the last days against those before."
+          },
+          "version": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "before": {
+            "type": "number",
+            "description": "Shares, 0 to 1: of those who began, of the openings, of the answers. Of `faults`: errors per opening."
+          },
+          "now": {
+            "type": "number"
+          },
+          "since": {
+            "type": "string",
+            "description": "The day it was first seen."
+          }
+        },
+        "required": [
+          "app",
+          "what",
+          "country",
+          "before",
+          "now",
+          "since"
+        ]
+      },
+      "UseReleaseRow": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "opened": {
+            "type": "number",
+            "description": "How often it was opened, and of those within 2.5 seconds."
+          },
+          "openedFast": {
+            "type": "number"
+          },
+          "answered": {
+            "type": "number"
+          },
+          "answeredFast": {
+            "type": "number"
+          },
+          "faults": {
+            "type": "number"
+          },
+          "begun": {
+            "type": "number"
+          },
+          "finished": {
+            "type": "number"
+          },
+          "version": {
+            "type": "string",
+            "description": "The name the build gave it; no release is told apart in it for people: they read the day it was first used."
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "UseHealthRow": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "enum": [
+              "driver",
+              "agent",
+              "mdp",
+              "fleet",
+              "vendor",
+              "business",
+              "genesis",
+              "home",
+              "partner"
+            ],
+            "type": "string"
+          },
+          "releases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UseReleaseRow"
+            }
+          },
+          "country": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "app",
+          "releases",
+          "country"
+        ]
+      },
+      "UseFaultRow": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "enum": [
+              "driver",
+              "agent",
+              "mdp",
+              "fleet",
+              "vendor",
+              "business",
+              "genesis",
+              "home",
+              "partner"
+            ],
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "times": {
+            "type": "number",
+            "description": "Absent under ten."
+          },
+          "device": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePart"
+            }
+          },
+          "lang": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePart"
+            }
+          },
+          "version": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePart"
+            }
+          },
+          "town": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsePart"
+            }
+          },
+          "country": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "app",
+          "device",
+          "lang",
+          "version",
+          "town",
+          "country",
+          "name"
+        ]
+      },
+      "UseHealthView": {
+        "type": "object",
+        "properties": {
+          "countingIn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "worse": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UseWorseRow"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UseHealthRow"
+            }
+          },
+          "faults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UseFaultRow"
+            }
+          },
+          "since": {
+            "type": "string"
+          },
+          "days": {
+            "type": "number"
+          },
+          "least": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "countingIn",
+          "worse",
+          "items",
+          "faults",
+          "since",
+          "days",
+          "least"
+        ]
+      },
       "UseStepDto": {
         "type": "object",
         "properties": {
@@ -67314,6 +67593,52 @@
           "ok"
         ]
       },
+      "UseFaultDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "pattern": "^[\\w-]{1,40}:\\d{1,7}:\\d{1,7}$"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Za-z]{2,30}$"
+          },
+          "n": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "required": [
+          "name",
+          "n"
+        ]
+      },
+      "UseWaitDto": {
+        "type": "object",
+        "properties": {
+          "what": {
+            "enum": [
+              "open",
+              "answer"
+            ],
+            "type": "string"
+          },
+          "took": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "maximum": 500,
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "what",
+          "took"
+        ]
+      },
       "UseReportDto": {
         "type": "object",
         "properties": {
@@ -67323,11 +67648,22 @@
             "items": {
               "$ref": "#/components/schemas/UseStepDto"
             }
+          },
+          "faults": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UseFaultDto"
+            }
+          },
+          "waits": {
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UseWaitDto"
+            }
           }
-        },
-        "required": [
-          "steps"
-        ]
+        }
       },
       "UseReportTaken": {
         "type": "object",
@@ -139779,6 +140115,7 @@
               "network",
               "money",
               "fxrates",
+              "apphealth",
               "presence",
               "companies",
               "documents",
