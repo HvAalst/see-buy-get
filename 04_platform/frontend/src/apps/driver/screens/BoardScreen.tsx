@@ -13,6 +13,7 @@ import { LoadWorkSummary } from '../../../shared/load-work/LoadWorkSummary';
 import { ScreenTitle } from './ScreenTitle';
 import { DoorHoursRow } from './DoorHours';
 import { followLink } from '../../../shared/launch';
+import { RatingNote } from './RatingSheet';
 import { BOARD_REACHES, type BoardReach, type DriverActions, type DriverState } from '../useDriverApp';
 
 export interface BoardScreenProps {
@@ -59,6 +60,7 @@ export function BoardScreen({ state, actions }: BoardScreenProps) {
 
       {/* FP8 — an hours refusal carries the numbers in its detail; they are the whole answer to "why not". */}
       {state.error ? <ErrorNote error={state.error} showDetail={state.error.code === 'HOURS_EXCEEDED'} /> : null}
+      <RatingNote driver={state.driver} />
       {askFailed ? <Note tone="warn" icon="warning" title={askFailed} detail="" /> : null}
 
       {/* CV1 — the questions this driver has asked, and the answers waiting. Above the market, because an

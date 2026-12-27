@@ -4,7 +4,6 @@
  */
 export const EN_BOARD = {
   'board.coupleToVehicle': 'Couple to a vehicle to see whether you can take this',
-  'board.ratingBelowFloor': 'Your rating is below the network minimum — freight is paused until it recovers',
   'board.hoursExceeded': 'Over the shift hours limit — deliver what is aboard, end the shift and rest before taking more',
   'board.overVehicleCapacity': '{kg} kg — {over} kg over what your vehicle can carry',
   'board.overRemainingCapacity': 'Your vehicle could carry this, but {free} kg of its capacity is free right now',

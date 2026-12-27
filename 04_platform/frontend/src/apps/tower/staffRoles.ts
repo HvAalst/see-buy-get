@@ -50,6 +50,7 @@ export const SCREEN_ROLES: Partial<Record<Screen, readonly StaffRole[]>> = {
   businesses: ['vetting'],
   accountmoves: ['vetting'],
   iddisputes: ['vetting'],
+  lowratings: ['vetting'],
   paperreports: ['vetting'],
   // What people wrote from the help: support answers it.
   messages: ['support'],

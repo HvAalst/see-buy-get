@@ -322,6 +322,7 @@ export const BG_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.screen.businesses': 'Бизнеси',
   'staffNotice.screen.accountmoves': 'Преместване на профили',
   'staffNotice.screen.iddisputes': 'Спорове за документ за самоличност',
+  'staffNotice.screen.lowratings': 'Ниски рейтинги',
   'staffNotice.screen.paperreports': 'Документи със сигнал',
   'staffNotice.screen.papers': 'Документи',
   'staffNotice.screen.risks': 'Регистър на рисковете',

@@ -108,7 +108,7 @@ describe('the driver’s board, why a load cannot be taken (2026-11-29)', () => 
   const load = { weightKg: 900, fragile: false, bulk: false, requiredCapabilities: [], requiredEquipment: [] };
 
   it('carries each mark’s phrase unseen: the mark is { kind, code, message } as before, its message the English', () => {
-    const marks = blockersFor(load, null, { remainingKg: 0, ratingBelowFloor: true });
+    const marks = blockersFor(load, null, { remainingKg: 0, loadsPaused: said('refuse.dispatch.loadsPaused', { date: '3 January 2027' }) });
     expect(marks.length).toBeGreaterThan(0);
     for (const m of marks) {
       const s = blockerSaidOf(m);
@@ -119,7 +119,7 @@ describe('the driver’s board, why a load cannot be taken (2026-11-29)', () => 
   });
 
   it('is told in the language the app asks in, and in English to an app that asks in none', () => {
-    const [mark] = blockersFor(load, null, { remainingKg: 0, ratingBelowFloor: false });
+    const [mark] = blockersFor(load, null, { remainingKg: 0 });
     const s = blockerSaidOf(mark)!;
     expect(saidFor({ headers: {} }, s)).toBe(mark.message);
     for (const lang of LANGS) expect(saidFor({ headers: { 'x-sbg-lang': lang } }, s)).toBe(sayIn(lang, s));
@@ -135,7 +135,7 @@ describe('the driver’s board, why a load cannot be taken (2026-11-29)', () => 
   it('is what the fleets’ machine API sends too, in the language the program asks in', () => {
     const src = readFileSync(join(__dirname, '..', 'company-api.controller.ts'), 'utf8');
     expect(src).toMatch(/boardSaidIn\(this\.dispatch\.board\(\{ driverDid: chosen\.did[^)]*\}\), \(s\) => saidFor\(req, s\)\)/);
-    const rows = [{ freightId: 'f1', blockers: blockersFor(load, null, { remainingKg: 0, ratingBelowFloor: true }) }];
+    const rows = [{ freightId: 'f1', blockers: blockersFor(load, null, { remainingKg: 0, loadsPaused: said('refuse.dispatch.loadsPaused', { date: '3 January 2027' }) }) }];
     const english = boardSaidIn(rows, (s) => saidFor({ headers: {} }, s));
     expect(english).toEqual(rows);
     const nl = boardSaidIn(rows, (s) => saidFor({ headers: { 'x-sbg-lang': 'nl' } }, s));

@@ -316,6 +316,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'driver-earnings', apps: ['driver'], group: 'daily', steps: 7, notes: ['note'] },
   // 2026-12-27 — their own numbers: what they did, when they are busiest, how much was on time (shared/numbers/).
   { id: 'your-numbers', apps: ['driver', 'agent', 'fleet', 'mdp', 'vendor'], group: 'daily', steps: 7, notes: ['why', 'note', 'note', 'why'] },
+  // 2026-12-27 — a low rating is looked at by a person: say something first, and object to a pause (driver/screens/RatingSheet.tsx).
+  { id: 'low-rating', apps: ['driver'], group: 'daily', steps: 4, notes: ['why', 'note', 'note'] },
   { id: 'road-reports', apps: ['driver'], group: 'daily', steps: 5, notes: ['careful', 'note'] },
   { id: 'fleet-vehicles', apps: ['fleet'], group: 'start', steps: 6, notes: ['note', 'note', 'note', 'note', 'note'] },
   { id: 'fleet-upkeep', apps: ['fleet'], group: 'daily', steps: 6, notes: ['note', 'careful', 'note'] },

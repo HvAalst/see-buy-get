@@ -69,6 +69,7 @@ import {
 import { SupportService } from './support.service';
 import { UnclaimedService } from './unclaimed.service';
 import { UseHealthService } from './use-health.service';
+import { RatingReviewService } from './rating-review.service';
 import { DocumentsService } from '../../foundation/documents/documents.service';
 import { CountryTermsService } from './country-terms.service';
 
@@ -99,6 +100,7 @@ const SCREEN_WORDS: Record<NoticeScreen, NoticeKey> = {
   businesses: 'staffNotice.screen.businesses',
   accountmoves: 'staffNotice.screen.accountmoves',
   iddisputes: 'staffNotice.screen.iddisputes',
+  lowratings: 'staffNotice.screen.lowratings',
   paperreports: 'staffNotice.screen.paperreports',
   papers: 'staffNotice.screen.papers',
   risks: 'staffNotice.screen.risks',
@@ -260,6 +262,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() partnerApplications?: PartnerApplicationService,
     // 2026-12-27 — what goes less well in our apps than it did.
     @Optional() health?: UseHealthService,
+    // 2026-12-27 — drivers whose low rating waits for a decision, and those who object to a pause.
+    @Optional() ratingReviews?: RatingReviewService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -313,6 +317,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       gs1,
       moves,
       idDisputes,
+      ratingReviews,
       paperReports,
       papers,
       support,

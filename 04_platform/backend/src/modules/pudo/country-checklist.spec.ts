@@ -1,5 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { aiAnswersOn, bagsOvernightOf, counterCashOn, criminalRecordRuleOf, fleetNumbersOn, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, liveMapOn, openLongerOn, returnToSenderOn, signupCountsOn, signupPapersOn, selfBillingOn, senderPaysHoldingOn, townStandingOn } from './country-checklist';
+import { aiAnswersOn, bagsOvernightOf, counterCashOn, criminalRecordRuleOf, lowRatingPauseOn, fleetNumbersOn, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, liveMapOn, openLongerOn, returnToSenderOn, signupCountsOn, signupPapersOn, selfBillingOn, senderPaysHoldingOn, townStandingOn } from './country-checklist';
 import { criminalRecordAsked, criminalRecordCountries, driverHoursBad, driverHoursOf, DRIVER_HOURS_DEFAULT, hoursForVehicle, ruleBookOf, vehicleIsHeavy, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 
 /*
@@ -130,6 +130,7 @@ describe('a country’s tick list', () => {
       { item: 'town_standing', state: 'open', changes: [] },
       { item: 'fleet_numbers', state: 'open', changes: [] },
       { item: 'use_counts', state: 'open', changes: [] },
+      { item: 'low_rating_pause', state: 'open', changes: [] },
     ]);
     // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
     for (const bad of [
@@ -442,6 +443,15 @@ describe('a country’s tick list', () => {
     list.tick('NL', 'town_standing', { value: { on: false }, source: 'The lawyer answered L114' }, amina, NOW);
     list.confirm('NL', 'town_standing', boris, NOW);
     expect([townStandingOn('NL'), townStandingOn('KE')]).toEqual([false, true]);
+  });
+
+  it('2026-12-27 (L114) — SeeBuyGet looks at low ratings, and may pause new loads, until two of the country’s staff turn it off', () => {
+    expect([lowRatingPauseOn('NL'), lowRatingPauseOn(undefined)]).toEqual([true, true]);
+    expect(() => list.tick('NL', 'low_rating_pause', { value: { on: 1 }, source: 'The lawyer answered L114' }, amina, NOW)).toThrow();
+    list.tick('NL', 'low_rating_pause', { value: { on: false }, source: 'The lawyer answered L114' }, amina, NOW);
+    expect(lowRatingPauseOn('NL')).toBe(true);
+    list.confirm('NL', 'low_rating_pause', boris, NOW);
+    expect([lowRatingPauseOn('nl'), lowRatingPauseOn('KE')]).toEqual([false, true]);
   });
 
   it('2026-12-18 (L20) — a store is offered back its parcel nobody collects unless the country’s rule turned it off; no rule: on', () => {

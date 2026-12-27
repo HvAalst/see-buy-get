@@ -16297,28 +16297,32 @@ describe('PUDO Light', () => {
     expect(profile.scorecard.onTimeRate).toBe(1);
   });
 
-  // --- REP4: the ENFORCING guard — a below-floor driver loses the freight marketplace (recoverably) ---
+  // --- REP4: a low rating stops nothing by itself (2026-12-27); a pause decided by staff reaches every door onto a load ---
 
-  it('REP4: a below-floor driver is barred from freight (suggest withholds, claim refuses); cold-start exempt; recoverable', () => {
+  it('REP4: a low rating alone keeps nobody from loads; a pause by staff does (offers withheld, claim refused, the board says so), until it ends', () => {
     const pickup = { lat: -1.2, lng: 36.8 };
     const dest = { lat: -1.25, lng: 36.85 };
     const d = coupleTipper('R4', { min: 0.8, max: 1.5 });
     const f = dispatch.registerFreight({ description: 'Cement', pickupLocation: pickup, pickupLabel: 'D', destLabel: 'S', destLocation: dest, weightKg: 100, packaging: 'loose' });
 
-    // Cold-start: one bad rating does NOT bar — the driver still sees + can grab freight.
-    rating.rateDriver({ driverDid: d.did, byAgentDid: 'a1', stars: 1 });
-    const [coldOffer] = dispatch.suggest(d.did, { from: pickup, to: dest }).filter((o) => o.ref === f.freightId);
-    expect(coldOffer).toBeDefined();
+    // The number alone, however low and however many ratings: the driver still sees and can take the load.
+    for (const a of ['a1', 'a2', 'a3', 'a4']) rating.rateDriver({ driverDid: d.did, byAgentDid: a, stars: 1 });
+    const [openOffer] = dispatch.suggest(d.did, { from: pickup, to: dest }).filter((o) => o.ref === f.freightId);
+    expect(openOffer).toBeDefined();
+    expect((controller.suggestWork(d.did, { from: pickup, to: dest } as never, asDriver(d.did)) as { freightPaused: boolean }).freightPaused).toBe(false);
 
-    // Push the RELIABLE rating below the floor (3 × 1★ → avg 1.0, count 3, no longer cold-start).
-    rating.rateDriver({ driverDid: d.did, byAgentDid: 'a2', stars: 1 });
-    rating.rateDriver({ driverDid: d.did, byAgentDid: 'a3', stars: 1 });
+    // A member of staff paused their new loads.
+    let pausedUntil: string | undefined = '2027-01-10T00:00:00.000Z';
+    rating.registerReviews({ rated: () => undefined, pausedOf: () => (pausedUntil ? { until: pausedUntil } : undefined) });
     expect(dispatch.suggest(d.did, { from: pickup, to: dest }).some((o) => o.ref === f.freightId)).toBe(false); // freight withheld
     expect((controller.suggestWork(d.did, { from: pickup, to: dest } as never, asDriver(d.did)) as { freightPaused: boolean }).freightPaused).toBe(true); // live verdict for the app's note
-    expect(() => dispatch.claim(coldOffer.offerId)).toThrow(/network minimum|paused/i); // stale offer refused too
+    expect(() => dispatch.claim(openOffer.offerId)).toThrow('No new loads for you until 10 January 2027: SeeBuyGet staff decided this because of your rating.'); // stale offer refused too
+    const row = (to: 'driver' | 'office') => dispatch.board({ driverDid: d.did, from: pickup, to }).find((r) => r.freightId === f.freightId)!.blockers.find((b) => b.code === 'RATING_BELOW_FLOOR')!.message;
+    expect(row('driver')).toMatch(/^No new loads for you until 10 January 2027/);
+    expect(row('office')).toMatch(/^No new loads for .*R4.* until 10 January 2027/); // by name to their office
 
-    // Recoverable: enough good ratings pull the average back over the floor → freight returns.
-    for (const a of ['a4', 'a5', 'a6', 'a7']) rating.rateDriver({ driverDid: d.did, byAgentDid: a, stars: 5 }); // (3 + 20)/7 ≈ 3.29 ≥ 2.5
+    // The pause is over: the load is offered again, whatever the number says.
+    pausedUntil = undefined;
     expect(dispatch.suggest(d.did, { from: pickup, to: dest }).some((o) => o.ref === f.freightId)).toBe(true);
   });
 

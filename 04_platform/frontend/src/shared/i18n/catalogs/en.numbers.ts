@@ -39,6 +39,7 @@ export const enNumbers = {
   'numbers.well.firstVisit': 'Loads delivered at the first visit',
   'numbers.well.shelf': 'Average wait on your shelf',
   'numbers.well.rating': 'Your rating so far',
+  'numbers.well.ratingMadeOf': 'What my rating is made of',
   'numbers.well.of': '{count} of {of}',
   'numbers.well.share': '{count} of {of} ({percent})',
   'numbers.well.rated': '{average} out of 5, from {count, plural, one {# rating} other {# ratings}}',

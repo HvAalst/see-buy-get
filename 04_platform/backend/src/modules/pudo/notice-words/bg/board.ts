@@ -2,7 +2,6 @@ import type { EN_BOARD } from '../en/board';
 
 export const BG_BOARD: Record<keyof typeof EN_BOARD, string> = {
   'board.coupleToVehicle': 'Свържете превозно средство, за да видите дали можете да поемете този товар',
-  'board.ratingBelowFloor': 'Рейтингът Ви е под минимума на мрежата — товарите са спрени, докато не се повиши',
   'board.hoursExceeded': 'Над лимита на часовете в смяната — доставете каквото е на борда, приключете смяната и си починете, преди да поемете още',
   'board.overVehicleCapacity': '{kg} кг — с {over} кг повече от това, което превозното Ви средство може да превози',
   'board.overRemainingCapacity': 'Превозното Ви средство може да превози този товар, но в момента свободният капацитет е само {free} кг',

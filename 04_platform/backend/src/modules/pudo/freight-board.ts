@@ -143,7 +143,8 @@ export function blockersFor(
   vehicle: BoardVehicle | null,
   ctx: {
     remainingKg: number;
-    ratingBelowFloor: boolean;
+    /** REP4 — no new loads for this driver: staff paused them for their rating (2026-12-27: never the number alone). The take's own words. */
+    loadsPaused?: string | Said;
     /** FP8 — over the shift's hours limit: the vehicle is fine, the day is not. */
     overHours?: boolean;
     /** 2026-12-07 — the driver is kept off the road (an ID hold, a staff stop, a lapsed paper): the take's own words. */
@@ -212,9 +213,7 @@ export function blockersFor(
 
   // 2026-12-07 — first, because it is first at every take: whatever else fits, nothing new is taken while it stands.
   if (ctx.offRoad) out.push(blockerOf('resolvable', 'DRIVER_OFF_ROAD', ctx.offRoad));
-  if (ctx.ratingBelowFloor) {
-    out.push(blockerOf('resolvable', 'RATING_BELOW_FLOOR', said('board.ratingBelowFloor')));
-  }
+  if (ctx.loadsPaused) out.push(blockerOf('resolvable', 'RATING_BELOW_FLOOR', ctx.loadsPaused));
   // Round 39 — every take refuses it until it is signed; the board says so first, in the take's own words.
   if (ctx.declaration) out.push(blockerOf('resolvable', 'DECLARATION_REQUIRED', ctx.declaration));
   // The cover the sender asked for: the claim refuses it in these words, so the board says them first.

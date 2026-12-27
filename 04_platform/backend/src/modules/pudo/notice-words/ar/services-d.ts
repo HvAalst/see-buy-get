@@ -308,6 +308,7 @@ export const AR_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.screen.businesses': 'الأنشطة التجارية',
   'staffNotice.screen.accountmoves': 'نقل الحسابات',
   'staffNotice.screen.iddisputes': 'نزاعات الهوية',
+  'staffNotice.screen.lowratings': 'تقييمات منخفضة',
   'staffNotice.screen.paperreports': 'الأوراق المُبلَّغ عنها',
   'staffNotice.screen.papers': 'الأوراق',
   'staffNotice.screen.risks': 'سجل المخاطر',

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { SbgClient, SbgError } from '../../lib/sbg';
 import { createNumbersApi, type NumbersApi, type NumbersOf, type NumbersPeriod, type NumbersView } from '../../lib/sbg/personas/numbers';
 import { useT, type MessageKey } from '../i18n';
-import { Card, GlanceNumber, Icon, Listing, ReadAloud, Sheet } from '../ui';
+import { followLink } from '../launch';
+import { Button, Card, GlanceNumber, Icon, Listing, ReadAloud, Sheet } from '../ui';
 import { ErrorNote } from '../ui/ErrorNote';
 import { OpensRow } from '../ui/OpensRow';
 import { againstBefore, barsOf, crewGone, crewLines, dayShort, hourBars, hourSpan, madeOf, periodName, ROW_WORD, standingLines, stepFrom, TOTAL_WORD, wellLines, weekdayBars, weekdayName, whoSees, type Bar } from './numbers';
@@ -143,6 +144,12 @@ export function NumbersBody({ api, kind, first = null }: { api: NumbersApi; kind
                   <Fact key={l.key} label={l.label} value={l.value} note={l.note} />
                 ))}
               </dl>
+              {/* 2026-12-27 — a driver's rating opened: what it is made of, and where a look at a low one stands (the Driver app's "Your rating"). */}
+              {kind === 'driver' && v.rating ? (
+                <Button variant="link" icon="star" onClick={() => void followLink('/?go=rating')}>
+                  {t('numbers.well.ratingMadeOf')}
+                </Button>
+              ) : null}
             </Card>
           ) : null}
           {stand ? (

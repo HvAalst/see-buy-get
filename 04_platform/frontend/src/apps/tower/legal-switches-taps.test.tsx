@@ -18,7 +18,7 @@ import type { TowerActions, TowerState } from './useTowerApp';
 const row: PresenceRow = { jurisdiction: 'NL', level: 'matched', capabilities: {} as PresenceRow['capabilities'], hasEntity: false, recorded: true };
 const open = (item: string) => ({ item, state: 'open' as const, changes: [] });
 const list = (): CountryChecklist =>
-  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers'), open('open_longer'), open('signup_papers'), open('signup_counts'), open('live_map'), open('counter_cash'), open('carrier_sales'), open('town_standing'), open('fleet_numbers'), open('use_counts')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
+  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers'), open('open_longer'), open('signup_papers'), open('signup_counts'), open('live_map'), open('counter_cash'), open('carrier_sales'), open('town_standing'), open('fleet_numbers'), open('use_counts'), open('low_rating_pause')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
 
 describe('a country’s switches on the record and on bags overnight, under Where we operate', () => {
   let host: HTMLElement;
@@ -195,7 +195,7 @@ describe('a country’s switches on the record and on bags overnight, under Wher
   it('where one stands, and what a fleet office reads of its drivers: each on until the country turns it off, with why (2026-12-27)', async () => {
     await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
     await settle();
-    for (const [item, word] of [['town_standing', 'standing'], ['fleet_numbers', 'crew']] as const) {
+    for (const [item, word] of [['town_standing', 'standing'], ['fleet_numbers', 'crew'], ['low_rating_pause', 'rating']] as const) {
       const row = () => rowOf(`tower.checklist.item.${item}`);
       expect(row().textContent).toContain(t(`tower.checklist.${word}.lineOn`));
       await tap(withText(row(), 'button', t('tower.checklist.tick')));

@@ -77,7 +77,7 @@ describe('a country’s tick list', () => {
     expect([valueOf('counter_cash', { ...d, counterCash: false }), valueOf('counter_cash', d), valueOf('counter_cash', { ...d, liveMap: false })]).toEqual([{ on: false }, { on: true }, { on: true }]);
     expect([draftBlocker('counter_cash', { ...d, source: 'no' }), draftBlocker('counter_cash', d)]).toEqual(['tower.checklist.block.why', null]);
     // 2026-12-27 — the switches that are only on or off: one form for all of them, and why.
-    for (const item of ['town_standing', 'fleet_numbers'] as const) {
+    for (const item of ['town_standing', 'fleet_numbers', 'low_rating_pause'] as const) {
       expect([valueOf(item, { ...d, on: false }), valueOf(item, d), valueOf(item, { ...d, liveMap: false })]).toEqual([{ on: false }, { on: true }, { on: true }]);
       expect([draftBlocker(item, { ...d, source: 'no' }), draftBlocker(item, d)]).toEqual(['tower.checklist.block.why', null]);
       expect(draftOf({ item, state: 'done', current: { value: { on: false }, source: 'The works council decides first', by: 'Amina Otieno', at: '2026-12-27T08:00:00Z', mine: false }, changes: [] })).toMatchObject({ on: false });
@@ -152,6 +152,7 @@ describe('a country’s tick list', () => {
     expect([answerLine('counter_cash', {}, t), answerLine('counter_cash', { on: false }, t)]).toEqual(['tower.checklist.cash.lineOn', 'tower.checklist.cash.lineOff']);
     expect([answerLine('town_standing', {}, t), answerLine('town_standing', { on: false }, t)]).toEqual(['tower.checklist.standing.lineOn', 'tower.checklist.standing.lineOff']);
     expect([answerLine('fleet_numbers', {}, t), answerLine('fleet_numbers', { on: false }, t)]).toEqual(['tower.checklist.crew.lineOn', 'tower.checklist.crew.lineOff']);
+    expect([answerLine('low_rating_pause', {}, t), answerLine('low_rating_pause', { on: false }, t)]).toEqual(['tower.checklist.rating.lineOn', 'tower.checklist.rating.lineOff']);
     expect([answerLine('use_counts', {}, t), answerLine('use_counts', { on: true }, t)]).toEqual(['tower.checklist.use.lineOff', 'tower.checklist.use.lineOn']);
     expect(draftOf({ item: 'carrier_sales', state: 'open', changes: [] })).toMatchObject({ carrierSales: true, carrierPayDays: '7' });
     expect(draftOf({ item: 'carrier_sales', state: 'done', current: { value: { on: false, payDays: 14 }, source: 'No carrier licensed here yet', by: 'Amina Otieno', at: '2026-12-26T08:00:00Z', mine: false }, changes: [] })).toMatchObject({ carrierSales: false, carrierPayDays: '14' });

@@ -42,7 +42,7 @@ import { CargoNature, Equipment, VehicleCapability } from './cargo.types';
 import type { UnionPassage } from './country';
 import { VendorService } from './vendor.service';
 import { RouteConstraintService } from './route-constraint.service';
-import { RatingService, belowFloor, type DriverIssue } from './rating.service';
+import { RatingService, type DriverIssue } from './rating.service';
 import { appUrl } from '../../foundation/mail/mail.templates';
 import { WalletGateService } from './wallet-gate.service';
 import { clampMultiplier, computeFreightPrice, computeToteHaul, distanceSplit, earningsPerKm, freightMultiplier, shipperCharge, type PriceBreakdown } from './pricing';
@@ -73,7 +73,7 @@ import { Vehicle } from './fleet.types';
 import { bringsOf, cannotDoSaid, cleanWork, extrasOf, marksOf, workViewOf } from './load-work';
 import { HOLD_DECIDE_HOURS, HOLD_HELP_PATH, HOLD_HOURS, HOLD_OUTCOMES, HOLD_REMIND_HOURS, STEP_WORDS, readProtocol, type HeldPay, type HoldDecision, type HoldOutcome, type ProtocolReading } from './pay-hold.types';
 import type { HoldQueueRow } from './pay-hold-queue.types';
-import { at as atShown, countryName, day as dayShown, money as moneyShown, noticeLangOf, noticeOf, number as numberShown, said, sayEnglish, type Said, type SayValue } from './notice-words/say';
+import { at as atShown, countryName, day as dayShown, dayOfMoment, money as moneyShown, noticeLangOf, noticeOf, number as numberShown, said, sayEnglish, type Said, type SayValue } from './notice-words/say';
 import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
 import { declarationRefusalSaid } from './security-declaration.service';
@@ -1213,11 +1213,9 @@ export class DispatchService {
     const profile = this.pricingProfile(vehicle); // S34 — fixed for this driver+vehicle across all offers here
     const floor = minEarn != null && Number.isFinite(minEarn) && minEarn > 0 ? minEarn : undefined;
 
-    // REP4 — the ENFORCING guard: a driver whose reliable rating has fallen below the network floor is barred
-    // from the FREIGHT marketplace (the premium, high-value loads). They keep their tote/parcel line-haul work
-    // — which is what earns them ratings — so the bar is RECOVERABLE: as fresh good ratings pull their average
-    // back above the floor, freight returns. Cold-start safe (belowFloor never fires for a new/thinly-rated driver).
-    const freightBarred = belowFloor(this.ratings.driverRating(driverDid));
+    // REP4 — a driver whose NEW loads a member of staff paused for their rating (2026-12-27: never the number alone,
+    // rating-review.service.ts) is offered none. Bags and parcels go on: they are what earns them ratings again.
+    const freightBarred = Boolean(this.ratings.loadsPaused(driverDid, now));
 
     const matches = this.availableLoads(now)
       .filter((load) => !(freightBarred && load.kind === 'freight'))
@@ -1339,7 +1337,7 @@ export class DispatchService {
     const remainingTotes = this.remainingTotes(driverDid);
     const profile = this.pricingProfile(vehicle);
     const floor = minEarn != null && Number.isFinite(minEarn) && minEarn > 0 ? minEarn : undefined;
-    const freightBarred = belowFloor(this.ratings.driverRating(driverDid));
+    const freightBarred = Boolean(this.ratings.loadsPaused(driverDid, now));
     const radius = Math.min(Math.max(radiusKm || DEFAULT_WORK_RADIUS_KM, 1), MAX_WORK_RADIUS_KM);
 
     const out: Offer[] = [];
@@ -1394,7 +1392,7 @@ export class DispatchService {
     const remaining = this.remainingCapacity(driverDid);
     const remainingTotes = this.remainingTotes(driverDid);
     const profile = this.pricingProfile(vehicle);
-    const freightBarred = belowFloor(this.ratings.driverRating(driverDid));
+    const freightBarred = Boolean(this.ratings.loadsPaused(driverDid, now));
     const floor = this.nudgeFloorFor(driverDid);
 
     const candidates = this.availableLoads(now)
@@ -1753,10 +1751,27 @@ export class DispatchService {
   }
 
   /**
+   * 2026-12-27 — why this driver takes no new load for now: a member of staff paused them for their rating (rating-review.service.ts), and
+   * until when. To the driver as "you", to their office by name; whoever posted the load hears only that the driver cannot now.
+   */
+  private loadsPausedSaid(driverDid: string, to: 'driver' | 'office' | 'poster', now: number): Said | undefined {
+    const paused = this.ratings.loadsPaused(driverDid, now);
+    if (!paused) return undefined;
+    if (to === 'poster') return said('refuse.fleet.driverCannotLoadNow');
+    const date = dayOfMoment(paused.until);
+    return to === 'office' ? said('refuse.dispatch.loadsPausedFor', { name: this.drivers.find(driverDid)?.displayName ?? '', date }) : said('refuse.dispatch.loadsPaused', { date });
+  }
+
+  private assertLoadsOpen(driverDid: string, to: 'driver' | 'office' | 'poster', now: number): void {
+    const why = this.loadsPausedSaid(driverDid, to, now);
+    if (why) throw refused(to === 'poster' ? 'DRIVER_OFF_ROAD' : 'REPUTATION_BELOW_FLOOR', why);
+  }
+
+  /**
    * Commit a freight to a driver: gate it, price it, stamp it, settle the shipper.
    *
    * The ONE place a freight becomes claimed, shared by the instant claim and by accepting a proposal. They
-   * must not drift: every gate the counter path applies — status, reputation floor, the shipper's budget —
+   * must not drift: every gate the counter path applies — status, loads paused by staff, the shipper's budget —
    * has to apply just as hard when a poster accepts a price, and the S31 mirror-at-claim lesson is exactly
    * that a second route to the same mutation grows its own holes if it is written twice.
    *
@@ -1772,9 +1787,9 @@ export class DispatchService {
       // Claimable when live ('available') OR when it's a scheduled load the shipper opened to early reservation.
       throw refused('INVALID_STATE', said('refuse.dispatch.freightIs', { status: codeSaid('freight', f.status) }));
     }
-    // REP4 — bar a below-floor driver from CLAIMING freight (defence-in-depth behind suggest's withholding, and
-    // it also catches a stale offer claimed after the driver dropped below the floor). Recoverable; cold-start safe.
-    if (belowFloor(this.ratings.driverRating(driverDid))) throw refused('REPUTATION_BELOW_FLOOR', said('refuse.dispatch.yourRatingIsBelowThe'));
+    // REP4 — no new load for a driver whose loads staff paused for their rating (also a stale offer, taken after the decision).
+    // The office hears the driver's name; why was told it with the decision.
+    this.assertLoadsOpen(driverDid, office ? 'office' : 'driver', now);
     // FP8 — over the shift limit: what is aboard is delivered, nothing new is taken. The board marks it, the offers
     // stop, and this — the one commit — refuses it, so an office cannot put a load on a driver the board would not.
     if (this.fleet.overHours(driverDid, now)) {
@@ -1914,7 +1929,7 @@ export class DispatchService {
     const vehicle = input.driverDid ? this.fleet.vehicleForDriver(input.driverDid) ?? null : null;
     const profile = vehicle ? this.pricingProfile(vehicle) : null;
     const remainingKg = input.driverDid ? this.remainingCapacity(input.driverDid) : 0;
-    const ratingBelowFloor = input.driverDid ? belowFloor(this.ratings.driverRating(input.driverDid)) : false;
+    const loadsPaused = input.driverDid ? this.loadsPausedSaid(input.driverDid, input.to ?? 'driver', now) : undefined; // REP4 — the take's own words
     const overHours = input.driverDid ? this.fleet.overHours(input.driverDid, now) : false; // FP8
     // 2026-12-07 — kept off the road: every row says why in the take's own words — to the driver, or their office by name.
     const offRoad = input.driverDid && !this.fleet.takesNew(input.driverDid, now) ? this.fleet.notTakingSaid(input.driverDid, input.to ?? 'driver', now) : undefined;
@@ -1980,7 +1995,7 @@ export class DispatchService {
         // board tells an operator a load is takeable and the claim then says it is not.
         {
           remainingKg,
-          ratingBelowFloor,
+          loadsPaused,
           overHours,
           offRoad,
           declaration,
@@ -2264,7 +2279,7 @@ export class DispatchService {
     this.requireBorderAllows(vehicle, input.driverDid, 'freight', f.freightId);
     // 2026-12-23 — a load SeeBuyGet pays for, in another money than this driver's, with no rate between the two: the accept would refuse it.
     requireRate(f, this.drivers.rateCurrencyForDriver(input.driverDid), this.fx);
-    if (belowFloor(this.ratings.driverRating(input.driverDid))) throw refused('REPUTATION_BELOW_FLOOR', said('refuse.dispatch.yourRatingIsBelowThe2'));
+    this.assertLoadsOpen(input.driverDid, 'driver', now);
 
     // One live proposal per driver per load: a driver changing their mind REPLACES their number rather than
     // stacking a second one, so a poster never has to guess which of two bids from the same person is current.
@@ -3768,6 +3783,7 @@ export class DispatchService {
     if (!p.counter) throw refused('INVALID_STATE', said('refuse.dispatch.thePosterHasNotAnswered'));
     // 2026-12-07 — kept off the road: the price back is not taken, and a poster is not asked to pay for a load nobody may carry.
     this.fleet.assertTakesNew(driverDid, 'driver', now);
+    this.assertLoadsOpen(driverDid, 'driver', now);
     // 2026-11-13 — a load paid first: taking the price back makes it the person's to pay, and the load is committed when it is.
     const f = this.requireFreight(p.freightId);
     if (f.escrow) {
@@ -3787,6 +3803,8 @@ export class DispatchService {
     const f = this.requireFreight(p.freightId);
     // 2026-12-07 — the driver was kept off the road after naming the price: the poster hears only that they cannot now.
     this.fleet.assertTakesNew(p.driverDid, 'counter', now);
+    // 2026-12-27 — the same for a driver whose new loads were paused since: whose rating it is about is not the poster's to read.
+    this.assertLoadsOpen(p.driverDid, 'poster', now);
     const vehicle = this.fleet.vehicleForDriver(p.driverDid);
     if (!vehicle) throw refused('NOT_COUPLED', said('refuse.dispatch.thatDriverIsNoLonger'));
     if (f.weightKg > this.remainingCapacity(p.driverDid)) throw refused('CAPACITY_EXCEEDED', said('refuse.dispatch.thatDriverNoLongerHas'));

@@ -346,6 +346,11 @@ export const NOTIFICATION_KINDS = [
   /** 2026-12-03 — five wrong codes with a driver's pass gave it a new code: to the driver, and to their fleet's office. */
   'driver_pass',
   /**
+   * 2026-12-27 — A LOW RATING, LOOKED AT BY A PERSON (rating-review.service.ts): to the driver that somebody will look, what was decided and
+   * why, and that new loads are open again; to their fleet's office a pause and its end. Opens "Your rating", the fleet's drivers for an office.
+   */
+  'rating_review',
+  /**
    * A vehicle broken down on the road: to its fleet's office at once, with where; how it ended, to the driver who was
    * out in it. The shippers of what was aboard are told as a freight problem, never by the plate.
    */

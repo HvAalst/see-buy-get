@@ -99,6 +99,8 @@ export interface NoticeReads {
   gs1?: { staffWaiting(): Array<{ disputeId: string; state: 'open' | 'proposed'; first?: First }> };
   moves?: { staffWaiting(now?: number): Array<{ moveId: string; state: 'asked' | 'checked'; first?: First }> };
   idDisputes?: { staffWaiting(now?: number): Array<{ disputeId: string; second: boolean; first?: First }> };
+  /** 2026-12-27 — a driver's low rating to decide on, and an objection to a pause: that one for somebody else than whoever paused. */
+  ratingReviews?: { staffWaiting(now?: number): Array<{ did: string; reviewId: string; objection?: true; first?: First }> };
   paperReports?: { staffWaiting(): Array<{ caseId: string; entityId: string; first?: First }> };
   papers?: {
     networkReport(now?: number): {
@@ -469,6 +471,17 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'iddisputes',
       screen: 'iddisputes',
       read: (now) => disputes.staffWaiting(now).map((d) => (d.second ? { id: `iddispute:${d.disputeId}:second:${d.first?.key ?? d.first?.name ?? ''}`, recordId: d.disputeId, group: 'second' as const, notFor: not(d.first) } : { id: `iddispute:${d.disputeId}`, recordId: d.disputeId })),
+    });
+  }
+  if (r.ratingReviews) {
+    const reviews = r.ratingReviews;
+    add({
+      key: 'low-ratings',
+      route: 'GET sbg/rating-reviews',
+      at: 'items',
+      group: 'lowratings',
+      screen: 'lowratings',
+      read: (now) => reviews.staffWaiting(now).map((w) => (w.objection ? { id: `rating:${w.reviewId}:objection`, recordId: w.did, group: 'second' as const, notFor: not(w.first) } : { id: `rating:${w.reviewId}`, recordId: w.did })),
     });
   }
   if (r.paperReports) {

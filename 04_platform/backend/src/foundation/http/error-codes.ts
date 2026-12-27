@@ -201,7 +201,7 @@ export const ERROR_CODES = {
   NOT_THE_CLAIMANT: { status: 403, title: 'The agreed term puts this loss on the other party' },
   WRONG_PUDO: { status: 403, title: 'This must happen at a different pick-up point' },
   AGENT_LOCKED: { status: 403, title: 'This account is locked' },
-  REPUTATION_BELOW_FLOOR: { status: 403, title: 'Rating below the network minimum' },
+  REPUTATION_BELOW_FLOOR: { status: 403, title: 'New loads are paused after a low rating' },
   PIN_LOCKED: { status: 403, title: 'Too many wrong PINs — verify by code' },
   // A wrong PIN from somebody ALREADY signed in (changing it, starting a shift). Deliberately not a 401: the
   // session is fine, and every app reads a 401 as 'your sign-in ended' and signs the person out.

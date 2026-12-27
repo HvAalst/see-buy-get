@@ -60,6 +60,7 @@ import { EN_SHIFT_BREAKS } from './en/shift-breaks';
 import { EN_NOTE_BOXES } from './en/note-boxes';
 import { EN_SHIFT_EXPORT } from './en/shift-export';
 import { EN_FIGURES } from './en/figures';
+import { EN_RATING_REVIEW } from './en/rating-review';
 import { EN_EXCHANGE_RATES } from './en/exchange-rates';
 import { EN_ASK } from './en/ask';
 import { SW_BELL } from './sw/bell';
@@ -120,6 +121,7 @@ import { SW_SHIFT_BREAKS } from './sw/shift-breaks';
 import { SW_NOTE_BOXES } from './sw/note-boxes';
 import { SW_SHIFT_EXPORT } from './sw/shift-export';
 import { SW_FIGURES } from './sw/figures';
+import { SW_RATING_REVIEW } from './sw/rating-review';
 import { SW_EXCHANGE_RATES } from './sw/exchange-rates';
 import { SW_ASK } from './sw/ask';
 import { NL_BELL } from './nl/bell';
@@ -180,6 +182,7 @@ import { NL_SHIFT_BREAKS } from './nl/shift-breaks';
 import { NL_NOTE_BOXES } from './nl/note-boxes';
 import { NL_SHIFT_EXPORT } from './nl/shift-export';
 import { NL_FIGURES } from './nl/figures';
+import { NL_RATING_REVIEW } from './nl/rating-review';
 import { NL_EXCHANGE_RATES } from './nl/exchange-rates';
 import { NL_ASK } from './nl/ask';
 import { AM_BELL } from './am/bell';
@@ -240,6 +243,7 @@ import { AM_SHIFT_BREAKS } from './am/shift-breaks';
 import { AM_NOTE_BOXES } from './am/note-boxes';
 import { AM_SHIFT_EXPORT } from './am/shift-export';
 import { AM_FIGURES } from './am/figures';
+import { AM_RATING_REVIEW } from './am/rating-review';
 import { AM_EXCHANGE_RATES } from './am/exchange-rates';
 import { AM_ASK } from './am/ask';
 import { BG_BELL } from './bg/bell';
@@ -300,6 +304,7 @@ import { BG_SHIFT_BREAKS } from './bg/shift-breaks';
 import { BG_NOTE_BOXES } from './bg/note-boxes';
 import { BG_SHIFT_EXPORT } from './bg/shift-export';
 import { BG_FIGURES } from './bg/figures';
+import { BG_RATING_REVIEW } from './bg/rating-review';
 import { BG_EXCHANGE_RATES } from './bg/exchange-rates';
 import { BG_ASK } from './bg/ask';
 import { FR_BELL } from './fr/bell';
@@ -360,6 +365,7 @@ import { FR_SHIFT_BREAKS } from './fr/shift-breaks';
 import { FR_NOTE_BOXES } from './fr/note-boxes';
 import { FR_SHIFT_EXPORT } from './fr/shift-export';
 import { FR_FIGURES } from './fr/figures';
+import { FR_RATING_REVIEW } from './fr/rating-review';
 import { FR_EXCHANGE_RATES } from './fr/exchange-rates';
 import { FR_ASK } from './fr/ask';
 import { AR_BELL } from './ar/bell';
@@ -420,6 +426,7 @@ import { AR_SHIFT_BREAKS } from './ar/shift-breaks';
 import { AR_NOTE_BOXES } from './ar/note-boxes';
 import { AR_SHIFT_EXPORT } from './ar/shift-export';
 import { AR_FIGURES } from './ar/figures';
+import { AR_RATING_REVIEW } from './ar/rating-review';
 import { AR_EXCHANGE_RATES } from './ar/exchange-rates';
 import { AR_ASK } from './ar/ask';
 
@@ -483,6 +490,7 @@ export const NOTICE_AREAS = {
   'note-boxes': EN_NOTE_BOXES,
   'shift-export': EN_SHIFT_EXPORT,
   'figures': EN_FIGURES,
+  ratingReview: EN_RATING_REVIEW,
   'exchange-rates': EN_EXCHANGE_RATES,
   ask: EN_ASK,
 } as const;
@@ -546,6 +554,7 @@ export const NOTICE_EN = {
   ...EN_NOTE_BOXES,
   ...EN_SHIFT_EXPORT,
   ...EN_FIGURES,
+  ...EN_RATING_REVIEW,
   ...EN_EXCHANGE_RATES,
   ...EN_ASK,
 } as const;
@@ -613,6 +622,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'note-boxes': SW_NOTE_BOXES,
     'shift-export': SW_SHIFT_EXPORT,
     'figures': SW_FIGURES,
+    ratingReview: SW_RATING_REVIEW,
     'exchange-rates': SW_EXCHANGE_RATES,
     ask: SW_ASK,
   },
@@ -675,6 +685,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'note-boxes': NL_NOTE_BOXES,
     'shift-export': NL_SHIFT_EXPORT,
     'figures': NL_FIGURES,
+    ratingReview: NL_RATING_REVIEW,
     'exchange-rates': NL_EXCHANGE_RATES,
     ask: NL_ASK,
   },
@@ -737,6 +748,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'note-boxes': AM_NOTE_BOXES,
     'shift-export': AM_SHIFT_EXPORT,
     'figures': AM_FIGURES,
+    ratingReview: AM_RATING_REVIEW,
     'exchange-rates': AM_EXCHANGE_RATES,
     ask: AM_ASK,
   },
@@ -799,6 +811,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'note-boxes': BG_NOTE_BOXES,
     'shift-export': BG_SHIFT_EXPORT,
     'figures': BG_FIGURES,
+    ratingReview: BG_RATING_REVIEW,
     'exchange-rates': BG_EXCHANGE_RATES,
     ask: BG_ASK,
   },
@@ -861,6 +874,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'note-boxes': FR_NOTE_BOXES,
     'shift-export': FR_SHIFT_EXPORT,
     'figures': FR_FIGURES,
+    ratingReview: FR_RATING_REVIEW,
     'exchange-rates': FR_EXCHANGE_RATES,
     ask: FR_ASK,
   },
@@ -923,6 +937,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'note-boxes': AR_NOTE_BOXES,
     'shift-export': AR_SHIFT_EXPORT,
     'figures': AR_FIGURES,
+    ratingReview: AR_RATING_REVIEW,
     'exchange-rates': AR_EXCHANGE_RATES,
     ask: AR_ASK,
   },

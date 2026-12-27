@@ -6,6 +6,7 @@ import type { TamperUnit } from '../../shared/tamper';
 import type { MoveRow } from './accountMoves';
 import type { PaperCase } from './paperReports';
 import type { DisputeRow } from './idDisputes';
+import type { LowRating } from './lowRatings';
 import type { Gs1DisputeRow } from './gs1Disputes';
 import type { BusinessRow } from './businesses';
 import type { CourierContact, PapersNetworkView } from './papers';
@@ -51,7 +52,7 @@ import { resolveBaseUrl } from '../../lib/sbg';
 import type { WithdrawnView, WithdrawView } from './withdraw';
 
 export type Phase = 'boot' | 'signin' | 'ready' | 'outdated';
-export type Screen = 'staff' | 'cohappening' | 'copeople' | 'corules' | 'ledger' | 'network' | 'pilot' | 'stores' | 'cases' | 'hazards' | 'claims' | 'disposal' | 'approvals' | 'businesses' | 'accountmoves' | 'iddisputes' | 'paperreports' | 'papers' | 'imports' | 'market' | 'movers' | 'reports' | 'support' | 'pictures' | 'money' | 'rates' | 'companies' | 'company' | 'corridors' | 'borders' | 'abroad' | 'presence' | 'depots' | 'settings' | 'connections' | 'staffreads' | 'risks' | 'messages' | 'documents' | 'languages' | 'zones' | 'zoneprices' | 'hubdensity' | 'codes' | 'rules' | 'files' | 'training' | 'figures' | 'fxrates' | 'payways' | 'questions' | 'stops' | 'apphealth';
+export type Screen = 'staff' | 'cohappening' | 'copeople' | 'corules' | 'ledger' | 'network' | 'pilot' | 'stores' | 'cases' | 'hazards' | 'claims' | 'disposal' | 'approvals' | 'businesses' | 'accountmoves' | 'iddisputes' | 'lowratings' | 'paperreports' | 'papers' | 'imports' | 'market' | 'movers' | 'reports' | 'support' | 'pictures' | 'money' | 'rates' | 'companies' | 'company' | 'corridors' | 'borders' | 'abroad' | 'presence' | 'depots' | 'settings' | 'connections' | 'staffreads' | 'risks' | 'messages' | 'documents' | 'languages' | 'zones' | 'zoneprices' | 'hubdensity' | 'codes' | 'rules' | 'files' | 'training' | 'figures' | 'fxrates' | 'payways' | 'questions' | 'stops' | 'apphealth';
 
 export interface TowerState {
   phase: Phase;
@@ -143,6 +144,8 @@ export interface TowerState {
   accountMoves: MoveRow[] | null;
   /** Two people say one national ID is theirs. Null while unread. */
   idDisputes: DisputeRow[] | null;
+  /** 2026-12-27 — drivers with a low rating, looked at by a person (lowRatings.ts). Null until read. */
+  lowRatings: LowRating[] | null;
   /** Round 18 — a GS1 prefix two businesses say is theirs: read with the queues, counted on the Businesses badge. */
   gs1Disputes: Gs1DisputeRow[] | null;
   /** A company's paper somebody reported as not right. One of us dismisses; two strike. Null while unread. */
@@ -714,6 +717,7 @@ const INITIAL: TowerState = {
   businesses: null,
   accountMoves: null,
   idDisputes: null,
+  lowRatings: null,
   gs1Disputes: null,
   paperReports: null,
   stalled: null,
@@ -1111,7 +1115,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     if (!support && !vetting) return;
     const ask = <T,>(mine: boolean, read: () => Promise<T>): Promise<T> => (mine ? read() : Promise.resolve(NOT_ASKED as T));
     setState((s) => ({ ...s, loading: true }));
-    const [claims, freightClaims, heldPays, disposal, approvals, stalled, driverApplications, businesses, accountMoves, idDisputes, paperReports, fleets, damageReports, gs1Disputes, hubApplications, riderIds, badgePhotos, addressChanges, shopHoursWatch, carriers] = await Promise.all([
+    const [claims, freightClaims, heldPays, disposal, approvals, stalled, driverApplications, businesses, accountMoves, idDisputes, paperReports, fleets, damageReports, gs1Disputes, hubApplications, riderIds, badgePhotos, addressChanges, shopHoursWatch, carriers, lowRatings] = await Promise.all([
       ask(support, () => client.api.disputes()),
       ask(support, () => client.api.freightClaims()),
       // 2026-11-15 — the money waits on these: a held pay, a problem reported, the protocol to apply.
@@ -1148,6 +1152,8 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       ask(vetting, () => client.api.shopHoursWatch()),
       // 2026-12-26 — a carrier that asked to sell trips where we only match: two of us give it the permission.
       ask(vetting, () => client.api.carriers()),
+      // 2026-12-27 — a driver rated below the limit: a person decides, and nothing stops by itself.
+      ask(vetting, () => client.api.lowRatings()),
     ]);
     setState((s) => ({
       ...s,
@@ -1176,6 +1182,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       businesses: businesses.error ? null : (narrow<{ items: BusinessRow[] }>(businesses.data)?.items ?? []),
       accountMoves: accountMoves.error ? null : (narrow<{ items: MoveRow[] }>(accountMoves.data)?.items ?? []),
       idDisputes: idDisputes.error ? null : (narrow<{ items: DisputeRow[] }>(idDisputes.data)?.items ?? []),
+      lowRatings: lowRatings.error ? null : (narrow<{ items: LowRating[] }>(lowRatings.data)?.items ?? []),
       gs1Disputes: gs1Disputes.error ? null : (narrow<{ items: Gs1DisputeRow[] }>(gs1Disputes.data)?.items ?? []),
       paperReports: paperReports.error ? null : (narrow<{ items: PaperCase[] }>(paperReports.data)?.items ?? []),
       fleets: fleets.error ? null : (narrow<{ items: FleetSetupRow[] }>(fleets.data)?.items ?? []),
@@ -1552,7 +1559,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     else if (state.screen === 'presence') await loadPresence(client);
     else if (state.screen === 'companies') await loadEntities(client);
     else if (state.screen === 'papers') await loadPapers(client);
-    else if (state.screen === 'businesses' || state.screen === 'accountmoves' || state.screen === 'iddisputes' || state.screen === 'paperreports') await loadQueues(client);
+    else if (state.screen === 'businesses' || state.screen === 'accountmoves' || state.screen === 'iddisputes' || state.screen === 'lowratings' || state.screen === 'paperreports') await loadQueues(client);
     else if (state.screen === 'movers') await loadMovers(client);
     else if (state.screen === 'cases') await loadCases(client);
     else if (state.screen === 'risks') await loadRisks(client);
@@ -1750,7 +1757,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         if (screen === 'companies' && client) void loadEntities(client);
         if (screen === 'papers' && client) void loadPapers(client);
         // B1 — fresh: a colleague may have just given the first approval, and the second is yours to give.
-        if ((screen === 'businesses' || screen === 'accountmoves' || screen === 'iddisputes' || screen === 'paperreports') && client) void loadQueues(client);
+        if ((screen === 'businesses' || screen === 'accountmoves' || screen === 'iddisputes' || screen === 'lowratings' || screen === 'paperreports') && client) void loadQueues(client);
         // Read fresh every time: a hand-back that happened this morning is the reason somebody opened it.
         if (screen === 'movers' && client) void loadMovers(client);
         if (screen === 'cases' && client) void loadCases(client);

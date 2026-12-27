@@ -335,6 +335,7 @@ export const EN_SERVICES_D = {
   'staffNotice.screen.businesses': 'Businesses',
   'staffNotice.screen.accountmoves': 'Account moves',
   'staffNotice.screen.iddisputes': 'ID disputes',
+  'staffNotice.screen.lowratings': 'Low ratings',
   'staffNotice.screen.paperreports': 'Reported papers',
   'staffNotice.screen.papers': 'Papers',
   'staffNotice.screen.risks': 'Risk register',

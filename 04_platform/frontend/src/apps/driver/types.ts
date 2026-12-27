@@ -30,10 +30,12 @@ export interface DriverRecord {
   assignedVehicleId?: string;
   homeZone?: string;
   licence?: { classes?: string[]; number?: string; expiresAt?: string; /** 2026-11-13 — what it covers for towing. */ towing?: string[] };
-  // REP4 — the driver's own rating + whether it has fallen below the network floor (freight is then paused
-  // until it recovers). So the app can explain WHY the freight marketplace went quiet.
+  // REP4 — the driver's own rating, and whether SeeBuyGet staff paused their new loads because of it (2026-12-27: never the
+  // number alone), so the app can say WHY no load is offered.
   rating?: { average: number; count: number; isNew?: boolean } | null;
   freightPaused?: boolean;
+  /** 2026-12-27 — a look at their low rating that runs: open (and whether they may still say something), or loads paused until when. */
+  ratingReview?: { state: 'open' | 'paused'; until?: string; answerBy?: string; mayAnswer: boolean; mayObject: boolean };
   /** FP4 — the licence's state today, and why no shift can start (the server's words) when it has lapsed. */
   papers?: Array<{ kind: 'insurance' | 'inspection' | 'licence'; state: 'ok' | 'due' | 'lapsed' | 'none'; expiresAt?: string; daysLeft?: number }>;
   offRoad?: string[];
@@ -687,7 +689,7 @@ export interface SuggestView {
   expected?: ExpectedLoadView[];
   /** 2026-11-05 — parcels coming in at shops along this road, to take on ahead. */
   ahead?: AheadView[];
-  /** REP4 — the live freight-bar verdict for this driver, so the pause note stays in sync with the offers. */
+  /** REP4 — whether this driver's new loads are paused right now, so the pause note stays in sync with the offers. */
   freightPaused?: boolean;
 }
 

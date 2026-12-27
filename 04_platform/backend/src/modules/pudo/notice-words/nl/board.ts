@@ -2,7 +2,6 @@ import type { EN_BOARD } from '../en/board';
 
 export const NL_BOARD: Record<keyof typeof EN_BOARD, string> = {
   'board.coupleToVehicle': 'Koppel een voertuig om te zien of je dit kunt nemen',
-  'board.ratingBelowFloor': 'Je beoordeling ligt onder het minimum van het netwerk — vracht ligt stil tot die weer stijgt',
   'board.hoursExceeded': 'Over de grens van de diensturen — lever af wat aan boord is, beëindig de dienst en rust voordat je meer neemt',
   'board.overVehicleCapacity': '{kg} kg — {over} kg meer dan je voertuig kan dragen',
   'board.overRemainingCapacity': 'Je voertuig kan dit dragen, maar er is nu maar {free} kg van de capaciteit vrij',

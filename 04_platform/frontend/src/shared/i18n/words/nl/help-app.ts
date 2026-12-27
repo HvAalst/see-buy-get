@@ -2134,4 +2134,13 @@ export const words: Record<string, string> = {
   "help.whether-you-are-counted.note3": "Aan de tellingen ziet SeeBuyGet waar een app lastig is, op welk soort telefoon en in welke taal. Er draait geen teller van een ander bedrijf in de apps.",
   "help.your-numbers.step7": "In december, en tot eind februari, staat “Je jaar bij SeeBuyGet” eronder, zodra je er in dat jaar 20 of meer deed: je totaal, je drukste maand, datum, dag en uur, en hoe goed het ging. Onderaan staat er een plaatje van. Haal het vinkje weg bij “Laat zien hoe goed het ging” om dat eraf te laten, en tik op “Dit plaatje delen” of “Dit plaatje opslaan”.",
   "help.your-numbers.note4": "Je telefoon maakt dat plaatje zelf, en wij zien niet waar je het heen stuurt. Je naam, je plaats en wat je verdiende staan er niet op. We tellen niet hoeveel dagen achter elkaar of hoeveel uur je werkte: rusten kost je hier niets.",
+  "help.low-rating.title": "Je beoordeling is laag: wat er gebeurt en wat je kunt doen",
+  "help.low-rating.summary": "Komt je beoordeling onder 2,5 van 5, dan kijken medewerkers van SeeBuyGet ernaar. Het cijfer zelf zet je ladingen nooit stop.",
+  "help.low-rating.step1": "Je krijgt een melding. Tik erop en “Je beoordeling” gaat open: je cijfer, de sterren erachter, wat er misging en in welke maand. Je kunt het ook zelf openen: “Inkomsten”, “Jouw cijfers”, “Waar mijn beoordeling uit bestaat”.",
+  "help.low-rating.step2": "Onder “Wat wil je dat we weten?” schrijf je wat medewerkers moeten weten. Je hebt drie dagen en kunt het één keer zeggen. Tot ze besluiten, blijf je ladingen aannemen.",
+  "help.low-rating.step3": "Medewerkers lezen je woorden en besluiten. Je ladingen gaan door, of je krijgt een, twee of vier weken geen nieuwe ladingen. Je leest waarom. Tassen, pakketten en ladingen die je al hebt aangenomen, gaan door.",
+  "help.low-rating.step4": "Ben je het niet eens met een pauze? Schrijf waarom onder “Ben je het er niet mee eens? Zeg waarom”. Iemand anders kijkt ernaar. Is er binnen vijf dagen geen antwoord, dan is de pauze voorbij.",
+  "help.low-rating.note1": "Een cijfer kan fout zijn: één slechte dag, of iemand die twee chauffeurs verwisselde. Daarom kijkt er een mens naar, en die hoort jou eerst.",
+  "help.low-rating.note2": "Een pauze stopt vanzelf, en eerder als je beoordeling weer 2,5 of hoger is. Rijd je voor een vlootbedrijf, dan hoort het kantoor van de pauze en leest het de reden.",
+  "help.low-rating.note3": "We zeggen niet wie je beoordeelde. In sommige landen heeft een lage beoordeling helemaal geen gevolg.",
 };

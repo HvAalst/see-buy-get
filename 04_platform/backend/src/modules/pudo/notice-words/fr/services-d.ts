@@ -308,6 +308,7 @@ export const FR_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.screen.businesses': 'Entreprises',
   'staffNotice.screen.accountmoves': 'Changements de compte',
   'staffNotice.screen.iddisputes': 'Litiges d’identité',
+  'staffNotice.screen.lowratings': 'Notes basses',
   'staffNotice.screen.paperreports': 'Documents signalés',
   'staffNotice.screen.papers': 'Documents',
   'staffNotice.screen.risks': 'Registre des risques',

@@ -137,6 +137,7 @@ import { CorridorService } from './corridor.service';
 import { operationalParcelView, parcelCurrency, ParcelService, planVsActual } from './parcel.service';
 import { MonitorService } from './monitor.service';
 import { RatingService, belowFloor } from './rating.service';
+import { RatingReviewService } from './rating-review.service';
 import { VendorService } from './vendor.service';
 import { storeDeskOf, storeRowOf, type StoreDesk, type StoreRecord, type StoreRow, type StoreStanding } from './store-desk';
 import { ShelfService } from './shelf.service';
@@ -581,6 +582,8 @@ export class SbgController {
     // 2026-12-27 — paid by phone or QR code at a shop's counter, to our own company; and a buyer's return paid so.
     @Optional() private readonly counterPay?: CounterPayService,
     @Optional() private readonly buyerReturns?: BuyerReturnService,
+    // 2026-12-27 — where a look at a driver's low rating stands, on their own record (rating-review.service.ts).
+    @Optional() private readonly ratingReviews?: RatingReviewService,
   ) {}
 
   /** 2026-12-11 (part 6) — where a company stands with the code of conduct; nothing where it cannot be read. */
@@ -7348,8 +7351,8 @@ export class SbgController {
    */
   /**
    * REP4 — the operator's reputation-review queue: every provider whose RELIABLE rating has fallen below the
-   * enforcing floor (a driver is already barred from freight; an agent has no auto-consequence yet, so the
-   * operator acts). Declared BEFORE reputation/:did so the static path wins over the :did param. Operator-only —
+   * floor. 2026-12-27 — a driver's is decided on the console's Low ratings (rating-review.controller.ts), never by the
+   * number; a shop's has no consequence of its own, so the operator acts. Declared BEFORE reputation/:did so the static path wins over the :did param. Operator-only —
    * it names underperformers, which the public profiles never rank.
    */
   @Roles('operator')
@@ -9517,13 +9520,17 @@ export class SbgController {
     // office and SeeBuyGet staff read beside them, read here by the driver too (the practice: the person counted reads what others read
     // about them). This door is the driver's own record — theirs, their office's, staff's (assertDriverReader). Left out where none.
     const leftAboard = this.leftAboard?.patternOf(did);
+    // 2026-12-27 — theirs alone: a fleet's office is told of a pause, not that somebody is looking.
+    const ratingReview = actor?.role === 'driver' ? this.ratingReviews?.briefOf(did) : undefined;
     return {
       ...this.driverFor(driver, actor),
       ...(fleetName ? { fleetName } : {}),
       ...(fleetStopped ? { fleetStopped } : {}),
       ...(block && block.why !== 'stopped' ? { fleetBlocked: block } : {}),
       rating,
-      freightPaused: belowFloor(rating),
+      // REP4 — 2026-12-27: by a member of staff's decision, never the number; and where a look at their rating stands, for the note on Home.
+      freightPaused: Boolean(this.ratings.loadsPaused(did)),
+      ...(ratingReview ? { ratingReview } : {}),
       papers: driverPapers(driver),
       offRoad: this.paperLinesOf(driver, req),
       ...(opens ? { notOpenIn: catalogueEntry(opens)?.name ?? opens } : {}),
@@ -10627,7 +10634,7 @@ export class SbgController {
       expected: [], // a consolidation lot is a truckload — never a patch rider's work
       // 2026-11-05 — parcels coming in at the shops around here, to take on ahead: a patch rider's work, exactly.
       ahead: this.pickupAhead?.nearPoint(did, dto.at, dto.radiusKm) ?? [],
-      freightPaused: belowFloor(this.ratings.driverRating(did)),
+      freightPaused: Boolean(this.ratings.loadsPaused(did)),
     };
   }
 
@@ -11924,7 +11931,7 @@ export class SbgController {
     // contradicting freight cards after it lifted).
     // 2026-11-05 — PRE-DROP-OFF: parcels coming in at the shops on this road, to take on ahead.
     const ahead = this.pickupAhead?.nearRoute(did, dto) ?? [];
-    return { remainingCapacityKg: this.dispatch.remainingCapacity(did), remainingTotes: this.dispatch.remainingTotes(did), offers, expected, ahead, freightPaused: belowFloor(this.ratings.driverRating(did)) };
+    return { remainingCapacityKg: this.dispatch.remainingCapacity(did), remainingTotes: this.dispatch.remainingTotes(did), offers, expected, ahead, freightPaused: Boolean(this.ratings.loadsPaused(did)) };
   }
 
   /**

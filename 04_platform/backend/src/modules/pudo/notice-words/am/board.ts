@@ -2,7 +2,6 @@ import type { EN_BOARD } from '../en/board';
 
 export const AM_BOARD: Record<keyof typeof EN_BOARD, string> = {
   'board.coupleToVehicle': 'ይህን መውሰድ ይችሉ እንደሆነ ለማየት ተሽከርካሪ ያገናኙ',
-  'board.ratingBelowFloor': 'ደረጃዎ ከአውታረ መረቡ ዝቅተኛ ደረጃ በታች ነው — እስኪመለስ ድረስ ጭነት ተቋርጧል',
   'board.hoursExceeded': 'ከፈረቃ ሰዓት ገደብ አልፈዋል — በተሽከርካሪው ላይ ያለውን ያድርሱ፣ ፈረቃውን ይጨርሱ እና ተጨማሪ ከመውሰድዎ በፊት ያርፉ',
   'board.overVehicleCapacity': '{kg} ኪ.ግ — ተሽከርካሪዎ ከሚሸከመው በ{over} ኪ.ግ በላይ',
   'board.overRemainingCapacity': 'ተሽከርካሪዎ ይህን መሸከም ይችላል፣ ነገር ግን አሁን ነፃ የሆነው የመጫን አቅም {free} ኪ.ግ ብቻ ነው',

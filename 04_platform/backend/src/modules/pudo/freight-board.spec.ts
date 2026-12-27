@@ -1,10 +1,12 @@
 import { BLOCKER_KIND_MEANING, blockersFor, takeable, type BoardLoad, type BoardVehicle } from './freight-board';
 import { BLOCKER_KINDS } from './dispatch.types';
+import { said } from './notice-words/say';
 
 // An ordinary palletised load and a truck that can take it — every case varies one thing away from this.
 const load = (over: Partial<BoardLoad> = {}): BoardLoad => ({ weightKg: 400, fragile: false, bulk: false, requiredCapabilities: [], requiredEquipment: [], ...over });
 const truck = (over: Partial<BoardVehicle> = {}): BoardVehicle => ({ truckSubtype: 'flatbed', capacityKg: 10_000, equipment: ['TLT'], hazmat: false, coldChain: false, carriesBulk: false, allowsFragile: true, ...over });
-const ok = { remainingKg: 10_000, ratingBelowFloor: false };
+const ok = { remainingKg: 10_000 };
+const paused = said('refuse.dispatch.loadsPaused', { date: '3 January 2027' });
 const codes = (bs: { code: string }[]) => bs.map((b) => b.code);
 
 describe('blockersFor (FB1)', () => {
@@ -75,9 +77,10 @@ describe('blockersFor (FB1)', () => {
       expect(full[0].kind).toBe('resolvable'); // deliverable today, not a purchase
     });
 
-    it('a below-floor rating is RESOLVABLE — it recovers', () => {
-      const [b] = blockersFor(load(), truck(), { ...ok, ratingBelowFloor: true });
+    it('loads paused by staff for a low rating are RESOLVABLE — a pause ends — and said in the take’s own words', () => {
+      const [b] = blockersFor(load(), truck(), { ...ok, loadsPaused: paused });
       expect(b.kind).toBe('resolvable');
+      expect(b.message).toMatch(/^No new loads for you until 3 January 2027/);
       expect(b.code).toBe('RATING_BELOW_FLOOR');
     });
   });
@@ -122,7 +125,7 @@ describe('blockersFor (FB1)', () => {
   });
 
   it('with no vehicle it says so ONCE, instead of inventing failures for a truck that is not there', () => {
-    const bs = blockersFor(load({ weightKg: 99_999, requiredEquipment: ['FLT'], requiredCapabilities: ['hazmat'] }), null, { remainingKg: 0, ratingBelowFloor: false });
+    const bs = blockersFor(load({ weightKg: 99_999, requiredEquipment: ['FLT'], requiredCapabilities: ['hazmat'] }), null, { remainingKg: 0 });
     expect(codes(bs)).toEqual(['NO_VEHICLE']);
     expect(bs[0].kind).toBe('resolvable');
   });
@@ -137,7 +140,7 @@ describe('blockersFor (FB1)', () => {
 
   it('2026-12-07: a driver kept off the road — DRIVER_OFF_ROAD in the take’s own words, first, with or without a lorry, and nothing takeable', () => {
     const words = 'You cannot take on a load now: the national ID on your registration went to somebody else (reference ID-TEST-HELD)';
-    const coupled = blockersFor(load({ weightKg: 20_000 }), truck(), { ...ok, ratingBelowFloor: true, offRoad: words });
+    const coupled = blockersFor(load({ weightKg: 20_000 }), truck(), { ...ok, loadsPaused: paused, offRoad: words });
     expect(coupled[0]).toEqual({ kind: 'resolvable', code: 'DRIVER_OFF_ROAD', message: words });
     expect(codes(coupled)).toEqual(['DRIVER_OFF_ROAD', 'RATING_BELOW_FLOOR', 'OVER_VEHICLE_CAPACITY']);
     expect(takeable(blockersFor(load(), truck(), { ...ok, offRoad: words }))).toBe(false);

@@ -61,10 +61,12 @@ import { ImportsScreen } from './screens/ImportsScreen';
 import { AccountMovesScreen } from './screens/AccountMovesScreen';
 import { PaperReportsScreen } from './screens/PaperReportsScreen';
 import { IdDisputesScreen } from './screens/IdDisputesScreen';
+import { LowRatingsScreen } from './screens/LowRatingsScreen';
 import { BusinessesScreen } from './screens/BusinessesScreen';
 import { StoresScreen } from './screens/StoresScreen';
 import { movesWaiting } from './accountMoves';
 import { disputesWaiting } from './idDisputes';
+import { ratingsWaiting } from './lowRatings';
 import { waitingOnStaff } from './businesses';
 import { businessesWaiting } from './gs1Disputes';
 import { MarketScreen } from './screens/MarketScreen';
@@ -243,7 +245,7 @@ export function App() {
      * company administrator saw on signing in. COMPANY moved out, because their own record is theirs to
      * keep — an operator picks a company from a list, an administrator IS one.
      */
-    ...(isOperator ? (['network', 'pilot', 'stores', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'paperreports', 'papers', 'reports', 'support', 'corridors', 'presence', 'pictures', 'borders', 'abroad', 'movers', 'rates', 'corules', 'ledger', 'connections', 'codes', 'rules', 'files', 'training', 'staffreads', 'staff', 'risks', 'messages', 'documents', 'languages', 'figures', 'fxrates', 'payways', 'questions', 'stops', 'apphealth'] as Screen[]) : []),
+    ...(isOperator ? (['network', 'pilot', 'stores', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'reports', 'support', 'corridors', 'presence', 'pictures', 'borders', 'abroad', 'movers', 'rates', 'corules', 'ledger', 'connections', 'codes', 'rules', 'files', 'training', 'staffreads', 'staff', 'risks', 'messages', 'documents', 'languages', 'figures', 'fxrates', 'payways', 'questions', 'stops', 'apphealth'] as Screen[]) : []),
     // 2026-11-09 — staff always: the first company is created there (it was offered only once two existed, so on a
     // server with the group alone nobody could create one — the owner: "'the companies' doesn't have the option").
     ...(offersCompanies(isOperator, state.entities?.length ?? 0) ? (['companies'] as Screen[]) : []),
@@ -377,6 +379,8 @@ export function App() {
     accountmoves: movesWaiting(state.accountMoves),
     // Waiting on us: to be decided, to be approved, or an appointment whose day has come.
     iddisputes: disputesWaiting(state.idDisputes),
+    // 2026-12-27 — a low rating to decide on, or a driver who objects to a pause: not the one the reader paused themselves.
+    lowratings: ratingsWaiting(state.lowRatings, state.who?.name),
     // Every open one waits on one of us: to dismiss it, or — two of us — to strike the paper.
     paperreports: casesWaiting(state.paperReports),
     // FP4 — who is waiting on somebody HERE: off the road, or a renewed card sent and not yet read. A courier
@@ -588,6 +592,8 @@ export function App() {
             <AccountMovesScreen state={state} actions={actions} />
           ) : state.screen === 'iddisputes' ? (
             <IdDisputesScreen state={state} actions={actions} />
+          ) : state.screen === 'lowratings' ? (
+            <LowRatingsScreen state={state} actions={actions} />
           ) : state.screen === 'paperreports' ? (
             <PaperReportsScreen state={state} actions={actions} />
           ) : state.screen === 'approvals' ? (

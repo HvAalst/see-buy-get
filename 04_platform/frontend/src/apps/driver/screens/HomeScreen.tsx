@@ -36,6 +36,7 @@ import {
   notTakingNew,
   fleetBlockLine,
 } from '../logic';
+import { RatingNote } from './RatingSheet';
 import { followLink } from '../../../shared/launch';
 import type { RecentVehicleView } from '../types';
 import { ReportDefectSheet } from './VehicleCheck';
@@ -278,6 +279,8 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
       {held ? <HeldForId /> : null}
       {/* 2026-12-07 — their fleet stopped by SeeBuyGet staff (W5): a shift still starts, so it is said before it does, not instead. */}
       {!stopped && notTakingNew(state.driver) === 'fleet' ? <FleetStoppedNote driver={state.driver} /> : null}
+      {/* 2026-12-27 — new loads paused for their rating, or a look at it they can say something about first: "Your rating" in one tap. */}
+      <RatingNote driver={state.driver} open />
       {notOpenIn ? <Note tone="info" icon="clock" title={t('opening.title', { country: notOpenIn })} detail={t('opening.driver')} /> : null}
       <Clearance state={state} actions={actions} />
       {offRoad.length ? (
@@ -875,6 +878,7 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
       {notTaking === 'fleet' ? <FleetStoppedNote driver={state.driver} /> : null}
       {/* 2026-12-09 — the vehicle of this shift taken out of service by SeeBuyGet staff (w2-fleet 1): why, since when, what still happens. */}
       {shiftOrder ? <OutOfServiceNote order={shiftOrder} onShift /> : null}
+      <RatingNote driver={state.driver} open />
 
       {/* The one big number: how much room is left, readable at arm's length. */}
       <GlanceNumber

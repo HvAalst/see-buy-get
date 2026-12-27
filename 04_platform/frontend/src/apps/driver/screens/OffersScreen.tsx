@@ -1,11 +1,12 @@
 import { borderLines } from '../border';
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Checklist, ErrorNote, Icon, Listing, Note, OpenInMaps, Pill, Sheet, SwipeDeck } from '../../../shared/ui';
+import { Button, Card, Checklist, ErrorNote, Icon, Listing, OpenInMaps, Pill, Sheet, SwipeDeck } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import { cash, countdownLabel, offerMessage, offerSpoken, offersSummary, priceBreakdownLines, secondsLeft } from '../logic';
 import type { ExpectedLoadView, OfferView } from '../types';
 import type { DriverActions, DriverState } from '../useDriverApp';
 import { ParcelsComing } from './ParcelsComing';
+import { RatingNote } from './RatingSheet';
 import { RouteSetNote } from './RouteSet';
 import { ScreenTitle } from './ScreenTitle';
 
@@ -34,11 +35,8 @@ export function OffersScreen({ state, actions }: OffersScreenProps) {
   const claimKey = active ? `claim:${active.offerId}` : '';
   const ignoreKey = active ? `ignore:${active.offerId}` : '';
 
-  // REP4 — if the driver's rating has fallen below the network floor, freight is withheld. Say so plainly (and
-  // recoverably) so an empty/thin marketplace isn't a mystery.
-  const pausedNote = state.driver?.freightPaused ? (
-    <Note tone="warn" icon="star" title={t('driver.offers.pausedTitle')} detail={t('driver.offers.pausedDetail')} />
-  ) : null;
+  // REP4 — new loads paused by SeeBuyGet staff: said here, with why one tap away, so a list without loads is no mystery.
+  const pausedNote = <RatingNote driver={state.driver} />;
 
   if (offers.length === 0) {
     return (

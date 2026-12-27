@@ -107,4 +107,5 @@ export const words: Record<string, string> = {
   "numbers.recap.my.rating": "van de 5, van mijn klanten",
   "numbers.recap.my.weekday": "mijn drukste dag van de week",
   "numbers.recap.my.date": "mijn drukste datum",
+  "numbers.well.ratingMadeOf": "Waar mijn beoordeling uit bestaat",
 };

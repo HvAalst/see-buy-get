@@ -322,6 +322,7 @@ export const AM_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.screen.businesses': 'ንግዶች',
   'staffNotice.screen.accountmoves': 'የመለያ ዝውውሮች',
   'staffNotice.screen.iddisputes': 'የመታወቂያ ክርክሮች',
+  'staffNotice.screen.lowratings': 'ዝቅተኛ ደረጃዎች',
   'staffNotice.screen.paperreports': 'የተዘገቡ ሰነዶች',
   'staffNotice.screen.papers': 'ሰነዶች',
   'staffNotice.screen.risks': 'የአደጋ መዝገብ',

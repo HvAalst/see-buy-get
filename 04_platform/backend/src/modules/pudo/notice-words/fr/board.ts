@@ -3,7 +3,6 @@ import type { EN_BOARD } from '../en/board';
 /** Français — version 1 of en/board.ts (2026-12-22), key for key. Generated from translations/fr: edit there, not here. */
 export const FR_BOARD: Record<keyof typeof EN_BOARD, string> = {
   'board.coupleToVehicle': 'Associez un véhicule pour voir si vous pouvez prendre ce chargement',
-  'board.ratingBelowFloor': 'Votre note est inférieure au minimum du réseau : le fret est en pause jusqu’à son rétablissement',
   'board.hoursExceeded': 'Limite d’heures de service dépassée : livrez ce qui est à bord, terminez votre service et reposez-vous avant d’en prendre davantage',
   'board.overVehicleCapacity': '{kg} kg : {over} kg de plus que ce que votre véhicule peut porter',
   'board.overRemainingCapacity': 'Votre véhicule pourrait porter ceci, mais seulement {free} kg de sa capacité sont libres en ce moment',

@@ -21,6 +21,7 @@ import { arrivalOf, headingOf } from './arrival';
 import { CoverSheet, coverRowSub, keepsOwnCover } from './screens/DriverCoverCard';
 import { BadgePhotoSheet, badgePhotoRowSub } from './screens/BadgePhotoSheet';
 import { LoadOutsSheet } from './screens/LoadOutsSheet';
+import { RatingSheet } from './screens/RatingSheet';
 import { HandedLooseSheet } from './screens/HandedLooseSheet';
 import { HandOverSheet } from './screens/Breakdown';
 import { PlaceFromLinkSheet } from './screens/PlaceFromLink';
@@ -92,6 +93,8 @@ export function App() {
   const [badgePhotoOpen, setBadgePhotoOpen] = useState(false);
   // 2026-12-08 — a hub's load-out list of the bags it loaded onto their vehicle, to confirm (`?go=load-out`, its notice: one tap).
   const [loadOutsOpen, setLoadOutsOpen] = useState(false);
+  // 2026-12-27 — "Your rating": where a look at it stands, and what they can say (`?go=rating`: its notices, the note on Home, their numbers).
+  const [ratingOpen, setRatingOpen] = useState(false);
   // 2026-12-13 — the loose parcels a shop handed them, to confirm (round C, item 8).
   const [handedLooseOpen, setHandedLooseOpen] = useState(false);
   // 2026-12-09 — the office moved their loads to another driver: its notice (`?go=hand-over`) opens "Hand my loads over" to read
@@ -119,6 +122,7 @@ export function App() {
     other: (key) => {
       if (key === 'badge-photo') return setBadgePhotoOpen(true);
       if (key === 'load-out') return setLoadOutsOpen(true);
+      if (key === 'rating') return setRatingOpen(true);
       if (key === 'handed-loose') return setHandedLooseOpen(true);
       if (key === 'hand-over') return setHandOverOpen(true);
       // 2026-12-09 — their fleet closed its account: its notice opens "Your fleet", where another fleet's offer, or riding for
@@ -296,6 +300,7 @@ export function App() {
       {coverOpen ? <CoverSheet state={state} actions={actions} sbg={sbg} onClose={() => setCoverOpen(false)} withStatus /> : null}
       {badgePhotoOpen ? <BadgePhotoSheet state={state} actions={actions} onClose={() => setBadgePhotoOpen(false)} /> : null}
       {loadOutsOpen ? <LoadOutsSheet sbg={sbg} onClose={() => setLoadOutsOpen(false)} /> : null}
+      {ratingOpen ? <RatingSheet sbg={sbg} office={state.driver?.fleetName} onChanged={() => void actions.refresh()} onClose={() => setRatingOpen(false)} /> : null}
       {handedLooseOpen ? <HandedLooseSheet sbg={sbg} onClose={() => setHandedLooseOpen(false)} /> : null}
       {handOverOpen ? <HandOverSheet open actions={actions} onClose={() => setHandOverOpen(false)} badge={badgeToShow(state.session, state.driver?.badgeId)} /> : null}
       <Toasts state={state} actions={actions} />

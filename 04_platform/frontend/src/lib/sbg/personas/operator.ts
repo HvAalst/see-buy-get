@@ -1299,6 +1299,20 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/id-disputes/{disputeId}/approve', { params: { path: { disputeId } }, body: { ...(by ? { by } : {}) } })),
     sendBackIdDispute: (disputeId: string, why: string, by?: string) =>
       sbg.request((c) => c.POST('/v1/sbg/id-disputes/{disputeId}/send-back', { params: { path: { disputeId } }, body: { why, ...(by ? { by } : {}) } })),
+    /**
+     * LOW RATINGS (2026-12-27) — a driver rated below the limit, looked at by a person: the loads stay open, or no new ones for one, two or
+     * four weeks; and, when the driver objects, somebody else keeps the pause or ends it. `reviewId` is the one on the page: a decision
+     * about another is refused. The driver reads `reason` word for word.
+     */
+    lowRatings: () => sbg.request((c) => c.GET('/v1/sbg/rating-reviews', {})),
+    keepLoadsOpen: (did: string, reviewId: string, reason: string, by?: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/rating-reviews/{did}/keep', { params: { path: { did } }, body: { reviewId, reason, ...(by ? { by } : {}) } })),
+    pauseLoads: (did: string, reviewId: string, reason: string, days: 7 | 14 | 28, by?: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/rating-reviews/{did}/pause', { params: { path: { did } }, body: { reviewId, reason, days, ...(by ? { by } : {}) } })),
+    keepPause: (did: string, reviewId: string, reason: string, by?: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/rating-reviews/{did}/uphold', { params: { path: { did } }, body: { reviewId, reason, ...(by ? { by } : {}) } })),
+    endPause: (did: string, reviewId: string, reason: string, by?: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/rating-reviews/{did}/lift', { params: { path: { did } }, body: { reviewId, reason, ...(by ? { by } : {}) } })),
     /** Round 18 — two businesses say one GS1 company prefix is theirs: one member of staff proposes whose, another approves. */
     gs1Disputes: () => sbg.request((c) => c.GET('/v1/sbg/gs1-disputes', {})),
     /** Round 19 — the load a package's SSCC, our label's QR or a load's code names. */

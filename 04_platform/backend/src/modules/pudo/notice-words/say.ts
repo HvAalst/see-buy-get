@@ -124,6 +124,11 @@ export function day(en: string, ymd: string, opts?: { weekday: true }): Shown {
   return opts?.weekday ? { en, day: ymd, weekday: true } : { en, day: ymd };
 }
 
+/** 2026-12-27 — the calendar day a moment falls on, on the clock every record is kept in (UTC): "3 January 2027". */
+export function dayOfMoment(iso: string): Shown {
+  return day(new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), iso.slice(0, 10));
+}
+
 /** A month of a year (YYYY-MM): its English as the sender writes it. */
 export function month(en: string, ym: string): Shown {
   return { en, month: ym };

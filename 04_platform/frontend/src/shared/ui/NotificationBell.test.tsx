@@ -290,6 +290,9 @@ describe('what each kind of notice offers, in the app that reads it', () => {
     ['vehicle_defect', '/?go=home', 'driver', 'notify.open'],
     // 2026-12-04 — a badge given a new code: "Show my badge" itself, where the new code is (the nav hands `badge` to the app).
     ['driver_pass', '/?go=badge', 'driver', 'notify.open'],
+    // 2026-12-27 — a low rating looked at by staff: "Your rating" itself, where the reason is and the answer goes; the office's Drivers.
+    ['rating_review', '/?go=rating', 'driver', 'notify.open'],
+    ['rating_review', '/?go=drivers', 'fleet', 'notify.open'],
     // 2026-12-05 — a badge photo compared with the driver's ID: the courier's own "Badge photo", where another is sent; the
     // office's Drivers; a fleet's driver told their face at the counters changed opens "Badge photo" to look. A shop's or a
     // hub's own sign-in at its limit of wrong badge codes opens its people (the nav hands `badge-photo` and `people` on).

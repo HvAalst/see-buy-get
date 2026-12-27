@@ -29,6 +29,7 @@ const FILLED: Record<string, string> = {
   'screens/LoadsScreen.tsx LoadsScreen': 'find more work, only with nothing aboard',
   'screens/MyLoad.tsx LoadSheet': 'the load’s own sheet: what comes next with it, one of three',
   'screens/OffersScreen.tsx OffersScreen': 'claim the offer; with none, try another road',
+  'screens/RatingSheet.tsx RatingSheet': 'inside its sheet: say something before staff decide, or object to a pause, never both',
   'screens/SignInScreen.tsx SignInScreen': 'go on signing in',
 };
 

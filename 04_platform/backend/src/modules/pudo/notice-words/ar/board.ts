@@ -3,7 +3,6 @@ import type { EN_BOARD } from '../en/board';
 /** العربية — version 1 of en/board.ts (2026-12-22), key for key. Generated from translations/ar: edit there, not here. */
 export const AR_BOARD: Record<keyof typeof EN_BOARD, string> = {
   'board.coupleToVehicle': 'اربط مركبة لترى هل يمكنك أخذ هذه الحمولة',
-  'board.ratingBelowFloor': 'تقييمك أقل من الحد الأدنى في الشبكة: الشحن متوقف حتى يتحسن',
   'board.hoursExceeded': 'تجاوزت حد ساعات الوردية: سلّم ما على متن المركبة، وأنهِ الوردية، واسترح قبل أخذ المزيد',
   'board.overVehicleCapacity': '{kg} kg: أكثر بمقدار {over} kg مما تتحمله مركبتك',
   'board.overRemainingCapacity': 'مركبتك قادرة على حمل هذه الحمولة، لكن المتاح من سعتها الآن {free} kg فقط',

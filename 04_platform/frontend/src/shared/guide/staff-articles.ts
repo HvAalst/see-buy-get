@@ -319,6 +319,30 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     ]
   },
   {
+    id: "console-low-ratings",
+    apps: [
+      "console"
+    ],
+    title: "Low ratings: decide whether a driver goes on taking loads",
+    summary: "A driver rated below 2.5 out of 5, after three ratings or more, stands here. The number stops nothing by itself. One of us decides, with a reason the driver reads.",
+    steps: [
+      "Open Low ratings, under Checks and approvals. What waits on you stands first. Open a driver.",
+      "Read what the rating is made of: the stars, what went wrong, who gave it and about which load. Then read what the driver wrote.",
+      "Write your reason. The driver reads it word for word, and never who wrote it. Do not name who gave a rating.",
+      "Press Leave the loads open, or choose 1, 2 or 4 weeks and press Pause new loads. The driver is told at once, and so is the office of the fleet they drive for.",
+      "When the driver objects, another one of us opens it, looks again, writes a reason and presses Keep the pause or End the pause."
+    ],
+    notes: [
+      "A pause waits until the driver has answered, or has had three days to. Leaving the loads open can be decided at any moment.",
+      "A pause stops new loads only. Bags, parcels and loads already taken go on.",
+      "A pause ends by itself: on its last day, when the rating is 2.5 or higher again, or when nobody answers an objection in five days.",
+      "Whoever paused can end the pause, and cannot answer the objection.",
+      "After a decision, the same driver comes back here only after three new ratings.",
+      "Two of a country’s staff can turn this off in that country’s tick list, under Looking at drivers with a low rating. A low rating then has no effect there, and a pause that runs ends.",
+      "What is over is kept for 13 months, and goes when the driver closes their account."
+    ]
+  },
+  {
     id: "console-connections",
     apps: [
       "console"

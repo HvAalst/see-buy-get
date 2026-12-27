@@ -79,6 +79,11 @@ export function createDriverApi(sbg: SbgClient) {
     myLoadOuts: () => sbg.request((c) => c.GET('/v1/sbg/load-outs/mine')),
     /** …and one confirmed as what they took: theirs alone, once. */
     confirmLoadOut: (loadOutId: string) => sbg.request((c) => c.POST('/v1/sbg/load-outs/{loadOutId}/confirm', { params: { path: { loadOutId } } })),
+    /** 2026-12-27 — their rating, what it is made of, and where a look at it by SeeBuyGet staff stands (rating-review.controller.ts). */
+    myRating: () => sbg.request((c) => c.GET('/v1/sbg/rating-review/me')),
+    /** …what they want staff to know before anybody decides, once; and an objection to a pause of their loads, once. */
+    answerRating: (reviewId: string, words: string) => sbg.request((c) => c.POST('/v1/sbg/rating-review/me/answer', { body: { reviewId, words } })),
+    objectToPause: (reviewId: string, words: string) => sbg.request((c) => c.POST('/v1/sbg/rating-review/me/object', { body: { reviewId, words } })),
     /** 2026-12-13 — the loose parcels shops handed them in the last day, each sheet to confirm (the counter, round C, item 8). */
     handedLoose: () => sbg.request((c) => c.GET('/v1/sbg/handed-loose/mine')),
     /** …and their answer: all with them (`missing` empty), or the ones that are not. Theirs alone, once. */

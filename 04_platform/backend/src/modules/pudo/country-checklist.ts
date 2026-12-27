@@ -88,7 +88,7 @@ export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers', 'use_counts'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers', 'use_counts', 'low_rating_pause'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -159,6 +159,8 @@ export interface ChecklistValues {
   fleet_numbers: FleetNumbersRule;
   /** 2026-12-27 — whether the use of our apps is counted here (UseCountsRule, below): off until two turn it on. */
   use_counts: UseCountsRule;
+  /** 2026-12-27 — whether SeeBuyGet looks at drivers with a low rating here, and may pause their new loads (LowRatingPauseRule, below). */
+  low_rating_pause: LowRatingPauseRule;
 }
 
 /**
@@ -464,6 +466,21 @@ export function useCountsOn(country: string | undefined): boolean {
   const c = code(country);
   const set = c ? book?.answerOf(c, 'use_counts') : undefined;
   return set?.on ?? USE_COUNTS_DEFAULT.on;
+}
+
+/**
+ * 2026-12-27 — A DRIVER WITH A LOW RATING IS LOOKED AT, AND THEIR NEW LOADS MAY BE PAUSED, PER COUNTRY (rating-review.service.ts; the owner:
+ * "build the rating repair next"): by a member of staff with a reason, never by the number. On from the start, as every country had the harder
+ * rule before; a country whose law keeps a platform from it turns it off, and then no review opens there, and a pause that runs ends (L114).
+ */
+export interface LowRatingPauseRule {
+  on: boolean;
+}
+export const LOW_RATING_PAUSE_DEFAULT: Readonly<LowRatingPauseRule> = Object.freeze({ on: true });
+export function lowRatingPauseOn(country: string | undefined): boolean {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'low_rating_pause') : undefined;
+  return set?.on ?? LOW_RATING_PAUSE_DEFAULT.on;
 }
 
 /**

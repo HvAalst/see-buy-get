@@ -20,6 +20,7 @@ import { noticeOf, said } from './notice-words/say';
 import { ReaderLanguageService, addresseeOf } from './reader-language.service';
 import { TrainingService } from './training.service';
 import { WorkDaysService } from './work-days.service';
+import { RatingReviewService } from './rating-review.service';
 import { PayoutService } from '../../foundation/payouts/payout.service';
 import { refused } from './notice-words/refuse';
 
@@ -108,6 +109,8 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
     @Optional() private readonly begun?: BegunFormService,
     // 2026-12-27 — what was counted of its work, for its own numbers.
     @Optional() private readonly work?: WorkDaysService,
+    // 2026-12-27 — what was said and decided about a driver's low rating.
+    @Optional() private readonly ratingReviews?: RatingReviewService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -244,6 +247,7 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
       else if (role.role === 'driver') this.drivers.forgetOwner(did);
       else if (role.role === 'fleet_manager') this.fleets.forgetOwner(did);
       else if (role.role === 'vendor') this.vendors.forgetOwner(did);
+      if (role.role === 'driver') this.ratingReviews?.forget(did);
       this.payoutNumbers.forget(did);
       this.payouts?.forgetRunOutcomes(did);
       this.training?.forget(did);

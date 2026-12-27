@@ -138,6 +138,8 @@ const KIND_ICON: Record<string, IconName> = {
   // 2026-12-03 — a bag's tag with typing closed; a driver's badge given a new code after five wrong ones.
   bag_sticker: 'lock',
   driver_pass: 'lock',
+  // 2026-12-27 — a driver's low rating: looked at by staff, new loads paused or open again.
+  rating_review: 'star',
   // A courier near you broke down with bags to take on.
   takeover_nearby: 'truck',
   // A vehicle on a shift standing still longer than its fleet allows, away from any reason to.

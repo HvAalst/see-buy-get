@@ -2134,4 +2134,13 @@ export const words: Record<string, string> = {
   "help.whether-you-are-counted.note3": "Hesabu huionyesha SeeBuyGet mahali programu ni ngumu kutumia, kwenye simu ya aina gani na kwa lugha gani. Hakuna kihesabu cha kampuni nyingine kwenye programu.",
   "help.your-numbers.step7": "Mwezi wa Desemba, na hadi mwisho wa Februari, “Mwaka wako kwenye SeeBuyGet” huonekana chini yake, ukishafanya 20 au zaidi katika mwaka huo: jumla yako, mwezi, tarehe, siku na saa yenye kazi nyingi zaidi, na jinsi kazi ilivyoenda. Mwishoni kuna picha yake. Ondoa alama kwenye “Onyesha jinsi kazi ilivyoenda” ili isiwepo, kisha gusa “Shiriki picha hii” au “Hifadhi picha hii”.",
   "help.your-numbers.note4": "Simu yako hutengeneza picha hiyo yenyewe, na hatuoni unapoituma. Jina lako, mji wako na ulichopata havipo juu yake. Hatuhesabu ulifanya kazi siku ngapi mfululizo wala saa ngapi: kupumzika hakukugharimu chochote hapa.",
+  "help.low-rating.title": "Ukadiriaji wako uko chini: kinachotokea, na unachoweza kufanya",
+  "help.low-rating.summary": "Ukadiriaji wako ukishuka chini ya 2.5 kati ya 5, wafanyakazi wa SeeBuyGet huuangalia. Namba yenyewe haisimamishi mizigo yako kamwe.",
+  "help.low-rating.step1": "Unapata arifa. Iguse, na “Ukadiriaji wako” itafunguka: namba yako, nyota zilizo nyuma yake, kilichoharibika na mwezi gani. Unaweza pia kuifungua mwenyewe: “Mapato”, “Takwimu zako”, “Ukadiriaji wangu umetokana na nini”.",
+  "help.low-rating.step2": "Chini ya “Unataka tujue nini?” unaandika unachotaka wafanyakazi wajue. Una siku tatu, na unaweza kusema mara moja. Hadi waamue, unaendelea kuchukua mizigo.",
+  "help.low-rating.step3": "Wafanyakazi husoma maneno yako na kuamua. Mizigo yako inaendelea, au hupati mizigo mipya kwa wiki moja, mbili au nne. Unasoma sababu. Mifuko, vifurushi na mizigo uliyokwisha kuchukua vinaendelea.",
+  "help.low-rating.step4": "Hukubaliani na usitishaji? Andika sababu chini ya “Je, hukubaliani? Sema kwa nini”. Mtu mwingine ataangalia. Bila jibu ndani ya siku tano, usitishaji umekwisha.",
+  "help.low-rating.note1": "Namba inaweza kukosea: siku moja mbaya, au mtu aliyechanganya madereva wawili. Ndiyo maana mtu huiangalia, na kukusikiliza kwanza.",
+  "help.low-rating.note2": "Usitishaji huisha wenyewe, na mapema zaidi ukadiriaji wako ukifika 2.5 au zaidi tena. Ukiendeshea kampuni ya magari, ofisi yake huambiwa kuhusu usitishaji na husoma sababu.",
+  "help.low-rating.note3": "Hatusemi ni nani aliyekukadiria. Katika nchi nyingine ukadiriaji wa chini hauna athari yoyote.",
 };

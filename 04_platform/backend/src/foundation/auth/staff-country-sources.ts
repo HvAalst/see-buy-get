@@ -201,6 +201,11 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   // 2026-12-23 — whose invoice details are not complete: each in the country of the company that owes it.
   'GET sbg/invoice-details/missing': list({ row: { field: 'country' } }),
   'POST sbg/fleet/drivers/:did/record-checked': record('driver', 'did'),
+  // 2026-12-27 — a decision about a driver's low rating, in the country they work in.
+  'POST sbg/rating-reviews/:did/keep': record('driver', 'did'),
+  'POST sbg/rating-reviews/:did/pause': record('driver', 'did'),
+  'POST sbg/rating-reviews/:did/uphold': record('driver', 'did'),
+  'POST sbg/rating-reviews/:did/lift': record('driver', 'did'),
   // 2026-12-09 — the closed fleets with money held: each in its own country; a final settlement is the fleet’s, by its DID.
   'GET sbg/closed-fleets/held': list({ at: 'items', row: { field: 'country' } }),
   'POST sbg/closed-fleets/:did/final-settlement': record('fleet', 'did'),
@@ -273,6 +278,7 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'POST sbg/presence/proposals/:proposalId/approve': record('presence-proposal', 'proposalId'),
   'POST sbg/presence/proposals/:proposalId/decline': record('presence-proposal', 'proposalId'),
   'GET sbg/id-disputes': list({ at: '*', row: { of: 'id-dispute', id: 'disputeId' } }),
+  'GET sbg/rating-reviews': list({ at: 'items', row: { of: 'driver', id: 'did' } }),
   'GET sbg/account-moves': list({ at: '*', row: { of: 'account-move', id: 'moveId' } }),
 
   // parcels, loads and the papers of the road

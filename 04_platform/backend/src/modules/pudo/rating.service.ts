@@ -15,13 +15,13 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
  *  priceBand "never benchmark against a median of one" lesson. */
 export const MIN_PUBLIC_RATINGS = 3;
 
-/** REP4 — the ENFORCING floor: a provider whose RELIABLE rating (enough ratings, not cold-start) falls below
- *  this faces a consequence (a poorly-rated driver loses the freight marketplace; low-rated providers surface
- *  for operator review). Set below the midpoint so only genuinely bad service bites. */
+/** REP4 — the floor: a provider whose RELIABLE rating (enough ratings, not cold-start) falls below this is LOOKED AT by a person
+ *  of ours. 2026-12-27 — it stops nothing by itself any more: a driver's review opens (rating-review.service.ts), and a member of
+ *  staff decides. Set below the midpoint so only genuinely bad service comes up. */
 export const RATING_FLOOR = 2.5;
 
-/** REP4 — is this rating below the enforcing floor? COLD-START SAFE: a provider without enough ratings (isNew)
- *  is NEVER enforced against, so a lone bad review can't bar anyone and a newcomer is never penalised. */
+/** REP4 — is this rating below the floor? COLD-START SAFE: a provider without enough ratings (isNew) never is, so one bad
+ *  review opens no question about anybody. It opens the question and never answers it: loadsPaused does. */
 export function belowFloor(rating: { average: number; isNew: boolean }): boolean {
   return !rating.isNew && rating.average < RATING_FLOOR;
 }
@@ -61,6 +61,12 @@ export interface DriverRatingRecord {
   freightId?: string;
 }
 
+/** 2026-12-27 — whoever looks at low ratings (rating-review.service.ts): told of every rating given, and asked whether loads are paused. */
+export interface RatingReviews {
+  rated(driverDid: string): void;
+  pausedOf(driverDid: string, now: number): { until: string } | undefined;
+}
+
 /**
  * RatingService (P-008, ↔ M5 TRL light + graduation). PUDO Light reputation is a single 0–5 star
  * rating per delivered parcel plus an agent-retention metric — no Bayesian prior, no portable VC.
@@ -72,14 +78,15 @@ export interface DriverRatingRecord {
 export class RatingService {
   /*
    * EVERY RATING IS KEPT. They were held in memory alone while their average was written to the core: a restart wiped
-   * them, reset each count, and lifted the bar that keeps a driver rated below the floor off freight. The tallies are
-   * worked out from the kept ratings when the service starts, and kept in step as ratings come in.
+   * them and reset each count. The tallies are worked out from the kept ratings when the service starts, and kept in step
+   * as ratings come in.
    */
   private readonly ratings = new PersistentMap<string, RatingRecord>('pudo-ratings');
   private readonly tally = new Map<string, { sum: number; count: number }>(); // agentDid → stars
   // REP2 — driver reputation lives in its own store (rated BY agents, not by phone), aggregated the same way.
   private readonly driverRatings = new PersistentMap<string, DriverRatingRecord>('pudo-driver-ratings');
   private readonly driverTally = new Map<string, { sum: number; count: number }>(); // driverDid → stars
+  private reviews?: RatingReviews;
 
   constructor(
     private readonly parcels: ParcelService,
@@ -93,6 +100,23 @@ export class RatingService {
     };
     for (const r of this.ratings.values()) add(this.tally, r.agentDid, r.stars);
     for (const r of this.driverRatings.values()) add(this.driverTally, r.driverDid, r.stars);
+  }
+
+  registerReviews(reviews: RatingReviews): void {
+    this.reviews = reviews;
+  }
+
+  /**
+   * 2026-12-27 — NO NEW LOADS FOR THIS DRIVER, by a member of staff's decision about their rating that still stands: until when. Never
+   * by the number alone. Asked at every door onto a load: the offers, the board, a price named, a load taken or given by an office.
+   */
+  loadsPaused(driverDid: string, now: number = Date.now()): { until: string } | undefined {
+    return this.reviews?.pausedOf(driverDid, now);
+  }
+
+  /** Every driver somebody rated. */
+  ratedDrivers(): string[] {
+    return [...this.driverTally.keys()];
   }
 
   /** Rate a delivered parcel (1–5 stars). Updates the agent composite + writes it to the core. */
@@ -209,6 +233,7 @@ export class RatingService {
     this.core.updateReputation(input.driverDid, composite); // graduation, same as an agent rating
     void this.events.publish(GlosEvent.Reputation.RatingSubmitted, { subjectDid: input.driverDid, byAgentDid: input.byAgentDid, stars: input.stars }, { source: 'pudo' }).catch(() => undefined);
     void this.events.publish(GlosEvent.Reputation.ScoreUpdated, { subjectDid: input.driverDid, composite }, { source: 'pudo' }).catch(() => undefined);
+    this.reviews?.rated(input.driverDid);
     return { rating: record, driverComposite: composite };
   }
 
@@ -243,6 +268,7 @@ export class RatingService {
     this.core.updateReputation(input.driverDid, composite);
     void this.events.publish(GlosEvent.Reputation.RatingSubmitted, { subjectDid: input.driverDid, byAgentDid: input.byDid, stars: input.stars, freightId: input.freightId }, { source: 'pudo' }).catch(() => undefined);
     void this.events.publish(GlosEvent.Reputation.ScoreUpdated, { subjectDid: input.driverDid, composite }, { source: 'pudo' }).catch(() => undefined);
+    this.reviews?.rated(input.driverDid);
     return { rating: record, driverComposite: composite };
   }
 

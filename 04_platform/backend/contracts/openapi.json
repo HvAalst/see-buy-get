@@ -4437,6 +4437,267 @@
         ]
       }
     },
+    "/v1/sbg/rating-review/me": {
+      "get": {
+        "operationId": "RatingReview.mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRatingView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "RatingReview"
+        ]
+      }
+    },
+    "/v1/sbg/rating-review/me/answer": {
+      "post": {
+        "operationId": "RatingReview.answer",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatingWordsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRatingView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "RatingReview"
+        ]
+      }
+    },
+    "/v1/sbg/rating-review/me/object": {
+      "post": {
+        "operationId": "RatingReview.object",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatingWordsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyRatingView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "RatingReview"
+        ]
+      }
+    },
+    "/v1/sbg/rating-reviews": {
+      "get": {
+        "operationId": "RatingReview.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "RatingReview"
+        ]
+      }
+    },
+    "/v1/sbg/rating-reviews/{did}/keep": {
+      "post": {
+        "operationId": "RatingReview.keep",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingReviewRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The loads stay open to this driver.",
+        "tags": [
+          "RatingReview"
+        ]
+      }
+    },
+    "/v1/sbg/rating-reviews/{did}/pause": {
+      "post": {
+        "operationId": "RatingReview.pause",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PauseLoadsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingReviewRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "No new loads for one, two or four weeks.",
+        "tags": [
+          "RatingReview"
+        ]
+      }
+    },
+    "/v1/sbg/rating-reviews/{did}/uphold": {
+      "post": {
+        "operationId": "RatingReview.uphold",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingReviewRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The driver objected: a different member of staff keeps the pause.",
+        "tags": [
+          "RatingReview"
+        ]
+      }
+    },
+    "/v1/sbg/rating-reviews/{did}/lift": {
+      "post": {
+        "operationId": "RatingReview.lift",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingReviewRow"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The pause ends now.",
+        "tags": [
+          "RatingReview"
+        ]
+      }
+    },
     "/v1/sbg/entities/{entityId}/hold": {
       "post": {
         "operationId": "PartnerStaff.hold",
@@ -65994,6 +66255,613 @@
         "required": [
           "glosShipmentId",
           "action"
+        ]
+      },
+      "MyRatingLine": {
+        "type": "object",
+        "properties": {
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "LATE_PICKUP",
+                "LATE_ARRIVAL",
+                "KEPT_OVERNIGHT",
+                "AFTER_HOURS",
+                "EQUIPMENT_FAILURE",
+                "ROUGH_HANDLING"
+              ]
+            }
+          },
+          "about": {
+            "description": "Given at the counter of a shop or a hub, or about a load.",
+            "enum": [
+              "counter",
+              "load"
+            ],
+            "type": "string"
+          },
+          "stars": {
+            "type": "number"
+          },
+          "month": {
+            "type": "string",
+            "description": "The month it was given in (YYYY-MM)."
+          }
+        },
+        "required": [
+          "issues",
+          "about",
+          "stars",
+          "month"
+        ]
+      },
+      "MyReviewDecision": {
+        "type": "object",
+        "properties": {
+          "act": {
+            "enum": [
+              "kept",
+              "paused"
+            ],
+            "type": "string"
+          },
+          "until": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "act",
+          "reason",
+          "at"
+        ]
+      },
+      "MyRatingReview": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "open",
+              "paused",
+              "over"
+            ],
+            "type": "string"
+          },
+          "answer": {
+            "type": "object",
+            "properties": {
+              "words": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "words",
+              "at"
+            ]
+          },
+          "decision": {
+            "$ref": "#/components/schemas/MyReviewDecision"
+          },
+          "objection": {
+            "type": "object",
+            "properties": {
+              "words": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "answerBy": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "words",
+              "at",
+              "answerBy"
+            ]
+          },
+          "second": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason",
+              "at"
+            ]
+          },
+          "lifted": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason",
+              "at"
+            ]
+          },
+          "ended": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "why": {
+                "enum": [
+                  "kept",
+                  "lifted",
+                  "time",
+                  "unanswered",
+                  "recovered",
+                  "switchedOff"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "why"
+            ]
+          },
+          "reviewId": {
+            "type": "string"
+          },
+          "openedAt": {
+            "type": "string"
+          },
+          "answerBy": {
+            "type": "string"
+          },
+          "mayAnswer": {
+            "type": "boolean",
+            "description": "The driver may say something now: open, undecided, and nothing said yet."
+          },
+          "mayObject": {
+            "type": "boolean",
+            "description": "The driver may object now: paused, and not objected yet."
+          }
+        },
+        "required": [
+          "state",
+          "reviewId",
+          "openedAt",
+          "answerBy",
+          "mayAnswer",
+          "mayObject"
+        ]
+      },
+      "MyRatingView": {
+        "type": "object",
+        "properties": {
+          "ratings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyRatingLine"
+            }
+          },
+          "review": {
+            "description": "The review that runs, or the last one there was.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MyRatingReview"
+              }
+            ]
+          },
+          "average": {
+            "type": "number"
+          },
+          "count": {
+            "type": "number"
+          },
+          "isNew": {
+            "type": "boolean",
+            "description": "Fewer than three ratings: no number is shown yet, to anybody."
+          },
+          "limit": {
+            "type": "number",
+            "description": "Below this, somebody of SeeBuyGet looks."
+          },
+          "on": {
+            "type": "boolean",
+            "description": "Whether SeeBuyGet looks at low ratings in the country the driver works in."
+          },
+          "objectionDays": {
+            "type": "number",
+            "description": "In how many days an objection is answered, or the pause is over."
+          }
+        },
+        "required": [
+          "ratings",
+          "average",
+          "count",
+          "isNew",
+          "limit",
+          "on",
+          "objectionDays"
+        ]
+      },
+      "RatingWordsDto": {
+        "type": "object",
+        "properties": {
+          "reviewId": {
+            "type": "string",
+            "description": "The review the driver was looking at: words about another are refused.",
+            "maxLength": 40
+          },
+          "words": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "reviewId",
+          "words"
+        ]
+      },
+      "ReviewReasonDto": {
+        "type": "object",
+        "properties": {
+          "reviewId": {
+            "type": "string",
+            "description": "The review the member of staff was looking at: a decision about one that is over is refused.",
+            "maxLength": 40
+          },
+          "reason": {
+            "type": "string",
+            "description": "Written for the driver, who reads it word for word.",
+            "maxLength": 1000
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "reviewId",
+          "reason"
+        ]
+      },
+      "ReviewRatingRow": {
+        "type": "object",
+        "properties": {
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "LATE_PICKUP",
+                "LATE_ARRIVAL",
+                "KEPT_OVERNIGHT",
+                "AFTER_HOURS",
+                "EQUIPMENT_FAILURE",
+                "ROUGH_HANDLING"
+              ]
+            }
+          },
+          "by": {
+            "type": "string"
+          },
+          "load": {
+            "type": "string",
+            "description": "The load it is about, by its code; left out for one given at a counter."
+          },
+          "stars": {
+            "type": "number"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "issues",
+          "stars",
+          "at"
+        ]
+      },
+      "ReviewBefore": {
+        "type": "object",
+        "properties": {
+          "act": {
+            "enum": [
+              "kept",
+              "paused"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string"
+          },
+          "ended": {
+            "enum": [
+              "kept",
+              "recovered",
+              "time",
+              "lifted",
+              "unanswered",
+              "switchedOff"
+            ],
+            "type": "string"
+          },
+          "openedAt": {
+            "type": "string"
+          },
+          "average": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "openedAt",
+          "average"
+        ]
+      },
+      "RatingReviewRow": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "fleet": {
+            "type": "string",
+            "description": "The fleet the driver drives for: its office reads the reason of a pause too."
+          },
+          "state": {
+            "enum": [
+              "open",
+              "paused",
+              "over"
+            ],
+            "type": "string"
+          },
+          "answer": {
+            "type": "object",
+            "properties": {
+              "words": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "words",
+              "at"
+            ]
+          },
+          "decision": {
+            "type": "object",
+            "properties": {
+              "act": {
+                "enum": [
+                  "kept",
+                  "paused"
+                ],
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "days": {
+                "type": "number"
+              },
+              "until": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "act",
+              "reason",
+              "by",
+              "at"
+            ]
+          },
+          "objection": {
+            "type": "object",
+            "properties": {
+              "words": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              },
+              "answerBy": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "words",
+              "at",
+              "answerBy"
+            ]
+          },
+          "yours": {
+            "type": "boolean",
+            "description": "The reader paused these loads: the objection is for somebody else."
+          },
+          "second": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason",
+              "by",
+              "at"
+            ]
+          },
+          "lifted": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason",
+              "by",
+              "at"
+            ]
+          },
+          "ended": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "why": {
+                "enum": [
+                  "kept",
+                  "lifted",
+                  "time",
+                  "unanswered",
+                  "recovered",
+                  "switchedOff"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "why"
+            ]
+          },
+          "ratings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewRatingRow"
+            }
+          },
+          "before": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewBefore"
+            }
+          },
+          "did": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reviewId": {
+            "type": "string"
+          },
+          "openedAt": {
+            "type": "string"
+          },
+          "average": {
+            "type": "number",
+            "description": "The rating that opened it, and the rating now."
+          },
+          "count": {
+            "type": "number"
+          },
+          "averageNow": {
+            "type": "number"
+          },
+          "countNow": {
+            "type": "number"
+          },
+          "answerBy": {
+            "type": "string"
+          },
+          "mayPause": {
+            "type": "boolean",
+            "description": "Whether staff may pause now: the driver answered, or had the days to."
+          }
+        },
+        "required": [
+          "state",
+          "ratings",
+          "before",
+          "did",
+          "name",
+          "reviewId",
+          "openedAt",
+          "average",
+          "count",
+          "averageNow",
+          "countNow",
+          "answerBy",
+          "mayPause"
+        ]
+      },
+      "PauseLoadsDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "enum": [
+              7,
+              14,
+              28
+            ],
+            "type": "number"
+          },
+          "reviewId": {
+            "type": "string",
+            "description": "The review the member of staff was looking at: a decision about one that is over is refused.",
+            "maxLength": 40
+          },
+          "reason": {
+            "type": "string",
+            "description": "Written for the driver, who reads it word for word.",
+            "maxLength": 1000
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "days",
+          "reviewId",
+          "reason"
         ]
       },
       "PartnerHoldDto": {
@@ -140449,6 +141317,7 @@
               "businesses",
               "accountmoves",
               "iddisputes",
+              "lowratings",
               "paperreports",
               "papers",
               "risks",

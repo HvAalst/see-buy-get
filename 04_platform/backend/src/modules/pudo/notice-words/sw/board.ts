@@ -2,7 +2,6 @@ import type { EN_BOARD } from '../en/board';
 
 export const SW_BOARD: Record<keyof typeof EN_BOARD, string> = {
   'board.coupleToVehicle': 'Unganisha gari ili uone kama unaweza kuchukua mzigo huu',
-  'board.ratingBelowFloor': 'Ukadiriaji wako uko chini ya kiwango cha chini cha mtandao — mizigo imesimamishwa hadi upande tena',
   'board.hoursExceeded': 'Umepita kikomo cha saa za zamu — peleka ulichobeba, maliza zamu na upumzike kabla ya kuchukua zaidi',
   'board.overVehicleCapacity': 'Kilo {kg} — kilo {over} zaidi ya gari lako linavyoweza kubeba',
   'board.overRemainingCapacity': 'Gari lako linaweza kubeba mzigo huu, lakini kwa sasa nafasi iliyo wazi ni kilo {free} tu',
