@@ -25,7 +25,9 @@ const base = async (over: Partial<AgentState> = {}): Promise<AgentState> => {
   return { ...state, ...over } as AgentState;
 };
 const acted: Array<[string, unknown[]]> = [];
-const actions = (over: Record<string, unknown> = {}) =>
+/** The home screen's card for notices reads an inbox as it opens: an empty one. */
+const notifications = { inbox: async () => ({ data: { items: [], unread: 0 }, error: null, status: 200 }) };
+const actions = (given: Record<string, unknown> = {}, over: Record<string, unknown> = { notifications, ...given }) =>
   new Proxy(over, { get: (o, k: string) => (k in o ? o[k] : (...a: unknown[]) => (acted.push([k, a]), Promise.resolve({ data: null, error: null }))) }) as unknown as AgentActions;
 let host: HTMLElement;
 const draw = async (node: Parameters<typeof render>[0]) => {
