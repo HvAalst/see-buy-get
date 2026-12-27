@@ -1,5 +1,5 @@
 import type { MessageKey } from '../../shared/i18n';
-import { LOCALE_ENDONYMS, type Locale } from '../../shared/i18n/locales';
+import { LOCALE_ENDONYMS, isLocale, type Locale } from '../../shared/i18n/locales';
 import { countryNameIn } from '../../shared/documents/documents';
 import type { CtagTone } from '../../shared/ui/ctag';
 
@@ -358,22 +358,44 @@ export function titleFrom(fileName: string): string {
     .slice(0, FILE_TITLE_MAX);
 }
 
+/** The most files added in one go: a set of posters in every language, not a whole computer. */
+export const FILES_AT_ONCE = 20;
+
+/**
+ * 2026-12-27 — WHAT A FILE'S NAME SAYS OF IT (the owner, on the posters in seven languages: "so I can push them from the
+ * console at once"). A name that ends on a language's code ("shop-poster-fr.pdf", or the library's own "shop-poster-am-v2.pdf")
+ * says the language, and the title is what stands before it. Only the END is read: "bus-en-chauffeur.pdf" is not English.
+ * It is offered in the form and can be changed there; a name that says nothing leaves the language to be chosen.
+ */
+export function offeredFrom(fileName: string): { title: string; language: FileLanguage | '' } {
+  const said = titleFrom(fileName);
+  const words = fileName
+    .replace(/\.[A-Za-z0-9]{1,5}$/, '')
+    .split(/[_\-.\s]+/)
+    .filter(Boolean);
+  // What a computer or the library puts after the name: a version, the number of a copy.
+  while (words.length > 1 && /^(v\d+|\(\d+\))$/i.test(words[words.length - 1])) words.pop();
+  const last = words[words.length - 1]?.toLowerCase();
+  if (words.length < 2 || !isLocale(last)) return { title: said, language: '' };
+  const title = words.slice(0, -1).join(' ').slice(0, FILE_TITLE_MAX);
+  return { title: title.length < 3 ? said : title, language: last };
+}
+
 export interface AddDraft {
-  title: string;
-  language: FileLanguage | '';
+  /** The files chosen, each with what is its own. */
+  files: ReadonlyArray<{ title: string; language: FileLanguage | '' }>;
   kind: FileKind | '';
-  note: string;
   noPersonalData: boolean;
-  /** The file chosen, read and within the limit. */
-  dataUrl: string | null;
 }
 
 /** What still stands between a draft and the Add button, in the order the form asks: the first one is said. */
-export function addLacks(draft: AddDraft): 'file' | 'title' | 'kind' | 'language' | 'noPersonalData' | null {
-  if (!draft.dataUrl) return 'file';
-  if (draft.title.trim().length < 3) return 'title';
+export function addLacks(draft: AddDraft): 'file' | 'title' | 'language' | 'twin' | 'kind' | 'noPersonalData' | null {
+  if (!draft.files.length) return 'file';
+  if (draft.files.some((f) => f.title.trim().length < 3)) return 'title';
+  if (draft.files.some((f) => !f.language)) return 'language';
+  // The server keeps one file of a title and a language in a place: said here, before the second one is refused there.
+  if (new Set(draft.files.map((f) => `${f.language}|${f.title.trim().toLowerCase()}`)).size < draft.files.length) return 'twin';
   if (!draft.kind) return 'kind';
-  if (!draft.language) return 'language';
   if (!draft.noPersonalData) return 'noPersonalData';
   return null;
 }

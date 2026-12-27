@@ -5,7 +5,7 @@ import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { FilesScreen } from './screens/FilesScreen';
-import { FILE_FOLDERS, type FileDetail, type FileRow, type ShelfView, type ShelvesView } from './staffFiles';
+import { FILES_AT_ONCE, FILE_FOLDERS, type FileDetail, type FileRow, type ShelfView, type ShelvesView } from './staffFiles';
 import type { TowerActions, TowerState } from './useTowerApp';
 
 /*
@@ -113,6 +113,34 @@ describe('the staff library on the console', () => {
     await tap(field?.querySelector('button.cselect__btn') ?? page().querySelector(`button.cselect__btn[aria-label^="${label}"]`));
     await tap([...page().querySelectorAll('button.crow')].find((r) => r.querySelector('.crow__name')?.textContent === choice));
   };
+  /** Several files chosen in one go, each a PDF with its own name. */
+  const chooseAll = async (names: string[]) => {
+    const input = page().querySelector('input[type="file"]') as HTMLInputElement | null;
+    if (!input) throw new Error('no file picker on the page');
+    Object.defineProperty(input, 'files', { configurable: true, value: names.map((name) => new File([`%PDF-1.4 ${name}`], name, { type: 'application/pdf' })) });
+    await act(async () => void input.dispatchEvent(new Event('change', { bubbles: true })));
+  };
+  const chosen = () => [...page().querySelectorAll('.twr-addfiles .cdoc')];
+  const chosenRow = (name: string) => chosen().find((r) => (r.textContent ?? '').includes(`${name} · `));
+  /** The language of one chosen file, taken in its own pick. */
+  const pickLanguage = async (name: string, choice: string) => {
+    await tap(chosenRow(name)?.querySelector('button.cselect__btn'));
+    await tap([...page().querySelectorAll('button.crow')].find((r) => r.querySelector('.crow__name')?.textContent === choice));
+  };
+  /** A tick by its words, set as a person would. */
+  const tickOf = (words: string) => withText(page(), 'label span', words)?.parentElement?.querySelector('input') as HTMLInputElement | undefined;
+  const setTick = async (box: HTMLInputElement | null | undefined, on = true) => {
+    if (!box) throw new Error('no tick to set');
+    await act(async () => {
+      box.checked = on;
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  };
+  /** Until something is true: a file is read off the disk in its own time. */
+  const until = async (seen: () => boolean) => {
+    for (let i = 0; i < 80 && !seen(); i += 1) await settle();
+    if (!seen()) throw new Error('waited, and it never came');
+  };
   const choose = async (name: string, mime: string, body = '%PDF-1.4 a poster') => {
     const input = page().querySelector('input[type="file"]') as HTMLInputElement | null;
     if (!input) throw new Error('no file picker on the page');
@@ -206,22 +234,20 @@ describe('the staff library on the console', () => {
     await choose('shop_poster-amharic.pdf', 'application/pdf');
     // Its name offers the title.
     expect((fieldOf(t('tower.files.f.title')) as HTMLInputElement).value).toBe('shop poster amharic');
+    expect(text()).toContain(t('tower.files.lacks.language'));
+    await pickLanguage('shop_poster-amharic.pdf', 'አማርኛ');
     expect(text()).toContain(t('tower.files.lacks.kind'));
     await pick(t('tower.files.f.kind'), t('tower.files.kind.poster'));
-    expect(text()).toContain(t('tower.files.lacks.language'));
-    await pick(t('tower.files.f.language'), 'አማርኛ');
     expect(text()).toContain(t('tower.files.lacks.noPersonalData'));
     expect(add()?.disabled).toBe(true);
-    await tap(withText(page(), 'label.cfield--check span', t('tower.files.f.noPersonal'))?.parentElement?.querySelector('input'));
-    await act(async () => {
-      const tick = withText(page(), 'label.cfield--check span', t('tower.files.f.noPersonal'))?.parentElement?.querySelector('input') as HTMLInputElement;
-      tick.checked = true;
-      tick.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    await setTick(tickOf(t('tower.files.f.noPersonal')));
     expect(add()?.disabled).toBe(false);
     await tap(add());
-    await settle();
+    await until(() => api.addStaffFile.mock.calls.length > 0 && !chosen().length);
     expect(api.addStaffFile).toHaveBeenCalledTimes(1);
+    // Nobody ticked it: a colleague is not asked, and the screen says what was done.
+    expect(api.staffFileAct).not.toHaveBeenCalled();
+    expect(text()).toContain(t('tower.files.add.done', { n: 1 }));
     const [country, body] = api.addStaffFile.mock.calls[0] as [string, Record<string, unknown>];
     expect(country).toBe('ET');
     expect(body).toMatchObject({ folder: 'marketing', title: 'shop poster amharic', kind: 'poster', language: 'am', originalName: 'shop_poster-amharic.pdf', noPersonalData: true, by: 'Dawit M.' });
@@ -235,16 +261,171 @@ describe('the staff library on the console', () => {
     await tap(button(t('tower.files.add')));
     await choose('poster.pdf', 'application/pdf');
     await pick(t('tower.files.f.kind'), t('tower.files.kind.poster'));
-    await pick(t('tower.files.f.language'), 'English');
-    await act(async () => {
-      const tick = withText(page(), 'label.cfield--check span', t('tower.files.f.noPersonal'))?.parentElement?.querySelector('input') as HTMLInputElement;
-      tick.checked = true;
-      tick.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    await pickLanguage('poster.pdf', 'English');
+    await setTick(tickOf(t('tower.files.f.noPersonal')));
     await tap(button(t('tower.files.addCta')));
+    await until(() => text().includes('This file is on the shelf already'));
+    expect(text()).toContain(t('tower.files.add.failed', { n: 1 }));
+    expect(button(t('tower.files.addCta'))?.disabled).toBe(false);
+    expect(text()).not.toContain(t('tower.files.add.done', { n: 1 }));
+  });
+
+  /* 2026-12-27 — the shop's poster in seven languages, "so I can push them from the console at once". */
+  const POSTERS = 'en nl fr'.split(' ').map((l) => `seebuyget-shop-poster-a3-${l}.pdf`);
+  const readyToAdd = async (names: string[]) => {
+    await show();
+    await tap(button(t('tower.files.add')));
+    await chooseAll(names);
+    await pick(t('tower.files.f.kind'), t('tower.files.kind.poster'));
+    await setTick(tickOf(t(names.length > 1 ? 'tower.files.f.noPersonalAll' : 'tower.files.f.noPersonal')));
+  };
+
+  it('adds the same poster in several languages in one go: one title for all, each language read from its name, a colleague asked for each', async () => {
+    let n = 0;
+    api.addStaffFile.mockImplementation(async () => ok(file({ fileId: `sf_new${(n += 1)}` })));
+    await readyToAdd(POSTERS);
+    expect(chosen()).toHaveLength(3);
+    // One title, said once.
+    const titles = [...page().querySelectorAll('label.cfield')].filter((l) => l.querySelector('.cfield__label')?.textContent === t('tower.files.f.title'));
+    expect(titles).toHaveLength(1);
+    await type(titles[0].querySelector('input'), 'Shop poster A3');
+    // Shops are offered only once a colleague is asked at all.
+    expect(tickOf(t('tower.files.outside.shopsTick'))).toBeUndefined();
+    await setTick(tickOf(t('tower.files.add.ask')));
+    await setTick(tickOf(t('tower.files.outside.shopsTick')));
+    await tap(button(t('tower.files.add.several', { n: 3 })));
+    await until(() => !chosen().length);
+    expect(api.addStaffFile.mock.calls.map(([country, b]) => [country, b.title, b.language, b.kind, b.originalName, b.folder, b.noPersonalData])).toEqual([
+      ['ET', 'Shop poster A3', 'en', 'poster', POSTERS[0], 'marketing', true],
+      ['ET', 'Shop poster A3', 'nl', 'poster', POSTERS[1], 'marketing', true],
+      ['ET', 'Shop poster A3', 'fr', 'poster', POSTERS[2], 'marketing', true],
+    ]);
+    expect(api.staffFileAct.mock.calls).toEqual(['sf_new1', 'sf_new2', 'sf_new3'].map((id) => ['ET', id, 'outside/ask', { shops: true, by: 'Dawit M.' }]));
+    expect(text()).toContain(t('tower.files.add.doneAsked', { n: 3 }));
+  });
+
+  it('gives files that differ a title of their own, and one left out is not sent', async () => {
+    await show();
+    await tap(button(t('tower.files.add')));
+    await chooseAll([POSTERS[0], 'counter-guide-nl.pdf', 'flyer.pdf']);
+    expect(chosen().map((r) => (r.querySelector('input') as HTMLInputElement).value)).toEqual(['seebuyget shop poster a3', 'counter guide', 'flyer']);
+    expect(text()).toContain(t('tower.files.lacks.language'));
+    await tap(withText(chosenRow('flyer.pdf')!, 'button', t('tower.files.add.leaveOut')));
+    expect(chosen()).toHaveLength(2);
+    expect(text()).toContain(t('tower.files.lacks.kind'));
+    await pick(t('tower.files.f.kind'), t('tower.files.kind.other'));
+    await setTick(tickOf(t('tower.files.f.noPersonalAll')));
+    // One more file: the tick that there is no personal data is given again, for that one too.
+    await chooseAll(['window-sticker-fr.pdf']);
+    expect(tickOf(t('tower.files.f.noPersonalAll'))?.checked).toBe(false);
+    await setTick(tickOf(t('tower.files.f.noPersonalAll')));
+    await tap(button(t('tower.files.add.several', { n: 3 })));
+    await until(() => !chosen().length);
+    expect(api.addStaffFile.mock.calls.map(([, b]) => `${b.title}/${b.language}`)).toEqual(['seebuyget shop poster a3/en', 'counter guide/nl', 'window sticker/fr']);
+  });
+
+  it('keeps only what was refused, with why, and never sends a second time what was taken', async () => {
+    let n = 0;
+    api.addStaffFile.mockImplementation(async (_country: string, b: { language: string }) => (b.language === 'nl' && n < 3 ? refused('DUPLICATE', 'This file is on the shelf already') : ok(file({ fileId: `sf_${b.language}` }))));
+    // The French one is taken, and asking a colleague for it fails the first time.
+    api.staffFileAct.mockImplementation(async (_country: string, id: string) => ((n += 1), id === 'sf_fr' && n < 3 ? refused('INVALID_STATE', 'Something went wrong here') : ok(file())));
+    await readyToAdd(POSTERS);
+    await setTick(tickOf(t('tower.files.add.ask')));
+    await tap(button(t('tower.files.add.several', { n: 3 })));
+    await until(() => chosen().length === 2);
+    expect(chosenRow(POSTERS[1])?.textContent).toContain('This file is on the shelf already');
+    expect(chosenRow(POSTERS[2])?.textContent).toContain(t('tower.files.add.notAsked', { why: 'Something went wrong here' }));
+    expect(text()).toContain(t('tower.files.add.failed', { n: 2 }));
+    expect(api.addStaffFile).toHaveBeenCalledTimes(3);
+    n = 3;
+    await tap(button(t('tower.files.add.several', { n: 2 })));
+    await until(() => !chosen().length);
+    // The Dutch one is sent again; the French one only asked for.
+    expect(api.addStaffFile.mock.calls.map(([, b]) => b.language).join(' ')).toBe('en nl fr nl');
+    expect(api.staffFileAct.mock.calls.map(([, id, , b]) => `${id} ${b.shops}`)).toEqual(['sf_en false', 'sf_fr false', 'sf_nl false', 'sf_fr false']);
+    expect(text()).toContain(t('tower.files.add.doneAsked', { n: 3 }));
+  });
+
+  it('stops after the file under way when the sheet is closed', async () => {
+    let go: (() => void) | undefined;
+    api.addStaffFile.mockImplementation(() => new Promise((done) => (go = () => done(ok(file())))));
+    await readyToAdd(POSTERS);
+    await tap(button(t('tower.files.add.several', { n: 3 })));
+    await until(() => Boolean(go));
+    expect(text()).toContain(t('tower.files.add.going', { n: 1, total: 3 }));
+    await tap(page().querySelector('.sheet__backdrop'));
+    await until(() => !page().querySelector('input[type="file"]'));
+    await act(async () => go?.());
+    // Long enough for a second one to have been read and sent.
+    for (let i = 0; i < 8; i += 1) await settle();
+    expect(api.addStaffFile).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes twenty in one go and says so; the same file chosen twice is one', async () => {
+    await show();
+    await tap(button(t('tower.files.add')));
+    const many = Array.from({ length: FILES_AT_ONCE + 2 }, (_, i) => `sheet-${String.fromCharCode(97 + i)}-poster.pdf`);
+    await chooseAll(many);
+    expect(chosen()).toHaveLength(FILES_AT_ONCE);
+    expect(text()).toContain(t('tower.files.add.most', { n: FILES_AT_ONCE }));
+    // Chosen again, the very same file is not a second one.
+    await tap(withText(chosen()[0], 'button', t('tower.files.add.leaveOut')));
+    const input = page().querySelector('input[type="file"]') as HTMLInputElement;
+    const same = new File(['%PDF-1.4'], 'one-more.pdf', { type: 'application/pdf', lastModified: 1 });
+    Object.defineProperty(input, 'files', { configurable: true, value: [same, same] });
+    await act(async () => void input.dispatchEvent(new Event('change', { bubbles: true })));
+    expect(chosen()).toHaveLength(FILES_AT_ONCE);
+    expect(text()).not.toContain(t('tower.files.add.most', { n: FILES_AT_ONCE }));
+  });
+
+  it('offers to ask a colleague only where a file may go outside, and shops only in Marketing and Training', async () => {
+    await show();
+    await tap(sister(t('tower.files.folder.forms')));
+    await tap(button(t('tower.files.add')));
+    await setTick(tickOf(t('tower.files.add.ask')));
+    expect(tickOf(t('tower.files.outside.shopsTick'))).toBeUndefined();
+    await act(async () => render(null, host));
+    await show();
+    await tap(sister(t('tower.files.folder.company')));
+    await tap(button(t('tower.files.add')));
+    expect(page().querySelector('input[type="file"]')).toBeTruthy();
+    expect(tickOf(t('tower.files.add.ask'))).toBeUndefined();
+  });
+
+  it('approves together what a colleague asked for: ticked one by one or all, never what the reader asked for themselves', async () => {
+    const asks = (id: string, language: FileRow['language'], mine: boolean) => file({ fileId: id, language, ask: { version: 1, shops: true, askedBy: mine ? 'Dawit M.' : 'Hana T.', askedAt: '2026-12-13T09:30:00.000Z', mine } });
+    rows = [asks('w_en', 'en', false), asks('w_nl', 'nl', false), asks('w_fr', 'fr', false), asks('w_mine', 'am', true)];
+    await show();
+    expect(page().querySelector('.cdoc__tick')).toBeNull();
+    await tap(button(t('tower.files.show.waiting', { n: 1 })));
+    await until(() => page().querySelectorAll('.cdoc').length === 4);
+    expect(page().querySelectorAll('.cdoc__tick')).toHaveLength(3);
+    expect(text()).toContain(t('tower.files.outside.waitingShops'));
+    expect(text()).toContain(t('tower.files.outside.mine'));
+    expect(button(t('tower.files.outside.approve'))?.disabled).toBe(true);
+    await setTick(tickOf(t('tower.files.approve.all', { n: 3 })));
+    expect(button(t('tower.files.approve.ticked', { n: 3 }))).toBeTruthy();
+    const box = (id: number) => page().querySelectorAll<HTMLInputElement>('.cdoc__tick')[id];
+    await setTick(box(1), false);
+    expect(tickOf(t('tower.files.approve.all', { n: 3 }))?.checked).toBe(false);
+    api.staffFileAct.mockImplementation(async (_country: string, id: string) => (id === 'w_fr' ? refused('INVALID_STATE', 'Nothing of this file waits for approval') : ok(file())));
+    await tap(button(t('tower.files.approve.ticked', { n: 2 })));
+    await until(() => text().includes(t('tower.files.approve.done', { n: 1 })));
+    expect(api.staffFileAct.mock.calls).toEqual(['w_en', 'w_fr'].map((id) => ['ET', id, 'outside/approve', { by: 'Dawit M.' }]));
     await settle();
-    expect(text()).toContain('This file is on the shelf already');
-    expect(button(t('tower.files.addCta'))).toBeTruthy();
+    // The one refused is named, in its language, with why — also after the shelf was read again.
+    expect(text()).toContain('Shop poster (Français): Nothing of this file waits for approval');
+  });
+
+  it('offers no tick on a shelf the reader does not keep', async () => {
+    rows = [file({ country: '*', ask: { version: 1, shops: false, askedBy: 'Hana T.', askedAt: '2026-12-13T09:30:00.000Z', mine: false } })];
+    await show();
+    await tap(sister(t('tower.files.everyCountry')));
+    await tap(button(t('tower.files.show.waiting', { n: 0 })));
+    await settle();
+    expect(text()).toContain('Shop poster');
+    expect(page().querySelector('.cdoc__tick')).toBeNull();
+    expect(button(t('tower.files.outside.approve'))).toBeUndefined();
   });
 
   it('never offers Approve to the one who asked: they take the request back, with why', async () => {

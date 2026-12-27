@@ -1898,3 +1898,37 @@
 .twr-costrip .twr-railco {
   padding-inline: 0;
 }
+
+/*
+ * 2026-12-27 — several files at once: the files chosen in the add sheet, each a row with its own language (and its own title
+ * where they differ), and the tick before a file that waits for approval.
+ */
+.twr-addfiles {
+  margin-bottom: 12px;
+}
+
+.twr-addfiles .cfield {
+  margin: 6px 0 0;
+}
+
+.twr-addfiles .cdoc__meta {
+  overflow-wrap: anywhere;
+}
+
+/* The languages under each other, all as wide as the longest name, each with its way out beside it. */
+.twr-addfiles .cdoc__acts {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.twr-addfiles .cselect__btn {
+  width: 168px;
+}
+
+.cdoc__tick {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--blue);
+}

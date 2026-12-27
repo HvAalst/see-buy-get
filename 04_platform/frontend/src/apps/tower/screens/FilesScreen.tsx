@@ -23,6 +23,7 @@ import {
   foldersIn,
   languageWords,
   mayNest,
+  outsideActs,
   outsideTags,
   shelfFiles,
   shelfName,
@@ -68,7 +69,10 @@ export function FilesScreen({ state, actions }: { state: TowerState; actions: To
   const [show, setShow] = useState<Showing>('there');
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [addError, setAddError] = useState<string | null>(null);
+  /** What the last act came to, where the list alone does not tell it: said once, until the reader goes elsewhere. */
+  const [said, setSaid] = useState<string | null>(null);
+  /** What was refused of several approved together, each with why. Kept apart from `error`, which a good read wipes. */
+  const [notApproved, setNotApproved] = useState<string[]>([]);
   const [naming, setNaming] = useState<{ sub?: SubfolderView; name: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   /** Counted up when something was written: the list on screen is read again. */
@@ -109,6 +113,8 @@ export function FilesScreen({ state, actions }: { state: TowerState; actions: To
     setSub(next.sub ?? '');
     setShow(next.show ?? 'there');
     setError(null);
+    setSaid(null);
+    setNotApproved([]);
   };
 
   /** One write from the screen itself (a folder made, renamed or removed; a file put back): then everything read again. */
@@ -122,14 +128,33 @@ export function FilesScreen({ state, actions }: { state: TowerState; actions: To
     changed();
   };
 
-  const add = async (file: AddedFile) => {
-    if (!client || !shelf) return;
-    setBusy('add');
-    const r = (await client.api.addStaffFile(shelf.country, { folder: here, ...(sub ? { subfolderId: sub } : {}), ...file, ...by })) as unknown as Answer<FileRow>;
+  /** One file on its way to the shelf, and one request that a colleague approves it: the add sheet calls them file by file. */
+  const addOne = async (country: string, file: AddedFile): Promise<{ fileId: string } | { why: string }> => {
+    const r = (await client!.api.addStaffFile(country, { folder: here, ...(sub ? { subfolderId: sub } : {}), ...file, ...by })) as unknown as Answer<FileRow>;
+    return r.error || !r.data ? { why: (r.error && refusalSentence(r.error)) || t('tower.files.unreadable') } : { fileId: r.data.fileId };
+  };
+  const askOne = async (country: string, fileId: string, shops: boolean): Promise<string | null> => {
+    const r = (await client!.api.staffFileAct(country, fileId, 'outside/ask', { shops, ...by })) as unknown as Answer<FileRow>;
+    return r.error ? refusalSentence(r.error) : null;
+  };
+
+  /**
+   * 2026-12-27 — SEVERAL APPROVED AT ONCE, by the second member of staff. One after another, each its own approval on the
+   * server and in the history; one that is refused is named with why, and does not keep the others from going.
+   */
+  const approve = async (files: FileRow[]) => {
+    if (!client) return;
+    setBusy('approve');
+    setSaid(null);
+    setNotApproved([]);
+    const refused: string[] = [];
+    for (const f of files) {
+      const r = (await client.api.staffFileAct(f.country, f.fileId, 'outside/approve', { ...by })) as unknown as Answer<FileRow>;
+      if (r.error) refused.push(`${f.title} (${languageWords(f.language, t)}): ${refusalSentence(r.error)}`);
+    }
     setBusy(null);
-    if (r.error) return setAddError(refusalSentence(r.error));
-    setAddError(null);
-    setAdding(false);
+    setNotApproved(refused);
+    if (refused.length < files.length) setSaid(t('tower.files.approve.done', { n: files.length - refused.length }));
     changed();
   };
 
@@ -196,7 +221,7 @@ export function FilesScreen({ state, actions }: { state: TowerState; actions: To
                     class="cbtn cbtn--primary cbtn--sm"
                     disabled={busy !== null}
                     onClick={() => {
-                      setAddError(null);
+                      setSaid(null);
                       setAdding(true);
                     }}
                   >
@@ -205,6 +230,20 @@ export function FilesScreen({ state, actions }: { state: TowerState; actions: To
                 </span>
               ) : null}
             </div>
+            {said ? (
+              <p class="cnote" role="status">
+                {said}
+              </p>
+            ) : null}
+            {notApproved.length ? (
+              <div role="alert">
+                {notApproved.map((line) => (
+                  <p class="cerr" key={line}>
+                    {line}
+                  </p>
+                ))}
+              </div>
+            ) : null}
             {show === 'there' ? <p class="chint">{t(FOLDER_WORDS[here].holds)}</p> : null}
             {show === 'bin' ? <p class="chint">{t('tower.files.removeHint', { days: view.binDays })}</p> : null}
 
@@ -260,13 +299,28 @@ export function FilesScreen({ state, actions }: { state: TowerState; actions: To
                 turn={turn}
                 busy={busy !== null}
                 onOpen={setOpenId}
+                onApprove={(files) => void approve(files)}
                 onRestore={(file) => void write(`restore:${file.fileId}`, () => client.api.staffFileAct(file.country, file.fileId, 'restore', { ...by }))}
                 onError={setError}
               />
             )}
           </section>
 
-          {adding ? <FileAddSheet where={`${shelfName(shelf.country, locale, t)} › ${where}`} maxBytes={view.fileBytes} busy={busy === 'add'} error={addError} onAdd={(file) => void add(file)} onClose={() => setAdding(false)} /> : null}
+          {adding ? (
+            <FileAddSheet
+              where={`${shelfName(shelf.country, locale, t)} › ${where}`}
+              folder={here}
+              maxBytes={view.fileBytes}
+              onAdd={(file) => addOne(shelf.country, file)}
+              onAsk={(fileId, shops) => askOne(shelf.country, fileId, shops)}
+              onChanged={changed}
+              onDone={(n, asked) => {
+                setAdding(false);
+                setSaid(t(asked ? 'tower.files.add.doneAsked' : 'tower.files.add.done', { n }));
+              }}
+              onClose={() => setAdding(false)}
+            />
+          ) : null}
           {openId ? <FileSheet client={client} country={shelf.country} fileId={openId} shelf={shelf} view={view} by={by} admin={admin} onChanged={changed} onClose={() => setOpenId(null)} /> : null}
           {naming ? (
             <Sheet open onClose={() => setNaming(null)} title={naming.sub ? t('tower.files.folderRename.title', { name: naming.sub.name }) : t('tower.files.folderNew.title', { where })}>
@@ -337,6 +391,7 @@ function FileList({
   turn,
   busy,
   onOpen,
+  onApprove,
   onRestore,
   onError,
 }: {
@@ -348,6 +403,7 @@ function FileList({
   turn: number;
   busy: boolean;
   onOpen: (fileId: string) => void;
+  onApprove: (files: FileRow[]) => void;
   onRestore: (file: FileRow) => void;
   onError: (message: string | null) => void;
 }) {
@@ -384,6 +440,18 @@ function FileList({
     onError(null);
     return r.data;
   };
+  /** What waits, ticked to approve together. Only what is on this page and not the reader's own asking counts. */
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+  const mayApprove = (file: FileRow) => show === 'waiting' && outsideActs(file, shelf.mayWrite).approve;
+  const tick = (ids: string[], on: boolean) =>
+    setTicked((before) => {
+      const next = new Set(before);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
   const narrowed = Boolean(language || kind);
   const searching = Boolean(list.typed.trim());
 
@@ -402,56 +470,93 @@ function FileList({
         empty={<p class="cons__empty">{t(narrowed ? 'common.noMatches' : show === 'waiting' ? 'tower.files.none.waiting' : show === 'bin' ? 'tower.files.none.bin' : 'tower.files.none.there')}</p>}
       >
         {(rows) => (
-          <div class="cdocs">
-            {rows.map((file) => {
-              const current = file.versions[0];
-              // Where it is, said when the list is not of one place: a search, what waits, the bin.
-              const place = show !== 'there' || searching ? `${[t(FOLDER_WORDS[file.folder].name), ...file.path].join(' › ')} · ` : '';
-              return (
-                <div class="cdoc" key={file.fileId}>
-                  <span class="cdoc__tile" aria-hidden="true">
-                    {paperKindShort(file.contentType)}
-                  </span>
-                  <span class="cdoc__body">
-                    <span class="cdoc__name">
-                      {file.title}{' '}
-                      {outsideTags(file, t).map((tag) => (
-                        <span class={ctag(tag.tone)} key={tag.words}>
-                          {tag.words}
+          <>
+            <ApproveBar rows={rows.filter(mayApprove)} ticked={ticked} busy={busy} onTick={tick} onApprove={onApprove} />
+            <div class="cdocs">
+              {rows.map((file) => {
+                const current = file.versions[0];
+                // Where it is, said when the list is not of one place: a search, what waits, the bin.
+                const place = show !== 'there' || searching ? `${[t(FOLDER_WORDS[file.folder].name), ...file.path].join(' › ')} · ` : '';
+                return (
+                  <div class="cdoc" key={file.fileId}>
+                    {mayApprove(file) ? (
+                      <input type="checkbox" class="cdoc__tick" aria-label={t('tower.files.approve.tick', { title: file.title, language: languageWords(file.language, t) })} disabled={busy} checked={ticked.has(file.fileId)} onChange={(e) => tick([file.fileId], (e.target as HTMLInputElement).checked)} />
+                    ) : null}
+                    <span class="cdoc__tile" aria-hidden="true">
+                      {paperKindShort(file.contentType)}
+                    </span>
+                    <span class="cdoc__body">
+                      <span class="cdoc__name">
+                        {file.title}{' '}
+                        {outsideTags(file, t).map((tag) => (
+                          <span class={ctag(tag.tone)} key={tag.words}>
+                            {tag.words}
+                          </span>
+                        ))}
+                      </span>
+                      <span class="cdoc__meta">
+                        {file.removedAt
+                          ? `${place}${t('tower.files.row.inBin', { who: file.removedBy ?? '', when: momentWords(file.removedAt), days: daysUntil(file.goesAt, Date.now()) })}`
+                          : `${place}${t(KIND_WORDS[file.kind])} · ${languageWords(file.language, t)} · ${t('tower.files.version', { n: file.version })} · ${fileSize(file.bytes)}${current ? ` · ${current.by}, ${momentWords(current.at)}` : ''}`}
+                      </span>
+                      {show === 'waiting' && file.ask ? (
+                        <span class="cdoc__meta">
+                          {t('tower.files.outside.waiting', { n: file.ask.version, asked: file.ask.askedBy, when: momentWords(file.ask.askedAt) })}
+                          {file.ask.shops ? ` ${t('tower.files.outside.waitingShops')}` : ''}
+                          {file.ask.mine ? ` ${t('tower.files.outside.mine')}` : ''}
                         </span>
-                      ))}
+                      ) : null}
                     </span>
-                    <span class="cdoc__meta">
-                      {file.removedAt
-                        ? `${place}${t('tower.files.row.inBin', { who: file.removedBy ?? '', when: momentWords(file.removedAt), days: daysUntil(file.goesAt, Date.now()) })}`
-                        : `${place}${t(KIND_WORDS[file.kind])} · ${languageWords(file.language, t)} · ${t('tower.files.version', { n: file.version })} · ${fileSize(file.bytes)}${current ? ` · ${current.by}, ${momentWords(current.at)}` : ''}`}
-                    </span>
-                  </span>
-                  <span class="cdoc__acts">
-                    <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void showFile(bytes(file))}>
-                      {t('tower.imports.paper.open')}
-                    </button>
-                    {file.removedAt ? (
-                      shelf.mayWrite ? (
-                        <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => onRestore(file)}>
-                          {t('tower.files.restore')}
-                        </button>
-                      ) : null
-                    ) : (
-                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void saveFile(bytes(file), file.fileName)}>
-                        {t('tower.imports.paper.save')}
+                    <span class="cdoc__acts">
+                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void showFile(bytes(file))}>
+                        {t('tower.imports.paper.open')}
                       </button>
-                    )}
-                    <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => onOpen(file.fileId)}>
-                      {t('tower.files.details')}
-                    </button>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+                      {file.removedAt ? (
+                        shelf.mayWrite ? (
+                          <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => onRestore(file)}>
+                            {t('tower.files.restore')}
+                          </button>
+                        ) : null
+                      ) : (
+                        <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void saveFile(bytes(file), file.fileName)}>
+                          {t('tower.imports.paper.save')}
+                        </button>
+                      )}
+                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => onOpen(file.fileId)}>
+                        {t('tower.files.details')}
+                      </button>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
       </ServerListing>
+    </>
+  );
+}
+
+/**
+ * 2026-12-27 — WHAT WAITS, APPROVED TOGETHER: a tick per file, one for all of this page, and one button that says how many.
+ * Drawn only where the reader may approve something; what they asked for themselves carries no tick.
+ */
+function ApproveBar({ rows, ticked, busy, onTick, onApprove }: { rows: FileRow[]; ticked: ReadonlySet<string>; busy: boolean; onTick: (ids: string[], on: boolean) => void; onApprove: (files: FileRow[]) => void }) {
+  const t = useT();
+  if (!rows.length) return null;
+  const chosen = rows.filter((f) => ticked.has(f.fileId));
+  return (
+    <>
+      <p class="chint">{t('tower.files.approve.hint')}</p>
+      <div class="twr-panelend">
+        <label class="checkline">
+          <input type="checkbox" disabled={busy} checked={chosen.length === rows.length} onChange={(e) => onTick(rows.map((f) => f.fileId), (e.target as HTMLInputElement).checked)} />
+          <span>{t('tower.files.approve.all', { n: rows.length })}</span>
+        </label>
+        <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || !chosen.length} onClick={() => onApprove(chosen)}>
+          {chosen.length ? t('tower.files.approve.ticked', { n: chosen.length }) : t('tower.files.outside.approve')}
+        </button>
+      </div>
     </>
   );
 }

@@ -156,14 +156,49 @@ const LANGS = {
     shop: 'Имам магазин', shopSub: 'Приложение Shop',
     scan: 'Сканирайте с камерата на телефона си',
   },
+  // 2026-12-27 — French and Arabic: the apps' own words for a shop (point relais, محل), its counter and its label. "By bus or driver", as
+  // in every country but the Netherlands. A hard space stands before a French colon.
+  fr: {
+    lang: 'fr', font: "'Inter'", display: "'Bricolage Grotesque'",
+    title: 'Des colis, sans adresse',
+    lede: 'Envoyez et retirez dans un point relais. Payez au comptoir.',
+    steps: [
+      ['Voyez le prix', 'Dans l’application Send\u00a0: d’abord le prix, puis le numéro de téléphone du destinataire.'],
+      ['Déposez-le dans un point relais', 'Montrez votre code et payez. Le point relais imprime l’étiquette et la colle.'],
+      ['En route', 'En bus ou avec un chauffeur, jusqu’au point relais du destinataire.'],
+      ['Le destinataire est prévenu', 'Dans l’application SeeBuyGet, sur son propre numéro, dès que le colis arrive.'],
+      ['Retirez-le avec un code', 'Le point relais vérifie le code et remet le colis.'],
+    ],
+    send: 'Envoyer un colis', sendSub: 'Application Send',
+    shop: 'J’ai un point relais', shopSub: 'Application Shop',
+    scan: 'Scannez avec l’appareil photo de votre téléphone',
+  },
+  // Read from right to left: the number stands at the right, the picture beside it. The digits are 0–9, as on a label and a code.
+  ar: {
+    lang: 'ar', dir: 'rtl', font: "'Noto Sans Arabic', 'Inter'", display: "'Noto Sans Arabic', 'Bricolage Grotesque'",
+    title: 'طرود بلا عنوان',
+    lede: 'أرسله عبر محل. استلمه من محل. ادفع عند الكاونتر.',
+    steps: [
+      ['اطّلع على السعر', 'في تطبيق Send: السعر أولًا، ثم رقم هاتف المستلم.'],
+      ['سلّمه في محل', 'أظهر رمزك وادفع. يطبع المحل بطاقة الشحن ويلصقها.'],
+      ['في الطريق', 'بالحافلة أو مع سائق، إلى محل المستلم.'],
+      ['يُبلَّغ المستلم', 'في تطبيق SeeBuyGet، على رقمه هو، عند وصول الطرد.'],
+      ['استلمه برمز', 'يتحقق المحل من الرمز ويسلّم الطرد.'],
+    ],
+    send: 'أرسل طردًا', sendSub: 'تطبيق Send',
+    shop: 'لدي محل', shopSub: 'تطبيق Shop',
+    scan: 'امسح الرمز بكاميرا هاتفك',
+  },
 };
+/** Letters taller than Latin ones: the sizes the Amharic poster was set in hold for Arabic too. */
+const TALL = ['am', 'ar'];
 
 const fontUrl = (p) => pathToFileURL(path.join(FE, 'node_modules', p)).href;
 const logo = fs.readFileSync(path.join(ROOT, 'brand/svg/logo-horizontal.svg'), 'utf8').replace(/<\?xml[^>]*>/, '');
 
 function page(w) {
-  return `<!doctype html><html lang="${w.lang}"><head><meta charset="utf-8"><title>SeeBuyGet shop poster (${w.lang})</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@500;700;800&display=block">
+  return `<!doctype html><html lang="${w.lang}"${w.dir ? ` dir="${w.dir}"` : ''}><head><meta charset="utf-8"><title>SeeBuyGet shop poster (${w.lang})</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@500;700;800&family=Noto+Sans+Ethiopic:wght@500;700;800&display=block">
 <style>
 @font-face { font-family: 'Bricolage Grotesque'; src: url('${fontUrl('@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2')}') format('woff2'); font-weight: 200 800; }
 @font-face { font-family: 'Inter'; src: url('${fontUrl('@fontsource/inter/files/inter-latin-500-normal.woff2')}') format('woff2'); font-weight: 500; }
@@ -177,21 +212,21 @@ html, body { margin: 0; }
 body { font-family: ${w.font}; color: ${N}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .sheet { width: 297mm; height: 420mm; padding: 16mm 18mm 14mm; display: grid; grid-template-rows: auto auto 1fr auto; gap: 7mm; overflow: hidden; background: #fff; }
 .logo svg { height: 26mm; width: auto; display: block; }
-h1 { font-family: ${w.display}; font-weight: 800; font-size: ${w.lang === 'am' ? 50 : 60}pt; line-height: 1.06; letter-spacing: ${w.lang === 'am' ? 0 : '-0.015em'}; margin: 0; }
-.lede { font-size: ${w.lang === 'am' ? 23 : 21}pt; font-weight: 500; margin: 3mm 0 0; color: ${N}; }
+h1 { font-family: ${w.display}; font-weight: 800; font-size: ${TALL.includes(w.lang) ? 50 : 60}pt; line-height: ${w.lang === 'ar' ? 1.3 : 1.06}; letter-spacing: ${TALL.includes(w.lang) ? 0 : '-0.015em'}; margin: 0; }
+.lede { font-size: ${TALL.includes(w.lang) ? 23 : 21}pt; font-weight: 500; margin: 3mm 0 0; color: ${N}; }
 .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-rows: repeat(5, 1fr); gap: 3.2mm; }
-.step { display: grid; grid-template-columns: 15mm 44mm 1fr; align-items: center; gap: 6mm; border-radius: 6mm; padding: 2.5mm 7mm 2.5mm 4mm; background: #fff3ea; }
+.step { display: grid; grid-template-columns: 15mm 44mm 1fr; align-items: center; gap: 6mm; border-radius: 6mm; padding-block: 2.5mm; padding-inline: 4mm 7mm; background: #fff3ea; }
 .num { width: 15mm; height: 15mm; border-radius: 50%; background: ${O}; color: #fff; font: 800 24pt 'Bricolage Grotesque', sans-serif; display: grid; place-items: center; }
 .pic { width: 44mm; height: 33mm; }
-.st { font-family: ${w.display}; font-weight: 800; font-size: ${w.lang === 'am' ? 25 : 28}pt; line-height: 1.1; margin: 0; }
-.sd { font-size: ${w.lang === 'am' ? 19 : 16.5}pt; font-weight: 500; line-height: 1.35; margin: 1.6mm 0 0; }
+.st { font-family: ${w.display}; font-weight: 800; font-size: ${TALL.includes(w.lang) ? 25 : 28}pt; line-height: ${w.lang === 'ar' ? 1.35 : 1.1}; margin: 0; }
+.sd { font-size: ${TALL.includes(w.lang) ? 19 : 16.5}pt; font-weight: 500; line-height: 1.35; margin: 1.6mm 0 0; }
 .codes { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
 .code { border: 0.8mm solid ${N}; border-radius: 6mm; padding: 6mm; display: grid; grid-template-columns: 52mm 1fr; gap: 6mm; align-items: center; }
 .qr { width: 52mm; height: 52mm; display: block; }
-.ct { font-family: ${w.display}; font-weight: 800; font-size: ${w.lang === 'am' ? 23 : 26}pt; line-height: 1.1; margin: 0; }
+.ct { font-family: ${w.display}; font-weight: 800; font-size: ${TALL.includes(w.lang) ? 23 : 26}pt; line-height: ${w.lang === 'ar' ? 1.35 : 1.1}; margin: 0; }
 .cs { font-size: 15pt; font-weight: 700; margin: 2mm 0 0; }
 .url { font-family: 'Inter', sans-serif; font-size: 12.5pt; font-weight: 500; margin: 4mm 0 0; overflow-wrap: anywhere; }
-.scan { font-size: ${w.lang === 'am' ? 14.5 : 13}pt; font-weight: 500; margin: 3mm 0 0; color: ${N}; }
+.scan { font-size: ${TALL.includes(w.lang) ? 14.5 : 13}pt; font-weight: 500; margin: 3mm 0 0; color: ${N}; }
 </style></head><body><main class="sheet">
 <div class="logo">${logo}</div>
 <header><h1>${w.title}</h1><p class="lede">${w.lede}</p></header>
@@ -214,8 +249,8 @@ try {
     const p = await browser.newPage({ viewport: { width: 1123, height: 1587 }, deviceScaleFactor: 2 });
     await p.goto(pathToFileURL(html).href);
     await p.evaluate(() => document.fonts.ready);
-    // Nothing spills out of the sheet: every block ends inside it.
-    const spill = await p.evaluate(() => { const s = document.querySelector('.sheet').getBoundingClientRect(); return [...document.querySelectorAll('.sheet *')].filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > s.bottom + 0.5 || r.right > s.right + 0.5; }).map((e) => e.className || e.tagName).slice(0, 5); });
+    // Nothing spills out of the sheet: every block ends inside it, at both sides (Arabic runs off at the left).
+    const spill = await p.evaluate(() => { const s = document.querySelector('.sheet').getBoundingClientRect(); return [...document.querySelectorAll('.sheet *')].filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > s.bottom + 0.5 || r.right > s.right + 0.5 || r.left < s.left - 0.5; }).map((e) => e.className || e.tagName).slice(0, 5); });
     if (spill.length) throw new Error(`${id}: runs off the sheet: ${spill.join(', ')}`);
     // Each QR code read back, as drawn, with the decoder the apps use.
     await p.addScriptTag({ path: zxing });

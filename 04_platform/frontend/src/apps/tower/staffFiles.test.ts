@@ -22,6 +22,7 @@ import {
   linkAddress,
   linkWords,
   mayNest,
+  offeredFrom,
   outsideActs,
   outsideTags,
   placesIn,
@@ -250,6 +251,21 @@ describe('the words of a file', () => {
     expect(titleFrom(`${'x'.repeat(200)}.png`).length).toBe(FILE_TITLE_MAX);
   });
 
+  it('reads the language a file’s name ends on, and takes it out of the title; anywhere else in the name it is a word', () => {
+    expect(offeredFrom('seebuyget-shop-poster-a3-fr.pdf')).toEqual({ title: 'seebuyget shop poster a3', language: 'fr' });
+    expect(offeredFrom('Shop_poster_AR.PDF')).toEqual({ title: 'Shop poster', language: 'ar' });
+    // The library's own name of a file it gave out, and a second copy of a download.
+    expect(offeredFrom('seebuyget-shop-poster-am-v2.pdf')).toEqual({ title: 'seebuyget shop poster', language: 'am' });
+    expect(offeredFrom('shop-poster-nl (1).pdf')).toEqual({ title: 'shop poster', language: 'nl' });
+    // Dutch and French write “en”: in the middle of a name it says no language.
+    expect(offeredFrom('bus-en-chauffeur.pdf')).toEqual({ title: 'bus en chauffeur', language: '' });
+    expect(offeredFrom('shop_poster-amharic.pdf')).toEqual({ title: 'shop poster amharic', language: '' });
+    // A name that is nothing but a code, or leaves no title, keeps its words.
+    expect(offeredFrom('fr.pdf')).toEqual({ title: 'fr', language: '' });
+    expect(offeredFrom('a3-fr.pdf')).toEqual({ title: 'a3 fr', language: 'fr' });
+    expect(offeredFrom(`${'x'.repeat(200)}-fr.png`)).toEqual({ title: 'x'.repeat(FILE_TITLE_MAX), language: 'fr' });
+  });
+
   it('counts whole days until a moment, never below nought', () => {
     const now = Date.parse('2026-12-13T12:00:00.000Z');
     expect(daysUntil('2026-12-14T12:00:00.000Z', now)).toBe(1);
@@ -260,16 +276,24 @@ describe('the words of a file', () => {
   });
 });
 
-describe('a file being added', () => {
-  const full: AddDraft = { title: 'Shop poster', language: 'am', kind: 'poster', note: '', noPersonalData: true, dataUrl: 'data:application/pdf;base64,AAAA' };
+describe('files being added', () => {
+  const poster = { title: 'Shop poster', language: 'am' } as const;
+  const full: AddDraft = { files: [poster, { ...poster, language: 'fr' }], kind: 'poster', noPersonalData: true };
 
   it('says the first thing still missing, in the order the form asks; nothing when it is ready', () => {
     expect(addLacks(full)).toBeNull();
-    expect(addLacks({ ...full, dataUrl: null })).toBe('file');
-    expect(addLacks({ ...full, title: ' ab ' })).toBe('title');
+    expect(addLacks({ ...full, files: [] })).toBe('file');
+    // One file of several that lacks something is enough.
+    expect(addLacks({ ...full, files: [poster, { title: ' ab ', language: 'fr' }] })).toBe('title');
+    expect(addLacks({ ...full, files: [poster, { title: 'Shop poster', language: '' }] })).toBe('language');
     expect(addLacks({ ...full, kind: '' })).toBe('kind');
-    expect(addLacks({ ...full, language: '' })).toBe('language');
     expect(addLacks({ ...full, noPersonalData: false })).toBe('noPersonalData');
-    expect(addLacks({ ...full, dataUrl: null, noPersonalData: false })).toBe('file');
+    expect(addLacks({ ...full, files: [], noPersonalData: false })).toBe('file');
+  });
+
+  it('says that two have the same title and language, which the server keeps one of; the same title in two languages is fine', () => {
+    expect(addLacks({ ...full, files: [poster, { title: ' shop POSTER ', language: 'am' }] })).toBe('twin');
+    expect(addLacks({ ...full, files: [poster, { title: 'Shop poster', language: 'en' }] })).toBeNull();
+    expect(addLacks({ ...full, files: [poster, { title: 'Shop window', language: 'am' }] })).toBeNull();
   });
 });

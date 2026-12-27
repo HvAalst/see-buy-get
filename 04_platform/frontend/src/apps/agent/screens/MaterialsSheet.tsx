@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createAgentApi, narrow, type components, type SbgClient, type SbgError } from '../../../lib/sbg';
-import { useT, type MessageKey } from '../../../shared/i18n';
+import { useLocale, useT, type MessageKey } from '../../../shared/i18n';
 import { LOCALE_ENDONYMS, type Locale } from '../../../shared/i18n/locales';
 import { sizeWords } from '../../../shared/upload';
 import { ErrorNote, Icon, PaperSheet, Sheet, paperOfBlob, usePaper } from '../../../shared/ui';
@@ -31,6 +31,16 @@ export function materialLine(m: Pick<Material, 'kind' | 'language' | 'bytes'>, t
 }
 
 /**
+ * 2026-12-27 — THE READER'S OWN LANGUAGE FIRST. The same poster hangs here in every language it was made in (the owner: "the
+ * remaining languages … push them from the console at once"); what the shop reads in is on top, what has no words after it,
+ * then the others in the order the server gave. None is left out: a shop may well hang up a second language.
+ */
+export function ownLanguageFirst<T extends Pick<Material, 'language'>>(items: readonly T[], locale: string): T[] {
+  const rank = (m: T) => (m.language === locale ? 0 : m.language === 'none' ? 1 : 2);
+  return items.map((m, i) => ({ m, i })).sort((a, b) => rank(a.m) - rank(b.m) || a.i - b.i).map((x) => x.m);
+}
+
+/**
  * 2026-12-13 — MATERIALS FROM SEEBUYGET (the owner, on the staff library: shops see the approved materials in their app).
  * Posters to hang up and guides to read, each approved by two members of staff for the shops of this country. One tap opens
  * one in the slide-up every paper of the app opens in, where it is printed or passed on. Read when the sheet is opened,
@@ -38,6 +48,7 @@ export function materialLine(m: Pick<Material, 'kind' | 'language' | 'bytes'>, t
  */
 export function MaterialsSheet({ open, onClose, sbg, did }: { open: boolean; onClose: () => void; sbg: SbgClient; did: string }) {
   const t = useT();
+  const locale = useLocale();
   const api = useMemo(() => createAgentApi(sbg), [sbg]);
   const [items, setItems] = useState<Material[] | null>(null);
   const [error, setError] = useState<SbgError | null>(null);
@@ -74,7 +85,7 @@ export function MaterialsSheet({ open, onClose, sbg, did }: { open: boolean; onC
         ) : null}
         {items && !items.length ? <p class="t-body">{t('agent.materials.none')}</p> : null}
         {GROUPS.map((g) => {
-          const of = (items ?? []).filter((m) => m.folder === g.folder);
+          const of = ownLanguageFirst((items ?? []).filter((m) => m.folder === g.folder), locale);
           if (!of.length) return null;
           return (
             <div key={g.folder}>
