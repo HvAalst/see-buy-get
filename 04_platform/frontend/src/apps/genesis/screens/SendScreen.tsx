@@ -2,6 +2,7 @@ import { useStep } from '../../../shared/steps';
 import { PayOnlineCard } from './PayOnline';
 import { CarrierOffers, howPaid, offersAloud } from './CarrierOffers';
 import { WaitingCard } from './WaitingCard';
+import { TrackingCode } from './TrackingCode';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useState } from 'preact/hooks';
 import { Button, Card, Checklist, ErrorNote, Icon, Listing, Note, OsmCredit, PlaceMap, Pill, ReadAloud, ShopDetailSheet, PhoneField, WeightInput } from '../../../shared/ui';
@@ -738,12 +739,6 @@ function DoneStep({ state, actions }: SendScreenProps) {
           <span>{t('send.done.parcel')}</span>
           <b class="mono-t">{m.parcel.parcelId}</b>
         </div>
-        {m.parcel.trackingKey ? (
-          <div class="kv">
-            <span>{t('send.done.trackingKey')}</span>
-            <b class="mono-t">{m.parcel.trackingKey}</b>
-          </div>
-        ) : null}
         {carrier ? (
           <div class="kv">
             <span>{t('send.carrier.label')}</span>
@@ -757,6 +752,7 @@ function DoneStep({ state, actions }: SendScreenProps) {
         {/* From the PARCEL's own price, not from a fresh quote — this is a receipt, and it must show the
             tax this shipment was actually sold with even if the rate has moved since. */}
         {mintTaxLine(m.price, t) ? <p class="card__note">{mintTaxLine(m.price, t)}</p> : null}
+        <TrackingCode code={m.parcel.trackingKey} of={m.parcel.parcelId} />
       </Card>
 
       <div class="scr__cta">

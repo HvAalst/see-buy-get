@@ -4,15 +4,16 @@ import { Button } from './ui';
 /**
  * 2026-11-15 — A KEY, AN ID OR A LINK, COPIED IN ONE TAP (the owner: "it also misses a 'copy this key' button"). Copies the
  * text and says so for two seconds; with `share`, a phone that can share opens its share sheet instead (a link to send a
- * developer). Never anything but the text it is given.
+ * developer), with `words` before the link where the reader should know what it is. Never anything but the text it is given. A button
+ * whose words are the code itself is said by what it does (`say`), and set in the letters codes are read in (`mono`).
  */
-export function CopyButton({ text, label, copied, share = false, variant = 'outline' }: { text: string; label: string; copied: string; share?: boolean; variant?: 'outline' | 'link' | 'primary' }) {
+export function CopyButton({ text, label, copied, share = false, words, say, mono = false, variant = 'outline' }: { text: string; label: string; copied: string; share?: boolean; words?: string; say?: string; mono?: boolean; variant?: 'outline' | 'link' | 'primary' }) {
   const [done, setDone] = useState(false);
   const run = async () => {
     try {
       const nav = globalThis.navigator as Navigator | undefined;
       if (share && nav?.share) {
-        await nav.share({ url: text });
+        await nav.share(words ? { text: words, url: text } : { url: text });
         return;
       }
       await nav?.clipboard?.writeText(text);
@@ -23,7 +24,7 @@ export function CopyButton({ text, label, copied, share = false, variant = 'outl
     }
   };
   return (
-    <Button variant={variant} icon={done ? 'check' : share ? 'send' : 'copy'} full={false} chevron={false} onClick={() => void run()}>
+    <Button variant={variant} icon={done ? 'check' : share ? 'send' : 'copy'} full={false} chevron={false} class={mono && !done ? 'mono-t' : undefined} aria-label={done ? undefined : say} onClick={() => void run()}>
       {done ? copied : label}
     </Button>
   );

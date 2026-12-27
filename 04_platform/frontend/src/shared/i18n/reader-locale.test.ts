@@ -58,7 +58,8 @@ describe('every place that writes a date, a time or a number', () => {
   it('says in which locale: none is left to the phone’s own setting by saying nothing', () => {
     const files = sources('src');
     expect(files.length).toBeGreaterThan(500);
-    const bare = /\.toLocale(?:Date|Time)?String\(\s*(?:undefined|\[\])?\s*(?:\)|,)/;
+    // …nor by saying "undefined" to Intl itself: the Send app's journey did (2026-12-27). Intl with nothing in it asks for the phone's clock, not for words.
+    const bare = /\.toLocale(?:Date|Time)?String\(\s*(?:undefined|\[\])?\s*(?:\)|,)|Intl\.\w+Format\(\s*(?:undefined|\[\])\s*(?:\)|,)/;
     const left: string[] = [];
     let said = 0;
     for (const file of files) {

@@ -7,7 +7,7 @@
 import { distanceLabel, haversineKm, type GeoPoint } from '../../shared/geo';
 import type { IconName } from '../../shared/ui/Icon';
 import { PIN_LENGTH, pinGuessable } from '../../shared/account/pin';
-import { formatDate, formatMoney, type MessageKey } from '../../shared/i18n';
+import { formatDate, formatMoney, readerLocale, type MessageKey } from '../../shared/i18n';
 import { closureDaysSaid, closuresAhead } from '../../shared/shopHours';
 import { clockTime, weekDayName } from '../../shared/shopWeek';
 import { atTownAddress, townSlug } from '../../shared/townSlug';
@@ -160,7 +160,7 @@ export function closedDaysLine(p: Pick<NetworkPoint, 'closures' | 'clock'>, t: T
  * hours: a sender at 21:00 picks the shop they drop off at tomorrow). "Open now", or "Closed now, opens at 08:00" / "… opens Friday
  * at 08:00" on the shop's own clock. Nothing where its switch says closed (the row says that already) or the reply did not say.
  */
-export function hoursNowLine(p: Pick<NetworkPoint, 'openState' | 'openNow' | 'opensAt'>, t: Translate, locale?: string): string | null {
+export function hoursNowLine(p: Pick<NetworkPoint, 'openState' | 'openNow' | 'opensAt'>, t: Translate, locale: string | undefined = readerLocale()): string | null {
   if (p.openState !== 'open' || p.openNow === undefined) return null;
   if (p.openNow) return t('send.point.openNow');
   if (!p.opensAt) return t('send.point.closedNow');
@@ -421,7 +421,7 @@ export function carrierLine(c: FreightTrackView['carrier'], t: Translate): strin
   return what ? t('send.freight.carrierWith', { who, what }) : who;
 }
 
-export function freightTrackSummary(view: FreightTrackView, t: Translate, locale?: string): string {
+export function freightTrackSummary(view: FreightTrackView, t: Translate, locale: string | undefined = readerLocale()): string {
   const status = freightStatusPresentation(view.status, t, view.on).word.toLowerCase();
   const said = t(view.on === 'run' ? 'send.logic.runTrack' : 'send.logic.freightTrack', { ref: view.ref, status, dest: view.destLabel });
   // Read aloud, it says when as the page does: whoever is listening is waiting at the same door.
@@ -460,7 +460,7 @@ export function freightWithdrawnLine(c: NonNullable<FreightTrackView['cancelled'
 
 /** When a step happened, in the reader's locale — falls back to the raw string. */
 /** A day (YYYY-MM-DD) as somebody says it — "Thursday 22 October" — in the reader's own language. The day as written, where it is not one. */
-export function dayWords(day: string, locale?: string): string {
+export function dayWords(day: string, locale: string | undefined = readerLocale()): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day ?? '');
   if (!m) return day ?? '';
   // Noon, so that no time zone can turn the day into the one before or after it.
@@ -480,7 +480,7 @@ export function dayWords(day: string, locale?: string): string {
  * And when that has passed, it says so. A page that goes on saying "expected on Tuesday" on Thursday is worse than a
  * page that says nothing: the day gone first, then an hour that has passed while it is on the road.
  */
-export function expectedLine(view: Pick<FreightTrackView, 'expectedOn' | 'expectedAbout' | 'late'>, t: Translate, locale?: string): string | null {
+export function expectedLine(view: Pick<FreightTrackView, 'expectedOn' | 'expectedAbout' | 'late'>, t: Translate, locale: string | undefined = readerLocale()): string | null {
   if (!view.expectedOn) return null;
   const day = dayWords(view.expectedOn, locale);
   if (view.late === 'day') return t('send.freight.overdue', { day });
@@ -490,7 +490,7 @@ export function expectedLine(view: Pick<FreightTrackView, 'expectedOn' | 'expect
 
 export function stepTime(iso: string): string {
   try {
-    return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+    return new Intl.DateTimeFormat(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
   } catch {
     return iso;
   }
@@ -504,6 +504,11 @@ export function mapsHref(t: Pick<TrackView, 'destinationLocation' | 'destination
   const loc = t.destinationLocation;
   if (!loc) return null;
   return `https://www.google.com/maps?q=${encodeURIComponent(`${loc.lat},${loc.lng}`)}`;
+}
+
+/** The public tracking page of a parcel or a load, by its tracking code: the same address its label and its consignment note carry. */
+export function trackingLink(code: string, origin: string = typeof location !== 'undefined' ? location.origin : ''): string {
+  return `${origin}/send/?track=${encodeURIComponent(code.trim())}`;
 }
 
 /** The collect card renders once the parcel is somewhere a receiver can act on. */

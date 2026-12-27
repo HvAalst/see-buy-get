@@ -103,6 +103,8 @@ export function personLoadBody(f: PersonLoadForm) {
 export interface PersonLoadRow extends PackingView {
   freightId: string;
   code: string;
+  /** 2026-12-27 — its public tracking code: shown on its card, and passed on as a link. */
+  trackingKey?: string;
   description: string;
   destLabel: string;
   status: string;

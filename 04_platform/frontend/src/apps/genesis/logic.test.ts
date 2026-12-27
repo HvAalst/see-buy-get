@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { t } from '../../shared/i18n'; // English is the base catalog, so the real `t` yields the English literals
+import { setLocale, t } from '../../shared/i18n'; // English is the base catalog, so the real `t` yields the English literals
 import {
   LADDER,
   ladderFor,
@@ -342,6 +342,18 @@ describe('track', () => {
     expect(dayWords('2026-01-01', 'en-GB')).toBe('Thursday 1 January');
     expect(dayWords('soon', 'en-GB')).toBe('soon');
     expect(dayWords('', 'en-GB')).toBe('');
+  });
+
+  // 2026-12-27 — "Dec 22, 2026, 10:34 PM" stood in a journey read in Dutch: it was written in the phone's own setting.
+  it('writes when a step happened, and the day a load is expected, in the language the app is read in', () => {
+    try {
+      setLocale('nl');
+      expect(stepTime('2026-12-22T12:00:00.000Z')).toMatch(/^22 dec\.? 2026/);
+      expect(dayWords('2026-10-22')).toBe('donderdag 22 oktober');
+      expect(expectedLine({ expectedOn: '2026-10-22' }, t)).toContain('donderdag 22 oktober');
+    } finally {
+      setLocale('en');
+    }
   });
 
   it('stepTime falls back to the raw string on garbage', () => {

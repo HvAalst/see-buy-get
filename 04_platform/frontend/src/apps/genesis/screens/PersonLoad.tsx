@@ -16,6 +16,7 @@ import { EMPTY_PERSON_LOAD, choosesPayWay, personLoadApi, personLoadBlocker, per
 import type { SendActions, SendState } from '../useSendApp';
 import type { Uploaded } from '../../../shared/upload';
 import { HoldBlock } from './HoldBlock';
+import { TrackingCode } from './TrackingCode';
 import { GoodsWord, goodsWordAsked, type UnionPassage } from '../../../shared/ui/GoodsWord';
 import { FiscalCodeLines, FiscalCodes, FiscalNewCode } from '../../../shared/ui/FiscalCodes';
 import { fiscalBody, fiscalCodesAsked, fiscalReady, type FiscalCountry, type FiscalForm } from '../../../shared/fiscal-codes';
@@ -55,7 +56,7 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
   }, [api, form.from.pin?.lat, form.from.pin?.lng]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [posted, setPosted] = useState<{ freightId: string; code: string } | null>(null);
+  const [posted, setPosted] = useState<{ freightId: string; code: string; trackingKey?: string } | null>(null);
   // One long form: the step is the first part that is not ready yet, begun once something was filled in.
   const gap = personLoadBlocker(form);
   const begun = Boolean(form.description.trim() || form.from.pin || form.to.pin);
@@ -108,10 +109,10 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
     const fiscalAsked = fiscalCodesAsked(r.error as SbgError);
     if (fiscalAsked) return setFiscalAsk(fiscalAsked);
     if (r.error) return setProblem(refusalSentence(r.error as SbgError));
-    const made = r.data as { freightId?: string; code?: string } | undefined;
+    const made = r.data as { freightId?: string; code?: string; trackingKey?: string } | undefined;
     before.done();
     pathDone('person-load');
-    setPosted({ freightId: made?.freightId ?? '', code: made?.code ?? '' });
+    setPosted({ freightId: made?.freightId ?? '', code: made?.code ?? '', ...(made?.trackingKey ? { trackingKey: made.trackingKey } : {}) });
   };
 
   const payChoice = choosesPayWay(ways) ? (
@@ -133,6 +134,7 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
         <Note tone="ok" icon="check" title={t('send.load.posted')} detail={t('send.load.postedDetail')} />
         {posted.freightId && client ? (
           <Card>
+            <TrackingCode code={posted.trackingKey} of={posted.code} />
             <DocumentButton label={t('common.cmr.open')} title={t('common.cmr.title')} fetch={() => client.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/consignment-note.html', { params: { path: { id: posted.freightId } }, parseAs: 'text' }))} />
             <LoadLabels sbg={client} freightId={posted.freightId} code={posted.code} receiver={form.receiverName.trim() || undefined} open onChanged={() => undefined} />
             <div class="linkcol">
@@ -444,6 +446,8 @@ function LoadCard({ load, api, onChanged, phone, client, upload, sought }: { loa
       {/* 2026-12-23 — on its way: when it is expected; later than that, or a time the driver gave, is said by LoadContact. Its
           photographs, and a message to its driver, stand with it: what a sender looks for once a driver has the load. */}
       {load.status === 'in_transit' && !load.late && expected ? <p class="hint">{t('common.load.late.expected', { when: loadMoment(expected) })}</p> : null}
+      {/* 2026-12-27 — its tracking code, to copy or to pass on as a link; one called off is followed no more. */}
+      <TrackingCode code={load.trackingKey} of={load.code} share={load.status !== 'cancelled'} />
       <LoadContact load={load} sbg={client} />
       {/* 2026-12-24 — what it is made of, and its packing list to print. */}
       <PackageList load={load} paper={{ sbg: client, freightId: load.freightId, code: load.code, ...(load.labelsOpen ? { change: onChanged } : {}) }} />
@@ -562,7 +566,7 @@ export function PersonLoadsGroup({ client, phone, upload, sought }: { client: Sb
   return (
     <section>
       <h2 class="scr__section">{t('send.load.mine')}</h2>
-      <Listing rows={rows} words={(l) => [l.code, l.description, l.destLabel, l.status, l.deliveryCode]}>
+      <Listing rows={rows} words={(l) => [l.code, l.trackingKey, l.description, l.destLabel, l.status, l.deliveryCode]}>
         {(shown) => shown.map((l) => (
           <LoadCard key={l.freightId} load={l} api={api} phone={phone} client={client} upload={upload} sought={l === named} onChanged={() => void read()} />
         ))}

@@ -605,7 +605,7 @@ export const enHelpApp = {
   // freight-tracking
   'help.freight-tracking.title': 'Track a load and rate the driver',
   'help.freight-tracking.summary': 'Every load has a tracking link — the same code the consignment note carries as a QR. Whoever holds it sees where the load is, who is carrying it, the day it is expected where it was ordered for one, and who signed for it — and nothing else. After delivery the shop that posted the load rates the driver.',
-  'help.freight-tracking.step1': 'Shop app, Freight you posted: open the load and tap “Tracking link”. Share it, or copy it into a message to whoever is waiting for the goods. They need no account.',
+  'help.freight-tracking.step1': 'Shop app, Freight you posted: open the load and tap “Tracking link”. Share it, or copy it into a message to whoever is waiting for the goods. They need no account. Send app, “My parcels”: the tracking code stands on each load and parcel. Tap it to copy it, or tap “Share the tracking link”.',
   'help.freight-tracking.step2': 'Send app, Track: type the code, or open the link. A load climbs its own ladder — waiting for a carrier, booked, on the road, delivered — with the carrier as they will be at the door, any door nobody answered, and who signed.',
   'help.freight-tracking.step3': 'Shop app, once delivered: tap “Rate the driver”. Stars out of five, and tags for what went wrong if anything. It counts toward the driver’s rating like a shop’s rating at the counter, one verdict per load, and you can change it within 30 days.',
   'help.freight-tracking.note1': 'The link shows no phone number, no price and no reasons — a withdrawn load says when, never why. What is between the sender and the carrier stays there.',
@@ -1948,7 +1948,7 @@ export const enHelpApp = {
   'help.where-your-parcel-is.title': 'Who has your parcel now, and when it is late',
   'help.where-your-parcel-is.summary': 'Each parcel and load says who has it now and since when. One running late says so and where it is; one that was lost, and one found again, say so too.',
   'help.where-your-parcel-is.step1': 'Open the parcel in “My parcels”. A line says who has it now: a collection shop or a sorting hub by name, or on the road with the company carrying it and its kind of vehicle, and since when.',
-  'help.where-your-parcel-is.step2': 'A load under “Your loads” says the same: taken by a driver and not picked up yet, or on the road with them.',
+  'help.where-your-parcel-is.step2': 'A load under “Your loads” says the same: taken by a driver and not picked up yet, or on the road with them. Both show their tracking code: tap it to copy it.',
   'help.where-your-parcel-is.step3': '“Running late”: it should have been ready a while ago. The line says where it is: still at the shop it was handed in at, on its way, or at a sorting hub.',
   'help.where-your-parcel-is.step4': '“We could not find this parcel”: SeeBuyGet looked for it and declared it lost, with the date and the reason. The damage claim report on it is yours, to pass to whoever covers it.',
   'help.where-your-parcel-is.step5': '“It was lost, and found again”: it carries on from where it was, and says when it was found.',

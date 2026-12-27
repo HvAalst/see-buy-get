@@ -20,6 +20,7 @@ import { PhotoField } from './PhotoField';
 import { DoorBlock, doorUnderWay } from './DoorDelivery';
 import { PersonLoadsGroup } from './PersonLoad';
 import { HoldBlock } from './HoldBlock';
+import { TrackingCode } from './TrackingCode';
 import { abroadNote } from '../abroad';
 import { LapsedChoice } from './LapsedChoice';
 import { ReturnOfferCard } from './ReturnOfferCard';
@@ -117,7 +118,7 @@ function ParcelGroup({ title, items, actions }: { title: string; items: Consumer
   const t = useT();
   return (
     <Card title={title}>
-      <Listing rows={items} words={(p) => [p.parcelId, parcelRowLine(p, t), statusPresentation(p.status, t, p.dealtWith).word]}>
+      <Listing rows={items} words={(p) => [p.parcelId, p.trackingKey, parcelRowLine(p, t), statusPresentation(p.status, t, p.dealtWith).word]}>
         {(shown) => (
       <div class="rows">
         {shown.map((p) => {
@@ -160,7 +161,7 @@ function FreightGroup({ items }: { items: FreightShipmentView[] }) {
   return (
     <Card title={t('send.parcels.freightTitle')}>
       <p class="card__note">{t('send.parcels.freightNote')}</p>
-      <Listing rows={items} words={(fr) => [fr.code, fr.destLabel, fr.cargoClass, fr.deliveryCode, fr.status]}>
+      <Listing rows={items} words={(fr) => [fr.code, fr.trackingKey, fr.destLabel, fr.cargoClass, fr.deliveryCode, fr.status]}>
         {(shown) => (
       <div class="rows">
         {shown.map((fr) => {
@@ -176,6 +177,7 @@ function FreightGroup({ items }: { items: FreightShipmentView[] }) {
                 {/* 2026-11-15 — who has it now, and the code to give the driver (plan R1, R2). */}
                 {fr.nowWith ? <span class="row__s">{nowWithLine(fr.nowWith, t)}</span> : null}
                 {fr.deliveryCode ? <span class="row__s"><b>{t('send.parcels.freightCode', { code: fr.deliveryCode })}</b></span> : null}
+                <TrackingCode code={fr.trackingKey} of={fr.code} share={false} />
               </span>
               <span class="row__end"><Pill tone={s ? s.tone : 'info'} dot>{s ? t(s.wordKey) : fr.status}</Pill></span>
             </div>
@@ -273,6 +275,9 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
           </span>
         </span>
       </section>
+
+      {/* 2026-12-27 — its tracking code, under where it is: it stood at the foot of the page, under another name. */}
+      <TrackingCode code={parcel.trackingKey} of={parcel.parcelId} share={!off} />
 
       {parcel.runningLate ? <Note tone="warn" icon="clock" title={t('send.late.title')} detail={lateLine(parcel.runningLate, t)} /> : null}
       {/* 2026-12-17 — kept aboard its vehicle when the driver's shift ended (E13): why, and that it goes on with a later shift. */}
@@ -674,8 +679,6 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
 
       {/* 2026-12-13 — the shops and hubs it goes through, stop by stop, as on its tracking page (WayCard). */}
       {!off && parcel.way ? <WayCard way={parcel.way} /> : null}
-
-      {parcel.trackingKey ? <p class="hint">{t('send.parcels.shareCode', { key: parcel.trackingKey })}</p> : null}
 
       <div class="scr__foot">
         <ReadAloud text={() => t('send.parcels.aloudParcel', { id: parcel.parcelId, status: pres.word.toLowerCase() })} label={t('send.readAloud')} />
