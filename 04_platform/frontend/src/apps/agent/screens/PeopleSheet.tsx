@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Choice, ErrorNote, Icon, Listing, Note, Sheet, PhoneField } from '../../../shared/ui';
+import { Button, Choice, ErrorNote, Icon, Listing, Note, PastLink, Sheet, PhoneField } from '../../../shared/ui';
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import { useLiveTick } from '../../../shared/useLiveTick';
@@ -190,8 +190,8 @@ export function PeopleSheet({
           <p class="t-body">{t('agent.people.lede')}</p>
           {rows === null ? (
             <p class="t-body">{t('common.loading')}</p>
-          ) : rows.length ? (
-            <Listing rows={rows} words={(r) => [r.name, roleLine(r)]}>
+          ) : rows.some((r) => r.state !== 'removed') ? (
+            <Listing rows={rows.filter((r) => r.state !== 'removed')} words={(r) => [r.name, roleLine(r)]}>
               {(shown) => (
                 <div class="rows" role="list">
                   {shown.map((r) => (
@@ -234,6 +234,28 @@ export function PeopleSheet({
           ) : (
             <Note tone="info" icon="info" title={t('agent.people.none')} />
           )}
+          {/* 2026-12-27 — who no longer works here is looked up, not worked with: behind a link (PastLink.tsx). */}
+          {rows ? (
+            <PastLink title={t('agent.people.gone')} count={rows.filter((r) => r.state === 'removed').length}>
+              <Listing rows={rows.filter((r) => r.state === 'removed')} words={(r) => [r.name, roleLine(r)]}>
+                {(shown) => (
+                  <div class="rows" role="list">
+                    {shown.map((r) => (
+                      <div class="row row--static" role="listitem" key={r.memberId}>
+                        <span class="row__ic">
+                          <Icon name="person" size={22} />
+                        </span>
+                        <span class="row__body">
+                          <span class="row__t">{r.name}</span>
+                          <span class="row__s">{roleLine(r)}</span>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Listing>
+            </PastLink>
+          ) : null}
           <div class="field">
             <label class="field__label" for="staff-name">
               {t('agent.people.nameLabel')}

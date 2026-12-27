@@ -3,7 +3,7 @@ import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { ConnectScreenSheet, RemoveScreenSheet } from '../../../shared/tv/ConnectScreenSheet';
 import { ScreenGuideSheet } from '../../../shared/tv/ScreenGuide';
 import { flipTopic, TOPIC_WORDS, type ScreenTopic, type Through } from '../../../shared/tv/notices';
-import { Button, Icon, Note, refusalSentence, Sheet } from '../../../shared/ui';
+import { Button, Icon, Note, PastLink, refusalSentence, Sheet } from '../../../shared/ui';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { ConsolePick } from '../../tower/ConsolePick';
 import type { BusinessClient, BusinessView } from '../api';
@@ -151,26 +151,22 @@ export function ScreensScreen({ business, actions, client, asked = null, onAsked
               <p class="cons__empty">{t('screens.none')}</p>
             )}
             {may ? null : <p class="chint">{t('business.screens.viewer')}</p>}
+            {/* 2026-12-27 — those taken off, with who and when, behind a link (PastLink.tsx). */}
+            <PastLink look="console" title={t('screens.history')} count={off.length}>
+              <div class="crows">
+                {off.map((s) => (
+                  <div class="crow biz-screen" key={s.screenId}>
+                    <span class="crow__body">
+                      <span class="crow__sub">{t('screens.removedLine', { name: s.name, connected: whenOf(s.connectedAt), connectedBy: s.connectedBy, when: whenOf(s.removedAt ?? s.connectedAt), by: s.removedBy ?? '' })}</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </PastLink>
           </>
         )}
       </section>
 
-      {off.length ? (
-        <section class="cons__panel">
-          <div class="cons__panelhead">
-            <span class="cons__panelt">{t('screens.history')}</span>
-          </div>
-          <div class="crows">
-            {off.map((s) => (
-              <div class="crow biz-screen" key={s.screenId}>
-                <span class="crow__body">
-                  <span class="crow__sub">{t('screens.removedLine', { name: s.name, connected: whenOf(s.connectedAt), connectedBy: s.connectedBy, when: whenOf(s.removedAt ?? s.connectedAt), by: s.removedBy ?? '' })}</span>
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
 
       {learning && view ? (
         <ScreenGuideSheet

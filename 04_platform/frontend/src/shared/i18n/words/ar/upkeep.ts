@@ -120,6 +120,7 @@ export const words: Record<string, string> = {
   "fleet.brk.cardTitle": "{n, plural, one {معطّلة أو تنتظر} two {مركبتان معطّلتان أو تنتظران} few {# مركبات معطّلة أو تنتظر} many {# مركبة معطّلة أو تنتظر} other {# مركبة معطّلة أو تنتظر}}",
   "fleet.brk.cardMapAria": "{n, plural, one {مكان تعطّلها} two {مكان تعطّل مركبتين} few {مكان تعطّل # مركبات} many {مكان تعطّل # مركبة} other {مكان تعطّل # مركبة}}",
   "fleet.svc.title": "الصيانة الدورية",
+  "fleet.svc.earlier": "الصيانات السابقة",
   "fleet.svc.state.ok": "في موعدها",
   "fleet.svc.state.soon": "يحين موعدها قريبًا",
   "fleet.svc.state.overdue": "متأخرة",

@@ -869,20 +869,13 @@
   color: var(--tx2);
 }
 
-/* The owner's list of wall screens: those taken off, under the ones connected now. */
-.wallscreens__h {
-  margin: 16px 0 4px;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--navy);
-}
-
+/* The owner's list of wall screens: those taken off, in the sheet their link opens. */
 .wallscreens__off {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 4px;
+  gap: 12px;
 }
 
 /* Pallets, cages and crates, drawn: a pallet's deck on its feet, a cage's bars on wheels, a crate; a loaded pallet's sides marked. */

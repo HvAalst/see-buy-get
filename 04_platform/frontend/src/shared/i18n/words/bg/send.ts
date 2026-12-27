@@ -552,6 +552,7 @@ export const words: Record<string, string> = {
   "send.parcels.oldNumber.title": "Това беше изпратено на стария ви номер",
   "send.parcels.oldNumber.detail": "Подателят има стария ви номер. Дайте му новия: пратка, изпратена на стария номер, ще престане да стига до вас.",
   "send.parcels.title": "Моите пратки",
+  "send.parcels.over": "Приключили пратки",
   "send.parcels.lede": "Всичко, което изпращате и получавате, на едно място.",
   "send.parcels.emptySentHere": "Пратките, изпратени на вашия номер, се показват тук",
   "send.parcels.emptySoDo": "Така и тези, които вие изпращате",

@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { AuthImage, Button, Listing, PhotoField, Pill } from '../ui';
+import { AuthImage, Button, Listing, PastLink, PhotoField, Pill } from '../ui';
 import { useT } from '../i18n';
 import type { Uploaded } from '../upload';
 import type { Result } from '../../lib/sbg';
@@ -181,11 +181,30 @@ export function ServiceSection({ care, api, act, busy, uploadPhoto }: { care: Ve
         </span>
       ) : null}
 
+      {/* The last one, as it stands; the ones before it behind a link (2026-12-27): they pushed what is wrong with the vehicle down. */}
       {care.services.length ? (
-        <Listing rows={care.services} words={(s) => [t(SERVICE_WORD[s.what]), dayLabel(s.day, today, t), s.workshop, s.note, s.by]}>
-          {(shown) => (
+        <>
+          <ServiceRows rows={care.services.slice(0, 1)} care={care} api={api} />
+          <PastLink title={t('fleet.svc.earlier')} count={care.services.length - 1}>
+            <Listing rows={care.services.slice(1)} words={(s) => [t(SERVICE_WORD[s.what]), dayLabel(s.day, today, t), s.workshop, s.note, s.by]}>
+              {(shown) => <ServiceRows rows={shown} care={care} api={api} />}
+            </Listing>
+          </PastLink>
+        </>
+      ) : (
+        <p class="hint">{t('fleet.svc.none')}</p>
+      )}
+    </>
+  );
+}
+
+/** What was done to it, one service a row: the day, the reading, the workshop, who recorded it, and its job card. */
+function ServiceRows({ rows, care, api }: { rows: VehicleCare['services']; care: VehicleCare; api: CareApi }) {
+  const t = useT();
+  const today = care.today;
+  return (
         <ul class="rows">
-          {shown.map((s) => (
+          {rows.map((s) => (
             <li key={s.recordId} class="row row--static">
               <span class="row__body">
                 <span class="row__t">
@@ -199,11 +218,5 @@ export function ServiceSection({ care, api, act, busy, uploadPhoto }: { care: Ve
             </li>
           ))}
         </ul>
-          )}
-        </Listing>
-      ) : (
-        <p class="hint">{t('fleet.svc.none')}</p>
-      )}
-    </>
   );
 }

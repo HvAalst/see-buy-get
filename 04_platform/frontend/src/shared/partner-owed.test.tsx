@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
 import { t, translatedLocales } from './i18n';
-import { PartnerOwedList, type MyPartnerOwed } from './partnerOwed';
+import { OwedRows, PartnerOwedList, type MyPartnerOwed } from './partnerOwed';
 import { PartnerOwedBody, type PartnerLedgerView } from '../apps/tower/screens/PartnerOwedFold';
 import { PartnerList } from '../apps/tower/screens/RatesScreen';
 import { AMOUNT_LABEL, AMOUNT_ORDER } from '../apps/tower/money';
@@ -15,23 +15,29 @@ import { AMOUNT_LABEL, AMOUNT_ORDER } from '../apps/tower/money';
  * on its own page — in all, per hand, every step.
  */
 const tt = t as never;
+/** The steps behind the total are in a slide-up behind a link with how many (2026-12-27): what it says once open. */
+const steps = (lines: MyPartnerOwed['lines']) => renderToString(<OwedRows lines={lines} t={tt} />);
 const line = (over: Partial<MyPartnerOwed['lines'][number]> = {}) => ({ lineId: 'po_1', partnerName: 'Addis Courier PLC', payeeId: 'did:glos:shop-addis', payeeKind: 'shop' as const, amount: 40, currency: 'ETB', reference: 'PUD-1', step: 'labour' as const, at: '2026-11-20T10:00:00Z', ...over });
 
 describe('what the partner owes you', () => {
   it('the partner named, its total first, every step in words', () => {
-    const html = renderToString(<PartnerOwedList owed={{ lines: [line(), line({ lineId: 'po_2', step: 'haul', reference: 'did:glos:courier', amount: 300 })], totals: [{ partnerName: 'Addis Courier PLC', currency: 'ETB', amount: 340 }] }} t={tt} />);
+    const lines = [line(), line({ lineId: 'po_2', step: 'haul', reference: 'did:glos:courier', amount: 300 })];
+    const html = renderToString(<PartnerOwedList owed={{ lines, totals: [{ partnerName: 'Addis Courier PLC', currency: 'ETB', amount: 340 }] }} t={tt} />);
     expect(html).toContain('What the partner owes you');
     expect(html).toContain('Addis Courier PLC owes you ');
     expect(html).toContain(' in all');
-    expect(html).toContain('Work on a parcel · PUD-1');
-    expect(html).toContain('On the road');
-    expect(html.indexOf('owes you')).toBeLessThan(html.indexOf('Work on a parcel'));
+    expect(html).toContain(`${t('partner.hand.steps')} (2)`);
+    expect(html.indexOf('owes you')).toBeLessThan(html.indexOf(t('partner.hand.steps') as string));
+    expect(html).not.toContain('Work on a parcel');
+    expect(steps(lines)).toContain('Work on a parcel · PUD-1');
+    expect(steps(lines)).toContain('On the road');
   });
 
   it('4c — what the partner has paid already, and what it still owes; a step paid says so; and that it pays once a day', () => {
-    const some = renderToString(<PartnerOwedList owed={{ lines: [line({ paid: true }), line({ lineId: 'po_2', reference: 'PUD-2' })], totals: [{ partnerName: 'Addis Courier PLC', currency: 'ETB', amount: 80, paid: 40 }] }} t={tt} />);
+    const lines = [line({ paid: true }), line({ lineId: 'po_2', reference: 'PUD-2' })];
+    const some = renderToString(<PartnerOwedList owed={{ lines, totals: [{ partnerName: 'Addis Courier PLC', currency: 'ETB', amount: 80, paid: 40 }] }} t={tt} />);
     expect(some).toMatch(/Addis Courier PLC has paid you [^<]*40[^<]*, and owes you [^<]*40[^<]* more/);
-    expect(some.match(/ · paid/g)).toHaveLength(1);
+    expect(steps(lines).match(/ · paid/g)).toHaveLength(1);
     expect(some).toContain('It pays once a day, to the payout number you set in Settings.');
     const all = renderToString(<PartnerOwedList owed={{ lines: [line({ paid: true })], totals: [{ partnerName: 'Addis Courier PLC', currency: 'ETB', amount: 40, paid: 40 }] }} t={tt} />);
     expect(all).toMatch(/Addis Courier PLC has paid you all it owes: [^<]*40/);
@@ -43,7 +49,7 @@ describe('what the partner owes you', () => {
   });
 
   it('a step undone says it was taken back, beside the step it undoes', () => {
-    const html = renderToString(<PartnerOwedList owed={{ lines: [line({ lineId: 'po_2', amount: -40, takenBack: true }), line()], totals: [{ partnerName: 'Addis Courier PLC', currency: 'ETB', amount: 0 }] }} t={tt} />);
+    const html = steps([line({ lineId: 'po_2', amount: -40, takenBack: true }), line()]);
     expect(html).toContain('Work on a parcel · PUD-1 · taken back');
     expect(html.match(/taken back/g)).toHaveLength(1);
   });

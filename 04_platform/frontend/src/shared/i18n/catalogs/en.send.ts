@@ -643,6 +643,7 @@ export const enSend = {
   'send.parcels.oldNumber.title': 'This was sent to your old number',
   'send.parcels.oldNumber.detail': 'The sender has your old number. Give them your new one: a parcel sent to the old number will stop reaching you.',
   'send.parcels.title': 'My parcels',
+  'send.parcels.over': 'Parcels that are done',
   'send.parcels.lede': 'Everything you send and receive, in one place.',
   'send.parcels.emptySentHere': 'Parcels sent to your number show up here',
   'send.parcels.emptySoDo': 'So do the ones you send',

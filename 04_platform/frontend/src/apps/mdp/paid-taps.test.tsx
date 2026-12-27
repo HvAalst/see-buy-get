@@ -4,7 +4,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { readerLocale, t } from '../../shared/i18n';
 import { onLaunch, resetLaunchForTests } from '../../shared/launch';
-import { tap, withText } from '../../shared/taps';
+import { pastLink, tap, withText } from '../../shared/taps';
 import './english';
 import { money } from './logic';
 import { clockWords, HubPaidCard, payDay, weekHeading, type EarnedLine, type HubEarningsView } from './screens/HubPaidCard';
@@ -116,7 +116,8 @@ describe('what the hub was paid, in Hub settings', () => {
     expect(asked).toContain('/v1/sbg/mdps/{id}/earnings');
     expect(text).toContain(t('mdp.paid.title'));
     expect(text).toContain(weekHeading(WEEKS.weeks[0], t));
-    expect(text).toContain(weekHeading(WEEKS.weeks[1], t));
+    // 2026-12-27 — last week is over: one line, its lines a tap further.
+    expect(pastLink(host, weekHeading(WEEKS.weeks[1], t))).toBeDefined();
     expect(text).toContain(t('mdp.paid.count.sort', { count: 3 }));
     expect(text).toContain(t('mdp.paid.count.pass_on', { count: 1 }));
     // Receiving in units and store deliveries, never deliveries alone where the units are known.
@@ -126,8 +127,7 @@ describe('what the hub was paid, in Hub settings', () => {
     expect(text).toContain(money(95.6, 'KES'));
     expect(text).toContain(money(120, 'KES'));
     expect(text).toContain(t('mdp.paid.weekTotal', { amount: money(245.6, 'KES') }));
-    // Last week paid nothing: said so, with no line for a kind of work not done.
-    expect(text).toContain(t('mdp.paid.noneWeek'));
+    expect(text).not.toContain(t('mdp.paid.noneWeek'));
     // What is still owed now, and the last payment: its amount, its state and day, its reference; and when payments are prepared.
     expect(text).toContain(t('mdp.paid.owed'));
     expect(text).toContain(money(310.5, 'KES'));
@@ -138,6 +138,23 @@ describe('what the hub was paid, in Hub settings', () => {
     expect(text).toContain(t('mdp.paid.runsAt', { time: clockWords('06:00') }));
     // Nothing on its way: no line saying so.
     expect(text).not.toContain(t('mdp.paid.onItsWay', { amount: money(0, 'KES') }));
+    // Last week paid nothing: said so when it is opened, with no line for a kind of work not done.
+    await tap(pastLink(host, weekHeading(WEEKS.weeks[1], t)));
+    expect(host.textContent).toContain(t('mdp.paid.noneWeek'));
+  });
+
+  it('2026-12-27: last week’s lines open their list from the sheet last week is in, and that list closes back to last week', async () => {
+    const { sbg, asked } = standIn({ ...WEEKS, weeks: [WEEKS.weeks[0], { ...WEEKS.weeks[1], total: 95.6, kinds: [{ kind: 'sort', count: 3, amount: 95.6 }] }] });
+    await act(async () => render(<HubPaidCard sbg={sbg} mdpId="MDP-1" />, host));
+    await settle();
+    await tap(pastLink(host, weekHeading(WEEKS.weeks[1], t)));
+    const week = [...host.querySelectorAll('[role="dialog"]')].slice(-1)[0]!;
+    expect(week.textContent).toContain(t('mdp.paid.weekTotal', { amount: money(95.6, 'KES') }));
+    await tap([...week.querySelectorAll('button.row')].find((b) => b.querySelector('.row__t')?.textContent === t('mdp.paid.kind.sort')));
+    await settle();
+    expect(asked).toContain('/v1/sbg/mdps/{id}/earnings/lines?week=last&kind=sort&offset=0');
+    expect(host.textContent).toContain('PCL-5');
+    expect(host.querySelectorAll('[role="dialog"]')).toHaveLength(2);
   });
 
   it('a payment on its way is said inside what is owed; one that did not go says it is still owed; none yet says so', async () => {

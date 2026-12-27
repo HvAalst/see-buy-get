@@ -6,7 +6,7 @@ import { triggerDownload } from '../../../shared/download';
 import { useT, type Translate } from '../../../shared/i18n';
 import type { LiveState } from '../../../shared/live';
 import { cash } from '../../../shared/money';
-import { Icon, Sheet } from '../../../shared/ui';
+import { Icon, PastLink, Sheet } from '../../../shared/ui';
 import { ctag } from '../../../shared/ui/ctag';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { Listing } from '../../../shared/ui/Listing';
@@ -188,8 +188,9 @@ export function PayBody({ accounts, failed, live, busy = false, error = null, ac
             ) : null}
           </section>
           {accounts.history.length ? (
-            <section class="cons__panel">
-              <p class="cfield__label">{t('partner.hand.payments')}</p>
+            // 2026-12-27 — the payments so far behind a link (PastLink.tsx): one that did not come is said above, with its hand.
+            <div>
+              <PastLink look="console" title={t('partner.hand.payments')} count={accounts.history.length}>
               <Listing rows={accounts.history} words={(s) => [s.name, s.reference, dayShort(s.saidAt), t(STATE_WORD[s.state])]}>
                 {(shown) => (
                   <div class="crows pa-hands">
@@ -210,7 +211,8 @@ export function PayBody({ accounts, failed, live, busy = false, error = null, ac
                   </div>
                 )}
               </Listing>
-            </section>
+              </PastLink>
+            </div>
           ) : null}
         </>
       )}

@@ -619,6 +619,18 @@ export function sortForPerson(list: ConsumerParcelView[]): ConsumerParcelView[] 
   });
 }
 
+/** How long a finished parcel stays in the list itself: as long as somebody may still send it back, rate it or say what is wrong. */
+const DONE_IN_SIGHT_DAYS = 30;
+
+/**
+ * 2026-12-27 — a parcel that is over: delivered, cancelled, or reported and decided, a month ago or more, with no money on its way
+ * back. It goes behind a link under the others (PastLink.tsx), never away.
+ */
+export function parcelOver(p: Pick<ConsumerParcelView, 'status' | 'updatedAt' | 'refund' | 'disputeOutcome'>, now = Date.now()): boolean {
+  const done = p.status === 'Delivered' || p.status === 'Voided' || (p.status === 'Disputed' && Boolean(p.disputeOutcome));
+  return done && !p.refund && now - Date.parse(p.updatedAt) > DONE_IN_SIGHT_DAYS * 86_400_000;
+}
+
 /** A parcel that is off the normal ladder (cancelled / disputed) renders as a note, not a rung. */
 export function isOffLadder(status: ParcelStatus): boolean {
   return ladderIndex(status) === -1;

@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Explainer, Listing, Note, Pill, ReadAloud, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Listing, Note, PastLink, Pill, ReadAloud, Sheet } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { KeptNote } from '../../../shared/ui/KeptNote';
-import { driverOnBreakUntil, EMPTY_OWN_LOAD, EMPTY_RUN, RUN_BASES, ownLines, ownLoadBlocker, runBlocker, runManifest, runMoney, runRemaining, runWaits, type OwnLoadForm, type RunBasis } from '../logic';
+import { driverOnBreakUntil, EMPTY_OWN_LOAD, EMPTY_RUN, RUN_BASES, ownLines, ownLoadBlocker, runBlocker, runManifest, runMoney, runOver, runRemaining, runWaits, type OwnLoadForm, type RunBasis } from '../logic';
 import { settleWords } from '../../../shared/settle';
 import { coverWords } from '../../../shared/cover';
 import { GIVE_BACK_ORDER, giveBackLabel, type GiveBackReason } from '../../../shared/giveBack';
@@ -36,6 +36,21 @@ export function RunsScreen({ state, actions, back = false }: { state: FleetState
   const runs = state.departures;
   const open = runs.filter((r) => r.status === 'open').length;
 
+  // 2026-12-27 — the server lists every run ever, the oldest first: those that are over stood above this week's. Behind a link, latest first.
+  const over = runs.filter((r) => runOver(r)).reverse();
+  const still = runs.filter((r) => !over.includes(r));
+  const list = (rows: DepartureRow[]) => (
+        <Listing rows={rows} words={(run) => [run.lineName, run.originZone, run.destZone, run.plate, run.status, t(STATUS[run.status].key)]} pageSize={10}>
+          {(shown) => (
+            <>
+              {shown.map((run) => (
+                <Run key={run.departureId} run={run} state={state} actions={actions} />
+              ))}
+            </>
+          )}
+        </Listing>
+  );
+
   return (
     <div class="scr">
       <h1 class="scr__title">{t('fleet.runs.title')}</h1>
@@ -61,15 +76,12 @@ export function RunsScreen({ state, actions, back = false }: { state: FleetState
           <p class="hint">{t('fleet.runs.none')}</p>
         </Card>
       ) : (
-        <Listing rows={runs} words={(run) => [run.lineName, run.originZone, run.destZone, run.plate, run.status, t(STATUS[run.status].key)]} pageSize={10}>
-          {(shown) => (
-            <>
-              {shown.map((run) => (
-                <Run key={run.departureId} run={run} state={state} actions={actions} />
-              ))}
-            </>
-          )}
-        </Listing>
+        <>
+          {still.length ? list(still) : null}
+          <PastLink title={t('fleet.runs.over')} count={over.length}>
+            {list(over)}
+          </PastLink>
+        </>
       )}
 
       {/* No published line, no form. Offering one would be a form whose only possible outcome is a refusal,

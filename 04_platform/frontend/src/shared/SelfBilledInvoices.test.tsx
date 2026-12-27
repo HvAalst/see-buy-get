@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from './i18n';
-import { tap, withText } from './taps';
+import { pastLink, tap, withText } from './taps';
 import { monthSaid } from './MonthlyInvoices';
 import { SelfBilledCard, SelfBilledInvoices, type SelfBillingView, type SoughtInvoices } from './SelfBilledInvoices';
 import { followLink, linkLeadsTo, onLaunch, resetLaunchForTests } from './launch';
@@ -55,13 +55,16 @@ describe('the invoices we make for a party', () => {
     expect(text).toContain(t('selfBilled.lede'));
     expect(text).toContain(monthSaid('2026-10'));
     expect(text).toContain('NL-2026-SB00002');
-    expect(text).toContain(`${t('invoices.test')} · TEST-NL-2026-SB00001`);
+    // 2026-12-27 — the newest on the page, the ones before it behind a link.
+    expect(text).not.toContain('TEST-NL-2026-SB00001');
     expect(text).toContain(t('selfBilled.vat.included'));
-    expect(text).toContain(t('selfBilled.vat.none'));
     const row = [...host.querySelectorAll('button.row')].find((b) => (b.textContent ?? '').includes('NL-2026-SB00002'));
     await tap(row);
     expect(api.page).toHaveBeenCalledWith('sb_oct');
     expect(document.body.textContent).toContain(t('invoices.titleOf', { number: 'NL-2026-SB00002' }));
+    await tap(pastLink(host, t('invoices.earlierOnes')));
+    expect(host.textContent).toContain(`${t('invoices.test')} · TEST-NL-2026-SB00001`);
+    expect(host.textContent).toContain(t('selfBilled.vat.none'));
   });
 
   it('what the invoices carry: shown, changed in place with the server’s answer kept, and a refusal said', async () => {

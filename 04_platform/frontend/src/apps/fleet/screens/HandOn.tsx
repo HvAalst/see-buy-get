@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, CodeCard, ErrorNote, Listing, Note, Pill, Sheet } from '../../../shared/ui';
+import { Button, Card, CodeCard, ErrorNote, Listing, Note, PastLink, Pill, Sheet } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import { saidError } from '../../../lib/sbg';
 import { mayHandOn, passOnState, type FleetOrder, type PartnerInvite, type PartnerLists, type ordersApi } from '../orders';
@@ -209,11 +209,10 @@ export function PartnersCard({ api, lists, onChanged }: { api: Api | null; lists
   const mine = lists?.offeringTo ?? [];
   const theirs = (lists?.offeredBy ?? []).filter((p) => p.status === 'active');
 
-  return (
-    <Card title={t('fleet.partners.title')}>
-      <p class="hint">{t('fleet.partners.lede')}</p>
-      {mine.length ? (
-        <Listing rows={mine} words={(p) => [p.partnerName, p.status, t(`fleet.partners.${p.status}`)]}>
+  const running = mine.filter((p) => p.status !== 'ended');
+  const ended = mine.filter((p) => p.status === 'ended');
+  const list = (rows: PartnerLists['offeringTo']) => (
+        <Listing rows={rows} words={(p) => [p.partnerName, p.status, t(`fleet.partners.${p.status}`)]}>
           {(shown) => (
             <div class="rows" role="list">
               {shown.map((p) => (
@@ -255,6 +254,19 @@ export function PartnersCard({ api, lists, onChanged }: { api: Api | null; lists
             </div>
           )}
         </Listing>
+  );
+
+  return (
+    <Card title={t('fleet.partners.title')}>
+      <p class="hint">{t('fleet.partners.lede')}</p>
+      {mine.length ? (
+        <>
+          {running.length ? list(running) : null}
+          {/* 2026-12-27 — with whom it ended, behind a link under the others (PastLink.tsx). */}
+          <PastLink title={t('fleet.partners.over')} count={ended.length}>
+            {list(ended)}
+          </PastLink>
+        </>
       ) : (
         <p class="hint">{t('fleet.partners.none')}</p>
       )}

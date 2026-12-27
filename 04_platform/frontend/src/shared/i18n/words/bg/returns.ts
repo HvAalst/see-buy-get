@@ -31,6 +31,7 @@ export const words: Record<string, string> = {
   "returns.buyer.lapsedDetail": "Можете да поискате отново, докато дните траят.",
 
   "returns.store.title": "Връщания, поискани от купувачи",
+  "returns.store.over": "Връщания, на които вече е отговорено",
   "returns.store.lede": "Приемете или откажете всяко. Купувачът чете отговора ви.",
   "returns.store.empty": "Никой купувач не е поискал връщане.",
   "returns.store.waiting": "{count, plural, one {# чака отговора ви} other {# чакат отговора ви}}",

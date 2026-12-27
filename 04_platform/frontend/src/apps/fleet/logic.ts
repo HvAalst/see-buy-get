@@ -790,6 +790,21 @@ export function runWaits(run: DepartureRow): Array<{ booking: DepartureBookingRo
   return run.bookings.flatMap((booking) => booking.waiting.filter((record) => record.billableMin > 0).map((record) => ({ booking, record })));
 }
 
+/** Standing time was charged and nobody here writes down that it was paid: the run stays in sight this long after it left. */
+const WAIT_IN_SIGHT_DAYS = 60;
+
+/**
+ * 2026-12-27 — A RUN THAT IS OVER goes behind a link under the others (PastLink.tsx): called off, or gone with every load on it handed
+ * over, no claim without an answer, and no charge for standing time from the last two months that the fleet could still let go.
+ */
+export function runOver(run: DepartureRow, now = Date.now()): boolean {
+  if (run.status === 'cancelled') return true;
+  if (run.status !== 'departed') return false;
+  if (run.bookings.some((b) => b.status === 'booked' || (b.claim && !b.claim.answeredAt))) return false;
+  const charged = runWaits(run).some(({ record }) => !record.waivedReason);
+  return !charged || now - Date.parse(run.leavesAt) > WAIT_IN_SIGHT_DAYS * 86_400_000;
+}
+
 /* ------------------------------------------------------------- F4: the work the fleet already had -- */
 
 export interface OwnLoadForm {

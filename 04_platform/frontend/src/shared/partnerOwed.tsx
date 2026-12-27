@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { narrow, type Result } from '../lib/sbg';
 import { useT, type MessageKey, type Translate, readerLocale } from './i18n';
 import { cash } from './money';
-import { Card, Listing } from './ui';
+import { Card, Listing, PastLink } from './ui';
 
 /**
  * 2026-11-20 — WHAT THE PARTNER OWES YOU, NAMED (the payments plan, 3a; the owner: the hands see it, "Yes, named"). In a country
@@ -100,7 +100,7 @@ export function OwedRows({ lines, t }: { lines: PartnerOwedRow[]; t: Translate }
   );
 }
 
-/** The card, from what the server said — pure, for the test. The latest twenty steps; the total per partner first. */
+/** The card, from what the server said — pure, for the test. The total per partner; the steps behind it in a slide-up. */
 export function PartnerOwedList({ owed, t }: { owed: MyPartnerOwed | null; t: Translate }) {
   // 2026-12-26 — a carrier pays by the week and says so itself: its steps are on its own card, never under "it pays once a day".
   const lines = owed?.lines.filter((l) => !l.carrier) ?? [];
@@ -114,7 +114,10 @@ export function PartnerOwedList({ owed, t }: { owed: MyPartnerOwed | null; t: Tr
       ))}
       <p class="hint">{t('partner.owed.note')}</p>
       <p class="hint">{t('partner.owed.daily')}</p>
-      <OwedRows lines={lines} t={t} />
+      {/* 2026-12-27 — the total is what is owed; each step behind it is looked up, so it is behind a link with how many. */}
+      <PastLink title={t('partner.hand.steps')} count={lines.length} icon="paper">
+        <OwedRows lines={lines} t={t} />
+      </PastLink>
     </Card>
   );
 }

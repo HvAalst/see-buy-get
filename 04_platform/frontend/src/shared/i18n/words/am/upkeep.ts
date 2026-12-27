@@ -120,6 +120,7 @@ export const words: Record<string, string> = {
   "fleet.brk.cardTitle": "{n, plural, one {የተበላሸ ወይም የሚጠብቅ} other {# የተበላሹ ወይም የሚጠብቁ}}",
   "fleet.brk.cardMapAria": "{n, plural, one {የተበላሸበት ቦታ} other {# ተሽከርካሪዎች የተበላሹበት ቦታ}}",
   "fleet.svc.title": "ሰርቪስ",
+  "fleet.svc.earlier": "ያለፉ ሰርቪሶች",
   "fleet.svc.state.ok": "በጊዜ ሰሌዳው",
   "fleet.svc.state.soon": "ሊደርስ ነው",
   "fleet.svc.state.overdue": "ዘግይቷል",

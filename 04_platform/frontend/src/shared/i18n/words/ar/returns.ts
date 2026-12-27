@@ -30,6 +30,7 @@ export const words: Record<string, string> = {
   "returns.buyer.lapsed": "لم يكتمل إرجاعك الأخير في الوقت المحدد",
   "returns.buyer.lapsedDetail": "يمكنك الطلب مرة أخرى ما دامت الأيام متاحة.",
   "returns.store.title": "طلبات الإرجاع من المشترين",
+  "returns.store.over": "طلبات إرجاع تم الرد عليها",
   "returns.store.lede": "اقبل كل طلب أو ارفضه. يقرأ المشتري ردك.",
   "returns.store.empty": "لم يطلب أي مشتر إرجاعًا.",
   "returns.store.waiting": "{count, plural, one {طلب واحد بانتظار ردك} two {طلبان بانتظار ردك} few {# طلبات بانتظار ردك} many {# طلبًا بانتظار ردك} other {# طلب بانتظار ردك}}",

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
-import { tap, withText } from '../../shared/taps';
+import { pastLink, tap, withText } from '../../shared/taps';
 import { TOPIC_WORDS } from '../../shared/tv/notices';
 import { tellScreens } from '../../shared/useLiveTick';
 import type { Result, SbgError } from '../../lib/sbg';
@@ -432,7 +432,10 @@ describe('its owner’s wall screens, tapped through', () => {
     await tap(withText(document.body, 'button', t('screens.removeYes')));
     await settle();
     expect(calls.filter((c) => c.startsWith('remove'))).toEqual(['remove wsc_1']);
-    expect(host.textContent).toContain(t('screens.history'));
+    // 2026-12-27 — what was taken off is one line on the page, with how many; who did it is a tap further.
+    expect(pastLink(host, t('screens.history'))?.textContent).toContain(`${t('screens.history')} (1)`);
+    expect(host.textContent).not.toContain('Otieno');
+    await tap(pastLink(host, t('screens.history')));
     expect(host.textContent).toContain('Otieno');
     const reads = calls.filter((c) => c.startsWith('GET')).length;
     await act(async () => tellScreens(['people']));

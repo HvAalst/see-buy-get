@@ -31,6 +31,7 @@ export const words: Record<string, string> = {
   "returns.buyer.lapsedDetail": "Je kunt het opnieuw vragen zolang de dagen duren.",
 
   "returns.store.title": "Retouren waar kopers om vroegen",
+  "returns.store.over": "Retouren die al beantwoord zijn",
   "returns.store.lede": "Accepteer of weiger ze een voor een. De koper leest je antwoord.",
   "returns.store.empty": "Geen koper heeft om een retour gevraagd.",
   "returns.store.waiting": "{count, plural, one {# wacht op je antwoord} other {# wachten op je antwoord}}",

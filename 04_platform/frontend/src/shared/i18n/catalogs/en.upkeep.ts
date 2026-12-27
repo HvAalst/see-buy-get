@@ -124,6 +124,7 @@ export const enUpkeep = {
   'fleet.brk.cardTitle': '{n, plural, one {Broken down or waiting} other {# broken down or waiting}}',
   'fleet.brk.cardMapAria': '{n, plural, one {Where it broke down} other {Where # vehicles broke down}}',
   'fleet.svc.title': 'Service',
+  'fleet.svc.earlier': 'Earlier services',
   'fleet.svc.state.ok': 'On schedule',
   'fleet.svc.state.soon': 'Due soon',
   'fleet.svc.state.overdue': 'Overdue',

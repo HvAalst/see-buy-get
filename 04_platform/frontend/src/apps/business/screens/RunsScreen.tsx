@@ -13,7 +13,8 @@ import type { BusinessClient, BusinessView } from '../api';
 import { mayAct } from '../logic';
 import { SentFor } from './SentFor';
 import type { BusinessActions } from '../useBusinessApp';
-import { Listing, pageGot, PaperSheet, usePaper, refusalSentence } from '../../../shared/ui';
+import { Listing, pageGot, PaperSheet, PastLink, usePaper, refusalSentence } from '../../../shared/ui';
+import { bookingOver } from '../../../shared/bookingOver';
 import { ConsolePick } from '../../tower/ConsolePick';
 import type { RunAsked } from '../../../shared/launch';
 import { bookingNamed, openLinked } from '../../../shared/linkedLoad';
@@ -85,30 +86,15 @@ export function RunsScreen({ business, client, asked, onAsked }: { business: Bus
     if (booking) setBooking(bookings?.find((x) => x.bookingId === booking.bookingId) ?? null);
   }, [bookings]);
 
-  return (
-    <>
-      <header class="cons__head">
-        <h1 class="cons__title">{t('business.runs.title')}</h1>
-        <p class="cons__lede">{t('business.runs.lede')}</p>
-      </header>
-      {done ? <p class="cnote">{done}</p> : null}
-      {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
-
-      <section class="cons__panel">
-        <div class="cons__panelhead">
-          <span class="cons__panelt">{t('business.runs.mineTitle')}</span>
-          {bookings ? <span class="chint">{t('business.runs.mineCount', { n: bookings.length })}</span> : null}
-        </div>
-        {bookings === null ? (
-          <p class="cons__empty">{t('business.loading')}</p>
-        ) : bookings.length === 0 ? (
-          <p class="cons__empty">{t('business.runs.mineNone')}</p>
-        ) : (
-          <Listing rows={bookings} words={(b) => [b.company, b.description, b.originZone, b.destZone, b.leavesAt.slice(0, 16), t(`business.runs.status.${b.bookingStatus}` as never), (b as MyBookingRow & { onBehalfOf?: { name: string } }).onBehalfOf?.name]}>
+  // 2026-12-27 — the ones that are over behind a link, so the runs with room stand under what still travels (bookingOver.ts).
+  const over = (bookings ?? []).filter((b) => bookingOver(b));
+  const still = (bookings ?? []).filter((b) => !over.includes(b));
+  const list = (rows: MyBookingRow[], openRow: (b: MyBookingRow) => void) => (
+          <Listing rows={rows} words={(b) => [b.company, b.description, b.originZone, b.destZone, b.leavesAt.slice(0, 16), t(`business.runs.status.${b.bookingStatus}` as never), (b as MyBookingRow & { onBehalfOf?: { name: string } }).onBehalfOf?.name]}>
             {(shown) => (
           <div class="crows">
             {shown.map((b) => (
-              <button type="button" class="crow" key={b.bookingId} onClick={() => setBooking(b)}>
+              <button type="button" class="crow" key={b.bookingId} onClick={() => openRow(b)}>
                 <span class="crow__body">
                   <span class="crow__top">
                     <span class="crow__name">
@@ -128,6 +114,38 @@ export function RunsScreen({ business, client, asked, onAsked }: { business: Bus
           </div>
             )}
           </Listing>
+  );
+
+  return (
+    <>
+      <header class="cons__head">
+        <h1 class="cons__title">{t('business.runs.title')}</h1>
+        <p class="cons__lede">{t('business.runs.lede')}</p>
+      </header>
+      {done ? <p class="cnote">{done}</p> : null}
+      {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
+
+      <section class="cons__panel">
+        <div class="cons__panelhead">
+          <span class="cons__panelt">{t('business.runs.mineTitle')}</span>
+          {bookings ? <span class="chint">{t('business.runs.mineCount', { n: bookings.length })}</span> : null}
+        </div>
+        {bookings === null ? (
+          <p class="cons__empty">{t('business.loading')}</p>
+        ) : bookings.length === 0 ? (
+          <p class="cons__empty">{t('business.runs.mineNone')}</p>
+        ) : (
+          <>
+            {still.length ? list(still, setBooking) : null}
+            <PastLink look="console" title={t('business.runs.over')} count={over.length}>
+              {(close) =>
+                list(over, (b) => {
+                  close();
+                  setBooking(b);
+                })
+              }
+            </PastLink>
+          </>
         )}
       </section>
 

@@ -4,7 +4,7 @@ import type { components } from '../lib/sbg/schema';
 import { formatDate, useT, type MessageKey, type Translate } from './i18n';
 import { cash } from './money';
 import { OwedRows, type MyPartnerOwed, type PartnerOwedRow } from './partnerOwed';
-import { Button, Card, Icon, Listing, Sheet } from './ui';
+import { Button, Card, Icon, Listing, PastLink, Sheet } from './ui';
 import { Choice } from './ui/Choice';
 import { ErrorNote } from './ui/ErrorNote';
 
@@ -155,13 +155,9 @@ export function CarrierPayBody({ a, history, busy = false, acts, t }: { a: HandA
         <Button variant="link" icon="paper" full={false} onClick={() => acts.onSteps(a)}>
           {t('partner.hand.steps')}
         </Button>
-      </div>
-      {history.length ? (
-        <>
-          <p class="field__label" style="margin-top:12px">
-            {t('partner.hand.payments')}
-          </p>
-          <Listing rows={history} pageSize={5} words={(s) => [s.reference, dayShort(s.saidAt), cash(s.amount, s.currency), t(STATE_WORD[s.state])]}>
+        {/* 2026-12-27 — the payments that are over: a payment that still waits for a word is said above, never only in here. */}
+        <PastLink title={t('partner.hand.payments')} count={history.length} icon="wallet">
+          <Listing rows={history} words={(s) => [s.reference, dayShort(s.saidAt), cash(s.amount, s.currency), t(STATE_WORD[s.state])]}>
             {(shown) => (
               <div class="rows" role="list">
                 {shown.map((s) => (
@@ -180,8 +176,8 @@ export function CarrierPayBody({ a, history, busy = false, acts, t }: { a: HandA
               </div>
             )}
           </Listing>
-        </>
-      ) : null}
+        </PastLink>
+      </div>
     </Card>
   );
 }

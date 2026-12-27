@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Explainer, Listing, Note, Pill } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Listing, Note, PastLink, Pill } from '../../../shared/ui';
 import { PlacePicker, type PlaceNote } from '../../../shared/ui/PlacePicker';
 import { useT, type Translate } from '../../../shared/i18n';
 import { DURABLE_NATURES, consignmentProgress, natureLabel } from '../logic';
@@ -20,6 +20,20 @@ export interface ConsignmentsScreenProps {
  */
 export function ConsignmentsScreen({ state, actions }: ConsignmentsScreenProps) {
   const t = useT();
+  // 2026-12-27 — a lot that went out as freight is over here (it carries on as a load): behind a link under those still filling.
+  const gone = state.consignments.filter((lot) => lot.status === 'posted');
+  const filling = state.consignments.filter((lot) => lot.status !== 'posted');
+  const list = (lots: ConsignmentView[]) => (
+    <Listing rows={lots} words={(lot) => [lot.consignmentId, lot.code, lot.status, lot.natureCode, lot.pickupLabel, lot.destLabel, lot.consignee?.name]}>
+      {(shown) => (
+        <>
+          {shown.map((lot) => (
+            <LotCard key={lot.consignmentId} lot={lot} state={state} actions={actions} />
+          ))}
+        </>
+      )}
+    </Listing>
+  );
   return (
     <div class="scr">
       <h1 class="scr__title">{t('agent.consignments.title')}</h1>
@@ -39,15 +53,10 @@ export function ConsignmentsScreen({ state, actions }: ConsignmentsScreenProps) 
         <p class="hint" style="margin-top:12px">{t('agent.consignments.empty')}</p>
       ) : null}
 
-      <Listing rows={state.consignments} words={(lot) => [lot.consignmentId, lot.code, lot.status, lot.natureCode, lot.pickupLabel, lot.destLabel, lot.consignee?.name]}>
-        {(shown) => (
-          <>
-            {shown.map((lot) => (
-              <LotCard key={lot.consignmentId} lot={lot} state={state} actions={actions} />
-            ))}
-          </>
-        )}
-      </Listing>
+      {filling.length ? list(filling) : null}
+      <PastLink title={t('agent.consignments.gone')} count={gone.length}>
+        {list(gone)}
+      </PastLink>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { formatDate, useT } from '../../../shared/i18n';
-import { Button, Card, ErrorNote, Explainer, Icon, Listing, Note, Pill, refusalSentence, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Icon, Listing, Note, PastLink, Pill, refusalSentence, Sheet } from '../../../shared/ui';
 import { hoursLine, weekForm, type WeekForm } from '../../fleet/sites';
 import { arrivalGroups, bulkBody, feeCeilingHint, feesLine, feesWaiting, hubArrivalWord, loadLine, onIt, UNIT_KINDS, WORD_TONE, type HubArrival, type HubArrivalsView, type HubBulk, type HubUnitKind } from '../arrivals';
 import type { MdpActions, MdpState } from '../useMdpApp';
@@ -34,7 +34,18 @@ export function ArrivalsScreen({ state, actions }: { state: MdpState; actions: M
           <Pile title={t('mdp.arrivals.coming')} list={groups.coming} onOpen={actions.openArrival} />
           {view.bulk && !groups.now.length && !groups.coming.length ? <p class="hint">{t('mdp.arrivals.none')}</p> : null}
           <BulkCard bulk={view.bulk} currency={state.hub?.currency} staff={Boolean(state.staff)} onEdit={() => setBulkOpen(true)} />
-          <Pile title={t('mdp.arrivals.done')} list={groups.done} onOpen={actions.openArrival} />
+          {/* 2026-12-27 — what is taken in is over: behind a link with how many (PastLink.tsx). */}
+          <PastLink title={t('mdp.arrivals.done')} count={groups.done.length}>
+            {(close) => (
+              <PileRows
+                list={groups.done}
+                onOpen={(arrivalId) => {
+                  close();
+                  actions.openArrival(arrivalId);
+                }}
+              />
+            )}
+          </PastLink>
         </>
       )}
 
@@ -44,11 +55,18 @@ export function ArrivalsScreen({ state, actions }: { state: MdpState; actions: M
 }
 
 function Pile({ title, list, onOpen }: { title: string; list: HubArrival[]; onOpen: (arrivalId: string) => void }) {
-  const t = useT();
   if (!list.length) return null;
   return (
     <>
       <h2 class="scr__section">{title}</h2>
+      <PileRows list={list} onOpen={onOpen} />
+    </>
+  );
+}
+
+function PileRows({ list, onOpen }: { list: HubArrival[]; onOpen: (arrivalId: string) => void }) {
+  const t = useT();
+  return (
       <Listing rows={list} words={(a) => [a.storeName, a.reference, a.bringer, a.state, a.expectedOn, loadLine(a, t), t(`mdp.arrivals.word.${hubArrivalWord(a)}` as never)]}>
         {(shown) => (
           <div class="rows" role="list">
@@ -58,7 +76,6 @@ function Pile({ title, list, onOpen }: { title: string; list: HubArrival[]; onOp
           </div>
         )}
       </Listing>
-    </>
   );
 }
 

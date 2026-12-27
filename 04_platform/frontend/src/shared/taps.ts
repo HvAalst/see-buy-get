@@ -28,6 +28,14 @@ export async function tap(el: Element | null | undefined): Promise<void> {
   });
 }
 
+/** 2026-12-27 — the link to what is over (shared/ui/PastLink.tsx): its name, with how many behind it. */
+export function pastLink(root: ParentNode, title: string): Element | undefined {
+  return [...root.querySelectorAll('button')].find((el) => {
+    const said = (el.textContent ?? '').trim();
+    return said === title || (said.startsWith(`${title} (`) && /\(\d+\)$/.test(said));
+  });
+}
+
 /** The first element of these that shows exactly this text. */
 export function withText(root: ParentNode, selector: string, text: string): Element | undefined {
   return [...root.querySelectorAll(selector)].find((el) => (el.textContent ?? '').trim() === text);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Listing } from '../../../shared/ui';
+import { Button, ErrorNote, Listing } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import { shiftDay, useLines, weekEnding, type FleetUse, type SitesApi } from '../sites';
 import { localDay } from '../../../shared/upkeep/care';
@@ -9,7 +9,7 @@ import { localDay } from '../../../shared/upkeep/care';
  * they carried and how much of their running was loaded, days off the road and idle. From what was recorded alone; a
  * vehicle's use, never how anybody drove.
  */
-export function UseCard({ api }: { api: SitesApi }) {
+export function UseReport({ api }: { api: SitesApi }) {
   const t = useT();
   // The week ends on the fleet's own today — Nairobi's for a Kenyan fleet — not the reading device's.
   const [today, setToday] = useState<string | null>(null);
@@ -35,7 +35,7 @@ export function UseCard({ api }: { api: SitesApi }) {
   if (!end || !today) return null;
   const { from, to } = weekEnding(end);
   return (
-    <Card title={t('fleet.use.title')}>
+    <>
       <p class="card__note">{t('fleet.use.lead')}</p>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <Button variant="link" icon="chevronLeft" full={false} onClick={() => setEnd(shiftDay(end, -7))}>
@@ -101,6 +101,6 @@ export function UseCard({ api }: { api: SitesApi }) {
       ) : error ? null : (
         <p class="hint">{t('fleet.sites.loading')}</p>
       )}
-    </Card>
+    </>
   );
 }

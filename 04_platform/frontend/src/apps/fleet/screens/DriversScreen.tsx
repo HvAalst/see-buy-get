@@ -1,5 +1,5 @@
 import { useStep } from '../../../shared/steps';
-import { AuthImage, Button, Card, ErrorNote, Listing, Note, PhotoField, Pill, ReadAloud, RefusalNote, Sheet, PhoneField } from '../../../shared/ui';
+import { AuthImage, Button, Card, ErrorNote, Listing, Note, PastLink, PhotoField, Pill, ReadAloud, RefusalNote, Sheet, PhoneField } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import type { DuplicateField } from '../../../shared/duplicate';
@@ -80,6 +80,36 @@ export function DriversScreen({ state, actions, back = false }: DriversScreenPro
     if (!refused) setOfferPhone('');
   };
 
+  // 2026-12-27 — an offer still waiting for a yes on the page; the ones answered, taken back or lapsed behind a link (PastLink.tsx).
+  const waitingOffers = state.fleetOffers.filter((o) => o.status === 'open');
+  const pastOffers = state.fleetOffers.filter((o) => o.status !== 'open');
+  const offersList = (rows: typeof state.fleetOffers) => (
+          <Listing rows={rows} words={(o) => [o.driverName, o.phoneEnding, o.status, t(`fleet.offers.pill.${o.status}` as MessageKey)]}>
+            {(shown) => (
+              <div class="rows" role="list" style="margin-top:14px">
+                {shown.map((o) => (
+                  <div key={o.offerId} class="row row--static" role="listitem">
+                    <span class="row__body">
+                      <span class="row__t">{o.driverName ?? t('fleet.offers.ending', { ending: o.phoneEnding })}</span>
+                      <span class="row__s">{offerLine(o, t)}</span>
+                    </span>
+                    <span class="row__end">
+                      <Pill tone={o.status === 'accepted' ? 'ok' : o.status === 'open' ? 'warn' : 'idle'} dot>
+                        {t(`fleet.offers.pill.${o.status}` as MessageKey)}
+                      </Pill>
+                      {o.status === 'open' ? (
+                        <Button variant="link" icon="refresh" full={false} busy={state.busy === 'offer:' + o.offerId} onClick={() => void actions.withdrawOffer(o.offerId)}>
+                          {t('fleet.offers.withdraw')}
+                        </Button>
+                      ) : null}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Listing>
+  );
+
   return (
     <div class="scr">
       {state.error ? <ErrorNote error={state.error} onRetry={actions.refresh} /> : null}
@@ -123,10 +153,11 @@ export function DriversScreen({ state, actions, back = false }: DriversScreenPro
       <RecordCheckCard drivers={state.drivers} busy={state.busy} check={actions.checkRecord} />
 
       {/* CV3 — only what a driver CHOSE to share, and only while they drive for this fleet. Read, never write. */}
-      <Card title={t('fleet.chat.title')}>
+      {/* 2026-12-27 — read only, so nothing waits here: behind a link, asked of the server when it is opened (PastLink.tsx). */}
+      <PastLink title={t('fleet.chat.title')} icon="chat">
         <ConversationList api={actions.chatApi} source="shared" onOpen={setThread} emptyText={t('fleet.chat.empty')} />
-      </Card>
-      <ConversationSheet api={actions.chatApi} thread={thread} onClose={() => setThread(null)} readOnly />
+        <ConversationSheet api={actions.chatApi} thread={thread} onClose={() => setThread(null)} readOnly />
+      </PastLink>
 
       <Card title={t('fleet.drivers.onboardTitle')}>
         <p class="card__note">{t('fleet.drivers.onboardNote')}</p>
@@ -260,30 +291,12 @@ export function DriversScreen({ state, actions, back = false }: DriversScreenPro
           </Button>
         </div>
         {state.fleetOffers.length ? (
-          <Listing rows={state.fleetOffers} words={(o) => [o.driverName, o.phoneEnding, o.status, t(`fleet.offers.pill.${o.status}` as MessageKey)]}>
-            {(shown) => (
-              <div class="rows" role="list" style="margin-top:14px">
-                {shown.map((o) => (
-                  <div key={o.offerId} class="row row--static" role="listitem">
-                    <span class="row__body">
-                      <span class="row__t">{o.driverName ?? t('fleet.offers.ending', { ending: o.phoneEnding })}</span>
-                      <span class="row__s">{offerLine(o, t)}</span>
-                    </span>
-                    <span class="row__end">
-                      <Pill tone={o.status === 'accepted' ? 'ok' : o.status === 'open' ? 'warn' : 'idle'} dot>
-                        {t(`fleet.offers.pill.${o.status}` as MessageKey)}
-                      </Pill>
-                      {o.status === 'open' ? (
-                        <Button variant="link" icon="refresh" full={false} busy={state.busy === 'offer:' + o.offerId} onClick={() => void actions.withdrawOffer(o.offerId)}>
-                          {t('fleet.offers.withdraw')}
-                        </Button>
-                      ) : null}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Listing>
+          <>
+            {waitingOffers.length ? offersList(waitingOffers) : null}
+            <PastLink title={t('fleet.offers.over')} count={pastOffers.length}>
+              {offersList(pastOffers)}
+            </PastLink>
+          </>
         ) : null}
       </Card>
 

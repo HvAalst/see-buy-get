@@ -240,6 +240,9 @@ export function arrivalWord(a: Pick<HubArrivalView, 'state' | 'late' | 'finished
   return a.late ? 'late' : 'expected';
 }
 
+/** 2026-12-27 — over: all of it taken in, or withdrawn. One that did not come, or with parcels not there, still asks for something. */
+export const arrivalOver = (a: Pick<HubArrivalView, 'state' | 'late' | 'finished'>): boolean => ['all_in', 'withdrawn'].includes(arrivalWord(a));
+
 /** What a booking needs before it can be sent: at least one parcel, a count of units, a day. */
 export function bookingReady(form: { parcelIds: string[]; units: string; expectedOn: string }): boolean {
   const n = Number(form.units);

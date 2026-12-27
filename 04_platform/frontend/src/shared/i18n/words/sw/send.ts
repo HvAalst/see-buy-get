@@ -552,6 +552,7 @@ export const words: Record<string, string> = {
   "send.parcels.oldNumber.title": "Hiki kilitumwa kwa nambari yako ya zamani",
   "send.parcels.oldNumber.detail": "Mtumaji ana nambari yako ya zamani. Mpe nambari yako mpya: kifurushi kinachotumwa kwa nambari ya zamani kitaacha kukufikia.",
   "send.parcels.title": "Vifurushi vyangu",
+  "send.parcels.over": "Vifurushi vilivyokamilika",
   "send.parcels.lede": "Kila kitu unachotuma na kupokea, mahali pamoja.",
   "send.parcels.emptySentHere": "Vifurushi vinavyotumwa kwa nambari yako vinaonekana hapa",
   "send.parcels.emptySoDo": "Vivyo hivyo vile unavyotuma",

@@ -4,7 +4,9 @@ import { useT, readerLocale } from '../../../shared/i18n';
 import type { BusinessClient } from '../api';
 import { eventWords, loadCodeOf, systemLine, type SystemView } from '../system';
 import type { BusinessActions } from '../useBusinessApp';
+import { messagesNow } from '../../../shared/messagesNow';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import { PastLink } from '../../../shared/ui/PastLink';
 import type { SbgError } from '../../../lib/sbg';
 
 /**
@@ -22,7 +24,6 @@ export function SystemPanel({ actions, client, owner, works }: { actions: Busine
   const [secret, setSecret] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [all, setAll] = useState(false);
 
   const load = useCallback(async () => {
     if (!client) return;
@@ -72,7 +73,47 @@ export function SystemPanel({ actions, client, owner, works }: { actions: Busine
     await load();
   };
 
-  const shown = all ? view.messages : view.messages.slice(0, 8);
+  // 2026-12-27 — the newest one and those that did not arrive on the page, the earlier ones behind a link (messagesNow.ts).
+  const sent = messagesNow(view.messages, (m) => systemLine(m, t).warn);
+  const table = (rows: typeof view.messages) => (
+        <table class="ctbl ctbl--stack">
+          <thead>
+            <tr>
+              <th>{t('business.system.col.what')}</th>
+              <th>{t('business.system.col.became')}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((m) => {
+              const line = systemLine(m, t);
+              const code = loadCodeOf(m);
+              return (
+                <tr key={m.id}>
+                  <td>
+                    {eventWords(m.event, t)}
+                    {code ? <span class="ctbl__mono"> · {code}</span> : null}
+                    <span class="ctbl__sub" style="display:block">
+                      {new Date(m.at).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' })}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="ctbl__lbl">{t('business.system.col.became')}</span>
+                    <span class={line.warn ? 'ctbl__sub ctbl__sub--warn' : 'ctbl__sub'}>{line.text}</span>
+                  </td>
+                  <td class="ctbl__num">
+                    {works && view.url ? (
+                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy !== null} onClick={() => void send(m.id)}>
+                        {t('business.system.sendAgain')}
+                      </button>
+                    ) : null}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+  );
   return (
     <section class="cons__panel">
       <div class="cons__panelhead">
@@ -142,50 +183,14 @@ export function SystemPanel({ actions, client, owner, works }: { actions: Busine
       )}
 
       {view.messages.length ? (
-        <table class="ctbl ctbl--stack">
-          <thead>
-            <tr>
-              <th>{t('business.system.col.what')}</th>
-              <th>{t('business.system.col.became')}</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((m) => {
-              const line = systemLine(m, t);
-              const code = loadCodeOf(m);
-              return (
-                <tr key={m.id}>
-                  <td>
-                    {eventWords(m.event, t)}
-                    {code ? <span class="ctbl__mono"> · {code}</span> : null}
-                    <span class="ctbl__sub" style="display:block">
-                      {new Date(m.at).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' })}
-                    </span>
-                  </td>
-                  <td>
-                    <span class="ctbl__lbl">{t('business.system.col.became')}</span>
-                    <span class={line.warn ? 'ctbl__sub ctbl__sub--warn' : 'ctbl__sub'}>{line.text}</span>
-                  </td>
-                  <td class="ctbl__num">
-                    {works && view.url ? (
-                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy !== null} onClick={() => void send(m.id)}>
-                        {t('business.system.sendAgain')}
-                      </button>
-                    ) : null}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <>
+          {table(sent.now)}
+          <PastLink look="console" title={t('business.system.earlier')} count={sent.earlier.length}>
+            {table(sent.earlier)}
+          </PastLink>
+        </>
       ) : view.url ? (
         <p class="cons__empty">{t('business.system.nothingYet')}</p>
-      ) : null}
-      {!all && view.messages.length > 8 ? (
-        <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setAll(true)}>
-          {t('business.system.showAll', { n: view.messages.length })}
-        </button>
       ) : null}
     </section>
   );

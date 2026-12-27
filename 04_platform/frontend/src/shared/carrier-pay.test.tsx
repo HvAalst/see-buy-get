@@ -6,7 +6,7 @@ import { renderToString } from 'preact-render-to-string';
 import { t } from './i18n';
 import { cash } from './money';
 import { CarrierPayBody, CarrierPayCard, dayShort, paidReady, toHandOver, type HandAccount, type MyCarrierAccounts, type SettlementRow } from './carrierPay';
-import { tap, withText } from './taps';
+import { pastLink, tap, withText } from './taps';
 
 /*
  * 2026-12-26 — WHAT A CARRIER OWES YOU, WEEK BY WEEK (the owner: "the partner app should handle this"). Held to here: the hand reads
@@ -120,6 +120,8 @@ describe('answered and handed over', () => {
     await tap(button(t('partner.hand.yes')));
     expect(posts()).toEqual([expect.objectContaining({ path: '/v1/sbg/partner-owed/payments/{settlementId}/answer', options: { params: { path: { settlementId: 'cs_1' } }, body: { received: true } } })]);
     expect(button(t('partner.hand.yes'))).toBeUndefined();
+    // 2026-12-27 — answered, it is one of the payments so far: behind their link.
+    await tap(pastLink(host, t('partner.hand.payments')));
     expect(host.textContent).toContain(t('partner.hand.state.received'));
   });
 

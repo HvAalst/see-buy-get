@@ -31,6 +31,7 @@ export const words: Record<string, string> = {
   "returns.buyer.lapsedDetail": "Unaweza kuomba tena siku zikiwa bado zipo.",
 
   "returns.store.title": "Bidhaa ambazo wanunuzi waliomba kurudisha",
+  "returns.store.over": "Maombi ya kurudisha yaliyojibiwa",
   "returns.store.lede": "Kubali au kataa kila moja. Mnunuzi anasoma jibu lako.",
   "returns.store.empty": "Hakuna mnunuzi aliyeomba kurudisha.",
   "returns.store.waiting": "{count, plural, one {# inasubiri jibu lako} other {# zinasubiri jibu lako}}",

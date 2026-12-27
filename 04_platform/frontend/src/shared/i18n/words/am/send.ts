@@ -552,6 +552,7 @@ export const words: Record<string, string> = {
   "send.parcels.oldNumber.title": "ይህ ወደ ድሮ ቁጥርዎ ተልኳል",
   "send.parcels.oldNumber.detail": "ላኪው ድሮ ቁጥርዎ አለው። አዲሱን ይስጡት፦ ወደ ድሮው ቁጥር የተላከ ጥቅል ወደ እርስዎ መድረሱን ያቆማል።",
   "send.parcels.title": "ጥቅሎቼ",
+  "send.parcels.over": "የተጠናቀቁ ጥቅሎች",
   "send.parcels.lede": "የሚልኩት እና የሚቀበሉት ሁሉ፣ በአንድ ቦታ።",
   "send.parcels.emptySentHere": "ወደ ቁጥርዎ የተላኩ ጥቅሎች እዚህ ይታያሉ",
   "send.parcels.emptySoDo": "እርስዎ የሚልኩትም እንዲሁ",

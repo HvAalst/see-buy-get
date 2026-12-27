@@ -120,6 +120,7 @@ export const words: Record<string, string> = {
   "fleet.brk.cardTitle": "{n, plural, one {En panne ou en attente} other {# en panne ou en attente}}",
   "fleet.brk.cardMapAria": "{n, plural, one {Où il est tombé en panne} other {Où # véhicules sont tombés en panne}}",
   "fleet.svc.title": "Révision",
+  "fleet.svc.earlier": "Révisions précédentes",
   "fleet.svc.state.ok": "À jour",
   "fleet.svc.state.soon": "Bientôt due",
   "fleet.svc.state.overdue": "En retard",

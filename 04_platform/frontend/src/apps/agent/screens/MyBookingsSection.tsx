@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, ErrorNote, Icon, Listing, Note, Pill, Sheet } from '../../../shared/ui';
+import { Button, ErrorNote, Icon, Listing, Note, PastLink, Pill, Sheet } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import { settleWords } from '../../../shared/settle';
 import { giveBackWords } from '../../../shared/giveBack';
 import { isRouteReason, runCancelWords } from '../../../shared/runCancel';
 import { coverShortfall, coverWords } from '../../../shared/cover';
+import { bookingOver } from '../../../shared/bookingOver';
 import type { MyBookingRow } from '../types';
 import type { AgentActions, AgentState } from '../useAgentApp';
 
@@ -23,21 +24,19 @@ import type { AgentActions, AgentState } from '../useAgentApp';
  * both stay, because "did I book that Tuesday truck or only think about it" is a real question and a list
  * of live rows answers it wrongly and confidently. And it does not merge the booking's state with the
  * RUN's — goods you gave back and goods a fleet stranded are not the same thing to look back on.
+ *
+ * 2026-12-27 — the ones that are over stand behind a link under the others (bookingOver.ts, PastLink.tsx): all still there, one tap
+ * further. A notice that names one of them opens it.
  */
+/** The last booking a notice named that was opened from behind the link: coming back to the screen does not open it again. */
+let openedFor = 0;
+
 export function MyBookingsSection({ state, actions }: { state: AgentState; actions: AgentActions }) {
   const t = useT();
 
   useEffect(() => {
     if (state.myBookingsState === 'idle') void actions.loadMyBookings();
   }, [state.myBookingsState, actions]);
-
-  // 2026-11-02 — the booking a notice named: brought into the middle of the screen, and the reader's place moved to it.
-  useEffect(() => {
-    if (!state.soughtBooking || typeof document === 'undefined') return;
-    const row = document.getElementById(`booking-${state.soughtBooking.id}`);
-    row?.scrollIntoView?.({ block: 'center' });
-    row?.focus?.({ preventScroll: true });
-  }, [state.soughtBooking?.seq]);
 
   if (state.myBookingsState === 'loading') {
     return (
@@ -50,23 +49,42 @@ export function MyBookingsSection({ state, actions }: { state: AgentState; actio
     );
   }
 
+  const soughtOver = (() => {
+    const s = state.soughtBooking;
+    const row = s ? state.myBookings.find((b) => b.bookingId === s.id) : undefined;
+    return s && row && bookingOver(row) && s.seq !== openedFor ? s.seq : null;
+  })();
+  useEffect(() => {
+    if (soughtOver !== null) openedFor = soughtOver;
+  }, [soughtOver]);
+
   // Nothing booked is not worth a heading and an empty card on a screen that already has two lists. The
   // offers section directly above is the answer to "why is this empty", and it is already on screen.
   if (state.myBookings.length === 0) return null;
 
+  const now = Date.now();
+  const over = state.myBookings.filter((b) => bookingOver(b, now));
+  const still = state.myBookings.filter((b) => !over.includes(b));
+  const sought = state.soughtBooking;
+  const list = (rows: MyBookingRow[]) => (
+    <Listing rows={rows} words={(b) => [b.bookingId, b.company, b.lineName, b.originZone, b.destZone, b.description, b.nature, b.bookingStatus, b.runStatus]}>
+      {(shown) => (
+        <div class="rows" role="list">
+          {shown.map((b) => (
+            <Booking key={b.bookingId} row={b} state={state} actions={actions} sought={sought?.id === b.bookingId} />
+          ))}
+        </div>
+      )}
+    </Listing>
+  );
   return (
     <>
       <h2 class="scr__section">{t('agent.mine.title')}</h2>
       <p class="hint">{t('agent.mine.lede')}</p>
-      <Listing rows={state.myBookings} words={(b) => [b.bookingId, b.company, b.lineName, b.originZone, b.destZone, b.description, b.nature, b.bookingStatus, b.runStatus]}>
-        {(shown) => (
-          <div class="rows" role="list">
-            {shown.map((b) => (
-              <Booking key={b.bookingId} row={b} state={state} actions={actions} sought={state.soughtBooking?.id === b.bookingId} />
-            ))}
-          </div>
-        )}
-      </Listing>
+      {still.length ? list(still) : null}
+      <PastLink title={t('agent.mine.over')} count={over.length} asked={soughtOver}>
+        {list(over)}
+      </PastLink>
     </>
   );
 }
@@ -107,6 +125,16 @@ function strandedDetail(row: MyBookingRow, t: Translate): string {
 function Booking({ row, state, actions, sought = false }: { row: MyBookingRow; state: AgentState; actions: AgentActions; sought?: boolean }) {
   const t = useT();
   const status = statusOf(row);
+  // 2026-11-02 — the booking a notice named: brought into the middle of the screen, and the reader's place moved to it. On the row since
+  // 2026-12-27: one that is over is drawn only once its slide-up is open.
+  const seq = sought ? state.soughtBooking?.seq : undefined;
+  useEffect(() => {
+    if (seq === undefined || typeof document === 'undefined') return;
+    const el = document.getElementById(`booking-${row.bookingId}`);
+    el?.scrollIntoView?.({ block: 'center' });
+    el?.focus?.({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seq]);
   // Their own standing time, and only theirs — three loads on one truck and the two-hour stand at the
   // second gate belongs to one shipper.
   const owed = row.waits.reduce((n, w) => n + w.amount, 0);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, narrow, type SbgClient, type SbgError } from '../../../lib/sbg';
 import { readerLocale, useT } from '../../../shared/i18n';
 import { useLiveTick } from '../../../shared/useLiveTick';
-import { Button, Card, ErrorNote, Icon, Note, refusalSentence, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Icon, Note, PastLink, refusalSentence, Sheet } from '../../../shared/ui';
 import { ConnectScreenSheet, RemoveScreenSheet } from '../../../shared/tv/ConnectScreenSheet';
 import { ScreenGuideSheet } from '../../../shared/tv/ScreenGuide';
 import { ThroughSheet } from '../../../shared/tv/ThroughSheet';
@@ -22,8 +22,8 @@ export interface ScreenAsk {
  * them. 2026-12-24 — connected from here: the screen opens seebuyget.com/tv, and its owner or a supervisor scans the square code it
  * shows (shared/tv/ConnectScreenSheet.tsx, the Business app's too). Each is seen by its name, when it was connected and by whom, and
  * taken off, asked first — its board goes dark at once. Five at most (twenty at a sort centre: its level's, from the server), said
- * when full. Those taken off stay listed, with who took them off. Read again when another phone connects or takes one off (the live
- * view).
+ * when full. Those taken off stay listed, with who took them off, behind a link of their own since 2026-12-27 (PastLink.tsx). Read
+ * again when another phone connects or takes one off (the live view).
  * 2026-12-10 — and when they take a new version of the app: by themselves in the hub's quiet hour at night, or at an hour its owner
  * fixes (the coordinator: for a hub open day and night). Said to both; chosen by the owner (`owner`) alone.
  */
@@ -87,16 +87,11 @@ export function WallScreensCard({ sbg, owner: isOwner = false, asked = null, onA
         ) : full ? (
           <Note tone="info" icon="info" title={fullNote} />
         ) : null}
-        <div class="btnrow">
-          {!full ? (
-            <Button variant="outline" full={false} chevron={false} onClick={() => setConnecting({ code: null })}>
-              {t('screens.connect')}
-            </Button>
-          ) : null}
-          <Button variant="link" icon="help" full={false} chevron={false} onClick={() => setLearning(true)}>
-            {t('screens.learnMore')}
+        {!full ? (
+          <Button variant="outline" full={false} chevron={false} onClick={() => setConnecting({ code: null })}>
+            {t('screens.connect')}
           </Button>
-        </div>
+        ) : null}
         {paired.length ? (
           <div class="rows" role="list">
             {paired.map((s) => (
@@ -129,16 +124,18 @@ export function WallScreensCard({ sbg, owner: isOwner = false, asked = null, onA
         {/* 2026-12-10 — when they take a new version: by themselves, or at the hour the owner fixed. */}
         <p class="hint">{view.reloadHour !== undefined ? t('mdp.wallScreens.reloadAt', { hour: hourOf(view.reloadHour) }) : t('mdp.wallScreens.reloadAuto')}</p>
         {hourSaved ? <Note tone="ok" icon="check" title={t('mdp.wallReload.saved')} /> : null}
-        {isOwner && api ? (
-          <Button variant="link" icon="clock" full={false} chevron={false} onClick={() => setHourOpen(true)}>
-            {t('mdp.wallScreens.reloadChange')}
+        {isOwner && api ? null : <p class="hint">{t('mdp.wallReload.ownerSets')}</p>}
+        {/* 2026-12-27 — the card's links under each other, their signs on one line; the screens taken off behind one of them. */}
+        <div class="linkcol">
+          <Button variant="link" icon="help" full={false} chevron={false} onClick={() => setLearning(true)}>
+            {t('screens.learnMore')}
           </Button>
-        ) : (
-          <p class="hint">{t('mdp.wallReload.ownerSets')}</p>
-        )}
-        {off.length ? (
-          <>
-            <h3 class="wallscreens__h">{t('screens.history')}</h3>
+          {isOwner && api ? (
+            <Button variant="link" icon="clock" full={false} chevron={false} onClick={() => setHourOpen(true)}>
+              {t('mdp.wallScreens.reloadChange')}
+            </Button>
+          ) : null}
+          <PastLink title={t('screens.history')} count={off.length}>
             <ul class="wallscreens__off">
               {off.map((s) => (
                 <li key={s.screenId} class="hint">
@@ -146,8 +143,8 @@ export function WallScreensCard({ sbg, owner: isOwner = false, asked = null, onA
                 </li>
               ))}
             </ul>
-          </>
-        ) : null}
+          </PastLink>
+        </div>
       </Card>
       {learning ? (
         <ScreenGuideSheet

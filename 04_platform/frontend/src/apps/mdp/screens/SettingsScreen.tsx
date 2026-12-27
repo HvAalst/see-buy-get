@@ -189,7 +189,7 @@ export function SettingsScreen({ state, actions, sbg, peopleAsk, onPeopleShown, 
       {/* 2026-12-27 — the hub's own numbers: a week, a month or a year of parcels in and out. Its owner's and its supervisors'; a clerk is refused and sees no row. */}
       {runs ? <YourNumbers sbg={sbg ?? null} kind="hub" id={hub?.mdpId} /> : null}
       {/* 2026-12-08 — who did how much on the floor (hub plan part 7, D8): everybody's for the owner and supervisors, a clerk's own. */}
-      <PeopleCountsCard sbg={sbg ?? null} mdpId={hub?.mdpId} />
+      <PeopleCountsCard sbg={sbg ?? null} mdpId={hub?.mdpId} mine={!runs} />
       {/* 2026-12-14 — the hub's lessons, for its owner and each person on its floor as themselves (training, slice 2). */}
       {/* 2026-12-15 — with its practice rounds on these same screens, in the hub's country and money. */}
       <LearnCard sbg={sbg ?? null} who={state.staff?.memberId ?? hub?.mdpId} app="mdp" country={hub?.country} currency={hub?.currency} ask={lessonAsk} />

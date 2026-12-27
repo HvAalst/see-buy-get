@@ -16,6 +16,7 @@ export const words: Record<string, string> = {
   "agent.people.phoneLabel": "رقم هاتفه",
   "agent.people.add": "إضافة هذا الشخص",
   "agent.people.remove": "إخراج",
+  "agent.people.gone": "أشخاص أُخرجوا",
   "agent.people.owner": "أنت",
   "agent.people.logCta": "من فعل ماذا",
   "agent.people.logTitle": "من فعل ماذا",

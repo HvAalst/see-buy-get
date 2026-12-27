@@ -79,6 +79,8 @@ export type IconName =
   | 'expand'
   // What was counted, drawn as bars: your own numbers (2026-12-27, shared/numbers/).
   | 'bars'
+  // What is over and only looked back at, behind a link (2026-12-27, PastLink.tsx): a clock running back.
+  | 'history'
   // Words to paste elsewhere: a key, a link (CopyButton.tsx).
   | 'copy';
 
@@ -162,6 +164,12 @@ const PATHS: Record<IconName, JSX.Element> = {
   clock: (
     <>
       <circle cx="12" cy="12" r="8.4" />
+      <path d="M12 7.4V12l3 1.9" />
+    </>
+  ),
+  history: (
+    <>
+      <path d="M4.6 8.2A8.4 8.4 0 1 1 3.6 12M4.2 4v4.4h4.4" />
       <path d="M12 7.4V12l3 1.9" />
     </>
   ),

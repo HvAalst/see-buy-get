@@ -6,7 +6,7 @@ import { onLaunch } from './launch';
 import { DETAIL_FIELDS, InvoiceDetailsForm, missingSaid, type SelfBillingDetails } from './InvoiceDetailsForm';
 import { monthSaid } from './MonthlyInvoices';
 import { useBringIntoSight } from './soughtBox';
-import { Button, Card, Icon } from './ui';
+import { Button, Card, Icon, PastLink } from './ui';
 import { Abbreviated } from './ui/Abbr';
 import { pageGot, PaperSheet, usePaper } from './ui/PaperSheet';
 
@@ -36,7 +36,8 @@ export const SELF_BILLED_VAT_WORDS: Record<SelfBilledRow['vat'], MessageKey> = {
   none: 'selfBilled.vat.none',
 };
 
-const SHOWN = 6;
+/** On the page: the newest invoice. The ones before it are behind a link (2026-12-27, PastLink.tsx). */
+const SHOWN = 1;
 
 /** What on the card a notice asked for (`?invoices=`): `details`, opened to fill in, or one invoice by its id; and which link it was. */
 export interface SoughtInvoices {
@@ -71,7 +72,6 @@ export function SelfBilledCard({ api, look = 'app', sought = null }: { api: Pick
   const t = useT();
   const [view, setView] = useState<SelfBillingView | null>(null);
   const [state, setState] = useState<'reading' | 'shown' | 'failed' | 'hidden'>('reading');
-  const [all, setAll] = useState(false);
   const [editing, setEditing] = useState(false);
   const paper = usePaper();
 
@@ -146,6 +146,39 @@ export function SelfBilledCard({ api, look = 'app', sought = null }: { api: Pick
   const missing = view.on ? (d.missing ?? []) : [];
   const missingWhat = missingSaid(missing, t);
 
+  const deskRows = (list: SelfBilledRow[]) => (
+    <div class="crows">
+      {list.map((row) => (
+        <button type="button" class="crow" key={row.invoiceId} onClick={() => open(row)}>
+          <span class="crow__body">
+            <span class="crow__top">
+              <span class="crow__name">{monthSaid(row.month)}</span>
+              <span class="ctag">{formatMoney(row.gross, row.currency)}</span>
+            </span>
+            <span class="crow__sub">{[row.test ? t('invoices.test') : '', row.number, t(SELF_BILLED_VAT_WORDS[row.vat] ?? 'selfBilled.vat.none')].filter(Boolean).join(' · ')}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+  const phoneRows = (list: SelfBilledRow[]) =>
+    list.map((row) => (
+      <button type="button" class="row" key={row.invoiceId} onClick={() => open(row)}>
+        <span class="row__ic">
+          <Icon name="printer" size={24} />
+        </span>
+        <span class="row__body">
+          <span class="row__t">{monthSaid(row.month)}</span>
+          <span class="row__s">{[row.test ? t('invoices.test') : '', row.number].filter(Boolean).join(' · ')}</span>
+          {/* Plain inside a button: the tap opens the invoice; the term is explained under the details below. */}
+          <span class="row__meta">{t(SELF_BILLED_VAT_WORDS[row.vat] ?? 'selfBilled.vat.none')}</span>
+        </span>
+        <span class="row__end">
+          <b>{formatMoney(row.gross, row.currency)}</b>
+        </span>
+      </button>
+    ));
+
   if (look === 'console') {
     // A partner's office, at a desk: its invoices and its company record as they carry it, read only.
     return (
@@ -153,26 +186,10 @@ export function SelfBilledCard({ api, look = 'app', sought = null }: { api: Pick
         <p class="cfield__label">{t('selfBilled.title')}</p>
         <p class="chint">{view.on ? t('selfBilled.lede') : t('selfBilled.off')}</p>
         {view.on && !rows.length ? <p class="chint">{t('selfBilled.noneYet')}</p> : null}
-        {rows.length ? (
-          <div class="crows">
-            {(all ? rows : rows.slice(0, SHOWN)).map((row) => (
-              <button type="button" class="crow" key={row.invoiceId} onClick={() => open(row)}>
-                <span class="crow__body">
-                  <span class="crow__top">
-                    <span class="crow__name">{monthSaid(row.month)}</span>
-                    <span class="ctag">{formatMoney(row.gross, row.currency)}</span>
-                  </span>
-                  <span class="crow__sub">{[row.test ? t('invoices.test') : '', row.number, t(SELF_BILLED_VAT_WORDS[row.vat] ?? 'selfBilled.vat.none')].filter(Boolean).join(' · ')}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {!all && rows.length > SHOWN ? (
-          <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setAll(true)}>
-            {t('invoices.showAll', { n: rows.length })}
-          </button>
-        ) : null}
+        {rows.length ? deskRows(rows.slice(0, SHOWN)) : null}
+        <PastLink look="console" title={t('invoices.earlierOnes')} count={rows.slice(SHOWN).length}>
+          {deskRows(rows.slice(SHOWN))}
+        </PastLink>
         <p class="cfield__label" id={DETAILS_ID} tabIndex={-1}>
           {t('selfBilled.details.title')}
         </p>
@@ -192,27 +209,10 @@ export function SelfBilledCard({ api, look = 'app', sought = null }: { api: Pick
     <Card title={t('selfBilled.title')} aside={rows.length ? <span class="row__count">{rows.length}</span> : undefined}>
       <p class="hint">{view.on ? t('selfBilled.lede') : t('selfBilled.off')}</p>
       {view.on && !rows.length ? <p class="hint">{t('selfBilled.noneYet')}</p> : null}
-      {(all ? rows : rows.slice(0, SHOWN)).map((row) => (
-        <button type="button" class="row" key={row.invoiceId} onClick={() => open(row)}>
-          <span class="row__ic">
-            <Icon name="printer" size={24} />
-          </span>
-          <span class="row__body">
-            <span class="row__t">{monthSaid(row.month)}</span>
-            <span class="row__s">{[row.test ? t('invoices.test') : '', row.number].filter(Boolean).join(' · ')}</span>
-            {/* Plain inside a button: the tap opens the invoice; the term is explained under the details below. */}
-            <span class="row__meta">{t(SELF_BILLED_VAT_WORDS[row.vat] ?? 'selfBilled.vat.none')}</span>
-          </span>
-          <span class="row__end">
-            <b>{formatMoney(row.gross, row.currency)}</b>
-          </span>
-        </button>
-      ))}
-      {!all && rows.length > SHOWN ? (
-        <Button variant="link" icon="chevronDown" full={false} onClick={() => setAll(true)}>
-          {t('invoices.showAll', { n: rows.length })}
-        </Button>
-      ) : null}
+      {phoneRows(rows.slice(0, SHOWN))}
+      <PastLink title={t('invoices.earlierOnes')} count={rows.slice(SHOWN).length}>
+        {phoneRows(rows.slice(SHOWN))}
+      </PastLink>
 
       <p class="t-label" id={DETAILS_ID} tabIndex={-1}>
         {t('selfBilled.details.title')}

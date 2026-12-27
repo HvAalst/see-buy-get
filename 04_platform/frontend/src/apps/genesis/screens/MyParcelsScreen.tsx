@@ -13,7 +13,7 @@ import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { createFiscalApi } from '../../../lib/sbg/personas/fiscal';
 import { TaxInvoicesCard } from '../../../shared/TaxInvoicesCard';
-import { Button, Card, Checklist, CodeCard, ErrorNote, Icon, Listing, Note, Pill, PushPrompt, ReadAloud, Sheet, refusalSentence } from '../../../shared/ui';
+import { Button, Card, Checklist, CodeCard, ErrorNote, Icon, Listing, Note, PastLink, Pill, PushPrompt, ReadAloud, Sheet, refusalSentence } from '../../../shared/ui';
 import { frontDoorUrl } from '../../../shared/frontDoor';
 import { formatDate, formatMoney, useT, readerLocale } from '../../../shared/i18n';
 import { PhotoField } from './PhotoField';
@@ -26,7 +26,7 @@ import { LapsedChoice } from './LapsedChoice';
 import { ReturnOfferCard } from './ReturnOfferCard';
 import { BuyerReturn } from './BuyerReturn';
 import { nowWithLine, nowWithSince } from '../../../shared/nowWith';
-import { disputeOutcomeWords, isOffLadder, ladderFor, ladderIndex, lateLine, leftAboardLine, parcelRowLine, relationWord, sortForPerson, statusPresentation, stepTime } from '../logic';
+import { disputeOutcomeWords, isOffLadder, ladderFor, ladderIndex, lateLine, leftAboardLine, parcelOver, parcelRowLine, relationWord, sortForPerson, statusPresentation, stepTime } from '../logic';
 import { MERCHANT_TAGS, POSITIVE_TAGS, type MerchantTag } from '../../../lib/sbg/personas/consumer';
 import type { ConsumerParcelView, FreightShipmentView, ParcelStatus } from '../types';
 import type { SendActions, SendState } from '../useSendApp';
@@ -116,15 +116,16 @@ export function MyParcelsScreen({ state, actions, client = null }: MyParcelsScre
 
 function ParcelGroup({ title, items, actions }: { title: string; items: ConsumerParcelView[]; actions: SendActions }) {
   const t = useT();
-  return (
-    <Card title={title}>
-      <Listing rows={items} words={(p) => [p.parcelId, p.trackingKey, parcelRowLine(p, t), statusPresentation(p.status, t, p.dealtWith).word]}>
+  const over = items.filter((p) => parcelOver(p));
+  const still = items.filter((p) => !over.includes(p));
+  const list = (rows: ConsumerParcelView[], openOne: (parcelId: string) => void) => (
+      <Listing rows={rows} words={(p) => [p.parcelId, p.trackingKey, parcelRowLine(p, t), statusPresentation(p.status, t, p.dealtWith).word]}>
         {(shown) => (
       <div class="rows">
         {shown.map((p) => {
           const pres = statusPresentation(p.status, t, p.dealtWith);
           return (
-            <button key={p.parcelId} type="button" class="row" onClick={() => void actions.openParcel(p.parcelId)}>
+            <button key={p.parcelId} type="button" class="row" onClick={() => openOne(p.parcelId)}>
               <span class="row__ic">
                 <Icon name={pres.icon} size={24} />
               </span>
@@ -142,6 +143,19 @@ function ParcelGroup({ title, items, actions }: { title: string; items: Consumer
       </div>
         )}
       </Listing>
+  );
+  return (
+    <Card title={title}>
+      {still.length ? list(still, (id) => void actions.openParcel(id)) : null}
+      {/* 2026-12-27 — finished a month ago or more: behind a link with how many, so what is on its way stands on one screen (PastLink.tsx). */}
+      <PastLink title={t('send.parcels.over')} count={over.length}>
+        {(close) =>
+          list(over, (id) => {
+            close();
+            void actions.openParcel(id);
+          })
+        }
+      </PastLink>
     </Card>
   );
 }

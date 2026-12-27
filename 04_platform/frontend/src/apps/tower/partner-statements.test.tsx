@@ -37,11 +37,13 @@ describe('what we owe a partner, week by week', () => {
     expect(renderToString(<PartnerStatementsBody view={{ statements: [], unpaid: {} }} t={t} />)).toContain(t('tower.partner.statementsNone'));
   });
 
-  it('the partner reads its own weeks in its app, with no button to press', () => {
+  it('the partner reads its own weeks in its app, with nothing to press but the paid weeks', () => {
     const html = renderToString(<StatementsSection view={view} t={t} />);
     expect(html).toContain(t('partner.app.statements.title'));
-    expect(html).toContain(t('partner.app.statements.paid', { date: '2026-11-23', reference: 'NL12-0042' }));
-    expect(html).not.toContain('<button');
+    // 2026-12-27 — the week that runs and the one to be paid on the page; the paid one behind a link, the only thing to press.
+    expect(html).not.toContain(t('partner.app.statements.paid', { date: '2026-11-23', reference: 'NL12-0042' }));
+    expect(html.match(/<button/g)).toHaveLength(1);
+    expect(html).toContain(`${t('partner.app.statements.past')} (1)`);
     expect(renderToString(<StatementsSection view={{ statements: [], unpaid: {} }} t={t} />)).toBe('');
     // …on its Money screen, from what the app read.
     expect(readFileSync(join('src/apps/partner/screens', 'MoneyScreen.tsx'), 'utf8')).toMatch(/<StatementsSection view=\{state\.statements\} t=\{t\} \/>/);

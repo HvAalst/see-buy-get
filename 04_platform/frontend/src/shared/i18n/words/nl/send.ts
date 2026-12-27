@@ -552,6 +552,7 @@ export const words: Record<string, string> = {
   "send.parcels.oldNumber.title": "Dit is naar je oude nummer gestuurd",
   "send.parcels.oldNumber.detail": "De afzender heeft je oude nummer. Geef je nieuwe nummer door: een pakket dat naar het oude nummer wordt gestuurd bereikt je straks niet meer.",
   "send.parcels.title": "Mijn pakketten",
+  "send.parcels.over": "Afgeronde pakketten",
   "send.parcels.lede": "Alles wat je verstuurt en ontvangt, op één plek.",
   "send.parcels.emptySentHere": "Pakketten die naar jouw nummer zijn gestuurd verschijnen hier",
   "send.parcels.emptySoDo": "De pakketten die jij verstuurt ook",

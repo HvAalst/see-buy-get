@@ -205,6 +205,20 @@ export function isStillExpected(row: Pick<InboundRow, 'status' | 'stillExpected'
   return row.status === 'delivered' && (row.stillExpected ?? 0) > 0;
 }
 
+/** How long a load that arrived, or was called off, stands on the page itself. */
+const JUST_OVER_DAYS = 3;
+
+/**
+ * 2026-12-27 — whether a load on the lower list is over, and goes behind the link under it (shared/ui/PastLink.tsx). Not over: one that
+ * arrived or was called off in the last three days (somebody planned a dock and people for it), one this business may still claim
+ * about, and one whose claim is not decided.
+ */
+export function inboundOver(row: Pick<InboundRow, 'steps' | 'canClaim' | 'claim'>, now = Date.now()): boolean {
+  if (row.claim ? row.claim.state === 'open' : row.canClaim) return false;
+  const last = row.steps[row.steps.length - 1];
+  return !last || now - Date.parse(last.at) > JUST_OVER_DAYS * 86_400_000;
+}
+
 /** What the row is called: the receiver's own number for the order, where the supplier gave it; else what it is. */
 export function inboundTitle(row: Pick<InboundRow, 'reference' | 'description'>): { kind: 'order' | 'goods'; text: string } {
   return row.reference ? { kind: 'order', text: row.reference } : { kind: 'goods', text: row.description };

@@ -45,7 +45,8 @@ describe('the pictures on a lesson’s pages', () => {
         await act(async () => render(null, host!));
       }
     }
-  });
+    // Every picture in every language is one long test: it grows with each language, and says nothing about speed.
+  }, 60_000);
 
   it('is named by its group and its name, and nothing else is a picture', () => {
     expect(pictureOf('driver.doorCode')).toEqual({ group: 'driver', name: 'doorCode' });

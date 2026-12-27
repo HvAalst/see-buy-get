@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
 import { t } from './i18n';
-import { PartnerOwedList } from './partnerOwed';
+import { OwedRows } from './partnerOwed';
 import { PartnerChecksBody, flagWhy, reviewWords, type PartnerChecksView, type PartnerFlagRow } from '../apps/tower/screens/PartnerChecksFold';
 
 /*
@@ -74,7 +74,7 @@ describe('the fold, for our staff', () => {
 describe('the hand’s own card', () => {
   it('says which work each line was', () => {
     const line = { lineId: 'po_1', partnerName: 'Addis Courier PLC', payeeId: 'did:glos:courier', payeeKind: 'driver' as const, amount: 300, currency: 'ETB', reference: 'BAG-7', step: 'haul' as const, work: 'road' as const, at: '2026-11-20T10:00:00Z' };
-    const html = renderToString(<PartnerOwedList owed={{ lines: [line, { ...line, lineId: 'po_2', work: 'bag_load', amount: 5 }] }} t={tt} />);
+    const html = renderToString(<OwedRows lines={[line, { ...line, lineId: 'po_2', work: 'bag_load', amount: 5 }]} t={tt} />);
     expect(html).toContain('On the road · BAG-7');
     expect(html).toContain('A bag loaded · BAG-7');
   });

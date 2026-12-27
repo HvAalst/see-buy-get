@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { useContractAsk, type ContractAsk } from '../contractAsk';
 import { packagesLine } from '../../../shared/packages/PackageList';
 import type { SbgClient } from '../../../lib/sbg';
-import { Button, Card, CodeCard, ErrorNote, Explainer, Listing, Note, Pill, ReadAloud, Sheet } from '../../../shared/ui';
+import { Button, Card, CodeCard, ErrorNote, Explainer, Listing, Note, PastLink, Pill, ReadAloud, Sheet } from '../../../shared/ui';
 import { PlacePicker } from '../../../shared/ui/PlacePicker';
 import type { GeoPoint } from '../../../shared/geo';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
@@ -499,13 +499,10 @@ function ContractsCard({ api, contracts, onChanged }: { api: ReturnType<typeof o
     await onChanged();
   };
 
-  return (
-    <Card title={t('fleet.contracts.title')}>
-      {/* Where the bell's "Record a contract with …" brings the reader. */}
-      <span id="fleet-contracts" />
-      <p class="hint">{t('fleet.contracts.lede')}</p>
-      {contracts.length ? (
-        <Listing rows={contracts} words={(c) => [c.shipper.name, c.reference, c.status]}>
+  const running = contracts.filter((c) => c.status !== 'ended');
+  const ended = contracts.filter((c) => c.status === 'ended');
+  const list = (rows: Contract[]) => (
+        <Listing rows={rows} words={(c) => [c.shipper.name, c.reference, c.status]}>
           {(shown) => (
         <div class="rows" role="list">
           {shown.map((c) => (
@@ -552,6 +549,21 @@ function ContractsCard({ api, contracts, onChanged }: { api: ReturnType<typeof o
         </div>
           )}
         </Listing>
+  );
+
+  return (
+    <Card title={t('fleet.contracts.title')}>
+      {/* Where the bell's "Record a contract with …" brings the reader. */}
+      <span id="fleet-contracts" />
+      <p class="hint">{t('fleet.contracts.lede')}</p>
+      {contracts.length ? (
+        <>
+          {running.length ? list(running) : null}
+          {/* 2026-12-27 — a contract that ended is kept for good, behind a link under the ones that run (PastLink.tsx). */}
+          <PastLink title={t('fleet.contracts.over')} count={ended.length}>
+            {list(ended)}
+          </PastLink>
+        </>
       ) : (
         <p class="hint">{t('fleet.contracts.none')}</p>
       )}

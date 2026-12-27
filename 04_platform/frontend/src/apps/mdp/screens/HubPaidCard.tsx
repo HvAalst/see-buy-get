@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, narrow, type SbgClient, type SbgError } from '../../../lib/sbg';
 import { readerLocale, useT, type MessageKey, type Translate } from '../../../shared/i18n';
-import { Button, Card, ErrorNote, Icon, Note, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Icon, Note, PastLink, Sheet } from '../../../shared/ui';
 import { followLink } from '../../../shared/launch';
 import { PaymentsToYouButton } from '../../../shared/PaymentsToYou';
 import { SelfBilledInvoices } from '../../../shared/SelfBilledInvoices';
@@ -192,7 +192,6 @@ export function HubPaidCard({ sbg, mdpId, supervisor = false }: { sbg: SbgClient
   const api = useMemo(() => (sbg ? createMdpApi(sbg) : null), [sbg]);
   const [view, setView] = useState<HubEarningsView | null>(null);
   const [error, setError] = useState<SbgError | null>(null);
-  const [open, setOpen] = useState<{ week: EarnedWeek; kind: EarnedKind } | null>(null);
 
   const load = useCallback(async () => {
     if (!api || !mdpId) return;
@@ -217,50 +216,54 @@ export function HubPaidCard({ sbg, mdpId, supervisor = false }: { sbg: SbgClient
         {view.pay ? <PayStanding pay={view.pay} currency={view.currency} owner={!supervisor} /> : null}
         {/* 2026-12-22 — every payment behind the last one, each with its number and reference (money slice 2). */}
         {view.pay && api && mdpId ? <PaymentsToYouButton read={(offset) => api.payouts(mdpId, offset)} /> : null}
-        {view.weeks.map((w) => {
-          const paid = w.kinds.filter((k) => k.count > 0);
-          return (
+        {view.weeks.map((w) =>
+          w.week === 'last' ? (
+            // 2026-12-27 — last week is over: behind its own link, with the same lines and the same lists behind them (PastLink.tsx).
+            <PastLink key={w.week} title={weekHeading(w, t)}>
+              <WeekPaid week={w} currency={view.currency} api={api} mdpId={mdpId} />
+            </PastLink>
+          ) : (
             <div key={w.week}>
               <p class="t-body">
                 <b>{weekHeading(w, t)}</b>
               </p>
-              {paid.length ? (
-                <>
-                  <div class="rows" role="list">
-                    {paid.map((k) => (
-                      <div role="listitem" key={k.kind}>
-                        <button type="button" class="row" onClick={() => setOpen({ week: w, kind: k.kind })}>
-                          <span class="row__body">
-                            <span class="row__t">{t(KIND_WORDS[k.kind])}</span>
-                            <span class="row__s">{countWords(k, t)}</span>
-                          </span>
-                          <span class="row__end">
-                            <b class="mono">{money(k.amount, view.currency)}</b>
-                            <Icon name="chevronRight" size={22} />
-                          </span>
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                  <p class="hint">{t('mdp.paid.weekTotal', { amount: money(w.total, view.currency) })}</p>
-                </>
-              ) : (
-                <Note tone="info" icon="info" title={t('mdp.paid.noneWeek')} />
-              )}
+              <WeekPaid week={w} currency={view.currency} api={api} mdpId={mdpId} />
             </div>
-          );
-        })}
+          ),
+        )}
       </Card>
       {/* 2026-12-22 — the invoices we make for the hub each month (self-billing): its owner's, or a supervisor's let read the earnings. */}
       <SelfBilledInvoices sbg={sbg} kind="hub" id={mdpId} />
-      {open && api && mdpId ? (
-        <PaidListSheet
-          title={t(KIND_WORDS[open.kind])}
-          heading={weekHeading(open.week, t)}
-          read={(offset) => api.earningsLines(mdpId, open.week.week, open.kind, offset)}
-          onClose={() => setOpen(null)}
-        />
-      ) : null}
+    </>
+  );
+}
+
+/** One week: how much of each kind of work was paid for, the week in all, and the list behind each line. */
+function WeekPaid({ week: w, currency, api, mdpId }: { week: EarnedWeek; currency: string; api: ReturnType<typeof createMdpApi> | null; mdpId: string | undefined }) {
+  const t = useT();
+  const [open, setOpen] = useState<EarnedKind | null>(null);
+  const paid = w.kinds.filter((k) => k.count > 0);
+  if (!paid.length) return <Note tone="info" icon="info" title={t('mdp.paid.noneWeek')} />;
+  return (
+    <>
+      <div class="rows" role="list">
+        {paid.map((k) => (
+          <div role="listitem" key={k.kind}>
+            <button type="button" class="row" onClick={() => setOpen(k.kind)}>
+              <span class="row__body">
+                <span class="row__t">{t(KIND_WORDS[k.kind])}</span>
+                <span class="row__s">{countWords(k, t)}</span>
+              </span>
+              <span class="row__end">
+                <b class="mono">{money(k.amount, currency)}</b>
+                <Icon name="chevronRight" size={22} />
+              </span>
+            </button>
+          </div>
+        ))}
+      </div>
+      <p class="hint">{t('mdp.paid.weekTotal', { amount: money(w.total, currency) })}</p>
+      {open && api && mdpId ? <PaidListSheet title={t(KIND_WORDS[open])} heading={weekHeading(w, t)} read={(offset) => api.earningsLines(mdpId, w.week, open, offset)} onClose={() => setOpen(null)} /> : null}
     </>
   );
 }

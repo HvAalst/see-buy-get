@@ -552,6 +552,7 @@ export const words: Record<string, string> = {
   "send.parcels.oldNumber.title": "Ceci a été envoyé à votre ancien numéro",
   "send.parcels.oldNumber.detail": "L’expéditeur a votre ancien numéro. Donnez-lui le nouveau : un colis envoyé à l’ancien numéro ne vous parviendra plus.",
   "send.parcels.title": "Mes colis",
+  "send.parcels.over": "Colis terminés",
   "send.parcels.lede": "Tout ce que vous envoyez et recevez, au même endroit.",
   "send.parcels.emptySentHere": "Les colis envoyés à votre numéro s’affichent ici",
   "send.parcels.emptySoDo": "Ceux que vous envoyez aussi",

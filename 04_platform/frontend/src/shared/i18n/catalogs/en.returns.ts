@@ -36,6 +36,7 @@ export const enReturns = {
 
   // The store, in the Store app.
   'returns.store.title': 'Returns buyers asked for',
+  'returns.store.over': 'Returns already answered',
   'returns.store.lede': 'Accept or decline each one. The buyer reads your answer.',
   'returns.store.empty': 'No buyer has asked for a return.',
   'returns.store.waiting': '{count, plural, one {# waits for your answer} other {# wait for your answer}}',

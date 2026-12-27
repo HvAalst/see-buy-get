@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
-import { tap, withText } from '../../shared/taps';
+import { pastLink, tap, withText } from '../../shared/taps';
 import { TOPIC_WORDS, type ScreenTopic } from '../../shared/tv/notices';
 import './english';
 import { ScreensOwnerOnlySheet, ScreensSheet, ShopScreens, type ScreenAsk } from './screens/ScreensSheet';
@@ -144,8 +144,9 @@ describe('the shop’s screens', () => {
     await tap(withText(document.body, 'button', t('screens.removeYes')));
     await settle();
     expect(s.sent.filter((x) => x.startsWith('remove'))).toEqual(['remove ssc_1']);
-    // Kept, under those taken off.
-    expect(page()).toContain(t('screens.history'));
+    // Kept, behind the link to those taken off (2026-12-27).
+    expect(document.body.querySelector('.shopscreens__off')).toBeNull();
+    await tap(pastLink(document.body, t('screens.history')));
     expect(document.body.querySelector('.shopscreens__off')?.textContent).toContain('Counter');
     expect(page()).toContain(t('agent.screens.connected', { count: 1, most: 3 }));
   });

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createAgentApi, narrow, type components, type SbgClient, type SbgError } from '../../../lib/sbg';
 import { readerLocale, useT } from '../../../shared/i18n';
-import { Button, ErrorNote, Icon, Note, Sheet } from '../../../shared/ui';
+import { Button, ErrorNote, Icon, Note, PastLink, Sheet } from '../../../shared/ui';
 import { ConnectScreenSheet, RemoveScreenSheet } from '../../../shared/tv/ConnectScreenSheet';
 import { ScreenGuideSheet } from '../../../shared/tv/ScreenGuide';
 import { ThroughSheet } from '../../../shared/tv/ThroughSheet';
@@ -166,18 +166,15 @@ export function ScreensSheet({ open, onClose, sbg, asked = null, onAsked }: { op
           ) : (
             <p class="t-body">{t('screens.none')}</p>
           )}
-          {off.length ? (
-            <>
-              <h3 class="shopscreens__h">{t('screens.history')}</h3>
-              <ul class="shopscreens__off">
-                {off.map((s) => (
-                  <li key={s.screenId} class="hint">
-                    {t('agent.screens.removedLine', { name: s.name, connected: whenOf(s.connectedAt), when: whenOf(s.removedAt ?? s.connectedAt) })}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
+          <PastLink title={t('screens.history')} count={off.length}>
+            <ul class="shopscreens__off">
+              {off.map((s) => (
+                <li key={s.screenId} class="hint">
+                  {t('agent.screens.removedLine', { name: s.name, connected: whenOf(s.connectedAt), when: whenOf(s.removedAt ?? s.connectedAt) })}
+                </li>
+              ))}
+            </ul>
+          </PastLink>
         </>
       ) : null}
       <Button variant="link" icon="close" onClick={onClose}>

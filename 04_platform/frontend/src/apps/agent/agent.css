@@ -667,7 +667,7 @@
 }
 
 /* -------------------------------------------- the shop's screens (2026-12-24) --
-   The owner's list of the televisions at the counter: those taken off, under the ones connected now. */
+   The owner's list of the televisions at the counter: how many are connected, and those taken off, in a sheet of their own (PastLink). */
 .shopscreens__h {
   margin: 16px 0 4px;
   font-size: 15px;
@@ -680,7 +680,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 4px;
+  gap: 12px;
 }
 
 /* 2026-12-26 — a carrier's own payment code, for the sender to scan from the counter: what to do above it, the name to check under it. */

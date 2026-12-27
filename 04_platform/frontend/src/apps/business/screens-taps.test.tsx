@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
-import { tap, withText } from '../../shared/taps';
+import { pastLink, tap, withText } from '../../shared/taps';
 import { TOPIC_WORDS, type ScreenTopic, type Through } from '../../shared/tv/notices';
 import './english';
 import type { BusinessClient, BusinessView, MemberRole } from './api';
@@ -184,6 +184,9 @@ describe('the business’s screens', () => {
     await settle();
     expect(s.calls).toEqual(['remove bsc_1']);
     expect(host.textContent).toContain(t('screens.count', { count: 0, most: 10 }));
+    // 2026-12-27 — behind the link to those taken off.
+    expect(host.textContent).not.toContain('Office');
+    await tap(pastLink(host, t('screens.history')));
     expect(host.textContent).toContain('Office');
   });
 

@@ -65,6 +65,7 @@ export { WeightInput, readWeightUnit, weightIn, weightKg, type WeightInputProps,
 export { PlaceView, PlaceWords, type PlaceViewProps, type PlaceWordsProps } from './PlaceView';
 export { PlaceBox, type PlaceBoxProps } from './PlaceBox';
 export { OpensRow, type OpensRowProps } from './OpensRow';
+export { PastLink, type PastLinkProps } from './PastLink';
 export { StaticMap, type StaticMapProps } from './StaticMap';
 export { QrBlock, type QrBlockProps } from './QrBlock';
 export { LiveBagTag, LIVE_TAG_EVERY_MS, LIVE_TAG_STALE_MS, type LiveBagTagProps, type LiveTag, type LiveTagRead } from './LiveBagTag';

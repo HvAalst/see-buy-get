@@ -2,6 +2,7 @@ import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import type { LiveState } from '../../../shared/live';
 import { cash } from '../../../shared/money';
 import { Listing } from '../../../shared/ui/Listing';
+import { PastLink } from '../../../shared/ui/PastLink';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { PartnerMollie, PartnerMoney, PartnerStatements } from '../api';
 import type { PartnerActions, PartnerState } from '../usePartnerApp';
@@ -33,6 +34,54 @@ const WAIT: Record<NonNullable<PartnerMoney['payouts'][number]['why']>, MessageK
 
 /** The screen's inside, from what the server said — pure, for the test. */
 export function MoneyBody({ money, failed, live, t }: { money: PartnerMoney | null; failed: boolean; live: LiveState; t: Translate }) {
+  const ins = (money?.ins ?? []).slice(0, 50);
+  const payouts = (money?.payouts ?? []).slice(0, 50);
+  const insOpen = ins.filter((p) => p.state === 'asked');
+  const outOpen = payouts.filter((o) => o.state !== 'paid');
+  const insList = (rows: PartnerMoney['ins']) => (
+              <Listing rows={rows} words={(p) => [p.reference, t(IN_STATE[p.state]), p.at.slice(0, 10)]}>
+                {(shown) => (
+              <div class="crows">
+                {shown.map((p, i) => (
+                  <div class="crow" key={`${p.reference}-${i}`}>
+                    <span class="crow__body">
+                      <span class="crow__top">
+                        <span class="crow__name">{p.reference}</span>
+                        <span class={`ctag ${p.state === 'paid' ? 'ctag--ok' : p.state === 'failed' ? 'ctag--warn' : 'ctag--quiet'}`}>{t(IN_STATE[p.state])}</span>
+                        {p.givenBack ? <span class="ctag ctag--quiet">{t('partner.app.money.backTag')}</span> : null}
+                      </span>
+                      <span class="crow__sub">{when(p.at)}</span>
+                    </span>
+                    <span class="crow__tail">{cash(p.amount, p.currency)}</span>
+                  </div>
+                ))}
+              </div>
+                )}
+              </Listing>
+  );
+  const outList = (rows: PartnerMoney['payouts']) => (
+              <Listing rows={rows} words={(o) => [money!.names[o.payeeId], o.payeeId, t(KIND[o.payeeKind]), o.state, o.day]}>
+                {(shown) => (
+              <div class="crows">
+                {shown.map((o) => (
+                  <div class="crow" key={o.payoutId}>
+                    <span class="crow__body">
+                      <span class="crow__top">
+                        <span class="crow__name">{money!.names[o.payeeId] ?? o.payeeId}</span>
+                        <span class="ctag ctag--quiet">{t(KIND[o.payeeKind])}</span>
+                        <span class={`ctag ${o.state === 'paid' ? 'ctag--ok' : 'ctag--warn'}`}>{o.state === 'paid' ? t('partner.app.money.outPaid') : t('partner.app.money.outWaits', { why: t(WAIT[o.why ?? 'unreachable']) })}</span>
+                      </span>
+                      <span class="crow__sub">
+                        {t('partner.app.hands.steps', { n: o.steps })} · {o.day}
+                      </span>
+                    </span>
+                    <span class="crow__tail">{cash(o.amount, o.currency)}</span>
+                  </div>
+                ))}
+              </div>
+                )}
+              </Listing>
+  );
   return (
     <>
       <header class="cons__head">
@@ -76,60 +125,24 @@ export function MoneyBody({ money, failed, live, t }: { money: PartnerMoney | nu
             <p class="chint">{t('partner.app.money.fee', { amount: cash(money.feeOwed, money.currency) })}</p>
           </section>
 
+          {/* 2026-12-27 — on the page: a payment still waited for, and a payout that waits for something. What was paid or failed is over,
+              and behind a link with how many (PastLink.tsx). */}
           <section class="cons__panel">
             <p class="cfield__label">{t('partner.app.money.insTitle')}</p>
-            {money.ins.length === 0 ? (
-              <p class="cons__empty">{t('partner.app.money.insNone')}</p>
-            ) : (
-              <Listing rows={money.ins.slice(0, 50)} words={(p) => [p.reference, t(IN_STATE[p.state]), p.at.slice(0, 10)]}>
-                {(shown) => (
-              <div class="crows">
-                {shown.map((p, i) => (
-                  <div class="crow" key={`${p.reference}-${i}`}>
-                    <span class="crow__body">
-                      <span class="crow__top">
-                        <span class="crow__name">{p.reference}</span>
-                        <span class={`ctag ${p.state === 'paid' ? 'ctag--ok' : p.state === 'failed' ? 'ctag--warn' : 'ctag--quiet'}`}>{t(IN_STATE[p.state])}</span>
-                        {p.givenBack ? <span class="ctag ctag--quiet">{t('partner.app.money.backTag')}</span> : null}
-                      </span>
-                      <span class="crow__sub">{when(p.at)}</span>
-                    </span>
-                    <span class="crow__tail">{cash(p.amount, p.currency)}</span>
-                  </div>
-                ))}
-              </div>
-                )}
-              </Listing>
-            )}
+            {ins.length === 0 ? <p class="cons__empty">{t('partner.app.money.insNone')}</p> : null}
+            {insOpen.length ? insList(insOpen) : null}
+            <PastLink look="console" title={t('partner.app.money.insPast')} count={ins.length - insOpen.length}>
+              {insList(ins.filter((p) => !insOpen.includes(p)))}
+            </PastLink>
           </section>
 
           <section class="cons__panel">
             <p class="cfield__label">{t('partner.app.money.outTitle')}</p>
-            {money.payouts.length === 0 ? (
-              <p class="cons__empty">{t('partner.app.money.outNone')}</p>
-            ) : (
-              <Listing rows={money.payouts.slice(0, 50)} words={(o) => [money.names[o.payeeId], o.payeeId, t(KIND[o.payeeKind]), o.state, o.day]}>
-                {(shown) => (
-              <div class="crows">
-                {shown.map((o) => (
-                  <div class="crow" key={o.payoutId}>
-                    <span class="crow__body">
-                      <span class="crow__top">
-                        <span class="crow__name">{money.names[o.payeeId] ?? o.payeeId}</span>
-                        <span class="ctag ctag--quiet">{t(KIND[o.payeeKind])}</span>
-                        <span class={`ctag ${o.state === 'paid' ? 'ctag--ok' : 'ctag--warn'}`}>{o.state === 'paid' ? t('partner.app.money.outPaid') : t('partner.app.money.outWaits', { why: t(WAIT[o.why ?? 'unreachable']) })}</span>
-                      </span>
-                      <span class="crow__sub">
-                        {t('partner.app.hands.steps', { n: o.steps })} · {o.day}
-                      </span>
-                    </span>
-                    <span class="crow__tail">{cash(o.amount, o.currency)}</span>
-                  </div>
-                ))}
-              </div>
-                )}
-              </Listing>
-            )}
+            {payouts.length === 0 ? <p class="cons__empty">{t('partner.app.money.outNone')}</p> : null}
+            {outOpen.length ? outList(outOpen) : null}
+            <PastLink look="console" title={t('partner.app.money.outPast')} count={payouts.length - outOpen.length}>
+              {outList(payouts.filter((o) => !outOpen.includes(o)))}
+            </PastLink>
           </section>
         </>
       )}
@@ -144,11 +157,11 @@ export function MoneyBody({ money, failed, live, t }: { money: PartnerMoney | nu
 export function StatementsSection({ view, t }: { view: PartnerStatements | null; t: Translate }) {
   if (!view || view.statements.length === 0) return null;
   const unpaid = Object.entries(view.unpaid).map(([currency, amount]) => cash(amount, currency));
-  return (
-    <section class="cons__panel">
-      <p class="cfield__label">{t('partner.app.statements.title')}</p>
-      <p class="chint">{unpaid.length ? t('partner.app.statements.unpaid', { amount: unpaid.join(' + ') }) : t('partner.app.statements.allPaid')}</p>
-      <Listing rows={view.statements.slice(0, 26)} words={(s) => [s.weekStart, s.weekEnd, s.sellerName, s.paidAt?.slice(0, 10), s.paidReference]}>
+  // 2026-12-27 — a week that is paid is over: behind a link. The week that runs and a week still to be paid stay on the page.
+  const weeks = view.statements.slice(0, 26);
+  const open = weeks.filter((s) => !s.paidAt);
+  const list = (rows: PartnerStatements['statements']) => (
+      <Listing rows={rows} words={(s) => [s.weekStart, s.weekEnd, s.sellerName, s.paidAt?.slice(0, 10), s.paidReference]}>
         {(shown) => (
       <div class="crows">
         {shown.map((s) => (
@@ -166,6 +179,15 @@ export function StatementsSection({ view, t }: { view: PartnerStatements | null;
       </div>
         )}
       </Listing>
+  );
+  return (
+    <section class="cons__panel">
+      <p class="cfield__label">{t('partner.app.statements.title')}</p>
+      <p class="chint">{unpaid.length ? t('partner.app.statements.unpaid', { amount: unpaid.join(' + ') }) : t('partner.app.statements.allPaid')}</p>
+      {open.length ? list(open) : null}
+      <PastLink look="console" title={t('partner.app.statements.past')} count={weeks.length - open.length}>
+        {list(weeks.filter((s) => !open.includes(s)))}
+      </PastLink>
     </section>
   );
 }

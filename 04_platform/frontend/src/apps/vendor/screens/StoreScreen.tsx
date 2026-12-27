@@ -1,8 +1,9 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { CredentialAge } from '../../../shared/account/CredentialAge';
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Choice, ErrorNote, Icon, Info, Listing, Note, OpensRow, PlaceBox, ReadAloud, Sheet } from '../../../shared/ui';
+import { Button, Card, Choice, ErrorNote, Icon, Info, Listing, Note, OpensRow, PastLink, PlaceBox, ReadAloud, Sheet } from '../../../shared/ui';
 import { CopyButton } from '../../../shared/CopyButton';
+import { messagesNow } from '../../../shared/messagesNow';
 import { getLocale, useT, readerLocale } from '../../../shared/i18n';
 import { countryNameIn } from '../../../shared/documents/documents';
 import type { GeoPoint } from '../../../shared/geo';
@@ -172,8 +173,28 @@ export function CallbacksCard({ state, actions }: { state: VendorState; actions:
   const shownUrl = url ?? v?.callbackUrl ?? '';
   // The code tick box answers at once and settles on what the server says once the store record reloads.
   const [codeOn, setCodeOn] = useState<boolean | null>(null);
-  const [allMessages, setAllMessages] = useState(false);
   useEffect(() => setCodeOn(null), [v?.callbackCarriesCode]);
+
+  // 2026-12-27 — the newest one and those that did not arrive on the page, the earlier ones behind a link (messagesNow.ts).
+  const sent = messagesNow(state.callbacks, (c) => callbackLine(c, t).warn);
+  const messages = (rows: typeof state.callbacks) =>
+    rows.map((c) => {
+      const line = callbackLine(c, t);
+      return (
+        <div key={c.id} style="margin-top:10px">
+          <div class="kv">
+            <span>{c.event}</span>
+            <b>{new Date(c.at).toLocaleString(readerLocale())}</b>
+          </div>
+          {line.warn ? <Note tone="warn" icon="warning" title={line.text} /> : <p class="hint">{line.text}</p>}
+          {v?.callbackUrl ? (
+            <Button variant="link" icon="refresh" full={false} busy={state.busy === `callback-resend:${c.id}`} onClick={() => void actions.sendCallback(c.id)}>
+              {t('vendor.store.sendAgain')}
+            </Button>
+          ) : null}
+        </div>
+      );
+    });
 
   // What a callback URL is, and whether this store needs one, in the (i)'s sheet (the user, 2026-10-26).
   return (
@@ -222,28 +243,10 @@ export function CallbacksCard({ state, actions }: { state: VendorState; actions:
         {state.callbacks.length ? (
           <div style="margin-top:8px">
             {/* Whether each one ARRIVED, and if not why — the store could see what was sent and not what became of it. */}
-            {(allMessages ? state.callbacks : state.callbacks.slice(0, 6)).map((c) => {
-              const line = callbackLine(c, t);
-              return (
-                <div key={c.id} style="margin-top:10px">
-                  <div class="kv">
-                    <span>{c.event}</span>
-                    <b>{new Date(c.at).toLocaleString(readerLocale())}</b>
-                  </div>
-                  {line.warn ? <Note tone="warn" icon="warning" title={line.text} /> : <p class="hint">{line.text}</p>}
-                  {v?.callbackUrl ? (
-                    <Button variant="link" icon="refresh" full={false} busy={state.busy === `callback-resend:${c.id}`} onClick={() => void actions.sendCallback(c.id)}>
-                      {t('vendor.store.sendAgain')}
-                    </Button>
-                  ) : null}
-                </div>
-              );
-            })}
-            {!allMessages && state.callbacks.length > 6 ? (
-              <Button variant="link" icon="chevronDown" full={false} onClick={() => setAllMessages(true)}>
-                {t('vendor.store.showAllMessages', { n: state.callbacks.length })}
-              </Button>
-            ) : null}
+            {messages(sent.now)}
+            <PastLink title={t('vendor.store.earlierMessages')} count={sent.earlier.length}>
+              {messages(sent.earlier)}
+            </PastLink>
           </div>
         ) : (
           <p class="hint" style="margin-top:8px">

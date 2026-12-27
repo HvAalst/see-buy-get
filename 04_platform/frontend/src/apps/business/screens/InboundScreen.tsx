@@ -8,7 +8,8 @@ import type { SiteView } from '../../tower/screens/SitePicker';
 import type { BusinessClient, BusinessView } from '../api';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { Listing } from '../../../shared/ui/Listing';
-import { abroadLine, carrierLine, dueLine, inboundState, inboundTitle, isStillExpected, sameClockAs, trackingPathOf, type InboundClosingHow, type InboundRow, type InboundState, type InboundView, type ReceivingPoint } from '../inbound';
+import { PastLink } from '../../../shared/ui/PastLink';
+import { abroadLine, carrierLine, dueLine, inboundOver, inboundState, inboundTitle, isStillExpected, sameClockAs, trackingPathOf, type InboundClosingHow, type InboundRow, type InboundState, type InboundView, type ReceivingPoint } from '../inbound';
 import { mayAct } from '../logic';
 import { InboundDetail } from './InboundDetail';
 import { ReceivingHoursEditor } from './ReceivingHours';
@@ -125,6 +126,27 @@ export function InboundScreen({ business, client }: { business: BusinessView; cl
   const coming = items.filter((r) => inboundState(r) !== 'delivered' && inboundState(r) !== 'withdrawn');
   const still = items.filter(isStillExpected);
   const past = items.filter((r) => (inboundState(r) === 'delivered' || inboundState(r) === 'withdrawn') && !isStillExpected(r));
+  const fresh = past.filter((r) => !inboundOver(r));
+  const earlier = past.filter((r) => !fresh.includes(r));
+  const pastList = (rows: InboundRow[], close?: () => void) => (
+    <Listing rows={rows} words={inboundWords}>
+      {(shown) => (
+        <div class="crows">
+          {shown.map((r) => {
+            const open = openOf(r);
+            return <InboundLine key={r.freightId} row={r} onOpen={open ? () => (close?.(), open()) : undefined} />;
+          })}
+        </div>
+      )}
+    </Listing>
+  );
+  const earlierLink = earlier.length ? (
+    <div>
+      <PastLink look="console" title={t(fresh.length ? 'business.inbound.earlier' : 'business.inbound.pastTitle')} count={earlier.length}>
+        {(close) => pastList(earlier, close)}
+      </PastLink>
+    </div>
+  ) : null;
 
   return (
     <>
@@ -295,22 +317,18 @@ export function InboundScreen({ business, client }: { business: BusinessView; cl
         </section>
       ) : null}
 
-      {past.length ? (
+      {/* 2026-12-27 — what arrived or was called off just now stays; the rest of the two weeks is behind a link, with how many (PastLink.tsx). */}
+      {fresh.length ? (
         <section class="cons__panel">
           <div class="cons__panelhead">
             <span class="cons__panelt">{t('business.inbound.pastTitle')}</span>
           </div>
-          <Listing rows={past} words={inboundWords}>
-            {(shown) => (
-          <div class="crows">
-            {shown.map((r) => (
-              <InboundLine key={r.freightId} row={r} onOpen={openOf(r)} />
-            ))}
-          </div>
-            )}
-          </Listing>
+          {pastList(fresh)}
+          {earlierLink}
         </section>
-      ) : null}
+      ) : (
+        earlierLink
+      )}
 
       {opened ? (
         <InboundDetail

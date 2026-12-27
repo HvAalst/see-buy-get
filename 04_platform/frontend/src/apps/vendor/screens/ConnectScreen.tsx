@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { MessageKey } from '../../../shared/i18n';
 import type { StoreActivityRow } from '../useVendorApp';
-import { Button, Card, Checklist, ErrorNote, Listing, Note } from '../../../shared/ui';
+import { Button, Card, Checklist, ErrorNote, Listing, Note, PastLink } from '../../../shared/ui';
 import { useT, readerLocale } from '../../../shared/i18n';
 import { frontDoorUrl } from '../../../shared/frontDoor';
 import { CopyButton } from '../../../shared/CopyButton';
@@ -71,7 +71,10 @@ export function ConnectScreen({ state, actions, developer = false }: { state: Ve
         <SecretCard state={state} actions={actions} />
       )}
 
-      <HistoryCard state={state} actions={actions} />
+      {/* 2026-12-27 — who did what here is looked back at, not worked with: behind a link, and read when it is opened (PastLink.tsx). */}
+      <PastLink title={t('vendor.log.title')}>
+        <History state={state} actions={actions} />
+      </PastLink>
 
       <p class="hint">
         <a href={developerPageUrl()} target="_blank" rel="noopener">
@@ -92,7 +95,8 @@ function DevelopersCard({ state, actions }: { state: VendorState; actions: Vendo
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const day = (iso: string) => new Date(iso).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short' });
-  const rows = state.developers ?? [];
+  const rows = (state.developers ?? []).filter((d) => !d.removedAt);
+  const gone = (state.developers ?? []).filter((d) => d.removedAt);
   return (
     <Card title={t('vendor.dev.title')}>
       <p class="card__note">{t('vendor.dev.note')}</p>
@@ -104,18 +108,31 @@ function DevelopersCard({ state, actions }: { state: VendorState; actions: Vendo
                 <span>
                   {d.name} · {d.email}
                   <br />
-                  <span class="hint">{d.removedAt ? t('vendor.dev.removed', { date: day(d.removedAt) }) : d.lastSignInAt ? t('vendor.dev.lastIn', { date: day(d.lastSignInAt) }) : t('vendor.dev.invited', { date: day(d.invitedAt) })}</span>
+                  <span class="hint">{d.lastSignInAt ? t('vendor.dev.lastIn', { date: day(d.lastSignInAt) }) : t('vendor.dev.invited', { date: day(d.invitedAt) })}</span>
                 </span>
-                {d.removedAt ? null : (
-                  <Button variant="link" icon="trash" full={false} busy={state.busy === `dev-remove:${d.devId}`} onClick={() => void actions.removeDeveloper(d.devId)}>
-                    {t('vendor.dev.remove')}
-                  </Button>
-                )}
+                <Button variant="link" icon="trash" full={false} busy={state.busy === `dev-remove:${d.devId}`} onClick={() => void actions.removeDeveloper(d.devId)}>
+                  {t('vendor.dev.remove')}
+                </Button>
               </div>
             ))}
           </>
         )}
       </Listing>
+      <PastLink title={t('vendor.dev.gone')} count={gone.length}>
+        <Listing rows={gone} words={(d) => [d.name, d.email]}>
+          {(shown) => (
+            <>
+              {shown.map((d) => (
+                <p key={d.devId} class="t-body">
+                  {d.name} · {d.email}
+                  <br />
+                  <span class="hint">{t('vendor.dev.removed', { date: day(d.removedAt!) })}</span>
+                </p>
+              ))}
+            </>
+          )}
+        </Listing>
+      </PastLink>
       <div class="field" style="margin-top:12px">
         <label class="field__label" for="dev-name">
           {t('vendor.dev.name')}
@@ -174,7 +191,7 @@ export function activityLine(e: StoreActivityRow, t: (key: MessageKey, params?: 
  * the owner and the store's developers read the same history, newest first, read again whenever something on the page
  * changes. A key is named by its kind, world and last characters — never its value.
  */
-function HistoryCard({ state, actions }: { state: VendorState; actions: VendorActions }) {
+export function History({ state, actions }: { state: VendorState; actions: VendorActions }) {
   const t = useT();
   useEffect(() => {
     void actions.loadActivity();
@@ -182,7 +199,7 @@ function HistoryCard({ state, actions }: { state: VendorState; actions: VendorAc
   const rows = state.activity ?? [];
   const when = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return (
-    <Card title={t('vendor.log.title')}>
+    <>
       <p class="card__note">{t('vendor.log.note')}</p>
       {rows.length === 0 ? <p class="hint">{t('vendor.log.none')}</p> : null}
       <Listing rows={rows} words={(e) => [activityLine(e, t), when(e.at)]}>
@@ -197,6 +214,6 @@ function HistoryCard({ state, actions }: { state: VendorState; actions: VendorAc
           </>
         )}
       </Listing>
-    </Card>
+    </>
   );
 }

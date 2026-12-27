@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import type { SbgError } from '../../../lib/sbg';
 import { formatDate, useT } from '../../../shared/i18n';
-import { Button, Card, Choice, HubReach, Listing, Note, Pill, RefusalNote, type PillTone } from '../../../shared/ui';
+import { Button, Card, Choice, HubReach, Listing, Note, PastLink, Pill, RefusalNote, type PillTone } from '../../../shared/ui';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { arrivalWord, bookableDays, bookingReady, HUB_UNIT_KINDS, hoursLine, minutesAt, receivingCost, receivingHours, receivingPaid, receivingWords, todayAt, type ArrivalWord, type HubArrivalView, type HubsApi, type HubUnitKind, type HubWaiting, type StoreHubArrivals } from '../hubs';
+import { arrivalOver, arrivalWord, bookableDays, bookingReady, HUB_UNIT_KINDS, hoursLine, minutesAt, receivingCost, receivingHours, receivingPaid, receivingWords, todayAt, type ArrivalWord, type HubArrivalView, type HubsApi, type HubUnitKind, type HubWaiting, type StoreHubArrivals } from '../hubs';
 import { money } from '../logic';
 
 /**
@@ -114,6 +114,56 @@ export function HubHandIn({ api, vendorId, onWork, onMoney, lead = false }: { ap
     );
   }
 
+  const arrivalsList = (rows: HubArrivalView[]) => (
+          <Listing rows={rows} words={(a) => [a.hubName, a.reference, a.expectedOn, a.unitKind, a.state, a.arrivalId]}>
+           {(shownArrivals) => (
+            <>
+          {shownArrivals.map((a) => {
+            const word = arrivalWord(a);
+            return (
+              <div key={a.arrivalId} class="dockrow">
+                <div class="dockrow__text">
+                  <span class="dockrow__label">
+                    {a.hubName} · {dayLabel(a.expectedOn)}
+                    {a.reference ? ` · ${a.reference}` : ''}
+                  </span>
+                  <span class="dockrow__sub">
+                    {t(`vendor.hub.units.${a.unitKind}` as never, { n: a.units })} · {t('vendor.hub.parcels', { n: a.parcels.length })}
+                  </span>
+                  {a.received ? <span class="dockrow__sub">{a.received.note ? t('vendor.hub.countedNote', { units: t(`vendor.hub.units.${a.unitKind}` as never, { n: a.received.units }), note: a.received.note }) : t('vendor.hub.counted', { units: t(`vendor.hub.units.${a.unitKind}` as never, { n: a.received.units }) })}</span> : null}
+                  {a.state === 'receiving' ? <span class="dockrow__sub">{t('vendor.hub.progress', { done: a.scannedCount, all: a.parcels.length })}</span> : null}
+                  {a.finished?.missing.length ? <span class="dockrow__sub">{t('vendor.hub.missing', { n: a.finished.missing.length })}</span> : null}
+                  {a.state === 'missed' ? <span class="dockrow__sub">{t('vendor.hub.missedLine', { hub: a.hubName })}</span> : null}
+                  {a.emptiesBack ? <span class="dockrow__sub">{t('vendor.hub.emptiesBack', { units: t(`vendor.hub.units.${a.unitKind}` as never, { n: a.emptiesBack.units }) })}</span> : null}
+                  {receivingPaid(a.fee) != null ? (
+                    <span class="dockrow__sub">
+                      {[
+                        t('vendor.hub.feePaid', { amount: money(receivingPaid(a.fee), a.fee?.storeCurrency) }),
+                        a.fee?.refunded ? t('vendor.hub.feeBack', { amount: money(a.fee.refunded, a.fee.storeCurrency) }) : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  ) : null}
+                  <span>
+                    <Pill tone={WORD_TONE[word]}>{t(`vendor.hub.word.${word}` as never)}</Pill>
+                  </span>
+                </div>
+                {a.state === 'expected' ? (
+                  <Button variant="outline" full={false} disabled={busy} onClick={() => void withdraw(a)}>
+                    {t('vendor.hub.withdraw')}
+                  </Button>
+                ) : null}
+              </div>
+            );
+          })}
+            </>
+           )}
+          </Listing>
+  );
+  const over = data.arrivals.filter(arrivalOver);
+  const still = data.arrivals.filter((a) => !over.includes(a));
+
   return (
     <>
       {lead ? <h1 class="scr__title">{t('vendor.hub.title')}</h1> : <h2 class="scr__section">{t('vendor.hub.title')}</h2>}
@@ -213,51 +263,11 @@ export function HubHandIn({ api, vendorId, onWork, onMoney, lead = false }: { ap
 
       {data.arrivals.length ? (
         <Card title={t('vendor.hub.arrivalsTitle')}>
-          <Listing rows={data.arrivals} words={(a) => [a.hubName, a.reference, a.expectedOn, a.unitKind, a.state, a.arrivalId]}>
-           {(shownArrivals) => (
-            <>
-          {shownArrivals.map((a) => {
-            const word = arrivalWord(a);
-            return (
-              <div key={a.arrivalId} class="dockrow">
-                <div class="dockrow__text">
-                  <span class="dockrow__label">
-                    {a.hubName} · {dayLabel(a.expectedOn)}
-                    {a.reference ? ` · ${a.reference}` : ''}
-                  </span>
-                  <span class="dockrow__sub">
-                    {t(`vendor.hub.units.${a.unitKind}` as never, { n: a.units })} · {t('vendor.hub.parcels', { n: a.parcels.length })}
-                  </span>
-                  {a.received ? <span class="dockrow__sub">{a.received.note ? t('vendor.hub.countedNote', { units: t(`vendor.hub.units.${a.unitKind}` as never, { n: a.received.units }), note: a.received.note }) : t('vendor.hub.counted', { units: t(`vendor.hub.units.${a.unitKind}` as never, { n: a.received.units }) })}</span> : null}
-                  {a.state === 'receiving' ? <span class="dockrow__sub">{t('vendor.hub.progress', { done: a.scannedCount, all: a.parcels.length })}</span> : null}
-                  {a.finished?.missing.length ? <span class="dockrow__sub">{t('vendor.hub.missing', { n: a.finished.missing.length })}</span> : null}
-                  {a.state === 'missed' ? <span class="dockrow__sub">{t('vendor.hub.missedLine', { hub: a.hubName })}</span> : null}
-                  {a.emptiesBack ? <span class="dockrow__sub">{t('vendor.hub.emptiesBack', { units: t(`vendor.hub.units.${a.unitKind}` as never, { n: a.emptiesBack.units }) })}</span> : null}
-                  {receivingPaid(a.fee) != null ? (
-                    <span class="dockrow__sub">
-                      {[
-                        t('vendor.hub.feePaid', { amount: money(receivingPaid(a.fee), a.fee?.storeCurrency) }),
-                        a.fee?.refunded ? t('vendor.hub.feeBack', { amount: money(a.fee.refunded, a.fee.storeCurrency) }) : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  ) : null}
-                  <span>
-                    <Pill tone={WORD_TONE[word]}>{t(`vendor.hub.word.${word}` as never)}</Pill>
-                  </span>
-                </div>
-                {a.state === 'expected' ? (
-                  <Button variant="outline" full={false} disabled={busy} onClick={() => void withdraw(a)}>
-                    {t('vendor.hub.withdraw')}
-                  </Button>
-                ) : null}
-              </div>
-            );
-          })}
-            </>
-           )}
-          </Listing>
+          {still.length ? arrivalsList(still) : null}
+          {/* 2026-12-27 — all of it taken in, or withdrawn: over, and behind a link (PastLink.tsx). One with parcels not there stays. */}
+          <PastLink title={t('vendor.hub.arrivalsOver')} count={over.length}>
+            {arrivalsList(over)}
+          </PastLink>
         </Card>
       ) : null}
     </>

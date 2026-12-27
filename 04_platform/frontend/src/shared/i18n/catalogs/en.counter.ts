@@ -19,6 +19,7 @@ export const enCounter = {
   'agent.people.phoneLabel': 'Their phone number',
   'agent.people.add': 'Add this person',
   'agent.people.remove': 'Take out',
+  'agent.people.gone': 'People taken out',
   'agent.people.owner': 'You',
   'agent.people.logCta': 'Who did what',
   'agent.people.logTitle': 'Who did what',

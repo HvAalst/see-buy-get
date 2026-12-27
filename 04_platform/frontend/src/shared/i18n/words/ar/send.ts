@@ -552,6 +552,7 @@ export const words: Record<string, string> = {
   "send.parcels.oldNumber.title": "أُرسل هذا إلى رقمك القديم",
   "send.parcels.oldNumber.detail": "لدى المرسِل رقمك القديم. أعطه رقمك الجديد: الطرد المرسل إلى الرقم القديم لن يصلك بعد الآن.",
   "send.parcels.title": "طرودي",
+  "send.parcels.over": "طرود منتهية",
   "send.parcels.lede": "كل ما ترسله وتستلمه، في مكان واحد.",
   "send.parcels.emptySentHere": "تظهر هنا الطرود المرسلة إلى رقمك",
   "send.parcels.emptySoDo": "وكذلك الطرود التي ترسلها",

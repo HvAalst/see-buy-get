@@ -120,6 +120,7 @@ export const words: Record<string, string> = {
   "fleet.brk.cardTitle": "{n, plural, one {Аварирало или чакащо} other {# аварирали или чакащи}}",
   "fleet.brk.cardMapAria": "{n, plural, one {Къде е аварирало} other {Къде са аварирали # превозни средства}}",
   "fleet.svc.title": "Сервиз",
+  "fleet.svc.earlier": "Предишни обслужвания",
   "fleet.svc.state.ok": "По график",
   "fleet.svc.state.soon": "Скоро предстои",
   "fleet.svc.state.overdue": "Просрочено",

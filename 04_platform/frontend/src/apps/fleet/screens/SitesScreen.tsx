@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Listing, Pill, PlaceMap } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Listing, PastLink, Pill, PlaceMap } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import type { Result, SbgClient } from '../../../lib/sbg';
 import type { FleetState } from '../useFleetApp';
 import { baysOf, dayName, loadsLine, pointOf, sitesApi, WEEK, weekForm, type FleetSite, type FleetSites, type WeekForm } from '../sites';
-import { UseCard } from './UseCard';
+import { UseReport } from './UseCard';
 import { YardsCard } from './YardsCard';
 import { PinOnMap } from '../../../shared/ui/PinOnMap';
 
@@ -226,8 +226,12 @@ export function SitesScreen({ state, sbg }: { state: FleetState; sbg: SbgClient 
         )}
       </Card>
 
-      {/* HOW THE VEHICLES WERE USED — a week at a time, by site. */}
-      {api ? <UseCard api={api} /> : null}
+      {/* HOW THE VEHICLES WERE USED — a week at a time, by site. 2026-12-27 — a report, so behind a link, and read when it is opened. */}
+      {api ? (
+        <PastLink title={t('fleet.use.title')} icon="bars">
+          <UseReport api={api} />
+        </PastLink>
+      ) : null}
 
       {/* WHO WORKS FROM WHERE — only once there is somewhere else to work from. */}
       {many ? (

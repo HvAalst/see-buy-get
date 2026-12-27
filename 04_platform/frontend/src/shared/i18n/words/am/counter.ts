@@ -16,6 +16,7 @@ export const words: Record<string, string> = {
   "agent.people.phoneLabel": "ስልክ ቁጥሩ",
   "agent.people.add": "ይህን ሰው ያክሉ",
   "agent.people.remove": "ያስወግዱት",
+  "agent.people.gone": "የተወገዱ ሰዎች",
   "agent.people.owner": "እርስዎ",
   "agent.people.logCta": "ማን ምን አደረገ",
   "agent.people.logTitle": "ማን ምን አደረገ",

@@ -458,6 +458,7 @@ export const enFleet = {
   'fleet.orders.offeredFrom': 'from {fleet} · for {day}',
   'fleet.orders.sumHandedOn': '{n} handed on',
   'fleet.partners.title': 'Partners',
+  'fleet.partners.over': 'Partners from before',
   'fleet.partners.lede': 'Other fleets you hand work to when you are short. You agree the price with them yourself.',
   'fleet.partners.none': 'No partner fleet named yet.',
   'fleet.partners.active': 'Partner',
@@ -486,6 +487,7 @@ export const enFleet = {
   'fleet.plan.handOn.releaseCta': 'Put them on the open board',
   'fleet.plan.handOn.hint': 'Partners first: the first to take an order carries it. The open board is for what no partner takes.',
   'fleet.contracts.title': 'Contracts',
+  'fleet.contracts.over': 'Ended contracts',
   'fleet.contracts.lede': 'The shippers you carry for under a contract. Their orders come straight to you. The price and the terms stay on your own paper with them.',
   'fleet.contracts.none': 'No contracts recorded yet.',
   'fleet.contracts.active': 'In force',
@@ -518,6 +520,7 @@ export const enFleet = {
      direction: the cheapest capacity in the network is a truck that is leaving regardless with air in
      the back, and until now there was no way to sell it. */
   'fleet.runs.title': 'Runs',
+  'fleet.runs.over': 'Runs that are over',
   'fleet.runs.lede': 'Put a departure on one of your lines and shippers can book the space you are not using. You say what it costs; you say how long loading may take before the clock starts.',
   'fleet.runs.none': 'No runs yet. Declare one below and it goes on the board for shippers to find.',
   'fleet.runs.noLines': 'You need a published line first. Propose one on the Lines tab — the network publishes it, and then you can sell space on it.',
@@ -1502,6 +1505,7 @@ export const enFleet = {
   'fleet.drivers.dupOfferCta': 'Offer {phone} a place',
   // A place offered to a driver already on the network — the only way one joins this fleet.
   'fleet.offers.title': 'Offer a place to a driver already on SeeBuyGet',
+  'fleet.offers.over': 'Offers no longer open',
   'fleet.offers.note': 'Type the phone number they sign in with. They say yes or no in their own driver app. Until they say yes you see only the number — and nobody joins your fleet any other way.',
   'fleet.offers.phone': 'The phone number they sign in with',
   'fleet.offers.cta': 'Offer a place',
@@ -1593,7 +1597,7 @@ export const enFleet = {
   'fleet.system.notArrived': 'It did not arrive yet. It is tried again by itself',
   'fleet.system.messagesTitle': 'What was sent',
   'fleet.system.nothingYet': 'Nothing sent yet. The next step of your work is.',
-  'fleet.system.showAll': 'Show all {n}',
+  'fleet.system.earlier': 'Earlier messages',
   'fleet.system.pos.title': 'Where your vehicles are',
   'fleet.system.pos.lede': 'Off unless you turn it on. When it is on, your system is told where each of your vehicles is while a driver is on a shift in it, at most as often as you choose. Each driver is told so in their app.',
   'fleet.system.pos.off': 'Off: nothing about where your vehicles are is sent.',
@@ -1643,6 +1647,7 @@ export const enFleet = {
   'fleet.system.msg.gaveUp': 'Not arrived: given up after {count, plural, one {one try} other {# tries}}. Put your system right, then send it again.',
   'fleet.system.msg.why': 'Last time: {why}.',
   'fleet.keys.title': 'Keys for your own system',
+  'fleet.keys.gone': 'Keys taken away',
   'fleet.keys.lede': 'With a key, your own transport system can read your orders and the day’s plan, send orders in (checked as an uploaded sheet is), read the board for a driver on a shift, and take a load off the board at its price. A test key runs every check and keeps nothing. Never what a person must decide: accepting a plan, agreeing a price, anything about money.',
   'fleet.keys.anyManager': 'Any manager of your fleet makes keys and takes them away; each is recorded under their name.',
   'fleet.keys.label': 'What it is for',

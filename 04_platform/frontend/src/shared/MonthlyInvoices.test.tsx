@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from './i18n';
-import { tap, withText } from './taps';
+import { pastLink, tap, withText } from './taps';
 import { MonthlyInvoices, monthSaid, monthsBack, type MonthlyInvoiceList } from './MonthlyInvoices';
 
 /*
  * 2026-12-22 — A STORE'S AND A BUSINESS'S INVOICES AND STATEMENTS (the money audit, slice 4). Held to here: each monthly invoice
  * is listed by its month with its number, its seller and its sum, a test one said so, and opens as its page on a tap; the
- * statement of this month (so far) and the two before are one tap each, and earlier months on asking; where each sale has its
+ * statement of this month (so far) stands on the page, and the eleven before it behind a link, like every invoice but the newest (2026-12-27); where each sale has its
  * own tax invoice (Kenya) that is said and the statements stay; a list that could not be read says so, with a way to try again;
  * the Business app's console dress makes the same calls.
  */
@@ -51,26 +51,31 @@ describe('the invoices and statements', () => {
     expect(text).toContain(t('invoices.lede'));
     expect(text).toContain(monthSaid('2026-10'));
     expect(text).toContain('NL-2026-S00002');
-    expect(text).toContain(`${t('invoices.test')} · TEST-NL-2026-S00001`);
     expect(text).toContain('SeeBuyGet Nederland B.V.');
+    // 2026-12-27 — the newest on the page, the ones before it behind a link with how many.
+    expect(text).not.toContain('TEST-NL-2026-S00001');
+    expect(pastLink(host, t('invoices.earlierOnes'))?.textContent).toContain('(1)');
     const row = [...host.querySelectorAll('button.row')].find((b) => (b.textContent ?? '').includes('NL-2026-S00002'));
     await tap(row);
     expect(page).toHaveBeenCalledWith('si_oct');
     expect(document.body.textContent).toContain(t('invoices.titleOf', { number: 'NL-2026-S00002' }));
+    await tap(pastLink(host, t('invoices.earlierOnes')));
+    expect(host.textContent).toContain(`${t('invoices.test')} · TEST-NL-2026-S00001`);
+    await tap([...host.querySelectorAll('button.row')].find((b) => (b.textContent ?? '').includes('TEST-NL-2026-S00001')));
+    expect(page).toHaveBeenLastCalledWith('si_sep');
   });
 
-  it('the statement of this month so far and the two before, one tap each; earlier months on asking', async () => {
+  it('the statement of this month so far on the page; the eleven months before it behind a link', async () => {
     const { statement } = await mount(async () => ({ data: list({ items: [] }) }));
     expect(host.textContent).toContain(t('invoices.noneYet'));
     expect(host.textContent).toContain(t('invoices.soFar'));
     await tap(withText(host, 'span', t('invoices.statementOf', { month: monthSaid('2026-11') }))?.closest('button'));
     expect(statement).toHaveBeenLastCalledWith(undefined);
+    expect(withText(host, 'span', t('invoices.statementOf', { month: monthSaid('2026-10') }))).toBeUndefined();
+    await tap(pastLink(host, t('invoices.earlier')));
     await tap(withText(host, 'span', t('invoices.statementOf', { month: monthSaid('2026-10') }))?.closest('button'));
     expect(statement).toHaveBeenLastCalledWith('2026-10');
-    expect(withText(host, 'span', t('invoices.statementOf', { month: monthSaid('2026-08') }))).toBeUndefined();
-    await tap(withText(host, 'button', t('invoices.earlier')));
     expect(withText(host, 'span', t('invoices.statementOf', { month: monthSaid('2025-12') }))).toBeDefined();
-    expect(withText(host, 'button', t('invoices.earlier'))).toBeUndefined();
   });
 
   it('where each sale has its own tax invoice, says so, and the statements stay', async () => {
@@ -94,6 +99,7 @@ describe('the invoices and statements', () => {
     const row = [...host.querySelectorAll('button.crow')].find((b) => (b.textContent ?? '').includes('NL-2026-S00002'));
     await tap(row);
     expect(page).toHaveBeenCalledWith('si_oct');
+    await tap(pastLink(host, t('invoices.earlier')));
     await tap(withText(host, 'button.crow', monthSaid('2026-09')));
     expect(statement).toHaveBeenLastCalledWith('2026-09');
     expect(host.textContent).toContain(t('invoices.statements'));

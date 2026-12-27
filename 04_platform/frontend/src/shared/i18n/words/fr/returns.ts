@@ -30,6 +30,7 @@ export const words: Record<string, string> = {
   "returns.buyer.lapsed": "Votre dernier retour n’a pas été terminé à temps",
   "returns.buyer.lapsedDetail": "Vous pouvez refaire une demande tant que le délai court.",
   "returns.store.title": "Retours demandés par les acheteurs",
+  "returns.store.over": "Retours déjà traités",
   "returns.store.lede": "Acceptez ou refusez chaque demande. L’acheteur lit votre réponse.",
   "returns.store.empty": "Aucun acheteur n’a demandé de retour.",
   "returns.store.waiting": "{count, plural, one {# attend votre réponse} other {# attendent votre réponse}}",

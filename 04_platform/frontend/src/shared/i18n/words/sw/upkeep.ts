@@ -120,6 +120,7 @@ export const words: Record<string, string> = {
   "fleet.brk.cardTitle": "{n, plural, one {Limeharibika au linasubiri} other {Magari # yameharibika au yanasubiri}}",
   "fleet.brk.cardMapAria": "{n, plural, one {Mahali lilipoharibika} other {Mahali magari # yalipoharibika}}",
   "fleet.svc.title": "Huduma",
+  "fleet.svc.earlier": "Huduma zilizopita",
   "fleet.svc.state.ok": "Kwa ratiba",
   "fleet.svc.state.soon": "Inakaribia",
   "fleet.svc.state.overdue": "Imepitwa na wakati",

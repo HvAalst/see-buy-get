@@ -31,6 +31,7 @@ export const words: Record<string, string> = {
   "returns.buyer.lapsedDetail": "ቀናቱ እስካሉ ድረስ እንደገና መጠየቅ ይችላሉ።",
 
   "returns.store.title": "ገዢዎች እንዲመለሱ የጠየቋቸው",
+  "returns.store.over": "መልስ ያገኙ የመመለስ ጥያቄዎች",
   "returns.store.lede": "እያንዳንዱን ይቀበሉ ወይም አይቀበሉ። ገዢው መልስዎን ያነባል።",
   "returns.store.empty": "እስካሁን መመለስ የጠየቀ ገዢ የለም።",
   "returns.store.waiting": "{count, plural, one {# መልስዎን ይጠብቃል} other {# መልስዎን ይጠብቃሉ}}",

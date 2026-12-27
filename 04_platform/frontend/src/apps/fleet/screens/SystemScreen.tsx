@@ -1,9 +1,10 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import type { SbgClient } from '../../../lib/sbg';
-import { Button, Card, Chip, Choice, ErrorNote, Listing, Note } from '../../../shared/ui';
+import { Button, Card, Chip, Choice, ErrorNote, Listing, Note, PastLink } from '../../../shared/ui';
 import { useT, type MessageKey, readerLocale } from '../../../shared/i18n';
 import { POSITION_EVERY, eventWords, messageLine, positionsLines, subjectOf, systemApi, type SystemView } from '../system';
+import { messagesNow } from '../../../shared/messagesNow';
 import { keyLine, keysInOrder, keyTitle, type CompanyKey } from '../../../shared/companyKeys';
 import { apiChangeLines, useApiChanges } from '../../../shared/apiChanges';
 import { fleetConfig } from '../api';
@@ -27,7 +28,6 @@ export function SystemScreen({ sbg, managerDid }: { sbg: SbgClient | null; manag
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [said, setSaid] = useState<string | null>(null);
-  const [all, setAll] = useState(false);
 
   const load = useCallback(async () => {
     if (!api) return;
@@ -54,7 +54,41 @@ export function SystemScreen({ sbg, managerDid }: { sbg: SbgClient | null; manag
     then?.(r.data);
   };
   const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(readerLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '');
-  const shown = all ? view.messages : view.messages.slice(0, 10);
+  // 2026-12-27 — the newest one and those that did not arrive on the page, the earlier ones behind a link (messagesNow.ts).
+  const sent = messagesNow(view.messages, (m) => messageLine(m, t).warn);
+  const messages = (rows: typeof view.messages) =>
+    rows.map((m) => {
+          const line = messageLine(m, t);
+          const subject = subjectOf(m);
+          return (
+            <div key={m.id} style="margin-top:10px">
+              <div class="kv">
+                <span>
+                  {eventWords(m.event, t)}
+                  {subject ? <span class="mono-t"> · {subject}</span> : null}
+                </span>
+                <b>{when(m.at)}</b>
+              </div>
+              {line.warn ? <Note tone="warn" icon="warning" title={line.text} /> : <p class="hint">{line.text}</p>}
+              {view.url ? (
+                <Button
+                  variant="link"
+                  icon="refresh"
+                  full={false}
+                  busy={busy === m.id}
+                  onClick={() =>
+                    void act(m.id, () => api!.resend(m.id), (sent) => {
+                      setSaid(t(sent.state === 'delivered' ? 'fleet.system.arrived' : 'fleet.system.notArrived'));
+                      void load();
+                    })
+                  }
+                >
+                  {t('fleet.system.sendAgain')}
+                </Button>
+              ) : null}
+            </div>
+          );
+    });
   const positions = positionsLines(view.positions, t);
 
   return (
@@ -193,43 +227,10 @@ export function SystemScreen({ sbg, managerDid }: { sbg: SbgClient | null; manag
 
       <Card title={t('fleet.system.messagesTitle')}>
         {view.messages.length === 0 ? <p class="hint">{view.url ? t('fleet.system.nothingYet') : t('fleet.system.none')}</p> : null}
-        {shown.map((m) => {
-          const line = messageLine(m, t);
-          const subject = subjectOf(m);
-          return (
-            <div key={m.id} style="margin-top:10px">
-              <div class="kv">
-                <span>
-                  {eventWords(m.event, t)}
-                  {subject ? <span class="mono-t"> · {subject}</span> : null}
-                </span>
-                <b>{when(m.at)}</b>
-              </div>
-              {line.warn ? <Note tone="warn" icon="warning" title={line.text} /> : <p class="hint">{line.text}</p>}
-              {view.url ? (
-                <Button
-                  variant="link"
-                  icon="refresh"
-                  full={false}
-                  busy={busy === m.id}
-                  onClick={() =>
-                    void act(m.id, () => api!.resend(m.id), (sent) => {
-                      setSaid(t(sent.state === 'delivered' ? 'fleet.system.arrived' : 'fleet.system.notArrived'));
-                      void load();
-                    })
-                  }
-                >
-                  {t('fleet.system.sendAgain')}
-                </Button>
-              ) : null}
-            </div>
-          );
-        })}
-        {!all && view.messages.length > 10 ? (
-          <Button variant="link" icon="chevronDown" full={false} onClick={() => setAll(true)}>
-            {t('fleet.system.showAll', { n: view.messages.length })}
-          </Button>
-        ) : null}
+        {messages(sent.now)}
+        <PastLink title={t('fleet.system.earlier')} count={sent.earlier.length}>
+          {messages(sent.earlier)}
+        </PastLink>
       </Card>
 
       {api ? <KeysCard api={api} /> : null}
@@ -355,17 +356,16 @@ function KeysCard({ api }: { api: ReturnType<typeof systemApi> }) {
       </div>
       {error ? <ErrorNote error={error as never} showDetail /> : null}
       {keys.length === 0 ? <p class="hint">{t('fleet.keys.none')}</p> : null}
-      <Listing rows={keysInOrder(keys)} words={(k) => [keyTitle(k, t), keyLine(k, t)]}>
+      <Listing rows={keysInOrder(keys.filter((k) => !k.revokedAt))} words={(k) => [keyTitle(k, t), keyLine(k, t)]}>
         {(shown) => (
           <>
       {shown.map((k) => (
         <div key={k.keyId} style="margin-top:10px">
-          <p class={k.revokedAt ? 'hint' : 'card__note'} style="margin-bottom:0">
+          <p class="card__note" style="margin-bottom:0">
             <b>{keyTitle(k, t)}</b>
           </p>
           <p class="hint">{keyLine(k, t)}</p>
-          {!k.revokedAt ? (
-            confirm === k.keyId ? (
+          {confirm === k.keyId ? (
               <>
                 <p class="card__note">{t('fleet.keys.revokeWarn')}</p>
                 <div class="btnrow">
@@ -381,13 +381,28 @@ function KeysCard({ api }: { api: ReturnType<typeof systemApi> }) {
               <Button variant="link" icon="trash" full={false} disabled={busy !== null} onClick={() => setConfirm(k.keyId)}>
                 {t('fleet.keys.revoke')}
               </Button>
-            )
-          ) : null}
+            )}
         </div>
       ))}
           </>
         )}
       </Listing>
+      {/* 2026-12-27 — a key taken away no longer works: kept to look back at, behind a link (PastLink.tsx). */}
+      <PastLink title={t('fleet.keys.gone')} count={keys.filter((k) => k.revokedAt).length}>
+        <Listing rows={keysInOrder(keys.filter((k) => k.revokedAt))} words={(k) => [keyTitle(k, t), keyLine(k, t)]}>
+          {(shown) => (
+            <>
+              {shown.map((k) => (
+                <p key={k.keyId} class="hint">
+                  <b>{keyTitle(k, t)}</b>
+                  <br />
+                  {keyLine(k, t)}
+                </p>
+              ))}
+            </>
+          )}
+        </Listing>
+      </PastLink>
       <p class="hint">{t('fleet.keys.anyManager')}</p>
       <ApiChangesList />
     </Card>

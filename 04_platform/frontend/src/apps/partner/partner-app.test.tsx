@@ -300,13 +300,14 @@ describe('its money (4e)', () => {
 
   it('each sender’s payment by its parcel — paid, waiting on the phone, given back — never a phone; each payout by the hand’s name, and why it waits', () => {
     const html = renderToString(<MoneyBody money={money()} failed={false} live="live" t={tt} />);
-    expect(html).toContain('PUD-2');
     expect(html).toContain('Waiting on the phone');
-    expect(html.match(/>given back</g)).toHaveLength(1);
-    expect(html).toContain('Bole Duka');
+    // 2026-12-27 — what was paid is over: one line each, with how many (opened in apps/over-behind-a-link.test.tsx).
+    expect(html).not.toContain('PUD-2');
+    expect(html).toMatch(/Payments that are done \(\d+\)/);
+    expect(html).not.toContain('Bole Duka');
+    expect(html).toContain('Payouts already paid (1)');
     expect(html).toContain('Driver A.');
     expect(html).toContain('Waits: your account does not hold enough');
-    expect(html).toContain('2 steps');
     expect(html).not.toMatch(/did:glos:/);
   });
 

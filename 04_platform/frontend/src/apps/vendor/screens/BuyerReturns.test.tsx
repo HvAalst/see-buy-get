@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../../shared/i18n';
-import { tap, withText } from '../../../shared/taps';
+import { pastLink, tap, withText } from '../../../shared/taps';
 import type { StoreReturnRow } from '../../../lib/sbg/personas/buyer-returns';
 
 /*
@@ -105,6 +105,10 @@ describe('returns buyers asked for, in the Store app', () => {
     rows = [asked({ state: 'declined', declineReason: 'Worn' })];
     await draw();
     expect(withText(root, 'button', t('returns.store.accept'))).toBeUndefined();
+    // 2026-12-27 — answered, so it is over: behind the link, with how many.
+    expect(root.textContent).not.toContain(t('returns.store.declined', { reason: 'Worn' }));
+    await tap(pastLink(root, t('returns.store.over')));
     expect(root.textContent).toContain(t('returns.store.declined', { reason: 'Worn' }));
+    expect(withText(root, 'button', t('returns.store.accept'))).toBeUndefined();
   });
 });

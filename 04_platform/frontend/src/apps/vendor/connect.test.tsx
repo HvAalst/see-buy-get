@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
-import { ConnectScreen, developerPageUrl } from './screens/ConnectScreen';
+import { ConnectScreen, History, developerPageUrl } from './screens/ConnectScreen';
 import type { VendorActions, VendorState } from './useVendorApp';
 
 /*
@@ -77,8 +77,9 @@ describe('the history on Connect', () => {
   it('names who did each thing: the owner, or the developer by name — for the owner and the developer alike', () => {
     for (const developer of [false, true]) {
       const s = { ...state({ hasAccount: true }), activity: entries, ...(developer ? { developer: { name: 'Brian Studio', store: 'Duka Bora' } } : {}) } as unknown as VendorState;
-      const html = renderToString(<ConnectScreen state={s} actions={actions} developer={developer} />);
-      expect(html).toContain(t('vendor.log.title'));
+      // 2026-12-27 — one line on the page, for both; the list itself is in the sheet behind it.
+      expect(renderToString(<ConnectScreen state={s} actions={actions} developer={developer} />)).toContain(t('vendor.log.title'));
+      const html = renderToString(<History state={s} actions={actions} />);
       expect(html).toContain(`Brian Studio ${t('vendor.log.keyMade', { key: `${t('vendor.keys.kindSecret')} · ${t('vendor.keys.modeTest')} · …a1b2 (Checkout)` })}`);
       expect(html).toContain(`${t('vendor.log.owner')} ${t('vendor.log.keyRevoked', { key: `${t('vendor.keys.kindSecret')} · ${t('vendor.keys.modeTest')} · …a1b2 (Checkout)` })}`);
       expect(html).toContain('https://shop.example/hooks');
@@ -87,7 +88,7 @@ describe('the history on Connect', () => {
   });
 
   it('says so when nothing was done yet', () => {
-    const html = renderToString(<ConnectScreen state={{ ...state({ hasAccount: true }), activity: [] } as unknown as VendorState} actions={actions} />);
+    const html = renderToString(<History state={{ ...state({ hasAccount: true }), activity: [] } as unknown as VendorState} actions={actions} />);
     expect(html).toContain(t('vendor.log.none'));
   });
 

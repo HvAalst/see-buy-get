@@ -125,6 +125,11 @@ describe('a hub’s people: roles, switching person and who did how much', () =>
     const { sbg, asked } = countsStandIn(OWNER_DAY);
     await act(async () => render(<PeopleCountsCard sbg={sbg} mdpId="MDP-1" />, host));
     await settle();
+    expect(host.textContent).toContain(t('mdp.counts.row'));
+    // 2026-12-27 — one row among the settings, and nothing asked of the server before it is opened.
+    expect(asked).toEqual([]);
+    await tap(host.querySelector('button.row'));
+    await settle();
     expect(asked).toEqual([undefined]);
     const text = host.textContent ?? '';
     expect(text).toContain(t('mdp.counts.title'));
@@ -146,8 +151,13 @@ describe('a hub’s people: roles, switching person and who did how much', () =>
 
   it('a clerk reads only what they did, said as theirs; a day with nothing says so', async () => {
     const mine: PeopleCountsView = { ...OWNER_DAY, detail: 'day', onlyYours: true, people: [{ name: 'Wanjiru', you: true, role: 'clerk', received: 5, sorted: 0, loaded: 0 }] };
-    const { sbg } = countsStandIn(mine);
-    await act(async () => render(<PeopleCountsCard sbg={sbg} mdpId="MDP-1" />, host));
+    const { sbg, asked } = countsStandIn(mine);
+    await act(async () => render(<PeopleCountsCard sbg={sbg} mdpId="MDP-1" mine />, host));
+    await settle();
+    expect(host.textContent).toContain(t('mdp.counts.rowYours'));
+    // 2026-12-27 — one row among the settings, and nothing asked of the server before it is opened.
+    expect(asked).toEqual([]);
+    await tap(host.querySelector('button.row'));
     await settle();
     expect(host.textContent).toContain(t('mdp.counts.titleYours'));
     expect(host.textContent).toContain(t('mdp.counts.ledeYours'));
@@ -157,6 +167,10 @@ describe('a hub’s people: roles, switching person and who did how much', () =>
     await act(async () => render(null, host));
     const none = countsStandIn({ ...OWNER_DAY, people: [] });
     await act(async () => render(<PeopleCountsCard sbg={none.sbg} mdpId="MDP-1" />, host));
+    await settle();
+    // 2026-12-27 — one row among the settings, and nothing asked of the server before it is opened.
+    expect(none.asked).toEqual([]);
+    await tap(host.querySelector('button.row'));
     await settle();
     expect(host.textContent).toContain(t('mdp.counts.none'));
   });

@@ -5,7 +5,7 @@ import { countryNameIn } from '../../../shared/documents/documents';
 import { formatDate, readerLocale, useT, type MessageKey, type Translate } from '../../../shared/i18n';
 import type { LiveState } from '../../../shared/live';
 import { cash } from '../../../shared/money';
-import { Icon } from '../../../shared/ui';
+import { Icon, PastLink } from '../../../shared/ui';
 import { ctag } from '../../../shared/ui/ctag';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { InstallBar } from '../../../shared/ui/InstallBar';
@@ -141,10 +141,12 @@ export function CarrierHomeBody({ permit, accounts, owed, failed, live, busy, er
       ) : null}
       <PermitPanel p={permit} payDays={accounts?.payDays ?? 7} busy={busy} error={error} onAsk={onAsk} onGo={onGo} t={t} />
       {lines.length ? (
-        <section class="cons__panel">
-          <p class="cfield__label">{t('partner.app.owed.latest')}</p>
-          <StepRows lines={lines.slice(0, 100)} names={owed?.names ?? {}} t={t} />
-        </section>
+        // 2026-12-27 — who did which step is looked up, not worked with: behind a link. What to pay stands above (PastLink.tsx).
+        <div>
+          <PastLink look="console" title={t('partner.app.owed.latest')} count={Math.min(lines.length, 100)}>
+            <StepRows lines={lines.slice(0, 100)} names={owed?.names ?? {}} t={t} />
+          </PastLink>
+        </div>
       ) : permit.state === 'given' ? (
         <p class="cons__empty">{t('partner.app.owed.none')}</p>
       ) : null}

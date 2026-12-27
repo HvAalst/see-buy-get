@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
 import { createBuyerReturnsApi, type StoreReturnRow } from '../../../lib/sbg/personas/buyer-returns';
 import { formatDate, formatMoney, useT, type MessageKey } from '../../../shared/i18n';
-import { AuthImage, Button, Card, ErrorNote, Listing, Pill } from '../../../shared/ui';
+import { AuthImage, Button, Card, ErrorNote, Listing, PastLink, Pill } from '../../../shared/ui';
 import type { NetworkPoint } from '../types';
 import type { VendorActions } from '../useVendorApp';
 import { ShopPicker } from './ShopPicker';
@@ -37,18 +37,27 @@ export function BuyerReturns({ client, vendorId, shops }: { client: SbgClient | 
 
   if (!api || !vendorId || !rows || !rows.length) return null;
   const waiting = rows.filter((r) => r.state === 'asked').length;
+  // 2026-12-27 — asked, and accepted but not handed in yet, are the store's work; the rest is over and stands behind a link.
+  const open = rows.filter((r) => r.state === 'asked' || r.state === 'accepted');
+  const over = rows.filter((r) => !open.includes(r));
+  const list = (some: StoreReturnRow[]) => (
+    <Listing rows={some} words={(r) => [r.parcelId, r.externalOrderId ?? '', r.reason]}>
+      {(shown) => (
+        <div class="rows" role="list">
+          {shown.map((r) => (
+            <ReturnRow key={r.returnId} row={r} vendorId={vendorId} api={api} shops={shops} onChanged={() => void load()} />
+          ))}
+        </div>
+      )}
+    </Listing>
+  );
   return (
     <Card title={t('returns.store.title')} aside={waiting ? <span class="row__count">{waiting}</span> : undefined}>
       <p class="card__note">{waiting ? t('returns.store.waiting', { count: waiting }) : t('returns.store.lede')}</p>
-      <Listing rows={rows} words={(r) => [r.parcelId, r.externalOrderId ?? '', r.reason]}>
-        {(shown) => (
-          <div class="rows" role="list">
-            {shown.map((r) => (
-              <ReturnRow key={r.returnId} row={r} vendorId={vendorId} api={api} shops={shops} onChanged={() => void load()} />
-            ))}
-          </div>
-        )}
-      </Listing>
+      {open.length ? list(open) : null}
+      <PastLink title={t('returns.store.over')} count={over.length}>
+        {list(over)}
+      </PastLink>
     </Card>
   );
 }

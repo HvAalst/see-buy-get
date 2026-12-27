@@ -157,7 +157,8 @@ describe('a listed firm’s page, as a shared link shows it', () => {
   it('a country’s page in the directory leads the build to each of its firms’ pages, in its language', async () => {
     const country = await build('/sw/directory/ke/');
     expect([...(country.links ?? [])]).toEqual(['/sw/@amani-clearing']);
-  });
+    // The first of these brings in the whole public site: on a slow machine that alone is five seconds.
+  }, 60_000);
 
   it('its name and our line, in the page’s language, at its own address — and nothing else of the firm’s', async () => {
     const page = await build('/@amani-clearing');

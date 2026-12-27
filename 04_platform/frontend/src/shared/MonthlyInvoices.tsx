@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Icon } from './ui';
+import { Button, Card, Icon, PastLink } from './ui';
 import { formatMoney, readerLocale, useT } from './i18n';
 import { pageGot, PaperSheet, usePaper } from './ui/PaperSheet';
 
@@ -42,8 +42,8 @@ export function monthSaid(month: string): string {
   return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(readerLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
-const SHOWN = 6;
-const MONTHS_FIRST = 3;
+/** On the page: the newest invoice, and the month that runs. The ones before them are behind a link (2026-12-27, PastLink.tsx). */
+const SHOWN = 1;
 const MONTHS_ALL = 12;
 
 /**
@@ -56,8 +56,6 @@ export function MonthlyInvoices({ load, page, statement, look = 'app', now }: { 
   const t = useT();
   const [list, setList] = useState<MonthlyInvoiceList | null>(null);
   const [failed, setFailed] = useState(false);
-  const [all, setAll] = useState(false);
-  const [earlier, setEarlier] = useState(false);
   const paper = usePaper();
 
   const read = () => {
@@ -71,12 +69,70 @@ export function MonthlyInvoices({ load, page, statement, look = 'app', now }: { 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(read, []);
 
-  const months = monthsBack(now ?? new Date(), earlier ? MONTHS_ALL : MONTHS_FIRST);
+  const months = monthsBack(now ?? new Date(), MONTHS_ALL);
   const openInvoice = (row: MonthlyInvoiceRow) => paper.show(t('invoices.titleOf', { number: row.number }), async () => pageGot(await page(row.invoiceId), t('invoices.gone')));
   const openStatement = (month: string, i: number) => paper.show(t('invoices.statementOf', { month: monthSaid(month) }), async () => pageGot(await statement(i === 0 ? undefined : month), t('invoices.gone')));
   const rows = list?.items ?? [];
-  const shown = all ? rows : rows.slice(0, SHOWN);
   const lede = list?.perSale ? t('invoices.perSale') : rows.length ? t('invoices.lede') : t('invoices.noneYet');
+
+  const deskInvoices = (list: MonthlyInvoiceRow[]) => (
+    <div class="crows">
+      {list.map((row) => (
+        <button type="button" class="crow" key={row.invoiceId} onClick={() => openInvoice(row)}>
+          <span class="crow__body">
+            <span class="crow__top">
+              <span class="crow__name">{monthSaid(row.month)}</span>
+              <span class="ctag">{formatMoney(row.gross, row.currency)}</span>
+            </span>
+            <span class="crow__sub">{[row.test ? t('invoices.test') : '', row.number, row.seller].filter(Boolean).join(' · ')}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+  /** The months from one place in the list to before another: this month is the first. */
+  const deskMonths = (from: number, to: number) => (
+    <div class="crows">
+      {months.slice(from, to).map((m, i) => (
+        <button type="button" class="crow" key={m} onClick={() => openStatement(m, from + i)}>
+          <span class="crow__body">
+            <span class="crow__top">
+              <span class="crow__name">{monthSaid(m)}</span>
+            </span>
+            {from + i === 0 ? <span class="crow__sub">{t('invoices.soFar')}</span> : null}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+  const phoneInvoices = (list: MonthlyInvoiceRow[]) =>
+    list.map((row) => (
+      <button type="button" class="row" key={row.invoiceId} onClick={() => openInvoice(row)}>
+        <span class="row__ic">
+          <Icon name="printer" size={24} />
+        </span>
+        <span class="row__body">
+          <span class="row__t">{monthSaid(row.month)}</span>
+          <span class="row__s">{[row.test ? t('invoices.test') : '', row.number].filter(Boolean).join(' · ')}</span>
+          <span class="row__meta">{row.seller}</span>
+        </span>
+        <span class="row__end">
+          <b>{formatMoney(row.gross, row.currency)}</b>
+        </span>
+      </button>
+    ));
+  const phoneMonths = (from: number, to: number) =>
+    months.slice(from, to).map((m, i) => (
+      <button type="button" class="row" key={m} onClick={() => openStatement(m, from + i)}>
+        <span class="row__ic">
+          <Icon name="wallet" size={24} />
+        </span>
+        <span class="row__body">
+          <span class="row__t">{t('invoices.statementOf', { month: monthSaid(m) })}</span>
+          {from + i === 0 ? <span class="row__s">{t('invoices.soFar')}</span> : null}
+        </span>
+      </button>
+    ));
 
   if (look === 'console') {
     return (
@@ -96,49 +152,20 @@ export function MonthlyInvoices({ load, page, statement, look = 'app', now }: { 
         ) : (
           <>
             <p class="chint">{lede}</p>
-            {shown.length ? (
-              <div class="crows">
-                {shown.map((row) => (
-                  <button type="button" class="crow" key={row.invoiceId} onClick={() => openInvoice(row)}>
-                    <span class="crow__body">
-                      <span class="crow__top">
-                        <span class="crow__name">{monthSaid(row.month)}</span>
-                        <span class="ctag">{formatMoney(row.gross, row.currency)}</span>
-                      </span>
-                      <span class="crow__sub">{[row.test ? t('invoices.test') : '', row.number, row.seller].filter(Boolean).join(' · ')}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            {!all && rows.length > SHOWN ? (
-              <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setAll(true)}>
-                {t('invoices.showAll', { n: rows.length })}
-              </button>
-            ) : null}
+            {rows.length ? deskInvoices(rows.slice(0, SHOWN)) : null}
+            <PastLink look="console" title={t('invoices.earlierOnes')} count={rows.slice(SHOWN).length}>
+              {deskInvoices(rows.slice(SHOWN))}
+            </PastLink>
           </>
         )}
         <div class="cons__panelhead">
           <span class="cons__panelt">{t('invoices.statements')}</span>
         </div>
         <p class="chint">{t('invoices.statementsLede')}</p>
-        <div class="crows">
-          {months.map((m, i) => (
-            <button type="button" class="crow" key={m} onClick={() => openStatement(m, i)}>
-              <span class="crow__body">
-                <span class="crow__top">
-                  <span class="crow__name">{monthSaid(m)}</span>
-                </span>
-                {i === 0 ? <span class="crow__sub">{t('invoices.soFar')}</span> : null}
-              </span>
-            </button>
-          ))}
-        </div>
-        {!earlier ? (
-          <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setEarlier(true)}>
-            {t('invoices.earlier')}
-          </button>
-        ) : null}
+        {deskMonths(0, SHOWN)}
+        <PastLink look="console" title={t('invoices.earlier')}>
+          {deskMonths(SHOWN, MONTHS_ALL)}
+        </PastLink>
         <PaperSheet state={paper} look="console" />
       </section>
     );
@@ -158,45 +185,15 @@ export function MonthlyInvoices({ load, page, statement, look = 'app', now }: { 
       ) : (
         <>
           <p class="hint">{lede}</p>
-          {shown.map((row) => (
-            <button type="button" class="row" key={row.invoiceId} onClick={() => openInvoice(row)}>
-              <span class="row__ic">
-                <Icon name="printer" size={24} />
-              </span>
-              <span class="row__body">
-                <span class="row__t">{monthSaid(row.month)}</span>
-                <span class="row__s">{[row.test ? t('invoices.test') : '', row.number].filter(Boolean).join(' · ')}</span>
-                <span class="row__meta">{row.seller}</span>
-              </span>
-              <span class="row__end">
-                <b>{formatMoney(row.gross, row.currency)}</b>
-              </span>
-            </button>
-          ))}
-          {!all && rows.length > SHOWN ? (
-            <Button variant="link" icon="chevronDown" full={false} onClick={() => setAll(true)}>
-              {t('invoices.showAll', { n: rows.length })}
-            </Button>
-          ) : null}
+          {phoneInvoices(rows.slice(0, SHOWN))}
+          <PastLink title={t('invoices.earlierOnes')} count={rows.slice(SHOWN).length}>
+            {phoneInvoices(rows.slice(SHOWN))}
+          </PastLink>
         </>
       )}
       <p class="hint">{t('invoices.statementsLede')}</p>
-      {months.map((m, i) => (
-        <button type="button" class="row" key={m} onClick={() => openStatement(m, i)}>
-          <span class="row__ic">
-            <Icon name="wallet" size={24} />
-          </span>
-          <span class="row__body">
-            <span class="row__t">{t('invoices.statementOf', { month: monthSaid(m) })}</span>
-            {i === 0 ? <span class="row__s">{t('invoices.soFar')}</span> : null}
-          </span>
-        </button>
-      ))}
-      {!earlier ? (
-        <Button variant="link" icon="clock" full={false} onClick={() => setEarlier(true)}>
-          {t('invoices.earlier')}
-        </Button>
-      ) : null}
+      {phoneMonths(0, SHOWN)}
+      <PastLink title={t('invoices.earlier')}>{phoneMonths(SHOWN, MONTHS_ALL)}</PastLink>
       <PaperSheet state={paper} />
     </Card>
   );

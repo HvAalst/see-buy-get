@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createMdpApi, narrow, type SbgClient, type SbgError } from '../../../lib/sbg';
 import { readerLocale, useT } from '../../../shared/i18n';
-import { Button, Card, ErrorNote, Icon, Note } from '../../../shared/ui';
+import { Button, ErrorNote, Icon, Note, OpensRow, Sheet } from '../../../shared/ui';
 import { countsLine, countsWho, dayMoved, hourSpan, type PeopleCountsView, type PersonCounts } from '../people';
 
 /**
@@ -9,17 +9,30 @@ import { countsLine, countsWho, dayMoved, hourSpan, type PeopleCountsView, type 
  * is linked to their actions"): the parcels each person received, sorted and loaded on a day, on the hub's clock — the day's
  * totals at a small hub, per hour at a standard hub, per hour and bay at a sort centre. Its owner and supervisors see everybody's;
  * a clerk sees their own. Never hours worked and never pay. A day back and forth, up to today.
+ * 2026-12-27 — a row that opens it (the owner: what is not urgent hides under a link and a slide-up): at a sort centre a day is every
+ * person, every hour and every bay, and it stood in full between the settings. Read when it is opened. `mine`: a clerk's own.
  */
-export function PeopleCountsCard({ sbg, mdpId }: { sbg: SbgClient | null; mdpId: string | undefined }) {
+export function PeopleCountsCard({ sbg, mdpId, mine = false }: { sbg: SbgClient | null; mdpId: string | undefined; mine?: boolean }) {
   const t = useT();
-  const api = useMemo(() => (sbg ? createMdpApi(sbg) : null), [sbg]);
+  const [open, setOpen] = useState(false);
+  if (!sbg || !mdpId) return null;
+  return (
+    <div class="rows">
+      <OpensRow icon="person" title={t(mine ? 'mdp.counts.titleYours' : 'mdp.counts.title')} sub={t(mine ? 'mdp.counts.rowYours' : 'mdp.counts.row')} onOpen={() => setOpen(true)} />
+      {open ? <PeopleCountsSheet sbg={sbg} mdpId={mdpId} mine={mine} onClose={() => setOpen(false)} /> : null}
+    </div>
+  );
+}
+
+function PeopleCountsSheet({ sbg, mdpId, mine, onClose }: { sbg: SbgClient; mdpId: string; mine: boolean; onClose: () => void }) {
+  const t = useT();
+  const api = useMemo(() => createMdpApi(sbg), [sbg]);
   const [view, setView] = useState<PeopleCountsView | null>(null);
   const [day, setDay] = useState<string | undefined>(undefined);
   const [today, setToday] = useState<string | null>(null);
   const [error, setError] = useState<SbgError | null>(null);
 
   const load = useCallback(async () => {
-    if (!api || !mdpId) return;
     const r = await api.peopleCounts(mdpId, day);
     if (r.error) return setError(r.error);
     setError(null);
@@ -32,11 +45,17 @@ export function PeopleCountsCard({ sbg, mdpId }: { sbg: SbgClient | null; mdpId:
     void load();
   }, [load]);
 
-  if (!view) return error ? <ErrorNote error={error} onRetry={() => void load()} /> : null;
+  if (!view) {
+    return (
+      <Sheet open onClose={onClose} title={t(mine ? 'mdp.counts.titleYours' : 'mdp.counts.title')}>
+        {error ? <ErrorNote error={error} onRetry={() => void load()} /> : <p class="hint">{t('common.loading')}</p>}
+      </Sheet>
+    );
+  }
   const shownDay = new Date(`${view.day}T12:00:00Z`).toLocaleDateString(readerLocale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
   return (
-    <Card title={t(view.onlyYours ? 'mdp.counts.titleYours' : 'mdp.counts.title')}>
+    <Sheet open onClose={onClose} title={t(view.onlyYours ? 'mdp.counts.titleYours' : 'mdp.counts.title')}>
       <p class="card__note">{t(view.onlyYours ? 'mdp.counts.ledeYours' : 'mdp.counts.lede')}</p>
       <p class="hint">{t('mdp.counts.day', { day: shownDay })}</p>
       {error ? <ErrorNote error={error} /> : null}
@@ -59,7 +78,10 @@ export function PeopleCountsCard({ sbg, mdpId }: { sbg: SbgClient | null; mdpId:
           </Button>
         ) : null}
       </div>
-    </Card>
+      <Button variant="link" icon="check" onClick={onClose}>
+        {t('common.done')}
+      </Button>
+    </Sheet>
   );
 }
 
