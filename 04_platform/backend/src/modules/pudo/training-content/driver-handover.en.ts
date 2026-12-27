@@ -36,7 +36,7 @@ export const en: TrainingWords = {
       title: 'Bags: read the seal, report what is wrong',
       body: 'A bag a shop or hub loaded onto you by your badge is received nowhere until you read its seal and photograph it. Your reading shows the bag as you took it. A bag that is cut, or not as it was closed, is never opened and never taped: it is reported where it is.',
       steps: [
-        'Under “My loads”, tap “Read its seal”, read the number off the seal and photograph the bag.',
+        'Under “My loads”, tap the bag, then “Read its seal”, read the number off the seal and photograph the bag.',
         'Cut or not right: tap “Something is not right with this bag”, photograph it as it is, and send the report. The bag is held and SeeBuyGet operations is told.',
         'Its shop shut when you came: tap “Shop shut when you came?”, pick up to three shops under “Shops near it with room”, and tap “Ask the buyers”.',
         'No shop near it has room: keep the bag with you and call operations.',

@@ -511,6 +511,14 @@ export function loadLink(freightId: string, about?: LoadAbout): string {
 }
 
 /**
+ * 2026-12-27 — THE LOAD A NOTICE TO ITS DRIVER IS ABOUT. My loads is a list, and a load opens on its own sheet: the notice opens the screen
+ * and that load on it, in the one tap (shared/launch.ts). A load no longer in the driver's list leaves them at the list.
+ */
+export function driverLoadLink(freightId: string): string {
+  return `/?go=loads&load=${encodeURIComponent(freightId)}`;
+}
+
+/**
  * 2026-11-02 — SPACE BOOKED ON A RUN (the owner: "we must reduce the tapping, so that's why it should open"): the run,
  * and the booking where the notice is about one — `/?run=<departureId>&booking=<bookingId>`. A shop and a business book
  * space; each opens its booking on that run where it reads its bookings. A run called off is told to every shipper on it

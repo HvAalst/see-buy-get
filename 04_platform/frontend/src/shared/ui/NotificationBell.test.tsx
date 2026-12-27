@@ -280,6 +280,9 @@ describe('what each kind of notice offers, in the app that reads it', () => {
     // A DRIVER'S: each where the driver acts on it.
     ['load_assigned', '/?go=loads', 'driver', 'notify.open'],
     ['load_instructions', '/?go=loads', 'driver', 'notify.open'],
+    // 2026-12-27 — and the load it is about, on its own sheet.
+    ['load_assigned', '/?go=loads&load=frt_1', 'driver', 'notify.open'],
+    ['order_late', '/?go=loads&load=frt_1', 'driver', 'notify.open'],
     ['load_cancelled', '/?go=board', 'driver', 'notify.open'],
     ['load_nearby', '/?go=route', 'driver', 'notify.open'],
     ['vehicle_today', '/?go=home', 'driver', 'notify.open'],

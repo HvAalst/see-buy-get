@@ -310,23 +310,136 @@
   margin-top: 2px;
 }
 
-/* S34 — the locked freight earning on a claimed load row: emerald, so it reads as money the driver is owed. */
-.load__earn {
-  display: block;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ok);
-  margin-top: 2px;
-  font-variant-numeric: tabular-nums;
+/* 2026-12-27 — A LOAD IN THE LIST (MyLoad.tsx): one line to choose from. Its code and what comes next, where from and where to, its weight
+   and pay, and the first thing that waits. The chevron stays beside it, however narrow the phone. */
+.loadrow {
+  align-items: flex-start;
+  flex-wrap: nowrap;
 }
-
-/* A load that cannot be taken over yet (no commercial invoice for a border): in the danger colour, on the card. */
-.load__warn {
-  display: block;
+.loadrow > .row__body {
+  min-width: 0;
+}
+.loadrow > .row__end {
+  align-self: center;
+}
+.loadrow__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.loadrow__waits {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 6px;
   font-size: 15px;
   font-weight: 600;
+  line-height: 1.35;
   color: var(--dang);
-  margin-top: 2px;
+}
+.loadrow__waits > svg {
+  flex: none;
+  margin-top: 1px;
+}
+/* The first thing that waits in two lines at most: the load's own sheet says it in full. */
+.loadrow__say {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.loadrow__more {
+  display: block;
+  font-weight: 500;
+  color: var(--tx2);
+}
+
+/* Where a load is from and where it goes: the two words in one column, the two places in the other. */
+.loadway {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 10px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--tx);
+}
+.loadway__w {
+  color: var(--tx3);
+}
+.loadway__at {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.loadway--short {
+  margin-top: 4px;
+  font-size: 15px;
+}
+/* Two lines at most in the list: an address begins with its street, and what tells two loads apart is the town at its end. */
+.loadway--short > .loadway__at {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* …AND THE LOAD ON ITS OWN SHEET: what waits, what it is, what to do about it, its papers. A part with nothing in it is not there. */
+.loadsheet__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.loadsheet__part:has(> .loadcard > .loadcard__acts:empty) {
+  display: none;
+}
+.loadsheet__h {
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.loadsheet__part > .loadcard > .loadcard__acts > :first-child {
+  border-top: 0;
+}
+/* A sign beside words of several lines stands at the first of them. */
+.loadsheet__facts > .meta {
+  align-items: flex-start;
+}
+.loadsheet__facts > .meta > svg {
+  margin-top: 1px;
+}
+/* No row with a picture stands over these lines, so every sign keeps its own width, and all the words begin at one edge. */
+.loadsheet__part .loadcard__acts > .openmaps > svg,
+.loadsheet__part .loadcard__acts .passage-strip__ic,
+.loadsheet__part .loadcard__acts .temp-strip__ic {
+  width: 20px;
+}
+.loadsheet__part .loadcard__acts > .passage-strip {
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+}
+.loadsheet__part .loadcard__acts > .hubreach {
+  padding-inline-start: 50px;
+}
+.loadsheet__part .loadcard__acts > .passage-strip,
+.loadsheet__part .loadcard__acts > .temp-strip {
+  margin: 0;
+}
+/* The one next step, held at the foot of the sheet while the rest of it is read. */
+.loadsheet__foot {
+  position: sticky;
+  bottom: calc(-20px - var(--sa-b));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 calc(-20px - var(--sa-r)) calc(-20px - var(--sa-b)) calc(-20px - var(--sa-l));
+  padding: 10px calc(20px + var(--sa-r)) calc(12px + var(--sa-b)) calc(20px + var(--sa-l));
+  background: var(--bg);
+  border-top: 1px solid var(--bd-soft);
 }
 
 /* S33b — the cold-chain strip under an in-transit freight: the safe band + last reading + a log control.

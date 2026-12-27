@@ -30,7 +30,7 @@ export const nl: TrainingWords = {
       title: 'Zakken: lees het zegel, meld wat niet klopt',
       body: 'Een zak die een winkel of hub op je badge heeft geladen, is nergens ontvangen totdat je het zegel leest en hem fotografeert. Jouw lezing laat de zak zien zoals je hem nam. Een zak die is opengesneden, of niet is zoals hij werd gesloten, wordt nooit geopend en nooit dichtgeplakt: hij wordt gemeld waar hij is.',
       steps: [
-        'Tik onder “Mijn ladingen” op “Zegel lezen”, lees het nummer van het zegel af en fotografeer de zak.',
+        'Tik onder “Mijn ladingen” op de zak, en dan op “Zegel lezen”, lees het nummer van het zegel af en fotografeer de zak.',
         'Opengesneden of niet in orde: tik op “Er klopt iets niet met deze zak”, fotografeer hem zoals hij is, en stuur de melding. De zak wordt vastgehouden en SeeBuyGet operations wordt ingelicht.',
         'De winkel was dicht toen je kwam: tik op “Winkel dicht toen je kwam?”, kies tot drie winkels onder “Winkels in de buurt met ruimte”, en tik op “Vraag het de kopers”.',
         'Heeft geen winkel in de buurt ruimte: houd de zak bij je en bel operations.',

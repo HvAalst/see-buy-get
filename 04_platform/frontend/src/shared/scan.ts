@@ -193,8 +193,12 @@ export function parcelSsccOf(raw: string, expect: ScanKind): string | null {
   return expect === 'parcel' ? ssccOfScan(raw) : null;
 }
 
-/** What a box should look a load up by: an SSCC or a GSIN in any box; a load's label too in a box that looks for loads. */
-export function loadLookupOf(raw: string, loads: boolean): string | null {
+/**
+ * What a box should look a load up by: an SSCC or a GSIN in any box; a load's label too in a box that looks for loads. 2026-12-27 —
+ * `labels`: the square code on our label and no more — a code typed as a person types it ("FRT-012") narrows the list the box is over.
+ */
+export function loadLookupOf(raw: string, loads: boolean | 'labels'): string | null {
   if (ssccOfScan(raw) || gsinOfScan(raw)) return raw.trim();
+  if (loads === 'labels' && /^FRT-\d+$/i.test(raw.trim())) return null;
   return loads && isLoadLabel(raw) ? raw.trim() : null;
 }

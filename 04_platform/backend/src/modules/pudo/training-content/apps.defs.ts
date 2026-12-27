@@ -89,7 +89,8 @@ export const APP_MODULES: readonly TrainingModule[] = [
     def: {
       id: 'driver.handover',
       audience: 'driver',
-      version: 2,
+      // 2026-12-27 — version 3: a bag is opened from the list first (My loads is a list, a load opens on its own sheet).
+      version: 3,
       asksAgainFrom: 1,
       minutes: 8,
       pages: [

@@ -18,7 +18,7 @@ export function doorHoursWords(door: DoorAtStop | undefined, t: Translate): { ho
   return said.length ? { hours: said.join(' · '), now: openNowLine(door.openNow, t), open: Boolean(door.openNow?.open) } : null;
 }
 
-/** …as a line of a card on the board of open loads: an icon, the hours, and open or closed now. */
+/** …as a line of a card on the board of open loads, and of a load that is the driver's: an icon, the hours, and open or closed now. */
 export function DoorHoursRow({ door }: { door: DoorAtStop | undefined }) {
   const t = useT();
   const words = doorHoursWords(door, t);
@@ -36,23 +36,5 @@ export function DoorHoursRow({ door }: { door: DoorAtStop | undefined }) {
         ) : null}
       </span>
     </p>
-  );
-}
-
-/** …and as a line of a load that is the driver's. */
-export function DoorHours({ door }: { door: DoorAtStop | undefined }) {
-  const t = useT();
-  const words = doorHoursWords(door, t);
-  if (!words) return null;
-  return (
-    <span class="load__meta" data-door-hours>
-      {words.hours}
-      {words.now ? (
-        <>
-          {' '}
-          <Pill tone={words.open ? 'ok' : 'idle'}>{words.now}</Pill>
-        </>
-      ) : null}
-    </span>
   );
 }

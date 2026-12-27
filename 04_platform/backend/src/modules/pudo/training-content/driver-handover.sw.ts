@@ -30,7 +30,7 @@ export const sw: TrainingWords = {
       title: 'Mifuko: soma lakiri, ripoti kisicho sawa',
       body: 'Mfuko ambao duka au kituo kilikupakia kwa beji yako haupokelewi popote hadi usome lakiri yake na uupige picha. Usomaji wako unaonyesha mfuko kama ulivyouchukua. Mfuko uliokatwa, au usio kama ulivyofungwa, haufunguliwi kamwe wala haufungwi kwa utepe: unaripotiwa pale ulipo.',
       steps: [
-        'Chini ya “Mizigo yangu”, gusa “Soma lakiri yake”, soma nambari kwenye lakiri na upige picha mfuko.',
+        'Chini ya “Mizigo yangu”, gusa mfuko, kisha “Soma lakiri yake”, soma nambari kwenye lakiri na upige picha mfuko.',
         'Umekatwa au si sawa: gusa “Kuna kitu kisicho sawa na mfuko huu”, upige picha kama ulivyo, na utume ripoti. Mfuko unazuiliwa na kitengo cha uendeshaji cha SeeBuyGet kinaarifiwa.',
         'Duka lake limefungwa ulipofika: gusa “Duka limefungwa ulipofika?”, chagua hadi maduka matatu chini ya “Maduka karibu nalo yenye nafasi”, na uguse “Waulize wanunuzi”.',
         'Hakuna duka lililo karibu lenye nafasi: baki na mfuko na upige simu kwa uendeshaji.',

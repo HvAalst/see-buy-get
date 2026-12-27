@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
-import { LoadsScreen } from './screens/LoadsScreen';
-import type { DriverActions, DriverState } from './useDriverApp';
+import { lineOf, sheetOf } from './loadHarness';
 import type { Claimable } from './types';
 
 /*
@@ -12,8 +10,8 @@ import type { Claimable } from './types';
  */
 describe('the driver’s card, kept cold', () => {
   const claim = (over: Partial<Claimable>): Claimable => ({ kind: 'freight', ref: 'frt_1', code: 'FRT-1', status: 'claimed', pickupLabel: 'Kudu cold store', destLabel: 'Nakuru cold store', weightKg: 900, ...over }) as unknown as Claimable;
-  const screen = (c: Claimable) =>
-    renderToString(<LoadsScreen state={{ vehicle: { vehicleClass: 'truck', capacityKg: 9000, plate: 'KDC 123C' }, driver: { badgeId: 'B-1' }, remaining: 8100, claims: [c], departures: [], held: {}, coming: {}, session: { currency: 'KES' }, busy: null, error: null } as unknown as DriverState} actions={{} as DriverActions} />);
+  // 2026-12-27 — the card is the load's sheet, opened from its line in My loads.
+  const screen = (c: Claimable) => sheetOf(c);
   const before = t('driver.loads.tempBeforePickup', { min: -25, max: -18 });
 
   it('says the range to keep, and to cool the body first, before the load is collected', () => {
@@ -26,5 +24,11 @@ describe('the driver’s card, kept cold', () => {
     const riding = screen(claim({ status: 'in_transit', tempBand: { minC: -25, maxC: -18 } }));
     expect(riding).not.toContain(before);
     expect(riding).toContain(t('driver.loads.tempKeep', { min: -25, max: -18 }));
+  });
+
+  it('too warm on the road: said on its line in the list, before it is opened', () => {
+    const warm = claim({ status: 'in_transit', tempBand: { minC: -25, maxC: -18 }, tempBreached: true });
+    expect(lineOf(warm)).toContain(t('driver.loads.tempBreachedKeep', { min: -25, max: -18 }));
+    expect(lineOf(claim({ status: 'in_transit', tempBand: { minC: -25, maxC: -18 } }))).not.toContain('loadrow__waits');
   });
 });

@@ -1,28 +1,28 @@
 import { useStep } from '../../../shared/steps';
 import { FiscalCodeLines } from '../../../shared/ui/FiscalCodes';
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import { DocumentButton, Button, Card, CheckGate, Checklist, ErrorNote, GlanceNumber, HubReach, Icon, Listing, LiveBagTag, Note, OpenInMaps, PaidDirectSheet, PhotoField, Pill, ScanField, Sheet } from '../../../shared/ui';
-import { paidDirectLine } from '../../../shared/paidDirect';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Button, Card, CheckGate, Checklist, ErrorNote, GlanceNumber, Listing, LiveBagTag, Note, PaidDirectSheet, PhotoField, ScanField, SearchInput, Sheet } from '../../../shared/ui';
 import { capLine } from '../../../shared/custodyCap';
-import { LoadFinderContext, useLoadFinder, type LoadFinder } from '../../../shared/loadFinder';
+import { onLaunch } from '../../../shared/launch';
+import { listingMatch } from '../../../shared/ui/Listing';
+import { LoadFinderContext, useLoadFinder, type LoadFinder, type LoadFound } from '../../../shared/loadFinder';
 import { InstructionsBlock } from '../../../shared/InstructionsBlock';
 import { LoadWorkSummary } from '../../../shared/load-work/LoadWorkSummary';
-import { PackageList, packagesLine } from '../../../shared/packages/PackageList';
+import { PackageList } from '../../../shared/packages/PackageList';
 import { CountPackages, NOT_COUNTED, countAsked, countedOf } from './CountPackages';
 import { allScanned } from '../../../shared/packageScan';
 import { doorLabels, ScanAtDoor, ScanOne } from './ScanPackages';
 import { hasInstructions } from '../../../shared/instructions';
-import { readerLocale, useT, type Translate } from '../../../shared/i18n';
+import { useT, type MessageKey } from '../../../shared/i18n';
 import { canLoadBag, capacitySubLine, cash, claimControl, isFull, loadSignalSaid, loadsSummary, usedPercent } from '../logic';
+import { foundOf, loadFilters, loadGroup, loadOfLabel, loadWaits, loadWords, type LoadShow } from '../my-loads';
 import { vehicleWord } from '../vehicle-words';
 import { RunSection } from './RunSection';
 import { ScreenTitle } from './ScreenTitle';
-import { DoorHours } from './DoorHours';
 import { HeldProblemsCard } from './HeldProblems';
-import { PassageSheet, PassageStrip } from './PassageStrip';
-import { HeldSheet, HeldStrip } from './HeldStrip';
-import { LateStrip } from './LateStrip';
-import { MessageAboutLoad } from '../../../shared/LoadContact';
+import { LoadRow, LoadSheet, type LoadActs } from './MyLoad';
+import { PassageSheet } from './PassageStrip';
+import { HeldSheet } from './HeldStrip';
 import { BrokenSealSheet, DeliverySeals, PickupSeals, pickupSealsReady, TamperSheet, type SealRead, type TamperTarget } from './SealSteps';
 import { InspectionSection } from './Inspection';
 import { FoundSection } from './Found';
@@ -33,12 +33,10 @@ import { useKeptForm } from '../../../shared/keptForm';
 import { KeptNote } from '../../../shared/ui/KeptNote';
 import { heldLine } from '../../../shared/tamper';
 import { utcMoment } from '../../../shared/refusal';
-import { ShopClosedSheet, shopChoiceLine, type ShopClosedTarget } from './ShopClosedSheet';
+import { ShopClosedSheet, type ShopClosedTarget } from './ShopClosedSheet';
 import { LooseParcels } from './LooseParcels';
 import { ClosedBoxes } from './ClosedBoxes';
-import type { SbgClient } from '../../../lib/sbg';
-import { keepFile, keptFile } from '../../../shared/keptFiles';
-import { invoicePaperRef, keepPaper, keptPaper, manifestPaperRef, noteMark } from '../../../shared/keptPapers';
+import type { Result, SbgClient } from '../../../lib/sbg';
 import { manifestGapWords } from '../../../shared/manifestGaps';
 import { BagReportSheet } from '../../../shared/BagSealFields';
 import { receiptBody } from '../../../shared/bagSeal';
@@ -60,16 +58,13 @@ export interface LoadsScreenProps {
   sbg?: SbgClient | null;
 }
 
-/** 2026-12-12 (part 7's W3) — the release by customs as the load's card says it, with the clearing agent's company. */
-export function releaseWords(r: NonNullable<Claimable['borderRelease']>, t: Translate): string {
-  const date = new Date(r.at).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
-  return r.place ? t('driver.loads.releasedAt', { place: r.place, date, reference: r.reference, agent: r.agent }) : t('driver.loads.released', { date, reference: r.reference, agent: r.agent });
-}
-
 export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
   const t = useT();
+  const [openRef, setOpenRef] = useState<string | null>(null); // 2026-12-27 — the load opened from the list, on its own sheet
+  const [typed, setTyped] = useState('');
+  const [show, setShow] = useState<LoadShow>('all');
   const [pick, setPick] = useState<Claimable | null>(null);
-  const [gate, setGate] = useState<Claimable | null>(null); // S33 — the freight in the load/unload safety gate
+  const [gate, setGate] = useState<{ claim: Claimable; start?: 'hand' | 'fail' } | null>(null); // S33 — the freight in the load/unload safety gate
   const [tempFor, setTempFor] = useState<Claimable | null>(null); // S33b — the freight whose temperature we're logging
   const [passage, setPassage] = useState<{ claim: Claimable; kind: PassageKind } | null>(null); // round 14 — a border or a hub being said
   const [brokenFor, setBrokenFor] = useState<Claimable | null>(null); // round 15 — a seal found broken on the road
@@ -106,6 +101,54 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
   const pickOtherTag = pickRead === 'other';
   const v = state.vehicle;
   const hasBadge = canLoadBag(state.driver?.badgeId);
+
+  // 2026-12-27 — THE LOAD A NOTICE NAMES (`/?go=loads&load=<id>`) opens on its own sheet, in the one tap that opened the notice. One told of
+  // a moment ago may not be in what was read before: read again, and it opens once it is there.
+  const refreshFor = useRef<(ref: string) => void>(() => undefined);
+  refreshFor.current = (ref) => {
+    if (!state.claims.some((c) => c.ref === ref)) void actions.refresh();
+  };
+  useEffect(
+    () =>
+      onLaunch('load', ({ id }) => {
+        setOpenRef(id);
+        refreshFor.current(id);
+      }),
+    [],
+  );
+  // The load on its sheet as it stands now. Gone from the list — delivered, handed back, called off — its sheet goes with it: but never from
+  // under something opened over it, where what is typed would go too.
+  const over = Boolean(pick || gate || tempFor || passage || brokenFor || paidFor || tamper || heldFor || readFor || bagReport || tagOf || shopFor?.kind === 'bag');
+  const last = useRef<Claimable | null>(null);
+  const found = openRef ? (state.claims.find((c) => c.ref === openRef) ?? null) : null;
+  if (found) last.current = found;
+  const open = found ?? (openRef && over && last.current?.ref === openRef ? last.current : null);
+  const shown = useRef<string | null>(null);
+  useEffect(() => {
+    if (open) shown.current = open.ref;
+    else if (openRef && shown.current === openRef) setOpenRef(null);
+  }, [open, openRef]);
+
+  const acts = (c: Claimable): LoadActs => ({
+    take: () => setPick(c),
+    gate: (start) => setGate({ claim: c, ...(start ? { start } : {}) }),
+    temp: () => setTempFor(c),
+    passage: (kind) => setPassage({ claim: c, kind }),
+    broken: () => setBrokenFor(c),
+    authority: () => setHeldFor(c),
+    paid: () => setPaidFor(c),
+    tamper: () => setTamper({ claim: c, finding: 'wrap_cut' }),
+    readSeal: () => setReadFor(c),
+    reportBag: () => setBagReport({ claim: c }),
+    showTag: () => setTagOf(c.code ?? c.ref),
+    shop: (shut) => setShopFor({ kind: 'bag', ref: c.code ?? c.ref, shop: c.destShop?.name ?? '', shut }),
+  });
+  const waiting = (c: Claimable) => loadWaits(c, state, t).length > 0;
+  const filters = loadFilters(state.claims, waiting);
+  // A filter whose last load went is no filter: all of them again.
+  const chosen = filters.some((f) => f.show === show) ? show : 'all';
+  const rows = state.claims.filter((c) => (chosen === 'all' || (chosen === 'waits' ? waiting(c) : loadGroup(c) === chosen)) && listingMatch(loadWords(c, t), typed));
+  const shopSheet = <ShopClosedSheet target={shopFor} actions={actions} busy={shopFor ? state.busy === `shop-choice:${shopFor.ref}` : false} onClose={() => setShopFor(null)} />;
 
   return (
     <div class="scr">
@@ -147,250 +190,47 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
         />
       ) : null}
 
-      {/* Round 19 — at a pickup with a yard of pallets: which of mine is this one? */}
-      {state.claims.some((c) => c.kind === 'freight') ? <FindByLabel claims={state.claims} onOpen={setGate} /> : null}
-
+      {/* 2026-12-27 — THE LIST (the owner: "Make it rather a list with a search filter and open the details in a slide up"): found by a word or by
+          a scan, narrowed by what comes next, one line a load. A tap opens the load on its sheet (MyLoad.tsx). */}
       {state.claims.length === 0 ? (
         <Card title={t('driver.loads.emptyTitle')} tone="soft">
           <Checklist items={[t('driver.loads.empty1'), t('driver.loads.empty2'), t('driver.loads.empty3')]} />
         </Card>
       ) : (
-        <Listing rows={state.claims} words={(c) => [c.code, c.ref, c.pickupLabel, c.destLabel, c.kind, c.assignedBy?.name, c.destShop?.name]}>
-          {(shown) => (
-        <ul class="rows">
-          {shown.map((c) => {
-            const control = claimControl(c);
-            const busy = state.busy === `load:${c.ref}`;
-            const body = (
-              <>
-                <span class="row__ic">
-                  <Icon name={c.kind === 'tote' ? 'box' : 'truck'} size={24} />
-                </span>
-                <span class="row__body">
-                  <span class="load__ref">{c.code ?? c.ref}</span>
-                  <span class="load__meta">{t('driver.loads.meta', { pickup: c.pickupLabel, dest: c.destLabel, kg: c.weightKg })}</span>
-                  {/* 2026-12-25 — the door it goes to: when goods are received there, and whether it is open now. */}
-                  <DoorHours door={c.destDoor} />
-                  {/* S34 — the locked earning rides on the claimed freight, so a driver always sees what this job pays. */}
-                  {c.lockedPrice != null ? <span class="load__earn">{t('driver.loads.youEarn', { amount: cash(c.lockedPrice, c.currency ?? state.session.currency) })}</span> : null}
-                  {/* FP5 — not their choice: said plainly, with whose it was. */}
-                  {c.assignedBy ? <span class="load__meta">{t('driver.loads.assignedBy', { name: c.assignedBy.name ?? t('driver.loads.theOffice') })}</span> : null}
-                  {/* 2026-11-03 — a load kept cold, before it is collected: the range, so the body is cooled to it first. On the
-                      road the temperature strip below says it, with the last reading. */}
-                  {control === 'pickup' && c.tempBand ? <span class="load__meta">{t('driver.loads.tempBeforePickup', { min: c.tempBand.minC, max: c.tempBand.maxC })}</span> : null}
-                  {/* FP7 — what the sender wrote for the door, on the card so it is read before the walk to the gate. */}
-                  {hasInstructions(c.instructions) ? <InstructionsBlock view={c.instructions} compact /> : null}
-                  {/* 2026-11-13 — what it takes to move it, before the drive (unusual loads). */}
-                  <LoadWorkSummary work={c.work} />
-                  {/* 2026-12-24 — how many packages, of what kind, and the floor they take: what to look for, and room for. */}
-                  {packagesLine(c, t) ? <span class="load__meta">{packagesLine(c, t)}</span> : null}
-                  {/* 2026-12-22 — who it is for: with several small packages aboard, which goes to whom. */}
-                  {c.forName && c.marking !== 'name' ? <span class="load__meta">{t('driver.loads.forWhom', { name: c.forName })}</span> : null}
-                  {/* 2026-12-22 — each package carries our label with this load's code: matched at the gate and at the door. */}
-                  {c.labelled ? <span class="load__meta">{t('driver.loads.labelled', { code: c.code ?? '' })}</span> : null}
-                  {/* 2026-12-24 — …or told apart another way: the receiver's name on each, or the sender's own labels. */}
-                  {c.marking === 'name' && c.forName ? <span class="load__meta">{t('driver.loads.named', { name: c.forName })}</span> : null}
-                  {c.marking === 'own' ? <span class="load__meta">{t('driver.loads.ownLabels')}</span> : null}
-                  {/* No papers, no loading: said on the card, before the drive to the gate. */}
-                  {c.invoiceMissing ? <span class="load__warn">{t('driver.loads.invoiceMissingShort')}</span> : null}
-                  {c.borderManifest?.missing.length ? <span class="load__warn">{t('driver.manifest.missingShort')}</span> : null}
-                  {/* 2026-12-12 (part 7's W3) — released by customs at the border: on the card, so the driver goes on; box 13 of the kept note says it too. */}
-                  {c.borderRelease ? <span class="load__meta" role="status">{releaseWords(c.borderRelease, t)}</span> : null}
-                  {/* 2026-11-11 — its hub is down: where it goes now, and that the extra leg is paid. */}
-                  {c.throughTo ? <span class="load__meta">{t('driver.loads.wholeBag', { final: c.throughTo })}</span> : null}
-                  {c.redirected ? <span class="load__warn">{t('driver.loads.redirected', { from: c.redirected.fromName, to: c.redirected.toName })}{c.redirected.paidExtra ? ` ${c.redirected.extraKm ? t('driver.loads.redirectedKm', { km: c.redirected.extraKm }) : t('driver.loads.redirectedPaid')}` : ''}</span> : null}
-                  {c.sealMissing ? <span class="load__warn">{t('driver.loads.sealMissingShort')}</span> : null}
-                  {/* Round 35 — held under the tamper protocol: said on the card, before the walk to the gate. */}
-                  {c.held ? <span class="load__warn">{t('driver.loads.heldShort')}</span> : null}
-                  {/* Refused at the door (the user, 2026-10-27): the goods stay aboard until the sender says where they go. */}
-                  {/* …or a part refused at the handover, the load delivered: those packages stay with the driver until then. */}
-                  {c.refusedUntil ? <span class="load__warn">{c.refusedPart ? t('driver.loads.refusedPartShort', { n: c.refusedPart, by: utcMoment(c.refusedUntil) }) : t('driver.loads.refusedShort', { by: utcMoment(c.refusedUntil) })}</span> : null}
-                  {/* A store's parcel called off at a hub, to its door (2026-10-27): collected at the hub's counter, by the pass. */}
-                  {c.collectAtHub && !c.collectAtHub.handed ? <span class="load__warn">{t('driver.loads.collectAtHub', { parcel: c.collectAtHub.parcelId, hub: c.collectAtHub.hubName })}</span> : null}
-                  {c.returnOf ? <span class="load__meta">{t('driver.loads.returnOf', { code: c.returnOf.code })}</span> : null}
-                  {/* A match: the shipper pays the driver directly — and, once said, that it did (2026-10-27). */}
-                  {c.paidByShipper ? <span class="load__meta">{c.paidDirect ? paidDirectLine(c.paidDirect, t, c.currency ?? state.session.currency) : t('driver.paidByShipper')}</span> : null}
-                  {/* What drivers say of this shipper: loads not paid, still unpaid a week after they said so (2026-10-27). */}
-                  {c.shipperUnpaid && !c.paidDirect ? <span class="load__warn">{t('common.paidDirect.shipperUnpaid', { n: c.shipperUnpaid })}</span> : null}
-                  {c.shipperDisputed && !c.paidDirect ? <span class="load__meta">{t('common.paidDirect.shipperDisputed', { n: c.shipperDisputed })}</span> : null}
-                  {/* Round 37 — loaded onto them by their pass, its seal not read yet: received nowhere until it is. */}
-                  {control === 'onboard' && c.bagSeal && !c.bagSeal.taken && !c.held ? <span class="load__warn">{t('driver.bag.notRead')}</span> : null}
-                </span>
-              </>
-            );
-
-            if (control === 'load') {
-              return (
-                <li key={c.ref} class="loadcard">
-                  <button
-                    type="button"
-                    class="row"
-                    onClick={() => setPick(c)}
-                    disabled={!hasBadge || busy}
-                    aria-label={t('driver.loads.loadAria', { ref: c.code ?? c.ref })}
-                  >
-                    {body}
-                    <span class="row__end">
-                      <Pill tone="info">{t('driver.loads.loadOn')}</Pill>
-                      <Icon name="chevronRight" size={22} />
-                    </span>
-                  </button>
-                  <div class="loadcard__acts">
-                    {c.pickupLocation ? <OpenInMaps point={c.pickupLocation} label={t('driver.navigateTo', { label: c.pickupLabel })} /> : null}
-                    {/* A bag to collect at a hub: whether it is open now, who to ask for, where to come in, a button to call it. */}
-                    {c.pickupHub ? <HubReach hub={c.pickupHub} /> : null}
-                  </div>
-                </li>
-              );
-            }
-
-            // S32b/S33 — a claimed dedicated-freight job: a tap opens the safety gate (load-safety checklist +
-            // securement photo at pickup; the unload checklist at delivery), which then advances the freight.
-            if (control === 'pickup' || control === 'deliver') {
-              const isPickup = control === 'pickup';
-              const freightBusy = state.busy === `freight:${c.ref}`;
-              return (
-                <li key={c.ref} class="loadcard">
-                  <button
-                    type="button"
-                    class="row"
-                    onClick={() => setGate(c)}
-                    disabled={freightBusy}
-                    aria-label={isPickup ? t('driver.loads.pickupAria', { ref: c.code ?? c.ref }) : t('driver.loads.deliverAria', { ref: c.code ?? c.ref })}
-                  >
-                    {body}
-                    <span class="row__end">
-                      <Pill tone={isPickup ? 'info' : 'ok'}>{isPickup ? t('driver.loads.pickup') : t('driver.loads.deliver')}</Pill>
-                      <Icon name="chevronRight" size={22} />
-                    </span>
-                  </button>
-                  {/* 2026-12-22 — everything about this load on its one card, each thing to do a line of its own, one under another (the
-                      owner: "fix the spacing, alignment and the no more than 1 CTA rule in the driver app"). None of them is the big
-                      filled button: the load's own next step is the tap on the load. */}
-                  <div class="loadcard__acts">
-                  {/* 2026-12-23 — it should have arrived: delivered, or when it comes, in one tap. First, as it is what is waited for. */}
-                  {control === 'deliver' ? <LateStrip claim={c} state={state} actions={actions} onDeliver={() => setGate(c)} /> : null}
-                  {/* 2026-12-23 — and a word to whoever sent it, from when it is taken: the one chat about the load. */}
-                  {c.canMessage ? <MessageAboutLoad chats={actions.chatApi} freightId={c.ref} to="sender" /> : null}
-                  {/* G3 — before pickup, offer turn-by-turn to the pickup point. */}
-                  {isPickup && c.pickupLocation ? <OpenInMaps point={c.pickupLocation} label={t('driver.navigateTo', { label: c.pickupLabel })} /> : null}
-                  {/* 2026-11-23 — Romania's UIT or Bulgaria's UTN, to show at a check; one that ran out, said. */}
-                  {c.fiscalCodes?.length ? (
-                    <div class="loadcard__part">
-                      {/* 2026-12-09 — S7: the sender's word still to come — said before the drive, not at the gate. */}
-                      {isPickup && c.fiscalWordAwaited ? <Note tone="warn" icon="warning" title={t('driver.loads.senderWordTitle')} detail={t('driver.loads.senderWordDetail')} /> : null}
-                      <FiscalCodeLines cards={c.fiscalCodes} title={t('common.fiscal.showTitle')} compliance={c.fiscalCompliance} />
-                    </div>
-                  ) : null}
-                  {/* S33b — an in-transit cold-chain load: show the safe band + last reading + a log control. */}
-                  {control === 'deliver' && c.tempBand ? <TempStrip claim={c} onLog={() => setTempFor(c)} /> : null}
-                  {/* Round 14 — on the road: at a border post, cleared it, at a hub. */}
-                  {control === 'deliver' && c.passage ? <PassageStrip claim={c} state={state} onSay={(kind) => setPassage({ claim: c, kind })} onBroken={() => setBrokenFor(c)} /> : null}
-                  {/* Held by the police or customs on the road — and let go. */}
-                  {control === 'deliver' ? <HeldStrip claim={c} state={state} actions={actions} onSay={() => setHeldFor(c)} /> : null}
-                  {/* A match (the user, 2026-10-27: "Driver ticks 'paid'"): once the shipper has paid, the driver says so — on the record for both. */}
-                  {c.paidByShipper && !c.paidDirect && c.lockedPrice != null ? (
-                    <Button variant="link" icon="wallet" onClick={() => setPaidFor(c)}>
-                      {t('common.paidDirect.ask')}
-                    </Button>
-                  ) : null}
-                  {/* FP2 — the consignment note travels with the load; the driver can show it at any gate. */}
-                    <DocumentButton label={t('common.cmr.open')} title={t('common.cmr.title')} fetch={() => actions.freightNote(c.ref)} kept={state.driver?.did ? { get: () => keptPaper(state.driver!.did, c.ref), put: (html) => keepPaper(state.driver!.did, c.ref, html, noteMark(c)) } : undefined} />
-                    {/* 2026-12-24 — the packing list its sender attached, kept on the phone with the note. */}
-                    {c.ownPackingList ? <DocumentButton label={t('packages.own.theirs')} title={t('packages.own.title', { code: c.code ?? c.ref })} fetch={() => actions.freightPackingList(c.ref)} kept={state.driver?.did ? { file: () => keptFile(state.driver!.did, c.ref), putFile: (blob) => void keepFile(state.driver!.did, c.ref, blob, c.ownPackingList!.at) } : undefined} /> : null}
-                    {/* Round 38 — across a border, from pickup on: the invoice the officer asks for, kept on the phone with the note. */}
-                    {c.invoiceToShow ? (
-                      <DocumentButton label={t('driver.invoice.open')} title={t('driver.invoice.title')} fetch={() => actions.freightInvoice(c.ref)} kept={state.driver?.did ? { get: () => keptPaper(state.driver!.did, invoicePaperRef(c.ref)), put: (html) => keepPaper(state.driver!.did, invoicePaperRef(c.ref), html, c.status) } : undefined} />
-                    ) : null}
-                    {/* 2026-11-10 — between Kenya and Ethiopia, from pickup on: the border manifest for Moyale and the checkpoints. */}
-                    {c.borderManifest?.toShow ? (
-                      <DocumentButton label={t('driver.manifest.open')} title={t('driver.manifest.title')} fetch={() => actions.freightManifest(c.ref)} kept={state.driver?.did ? { get: () => keptPaper(state.driver!.did, manifestPaperRef(c.ref)), put: (html) => keepPaper(state.driver!.did, manifestPaperRef(c.ref), html, c.status) } : undefined} />
-                    ) : null}
-                  {/* Round 35 — the wrap cut, the load opened: held where it is, operations told. */}
-                  {!c.held ? (
-                    <Button variant="link" icon="warning" onClick={() => setTamper({ claim: c, finding: 'wrap_cut' })}>
-                      {t('driver.tamper.open')}
-                    </Button>
-                  ) : null}
-                  </div>
-                </li>
-              );
-            }
-
-            return (
-              <li key={c.ref} class="loadcard">
-                <div class="row row--static">
-                  {body}
-                  <span class="row__end">
-                    {control === 'onboard' ? (
-                      <Pill tone="ok" dot>
-                        {t('driver.loads.onBoard')}
-                      </Pill>
-                    ) : c.kind === 'freight' && c.status === 'delivered' ? (
-                      // Delivered, a part refused (2026-10-27): what the driver waits on is the sender's word.
-                      <Pill tone="warn">{t('driver.loads.awaitingSender')}</Pill>
-                    ) : (
-                      <Pill tone="idle">{t('driver.loads.inProgress')}</Pill>
-                    )}
-                  </span>
+        <>
+          <FindLoad claims={state.claims} typed={typed} onTyped={setTyped} onOpen={setOpenRef} />
+          {filters.length ? (
+            <div class="chips" role="group" aria-label={t('driver.loads.show')}>
+              {filters.map((f) => (
+                <button key={f.show} type="button" class={`chip chip--tap${chosen === f.show ? ' chip--on' : ''}`} aria-pressed={chosen === f.show} onClick={() => setShow(f.show)}>
+                  {t(SHOW_WORD[f.show], { n: f.n })}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {rows.length ? (
+            <Listing rows={rows} words={(c) => loadWords(c, t)} searchFrom={Infinity}>
+              {(page) => (
+                <div class="rows">
+                  {page.map((c) => (
+                    <LoadRow key={c.ref} claim={c} state={state} onOpen={() => setOpenRef(c.ref)} />
+                  ))}
                 </div>
-                <div class="loadcard__acts">
-                {/* A bag on board going to a hub: whether it is open when the driver gets there, and how to reach it. */}
-                {control === 'onboard' && c.destHub ? <HubReach hub={c.destHub} /> : null}
-                {/* Round 37 — a bag on board: its seal read here when a counter loaded it, and reported when it is not as closed.
-                    2026-12-04 — and its tag shown on this phone, for the shop or hub it is handed to when the one on the bag is
-                    lost or will not scan. */}
-                {c.kind === 'tote' && !c.held && (c.bagSeal || control === 'onboard') ? (
-                  <>
-                    {c.bagSeal && !c.bagSeal.taken ? (
-                      <Button variant="link" icon="scan" onClick={() => setReadFor(c)}>
-                        {t('driver.bag.read')}
-                      </Button>
-                    ) : null}
-                    {control === 'onboard' ? (
-                      <Button variant="link" icon="badge" onClick={() => setTagOf(c.code ?? c.ref)}>
-                        {t('common.sticker.showTag')}
-                      </Button>
-                    ) : null}
-                    {c.bagSeal ? (
-                      <Button variant="link" icon="warning" onClick={() => setBagReport({ claim: c })}>
-                        {t('driver.bag.report')}
-                      </Button>
-                    ) : null}
-                  </>
-                ) : null}
-                {/* 2026-11-06 — its shop closed, or found shut: another shop near it, its buyers choosing from the driver's pick. */}
-                {control === 'onboard' && c.kind === 'tote' && c.destShop && !c.shopChoice?.settled ? (
-                  c.shopChoice ? (
-                    <p class="hint loadcard__part">{shopChoiceLine(c.shopChoice, t as never)}</p>
-                  ) : c.destShop.closed ? (
-                    <>
-                      <div class="loadcard__part">
-                        <Note tone="warn" icon="warning" title={t('driver.shopClosed.title', { shop: c.destShop.name })} detail={t('driver.shopClosed.detail')} />
-                      </div>
-                      <Button variant="link" icon="search" onClick={() => setShopFor({ kind: 'bag', ref: c.code ?? c.ref, shop: c.destShop!.name, shut: false })}>
-                        {t('driver.shopClosed.find')}
-                      </Button>
-                    </>
-                  ) : (
-                      <Button variant="link" icon="home" onClick={() => setShopFor({ kind: 'bag', ref: c.code ?? c.ref, shop: c.destShop!.name, shut: true })}>
-                        {t('driver.shopClosed.shut')}
-                      </Button>
-                  )
-                ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+              )}
+            </Listing>
+          ) : (
+            <p class="hint" role="status">
+              {t('common.noMatches')}
+            </p>
           )}
-        </Listing>
+        </>
       )}
 
       {/* 2026-11-06 — the parcels handed to this driver loose over a counter: each one's shop; closed, another found for it. */}
       {/* 2026-12-16 — boxes staff closed, to collect where this driver takes a bag to their hub, and those with them (E8). */}
       <ClosedBoxes sbg={sbg} />
       <LooseParcels loose={state.loose ?? []} onFind={(p, shut) => setShopFor({ kind: 'parcel', ref: p.parcelId, shop: p.destShop?.name ?? '', shut })} />
+      {shopFor?.kind === 'parcel' ? shopSheet : null}
 
       <div class="scr__cta">
         {/* The one filled button only with nothing aboard: with loads, the next step is on a load. */}
@@ -399,6 +239,9 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
         </Button>
       </div>
 
+      {/* What a load's sheet opens stands inside it, over it: a tap beside the second closes the second alone (ui/Sheet.tsx). */}
+      {open ? (
+      <LoadSheet claim={open} state={state} actions={actions} hasBadge={hasBadge} acts={acts(open)} onClose={() => setOpenRef(null)}>
       <PaidDirectSheet
         open={!!paidFor}
         code={paidFor?.code ?? paidFor?.ref ?? ''}
@@ -470,7 +313,8 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
       </Sheet>
 
       <FreightGate
-        claim={gate}
+        claim={gate?.claim ?? null}
+        start={gate?.start}
         state={state}
         actions={actions}
         onClose={() => setGate(null)}
@@ -484,7 +328,7 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
       <BrokenSealSheet claim={brokenFor} state={state} actions={actions} onClose={() => setBrokenFor(null)} />
       <TamperSheet target={tamper} state={state} actions={actions} onClose={() => setTamper(null)} />
       <HeldSheet claim={heldFor} state={state} actions={actions} onClose={() => setHeldFor(null)} />
-      <ShopClosedSheet target={shopFor} actions={actions} busy={shopFor ? state.busy === `shop-choice:${shopFor.ref}` : false} onClose={() => setShopFor(null)} />
+      {shopFor?.kind === 'bag' ? shopSheet : null}
       <BagTakeSheet
         claim={readFor}
         state={state}
@@ -509,9 +353,18 @@ export function LoadsScreen({ state, actions, sbg = null }: LoadsScreenProps) {
         onClose={() => setBagReport(null)}
       />
       <BagTagSheet code={tagOf} ask={actions.bagTag} onClose={() => setTagOf(null)} />
+      </LoadSheet>
+      ) : null}
     </div>
   );
 }
+
+const SHOW_WORD: Record<LoadShow, MessageKey> = {
+  all: 'driver.loads.show.all',
+  waits: 'driver.loads.show.waits',
+  collect: 'driver.loads.show.collect',
+  aboard: 'driver.loads.show.aboard',
+};
 
 /**
  * 2026-12-04 — A BAG ABOARD, ITS TAG ON THIS PHONE: when the tag on the bag is lost or will not scan, the shop or hub it is
@@ -533,27 +386,6 @@ function BagTagSheet({ code, ask, onClose }: { code: string | null; ask: LiveTag
         {t('driver.close')}
       </Button>
     </Sheet>
-  );
-}
-
-/** S33b — the cold-chain strip under an in-transit freight row: the safe band, the last reading, and a log control. */
-function TempStrip({ claim, onLog }: { claim: Claimable; onLog: () => void }) {
-  const t = useT();
-  const band = claim.tempBand!;
-  const breached = claim.tempBreached;
-  return (
-    <div class={`temp-strip${breached ? ' temp-strip--breach' : ''}`}>
-      <span class="temp-strip__info">
-        <Icon name={breached ? 'warning' : 'info'} size={20} class={breached ? 'temp-strip__ic' : 'passage-strip__ic'} />
-        <span>
-          {t(breached ? 'driver.loads.tempBreachedKeep' : 'driver.loads.tempKeep', { min: band.minC, max: band.maxC })}
-          {claim.lastTempC != null ? t('driver.loads.tempLast', { temp: claim.lastTempC }) : ''}
-        </span>
-      </span>
-      <Button variant="link" icon="edit" full={false} onClick={onLog}>
-        {t('driver.loads.logTemp')}
-      </Button>
-    </div>
   );
 }
 
@@ -606,7 +438,7 @@ function TempSheet({ claim, state, actions, onClose }: { claim: Claimable | null
  * checklist is complete. The items come from the backend (the SAME list it enforces), so the checklist a
  * driver clears is exactly the checklist the server requires.
  */
-function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Claimable | null; state: DriverState; actions: DriverActions; onClose: () => void; onTamper: (target: TamperTarget) => void }) {
+function FreightGate({ claim, start, state, actions, onClose, onTamper }: { claim: Claimable | null; /** 2026-12-27 — opened for one of the other two endings alone: "I cannot take it", "I could not deliver". */ start?: 'hand' | 'fail'; state: DriverState; actions: DriverActions; onClose: () => void; onTamper: (target: TamperTarget) => void }) {
   const t = useT();
   const [checked, setChecked] = useState<string[]>([]);
   const [photoId, setPhotoId] = useState('');
@@ -647,13 +479,13 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
     setNameChecked(false);
     setPaidSeen(false);
     setMolliePaid(false);
-    setHanding(false);
+    setHanding(start === 'hand');
     setHandReason('');
-    setFailing(false);
+    setFailing(start === 'fail');
     setFailure('absent');
     setFailNote('');
     fill(NO_GATE);
-  }, [claim?.ref]);
+  }, [claim?.ref, start]);
   // 2026-12-26 — THE STEPS AT THE GATE AND AT THE DOOR ARE NOT LOST when the phone closes the app halfway, or when the server says no after
   // "Confirm": ticks, seals, counts and what was photographed come back for the same load. The code, the name checked and "paid" are
   // asked again: they are said as the goods change hands.
@@ -683,7 +515,7 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
     form: { checked, photoId, reservations, receiver, podId, remarks, foundOpen, found, sealReads, sealsAtDoor, looks, counted, packageCount, scanned, byHand, receipt },
     blank: NO_GATE,
     put: fill,
-    live: Boolean(claim),
+    live: Boolean(claim) && !start,
   });
 
   const isPickup = claim?.status === 'claimed';
@@ -712,15 +544,18 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
   const receiptOk = isPickup || shed?.side !== 'acceptance' || receipt.trim().length >= 3;
   const foundWrong = !isPickup && foundOpen ? foundProblem(found, claim?.packages) : null;
   // 2026-12-27 — how far a pickup and a delivery get (shared/steps.ts): the first part of the form that is not ready yet.
-  useStep('load-pickup', Boolean(claim) && isPickup && (!allChecked ? 'check' : !photoOk ? 'photo' : sealsOk && inspectionOk && countOk && packagesOk ? 'ready' : 'seals'));
-  useStep('load-deliver', Boolean(claim) && !isPickup && (!allChecked ? 'check' : !receiverOk ? 'receiver' : !podOk ? 'photo' : sealsOk && scansOk && receiptOk && packagesOk ? 'ready' : 'seals'));
+  const checking = Boolean(claim) && !start;
+  useStep('load-pickup', checking && isPickup && (!allChecked ? 'check' : !photoOk ? 'photo' : sealsOk && inspectionOk && countOk && packagesOk ? 'ready' : 'seals'));
+  useStep('load-deliver', checking && !isPickup && (!allChecked ? 'check' : !receiverOk ? 'receiver' : !podOk ? 'photo' : sealsOk && scansOk && receiptOk && packagesOk ? 'ready' : 'seals'));
   const held = claim?.held;
   const busy = claim ? state.busy === `freight:${claim.ref}` : false;
 
   return (
-    <Sheet open={!!claim} onClose={onClose} title={isPickup ? t('driver.loads.loadSafetyTitle') : t('driver.loads.unloadTitle')}>
+    <Sheet open={!!claim} onClose={onClose} title={t(start === 'hand' ? 'driver.loads.handBackOpen' : start === 'fail' ? 'driver.loads.couldNotDeliver' : isPickup ? 'driver.loads.loadSafetyTitle' : 'driver.loads.unloadTitle')}>
       {claim ? (
         <>
+          {start ? null : (
+          <>
           <p class="t-body">
             {isPickup
               ? t('driver.loads.gateBodyPickup', { ref: claim.code ?? claim.ref, kg: claim.weightKg, dest: claim.destLabel })
@@ -944,6 +779,8 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
               {t('driver.tamper.open')}
             </Button>
           ) : null}
+          </>
+          )}
           {/* FP8 — the other half of dispatch: a load can be put on a driver, so a driver can say no — and a driver
               who claimed it can change their mind. Only before the goods are on the vehicle; from pickup on, the
               way out is delivery or the sender's withdrawal. The reason travels to the sender and the office. */}
@@ -963,7 +800,7 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
                 </div>
                 <div style="margin-top:12px">
                   <Button
-                    variant="outline"
+                    variant={start ? 'primary' : 'outline'}
                     chevron={false}
                     busy={busy}
                     disabled={handReason.trim().length < 3}
@@ -975,7 +812,7 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
                   >
                     {t('driver.loads.handBackConfirm')}
                   </Button>
-                  <Button variant="link" icon="close" onClick={() => setHanding(false)}>
+                  <Button variant="link" icon="close" onClick={() => (start ? onClose() : setHanding(false))}>
                     {t('driver.loads.handBackKeep')}
                   </Button>
                 </div>
@@ -1014,7 +851,7 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
                 </div>
                 <div style="margin-top:12px">
                   <Button
-                    variant="outline"
+                    variant={start ? 'primary' : 'outline'}
                     chevron={false}
                     busy={busy}
                     onClick={() => {
@@ -1025,16 +862,18 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
                   >
                     {t('driver.loads.failConfirm')}
                   </Button>
-                  <Button variant="link" icon="truck" onClick={() => setFailing(false)}>
+                  <Button variant="link" icon="truck" onClick={() => (start ? onClose() : setFailing(false))}>
                     {t('driver.loads.failBack')}
                   </Button>
                 </div>
               </div>
             )
           ) : null}
-          <Button variant="link" icon="close" onClick={onClose}>
-            {t('driver.notYet')}
-          </Button>
+          {start ? null : (
+            <Button variant="link" icon="close" onClick={onClose}>
+              {t('driver.notYet')}
+            </Button>
+          )}
         </>
       ) : null}
     </Sheet>
@@ -1042,28 +881,31 @@ function FreightGate({ claim, state, actions, onClose, onTamper }: { claim: Clai
 }
 
 /**
- * Round 19 — "IS THIS ONE OF MINE?" A package's GS1 barcode, the QR on our label, or the load's code typed off it finds
- * which of the driver's loads it belongs to — and opens its pickup or delivery from there. A load that is not theirs
- * reads as no load at all: the wrong pallet is said before it is on the truck.
+ * Round 19 — "IS THIS ONE OF MINE?" — and since 2026-12-27 the list's own search box: a word narrows the list (a code, a place, a name),
+ * and a package's barcode or the square code on our label opens the load it belongs to, at once where it is one of theirs. What the
+ * phone holds is asked first, so it works in a yard with no signal. One that is not theirs is said so: the wrong pallet, before it is on
+ * the truck. With bags alone there is nothing to scan here: a plain search box, from two of them.
  */
-function FindByLabel({ claims, onOpen }: { claims: Claimable[]; onOpen: (c: Claimable) => void }) {
+function FindLoad({ claims, typed, onTyped, onOpen }: { claims: Claimable[]; typed: string; onTyped: (typed: string) => void; onOpen: (ref: string) => void }) {
   const t = useT();
   const outer = useLoadFinder();
-  const [code, setCode] = useState('');
-  if (!outer) return null;
-  const mine = (freightId: string) => claims.find((c) => c.ref === freightId && (claimControl(c) === 'pickup' || claimControl(c) === 'deliver'));
+  if (!claims.some((c) => c.kind === 'freight')) return claims.length > 1 ? <SearchInput value={typed} onInput={onTyped} placeholder={t('driver.loads.findPh')} label={t('driver.loads.findLabel')} /> : null;
   const finder: LoadFinder = {
-    find: outer.find,
-    canOpen: (found) => Boolean(mine(found.freightId)),
-    open: (found) => {
-      const c = mine(found.freightId);
-      if (c) onOpen(c);
+    find: async (scanned): Promise<Result<LoadFound>> => {
+      const here = loadOfLabel(claims, scanned);
+      if (here) return { data: foundOf(here), error: null, status: 200 };
+      return outer ? outer.find(scanned) : { data: null, error: { code: 'NOT_FOUND', status: 404, title: '', detail: '', retryable: false }, status: 404 };
     },
+    canOpen: (load) => claims.some((c) => c.ref === load.freightId),
+    open: (load) => onOpen(load.freightId),
+    atOnce: true,
   };
   return (
     <LoadFinderContext.Provider value={finder}>
-      <ScanField id="find-load" label={t('driver.loads.findLabel')} value={code} onValue={setCode} expect="load" loads placeholder="FRT-…" enterKeyHint="search" />
-      <p class="hint">{t('driver.loads.findHint')}</p>
+      <div class="parts">
+        <ScanField id="find-load" label={t('driver.loads.findLabel')} value={typed} onValue={onTyped} expect="load" loads="labels" placeholder={t('driver.loads.findPh')} enterKeyHint="search" />
+        <p class="hint">{t('driver.loads.findHint')}</p>
+      </div>
     </LoadFinderContext.Provider>
   );
 }

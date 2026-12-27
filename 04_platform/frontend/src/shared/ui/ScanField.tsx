@@ -25,8 +25,9 @@ export interface ScanFieldProps {
   upper?: boolean;
   enterKeyHint?: 'go' | 'search' | 'done' | 'next';
   autocomplete?: string;
-  /** Round 19 — a box that looks for LOADS: our label's QR and a load's typed code find it too, not only its SSCC. */
-  loads?: boolean;
+  /** Round 19 — a box that looks for LOADS: our label's QR and a load's typed code find it too, not only its SSCC. 2026-12-27 — `labels`:
+   *  its QR does, and a typed code stays in the box, which narrows a list (shared/scan.ts loadLookupOf). */
+  loads?: boolean | 'labels';
   /**
    * 2026-12-08 — ENTER SENDS (hub plan part 1): a hand scanner types the code and presses Enter; this is called with what is
    * in the box, and the box keeps the keyboard, ready for the next. Without it Enter does nothing here, as before.
@@ -98,7 +99,14 @@ export function ScanField({ id, label, value, onValue, expect, placeholder, onSc
     if (!finder) return setLooked({ state: asParcel ? 'nothing' : 'here' });
     setLooked({ state: 'looking' });
     const r = await finder.find(scanned);
-    if (r.data) return setLooked({ state: 'found', load: r.data });
+    if (r.data) {
+      // 2026-12-27 — where the box is over the person's own loads, the one scanned opens: nothing to tap first.
+      if (finder.atOnce && finder.open && (!finder.canOpen || finder.canOpen(r.data))) {
+        setLooked(null);
+        return finder.open(r.data);
+      }
+      return setLooked({ state: 'found', load: r.data });
+    }
     setLooked(r.error?.code === 'NOT_FOUND' ? { state: asParcel ? 'nothing' : 'none' } : { state: 'error', detail: (r.error && refusalSentence(r.error)) || t('common.loadScan.failed') });
   };
   const asLoad = (v: string) => loadLookupOf(v, loads);
@@ -111,7 +119,7 @@ export function ScanField({ id, label, value, onValue, expect, placeholder, onSc
       <div class="scanfield">
         <input
           id={id}
-          class="input input--mono scanfield__input"
+          class={loads === 'labels' ? 'input scanfield__input' : 'input input--mono scanfield__input'}
           value={value}
           onInput={(e) => {
             const v = norm(e.currentTarget.value);

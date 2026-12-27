@@ -311,7 +311,7 @@ describe('NotificationDispatcher — rule 2: driver "load near you" (N3)', () =>
     expect(sender).toHaveLength(1);
     expect(sender[0]).toMatchObject({ kind: 'fiscal_code_expiring', title: 'Load FRT-9: its UIT code for Romania runs out within a day', link: '/?load=frt_9' });
     expect(sender[0].body).toMatch(/UIT RO123456 runs out at 27 Nov, 23:59 \(Romania’s time\)\. Give a new one on the load/);
-    expect(notifications.inboxFor('did:drv')[0]).toMatchObject({ link: '/?go=loads' });
+    expect(notifications.inboxFor('did:drv')[0]).toMatchObject({ link: '/?go=loads&load=frt_9' });
     expect(notifications.inboxFor('did:fleet')).toHaveLength(1);
   });
 
@@ -1208,9 +1208,12 @@ describe('NotificationDispatcher — FP3b: the sender whose load could not be de
     await events.publish(GlosEvent.Pudo.FreightRefusalDecided, { freightId: 'frt_8', code: 'FRT-008', choice: 'back', byDeadline: true, driverDid: 'did:driver:d', posterDid: 'did:shop:p', destLabel: 'Depot', returnFreightId: 'frt_9', returnCode: 'FRT-009' });
     expect(notifications.inboxFor('did:driver:d')[0]).toMatchObject({ kind: 'load_instructions', title: 'Load FRT-008: take the goods to Depot', body: 'No answer in 48 hours: they go back to where they were picked up. Carry the refused goods to Depot as load FRT-009 — it is in your loads, at your vehicle’s price. Deliver it as any other.' });
     expect(notifications.inboxFor('did:shop:p')[0]).toMatchObject({ title: 'Load FRT-008: the refused goods are going back', body: 'With no answer in 48 hours, the goods refused at the door go back to Depot as load FRT-009, at your cost.' });
+    // 2026-12-27 — the notice opens the load they carry on, on its own sheet.
+    expect(notifications.inboxFor('did:driver:d')[0].link).toBe('/?go=loads&load=frt_9');
     // Given up by the sender itself: the driver told what that means; the sender, who decided, is not told again.
     await events.publish(GlosEvent.Pudo.FreightRefusalDecided, { freightId: 'frt_7', code: 'FRT-007', choice: 'give_up', byDeadline: false, driverDid: 'did:driver:e', posterDid: 'did:shop:q' });
     expect(notifications.inboxFor('did:driver:e')[0].body).toBe('The sender gave the refused goods up. The receiver may keep them if it will; otherwise your company disposes of them, and any cost of that is the sender’s.');
+    expect(notifications.inboxFor('did:driver:e')[0].link).toBe('/?go=loads');
   });
 
   it('tells the sender of a part refused at the handover, with the delivery: where those packages go is theirs to say, and by when (2026-10-27)', async () => {
@@ -1637,13 +1640,13 @@ describe('NotificationDispatcher — a driver’s notice opens where the driver 
   const D = 'did:drv:amos';
   const linkOf = (notifications: NotificationService, title: RegExp) => notifications.inboxFor(D).find((n) => title.test(n.title))?.link;
 
-  it('a load put on them, its instructions changed: My loads; a load withdrawn: the board, where the next one is', async () => {
+  it('a load put on them, its instructions changed: that load under My loads; a load withdrawn: the board, where the next one is', async () => {
     const { events, notifications } = harness({});
     await events.publish(GlosEvent.Pudo.FreightAssigned, { freightId: 'frt_1', code: 'FRT-1', driverDid: D, pickupLabel: 'Depot', destLabel: 'Gate 3', weightKg: 400 });
     await events.publish(GlosEvent.Pudo.FreightInstructed, { freightId: 'frt_1', code: 'FRT-1', driverDid: D, amended: true, text: 'Ring at the gate' });
     await events.publish(GlosEvent.Pudo.FreightCancelled, { freightId: 'frt_2', code: 'FRT-2', driverDid: D, reason: 'No longer needed' });
-    expect(linkOf(notifications, /FRT-1 was put on you/)).toBe('/?go=loads');
-    expect(linkOf(notifications, /New instruction for FRT-1/)).toBe('/?go=loads');
+    expect(linkOf(notifications, /FRT-1 was put on you/)).toBe('/?go=loads&load=frt_1');
+    expect(linkOf(notifications, /New instruction for FRT-1/)).toBe('/?go=loads&load=frt_1');
     expect(linkOf(notifications, /FRT-2 was cancelled/)).toBe('/?go=board');
   });
 

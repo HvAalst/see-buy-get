@@ -33,7 +33,7 @@ import { VEHICLE_CLASSES } from './fleet.config';
 import type { NoticeKey } from './notice-words/catalog';
 import { COLLECTED_AT_SHOP_REASON, THE_COURIER } from './notice-words/system-words';
 import { GeoPoint, type CounterRefusalReason, type Parcel, type ReturnOffer } from './pudo.types';
-import { loadLink, runLink, type NotificationKind } from './notification.types';
+import { driverLoadLink, loadLink, runLink, type NotificationKind } from './notification.types';
 import type { SiteNameRefusedTold, SitePinAskedTold, SiteStopTold } from './site-stop';
 import { clockPlaceOf, type HubClockLostTold } from './hub-clock';
 import type { VehicleServiceOrderTold } from './vehicle.service';
@@ -1605,7 +1605,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
           said('dispatch.assigned.body', { by: payload.byName ?? said('dispatch.yourFleetOffice'), code: payload.code, kg: payload.weightKg, pickup: payload.pickupLabel, dest: payload.destLabel, earn: payload.earning != null ? said('dispatch.assigned.earn', { amount: payload.currency ? money(payload.earning.toFixed(2), payload.earning, payload.currency) : payload.earning.toFixed(2) }) : '' }),
         ),
         // 2026-11-02 — a driver's notice opens where the driver acts on it, in one tap (the owner: "drivers' safety").
-        link: '/?go=loads',
+        link: driverLoadLink(payload.freightId),
         tag: `freight:${payload.freightId}`,
         data: { freightId: payload.freightId },
       });
@@ -1779,7 +1779,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
                 said('dispatch.refusalDecided.carry.title', { code: p.code, dest: String(p.destLabel) }),
                 said(p.byDeadline ? 'dispatch.refusalDecided.carry.deadlineBody' : 'dispatch.refusalDecided.carry.senderBody', { dest: String(p.destLabel), returnCode: String(p.returnCode) }),
               )),
-          link: '/?go=loads',
+          // The load they carry on, where there is one; given up, there is no load left to open.
+          link: p.choice === 'give_up' ? '/?go=loads' : driverLoadLink(p.returnFreightId ?? p.freightId),
           tag: `freight:${p.freightId}:refusal`,
           data: { freightId: p.returnFreightId ?? p.freightId },
         });
@@ -1810,7 +1811,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       await this.notifications.notify(payload.driverDid, {
         kind: 'load_instructions',
         ...noticeOf(said(payload.amended ? 'dispatch.instructed.amended.title' : 'dispatch.instructed.changed.title', { code: payload.code }), body),
-        link: '/?go=loads',
+        link: driverLoadLink(payload.freightId),
         tag: `freight:${payload.freightId}:instructions`,
         data: { freightId: payload.freightId },
       });
@@ -1970,7 +1971,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       const when = at(new Date(l.expectedAt).toLocaleString('en-GB', { timeZone: l.zone ?? 'UTC', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (l.zone ? '' : ' UTC'), l.expectedAt, l.zone);
       const tag = `freight:${l.freightId}:late`;
       const data = { freightId: l.freightId };
-      if (l.steps.includes('ask')) await this.tell(l.driverDid, { kind: 'order_late', ...noticeOf(said('dispatch.overdue.ask.title', { code: l.code }), said('dispatch.overdue.ask.body', { when, dest: l.destLabel })), tag, data, link: '/?go=loads' });
+      if (l.steps.includes('ask')) await this.tell(l.driverDid, { kind: 'order_late', ...noticeOf(said('dispatch.overdue.ask.title', { code: l.code }), said('dispatch.overdue.ask.body', { when, dest: l.destLabel })), tag, data, link: driverLoadLink(l.freightId) });
       if (!l.steps.includes('tell')) continue;
       if (l.posterDid) await this.tell(l.posterDid, { kind: 'order_late', ...noticeOf(said('dispatch.overdue.tell.title', { code: l.code }), said('dispatch.overdue.tell.body', { when })), tag, data, link: loadLink(l.freightId, 'road') });
       if (l.officeDid) await this.tell(l.officeDid, { kind: 'order_late', ...noticeOf(said('dispatch.overdue.tell.title', { code: l.code }), said('dispatch.overdue.office.body', { when, driver: l.driverName ?? said('dispatch.theDriver') })), tag, data, link: '/?go=drivers' });
@@ -2634,7 +2635,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     const tag = `fiscal:${p.freightId}:${p.country}:${p.fiscalCode}`;
     const data = { freightId: p.freightId, country: p.country, code: p.fiscalCode, expiresAt: p.expiresAt };
     if (p.senderDid) await this.tell(p.senderDid, { kind: 'fiscal_code_expiring', ...noticeOf(title, said('dispatch2.fiscal.sender.body', { ends, fine: p.country === 'RO' ? said('dispatch2.fiscal.fine') : '' })), link: loadLink(p.freightId), tag, data });
-    if (p.driverDid) await this.tell(p.driverDid, { kind: 'fiscal_code_expiring', ...noticeOf(title, said('dispatch2.fiscal.driver.body', { ends })), link: '/?go=loads', tag, data });
+    if (p.driverDid) await this.tell(p.driverDid, { kind: 'fiscal_code_expiring', ...noticeOf(title, said('dispatch2.fiscal.driver.body', { ends })), link: driverLoadLink(p.freightId), tag, data });
     if (p.fleetDid) await this.tell(p.fleetDid, { kind: 'fiscal_code_expiring', ...noticeOf(title, said('dispatch2.fiscal.fleet.body', { ends })), tag, data });
   }
 

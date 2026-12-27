@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
 import { needsKeeping, noteMark } from '../../shared/keptPapers';
 import { neverKept } from '../../shared/readcache';
-import { releaseWords } from './screens/LoadsScreen';
+import { releaseWords } from './screens/MyLoad';
 
 /*
  * 2026-12-12 — THE RELEASE ON THE DRIVER'S CARD (part 7's weakness W3). Once the clearing agent records the release by customs on

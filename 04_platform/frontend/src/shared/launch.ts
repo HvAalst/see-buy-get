@@ -443,6 +443,8 @@ export function followLink(link: string | undefined): boolean {
 function withBoxes(kind: LinkKind, link: string): void {
   if (kind !== 'go') return;
   deliverKind('box', intentOf(link)?.box);
+  // 2026-12-27 — and the load a driver's notice is about (`?go=loads&load=<id>`), opened on its sheet once My loads is drawn.
+  deliverKind('load', intentOf(link)?.load);
   deliverKind('record', intentOf(link)?.record);
   // 2026-12-23 — and the invoices we make for whoever we pay: what on them, or whose, once their screen draws them.
   deliverKind('invoices', intentOf(link)?.invoices);

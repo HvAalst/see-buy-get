@@ -13,19 +13,30 @@ import type { DriverActions, DriverState } from '../useDriverApp';
 const WHEN: Record<StillComing, MessageKey> = { hour: 'driver.late.hour', today: 'driver.late.today', tomorrow: 'driver.late.tomorrow' };
 const TOLD: Record<StillComing, MessageKey> = { hour: 'driver.late.you.hour', today: 'driver.late.you.today', tomorrow: 'driver.late.you.tomorrow' };
 
+/**
+ * What is asked, or was said, about a load that should have arrived: `asks`, the question waits for its driver. Null: there is nothing to say.
+ * What this phone said stands before what the server last read out while it is the newer: it may still be waiting for a signal.
+ */
+export function lateOf(claim: Claimable, state: Pick<DriverState, 'coming'>): { word?: StillComing; asks: boolean } | null {
+  const late = claim.late;
+  const here = state.coming?.[claim.ref];
+  const waiting = here && !(late?.said && Date.parse(late.said.at) >= Date.parse(here.at)) ? here : undefined;
+  const word = waiting?.when ?? late?.said?.when;
+  if (!late && !word) return null;
+  // Said, and that time not gone: what was said, and a way to say another. Never the question again.
+  const answered = Boolean(waiting) || Boolean(late && !late.late && word);
+  return { ...(word ? { word } : {}), asks: !answered };
+}
+
 export function LateStrip({ claim, state, actions, onDeliver }: { claim: Claimable; state: DriverState; actions: DriverActions; onDeliver: () => void }) {
   const t = useT();
   const [again, setAgain] = useState(false);
   const late = claim.late;
-  // What this phone said stands before what the server last read out while it is the newer: it may still be waiting for a signal.
-  const here = state.coming[claim.ref];
-  const waiting = here && !(late?.said && Date.parse(late.said.at) >= Date.parse(here.at)) ? here : undefined;
-  const word = waiting?.when ?? late?.said?.when;
-  if (!late && !word) return null;
+  const now = lateOf(claim, state);
+  if (!now) return null;
+  const { word } = now;
   const busy = state.busy === `coming:${claim.ref}`;
-  // Said, and that time not gone: what was said, and a way to say another. Never the question again.
-  const answered = Boolean(waiting) || Boolean(late && !late.late && word);
-  if (answered && !again)
+  if (!now.asks && !again)
     return (
       <div class="passage-strip">
         <Icon name="clock" size={20} class="passage-strip__ic" />

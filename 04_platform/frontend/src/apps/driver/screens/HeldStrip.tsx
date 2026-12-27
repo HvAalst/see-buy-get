@@ -11,7 +11,7 @@ import type { DriverActions, DriverState } from '../useDriverApp';
  * fleet's office are told; another says it was let go. Each waits on the phone with no signal, dated when it was said.
  */
 
-const clock = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+export const heldSince = (iso: string) => new Date(iso).toLocaleString(readerLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
 const BY_CHIP: Record<HeldBy, MessageKey> = {
   police: 'driver.held.by.police',
@@ -20,8 +20,8 @@ const BY_CHIP: Record<HeldBy, MessageKey> = {
 };
 
 /** Held now, as this phone last said it, or as the server says: what the card shows. */
-export function heldNow(claim: Claimable, state: DriverState): HeldByAuthorityView | undefined {
-  const local = state.held[claim.ref];
+export function heldNow(claim: Claimable, state: Pick<DriverState, 'held'>): HeldByAuthorityView | undefined {
+  const local = state.held?.[claim.ref];
   if (local !== undefined) return local ?? undefined;
   return claim.heldByAuthority;
 }
@@ -41,7 +41,7 @@ export function HeldStrip({ claim, state, actions, onSay }: { claim: Claimable; 
     <div class="passage-strip passage-strip--held">
       <Icon name="block" size={20} class="passage-strip__ic" />
       <span class="passage-strip__info">
-        <b>{heldByLine(held, t, clock)}</b>
+        <b>{heldByLine(held, t, heldSince)}</b>
         <span>{t('driver.held.told')}</span>
         {/* Round 39 — who to ring: each country's desk, as its company wrote it; on the phone without signal. */}
         <Desks claim={claim} />

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToString } from 'preact-render-to-string';
 import { t } from '../../shared/i18n';
 import { dayShortDate } from '../fleet/sites';
-import { DoorHours, DoorHoursRow, doorHoursWords } from './screens/DoorHours';
+import { DoorHoursRow, doorHoursWords } from './screens/DoorHours';
 import type { DoorAtStop } from './types';
 
 /*
@@ -21,7 +21,6 @@ const HOURS = 'Receives goods: Sun closed · Mon–Fri 08:00–17:00 · Sat clos
 describe('the hours the door a load goes to receives goods', () => {
   it('says nothing where the load goes to no door that keeps hours', () => {
     expect(doorHoursWords(undefined, t)).toBeNull();
-    expect(renderToString(<DoorHours door={undefined} />)).toBe('');
     expect(renderToString(<DoorHoursRow door={undefined} />)).toBe('');
   });
 
@@ -36,22 +35,16 @@ describe('the hours the door a load goes to receives goods', () => {
 
   it('reads the hours alone where the door’s clock is not known: it never guesses open or closed', () => {
     expect(doorHoursWords(door(), t)).toEqual({ hours: HOURS, now: null, open: false });
-    const html = renderToString(<DoorHours door={door()} />);
+    const html = renderToString(<DoorHoursRow door={door()} />);
     expect(html).toContain(HOURS);
     expect(html).not.toContain('Open');
     expect(html).not.toContain('Closed ·');
   });
 
-  it('draws the line on a load that is the driver’s, with open or closed in words', () => {
-    const open = renderToString(<DoorHours door={door({ openNow: { open: true, until: '17:00' } })} />);
-    expect(open).toContain('data-door-hours');
+  it('draws the line on a card of the board and on a load that is the driver’s, with its icon, and open or closed in words', () => {
+    const open = renderToString(<DoorHoursRow door={door({ openNow: { open: true, until: '17:00' } })} />);
     expect(open).toContain(HOURS);
     expect(open).toContain('Open until 17:00');
-    const shut = renderToString(<DoorHours door={door({ openNow: { open: false, opensDay: 'mon', opensAt: '08:00' } })} />);
-    expect(shut).toContain('Closed · opens Mon 08:00');
-  });
-
-  it('draws the line on a card of the board, with its icon, and open or closed in words', () => {
     const row = renderToString(<DoorHoursRow door={door({ openNow: { open: false, opensDay: 'mon', opensAt: '08:00' } })} />);
     expect(row).toContain('data-door-hours');
     expect(row).toContain('<svg');
@@ -74,11 +67,12 @@ describe('the hours the door a load goes to receives goods', () => {
     // A door that keeps neither says nothing.
     expect(doorHoursWords({}, t)).toBeNull();
     expect(doorHoursWords({ closedDays: [] }, t)).toBeNull();
-    expect(renderToString(<DoorHours door={{}} />)).toBe('');
+    expect(renderToString(<DoorHoursRow door={{}} />)).toBe('');
   });
 
   it('is drawn where the driver chooses a load and where they carry it — from the door the server read just now', () => {
     expect(readFileSync(join(HERE, 'screens/BoardScreen.tsx'), 'utf8')).toContain('<DoorHoursRow door={row.destDoor} />');
-    expect(readFileSync(join(HERE, 'screens/LoadsScreen.tsx'), 'utf8')).toContain('<DoorHours door={c.destDoor} />');
+    // 2026-12-27 — on the load's own sheet, which a tap on its line in My loads opens.
+    expect(readFileSync(join(HERE, 'screens/MyLoad.tsx'), 'utf8')).toContain('<DoorHoursRow door={c.destDoor} />');
   });
 });

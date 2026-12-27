@@ -111,7 +111,7 @@ const CONTEXT: Record<string, string> = {
   pa: 'the Partner app’s root: the install bar under its masthead',
   'bag-seal': 'a bag’s seal fields: the chips and fields inside spaced apart',
   parts: 'the Driver app’s wrapper around the parts of a card or a sheet: one step of space between them (one-main.test)',
-  loadcard__acts: 'what can be done about a load, on its card in My loads: each line of it',
+  loadcard__acts: 'what can be done about a load, on its sheet in My loads: each line of it',
   'info__body': 'the words of an explainer sheet: its paragraphs',
   guide__group: 'a group of help links: its heading',
   'biz-regq': 'the questions of a step in the Import & export slide-up: their rows closer together, their small buttons a thumb high',

@@ -133,7 +133,7 @@ describe('a person’s load on the road, over the wire', () => {
     await dispatcher.sweepOverdue();
     const asked = (await bell(driver)).filter((n) => n.kind === 'order_late');
     expect(asked).toHaveLength(1);
-    expect(asked[0]).toMatchObject({ title: `Is ${code} delivered?`, link: '/?go=loads' });
+    expect(asked[0]).toMatchObject({ title: `Is ${code} delivered?`, link: `/?go=loads&load=${encodeURIComponent(loadId)}` });
     expect((await bell(sender)).filter((n) => n.kind === 'order_late')).toHaveLength(0);
     // Two hours on, and the driver has not said.
     const f = store.get(loadId);

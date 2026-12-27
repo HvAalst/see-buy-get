@@ -30,7 +30,7 @@ export const fr: TrainingWords = {
       "title": "Sacs : lisez le scellé, signalez ce qui ne va pas",
       "body": "Un sac qu’un point relais ou un hub vous a chargé avec votre badge n’est reçu nulle part tant que vous n’avez pas lu son scellé et pris une photo. Votre lecture montre le sac tel que vous l’avez pris. Un sac coupé, ou pas comme il a été fermé, n’est jamais ouvert ni scotché : il est signalé là où il se trouve.",
       "steps": [
-        "Sous “Mes chargements”, touchez “Lire son scellé”, lisez le numéro sur le scellé et photographiez le sac.",
+        "Sous “Mes chargements”, touchez le sac, puis “Lire son scellé”, lisez le numéro sur le scellé et photographiez le sac.",
         "Coupé ou pas en ordre : touchez “Il y a un problème avec ce sac”, photographiez-le tel qu’il est et envoyez le signalement. Le sac est retenu et l’exploitation de SeeBuyGet est prévenue.",
         "Son point relais était fermé à votre arrivée : touchez “Point relais fermé à votre arrivée ?”, choisissez jusqu’à trois points relais sous “Points relais proches avec de la place”, puis touchez “Demander aux acheteurs”.",
         "Aucun point relais proche n’a de place : gardez le sac avec vous et appelez l’exploitation."

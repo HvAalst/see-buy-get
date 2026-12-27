@@ -40,7 +40,11 @@ const draw = async (claims: Claimable[]) => {
   const actions = new Proxy({} as Record<string, unknown>, { get: (o, k: string) => o[k] ?? vi.fn(async () => undefined) }) as unknown as DriverActions;
   await act(async () => render(<LoadsScreen state={state} actions={actions} />, host));
 };
-const openLoad = (n = 0) => act(async () => (document.querySelectorAll('.loadcard button.row')[n] as HTMLButtonElement).click());
+/** 2026-12-27 — a load opened from the list, then the one step at its sheet's foot. */
+const openLoad = async (n = 0) => {
+  await act(async () => (document.querySelectorAll('button.loadrow')[n] as HTMLButtonElement).click());
+  await act(async () => (document.querySelector('.loadsheet__foot .btn--primary') as HTMLButtonElement).click());
+};
 const typeIn = (id: string, value: string) =>
   act(async () => {
     const el = document.querySelector<HTMLInputElement>(`#${id}`)!;

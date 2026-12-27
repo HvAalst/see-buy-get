@@ -28,6 +28,8 @@ export interface LoadFinder {
   open?: (found: LoadFound) => void;
   /** Whether this load opens here now; absent, every load found does. */
   canOpen?: (found: LoadFound) => boolean;
+  /** 2026-12-27 — a load found that opens here opens at once, with no "Open" to tap first: the driver's own list of loads. */
+  atOnce?: boolean;
 }
 
 export const LoadFinderContext = createContext<LoadFinder | null>(null);

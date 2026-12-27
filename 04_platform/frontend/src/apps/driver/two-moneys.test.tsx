@@ -8,7 +8,7 @@ import { tap, withText } from '../../shared/taps';
 import './english';
 import { cash } from './logic';
 import { BoardCard, BoardScreen } from './screens/BoardScreen';
-import { LoadsScreen } from './screens/LoadsScreen';
+import { lineOf, sheetOf } from './loadHarness';
 import type { DriverActions, DriverState } from './useDriverApp';
 import type { BoardRow, Claimable } from './types';
 
@@ -80,10 +80,10 @@ describe('two moneys on the driver’s board', () => {
 
   it('writes what a taken load earns in the money the server says for it', () => {
     const claim = (over: Partial<Claimable>): Claimable => ({ kind: 'freight', ref: 'frt_1', code: 'FRT-1', status: 'claimed', pickupLabel: 'Utrecht yard', destLabel: 'Breda store', weightKg: 900, lockedPrice: 980, ...over }) as Claimable;
-    const screen = (c: Claimable) =>
-      renderToString(<LoadsScreen state={{ vehicle: { vehicleClass: 'truck', capacityKg: 9000, plate: 'KDC 123C' }, driver: { badgeId: 'B-1' }, remaining: 8100, claims: [c], departures: [], held: {}, session: { currency: 'KES' }, busy: null, error: null } as unknown as DriverState} actions={{} as DriverActions} />);
-    expect(screen(claim({ currency: 'EUR', lockedPrice: 7 }))).toContain(t('driver.loads.youEarn', { amount: cash(7, 'EUR') }));
-    expect(screen(claim({ currency: 'KES' }))).toContain(t('driver.loads.youEarn', { amount: cash(980, 'KES') }));
-    expect(screen(claim({}))).toContain(t('driver.loads.youEarn', { amount: cash(980, 'KES') }));
+    // 2026-12-27 — on its line in the list the sum alone, on its sheet that it is what the driver earns.
+    for (const [c, sum] of [[claim({ currency: 'EUR', lockedPrice: 7 }), cash(7, 'EUR')], [claim({ currency: 'KES' }), cash(980, 'KES')], [claim({}), cash(980, 'KES')]] as const) {
+      expect(lineOf(c)).toContain(` · ${sum}`);
+      expect(sheetOf(c)).toContain(t('driver.loads.youEarn', { amount: sum }));
+    }
   });
 });

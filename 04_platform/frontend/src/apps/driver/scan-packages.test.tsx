@@ -65,7 +65,9 @@ const openWith = async (over: Record<string, unknown>, ...claims: Claimable[]) =
   const state = { vehicle: { vehicleClass: 'truck', capacityKg: 9000, plate: 'KDC 123C' }, driver: { did: 'did:sbg:driver:amos', badgeId: 'B-1' }, remaining: 8100, claims, departures: [], held: {}, coming: {}, session: { currency: 'KES' }, busy: null, error: null } as unknown as DriverState;
   const actions = new Proxy({ pickupFreight, deliverFreight, uploadPhoto, ...over } as Record<string, unknown>, { get: (o, k: string) => o[k] ?? vi.fn(async () => undefined) }) as unknown as DriverActions;
   await act(async () => render(<LoadsScreen state={state} actions={actions} />, host));
-  await act(async () => (document.querySelector('.loadcard button.row') as HTMLButtonElement).click());
+  // 2026-12-27 — the load opened from the list, then the one step at its sheet's foot.
+  await act(async () => (document.querySelector('button.loadrow') as HTMLButtonElement).click());
+  await act(async () => (document.querySelector('.loadsheet__foot .btn--primary') as HTMLButtonElement).click());
   return { pickupFreight, deliverFreight };
 };
 const page = () => document.body.textContent ?? '';
