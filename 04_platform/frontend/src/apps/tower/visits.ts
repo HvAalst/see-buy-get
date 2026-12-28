@@ -58,6 +58,8 @@ export const PART_LABEL: Record<'from' | 'landed' | 'first' | 'as', Record<strin
   },
   landed: {
     front: 'tower.visits.landed.front',
+    send: 'tower.visits.landed.send',
+    shop: 'tower.visits.landed.shop',
     join: 'tower.visits.landed.join',
     help: 'tower.visits.landed.help',
     town: 'tower.visits.landed.town',
@@ -90,6 +92,9 @@ export const PART_LABEL: Record<'from' | 'landed' | 'first' | 'as', Record<strin
     language: 'tower.visits.tap.language',
     install: 'tower.visits.tap.install',
     foot: 'tower.visits.tap.foot',
+    start: 'tower.visits.tap.start',
+    measure: 'tower.visits.tap.measure',
+    how: 'tower.visits.tap.how',
     page: 'tower.visits.tap.page',
     other: 'tower.visits.tap.other',
     again: 'tower.visits.notKnown',

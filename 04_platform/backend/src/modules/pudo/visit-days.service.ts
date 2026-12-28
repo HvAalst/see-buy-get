@@ -9,8 +9,8 @@ import { addVisits, isRobot, noVisits, numbersOf, sumVisits, visitKey, visitPart
 import { VISIT_AT, type VisitAt, type VisitDto, type VisitRead, type VisitsView } from './visit-days.types';
 
 const DAY_MS = 86_400_000;
-/** The apps a visit to the site can go on in: the site itself, the Send app and the Business app. */
-const APPS: ReadonlySet<string> = new Set(['home', 'genesis', 'business']);
+/** The apps a visit to the site can start or go on in: the site itself, the Send app and the Shop app; and the Business app, where it only goes on. */
+const APPS: ReadonlySet<string> = new Set(['home', 'genesis', 'agent', 'business']);
 
 /**
  * 2026-12-28 — VISITS TO OUR SITE, COUNTED (visit-days.types.ts says what, and what never).

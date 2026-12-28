@@ -24,8 +24,10 @@ const qrMod = { exports: {} };
 new Function('module', 'exports', qrJs)(qrMod, qrMod.exports);
 const { qrMatrix } = qrMod.exports;
 
-const SEND = 'https://seebuyget.com/send/';
-const SHOP = 'https://seebuyget.com/agent/';
+// 2026-12-28 — the word "via=poster" tells a visit from the poster apart (04_platform/frontend/src/shared/visits.ts); the app takes it out of the address as it
+// opens. The address printed beside the code stays short, and the codes on the posters printed before this go on working.
+const SEND = 'https://seebuyget.com/send/?via=poster';
+const SHOP = 'https://seebuyget.com/agent/?via=poster';
 
 /** A QR code as one SVG path, 4 modules of quiet zone, level Q (a printed, handled thing). */
 function qrSvg(text) {

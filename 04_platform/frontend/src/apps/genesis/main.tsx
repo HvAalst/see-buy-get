@@ -3,9 +3,10 @@ import { render } from 'preact';
 import '../../shared/tokens.css';
 import { App } from './app';
 import { Safe } from '../../shared/ui/Safe';
-import { sendConfig } from './api';
+import { sendConfig, sendVisitor } from './api';
 import { countSteps } from '../../lib/sbg';
-import { carryOnVisit } from '../../shared/visits';
+import { signedInHere } from '../../shared/signedInHere';
+import { startVisitIn } from '../../shared/visits';
 import { initI18n } from '../../shared/i18n';
 
 /**
@@ -26,7 +27,7 @@ import { initI18n } from '../../shared/i18n';
 const host = document.getElementById('app');
 initI18n(); // adopt the saved/device language + stamp <html lang/dir> before first paint
 countSteps(sendConfig()); // how far people get, counted without them (shared/steps.ts)
-carryOnVisit(); // a visit to the site that goes on here (shared/visits.ts)
+startVisitIn('send', () => !signedInHere() && sendVisitor()); // a visit to the site that goes on here, or starts here: the poster's code (shared/visits.ts)
 // 2026-11-18 — the page arrives with a short summary for readers that run no script (scripts/send-head.mjs): the app takes its place.
 if (host) {
   host.textContent = '';

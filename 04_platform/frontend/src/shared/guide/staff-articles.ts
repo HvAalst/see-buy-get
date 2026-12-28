@@ -1407,11 +1407,13 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Start with “From a visit to a sign-up”: how many opened the site, tapped something, began a sign-up and finished it. The sentence under it gives the share that signed up, and between which two numbers the true share lies.",
       "Look where the largest group is lost. Many opened and few tapped: the front page does not say clearly enough what it is for. Many tapped and few began: they did not find what they looked for behind that button. Many began and few finished: open “Where sign-ups stop”, which says at which step.",
       "Read “What they tap first”. For each button it says how many tapped it first, and how many of those signed up. A button many tap and few sign up after is a page to look at.",
-      "Read “Where they came from” before you pay for posters or advertisements. Use seebuyget.com/?via=ad in an advertisement, and print seebuyget.com/?via=poster on a poster that opens the front page: then each is counted apart, and you see what it brings. The printed shop poster stays as it is. Its two codes open the Send and Shop apps, and those visits are not counted yet."
+      "Read “Where they came from” before you pay for posters or advertisements. Use seebuyget.com/?via=ad in an advertisement, and print seebuyget.com/?via=poster on a poster that opens the front page: then each is counted apart, and you see what it brings. The two codes on the shop poster open the Send app and the Shop app. On the new print they say that they are a poster’s; visits from an older print stand under “Typed, or not said”.",
+      "Read “The page they opened first”. “The first page of the Send app” and “The first page of the Shop app” are mostly people who scanned a poster or got the address from somebody. Beside each stands how many signed up, and how many booked a first parcel or load in the same visit."
     ],
     notes: [
       "A visit is not a person. Who looks today and signs up tomorrow is two visits, so the true share of people is somewhat higher.",
       "New means: nobody signed in to one of our apps in that browser. Visits of people who did are counted apart, and are not in the numbers.",
+      "The Send app and the Shop app are counted here only for somebody new who opens them in a browser. Whoever uses them already, or has them on the home screen, is not in these numbers.",
       "Senders often book their first parcel in the same visit. That number stands under “A sender”, and says more than the sign-up itself.",
       "WhatsApp and many other apps do not say that a link was opened from them. Those visits stand under “Typed, or not said”.",
       "Search engines and the previews of a link in a chat are left out where they say what they are.",

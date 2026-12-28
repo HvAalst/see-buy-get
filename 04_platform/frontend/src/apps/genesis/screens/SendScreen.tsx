@@ -82,7 +82,13 @@ function SendWelcome({ onStart }: { onStart?: () => void }) {
         <li>{t('send.welcome.step2')}</li>
         <li>{t('send.welcome.step3')}</li>
       </ol>
-      {onStart ? <Button onClick={onStart} chevron={false}>{t('send.welcome.start')}</Button> : null}
+      {onStart ? (
+        <div data-tap="start">
+          <Button onClick={onStart} chevron={false}>
+            {t('send.welcome.start')}
+          </Button>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -118,14 +124,16 @@ function ParcelStep({ state, actions, parcelBack = false }: SendScreenProps) {
       {noShops ? (
         <>
           <Note tone="warn" icon="home" title={t('send.parcel.noShopsTitle')} detail={t('send.parcel.noShopsDetail')} />
-          <Button variant="link" icon="home" full={false} onClick={() => location.assign('/for/shops/')}>
-            {t('send.parcel.noShopsJoin')}
-          </Button>
+          {/* An address and not a button (2026-12-28): a visit goes along over a link only (shared/visits.ts). */}
+          <a class="btn btn--link" href="/for/shops/">
+            <Icon name="home" size={20} class="btn__ic" />
+            <span>{t('send.parcel.noShopsJoin')}</span>
+          </a>
         </>
       ) : null}
 
       <Card label={t('send.parcel.measurements')}>
-        <div class="dims">
+        <div class="dims" data-tap="measure">
           {(
             [
               ['l', 'send.parcel.dimL'],

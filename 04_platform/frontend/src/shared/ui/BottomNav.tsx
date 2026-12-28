@@ -8,6 +8,8 @@ export interface NavItem<K extends string = string> {
   /** Small count on the icon (claimed loads). Omitted when zero. */
   badge?: number;
   disabled?: boolean;
+  /** What a new visitor's first tap on it is counted as (shared/visits.ts VISIT_TAPS). */
+  tap?: string;
 }
 
 export interface BottomNavProps<K extends string = string> {
@@ -54,6 +56,7 @@ export function BottomNav<K extends string>({ items, active, onSelect, labels = 
           <button
             type="button"
             key={it.key}
+            data-tap={it.tap}
             class={`bnav__item${on ? ' bnav__item--on' : ''}`}
             onClick={() => onSelect(it.key)}
             disabled={it.disabled}

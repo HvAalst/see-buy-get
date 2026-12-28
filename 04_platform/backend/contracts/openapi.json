@@ -68877,6 +68877,8 @@
             "type": "string",
             "enum": [
               "front",
+              "send",
+              "shop",
               "join",
               "help",
               "town",
@@ -68912,6 +68914,9 @@
               "language",
               "install",
               "foot",
+              "start",
+              "measure",
+              "how",
               "page",
               "other",
               "again"
@@ -68965,7 +68970,7 @@
             }
           },
           "visits": {
-            "description": "2026-12-28 — how far visits to the site came (visit-days.types.ts): sent by the site, the Send app and the Business app only.",
+            "description": "2026-12-28 — how far visits to the site came (visit-days.types.ts): sent by the site and the Send, Shop and Business apps only.",
             "maxItems": 40,
             "type": "array",
             "items": {

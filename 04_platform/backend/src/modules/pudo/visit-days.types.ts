@@ -27,10 +27,10 @@ export type VisitAt = (typeof VISIT_AT)[number];
  * of a visit (a reload, the phone closed it), so it is no new visit and what came before is not known any more.
  */
 export const VISIT_FROM = ['search', 'ai', 'social', 'site', 'invite', 'poster', 'ad', 'icon', 'direct', 'again'] as const;
-/** The page of ours they came in on. */
-export const VISIT_LANDED = ['front', 'join', 'help', 'town', 'directory', 'about', 'profile', 'other', 'again'] as const;
-/** What they tapped first (`data-tap` in the site's screens). `page`: something on a page that is not the front page. */
-export const VISIT_TAPS = ['send', 'track', 'agents', 'verify', 'earn', 'business', 'price', 'near', 'journey', 'join-pudo', 'join-driver', 'join-mdp', 'join-vendor', 'join-fleet', 'roles', 'question', 'help', 'freight', 'signin', 'language', 'install', 'foot', 'page', 'other', 'again'] as const;
+/** The page of ours they came in on. `send` and `shop`: the first page of those apps, opened in a browser by somebody new there (the poster's two codes). */
+export const VISIT_LANDED = ['front', 'send', 'shop', 'join', 'help', 'town', 'directory', 'about', 'profile', 'other', 'again'] as const;
+/** What they tapped first (`data-tap` in the site's screens). `start`, `measure`: on the first page of the Send app; `how`: of the Shop app. `page`: something else on a page that is not the front page. */
+export const VISIT_TAPS = ['send', 'track', 'agents', 'verify', 'earn', 'business', 'price', 'near', 'journey', 'join-pudo', 'join-driver', 'join-mdp', 'join-vendor', 'join-fleet', 'roles', 'question', 'help', 'freight', 'signin', 'language', 'install', 'foot', 'start', 'measure', 'how', 'page', 'other', 'again'] as const;
 /** What they signed up as: the front page's kinds of account, a sender in the Send app, a business in the Business app. */
 export const VISIT_AS = ['pudo', 'driver', 'mdp', 'vendor', 'fleet', 'sender', 'business'] as const;
 

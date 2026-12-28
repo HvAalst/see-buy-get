@@ -66,7 +66,7 @@ export function App() {
 
   const tabs: NavItem<Screen>[] = [
     { key: 'send', label: t('send.nav.send'), icon: 'send' },
-    { key: 'track', label: t('send.nav.track'), icon: 'search' },
+    { key: 'track', label: t('send.nav.track'), icon: 'search', tap: 'track' },
     { key: 'parcels', label: t('send.nav.parcels'), icon: 'box' },
     // 2026-12-22 — every chat with a shop in one place (MessagesScreen.tsx).
     { key: 'messages', label: chats.unread ? t('send.nav.messagesUnread', { n: chats.unread }) : t('send.nav.messages'), icon: 'chat', badge: chats.unread || undefined },

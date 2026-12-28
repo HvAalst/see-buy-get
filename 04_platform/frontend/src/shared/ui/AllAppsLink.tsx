@@ -45,7 +45,7 @@ export function SignUpLink({ role, words }: { role: 'pudo' | 'driver' | 'mdp' | 
   // 2026-11-04 — opened from a signed-in app's "All SeeBuyGet apps": what it carried goes on to the sign-up (carry.ts).
   const [carry] = useState(() => keptCarry());
   return (
-    <a class={words ? 'btn btn--primary btn--full' : 'btn btn--link'} {...door} href={withCarry(`${door.href}?join=${role}`, carry)}>
+    <a class={words ? 'btn btn--primary btn--full' : 'btn btn--link'} data-tap={`join-${role}`} {...door} href={withCarry(`${door.href}?join=${role}`, carry)}>
       <Icon name="plus" size={20} class="btn__ic" />
       <span>{words ?? t('common.signUp')}</span>
     </a>

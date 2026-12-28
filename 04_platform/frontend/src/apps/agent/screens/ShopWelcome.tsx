@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { useBackLayer } from '../../../shared/nav';
 import { useT } from '../../../shared/i18n';
-import { Button, Card, Checklist } from '../../../shared/ui';
+import { Button, Card, Checklist, Icon } from '../../../shared/ui';
 import { SignUpLink } from '../../../shared/ui/AllAppsLink';
 import { SignedOutBar } from '../../../shared/ui/SignedOutBar';
 import { SignInScreen, type SignInScreenProps } from './SignInScreen';
@@ -27,16 +27,20 @@ export function ShopWelcome({ onSignIn }: { onSignIn: () => void }) {
       <h1 class="scr__title">{t('agent.welcome.title')}</h1>
       <p class="scr__lede">{t('agent.welcome.lede')}</p>
       <SignUpLink role="pudo" words={t('agent.welcome.cta')} />
-      <Button variant="outline" chevron={false} onClick={onSignIn}>
-        {t('agent.welcome.signIn')}
-      </Button>
+      <div data-tap="signin">
+        <Button variant="outline" chevron={false} onClick={onSignIn}>
+          {t('agent.welcome.signIn')}
+        </Button>
+      </div>
       <Card title={t('agent.welcome.needs')} tone="soft">
         <Checklist items={[t('agent.welcome.need1'), t('agent.welcome.need2'), t('agent.welcome.need3')]} />
       </Card>
       <div class="linkcol">
-        <Button variant="link" icon="info" onClick={() => location.assign('/for/shops/')}>
-          {t('agent.welcome.how')}
-        </Button>
+        {/* An address and not a button: a visit goes along over a link only (shared/visits.ts). */}
+        <a class="btn btn--link" href="/for/shops/" data-tap="how">
+          <Icon name="info" size={20} class="btn__ic" />
+          <span>{t('agent.welcome.how')}</span>
+        </a>
       </div>
       <SignedOutBar help={{ app: 'agent' }} aloud={() => `${t('agent.welcome.title')}. ${t('agent.welcome.lede')}`} />
     </div>

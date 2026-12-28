@@ -2,9 +2,12 @@ import { listening, visitCame } from './steps';
 
 /**
  * 2026-12-28 — VISITS TO OUR SITE (the owner: "what new visitors click first on our site and the conversion rate to sign up"). The site counts, by
- * itself, that it was opened by a new visitor, what was tapped first, that a sign-up was begun and finished; and the Send and Business apps go on with
- * a visit that came to them from the site. The sums leave with the rest of what is counted (steps.ts), under the same rules: never where somebody
+ * itself, that it was opened by a new visitor, what was tapped first, that a sign-up was begun and finished; and the Send, Shop and Business apps
+ * go on with a visit that came to them from the site. The sums leave with the rest of what is counted (steps.ts), under the same rules: never where somebody
  * turned the counting off, and in no country that did not switch it on (backend visit-days.service.ts).
+ *
+ * A VISIT CAN START IN THE SEND AND THE SHOP APP TOO (the same day: the two codes on the shop poster open them). Only of somebody new there, in a
+ * browser, who came for nothing in particular: the installed app, a parcel's link, a notice and whoever was there before are no visit to a site.
  *
  * NOTHING IS WRITTEN ON THE PHONE. A visit is in memory while the page is open. A link to another page of ours loads that page afresh, so the link
  * carries four words of our own lists in its address (`?via=search.front.earn.1`: came from a search engine, on the front page, tapped "earn" first,
@@ -19,9 +22,9 @@ import { listening, visitCame } from './steps';
 /** The server's own lists (visit-days.types.ts), held to them by visits.test.ts. */
 export const VISIT_STAGES = ['open', 'tap', 'begin', 'finish', 'book'] as const;
 export const VISIT_FROM = ['search', 'ai', 'social', 'site', 'invite', 'poster', 'ad', 'icon', 'direct', 'again'] as const;
-export const VISIT_LANDED = ['front', 'join', 'help', 'town', 'directory', 'about', 'profile', 'other', 'again'] as const;
+export const VISIT_LANDED = ['front', 'send', 'shop', 'join', 'help', 'town', 'directory', 'about', 'profile', 'other', 'again'] as const;
 /** What can be tapped first, by the `data-tap` nearest to it on the screen. */
-export const VISIT_TAPS = ['send', 'track', 'agents', 'verify', 'earn', 'business', 'price', 'near', 'journey', 'join-pudo', 'join-driver', 'join-mdp', 'join-vendor', 'join-fleet', 'roles', 'question', 'help', 'freight', 'signin', 'language', 'install', 'foot', 'page', 'other', 'again'] as const;
+export const VISIT_TAPS = ['send', 'track', 'agents', 'verify', 'earn', 'business', 'price', 'near', 'journey', 'join-pudo', 'join-driver', 'join-mdp', 'join-vendor', 'join-fleet', 'roles', 'question', 'help', 'freight', 'signin', 'language', 'install', 'foot', 'start', 'measure', 'how', 'page', 'other', 'again'] as const;
 export const VISIT_AS = ['pudo', 'driver', 'mdp', 'vendor', 'fleet', 'sender', 'business'] as const;
 export type VisitFrom = (typeof VISIT_FROM)[number];
 export type VisitLanded = (typeof VISIT_LANDED)[number];
@@ -132,19 +135,41 @@ export function startVisit(at: { path: string; known: boolean; installed: boolea
   const landed = landedOn(at.path, search, hash);
   const from = cameFrom({ search, referrer: globalThis.document?.referrer ?? '', installed: at.installed });
   const before = carried(takeVia());
-  const again = fromUs() || openedAfresh();
   visit = null;
   if (!landed || !listening()) return;
   if (at.known) {
-    if (!again) visitCame({ at: 'known' });
+    if (!cameBack()) visitCame({ at: 'known' });
     return;
   }
-  visit = before ?? (again ? { from: 'again', landed: 'again', first: 'again', done: TAP } : { from, landed, done: -1 });
+  begin(before, from, landed);
+}
+
+/** What an address can say of where somebody came from. Anything else in it asks for something: a parcel, a load, a screen, two towns. */
+const SAYS_ONLY_WHERE_FROM = /^(via|invite|utm_\w+|gclid|gbraid|wbraid|fbclid|msclkid|ttclid)$/;
+
+/**
+ * The Send app or the Shop app is open in a browser (their main.tsx): a visit the site sent goes on in it; and one starts here for a `newcomer`,
+ * where the address asks for nothing. Nobody else is counted, not even as known: they are at work, and that is no visit to a site.
+ */
+export function startVisitIn(app: 'send' | 'shop', newcomer: () => boolean): void {
+  const { search = '', hash = '' } = globalThis.location ?? {};
+  const from = cameFrom({ search, referrer: globalThis.document?.referrer ?? '', installed: false });
+  const before = carried(takeVia());
+  visit = null;
+  if (!listening()) return;
+  const asks = hash.length > 1 || [...new URLSearchParams(search).keys()].some((name) => !SAYS_ONLY_WHERE_FROM.test(name));
+  if (before || (!asks && newcomer())) begin(before, from, app);
+}
+
+/** From another page of ours, or opened afresh: no new visit. */
+const cameBack = (): boolean => fromUs() || openedAfresh();
+function begin(before: Visit | null, from: VisitFrom, landed: VisitLanded): void {
+  visit = before ?? (cameBack() ? { from: 'again', landed: 'again', first: 'again', done: TAP } : { from, landed, done: -1 });
   came(0);
   watchTaps();
 }
 
-/** The Send app or the Business app is open: a visit goes on in it only where the site sent somebody. */
+/** The Business app is open: a visit goes on in it only where the site sent somebody. */
 export function carryOnVisit(): void {
   const before = carried(takeVia());
   visit = listening() ? before : null;
@@ -153,7 +178,7 @@ export function carryOnVisit(): void {
 /** Something that can be tapped: what is no button, link or field is a finger resting on the page. */
 const TAPPABLE = 'a,button,summary,input,select,textarea,label,[role="button"]';
 /** The apps a visit does not go on in, and files. */
-const NOT_ON = /^\/(agent|driver|mdp|vendor|fleet|partner|img|assets)(\/|$)|\.\w{2,5}$/;
+const NOT_ON = /^\/(driver|mdp|vendor|fleet|partner|img|assets)(\/|$)|\.\w{2,5}$/;
 
 function watchTaps(): void {
   const doc = globalThis.document;

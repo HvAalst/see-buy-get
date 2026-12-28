@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEVICE_APPS } from '../apps/home/logic';
 import { setCountedHere } from './counting';
+import { SIGNED_IN_KEYS, signedInHere } from './signedInHere';
 import { forgetSteps, sendSteps, startSteps } from './steps';
-import { VISIT_AS, VISIT_FROM, VISIT_LANDED, VISIT_STAGES, VISIT_TAPS, cameFrom, carryOnVisit, forgetVisit, landedOn, startVisit, visitBegan, visitBooked, visitFinished, visitWentOn } from './visits';
+import { VISIT_AS, VISIT_FROM, VISIT_LANDED, VISIT_STAGES, VISIT_TAPS, cameFrom, carryOnVisit, forgetVisit, landedOn, startVisit, startVisitIn, visitBegan, visitBooked, visitFinished, visitWentOn } from './visits';
 
 /*
  * 2026-12-28 — VISITS TO OUR SITE (visits.ts). What these hold: each step of a visit is counted once, and never one without the steps before it; what
@@ -23,6 +25,12 @@ const open = (path: string, referrer = '', more: { known?: boolean; installed?: 
   forgetVisit();
   at(path, referrer);
   startVisit({ path: new URL(`${SITE}${path}`).pathname, known: false, installed: false, ...more });
+};
+/** The Send or the Shop app opens in a browser: by somebody new there, or not. */
+const openIn = (app: 'send' | 'shop', address: string, referrer = '', newcomer = true) => {
+  forgetVisit();
+  at(address, referrer);
+  startVisitIn(app, () => newcomer);
 };
 const counted = async () => {
   sent = [];
@@ -138,7 +146,7 @@ describe('a visit', () => {
     // The Send app, opened by it: nothing is counted twice, and the word is out of the address.
     forgetVisit();
     at(`${went}&from=nairobi`, `${SITE}/`);
-    carryOnVisit();
+    startVisitIn('send', () => true);
     expect(location.pathname + location.search).toBe('/send/?from=nairobi');
     visitBegan('sender');
     visitFinished('sender');
@@ -174,11 +182,75 @@ describe('a visit', () => {
       expect(await counted(), via).toEqual([]);
       expect(location.search).toBe('');
     }
-    // The Send app opened by its own address is no visit to the site.
-    at('/send/', 'https://www.google.com/');
+    // The Business app opened by its own address is no visit to the site: whoever opens it so is at work there.
+    at('/business/', 'https://www.google.com/');
     carryOnVisit();
-    visitFinished('sender');
+    visitFinished('business');
     expect(await counted()).toEqual([]);
+  });
+
+  it('starts in the Send app and the Shop app too, of somebody new who came by the poster’s code; the word is out of the address', async () => {
+    openIn('send', '/send/?via=poster');
+    expect(location.pathname + location.search).toBe('/send/');
+    click('#ask');
+    visitBegan('sender');
+    visitFinished('sender');
+    visitBooked();
+    expect(await counted()).toEqual(['open poster send 1', 'tap poster send question 1', 'begin poster send question sender 1', 'finish poster send question sender 1', 'book poster send question sender 1']);
+
+    // The Shop app has no sign-up of its own: its link takes the visit to the site’s.
+    openIn('shop', '/agent/?via=poster');
+    const link = document.querySelector('#plain') as HTMLAnchorElement;
+    link.setAttribute('href', '/?join=pudo');
+    link.dataset.tap = 'join-pudo';
+    let went = '';
+    window.addEventListener('click', (e) => { went = link.getAttribute('href')!; e.preventDefault(); }, { once: true });
+    click('#plain');
+    expect(went).toBe('/?join=pudo&via=poster.shop.join-pudo.1');
+    open(went, `${SITE}/agent/`);
+    visitBegan('pudo');
+    visitFinished('pudo');
+    expect(await counted()).toEqual(['open poster shop 1', 'tap poster shop join-pudo 1', 'begin poster shop join-pudo pudo 1', 'finish poster shop join-pudo pudo 1']);
+  });
+
+  it('counts nobody there who used the app before, and nobody whose address asks for something: not even as known', async () => {
+    openIn('send', '/send/?via=poster', '', false);
+    click('#ask');
+    visitBooked();
+    expect(location.search).toBe('');
+    for (const address of ['/send/?t=SBG-1', '/send/?from=nairobi&to=kisumu', '/send/#k=secret', '/agent/?practice=1']) {
+      openIn('send', address);
+      visitFinished('sender');
+    }
+    expect(await counted()).toEqual([]);
+    // What only says where they came from asks for nothing.
+    openIn('send', '/send/?utm_source=facebook&fbclid=x');
+    expect(await counted()).toEqual(['open social send 1']);
+  });
+
+  it('the Send page loaded again, or come to from another page of ours without the word, is no new visit', async () => {
+    openIn('send', '/send/', `${SITE}/help/`);
+    expect(await counted()).toEqual([]);
+    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type: 'reload' }] as never);
+    openIn('send', '/send/');
+    expect(await counted()).toEqual([]);
+    visitBegan('sender');
+    expect(await counted()).toEqual(['begin again again again sender 1']);
+    vi.restoreAllMocks();
+  });
+
+  it('from the site to the Shop app a visit goes on, whoever is new there or not', async () => {
+    open('/', 'https://www.google.com/');
+    const link = document.querySelector('#send') as HTMLAnchorElement;
+    link.setAttribute('href', '/agent/');
+    let went = '';
+    window.addEventListener('click', (e) => { went = link.getAttribute('href')!; e.preventDefault(); }, { once: true });
+    click('#send');
+    expect(went).toBe('/agent/?via=search.front.send.1');
+    await counted();
+    openIn('shop', went, `${SITE}/`, false);
+    visitBegan('pudo');
+    expect(await counted()).toEqual(['begin search front send pudo 1']);
   });
 
   it('a page loaded again is no new visit; a sign-up made after it is counted, and what came before is not known', async () => {
@@ -275,11 +347,22 @@ describe('the lists', () => {
   });
 
   it('every name a screen gives is in the list, and every name in the list is given by a screen', () => {
-    const files = import.meta.glob(['../apps/home/**/*.tsx', '!**/*.test.*'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    // The site's own screens, and what somebody new is shown in the Send and the Shop app.
+    const files = import.meta.glob(['../apps/home/**/*.tsx', '../apps/genesis/app.tsx', '../apps/genesis/screens/SendScreen.tsx', '../apps/agent/screens/ShopWelcome.tsx', './ui/AllAppsLink.tsx', './ui/InstallBar.tsx', '!**/*.test.*'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     const all = Object.values(files).join('\n');
-    const given = new Set([...all.matchAll(/data-tap="([^"]+)"/g)].map((m) => m[1]));
+    const given = new Set([...all.matchAll(/data-tap="([^"]+)"|\btap: '([^']+)'/g)].map((m) => m[1] ?? m[2]));
     expect(all).toContain('data-tap={`join-${role.id}`}');
+    expect(all).toContain('data-tap={`join-${role}`}');
     for (const name of given) expect(VISIT_TAPS as readonly string[], name).toContain(name);
     expect(VISIT_TAPS.filter((n) => !given.has(n) && !n.startsWith('join-'))).toEqual(['page', 'other', 'again']);
+  });
+
+  it('who has signed in here is looked up under the same names as the front page’s own list; a browser that refuses to be asked has nobody', () => {
+    expect([...SIGNED_IN_KEYS].sort()).toEqual(DEVICE_APPS.map((app) => app.key).sort());
+    expect(signedInHere()).toBe(false);
+    localStorage.setItem('glos-driver-did', 'did:x');
+    expect(signedInHere()).toBe(true);
+    vi.stubGlobal('localStorage', { getItem: () => { throw new Error('refused'); } });
+    expect(signedInHere()).toBe(false);
   });
 });

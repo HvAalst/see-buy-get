@@ -10,7 +10,7 @@ import { getLocale, initI18n, loadRestOfEnglish, setLocale, wordsReady } from '.
 import { splitLocale } from './sitePaths';
 import { startVisit } from '../../shared/visits';
 import { isInstalledApp } from '../../shared/frontDoor';
-import { appsOnThisDevice } from './logic';
+import { signedInHere } from '../../shared/signedInHere';
 
 /**
  * Front-door PWA entry — ships at the web ROOT.
@@ -33,7 +33,7 @@ countSteps(homeConfig()); // how far people get, counted without them (shared/st
 const fromAddress = splitLocale(location.pathname);
 if (fromAddress.locale !== 'en') setLocale(fromAddress.locale);
 // 2026-12-28 — a visit to the site: how far it comes, counted without who (shared/visits.ts). Before the screens read the address, for it takes a word out of it.
-startVisit({ path: fromAddress.rest, known: appsOnThisDevice().length > 0, installed: isInstalledApp() });
+startVisit({ path: fromAddress.rest, known: signedInHere(), installed: isInstalledApp() });
 /*
  * The front page arrives as finished HTML (prerender.tsx), rendered in English. Where this device reads English, the
  * app takes over that markup (hydrate); in any other language it draws afresh, so nobody reads English text that

@@ -164,7 +164,7 @@ export class UseReportDto {
   @ApiPropertyOptional({ type: [UseStepDto] }) @IsOptional() @IsArray() @ArrayMaxSize(80) @ValidateNested({ each: true }) @Type(() => UseStepDto) steps?: UseStepDto[];
   @ApiPropertyOptional({ type: [UseFaultDto] }) @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => UseFaultDto) faults?: UseFaultDto[];
   @ApiPropertyOptional({ type: [UseWaitDto] }) @IsOptional() @IsArray() @ArrayMaxSize(4) @ValidateNested({ each: true }) @Type(() => UseWaitDto) waits?: UseWaitDto[];
-  /** 2026-12-28 — how far visits to the site came (visit-days.types.ts): sent by the site, the Send app and the Business app only. */
+  /** 2026-12-28 — how far visits to the site came (visit-days.types.ts): sent by the site and the Send, Shop and Business apps only. */
   @ApiPropertyOptional({ type: [VisitDto] }) @IsOptional() @IsArray() @ArrayMaxSize(40) @ValidateNested({ each: true }) @Type(() => VisitDto) visits?: VisitDto[];
 }
 

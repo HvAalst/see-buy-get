@@ -58,7 +58,7 @@ export function InstallBar({ app: key, onDismiss }: { app: InstallApp; onDismiss
           </button>
         </div>
       ) : install.offer ? (
-        <button type="button" class="installbar" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <button type="button" class="installbar" data-tap="install" aria-haspopup="dialog" onClick={() => setOpen(true)}>
           {inside}
         </button>
       ) : null}

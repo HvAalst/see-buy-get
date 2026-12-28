@@ -43,6 +43,13 @@ describe('the visits to our site', () => {
     expect([isRobot(undefined), isRobot('WhatsApp/2.23.20'), isRobot('Mozilla/5.0 (Linux; Android 10; CUBOT X20) Chrome/99 Mobile'), isRobot(ANDROID)]).toEqual([true, true, false, false]);
   });
 
+  it('counts a visit the Send, Shop or Business app reports as one of the site’s, by the page it started on', () => {
+    const s = new VisitDaysService();
+    for (const client of ['genesis/v1', 'agent/v1', 'business/v1']) expect(s.report(from('KE', { client }), [visit('open', 6, { from: 'poster', landed: client === 'agent/v1' ? 'shop' : 'send' })], T0)).toBe(true);
+    expect(s.read(7, null, T0).items[0].landed).toEqual([{ name: 'send', opened: 12 }, { name: 'shop' }]);
+    expect(s.read(7, null, T0).items[0].from).toEqual([{ name: 'poster', opened: 18 }]);
+  });
+
   it('says how many came how far, by each cut on its own, and nothing under ten', () => {
     const s = new VisitDaysService();
     for (let i = 0; i < 10; i += 1) s.report(from(), [visit('open', 20), visit('tap', 10, { first: 'earn' })], T0);

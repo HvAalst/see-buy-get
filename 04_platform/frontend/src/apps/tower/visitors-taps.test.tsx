@@ -16,8 +16,8 @@ const none = { from: [], landed: [], first: [], as: [], device: [], lang: [] };
 const kenya: VisitRead = {
   opened: 1000, tapped: 700, began: 60, finished: 30, known: 140,
   before: { opened: 800, finished: 16 },
-  from: [{ name: 'direct', opened: 600, tapped: 400, finished: 18 }, { name: 'poster', opened: 40 }, { name: 'again', finished: 11 }],
-  landed: [{ name: 'front', opened: 900, finished: 25 }],
+  from: [{ name: 'direct', opened: 600, tapped: 400, finished: 18 }, { name: 'poster', opened: 40, finished: 12, booked: 10 }, { name: 'again', finished: 11 }],
+  landed: [{ name: 'front', opened: 900, finished: 25 }, { name: 'send', opened: 50, finished: 20, booked: 15 }, { name: 'shop', opened: 30 }],
   first: [{ name: 'send', tapped: 300, began: 40, finished: 21 }, { name: 'signin', tapped: 90 }, { name: 'again', finished: 11 }],
   as: [{ name: 'sender', began: 40, finished: 21, booked: 12 }, { name: 'driver', began: 14 }],
   device: [{ name: 'android', opened: 930, finished: 28 }],
@@ -92,6 +92,13 @@ describe('visitors, under Money and figures', () => {
     // Only somebody who sends books: of a driver the column says nothing, not "fewer than ten".
     expect(at('[data-visits-cut="as"] [data-part="driver"]').lastElementChild!.textContent!.replace(t('tower.visits.as.booked'), '')).toBe('');
     expect(part('from', 'direct')).toContain('18 · 3%');
+    // The poster's two codes: the pages they open have names, and of the Send page how many booked is what counts.
+    expect(part('landed', 'send')).toContain(t('tower.visits.landed.send'));
+    expect(part('landed', 'send')).toContain('15 · 30%');
+    expect(part('landed', 'shop')).toContain(t('tower.visits.landed.shop'));
+    expect(part('from', 'poster')).toContain('10 · 25%');
+    expect(said('[data-visits-cut="landed"]')).toContain(t('tower.visits.landed.hint'));
+    expect(said('[data-visits-cut="first"]')).not.toContain(t('tower.visits.as.booked'));
     // What is not known any more has a sign-up counted, and neither a number of visits nor a share.
     expect(part('from', 'again')).toContain(t('tower.visits.notKnown'));
     expect(part('from', 'again')).toContain('11');

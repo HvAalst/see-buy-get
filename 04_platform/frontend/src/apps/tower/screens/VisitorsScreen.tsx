@@ -95,7 +95,7 @@ function Visits({ read, least, few }: { read: VisitRead; least: number; few: str
   const cut = (of: 'from' | 'landed' | 'first', title: MessageKey, head: MessageKey, whole: 'opened' | 'tapped', ...hints: string[]) => (
     <section class="cons__panel" data-visits-cut={of}>
       <h2 class="cons__panelt">{t(title)}</h2>
-      {read[of].length ? <Parts rows={read[of]} head={t(head)} name={(p) => t(partLabel(of, p.name))} few={few} whole={whole} /> : <p class="chint">{t('tower.stops.noPart')}</p>}
+      {read[of].length ? <Parts rows={read[of]} head={t(head)} name={(p) => t(partLabel(of, p.name))} few={few} whole={whole} booked={sends && of !== 'first'} /> : <p class="chint">{t('tower.stops.noPart')}</p>}
       {hints.map((hint) => (
         <p class="chint" key={hint}>
           {hint}
@@ -151,7 +151,7 @@ function Visits({ read, least, few }: { read: VisitRead; least: number; few: str
         <p class="chint">{t('tower.visits.as.note', { what: t('tower.signups.title'), where: t('tower.nav.approvals') })}</p>
       </section>
       {cut('from', 'tower.visits.from.title', 'tower.visits.from.col', 'opened', t('tower.visits.from.hint', { direct: t('tower.visits.from.direct'), poster: 'seebuyget.com/?via=poster', ad: 'seebuyget.com/?via=ad' }))}
-      {cut('landed', 'tower.visits.landed.title', 'tower.visits.landed.col', 'opened')}
+      {cut('landed', 'tower.visits.landed.title', 'tower.visits.landed.col', 'opened', t('tower.visits.landed.hint'))}
       {(['device', 'lang'] as const).map((of) => (
         <section class="cons__panel" key={of} data-visits-cut={of}>
           <h2 class="cons__panelt">{t(`tower.stops.cut.${of}`)}</h2>
@@ -180,8 +180,8 @@ function Rate({ read, least }: { read: VisitRead; least: number }) {
   );
 }
 
-/** One cut: each part with how many visits it had, and how many of those ended in a sign-up. */
-function Parts({ rows, head, name, few, whole = 'opened' }: { rows: readonly VisitPart[]; head: string; name: (p: VisitPart) => preact.ComponentChildren; few: string; whole?: 'opened' | 'tapped' }) {
+/** One cut: each part with how many visits it had, and how many of those ended in a sign-up; and, where people send, in a first booking (`booked`). */
+function Parts({ rows, head, name, few, whole = 'opened', booked = false }: { rows: readonly VisitPart[]; head: string; name: (p: VisitPart) => preact.ComponentChildren; few: string; whole?: 'opened' | 'tapped'; booked?: boolean }) {
   const t = useT();
   return (
     <Queue
@@ -193,6 +193,7 @@ function Parts({ rows, head, name, few, whole = 'opened' }: { rows: readonly Vis
         // What is not known any more was never opened or tapped as far as we know: no number, and not "fewer than ten".
         { head: t('tower.visits.col.visits'), num: true, cell: (p) => (p.name === 'again' ? null : <Of n={p[whole]} few={few} />) },
         { head: t('tower.visits.col.signed'), num: true, cell: (p) => <Of n={p.finished} of={p.name === 'again' ? undefined : p[whole]} few={few} /> },
+        booked && { head: t('tower.visits.as.booked'), num: true, cell: (p) => <Of n={p.booked} of={p.name === 'again' ? undefined : p[whole]} few={few} /> },
       ]}
     />
   );
