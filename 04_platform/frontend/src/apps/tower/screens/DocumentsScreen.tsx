@@ -65,9 +65,10 @@ export interface DocEntry {
   heldFor?: { company: string; country: string };
   /**
    * The system's own text of a general document, where the version in force no longer reads as it (2026-12-08, W2): a
-   * release changed it. Normalised as the server keeps a proposal; `since`, when this server first had it so.
+   * release changed it. Normalised as the server keeps a proposal; `since`, when this server first had it so. `reads` says
+   * which text it is, and `news` is the note it carries: with both it can be published as it is (2026-12-28).
    */
-  system?: { title: string; body: string; since?: string };
+  system?: { title: string; body: string; since?: string; reads?: string; news?: { changeNote: string; askAgain: boolean } };
   versions: DocVersion[];
 }
 
@@ -109,6 +110,14 @@ export function DocumentsScreen({ state, actions }: { state: TowerState; actions
   useEffect(() => {
     void load();
   }, [client]);
+  // 2026-12-28 — read again when somebody comes back to it: a page left open over a release showed the text of the release before.
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [load]);
 
   return (
     <>
@@ -258,6 +267,7 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
   const [writing, setWriting] = useState<false | 'own' | 'system'>(false);
   const [comparing, setComparing] = useState(false);
   const [askingDraft, setAskingDraft] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [view, setView] = useState<{ versionId: string; mode: 'read' | 'compare' } | null>(null);
   const [error, setError] = useState<SbgError | null>(null);
@@ -273,6 +283,21 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
   // The system's own text, said only beside a version in force; and whether the version waiting is that text.
   const system = current ? entry.system : undefined;
   const waitingIsSystem = Boolean(system && pending && pending.title === system.title && pending.body === system.body);
+
+  // The system's text as it is, one press away: nothing waits, nothing is being written, and it carries its own note.
+  const asItIs = system?.news && system.reads && !pending && !writing ? { news: system.news, reads: system.reads } : undefined;
+
+  /** Put the system's text forward as it is. The server sends its own words; a page that showed older ones is told, and reads again. */
+  const sendSystem = async (reads: string) => {
+    if (!client) return;
+    setBusy(true);
+    setError(null);
+    const r = await client.api.proposeSystemText(entry.kind, reads, who);
+    setBusy(false);
+    if (r.error) setError(r.error);
+    else setPublishing(false);
+    await onChanged();
+  };
 
   /** Start from the system's text — never dropping a draft of another text kept in this browser without asking first. */
   const startFromSystem = () => {
@@ -343,7 +368,34 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
           ) : (
             <>
               <p class="chint">{t('tower.docs.systemWhy')}</p>
-              {askingDraft ? (
+              {publishing && asItIs ? (
+                <div class="docs__view" data-publish-system>
+                  <p>{t('tower.docs.systemPublishLede', { number: (current.number ?? 0) + 1, current: current.number ?? 0 })}</p>
+                  <p class="chint">{t('tower.docs.systemPublishNote')}</p>
+                  <p class="docs__note">{asItIs.news.changeNote}</p>
+                  <p>
+                    <b>{t(asItIs.news.askAgain ? 'tower.docs.systemPublishAsks' : 'tower.docs.systemPublishNoAsk')}</b>
+                  </p>
+                  <p>{t('tower.docs.systemPublishTwo', { button: t('tower.docs.publish', { number: (current.number ?? 0) + 1 }) })}</p>
+                  {/* The server's own sentence: "Someone got there first" says nothing of a release that changed the text. */}
+                  {error ? <ErrorNote error={error} asSaid /> : null}
+                  <div class="docs__decide">
+                    <button type="button" class="cbtn cbtn--primary" disabled={busy} onClick={() => void sendSystem(asItIs.reads)}>
+                      {t('tower.docs.systemSend')}
+                    </button>
+                    <button
+                      type="button"
+                      class="cbtn"
+                      onClick={() => {
+                        setPublishing(false);
+                        setError(null);
+                      }}
+                    >
+                      {t('tower.docs.cancel')}
+                    </button>
+                  </div>
+                </div>
+              ) : askingDraft ? (
                 <div class="docs__decide">
                   <span class="chint">{t('tower.docs.systemDraftKept')}</span>
                   <button
@@ -375,6 +427,18 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
                 </div>
               ) : (
                 <div class="docs__actions">
+                  {asItIs ? (
+                    <button
+                      type="button"
+                      class="cbtn cbtn--primary"
+                      onClick={() => {
+                        setError(null);
+                        setPublishing(true);
+                      }}
+                    >
+                      {t('tower.docs.systemPublish')}
+                    </button>
+                  ) : null}
                   <button type="button" class="cbtn" aria-pressed={comparing} onClick={() => setComparing(!comparing)}>
                     {t('tower.docs.systemCompare')}
                   </button>
@@ -461,7 +525,15 @@ function DocumentPanel({ entry, state, actions, onChanged }: { entry: DocEntry; 
         />
       ) : (
         <div class="docs__actions">
-          <button type="button" class="cbtn cbtn--primary" onClick={() => setWriting('own')}>
+          {/* One main button to a document: where the system's text can be published as it is, that is the one. */}
+          <button
+            type="button"
+            class={`cbtn ${asItIs ? '' : 'cbtn--primary'}`.trim()}
+            onClick={() => {
+              setPublishing(false);
+              setWriting('own');
+            }}
+          >
             {t('tower.docs.write')}
           </button>
           {current ? (

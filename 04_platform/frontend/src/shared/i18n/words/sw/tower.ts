@@ -6297,4 +6297,11 @@ export const words: Record<string, string> = {
   "tower.clearjobs.takenBy": "Aliyechaguliwa: {name}",
   "tower.clearjobs.noOffer": "Hakuna ofa",
   "tower.clearjobs.none": "Hakuna kazi ya forodha iliyotolewa.",
+  "tower.docs.systemPublish": "Chapisha maandishi ya mfumo",
+  "tower.docs.systemPublishLede": "Maandishi ya mfumo yanakuwa toleo {number}, neno kwa neno. Yaliyomo katika toleo {current} ambayo hayamo katika maandishi ya mfumo yanaondolewa.",
+  "tower.docs.systemPublishNote": "Kila mtu linayemhusu atasoma haya kulihusu:",
+  "tower.docs.systemPublishAsks": "Kila mtu anaombwa akubali tena katika programu yake, kabla ya kuendelea.",
+  "tower.docs.systemPublishNoAsk": "Hakuna anayeombwa kukubali tena.",
+  "tower.docs.systemPublishTwo": "Hili linahitaji watu wawili. Wewe unalituma sasa; kisha mfanyakazi mwingine anafungua ukurasa huu, anasoma mabadiliko na kubonyeza “{button}” chini yake. Hadi hapo hakuna kinachobadilika.",
+  "tower.docs.systemSend": "Litume kwa mtu wa pili",
 };

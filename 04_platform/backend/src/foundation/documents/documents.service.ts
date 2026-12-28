@@ -169,11 +169,30 @@ export class DocumentsService implements OnApplicationBootstrap {
     const current = this.currentOrNone(kind);
     if (!current) return undefined;
     const { title, body } = systemText(kind);
+    const reads = systemFingerprint(kind);
     if (title === current.title.trim() && body === normaliseBody(current.body)) return undefined;
     // Since when, only if noted for the text as it reads in this release (seed() notes it at every start).
     const seen = this.systemSeen.get(kind);
-    const since = seen?.fingerprint === systemFingerprint(kind) ? seen.since : undefined;
-    return { title, body, ...(since ? { since } : {}) };
+    const since = seen?.fingerprint === reads ? seen.since : undefined;
+    const news = DOCUMENT_SEEDS[kind].news;
+    return { title, body, ...(since ? { since } : {}), reads, ...(news ? { news: { changeNote: news.changeNote, askAgain: news.askAgain } } : {}) };
+  }
+
+  /**
+   * THE SYSTEM'S TEXT PUT FORWARD AS IT IS (2026-12-28, the owner: "I actually just want to publish the system version, but don't see that
+   * option"): no writing, no note to think of — the text and its note are the server's own, never what the page sent. The page says which text
+   * it showed (`reads`): a page left open over a release showed an older one, and is told so instead of putting forward what nobody read. From
+   * here it is a version like any other: it changes nothing until a different member of staff publishes it.
+   */
+  proposeSystem(kind: DocumentKind, reads: string, writer: Signer, now = Date.now()): DocumentVersion {
+    this.requireKind(kind);
+    if (reads !== systemFingerprint(kind)) {
+      throw new GlosError('CONFLICT', 'A release changed the system’s text since this page was opened. Look at it once more, and then send it', { reason: 'system_text_changed' });
+    }
+    const { title, body } = systemText(kind);
+    const news = DOCUMENT_SEEDS[kind].news;
+    if (!news) throw new GlosError('INVALID_STATE', 'The system’s text has no note of its own that says what is new: start a new version from it, and write one', { reason: 'system_text_without_note' });
+    return this.propose(kind, { title, body, changeNote: news.changeNote, askAgain: news.askAgain }, writer, now);
   }
 
   /** The countries with a line of their own for any document — anything written, published or not. */
@@ -342,7 +361,7 @@ function systemText(kind: DocumentKind): { title: string; body: string } {
 }
 
 /** What a server notes of the system's text at a start, to tell when a release changed it: a hash of its title and body. */
-function systemFingerprint(kind: DocumentKind): string {
+export function systemFingerprint(kind: DocumentKind): string {
   const { title, body } = systemText(kind);
   return createHash('sha256').update(`${title}\n${body}`).digest('hex');
 }

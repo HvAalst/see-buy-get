@@ -6297,4 +6297,11 @@ export const words: Record<string, string> = {
   "tower.clearjobs.takenBy": "Gekozen: {name}",
   "tower.clearjobs.noOffer": "Geen aanbod",
   "tower.clearjobs.none": "Er is geen inklaarwerk uitgezet.",
+  "tower.docs.systemPublish": "De tekst van het systeem publiceren",
+  "tower.docs.systemPublishLede": "De tekst van het systeem wordt versie {number}, woord voor woord. Wat wel in versie {current} staat en niet in de tekst van het systeem, vervalt.",
+  "tower.docs.systemPublishNote": "Iedereen die het aangaat, leest er dit over:",
+  "tower.docs.systemPublishAsks": "Iedereen wordt in de app gevraagd opnieuw akkoord te gaan, voordat die verder kan.",
+  "tower.docs.systemPublishNoAsk": "Niemand hoeft opnieuw akkoord te gaan.",
+  "tower.docs.systemPublishTwo": "Hier zijn twee mensen voor nodig. Jij stuurt het nu door; daarna opent een andere medewerker deze pagina, leest de wijzigingen en drukt eronder op “{button}”. Tot dan verandert er niets.",
+  "tower.docs.systemSend": "Doorsturen naar een tweede persoon",
 };

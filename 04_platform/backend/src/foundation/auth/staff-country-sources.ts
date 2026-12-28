@@ -441,6 +441,7 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   // screenshot, Netherlands picked), so none could be read, changed or published.
   'GET sbg/documents': list({ at: 'items', row: { field: 'country' }, general: true }),
   'GET sbg/documents/terms/draft': { country: 'query', name: 'country' },
+  'POST sbg/documents/:kind/system': every('the general text is everybody’s, in every country'),
   'POST sbg/documents/:kind/versions': { country: 'body', name: 'country' },
   'POST sbg/documents/versions/:versionId/publish': every('publishing a text: not yet split by country'),
   'POST sbg/documents/versions/:versionId/decline': every('publishing a text: not yet split by country'),

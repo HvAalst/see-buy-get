@@ -991,12 +991,14 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Tick “Everybody must agree to this version” when the change asks something new of people or takes something from them. Press “Propose it”.",
       "A different member of staff reads it and presses “Publish as version …”, or “Decline” with a reason.",
       "For a country’s own text, press “Write a country’s own”, and choose the “Country” and “Which document”.",
-      "When a document says “Differs from the system’s text”, a release changed what the system says the document should read. Press “Compare with the system’s text” to read the difference, then “Start a new version from it”: the editor opens with the system’s text. Put back anything of yours it should keep, write “What changed, and why”, and press “Propose it”."
+      "When a document says “Differs from the system’s text”, a release changed what the system says the document should read. Press “Compare with the system’s text” to read the difference.",
+      "To publish that text as it is, press “Publish the system’s text”. Read what people are told about it, and whether they are asked to agree again. Press “Send it to a second person”. A different member of staff then opens the same page, reads the changes, and presses “Publish as version …” under them.",
+      "To change something in it first, press “Start a new version from it”: the editor opens with the system’s text. Put back anything of yours it should keep, write “What changed, and why”, and press “Propose it”."
     ],
     notes: [
       "You cannot publish a version you wrote.",
       "The general texts, under “For everybody”, are shown to staff who work in every country, whichever country is chosen at the top. Staff of one country see that country’s own texts.",
-      "The system’s text never replaces the version in force by itself: a version started from it is published by a different member of staff, like any other.",
+      "The system’s text never replaces the version in force by itself: sent as it is or changed first, it is published by a different member of staff, like any other.",
       "Every version is kept: “Compare with the one before” shows what changed, word by word.",
       "A country’s own text adds to the general one, never replaces it: everybody in that country agrees to both.",
       "A text that names a company not switched on yet is published by the approval that switches the country on."

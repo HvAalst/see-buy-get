@@ -16,10 +16,31 @@ import type { DocumentKind } from './documents.types';
  * then grouped by what the reader does with SeeBuyGet. The figures in them are held to the code's by modules/pudo/documents-figures.spec.ts. The terms of use were drafted from the
  * rules already decided in the system; they need a lawyer's read before anybody outside SeeBuyGet signs up to them.
  */
-export const DOCUMENT_SEEDS: Record<DocumentKind, { title: string; body: string; changeNote: string }> = {
+export interface DocumentSeed {
+  title: string;
+  body: string;
+  /** What version 1 was, on a server that starts with this text. Never said of a later version. */
+  changeNote: string;
+  /**
+   * 2026-12-28 — THE NOTE THIS TEXT IS PUBLISHED WITH ON A SERVER THAT RUNS ALREADY (the owner: "I actually just want to publish the system
+   * version, but don't see that option"): what is new in it for the people who read the version in force, and whether they must agree again.
+   * With it, staff publish the text as it is from Terms and notices, with no writing of their own. It says everything since the version in
+   * force on the live site: whoever changes the text looks at the note again, writes what is new, and sets `of` to the text it was written
+   * for — documents.service.spec.ts fails until they do.
+   */
+  news?: { of: string; changeNote: string; askAgain: boolean };
+}
+
+export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
   terms: {
     title: 'Terms of use',
     changeNote: 'The first version, inserted with the system: drafted from what the SeeBuyGet system does on 28 December 2026.',
+    news: {
+      of: 'c90b2848f74f',
+      changeNote:
+        'New in these terms: who you agree with where a partner or a local carrier sells the trip; what waiting at a shop costs, and what happens to a parcel nobody collects; cancelling, refused goods, and sending back to a store; when a driver is paid for a load that was paid for first, and how a problem with it is decided; invoices made on your behalf; the opening days of a shop; what happens at a low rating; the yearly security declaration; and that the apps and their software belong to SeeBuyGet. Made clearer: when a photo is taken, who can collect a parcel, and when SeeBuyGet staff can stop new work.',
+      askAgain: true,
+    },
     body: [
       'These terms are the agreement between you and SeeBuyGet when you use its apps and its network — as a sender or a receiver, a shop, a sort hub, a driver, a fleet, an online store or a business. They say what SeeBuyGet does, what it does not do, and what each side may expect of the other.',
       '',
@@ -143,6 +164,12 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, { title: string; body: string;
   privacy: {
     title: 'Your data at SeeBuyGet',
     changeNote: 'The first version, inserted with the system: what SeeBuyGet keeps and does on 28 December 2026, grouped by what you do with SeeBuyGet.',
+    news: {
+      of: '9c079ecc9254',
+      changeNote:
+        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, clearing work put out for clearing agents, how the use of the apps and the website is counted, and every other company that handles data, payment companies and tax authorities included. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
+      askAgain: false,
+    },
     body: [
       'SeeBuyGet keeps what it needs to carry a parcel or a load, and to show who handled it at each step. This page says what that is, who can see it, who else handles it, how long it is kept and what you can do.',
       '',
@@ -317,6 +344,12 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, { title: string; body: string;
   cookies: {
     title: 'Cookies',
     changeNote: 'The first version, inserted with the system: what SeeBuyGet keeps in a browser on 28 December 2026.',
+    news: {
+      of: 'd1fc3f44cc01',
+      changeNote:
+        'Still no cookies. New: the steps of a sign-up are counted and, where a country turned it on, how the apps and this website are used; you can turn that off for your browser. The list of what SeeBuyGet keeps in your browser is complete again, and grouped: a form you had not sent yet, “Finish later” in a sign-up, a computer you connected with your phone, the papers a driver needs without signal, a screen, and your choices.',
+      askAgain: false,
+    },
     body: [
       'SeeBuyGet sets no cookies, follows nobody from one website to another and shows no advertising. It counts how often its website is opened, and how often the steps of a sign-up and of its own apps are reached, finished or refused: numbers, with nothing about who. What its apps keep in your browser stays on your phone, and is listed here.',
       '',

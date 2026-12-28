@@ -1,7 +1,7 @@
-import { DocumentsService, SEED_WRITER, normaliseBody } from './documents.service';
+import { DocumentsService, SEED_WRITER, normaliseBody, systemFingerprint } from './documents.service';
 import { AgreementService, agreementSubjects } from './agreement.service';
 import { DOCUMENT_SEEDS } from './documents.seed';
-import { DOCUMENT_KINDS, type DocumentKind, type DocumentVersion } from './documents.types';
+import { DOCUMENT_KINDS, MAX_CHANGE_NOTE, SIGN_UP_KINDS, type DocumentKind, type DocumentVersion } from './documents.types';
 import type { IntrospectionResult } from '../auth/auth.types';
 
 /**
@@ -156,7 +156,8 @@ describe('the documents a sign-up agrees to', () => {
 
     it('is the system’s text, and since when this server has had it, where a release changed it after version 1 was kept', () => {
       older('privacy', (v) => ({ body: v.body.replace('## How long it is kept', '## How long') }));
-      expect(documents.systemTextIfDifferent('privacy')).toEqual({ ...systemOf('privacy'), since: new Date(T0).toISOString() });
+      const { changeNote, askAgain } = DOCUMENT_SEEDS.privacy.news!;
+      expect(documents.systemTextIfDifferent('privacy')).toEqual({ ...systemOf('privacy'), since: new Date(T0).toISOString(), reads: systemFingerprint('privacy'), news: { changeNote, askAgain } });
       // Never version 1's note: that note says what version 1 was.
       expect(documents.systemTextIfDifferent('privacy')).not.toHaveProperty('changeNote');
       expect(documents.systemTextIfDifferent('terms')).toBeUndefined();
@@ -182,6 +183,52 @@ describe('the documents a sign-up agrees to', () => {
       expect(documents.current('terms')).toMatchObject({ number: 2, title: system.title, body: system.body, changeNote: 'What the system does now' });
       expect(documents.systemTextIfDifferent('terms')).toBeUndefined();
       expect(documents.published('terms', 1).body).toContain('## Who you agreed with');
+    });
+
+    // 2026-12-28 — the owner: "I actually just want to publish the system version, but don't see that option."
+    it('is put forward as it is, with the note it carries, and published by a different person', () => {
+      older('terms', (v) => ({ body: 'What the terms said in October.', title: v.title }));
+      const { reads } = documents.systemTextIfDifferent('terms')!;
+      const sent = documents.proposeSystem('terms', reads, amina, T0 + 60_000);
+      expect(sent).toMatchObject({ status: 'proposed', mine: true, writtenBy: amina.name, ...systemOf('terms'), changeNote: DOCUMENT_SEEDS.terms.news!.changeNote, askAgain: true });
+      expect(documents.current('terms')).toMatchObject({ number: 1, body: 'What the terms said in October.' });
+      expect(() => documents.publish(sent.versionId, amina)).toThrow(/a different person must publish it/);
+      // One at a time, as with any other.
+      expect(() => documents.proposeSystem('terms', reads, brian)).toThrow(/already waiting for a second person/);
+      documents.publish(sent.versionId, brian, T0 + 120_000);
+      expect(documents.current('terms')).toMatchObject({ number: 2, ...systemOf('terms') });
+      expect(() => documents.proposeSystem('terms', reads, amina)).toThrow(/Nothing in it differs/);
+    });
+
+    it('is not put forward from a page that showed another text, or where it carries no note of its own', () => {
+      older('cookies', () => ({ body: 'What it said in October.' }));
+      expect(() => documents.proposeSystem('cookies', 'the text of an older release', amina)).toThrow(/A release changed the system’s text/);
+      const was = DOCUMENT_SEEDS.cookies.news;
+      try {
+        DOCUMENT_SEEDS.cookies.news = undefined;
+        expect(documents.systemTextIfDifferent('cookies')).not.toHaveProperty('news');
+        expect(() => documents.proposeSystem('cookies', systemFingerprint('cookies'), amina)).toThrow(/no note of its own/);
+      } finally {
+        DOCUMENT_SEEDS.cookies.news = was;
+      }
+      expect(documents.pending('cookies')).toBeUndefined();
+    });
+
+    /*
+     * A TEXT AND ITS NOTE GO TOGETHER. The note is what everybody reads when the text is published as it is: a text changed without a look at
+     * it would be published with a note that leaves the newest part out. Changed a text? Read its `news` in documents.seed.ts, write what is
+     * new, and put the value this test prints in `of`.
+     */
+    it('carries a note written for the text as it reads now, short enough to be published with', () => {
+      for (const kind of DOCUMENT_KINDS) {
+        const news = DOCUMENT_SEEDS[kind].news;
+        if (!news) continue;
+        expect({ kind, of: news.of }).toEqual({ kind, of: systemFingerprint(kind).slice(0, 12) });
+        expect(news.changeNote.trim().length).toBeGreaterThan(0);
+        expect(news.changeNote.length).toBeLessThanOrEqual(MAX_CHANGE_NOTE);
+      }
+      // What a sign-up agrees to always has one: these are the texts people wait for.
+      for (const kind of SIGN_UP_KINDS) expect(DOCUMENT_SEEDS[kind].news).toBeDefined();
     });
 
     it('is nothing of a country’s own line, and a country’s own published leaves the general line as it was', () => {

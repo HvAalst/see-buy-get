@@ -6297,4 +6297,11 @@ export const words: Record<string, string> = {
   "tower.clearjobs.takenBy": "Избран: {name}",
   "tower.clearjobs.noOffer": "Няма предложение",
   "tower.clearjobs.none": "Няма обявена работа по освобождаване.",
+  "tower.docs.systemPublish": "Публикувай текста на системата",
+  "tower.docs.systemPublishLede": "Текстът на системата става версия {number}, дума по дума. Каквото го има във версия {current}, но не и в текста на системата, отпада.",
+  "tower.docs.systemPublishNote": "Всеки, когото засяга, чете за нея това:",
+  "tower.docs.systemPublishAsks": "Всеки е помолен да се съгласи отново в приложението си, преди да продължи.",
+  "tower.docs.systemPublishNoAsk": "От никого не се иска да се съгласи отново.",
+  "tower.docs.systemPublishTwo": "За това са нужни двама души. Вие го изпращате сега; после друг служител отваря тази страница, прочита промените и натиска „{button}“ под тях. Дотогава нищо не се променя.",
+  "tower.docs.systemSend": "Изпрати го на втори човек",
 };

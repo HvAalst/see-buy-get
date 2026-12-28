@@ -19,6 +19,7 @@ import {
   DocumentVersion,
   MyAgreement,
   ProposeDocumentDto,
+  ProposeSystemDto,
   PublishedDocument,
   PublishedVersionLine,
   type DocumentKind,
@@ -192,6 +193,13 @@ export class DocumentsController {
   propose(@Param('kind') kind: string, @Body() dto: ProposeDocumentDto, @Actor() actor: IntrospectionResult): DocumentVersion {
     const who = staffOf(actor, dto.by);
     return this.documents.propose(this.documents.requireKind(kind), { title: dto.title, body: dto.body, changeNote: dto.changeNote, askAgain: dto.askAgain, country: dto.country }, who);
+  }
+
+  /** Put the system's own text of a general document forward as it is, with the note it carries. A different member of staff publishes it. */
+  @Roles('operator')
+  @Post('documents/:kind/system')
+  proposeSystem(@Param('kind') kind: string, @Body() dto: ProposeSystemDto, @Actor() actor: IntrospectionResult): DocumentVersion {
+    return this.documents.proposeSystem(this.documents.requireKind(kind), dto.reads, staffOf(actor, dto.by));
   }
 
   /**

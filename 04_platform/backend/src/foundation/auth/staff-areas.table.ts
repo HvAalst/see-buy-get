@@ -1140,6 +1140,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/mdps/:id/record-declaration': 'none',
   'POST sbg/mdps/:id/record-declaration': 'none',
   'POST sbg/agreement/mine': 'none',
+  'POST sbg/documents/:kind/system': 'admin',
   'POST sbg/documents/:kind/versions': 'admin',
   'POST sbg/documents/versions/:versionId/decline': 'admin',
   'POST sbg/documents/versions/:versionId/publish': 'admin',

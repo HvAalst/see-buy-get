@@ -17,6 +17,9 @@ const TITLES: Record<DocumentKind, string> = { terms: 'Terms of use', privacy: '
 const IN_FORCE = 'Opening words.\n\n## Who you agree with\n\n- An old promise.';
 const SYSTEM = { title: 'Terms of use', body: 'Opening words.\n\n## Who you agree with\n\n- A new promise.', since: '2026-12-08T05:00:00.000Z' };
 
+/** The same text on a server that carries a note for it: it can be published as it is (2026-12-28). */
+const READY = { ...SYSTEM, reads: 'text-of-today', news: { changeNote: 'New: what waiting at a shop costs.', askAgain: true } };
+
 const version = (over: Partial<DocVersion> = {}): DocVersion => ({
   versionId: 'dv_terms1',
   kind: 'terms',
@@ -48,6 +51,9 @@ describe('Terms and notices: the system’s own text beside the version in force
   let host: HTMLElement;
   let items: DocEntry[];
   let proposeDocument: ReturnType<typeof vi.fn>;
+  let proposeSystemText: ReturnType<typeof vi.fn>;
+  /** A release since the page was opened: what the server says once, and the line as it reads from then on. */
+  let released: DocEntry[] | null = null;
   const mount = async (lines: DocEntry[]) => {
     items = lines;
     proposeDocument = vi.fn(async (_kind: string, body: { title: string; body: string; changeNote: string }) => {
@@ -56,7 +62,19 @@ describe('Terms and notices: the system’s own text beside the version in force
       items = items.map((l) => (l.key === 'terms' ? { ...l, pending, versions: [pending, ...l.versions] } : l));
       return { data: pending };
     });
+    proposeSystemText = vi.fn(async (_kind: string, reads: string) => {
+      if (released) {
+        items = released;
+        released = null;
+        return { error: { code: 'CONFLICT', detail: 'A release changed the system’s text since this page was opened.', status: 409, retryable: false } };
+      }
+      const system = items.find((l) => l.key === 'terms')!.system!;
+      const pending = waiting({ title: system.title, body: system.body, changeNote: system.news!.changeNote, askAgain: system.news!.askAgain, writtenBy: 'Amina Otieno', mine: true });
+      items = items.map((l) => (l.key === 'terms' ? { ...l, pending, versions: [pending, ...l.versions] } : l));
+      return { data: { ...pending, reads } };
+    });
     const api = {
+      proposeSystemText,
       documents: async () => ({ data: { items } }),
       countryCatalogue: async () => ({ data: { items: [{ code: 'KE', name: 'Kenya' }] } }),
       proposeDocument,
@@ -162,6 +180,69 @@ describe('Terms and notices: the system’s own text beside the version in force
     expect(after.textContent).not.toContain(t('tower.docs.systemDiffers', { number: 1 }));
     expect(button(after, 'tower.docs.systemStart')).toBeUndefined();
     expect(button(after, 'tower.docs.systemCompare')).toBeUndefined();
+  });
+
+  // 2026-12-28 — the owner: "I actually just want to publish the system version, but don't see that option."
+  it('publishes the system’s text as it is: what people read about it and whether they agree again are shown, and one tap sends it to a second person', async () => {
+    await mount([lineOf('terms', { system: READY }), lineOf('privacy'), lineOf('cookies')]);
+    const terms = panel('terms');
+    const publish = button(terms, 'tower.docs.systemPublish')!;
+    // The one main button of this document; writing one's own is still there.
+    expect(publish.className).toContain('cbtn--primary');
+    expect(button(terms, 'tower.docs.write')?.className).not.toContain('cbtn--primary');
+    await tap(publish);
+    expect(proposeSystemText).not.toHaveBeenCalled();
+    expect(terms.textContent).toContain(t('tower.docs.systemPublishLede', { number: 2, current: 1 }));
+    expect(terms.textContent).toContain(READY.news.changeNote);
+    expect(terms.textContent).toContain(t('tower.docs.systemPublishAsks'));
+    expect(terms.textContent).toContain(t('tower.docs.systemPublishTwo', { button: t('tower.docs.publish', { number: 2 }) }));
+    // Cancel sends nothing.
+    await tap(button(terms.querySelector('[data-publish-system]')!, 'tower.docs.cancel'));
+    expect(terms.querySelector('[data-publish-system]')).toBeNull();
+    await tap(button(terms, 'tower.docs.systemPublish'));
+    await tap(button(terms, 'tower.docs.systemSend'));
+    await settle();
+    // Which text was shown, and nothing of its words: those are the server's own.
+    expect(proposeSystemText).toHaveBeenCalledTimes(1);
+    expect(proposeSystemText).toHaveBeenCalledWith('terms', 'text-of-today', 'Amina Otieno');
+    const after = panel('terms');
+    expect(after.textContent).toContain(t('tower.docs.systemIsWaiting'));
+    expect(after.textContent).toContain(t('tower.docs.ownProposal'));
+    expect(button(after, 'tower.docs.systemPublish')).toBeUndefined();
+  });
+
+  it('says that nobody is asked again where the note says so, and offers it only for a text that carries a note', async () => {
+    await mount([lineOf('terms', { system: SYSTEM }), lineOf('privacy', { system: { ...READY, title: TITLES.privacy, news: { changeNote: 'Clearer.', askAgain: false } } }), lineOf('cookies')]);
+    expect(button(panel('terms'), 'tower.docs.systemPublish')).toBeUndefined();
+    await tap(button(panel('privacy'), 'tower.docs.systemPublish'));
+    expect(panel('privacy').textContent).toContain(t('tower.docs.systemPublishNoAsk'));
+    expect(panel('privacy').textContent).not.toContain(t('tower.docs.systemPublishAsks'));
+    // Writing one's own closes it: one thing at a time.
+    await tap(button(panel('privacy'), 'tower.docs.write'));
+    expect(panel('privacy').querySelector('[data-publish-system]')).toBeNull();
+    expect(panel('privacy').querySelector('.docs__editor')).not.toBeNull();
+  });
+
+  it('a page left open over a release is told so and shows the newer text; coming back to the page reads it again', async () => {
+    const newer = { ...READY, reads: 'text-of-tomorrow', news: { changeNote: 'New: opening days.', askAgain: true } };
+    await mount([lineOf('terms', { system: READY })]);
+    await tap(button(panel('terms'), 'tower.docs.systemPublish'));
+    released = [lineOf('terms', { system: newer })];
+    await tap(button(panel('terms'), 'tower.docs.systemSend'));
+    await settle();
+    expect(panel('terms').textContent).toContain('A release changed the system’s text');
+    // The server's own sentence, never the shared line of every other conflict; and the newer note, to be read before it is sent.
+    expect(panel('terms').textContent).not.toContain(t('error.conflict'));
+    expect(panel('terms').textContent).toContain('New: opening days.');
+    await tap(button(panel('terms'), 'tower.docs.systemSend'));
+    await settle();
+    expect(proposeSystemText).toHaveBeenLastCalledWith('terms', 'text-of-tomorrow', 'Amina Otieno');
+    // Published by a colleague meanwhile: seen on coming back, with no reload.
+    items = [lineOf('terms')];
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    await settle();
+    expect(panel('terms').querySelector('.docs__system')).toBeNull();
+    expect(panel('terms').querySelector('.docs__pending')).toBeNull();
   });
 
   it('with another version waiting, starts none — the server would refuse it — but still shows the difference', async () => {

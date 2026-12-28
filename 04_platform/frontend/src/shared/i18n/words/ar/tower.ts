@@ -6297,4 +6297,11 @@ export const words: Record<string, string> = {
   "tower.clearjobs.takenBy": "المختار: {name}",
   "tower.clearjobs.noOffer": "لا عروض",
   "tower.clearjobs.none": "لم يُطرح أي عمل تخليص.",
+  "tower.docs.systemPublish": "نشر نص النظام",
+  "tower.docs.systemPublishLede": "يصبح نص النظام الإصدار {number}، كلمة بكلمة. وما يرد في الإصدار {current} ولا يرد في نص النظام يُحذف.",
+  "tower.docs.systemPublishNote": "يقرأ عنه كل من يعنيه الأمر ما يلي:",
+  "tower.docs.systemPublishAsks": "يُطلب من الجميع الموافقة من جديد في تطبيقهم قبل المتابعة.",
+  "tower.docs.systemPublishNoAsk": "لا يُطلب من أحد الموافقة من جديد.",
+  "tower.docs.systemPublishTwo": "يتطلب هذا شخصين. أنت ترسله الآن، ثم يفتح موظف آخر هذه الصفحة ويقرأ التغييرات ويضغط على «{button}» أسفلها. وحتى ذلك الحين لا يتغير شيء.",
+  "tower.docs.systemSend": "إرساله إلى شخص ثانٍ",
 };

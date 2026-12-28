@@ -115,14 +115,19 @@ export class PublishedVersionLine {
 /**
  * THE SYSTEM'S OWN TEXT of a general document (documents.seed.ts), as staff read it beside a version in force that no
  * longer reads as it (2026-12-08, W2: a release changed the text a new server starts with, and nothing a running server
- * showed said so). Kept as a proposal of it would be: the title trimmed, the body normalised. Its note is never carried:
- * that note says what version 1 was.
+ * showed said so). Kept as a proposal of it would be: the title trimmed, the body normalised. The note of version 1 is never
+ * carried: it says what version 1 was. The one that is (`news`, 2026-12-28) says what is new since, and is what the text is
+ * published with when staff publish it as it is.
  */
 export interface SystemText {
   title: string;
   body: string;
   /** Since when this server has had the system's text as it reads now: the first start after the release that changed it. */
   since?: string;
+  /** Which text this is: sent back when it is published as it is, so that nobody publishes another text than they were shown. */
+  reads: string;
+  /** What is said of it to everybody who reads it, and whether they must agree again. Absent: it is started from, and a note written. */
+  news?: { changeNote: string; askAgain: boolean };
 }
 
 /** One document in the set a sign-up agrees to: the version shown now, and the oldest one that still counts. */
@@ -171,6 +176,13 @@ export class ProposeDocumentDto {
   @IsString() @MinLength(1) @MaxLength(MAX_DOCUMENT_BODY) body!: string;
   @IsString() @MinLength(1) @MaxLength(MAX_CHANGE_NOTE) changeNote!: string;
   @IsBoolean() askAgain!: boolean;
+  /** The typed name beside the shared key on a laptop; a named sign-in says it itself. */
+  @IsOptional() @IsString() @MaxLength(120) by?: string;
+}
+
+/** 2026-12-28 — the system's text put forward as it is: only which text was shown. Its words and its note are the server's own. */
+export class ProposeSystemDto {
+  @IsString() @MinLength(1) @MaxLength(64) reads!: string;
   /** The typed name beside the shared key on a laptop; a named sign-in says it itself. */
   @IsOptional() @IsString() @MaxLength(120) by?: string;
 }

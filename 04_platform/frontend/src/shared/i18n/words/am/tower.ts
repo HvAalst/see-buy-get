@@ -6297,4 +6297,11 @@ export const words: Record<string, string> = {
   "tower.clearjobs.takenBy": "የተመረጠ፦ {name}",
   "tower.clearjobs.noOffer": "ዋጋ አልቀረበም",
   "tower.clearjobs.none": "ምንም የጉምሩክ ሥራ አልወጣም።",
+  "tower.docs.systemPublish": "የሲስተሙን ጽሑፍ ያትሙ",
+  "tower.docs.systemPublishLede": "የሲስተሙ ጽሑፍ ቃል በቃል ስሪት {number} ይሆናል። በስሪት {current} ውስጥ ኖሮ በሲስተሙ ጽሑፍ ውስጥ የሌለው ይወጣል።",
+  "tower.docs.systemPublishNote": "የሚመለከታቸው ሁሉ ስለ እሱ ይህን ያነባሉ፦",
+  "tower.docs.systemPublishAsks": "ሁሉም ከመቀጠላቸው በፊት በመተግበሪያቸው ውስጥ እንደገና እንዲስማሙ ይጠየቃሉ።",
+  "tower.docs.systemPublishNoAsk": "ማንም እንደገና እንዲስማማ አይጠየቅም።",
+  "tower.docs.systemPublishTwo": "ይህ ሁለት ሰዎች ይፈልጋል። እርስዎ አሁን ይልኩታል፤ ከዚያ ሌላ ሠራተኛ ይህን ገጽ ከፍቶ ለውጦቹን ያነባል፣ ከሥራቸውም “{button}” የሚለውን ይጫናል። እስከዚያ ድረስ ምንም አይለወጥም።",
+  "tower.docs.systemSend": "ወደ ሁለተኛ ሰው ይላኩት",
 };

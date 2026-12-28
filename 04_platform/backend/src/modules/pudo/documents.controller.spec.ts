@@ -46,4 +46,18 @@ describe('Terms and notices as staff read them: the system’s own text beside t
     expect(kenya?.current?.number).toBe(1);
     expect(kenya).not.toHaveProperty('system');
   });
+
+  it('puts the system’s text forward as it is — its own words and its own note, whatever the page holds', () => {
+    const store = (documents as unknown as { versions: Map<string, DocumentVersion> }).versions;
+    const cookies = documents.published('cookies', 1);
+    store.set(cookies.versionId, { ...cookies, body: 'What it said in October.' });
+    const system = lines().find((l) => l.key === 'cookies')!.system!;
+    expect(system.news).toEqual({ changeNote: DOCUMENT_SEEDS.cookies.news!.changeNote, askAgain: false });
+    const sent = controller.proposeSystem('cookies', { reads: system.reads }, operator);
+    expect(sent).toMatchObject({ status: 'proposed', writtenBy: 'Amina Otieno', body: system.body, changeNote: system.news!.changeNote });
+    const line = lines().find((l) => l.key === 'cookies')!;
+    expect(line.pending).toMatchObject({ versionId: sent.versionId, mine: true });
+    expect(line.current?.number).toBe(1);
+    expect(() => controller.proposeSystem('contract', { reads: system.reads }, operator)).toThrow(/No such document/);
+  });
 });

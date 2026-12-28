@@ -64118,6 +64118,47 @@
         ]
       }
     },
+    "/v1/sbg/documents/{kind}/system": {
+      "post": {
+        "operationId": "Documents.proposeSystem",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeSystemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentVersion"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Put the system's own text of a general document forward as it is, with the note it carries. A different member of staff publishes it.",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
     "/v1/sbg/documents/terms/draft": {
       "get": {
         "operationId": "Documents.termsDraft",
@@ -142671,6 +142712,24 @@
           "status",
           "writtenBy",
           "writtenAt"
+        ]
+      },
+      "ProposeSystemDto": {
+        "type": "object",
+        "properties": {
+          "reads": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "by": {
+            "type": "string",
+            "description": "The typed name beside the shared key on a laptop; a named sign-in says it itself.",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "reads"
         ]
       },
       "DecideDocumentDto": {

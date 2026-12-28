@@ -88,6 +88,9 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/words/{locale}/{country}/kept', { params: { path: { locale, country } }, body: { keys } })),
     proposeDocument: (kind: string, body: { title: string; body: string; changeNote: string; askAgain: boolean; country?: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/documents/{kind}/versions', { params: { path: { kind } }, body })),
+    /** 2026-12-28 — the system's own text put forward as it is, with the note it carries: `reads` says which text the page showed. */
+    proposeSystemText: (kind: string, reads: string, by?: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/documents/{kind}/system', { params: { path: { kind } }, body: { reads, ...(by ? { by } : {}) } })),
     /** 2026-10-25 — a first text for a country's terms, naming its company of ours from the company's record ({} where none). */
     termsDraft: (country: string) => sbg.request((c) => c.GET('/v1/sbg/documents/terms/draft', { params: { query: { country } } })),
     publishDocument: (versionId: string, by?: string) =>

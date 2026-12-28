@@ -244,4 +244,23 @@ describe('agreeing to the terms, over the wire', () => {
     expect(await termsLine()).not.toHaveProperty('system');
     expect(await must(http().get('/v1/sbg/documents/terms'), 200)).toMatchObject({ number: 3, title: system.title, body: system.body, changeNote: 'What the system does now' });
   });
+
+  /** 2026-12-28 — the owner: "I actually just want to publish the system version, but don't see that option." */
+  it('8 · a general text published as the system has it: one press and a second person, with the note it carries', async () => {
+    type Line = { key: string; current: { number: number }; pending?: { versionId: string }; system?: { title: string; body: string; reads: string; news?: { changeNote: string; askAgain: boolean } } };
+    const cookiesLine = async () => ((await must(http().get('/v1/sbg/documents').set(bearer(amina)), 200)).items as Line[]).find((l) => l.key === 'cookies')!;
+    const before = await cookiesLine();
+    const system = before.system!;
+    expect(system.news?.changeNote).toEqual(expect.any(String));
+    // Staff alone, and only the text the page showed.
+    expect((await refused(http().post('/v1/sbg/documents/cookies/system').set(bearer(person)).send({ reads: system.reads })))[0]).toBe(403);
+    expect((await refused(http().post('/v1/sbg/documents/cookies/system').set(bearer(amina)).send({ reads: 'an older release' })))[0]).toBe(409);
+    const sent = await must(http().post('/v1/sbg/documents/cookies/system').set(bearer(amina)).send({ reads: system.reads }));
+    expect(sent).toMatchObject({ status: 'proposed', mine: true, body: system.body, changeNote: system.news!.changeNote });
+    expect((await must(http().get('/v1/sbg/documents/cookies'), 200)).number).toBe(before.current.number);
+    expect((await refused(http().post(`/v1/sbg/documents/versions/${sent.versionId}/publish`).set(bearer(amina)).send({})))[0]).toBe(403);
+    await must(http().post(`/v1/sbg/documents/versions/${sent.versionId}/publish`).set(bearer(brian)).send({}));
+    expect(await must(http().get('/v1/sbg/documents/cookies'), 200)).toMatchObject({ number: before.current.number + 1, title: system.title, body: system.body, changeNote: system.news!.changeNote, askAgain: false });
+    expect(await cookiesLine()).not.toHaveProperty('system');
+  });
 });
