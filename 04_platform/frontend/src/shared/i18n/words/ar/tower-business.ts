@@ -539,7 +539,7 @@ export const words: Record<string, string> = {
   "tower.imports.offerPick": "اختر ما تتعامل معه",
   "tower.imports.offerChosen": "تم اختيار {n} من {all}",
   "tower.imports.offerRemove": "إزالة {what}",
-  "tower.imports.f.offerPlaces": "الموانئ والمطارات ومراكز الحدود (بفواصل)",
+  "tower.imports.f.offerPlaces": "أين تُخلّص البضائع",
   "tower.imports.f.offerWords": "أي شيء لا تقوله القائمة",
   "tower.imports.offerNeedOne": "اختر واحدًا على الأقل.",
   "tower.imports.offerSave": "حفظ إدراجي",
@@ -1121,4 +1121,5 @@ export const words: Record<string, string> = {
   "tower.col.email": "البريد الإلكتروني",
   "tower.col.role": "الدور",
   "tower.col.language": "اللغة",
+  "tower.imports.offerPlacesMap": "اختر على الخريطة",
 };

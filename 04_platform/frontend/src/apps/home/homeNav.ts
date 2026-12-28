@@ -27,7 +27,7 @@ export const LAUNCH: readonly Screen[] = ['signin', 'market', 'agents', 'roles']
 const HANDLE_AT = /^\/@[A-Za-z0-9][A-Za-z0-9-]*\/?$/;
 const HANDLE_NAME = /^[A-Za-z0-9][A-Za-z0-9-]*$/;
 /** The words in an address that belong to the screen it opens (`?go=`, and the finder's and the market's choices). */
-export const SCREEN_WORDS = ['go', 'country', 'what', 'where', 'at', 'reach', 'view'] as const;
+export const SCREEN_WORDS = ['go', 'country', 'what', 'where', 'spot', 'at', 'reach', 'view'] as const;
 
 /**
  * A participant's page at its own address: `/@name`, or in one of the site's languages, `/sw/@name` (2026-12-10, the
@@ -71,7 +71,7 @@ export function frontAddress(path: string, search: string, hash: string, home = 
 /** What is on screen, as far as its address says it. */
 export interface Shown {
   screen: Screen;
-  agentQuery: { specialism: string; place: string; country: string };
+  agentQuery: { specialism: string; place: string; placeId?: string; country: string };
   /** The participant whose page is open (its handle, without the '@'). */
   profileHandle?: string | null;
   /** The market: the place looked up once it placed (null before) and the point it placed at, how far, and which half. */
@@ -120,6 +120,7 @@ export function screenAddress(shown: Shown, at: { path: string; search: string; 
     if (ask.country) said.set('country', ask.country);
     if (ask.specialism) said.set('what', ask.specialism);
     if (ask.place.trim()) said.set('where', ask.place.trim());
+    if (ask.place.trim() && ask.placeId) said.set('spot', ask.placeId);
   } else if (shown.market) {
     const m = shown.market;
     if (m.where?.trim()) {

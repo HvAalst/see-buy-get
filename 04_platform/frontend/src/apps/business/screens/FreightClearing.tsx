@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { readerLocale, useT, type MessageKey } from '../../../shared/i18n';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -12,6 +13,7 @@ import { FiataDirectoryHint } from '../../tower/screens/FblPanel';
 import type { BusinessClient, BusinessView } from '../api';
 import type { Authorise, FreightClearingView } from '../clearing';
 import { AuthoriseStep } from './MandateParts';
+import { FileClearingJob } from './ClearingJobParts';
 import { ManifestPanel } from './LoadPapers';
 import { FreightSides } from './FreightSides';
 
@@ -62,6 +64,7 @@ export function FreightAgentsPanel({ freightId, client, business, act }: { freig
   const t = useT();
   const [v, setV] = useState<FreightClearingView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState<Side | null>(null);
   const [chosen, setChosen] = useState<{ side: Side; id: string; name: string } | null>(null);
@@ -86,7 +89,7 @@ export function FreightAgentsPanel({ freightId, client, business, act }: { freig
   const mayChange = v.mayAppoint && act;
 
   return (
-    <div class="crows" style="margin-top:12px">
+    <div class="crows crows--full" style="margin-top:12px">
       <div class="crow">
         <span class="crow__body">
           <span class="crow__top">
@@ -98,31 +101,51 @@ export function FreightAgentsPanel({ freightId, client, business, act }: { freig
       {SIDES.map((side) => {
         const a = appointed(side);
         return (
-          <div class="crow" key={side}>
-            <span class="crow__body">
-              <span class="crow__top">
-                <span class="crow__name">{t(side === 'export' ? 'business.freightAgents.side.export' : 'business.freightAgents.side.import', { country: countryOf(sideCountry(v, side)) })}</span>
-                {a ? <span class={ctag('ok')}>{a.name}</span> : <span class={ctag('quiet')}>{t('business.freightAgents.none')}</span>}
-                {a?.licenceWaived ? <span class={ctag('warn')}>{t('business.licence.waivedTag')}</span> : null}
+          <Fragment key={side}>
+            <div class="crow">
+              <span class="crow__body">
+                <span class="crow__top">
+                  <span class="crow__name">{t(side === 'export' ? 'business.freightAgents.side.export' : 'business.freightAgents.side.import', { country: countryOf(sideCountry(v, side)) })}</span>
+                  {a ? <span class={ctag('ok')}>{a.name}</span> : <span class={ctag('quiet')}>{t('business.freightAgents.none')}</span>}
+                  {a?.licenceWaived ? <span class={ctag('warn')}>{t('business.licence.waivedTag')}</span> : null}
+                </span>
+                {a ? <span class="crow__sub">{t('business.freightAgents.since', { date: day(a.appointedAt) })}</span> : null}
               </span>
-              {a ? <span class="crow__sub">{t('business.freightAgents.since', { date: day(a.appointedAt) })}</span> : null}
-            </span>
-            {mayChange ? (
-              <span class="crow__tail">
-                {a ? (
-                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => setEnding({ side, reason: '' })}>
-                    {t('business.freightAgents.end')}
-                  </button>
-                ) : (
-                  <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => setPicking(side)}>
-                    {t('business.freightAgents.choose')}
-                  </button>
-                )}
-              </span>
+              {mayChange ? (
+                <span class="crow__tail">
+                  {a ? (
+                    <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => setEnding({ side, reason: '' })}>
+                      {t('business.freightAgents.end')}
+                    </button>
+                  ) : (
+                    <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => setPicking(side)}>
+                      {t('business.freightAgents.choose')}
+                    </button>
+                  )}
+                </span>
+              ) : null}
+            </div>
+            {/* 2026-12-28 — or the agents come to it: this side's clearing put out, and their offers. */}
+            {v.mayAppoint && !a ? (
+              <FileClearingJob
+                clearing={client.clearing}
+                fileKind="freight"
+                fileId={`${freightId}:${side}`}
+                act={act}
+                onTaken={(words) => {
+                  setSaid(words);
+                  void read();
+                }}
+              />
             ) : null}
-          </div>
+          </Fragment>
         );
       })}
+      {said ? (
+        <p class="chint" role="status">
+          {said}
+        </p>
+      ) : null}
       {ending ? (
         <div class="crow">
           <span class="crow__body">

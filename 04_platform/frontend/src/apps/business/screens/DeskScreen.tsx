@@ -11,6 +11,7 @@ import { ClearanceRecordPanel } from '../../tower/screens/ClearanceRecordPanel';
 import { ClearanceOffer, type OfferSaid } from '../../tower/screens/ClearanceOffer';
 import type { ClearanceRecordView } from '../../tower/imports';
 import type { ConductStanding } from './ConductParts';
+import { ClearingWork, type WorkAsked } from './ClearingWork';
 
 /**
  * 2026-12-11 — THE CLEARING DESK (the clearing-agent plan, part 1; the owner, D3: "one desk; the three sections stay as views of
@@ -20,8 +21,9 @@ import type { ConductStanding } from './ConductParts';
  *
  * 2026-12-25 — below it, what is the agent's own: its record as others read it, and "What you clear", its line in the public list. They
  * stood on the Imports page, where an importer who clears nothing read them too; an agent looks for them where its work is.
+ * 2026-12-28 — and between the two, the work traders put out for any agent to offer on (ClearingWork.tsx).
  */
-export function DeskScreen({ client, onOpen, company }: { client: BusinessClient | null; onOpen: (row: DeskRow) => void; company: { entityId: string; name?: string; act: boolean } }) {
+export function DeskScreen({ client, onOpen, company, asked, onAsked, onGo }: { client: BusinessClient | null; onOpen: (row: DeskRow) => void; company: { entityId: string; name?: string; act: boolean }; asked?: WorkAsked | null; onAsked?: () => void; onGo: (where: 'details' | 'licences') => void }) {
   const t = useT();
   const [view, setView] = useState<DeskView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -29,6 +31,8 @@ export function DeskScreen({ client, onOpen, company }: { client: BusinessClient
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [offerError, setOfferError] = useState<string | null>(null);
+  /** What it says it clears changed: which open work fits it, and whether it may offer, is read again. */
+  const [offerRev, setOfferRev] = useState(0);
   const load = useCallback(async () => {
     if (!client) return;
     const r = await client.clearing.desk();
@@ -46,6 +50,7 @@ export function DeskScreen({ client, onOpen, company }: { client: BusinessClient
   return (
     <>
       <DeskPanel view={view} error={error} onOpen={onOpen} />
+      <ClearingWork key={offerRev} client={client} act={company.act} asked={asked} onAsked={onAsked} onGo={onGo} />
       {mine ? <ClearanceRecordPanel mine={mine} /> : null}
       {client && company.act ? (
         <section class="cons__panel">
@@ -73,6 +78,7 @@ export function DeskScreen({ client, onOpen, company }: { client: BusinessClient
                   return false;
                 }
                 setSaved(true);
+                setOfferRev((n) => n + 1);
                 await readMine();
                 return true;
               }}

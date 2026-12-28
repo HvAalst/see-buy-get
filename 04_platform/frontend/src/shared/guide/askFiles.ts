@@ -34,7 +34,8 @@ const rawOf = (words: Record<string, string>, lang: string) => (key: string): st
 
 export async function askFiles(): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
-  const does = Object.keys(enSpecialisms).map((k) => k.split('.').pop()!);
+  // The kinds of goods alone: the names of the map's places stand in the same catalog since 2026-12-28.
+  const does = Object.keys(enSpecialisms).flatMap((k) => (k.startsWith('home.agents.spec.') ? [k.slice('home.agents.spec.'.length)] : []));
   for (const lang of ASK_LANGS) {
     const raw = rawOf(await wordsOf(lang), lang);
     out[`${lang}.json`] = askFile(askPages(raw as unknown as Translate), askSay(raw, does));

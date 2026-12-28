@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
+import { ClearingJobService } from './clearing-job.service';
 import { ClearingLicenceService } from './clearing-licence.service';
 import { ClearingMandateService } from './clearing-mandate.service';
 
@@ -7,6 +8,8 @@ import { ClearingMandateService } from './clearing-mandate.service';
  * fix the weaknesses as well"). Nothing happens on the day a licence or an authorisation ends, so it is looked for: every hour, an
  * agent whose checked licence runs out within 30 days, then 7, is told once each, and once on the day it stops; both companies
  * under an authorisation that ends within 30 days, then 7, likewise. Each warning is kept on the record it is about.
+ *
+ * 2026-12-28 — and clearing work that is over, ended (clearing-job.service.ts): its days are up, its file has an agent or is closed.
  */
 @Injectable()
 export class ClearingExpirySweeper implements OnApplicationBootstrap, OnModuleDestroy {
@@ -17,6 +20,7 @@ export class ClearingExpirySweeper implements OnApplicationBootstrap, OnModuleDe
   constructor(
     @Optional() private readonly licences?: ClearingLicenceService,
     @Optional() private readonly mandates?: ClearingMandateService,
+    @Optional() private readonly jobs?: ClearingJobService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -41,6 +45,7 @@ export class ClearingExpirySweeper implements OnApplicationBootstrap, OnModuleDe
 
   /** Tell what is due; how many licences and authorisations were told about. */
   sweep(now: number = Date.now()): { licences: number; mandates: number } {
+    this.jobs?.settle(now);
     return { licences: this.licences?.warnRunningOut(now) ?? 0, mandates: this.mandates?.warnRunningOut(now) ?? 0 };
   }
 }

@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import type { GeoPoint } from '../geo';
 import { useT } from '../i18n';
 import { Icon } from './Icon';
-import { PlaceMap, type PlaceMapPin } from './PlaceMap';
+import { PlaceMap, type MapView, type PlaceMapPin } from './PlaceMap';
 import { Sheet } from './Sheet';
 import './mapsheet.css';
 
@@ -32,6 +32,11 @@ export interface MapSearchSheetProps {
   reference?: GeoPoint | null;
   /** Other places, marked for context (the shops near a store). */
   pins?: PlaceMapPin[];
+  /** 2026-12-28 — a pin may be picked: the one picked, and what a tap on one says. */
+  selectedId?: string | null;
+  onPick?: (id: string) => void;
+  /** What the map shows, told as it moves: whoever draws the pins gives those in view (PlaceMap's own `onView`). */
+  onView?: (view: MapView) => void;
   start?: { point: GeoPoint; zoom: number };
   /** The map asks where the phone is as it opens with nothing on it (a shop placing itself for the first time). */
   findHere?: boolean;
@@ -74,7 +79,7 @@ export function MapSearchSheet(p: MapSearchSheetProps) {
               <Icon name="search" size={22} />
             </button>
           </form>
-          <PlaceMap fill mapOnly label={p.mapLabel} pins={p.pins ?? []} reference={p.reference ?? null} onDrop={p.onDrop} dropped={p.pin} start={p.start} findHere={p.findHere ?? false} />
+          <PlaceMap fill mapOnly label={p.mapLabel} pins={p.pins ?? []} reference={p.reference ?? null} onDrop={p.onDrop} dropped={p.pin} start={p.start} findHere={p.findHere ?? false} selectedId={p.selectedId ?? null} onPick={p.onPick} onView={p.onView} />
         </div>
         <div class="placefull__panel">{p.children}</div>
       </div>

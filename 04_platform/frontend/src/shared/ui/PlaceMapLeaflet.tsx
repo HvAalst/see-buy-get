@@ -1,9 +1,11 @@
+import { render } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { compassPoint, framedPoints, HERE_ZOOM, tilesCannotShow, WORLD_VIEW, type PlaceMapPin, type PlaceMapProps } from './PlaceMap';
 import { PALETTE } from '../palette';
 import { useT } from '../i18n';
+import { Icon, type IconName } from './Icon';
 
 /**
  * The real OpenStreetMap tile map — the online half of PlaceMap (G3a). Loaded LAZILY (PlaceMap imports
@@ -17,7 +19,7 @@ import { useT } from '../i18n';
  * any pin/reference the map fits to the points.
  */
 
-export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, reference, onDrop, dropped, label, nearest, maxZoom, start, onTilesFail, frame, follow, onFollowEnd }: PlaceMapProps) {
+export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, reference, onDrop, dropped, label, nearest, maxZoom, start, onTilesFail, frame, follow, onFollowEnd, onView }: PlaceMapProps) {
   const t = useT();
   const hostRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -35,6 +37,8 @@ export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, ref
   onPickRef.current = onPick;
   const onDropRef = useRef(onDrop);
   onDropRef.current = onDrop;
+  const onViewRef = useRef(onView);
+  onViewRef.current = onView;
   const onTilesFailRef = useRef(onTilesFail);
   onTilesFailRef.current = onTilesFail;
   // The coordinate set we last fitted the view to. Re-fitting only when this changes keeps the map from
@@ -69,6 +73,17 @@ export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, ref
       byHand.current = true;
       onFollowEndRef.current?.();
     });
+    const view = () => {
+      if (!onViewRef.current) return;
+      const b = map.getBounds();
+      const size = map.getSize();
+      if (size.x > 0 && size.y > 0) onViewRef.current({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast(), width: size.x, height: size.y });
+    };
+    if (onViewRef.current) {
+      map.on('moveend', view);
+      map.on('resize', view);
+      view();
+    }
     map.on('click', (e: L.LeafletMouseEvent) => onDropRef.current?.({ lat: e.latlng.lat, lng: e.latlng.lng }));
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
@@ -139,24 +154,24 @@ export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, ref
       const on = pin.id === selectedId;
       const kind = `${pin.tone ?? (on ? 'on' : 'pin')}${pin.tone && on ? '-on' : ''}` as DotKind;
       const way = pin.heading === undefined ? undefined : compassPoint(pin.heading);
-      const look = JSON.stringify([kind, way, pin.label]);
+      const look = JSON.stringify([kind, way, pin.label, pin.icon]);
       const drawn = pinsRef.current.get(pin.id);
       gone.delete(pin.id);
       points.push([pin.point.lat, pin.point.lng]);
       if (drawn) {
         drawn.marker.setLatLng([pin.point.lat, pin.point.lng]);
-        if (drawn.look !== look) drawn.marker.setIcon(dotIcon(kind, pin.label, way));
+        if (drawn.look !== look) drawn.marker.setIcon(dotIcon(kind, pin.label, way, pin.icon));
         drawn.look = look;
         continue;
       }
       // Leaflet stacks markers by how far down the screen they stand; a stop goes beneath them all, whatever its place.
-      const marker = L.marker([pin.point.lat, pin.point.lng], { icon: dotIcon(kind, pin.label, way), zIndexOffset: pin.tone === 'stop' ? -1000 : 0 });
+      const marker = L.marker([pin.point.lat, pin.point.lng], { icon: dotIcon(kind, pin.label, way, pin.icon), zIndexOffset: pin.tone === 'stop' ? -1000 : on ? 1000 : 0 });
       marker.on('click', () => {
         // Tapping a pin flies the map in to it (the fit is signature-gated, so this zoom sticks), then
         // hands the tap to the consumer — which opens its detail sheet. A map that follows does it by `follow`.
         const m = mapRef.current;
         const at = pointOf.current.get(pin.id) ?? pin.point;
-        if (m && !onFollowEndRef.current) m.flyTo([at.lat, at.lng], Math.max(m.getZoom(), HERE_ZOOM), { duration: 0.5 });
+        if (m && !onFollowEndRef.current && !onViewRef.current) m.flyTo([at.lat, at.lng], Math.max(m.getZoom(), HERE_ZOOM), { duration: 0.5 });
         onPickRef.current?.(pin.id);
       });
       marker.addTo(map);
@@ -178,7 +193,7 @@ export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, ref
     // Fit the view ONLY when the set of coordinates actually changed — never on a mere reselection or an
     // unrelated re-render — so the user's manual pan/zoom (and a tap-to-zoom) survives.
     // A picker of shops near a marked place frames that place and its nearest shops, not the whole network (`nearest`).
-    const framed: Array<[number, number]> = (reference || dropped) && nearest ? framedPoints({ pins, reference, dropped, nearest }).map((p) => [p.lat, p.lng]) : (points as Array<[number, number]>);
+    const framed: Array<[number, number]> = onView ? [] : (reference || dropped) && nearest ? framedPoints({ pins, reference, dropped, nearest }).map((p) => [p.lat, p.lng]) : (points as Array<[number, number]>);
     // A map somebody watches: framed once, when asked, and when a vehicle comes or goes — never because one moved, and not after
     // it was moved by hand.
     if (frame !== undefined && framed.length) {
@@ -230,7 +245,21 @@ export function PlaceMapLeaflet({ pins = [], lines = [], selectedId, onPick, ref
 type DotKind = 'pin' | 'on' | 'ref' | 'dropped' | 'warn' | 'warn-on' | 'stop' | 'stop-on' | 'down' | 'down-on' | 'quiet' | 'quiet-on';
 
 /** A custom marker: a coloured dot + a name chip, drawn in HTML (no external PNGs, no emoji) — and the way it is going, where it is. */
-function dotIcon(kind: DotKind, text: string, way?: number): L.DivIcon {
+function dotIcon(kind: DotKind, text: string, way?: number, icon?: IconName): L.DivIcon {
+  if (icon) {
+    // A badge with what it is drawn in it, from the app's own set of signs.
+    const badge = document.createElement('div');
+    render(
+      <>
+        <span class={`pmap-badge${kind === 'on' ? ' pmap-badge--on' : ''}`}>
+          <Icon name={icon} size={16} />
+        </span>
+        <span class="pmap-badge__lbl">{text}</span>
+      </>,
+      badge,
+    );
+    return L.divIcon({ className: 'pmap-marker', html: badge, iconSize: [28, 28], iconAnchor: [14, 14] });
+  }
   return L.divIcon({
     className: 'pmap-marker',
     html: `${way === undefined ? '' : `<span class="pmap-marker__way pmap-marker__way--${way}"></span>`}<span class="pmap-marker__dot pmap-marker__dot--${kind}"></span><span class="pmap-marker__lbl">${escapeHtml(text)}</span>`,

@@ -500,8 +500,8 @@ export interface NotificationRecord {
   tag?: string;
 }
 
-/** What part of a load a notice to its poster is about, where that is plain: its road, its seals, or a claim on it. */
-export type LoadAbout = 'road' | 'seals' | 'claim';
+/** What part of a load a notice to its poster is about, where that is plain: its road, its seals, a claim on it, or who clears it at the border. */
+export type LoadAbout = 'road' | 'seals' | 'claim' | 'clearing';
 
 /**
  * 2026-11-02 — THE LOAD A NOTICE TO ITS POSTER IS ABOUT (the owner: "wire it in"). Whoever posted a load may be a shop,
@@ -540,6 +540,10 @@ export function exportLink(exportId: string): string {
 /** 2026-12-12 — a road load an agent clears at the border (part 7): opened on its Clearing desk, never under Loads, which are the sender's. */
 export function clearLink(freightId: string): string {
   return `/?clear=${encodeURIComponent(freightId)}`;
+}
+/** 2026-12-28 — clearing work an agent may take (clearing-job.service.ts): opened on its Clearing desk, at that job. */
+export function clearJobLink(jobId: string): string {
+  return `/?clearjob=${encodeURIComponent(jobId)}`;
 }
 export function importLink(importId: string): string {
   return `/?import=${encodeURIComponent(importId)}`;

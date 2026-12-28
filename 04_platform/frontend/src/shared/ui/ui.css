@@ -2557,10 +2557,15 @@ button.chip--on::before,
   flex: 1;
   min-width: 0;
 }
+/* One line, whatever the language: at 320 px a long question wrapped over the words typed under it. The sheet's own name says it in full. */
 .placesearch__label {
   font-size: 12px;
   font-weight: 700;
   color: var(--navy);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .placesearch__input {
   width: 100%;

@@ -20,6 +20,7 @@ import {
   fetchProfile,
   findAgents,
   type AgentCard,
+  type AgentQuery,
   fetchStoreReputation,
   geocode,
   handOff,
@@ -103,7 +104,9 @@ export interface HomeState {
   agentsBasis: string | null;
   agentsState: 'idle' | 'loading' | 'ready' | 'error';
   agentsError: string | null;
-  agentQuery: { specialism: string; place: string; country: string };
+  agentQuery: { specialism: string; place: string; placeId?: string; country: string };
+  /** 2026-12-28 — where nobody names the place asked about: who works elsewhere in its country. */
+  agentsElsewhere?: AgentCard[];
   /** 2026-12-09 — the countries agents are registered in, listed first in the finder's country sheet. Null until read. */
   agentCountries: string[] | null;
   profileState: 'idle' | 'loading' | 'ready' | 'error';
@@ -442,13 +445,13 @@ export function useHomeApp() {
    * and a claim with forty consignments behind it are visibly different things.
    */
   const agentAsk = useRef(0);
-  const findAgentsBy = useCallback(async (q: { specialism?: string; place?: string; country?: string }) => {
+  const findAgentsBy = useCallback(async (q: AgentQuery) => {
     moveTo((s) => ({
       ...s,
       screen: 'agents',
       agentsState: 'loading',
       agentsError: null,
-      agentQuery: { specialism: q.specialism ?? '', place: q.place ?? '', country: q.country ?? '' },
+      agentQuery: { specialism: q.specialism ?? '', place: q.place ?? '', ...(q.placeId ? { placeId: q.placeId } : {}), country: q.country ?? '' },
     }));
     const asked = agentAsk.current + 1;
     agentAsk.current = asked;
@@ -460,7 +463,7 @@ export function useHomeApp() {
       return;
     }
     const everyone = !q.specialism && !q.place?.trim() && !q.country?.trim();
-    setState((s) => ({ ...s, agents: r.data.items, agentsBasis: r.data.basis, agentsState: 'ready', agentsError: null, ...(everyone ? { agentCountries: countriesOf(r.data.items) } : {}) }));
+    setState((s) => ({ ...s, agents: r.data.items, agentsElsewhere: r.data.elsewhere ?? [], agentsBasis: r.data.basis, agentsState: 'ready', agentsError: null, ...(everyone ? { agentCountries: countriesOf(r.data.items) } : {}) }));
   }, [moveTo]);
 
   /**
@@ -713,7 +716,7 @@ export function useHomeApp() {
     } else if (link.go === 'agents' && (link.country || link.specialism || link.where)) {
       // 2026-12-09 — opened on a country: the finder starts there (one tap on "Any country" widens it).
       // 2026-12-10 — and on what needs clearing and where, as its address kept them (a reload, a link passed on).
-      const asked = { specialism: link.specialism ?? '', place: link.where ?? '', country: link.country ?? '' };
+      const asked = { specialism: link.specialism ?? '', place: link.where ?? '', ...(link.where && link.spot ? { placeId: link.spot } : {}), country: link.country ?? '' };
       setState((s) => ({ ...s, screen: 'agents', error: null, agentQuery: asked }));
     } else if (link.go === 'market' && (link.where || link.reach || link.view)) {
       // 2026-12-10 — the market as its address kept it: the place looked up again, over the reach it was read at, in the half shown.

@@ -32,14 +32,17 @@ const press = async (words: string) => {
 describe('“What you clear” on the Clearing desk', () => {
   type Answer = { data?: unknown; error: unknown };
   const makeClient = () => ({
-    clearing: { desk: vi.fn(async (): Promise<Answer> => ({ data: { rows: [], yours: 0 }, error: null })) },
+    clearing: {
+      desk: vi.fn(async (): Promise<Answer> => ({ data: { rows: [], yours: 0 }, error: null })),
+      work: vi.fn(async (): Promise<Answer> => ({ data: { items: [] }, error: null })),
+    },
     api: {
       clearanceRecord: vi.fn(async (): Promise<Answer> => ({ data: { record: { appointed: 0 }, handle: 'namanga', offer: { specialisms: ['sea_container'], places: ['Namanga', 'Mombasa'], words: 'Open day and night' } }, error: null })),
       setClearanceOffer: vi.fn(async (_entity: string, _body: unknown): Promise<Answer> => ({ data: {}, error: null })),
     },
   });
   const draw = async (client: ReturnType<typeof makeClient>, act_: boolean) => {
-    await act(async () => render(<DeskScreen client={client as never} company={{ entityId: 'ent_agent', name: 'Amina Odhiambo', act: act_ }} onOpen={() => undefined} />, host));
+    await act(async () => render(<DeskScreen client={client as never} company={{ entityId: 'ent_agent', name: 'Amina Odhiambo', act: act_ }} onOpen={() => undefined} onGo={() => undefined} />, host));
     await pause();
   };
 
@@ -47,7 +50,8 @@ describe('“What you clear” on the Clearing desk', () => {
     const client = makeClient();
     await draw(client, true);
     await press(t('tower.imports.offerTitle'));
-    expect((host.querySelector('[role="dialog"] input.cinput') as HTMLInputElement).value).toBe('Namanga, Mombasa');
+    // Each place it named is a line of its own, to be taken off again (2026-12-28); here in its own words, picked on no map.
+    expect([...host.querySelectorAll('[role="dialog"] .cselect__chip bdi')].map((x) => x.textContent)).toEqual(['Namanga', 'Mombasa']);
     await press(t('tower.imports.offerSave'));
     expect(client.api.setClearanceOffer).toHaveBeenCalledWith('ent_agent', { specialisms: ['sea_container'], places: ['Namanga', 'Mombasa'], words: 'Open day and night', by: 'Amina Odhiambo' });
     expect(host.querySelector('[role="dialog"]')).toBeNull();

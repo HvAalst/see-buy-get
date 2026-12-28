@@ -1030,7 +1030,7 @@ export function formatDuration(minutes: number, t: Translate): string {
  * it can be shared, bookmarked, opened in a new tab and followed by a search engine; the app reads it once and
  * takes the visitor to the screen it names.
  */
-export type DeepLink = { join: RoleSpec['id']; near?: { lat: number; lng: number }; place?: string; invite?: string } | { go: 'market' | 'agents' | 'verify' | 'signin' | 'roles' | 'zones'; country?: string; specialism?: ClearanceSpecialism; where?: string; at?: { lat: number; lng: number }; reach?: MarketReachKm; view?: 'series' } | null;
+export type DeepLink = { join: RoleSpec['id']; near?: { lat: number; lng: number }; place?: string; invite?: string } | { go: 'market' | 'agents' | 'verify' | 'signin' | 'roles' | 'zones'; country?: string; specialism?: ClearanceSpecialism; where?: string; spot?: string; at?: { lat: number; lng: number }; reach?: MarketReachKm; view?: 'series' } | null;
 
 /** 2026-12-09 — the countries a list of clearing agents is registered in, each once: listed first in the finder's country sheet. */
 export function countriesOf(agents: ReadonlyArray<{ country?: string }>): string[] {
@@ -1056,12 +1056,15 @@ export function readDeepLink(search: string): DeepLink {
   // clearing (`what`, one of the list, nothing else) and where (`where`, a place name of plain length).
   const what = q.get('what') ?? '';
   const where = (q.get('where') ?? '').trim().slice(0, 80);
+  // 2026-12-28 — and the place's number, where it was picked on the map: only what reads as one.
+  const spot = q.get('spot') ?? '';
   if (go === 'agents')
     return {
       go,
       ...(/^[A-Z]{2}$/.test(country) ? { country } : {}),
       ...((CLEARANCE_SPECIALISMS as readonly string[]).includes(what) ? { specialism: what as ClearanceSpecialism } : {}),
       ...(where ? { where } : {}),
+      ...(where && /^(port|airport|border|inland)-[\p{L}\p{N}-]{2,110}$/u.test(spot) ? { spot } : {}),
     };
   // 2026-12-10 — the market's place and filters, kept in its address while it is shown (homeNav.ts screenAddress) and checked
   // as the finder's are: where (a place name of plain length, looked up again), how far (one of the market's reaches, nothing

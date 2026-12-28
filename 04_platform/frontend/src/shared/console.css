@@ -993,6 +993,11 @@
   margin-top: 8px;
 }
 
+/* What was chosen, and the button to choose another under it. */
+.cselect__chosen + .cbtn {
+  margin-top: 8px;
+}
+
 .cselect__chip {
   display: inline-flex;
   align-items: center;
@@ -1499,6 +1504,48 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 2026-12-28 — ROWS THAT ARE READ, NOT SCANNED: an agent's offer in its own words, what a trader asks. A sentence cut off after one
+   line on a phone is a sentence nobody read before they chose, so here every line runs on, and what can be done goes under it. */
+.crows--full {
+  overflow-wrap: anywhere;
+}
+
+/* The line stands above a row here, so that a list within a list (the offers under what was asked) keeps one between every two. */
+.crows--full .crow {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--bd-soft);
+  border-bottom: 0;
+}
+
+.crows--full > .crow:first-child {
+  border-top: 0;
+}
+
+/* On a line of its own a long button takes two lines, and never leaves the row. */
+.crows--full .crow__tail {
+  max-width: 100%;
+}
+
+/* What belongs between two rows: a line of small print, or a step to take under the row it is for. */
+.crows__in {
+  margin: 0;
+  padding: 8px 16px 12px;
+  background: var(--bg);
+}
+
+.crows--full .crow__body {
+  flex: 1 1 200px;
+}
+
+.crows--full .crow__top {
+  flex-wrap: wrap;
+}
+
+.crows--full .crow__name,
+.crows--full .crow__sub {
+  white-space: normal;
 }
 
 .crow__tail {

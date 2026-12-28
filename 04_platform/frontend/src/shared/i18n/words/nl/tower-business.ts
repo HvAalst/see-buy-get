@@ -538,7 +538,7 @@ export const words: Record<string, string> = {
   "tower.imports.offerPick": "Kies wat je afhandelt",
   "tower.imports.offerChosen": "{n} van {all} gekozen",
   "tower.imports.offerRemove": "{what} verwijderen",
-  "tower.imports.f.offerPlaces": "Havens, luchthavens, grensposten (gescheiden door komma’s)",
+  "tower.imports.f.offerPlaces": "Waar je inklaart",
   "tower.imports.f.offerWords": "Alles wat de lijst niet kan zeggen",
   "tower.imports.offerNeedOne": "Kies er minstens één.",
   "tower.imports.offerSave": "Mijn vermelding opslaan",
@@ -1120,4 +1120,5 @@ export const words: Record<string, string> = {
   "tower.col.email": "E-mail",
   "tower.col.role": "Rol",
   "tower.col.language": "Taal",
+  "tower.imports.offerPlacesMap": "Kies op de kaart",
 };

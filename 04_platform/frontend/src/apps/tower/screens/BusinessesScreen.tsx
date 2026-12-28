@@ -16,6 +16,7 @@ import type { components } from '../../../lib/sbg';
 import { mandateWords } from '../../business/screens/MandateParts';
 import { LicencesWaitingPanel, StaffLicences } from './ClearingLicencesPanel';
 import { PaymentReportsPanel } from './PaymentReportsPanel';
+import { ClearingJobsPanel } from './ClearingJobsPanel';
 import { Queue } from '../Queue';
 import { stampDay } from '../stamp';
 import type { MandateView } from '../../business/clearing';
@@ -84,6 +85,9 @@ export function BusinessesScreen({ state, actions, asked }: { state: TowerState;
 
       {/* 2026-12-11 — payments asked for with no receipt, reported on a clearance file (the clearing-agent plan, part 6). */}
       <PaymentReportsPanel client={actions.client()} onOpen={(entityId) => setOpen(rows?.find((r) => r.entityId === entityId) ?? null)} />
+
+      {/* 2026-12-28 — clearing work traders put out, and where no agent works yet to take it. */}
+      <ClearingJobsPanel client={actions.client()} onOpen={(entityId) => setOpen(rows?.find((r) => r.entityId === entityId) ?? null)} />
 
       {/* Round 18 — a GS1 prefix two businesses say is theirs: shown while there is one to read. */}
       <Gs1DisputesPanel state={state} actions={actions} />

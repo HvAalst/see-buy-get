@@ -70,6 +70,7 @@ import { JourneyStrip, ModeFilter, modesPresent, type JourneyLeg, type LegMode }
 import { FblPanel, FiataDirectoryHint, fileAsDataUrl } from './FblPanel';
 import { saidError, type SbgError } from '../../../lib/sbg';
 import { AuthoriseStep, FileClearingLines } from '../../business/screens/MandateParts';
+import { ClearingJobPanel, useClearingJob } from '../../business/screens/ClearingJobParts';
 import type { ConductStanding } from '../../business/screens/ConductParts';
 import { PaymentReports } from '../../business/screens/ReportParts';
 import { ClearanceRecordPanel } from './ClearanceRecordPanel';
@@ -153,6 +154,10 @@ export function ImportsScreen({ state, actions, only }: { state: Pick<TowerState
   // business signs one: in the console, staff are refused the appointment itself.
   const [chosen, setChosen] = useState<{ id: string; name: string } | null>(null);
   const clearing = (client as unknown as { clearing?: ClearingApi } | null)?.clearing;
+  // 2026-12-28 — the clearing of this import put out for agents to offer on, where the importer reads it and nobody clears it yet.
+  const job = useClearingJob(clearing, 'import', detail && detail.youAre === 'importer' && !detail.agentEntityId ? detail.importId : null);
+  const jobOut = job.view?.job?.state === 'open' ? job.view.job : undefined;
+  const offers = jobOut?.offers.length ?? 0;
   const [reason, setReason] = useState('');
   const [lines, setLines] = useState<Array<{ label: string; copies: string; note: string }>>([{ label: '', copies: '', note: '' }]);
   const [pick, setPick] = useState<Record<string, string>>({});
@@ -1956,9 +1961,12 @@ export function ImportsScreen({ state, actions, only }: { state: Pick<TowerState
                 )}
               </ConsoleFold>
 
+              {/* 2026-12-28 — an offer from a clearing agent waits for an answer: the fold opens itself on it, as on anything that waits. */}
               <ConsoleFold
+                key={offers ? 'offers' : 'agent'}
+                defaultOpen={offers > 0}
                 title={detail.agentEntityId ? t('tower.imports.revokeTitle') : t('tower.imports.appointTitle')}
-                hint={detail.agentName ?? t('tower.imports.fold.noAgent')}
+                hint={detail.agentName ?? (clearing && jobOut ? t('business.clearjob.offers', { n: offers }) : t('tower.imports.fold.noAgent'))}
               >
                 <p class="cons__lede">{t('tower.imports.appointHint')}</p>
                 <FiataDirectoryHint />
@@ -1996,6 +2004,10 @@ export function ImportsScreen({ state, actions, only }: { state: Pick<TowerState
                         {t('tower.imports.chooseAgent')}
                       </button>
                     </div>
+                    {/* 2026-12-28 — or the agents come to it: its clearing put out, and their offers. The Business app alone: the console chooses for nobody. */}
+                    {clearing ? (
+                      <ClearingJobPanel clearing={clearing} fileKind="import" fileId={detail.importId} act={isCompany} view={job.view} read={job.read} onTaken={(said) => void run('appoint', async () => ({}), said)} />
+                    ) : null}
                     <ParticipantPicker
                       open={picking}
                       title={t('tower.imports.chooseAgent')}

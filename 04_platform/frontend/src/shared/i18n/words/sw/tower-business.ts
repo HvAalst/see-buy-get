@@ -538,7 +538,7 @@ export const words: Record<string, string> = {
   "tower.imports.offerPick": "Chagua unachoshughulikia",
   "tower.imports.offerChosen": "{n} kati ya {all} vimechaguliwa",
   "tower.imports.offerRemove": "Ondoa {what}",
-  "tower.imports.f.offerPlaces": "Bandari, viwanja vya ndege, vituo vya mpakani (tenganisha kwa koma)",
+  "tower.imports.f.offerPlaces": "Unakoondoa mizigo forodhani",
   "tower.imports.f.offerWords": "Chochote ambacho orodha haiwezi kusema",
   "tower.imports.offerNeedOne": "Chagua angalau kimoja.",
   "tower.imports.offerSave": "Hifadhi maelezo yangu",
@@ -1120,4 +1120,5 @@ export const words: Record<string, string> = {
   "tower.col.email": "Barua pepe",
   "tower.col.role": "Wadhifa",
   "tower.col.language": "Lugha",
+  "tower.imports.offerPlacesMap": "Chagua kwenye ramani",
 };

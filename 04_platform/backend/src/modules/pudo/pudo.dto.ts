@@ -1142,6 +1142,8 @@ export class ClearanceOfferDto {
   specialisms!: string[];
   /** Ports, airports and border posts they work — labels. We run no ports and validate none. */
   @IsOptional() @IsArray() @IsString({ each: true }) places?: string[];
+  /** 2026-12-28 — those picked on the map, by their number: `sbg/clearance-places`. */
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(120, { each: true }) placeIds?: string[];
   @IsOptional() @IsString() @MaxLength(600) words?: string;
   @IsOptional() @IsString() by?: string;
   /** 2026-12-11 (part 6) — the versions of the code of conduct shown and agreed to, where the company must agree. */
@@ -1153,6 +1155,8 @@ export class FindAgentsQueryDto {
   @IsOptional() @IsIn(CLEARANCE_SPECIALISMS as unknown as string[]) @ApiPropertyOptional({ enum: CLEARANCE_SPECIALISMS }) specialism?: string;
   /** A port, airport or border post, matched loosely against what they say AND where we have seen them. */
   @IsOptional() @IsString() @MaxLength(120) place?: string;
+  /** 2026-12-28 — the place picked on the map, by its number (`sbg/clearance-places`): it goes before the words. */
+  @IsOptional() @IsString() @MaxLength(120) placeId?: string;
   @IsOptional() @IsString() @MaxLength(2) country?: string;
 }
 

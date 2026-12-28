@@ -1,4 +1,5 @@
 import type { SbgClient, components, SbgError } from '../../lib/sbg';
+import type { ClearingJobFileView, ClearingJobMine, ClearingWorkOffer, ClearingWorkRow, NewClearingJob } from './clearingJobs';
 
 /*
  * 2026-11-19 — A CLEARING AGENT'S OWN SIDE (parcels across a border, step 4): the arrival countries it is named to clear in, its
@@ -55,6 +56,15 @@ export interface ClearingApi {
   withdrawReport(reportId: string): Promise<Result<PaymentReportView>>;
   /** 2026-12-12 (W3) — a report's file, for the company that made the report alone. */
   reportFile(reportId: string): Promise<Result<Blob>>;
+  /** 2026-12-28 — clearing put out for agents to offer on: one of the trader's own files, then what it does with it. */
+  jobFile(fileKind: ReportFileKind, fileId: string): Promise<Result<ClearingJobFileView>>;
+  putJob(body: NewClearingJob): Promise<Result<ClearingJobMine>>;
+  withdrawJob(jobId: string): Promise<Result<ClearingJobMine>>;
+  chooseOffer(jobId: string, body: { offerId: string; authorise?: Authorise }): Promise<Result<ClearingJobMine>>;
+  /** And a clearing agent's side of it: the open work, its own fee said, and taken back. */
+  work(): Promise<Result<{ items: ClearingWorkRow[] }>>;
+  offerOnWork(jobId: string, body: ClearingWorkOffer): Promise<Result<ClearingWorkRow>>;
+  takeOfferBack(jobId: string): Promise<Result<ClearingWorkRow>>;
 }
 
 export function clearingApi(sbg: SbgClient): ClearingApi {
@@ -79,6 +89,13 @@ export function clearingApi(sbg: SbgClient): ClearingApi {
     answerReport: (reportId, body) => call((c) => c.POST(`/v1/sbg/business/me/clearing/reports/${id(reportId)}/answer` as never, { body } as never) as never),
     withdrawReport: (reportId) => call((c) => c.POST(`/v1/sbg/business/me/clearing/reports/${id(reportId)}/withdraw` as never, {} as never) as never),
     reportFile: (reportId) => call((c) => c.GET(`/v1/sbg/business/me/clearing/reports/${id(reportId)}/file` as never, { parseAs: 'blob' } as never) as never),
+    jobFile: (fileKind, fileId) => call((c) => c.GET('/v1/sbg/business/me/clearing-jobs/file' as never, { params: { query: { fileKind, fileId } } } as never) as never),
+    putJob: (body) => call((c) => c.POST('/v1/sbg/business/me/clearing-jobs' as never, { body } as never) as never),
+    withdrawJob: (jobId) => call((c) => c.POST(`/v1/sbg/business/me/clearing-jobs/${id(jobId)}/withdraw` as never, {} as never) as never),
+    chooseOffer: (jobId, body) => call((c) => c.POST(`/v1/sbg/business/me/clearing-jobs/${id(jobId)}/choose` as never, { body } as never) as never),
+    work: () => call((c) => c.GET('/v1/sbg/business/me/clearing-work' as never, {} as never) as never),
+    offerOnWork: (jobId, body) => call((c) => c.POST(`/v1/sbg/business/me/clearing-work/${id(jobId)}/offer` as never, { body } as never) as never),
+    takeOfferBack: (jobId) => call((c) => c.POST(`/v1/sbg/business/me/clearing-work/${id(jobId)}/offer/withdraw` as never, {} as never) as never),
   };
 }
 

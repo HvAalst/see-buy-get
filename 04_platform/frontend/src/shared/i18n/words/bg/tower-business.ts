@@ -538,7 +538,7 @@ export const words: Record<string, string> = {
   "tower.imports.offerPick": "Изберете с какво се занимавате",
   "tower.imports.offerChosen": "{n} от {all} избрани",
   "tower.imports.offerRemove": "Махни {what}",
-  "tower.imports.f.offerPlaces": "Пристанища, летища, гранични пунктове (разделени със запетая)",
+  "tower.imports.f.offerPlaces": "Къде оформяте",
   "tower.imports.f.offerWords": "Всичко, което списъкът не може да каже",
   "tower.imports.offerNeedOne": "Изберете поне едно.",
   "tower.imports.offerSave": "Запази моя запис",
@@ -1120,4 +1120,5 @@ export const words: Record<string, string> = {
   "tower.col.email": "Имейл",
   "tower.col.role": "Роля",
   "tower.col.language": "Език",
+  "tower.imports.offerPlacesMap": "Изберете на картата",
 };

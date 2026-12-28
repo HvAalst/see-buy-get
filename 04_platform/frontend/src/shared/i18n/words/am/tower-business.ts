@@ -538,7 +538,7 @@ export const words: Record<string, string> = {
   "tower.imports.offerPick": "የሚያስተናግዱትን ይምረጡ",
   "tower.imports.offerChosen": "ከ{all} {n} ተመርጠዋል",
   "tower.imports.offerRemove": "{what}ን ያስወግዱ",
-  "tower.imports.f.offerPlaces": "ወደቦች፣ አውሮፕላን ማረፊያዎች፣ የድንበር ኬላዎች (በኮማ ተለያይተው)",
+  "tower.imports.f.offerPlaces": "የት እንደሚያስተላልፉ",
   "tower.imports.f.offerWords": "ዝርዝሩ ሊገልጸው የማይችለው ማንኛውም ነገር",
   "tower.imports.offerNeedOne": "ቢያንስ አንድ ይምረጡ።",
   "tower.imports.offerSave": "መረጃዬን ላስቀምጥ",
@@ -1120,4 +1120,5 @@ export const words: Record<string, string> = {
   "tower.col.email": "ኢሜይል",
   "tower.col.role": "ሚና",
   "tower.col.language": "ቋንቋ",
+  "tower.imports.offerPlacesMap": "በካርታው ላይ ይምረጡ",
 };

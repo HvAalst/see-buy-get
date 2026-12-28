@@ -11,6 +11,25 @@ import { articles, type GuideArticle } from './articles';
  * read too: the console shows them in place, every other app and the public help without them.
  */
 export const STAFF_ARTICLES: GuideArticle[] = [
+  // 2026-12-28 — clearing work traders put out for clearing agents to offer on.
+  {
+    id: "clearing-work-put-out",
+    apps: [
+      "console"
+    ],
+    title: "Clearing work put out: where a clearing agent is missing",
+    summary: "A trader can ask the clearing agents for an offer on an import, an export or a road load. You read every request on Businesses, and find an agent where none works yet. The trader chooses, never you.",
+    steps: [
+      "Open Businesses. Under “Clearing work put out” stands each request: whose it is, the goods, the place, how many agents were told and what they offered. Those still open come first.",
+      "“No agent there” means nobody was told, because no clearing agent who may take the work is at that place or elsewhere in that country, and nobody has offered since. It is also in your bell until an agent offers or the trader takes it off.",
+      "Look for a clearing agent who works there and ask them to sign up in the Business app as a business that clears. Once their papers are checked, they agree to the code of conduct, hold a licence where the country asks for one, and name the place under “What you clear”, they find the work on their Clearing desk.",
+      "A trader who asks why nobody offered: tell them how many agents were told. They can change nothing on a request that is out; they take it off and ask again, for example with another place."
+    ],
+    notes: [
+      "Name no agent to a trader as the better one, and tell no agent what another offered: SeeBuyGet ranks nobody. The public list is in alphabetical order.",
+      "The places are the same on every map: ports, airports, border posts and inland customs stations. A place that is not on the map is typed in words, and agents who work in that country are told of it all the same."
+    ]
+  },
   {
     id: "staff-roles",
     apps: [

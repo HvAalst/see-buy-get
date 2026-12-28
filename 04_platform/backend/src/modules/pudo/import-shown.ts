@@ -2,6 +2,7 @@ import { unnamed } from './driver-shown';
 import { documentShown } from './company-shown';
 import { handOf, type FloorHand } from './hub-floor-shown';
 import type { ContactCard } from './contact-card.service';
+import { clearancePlace } from './clearance-places';
 import type { ClearanceOffer, ContainerBoxView, CustomsHold, DocumentGrant, ImportDetail, ImportRow, RequiredPaperView } from './import.types';
 import type { Quote } from './quote.types';
 import type { TransitAuthority } from './transit-authority.service';
@@ -145,7 +146,8 @@ function entryShown<T extends { saidBy?: string; saidByStaff?: boolean }>(o: T, 
 
 /** What a clearing agent says it clears. */
 export function offerShown(offer: ClearanceOffer, reader: EntryReader): ClearanceOffer {
-  return entryShown(offer, reader);
+  const picked = (offer.placeIds ?? []).flatMap((id) => clearancePlace(id) ?? []);
+  return entryShown(picked.length ? { ...offer, picked } : offer, reader);
 }
 
 /** How to reach a company — the desk number is the service's business (`of` leaves it out of every published card). */

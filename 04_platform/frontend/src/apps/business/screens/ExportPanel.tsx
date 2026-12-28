@@ -26,6 +26,7 @@ import { uploadFailureSentence, refusalSentence } from '../../../shared/ui/Error
 import { uploadHint } from '../../../shared/upload';
 import { PaperPicker, type PaperReady } from './PaperPicker';
 import { AuthoriseStep, FileClearingLines } from './MandateParts';
+import { FileClearingJob } from './ClearingJobParts';
 import { ClearanceLines, EXPORT_STEP_KEYS, StepActs } from './ClearanceParts';
 import { CustomsHolds } from '../../tower/screens/CustomsHolds';
 import { PaymentReports } from './ReportParts';
@@ -599,6 +600,8 @@ export function ExportPanel({ exportId, business, client, works, onChanged, init
                 {t('business.exports.agent.choose')}
               </button>
             </div>
+            {/* 2026-12-28 — or the agents come to it: its clearing put out, and their offers. */}
+            <FileClearingJob clearing={client.clearing} fileKind="export" fileId={c.exportId} act={mine} onTaken={(said) => void act(() => client.exports.detail(c.exportId), said)} />
             <FiataDirectoryHint />
             {/* Chosen from the agents' directory, never typed: alphabetical, what each says beside what we have seen. */}
             <ParticipantPicker

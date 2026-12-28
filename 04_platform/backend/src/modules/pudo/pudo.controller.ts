@@ -98,7 +98,8 @@ import { AGENT_MEASURED, RECORD_SAYS } from './agent-record';
 import { CONTAINER_TYPES, type ContainerTypeSpec } from './container-type';
 import { MoversView } from './movers.types';
 import { ImportService } from './import.service';
-import { AgentFinderResponse, ClearanceOffer, ClearanceRecordResponse, ContainerBoxView, ImportDetail, ImportRow, KnownPaper } from './import.types';
+import { findersAnswer, type FoundAgent } from './agent-finder';
+import { AgentCard, AgentFinderResponse, ClearanceOffer, ClearanceRecordResponse, ContainerBoxView, ImportDetail, ImportRow, KnownPaper } from './import.types';
 import { CompanyReadinessService } from '../../foundation/entity/company-readiness.service';
 import type { Entity } from '../../foundation/entity/entity.types';
 import { COUNTRY_CATALOGUE, catalogueEntry, countryOfPhone } from '../../foundation/countries/catalogue';
@@ -2905,7 +2906,7 @@ export class SbgController {
     const agreed = this.conduct?.requireFor(company, dto.conduct);
     const hand = this.importHand(actor, dto.by);
     // 2026-12-08 — the name on it is staff's alone where staff wrote it: the company reads "SeeBuyGet staff" (import-shown.ts).
-    const offer = this.imports.setOffer(company, { specialisms: dto.specialisms, places: dto.places, words: dto.words }, hand);
+    const offer = this.imports.setOffer(company, { specialisms: dto.specialisms, places: dto.places, placeIds: dto.placeIds, words: dto.words }, hand);
     if (agreed) this.conduct!.record(company, agreed, typeof hand === 'string' ? hand : hand.name);
     return offerShown(offer, this.entryReader(actor, company));
   }
@@ -2927,26 +2928,23 @@ export class SbgController {
   @Public()
   @Get('agents/find')
   findAgents(@Query() q: FindAgentsQueryDto): AgentFinderResponse {
-    // A firm that took itself off the directory is off this list too: one choice, kept everywhere strangers look.
-    const rows = this.imports
-      .findAgents({ specialism: q.specialism, place: q.place, country: q.country })
-      .filter((r) => !this.directory?.tookItselfOff(r.entityId))
-      // 2026-12-11 — D4: where its country enforces a licence, only an agent whose licence two of our staff checked and that runs.
-      .filter((r) => !this.licences || this.licences.listedPublicly(r.entityId, r.country))
-      // 2026-12-11 — part 6: only an agent that agreed to the code of conduct in force for its country.
-      .filter((r) => !this.conduct || this.conduct.kept(r.entityId));
+    // Who a stranger may find, and why not everybody: agent-finder.ts, the one rule for this list, its map and the clearing jobs.
+    const { rows, place, elsewhere } = findersAnswer({ imports: this.imports, directory: this.directory, licences: this.licences, conduct: this.conduct }, { specialism: q.specialism, place: q.place, placeId: q.placeId, country: q.country });
+    // A directory that says "go and ring them" and prints no number is half a directory. The card is the
+    // agent's own entry, written and published by them, and it is the SAME card the yard finder shows.
+    const card = (r: FoundAgent): AgentCard => ({
+      ...r,
+      ...(this.handleOf(r.entityId) ? { handle: this.handleOf(r.entityId) } : {}),
+      ...(this.licences?.shown(r.entityId, r.country) ? { licence: this.licences.shown(r.entityId, r.country) } : {}),
+      ...(this.conduct?.agreedOn(r.entityId) ? { conductAgreed: this.conduct.agreedOn(r.entityId) } : {}),
+      ...(this.contacts.of(r.entityId) ? { contact: { ...this.contacts.of(r.entityId)!, basis: CONTACT_BASIS } } : {}),
+    });
     return {
-      // A directory that says "go and ring them" and prints no number is half a directory. The card is the
-      // agent's own entry, written and published by them, and it is the SAME card the yard finder shows.
-      items: rows.map((r) => ({
-        ...r,
-        ...(this.handleOf(r.entityId) ? { handle: this.handleOf(r.entityId) } : {}),
-        ...(this.licences?.shown(r.entityId, r.country) ? { licence: this.licences.shown(r.entityId, r.country) } : {}),
-        ...(this.conduct?.agreedOn(r.entityId) ? { conductAgreed: this.conduct.agreedOn(r.entityId) } : {}),
-        ...(this.contacts.of(r.entityId) ? { contact: { ...this.contacts.of(r.entityId)!, basis: CONTACT_BASIS } } : {}),
-      })),
+      items: rows.map(card),
       total: rows.length,
       basis: 'alphabetical-never-ranked',
+      ...(place ? { place } : {}),
+      ...(elsewhere ? { elsewhere: elsewhere.map(card) } : {}),
     };
   }
 

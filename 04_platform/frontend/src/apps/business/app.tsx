@@ -37,6 +37,7 @@ import { ContractsScreen } from './screens/ContractsScreen';
 import { InboundScreen } from './screens/InboundScreen';
 import { ClearingScreen } from './screens/ClearingScreen';
 import { DeskScreen } from './screens/DeskScreen';
+import type { WorkAsked } from './screens/ClearingWork';
 import { FreightClearingDetail } from './screens/FreightClearing';
 import { TradeScreen, type TradeAsked } from './screens/TradeScreen';
 import { ParcelsScreen } from './screens/ParcelsScreen';
@@ -78,7 +79,7 @@ const SECTION: Record<Section, { label: MessageKey; icon: IconName }> = {
  * what would be refused.
  */
 /** 2026-11-02 — what a notice named, and the section it opens in. */
-type LinkedAsked = { section: 'loads'; load: LoadAskedFor } | { section: 'runs'; run: RunAskedFor } | { section: 'trade'; trade: TradeAsked } | { section: 'screens'; screen: ScreenAskedFor };
+type LinkedAsked = { section: 'loads'; load: LoadAskedFor } | { section: 'runs'; run: RunAskedFor } | { section: 'trade'; trade: TradeAsked } | { section: 'screens'; screen: ScreenAskedFor } | { section: 'desk'; work: WorkAsked };
 
 export function App() {
   const t = useT();
@@ -146,6 +147,8 @@ export function App() {
       onLaunch('export', (id) => askTrade('export', id)),
       onLaunch('import', (id) => askTrade('import', id)),
       onLaunch('clear', (id) => setClearing(id)),
+      // 2026-12-28 — clearing work a trader put out: the Clearing desk, opened on it.
+      onLaunch('clearjob', (id) => setAsked({ section: 'desk', work: { id, seq: ++asks.current } })),
       // 2026-12-24 — the code a television shows, scanned with the phone's own camera (seebuyget.com/tv): Screens opens with it.
       onLaunch('screen', (code) => setAsked({ section: 'screens', screen: { code, seq: ++asks.current } })),
       // 2026-11-02 — the bell's welcome: the guide to getting the most out of the app, kept in the menu, on one tap.
@@ -294,6 +297,9 @@ export function App() {
             <DeskScreen
               client={client}
               company={{ entityId: business.entityId, name: business.you.name, act: mayAct(business.you.role) }}
+              asked={asked?.section === 'desk' ? asked.work : null}
+              onAsked={answered}
+              onGo={(where) => (where === 'licences' ? openPanel('licences') : actions.go('details'))}
               onOpen={(r) => (r.kind === 'import' || r.kind === 'export' ? askTrade(r.kind, r.id) : r.kind === 'freight' ? setClearing(r.id) : r.kind === 'mandate' ? openPanel('authorisations') : actions.go('clearing'))}
             />
           ) : section === 'clearing' ? (

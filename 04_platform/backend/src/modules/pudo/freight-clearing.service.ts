@@ -4,6 +4,7 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { BorderManifestService } from './border-manifest.service';
 import type { ManifestReferences } from './border-manifest.types';
 import { ClearingConductService } from './clearing-conduct.service';
+import type { ClearingJobFile } from './clearing-job.types';
 import { ClearingLicenceService } from './clearing-licence.service';
 import { ClearingMandateService, type MandateSigner, type MandateTerms } from './clearing-mandate.service';
 import type { Freight } from './dispatch.types';
@@ -445,7 +446,7 @@ export class FreightClearingService {
    * THE AGENT'S FEE FOR ITS SIDE, quoted to the shipper as on an import: the whole figure, or line by line — its own fee apart
    * from what it pays out, each with its receipt (part 5). A quotation, never a payment through us. One per side and appointment.
    */
-  quoteFee(f: Freight, agentEntityId: string, side: ClearingSide, input: { amount?: number; lines?: QuoteLineInput[]; currency?: string; note?: string; reference?: string }, by: string, now = Date.now()): Quote {
+  quoteFee(f: Freight, agentEntityId: string, side: ClearingSide, input: { amount?: number; lines?: QuoteLineInput[]; currency?: string; note?: string; reference?: string }, by: string, now = Date.now(), quiet = false): Quote {
     const r = this.requireSideAgent(f, agentEntityId, side);
     const quotes = this.quotes!;
     if (input.currency?.trim() && !isKnownCurrency(input.currency)) throw refused('VALIDATION_FAILED', said('refuse.export.noCurrencyWeKnow', { currency: input.currency.trim() }), { field: 'currency' });
@@ -468,6 +469,8 @@ export class FreightClearingService {
     const was = r.fees?.[side];
     const quotedAt = was?.quoteId === quote.quoteId ? was.quotedAt : new Date(now).toISOString();
     this.records.set(f.freightId, { ...r, fees: { ...(r.fees ?? {}), [side]: { quoteId: quote.quoteId, quotedAt, agentEntityId: agent.entityId } } });
+    // `quiet`: the shipper just chose this very figure (clearing-job.service.ts), so nobody tells it what it did.
+    if (quiet) return quote;
     const ref = quote.reference ? said('exporter.feeRef', { ref: quote.reference }) : '';
     this.tellShipper(
       f,
@@ -529,6 +532,34 @@ export class FreightClearingService {
       traderEntityId: trader,
       ...(agent ? { agentEntityId: agent.entityId } : {}),
       link: clearLink(f.freightId),
+    };
+  }
+
+  /** 2026-12-28 — the load and the side behind a file's id (`<freightId>:<side>`), whether or not anybody clears it yet. */
+  sideFile(fileId: string): { freight: Freight; side: ClearingSide } | undefined {
+    const [freightId, side] = fileId.split(':') as [string, ClearingSide | undefined];
+    const freight = side && CLEARING_SIDES.includes(side) ? this.dispatch?.findFreight(freightId) : undefined;
+    return freight && side && crossingCountries(freight) ? { freight, side } : undefined;
+  }
+
+  /** 2026-12-28 — what one side's clearing is put out from (clearing-job.service.ts): until it is released, or the load is over. */
+  jobFileOf(fileId: string): ClearingJobFile | undefined {
+    const on = this.sideFile(fileId);
+    const crossing = on ? crossingCountries(on.freight) : undefined;
+    const trader = on ? this.shipperEntityOf(on.freight) : undefined;
+    if (!on || !crossing || !trader) return undefined;
+    const r = this.records.get(on.freight.freightId);
+    const agent = r?.agents[on.side];
+    return {
+      code: on.freight.code,
+      country: on.side === 'export' ? crossing.from : crossing.to,
+      traderEntityId: trader,
+      ...(agent ? { agentEntityId: agent.entityId } : {}),
+      link: loadLink(on.freight.freightId, 'clearing'),
+      way: on.side,
+      goods: on.freight.description,
+      mode: 'road',
+      open: isOpen(on.freight) && !(on.side === 'import' && r?.release),
     };
   }
 

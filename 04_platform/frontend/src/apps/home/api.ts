@@ -12,6 +12,7 @@ import type { ProofAnswer } from '../../lib/sbg/personas/archive';
 import type { HubOpenNow, HubWeek } from '../../shared/hubReach';
 import type { WeekSpans } from '../../shared/shopWeek';
 import type { VisitPlace } from '../../shared/visitHours';
+import type { ClearancePlaceKind } from '../../shared/clearancePlaces';
 import { isNewDevice, readDeviceKey, saveDeviceKey } from '../../shared/account/pin';
 import { downscaleImage, paperForUpload } from '../../shared/media';
 import { uploadFailureSentence } from '../../shared/ui/ErrorNote';
@@ -612,6 +613,8 @@ export const CLEARANCE_SPECIALISMS = [
 export type ClearanceSpecialism = (typeof CLEARANCE_SPECIALISMS)[number];
 
 export interface ClearanceOffer {
+  /** 2026-12-28 — the places picked on the map, in full. */
+  picked?: Array<{ placeId: string; kind: ClearancePlaceKind; name: string; countries: string[] }>;
   specialisms: ClearanceSpecialism[];
   places: string[];
   words?: string;
@@ -640,15 +643,45 @@ export interface AgentCard {
 }
 
 /**
+ * 2026-12-28 — CLEARING WORK THAT IS OPEN, as anybody reads it: where, what is special about the goods, by when. Never what they are, nor
+ * whose. Nothing where it could not be read: the finder is no worse for it.
+ */
+export interface OpenClearingJob {
+  jobId: string;
+  place: string;
+  country: string;
+  way: 'import' | 'export';
+  kinds: ClearanceSpecialism[];
+  wantedBy?: string;
+}
+export async function openClearingJobs(at: { placeId?: string; country?: string }): Promise<OpenClearingJob[]> {
+  const search = new URLSearchParams();
+  if (at.placeId) search.set('placeId', at.placeId);
+  else if (at.country) search.set('country', at.country);
+  const qs = search.toString();
+  const r = await publicRequest<{ items: OpenClearingJob[] }>(homeConfig(), `/v1/sbg/clearing-jobs/open${qs ? `?${qs}` : ''}`);
+  return r.error || !r.data ? [] : r.data.items;
+}
+
+/** What the finder is asked: the place by its number where it was picked on the map (2026-12-28), and in words where it is not on it. */
+export interface AgentQuery {
+  specialism?: string;
+  place?: string;
+  placeId?: string;
+  country?: string;
+}
+
+/**
  * FINDING AN AGENT — public, because this is market dynamics and a directory nobody can read is not one.
  *
  * `basis` says the ordering out loud. It is alphabetical so that advertising more cannot move anybody up,
  * and there is no relevance score, because a relevance score is a league table under a name that hides it.
  */
-export function findAgents(q: { specialism?: string; place?: string; country?: string }): Promise<Result<{ items: AgentCard[]; total: number; basis: string }>> {
+export function findAgents(q: AgentQuery): Promise<Result<{ items: AgentCard[]; total: number; basis: string; elsewhere?: AgentCard[] }>> {
   const search = new URLSearchParams();
   if (q.specialism) search.set('specialism', q.specialism);
-  if (q.place?.trim()) search.set('place', q.place.trim());
+  if (q.placeId) search.set('placeId', q.placeId);
+  else if (q.place?.trim()) search.set('place', q.place.trim());
   if (q.country?.trim()) search.set('country', q.country.trim().toUpperCase());
   const qs = search.toString();
   return publicRequest(homeConfig(), `/v1/sbg/agents/find${qs ? `?${qs}` : ''}`);

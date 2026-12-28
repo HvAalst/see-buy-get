@@ -82,9 +82,12 @@ export type IconName =
   // What is over and only looked back at, behind a link (2026-12-27, PastLink.tsx): a clock running back.
   | 'history'
   // Words to paste elsewhere: a key, a link (CopyButton.tsx).
-  | 'copy';
+  | 'copy'
+  // A border post, on the map of where goods are cleared (2026-12-28, ClearancePlaceSheet.tsx): a barrier across the road.
+  | 'barrier';
 
 const PATHS: Record<IconName, JSX.Element> = {
+  barrier: <path d="M5 20.5V8m-2 12.5h4M3 8h18v4H3V8Zm5 0-2 4m7-4-2 4m7-4-2 4" />,
   chevronRight: <path d="m9 5 7 7-7 7" />,
   plus: <path d="M12 5v14M5 12h14" />,
   tv: <path d="M4.5 5h15A1.5 1.5 0 0 1 21 6.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5ZM8 20.5h8" />,

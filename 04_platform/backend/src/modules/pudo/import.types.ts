@@ -11,6 +11,7 @@ import { AgreementDocument } from '../../foundation/documents/documents.types';
 import type { CompanyDocument } from '../../foundation/entity/company-documents.service';
 import { BOX_ENDINGS, CONDITION_STANCES, FREE_DAY_KINDS, INTERCHANGE_SIDES } from './container-box';
 import { ContactCardView } from './depot.types';
+import { ClearancePlace } from './clearance-places';
 
 /**
  * CL2a — AN IMPORT CONSIGNMENT: one container, its papers, and the agent appointed to clear it.
@@ -841,6 +842,10 @@ export class ClearanceOffer {
   @ApiProperty({ enum: CLEARANCE_SPECIALISMS, isArray: true }) specialisms: ClearanceSpecialism[];
   /** Ports, airports and border posts they work — labels, exactly as `destPort` is. We run no ports. */
   @ApiProperty({ type: [String] }) places: string[];
+  /** 2026-12-28 — those of them picked on the map, by their number (clearance-places.ts): their names stand first in `places`. */
+  @ApiPropertyOptional({ type: [String] }) placeIds?: string[];
+  /** Those same places in full, as they are read (import-shown.ts): never kept, always from the list as it is now. */
+  @ApiPropertyOptional({ type: [ClearancePlace] }) picked?: ClearancePlace[];
   /** What the vocabulary cannot hold. Their own words, shown as theirs. */
   @ApiPropertyOptional() words?: string;
   @ApiProperty() saidAt: string;
@@ -973,6 +978,13 @@ export class AgentFinderResponse {
   @ApiProperty({ type: [AgentCard] }) items: AgentCard[];
   @ApiProperty() total: number;
   @ApiProperty() basis: string;
+  /** 2026-12-28 — the place asked about, where it was picked on the map. */
+  @ApiPropertyOptional({ type: ClearancePlace }) place?: ClearancePlace;
+  /**
+   * Where nobody names the place asked about: the agents of its country (or countries), and those who work at another place there —
+   * so that the answer is somebody to ring and not only "nobody". Alphabetical as well, and said to be elsewhere.
+   */
+  @ApiPropertyOptional({ type: [AgentCard] }) elsewhere?: AgentCard[];
 }
 
 /**

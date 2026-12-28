@@ -52,10 +52,12 @@ import {
   RequiredPaperView,
 } from './import.types';
 import { modeOf } from './import.types';
+import type { ClearingJobFile } from './clearing-job.types';
 import { airAgenciesOf, airArrivalSaid, airArrivalWarning, airReleaseGaps, airReleaseGapItems, airReleaseGapsSaid, airStorageClock, releaseRefusal, vetAgencyOf, type AirReleaseStep, type ImportAir, type ImportAirView } from './air-release.types';
 import { animalWords, CHICK_WINDOW_H, liveAnimalsOf, type LiveAnimalsDto } from './live-animals.types';
 import { ContactCardService } from './contact-card.service';
 import { offerShown, sign, signed, type ImportHand } from './import-shown';
+import { clearancePlace, placesKept, worksAt } from './clearance-places';
 import { handOf } from './hub-floor-shown';
 import { airlineOfPrefix, airportCountry, airRegimeOf, awbDigits, awbProblem, checkAirWaybill, damageNoticeDays, formatAwb } from '../../foundation/carriage-law/air';
 import { EventBus } from '../../foundation/events/event-bus.service';
@@ -1787,17 +1789,16 @@ export class ImportService {
    * Theirs to write and theirs to change. We keep the date, because a claim made two years ago and never
    * revisited is weaker than one made last week, and a reader is entitled to tell them apart.
    */
-  setOffer(entityId: string, input: { specialisms: string[]; places?: string[]; words?: string }, by: ImportHand, now = Date.now()): ClearanceOffer {
+  setOffer(entityId: string, input: { specialisms: string[]; places?: string[]; placeIds?: string[]; words?: string }, by: ImportHand, now = Date.now()): ClearanceOffer {
     this.entities.get(entityId); // a company that does not exist cannot advertise
     const specialisms = [...new Set(input.specialisms ?? [])].filter((s): s is ClearanceSpecialism => (CLEARANCE_SPECIALISMS as readonly string[]).includes(s));
     if (!specialisms.length) {
       throw refused('FIELD_REQUIRED', said('refuse.import.sayAtLeastOneThing'));
     }
-    // Labels, trimmed and de-duplicated. We run no ports, so there is nothing to validate them against.
-    const places = [...new Set((input.places ?? []).map((p) => p.trim()).filter(Boolean))].slice(0, 20);
+    // Labels, trimmed and de-duplicated; and since 2026-12-28 the places picked on the map, by their number, their names first.
     const offer: ClearanceOffer = {
       specialisms,
-      places,
+      ...placesKept(input),
       ...(input.words?.trim() ? { words: input.words.trim().slice(0, 600) } : {}),
       saidAt: new Date(now).toISOString(),
       // 2026-12-08 — staff marked where an operator wrote it for the company: the name is staff's alone (import-shown.ts).
@@ -1809,6 +1810,12 @@ export class ImportService {
 
   offerOf(entityId: string): ClearanceOffer | undefined {
     return this.offers.get(entityId);
+  }
+
+  /** 2026-12-28 — the known places an agent works at: those it picked or named, and those it was seen working at. */
+  placesOfAgent(entityId: string): Set<string> {
+    const record = agentRecordOf([...this.imports.values()], entityId, undefined, this.agentFiles?.filesOf(entityId) ?? []);
+    return worksAt(this.offers.get(entityId), record.ports.map((p) => p.key));
   }
 
   /**
@@ -1827,10 +1834,12 @@ export class ImportService {
    * who has been appointed on eleven consignments at Djibouti is an agent at Djibouti whether or not they
    * have got round to filling in a form.
    */
-  findAgents(q: { specialism?: string; place?: string; country?: string } = {}): Array<{ entityId: string; name: string; country?: string; offer?: ClearanceOffer; appointed: number; cleared: number; thin: boolean }> {
+  findAgents(q: { specialism?: string; place?: string; placeId?: string; country?: string } = {}): Array<{ entityId: string; name: string; country?: string; offer?: ClearanceOffer; appointed: number; cleared: number; thin: boolean }> {
     const all = [...this.imports.values()];
     const wanted = q.specialism?.trim();
-    const place = q.place?.trim().toLowerCase();
+    // A place picked on the map is asked by its number; words are matched as words, for a place that is not on the list.
+    const picked = clearancePlace(q.placeId)?.placeId;
+    const place = picked ? undefined : q.place?.trim().toLowerCase();
     const country = q.country?.trim().toUpperCase();
 
     // Every company that says it clears (its activity), advertises clearance work, or has actually been appointed on a
@@ -1858,6 +1867,7 @@ export class ImportService {
       if (wanted && !(offer?.specialisms ?? []).includes(wanted as ClearanceSpecialism)) return [];
       // A place matches EITHER what they say OR where we have seen them work, because an agent who has
       // cleared eleven consignments at a port plainly works there whatever their form says.
+      if (picked && !worksAt(offer, record.ports.map((p) => p.key)).has(picked)) return [];
       if (place) {
         const said = (offer?.places ?? []).some((p) => p.toLowerCase().includes(place));
         const seen = record.ports.some((p) => p.key.toLowerCase().includes(place));
@@ -1944,7 +1954,8 @@ export class ImportService {
     note: string | undefined,
     by: ImportHand,
     now = Date.now(),
-    opts: { currency?: string; reference?: string; lines?: QuoteLineInput[] } = {},
+    // `quiet`: the importer just chose this very figure (clearing-job.service.ts), so nobody tells it what it did.
+    opts: { currency?: string; reference?: string; lines?: QuoteLineInput[]; quiet?: boolean } = {},
   ): ImportDetail {
     const consignment = this.requireImport(importId);
     this.requireAgent(consignment, agentEntityId);
@@ -1970,15 +1981,17 @@ export class ImportService {
     const first = consignment.fee?.quoteId === quote.quoteId ? consignment.fee.quotedAt : new Date(now).toISOString();
     consignment.fee = { quoteId: quote.quoteId, quotedAt: first, agentEntityId: agentEntityId };
     this.imports.set(consignment.importId, consignment);
-    this.ring(
-      consignment,
-      consignment.importerEntityId,
-      noticeOf(
-        said('importDesk.feeQuoted.title', { code: consignment.code }),
-        said('importDesk.feeQuoted.body', { name: agent.name, amount: moneyShown(`${quote.amount.toLocaleString('en')} ${quote.currency}`, quote.amount, quote.currency), code: consignment.code }),
-      ),
-      `feeQuoted:${quote.amount}:${quote.currency}`,
-    );
+    if (!opts.quiet) {
+      this.ring(
+        consignment,
+        consignment.importerEntityId,
+        noticeOf(
+          said('importDesk.feeQuoted.title', { code: consignment.code }),
+          said('importDesk.feeQuoted.body', { name: agent.name, amount: moneyShown(`${quote.amount.toLocaleString('en')} ${quote.currency}`, quote.amount, quote.currency), code: consignment.code }),
+        ),
+        `feeQuoted:${quote.amount}:${quote.currency}`,
+      );
+    }
     return this.detail(consignment.importId, agentEntityId);
   }
 
@@ -2483,6 +2496,13 @@ export class ImportService {
   reportFileOf(importId: string): { code: string; country: string; traderEntityId: string; agentEntityId?: string; link: string } | undefined {
     const c = this.imports.get(importId);
     return c ? { code: c.code, country: c.destCountry, traderEntityId: c.importerEntityId, ...(c.agentEntityId ? { agentEntityId: c.agentEntityId } : {}), link: importLink(c.importId) } : undefined;
+  }
+
+  /** 2026-12-28 — what its clearing is put out from (clearing-job.service.ts): until customs released it. */
+  jobFileOf(importId: string): ClearingJobFile | undefined {
+    const c = this.imports.get(importId);
+    const file = this.reportFileOf(importId);
+    return c && file ? { ...file, way: 'import', goods: c.goodsDescription, ...(c.destPort ? { place: c.destPort } : {}), mode: modeOf(c), open: !c.releasedAt } : undefined;
   }
 
   /** The party that did not act: the agent when the importer did, and the other way round. */

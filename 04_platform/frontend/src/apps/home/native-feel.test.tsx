@@ -46,8 +46,6 @@ describe('nothing looks frozen', () => {
     expect(wait!.querySelectorAll('.skel__card[aria-hidden="true"]').length).toBe(3);
     expect(wait!.querySelector('.sr-only')!.textContent).toBe(t('home.agents.loading'));
     expect(t('home.agents.loading')).toBe('Looking for clearing agents…');
-    // The search button turns until the answer.
-    expect(withText(host, 'button', t('home.agents.search'))!.getAttribute('aria-busy')).toBe('true');
   });
 
   it('the answer in, the placeholders go — and a new question shows them again, never the last answer’s list as this one’s', async () => {
@@ -163,16 +161,16 @@ describe('send this search', () => {
 /*
  * 2026-12-10 — THE FINDER, AS IT LOOKED AT 360 PX (the coordinator's round 10, from the day's screenshots). The count under the
  * search had its small sign alone on a line above its words (a sign is a block everywhere): it now sits beside the first line,
- * as the record's line on each card does. And the card's search is its one main action, drawn as one — as the market's.
+ * as the record's line on each card does. (Its search button is gone since 2026-12-28: every question is a choice, and is asked as it
+ * is made.)
  */
 describe('the finder’s card and its count', () => {
-  it('the sign beside the words, in a row of its own kind; the search the main button', async () => {
+  it('the sign beside the words, in a row of its own kind', async () => {
     const card = { entityId: 'a1', name: 'Amani Clearing', country: 'KE', appointed: 0, cleared: 0, thin: true };
     await draw(<AgentsScreen state={waiting({ agentsState: 'ready', agents: [card] as never })} actions={quiet} />);
     const count = host.querySelector('.agents__results > .agents__basis')!;
     expect([...count.children].map((c) => c.tagName.toLowerCase())).toEqual(['svg', 'span']);
     expect(count.querySelector('span')!.textContent).toBe(t('home.agents.basis', { n: 1 }));
-    expect(withText(host, 'button', t('home.agents.search'))!.className).toContain('btn--primary');
     const css = readFileSync('src/apps/home/home.css', 'utf8').replace(/\r\n/g, '\n');
     expect(css).toMatch(/\.agents__basis \{\n {2}display: flex;\n {2}align-items: flex-start;/);
     expect(css).toMatch(/\.agents__basis svg \{\n {2}flex: none;/);

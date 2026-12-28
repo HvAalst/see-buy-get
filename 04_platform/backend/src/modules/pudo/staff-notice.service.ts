@@ -21,6 +21,7 @@ import { AgentService } from './agent.service';
 import { shopHoursWatch } from './shop-hours.service';
 import { BusinessService } from './business.service';
 import { ClearingLicenceService } from './clearing-licence.service';
+import { ClearingJobService } from './clearing-job.service';
 import { ClearingReportService } from './clearing-report.service';
 import { StaffFilesService } from './staff-files.service';
 import { CorridorService } from './corridor.service';
@@ -264,6 +265,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() health?: UseHealthService,
     // 2026-12-27 — drivers whose low rating waits for a decision, and those who object to a pause.
     @Optional() ratingReviews?: RatingReviewService,
+    // 2026-12-28 — clearing work no agent heard of.
+    @Optional() clearingJobs?: ClearingJobService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -314,6 +317,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       businesses,
       licences,
       paymentReports,
+      clearingJobs,
       gs1,
       moves,
       idDisputes,

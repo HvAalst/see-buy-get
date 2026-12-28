@@ -742,6 +742,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/clearing/licences/:entityId/:country/lift': 'vetting',
   // 2026-12-11 — payments asked without a receipt, reported privately (the clearing-agent plan, part 6; D6: staff only).
   'GET sbg/clearing/reports': 'vetting',
+  // 2026-12-28 — clearing work put out by traders, with its offers: read only (clearing-job.service.ts)
+  'GET sbg/clearing/jobs': 'support',
   'POST sbg/clearing/reports/:reportId/note': 'vetting',
   'GET sbg/imports/:importId': 'support',
   'GET sbg/imports/:importId/box/photos/:mediaId': 'support',
@@ -1680,6 +1682,14 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/business/me/clearing/reports': 'none',
   'POST sbg/business/me/clearing/reports/:reportId/answer': 'none',
   'POST sbg/business/me/clearing/reports/:reportId/withdraw': 'none',
+  // 2026-12-28 — clearing work a trader puts out and an agent takes: the two companies' own, never staff's door
+  'GET sbg/business/me/clearing-jobs/file': 'none',
+  'POST sbg/business/me/clearing-jobs': 'none',
+  'POST sbg/business/me/clearing-jobs/:jobId/withdraw': 'none',
+  'POST sbg/business/me/clearing-jobs/:jobId/choose': 'none',
+  'GET sbg/business/me/clearing-work': 'none',
+  'POST sbg/business/me/clearing-work/:jobId/offer': 'none',
+  'POST sbg/business/me/clearing-work/:jobId/offer/withdraw': 'none',
   'GET sbg/business/me/clearing-licences': 'none',
   'POST sbg/business/me/clearing-licences': 'none',
   // 2026-12-11 — the authorisation between a trader and its clearing agent (the clearing-agent plan, part 2): the companies' own; its check by fingerprint is public

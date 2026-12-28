@@ -277,7 +277,7 @@ export function loadGaps(form: LoadForm): Array<keyof LoadForm> {
  * saying paid or not paid, delivered, handed back — opens the Overview, where whatever waits for the business's answer is.
  */
 export function loadSectionFor(about: LoadAbout | undefined): 'overview' | 'road' | 'papers' | 'claim' {
-  return about === 'road' ? 'road' : about === 'seals' ? 'papers' : about === 'claim' ? 'claim' : 'overview';
+  return about === 'road' ? 'road' : about === 'seals' || about === 'clearing' ? 'papers' : about === 'claim' ? 'claim' : 'overview';
 }
 
 /**

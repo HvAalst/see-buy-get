@@ -1,5 +1,6 @@
 import { slotOf, slotWords } from './air-terminal.types';
 import { ClearingMandateService, type MandateSigner, type MandateTerms } from './clearing-mandate.service';
+import type { ClearingJobFile } from './clearing-job.types';
 import { ClearingLicenceService } from './clearing-licence.service';
 import { ClearingConductService } from './clearing-conduct.service';
 import { at, day as dayShown, listOf, money, noticeOf, number, said, sayEnglish, type Said, type Shown } from './notice-words/say';
@@ -1641,7 +1642,7 @@ export class ExportService {
    * the clearing agent's fee, but we do handle quotations for anyone"). One per appointment: a re-quote changes it and
    * drops the exporter's agreement; a new agent quotes its own. Nothing of it passes through SeeBuyGet.
    */
-  quoteFee(exportId: string, actorEntityId: string, input: { amount?: number; lines?: QuoteLineInput[]; currency?: string; note?: string; reference?: string }, by: string, now = Date.now()): ExportDetail {
+  quoteFee(exportId: string, actorEntityId: string, input: { amount?: number; lines?: QuoteLineInput[]; currency?: string; note?: string; reference?: string }, by: string, now = Date.now(), quiet = false): ExportDetail {
     const c = this.requireExport(exportId);
     this.requireAgent(c, actorEntityId);
     const agent = c.agent!;
@@ -1663,6 +1664,8 @@ export class ExportService {
     const first = c.fee?.quoteId === quote.quoteId ? c.fee.quotedAt : new Date(now).toISOString();
     c.fee = { quoteId: quote.quoteId, quotedAt: first, agentEntityId: agent.entityId };
     this.exports.set(c.exportId, c);
+    // `quiet`: the exporter just chose this very figure (clearing-job.service.ts), so nobody tells it what it did.
+    if (quiet) return this.detail(c.exportId, actorEntityId, {}, now);
     const ref = quote.reference ? said('exporter.feeRef', { ref: quote.reference }) : '';
     this.tell(
       c,
@@ -2114,6 +2117,13 @@ ${d.missing.length ? `<p class="missing">Still missing: ${esc(d.missing.join('; 
   reportFileOf(exportId: string): { code: string; country: string; traderEntityId: string; agentEntityId?: string; link: string } | undefined {
     const c = this.exports.get(exportId);
     return c ? { code: c.code, country: c.originCountry, traderEntityId: c.exporterEntityId, ...(c.agent?.entityId ? { agentEntityId: c.agent.entityId } : {}), link: exportLink(c.exportId) } : undefined;
+  }
+
+  /** 2026-12-28 — what its clearing is put out from (clearing-job.service.ts): until the goods are on board. */
+  jobFileOf(exportId: string): ClearingJobFile | undefined {
+    const c = this.exports.get(exportId);
+    const file = this.reportFileOf(exportId);
+    return c && file ? { ...file, way: 'export', goods: c.goodsDescription, ...(c.loadingPort ? { place: c.loadingPort } : {}), mode: 'sea', open: !c.loaded } : undefined;
   }
 
   /** Into the bell — the exporter's, or (named) its agent's — as a load's trouble is. */

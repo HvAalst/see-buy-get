@@ -96,6 +96,8 @@ export interface NoticeReads {
   licences?: { checksWaiting(): Array<{ licenceId: string; country: string; state: 'declared' | 'checking'; first?: First }> };
   /** 2026-12-11 — payments asked without a receipt, reported and not yet noted by staff (the clearing-agent plan, part 6). */
   paymentReports?: { staffWaiting(): Array<{ reportId: string; country: string }> };
+  /** 2026-12-28 — clearing work no agent heard of and nobody offered on: somebody of ours looks for an agent there. */
+  clearingJobs?: { staffWaiting(now?: number): Array<{ jobId: string; country: string }> };
   gs1?: { staffWaiting(): Array<{ disputeId: string; state: 'open' | 'proposed'; first?: First }> };
   moves?: { staffWaiting(now?: number): Array<{ moveId: string; state: 'asked' | 'checked'; first?: First }> };
   idDisputes?: { staffWaiting(now?: number): Array<{ disputeId: string; second: boolean; first?: First }> };
@@ -443,6 +445,17 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'businesses',
       screen: 'businesses',
       read: () => reports.staffWaiting().map((p) => ({ id: `payreport:${p.reportId}`, country: p.country })),
+    });
+  }
+  if (r.clearingJobs) {
+    const jobs = r.clearingJobs;
+    add({
+      key: 'clearing-jobs',
+      route: 'GET sbg/clearing/jobs',
+      at: 'items',
+      group: 'businesses',
+      screen: 'businesses',
+      read: (now) => jobs.staffWaiting(now).map((j) => ({ id: `clearjob:${j.jobId}`, country: j.country })),
     });
   }
   if (r.gs1) {

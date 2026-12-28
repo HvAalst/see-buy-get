@@ -232,6 +232,9 @@ describe('the finder and the market, in the address while they are shown', () =>
   it('written as the screen shows, the finder with what it was asked; let go on the front page; any other screen left alone', () => {
     expect(screenAddress(shows('agents'), at('/'))).toBe('/?go=agents');
     expect(screenAddress(shows('agents', { agentQuery: { specialism: 'vehicles', place: ' Mombasa port ', country: 'KE' } }), at('/sw/', '?invite=AB12'))).toBe('/sw/?go=agents&country=KE&what=vehicles&where=Mombasa+port&invite=AB12');
+    // 2026-12-28 — a place picked on the map goes along by its number; one said in words has none.
+    expect(screenAddress(shows('agents', { agentQuery: { ...none, place: 'Mombasa', placeId: 'port-ke-mombasa' } }), at('/'))).toBe('/?go=agents&where=Mombasa&spot=port-ke-mombasa');
+    expect(screenAddress(shows('agents', { agentQuery: { ...none, place: 'Gate 18' } }), at('/', '?go=agents&where=Mombasa&spot=port-ke-mombasa'))).toBe('/?go=agents&where=Gate+18');
     expect(screenAddress(shows('market', { agentQuery: { ...none, country: 'KE' } }), at('/', '?go=agents&country=KE'))).toBe('/?go=market');
     expect(screenAddress(shows('agents', { agentQuery: { ...none, country: 'KE' } }), at('/', '?go=agents&country=KE'))).toBeNull();
     expect(screenAddress(shows('welcome'), at('/', '?go=agents&country=KE&what=vehicles&where=Mombasa&invite=AB12'))).toBe('/?invite=AB12');
@@ -241,6 +244,10 @@ describe('the finder and the market, in the address while they are shown', () =>
   it('read back as it was written: only what the finder could have said, as a link anybody could change', () => {
     expect(readDeepLink('?go=agents&country=KE&what=vehicles&where=Mombasa+port')).toEqual({ go: 'agents', country: 'KE', specialism: 'vehicles', where: 'Mombasa port' });
     expect(readDeepLink('?go=agents&what=anything&where=%20%20')).toEqual({ go: 'agents' });
+    // The number of a place on the map, beside its name; nothing that does not read as one, and none without a name.
+    expect(readDeepLink('?go=agents&where=Malaba&spot=border-ke-ug-malaba')).toEqual({ go: 'agents', where: 'Malaba', spot: 'border-ke-ug-malaba' });
+    expect(readDeepLink('?go=agents&where=Malaba&spot=%3Cscript%3E')).toEqual({ go: 'agents', where: 'Malaba' });
+    expect(readDeepLink('?go=agents&spot=border-ke-ug-malaba')).toEqual({ go: 'agents' });
     expect(readDeepLink(`?go=agents&where=${'x'.repeat(200)}`)).toEqual({ go: 'agents', where: 'x'.repeat(80) });
   });
 

@@ -5,12 +5,24 @@ import { useT } from '../i18n';
 import { thinNow } from '../thinConnection';
 import { canLocate, currentPosition } from '../position';
 import { PlaceMapPlot } from './PlaceMapPlot';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
+
+/** What a map shows now: its edges in degrees, and its size on the screen. */
+export interface MapView {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+  width: number;
+  height: number;
+}
 
 export interface PlaceMapPin {
   id: string;
   label: string;
   point: GeoPoint;
+  /** 2026-12-28 — what it is, drawn in a badge instead of a dot: a ship for a port, a plane for an airport. Told apart by shape. */
+  icon?: IconName;
   /**
    * A warning — something reported on a road — drawn as a red diamond, so it is told from a place without colour. A
    * stop — the place a line ends, somebody's next stop — drawn as a ring, under everything else, so a vehicle or a
@@ -114,6 +126,11 @@ export interface PlaceMapProps {
   follow?: string | null;
   /** The map was dragged by hand: whoever is looking wants to see somewhere else. */
   onFollowEnd?: () => void;
+  /**
+   * 2026-12-28 — A MAP LOOKED AROUND ON (where goods are cleared): told what is in view, at first and after every move, and whoever
+   * draws it hands back the pins for that view. Such a map never frames its pins, which follow it: it looks where `start` says.
+   */
+  onView?: (view: MapView) => void;
   /** Internal: the tile map tells its wrapper its tiles do not arrive (PlaceMapLeaflet; see tilesCannotShow). */
   onTilesFail?: () => void;
 }

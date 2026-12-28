@@ -21347,6 +21347,16 @@
             }
           },
           {
+            "name": "placeId",
+            "required": false,
+            "in": "query",
+            "description": "2026-12-28 — the place picked on the map, by its number (`sbg/clearance-places`): it goes before the words.",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
             "name": "country",
             "required": false,
             "in": "query",
@@ -49279,6 +49289,347 @@
         "summary": "The shipper agrees to a side's fee. Nothing moves — agreeing is not paying.",
         "tags": [
           "FreightClearing"
+        ]
+      }
+    },
+    "/v1/sbg/clearance-places": {
+      "get": {
+        "operationId": "ClearancePlaces.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearancePlaceList"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ClearancePlaces"
+        ]
+      }
+    },
+    "/v1/sbg/clearance-places/activity": {
+      "get": {
+        "operationId": "ClearancePlaces.activity",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearancePlaceActivityList"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Where clearing agents work who may be found there, and where clearing work is open — counts beside a place, never an order.",
+        "tags": [
+          "ClearancePlaces"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/clearing-jobs/file": {
+      "get": {
+        "operationId": "ClearingJob.file",
+        "parameters": [
+          {
+            "name": "fileKind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "import",
+                "export",
+                "freight"
+              ]
+            }
+          },
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearingJobFileView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ClearingJob"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/clearing-jobs": {
+      "post": {
+        "operationId": "ClearingJob.put",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewClearingJobDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearingJobMine"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ClearingJob"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/clearing-jobs/{jobId}/withdraw": {
+      "post": {
+        "operationId": "ClearingJob.withdraw",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearingJobMine"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ClearingJob"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/clearing-jobs/{jobId}/choose": {
+      "post": {
+        "operationId": "ClearingJob.choose",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseClearingOfferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearingJobMine"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Choose one of the offers: the agent is appointed on the file, and its fee is the one it offered.",
+        "tags": [
+          "ClearingJob"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/clearing-work": {
+      "get": {
+        "operationId": "ClearingJob.work",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearingWork"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ClearingJob"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/clearing-work/{jobId}/offer": {
+      "post": {
+        "operationId": "ClearingJob.offer",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearingJobOfferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearingWorkRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ClearingJob"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/clearing-work/{jobId}/offer/withdraw": {
+      "post": {
+        "operationId": "ClearingJob.withdrawOffer",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearingWorkRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ClearingJob"
+        ]
+      }
+    },
+    "/v1/sbg/clearing-jobs/open": {
+      "get": {
+        "operationId": "ClearingJob.open",
+        "parameters": [
+          {
+            "name": "placeId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 2,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearingJobsOpen"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ClearingJob"
+        ]
+      }
+    },
+    "/v1/sbg/clearing/jobs": {
+      "get": {
+        "operationId": "ClearingJob.staff",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearingJobStaffList"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "ClearingJob"
         ]
       }
     },
@@ -93158,6 +93509,46 @@
           "holds"
         ]
       },
+      "ClearancePlace": {
+        "type": "object",
+        "properties": {
+          "placeId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "port",
+              "airport",
+              "border",
+              "inland"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "placeId",
+          "kind",
+          "name",
+          "countries",
+          "lat",
+          "lng"
+        ]
+      },
       "ClearanceOffer": {
         "type": "object",
         "properties": {
@@ -93186,6 +93577,20 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "placeIds": {
+            "description": "2026-12-28 — those of them picked on the map, by their number (clearance-places.ts): their names stand first in `places`.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "picked": {
+            "description": "Those same places in full, as they are read (import-shown.ts): never kept, always from the list as it is now.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClearancePlace"
             }
           },
           "words": {
@@ -94685,6 +95090,15 @@
               "type": "string"
             }
           },
+          "placeIds": {
+            "description": "2026-12-28 — those picked on the map, by their number: `sbg/clearance-places`.",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
           "words": {
             "type": "string",
             "maxLength": 600
@@ -94783,6 +95197,21 @@
           },
           "basis": {
             "type": "string"
+          },
+          "place": {
+            "description": "2026-12-28 — the place asked about, where it was picked on the map.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClearancePlace"
+              }
+            ]
+          },
+          "elsewhere": {
+            "description": "Where nobody names the place asked about: the agents of its country (or countries), and those who work at another place there —\nso that the answer is somebody to ring and not only \"nobody\". Alphabetical as well, and said to be elsewhere.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentCard"
+            }
           }
         },
         "required": [
@@ -123857,6 +124286,837 @@
         },
         "required": [
           "side"
+        ]
+      },
+      "ClearancePlaceList": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "lines"
+        ]
+      },
+      "ClearancePlaceActivity": {
+        "type": "object",
+        "properties": {
+          "placeId": {
+            "type": "string"
+          },
+          "agents": {
+            "type": "number"
+          },
+          "jobs": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "placeId",
+          "agents",
+          "jobs"
+        ]
+      },
+      "ClearancePlaceActivityList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClearancePlaceActivity"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ClearingJobOfferShown": {
+        "type": "object",
+        "properties": {
+          "offerId": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "firm": {
+            "description": "Its entry in the directory: what it says it clears, what we saw, its licence. Absent where it took itself off.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DirectoryChoice"
+              }
+            ]
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "words": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "changedAt": {
+            "type": "string"
+          },
+          "whyNot": {
+            "description": "It may no longer be chosen, and why: its licence ran out since, for example.",
+            "enum": [
+              "company",
+              "conduct",
+              "licence"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "offerId",
+          "entityId",
+          "name",
+          "amount",
+          "currency",
+          "at"
+        ]
+      },
+      "ClearingJobMine": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "import",
+              "export"
+            ],
+            "type": "string"
+          },
+          "place": {
+            "type": "string",
+            "description": "The port, the airport or the border post, by its name."
+          },
+          "at": {
+            "description": "The same place on the map, where it was picked there.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClearancePlace"
+              }
+            ]
+          },
+          "kinds": {
+            "type": "array",
+            "description": "What is special about the goods; none for ordinary goods.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sea_container",
+                "air_freight",
+                "vehicles",
+                "bulk_breakbulk",
+                "project_heavy_lift",
+                "perishables",
+                "livestock",
+                "pharma_cold_chain",
+                "dangerous_goods",
+                "personal_effects",
+                "courier_express",
+                "bonded_transit"
+              ]
+            }
+          },
+          "mode": {
+            "enum": [
+              "sea",
+              "air",
+              "road",
+              "rail"
+            ],
+            "type": "string"
+          },
+          "wantedBy": {
+            "type": "string"
+          },
+          "putAt": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string",
+            "description": "The last day it stands."
+          },
+          "goods": {
+            "type": "string"
+          },
+          "words": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "taken",
+              "withdrawn",
+              "ended"
+            ],
+            "type": "string"
+          },
+          "why": {
+            "enum": [
+              "appointed",
+              "closed",
+              "over"
+            ],
+            "type": "string"
+          },
+          "closedAt": {
+            "type": "string"
+          },
+          "told": {
+            "type": "number"
+          },
+          "offers": {
+            "description": "In the order they came — never by price, never by record. Those taken back are left out.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClearingJobOfferShown"
+            }
+          }
+        },
+        "required": [
+          "jobId",
+          "code",
+          "country",
+          "way",
+          "place",
+          "kinds",
+          "putAt",
+          "until",
+          "goods",
+          "state",
+          "told",
+          "offers"
+        ]
+      },
+      "ClearingJobFileView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "import",
+              "export"
+            ],
+            "type": "string"
+          },
+          "mayPut": {
+            "type": "boolean"
+          },
+          "goods": {
+            "type": "string",
+            "description": "What the file says already: the goods, how they travel, and where."
+          },
+          "mode": {
+            "enum": [
+              "sea",
+              "air",
+              "road",
+              "rail"
+            ],
+            "type": "string"
+          },
+          "place": {
+            "type": "string"
+          },
+          "at": {
+            "description": "The place its words mean, where they mean one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClearancePlace"
+              }
+            ]
+          },
+          "job": {
+            "$ref": "#/components/schemas/ClearingJobMine"
+          }
+        },
+        "required": [
+          "code",
+          "country",
+          "way",
+          "mayPut",
+          "goods"
+        ]
+      },
+      "NewClearingJobDto": {
+        "type": "object",
+        "properties": {
+          "fileKind": {
+            "enum": [
+              "import",
+              "export",
+              "freight"
+            ],
+            "type": "string"
+          },
+          "kinds": {
+            "type": "array",
+            "description": "What is special about them. None: ordinary goods, which any clearing agent takes on.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sea_container",
+                "air_freight",
+                "vehicles",
+                "bulk_breakbulk",
+                "project_heavy_lift",
+                "perishables",
+                "livestock",
+                "pharma_cold_chain",
+                "dangerous_goods",
+                "personal_effects",
+                "courier_express",
+                "bonded_transit"
+              ]
+            }
+          },
+          "fileId": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "placeId": {
+            "type": "string",
+            "description": "The place picked on the map, by its number (`sbg/clearance-places`); or in words, for one that is not on it.",
+            "maxLength": 120
+          },
+          "place": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "goods": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "wantedBy": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "words": {
+            "type": "string",
+            "maxLength": 600
+          }
+        },
+        "required": [
+          "fileKind",
+          "kinds",
+          "fileId",
+          "goods"
+        ]
+      },
+      "ChooseClearingOfferDto": {
+        "type": "object",
+        "properties": {
+          "offerId": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "authorise": {
+            "description": "The authorisation the agent works under, where none covers it yet: as on any appointment.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuthoriseDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "offerId"
+        ]
+      },
+      "ClearingJobOwnOffer": {
+        "type": "object",
+        "properties": {
+          "offerId": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "words": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "changedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "offerId",
+          "amount",
+          "currency",
+          "at"
+        ]
+      },
+      "ClearingWorkRow": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "import",
+              "export"
+            ],
+            "type": "string"
+          },
+          "place": {
+            "type": "string",
+            "description": "The port, the airport or the border post, by its name."
+          },
+          "at": {
+            "description": "The same place on the map, where it was picked there.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClearancePlace"
+              }
+            ]
+          },
+          "kinds": {
+            "type": "array",
+            "description": "What is special about the goods; none for ordinary goods.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sea_container",
+                "air_freight",
+                "vehicles",
+                "bulk_breakbulk",
+                "project_heavy_lift",
+                "perishables",
+                "livestock",
+                "pharma_cold_chain",
+                "dangerous_goods",
+                "personal_effects",
+                "courier_express",
+                "bonded_transit"
+              ]
+            }
+          },
+          "mode": {
+            "enum": [
+              "sea",
+              "air",
+              "road",
+              "rail"
+            ],
+            "type": "string"
+          },
+          "wantedBy": {
+            "type": "string"
+          },
+          "putAt": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string",
+            "description": "The last day it stands."
+          },
+          "goods": {
+            "type": "string"
+          },
+          "words": {
+            "type": "string"
+          },
+          "traderCountry": {
+            "type": "string"
+          },
+          "traderChecked": {
+            "type": "boolean",
+            "description": "Two of our staff checked the trader's papers."
+          },
+          "fits": {
+            "enum": [
+              "place",
+              "country",
+              "elsewhere"
+            ],
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "description": "The currency its fee is usually said in: that of the country it is cleared in."
+          },
+          "whyNot": {
+            "enum": [
+              "company",
+              "conduct",
+              "licence"
+            ],
+            "type": "string"
+          },
+          "mine": {
+            "$ref": "#/components/schemas/ClearingJobOwnOffer"
+          }
+        },
+        "required": [
+          "jobId",
+          "code",
+          "country",
+          "way",
+          "place",
+          "kinds",
+          "putAt",
+          "until",
+          "goods",
+          "traderChecked",
+          "fits",
+          "currency"
+        ]
+      },
+      "ClearingWork": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "The newest first; how near each is to where the agent works is said on it.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClearingWorkRow"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ClearingJobOfferDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "minimum": 0.01
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{3}$"
+          },
+          "words": {
+            "type": "string",
+            "maxLength": 600
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ]
+      },
+      "ClearingJobShown": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "import",
+              "export"
+            ],
+            "type": "string"
+          },
+          "place": {
+            "type": "string",
+            "description": "The port, the airport or the border post, by its name."
+          },
+          "at": {
+            "description": "The same place on the map, where it was picked there.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClearancePlace"
+              }
+            ]
+          },
+          "kinds": {
+            "type": "array",
+            "description": "What is special about the goods; none for ordinary goods.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sea_container",
+                "air_freight",
+                "vehicles",
+                "bulk_breakbulk",
+                "project_heavy_lift",
+                "perishables",
+                "livestock",
+                "pharma_cold_chain",
+                "dangerous_goods",
+                "personal_effects",
+                "courier_express",
+                "bonded_transit"
+              ]
+            }
+          },
+          "mode": {
+            "enum": [
+              "sea",
+              "air",
+              "road",
+              "rail"
+            ],
+            "type": "string"
+          },
+          "wantedBy": {
+            "type": "string"
+          },
+          "putAt": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string",
+            "description": "The last day it stands."
+          }
+        },
+        "required": [
+          "jobId",
+          "code",
+          "country",
+          "way",
+          "place",
+          "kinds",
+          "putAt",
+          "until"
+        ]
+      },
+      "ClearingJobsOpen": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClearingJobShown"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ClearingJobStaffOffer": {
+        "type": "object",
+        "properties": {
+          "entityId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "withdrawnAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "entityId",
+          "name",
+          "amount",
+          "currency",
+          "at"
+        ]
+      },
+      "ClearingJobStaffRow": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "way": {
+            "enum": [
+              "import",
+              "export"
+            ],
+            "type": "string"
+          },
+          "place": {
+            "type": "string",
+            "description": "The port, the airport or the border post, by its name."
+          },
+          "at": {
+            "description": "The same place on the map, where it was picked there.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClearancePlace"
+              }
+            ]
+          },
+          "kinds": {
+            "type": "array",
+            "description": "What is special about the goods; none for ordinary goods.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "sea_container",
+                "air_freight",
+                "vehicles",
+                "bulk_breakbulk",
+                "project_heavy_lift",
+                "perishables",
+                "livestock",
+                "pharma_cold_chain",
+                "dangerous_goods",
+                "personal_effects",
+                "courier_express",
+                "bonded_transit"
+              ]
+            }
+          },
+          "mode": {
+            "enum": [
+              "sea",
+              "air",
+              "road",
+              "rail"
+            ],
+            "type": "string"
+          },
+          "wantedBy": {
+            "type": "string"
+          },
+          "putAt": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string",
+            "description": "The last day it stands."
+          },
+          "goods": {
+            "type": "string"
+          },
+          "words": {
+            "type": "string"
+          },
+          "fileCode": {
+            "type": "string"
+          },
+          "traderEntityId": {
+            "type": "string"
+          },
+          "traderName": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "taken",
+              "withdrawn",
+              "ended"
+            ],
+            "type": "string"
+          },
+          "why": {
+            "enum": [
+              "appointed",
+              "closed",
+              "over"
+            ],
+            "type": "string"
+          },
+          "closedAt": {
+            "type": "string"
+          },
+          "told": {
+            "type": "number"
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClearingJobStaffOffer"
+            }
+          },
+          "takenBy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "jobId",
+          "code",
+          "country",
+          "way",
+          "place",
+          "kinds",
+          "putAt",
+          "until",
+          "goods",
+          "fileCode",
+          "traderEntityId",
+          "traderName",
+          "state",
+          "told",
+          "offers"
+        ]
+      },
+      "ClearingJobStaffList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClearingJobStaffRow"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "BagOfferDto": {

@@ -121,6 +121,60 @@
   padding: 14px calc(20px + var(--sa-r, 0px)) calc(16px + var(--sa-b, 0px)) calc(20px + var(--sa-l, 0px));
   background: var(--bg);
   box-shadow: var(--sh-lg);
+  /* 2026-12-28 — a list of places found, with the keyboard up: the panel scrolls before anything in it is cut off. */
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* 2026-12-28 — WHERE GOODS ARE CLEARED (ClearancePlaceSheet): each place a badge with its own sign in it — a ship, a plane, a barrier, a
+   box — and its name beside it; the one picked is filled and stands over the others. Told apart by the sign, never by a colour. */
+.pmap-badge {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--navy);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--navy);
+  box-shadow: var(--sh-sm);
+}
+.pmap-badge--on {
+  background: var(--navy);
+  color: var(--bg);
+  outline: 3px solid var(--bg);
+}
+.pmap-badge__lbl {
+  position: absolute;
+  inset-inline-start: 32px;
+  top: 4px;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 8px;
+  border: 1px solid var(--bd-soft);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--tx);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.placekinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+.placekinds li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .pmap-wrap--fill {
   height: 100%;
