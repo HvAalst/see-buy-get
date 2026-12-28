@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import { Button, Card, Note } from '../ui';
 import { QrBlock } from '../ui/QrBlock';
 import { tvCodeSaid } from '../tv/tvCode';
+import { noteBorrowed } from '../borrowed';
 import { askComputerCode, collectComputer, computerLink, type ComputerApp, type ComputerSignedIn } from './computers';
 import './computer.css';
 
@@ -95,6 +96,8 @@ export function useComputerCode(config: SbgConfig, app: ComputerApp, onConnected
           answered();
           if (r.data.state === 'connected') {
             setShows({ at: 'opening' });
+            // Not said to be their own (no key of its own is handed over): from here on this tab keeps no copy of what it shows (borrowed.ts).
+            noteBorrowed(!r.data.device);
             return void told.current(r.data);
           }
           if (r.data.state !== 'waiting') break;

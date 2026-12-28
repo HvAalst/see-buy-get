@@ -146,6 +146,10 @@ describe('closing an account — over the wire', () => {
     runs.set(`ent_ke|${a.did}`, { entityId: 'ent_ke', payeeDid: a.did, at: new Date().toISOString(), day: '2030-01-01', way: 'mpesa', outcome: 'passed', reason: 'no_number' });
     expect(payouts.lastRunFor('ent_ke', a.did)).toMatchObject({ outcome: 'passed' });
 
+    // 2026-12-28 — the notices of the person and of the shop are kept as long as the account: they were told it can be closed.
+    const notifications = app.get(NotificationService);
+    expect(notifications.inboxFor(a.did).length).toBeGreaterThan(0);
+
     // The wrong PIN changes nothing.
     await http().post('/v1/sbg/account/close').set(a.owner).send({ pin: '97531' }).expect(403);
     expect(persons.findByDid(a.personDid)!.closedAt).toBeUndefined();
@@ -176,6 +180,8 @@ describe('closing an account — over the wire', () => {
     expect(everywhere()).toBe(everywhereBefore - 3);
     expect(training.forget(a.did)).toBe(0);
     expect(training.forget(a.personDid)).toBe(0);
+    // 2026-12-28 — and every notice of theirs, as a person and as a shop.
+    expect([notifications.inboxFor(a.did), notifications.inboxFor(a.personDid)]).toEqual([[], []]);
     // How the payment runs went for it went too.
     expect(payouts.lastRunFor('ent_ke', a.did)).toBeUndefined();
     // Off the map, and never offered for a new parcel.

@@ -76,6 +76,11 @@ export type RowCountry = { field: string | string[] } | { currency: string } | {
 export interface ListRule {
   at?: string;
   row: RowCountry;
+  /**
+   * 2026-12-28 — A ROW WITH NO COUNTRY OF ITS OWN is every country's (a general text), not a row somebody forgot to place:
+   * whoever works in every country keeps it, whatever country they picked. Left out, such a row is nobody's while one is picked.
+   */
+  general?: true;
 }
 
 export type CountrySource =
@@ -430,7 +435,9 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/consignment-notes': list({ at: 'items', row: { of: 'consignment-note', id: 'docId' } }),
   'GET sbg/consignment-notes/export': every('a file of every country’s notes — not yet split by country'),
   'GET sbg/consignment-notes/bundle.zip': every('a file of every country’s notes — not yet split by country'),
-  'GET sbg/documents': list({ at: 'items', row: { field: 'country' } }),
+  // 2026-12-28 — the general texts name no country: with one picked at the top of the console, none of them was listed (the owner's
+  // screenshot, Netherlands picked), so none could be read, changed or published.
+  'GET sbg/documents': list({ at: 'items', row: { field: 'country' }, general: true }),
   'GET sbg/documents/terms/draft': { country: 'query', name: 'country' },
   'POST sbg/documents/:kind/versions': { country: 'body', name: 'country' },
   'POST sbg/documents/versions/:versionId/publish': every('publishing a text: not yet split by country'),

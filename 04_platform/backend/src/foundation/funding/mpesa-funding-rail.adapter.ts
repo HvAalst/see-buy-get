@@ -152,8 +152,8 @@ interface PushedRequest {
   reference: string;
   fundingId: string;
   amount: number;
-  phone: string;
   at: string;
+  // 2026-12-28 — never the payer's number: it was kept here for ever and read by nothing, while "Your data" says it is forgotten.
 }
 
 type Fetcher = typeof fetch;
@@ -233,7 +233,6 @@ export class MpesaFundingRail implements FundingRail {
         reference,
         fundingId: instruction.fundingId,
         amount: instruction.amount,
-        phone,
         at: new Date().toISOString(),
       });
       return {

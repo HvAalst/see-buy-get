@@ -3,6 +3,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeConfig } from '../../lib/sbg';
+import { isBorrowed } from '../borrowed';
 import { tap, withText } from '../taps';
 import { ComputerSignIn, POLL_MS } from './ComputerSignIn';
 import { ConnectComputer } from './ConnectComputer';
@@ -66,6 +67,17 @@ describe('the computer', () => {
     expect(into).toEqual([{ state: 'connected', signIn: { personId: 'did:p' }, device: 'dvc_1' }]);
     await later(POLL_MS * 5);
     expect(asked).toEqual(['ask', 'collect', 'collect']);
+  });
+
+  it('knows a computer that is not theirs from one that is: only on theirs is anything kept after signing out', async () => {
+    vi.useFakeTimers();
+    for (const [device, borrowed] of [[undefined, true], ['dvc_1', false]] as const) {
+      server([{ state: 'connected', signIn: { personId: 'did:p' }, ...(device ? { device } : {}) }]);
+      await act(async () => render(<ComputerSignIn computer config={makeConfig('business', '1')} app="business" onConnected={() => undefined} />, host));
+      await later(POLL_MS + 20);
+      expect({ device, borrowed: isBorrowed() }).toEqual({ device, borrowed });
+      await act(async () => render(null, host));
+    }
   });
 
   it('shows another code by itself when the first runs out, then waits for a tap', async () => {

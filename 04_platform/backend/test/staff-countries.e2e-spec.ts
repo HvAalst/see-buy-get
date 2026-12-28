@@ -64,6 +64,14 @@ describe('staff separated by country, over the wire', () => {
     // The picker narrows the lists of somebody who works in every country — and picks nothing outside a colleague's own.
     expect(countriesIn((await http().get('/v1/sbg/interest').set(bearer(firstToken)).set('x-sbg-country', 'mw').expect(200)).body)).toEqual(['MW']);
     expect(countriesIn((await http().get('/v1/sbg/interest').set(bearer(zara.token)).set('x-sbg-country', 'MW').expect(200)).body)).toEqual(['ZM']);
+    // 2026-12-28 — THE GENERAL TEXTS NAME NO COUNTRY: whoever works in every country reads them with one picked too (none was listed,
+    // so none could be changed or published); a colleague of one country, who cannot change them, is not handed them.
+    const generalTexts = async (token: string, picked?: string) =>
+      ((await http().get('/v1/sbg/documents').set(bearer(token)).set(picked ? { 'x-sbg-country': picked } : {}).expect(200)).body.items as Array<{ kind: string; country?: string }>).filter((l) => !l.country).map((l) => l.kind);
+    expect(await generalTexts(firstToken)).toEqual(['terms', 'privacy', 'cookies', 'conduct']);
+    expect(await generalTexts(firstToken, 'ZM')).toEqual(['terms', 'privacy', 'cookies', 'conduct']);
+    expect(await generalTexts(zara.token)).toEqual([]);
+    expect(await generalTexts(zara.token, 'ZM')).toEqual([]);
     // 2026-11-30 — by page: the page and its total are of HER countries (the page is cut after the others are taken out).
     const hers = (await http().get('/v1/sbg/interest').set(bearer(zara.token)).expect(200)).body.items.length as number;
     const paged = (await http().get('/v1/sbg/interest').query({ limit: 1 }).set(bearer(zara.token)).expect(200)).body as { items: Array<{ country: string }>; total: number };

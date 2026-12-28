@@ -82,6 +82,14 @@ describe('the M-Pesa rail', () => {
       expect(opened.instructions).toContain('Paybill 174379');
     });
 
+    it('remembers whose payment it asked for, and never the number it asked on', async () => {
+      const rail = new MpesaFundingRail(CONFIG, darajaAnswering({ '/oauth/': TOKEN, '/stkpush/': PUSH_ACCEPTED }));
+      await rail.open(ask());
+      const kept = (rail as unknown as { pushes: Map<string, { fundingId: string }> }).pushes.get('ws_CO_191220191020363925');
+      expect(kept).toMatchObject({ fundingId: 'fnd_1' });
+      expect(JSON.stringify(kept)).not.toContain('722334455');
+    });
+
     it('builds the request Daraja actually expects', async () => {
       const rail = new MpesaFundingRail(CONFIG, darajaAnswering({ '/oauth/': TOKEN, '/stkpush/': PUSH_ACCEPTED }));
       await rail.open(ask());

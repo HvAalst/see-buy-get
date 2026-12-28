@@ -111,6 +111,22 @@ describe('a company’s paper, made ready to send', () => {
     expect(reads).toEqual(['small.pdf']);
   });
 
+  it('a photo of a paper is drawn again, also a small one: the place it was taken does not go with it', async () => {
+    const read = vi.fn();
+    vi.stubGlobal('FileReader', class { readAsDataURL = read; });
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 1200, height: 800, close: () => undefined }));
+    const drawn: Array<[number, number]> = [];
+    vi.stubGlobal('document', {
+      createElement: () => {
+        const canvas = { width: 0, height: 0, getContext: () => ({ drawImage: () => void drawn.push([canvas.width, canvas.height]) }), toDataURL: () => 'data:image/jpeg;base64,/9j/2Q==' };
+        return canvas;
+      },
+    });
+    await expect(paperForUpload(new File([new Uint8Array(10)], 'licence.jpg', { type: 'image/jpeg' }))).resolves.toBe('data:image/jpeg;base64,/9j/2Q==');
+    expect(drawn).toEqual([[1200, 800]]);
+    expect(read).not.toHaveBeenCalled();
+  });
+
   it('a phone that cannot read the file says so, rather than leaving the screen waiting', async () => {
     vi.stubGlobal(
       'FileReader',

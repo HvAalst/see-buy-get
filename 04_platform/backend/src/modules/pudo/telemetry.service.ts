@@ -149,10 +149,15 @@ export class TelemetryService {
     const inRo = insideRomania(point);
     const country = inRo ? 'RO' : countryNear(point);
     const ping: TelemetryPing = { lat: point.lat, lng: point.lng, ...(point.speedKmh !== undefined ? { speedKmh: point.speedKmh } : {}), ...(point.heading !== undefined ? { heading: point.heading } : {}), ...(country ? { country } : {}), recordedAt: at, source };
-    const log = this.pingLog.get(s.sessionId) ?? [];
-    log.push(ping);
-    this.pingLog.set(s.sessionId, log.length > TELEMETRY_MAX_PINGS ? log.slice(-TELEMETRY_MAX_PINGS) : log);
-    const next: TransportTelemetrySession = { ...s, pings: s.pings + 1, ...(country ? { lastCountry: country } : {}), gaps: [...s.gaps] };
+    // 2026-12-28 — KEPT ONLY WHERE ROMANIA'S RULE ASKS IT: in Romania, or near its border. A run between any two countries opens a watch (it
+    // may cross Romania), and its whole route was kept for 90 days, in East Africa too, where nothing asks for it.
+    const kept = inRo || kmFromRomania(point) <= RO_REACH_KM;
+    if (kept) {
+      const log = this.pingLog.get(s.sessionId) ?? [];
+      log.push(ping);
+      this.pingLog.set(s.sessionId, log.length > TELEMETRY_MAX_PINGS ? log.slice(-TELEMETRY_MAX_PINGS) : log);
+    }
+    const next: TransportTelemetrySession = { ...s, pings: s.pings + (kept ? 1 : 0), ...(country ? { lastCountry: country } : {}), gaps: [...s.gaps] };
     const last = s.lastPingAt ? Date.parse(s.lastPingAt) : undefined;
     // A silence in Romania longer than ANAF's 2 minutes is kept as a gap; one the sweep already opened is closed here.
     if (last !== undefined && Date.parse(at) > last) {

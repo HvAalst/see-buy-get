@@ -263,7 +263,10 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
     this.accounts.forgetForPhone(phoneHash);
     // 2026-11-27 — and the language its emails were written in.
     this.readers?.forget(personDid);
+    // 2026-12-28 — their notices, as themselves and as each role of theirs, and the phones those went to: read before the person's roles go.
+    const theirs = new Set([personDid, ...person.roles.filter((r) => r.role !== 'consumer' && r.entityDid).map((r) => r.entityDid)]);
     const closed = this.persons.close(personDid, now);
+    for (const did of theirs) this.notifications.forgetOwner(did);
     this.logger.log(`an account was closed by its owner (${personDid})`);
     return { closedAt: closed.closedAt as string };
   }

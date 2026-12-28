@@ -976,6 +976,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     ],
     notes: [
       "You cannot publish a version you wrote.",
+      "The general texts, under “For everybody”, are shown to staff who work in every country, whichever country is chosen at the top. Staff of one country see that country’s own texts.",
       "The system’s text never replaces the version in force by itself: a version started from it is published by a different member of staff, like any other.",
       "Every version is kept: “Compare with the one before” shows what changed, word by word.",
       "A country’s own text adds to the general one, never replaces it: everybody in that country agrees to both.",

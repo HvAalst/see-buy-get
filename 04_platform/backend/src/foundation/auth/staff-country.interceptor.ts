@@ -82,14 +82,15 @@ export class StaffCountryInterceptor implements NestInterceptor {
     // A list: kept to the reader's countries — or to the one their picker names, which must be one of theirs.
     const scope = pickedScope(request.header(COUNTRY_PICKED_HEADER), held);
     if (!scope) return next.handle();
-    return next.handle().pipe(map((body) => this.keep(body, source.list, scope)));
+    return next.handle().pipe(map((body) => this.keep(body, source.list, scope, every)));
   }
 
-  /** The rows of a response a reader working in `scope` sees. */
-  private keep(body: unknown, rules: readonly ListRule[], scope: readonly string[]): unknown {
+  /** The rows of a response a reader working in `scope` sees — `every`, whether they work in every country and picked this one. */
+  private keep(body: unknown, rules: readonly ListRule[], scope: readonly string[], every: boolean): unknown {
     const shown = (row: unknown, rule: ListRule): boolean => {
       const countries = this.registry.rowCountries(row, rule.row);
       if (countries === null) return false;
+      if (rule.general && !countries.length) return every;
       // A row naming every country (a colleague who works in every country) is everybody's to see.
       if (countries.includes(EVERY_COUNTRY)) return true;
       return reaches(scope, countries);

@@ -121,13 +121,18 @@ export function DocumentsScreen({ state, actions }: { state: TowerState; actions
         <p class="cons__empty">{t('tower.imports.loading')}</p>
       ) : (
         <>
-          <h2 class="docs__group">{t('tower.docs.generalTitle')}</h2>
-          <p class="docs__grouplede">{t('tower.docs.generalLede')}</p>
-          {items
-            .filter((entry) => !entry.country)
-            .map((entry) => (
-              <DocumentPanel key={entry.key} entry={entry} state={state} actions={actions} onChanged={load} />
-            ))}
+          {/* 2026-12-28 — a colleague of one country is not handed the general texts: no heading then, never one over nothing. */}
+          {items.some((entry) => !entry.country) ? (
+            <>
+              <h2 class="docs__group">{t('tower.docs.generalTitle')}</h2>
+              <p class="docs__grouplede">{t('tower.docs.generalLede')}</p>
+              {items
+                .filter((entry) => !entry.country)
+                .map((entry) => (
+                  <DocumentPanel key={entry.key} entry={entry} state={state} actions={actions} onChanged={load} />
+                ))}
+            </>
+          ) : null}
           <CountryLines items={items} state={state} actions={actions} onChanged={load} />
         </>
       )}

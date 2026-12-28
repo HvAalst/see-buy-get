@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { noteBorrowed } from './borrowed';
 import { CACHED_AT_HEADER, MAX_ENTRY_CHARS, cacheKey, cachedFetch, clearReadCache, readCached, subjectOf, writeCached } from './readcache';
 import { connectivity, isOfflineNow, resetConnectivity } from './connectivity';
 
@@ -42,6 +43,23 @@ describe('the read cache', () => {
     expect(subjectOf(`Bearer ${tokenFor('did:a')}`)).toBe('did:a');
     expect(subjectOf(undefined)).toBe('anon');
     expect(subjectOf('Bearer not-a-token')).toBe('anon');
+  });
+
+  it('keeps nothing on a computer that is somebody else’s', async () => {
+    const f = cachedFetch(async () => json({ shelf: ['a'] }), () => ORIGIN);
+    const headers = { authorization: `Bearer ${tokenFor('did:shop')}` };
+    const tab = new Map<string, string>();
+    vi.stubGlobal('sessionStorage', { getItem: (k: string) => tab.get(k) ?? null, setItem: (k: string, v: string) => void tab.set(k, v), removeItem: (k: string) => void tab.delete(k) });
+    try {
+      noteBorrowed(true);
+      await f(`${ORIGIN}/v1/sbg/parcels?agent=x`, { method: 'GET', headers });
+      expect(store.size).toBe(0);
+      noteBorrowed(false);
+      await f(`${ORIGIN}/v1/sbg/parcels?agent=x`, { method: 'GET', headers });
+      expect(store.size).toBe(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('answers a GET from what it last knew when the network is gone, and says when from', async () => {

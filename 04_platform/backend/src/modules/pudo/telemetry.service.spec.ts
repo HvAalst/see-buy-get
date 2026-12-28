@@ -87,6 +87,20 @@ describe('the GPS watch of a run', () => {
     expect(s).toMatchObject({ roStatus: 'ACTIVE_IN_RO', enteredRoAt: new Date(T0 + 30 * MIN).toISOString(), lastCountry: 'RO', pings: 2 });
   });
 
+  it('keeps the positions in Romania and near its border, and none of the way there or of a run that never comes near it', () => {
+    const w = world();
+    w.loads.push(uitLoad({ pickupCountry: 'NL', destCountry: 'RO' }));
+    expect(w.svc.ping('did:drv', UTRECHT, 'DRIVER_APP_GPS', T0)).toMatchObject({ roStatus: 'PENDING_BORDER', pings: 0, lastPingAt: new Date(T0).toISOString() });
+    w.svc.ping('did:drv', SZEGED, 'DRIVER_APP_GPS', T0 + 10 * MIN);
+    w.svc.ping('did:drv', ARAD, 'DRIVER_APP_GPS', T0 + 20 * MIN);
+    expect(w.svc.positions('did:drv').positions.map((p) => [p.lat, p.lng])).toEqual([[SZEGED.lat, SZEGED.lng], [ARAD.lat, ARAD.lng]]);
+    // Moyale, between Kenya and Ethiopia: watched, since it crosses countries, and nothing of its route is kept.
+    const e = world();
+    e.loads.push({ freightId: 'frt_9', code: 'FRT-9', pickupCountry: 'KE', destCountry: 'ET' });
+    expect(e.svc.ping('did:drv', { lat: 3.527, lng: 39.056 }, 'DRIVER_APP_GPS', T0)).toMatchObject({ pings: 0 });
+    expect(e.svc.positions('did:drv').positions).toEqual([]);
+  });
+
   it('a silence of 15 minutes in Romania alerts once; the next reading ends it, kept as a gap', () => {
     const w = world();
     w.loads.push(uitLoad({ pickupCountry: 'NL', destCountry: 'RO' }));

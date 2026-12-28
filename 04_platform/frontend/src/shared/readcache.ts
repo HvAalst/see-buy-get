@@ -1,3 +1,4 @@
+import { isBorrowed } from './borrowed';
 import { markOffline, markOnline } from './connectivity';
 
 /**
@@ -150,7 +151,8 @@ export function cachedFetch(base: typeof fetch, apiOrigin: () => string): typeof
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
     const origin = apiOrigin();
     const ours = url.startsWith(origin);
-    if (!ours || method !== 'GET' || !keeping) {
+    // 2026-12-28 — nor on a computer that is somebody else's (borrowed.ts).
+    if (!ours || method !== 'GET' || !keeping || isBorrowed()) {
       try {
         const res = await base(input, init);
         markOnline();

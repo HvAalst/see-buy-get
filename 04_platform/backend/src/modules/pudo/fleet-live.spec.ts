@@ -83,7 +83,8 @@ describe('what an office reads', () => {
     w.live.trackerSaw(w.amos, RUIRU, {}, NOW);
     const ended = w.fleet.uncouple(w.amos);
     expect(w.live.mapOf(w.one, NOW).vehicles.map((v) => v.driverDid)).toEqual([w.njeri]);
-    expect([ended.tripLink, ended.tracker, ended.app, ended.lastFix]).toEqual([undefined, undefined, undefined, undefined]);
+    // 2026-12-28 — the last place too: it is often their home, and the shift is kept a year.
+    expect([ended.tripLink, ended.tracker, ended.app, ended.lastFix, ended.location]).toEqual([undefined, undefined, undefined, undefined, undefined]);
   });
 
   it('is told each time a vehicle moves or goes quiet, and nobody else is', () => {

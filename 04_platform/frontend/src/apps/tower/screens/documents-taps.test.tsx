@@ -105,6 +105,18 @@ describe('Terms and notices: the system’s own text beside the version in force
     expect(button(terms, 'tower.docs.write')?.className).toContain('cbtn--primary');
   });
 
+  it('says "For everybody" over the general texts, and nothing where the reader is handed none', async () => {
+    await mount(withSystem());
+    expect(host.textContent).toContain(t('tower.docs.generalTitle'));
+    await act(async () => {
+      render(null, host);
+    });
+    await mount([lineOf('terms', { key: 'terms@KE', country: 'KE' })]);
+    expect(host.textContent).not.toContain(t('tower.docs.generalTitle'));
+    expect(host.textContent).toContain(t('tower.docs.countriesTitle'));
+    expect(panel('terms')).toBeTruthy();
+  });
+
   it('shows the difference on request — struck through in the version in force, underlined in the system’s — and closes again', async () => {
     await mount(withSystem());
     const terms = panel('terms');

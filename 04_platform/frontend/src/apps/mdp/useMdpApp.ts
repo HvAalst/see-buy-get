@@ -624,7 +624,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     async (c: ComputerSignedIn) => {
       const login = c.signIn as unknown as LoginView;
       saveShopDeviceKey(login.email, c.device, 'hub');
-      await enter(login, login.email);
+      // 2026-12-28 — the address to fill in next time, only on a computer that is theirs.
+      await enter(login, c.device ? login.email : '');
     },
     [enter],
   );

@@ -653,7 +653,8 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
       const login = c.signIn as unknown as VendorLoginView;
       if (!login.vendorId) return;
       if (login.email) saveShopDeviceKey(login.email, c.device, 'store');
-      await enter(login.vendorId, login.token, login.email);
+      // 2026-12-28 — the address to fill in next time, only on a computer that is theirs.
+      await enter(login.vendorId, login.token, c.device ? login.email : undefined);
     },
     [enter],
   );

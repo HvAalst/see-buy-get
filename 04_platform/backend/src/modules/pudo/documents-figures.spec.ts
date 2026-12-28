@@ -1,0 +1,121 @@
+import { DOCUMENT_SEEDS } from '../../foundation/documents/documents.seed';
+import { INACTIVE_MONTHS } from './account-closing.service';
+import { ASK_KEPT_DAYS } from './ask.service';
+import { BEGUN_KEEP_MS } from './begun-form.service';
+import { DEFAULT_RETURN_WINDOW_DAYS, RETURN_ANSWER_DAYS } from './buyer-return.service';
+import { CARRIER_STOP_AFTER_DAYS } from './carrier-settle.service';
+import { PHONE_KEPT_MS } from './counter-pay.service';
+import { CARRIER_SALES_DEFAULT } from './country-checklist';
+import { FREIGHT_CLAIM_WINDOW_DAYS } from './dispatch.service';
+import { REFUSAL_DECIDE_H } from './dispatch.types';
+import { BADGE_HISTORY_KEEP } from './driver.service';
+import { DROP_OFF_HOLD_H } from './drop-off-hold.service';
+import { RETENTION_DAYS } from './media.types';
+import { HOLD_DECIDE_HOURS, HOLD_HELP_PATH, HOLD_HOURS } from './pay-hold.types';
+import { PAYOUT_NUMBER_HOLD_MS } from './payout-number.types';
+import { COMPUTER_ONCE_MS } from './person-devices';
+import { MAX_PIN_ATTEMPTS, NUMBER_UNDO_MS, OLD_NUMBER_KEPT_MS } from './person.service';
+import {
+  CLOSURE_KEPT_DAYS,
+  CLOSURE_MAX_DAYS,
+  CLOSURE_NOTICE_DAYS,
+  CLOSURE_YEAR_DAYS,
+  EXTENSION_H,
+  FREE_EXTENSIONS,
+  HOLDING_FEE_MAX_DAYS,
+  MIN_DAY_HOURS,
+  MIN_OPEN_DAYS,
+  NOT_SEEN_H,
+  NO_ANSWER_AFTER_DAYS,
+  RETURN_OFFER_TTL_H,
+  TRADE_CREDIT_PARCELS,
+  UNCOLLECTED_H,
+  UNCOLLECTED_REMINDER_H,
+  UNPAID_SHOWN_AFTER_D,
+} from './pudo.config';
+import { ANSWER_DAYS, KEEP_MONTHS, OBJECTION_DAYS, PAUSE_DAYS } from './rating-review.types';
+import { MIN_PUBLIC_RATINGS, RATING_FLOOR } from './rating.service';
+import { SHIFT_KEPT_MONTHS } from './shift-keeping.service';
+import { LICENCE_GRACE_DAYS } from './shop-licence';
+import { RO_REACH_KM } from './telemetry.types';
+import { USE_KEPT_DAYS } from './use-days.types';
+
+/**
+ * 2026-12-28 — THE FIGURES IN THE TERMS AND IN "YOUR DATA" ARE THE SYSTEM'S. People agree to these texts, and the live ones had gone two
+ * months without a look: a figure changed in the code and not in the text is a promise broken without anybody noticing. Each sentence below
+ * is written with the figure as the code holds it; change one and this fails until the text says the new one — and, on the live site, until
+ * staff publish it.
+ */
+describe('the figures in the terms of use and in "Your data"', () => {
+  const HOUR = 3_600_000;
+  const DAY = 24 * HOUR;
+  const terms = DOCUMENT_SEEDS.terms.body;
+  const privacy = DOCUMENT_SEEDS.privacy.body;
+
+  it('the terms: a parcel that waits, and one nobody collects', () => {
+    expect(terms).toContain(`waits at the shop for ${UNCOLLECTED_H / 24} days at no charge`);
+    expect(UNCOLLECTED_H - UNCOLLECTED_REMINDER_H).toBe(24); // "the day before those days end"
+    expect(terms).toContain(`for ${HOLDING_FEE_MAX_DAYS} days at most, and never more than the delivery`);
+    expect(terms).toContain(`can ask for ${EXTENSION_H / 24} more days in the app: the first time at no charge`);
+    expect(FREE_EXTENSIONS).toBe(1);
+    expect(terms).toContain(`gives no answer for ${NO_ANSWER_AFTER_DAYS} days after its free days`);
+    expect(terms).toContain(`offered back to its sender, for ${RETURN_OFFER_TTL_H / 24} days`);
+    expect(terms).toContain(`nobody has seen for ${NOT_SEEN_H / 24} days can be declared lost`);
+  });
+
+  it('the terms: booking, refusing, returning', () => {
+    expect(terms).toContain(`holds a place at the shop for ${DROP_OFF_HOLD_H} hours`);
+    expect(terms).toContain(`the sender says within ${REFUSAL_DECIDE_H} hours`);
+    expect(terms).toContain(`for ${DEFAULT_RETURN_WINDOW_DAYS} days after collecting it`);
+    expect(terms).toContain(`The store answers within ${RETURN_ANSWER_DAYS} days`);
+  });
+
+  it('the terms: money', () => {
+    expect(terms).toContain(`For ${PAYOUT_NUMBER_HOLD_MS / HOUR} hours after a payout number`);
+    expect(terms).toContain(`credit for about ${TRADE_CREDIT_PARCELS} parcels`);
+    expect(terms).toContain(`the driver is paid ${HOLD_HOURS} hours after delivery`);
+    expect(terms).toContain(`confirmed it within ${HOLD_DECIDE_HOURS} hours`);
+    expect(terms).toContain(`](${HOLD_HELP_PATH})`);
+    expect(terms).toContain(`within ${FREIGHT_CLAIM_WINDOW_DAYS} days after delivery`);
+    expect(terms).toContain(`After ${UNPAID_SHOWN_AFTER_D} days, drivers looking at the next loads`);
+    expect(terms).toContain(`pays them within ${CARRIER_SALES_DEFAULT.payDays} days after the week ends`);
+    expect(terms).toContain(`A carrier that is ${CARRIER_STOP_AFTER_DAYS} days late`);
+  });
+
+  it('the terms: a shop, and a driver', () => {
+    expect(terms).toContain(`open on at least ${MIN_OPEN_DAYS} days a week, at least ${MIN_DAY_HOURS} hours on each`);
+    expect(terms).toContain(`up to ${CLOSURE_MAX_DAYS} days in a row and ${CLOSURE_YEAR_DAYS} days in a calendar year, and says so ${CLOSURE_NOTICE_DAYS} days before`);
+    expect(terms).toContain(`For a shop’s licence it stops ${LICENCE_GRACE_DAYS} days later`);
+    expect([RATING_FLOOR, MIN_PUBLIC_RATINGS]).toEqual([2.5, 3]);
+    for (const text of [terms, privacy]) expect(text).toMatch(/below 2\.5 out of 5, from three ratings on/);
+    expect(terms).toContain(`The driver has ${ANSWER_DAYS} days to say something first`);
+    expect(PAUSE_DAYS).toEqual([7, 14, 28]);
+    for (const text of [terms, privacy]) expect(text).toContain('one, two or four weeks');
+    expect(terms).toContain(`takes longer than ${OBJECTION_DAYS} days, the pause ends`);
+  });
+
+  it('"Your data": how long things are kept', () => {
+    expect([RETENTION_DAYS['shipment-proof'], RETENTION_DAYS['dispute-evidence'], RETENTION_DAYS['identity-check']]).toEqual([90, 180, 30]);
+    expect([RETENTION_DAYS['vehicle-record'], RETENTION_DAYS['vehicle-asset'], RETENTION_DAYS['road-report'], RETENTION_DAYS['field-evidence'], RETENTION_DAYS['account-doc']]).toEqual([180, 30, 180, 90, 30]);
+    expect(privacy).toContain('90 days after the parcel’s journey ended or the load was delivered');
+    expect(privacy).toContain('kept until 180 days after the report');
+    expect(privacy).toContain('face-and-ID check are deleted 30 days after the decision');
+    expect(privacy).toContain('deleted 180 days after the vehicle is retired, its papers 30 days after');
+    expect(privacy).toContain(`A shift is deleted ${SHIFT_KEPT_MONTHS} months after it ended`);
+    expect(privacy).toContain(`kept for ${KEEP_MONTHS} months after it is over`);
+    expect(privacy).toContain(`within ${RO_REACH_KM} kilometres of it are all kept`);
+    expect(privacy).toContain(`A closure is deleted ${CLOSURE_KEPT_DAYS} days after it ended`);
+    expect(privacy).toContain(`is kept by SeeBuyGet for ${BEGUN_KEEP_MS / DAY} days after it was last changed`);
+    expect(privacy).toContain(`The phone number asked is kept for ${PHONE_KEPT_MS / DAY} days`);
+    expect(privacy).toContain(`deleted ${ASK_KEPT_DAYS} days after it was last asked`);
+    expect(privacy).toContain(`A day’s counts are deleted after ${USE_KEPT_DAYS} days`);
+    expect(privacy).toContain(`the latest ${BADGE_HISTORY_KEEP} steps`);
+    expect(privacy).toContain(`is forgotten after ${COMPUTER_ONCE_MS / HOUR} hours`);
+    expect(privacy).toContain(`the old one stays yours for ${OLD_NUMBER_KEPT_MS / DAY} days`);
+    expect(privacy).toContain(`can be undone for ${NUMBER_UNDO_MS / HOUR} hours`);
+    expect(MAX_PIN_ATTEMPTS).toBe(5);
+    expect(privacy).toContain('Five wrong PINs lock it');
+    expect(INACTIVE_MONTHS).toBe(48);
+    expect(privacy).toContain('four years without a sign-in');
+  });
+});

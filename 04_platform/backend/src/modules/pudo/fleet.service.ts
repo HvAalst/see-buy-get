@@ -1236,7 +1236,9 @@ export class FleetService {
     delete active.restAsk;
     if (ended.receivedAt) active.endReceivedAt = ended.receivedAt;
     // 2026-12-26 — nobody follows a driver whose shift is over: the trip they shared, their tracker's place and their app's word go with it.
-    for (const k of ['tripLink', 'tracker', 'app', 'lastFix'] as const) delete active[k];
+    // 2026-12-28 — and the last place itself: kept with the shift for its twelve months, it was often the driver's home. When it was last
+    // heard stays (`lastLocatedAt`): the end of the shift is read by it.
+    for (const k of ['tripLink', 'tracker', 'app', 'lastFix', 'location'] as const) delete active[k];
     // 2026-12-18 — the vehicle's "last used on", kept on the vehicle when its shifts are long deleted (shift-keeping.service.ts).
     this.vehicles.noteUsedOn?.(active.vehicleId, ended.at);
     this.drivers.setAssignedVehicle(driverDid, undefined);

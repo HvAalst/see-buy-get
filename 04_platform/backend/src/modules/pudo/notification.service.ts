@@ -163,6 +163,17 @@ export class NotificationService {
   }
 
   /**
+   * 2026-12-28 — AN ACCOUNT CLOSED: its notices go, those archived too, and every phone that asked for them ("Your data": the notices are
+   * kept as long as the account). How many notices went.
+   */
+  forgetOwner(ownerDid: string): number {
+    const notices = this.inboxOfOwner.all(ownerDid);
+    for (const n of notices) this.inbox.delete(n.id);
+    for (const s of this.subscriptionsFor(ownerDid)) this.subs.delete(this.key(ownerDid, s.endpoint));
+    return notices.length;
+  }
+
+  /**
    * WHO SAYS WHETHER A PERSON'S DEVICE IS STILL THE OWNER'S TO REACH. Registered, not injected: the one who knows
    * (the business's own service) depends on this one. Asked as each push leaves — nothing else asks the member guard
    * then — so a place that ended by a road nobody told us of (a closed account) still ends the pushes.

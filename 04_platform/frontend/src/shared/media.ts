@@ -189,16 +189,16 @@ export async function downscaleImage(file: File, opts: DownscaleOptions = {}): P
 /**
  * A COMPANY'S PAPER, READY TO SEND as a `data:` URL — a PDF as it is, or a photo of the paper.
  *
- * A photo over the most, or of a kind the server does not read (an iPhone's own format, WebP), is made smaller on this
- * phone into a JPEG the server takes — sharp enough to read a certificate (2400 pixels on its long side). One already
- * within the most is sent as it is: nothing on it is lost to a re-encoding. A PDF cannot be made smaller here, so a
- * PDF over the most is refused before anything is sent, with its size and the most. Throws an UploadRefusal.
+ * A photo is drawn again on this phone into a JPEG the server takes — sharp enough to read a certificate (2400 pixels on
+ * its long side). 2026-12-28 — also one already within the most: it was sent as it was, with the place it was taken and
+ * the phone's details still in the file, while "Your data" says that a photo has them removed on the phone. A PDF
+ * cannot be made smaller here, so a PDF over the most is refused before anything is sent, with its size and the most.
+ * Throws an UploadRefusal.
  */
 export async function paperForUpload(file: File, maxBytes: number = UPLOAD_LIMITS.document): Promise<string> {
   const type = typeOf(file);
   if (!file.size) throw new UploadRefusal('empty', { kind: 'document' });
   if (type.startsWith('image/')) {
-    if (UPLOAD_TYPES.document.includes(type) && file.size <= maxBytes) return readAsDataUrl(file);
     const { dataUrl } = await downscaleImage(file, { maxEdge: 2400, quality: 0.85, maxBytes, thumbEdge: 0 });
     return dataUrl;
   }
