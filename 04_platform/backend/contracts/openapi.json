@@ -59023,6 +59023,182 @@
         ]
       }
     },
+    "/v1/sbg/invitations/{code}": {
+      "get": {
+        "operationId": "CarrierInvite.read",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What a link says to whoever opens it, a business's invitation or a fleet's contract. Few tries: a code is not for guessing.",
+        "tags": [
+          "CarrierInvite"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/carrier-invites": {
+      "get": {
+        "operationId": "CarrierInvite.mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierInviteList"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CarrierInvite"
+        ]
+      },
+      "post": {
+        "operationId": "CarrierInvite.invite",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCarrierInviteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierInviteView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CarrierInvite"
+        ]
+      }
+    },
+    "/v1/sbg/business/me/carrier-invites/{inviteId}/withdraw": {
+      "post": {
+        "operationId": "CarrierInvite.withdraw",
+        "parameters": [
+          {
+            "name": "inviteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "CarrierInvite"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/managers/{did}/carrier-invites": {
+      "get": {
+        "operationId": "CarrierInvite.asks",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierInviteAskList"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The businesses that asked this fleet with a link, and have no contract from it yet.",
+        "tags": [
+          "CarrierInvite"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/managers/{did}/carrier-invites/use": {
+      "post": {
+        "operationId": "CarrierInvite.use",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UseCarrierInviteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierInviteAsk"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The office uses a link it was sent: the business that made it can be offered a contract from here on.",
+        "tags": [
+          "CarrierInvite"
+        ]
+      }
+    },
     "/v1/sbg/fleet/managers/{did}/roster": {
       "get": {
         "operationId": "FleetRoster.dayRoster",
@@ -136497,6 +136673,192 @@
           "code"
         ]
       },
+      "InvitationView": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "carrier",
+              "contract"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "used",
+              "ended"
+            ],
+            "type": "string"
+          },
+          "fromCountry": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "description": "A contract's own number and days, where its fleet gave them."
+          },
+          "startsOn": {
+            "type": "string"
+          },
+          "endsOn": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "The company that asks. Our staff checked it: neither side can send a link before that."
+          },
+          "to": {
+            "type": "string",
+            "description": "The company it was made for, as the one that asks calls it."
+          },
+          "until": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "state",
+          "from",
+          "to",
+          "until"
+        ]
+      },
+      "CarrierInviteView": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "sent",
+              "papers",
+              "checking",
+              "ready",
+              "ended"
+            ],
+            "type": "string"
+          },
+          "fleetName": {
+            "type": "string",
+            "description": "The fleet that used it, by its own name: it may differ from what the business called it."
+          },
+          "usedAt": {
+            "type": "string"
+          },
+          "inviteId": {
+            "type": "string"
+          },
+          "carrierName": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "In two halves, to be read out over a telephone: ABCDE-FGHJK."
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "inviteId",
+          "carrierName",
+          "code",
+          "createdAt",
+          "createdBy",
+          "expiresAt"
+        ]
+      },
+      "CarrierInviteList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CarrierInviteView"
+            }
+          },
+          "mayInvite": {
+            "type": "boolean",
+            "description": "Our staff checked this business: it may invite."
+          }
+        },
+        "required": [
+          "items",
+          "mayInvite"
+        ]
+      },
+      "CreateCarrierInviteDto": {
+        "type": "object",
+        "properties": {
+          "carrierName": {
+            "type": "string",
+            "description": "The carrier it is made for: a company's name, and nothing else about it.",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "carrierName"
+        ]
+      },
+      "CarrierInviteAsk": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string",
+            "description": "Its public page, where who it is stands: @handle."
+          },
+          "inviteId": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "askedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "inviteId",
+          "entityId",
+          "name",
+          "askedAt"
+        ]
+      },
+      "CarrierInviteAskList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CarrierInviteAsk"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "UseCarrierInviteDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 40
+          }
+        }
+      },
       "RosterDriverView": {
         "type": "object",
         "properties": {
@@ -142385,6 +142747,11 @@
                 "$ref": "#/components/schemas/FleetSignupPapersDto"
               }
             ]
+          },
+          "carrierInvite": {
+            "type": "string",
+            "description": "2026-12-28 — the code of the invitation this fleet signs up from, where a business sent it one (carrier-invite.service.ts).",
+            "maxLength": 40
           }
         },
         "required": [

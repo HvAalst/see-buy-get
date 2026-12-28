@@ -127,7 +127,7 @@ export const NL_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'carriageContract.accepted.title': '{name} heeft je contract geaccepteerd',
   'carriageContract.accepted.body': '{name} heeft het vervoerscontract{ref} geaccepteerd dat je aanbood. De bestellingen eronder komen nu rechtstreeks naar jou.',
   'carriageContract.declined.title': '{name} heeft je contract afgewezen',
-  'carriageContract.declined.body': '{name} heeft het vervoerscontract{ref} afgewezen dat je aanbood. Het blijft op je lijst staan, niet gekoppeld: je kunt nog een koppelcode sturen, of het beëindigen.',
+  'carriageContract.declined.body': '{name} heeft het vervoerscontract{ref} afgewezen dat je aanbood. Het blijft op je lijst staan, niet gekoppeld: je kunt nog de link sturen, of het beëindigen.',
   'carriageContract.period.both': ', van {start} tot {end}',
   'carriageContract.period.from': ', vanaf {start}',
   'carriageContract.period.until': ', tot {end}',
@@ -147,7 +147,7 @@ export const NL_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'depotArrival.declined.title': '{yard} heeft je bezoek geweigerd',
   'depotArrival.declined.body': '{yard} kan vrachtwagen {plate} op {d} niet ontvangen. Open het depot om te lezen waarom, of bel het.',
   'carriageContract.offered.title': '{fleet} biedt je een vervoerscontract aan',
-  'carriageContract.offered.body': 'Je vroeg {fleet} via de logistiekgids om een contract, en het heeft er een met je vastgelegd{ref}{period}. Accepteer het onder Vervoerders om direct ladingen te sturen, of wijs het af. Er wordt niets gekoppeld totdat een eigenaar accepteert.',
+  'carriageContract.offered.body': 'Je vroeg {fleet} om een contract, en het heeft er een met je vastgelegd{ref}{period}. Accepteer het onder Vervoerders om direct ladingen te sturen, of wijs het af. Er wordt niets gekoppeld totdat een eigenaar accepteert.',
 
   // funding-payers.ts
   'fundingPayers.shopIn.title': 'Je betaling is binnen',

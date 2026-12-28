@@ -1,0 +1,175 @@
+/* An invitation to a contract (InvitationScreen.tsx): the public pages' look (pages.css, public.css), with the picture beside its title
+   where there is room. */
+
+.pub .inv {
+  max-width: 60rem;
+}
+
+.inv__head {
+  display: grid;
+  gap: 1.2rem;
+}
+
+.pub .inv .land__title {
+  overflow-wrap: anywhere;
+}
+
+.pub .inv .land__title:focus {
+  outline: none;
+}
+
+.inv__img {
+  width: 100%;
+  height: auto;
+  max-width: 26rem;
+  justify-self: center;
+}
+
+/* Who asks: its country, and that our staff checked it. */
+.inv__who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0 0 1rem;
+  font-weight: 600;
+}
+
+.inv__tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.inv__paper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--p-paper);
+  border: 2px solid var(--p-ink);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.inv__acts {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  margin-top: 0;
+}
+
+.pub .inv .inv__acts .land__link {
+  margin-top: 0;
+}
+
+/* The second one, under what to do in doubt: apart from the sentence above it. */
+.pub .inv .land__p + .inv__acts {
+  margin-top: 1.2rem;
+}
+
+/* An icon keeps its size beside words that run to a second line. */
+.inv svg {
+  flex: none;
+}
+
+/* What became of a link that does nothing any more, and a code that is none: in a frame of its own, said in words. */
+.inv__said {
+  margin: 0 0 1rem;
+  padding: 0.8rem 0.9rem;
+  background: var(--p-paper);
+  border: 2px solid var(--p-ink);
+  border-radius: 4px;
+}
+
+.inv__ask {
+  margin-top: 1.6rem;
+  max-width: 34rem;
+}
+
+.inv__code {
+  font-family: var(--p-mono);
+  text-transform: uppercase;
+}
+
+.inv__letters {
+  font-family: var(--p-mono);
+  white-space: nowrap;
+}
+
+.pub .inv .land__step {
+  background: var(--p-paper);
+  border: 2px solid var(--p-ink);
+  border-radius: 4px;
+  align-content: start;
+}
+
+.pub .inv .land__h3 {
+  color: var(--p-ink);
+}
+
+.pub .inv .land__stepn {
+  background: var(--p-ink);
+  color: var(--p-paper);
+}
+
+.inv__papers {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.pub .inv .inv__papers li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--p-paper);
+  border: 2px solid var(--p-rule);
+  border-radius: 4px;
+  color: var(--p-ink);
+  font-weight: 600;
+}
+
+.inv__check {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.inv__check img {
+  width: 6rem;
+  height: auto;
+}
+
+@media (min-width: 720px) {
+  .inv__head {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 2.4rem;
+  }
+
+  .pub .inv .inv__steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .pub .inv .inv__steps img {
+    width: 100%;
+    max-width: 10rem;
+  }
+
+  .inv__papers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .inv__check {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: start;
+    gap: 1.4rem;
+  }
+
+  .inv__check img {
+    width: 7rem;
+  }
+}

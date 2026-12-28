@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { directChannel, inviteUrl, shareTokenOf } from './ShareSheet';
+import { inviteUrl, shareTokenOf } from './ShareSheet';
+import { directChannel } from './ShareLink';
 
 describe('share SeeBuyGet: the link (2026-11-01)', () => {
   it('opens the front page with the sharer’s token, or the bare front page when there is none', () => {

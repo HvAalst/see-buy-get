@@ -1,3 +1,4 @@
+import type { components } from '../../lib/sbg/schema';
 import type { CodeWay } from '../../shared/account/CodeWays';
 import type { LoadWork } from '../../shared/loadWork';
 import type { PackageLineView, PackingView } from '../../shared/packageLines';
@@ -342,6 +343,10 @@ export interface ContractRef {
   reference?: string;
 }
 
+/** 2026-12-28 — an invitation to a carrier, and whether this business may send one yet (our staff checked it). */
+export type CarrierInvite = components['schemas']['CarrierInviteView'];
+export type CarrierInviteList = components['schemas']['CarrierInviteList'];
+
 /** P1 — a standing contract with a fleet, as either side reads it. The terms are on their own paper. */
 export interface CarriageContract {
   contractId: string;
@@ -477,6 +482,10 @@ export interface BusinessClient {
   acceptContract(contractId: string): Promise<Result<CarriageContract>>;
   declineContract(contractId: string): Promise<Result<CarriageContract>>;
   linkContract(code: string): Promise<Result<CarriageContract>>;
+  /** 2026-12-28 — a link that asks a carrier for a contract: those made, with where each stands; another one; and taking one back. */
+  carrierInvites(): Promise<Result<CarrierInviteList>>;
+  inviteCarrier(carrierName: string): Promise<Result<CarrierInvite>>;
+  withdrawCarrierInvite(inviteId: string): Promise<Result<{ withdrawn: true }>>;
   endContract(contractId: string, reason?: string): Promise<Result<CarriageContract>>;
   /** Its place in the public logistics directory: shown or taken off, and its own line (owner only). */
   directory(): Promise<Result<DirectoryListingView>>;
@@ -583,6 +592,9 @@ export function createBusinessClient(): BusinessClient {
     contracts: () => call((c) => c.GET('/v1/sbg/business/me/contracts' as never, {} as never) as never),
     acceptContract: (contractId) => call((c) => c.POST(`/v1/sbg/business/me/contracts/${encodeURIComponent(contractId)}/accept` as never, {} as never) as never),
     declineContract: (contractId) => call((c) => c.POST(`/v1/sbg/business/me/contracts/${encodeURIComponent(contractId)}/decline` as never, {} as never) as never),
+    carrierInvites: () => call((c) => c.GET('/v1/sbg/business/me/carrier-invites' as never, {} as never) as never),
+    inviteCarrier: (carrierName) => call((c) => c.POST('/v1/sbg/business/me/carrier-invites' as never, { body: { carrierName } } as never) as never),
+    withdrawCarrierInvite: (inviteId) => call((c) => c.POST(`/v1/sbg/business/me/carrier-invites/${encodeURIComponent(inviteId)}/withdraw` as never, {} as never) as never),
     linkContract: (code) => call((c) => c.POST('/v1/sbg/business/me/contracts/link' as never, { body: { code } } as never) as never),
     endContract: (contractId, reason) => call((c) => c.POST(`/v1/sbg/business/me/contracts/${encodeURIComponent(contractId)}/end` as never, { body: reason ? { reason } : {} } as never) as never),
     directory: () => call((c) => c.GET('/v1/sbg/business/me/directory' as never, {} as never) as never),

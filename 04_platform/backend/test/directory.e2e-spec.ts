@@ -401,7 +401,7 @@ describe('the directory, over the wire', () => {
     // The business is told in its bell, and sees it under Carriers — not yet one of its contracts.
     const told = await bellOf(shipper.token, 'contract_offered');
     expect(told[0]?.title).toBe(`Eland Haulage ${tag} offers you a carriage contract`);
-    expect(told[0]?.body).toBe(`You asked Eland Haulage ${tag} for a contract through the logistics directory, and it recorded one with you, reference SEASON-26, from 2026-11-01 until 2027-03-31. Accept it under Carriers to send it loads straight away, or decline it. Nothing is linked until an owner accepts.`);
+    expect(told[0]?.body).toBe(`You asked Eland Haulage ${tag} for a contract, and it recorded one with you, reference SEASON-26, from 2026-11-01 until 2027-03-31. Accept it under Carriers to send it loads straight away, or decline it. Nothing is linked until an owner accepts.`);
     const list = (await http().get('/v1/sbg/business/me/contracts').set(bearer(shipper.token)).expect(200)).body;
     expect(list.offers.map((c: { contractId: string }) => c.contractId)).toEqual([offered.contractId]);
     expect(list.items).toEqual([]);

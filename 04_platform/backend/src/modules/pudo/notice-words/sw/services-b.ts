@@ -127,7 +127,7 @@ export const SW_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'carriageContract.accepted.title': '{name} amekubali mkataba wako',
   'carriageContract.accepted.body': '{name} amekubali mkataba wa usafirishaji{ref} uliompa. Maagizo yake chini yake sasa yanakuja moja kwa moja kwako.',
   'carriageContract.declined.title': '{name} amekataa mkataba wako',
-  'carriageContract.declined.body': '{name} amekataa mkataba wa usafirishaji{ref} uliompa. Unabaki kwenye orodha yako, haujaunganishwa: bado unaweza kumtumia msimbo wa kuunganisha, au kuumaliza.',
+  'carriageContract.declined.body': '{name} amekataa mkataba wa usafirishaji{ref} uliompa. Unabaki kwenye orodha yako, haujaunganishwa: bado unaweza kumtumia kiungo, au kuumaliza.',
   'carriageContract.period.both': ', kuanzia {start} hadi {end}',
   'carriageContract.period.from': ', kuanzia {start}',
   'carriageContract.period.until': ', hadi {end}',
@@ -147,7 +147,7 @@ export const SW_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'depotArrival.declined.title': '{yard} imekataa ziara yako',
   'depotArrival.declined.body': '{yard} haiwezi kupokea lori {plate} tarehe {d}. Fungua yadi usome sababu, au ipigie simu.',
   'carriageContract.offered.title': '{fleet} anakupa mkataba wa usafirishaji',
-  'carriageContract.offered.body': 'Uliomba {fleet} mkataba kupitia orodha ya usafirishaji, naye ameurekodi nawe{ref}{period}. Ukubali chini ya Wasafirishaji ili uanze kumtumia mizigo mara moja, au ukatae. Hakuna kinachounganishwa hadi mmiliki akubali.',
+  'carriageContract.offered.body': 'Uliomba {fleet} mkataba, naye ameurekodi nawe{ref}{period}. Ukubali chini ya Wasafirishaji ili uanze kumtumia mizigo mara moja, au ukatae. Hakuna kinachounganishwa hadi mmiliki akubali.',
 
   // funding-payers.ts
   'fundingPayers.shopIn.title': 'Malipo yako yamefika',

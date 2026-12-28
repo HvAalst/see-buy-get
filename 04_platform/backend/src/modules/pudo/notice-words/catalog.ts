@@ -48,6 +48,7 @@ import { EN_VALUES_MORE } from './en/values-more';
 import { EN_LINES } from './en/lines';
 import { EN_CARRIERS_SELL } from './en/carriers-sell';
 import { EN_CLEARING_JOBS } from './en/clearing-jobs';
+import { EN_CARRIER_INVITES } from './en/carrier-invites';
 import { EN_PARTNERS } from './en/partners';
 import { EN_PAY_WAYS } from './en/pay-ways';
 import { EN_COUNTER_PAY } from './en/counter-pay';
@@ -110,6 +111,7 @@ import { SW_VALUES_MORE } from './sw/values-more';
 import { SW_LINES } from './sw/lines';
 import { SW_CARRIERS_SELL } from './sw/carriers-sell';
 import { SW_CLEARING_JOBS } from './sw/clearing-jobs';
+import { SW_CARRIER_INVITES } from './sw/carrier-invites';
 import { SW_PARTNERS } from './sw/partners';
 import { SW_PAY_WAYS } from './sw/pay-ways';
 import { SW_COUNTER_PAY } from './sw/counter-pay';
@@ -172,6 +174,7 @@ import { NL_VALUES_MORE } from './nl/values-more';
 import { NL_LINES } from './nl/lines';
 import { NL_CARRIERS_SELL } from './nl/carriers-sell';
 import { NL_CLEARING_JOBS } from './nl/clearing-jobs';
+import { NL_CARRIER_INVITES } from './nl/carrier-invites';
 import { NL_PARTNERS } from './nl/partners';
 import { NL_PAY_WAYS } from './nl/pay-ways';
 import { NL_COUNTER_PAY } from './nl/counter-pay';
@@ -234,6 +237,7 @@ import { AM_VALUES_MORE } from './am/values-more';
 import { AM_LINES } from './am/lines';
 import { AM_CARRIERS_SELL } from './am/carriers-sell';
 import { AM_CLEARING_JOBS } from './am/clearing-jobs';
+import { AM_CARRIER_INVITES } from './am/carrier-invites';
 import { AM_PARTNERS } from './am/partners';
 import { AM_PAY_WAYS } from './am/pay-ways';
 import { AM_COUNTER_PAY } from './am/counter-pay';
@@ -296,6 +300,7 @@ import { BG_VALUES_MORE } from './bg/values-more';
 import { BG_LINES } from './bg/lines';
 import { BG_CARRIERS_SELL } from './bg/carriers-sell';
 import { BG_CLEARING_JOBS } from './bg/clearing-jobs';
+import { BG_CARRIER_INVITES } from './bg/carrier-invites';
 import { BG_PARTNERS } from './bg/partners';
 import { BG_PAY_WAYS } from './bg/pay-ways';
 import { BG_COUNTER_PAY } from './bg/counter-pay';
@@ -358,6 +363,7 @@ import { FR_VALUES_MORE } from './fr/values-more';
 import { FR_LINES } from './fr/lines';
 import { FR_CARRIERS_SELL } from './fr/carriers-sell';
 import { FR_CLEARING_JOBS } from './fr/clearing-jobs';
+import { FR_CARRIER_INVITES } from './fr/carrier-invites';
 import { FR_PARTNERS } from './fr/partners';
 import { FR_PAY_WAYS } from './fr/pay-ways';
 import { FR_COUNTER_PAY } from './fr/counter-pay';
@@ -420,6 +426,7 @@ import { AR_VALUES_MORE } from './ar/values-more';
 import { AR_LINES } from './ar/lines';
 import { AR_CARRIERS_SELL } from './ar/carriers-sell';
 import { AR_CLEARING_JOBS } from './ar/clearing-jobs';
+import { AR_CARRIER_INVITES } from './ar/carrier-invites';
 import { AR_PARTNERS } from './ar/partners';
 import { AR_PAY_WAYS } from './ar/pay-ways';
 import { AR_COUNTER_PAY } from './ar/counter-pay';
@@ -485,6 +492,7 @@ export const NOTICE_AREAS = {
   'lines': EN_LINES,
   'carriers-sell': EN_CARRIERS_SELL,
   'clearing-jobs': EN_CLEARING_JOBS,
+  'carrier-invites': EN_CARRIER_INVITES,
   partners: EN_PARTNERS,
   'pay-ways': EN_PAY_WAYS,
   'counter-pay': EN_COUNTER_PAY,
@@ -550,6 +558,7 @@ export const NOTICE_EN = {
   ...EN_LINES,
   ...EN_CARRIERS_SELL,
   ...EN_CLEARING_JOBS,
+  ...EN_CARRIER_INVITES,
   ...EN_PARTNERS,
   ...EN_PAY_WAYS,
   ...EN_COUNTER_PAY,
@@ -619,6 +628,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'lines': SW_LINES,
     'carriers-sell': SW_CARRIERS_SELL,
     'clearing-jobs': SW_CLEARING_JOBS,
+    'carrier-invites': SW_CARRIER_INVITES,
     partners: SW_PARTNERS,
     'pay-ways': SW_PAY_WAYS,
     'counter-pay': SW_COUNTER_PAY,
@@ -683,6 +693,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'lines': NL_LINES,
     'carriers-sell': NL_CARRIERS_SELL,
     'clearing-jobs': NL_CLEARING_JOBS,
+    'carrier-invites': NL_CARRIER_INVITES,
     partners: NL_PARTNERS,
     'pay-ways': NL_PAY_WAYS,
     'counter-pay': NL_COUNTER_PAY,
@@ -747,6 +758,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'lines': AM_LINES,
     'carriers-sell': AM_CARRIERS_SELL,
     'clearing-jobs': AM_CLEARING_JOBS,
+    'carrier-invites': AM_CARRIER_INVITES,
     partners: AM_PARTNERS,
     'pay-ways': AM_PAY_WAYS,
     'counter-pay': AM_COUNTER_PAY,
@@ -811,6 +823,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'lines': BG_LINES,
     'carriers-sell': BG_CARRIERS_SELL,
     'clearing-jobs': BG_CLEARING_JOBS,
+    'carrier-invites': BG_CARRIER_INVITES,
     partners: BG_PARTNERS,
     'pay-ways': BG_PAY_WAYS,
     'counter-pay': BG_COUNTER_PAY,
@@ -875,6 +888,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'lines': FR_LINES,
     'carriers-sell': FR_CARRIERS_SELL,
     'clearing-jobs': FR_CLEARING_JOBS,
+    'carrier-invites': FR_CARRIER_INVITES,
     partners: FR_PARTNERS,
     'pay-ways': FR_PAY_WAYS,
     'counter-pay': FR_COUNTER_PAY,
@@ -939,6 +953,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'lines': AR_LINES,
     'carriers-sell': AR_CARRIERS_SELL,
     'clearing-jobs': AR_CLEARING_JOBS,
+    'carrier-invites': AR_CARRIER_INVITES,
     partners: AR_PARTNERS,
     'pay-ways': AR_PAY_WAYS,
     'counter-pay': AR_COUNTER_PAY,

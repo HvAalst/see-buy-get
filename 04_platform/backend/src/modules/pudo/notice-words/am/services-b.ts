@@ -127,7 +127,7 @@ export const AM_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'carriageContract.accepted.title': '{name} ውልዎን ተቀብሏል',
   'carriageContract.accepted.body': '{name} ያቀረቡለትን የጭነት ማጓጓዣ ውል{ref} ተቀብሏል። በውሉ ስር ያሉት ትዕዛዞቹ አሁን በቀጥታ ወደ እርስዎ ይመጣሉ።',
   'carriageContract.declined.title': '{name} ውልዎን አልተቀበለም',
-  'carriageContract.declined.body': '{name} ያቀረቡለትን የጭነት ማጓጓዣ ውል{ref} አልተቀበለም። በዝርዝርዎ ላይ ይቆያል፣ አልተያያዘም፦ አሁንም የማያያዣ ኮድ መላክ ወይም ማቋረጥ ይችላሉ።',
+  'carriageContract.declined.body': '{name} ያቀረቡለትን የጭነት ማጓጓዣ ውል{ref} አልተቀበለም። በዝርዝርዎ ላይ ይቆያል፣ አልተያያዘም፦ አሁንም አገናኙን መላክ ወይም ማቋረጥ ይችላሉ።',
   'carriageContract.period.both': '፣ ከ{start} እስከ {end}',
   'carriageContract.period.from': '፣ ከ{start} ጀምሮ',
   'carriageContract.period.until': '፣ እስከ {end}',
@@ -147,7 +147,7 @@ export const AM_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'depotArrival.declined.title': '{yard} ጉብኝትዎን አልተቀበለም',
   'depotArrival.declined.body': '{yard} በ{d} መኪና {plate}ን መቀበል አይችልም። ምክንያቱን ለማንበብ ማቆያውን ይክፈቱ፣ ወይም ይደውሉለት።',
   'carriageContract.offered.title': '{fleet} የጭነት ማጓጓዣ ውል ያቀርብልዎታል',
-  'carriageContract.offered.body': 'በሎጂስቲክስ ማውጫው በኩል ከ{fleet} ውል ጠይቀዋል፤ እርሱም ከእርስዎ ጋር አንድ መዝግቧል{ref}{period}። ወዲያውኑ ጭነት ለመላክ በአጓጓዦች ስር ይቀበሉት፣ ወይም አይቀበሉት። ባለቤት እስኪቀበል ድረስ ምንም አይያያዝም።',
+  'carriageContract.offered.body': 'ከ{fleet} ውል ጠይቀዋል፤ እርሱም ከእርስዎ ጋር አንድ መዝግቧል{ref}{period}። ወዲያውኑ ጭነት ለመላክ በአጓጓዦች ስር ይቀበሉት፣ ወይም አይቀበሉት። ባለቤት እስኪቀበል ድረስ ምንም አይያያዝም።',
 
   // funding-payers.ts
   'fundingPayers.shopIn.title': 'ክፍያዎ ገብቷል',

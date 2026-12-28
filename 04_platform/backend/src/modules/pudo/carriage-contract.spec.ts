@@ -29,7 +29,7 @@ import { DockService } from './dock.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { DepartureService } from './departure.service';
 import { ConsignmentNoteService } from './consignment-note.service';
-import { CarriageContractService, CONTRACT_LINK_TRIES_PER_HOUR, isDay } from './carriage-contract.service';
+import { CarriageContractService, CONTRACT_INVITE_DAYS, CONTRACT_LINK_TRIES_PER_HOUR, isDay } from './carriage-contract.service';
 import { GazetteerGeocoder, GEOCODER, type Geocoder } from './geocoder';
 import { OrderImportService } from './order-import.service';
 import { HeuristicRouter, ROUTER } from './router';
@@ -102,7 +102,7 @@ describe('a standing contract of carriage', () => {
       expect(linked.shipper).toMatchObject({ entityId: SHOP.entityId, name: 'Jenga Bricks Ltd', linkedBy: 'Baraka' });
     });
 
-    it('is single use, and dies with its fortnight', () => {
+    it('is single use, still good after two weeks, and dies after its thirty days', () => {
       const svc = contracts();
       const now = Date.now();
       const a = svc.create(FLEET, { shipperName: 'Jenga' }, 'Amina');
@@ -113,7 +113,9 @@ describe('a standing contract of carriage', () => {
 
       const b = svc.create(FLEET, { shipperName: 'Late Ltd' }, 'Amina');
       const stale = svc.issueInvite(FLEET.did, b.contractId, now).code;
-      expect(() => svc.link({ entityId: 'biz_late', name: 'Late Ltd' }, stale, 'Y', now + 15 * DAY)).toThrow(/does not match/);
+      expect(() => svc.link({ entityId: 'biz_late', name: 'Late Ltd' }, stale, 'Y', now + (CONTRACT_INVITE_DAYS + 1) * DAY)).toThrow(/does not match/);
+      // Thirty days since 2026-12-28 (it was 14): a business that has to sign up first is still in time.
+      expect(svc.link({ entityId: 'biz_late', name: 'Late Ltd' }, stale, 'Y', now + 15 * DAY).shipper.entityId).toBe('biz_late');
     });
 
     it('limits wrong codes per business to five an hour — the right one included — and forgives after the hour', () => {

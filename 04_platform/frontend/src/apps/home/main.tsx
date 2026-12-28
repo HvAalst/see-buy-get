@@ -5,9 +5,9 @@ import { App } from './app';
 import { Safe } from '../../shared/ui/Safe';
 import { homeConfig } from './api';
 import { countSteps } from '../../lib/sbg';
-import { loadDirectoryPage, loadHelpPage } from './lazyScreens';
+import { loadDirectoryPage, loadHelpPage, loadInvitationPage } from './lazyScreens';
 import { getLocale, initI18n, loadRestOfEnglish, setLocale, wordsReady } from '../../shared/i18n';
-import { splitLocale } from './sitePaths';
+import { INVITATION_PAGE, splitLocale } from './sitePaths';
 import { startVisit } from '../../shared/visits';
 import { isInstalledApp } from '../../shared/frontDoor';
 import { signedInHere } from '../../shared/signedInHere';
@@ -59,5 +59,6 @@ if (host) {
   const page = fromAddress.rest;
   if (/^\/help(\/|$)/.test(page)) void loadHelpPage().then(() => start(host), () => start(host));
   else if (/^\/directory(\/|$)/.test(page)) void loadDirectoryPage().then(() => start(host), () => start(host));
+  else if (INVITATION_PAGE.test(page)) void loadInvitationPage().then(() => start(host), () => start(host));
   else start(host);
 }

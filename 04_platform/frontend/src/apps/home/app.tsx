@@ -10,7 +10,7 @@ import { LanguageButton } from './screens/BarButtons';
 import { welcomeSpoken } from './logic';
 import { lookAtDocumentLink, lookAtReportLink, takeDocumentLink, takeReportLink, verifyNote } from './api';
 // Not in the homepage's first download: each is fetched when it is opened (lazyScreens.ts).
-import { AgentsScreen, DamageReportLinkPage, DocumentLinkPage, HomeInstall, InstallAgain, JoinScreen, LaterBox, MarketScreen, ZonesScreen, NoteCheck, ProfileScreen, RolesScreen, SignInScreen, StoreScreen, TownLazy, townBuilt, YesItIsMeScreen, directoryScreen, helpScreen, loadDirectoryPage, loadHelpPage } from './lazyScreens';
+import { AgentsScreen, DamageReportLinkPage, DocumentLinkPage, HomeInstall, InstallAgain, JoinScreen, LaterBox, MarketScreen, ZonesScreen, NoteCheck, ProfileScreen, RolesScreen, SignInScreen, StoreScreen, TownLazy, townBuilt, YesItIsMeScreen, directoryScreen, helpScreen, invitationScreen, loadDirectoryPage, loadHelpPage, loadInvitationPage } from './lazyScreens';
 import { roleMeta } from './logic';
 import { useHomeApp } from './useHomeApp';
 import { addressInLanguage, useHomeNav } from './homeNav';
@@ -40,6 +40,7 @@ export function App() {
   const [, helpArrived] = useState(0);
   useEffect(() => {
     if (state.screen === 'help' && !helpScreen()) void loadHelpPage().then(() => helpArrived((n) => n + 1));
+    if (state.screen === 'invitation' && !invitationScreen()) void loadInvitationPage().then(() => wordsReady()).then(() => helpArrived((n) => n + 1));
     if (state.screen === 'directory' && !directoryScreen()) void loadDirectoryPage().then(() => wordsReady()).then(() => helpArrived((n) => n + 1));
   }, [state.screen]);
   // 2026-11-18 — a page built in every language keeps its address in the language it is read in (/sw/about/ in Kiswahili),
@@ -120,6 +121,16 @@ export function App() {
     return (
       <PublicShell update={update} barAway={barAway} footEnd={footEnd}>
         {Directory ? <Directory page={state.directoryPage} /> : <div class="pg" aria-busy="true" />}
+      </PublicShell>
+    );
+  }
+
+  // 2026-12-28 — an invitation to a contract, opened from a link: the public site's frame, its code brought in before it is drawn (main.tsx).
+  if (state.screen === 'invitation') {
+    const Invitation = invitationScreen();
+    return (
+      <PublicShell update={update} barAway={barAway} footEnd={footEnd}>
+        {Invitation ? <Invitation /> : <div class="pg" aria-busy="true" />}
       </PublicShell>
     );
   }

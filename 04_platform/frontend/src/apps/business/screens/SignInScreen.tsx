@@ -7,6 +7,7 @@ import { AgreementBlock } from '../../../shared/documents/Agreement';
 import { countryOfNumber } from '../../../shared/phone/dial';
 import { BrandMark, CodeBoxes, PhoneField, StepList, refusalSentence } from '../../../shared/ui';
 import { AllAppsLink, frontDoorLink } from '../../../shared/ui/AllAppsLink';
+import { InvitationNote } from '../../../shared/account/InvitationNote';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { EmailStep } from '../../../shared/account/EmailStep';
 import { SignInHelp } from '../../../shared/account/TroubleSheet';
@@ -125,6 +126,8 @@ export function SignInScreen({ state, actions, narrow }: { state: BusinessState;
           {step !== 'login' ? <StepList pinned title={t('business.signIn.steps.title')} steps={SETUP.map((s) => t(SETUP_NAME[s]))} at={SETUP.indexOf(step)} /> : null}
           <h1 class="cons__title">{t(step === 'email' && state.emailReset ? 'account.safety.resetTitle' : TITLE[step])}</h1>
           <p class="cons__lede">{step === 'code' ? t('business.signIn.codeLede', { phone: state.phone }) : t(step === 'email' && state.emailReset ? 'account.safety.resetLede' : LEDE[step])}</p>
+          {/* 2026-12-28 — whoever came here from a carrier's link with a contract in it: whose it is, and that it waits behind this door. */}
+          <InvitationNote kind="contract" detail="account.invitation.contractDoor" />
           {/* What to have ready, before the first code is sent (2026-11-01). */}
           {step === 'phone' ? <p class="chint">{t('business.signIn.ready')}</p> : null}
 

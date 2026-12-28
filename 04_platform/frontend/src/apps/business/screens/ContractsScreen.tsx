@@ -4,7 +4,10 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
 import { Listing } from '../../../shared/ui/Listing';
 import type { BusinessClient, BusinessView, CarriageContract } from '../api';
-import { contractPeriod } from '../logic';
+import { contractPeriod, mayAct } from '../logic';
+import { codeFrom } from '../../../shared/invitation';
+import { useHeldInvitation } from '../../../shared/account/InvitationNote';
+import { InviteCarrier } from './InviteCarrier';
 import type { BusinessActions } from '../useBusinessApp';
 import { FindHaulier } from './FindHaulier';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
@@ -16,8 +19,12 @@ import { refusalSentence } from '../../../shared/ui/ErrorNote';
  * fleet records the contract and sends the business a code; an owner links it here, and from then on a load posted
  * "with" that carrier goes straight into the fleet's queue instead of onto the open board. The price and the terms
  * are on their own paper, between the two of them — this screen keeps only who, which reference, and since when.
+ *
+ * 2026-12-28 — AND BY A LINK, FROM EITHER SIDE (the owner: "build the invitation link both directions"): the business invites its carrier
+ * (InviteCarrier.tsx) and the contract that comes of it stands under "Offered to you"; or the carrier sends a link with its contract, and
+ * whoever opened it on this phone or computer finds it on top here, to accept with one tap. The code is still there for a telephone.
  */
-export function ContractsScreen({ business, client }: { business: BusinessView; actions: BusinessActions; client: BusinessClient | null }) {
+export function ContractsScreen({ business, actions, client }: { business: BusinessView; actions: BusinessActions; client: BusinessClient | null }) {
   const t = useT();
   const owner = business.you.role === 'owner';
   const [rows, setRows] = useState<CarriageContract[] | null>(null);
@@ -42,17 +49,26 @@ export function ContractsScreen({ business, client }: { business: BusinessView; 
     void load();
   }, [load]);
 
-  const link = async (e: Event) => {
-    e.preventDefault();
-    if (!client || !code.trim()) return;
+  // 2026-12-28 — the contract a carrier's link brought here: whose it is, until it is accepted or put away.
+  const { held, drop } = useHeldInvitation('contract');
+
+  const accept = async (given: string) => {
+    if (!client) return;
     setBusy(true);
     setError(null);
-    const r = await client.linkContract(code.trim());
+    const r = await client.linkContract(given);
     setBusy(false);
     if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
     setDone(t('business.contracts.linked', { fleet: r.data.fleetName }));
     setCode('');
+    // The one it brought, by its link or typed: done with either way.
+    if (held && codeFrom(given) === held.code) drop();
     await load();
+  };
+  const link = async (e: Event) => {
+    e.preventDefault();
+    // The whole link pasted where its code goes is as good as the code.
+    if (code.trim()) await accept(codeFrom(code) ?? code.trim());
   };
 
   const answer = async (c: CarriageContract, yes: boolean) => {
@@ -88,6 +104,30 @@ export function ContractsScreen({ business, client }: { business: BusinessView; 
       {done ? <p class="cnote">{done}</p> : null}
       {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
 
+      {held ? (
+        <section class="cons__panel" id="held">
+          <div class="cons__panelhead">
+            <span class="cons__panelt">{t('account.invitation.contract', { from: held.view.from })}</span>
+          </div>
+          <p class="cons__lede">{t('business.contracts.held.lede', { fleet: held.view.from })}</p>
+          <p class="crow__sub">
+            {held.view.reference ? `${held.view.reference} · ` : ''}
+            {contractPeriod(held.view, t)}
+          </p>
+          {owner ? null : <p class="chint">{t('business.contracts.offerOwner')}</p>}
+          <div class="twr-panelend">
+            {owner ? (
+              <button type="button" class="cbtn cbtn--primary" disabled={busy} onClick={() => void accept(held.code)}>
+                {t('business.contracts.accept')}
+              </button>
+            ) : null}
+            <button type="button" class="cbtn cbtn--ghost" disabled={busy} onClick={drop}>
+              {t('account.invitation.later')}
+            </button>
+          </div>
+        </section>
+      ) : null}
+
       {offers.length ? (
         <section class="cons__panel" id="offered">
           <div class="cons__panelhead">
@@ -96,7 +136,7 @@ export function ContractsScreen({ business, client }: { business: BusinessView; 
           <p class="cons__lede">{t('business.contracts.offersLede')}</p>
           <Listing rows={offers} words={(c) => [c.fleetName, c.reference]}>
             {(shown) => (
-          <div class="crows">
+          <div class="crows crows--full">
             {shown.map((c) => (
               <div class="crow" key={c.contractId}>
                 <span class="crow__body">
@@ -125,6 +165,8 @@ export function ContractsScreen({ business, client }: { business: BusinessView; 
         </section>
       ) : null}
 
+      <InviteCarrier business={business} client={client} act={mayAct(business.you.role)} onPapers={() => actions.go('details')} />
+
       {owner ? (
         <section class="cons__panel">
           <div class="cons__panelhead">
@@ -133,7 +175,7 @@ export function ContractsScreen({ business, client }: { business: BusinessView; 
           <form onSubmit={(e) => void link(e)}>
             <label class="cfield">
               <span class="cfield__label">{t('business.contracts.f.code')}</span>
-              <input class="cinput biz-code" maxLength={40} autocomplete="off" spellcheck={false} value={code} placeholder="ABCDE-FGHJK" onInput={(e) => setCode((e.target as HTMLInputElement).value)} />
+              <input class="cinput biz-code" maxLength={200} autocomplete="off" spellcheck={false} value={code} placeholder="ABCDE-FGHJK" onInput={(e) => setCode((e.target as HTMLInputElement).value)} />
               <span class="chint">{t('business.contracts.f.codeHint')}</span>
             </label>
             <div class="twr-panelend">
@@ -158,7 +200,7 @@ export function ContractsScreen({ business, client }: { business: BusinessView; 
         ) : (
           <Listing rows={rows} words={(c) => [c.fleetName, c.reference, c.status, t(c.status === 'active' ? 'business.contracts.active' : 'business.contracts.ended')]}>
             {(shown) => (
-          <div class="crows">
+          <div class="crows crows--full">
             {shown.map((c) => (
               <div class="crow" key={c.contractId}>
                 <span class="crow__body">

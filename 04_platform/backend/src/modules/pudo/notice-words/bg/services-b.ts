@@ -127,7 +127,7 @@ export const BG_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'carriageContract.accepted.title': '{name} прие вашия договор',
   'carriageContract.accepted.body': '{name} прие договора за превоз{ref}, който му предложихте. Поръчките му по него вече идват направо при вас.',
   'carriageContract.declined.title': '{name} отказа вашия договор',
-  'carriageContract.declined.body': '{name} отказа договора за превоз{ref}, който му предложихте. Остава във вашия списък, несвързан: още можете да му изпратите код за свързване или да го прекратите.',
+  'carriageContract.declined.body': '{name} отказа договора за превоз{ref}, който му предложихте. Остава във вашия списък, несвързан: още можете да му изпратите връзката или да го прекратите.',
   'carriageContract.period.both': ', от {start} до {end}',
   'carriageContract.period.from': ', от {start}',
   'carriageContract.period.until': ', до {end}',
@@ -147,7 +147,7 @@ export const BG_SERVICES_B: Record<keyof typeof EN_SERVICES_B, string> = {
   'depotArrival.declined.title': '{yard} отказа посещението Ви',
   'depotArrival.declined.body': '{yard} не може да приеме камион {plate} на {d}. Отворете депото, за да прочетете защо, или му се обадете.',
   'carriageContract.offered.title': '{fleet} ви предлага договор за превоз',
-  'carriageContract.offered.body': 'Поискахте договор от {fleet} чрез логистичния указател и той записа такъв с вас{ref}{period}. Приемете го в Превозвачи, за да му изпращате товари веднага, или го откажете. Нищо не се свързва, докато собственик не го приеме.',
+  'carriageContract.offered.body': 'Поискахте договор от {fleet} и той записа такъв с вас{ref}{period}. Приемете го в Превозвачи, за да му изпращате товари веднага, или го откажете. Нищо не се свързва, докато собственик не го приеме.',
 
   // funding-payers.ts
   'fundingPayers.shopIn.title': 'Плащането ви постъпи',

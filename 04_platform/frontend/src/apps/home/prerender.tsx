@@ -1,18 +1,19 @@
 import './prerenderEnglish';
 import { renderToString } from 'preact-render-to-string';
 import { App } from './app';
-import { loadDirectoryPage, loadFrontNear, loadHelpPage, loadTown } from './lazyScreens';
+import { loadDirectoryPage, loadFrontNear, loadHelpPage, loadInvitationPage, loadTown } from './lazyScreens';
 import { openingHoursLd } from '../../shared/shopWeek';
 import { DIRECTORY_PATH, directoryCountryPath, directoryPageOf, type DirectoryBuilt, type DirectoryCountryView, type DirectoryEntry, type DirectoryIndex, type DirectoryPage } from './directory';
 import { countryNameIn } from '../../shared/documents/documents';
 import { setLocale, t, wordsReady } from '../../shared/i18n';
-import { ALL_PAGE_LOCALES, OG_LOCALE, PAGE_LOCALES, hasLanguages, localizeHrefs, pathIn, splitLocale, type PageLocale } from './sitePaths';
+import { ALL_PAGE_LOCALES, INVITATION_PAGE, OG_LOCALE, PAGE_LOCALES, hasLanguages, localizeHrefs, pathIn, splitLocale, type PageLocale } from './sitePaths';
 import { FAQ } from './screens/WelcomeScreen';
 import { TOWN_PRICE_SIZES, type TownPage, type TownPrices } from './api';
 
 const TOWN_SIZE_WORD = { S: 'home.town.small', M: 'home.town.medium', L: 'home.town.large' } as const;
 import type { PublishedDocument } from '../../shared/documents/documents';
 import { townSlugFromPath } from './prerendered';
+import { INVITATION_PATH } from '../../shared/invitation';
 import { townCalled } from '../../shared/townSlug';
 import { CONTACT_PATH, HELP_PATH, articlePath, helpPageOf } from './help';
 import { ABOUT_PATH, AUDIENCES, NOTICES, forPath, infoPageOf, noticeKey, openCountriesOf, pageKey, range, type InfoPage, type Notice, type OpenCountry } from './pages';
@@ -173,6 +174,7 @@ export async function prerender(data: { url: string }): Promise<{
   // 2026-12-10 — a firm's page, by its handle: built with its own preview when the directory lists it (loadListed above).
   const handle = /^\/@([A-Za-z0-9][A-Za-z0-9-]*)\/?$/.exec(rest)?.[1];
   if (dirPage || handle) await loadDirectoryPage();
+  if (INVITATION_PAGE.test(rest)) await loadInvitationPage();
   // Every word the page shows, in its language, before it is drawn: the plugin builds one page at a time.
   BUILD_LOCALE = locale;
   setLocale(locale);
@@ -191,7 +193,7 @@ export async function prerender(data: { url: string }): Promise<{
   const help = helpPageOf(rest);
   const info = infoPageOf(rest);
   const listed = handle ? (await loadListed()).get(handle.toLowerCase()) : undefined;
-  const head = town ? townHead(town, prices) : help ? helpHead(help) : info ? infoHead(info) : dirPage ? directoryHead(dirPage, directory ?? {}) : listed ? listedHead(listed) : frontHead(openCountries);
+  const head = town ? townHead(town, prices) : help ? helpHead(help) : info ? infoHead(info) : dirPage ? directoryHead(dirPage, directory ?? {}) : listed ? listedHead(listed) : INVITATION_PAGE.test(rest) ? invitationHead() : frontHead(openCountries);
   const L = (p: string) => pathIn(locale, p);
   return {
     html,
@@ -206,6 +208,7 @@ export async function prerender(data: { url: string }): Promise<{
             ...towns.filter((p) => p.slug).map((p) => L(`/towns/${p.slug}`)),
             L(HELP_PATH),
             L(ABOUT_PATH),
+            L(INVITATION_PATH),
             L(DIRECTORY_PATH),
             ...AUDIENCES.map((a) => L(forPath(a.who))),
             ...(locale === 'en' ? [NOTICES.terms.path, NOTICES.privacy.path, NOTICES.cookies.path, NOTICES.conduct.path, ...PAGE_LOCALES.map((l) => pathIn(l, '/'))] : []),
@@ -238,13 +241,15 @@ const ldScript = (ld: unknown): HeadElement => ({ type: 'script', props: { type:
  * picture. Only with the site's own address: a messenger fetches the picture by its full address, never a path.
  */
 export const SHARE_IMAGE = { path: '/img/share-card-network.png', width: 1200, height: 630, type: 'image/png' } as const;
+/** 2026-12-28 — and the one an invitation to a contract shows: a shop, a letter with a contract in it, and a truck. No words on it, for every language. */
+export const INVITATION_IMAGE = { ...SHARE_IMAGE, path: '/img/share-card-invitation.png' } as const;
 
 /**
  * What every page says about itself, plus the absolute addresses when the site's own address is known. `path` is the page
  * without a language; its own address is in the language being built. 2026-11-18 — a page built in every language says
  * where each of them is (hreflang), English being the one for any other reader (x-default).
  */
-function common(title: string, description: string, path: string): HeadElement[] {
+function common(title: string, description: string, path: string, picture: { path: string; alt: string } = { path: SHARE_IMAGE.path, alt: t('home.landing.shareImageAlt') }): HeadElement[] {
   const here = pathIn(BUILD_LOCALE, path);
   const versions = hasLanguages(path);
   return [
@@ -268,11 +273,11 @@ function common(title: string, description: string, path: string): HeadElement[]
               ]
             : []),
           meta({ property: 'og:url', content: `${SITE}${here}` }),
-          meta({ property: 'og:image', content: `${SITE}${SHARE_IMAGE.path}` }),
+          meta({ property: 'og:image', content: `${SITE}${picture.path}` }),
           meta({ property: 'og:image:type', content: SHARE_IMAGE.type }),
           meta({ property: 'og:image:width', content: String(SHARE_IMAGE.width) }),
           meta({ property: 'og:image:height', content: String(SHARE_IMAGE.height) }),
-          meta({ property: 'og:image:alt', content: t('home.landing.shareImageAlt') }),
+          meta({ property: 'og:image:alt', content: picture.alt }),
         ]
       : []),
   ];
@@ -310,6 +315,18 @@ function frontHead(open: OpenCountry[] = []): { title: string; elements: Set<Hea
     },
   ];
   return { title, elements: new Set([...common(title, description, '/'), ldScript(ld)]) };
+}
+
+/**
+ * 2026-12-28 — AN INVITATION TO A CONTRACT, as a shared link shows it in a chat: that it is one, and its picture. Never whose: a preview is
+ * fetched by the chat app itself, and the page is one page for every invitation. Kept out of search engines: it is for whoever was sent it.
+ */
+function invitationHead(): { title: string; elements: Set<HeadElement> } {
+  const title = t('home.invitation.metaTitle');
+  return {
+    title,
+    elements: new Set([meta({ name: 'robots', content: 'noindex' }), ...common(title, t('home.invitation.metaDescription'), INVITATION_PATH, { path: INVITATION_IMAGE.path, alt: t('home.invitation.imageAlt') })]),
+  };
 }
 
 /** SeeBuyGet at a glance, or a page for one reader: what it is, and the questions as a FAQPage a machine can read. */

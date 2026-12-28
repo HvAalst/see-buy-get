@@ -43,7 +43,7 @@ import {
   type VendorRegisteredView,
 } from './api';
 import { currentPath, townSlugFromPath } from './prerendered';
-import { splitLocale } from './sitePaths';
+import { INVITATION_PAGE, splitLocale } from './sitePaths';
 import { helpPageOf, type HelpPage } from './help';
 import { infoPageOf, type InfoPage } from './pages';
 import { directoryPageOf, type DirectoryPage } from './directory';
@@ -56,11 +56,12 @@ import { isPinReset } from '../../shared/account/recovery';
 import { isNewDevice } from '../../shared/account/pin';
 import { rememberSent } from '../../shared/account/sentCode';
 import { captureInvite } from '../../shared/invite';
+import { dropInvitation, heldInvitation } from '../../shared/invitation';
 import { readEmailLink } from './emailLink';
 import { takeCarry, type Carried, enrollPerson, openWithPin, mySignups, sendPapersAgain, sendShopPapers as sendShopPapersApi, signUpDriver, signUpFleet, uploadPaper, uploadCompanyPaper, type FleetSignupView, type PersonSession } from './api';
 import { refusalSentence } from '../../shared/ui/ErrorNote';
 
-export type Screen = 'welcome' | 'roles' | 'join' | 'signin' | 'market' | 'store' | 'profile' | 'agents' | 'verify' | 'document' | 'report' | 'link' | 'town' | 'help' | 'info' | 'directory' | 'zones';
+export type Screen = 'welcome' | 'roles' | 'join' | 'signin' | 'market' | 'store' | 'profile' | 'agents' | 'verify' | 'document' | 'report' | 'link' | 'town' | 'help' | 'info' | 'directory' | 'zones' | 'invitation';
 
 /** FB3b — how far the visitor cares to look. `null` IS a choice: the whole market. */
 export type MarketReach = number | null;
@@ -169,6 +170,8 @@ export interface HomeState {
   resume: JoinResume | null;
   /** What the sign-up (or the papers sent again) came back as: the done screen. */
   fleetSignup: FleetSignupView | null;
+  /** 2026-12-28 — the code of the business's invitation this fleet was signed up with, for its last screen to say who asked. */
+  fleetInvitation: string | null;
   /** 2026-12-25 — a sign-up kept on this phone or computer with "Finish later" (joinMemory.ts): which kind, and until when. Read after the first paint. */
   later: { roleId: string; until: number } | null;
 }
@@ -227,6 +230,7 @@ const INITIAL: HomeState = {
   resendFor: null,
   resume: null,
   fleetSignup: null,
+  fleetInvitation: null,
   later: null,
 };
 
@@ -249,7 +253,7 @@ function openedFromHere(): boolean {
 /** 2026-12-25 — how long to wait before asking for the countries again, each time it could not be read: twice more. */
 export const COUNTRIES_AGAIN_MS: readonly number[] = [1500, 4000];
 
-const NO_FLEET = { person: null, pinEmail: null, emailHeld: false, fleetSignups: null, fleetAnother: false, resendFor: null, resume: null, fleetSignup: null } as const;
+const NO_FLEET = { fleetInvitation: null, person: null, pinEmail: null, emailHeld: false, fleetSignups: null, fleetAnother: false, resendFor: null, resume: null, fleetSignup: null } as const;
 
 /**
  * The front door's state. No session, no phases, no toasts — every call is a public POST
@@ -267,6 +271,7 @@ export function useHomeApp() {
     if (helpPage) return { ...INITIAL, screen: 'help', helpPage };
     const directoryPage = directoryPageOf(path);
     if (directoryPage) return { ...INITIAL, screen: 'directory', directoryPage };
+    if (INVITATION_PAGE.test(path)) return { ...INITIAL, screen: 'invitation' };
     const infoPage = infoPageOf(path);
     return infoPage ? { ...INITIAL, screen: 'info', infoPage } : INITIAL;
   });
@@ -1135,12 +1140,15 @@ export function useHomeApp() {
     // A new fleet waits for what its country asks to be settled: covered by what they agreed to, or agreed to here.
     if (!resendFor && !form.agreementHere) return;
     await run('submit', async () => {
-      const r = resendFor ? await sendPapersAgain(person, resendFor, form.papers) : await signUpFleet(person, fleetSignupBody(form, { papers: !without }));
+      // 2026-12-28 — signed up from a business's invitation (shared/invitation.ts): its code goes along, so the business reads that its carrier came.
+      const invitation = resendFor ? null : heldInvitation('carrier');
+      const r = resendFor ? await sendPapersAgain(person, resendFor, form.papers) : await signUpFleet(person, { ...fleetSignupBody(form, { papers: !without }), ...(invitation ? { carrierInvite: invitation } : {}) });
       if (r.error || !r.data) {
         setState((s) => ({ ...s, error: r.error }));
         return;
       }
-      setState((s) => ({ ...s, fleetSignup: r.data, step: 'done', error: null }));
+      if (invitation) dropInvitation();
+      setState((s) => ({ ...s, fleetSignup: r.data, fleetInvitation: invitation, step: 'done', error: null }));
     });
   }, [run]);
   const submitFleet = useCallback(() => sendFleet(false), [sendFleet]);

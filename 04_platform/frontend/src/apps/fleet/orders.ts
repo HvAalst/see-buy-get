@@ -6,6 +6,8 @@ import { readerLocale } from '../../shared/i18n';
 
 export type FleetOrder = components['schemas']['FleetOrderRow'];
 export type Contract = components['schemas']['CarriageContractView'];
+/** 2026-12-28 — a business that asked this fleet for a contract with its link, and has none from it yet. */
+export type CarrierAsk = components['schemas']['CarrierInviteAsk'];
 export type InviteIssued = components['schemas']['ContractInviteIssued'];
 export type ImportResult = components['schemas']['OrderImportResult'];
 export type ImportRow = components['schemas']['OrderImportRow'];
@@ -71,6 +73,8 @@ export function ordersApi(sbg: SbgClient, did: string) {
       sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/contracts', { params: { path }, body })) as never,
     invite: (contractId: string): Promise<Result<InviteIssued>> =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/contracts/{contractId}/invite', { params: { path: { did, contractId } } })) as never,
+    asks: (): Promise<Result<{ items: CarrierAsk[] }>> => sbg.request((c) => c.GET('/v1/sbg/fleet/managers/{did}/carrier-invites', { params: { path } })) as never,
+    useInvitation: (code: string): Promise<Result<CarrierAsk>> => sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/carrier-invites/use', { params: { path }, body: { code } })) as never,
     endContract: (contractId: string, reason?: string): Promise<Result<Contract>> =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/contracts/{contractId}/end', { params: { path: { did, contractId } }, body: reason ? { reason } : {} })) as never,
     /** Who is on a shift now, with the room left on their vehicle — the drivers an order can be put on today. */

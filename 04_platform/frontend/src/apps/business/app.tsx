@@ -34,6 +34,7 @@ import { LoadsScreen, type LoadAskedFor } from './screens/LoadsScreen';
 import { RunsScreen, type RunAskedFor } from './screens/RunsScreen';
 import { ClientsScreen } from './screens/ClientsScreen';
 import { ContractsScreen } from './screens/ContractsScreen';
+import { goToInvitation } from '../../shared/invitation';
 import { InboundScreen } from './screens/InboundScreen';
 import { ClearingScreen } from './screens/ClearingScreen';
 import { DeskScreen } from './screens/DeskScreen';
@@ -167,6 +168,13 @@ export function App() {
     setLoadSaid(null);
     if (state.section !== asked.section) actions.go(asked.section);
   }, [asked, open]);
+  // 2026-12-28 — a contract a carrier offered with a link, opened on this phone or computer: Carriers opens on it, once.
+  const hasCarriers = Boolean(state.business) && sectionsFor(state.business!.activities).includes('contracts');
+  useEffect(() => {
+    if (!open || !goToInvitation('contract')) return;
+    if (hasCarriers) actions.go('contracts');
+    else setLoadSaid(t('business.contracts.held.noCarriers'));
+  }, [open]);
   // Said once, where it was asked: gone with the next section.
   useEffect(() => setLoadSaid(null), [state.section]);
   const answered = () => setAsked(null);

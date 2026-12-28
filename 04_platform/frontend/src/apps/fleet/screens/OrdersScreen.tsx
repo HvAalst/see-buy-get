@@ -2,17 +2,20 @@ import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { useContractAsk, type ContractAsk } from '../contractAsk';
 import { packagesLine } from '../../../shared/packages/PackageList';
 import type { SbgClient } from '../../../lib/sbg';
-import { Button, Card, CodeCard, ErrorNote, Explainer, Listing, Note, PastLink, Pill, ReadAloud, Sheet } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Explainer, Listing, Note, PastLink, Pill, ReadAloud, Sheet } from '../../../shared/ui';
 import { PlacePicker } from '../../../shared/ui/PlacePicker';
 import type { GeoPoint } from '../../../shared/geo';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { PACKAGING_OPTIONS } from '../../agent/logic';
-import { TAG_TONE, byDay, dayOf, daySummary, dayWord, deliveredLine, hoursWords, loadLine, mayRejoin, maySplit, mayWithdraw, orderTag, ordersApi, weightWords, windowClockLine, type Contract, type DayPlanState, type FleetOrder, type InviteIssued, type PartnerLists } from '../orders';
+import { TAG_TONE, byDay, dayOf, daySummary, dayWord, deliveredLine, hoursWords, loadLine, mayRejoin, maySplit, mayWithdraw, orderTag, ordersApi, weightWords, windowClockLine, type CarrierAsk, type Contract, type DayPlanState, type FleetOrder, type InviteIssued, type PartnerLists } from '../orders';
 import { OrderHandOn, PartnersCard } from './HandOn';
 import { RejoinOrder, SplitOrder } from './SplitOrder';
 import { PlanBoard } from './PlanBoard';
 import { OrderUpload } from './OrderUpload';
 import { useLiveTick } from '../../../shared/useLiveTick';
+import { codeFrom } from '../../../shared/invitation';
+import { useHeldInvitation } from '../../../shared/account/InvitationNote';
+import { InvitationSheet } from '../../../shared/account/InvitationSheet';
 
 /** What moves the orders list and the day's plan, said by the live connection. */
 const ORDERS_LIVE = ['changed', 'orders', 'loads', 'plan'] as const;
@@ -468,33 +471,64 @@ function Fact({ k, v }: { k: string; v: string }) {
   );
 }
 
-/** The fleet's contracts: record one, send its shipper a link code, end one. */
-function ContractsCard({ api, contracts, onChanged }: { api: ReturnType<typeof ordersApi> | null; contracts: Contract[]; onChanged: () => Promise<void> }) {
+/**
+ * The fleet's contracts: record one, send its shipper the link to it, end one. 2026-12-28 — and the businesses that asked for one with a
+ * link of their own (shared/invitation.ts), each with the way to its contract form.
+ */
+export function ContractsCard({ api, contracts, onChanged }: { api: ReturnType<typeof ordersApi> | null; contracts: Contract[]; onChanged: () => Promise<void> }) {
   const t = useT();
   const [form, setForm] = useState({ shipperName: '', reference: '', startsOn: '', endsOn: '' });
   const [adding, setAdding] = useState(false);
   // A business that asked through the directory, from the bell: the form filled in for it, and offered to it in its app.
   const asked = useContractAsk();
   const [askedBy, setAskedBy] = useState<ContractAsk | null>(null);
-  useEffect(() => {
-    if (!asked) return;
-    setAskedBy(asked);
-    setForm({ shipperName: asked.name, reference: '', startsOn: '', endsOn: '' });
+  const recordFor = useCallback((ask: ContractAsk) => {
+    setAskedBy(ask);
+    setForm({ shipperName: ask.name, reference: '', startsOn: '', endsOn: '' });
     setAdding(true);
     globalThis.document?.getElementById('fleet-contracts')?.scrollIntoView({ block: 'start' });
-  }, [asked]);
+  }, []);
+  useEffect(() => {
+    if (asked) recordFor(asked);
+  }, [asked, recordFor]);
+  // 2026-12-28 — a business's link, opened on this phone or computer: taken up here, for this fleet, or put away; and the ones taken up
+  // that have no contract yet, so that none is lost between the bell and the paper.
+  const { held, drop } = useHeldInvitation('carrier');
+  const [asks, setAsks] = useState<CarrierAsk[]>([]);
+  const [typing, setTyping] = useState(false);
+  const [typed, setTyped] = useState('');
+  const readAsks = useCallback(async () => {
+    const r = await api?.asks();
+    if (r?.data) setAsks(r.data.items);
+  }, [api]);
+  useEffect(() => {
+    void readAsks();
+  }, [readAsks, contracts]);
+  useEffect(() => {
+    if (held) globalThis.document?.getElementById('fleet-contracts')?.scrollIntoView({ block: 'start' });
+  }, [held]);
+  const takeUp = (code: string) =>
+    void run(
+      () => api!.useInvitation(code),
+      (ask) => {
+        if (held?.code === code) drop();
+        setTyping(false);
+        setTyped('');
+        recordFor({ entityId: ask.entityId, name: ask.name });
+      },
+    );
   const [issued, setIssued] = useState<InviteIssued | null>(null);
   const [uploadFor, setUploadFor] = useState<Contract | null>(null);
   const [imported, setImported] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
-  const run = async <T,>(fn: () => Promise<{ data?: T; error?: unknown }>, after?: (data: T) => void) => {
+  const run = async <T,>(fn: () => Promise<{ data?: T | null; error?: unknown }>, after?: (data: T) => void) => {
     setBusy(true);
     setError(null);
     const r = await fn();
     setBusy(false);
-    if (r.error || r.data === undefined) return setError(r.error);
+    if (r.error || r.data === undefined || r.data === null) return setError(r.error);
     after?.(r.data);
     await onChanged();
   };
@@ -514,15 +548,15 @@ function ContractsCard({ api, contracts, onChanged }: { api: ReturnType<typeof o
                 </span>
                 <span class="row__s">
                   {c.status === 'ended'
-                    ? t(c.ended?.side === 'shipper' ? 'fleet.contracts.endedByShipper' : 'fleet.contracts.endedByYou', { when: (c.ended?.at ?? '').slice(0, 10) })
+                    ? t(c.ended?.side === 'shipper' ? 'fleet.contracts.endedByShipper' : 'fleet.contracts.endedByYou', { when: formatDate(c.ended?.at ?? '') })
                     : c.shipper.entityId
-                      ? t('fleet.contracts.linked', { when: (c.shipper.linkedAt ?? '').slice(0, 10) })
+                      ? t('fleet.contracts.linked', { when: formatDate(c.shipper.linkedAt ?? '') })
                       : c.shipper.offeredTo
                         ? t('fleet.contracts.offered', { name: c.shipper.name })
                         : c.shipper.declinedAt
-                          ? t('fleet.contracts.declined', { when: c.shipper.declinedAt.slice(0, 10) })
+                          ? t('fleet.contracts.declined', { when: formatDate(c.shipper.declinedAt) })
                           : c.inviteExpiresAt
-                        ? t('fleet.contracts.codeOut', { until: c.inviteExpiresAt.slice(0, 10) })
+                        ? t('fleet.contracts.codeOut', { until: formatDate(c.inviteExpiresAt) })
                         : t('fleet.contracts.notLinked')}
                 </span>
                 {c.status === 'active' ? (
@@ -532,7 +566,7 @@ function ContractsCard({ api, contracts, onChanged }: { api: ReturnType<typeof o
                     </Button>
                     {!c.shipper.entityId && !c.shipper.offeredTo ? (
                       <Button variant="outline" chevron={false} disabled={busy} onClick={() => void run(() => api!.invite(c.contractId), setIssued)}>
-                        {t(c.inviteExpiresAt ? 'fleet.contracts.newCode' : 'fleet.contracts.sendCode')}
+                        {t(c.inviteExpiresAt ? 'fleet.contracts.newLink' : 'fleet.contracts.sendLink')}
                       </Button>
                     ) : null}
                     <Button variant="link" icon="close" chevron={false} disabled={busy} onClick={() => void run(() => api!.endContract(c.contractId))}>
@@ -556,6 +590,27 @@ function ContractsCard({ api, contracts, onChanged }: { api: ReturnType<typeof o
       {/* Where the bell's "Record a contract with …" brings the reader. */}
       <span id="fleet-contracts" />
       <p class="hint">{t('fleet.contracts.lede')}</p>
+      {held ? (
+        <div class="invited" data-held>
+          <Note tone="info" icon="send" title={t('account.invitation.carrier', { from: held.view.from })} detail={t('fleet.contracts.held')} />
+          <Button chevron={false} busy={busy} onClick={() => takeUp(held.code)}>
+            {t('fleet.contracts.recordFor', { name: held.view.from })}
+          </Button>
+          <Button variant="link" icon="clock" full={false} onClick={drop}>
+            {t('account.invitation.later')}
+          </Button>
+        </div>
+      ) : null}
+      {asks
+        .filter((a) => a.entityId !== askedBy?.entityId)
+        .map((a) => (
+          <div key={a.inviteId} class="invited" data-asked={a.entityId}>
+            <Note tone="info" icon="send" title={t('account.invitation.carrier', { from: a.name })} detail={t('fleet.contracts.askWaits')} />
+            <Button variant="outline" chevron={false} disabled={busy} onClick={() => recordFor({ entityId: a.entityId, name: a.name })}>
+              {t('fleet.contracts.recordFor', { name: a.name })}
+            </Button>
+          </div>
+        ))}
       {contracts.length ? (
         <>
           {running.length ? list(running) : null}
@@ -624,15 +679,18 @@ function ContractsCard({ api, contracts, onChanged }: { api: ReturnType<typeof o
                       ...(form.endsOn ? { endsOn: form.endsOn } : {}),
                       ...(askedBy ? { askedBy: askedBy.entityId } : {}),
                     }),
-                  () => {
+                  (made) => {
+                    const offered = Boolean(askedBy);
                     setForm({ shipperName: '', reference: '', startsOn: '', endsOn: '' });
                     setAskedBy(null);
                     setAdding(false);
+                    // Offered in its app to a business that asked; anybody else is sent the link, which is ready at once (2026-12-28).
+                    if (!offered) void run(() => api!.invite(made.contractId), setIssued);
                   },
                 )
               }
             >
-              {t('fleet.contracts.saveCta')}
+              {t(askedBy ? 'fleet.contracts.offerCta' : 'fleet.contracts.saveCta')}
             </Button>
           </div>
         </div>
@@ -641,17 +699,45 @@ function ContractsCard({ api, contracts, onChanged }: { api: ReturnType<typeof o
           <Button variant="outline" chevron={false} onClick={() => setAdding(true)}>
             {t('fleet.contracts.newCta')}
           </Button>
+          {typing ? (
+            <form
+              class="field"
+              style="margin-top:12px"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const code = codeFrom(typed);
+                if (code && !busy) takeUp(code);
+              }}
+            >
+              <label class="field__label" for="c-code">
+                {t('fleet.contracts.f.code')}
+              </label>
+              <input id="c-code" class="input input--mono" maxLength={200} autocomplete="off" autocapitalize="characters" spellcheck={false} placeholder="ABCDE-FGHJK" value={typed} onInput={(e) => setTyped(e.currentTarget.value)} />
+              <div style="margin-top:12px">
+                <Button type="submit" chevron={false} disabled={!codeFrom(typed)} busy={busy}>
+                  {t('fleet.contracts.codeCta')}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <Button variant="link" icon="keypad" onClick={() => setTyping(true)}>
+              {t('fleet.contracts.haveCode')}
+            </Button>
+          )}
         </div>
       )}
 
-      <Sheet open={issued !== null} onClose={() => setIssued(null)} title={t('fleet.contracts.codeTitle', { shipper: issued?.contract.shipper.name ?? '' })}>
-        {issued ? (
-          <>
-            <CodeCard label={t('fleet.contracts.codeLabel')} code={issued.code} />
-            <p class="hint">{t('fleet.contracts.codeHint', { until: issued.expiresAt.slice(0, 10) })}</p>
-          </>
-        ) : null}
-      </Sheet>
+      {issued ? (
+        <InvitationSheet
+          open
+          onClose={() => setIssued(null)}
+          title={t('fleet.contracts.linkTitle', { shipper: issued.contract.shipper.name })}
+          lede={t('fleet.contracts.linkLede', { shipper: issued.contract.shipper.name })}
+          text={t('fleet.contracts.linkText', { fleet: issued.contract.fleetName, shipper: issued.contract.shipper.name })}
+          code={issued.code}
+          until={issued.expiresAt}
+        />
+      ) : null}
     </Card>
   );
 }

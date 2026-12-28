@@ -1684,6 +1684,12 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/business/me/clearing/reports/:reportId/answer': 'none',
   'POST sbg/business/me/clearing/reports/:reportId/withdraw': 'none',
   // 2026-12-28 — clearing work a trader puts out and an agent takes: the two companies' own, never staff's door
+  // 2026-12-28 — a business's invitations to its carrier: its own; what a fleet was asked, read beside its contracts
+  'GET sbg/business/me/carrier-invites': 'none',
+  'POST sbg/business/me/carrier-invites': 'none',
+  'POST sbg/business/me/carrier-invites/:inviteId/withdraw': 'none',
+  'GET sbg/fleet/managers/:did/carrier-invites': 'support',
+  'POST sbg/fleet/managers/:did/carrier-invites/use': 'none',
   'GET sbg/business/me/clearing-jobs/file': 'none',
   'POST sbg/business/me/clearing-jobs': 'none',
   'POST sbg/business/me/clearing-jobs/:jobId/withdraw': 'none',

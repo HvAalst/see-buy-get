@@ -238,6 +238,15 @@ export class DirectoryService {
     return { fleetName: m.companyName, askedAt: at };
   }
 
+  /**
+   * 2026-12-28 — ASKED WITH A LINK the business sent its carrier itself (carrier-invite.service.ts): the same ask, kept the same way, so
+   * the contract that follows is offered to the business as any other. No bell goes from here and no limit is counted: the carrier
+   * opened the link, or was let to work by our staff, and is told by whoever calls this.
+   */
+  askedByInvitation(entityId: string, fleetDid: string, by: string, now = Date.now()): void {
+    this.asks.set(`${entityId}:${fleetDid}`, { at: new Date(now).toISOString(), by });
+  }
+
   private companyEntry(e: Entity, kinds: DirectoryKind[]): DirectoryEntry | undefined {
     const handle = this.handles.forId(e.entityId)?.handle;
     if (!handle) return undefined;

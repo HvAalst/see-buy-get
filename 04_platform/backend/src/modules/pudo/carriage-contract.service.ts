@@ -1,19 +1,17 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { createHash, randomBytes, randomInt } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { CarriageContract, CarriageContractView, ContractInviteIssued, ContractRef } from './carriage-contract.types';
 import { day, noticeOf, said } from './notice-words/say';
 import { NotificationService } from './notification.service';
 import { FleetManagerService } from './fleet-manager.service';
+import { formatLinkCode, newLinkCode, normaliseLinkCode } from './link-code';
 import { refused } from './notice-words/refuse';
 
-/** How long a link code stays good. Long enough for an email to be read on Monday; short enough not to linger. */
-export const CONTRACT_INVITE_DAYS = 14;
+/** How long a link code stays good. 2026-12-28 — thirty days (it was 14): it travels in a link now, to a business that may have to sign up first. */
+export const CONTRACT_INVITE_DAYS = 30;
 /** Wrong codes a business may try in an hour before it is told to wait. */
 export const CONTRACT_LINK_TRIES_PER_HOUR = 5;
-/** No 0/O, 1/I/L: a code is read off a phone and typed into a laptop. 31^10 is far beyond guessing in 5 an hour. */
-const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const CODE_LENGTH = 10;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
@@ -80,11 +78,17 @@ export class CarriageContractService {
     if (c.shipper.entityId) throw refused('INVALID_STATE', said('refuse.contract.hasAlreadyLinkedThisContract', { name: c.shipper.name }));
     // 2026-12-09 — no business before vetting: a fleet not approved yet sends no link code, refused by its name (F5).
     this.managers?.assertApproved?.(c.fleetDid);
-    const code = Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
+    const code = newLinkCode();
     const expiresAt = new Date(now + CONTRACT_INVITE_DAYS * 86_400_000).toISOString();
     c.invite = { codeHash: hashCode(code), expiresAt, issuedAt: new Date(now).toISOString() };
     this.contracts.set(c.contractId, c);
-    return { contract: viewOf(c), code: formatCode(code), expiresAt };
+    return { contract: viewOf(c), code: formatLinkCode(code), expiresAt };
+  }
+
+  /** The contract a code links, while it stands and nobody linked it: what whoever opens the link reads (carrier-invite.service.ts read). */
+  byCode(code: string): CarriageContract | undefined {
+    const hash = hashCode(code);
+    return [...this.contracts.values()].find((c) => c.status === 'active' && c.invite?.codeHash === hash);
   }
 
   /* ----------------------------------------------------------- the shipper -- */
@@ -98,7 +102,7 @@ export class CarriageContractService {
     if (recent && now - recent.since < 3_600_000 && recent.count >= CONTRACT_LINK_TRIES_PER_HOUR) {
       throw refused('RATE_LIMITED', said('refuse.contract.tooManyCodesThatDid'));
     }
-    const hash = hashCode(normaliseCode(rawCode));
+    const hash = hashCode(normaliseLinkCode(rawCode));
     const c = [...this.contracts.values()].find((x) => x.invite?.codeHash === hash);
     if (!c || c.status !== 'active' || new Date(c.invite!.expiresAt).getTime() <= now) {
       const fresh = !recent || now - recent.since >= 3_600_000;
@@ -257,14 +261,4 @@ function newestFirst(a: CarriageContract, b: CarriageContract): number {
 
 function hashCode(code: string): string {
   return createHash('sha256').update(`glos-contract:${code}`).digest('hex');
-}
-
-/** Typed by a person: spaces, dashes and lower case are forgiven. */
-function normaliseCode(raw: string): string {
-  return (raw ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-}
-
-/** Shown in two halves so it can be read aloud: ABCDE-FGHJK. */
-function formatCode(code: string): string {
-  return `${code.slice(0, 5)}-${code.slice(5)}`;
 }

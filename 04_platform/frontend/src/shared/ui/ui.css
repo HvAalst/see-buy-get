@@ -3578,6 +3578,29 @@ button.chip--on::before,
   color: var(--tx2);
   font-weight: 700;
 }
+/* 2026-12-28 — an invitation to a contract: who invited whoever stands at a sign-in door, with the way on without it under it
+   (shared/account/InvitationNote.tsx), and the letters to read out over a telephone (shared/account/InvitationSheet.tsx). */
+.invited {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin: 0 0 16px;
+}
+.invited > * {
+  max-width: 100%;
+}
+.invited__code {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: var(--tx);
+  direction: ltr;
+  text-align: center;
+  user-select: all;
+}
 .acct__caret {
   flex: none;
   opacity: 0.7;

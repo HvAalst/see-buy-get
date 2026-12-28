@@ -5,7 +5,7 @@ import { PlanAdviserService } from './plan-adviser.service';
 import { PlanAdviceView, PlanAdviserStatus } from './plan-adviser.types';
 import { OrderImportResult } from './order-import.types';
 import { ORDER_SHEET_TEMPLATE } from './order-sheet';
-import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Optional, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { sayWhyFor } from '../../foundation/http/problem.filter';
 import type { AskedIn } from './reader-language.service';
 import { Roles } from '../../foundation/auth/scopes.decorator';
@@ -15,6 +15,7 @@ import { actingTenant } from '../../foundation/auth/acting';
 import { BusinessMemberGuard } from './business-member.guard';
 import { BusinessService } from './business.service';
 import { CarriageContractService } from './carriage-contract.service';
+import { CarrierInviteService } from './carrier-invite.service';
 import { CarriageContractList, CarriageContractView, ContractInviteIssued } from './carriage-contract.types';
 import { AdvisePlanDto, CreateContractDto, EndContractDto, SetFleetClockDto, SplitOrderDto, FleetOrdersQueryDto, ImportOrdersDto, LinkContractDto, PinOrderDto, PlanDayDto, PlanStateQueryDto, WithdrawOrderDto } from './carriage-contract.dto';
 import { DispatchService } from './dispatch.service';
@@ -45,6 +46,8 @@ export class CarriageContractController {
     private readonly directory: DirectoryService,
     private readonly plans: FleetPlanService,
     private readonly adviser: PlanAdviserService,
+    // 2026-12-28 — a business that asked with a link has its contract now: its invitation is done.
+    @Optional() private readonly invites?: CarrierInviteService,
   ) {}
 
   /* ------------------------------------------------------------- the fleet -- */
@@ -60,11 +63,14 @@ export class CarriageContractController {
   @Post('fleet/managers/:did/contracts')
   async create(@Param('did') did: string, @Body() dto: CreateContractDto, @Actor() actor: IntrospectionResult): Promise<CarriageContractView> {
     const fleet = this.fleetActs(did, actor);
-    // Recorded for a business that asked through the directory: offered to it in its app. Only one that DID ask.
+    // Recorded for a business that asked, through the directory or with a link: offered to it in its app. Only one that DID ask.
     const asker = dto.askedBy ? this.directory.askerOf(dto.askedBy, did) : undefined;
     if (dto.askedBy && !asker) throw refused('VALIDATION_FAILED', said('refuse.carriageContractDoor.thatBusinessHasNotAsked'), { field: 'askedBy' });
     const c = this.contracts.create({ did, name: fleet.companyName }, { ...dto, ...(asker ? { offeredTo: asker.entityId } : {}) }, this.fleetPerson(actor, fleet.companyName));
-    if (asker) await this.contracts.tellOffered(asker, c);
+    if (asker) {
+      this.invites?.recorded(asker.entityId, did);
+      await this.contracts.tellOffered(asker, c);
+    }
     return this.contracts.view(c);
   }
 

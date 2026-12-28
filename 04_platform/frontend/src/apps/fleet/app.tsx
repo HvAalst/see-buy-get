@@ -1,6 +1,7 @@
 import { AppLayer } from '../../shared/ui/AppLayer';
 import { EarningsScreen } from './screens/EarningsScreen';
 import { recordContractFor } from './contractAsk';
+import { goToInvitation } from '../../shared/invitation';
 import { AgreementGate } from '../../shared/documents/Agreement';
 import { BootScreen } from '../../shared/ui/BootScreen';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
@@ -90,6 +91,11 @@ export function App() {
       goLatest.current('dash');
       setLessonAsk({ ...asked, at: Date.now() });
     });
+  }, [ready]);
+
+  // 2026-12-28 — a business's invitation to a contract, opened on this phone or computer: Orders opens on the contracts, once.
+  useEffect(() => {
+    if (ready && goToInvitation('carrier')) goLatest.current('orders');
   }, [ready]);
 
   if (state.phase === 'outdated') return <UpdateGate />;

@@ -5,6 +5,7 @@ import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { hashPhone, isPlausiblePhone } from '../../foundation/identity/phone';
 import { MailService } from '../../foundation/mail/mail.service';
+import { CarrierInviteService } from './carrier-invite.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { FleetPapersDueService } from './fleet-papers-due.service';
 import { FleetSignupView } from './fleet.types';
@@ -51,6 +52,8 @@ export class FleetSignupController {
     @Optional() private readonly agreements?: AgreementService,
     // 2026-12-25 — a sign-up whose papers are still to come says the day it is removed unless they do.
     @Optional() private readonly papersDue?: FleetPapersDueService,
+    // 2026-12-28 — a business that invited this fleet with a link is told that it signed up, and is asked for a contract once it may work.
+    @Optional() private readonly invites?: CarrierInviteService,
   ) {}
 
   /** Sign a fleet up: the record, the person as its first manager, and its papers — with SeeBuyGet to check. */
@@ -102,6 +105,7 @@ export class FleetSignupController {
     // By who they are, never by the number: that is the office's, and may be on somebody else's account.
     this.persons.attachRoleTo(person.personDid, 'fleet_manager', manager.did, manager.did);
     if (papers) this.sendPapers(manager.did, papers, person.personDid);
+    void this.invites?.signedUp(manager.did, dto.carrierInvite).catch(() => undefined);
     // The email says the papers are being checked: it goes when they are in, never for a fleet still to send them.
     if (papers && manager.contactEmail) {
       void this.mail?.send('fleet-signup', { address: manager.contactEmail, name: manager.companyName }, { company: manager.companyName, stage: 'received', when: new Date().toISOString() });

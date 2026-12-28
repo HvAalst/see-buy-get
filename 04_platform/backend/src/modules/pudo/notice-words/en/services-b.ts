@@ -126,7 +126,7 @@ export const EN_SERVICES_B = {
   'carriageContract.accepted.title': '{name} accepted your contract',
   'carriageContract.accepted.body': '{name} accepted the carriage contract{ref} you offered it. Its orders under it now come straight to you.',
   'carriageContract.declined.title': '{name} declined your contract',
-  'carriageContract.declined.body': '{name} declined the carriage contract{ref} you offered it. It stays on your list, not linked: you can still send it a link code, or end it.',
+  'carriageContract.declined.body': '{name} declined the carriage contract{ref} you offered it. It stays on your list, not linked: you can still send it the link, or end it.',
   'carriageContract.period.both': ', from {start} until {end}',
   'carriageContract.period.from': ', from {start}',
   'carriageContract.period.until': ', until {end}',
@@ -146,7 +146,7 @@ export const EN_SERVICES_B = {
   'depotArrival.declined.title': '{yard} declined your visit',
   'depotArrival.declined.body': '{yard} cannot receive truck {plate} on {d}. Open the yard to read why, or call it.',
   'carriageContract.offered.title': '{fleet} offers you a carriage contract',
-  'carriageContract.offered.body': 'You asked {fleet} for a contract through the logistics directory, and it recorded one with you{ref}{period}. Accept it under Carriers to send it loads straight away, or decline it. Nothing is linked until an owner accepts.',
+  'carriageContract.offered.body': 'You asked {fleet} for a contract, and it recorded one with you{ref}{period}. Accept it under Carriers to send it loads straight away, or decline it. Nothing is linked until an owner accepts.',
 
   // funding-payers.ts
   'fundingPayers.shopIn.title': 'Your payment came through',

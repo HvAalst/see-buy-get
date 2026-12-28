@@ -1,6 +1,7 @@
 import { useStep } from '../../../shared/steps';
 import { SignUpLink } from '../../../shared/ui/AllAppsLink';
 import { SignedOutBar } from '../../../shared/ui/SignedOutBar';
+import { InvitationNote } from '../../../shared/account/InvitationNote';
 import { useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { Button, Card, Checklist, CodeBoxes, ErrorNote, PhoneField } from '../../../shared/ui';
@@ -246,6 +247,8 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
       <form class="scr" onSubmit={submit}>
         <h1 class="scr__title">{t('fleet.signin.title')}</h1>
         <p class="scr__lede">{t(byEmail ? 'fleet.signin.emailLede' : 'fleet.signin.phoneLede')}</p>
+        {/* 2026-12-28 — whoever came here from a business's link that asks for a contract: whose it is, and that it waits behind this door. */}
+        <InvitationNote kind="carrier" detail="account.invitation.carrierDoor" />
         {error && !confirming ? <ErrorNote error={error} /> : null}
 
         {fleets === null ? (
@@ -320,6 +323,7 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
     <form class="scr" onSubmit={submit}>
       <h1 class="scr__title">{t('fleet.signin.title')}</h1>
       <p class="scr__lede">{t('fleet.signin.lede')}</p>
+      <InvitationNote kind="carrier" detail="account.invitation.carrierDoor" />
 
       {error && !confirming ? <ErrorNote error={error} /> : null}
 

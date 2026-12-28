@@ -49,4 +49,6 @@ export class FleetSignupDto {
    * business already wait the same way ("skip, but pending").
    */
   @IsOptional() @ValidateNested() @Type(() => FleetSignupPapersDto) papers?: FleetSignupPapersDto;
+  /** 2026-12-28 — the code of the invitation this fleet signs up from, where a business sent it one (carrier-invite.service.ts). */
+  @IsOptional() @IsString() @MaxLength(40) carrierInvite?: string;
 }

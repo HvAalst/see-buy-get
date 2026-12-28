@@ -133,7 +133,8 @@ function came(stage: number, as?: VisitAs): void {
 export function startVisit(at: { path: string; known: boolean; installed: boolean }): void {
   const { search = '', hash = '' } = globalThis.location ?? {};
   const landed = landedOn(at.path, search, hash);
-  const from = cameFrom({ search, referrer: globalThis.document?.referrer ?? '', installed: at.installed });
+  // 2026-12-28 — a link that asks for a contract is an invitation, whichever chat it was opened from (its code goes nowhere from here).
+  const from = /^\/invitation(\/|$)/.test(at.path) ? 'invite' : cameFrom({ search, referrer: globalThis.document?.referrer ?? '', installed: at.installed });
   const before = carried(takeVia());
   visit = null;
   if (!landed || !listening()) return;

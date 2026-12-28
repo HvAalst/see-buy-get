@@ -8,6 +8,7 @@ import { formsHere, useKeptForm } from '../../../shared/keptForm';
 import { KeptNote } from '../../../shared/ui/KeptNote';
 import { BrandMark, Icon, Listing, StepList } from '../../../shared/ui';
 import { AgreementCheck } from '../../../shared/documents/Agreement';
+import { InvitationNote } from '../../../shared/account/InvitationNote';
 import type { AgreementHere } from '../../../shared/documents/documents';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import { publicRequest } from '../../../lib/sbg';
@@ -72,6 +73,7 @@ export function ChooseScreen({ state, actions }: { state: BusinessState; actions
           <span class="cons__brandname">{t('business.appTitle')}</span>
         </div>
 
+        <InvitationNote kind="contract" detail="account.invitation.contractChoose" />
         {/* Signing a business up is the whole screen, one step at a time (2026-11-02) — and stays so once it is saved,
             for its papers and the ask, until it is done or left for later. */}
         {making || state.settingUp ? (

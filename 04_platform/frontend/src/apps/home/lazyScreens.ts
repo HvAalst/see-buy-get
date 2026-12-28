@@ -97,6 +97,23 @@ export async function loadDirectoryPage(): Promise<void> {
 }
 
 /*
+ * 2026-12-28 — AN INVITATION TO A CONTRACT (InvitationScreen.tsx): a page of its own, brought in before it is drawn, like the directory.
+ */
+let invitation: typeof import('./screens/InvitationScreen').InvitationScreen | null = null;
+
+/** The invitation's page, once it is here. */
+export function invitationScreen(): typeof invitation {
+  return invitation;
+}
+
+/** Bring the invitation's page and its words in, once. */
+export async function loadInvitationPage(): Promise<void> {
+  if (invitation) return;
+  const [m] = await Promise.all([import('./screens/InvitationScreen'), englishFirst()]);
+  invitation = m.InvitationScreen;
+}
+
+/*
  * THE HELP: a page of its own, finished HTML at build time — so its code and its words (the biggest catalog there is)
  * are brought in BEFORE it is drawn (main.tsx, prerender.tsx), never in the middle of taking over its markup.
  */

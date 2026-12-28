@@ -181,6 +181,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'business-note', apps: ['business'], group: 'freight', steps: 4, notes: ['note', 'note', 'note', 'note', 'why', 'rare', 'rare'] },
   { id: 'business-runs', apps: ['business'], group: 'freight', steps: 4 },
   { id: 'business-contracts', apps: ['business'], group: 'freight', steps: 3, notes: ['why', 'note', 'rare', 'note', 'note', 'why', 'note', 'note', 'rare'] },
+  // 2026-12-28 — a contract by link, from either side (the owner: "build the invitation link both directions").
+  { id: 'business-invite-carrier', apps: ['business', 'console'], group: 'freight', steps: 5, notes: ['why', 'note', 'note'] },
   { id: 'business-clients', apps: ['business'], group: 'freight', steps: 4, notes: ['note'] },
   { id: 'quotations', apps: ['business', 'console'], group: 'freight', steps: 4, notes: ['why'] },
   // 2026-12-01 — the first article with a drawing: a shelf with its letters, colours and row numbers (HelpPicture).
@@ -236,6 +238,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'load-on-the-road', apps: ['send', 'agent', 'driver', 'vendor', 'business'], group: 'freight', steps: 5, notes: ['note', 'note', 'note', 'note'] },
   { id: 'manager-dispatch', apps: ['fleet', 'driver'], group: 'freight', steps: 3, notes: ['why'] },
   { id: 'fleet-orders', apps: ['fleet'], group: 'freight', steps: 4, notes: ['note', 'note'] },
+  { id: 'fleet-contract-link', apps: ['fleet', 'console'], group: 'freight', steps: 4, notes: ['why', 'note', 'note'] },
   { id: 'fleet-order-sheet', apps: ['fleet'], group: 'freight', steps: 5, notes: ['note', 'note', 'note', 'note'] },
   { id: 'fleet-plan', apps: ['fleet'], group: 'freight', steps: 8, notes: ['why', 'note', 'note', 'why', 'note', 'note', 'why', 'why', 'note', 'note'] },
   { id: 'fleet-plan-adviser', apps: ['fleet'], group: 'freight', steps: 6, notes: ['note', 'note', 'note', 'note', 'why'] },

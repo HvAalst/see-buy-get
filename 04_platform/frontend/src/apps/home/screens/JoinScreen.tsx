@@ -34,6 +34,8 @@ function askKindOf(role: string | null | undefined): AskKind {
 import { countryNameIn } from '../../../shared/documents/documents';
 import { pageNameFor } from '../../../shared/handle';
 import { SignedOutBar } from '../../../shared/ui/SignedOutBar';
+import { InvitationNote } from '../../../shared/account/InvitationNote';
+import { readInvitation } from '../../../shared/invitation';
 import { JoinHelp } from './JoinHelp';
 
 import { addressCountry, fromAddressForNow, placedFromAddressMay, readyLine, stepName, driverSendsPapers, emailKnownHere, ANDROID_CHOICES, DRIVER_CLASSES, FLEET_PAPERS, fleetSignupWords, joinSpoken, joiningCountry, fixVerdict, joinPins, needsLicence, numberKnownHere, pickedClasses, pickedVehicle, roleMeta, stepBlocker, stepsFor, vehicleClassFor, type FleetPaper } from '../logic';
@@ -84,6 +86,9 @@ export function JoinScreen({ state, actions }: JoinScreenProps) {
 
       {/* 2026-12-25 — put back after the phone closed the page (joinMemory.ts): why the PIN is asked again, and that nothing is lost. */}
       {state.resume && !state.error && state.step !== 'done' ? <Note tone="info" icon="clock" title={t('home.join.kept.title')} detail={t('home.join.kept.detail')} /> : null}
+
+      {/* 2026-12-28 — a carrier that came from a business's invitation: whose it is, for as long as it signs up, and the way on without it. */}
+      {fleet && state.step !== 'done' && !showSignups && !state.resendFor ? <InvitationNote kind="carrier" detail="home.fleet.invited" /> : null}
 
       {/* A phone or browser the PIN never worked on is a step to take, not an error: the PIN step's own sheet asks the code. */}
       {state.error && !(state.step === 'pin' && isNewDevice(state.error)) ? duplicateField(state.error) ? <AlreadyRegistered state={state} actions={actions} /> : <ErrorNote error={state.error} /> : null}
@@ -971,6 +976,23 @@ function ShopPapersStep({ state, actions }: JoinScreenProps) {
 
 /* ------------------------------------------------------------- fleet: done -- */
 
+/** 2026-12-28 — signed up from a business's invitation: what that business reads now, and what waits for the fleet once it may work. */
+function InvitedBy({ code, later }: { code: string; later: boolean }) {
+  const t = useT();
+  const [from, setFrom] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    // Said only where the server counted it: an invitation that was over by then brought nobody.
+    void readInvitation(code).then((r) => {
+      if (live && 'view' in r && r.view.state === 'used') setFrom(r.view.from);
+    });
+    return () => {
+      live = false;
+    };
+  }, [code]);
+  return from ? <Note tone="info" icon="send" title={t('home.fleet.done.invited', { from })} detail={t(later ? 'home.fleet.done.invitedLater' : 'home.fleet.done.invitedNext', { from })} /> : null;
+}
+
 function FleetDone({ state, actions }: JoinScreenProps) {
   const t = useT();
   const done = state.fleetSignup;
@@ -996,6 +1018,7 @@ function FleetDone({ state, actions }: JoinScreenProps) {
           }
         />
       </Card>
+      {state.fleetInvitation ? <InvitedBy code={state.fleetInvitation} later={later} /> : null}
       {later && done?.papersBy ? (
         <p class="card__note" data-papers-by={done.did}>
           {t('home.fleet.papersBy', { date: formatDate(done.papersBy) })}
