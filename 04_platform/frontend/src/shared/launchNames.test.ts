@@ -20,6 +20,7 @@ const RESERVED = new Set([...LAUNCH_NAMES, ...Object.keys(LAUNCH_BESIDE)]);
 const READ_ALSO: Record<string, string> = {
   'apps/home/homeNav.ts go': 'the front page’s screen by its key: the same `go` launch.ts reads, handed to the same screens (shared/nav.ts)',
   'apps/home/logic.ts go': 'the front page’s screen by its key, read with its choices (`?go=agents&country=KE`): the same `go`',
+  'shared/visits.ts go': 'whether the front page was opened on one of its screens: the same `go`, only that it is there, to count the first page of a visit',
   'apps/home/screens/ContactScreen.tsx about': 'launch.ts takes `about` away only beside a `load` (LAUNCH_BESIDE): the contact form’s own is left',
 };
 
