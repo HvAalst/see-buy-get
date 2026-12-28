@@ -162,6 +162,11 @@ describe('the key this server signs with', () => {
 });
 
 describe('what the push service is asked to do with it', () => {
+  it('wakes a sleeping phone for what somebody must act on within the hour, and for nothing else', () => {
+    for (const kind of ['order_late', 'load_assigned', 'load_cancelled', 'freight_problem', 'message', 'staff_waiting'] as const) expect([kind, deliveryOf({ kind })]).toEqual([kind, { ttl: 86_400, urgency: 'high' }]);
+    for (const kind of ['parcel_ready', 'money_in', 'papers_checked', 'fee_invoice', 'welcome'] as const) expect([kind, deliveryOf({ kind }).urgency]).toEqual([kind, 'normal']);
+  });
+
   it('keeps an offer of work ten minutes and tries hard; keeps everything else a day', () => {
     expect(deliveryOf({ kind: 'load_nearby' })).toEqual({ ttl: 600, urgency: 'high' });
     expect(deliveryOf({ kind: 'parcel_ready' })).toEqual({ ttl: 86_400, urgency: 'normal' });

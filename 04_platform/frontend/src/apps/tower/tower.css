@@ -1770,6 +1770,18 @@
   vertical-align: top;
 }
 
+/* 2026-12-28 — the open row carries its bar INSIDE its first cell, so the words step in past it, as they do in the stacked table on a
+   phone (console.css): without this the first letter of the row stood under the bar. What opens under it keeps the same edge. */
+@media (min-width: 1101px) {
+  .twr-queue .ctbl tbody tr.is-open > td:first-child {
+    padding-inline-start: 12px;
+  }
+
+  .twr-queue .ctbl tbody tr.ctbl__editor > td {
+    padding-inline-end: 12px;
+  }
+}
+
 /* The words of a cell that explain the record: they wrap, and never widen the table. */
 .twr-queue__what {
   min-width: 26ch;

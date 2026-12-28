@@ -32,9 +32,13 @@ export function createOperatorApi(sbg: SbgClient) {
     /** The automatic flags as cases: the live ones (or the closed ones), the most pressing first. */
     flagCases: (which: 'live' | 'taken' | 'closed' = 'live', kind?: string) =>
       sbg.request((c) => c.GET('/v1/sbg/flag-cases' as never, { params: { query: { which, ...(kind ? { kind } : {}) } } } as never) as never),
-    /** Take a case, let it go, note it, or close it with a reason. */
-    caseAct: (caseId: string, act: 'take' | 'let-go' | 'note' | 'done', body: Record<string, unknown> = {}) =>
+    /** Take a case, let it go, note it, close it with a reason; or what is done from it (case-reach.service.ts). */
+    caseAct: (caseId: string, act: 'take' | 'let-go' | 'note' | 'done' | 'no-answer' | 'ask-driver' | 'driver-said', body: Record<string, unknown> = {}) =>
       sbg.request((c) => c.POST(`/v1/sbg/flag-cases/${encodeURIComponent(caseId)}/${act}` as never, { body } as never) as never),
+    /** 2026-12-28 — who to call about a case, without their numbers; one number when it is asked for; and the load's consignment note as a page. */
+    caseReach: (caseId: string) => sbg.request((c) => c.GET('/v1/sbg/flag-cases/{caseId}/reach', { params: { path: { caseId } } })),
+    caseNumber: (caseId: string, party: string) => sbg.request((c) => c.GET('/v1/sbg/flag-cases/{caseId}/reach/{party}', { params: { path: { caseId, party } } })),
+    loadNotePage: (freightId: string) => sbg.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/consignment-note.html', { params: { path: { id: freightId } }, parseAs: 'text' })),
     /** Evidence that lasts: the fingerprints kept and whether their chain is whole; which server writes the store. */
     evidence: () => sbg.request((c) => c.GET('/v1/sbg/evidence' as never, {} as never) as never),
     /** 2026-11-11 — a hub down, said by staff when it cannot be reached; and open again. */

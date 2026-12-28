@@ -948,6 +948,14 @@ export class FleetService {
     }
   }
 
+  /** 2026-12-28 — whether a driver is at work now, for staff about to call them (case-reach.service.ts): on a shift, on a break in it, or off, with since when. */
+  atWork(driverDid: string, now: number = Date.now()): { state: 'on' | 'break' | 'off'; since?: string } {
+    const active = this.activeForDriver(driverDid);
+    if (active) return { state: this.onBreakUntil(driverDid, now) ? 'break' : 'on', since: active.startedAt };
+    const last = this.lastShiftOf(driverDid);
+    return { state: 'off', ...(last?.endedAt ? { since: last.endedAt } : {}) };
+  }
+
   /** 2026-12-18 — the driver's last ended shift, by its end. */
   private lastShiftOf(driverDid: string): Assignment | undefined {
     let last: Assignment | undefined;

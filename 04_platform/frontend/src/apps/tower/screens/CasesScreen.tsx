@@ -7,7 +7,8 @@ import { stamp, stampDay, stampsIn } from '../stamp';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { Facts, Moments, Queue } from '../Queue';
 import { ConsolePick } from '../ConsolePick';
-import { closedLine, doneBlocker, eventLine, HOLD_KIND, kindCountLine, kindWords, openFor, RECHECK_CHOICES, severityTone, type CaseListName, type FlagCaseRow } from '../cases';
+import { closedLine, doneBlocker, eventLine, HOLD_KIND, kindCountLine, kindWords, openFor, RECHECK_CHOICES, severityTone, type CaseAct, type CaseListName, type CaseOpens, type FlagCaseRow } from '../cases';
+import { CaseReachPanel } from './CaseReachPanel';
 import { TamperPanel } from './TamperPanel';
 import { BagsWaitingPanel } from './BagsWaitingPanel';
 import { LeftAboardPanel } from './LeftAboardPanel';
@@ -31,7 +32,7 @@ import type { TowerActions, TowerState } from '../useTowerApp';
  * fields as facts and what happened to it a moment a line. A time is written one way, on the reader's clock (stamp.ts).
  */
 /** 2026-12-21 — a record the console's bar asked a screen to open (ConsoleBar.tsx), by its id; `seq` asks again for the same one. */
-export function CasesScreen({ state, actions, asked }: { state: TowerState; actions: TowerActions; asked?: { id: string; seq: number } | null }) {
+export function CasesScreen({ state, actions, asked, onOpen, canOpen }: { state: TowerState; actions: TowerActions; asked?: { id: string; seq: number } | null; /** 2026-12-28 — the parcel, load, driver or shop a case is about, opened where it lives; and whether this person is offered that screen. */ onOpen?: (o: CaseOpens) => void; canOpen?: (o: CaseOpens) => boolean }) {
   const t = useT();
   const rows = state.cases;
   const closed = state.caseWhich === 'closed';
@@ -145,7 +146,7 @@ export function CasesScreen({ state, actions, asked }: { state: TowerState; acti
 
       {state.lostParcels && state.lostParcels.length ? <LostPanel rows={state.lostParcels} state={state} actions={actions} /> : null}
 
-      {open ? <CaseDetail row={open} state={state} actions={actions} onActed={(r) => setHeld({ ...open, ...r })} onClose={() => setHeld(null)} /> : null}
+      {open ? <CaseDetail row={open} state={state} actions={actions} onActed={(r) => setHeld({ ...open, ...r })} onClose={() => setHeld(null)} onOpen={onOpen} canOpen={canOpen} /> : null}
     </>
   );
 }
@@ -237,8 +238,13 @@ function CaseOwner({ row }: { row: Pick<FlagCaseRow, 'state' | 'owner' | 'escala
   );
 }
 
-/** One case: its history, and what can be done with it now — nothing, once it is closed. */
-function CaseDetail({ row, state, actions, onActed, onClose }: { row: FlagCaseRow; state: TowerState; actions: TowerActions; onActed: (r: FlagCaseRow) => void; onClose: () => void }) {
+/**
+ * One case: what it is, who to call and what to do, and its history. Nothing can be done with it once it is closed.
+ *
+ * 2026-12-28 — what can be done comes before what happened (the owner: "otherwise we observe only and we are powerless"): a history grows,
+ * and the call button under it would be a longer way down with every line.
+ */
+function CaseDetail({ row, state, actions, onActed, onClose, onOpen, canOpen }: { row: FlagCaseRow; state: TowerState; actions: TowerActions; onActed: (r: FlagCaseRow) => void; onClose: () => void; onOpen?: (o: CaseOpens) => void; canOpen?: (o: CaseOpens) => boolean }) {
   const t = useT();
   const [note, setNote] = useState('');
   const [reason, setReason] = useState('');
@@ -254,7 +260,7 @@ function CaseDetail({ row, state, actions, onActed, onClose }: { row: FlagCaseRo
   const blocker = doneBlocker(reason, recheck, t);
   const live = row.state === 'open' || row.state === 'taken';
   // Every act answers with the case as it now is; that is what stays open here.
-  const act = async (what: 'take' | 'let-go' | 'note' | 'done', body?: Record<string, unknown>) => {
+  const act = async (what: CaseAct, body?: Record<string, unknown>) => {
     const r = await actions.caseAct(row.caseId, what, body);
     if (r) onActed(r);
     return r;
@@ -275,10 +281,6 @@ function CaseDetail({ row, state, actions, onActed, onClose }: { row: FlagCaseRo
             [t(live ? 'tower.cases.col.who' : 'tower.cases.closed'), live ? <CaseOwner row={row} /> : `${stamp(row.closedAt)} · ${closedLine(row, t)}`],
           ]}
         />
-        {/* What happened, a moment a line: the times under each other, each written the one way the console writes a time. */}
-        <h3 class="cons__sub">{t('tower.cases.happened')}</h3>
-        <Moments data-case-moments rows={row.history.map((e) => ({ at: e.at, what: eventLine(e, t) }))} />
-        <p class="chint">{t('tower.cases.yourClock')}</p>
         {live ? (
           <div class="twr-panelend">
             {row.state === 'taken' ? (
@@ -303,56 +305,6 @@ function CaseDetail({ row, state, actions, onActed, onClose }: { row: FlagCaseRo
           </div>
         ) : null}
       </section>
-
-      {hold ? <TamperPanel subject={row.subject} live={live} state={state} actions={actions} onReleased={onClose} /> : null}
-      {/* 2026-11-06 — closed bags waiting long: offered straight to a driver staff choose. */}
-      {live && row.kind === 'Bags_Waiting' ? <BagsWaitingPanel caseId={row.caseId} state={state} actions={actions} /> : null}
-      {/* 2026-12-17 — cargo after a shift: the bags the driver kept aboard with why, and from when each is chased (E13). */}
-      {live && row.kind === 'Cargo_After_Shift' ? <LeftAboardPanel caseId={row.caseId} actions={actions} /> : null}
-
-      {live && search && declaring ? (
-        <section class="cons__panel">
-          <p class="chint">{t('tower.lost.declareLede')}</p>
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.lost.reasonLabel')}</span>
-            <textarea class="cinput" rows={3} maxLength={500} value={looked} onInput={(e) => setLooked((e.target as HTMLTextAreaElement).value)} />
-          </label>
-          {looked && lostReasonBlocker(looked, t) ? <p class="cerr">{lostReasonBlocker(looked, t)}</p> : null}
-          <div class="twr-panelend">
-            <button
-              type="button"
-              class="cbtn cbtn--danger cbtn--sm"
-              disabled={busy || Boolean(lostReasonBlocker(looked, t))}
-              onClick={async () => {
-                if (await actions.lostAct(row.subject, 'lost', looked.trim())) onClose();
-              }}
-            >
-              {t('tower.lost.declareConfirm')}
-            </button>
-          </div>
-        </section>
-      ) : null}
-
-      {live ? (
-        <section class="cons__panel">
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.cases.noteLabel')}</span>
-            <textarea class="cinput" rows={2} maxLength={500} value={note} onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)} />
-          </label>
-          <div class="twr-panelend">
-            <button
-              type="button"
-              class="cbtn cbtn--ghost cbtn--sm"
-              disabled={busy || !note.trim()}
-              onClick={async () => {
-                if (await act('note', { text: note.trim() })) setNote('');
-              }}
-            >
-              {t('tower.cases.addNote')}
-            </button>
-          </div>
-        </section>
-      ) : null}
 
       {live && closing ? (
         <section class="cons__panel">
@@ -381,6 +333,64 @@ function CaseDetail({ row, state, actions, onActed, onClose }: { row: FlagCaseRo
           </div>
         </section>
       ) : null}
+      {live && search && declaring ? (
+        <section class="cons__panel">
+          <p class="chint">{t('tower.lost.declareLede')}</p>
+          <label class="cfield">
+            <span class="cfield__label">{t('tower.lost.reasonLabel')}</span>
+            <textarea class="cinput" rows={3} maxLength={500} value={looked} onInput={(e) => setLooked((e.target as HTMLTextAreaElement).value)} />
+          </label>
+          {looked && lostReasonBlocker(looked, t) ? <p class="cerr">{lostReasonBlocker(looked, t)}</p> : null}
+          <div class="twr-panelend">
+            <button
+              type="button"
+              class="cbtn cbtn--danger cbtn--sm"
+              disabled={busy || Boolean(lostReasonBlocker(looked, t))}
+              onClick={async () => {
+                if (await actions.lostAct(row.subject, 'lost', looked.trim())) onClose();
+              }}
+            >
+              {t('tower.lost.declareConfirm')}
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      <CaseReachPanel key={row.caseId} row={row} actions={actions} busy={busy} error={state.caseError} act={act} onActed={onActed} onOpen={onOpen} canOpen={canOpen} />
+
+      {hold ? <TamperPanel subject={row.subject} live={live} state={state} actions={actions} onReleased={onClose} /> : null}
+      {/* 2026-11-06 — closed bags waiting long: offered straight to a driver staff choose. */}
+      {live && row.kind === 'Bags_Waiting' ? <BagsWaitingPanel caseId={row.caseId} state={state} actions={actions} /> : null}
+      {/* 2026-12-17 — cargo after a shift: the bags the driver kept aboard with why, and from when each is chased (E13). */}
+      {live && row.kind === 'Cargo_After_Shift' ? <LeftAboardPanel caseId={row.caseId} actions={actions} /> : null}
+
+      {live ? (
+        <section class="cons__panel">
+          <label class="cfield">
+            <span class="cfield__label">{t('tower.cases.noteLabel')}</span>
+            <textarea class="cinput" rows={2} maxLength={500} value={note} onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)} />
+          </label>
+          <div class="twr-panelend">
+            <button
+              type="button"
+              class="cbtn cbtn--ghost cbtn--sm"
+              disabled={busy || !note.trim()}
+              onClick={async () => {
+                if (await act('note', { text: note.trim() })) setNote('');
+              }}
+            >
+              {t('tower.cases.addNote')}
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      <section class="cons__panel">
+        {/* What happened, a moment a line: the times under each other, each written the one way the console writes a time. */}
+        <h3 class="cons__sub">{t('tower.cases.happened')}</h3>
+        <Moments data-case-moments rows={row.history.map((e) => ({ at: e.at, what: eventLine(e, t) }))} />
+        <p class="chint">{t('tower.cases.yourClock')}</p>
+      </section>
     </ConsoleDetail>
   );
 }

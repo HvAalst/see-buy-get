@@ -165,9 +165,9 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Your data at SeeBuyGet',
     changeNote: 'The first version, inserted with the system: what SeeBuyGet keeps and does on 28 December 2026, grouped by what you do with SeeBuyGet.',
     news: {
-      of: '936ba5fce92c',
+      of: '0a497233f2ce',
       changeNote:
-        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts between a business and its carrier made with a link, clearing work put out for clearing agents, how the use of the apps and the website is counted, and every other company that handles data, payment companies and tax authorities included. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
+        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts between a business and its carrier made with a link, clearing work put out for clearing agents, which phone numbers staff may look up when something is late, how the use of the apps and the website is counted, and every other company that handles data, payment companies and tax authorities included. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
       askAgain: false,
     },
     body: [
@@ -290,6 +290,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '',
       '- SeeBuyGet staff see what their role needs — support, checking papers, money — and every record a staff member opens by name or number is noted with who opened it.',
       '- They open a photo or a paper only from the record it was sent with, only if their role decides on that record and they work in its country, and each look is noted with who opened it. A photo is never opened by its number alone.',
+      '- When a load, a parcel or a bag needs help — one that is late, for example — support staff in its country may look up the phone number of its driver, the fleet office, the shop or the sort hub that has it, the business that sent it or the person named at the delivery, and call. Who looked, whose number it was and when is kept with that case, never the number itself; so is when the driver said it comes, which is told to whoever sent the load.',
       '- Some actions take two people, one asking and a different one approving: creating a staff account, moving an account to another number, and publishing a new version of this page among them.',
       '',
       '## Other companies that handle it',

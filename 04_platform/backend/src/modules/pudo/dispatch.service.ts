@@ -3042,17 +3042,30 @@ export class DispatchService {
     const f = this.requireFreight(freightId);
     if (f.claimedBy !== driverDid) throw refused('FORBIDDEN', said('refuse.loadPassage.thisFreightWasClaimedBy'));
     if (f.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.loadPassage.whenItComesOnTheRoad', { status: codeSaid('freight', f.status) }));
-    const at = whenSeen(input.observedAt, now).at;
+    return this.keepStillComing(f, input.when, whenSeen(input.observedAt, now).at, now);
+  }
+
+  /**
+   * 2026-12-28 — THE SAME WORD, SAID TO OUR STAFF ON THE TELEPHONE (case-reach.service.ts): the driver did not tap it, and it is kept as
+   * told to staff. The sender hears the new time as they do from the driver's own tap, and the load is held to it from then on.
+   */
+  stillComingToldStaff(freightId: string, when: StillComing, now: number = Date.now()): StillComingSaid {
+    const f = this.requireFreight(freightId);
+    if (f.status !== 'in_transit') throw refused('INVALID_STATE', said('refuse.loadPassage.whenItComesOnTheRoad', { status: codeSaid('freight', f.status) }));
+    return this.keepStillComing(f, when, now, now, true);
+  }
+
+  private keepStillComing(f: Freight, when: StillComing, at: number, now: number, toldStaff = false): StillComingSaid {
     const saidAt = new Date(at).toISOString();
-    const until = new Date(untilOf(input.when, at, f.destCountry)).toISOString();
-    if (f.overdue?.said?.at !== saidAt || f.overdue.said.when !== input.when) {
-      f.overdue = { expectedAt: until, said: { when: input.when, at: saidAt, until } };
+    const until = new Date(untilOf(when, at, f.destCountry)).toISOString();
+    if (f.overdue?.said?.at !== saidAt || f.overdue.said.when !== when) {
+      f.overdue = { expectedAt: until, said: { when, at: saidAt, until, ...(toldStaff ? { toldStaff: true as const } : {}) } };
       this.freights.set(f.freightId, f);
       const sender = this.senderDidOf(f);
       if (sender && sender !== f.claimedBy)
-        void this.events.publish(GlosEvent.Pudo.FreightStillComing, { freightId: f.freightId, code: f.code, posterDid: sender, when: input.when }, { source: 'pudo' }).catch(() => undefined);
+        void this.events.publish(GlosEvent.Pudo.FreightStillComing, { freightId: f.freightId, code: f.code, posterDid: sender, when }, { source: 'pudo' }).catch(() => undefined);
     }
-    return { late: this.lateSaid(f, now).late ?? { expectedAt: until, late: false, said: { when: input.when, at: saidAt } } };
+    return { late: this.lateSaid(f, now).late ?? { expectedAt: until, late: false, said: { when, at: saidAt } } };
   }
 
   /** That the accepted plan for its day leaves an order out — for as long as that is still what the plan says of it. */

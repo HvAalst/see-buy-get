@@ -42,7 +42,7 @@ export class FreightOverdue {
   @ApiPropertyOptional() askedAt?: string;
   @ApiPropertyOptional() toldAt?: string;
   /** What its driver said: when it comes, when they said it, and the moment that is taken to be. */
-  @ApiPropertyOptional() said?: { when: StillComing; at: string; until: string };
+  @ApiPropertyOptional() said?: { when: StillComing; at: string; until: string; /** 2026-12-28 — said on the telephone to our staff, who kept it (case-reach.service.ts); absent where the driver tapped it. */ toldStaff?: true };
 }
 
 /** As the two sides read it on the load: when it was to arrive, whether that has gone, and what its driver said. */

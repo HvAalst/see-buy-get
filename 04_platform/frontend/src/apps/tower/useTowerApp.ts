@@ -1,6 +1,6 @@
 import { FLEET_PAPERS, fleetBody, type FleetForm, type FleetPaperKey, type FleetSetupRow, type FleetStaffStep } from './fleets';
 import type { ParcelWay } from './parcelWay';
-import type { CaseBoard, CaseKindCount, CaseListName, FlagCaseRow } from './cases';
+import type { CaseAct, CaseBoard, CaseKindCount, CaseListName, CaseNumber, CasePartyKind, FlagCaseRow } from './cases';
 import type { LostParcelRow } from './lost';
 import type { TamperUnit } from '../../shared/tamper';
 import type { MoveRow } from './accountMoves';
@@ -410,7 +410,9 @@ export interface TowerActions {
   signOut(): void;
   go(screen: Screen): void;
   /** Take a case, let it go, note it, or close it with a reason. True when the server took it. */
-  caseAct(caseId: string, act: 'take' | 'let-go' | 'note' | 'done', body?: Record<string, unknown>): Promise<FlagCaseRow | null>;
+  caseAct(caseId: string, act: CaseAct, body?: Record<string, unknown>): Promise<FlagCaseRow | null>;
+  /** 2026-12-28 — the number of somebody on a case, to call them; or why not. It is handed to the panel that asked and kept nowhere else. */
+  caseNumber(caseId: string, party: CasePartyKind): Promise<CaseNumber | SbgError | null>;
   /** Show the live cases or the closed ones, of every kind (null) or of one. */
   caseFilter(which: CaseListName, kind: string | null): void;
   /** Declare a parcel lost after a search, or mark a lost one found. True when the server took it. */
@@ -1780,6 +1782,16 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         await loadCases(client);
         // The case as it now is: a case somebody took may have left the page it was opened from.
         return error ? null : (narrow<FlagCaseRow>(data) ?? null);
+      },
+      // The number goes to the panel that asked, never into this state, which would outlive the look the server kept a line of.
+      caseNumber: async (caseId, party) => {
+        const client = clientRef.current;
+        if (!client) return null;
+        const { data, error } = await client.api.caseNumber(caseId, party);
+        if (error) return error;
+        // The case may be this person's from now on: the list says so too.
+        await loadCases(client);
+        return narrow<CaseNumber>(data) ?? null;
       },
       lostAct: async (parcelId, act, words) => {
         const client = clientRef.current;

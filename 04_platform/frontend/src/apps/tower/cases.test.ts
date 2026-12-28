@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
-import { closedLine, doneBlocker, eventLine, kindCountLine, kindWords, openFor, ownerLine, severityTone } from './cases';
+import { caseScreenOf, closedLine, doneBlocker, eventLine, kindCountLine, kindWords, openFor, ownerLine, partyWord, saidWord, severityTone } from './cases';
 
 describe('flags as cases, in the console', () => {
   it('reads only a critical case in the danger colour', () => {
@@ -20,6 +20,21 @@ describe('flags as cases, in the console', () => {
     expect(ownerLine({ state: 'open', escalatedAt: '2026-10-18T09:00:00Z' }, t)).toBe('Nobody has it — escalated');
     expect(eventLine({ at: '', act: 'note', by: 'Otieno', text: 'Called the shop' }, t)).toBe('Otieno noted: Called the shop');
     expect(eventLine({ at: '', act: 'escalated', text: 'Nobody took it within 1 h' }, t)).toBe('Escalated: Nobody took it within 1 h');
+  });
+
+  it('says what was done from the case: whose number, that nobody answered, and what the driver said', () => {
+    expect(eventLine({ at: '', act: 'number', by: 'Amina', party: 'driver', who: 'Okello' }, t)).toBe('Amina looked up the number of Okello');
+    expect(eventLine({ at: '', act: 'no_answer', by: 'Amina', party: 'office', who: 'Kilima' }, t)).toBe('Amina called Kilima: no answer');
+    expect(eventLine({ at: '', act: 'asked_driver', by: 'Amina', party: 'driver', who: 'Okello' }, t)).toBe('Amina asked Okello in the app');
+    expect(eventLine({ at: '', act: 'driver_said', by: 'Amina', party: 'driver', who: 'Okello', said: 'tomorrow' }, t)).toBe('Amina spoke to Okello by phone, who said: Tomorrow');
+    // A person who sends for themselves has no name we show: their part stands in for it. A word this build does not know is shown as sent.
+    expect(eventLine({ at: '', act: 'number', by: 'Amina', party: 'sender', who: '' }, t)).toBe('Amina looked up the number of Sender');
+    expect(saidWord('next_week', t)).toBe('next_week');
+    expect(partyWord('neighbour', t)).toBe('neighbour');
+  });
+
+  it('opens what a case is about on the screen it lives on', () => {
+    expect((['drivers', 'shops', 'hubs', 'parcels', 'loads', 'bags'] as const).map(caseScreenOf)).toEqual(['papers', 'network', 'network', 'support', 'support', 'support']);
   });
 
   it('says under a kind only the counts that are not zero', () => {

@@ -1047,6 +1047,9 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Choose “Live”, “Taken” or “Closed”, and under “Which kind of case” one kind to work through, or “Every kind”.",
       "The list is a table: “Priority”, “Case”, “About”, “Open for” and “Who has it”. The headings stay in place while you scroll the list. Press a case’s name to open it under the list: its row is marked with a bar at its start, and the case’s name stands over what opened. “Close” puts it away.",
       "Open a case and press “Take it”: it is yours. “Let it go” hands it back.",
+      "“Who to call” lists the people of the load, the parcel or the bag: the driver, the fleet office, the sender, the shop, the hub or the contact at the delivery. Press “Show the number” beside one: the number stands there, and “Call now” dials it on a phone. A case nobody had becomes yours.",
+      "After the call, press what the driver said: “Within the hour”, “Later today”, “Tomorrow” or “Delivered already”. A time is told to whoever sent the load, and the case closes. “Delivered already” asks the driver to record it in the app: only the driver can. Nobody picked up? Press “No answer”.",
+      "“Ask the driver in the app” sends a notice that opens the load, once in 30 minutes. “Consignment note” shows the load’s papers, and “Open the load” its record.",
       "Write under “What you did or found” and press “Add the note”.",
       "To close it, press “Close with a reason”, write “What was done”, choose when to “Look again”, within a week, and press “Close the case”. If the flag is still there then, a following case opens.",
       "Closed bags waiting long for a driver: the case lists its bags. Press “Choose a driver”, then “Offer it” beside a driver near with room. “Not now”, or no answer in 20 minutes, passes it to the next nearest.",
@@ -1057,7 +1060,9 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "A case that closed by itself, with nothing anybody did on it, is kept for 30 days; one somebody worked on is kept.",
       "Under “What happened”, every step on a case is on a line of its own, with its time and who did it. The times are on your own clock.",
       "“Nobody” with the tag “Escalated” is a case no one took in time. The tag carries a square: act on it first.",
-      "“Load not arrived”: a load a day past the time it was expected. The app asked its driver whether it is delivered, and told whoever sent it. Call the driver. The case closes by itself once the load is delivered, or once the driver says when it comes.",
+      "“Load not arrived”: a load a day past the time it was expected. The app asked its driver whether it is delivered, and told whoever sent it. Call the driver under “Who to call”. The case closes by itself once the load is delivered, or once the driver says when it comes, to you or in the app.",
+      "Each number you open is noted in the case with your name, never the number itself. A sender who is a person and not a business has no number there: they and the driver write to each other in the app.",
+      "A driver on a break is not rung by a notice, and one who has not switched notices on gets it only when the app is open: the page says so. Call instead.",
       "Goods held for tampering: the parcel, bag or load, what was found, its photographs and its trail open for staff who hold support in its country, who may also release it. The photographs stay with it after it is released, because a claim may follow; each look is kept under What staff opened."
     ]
   },

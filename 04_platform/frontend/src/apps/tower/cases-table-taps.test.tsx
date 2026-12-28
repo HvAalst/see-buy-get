@@ -70,6 +70,8 @@ function stateOf(over: Partial<TowerState> = {}): TowerState {
 let host: HTMLElement;
 const acts: string[] = [];
 const actions = {
+  // Who to call about a case is read by its own panel, and tapped through in case-reach-taps.test.tsx.
+  client: () => null,
   caseFilter: (which: string, kind: string | null) => void acts.push(`filter ${which} ${kind}`),
   refresh: async () => void acts.push('refresh'),
   caseAct: async (id: string, what: string) => (acts.push(`${what} ${id}`), { ...late, state: 'taken', owner: { name: 'Staff Two' } }),

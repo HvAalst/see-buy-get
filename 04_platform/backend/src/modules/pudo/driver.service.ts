@@ -1821,6 +1821,24 @@ export class DriverService {
     return did ? this.drivers.get(did) : undefined;
   }
 
+  /** Whether a number of this driver is kept to call, without looking at it. */
+  hasPhone(did: string): boolean {
+    const driver = this.drivers.get(did);
+    return Boolean(driver?.vaultRef && this.vault.exists(driver.vaultRef));
+  }
+
+  /**
+   * 2026-12-28 — A DRIVER'S OWN NUMBER, FOR STAFF WITH A LIVE CASE ABOUT WHAT THEY CARRY (case-reach.service.ts; the owner: "We need a phone
+   * number of the driver here or else we are not in any power to do something"). A driver in a fleet too: the contract is with their
+   * office, which is called about papers and pay, but who has a load on the road is the driver. The vault keeps a receipt with who and why.
+   */
+  phoneForStaff(did: string, requesterDid: string, purpose: string): string | undefined {
+    const driver = this.drivers.get(did);
+    if (!driver?.vaultRef || !this.vault.exists(driver.vaultRef)) return undefined;
+    const phone = this.vault.reveal(driver.vaultRef, { purpose, requesterDid }).phone;
+    return typeof phone === 'string' && phone.trim() ? phone.trim() : undefined;
+  }
+
   /** The driver with this DID, or nothing: a read of what waits must not stop at a driver who is gone. */
   find(did: string): FleetDriver | undefined {
     return this.drivers.get(did);

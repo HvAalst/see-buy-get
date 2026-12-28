@@ -75,7 +75,11 @@ export const MAX_RECHECK_H = 168;
 export type CaseState = 'open' | 'taken' | 'done' | 'cleared';
 /** Which cases a list shows: the live ones (open and taken), the taken ones, or the closed ones (done and cleared). */
 export type CaseList = 'live' | 'taken' | 'closed';
-export type CaseAct = 'opened' | 'opened_again' | 'taken' | 'let_go' | 'note' | 'escalated' | 'done' | 'cleared';
+/**
+ * 2026-12-28 — the last four are what staff did from the case itself (case-reach.types.ts): looked up a number to call, called and got no
+ * answer, asked the driver again in their app, and kept what the driver said on the telephone.
+ */
+export type CaseAct = 'opened' | 'opened_again' | 'taken' | 'let_go' | 'note' | 'escalated' | 'done' | 'cleared' | 'number' | 'no_answer' | 'asked_driver' | 'driver_said';
 
 export class CaseEvent {
   at: string;
@@ -84,6 +88,11 @@ export class CaseEvent {
   by?: string;
   /** The words: a note, the reason a case was put to rest, or what the flag said. */
   text?: string;
+  /** Whose number, or who was asked: their part in the case and their name. Never the number itself. */
+  party?: string;
+  who?: string;
+  /** What the driver said on the telephone: within the hour, later today, tomorrow, delivered already. */
+  said?: string;
 }
 
 export class FlagCase {

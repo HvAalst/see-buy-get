@@ -1417,6 +1417,12 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/flag-cases/:caseId/let-go': 'support',
   'POST sbg/flag-cases/:caseId/note': 'support',
   'GET sbg/flag-cases/:caseId/bags': 'support',
+  // 2026-12-28 — who to call about a case, one number at a time, and what is done from it (case-reach.service.ts): the staff of the cases.
+  'GET sbg/flag-cases/:caseId/reach': 'support',
+  'GET sbg/flag-cases/:caseId/reach/:party': 'support',
+  'POST sbg/flag-cases/:caseId/no-answer': 'support',
+  'POST sbg/flag-cases/:caseId/ask-driver': 'support',
+  'POST sbg/flag-cases/:caseId/driver-said': 'support',
   'GET sbg/totes/:code/drivers': 'support',
   'POST sbg/totes/:code/offer': 'support',
   'POST sbg/flag-cases/:caseId/take': 'support',

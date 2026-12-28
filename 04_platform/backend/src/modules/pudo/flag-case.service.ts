@@ -3,7 +3,7 @@ import { randomBytes } from 'crypto';
 import { sameSigner, type Signer } from '../../foundation/entity/same-person';
 import { GlosError } from '../../foundation/http/glos-error';
 import { PersistentMap } from '../../foundation/store/persistent-map';
-import { CASE_SEVERITIES, CASE_SEVERITY, CLOSED_BY_ITS_ACT, CLOSED_FOR_GOOD, CaseAct, CaseList, ESCALATE_AFTER_H, FlagCase, FlagCaseKindCount, FlagCaseList, FlagCaseView, FlagKind, MAX_RECHECK_H } from './flag-case.types';
+import { CASE_SEVERITIES, CASE_SEVERITY, CLOSED_BY_ITS_ACT, CLOSED_FOR_GOOD, CaseAct, CaseEvent, CaseList, ESCALATE_AFTER_H, FlagCase, FlagCaseKindCount, FlagCaseList, FlagCaseView, FlagKind, MAX_RECHECK_H } from './flag-case.types';
 import { MonitorService, PudoFlag } from './monitor.service';
 import { PilotService } from './pilot.service';
 
@@ -268,6 +268,18 @@ export class FlagCaseService implements OnApplicationBootstrap, OnModuleDestroy 
   noteFor(kind: FlagKind, subject: string, staff: Signer, text: string, now: number = Date.now()): FlagCase | undefined {
     const live = [...this.cases.values()].find((c) => c.key === `${kind}:${subject}` && (c.state === 'open' || c.state === 'taken'));
     return live ? this.note(live.caseId, staff, text, now) : undefined;
+  }
+
+  /**
+   * 2026-12-28 — SOMETHING DONE FROM THE CASE (case-reach.service.ts): a number looked up, a call nobody answered, the driver asked again,
+   * what they said. A case nobody had becomes that person's by doing it, so that two people do not call one driver; a case somebody else
+   * has stays theirs, with this in its history under the name of who did it.
+   */
+  acted(caseId: string, staff: Signer, what: Pick<CaseEvent, 'act' | 'party' | 'who' | 'said'>, now: number = Date.now()): FlagCase {
+    const c = this.requireLive(caseId);
+    if (c.state === 'open') this.take(caseId, staff, now);
+    c.history.push({ at: new Date(now).toISOString(), by: staff.name, ...what });
+    return this.save(c);
   }
 
   get(caseId: string): FlagCase {

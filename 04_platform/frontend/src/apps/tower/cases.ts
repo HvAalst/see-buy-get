@@ -7,15 +7,62 @@ import type { MessageKey, Translate } from '../../shared/i18n';
 
 export type CaseSeverity = 'critical' | 'high' | 'medium' | 'low';
 export type CaseState = 'open' | 'taken' | 'done' | 'cleared';
-export type CaseAct = 'take' | 'let-go' | 'note' | 'done';
+export type CaseAct = 'take' | 'let-go' | 'note' | 'done' | 'no-answer' | 'ask-driver' | 'driver-said';
 /** Which cases a list shows: the live ones (open and taken), the taken ones, or the closed ones. */
 export type CaseListName = 'live' | 'taken' | 'closed';
 
 export interface CaseEvent {
   at: string;
-  act: 'opened' | 'opened_again' | 'taken' | 'let_go' | 'note' | 'escalated' | 'done' | 'cleared';
+  act: 'opened' | 'opened_again' | 'taken' | 'let_go' | 'note' | 'escalated' | 'done' | 'cleared' | 'number' | 'no_answer' | 'asked_driver' | 'driver_said';
   by?: string;
   text?: string;
+  /** 2026-12-28 — done from the case (CaseReachPanel): whose number, or who was asked, and what the driver said. */
+  party?: string;
+  who?: string;
+  said?: string;
+}
+
+/* 2026-12-28 — WHO TO CALL ABOUT A CASE (backend case-reach.types.ts). */
+export const CASE_PARTIES = ['driver', 'office', 'sender', 'receiver', 'shop', 'shop_from', 'shop_to', 'hub'] as const;
+export type CasePartyKind = (typeof CASE_PARTIES)[number];
+export const DRIVER_SAID = ['hour', 'today', 'tomorrow', 'delivered'] as const;
+export type DriverSaid = (typeof DRIVER_SAID)[number];
+
+export interface CaseOpens {
+  kind: 'drivers' | 'shops' | 'hubs' | 'parcels' | 'loads' | 'bags';
+  ref: string;
+}
+
+/** The screen a record of a case opens on: a courier's papers, a shop or a hub on the network, a parcel, a load or a bag in Support. */
+export function caseScreenOf(kind: CaseOpens['kind']): 'papers' | 'network' | 'support' {
+  return kind === 'drivers' ? 'papers' : kind === 'shops' || kind === 'hubs' ? 'network' : 'support';
+}
+
+export interface CaseParty {
+  party: CasePartyKind;
+  name: string;
+  line?: string;
+  held: boolean;
+  opens?: CaseOpens;
+  atWork?: { state: 'on' | 'break' | 'off'; since?: string };
+  takesNotices?: boolean;
+}
+
+export interface CaseReach {
+  parties: CaseParty[];
+  load?: { freightId: string; code: string; status: string; from: string; to: string; takenOverAt?: string; plate?: string; expectedAt?: string; askedAt?: string; toldAt?: string; said?: string; saidAt?: string };
+  opens?: CaseOpens;
+  canAsk: boolean;
+  askAgainAt?: string;
+  canSay: boolean;
+}
+
+export interface CaseNumber {
+  party: CasePartyKind;
+  name: string;
+  held: boolean;
+  phone?: string;
+  case?: FlagCaseRow;
 }
 
 export interface FlagCaseRow {
@@ -80,9 +127,20 @@ export function ownerLine(c: Pick<FlagCaseRow, 'state' | 'owner' | 'escalatedAt'
   return t(c.escalatedAt ? 'tower.cases.nobodyEscalated' : 'tower.cases.nobody');
 }
 
+/** Somebody's part in a case, in words; one this build has never heard of as it came. */
+export function partyWord(party: string | undefined, t: Translate): string {
+  return party && (CASE_PARTIES as readonly string[]).includes(party) ? t(`tower.reach.party.${party}` as MessageKey) : (party ?? '');
+}
+
+/** What a driver said on the telephone, in words. */
+export function saidWord(said: string | undefined, t: Translate): string {
+  return said && (DRIVER_SAID as readonly string[]).includes(said) ? t(`tower.reach.said.${said}` as MessageKey) : (said ?? '');
+}
+
 /** One line of a case's history, in words. */
 export function eventLine(e: CaseEvent, t: Translate): string {
-  const what = t(`tower.cases.act.${e.act}` as MessageKey, { by: e.by ?? '' });
+  // A person who sends for themselves has no name we show: their part in the case stands in for it.
+  const what = t(`tower.cases.act.${e.act}` as MessageKey, { by: e.by ?? '', ...(e.party ? { who: e.who || partyWord(e.party, t), said: saidWord(e.said, t) } : {}) });
   return e.text ? `${what}: ${e.text}` : what;
 }
 

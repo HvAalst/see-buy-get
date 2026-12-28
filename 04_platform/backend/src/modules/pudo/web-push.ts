@@ -136,12 +136,35 @@ export function vapidAuthorization(endpoint: string, identity: VapidIdentity, no
  *
  * An offer of work is worth ten minutes: delivered an hour later it is an invitation to a job somebody else took.
  * Everything else — a parcel that has arrived, money that came in — is as true tomorrow morning, and waits a day.
+ *
+ * HOW HARD (2026-12-28, the owner, testing: "an PWA app doesn't make any noise when it is closed"). A phone that lies still holds back a
+ * push of ordinary urgency until it is picked up, so a driver asked where a load is could hear it hours later. Whatever somebody has to
+ * act on within the hour is sent as urgent (RFC 8030 §5.3) and wakes the phone; the rest is not, or phones learn to hold back all of it.
+ * The sound itself is the phone's own setting for the app: a page cannot choose it.
  */
+const ACT_WITHIN_THE_HOUR: ReadonlySet<NotificationPayload['kind']> = new Set<NotificationPayload['kind']>([
+  'load_nearby',
+  'load_assigned',
+  'load_instructions',
+  'load_cancelled',
+  'freight_problem',
+  'order_late',
+  'shift_hours',
+  'message',
+  'bus_inbound',
+  'vehicle_breakdown',
+  'takeover_nearby',
+  'vehicle_standstill',
+  'vehicle_order',
+  'fleet_stop',
+  'security',
+  'staff_waiting',
+]);
+
 export function deliveryOf(payload: Pick<NotificationPayload, 'kind' | 'tag'>): { ttl: number; urgency: 'normal' | 'high'; topic?: string } {
-  const now = payload.kind === 'load_nearby';
   return {
-    ttl: now ? 10 * 60 : 24 * 3600,
-    urgency: now ? 'high' : 'normal',
+    ttl: payload.kind === 'load_nearby' ? 10 * 60 : 24 * 3600,
+    urgency: ACT_WITHIN_THE_HOUR.has(payload.kind) ? 'high' : 'normal',
     // A newer message with the same tag REPLACES an undelivered older one at the push service, as it does on the
     // phone. A topic is at most 32 characters of the URL-safe alphabet, which a tag is not promised to be.
     ...(payload.tag ? { topic: createHash('sha256').update(payload.tag).digest('base64url').slice(0, 32) } : {}),

@@ -49913,6 +49913,195 @@
         ]
       }
     },
+    "/v1/sbg/flag-cases/{caseId}/reach": {
+      "get": {
+        "operationId": "CaseReach.of",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseReach"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CaseReach"
+        ]
+      }
+    },
+    "/v1/sbg/flag-cases/{caseId}/reach/{party}": {
+      "get": {
+        "operationId": "CaseReach.number",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "party",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseNumber"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One number, when it is asked for: recorded against who asked, their own sign-in on a live server; no cache keeps it.",
+        "tags": [
+          "CaseReach"
+        ]
+      }
+    },
+    "/v1/sbg/flag-cases/{caseId}/no-answer": {
+      "post": {
+        "operationId": "CaseReach.noAnswer",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseNoAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlagCase"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CaseReach"
+        ]
+      }
+    },
+    "/v1/sbg/flag-cases/{caseId}/ask-driver": {
+      "post": {
+        "operationId": "CaseReach.ask",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlagCase"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CaseReach"
+        ]
+      }
+    },
+    "/v1/sbg/flag-cases/{caseId}/driver-said": {
+      "post": {
+        "operationId": "CaseReach.driverSaid",
+        "parameters": [
+          {
+            "name": "caseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseDriverSaidDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlagCase"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CaseReach"
+        ]
+      }
+    },
     "/v1/sbg/lost-parcels": {
       "get": {
         "operationId": "LostParcel.list",
@@ -125361,14 +125550,18 @@
           "act": {
             "type": "string",
             "enum": [
+              "number",
               "done",
               "note",
               "taken",
               "opened",
               "cleared",
+              "no_answer",
               "opened_again",
               "let_go",
-              "escalated"
+              "escalated",
+              "asked_driver",
+              "driver_said"
             ]
           },
           "by": {
@@ -125378,6 +125571,17 @@
           "text": {
             "type": "string",
             "description": "The words: a note, the reason a case was put to rest, or what the flag said."
+          },
+          "party": {
+            "type": "string",
+            "description": "Whose number, or who was asked: their part in the case and their name. Never the number itself."
+          },
+          "who": {
+            "type": "string"
+          },
+          "said": {
+            "type": "string",
+            "description": "What the driver said on the telephone: within the hour, later today, tomorrow, delivered already."
           }
         },
         "required": [
@@ -125747,6 +125951,275 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "CaseOpens": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "drivers",
+              "shops",
+              "hubs",
+              "parcels",
+              "loads",
+              "bags"
+            ],
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ref"
+        ]
+      },
+      "CaseAtWork": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "on",
+              "break",
+              "off"
+            ],
+            "type": "string"
+          },
+          "since": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "CaseParty": {
+        "type": "object",
+        "properties": {
+          "party": {
+            "enum": [
+              "driver",
+              "office",
+              "sender",
+              "receiver",
+              "shop",
+              "shop_from",
+              "shop_to",
+              "hub"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "As the console calls them; empty for a person who sends for themselves."
+          },
+          "line": {
+            "type": "string",
+            "description": "The driver's pass and the vehicle's plate; the contact a sender named at the door."
+          },
+          "held": {
+            "type": "boolean",
+            "description": "Whether a number is kept to call them on: asked for apart, never here."
+          },
+          "opens": {
+            "$ref": "#/components/schemas/CaseOpens"
+          },
+          "atWork": {
+            "description": "A driver's: whether they are on a shift, and whether their phone takes our notices — where it does not, asking in the app is not heard.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CaseAtWork"
+              }
+            ]
+          },
+          "takesNotices": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "party",
+          "name",
+          "held"
+        ]
+      },
+      "CaseLoad": {
+        "type": "object",
+        "properties": {
+          "freightId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "takenOverAt": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "expectedAt": {
+            "type": "string",
+            "description": "When it was to arrive, when its driver was asked and its sender told, and what the driver said (load-overdue.ts)."
+          },
+          "askedAt": {
+            "type": "string"
+          },
+          "toldAt": {
+            "type": "string"
+          },
+          "said": {
+            "enum": [
+              "hour",
+              "today",
+              "tomorrow"
+            ],
+            "type": "string"
+          },
+          "saidAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "freightId",
+          "code",
+          "status",
+          "from",
+          "to"
+        ]
+      },
+      "CaseReach": {
+        "type": "object",
+        "properties": {
+          "parties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaseParty"
+            }
+          },
+          "load": {
+            "$ref": "#/components/schemas/CaseLoad"
+          },
+          "opens": {
+            "description": "The parcel, the bag or the load itself, where the console shows its steps and papers.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CaseOpens"
+              }
+            ]
+          },
+          "canAsk": {
+            "type": "boolean",
+            "description": "The driver can be asked in their app now; asked a moment ago, from when again."
+          },
+          "askAgainAt": {
+            "type": "string"
+          },
+          "canSay": {
+            "type": "boolean",
+            "description": "What the driver says on the telephone can be recorded here: a load that should have arrived."
+          }
+        },
+        "required": [
+          "parties",
+          "canAsk",
+          "canSay"
+        ]
+      },
+      "CaseNumber": {
+        "type": "object",
+        "properties": {
+          "party": {
+            "enum": [
+              "driver",
+              "office",
+              "sender",
+              "receiver",
+              "shop",
+              "shop_from",
+              "shop_to",
+              "hub"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "held": {
+            "type": "boolean"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "case": {
+            "description": "The case as it is after it: the reader's own from now on, with the look-up in its history. Absent where there was no number to give.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FlagCase"
+              }
+            ]
+          }
+        },
+        "required": [
+          "party",
+          "name",
+          "held"
+        ]
+      },
+      "CaseNoAnswerDto": {
+        "type": "object",
+        "properties": {
+          "party": {
+            "enum": [
+              "driver",
+              "office",
+              "sender",
+              "receiver",
+              "shop",
+              "shop_from",
+              "shop_to",
+              "hub"
+            ],
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "party"
+        ]
+      },
+      "CaseDriverSaidDto": {
+        "type": "object",
+        "properties": {
+          "said": {
+            "enum": [
+              "hour",
+              "today",
+              "tomorrow",
+              "delivered"
+            ],
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "said"
         ]
       },
       "LostParcelAct": {

@@ -41,6 +41,7 @@ import { questionsWaiting, staffAsk } from './questions';
 import { QuestionsScreen } from './screens/QuestionsScreen';
 import { HazardsScreen } from './screens/HazardsScreen';
 import { CasesScreen } from './screens/CasesScreen';
+import { caseScreenOf } from './cases';
 import { PapersScreen } from './screens/PapersScreen';
 import { waitingCount } from './papers';
 import { papersWaiting } from './company';
@@ -602,7 +603,14 @@ export function App() {
           ) : state.screen === 'papers' ? (
             <PapersScreen state={state} actions={actions} />
           ) : state.screen === 'cases' ? (
-            <CasesScreen state={state} actions={actions} asked={askedCase} />
+            <CasesScreen
+              state={state}
+              actions={actions}
+              asked={askedCase}
+              // 2026-12-28 — what a case is about, opened where it lives, as a hit of the bar is: only on a screen this person is offered.
+              canOpen={(o) => available.includes(caseScreenOf(o.kind))}
+              onOpen={(o) => openHit(o.kind, { id: o.ref, label: o.ref, screen: caseScreenOf(o.kind), open: o.ref })}
+            />
           ) : state.screen === 'risks' ? (
             <RisksScreen state={state} actions={actions} />
           ) : state.screen === 'visitors' ? (
