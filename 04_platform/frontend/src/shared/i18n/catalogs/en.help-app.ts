@@ -2044,6 +2044,7 @@ export const enHelpApp = {
   'help.post-a-load-as-a-person.note2': 'Where SeeBuyGet takes no money, you pay the driver directly, at the price you agree.',
   'help.post-a-load-as-a-person.note3': 'Money that comes back to you goes to your number with the next payout, or, paid on a payment page, to the account you paid from.',
   'help.post-a-load-as-a-person.note4': 'Loads finished more than 60 days ago are under “Show them too”, below “Your loads”.',
+  'help.post-a-load-as-a-person.note5': 'Is the load for your work or business? Tap “Sign up as a business” at the top of the form: it opens the Business app, where your phone number and PIN are the same. To put the notice away, tap “Got it — do not show me this again”. To see it again, open “Account” and tap “Show the tip I put away” at the bottom.',
   'help.weight-found-at-a-hub.title': 'A hub found a different weight: give your side',
   'help.weight-found-at-a-hub.summary': 'A hub weighs parcels on an approved scale. Where it finds a weight unlike the one you gave, you are told, and you can answer once, beside it.',
   'help.weight-found-at-a-hub.step1': 'You are told under the bell that a parcel you sent weighs more, or less, than you said.',

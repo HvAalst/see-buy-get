@@ -311,6 +311,10 @@ export const enSend = {
   'send.parcel.dedicatedDetail': 'This needs a vehicle of its own: it cannot go through a shop. Post it as a load and drivers name a price, or ask at a shop.',
   'send.load.title': 'Post a load',
   'send.load.lede': 'For something too big for a shop: drivers name a price, and you choose one.',
+  // 2026-12-28 — the notice for whoever sends for their work; hidden for good on a tap (screens/PersonLoad.tsx).
+  'send.load.business.title': 'Is this load for your work or business?',
+  'send.load.business.text': 'In the Business app you post loads in the name of your business and work together with your team. Your phone number and PIN stay the same.',
+  'send.load.business.link': 'Sign up as a business',
   'send.load.what': 'What is it?',
   'send.load.whatPh': 'For example: a fridge, a bed and two boxes',
   'send.load.from': 'Picked up at',

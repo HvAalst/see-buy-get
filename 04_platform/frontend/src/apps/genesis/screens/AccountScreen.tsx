@@ -1,6 +1,7 @@
 import { readPhone } from '../api';
 import { HelpLink } from '../../../shared/guide/HelpLink';
 import { AppsSheet } from '../../../shared/ui/AppLauncher';
+import { ExplainerReset } from '../../../shared/ui/Explainer';
 import { usePageCamera } from '../../../shared/ui/usePageCamera';
 import { SettingsSheet } from '../../../shared/account/SettingsSheet';
 import { useIsComputer } from '../../../shared/account/ComputerSignIn';
@@ -170,6 +171,8 @@ export function AccountScreen({ state, actions, account, guideAsked = 0, onGuide
           {t('send.account.signOut')}
         </Button>
         <div class="scr__foot">
+          {/* 2026-12-28 — what they put away (the notice for a business, on "Post a load"), back again; nothing while nothing is. */}
+          <ExplainerReset who={id.personId} />
           <ReadAloud text={() => (roles.length === 1 ? t('send.account.aloudOne') : t('send.account.aloudMany', { count: roles.length }))} label={t('send.readAloud')} />
         </div>
       </section>

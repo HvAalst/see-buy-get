@@ -1954,6 +1954,7 @@ export const words: Record<string, string> = {
   "help.post-a-load-as-a-person.note2": "Là où SeeBuyGet n’encaisse aucun argent, vous payez directement le chauffeur, au prix que vous convenez.",
   "help.post-a-load-as-a-person.note3": "L’argent qui vous revient va sur votre numéro avec le prochain versement, ou, si vous avez payé sur une page de paiement, sur le compte d’où vous avez payé.",
   "help.post-a-load-as-a-person.note4": "Les chargements terminés depuis plus de 60 jours se trouvent sous “Les afficher aussi”, sous “Vos chargements”.",
+  "help.post-a-load-as-a-person.note5": "Le chargement est-il pour votre travail ou votre entreprise ? Touchez “S’inscrire comme entreprise” en haut du formulaire : l’application Business s’ouvre, avec le même numéro de téléphone et le même code PIN. Pour ranger ce message, touchez “Compris — ne plus me montrer ceci”. Pour le revoir, ouvrez “Compte” et touchez, tout en bas, “Afficher le conseil que j’ai rangé”.",
   "help.weight-found-at-a-hub.title": "Un hub a trouvé un autre poids : donnez votre version",
   "help.weight-found-at-a-hub.summary": "Un hub pèse les colis sur une balance homologuée. Quand il trouve un poids différent de celui que vous avez indiqué, vous en êtes informé, et vous pouvez répondre une fois, à côté.",
   "help.weight-found-at-a-hub.step1": "Vous êtes prévenu dans les notifications qu’un colis que vous avez envoyé pèse plus, ou moins, que ce que vous avez dit.",

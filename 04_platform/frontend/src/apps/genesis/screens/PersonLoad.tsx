@@ -27,13 +27,49 @@ import { CodeMailBounced } from '../../../shared/CodeMailBounced';
 import { ReaderLanguageOptions, defaultReaderLanguage } from '../../../shared/readerLanguage';
 import { formsHere, useKeptForm } from '../../../shared/keptForm';
 import { KeptNote } from '../../../shared/ui/KeptNote';
+import { ExplainerBlock } from '../../../shared/ui/Explainer';
+import { openCarrying } from '../../../shared/ui/AppLauncher';
+import { frontDoorLink, frontDoorUrl } from '../../../shared/frontDoor';
+import { Icon } from '../../../shared/ui/Icon';
+import type { AccountApi } from '../../../shared/account/useAccount';
+
+/**
+ * 2026-12-28 — A LOAD FOR SOMEBODY'S WORK BELONGS IN THE BUSINESS APP (the owner: "I prefer we put a notice (that can be hidden) that
+ * professionals should sign up as a business and put up a link there as well"). It teaches and refuses nobody: read, it is put away for
+ * good, and Account brings it back (shared/tips.ts). The link takes their number along, so the sign-up asks no text code for it.
+ */
+function ForABusiness({ who, carry }: { who: string | undefined; carry?: AccountApi['carry'] }) {
+  const t = useT();
+  const door = frontDoorLink();
+  const href = `${frontDoorUrl()}business/`;
+  return (
+    <ExplainerBlock who={who} id="send.load.business">
+      <Card tone="soft" title={t('send.load.business.title')}>
+        <p class="hint">{t('send.load.business.text')}</p>
+        <a
+          class="btn btn--link"
+          {...door}
+          href={href}
+          onClick={(e) => {
+            if (!carry) return;
+            e.preventDefault();
+            void openCarrying(href, carry);
+          }}
+        >
+          <Icon name="badge" size={20} class="btn__ic" />
+          <span>{t('send.load.business.link')}</span>
+        </a>
+      </Card>
+    </ExplainerBlock>
+  );
+}
 
 /**
  * 2026-11-13 — POST A LOAD (unusual loads, U5; part 3a): something too big for a shop — what it is, about how heavy, where from
  * and to, what it takes to move it, a number the driver can call. Drivers name prices; the person chooses one in My parcels and
  * pays the driver directly. Where a company of ours takes the money, the server says paying up front is coming.
  */
-export function LoadPostScreen({ state, actions, client }: { state: SendState; actions: SendActions; client: SbgClient | null }) {
+export function LoadPostScreen({ state, actions, client, carry }: { state: SendState; actions: SendActions; client: SbgClient | null; carry?: AccountApi['carry'] }) {
   const t = useT();
   const api = useMemo(() => (client ? personLoadApi(client) : null), [client]);
   // 2026-11-24 — from the parcel the person was sending, its weight comes along (route plan part 9).
@@ -153,6 +189,7 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
     <div class="scr">
       <h1 class="scr__title">{t('send.load.title')}</h1>
       <p class="scr__lede">{t('send.load.lede')}</p>
+      <ForABusiness who={who} carry={carry} />
       <KeptNote back={before.back} onAgain={() => setForm(asItOpens)} />
       <Card>
         <div class="field">

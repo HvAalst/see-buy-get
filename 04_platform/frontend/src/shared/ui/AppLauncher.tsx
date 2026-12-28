@@ -46,6 +46,15 @@ export function launcherTile(app: (typeof LAUNCHER_APPS)[number], here: Launcher
 export const launcherIcon = (path: string): string => `${frontDoorUrl()}${path}icons/icon-192.png`;
 
 /**
+ * 2026-11-04 — from a signed-in app, an app opened here carries this account's details to its sign-up (carry.ts): whoever signs
+ * up there finds the number, email, name and country filled in, and no text code to type. Refused, it opens all the same, empty.
+ */
+export async function openCarrying(href: string, carrier?: () => Promise<Result<{ code: string }>>): Promise<void> {
+  const r = carrier ? await carrier() : undefined;
+  goToApp(withCarry(href, r?.data?.code));
+}
+
+/**
  * THE SHEET OF APPS. Each opens where it lives — from an installed app in the browser, as the front door does. The kinds of
  * account this email has, once "Yes, it is me" was tapped for them, open signed in (a hand-over, myApps.ts); this app is
  * shown where it stands and only closes the sheet.
@@ -76,14 +85,8 @@ export function AppsSheet({ open, onClose, myApps, carry, here = appHere(globalT
     goToApp(r.data.href);
   };
   const door = frontDoorLink();
-  // 2026-11-04 — from a signed-in app, an app opened here carries this account's details to its sign-up (carry.ts):
-  // whoever signs up there finds the number, email, name and country filled in, and no text code to type.
   // A Shop, Hub or Store asks from one of its own phones (myApps); an app signed in with a phone and PIN, as that person.
   const carrier = myApps?.carry ?? carry;
-  const openCarrying = async (href: string) => {
-    const r = carrier ? await carrier() : undefined;
-    goToApp(withCarry(href, r?.data?.code));
-  };
 
   return (
     <Sheet open={open} onClose={onClose} title={t('common.allApps')}>
@@ -128,7 +131,7 @@ export function AppsSheet({ open, onClose, myApps, carry, here = appHere(globalT
                 onClick={(e) => {
                   if (!carrier) return;
                   e.preventDefault();
-                  void openCarrying(tile.href);
+                  void openCarrying(tile.href, carrier);
                 }}
               >
                 {face}

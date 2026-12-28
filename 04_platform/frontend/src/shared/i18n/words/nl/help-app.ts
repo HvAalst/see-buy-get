@@ -1954,6 +1954,7 @@ export const words: Record<string, string> = {
   "help.post-a-load-as-a-person.note2": "Waar SeeBuyGet geen geld aanneemt, betaal je de chauffeur rechtstreeks, tegen de prijs die je afspreekt.",
   "help.post-a-load-as-a-person.note3": "Geld dat naar je terugkomt, gaat met de volgende uitbetaling naar je nummer, of, als je op een betaalpagina hebt betaald, naar de rekening waarmee je betaalde.",
   "help.post-a-load-as-a-person.note4": "Ladingen die meer dan 60 dagen geleden zijn afgerond, staan onder “Toon die ook”, onder “Jouw ladingen”.",
+  "help.post-a-load-as-a-person.note5": "Is de lading voor je werk of je bedrijf? Tik bovenaan het formulier op “Aanmelden als bedrijf”: dat opent de Business-app, waar je telefoonnummer en je PIN hetzelfde zijn. Wil je de melding niet meer zien, tik dan op “Begrepen — toon me dit niet meer”. Wil je haar terug, open dan “Account” en tik onderaan op “Toon de tip die ik heb weggelegd”.",
   "help.weight-found-at-a-hub.title": "Een hub vond een ander gewicht: geef jouw kant",
   "help.weight-found-at-a-hub.summary": "Een hub weegt pakketten op een goedgekeurde weegschaal. Vindt die een gewicht dat anders is dan het jouwe, dan hoor je het, en kun je één keer antwoorden, ernaast.",
   "help.weight-found-at-a-hub.step1": "In de bel hoor je dat een pakket dat je hebt verstuurd meer, of minder, weegt dan je zei.",

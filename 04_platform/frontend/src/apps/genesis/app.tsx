@@ -11,6 +11,7 @@ import { useT } from '../../shared/i18n';
 import type { SbgClient } from '../../lib/sbg';
 import { useAccount, type AccountApi } from '../../shared/account/useAccount';
 import { useComputerAsked } from '../../shared/account/useComputerAsked';
+import { readPhone } from './api';
 import { SendScreen } from './screens/SendScreen';
 import { TrackScreen } from './screens/TrackScreen';
 import { AuthScreen } from './screens/AuthScreen';
@@ -125,7 +126,7 @@ function Router({ state, actions, parcelBack = false, account, sbg, guideAsked =
     if (state.restoring) return <Boot />;
     if (!state.identity) return <AuthScreen state={state} actions={actions} />;
     // 2026-11-13 — posting a load is the signed-in person's own (unusual loads, U5).
-    if (state.screen === 'load') return <LoadPostScreen state={state} actions={actions} client={sbg} />;
+    if (state.screen === 'load') return <LoadPostScreen state={state} actions={actions} client={sbg} carry={() => account.carry(state.authPhone || readPhone() || undefined)} />;
     if (state.screen === 'messages') return <MessagesScreen actions={actions} onRead={onChatRead} />;
     return state.screen === 'parcels' ? <MyParcelsScreen state={state} actions={actions} client={sbg} /> : <AccountScreen state={state} actions={actions} account={account} guideAsked={guideAsked} onGuideShown={onGuideShown} computerCode={computerCode} onComputerDone={onComputerDone} />;
   }

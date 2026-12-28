@@ -127,6 +127,7 @@
 
 .explainbk__x {
   align-self: flex-start;
+  text-align: start;
   padding: 6px 2px;
   min-height: 36px;
 }

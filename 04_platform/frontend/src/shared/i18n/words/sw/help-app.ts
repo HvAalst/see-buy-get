@@ -1954,6 +1954,7 @@ export const words: Record<string, string> = {
   "help.post-a-load-as-a-person.note2": "Pale SeeBuyGet isipochukua pesa, unamlipa dereva moja kwa moja, kwa bei mnayokubaliana.",
   "help.post-a-load-as-a-person.note3": "Pesa zinazokurudia zinaenda kwa namba yako kwa malipo yanayofuata, au, ikiwa ulilipa kwenye ukurasa wa malipo, kwa akaunti uliyolipa nayo.",
   "help.post-a-load-as-a-person.note4": "Mizigo iliyokamilika zaidi ya siku 60 zilizopita iko chini ya “Zionyeshe pia”, chini ya “Mizigo yako”.",
+  "help.post-a-load-as-a-person.note5": "Je, mzigo ni wa kazi yako au biashara yako? Gusa “Jisajili kama biashara” juu ya fomu: inafungua programu ya Business, ambako nambari yako ya simu na PIN yako ni zile zile. Kuondoa taarifa hiyo, gusa “Nimeelewa — usinionyeshe hiki tena”. Kuiona tena, fungua “Akaunti” na uguse “Onyesha kidokezo nilichoweka kando” mwishoni mwa ukurasa.",
   "help.weight-found-at-a-hub.title": "Kituo kimepata uzito tofauti: toa upande wako",
   "help.weight-found-at-a-hub.summary": "Kituo kinapima vifurushi kwa mizani iliyoidhinishwa. Kinapopata uzito tofauti na ule uliotoa, unaambiwa, na unaweza kujibu mara moja, kando yake.",
   "help.weight-found-at-a-hub.step1": "Unaambiwa kwenye kengele kwamba kifurushi ulichotuma kina uzito zaidi, au pungufu, kuliko ulivyosema.",

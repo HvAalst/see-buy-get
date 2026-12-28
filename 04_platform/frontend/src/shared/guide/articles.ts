@@ -419,7 +419,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'send-with-a-carrier', apps: ['send'], group: 'daily', steps: 5, notes: ['note', 'note', 'careful', 'careful'] },
   // 2026-12-14 — note 4: given up, or no answer for 14 days past the free time: staff decide; still theirs until then.
   { id: 'collect-a-parcel', apps: ['send'], group: 'daily', steps: 5, notes: ['note', 'note', 'rare', 'note'] },
-  { id: 'post-a-load-as-a-person', apps: ['send'], group: 'freight', steps: 9, notes: ['note', 'note', 'note', 'note'] },
+  { id: 'post-a-load-as-a-person', apps: ['send'], group: 'freight', steps: 9, notes: ['note', 'note', 'note', 'note', 'note'] },
   { id: 'weight-found-at-a-hub', apps: ['send', 'vendor'], group: 'wrong', steps: 3, notes: ['note', 'note'] },
   { id: 'sign-in-codes', apps: ['send', 'driver', 'fleet', 'business', 'partner', 'agent', 'mdp', 'vendor', 'home'], group: 'start', site: true, steps: 5, notes: ['careful', 'note', 'rare'] },
   { id: 'older-records', apps: ['agent', 'vendor', 'business', 'send'], group: 'daily', steps: 3, notes: ['note', 'note', 'note'] },
