@@ -84,7 +84,7 @@ export function AppsOrSignIn() {
   const apps = `${t('front.nav.apps')} ›`;
   if (!mine.length) {
     return (
-      <a class="pub__signin pub__twin" href="/?go=signin" data-other={apps}>
+      <a class="pub__signin pub__twin" href="/?go=signin" data-tap="signin" data-other={apps}>
         <span>{signIn}</span>
       </a>
     );
@@ -127,7 +127,7 @@ type Choose = (l: PageLocale, e: JSX.TargetedMouseEvent<HTMLAnchorElement>) => v
 export function LanguageLinks({ here, hrefOf, onChoose }: { here: PageLocale; hrefOf: (l: PageLocale) => string; onChoose?: Choose }) {
   const t = useT();
   return (
-    <nav class="pub__langs" aria-label={t('front.foot.language')}>
+    <nav class="pub__langs" data-tap="language" aria-label={t('front.foot.language')}>
       <span class="pub__footh">{t('front.foot.language')}</span>
       {ALL_PAGE_LOCALES.map((l) => (
         // The choice is kept as it is clicked: English, chosen on a page in Kiswahili, opens in English.
@@ -227,6 +227,7 @@ export function LanguageButton({ way, class: cls = 'pub__lang' }: { way: Languag
         type="button"
         ref={button}
         class={cls}
+        data-tap="language"
         aria-haspopup="dialog"
         aria-expanded={open !== false}
         aria-label={t('front.nav.language', { code, name: LANGUAGE_NAME[here] })}

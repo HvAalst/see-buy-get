@@ -60,7 +60,7 @@ export function FrontNear({ towns, townList, near = fetchNear, guess = guessCoun
   return (
     <div>
       {mine ? <NearYou countries={countries} near={near} guess={guess} locate={locate} /> : null}
-      <section class="fr__sec" id="where" aria-labelledby="fr-where">
+      <section class="fr__sec" id="where" data-tap="near" aria-labelledby="fr-where">
         <div class="pub__in">
           <h2 class="fr__h2" id="fr-where">
             {t('front.where.title')}
@@ -167,7 +167,7 @@ function NearYou({ countries, near, guess, locate }: { countries: PlaceCountry[]
   const shown = (shops ?? []).slice(0, NEAR_SHOWN);
   if (!want && !said) return null;
   return (
-    <section class="fr__sec" id="near" aria-labelledby="fr-near">
+    <section class="fr__sec" id="near" data-tap="near" aria-labelledby="fr-near">
       <div class="pub__in">
         <h2 class="fr__h2" id="fr-near">
           {t('front.near.title')}

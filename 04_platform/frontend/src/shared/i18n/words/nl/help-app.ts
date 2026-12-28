@@ -2127,7 +2127,7 @@ export const words: Record<string, string> = {
   "help.whether-you-are-counted.summary": "SeeBuyGet telt waar mensen in de apps vastlopen, zonder je naam, je nummer of je account. In Instellingen zet je dat uit.",
   "help.whether-you-are-counted.step1": "Open Instellingen. Shop-, Hub-, Driver-, Fleet- en Store-app: tik op je foto en dan op “Instellingen”. Send-app: “Account › Instellingen”. Business- en Partner-app: het menu onder je naam, en dan “Instellingen”.",
   "help.whether-you-are-counted.step2": "Tik op “Help de app beter te maken”. Daar staat wat wordt geteld en wat nooit.",
-  "help.whether-you-are-counted.step3": "Tik op “Tel mij hier niet mee”. Vanaf dan wordt niets van wat je in deze browser doet geteld, in geen enkele SeeBuyGet-app.",
+  "help.whether-you-are-counted.step3": "Tik op “Tel mij hier niet mee”. Vanaf dan wordt niets van wat je in deze browser doet geteld, in geen enkele SeeBuyGet-app en ook niet op onze website.",
   "help.whether-you-are-counted.step4": "Wil je weer meetellen, open dan dezelfde regel en tik op “Tel mij hier weer mee”.",
   "help.whether-you-are-counted.note1": "De keuze staat alleen in deze browser. Op een andere telefoon of computer kies je opnieuw.",
   "help.whether-you-are-counted.note2": "Sommige browsers vragen websites je niet te volgen. Daar staat het vanaf het begin uit, tot je het aanzet.",

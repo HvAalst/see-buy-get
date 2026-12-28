@@ -21,7 +21,7 @@ describe('what our apps are refused, counted', () => {
     app.setGlobalPrefix('v1');
     await app.init();
     http = () => request(app.getHttpServer());
-    useCountryRuleBook({ answerOf: (country: string, item: string) => (item === 'use_counts' && country === 'KE' ? { on: true } : undefined) } as never);
+    useCountryRuleBook({ answerOf: (country: string, item: string) => ((item === 'use_counts' && country === 'KE') || (item === 'visit_counts' && country === 'BG') ? { on: true } : undefined) } as never);
   });
   afterAll(async () => {
     await app?.close();
@@ -74,5 +74,20 @@ describe('what our apps are refused, counted', () => {
     expect(JSON.stringify(view)).not.toContain('Amina');
     expect(view.worse).toEqual([]);
     await http().get('/v1/sbg/ops/use/health').expect(401);
+  });
+
+  it('2026-12-28 — takes how far the visits to the site came, where a country switched on that alone, and reads them back to staff', async () => {
+    const send = (country: string, visits: object[]) => http().post('/v1/sbg/use/report').set(from(country, { 'x-sbg-client': 'home/v1' })).send({ visits });
+    const open = { at: 'open', from: 'search', landed: 'front', n: 12 };
+    expect((await send('BG', [open, { at: 'tap', from: 'search', landed: 'front', first: 'earn', n: 11 }]).expect(200)).body).toEqual({ counting: true });
+    // KE counts the use of the apps and not the visits: the site is answered that something is counted, and no visit is.
+    expect((await send('KE', [open]).expect(200)).body).toEqual({ counting: true });
+    expect((await send('NL', [open]).expect(200)).body).toEqual({ counting: false });
+    await send('BG', [{ ...open, from: 'https://a.page/of-somebody' }]).expect(400);
+    const token = (await http().post('/v1/auth/token').send({ role: 'operator' })).body.access_token as string;
+    const view = (await http().get('/v1/sbg/ops/use/visits?days=7').set({ authorization: `Bearer ${token}` }).expect(200)).body as { items: unknown[]; countingIn: string[] };
+    expect(view.countingIn).toEqual(['BG']);
+    expect(view.items).toEqual([expect.objectContaining({ country: 'BG', opened: 12, tapped: 11, first: [{ name: 'earn', tapped: 11 }], lang: [{ name: 'sw', opened: 12, tapped: 11 }] })]);
+    await http().get('/v1/sbg/ops/use/visits').expect(401);
   });
 });

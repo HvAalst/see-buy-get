@@ -34,7 +34,7 @@ export function HomeInstall() {
   const away = useInstallPutAway();
   if (!install.offer || away) return null;
   return (
-    <div class="pub__in fr-install">
+    <div class="pub__in fr-install" data-tap="install">
       <InstallBar app="home" onDismiss={() => hide(null, INSTALL_TIP)} />
     </div>
   );
@@ -49,7 +49,7 @@ export function InstallAgain() {
   if (!open && (!install.offer || !away)) return null;
   return (
     <>
-      <button type="button" class="pub__install" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <button type="button" class="pub__install" data-tap="install" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <Icon name="download" size={18} />
         <span>{t('install.bar.again', { app: t('install.app.home') })}</span>
       </button>

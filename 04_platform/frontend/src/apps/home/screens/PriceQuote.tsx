@@ -82,7 +82,7 @@ export function PriceQuote({ townList, load = loadQuote }: PriceQuoteProps) {
   const townWord = (row: { slug: string; town: string }) => (row.slug === origin.slug ? t('home.town.within', { town: called(origin) }) : called(row));
 
   return (
-    <section class="fr__sec fr__quote" id="price" aria-labelledby="fr-quote">
+    <section class="fr__sec fr__quote" id="price" data-tap="price" aria-labelledby="fr-quote">
       <div class="pub__in">
         <h2 class="fr__h2" id="fr-quote">
           {t('front.quote.title')}

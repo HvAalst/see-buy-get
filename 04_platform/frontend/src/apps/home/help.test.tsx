@@ -179,7 +179,7 @@ describe('the help centre', () => {
       expect(html, page.kind).toMatch(/<div [^>]*\bclass="pub pub--help"/);
       // The brand tile itself, never letters typed on a square.
       expect(html, page.kind).toMatch(/<a (?=[^>]*\bclass="pub__logo")(?=[^>]*\bhref="\/")(?=[^>]*\baria-label="SeeBuyGet front page")[^>]*><img src="\/img\/brand-tile.svg"/);
-      expect(html, page.kind).toMatch(/<a href="\/help\/" aria-current="page">/);
+      expect(html, page.kind).toMatch(/<a href="\/help\/" data-tap="help" aria-current="page">/);
       expect(html, page.kind).toContain('class="pub__foot"');
       expect(html, page.kind).toContain('href="/help/contact/"');
       expect((html.match(/class="hc__crumbs"/g) ?? []).length, page.kind).toBe(page.kind === 'index' ? 0 : 1);

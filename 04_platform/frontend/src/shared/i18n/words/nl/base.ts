@@ -1361,7 +1361,7 @@ export const words: Record<string, string> = {
   "account.count.offTitle": "Op dit apparaat wordt niets geteld",
   "account.count.offDetail": "Alles in de app werkt zoals eerst.",
   "account.count.asked": "Je browser vraagt websites je niet te volgen. Daarom blijft het uit tot je het aanzet.",
-  "account.count.here": "Deze keuze geldt voor alle SeeBuyGet-apps in deze browser.",
+  "account.count.here": "Deze keuze geldt voor alle SeeBuyGet-apps en onze website in deze browser.",
   "account.count.lost": "Deze browser bewaart geen keuzes: deze geldt tot je de app sluit.",
   "account.count.turnOff": "Tel mij hier niet mee",
   "account.count.turnOn": "Tel mij hier weer mee",
@@ -2465,4 +2465,5 @@ export const words: Record<string, string> = {
   "stopped.title": "Dit scherm is gestopt",
   "stopped.body": "Er ging iets mis in onze app; het ligt niet aan je telefoon of computer. Wat je ons al had gestuurd, is veilig. Open de app opnieuw en ga daar verder.",
   "stopped.again": "Opnieuw openen",
+  "account.count.site": "Op onze website: hoe ver een bezoek kwam, tot en met een aanmelding, waar als eerste op is getikt, en van wat voor site of app het kwam.",
 };

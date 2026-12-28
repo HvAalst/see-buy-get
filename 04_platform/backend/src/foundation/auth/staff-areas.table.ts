@@ -1161,6 +1161,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   // 2026-12-27 — where people stop in our apps (use-days.controller.ts): read by every working role, for they are counts and no person.
   'GET sbg/ops/use/acts': 'any',
   'GET sbg/ops/use/paths': 'any',
+  // 2026-12-28 — visits to our site, and how many became a sign-up: counts and no person.
+  'GET sbg/ops/use/visits': 'any',
   // 2026-12-27 — app health: what a release of ours made worse is for those who can have it repaired, and they are told of it.
   'GET sbg/ops/use/health': 'admin',
   'POST sbg/use/report': 'none',

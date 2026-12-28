@@ -18,7 +18,7 @@ import type { TowerActions, TowerState } from './useTowerApp';
 const row: PresenceRow = { jurisdiction: 'NL', level: 'matched', capabilities: {} as PresenceRow['capabilities'], hasEntity: false, recorded: true };
 const open = (item: string) => ({ item, state: 'open' as const, changes: [] });
 const list = (): CountryChecklist =>
-  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers'), open('open_longer'), open('signup_papers'), open('signup_counts'), open('live_map'), open('counter_cash'), open('carrier_sales'), open('town_standing'), open('fleet_numbers'), open('use_counts'), open('low_rating_pause')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
+  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers'), open('open_longer'), open('signup_papers'), open('signup_counts'), open('live_map'), open('counter_cash'), open('carrier_sales'), open('town_standing'), open('fleet_numbers'), open('use_counts'), open('visit_counts'), open('low_rating_pause')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
 
 describe('a country’s switches on the record and on bags overnight, under Where we operate', () => {
   let host: HTMLElement;
@@ -208,17 +208,20 @@ describe('a country’s switches on the record and on bags overnight, under Wher
     }
   });
 
-  it('counting how the apps are used starts off, and is turned on with why (2026-12-27)', async () => {
+  it.each([
+    ['use_counts', 'use'],
+    ['visit_counts', 'visits'],
+  ] as const)('counting (%s) starts off, and is turned on with why (2026-12-27; the visits to our site 2026-12-28)', async (item, word) => {
     await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
     await settle();
-    const row = () => rowOf('tower.checklist.item.use_counts');
-    expect(row().textContent).toContain(t('tower.checklist.use.lineOff'));
+    const row = () => rowOf(`tower.checklist.item.${item}`);
+    expect(row().textContent).toContain(t(`tower.checklist.${word}.lineOff`));
     await tap(withText(row(), 'button', t('tower.checklist.tick')));
-    await check(row(), 'tower.checklist.use.on');
+    await check(row(), `tower.checklist.${word}.on`);
     await typeInto(inputOf(row(), 'tower.checklist.f.why'), 'Your data says it since 3 January');
     await tap(withText(row(), 'button', t('tower.checklist.send')));
     await settle();
-    expect(ticked).toEqual([['NL', 'use_counts', expect.objectContaining({ value: { on: true } })]]);
+    expect(ticked).toEqual([['NL', item, expect.objectContaining({ value: { on: true } })]]);
   });
 
   it('a carrier selling trips where we only match: allowed, paying everybody within 7 days, until the country says otherwise', async () => {

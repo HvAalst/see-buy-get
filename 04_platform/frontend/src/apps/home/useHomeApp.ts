@@ -3,6 +3,7 @@ import { readCarry } from '../../shared/account/carry';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { dropJoinAway, fleetLanding, JOIN_LATER_MS, joinRestored, joinSnapshot, laterKept, laterSnapshot, readJoinAway, readJoinLater, readJoinMemory, writeJoinLater, writeJoinMemory, type JoinResume } from './joinMemory';
 import { stepCounter } from './joinSteps';
+import { visitBegan, visitFinished, visitWentOn } from '../../shared/visits';
 import { changeScreen, type Way } from './screenMotion';
 import { isHandlePath, screenAddress, SCREEN_WORDS } from './homeNav';
 import { t } from '../../shared/i18n';
@@ -603,6 +604,7 @@ export function useHomeApp() {
     putBackRef.current = true;
     // The steps up to where they were had been counted before the page went (joinSteps.ts).
     if (saved) stepsRef.current.resumed(role.id, saved.step);
+    if (saved && saved.step !== 'phone') visitWentOn();
     // 2026-12-23 — signed up with an email address, and further than the password: this browser knows the address, so that password is asked.
     const known = Boolean(back.form.byEmail) && emailKnownHere(role, back.form.email ?? '');
     const step = known && back.step === 'code' ? 'pin' : back.step;
@@ -642,6 +644,10 @@ export function useHomeApp() {
     inJoinRef.current = true;
     const body = stepsRef.current.seen({ roleId: state.role.id, step: state.step, country: stateRef.current.form.country });
     if (body) void countJoinStep(body).catch(() => undefined);
+    // 2026-12-28 — and how far this visit to the site came (shared/visits.ts): begun once a number or an address was given. Papers sent again are no sign-up.
+    if (state.step === 'done') {
+      if (!stateRef.current.resendFor) visitFinished(state.role.id);
+    } else if (state.step !== 'phone') visitBegan(state.role.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.screen, state.role, state.step]);
 
@@ -850,6 +856,7 @@ export function useHomeApp() {
     }
     // The steps up to where they stopped were counted then: going on is not a second sign-up given up (joinSteps.ts).
     stepsRef.current.resumed(role.id, kept.step);
+    if (kept.step !== 'phone') visitWentOn();
     joinFrom.current = 'welcome';
     moveTo((s) => ({ ...s, screen: 'join', role, step: 'phone', form: { ...EMPTY_JOIN, ...kept.form }, ...NO_FLEET, samePin: false, issuedCode: null, account: null, store: null, error: null }));
     if (stateRef.current.pointsState !== 'ready') void loadPoints();

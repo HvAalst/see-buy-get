@@ -174,6 +174,7 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   // 2026-12-27 — where people stop in our apps: each row is one country's, and the service adds up the reader's countries alone.
   'GET sbg/ops/use/acts': list({ at: 'items', row: { field: 'country' } }),
   'GET sbg/ops/use/paths': list({ at: 'items', row: { field: 'country' } }),
+  'GET sbg/ops/use/visits': list({ at: 'items', row: { field: 'country' } }),
   'GET sbg/ops/use/health': list({ at: 'worse', row: { field: 'country' } }, { at: 'items', row: { field: 'country' } }, { at: 'faults', row: { field: 'country' } }),
   'POST sbg/ops/questions/:id': record('ask-question', 'id'),
   'POST sbg/ops/ask': network('a question to the staff’s own help'),

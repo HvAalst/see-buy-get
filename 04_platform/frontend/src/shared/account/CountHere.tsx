@@ -21,7 +21,7 @@ export function CountHere() {
   return (
     <>
       <p class="t-body">{t('account.count.lede')}</p>
-      {(['account.count.what1', 'account.count.what2', 'account.count.what3', 'account.count.what4'] as const).map((k) => (
+      {(['account.count.what1', 'account.count.what2', 'account.count.site', 'account.count.what3', 'account.count.what4'] as const).map((k) => (
         <p key={k} class="t-body">
           {t(k)}
         </p>

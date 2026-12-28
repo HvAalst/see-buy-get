@@ -1,4 +1,5 @@
 import { pathDone } from '../../shared/steps';
+import { visitBegan, visitFinished } from '../../shared/visits';
 import { offerPasskeyAfterCode } from '../../shared/account/PasskeyOffer';
 import { captureInvite } from '../../shared/invite';
 import { rememberWay, type CodeWay } from '../../shared/account/CodeWays';
@@ -261,10 +262,14 @@ export function useBusinessApp(): { state: BusinessState; actions: BusinessActio
       const r = await requestOtp(s.phone.trim(), via);
       if (r.error) return patch({ busy: false, error: r.error });
       if (via) rememberWay(via);
+      visitBegan('business');
       patch({ busy: false, step: 'code', code: '', devCode: r.data?.code ?? '', codeSentAt: Date.now(), codeVia: via ?? 'sms' });
     },
 
-    truecallerConfirmed: () => patch({ busy: false, error: null, step: 'pin', pin: '', code: '' }),
+    truecallerConfirmed: () => {
+      visitBegan('business');
+      patch({ busy: false, error: null, step: 'pin', pin: '', code: '' });
+    },
 
     submitCode: async () => {
       const s = stateRef.current;
@@ -320,6 +325,7 @@ export function useBusinessApp(): { state: BusinessState; actions: BusinessActio
       }
       await biz.current.client.seed({ access_token: r.data.token.access_token, expires_in: r.data.token.expires_in ?? 3600 });
       pathDone('set-up-business');
+      visitFinished('business');
       // Open, and its sign-up goes on: the papers and the ask come next, before the start screen (2026-11-02).
       patch({ settingUp: true });
       enterBusiness(r.data.business);

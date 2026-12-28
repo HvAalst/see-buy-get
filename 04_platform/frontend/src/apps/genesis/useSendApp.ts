@@ -1,4 +1,5 @@
 import { pathDone } from '../../shared/steps';
+import { visitBegan, visitBooked, visitFinished } from '../../shared/visits';
 import { countryOfNumber, deviceCountry } from '../../shared/phone/dial';
 import { offerPasskeyAfterCode } from '../../shared/account/PasskeyOffer';
 import { rememberWay, type CodeWay } from '../../shared/account/CodeWays';
@@ -749,6 +750,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
       return;
     }
     if (via) rememberWay(via);
+    visitBegan('sender');
     setState((s) => ({ ...s, authBusy: false, authStep: 'code', authCode: '', authDevCode: r.data?.code ?? null, authSentAt: Date.now(), authVia: via ?? 'sms' }));
   }, []);
 
@@ -771,6 +773,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
   // 2026-11-17 — the number confirmed by Truecaller instead of a code: on to the PIN, as after a code typed right.
   const truecallerConfirmed = useCallback(() => {
     authEpoch.current++;
+    visitBegan('sender');
     setState((s) => ({ ...s, authBusy: false, authError: null, authStep: 'pin', authPin: '', authCode: '' }));
   }, []);
 
@@ -798,6 +801,8 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
     }
     // 2026-11-16 — a sign-in that took a code: the fingerprint may be offered once, with the PIN just chosen (the plan's D5).
     offerPasskeyAfterCode(pin);
+    // A PIN put in the place of a forgotten one is no new sign-up.
+    if (!stateRef.current.authReset) visitFinished('sender');
     await completeSignIn(r.data as AuthResult, phone);
   }, [completeSignIn]);
 
@@ -985,6 +990,7 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
     }
     parcelSent();
     pathDone('send-parcel');
+    visitBooked();
     setState((s) => ({ ...s, mintBusy: false, minted: narrow<MintResult>(r.data), mintedFromName: fromName, step: 'done' }));
     void loadParcels(); // the new send is already in their home
   }, [client, loadParcels, runQuote, parcelSent]);

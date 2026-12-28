@@ -10,11 +10,12 @@ import type { Messages } from '../../shared/i18n';
 export const enStart: Partial<Messages> = {
   'account.byEmail.password': 'Your password',
   'account.count.asked': 'Your browser asks websites not to follow you, so it stays off until you turn it on.',
-  'account.count.here': 'This choice is for all SeeBuyGet apps in this browser.',
+  'account.count.here': 'This choice is for all SeeBuyGet apps and our website in this browser.',
   'account.count.lede': 'We count where people get stuck in our apps, so that we know what to make better.',
   'account.count.lost': 'This browser keeps no choices: this one holds until you close the app.',
   'account.count.offDetail': 'Everything in the app works as before.',
   'account.count.offTitle': 'Nothing is counted on this device',
+  'account.count.site': 'On our website: how far a visit came, up to a sign-up, what was tapped first, and from what kind of site or app it came.',
   'account.count.title': 'Help improve the app',
   'account.count.turnOff': 'Do not count me here',
   'account.count.turnOn': 'Count me here again',

@@ -2219,7 +2219,7 @@ export const enHelpApp = {
   'help.whether-you-are-counted.summary': 'SeeBuyGet counts where people get stuck in its apps, without your name, your number or your account. You can turn that off in Settings.',
   'help.whether-you-are-counted.step1': 'Open Settings. Shop, Hub, Driver, Fleet and Store app: tap your picture, then “Settings”. Send app: “Account › Settings”. Business and Partner app: the menu under your name, then “Settings”.',
   'help.whether-you-are-counted.step2': 'Tap “Help improve the app”. It says what is counted and what never is.',
-  'help.whether-you-are-counted.step3': 'Tap “Do not count me here”. From then on nothing you do in this browser is counted, in any SeeBuyGet app.',
+  'help.whether-you-are-counted.step3': 'Tap “Do not count me here”. From then on nothing you do in this browser is counted, in any SeeBuyGet app or on our website.',
   'help.whether-you-are-counted.step4': 'To be counted again, open the same row and tap “Count me here again”.',
   'help.whether-you-are-counted.note1': 'The choice is kept in this browser only. On another phone or computer you choose again.',
   'help.whether-you-are-counted.note2': 'Some browsers ask websites not to follow you. There it is off from the start, until you turn it on.',

@@ -153,7 +153,7 @@ describe('the language button', () => {
     const shell = readFileSync('src/apps/home/screens/PublicShell.tsx', 'utf8');
     expect(shell).toContain('<LanguageButton way={{ page }} />');
     expect(shell).toContain('<AppsOrSignIn />');
-    expect(shell).toMatch(/<a class="pub__wide" href="\/#track">/);
+    expect(shell).toMatch(/<a class="pub__wide" href="\/#track" data-tap="track">/);
     expect(readFileSync('src/apps/home/app.tsx', 'utf8')).toContain('<LanguageButton way="inPlace" class="topbar__lang" />');
     // The sheets are fetched after the first paint, never in the first download (check-start, the plant A3).
     const buttons = readFileSync('src/apps/home/screens/BarButtons.tsx', 'utf8');

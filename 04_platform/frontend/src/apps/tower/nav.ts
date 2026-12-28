@@ -56,7 +56,7 @@ export const NAV_GROUPS: NavGroup[] = [
     screens: ['approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'risks', 'imports'],
   },
   // 2026-12-25 — one company's money is in that company's own view (COMPANY_GROUPS); here, what is no single company's.
-  { key: 'money', labelKey: 'tower.group.money', icon: 'wallet', screens: ['ledger', 'payways', 'fxrates', 'figures', 'stops', 'apphealth'] },
+  { key: 'money', labelKey: 'tower.group.money', icon: 'wallet', screens: ['ledger', 'payways', 'fxrates', 'figures', 'visitors', 'stops', 'apphealth'] },
   // Setup's twenty screens split in three: what we charge and where; who we are and what we hold to; the
   // staff's own tools. 2026-12-25 — what ONE company charges, and its zones, left for that company's own view.
   { key: 'places', labelKey: 'tower.group.places', icon: 'pin', screens: ['corridors', 'borders', 'abroad', 'presence'] },
@@ -160,6 +160,8 @@ export const SCREEN_META: Record<Screen, { labelKey: MessageKey; icon: IconName 
   // 2026-12-25 — the network's own ledger and the closed fleets still owed: no single company's (LedgerScreen.tsx).
   ledger: { labelKey: 'tower.nav.ledger', icon: 'wallet' },
   figures: { labelKey: 'tower.nav.figures', icon: 'grid' },
+  // 2026-12-28 — how many new visitors open our site, what they tap first, and how many sign up (VisitorsScreen.tsx).
+  visitors: { labelKey: 'tower.nav.visitors', icon: 'globe' },
   // 2026-12-27 — what our apps were refused, and where people stopped (StopsScreen.tsx): counts with nobody in them.
   stops: { labelKey: 'tower.nav.stops', icon: 'block' },
   // 2026-12-27 — whether each app does as well as it did: every release beside the one before (HealthScreen.tsx).

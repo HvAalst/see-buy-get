@@ -1361,7 +1361,7 @@ export const words: Record<string, string> = {
   "account.count.offTitle": "لا يُحسب شيء على هذا الجهاز",
   "account.count.offDetail": "كل شيء في التطبيق يعمل كما كان.",
   "account.count.asked": "متصفحك يطلب من المواقع ألا تتبعك، لذلك يبقى متوقفًا إلى أن تشغّله.",
-  "account.count.here": "هذا الاختيار يسري على كل تطبيقات SeeBuyGet في هذا المتصفح.",
+  "account.count.here": "هذا الاختيار يسري على كل تطبيقات SeeBuyGet وعلى موقعنا في هذا المتصفح.",
   "account.count.lost": "هذا المتصفح لا يحفظ الاختيارات: يبقى هذا الاختيار ساريًا حتى تغلق التطبيق.",
   "account.count.turnOff": "لا تحسبوني هنا",
   "account.count.turnOn": "احسبوني هنا من جديد",
@@ -2465,4 +2465,5 @@ export const words: Record<string, string> = {
   "stopped.title": "توقّفت هذه الشاشة",
   "stopped.body": "حدث خطأ ما في تطبيقنا؛ وليس السبب هاتفك أو حاسوبك. ما أرسلته إلينا من قبل محفوظ. افتح التطبيق مرة أخرى وتابع من هناك.",
   "stopped.again": "افتح مرة أخرى",
+  "account.count.site": "على موقعنا: إلى أين وصلت الزيارة حتى التسجيل، وما أول ما لُمس، ومن أي نوع من المواقع أو التطبيقات جاءت.",
 };

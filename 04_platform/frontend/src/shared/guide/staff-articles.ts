@@ -1393,6 +1393,32 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Never use these counts to judge a shop, a driver or a colleague. They cannot say who it was, and they are not meant to: they say what we should make easier."
     ]
   },
+  // 2026-12-28 — the visits to our site (VisitorsScreen.tsx, visit-days.service.ts); the country's switch is visit_counts.
+  {
+    id: "console-visitors",
+    apps: [
+      "console"
+    ],
+    title: "Visitors: what they tap first, and how many sign up",
+    summary: "“Visitors” shows how many new visitors open our site, what they tap first, and how many of them sign up. The counts hold nobody. A country is counted only once two of its staff turn it on.",
+    steps: [
+      "Turn it on first, once for each country. Publish “Your data” and “Cookies” with the sentences about visits. Then open Where we operate, choose the country, and find “Counting visits to our site” in its tick list. A second member of staff confirms it.",
+      "Open Visitors, under Money and figures. Choose the last 7, 30 or 90 days, and one country or all of them together.",
+      "Start with “From a visit to a sign-up”: how many opened the site, tapped something, began a sign-up and finished it. The sentence under it gives the share that signed up, and between which two numbers the true share lies.",
+      "Look where the largest group is lost. Many opened and few tapped: the front page does not say clearly enough what it is for. Many tapped and few began: they did not find what they looked for behind that button. Many began and few finished: open “Where sign-ups stop”, which says at which step.",
+      "Read “What they tap first”. For each button it says how many tapped it first, and how many of those signed up. A button many tap and few sign up after is a page to look at.",
+      "Read “Where they came from” before you pay for posters or advertisements. Print seebuyget.com/?via=poster on a poster and use seebuyget.com/?via=ad in an advertisement: then each is counted apart, and you see what it brings."
+    ],
+    notes: [
+      "A visit is not a person. Who looks today and signs up tomorrow is two visits, so the true share of people is somewhat higher.",
+      "New means: nobody signed in to one of our apps in that browser. Visits of people who did are counted apart, and are not in the numbers.",
+      "Senders often book their first parcel in the same visit. That number stands under “A sender”, and says more than the sign-up itself.",
+      "WhatsApp and many other apps do not say that a link was opened from them. Those visits stand under “Typed, or not said”.",
+      "Search engines and the previews of a link in a chat are left out where they say what they are.",
+      "Do not compare two versions of a page on a few hundred visits: chance alone moves the share more than most changes do. It takes about five thousand visits to each version.",
+      "A number under ten is said as “fewer than 10”. Somebody who turned “Help improve the app” off is not counted."
+    ]
+  },
   // 2026-12-27 — how our apps do (HealthScreen.tsx, use-health.service.ts): each release beside the one before it.
   {
     id: "app-health",

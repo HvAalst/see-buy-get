@@ -2127,7 +2127,7 @@ export const words: Record<string, string> = {
   "help.whether-you-are-counted.summary": "SeeBuyGet ሰዎች በመተግበሪያዎቹ ውስጥ የት እንደሚቸገሩ ይቆጥራል፤ ያለ ስምዎ፣ ያለ ቁጥርዎ እና ያለ መለያዎ። ይህንን በቅንብሮች ውስጥ ማጥፋት ይችላሉ።",
   "help.whether-you-are-counted.step1": "ቅንብሮችን ይክፈቱ። Shop፣ Hub፣ Driver፣ Fleet እና Store መተግበሪያ፦ ምስልዎን ይንኩ፣ ከዚያ “ቅንብሮች”ን። Send መተግበሪያ፦ “መለያ › ቅንብሮች”። Business እና የአጋር መተግበሪያ፦ ከስምዎ ሥር ያለው ምናሌ፣ ከዚያ “ቅንብሮች”።",
   "help.whether-you-are-counted.step2": "“መተግበሪያውን ለማሻሻል ያግዙ”ን ይንኩ። ምን እንደሚቆጠር እና ምን በፍጹም እንደማይቆጠር ይገልጻል።",
-  "help.whether-you-are-counted.step3": "“እዚህ እኔን አትቁጠሩ”ን ይንኩ። ከዚያ በኋላ በዚህ አሳሽ የሚያደርጉት ምንም ነገር በማንኛውም የSeeBuyGet መተግበሪያ ውስጥ አይቆጠርም።",
+  "help.whether-you-are-counted.step3": "“እዚህ እኔን አትቁጠሩ”ን ይንኩ። ከዚያ በኋላ በዚህ አሳሽ የሚያደርጉት ምንም ነገር በማንኛውም የSeeBuyGet መተግበሪያም ሆነ በድረ ገጻችን አይቆጠርም።",
   "help.whether-you-are-counted.step4": "እንደገና ለመቆጠር ያንኑ መስመር ይክፈቱ እና “እዚህ እንደገና ቁጠሩኝ”ን ይንኩ።",
   "help.whether-you-are-counted.note1": "ምርጫው የሚቀመጠው በዚህ አሳሽ ውስጥ ብቻ ነው። በሌላ ስልክ ወይም ኮምፒውተር ላይ እንደገና ይመርጣሉ።",
   "help.whether-you-are-counted.note2": "አንዳንድ አሳሾች ድረ-ገጾች እንዳይከታተሉዎት ይጠይቃሉ። እዚያ እርስዎ እስኪያበሩት ድረስ ከመጀመሪያው ጠፍቶ ይቆያል።",

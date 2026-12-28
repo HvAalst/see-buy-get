@@ -1,4 +1,5 @@
 import { pathDone, useStep } from '../../../shared/steps';
+import { visitBooked } from '../../../shared/visits';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
 import { Button, Card, DocumentButton, Listing, Note, OlderRecords, PhoneField, Pill, refusalSentence } from '../../../shared/ui';
@@ -113,6 +114,7 @@ export function LoadPostScreen({ state, actions, client }: { state: SendState; a
     const made = r.data as { freightId?: string; code?: string; trackingKey?: string } | undefined;
     before.done();
     pathDone('person-load');
+    visitBooked();
     setPosted({ freightId: made?.freightId ?? '', code: made?.code ?? '', ...(made?.trackingKey ? { trackingKey: made.trackingKey } : {}) });
   };
 

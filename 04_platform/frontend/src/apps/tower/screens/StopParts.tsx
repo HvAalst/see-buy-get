@@ -35,13 +35,13 @@ export const reasonWords = (code: string): string => (PHONE_CODE[code] ? say(PHO
 /** An app by the name it goes by to people. */
 export const appName = (id: string): string => (STOP_APPS[id] ? say(STOP_APPS[id]) : id);
 
-/** No country counts: how to switch it on. */
-export function CountingOff() {
+/** No country counts: how to switch it on. What is counted has its own switch, and its own sentences to publish first. */
+export function CountingOff({ said = 'tower.stops.off', item = 'tower.checklist.item.use_counts' }: { said?: 'tower.stops.off' | 'tower.visits.off'; item?: MessageKey }) {
   const t = useT();
   return (
     <section class="cons__panel" data-stops-off>
       <h2 class="cons__panelt">{t('tower.stops.offTitle')}</h2>
-      <p class="chint">{t('tower.stops.off', { where: t('tower.nav.presence'), what: t('tower.checklist.item.use_counts') })}</p>
+      <p class="chint">{t(said, { where: t('tower.nav.presence'), what: t(item) })}</p>
     </section>
   );
 }
@@ -113,7 +113,7 @@ export function CutPanels({ of, head, ofWords, few, least }: { of: Record<StopCu
   );
 }
 
-function PartName({ cut, part }: { cut: StopCut; part: StopPart }) {
+export function PartName({ cut, part }: { cut: StopCut; part: StopPart }) {
   const t = useT();
   if (cut === 'device') return <>{DEVICE_LABEL[part.name] ? t(DEVICE_LABEL[part.name]) : part.name}</>;
   if (cut === 'lang') return <>{languageNameOf(part.name)}</>;

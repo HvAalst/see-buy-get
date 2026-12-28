@@ -48,21 +48,21 @@ export function PublicShell({
             <span>SeeBuyGet</span>
           </a>
           <nav class="pub__nav" aria-label={t('front.nav.label')}>
-            <a class="pub__wide" href="/send/">
+            <a class="pub__wide" href="/send/" data-tap="send">
               {t('front.nav.send')}
             </a>
             {/* 2026-12-10 — on a wide screen only: a phone's bar makes room for the language (the tracking field and its tile stay). */}
-            <a class="pub__wide" href="/#track">
+            <a class="pub__wide" href="/#track" data-tap="track">
               {t('front.nav.track')}
             </a>
-            <a class="pub__wide" href="/#earn">
+            <a class="pub__wide" href="/#earn" data-tap="earn">
               {t('front.nav.earn')}
             </a>
             {/* 2026-12-10 — freight is on the electronic note's help page now (HelpExtra.tsx). */}
-            <a class="pub__wide" href="/help/electronic-note/#freight">
+            <a class="pub__wide" href="/help/electronic-note/#freight" data-tap="freight">
               {t('front.nav.freight')}
             </a>
-            <a href="/help/" aria-current={help ? 'page' : undefined}>
+            <a href="/help/" data-tap="help" aria-current={help ? 'page' : undefined}>
               {t('front.nav.help')}
             </a>
           </nav>
@@ -81,7 +81,7 @@ export function PublicShell({
 
       {/* THE FOOT IS THE SITE'S MAP, in three columns with a heading each — every public page once, and the one way to
           write to us, which was in no menu at all. 2026-12-10 — on a phone, one row of four instead (FootRow, below). */}
-      <footer class="pub__foot">
+      <footer class="pub__foot" data-tap="foot">
         <div class="pub__in pub__footin">
           <nav class="pub__footnav" aria-label={t('home.landing.footNav')}>
             {FOOT.map((g) => (

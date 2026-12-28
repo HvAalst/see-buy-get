@@ -2127,7 +2127,7 @@ export const words: Record<string, string> = {
   "help.whether-you-are-counted.summary": "SeeBuyGet compte les endroits où l’on reste bloqué dans ses applications, sans votre nom, votre numéro ni votre compte. Vous pouvez le désactiver dans Paramètres.",
   "help.whether-you-are-counted.step1": "Ouvrez Paramètres. Applications Shop, Hub, Driver, Fleet et Store : touchez votre photo, puis “Paramètres”. Application Send : “Compte › Paramètres”. Applications Business et Partner : le menu sous votre nom, puis “Paramètres”.",
   "help.whether-you-are-counted.step2": "Touchez “Aider à améliorer l’application”. Vous y lisez ce qui est compté et ce qui ne l’est jamais.",
-  "help.whether-you-are-counted.step3": "Touchez “Ne pas me compter ici”. Dès lors, rien de ce que vous faites dans ce navigateur n’est compté, dans aucune application SeeBuyGet.",
+  "help.whether-you-are-counted.step3": "Touchez “Ne pas me compter ici”. Dès lors, rien de ce que vous faites dans ce navigateur n’est compté, dans aucune application SeeBuyGet ni sur notre site.",
   "help.whether-you-are-counted.step4": "Pour être compté de nouveau, ouvrez la même ligne et touchez “Me compter de nouveau ici”.",
   "help.whether-you-are-counted.note1": "Le choix n’est gardé que dans ce navigateur. Sur un autre téléphone ou ordinateur, vous choisissez de nouveau.",
   "help.whether-you-are-counted.note2": "Certains navigateurs demandent aux sites de ne pas vous suivre. Là, c’est désactivé dès le départ, jusqu’à ce que vous l’activiez.",

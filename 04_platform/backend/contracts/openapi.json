@@ -5534,6 +5534,42 @@
         ]
       }
     },
+    "/v1/sbg/ops/use/visits": {
+      "get": {
+        "operationId": "UseDays.visits",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                7,
+                30,
+                90
+              ],
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-28 — visits to our site by new visitors: how many opened it, tapped, began and finished a sign-up, by where they came from and what they tapped first.",
+        "tags": [
+          "UseDays"
+        ]
+      }
+    },
     "/v1/sbg/use/report": {
       "post": {
         "operationId": "UseReport.report",
@@ -68489,6 +68525,234 @@
           "least"
         ]
       },
+      "VisitBefore": {
+        "type": "object",
+        "properties": {
+          "opened": {
+            "type": "number"
+          },
+          "finished": {
+            "type": "number"
+          }
+        }
+      },
+      "VisitPart": {
+        "type": "object",
+        "properties": {
+          "opened": {
+            "type": "number"
+          },
+          "tapped": {
+            "type": "number"
+          },
+          "began": {
+            "type": "number"
+          },
+          "finished": {
+            "type": "number"
+          },
+          "booked": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "VisitRead": {
+        "type": "object",
+        "properties": {
+          "opened": {
+            "type": "number"
+          },
+          "tapped": {
+            "type": "number"
+          },
+          "began": {
+            "type": "number"
+          },
+          "finished": {
+            "type": "number"
+          },
+          "booked": {
+            "type": "number"
+          },
+          "known": {
+            "type": "number",
+            "description": "Visits on a browser that had signed in to one of our apps: not among the others."
+          },
+          "before": {
+            "$ref": "#/components/schemas/VisitBefore"
+          },
+          "from": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitPart"
+            }
+          },
+          "landed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitPart"
+            }
+          },
+          "first": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitPart"
+            }
+          },
+          "as": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitPart"
+            }
+          },
+          "device": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitPart"
+            }
+          },
+          "lang": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitPart"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "landed",
+          "first",
+          "as",
+          "device",
+          "lang"
+        ]
+      },
+      "VisitRow": {
+        "type": "object",
+        "properties": {
+          "opened": {
+            "type": "number"
+          },
+          "tapped": {
+            "type": "number"
+          },
+          "began": {
+            "type": "number"
+          },
+          "finished": {
+            "type": "number"
+          },
+          "booked": {
+            "type": "number"
+          },
+          "known": {
+            "type": "number",
+            "description": "Visits on a browser that had signed in to one of our apps: not among the others."
+          },
+          "before": {
+            "$ref": "#/components/schemas/VisitBefore"
+          },
+          "from": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitPart"
+            }
+          },
+          "landed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitPart"
+            }
+          },
+          "first": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitPart"
+            }
+          },
+          "as": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitPart"
+            }
+          },
+          "device": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitPart"
+            }
+          },
+          "lang": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitPart"
+            }
+          },
+          "country": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "landed",
+          "first",
+          "as",
+          "device",
+          "lang",
+          "country"
+        ]
+      },
+      "VisitsView": {
+        "type": "object",
+        "properties": {
+          "countingIn": {
+            "description": "The countries of the reader where visits are counted.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "total": {
+            "description": "All of the reader's countries together, where more than one had visits.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/VisitRead"
+              }
+            ]
+          },
+          "items": {
+            "description": "One for each country with visits, the most visited first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitRow"
+            }
+          },
+          "since": {
+            "type": "string",
+            "description": "The first day counted, and how many days."
+          },
+          "days": {
+            "type": "number"
+          },
+          "least": {
+            "type": "number",
+            "description": "The number under which only \"fewer than\" is said."
+          }
+        },
+        "required": [
+          "countingIn",
+          "items",
+          "since",
+          "days",
+          "least"
+        ]
+      },
       "UseStepDto": {
         "type": "object",
         "properties": {
@@ -68579,6 +68843,103 @@
           "took"
         ]
       },
+      "VisitDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "enum": [
+              "known",
+              "open",
+              "tap",
+              "begin",
+              "finish",
+              "book"
+            ],
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "Not said of a browser that had signed in to one of our apps: it is counted as that, and nothing beside it.",
+            "enum": [
+              "search",
+              "ai",
+              "social",
+              "site",
+              "invite",
+              "poster",
+              "ad",
+              "icon",
+              "direct",
+              "again"
+            ]
+          },
+          "landed": {
+            "type": "string",
+            "enum": [
+              "front",
+              "join",
+              "help",
+              "town",
+              "directory",
+              "about",
+              "profile",
+              "other",
+              "again"
+            ]
+          },
+          "first": {
+            "type": "string",
+            "enum": [
+              "send",
+              "track",
+              "agents",
+              "verify",
+              "earn",
+              "business",
+              "price",
+              "near",
+              "journey",
+              "join-pudo",
+              "join-driver",
+              "join-mdp",
+              "join-vendor",
+              "join-fleet",
+              "roles",
+              "question",
+              "help",
+              "freight",
+              "signin",
+              "language",
+              "install",
+              "foot",
+              "page",
+              "other",
+              "again"
+            ]
+          },
+          "as": {
+            "type": "string",
+            "enum": [
+              "pudo",
+              "driver",
+              "mdp",
+              "vendor",
+              "fleet",
+              "sender",
+              "business"
+            ]
+          },
+          "n": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "at",
+          "n"
+        ]
+      },
       "UseReportDto": {
         "type": "object",
         "properties": {
@@ -68602,6 +68963,14 @@
             "items": {
               "$ref": "#/components/schemas/UseWaitDto"
             }
+          },
+          "visits": {
+            "description": "2026-12-28 — how far visits to the site came (visit-days.types.ts): sent by the site, the Send app and the Business app only.",
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitDto"
+            }
           }
         }
       },
@@ -68610,7 +68979,7 @@
         "properties": {
           "counting": {
             "type": "boolean",
-            "description": "Whether this is counted in the caller's country. When not, the app stops sending until it is opened again."
+            "description": "Whether anything of this is counted in the caller's country: the use of the apps, or the visits to the site. When not, the app stops sending until it is opened again."
           }
         },
         "required": [

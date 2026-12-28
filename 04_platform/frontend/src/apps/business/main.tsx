@@ -9,6 +9,7 @@ import { App } from './app';
 import { Safe } from '../../shared/ui/Safe';
 import { businessConfig } from './api';
 import { countSteps } from '../../lib/sbg';
+import { carryOnVisit } from '../../shared/visits';
 import { initI18n } from '../../shared/i18n';
 
 /**
@@ -25,6 +26,7 @@ keepNoReads();
 const host = document.getElementById('app');
 initI18n();
 if (!practice) countSteps(businessConfig()); // how far people get, counted without them (shared/steps.ts)
+if (!practice) carryOnVisit(); // a visit to the site that goes on here (shared/visits.ts)
 // A practice round that could not put its stand-ins in place does not start: said in place of the app, and no call is answered.
 if (host && practice && !practice.safe) void import('../../shared/learn/PracticeCoach').then((m) => render(<m.PracticeBlocked />, host));
 else if (host) render(<Safe><App /></Safe>, host);

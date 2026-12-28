@@ -2127,7 +2127,7 @@ export const words: Record<string, string> = {
   "help.whether-you-are-counted.summary": "SeeBuyGet huhesabu mahali watu wanapokwama kwenye programu zake, bila jina lako, nambari yako au akaunti yako. Unaweza kuzima hilo kwenye Mipangilio.",
   "help.whether-you-are-counted.step1": "Fungua Mipangilio. Programu ya Shop, Hub, Driver, Fleet na Store: gusa picha yako, kisha “Mipangilio”. Programu ya Send: “Akaunti › Mipangilio”. Programu ya Business na Mshirika: menyu iliyo chini ya jina lako, kisha “Mipangilio”.",
   "help.whether-you-are-counted.step2": "Gusa “Saidia kuboresha programu”. Inaeleza kinachohesabiwa na kisichohesabiwa kamwe.",
-  "help.whether-you-are-counted.step3": "Gusa “Usinihesabu hapa”. Kuanzia hapo hakuna unachofanya kwenye kivinjari hiki kinachohesabiwa, katika programu yoyote ya SeeBuyGet.",
+  "help.whether-you-are-counted.step3": "Gusa “Usinihesabu hapa”. Kuanzia hapo hakuna unachofanya kwenye kivinjari hiki kinachohesabiwa, katika programu yoyote ya SeeBuyGet wala kwenye tovuti yetu.",
   "help.whether-you-are-counted.step4": "Ili uhesabiwe tena, fungua mstari huo huo na uguse “Nihesabu hapa tena”.",
   "help.whether-you-are-counted.note1": "Chaguo huhifadhiwa kwenye kivinjari hiki tu. Kwenye simu au kompyuta nyingine utachagua tena.",
   "help.whether-you-are-counted.note2": "Baadhi ya vivinjari huomba tovuti zisikufuatilie. Huko imezimwa tangu mwanzo, hadi uiwashe.",

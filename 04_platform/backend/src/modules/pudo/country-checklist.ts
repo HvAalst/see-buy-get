@@ -88,7 +88,7 @@ export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers', 'use_counts', 'low_rating_pause'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers', 'use_counts', 'visit_counts', 'low_rating_pause'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -159,6 +159,8 @@ export interface ChecklistValues {
   fleet_numbers: FleetNumbersRule;
   /** 2026-12-27 — whether the use of our apps is counted here (UseCountsRule, below): off until two turn it on. */
   use_counts: UseCountsRule;
+  /** 2026-12-28 — whether visits to our site are counted here (VisitCountsRule, below): off until two turn it on. */
+  visit_counts: VisitCountsRule;
   /** 2026-12-27 — whether SeeBuyGet looks at drivers with a low rating here, and may pause their new loads (LowRatingPauseRule, below). */
   low_rating_pause: LowRatingPauseRule;
 }
@@ -466,6 +468,22 @@ export function useCountsOn(country: string | undefined): boolean {
   const c = code(country);
   const set = c ? book?.answerOf(c, 'use_counts') : undefined;
   return set?.on ?? USE_COUNTS_DEFAULT.on;
+}
+
+/**
+ * 2026-12-28 — VISITS TO OUR SITE COUNTED, PER COUNTRY (visit-days.service.ts; the owner: "what new visitors click first on our site and the conversion
+ * rate to sign up", and "staff can turn it on"): how many opened it, tapped, began and finished a sign-up, as counts with nobody in them. OFF UNTIL
+ * TWO OF THE COUNTRY'S STAFF TURN IT ON, as the use of the apps is: "Cookies" and "Your data" have to say it first. Its own switch, for a country's
+ * law may allow the one and not the other (legal question L113).
+ */
+export interface VisitCountsRule {
+  on: boolean;
+}
+export const VISIT_COUNTS_DEFAULT: Readonly<VisitCountsRule> = Object.freeze({ on: false });
+export function visitCountsOn(country: string | undefined): boolean {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'visit_counts') : undefined;
+  return set?.on ?? VISIT_COUNTS_DEFAULT.on;
 }
 
 /**

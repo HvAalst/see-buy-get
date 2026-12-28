@@ -1361,7 +1361,7 @@ export const words: Record<string, string> = {
   "account.count.offTitle": "በዚህ መሣሪያ ላይ ምንም አይቆጠርም",
   "account.count.offDetail": "በመተግበሪያው ውስጥ ሁሉም ነገር እንደ ቀድሞው ይሠራል።",
   "account.count.asked": "አሳሽዎ ድረ-ገጾች እንዳይከታተሉዎት ይጠይቃል፤ ስለዚህ እርስዎ እስኪያበሩት ድረስ ጠፍቶ ይቆያል።",
-  "account.count.here": "ይህ ምርጫ በዚህ አሳሽ ውስጥ ላሉ ሁሉም የSeeBuyGet መተግበሪያዎች ይሠራል።",
+  "account.count.here": "ይህ ምርጫ በዚህ አሳሽ ውስጥ ላሉ ሁሉም የSeeBuyGet መተግበሪያዎችና ለድረ ገጻችን ይሠራል።",
   "account.count.lost": "ይህ አሳሽ ምርጫዎችን አያስቀምጥም፦ ይህ ምርጫ መተግበሪያውን እስኪዘጉ ድረስ ይሠራል።",
   "account.count.turnOff": "እዚህ እኔን አትቁጠሩ",
   "account.count.turnOn": "እዚህ እንደገና ቁጠሩኝ",
@@ -2465,4 +2465,5 @@ export const words: Record<string, string> = {
   "stopped.title": "ይህ ማያ ገጽ ቆሟል",
   "stopped.body": "በመተግበሪያችን ውስጥ ችግር ተፈጥሯል፤ የእርስዎ ስልክ ወይም ኮምፒውተር ችግር አይደለም። ቀድመው የላኩልን ነገር ደህና ነው። መተግበሪያውን እንደገና ይክፈቱና ከዚያ ይቀጥሉ።",
   "stopped.again": "እንደገና ክፈት",
+  "account.count.site": "በድረ ገጻችን፦ ጉብኝቱ እስከ ምዝገባ ድረስ የት እንደደረሰ፣ መጀመሪያ ምን እንደተነካ፣ እና ከምን ዓይነት ድረ ገጽ ወይም መተግበሪያ እንደመጣ።",
 };

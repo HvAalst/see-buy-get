@@ -2127,7 +2127,7 @@ export const words: Record<string, string> = {
   "help.whether-you-are-counted.summary": "يحسب SeeBuyGet المواضع التي يتعثر فيها الناس في تطبيقاته، من دون اسمك أو رقمك أو حسابك. يمكنك إيقاف ذلك من الإعدادات.",
   "help.whether-you-are-counted.step1": "افتح الإعدادات. تطبيقات Shop وHub وDriver وFleet وStore: اضغط صورتك ثم “الإعدادات”. تطبيق Send: “الحساب › الإعدادات”. تطبيقا Business وPartner: القائمة تحت اسمك، ثم “الإعدادات”.",
   "help.whether-you-are-counted.step2": "اضغط “ساعد في تحسين التطبيق”. ستقرأ ما الذي يُحسب وما الذي لا يُحسب أبدًا.",
-  "help.whether-you-are-counted.step3": "اضغط “لا تحسبوني هنا”. من تلك اللحظة لا يُحسب شيء مما تفعله في هذا المتصفح، في أي تطبيق من SeeBuyGet.",
+  "help.whether-you-are-counted.step3": "اضغط “لا تحسبوني هنا”. من تلك اللحظة لا يُحسب شيء مما تفعله في هذا المتصفح، في أي تطبيق من SeeBuyGet ولا على موقعنا.",
   "help.whether-you-are-counted.step4": "لتُحسب من جديد، افتح السطر نفسه واضغط “احسبوني هنا من جديد”.",
   "help.whether-you-are-counted.note1": "يُحفظ الاختيار في هذا المتصفح فقط. على هاتف أو حاسوب آخر تختار من جديد.",
   "help.whether-you-are-counted.note2": "بعض المتصفحات تطلب من المواقع ألا تتبعك. هناك يكون متوقفًا منذ البداية إلى أن تشغّله.",

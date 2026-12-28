@@ -83,8 +83,8 @@ describe('a country’s tick list', () => {
       expect(draftOf({ item, state: 'done', current: { value: { on: false }, source: 'The works council decides first', by: 'Amina Otieno', at: '2026-12-27T08:00:00Z', mine: false }, changes: [] })).toMatchObject({ on: false });
       expect(draftOf({ item, state: 'open', changes: [] })).toMatchObject({ on: true });
     }
-    // 2026-12-27 — counting how the apps are used is the one that starts off: a country turns it on once its "Your data" says so.
-    expect(draftOf({ item: 'use_counts', state: 'open', changes: [] })).toMatchObject({ on: false });
+    // 2026-12-27 — counting how the apps are used starts off, and so does counting the visits to our site (2026-12-28): a country turns each on once its "Your data" says so.
+    for (const item of ['use_counts', 'visit_counts'] as const) expect(draftOf({ item, state: 'open', changes: [] })).toMatchObject({ on: false });
     expect(draftOf({ item: 'use_counts', state: 'done', current: { value: { on: true }, source: 'Your data says it since 3 January', by: 'Amina Otieno', at: '2027-01-03T08:00:00Z', mine: false }, changes: [] })).toMatchObject({ on: true });
     expect([valueOf('use_counts', { ...d, on: true }), valueOf('use_counts', { ...d, on: false })]).toEqual([{ on: true }, { on: false }]);
     // 2026-12-26 — carriers selling trips where we only match: on or off, and in how many whole days they pay everybody after a week.
@@ -154,6 +154,7 @@ describe('a country’s tick list', () => {
     expect([answerLine('fleet_numbers', {}, t), answerLine('fleet_numbers', { on: false }, t)]).toEqual(['tower.checklist.crew.lineOn', 'tower.checklist.crew.lineOff']);
     expect([answerLine('low_rating_pause', {}, t), answerLine('low_rating_pause', { on: false }, t)]).toEqual(['tower.checklist.rating.lineOn', 'tower.checklist.rating.lineOff']);
     expect([answerLine('use_counts', {}, t), answerLine('use_counts', { on: true }, t)]).toEqual(['tower.checklist.use.lineOff', 'tower.checklist.use.lineOn']);
+    expect([answerLine('visit_counts', {}, t), answerLine('visit_counts', { on: true }, t)]).toEqual(['tower.checklist.visits.lineOff', 'tower.checklist.visits.lineOn']);
     expect(draftOf({ item: 'carrier_sales', state: 'open', changes: [] })).toMatchObject({ carrierSales: true, carrierPayDays: '7' });
     expect(draftOf({ item: 'carrier_sales', state: 'done', current: { value: { on: false, payDays: 14 }, source: 'No carrier licensed here yet', by: 'Amina Otieno', at: '2026-12-26T08:00:00Z', mine: false }, changes: [] })).toMatchObject({ carrierSales: false, carrierPayDays: '14' });
     expect([answerLine('carrier_sales', {}, t), answerLine('carrier_sales', { on: false, payDays: 14 }, t)]).toEqual(['tower.checklist.carriers.lineOn{"n":7}', 'tower.checklist.carriers.lineOff']);

@@ -343,7 +343,7 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
       if (typeof detailsFirst !== 'boolean') throw bad('detailsFirst');
       return { on: v.on, detailsFirst } as ChecklistValues[K];
     }
-    if (item === 'ai_answers' || item === 'open_longer' || item === 'signup_papers' || item === 'signup_counts' || item === 'live_map' || item === 'counter_cash' || item === 'town_standing' || item === 'fleet_numbers' || item === 'use_counts' || item === 'low_rating_pause') {
+    if (item === 'ai_answers' || item === 'open_longer' || item === 'signup_papers' || item === 'signup_counts' || item === 'live_map' || item === 'counter_cash' || item === 'town_standing' || item === 'fleet_numbers' || item === 'use_counts' || item === 'visit_counts' || item === 'low_rating_pause') {
       // 2026-12-24 — a yes or a no.
       if (typeof v.on !== 'boolean') throw bad('on');
       return { on: v.on } as ChecklistValues[K];

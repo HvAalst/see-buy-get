@@ -1361,7 +1361,7 @@ export const words: Record<string, string> = {
   "account.count.offTitle": "Hakuna kinachohesabiwa kwenye kifaa hiki",
   "account.count.offDetail": "Kila kitu kwenye programu kinafanya kazi kama kawaida.",
   "account.count.asked": "Kivinjari chako kinaomba tovuti zisikufuatilie, kwa hiyo imezimwa hadi uiwashe.",
-  "account.count.here": "Chaguo hili ni kwa programu zote za SeeBuyGet kwenye kivinjari hiki.",
+  "account.count.here": "Chaguo hili ni kwa programu zote za SeeBuyGet na tovuti yetu kwenye kivinjari hiki.",
   "account.count.lost": "Kivinjari hiki hakihifadhi chaguo: hili litadumu hadi ufunge programu.",
   "account.count.turnOff": "Usinihesabu hapa",
   "account.count.turnOn": "Nihesabu hapa tena",
@@ -2465,4 +2465,5 @@ export const words: Record<string, string> = {
   "stopped.title": "Skrini hii imesimama",
   "stopped.body": "Kuna hitilafu imetokea katika programu yetu; si simu wala kompyuta yako. Ulichokuwa umeshatutumia kiko salama. Fungua programu tena uendelee kutoka hapo.",
   "stopped.again": "Fungua tena",
+  "account.count.site": "Kwenye tovuti yetu: tembezi lilifika wapi, hadi usajili, kilichoguswa kwanza, na lilitoka kwenye tovuti au programu ya aina gani.",
 };

@@ -8,6 +8,9 @@ import { countSteps } from '../../lib/sbg';
 import { loadDirectoryPage, loadHelpPage } from './lazyScreens';
 import { getLocale, initI18n, loadRestOfEnglish, setLocale, wordsReady } from '../../shared/i18n';
 import { splitLocale } from './sitePaths';
+import { startVisit } from '../../shared/visits';
+import { isInstalledApp } from '../../shared/frontDoor';
+import { appsOnThisDevice } from './logic';
 
 /**
  * Front-door PWA entry — ships at the web ROOT.
@@ -29,6 +32,8 @@ countSteps(homeConfig()); // how far people get, counted without them (shared/st
 // 2026-11-18 — a page at /sw/…, /nl/… or /am/… is in that language: the address is the reader's choice.
 const fromAddress = splitLocale(location.pathname);
 if (fromAddress.locale !== 'en') setLocale(fromAddress.locale);
+// 2026-12-28 — a visit to the site: how far it comes, counted without who (shared/visits.ts). Before the screens read the address, for it takes a word out of it.
+startVisit({ path: fromAddress.rest, known: appsOnThisDevice().length > 0, installed: isInstalledApp() });
 /*
  * The front page arrives as finished HTML (prerender.tsx), rendered in English. Where this device reads English, the
  * app takes over that markup (hydrate); in any other language it draws afresh, so nobody reads English text that

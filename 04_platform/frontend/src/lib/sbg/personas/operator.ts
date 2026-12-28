@@ -407,6 +407,8 @@ export function createOperatorApi(sbg: SbgClient) {
     useActs: (days?: number) => sbg.request((c) => c.GET('/v1/sbg/ops/use/acts', { params: { query: days ? { days: days as 7 | 30 | 90 } : {} } })),
     /** 2026-12-27 — how far people get in the longer paths of our apps, step by step, over the same days. */
     usePaths: (days?: number) => sbg.request((c) => c.GET('/v1/sbg/ops/use/paths', { params: { query: days ? { days: days as 7 | 30 | 90 } : {} } })),
+    /** 2026-12-28 — the visits to our public site: how many came how far, up to a sign-up, and what they tapped first, over the same days. */
+    useVisits: (days?: number) => sbg.request((c) => c.GET('/v1/sbg/ops/use/visits', { params: { query: days ? { days: days as 7 | 30 | 90 } : {} } })),
     /** 2026-12-27 — how our apps do: each release beside the one before it, the errors in our own code, and what goes less well than it did. */
     useHealth: (days?: number) => sbg.request((c) => c.GET('/v1/sbg/ops/use/health', { params: { query: days ? { days: days as 7 | 30 | 90 } : {} } })),
     /** 2026-12-25 — each step of the front page's sign-up, counted over the last days: reached, gone on from, stopped at. Counts only. */

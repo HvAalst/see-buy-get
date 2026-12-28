@@ -41,7 +41,7 @@ describe('whether this phone is counted', () => {
     const row = () => [...document.querySelectorAll<HTMLElement>('button.row')].find((b) => b.textContent?.startsWith(t('account.count.title')))!;
     expect(row().textContent).toContain(t('account.count.onSub'));
     await tap(row());
-    for (const k of ['account.count.lede', 'account.count.what1', 'account.count.what2', 'account.count.what3', 'account.count.what4'] as const) expect(all()).toContain(t(k));
+    for (const k of ['account.count.lede', 'account.count.what1', 'account.count.what2', 'account.count.site', 'account.count.what3', 'account.count.what4'] as const) expect(all()).toContain(t(k));
     expect(all()).not.toContain(t('account.count.offTitle'));
     await tap(withText(document.body, 'button', t('account.count.turnOff')));
     expect(all()).toContain(t('account.count.offTitle'));

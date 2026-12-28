@@ -41,6 +41,8 @@ const IMG = '/img/landing/';
  * a consignment note nobody retypes, its example and its three ways — is on the electronic note's help page
  * (/help/electronic-note/#freight), built into its HTML so it is still read; the foot is a row of four on a phone.
  *
+ * 2026-12-28 — `data-tap` names what is tapped first by a new visitor, out of shared/visits.ts VISIT_TAPS: a new way in gets a name there.
+ *
  * Every example is an example: every place in one country, every name invented ("mfano" is "example" in Swahili).
  */
 export function WelcomeScreen({ actions }: WelcomeScreenProps) {
@@ -91,7 +93,7 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
                     <b>{name}</b>
                   </span>
                 ))}
-                <a href="/?go=roles">{t('front.notHere')}</a>
+                <a href="/?go=roles" data-tap="roles">{t('front.notHere')}</a>
               </p>
             ) : null}
             <h1 class="fr__title">
@@ -99,7 +101,7 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
             </h1>
             <p class="fr__lede">{t('front.lede')}</p>
             {/* A plain GET form: it works before the script has run, and on a phone that never runs it. */}
-            <form class="fr__track" id="track" action="/send/" method="get">
+            <form class="fr__track" id="track" data-tap="track" action="/send/" method="get">
               <label for="land-track">{t('front.trackLabel')}</label>
               <div class="fr__trackrow">
                 <input id="land-track" name="track" autocomplete="off" autocapitalize="characters" spellcheck={false} inputMode="text" enterKeyHint="go" placeholder="PUD-7F3A9C21B4" required />
@@ -116,27 +118,27 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
              * run (and on a phone that never runs it); a tap in the app stays in the app. (The freight section, with its own three, is in the help now.)
              */}
             <nav class="fr__tiles" aria-label={t('front.tiles.label')}>
-              <a class="fr__tile fr__tile--main" href="/send/">
+              <a class="fr__tile fr__tile--main" href="/send/" data-tap="send">
                 <Icon name="parcel" size={26} />
                 <span>{t('front.tile.send')}</span>
               </a>
-              <a class="fr__tile" href="#track" onClick={inApp(focusTrack)}>
+              <a class="fr__tile" href="#track" data-tap="track" onClick={inApp(focusTrack)}>
                 <Icon name="search" size={26} />
                 <span>{t('front.tile.track')}</span>
               </a>
-              <a class="fr__tile" href="/?go=agents" onClick={inApp(() => actions.go('agents'))}>
+              <a class="fr__tile" href="/?go=agents" data-tap="agents" onClick={inApp(() => actions.go('agents'))}>
                 <Icon name="ship" size={26} />
                 <span>{t('front.tile.agents')}</span>
               </a>
-              <a class="fr__tile" href="/?go=verify" onClick={inApp(() => actions.go('verify'))}>
+              <a class="fr__tile" href="/?go=verify" data-tap="verify" onClick={inApp(() => actions.go('verify'))}>
                 <Icon name="check" size={26} />
                 <span>{t('front.tile.verify')}</span>
               </a>
-              <a class="fr__tile" href="#earn">
+              <a class="fr__tile" href="#earn" data-tap="earn">
                 <Icon name="wallet" size={26} />
                 <span>{t('front.tile.earn')}</span>
               </a>
-              <a class="fr__tile" href="/business/">
+              <a class="fr__tile" href="/business/" data-tap="business">
                 <Icon name="truck" size={26} />
                 <span>{t('front.tile.business')}</span>
               </a>
@@ -179,14 +181,14 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
                 <JoinLink key={r.id} role={r} onGo={inApp(() => actions.startJoin(r.id))} />
               ))}
             </div>
-            <a class="fr__more" href="/help/sign-up/">
+            <a class="fr__more" href="/help/sign-up/" data-tap="help">
               {t('front.board.title')} →
             </a>
           </div>
         </div>
       </section>
 
-      <section class="fr__sec fr__faq" aria-labelledby="land-faq" id="help">
+      <section class="fr__sec fr__faq" aria-labelledby="land-faq" id="help" data-tap="question">
         <div class="pub__in">
           <h2 class="fr__h2" id="land-faq">
             {t('front.faq.title')}
@@ -303,7 +305,7 @@ function Journey() {
     return () => io.disconnect();
   }, []);
   return (
-    <section class="fr__sec" id="journey" aria-labelledby="fr-journey">
+    <section class="fr__sec" id="journey" data-tap="journey" aria-labelledby="fr-journey">
       <div class="pub__in" ref={at}>
         <h2 class="fr__h2" id="fr-journey">
           {t('front.journey.title')}
@@ -345,7 +347,7 @@ function JoinLink({ role, onGo }: { role: RoleSpec; onGo: (e: JSX.TargetedMouseE
   const meta = roleMeta(role, t);
   const label = t('home.landing.joinAs', { role: meta.labelLower });
   return (
-    <a class="fr__join" href={`/?join=${role.id}`} onClick={onGo}>
+    <a class="fr__join" href={`/?join=${role.id}`} data-tap={`join-${role.id}`} onClick={onGo}>
       <img src={`${IMG}for-${ROLE_IMG[role.id]}.svg`} width={44} height={33} alt="" loading="lazy" />
       <span>{label}</span>
     </a>

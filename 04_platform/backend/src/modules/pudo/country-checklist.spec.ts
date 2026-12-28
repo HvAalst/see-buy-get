@@ -130,6 +130,7 @@ describe('a country’s tick list', () => {
       { item: 'town_standing', state: 'open', changes: [] },
       { item: 'fleet_numbers', state: 'open', changes: [] },
       { item: 'use_counts', state: 'open', changes: [] },
+      { item: 'visit_counts', state: 'open', changes: [] },
       { item: 'low_rating_pause', state: 'open', changes: [] },
     ]);
     // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
