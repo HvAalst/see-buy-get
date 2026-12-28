@@ -1407,7 +1407,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Start with “From a visit to a sign-up”: how many opened the site, tapped something, began a sign-up and finished it. The sentence under it gives the share that signed up, and between which two numbers the true share lies.",
       "Look where the largest group is lost. Many opened and few tapped: the front page does not say clearly enough what it is for. Many tapped and few began: they did not find what they looked for behind that button. Many began and few finished: open “Where sign-ups stop”, which says at which step.",
       "Read “What they tap first”. For each button it says how many tapped it first, and how many of those signed up. A button many tap and few sign up after is a page to look at.",
-      "Read “Where they came from” before you pay for posters or advertisements. Print seebuyget.com/?via=poster on a poster and use seebuyget.com/?via=ad in an advertisement: then each is counted apart, and you see what it brings."
+      "Read “Where they came from” before you pay for posters or advertisements. Use seebuyget.com/?via=ad in an advertisement, and print seebuyget.com/?via=poster on a poster that opens the front page: then each is counted apart, and you see what it brings. The printed shop poster stays as it is. Its two codes open the Send and Shop apps, and those visits are not counted yet."
     ],
     notes: [
       "A visit is not a person. Who looks today and signs up tomorrow is two visits, so the true share of people is somewhat higher.",

@@ -174,6 +174,8 @@ describe('the bar before signing in', () => {
     expect(found).toContain('apps/agent/screens/SignInScreen.tsx');
     expect(found.sort()).toEqual(
       [
+        // 2026-12-28 — what a newcomer reads before the shop's sign-in (the poster's code).
+        'apps/agent/screens/ShopWelcome.tsx',
         'apps/agent/screens/SignInScreen.tsx',
         'apps/agent/screens/StaffSignIn.tsx',
         // 2026-11-02 — the Business app's card, on a phone: there the bar is pinned to the bottom, as every app's is.

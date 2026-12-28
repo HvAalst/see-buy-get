@@ -389,3 +389,51 @@
 .row__body .trackcode {
   margin-top: 10px;
 }
+
+/* 2026-12-28 — what SeeBuyGet is, for somebody new here, above the first step (SendScreen.tsx). */
+.sendhi {
+  display: grid;
+  gap: 14px;
+  padding-bottom: 24px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--bd);
+}
+
+.sendhi__lede {
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--tx2);
+}
+
+.sendhi__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  counter-reset: sendhi;
+}
+
+.sendhi__steps li {
+  counter-increment: sendhi;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.sendhi__steps li::before {
+  content: counter(sendhi);
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--navy);
+}
+
+#send-measure {
+  scroll-margin-top: 80px;
+}

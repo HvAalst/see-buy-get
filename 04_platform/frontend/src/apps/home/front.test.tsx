@@ -225,13 +225,18 @@ describe('the front page', () => {
     const tiles = (html.match(/<nav [^>]*class="fr__tiles"[^>]*>([\s\S]*?)<\/nav>/) ?? ['', ''])[1];
     const hrefs = [...tiles.matchAll(/<a [^>]*href="([^"]+)"[^>]*>[\s\S]*?<span>([^<]+)<\/span>/g)].map((m) => [m[1], m[2]]);
     expect(hrefs).toEqual([
-      ['/send/', t('front.tile.send')],
       ['#track', t('front.tile.track')],
       ['/?go=agents', t('front.tile.agents')],
       ['/?go=verify', t('front.tile.verify')],
       ['#earn', t('front.tile.earn')],
-      ['/business/', t('front.tile.business')],
     ]);
+    // 2026-12-28 — above it, what SeeBuyGet moves: a parcel, or freight, each with its own way in.
+    const choices = (html.match(/<nav [^>]*class="fr__choices"[^>]*>([\s\S]*?)<\/nav>/) ?? ['', ''])[1];
+    expect([...choices.matchAll(/<a [^>]*href="([^"]+)"[^>]*>[\s\S]*?<span [^>]*>([^<]+)<\/span>/g)].map((m) => [m[1], m[2]])).toEqual([
+      ['/send/', t('front.choice.parcel')],
+      ['/for/business/', t('front.choice.freight')],
+    ]);
+    expect(html.indexOf('class="fr__choices"')).toBeLessThan(html.indexOf('id="land-track"'));
     // Under the tracking field, before the steps and the sign. (Freight, with its own three ways, is in the help now.)
     const at = (s: string) => html.indexOf(s);
     expect(at('id="land-track"')).toBeLessThan(at('class="fr__tiles"'));

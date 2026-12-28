@@ -46,9 +46,12 @@ describe('the Send page’s head', () => {
     expect(ldOf(html)).not.toHaveProperty('potentialAction');
   });
 
-  it('the share card is the front page’s own, and a changed page is said loudly at build time', () => {
-    const prerender = readFileSync(join('src/apps/home/prerender.tsx'), 'utf8');
-    expect(prerender).toContain(`SHARE_IMAGE = { path: '${SHARE_CARD.path}', width: ${SHARE_CARD.width}, height: ${SHARE_CARD.height}, type: '${SHARE_CARD.type}' }`);
+  it('the share card is one that ships, about parcels alone, and a changed page is said loudly at build time', () => {
+    // 2026-12-28 — no longer the front page's, which shows freight too; still a PNG of the size the head says.
+    const png = readFileSync(join('src/apps/home/public', SHARE_CARD.path));
+    expect([...png.subarray(1, 4)]).toEqual([0x50, 0x4e, 0x47]);
+    const head = new DataView(png.buffer, png.byteOffset, png.byteLength);
+    expect([head.getUint32(16), head.getUint32(20), SHARE_CARD.type]).toEqual([SHARE_CARD.width, SHARE_CARD.height, 'image/png']);
     expect(() => sendHead('<html><head></head><body></body></html>', SITE)).toThrow(/send-head/);
     // The build writes it into the Send app's page, and only there.
     expect(readFileSync(join('vite.config.ts'), 'utf8')).toContain("...(APP_ID === 'genesis' ? [sendHeadPlugin()] : []),");

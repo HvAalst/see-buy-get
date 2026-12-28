@@ -100,6 +100,20 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
               <Marked text={t('front.title')} />
             </h1>
             <p class="fr__lede">{t('front.lede')}</p>
+            {/* 2026-12-28 — a parcel or freight, side by side and first (the owner: the page "almost makes no notion of freight"). The words
+                about a parcel alone went to /send/, where the poster's code leads. */}
+            <nav class="fr__choices" aria-label={t('front.tiles.label')}>
+              <a class="fr__tile fr__tile--main" href="/send/" data-tap="send">
+                <Icon name="parcel" size={28} />
+                <span class="fr__choice">{t('front.choice.parcel')}</span>
+                <span class="fr__choicesub">{t('front.choice.parcelSub')}</span>
+              </a>
+              <a class="fr__tile fr__tile--main" href="/for/business/" data-tap="business">
+                <Icon name="truck" size={28} />
+                <span class="fr__choice">{t('front.choice.freight')}</span>
+                <span class="fr__choicesub">{t('front.choice.freightSub')}</span>
+              </a>
+            </nav>
             {/* A plain GET form: it works before the script has run, and on a phone that never runs it. */}
             <form class="fr__track" id="track" data-tap="track" action="/send/" method="get">
               <label for="land-track">{t('front.trackLabel')}</label>
@@ -114,14 +128,10 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
              * 2026-12-09 — WHERE TO START, IN THE FIRST SCREEN OF A PHONE (the owner: "these links are far down on a mobile
              * version and the native feel has to be improved for mobile homepage as a whole"). The finder and the document
              * check sat in the freight section, screens below. Now every way in is a large tile under the tracking field:
-             * two to a row on a phone, three on a wider screen. Each is a real address, so it works before the script has
+             * two to a row. Each is a real address, so it works before the script has
              * run (and on a phone that never runs it); a tap in the app stays in the app. (The freight section, with its own three, is in the help now.)
              */}
-            <nav class="fr__tiles" aria-label={t('front.tiles.label')}>
-              <a class="fr__tile fr__tile--main" href="/send/" data-tap="send">
-                <Icon name="parcel" size={26} />
-                <span>{t('front.tile.send')}</span>
-              </a>
+            <nav class="fr__tiles" aria-label={t('front.foot.colUse')}>
               <a class="fr__tile" href="#track" data-tap="track" onClick={inApp(focusTrack)}>
                 <Icon name="search" size={26} />
                 <span>{t('front.tile.track')}</span>
@@ -138,17 +148,13 @@ export function WelcomeScreen({ actions }: WelcomeScreenProps) {
                 <Icon name="wallet" size={26} />
                 <span>{t('front.tile.earn')}</span>
               </a>
-              <a class="fr__tile" href="/business/" data-tap="business">
-                <Icon name="truck" size={26} />
-                <span>{t('front.tile.business')}</span>
-              </a>
             </nav>
           </div>
           <ExampleLabel />
         </div>
       </section>
 
-      {/* 2026-12-17 — "What does it cost?", the first block after the hero so the six tiles stay in a phone's first screen:
+      {/* 2026-12-17 — "What does it cost?", the first block after the hero so the ways in stay in a phone's first screen:
           fetched only once the network has a trading shop, and drawn only once it has a price (PriceQuote.tsx). */}
       {pulse && pulse.shops > 0 ? (
         <Suspense fallback={null}>

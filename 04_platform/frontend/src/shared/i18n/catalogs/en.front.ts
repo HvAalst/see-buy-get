@@ -22,17 +22,19 @@ export const enFront = {
 
   'front.live': 'Live in',
   'front.notHere': 'Not here yet?',
-  'front.title': 'No address. Just a shop, *a code*, and a price you saw first.',
-  'front.lede': 'Drop it at a SeeBuyGet shop near you. The receiver collects it at a shop near them, with a code. You pay at the counter, the price you saw first.',
+  'front.title': 'Send a parcel or a full load. *See the price* before it moves.',
+  'front.lede': 'Parcels go from shop to shop, with no address needed. Freight goes by road, with the carrier you choose.',
   'front.trackLabel': 'Tracking key, from your receipt or the Send app',
   'front.trackGo': 'Track',
   'front.tiles.label': 'Where to start',
-  'front.tile.send': 'See the price and send',
+  'front.choice.parcel': 'A parcel',
+  'front.choice.parcelSub': 'Shop to shop. The receiver collects it with a code.',
+  'front.choice.freight': 'Freight',
+  'front.choice.freightSub': 'Post a load. Carriers name their price, and you choose.',
   'front.tile.track': 'Track a parcel',
   'front.tile.agents': 'Find a clearing agent',
   'front.tile.verify': 'Check a document',
   'front.tile.earn': 'Earn with us',
-  'front.tile.business': 'For business',
 
   // The example label.
   'front.label.aria': 'An example SeeBuyGet parcel label',
@@ -108,6 +110,6 @@ export const enFront = {
   'front.foot.data': 'How we treat your data',
   'front.foot.cookies': 'Cookies',
   'front.foot.freight': 'Freight and the consignment note',
-  'front.foot.line': 'SeeBuyGet — parcels through neighbourhood shops',
+  'front.foot.line': 'SeeBuyGet — parcels from shop to shop, and freight by road',
   'front.foot.copyright': '© {year} SeeBuyGet. All rights reserved.',
 };

@@ -638,6 +638,16 @@ const DATA = {
             '(2) In the Hub app, signed in as the test hub’s owner, open Hub settings. Under “What you earned and were paid”, “Invoices we make for you” says there is no invoice yet. ' +
             '(3) Tap “Change what your invoices carry”, type the hub’s name, and tap “Save”. ' +
             '(4) On 1 January 2027, open it again: the December invoice is there, numbered TEST-NL-2026-SB00001 while payments are test money. Tap it to read it.' },
+          { state: 'shipped', t: 'The poster’s two codes land on content of their own, and the front page shows freight beside parcels (2026-12-28)', d: 'Built 2026-12-28 (you: “the send QR on the poster should land on SeeBuyGet.com/send and get their content there. Same for shop”, and “go ahead, build all three”). The poster’s addresses were already these two and stay as printed. ' +
+            'THE SHOP APP, for somebody new: what a shop earns, what it needs and “Sign up your shop”, with the sign-in one tap away. Before, they met an email and a password. ' +
+            'THE SEND APP, for somebody new: “No address. Just a shop, a code, and a price you saw first.” and three steps, above the same first step. ' +
+            'Neither shows in the installed app, or where somebody signed in before. ' +
+            'THE FRONT PAGE: “Send a parcel or a full load. See the price before it moves.”, with “A parcel” and “Freight” side by side. Its title in search results and the picture of a shared link say both too. ' +
+            'In seven languages; the new sentences wait for each country’s proofreader. ' +
+            'STEPS TO TEST: ' +
+            '(1) In a private window on your phone, scan the poster’s Shop code: you read what a shop earns. Tap “Already signed up? Sign in”, then Back. ' +
+            '(2) Scan the Send code: tap “See the price and send”; the first box is ready to type in. ' +
+            '(3) Open seebuyget.com and tap “Freight”: the page for businesses opens.' },
           { state: 'shipped', t: 'An app opens without signal, also after the front page was opened on that phone (2026-12-28)', d: 'Repaired 2026-12-28, found while trying the row below in a real browser. ' +
             'WHAT WENT WRONG. Each app keeps itself on the phone, so that it opens without signal. When somebody opened seebuyget.com on that phone, the front page cleaned up old files, and threw away what the other apps had kept as well. The app still opened with signal. Without signal it did not, until that app’s own next release. ' +
             'NOW. The front page leaves the other apps alone, and every build is checked for it. What was thrown away comes back by itself when an app is opened once with signal after this release. ' +
@@ -662,7 +672,7 @@ const DATA = {
             '(7) Console › Money and figures › Visitors: “Opened the site” says 10, and “What they tap first” names your tile. ' +
             '(8) Open seebuyget.com/?via=poster in a new private window. In the address bar, “via=poster” is gone once the page stands. ' +
             '(9) In a private window, tap “Send” on the front page. The Send app opens, and its address is clean as well. ' +
-            '(10) On your posters and in your advertisements, use seebuyget.com/?via=poster and seebuyget.com/?via=ad from now on.' },
+            '(10) In your advertisements, use seebuyget.com/?via=ad from now on. The printed shop poster stays as it is: its two codes open the Send and Shop apps, and those visits are not counted yet.' },
           { state: 'shipped', t: 'A low rating is looked at by a person before it stops a driver (2026-12-28)', d: 'Built 2026-12-28 (you: “build the rating repair next”). WHAT IT WAS. When a driver’s rating fell below 2.5 out of 5, the board of loads closed for them at once. No member of staff looked at it, and the driver could not answer. ' +
             'NOW. The number stops nothing by itself. The driver is told that their rating is low and that staff will look. They can write something first, for three days. A member of staff then decides, with a reason the driver reads: the loads go on, or no new loads for 1, 2 or 4 weeks. Bags, parcels and loads already taken always go on. ' +
             'THE DRIVER MAY OBJECT, ONCE. A different member of staff looks again and keeps the pause or ends it. Nobody answered in five days? Then the pause ends by itself. It also ends on its last day, and as soon as the rating is 2.5 or higher. ' +

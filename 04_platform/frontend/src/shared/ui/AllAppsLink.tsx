@@ -38,15 +38,16 @@ export function AllAppsLink({ buttonClass = 'btn btn--link', myApps, carry }: { 
  * "the sign up process for the apps should seem more unified and straightforward"). Somebody who reached the shop's, the
  * driver's, the hub's or the fleet's door without an account had no way from it to the form that makes one.
  */
-export function SignUpLink({ role }: { role: 'pudo' | 'driver' | 'mdp' | 'fleet' | 'vendor' }) {
+/** 2026-12-28 — with `words` of its own it is the page's main button: a newcomer's welcome (agent/screens/ShopWelcome.tsx). */
+export function SignUpLink({ role, words }: { role: 'pudo' | 'driver' | 'mdp' | 'fleet' | 'vendor'; words?: string }) {
   const t = useT();
   const door = frontDoorLink();
   // 2026-11-04 — opened from a signed-in app's "All SeeBuyGet apps": what it carried goes on to the sign-up (carry.ts).
   const [carry] = useState(() => keptCarry());
   return (
-    <a class="btn btn--link" {...door} href={withCarry(`${door.href}?join=${role}`, carry)}>
+    <a class={words ? 'btn btn--primary btn--full' : 'btn btn--link'} {...door} href={withCarry(`${door.href}?join=${role}`, carry)}>
       <Icon name="plus" size={20} class="btn__ic" />
-      <span>{t('common.signUp')}</span>
+      <span>{words ?? t('common.signUp')}</span>
     </a>
   );
 }

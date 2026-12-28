@@ -19,6 +19,7 @@ import { frontDoorUrl } from '../../../shared/frontDoor';
 import { ShopWeek } from '../../../shared/ui/ShopWeek';
 import { closuresWithin } from '../../../shared/shopWeek';
 import { KeptNote } from '../../../shared/ui/KeptNote';
+import { sendVisitor } from '../api';
 
 export interface SendScreenProps {
   state: SendState;
@@ -65,6 +66,27 @@ function StepDots({ at }: { at: number }) {
 
 /* ----------------------------------------------------------------- parcel -- */
 
+/**
+ * 2026-12-28 — SEEBUYGET.COM/SEND, FOR SOMEBODY WHO SCANNED THE POSTER (the owner: the Send code "should land on SeeBuyGet.com/send and
+ * get their content there"). They met four boxes to measure a parcel in and nothing that said what this is. Now what it is, in one
+ * sentence and three steps, above the same first step. Without a shop to send from, no button promises a price.
+ */
+function SendWelcome({ onStart }: { onStart?: () => void }) {
+  const t = useT();
+  return (
+    <section class="sendhi">
+      <h1 class="scr__title">{t('send.welcome.title')}</h1>
+      <p class="sendhi__lede">{t('send.welcome.lede')}</p>
+      <ol class="sendhi__steps">
+        <li>{t('send.welcome.step1')}</li>
+        <li>{t('send.welcome.step2')}</li>
+        <li>{t('send.welcome.step3')}</li>
+      </ol>
+      {onStart ? <Button onClick={onStart} chevron={false}>{t('send.welcome.start')}</Button> : null}
+    </section>
+  );
+}
+
 function ParcelStep({ state, actions, parcelBack = false }: SendScreenProps) {
   const t = useT();
   const blocked = dimsBlocker(state.dims, t);
@@ -75,11 +97,21 @@ function ParcelStep({ state, actions, parcelBack = false }: SendScreenProps) {
     if (state.pointsState === 'idle') void actions.loadPoints();
   }, []);
   const noShops = state.pointsState === 'ready' && state.points.length === 0;
+  // 2026-12-28 — new here: nobody signed in, followed a parcel or began one on this browser, and no towns came along from the front page's price.
+  const [visitor] = useState(() => sendVisitor() && !parcelBack && !state.carried?.from && !state.carried?.to && !Object.values(state.dims).some((v) => v.trim()));
+  const newHere = visitor && !state.identity && !state.restoring && !parcelBack;
+  /** The first box to fill in, brought into view: the phone's keyboard opens on it. */
+  const toMeasure = () => {
+    const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('send-measure')?.scrollIntoView?.({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+    document.getElementById('send-dim-l')?.focus({ preventScroll: true });
+  };
 
   return (
     <div class="scr">
+      {newHere ? <SendWelcome onStart={noShops ? undefined : toMeasure} /> : null}
       <StepDots at={1} />
-      <h1 class="scr__title">{t('send.parcel.title')}</h1>
+      {newHere ? <h2 class="scr__title" id="send-measure">{t('send.parcel.title')}</h2> : <h1 class="scr__title">{t('send.parcel.title')}</h1>}
       <p class="scr__lede">{t('send.parcel.lede')}</p>
       <KeptNote back={parcelBack} onAgain={actions.startAgain} />
 
@@ -155,9 +187,11 @@ function ParcelStep({ state, actions, parcelBack = false }: SendScreenProps) {
 
       {state.deriveError ? <ErrorNote error={state.deriveError} onRetry={() => void actions.submitParcel()} /> : null}
 
-      <Card title={t('send.parcel.howTitle')} tone="soft">
-        <Checklist items={[t('send.parcel.howPrice'), state.identity ? t('send.parcel.howBook') : t('send.parcel.howWalkUp'), t('send.parcel.howCollect')]} />
-      </Card>
+      {newHere ? null : (
+        <Card title={t('send.parcel.howTitle')} tone="soft">
+          <Checklist items={[t('send.parcel.howPrice'), state.identity ? t('send.parcel.howBook') : t('send.parcel.howWalkUp'), t('send.parcel.howCollect')]} />
+        </Card>
+      )}
 
       <div class="scr__cta">
         <Button busy={state.deriveBusy} disabled={Boolean(blocked) || Boolean(derived?.dedicated) || noShops} onClick={() => void actions.submitParcel()}>

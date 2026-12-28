@@ -237,7 +237,7 @@ const ldScript = (ld: unknown): HeadElement => ({ type: 'script', props: { type:
  * files (public/img/share-card.png); its size is said with it, so a messenger can lay the card out before it has the
  * picture. Only with the site's own address: a messenger fetches the picture by its full address, never a path.
  */
-export const SHARE_IMAGE = { path: '/img/share-card.png', width: 1200, height: 630, type: 'image/png' } as const;
+export const SHARE_IMAGE = { path: '/img/share-card-network.png', width: 1200, height: 630, type: 'image/png' } as const;
 
 /**
  * What every page says about itself, plus the absolute addresses when the site's own address is known. `path` is the page

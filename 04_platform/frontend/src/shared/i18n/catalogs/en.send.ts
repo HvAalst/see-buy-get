@@ -291,6 +291,13 @@ export const enSend = {
   'send.parcel.noShopsDetail': 'A parcel goes from one SeeBuyGet shop to another, and none is open yet. When one opens near you, its price shows here.',
   'send.parcel.noShopsJoin': 'Run a shop? See how it joins',
   'send.parcel.noShopsBlock': 'There is no shop to take it to yet.',
+  // 2026-12-28 — what SeeBuyGet is, for somebody new here (the poster’s QR code), above the first step.
+  'send.welcome.title': 'No address. Just a shop, a code, and a price you saw first.',
+  'send.welcome.lede': 'Drop it at a SeeBuyGet shop near you. The receiver collects it at a shop near them, with a code. You pay at the counter, the price you saw first.',
+  'send.welcome.step1': 'See the price',
+  'send.welcome.step2': 'Drop it at a shop',
+  'send.welcome.step3': 'Collect with a code',
+  'send.welcome.start': 'See the price and send',
   'send.parcel.title': 'What are you sending?',
   'send.parcel.lede': 'Measure it — the size comes from the numbers, same as in any shop.',
   'send.parcel.measurements': 'Measurements',

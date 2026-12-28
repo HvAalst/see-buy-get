@@ -479,9 +479,9 @@ html:has(.pub__top) {
 }
 
 /*
- * 2026-12-09 — WHERE TO START: six large tiles in the first screen of a phone (the owner: "these links are far down on a
- * mobile version"). Two to a row on a phone, three from 600px — on a wide screen they stay in the left column of the
- * hero, beside the label, in two rows of three. A picture and a word each, the whole tile the target (at least 48px).
+ * 2026-12-09 — WHERE TO START: the large tiles in the first screen of a phone (the owner: "these links are far down on a
+ * mobile version"). Two to a row — on a wide screen they stay in the left column of the
+ * hero, beside the label. A picture and a word each, the whole tile the target (at least 48px).
  */
 .fr__tiles {
   display: grid;
@@ -493,8 +493,15 @@ html:has(.pub__top) {
 
 @media (min-width: 600px) {
   .fr__tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.75rem;
+  }
+
+  /* 2026-12-28 — four tiles, two by two: low, the picture beside the word, so the two orange ones above stay the first. */
+  .fr__tiles .fr__tile {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 3.5rem;
   }
 }
 
@@ -521,7 +528,31 @@ html:has(.pub__top) {
   flex: none;
 }
 
-/* The first way in, sending, in the brand's orange with ink words on it (about 6:1) — its place first says it too. */
+/* 2026-12-28 — the two things SeeBuyGet moves, side by side at every width: a name and one line each. */
+.fr__choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-top: 1.4rem;
+  max-width: 36rem;
+}
+
+.fr__choices .fr__tile {
+  justify-content: flex-start;
+  gap: 0.25rem;
+}
+
+.fr__choice {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.fr__choicesub {
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+/* The first ways in, in the brand's orange with ink words on it (about 6:1) — its place first says it too. */
 .fr__tile--main {
   background: var(--p-orange);
   border-color: var(--p-orange);

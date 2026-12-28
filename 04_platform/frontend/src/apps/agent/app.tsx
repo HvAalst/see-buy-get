@@ -27,7 +27,8 @@ import { useDestination, type DestinationApiState } from '../../shared/archive/u
 import { ReceiveBagScreen } from './screens/ReceiveBagScreen';
 import { ReleaseScreen } from './screens/ReleaseScreen';
 import { ShelfScreen, openInHandOut } from './screens/ShelfScreen';
-import { SignInScreen } from './screens/SignInScreen';
+import { ShopDoor } from './screens/ShopWelcome';
+import { shopVisitor } from './api';
 import { VoidScreen } from './screens/VoidScreen';
 import { TamperScreen } from './screens/TamperScreen';
 import { useAgentApp, type AgentActions, type AgentState, type Screen } from './useAgentApp';
@@ -132,6 +133,9 @@ export function App() {
     openInHandOut(actions, parcelAsk);
   }, [state.phase, parcelAsk]);
 
+  // 2026-12-28 — somebody no shop signed in for here before (the poster's QR code) reads what a shop earns first (ShopWelcome.tsx).
+  const [visitor] = useState(shopVisitor);
+
   if (state.phase === 'outdated') return <UpdateGate />;
   if (state.phase === 'boot') return <Boot />;
 
@@ -142,7 +146,7 @@ export function App() {
         <main class="app__scroll app__scroll--nonav">
           {/* 2026-11-02 — what every installed app has: the call to install, what is shared to it, its gestures. */}
           <AppLayer app="agent" chats={null} />
-          <SignInScreen actions={actions} error={state.error} busy={state.busy === 'signin'} deviceAsk={state.deviceAsk} />
+          <ShopDoor visitor={visitor && !actions.readEmail()} actions={actions} error={state.error} busy={state.busy === 'signin'} deviceAsk={state.deviceAsk} />
         </main>
         <Toasts state={state} actions={actions} noNav />
       </div>

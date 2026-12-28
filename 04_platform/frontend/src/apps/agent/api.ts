@@ -1,3 +1,5 @@
+import { isInstalledApp } from '../../shared/frontDoor';
+import { openedForSomething } from '../../shared/launch';
 import {
   createAgentApi,
   createConversationsApi,
@@ -87,3 +89,6 @@ export const saveDid = (did: string): void => set(DID_KEY, did);
 export const clearDid = (): void => drop(DID_KEY);
 export const readEmail = (): string | null => get(EMAIL_KEY);
 export const saveEmail = (email: string): void => set(EMAIL_KEY, email);
+
+/** 2026-12-28 — new to the Shop app: no shop signed in on this browser, not the installed app, and not opened for something (a notice, a shortcut). */
+export const shopVisitor = (): boolean => !readDid() && !readEmail() && !isInstalledApp() && !openedForSomething();

@@ -1,5 +1,6 @@
 import type { CodeWay } from '../../shared/account/CodeWays';
 import { dropInvite, heldInvite } from '../../shared/invite';
+import { isInstalledApp } from '../../shared/frontDoor';
 import { readDeviceKey, saveDeviceKey } from '../../shared/account/pin';
 import { secretBody } from '../../shared/account/unlock';
 import type { Agreement } from '../../shared/documents/documents';
@@ -232,6 +233,9 @@ function drop(key: string): void {
 
 export const readDid = (): string | null => get(DID_KEY);
 export const saveDid = (did: string): void => set(DID_KEY, did);
+
+/** 2026-12-28 — new to the Send app: nobody signed in on this browser, no number kept, no parcel looked up, not the installed app. */
+export const sendVisitor = (): boolean => !readDid() && !readPhone() && recentKeys().length === 0 && !isInstalledApp();
 export const clearDid = (): void => drop(DID_KEY);
 export const readPhone = (): string | null => get(PHONE_KEY);
 export const savePhone = (phone: string): void => set(PHONE_KEY, phone);
