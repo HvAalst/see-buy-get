@@ -606,7 +606,10 @@ function installablePlugins(): PluginOption[] {
         // generated SW without changing its update contract; the file is emitted by pushSwPlugin
         // above and served at `${BASE}push-sw.js`, which is where importScripts resolves it.
         importScripts: ['push-sw.js'],
-        cleanupOutdatedCaches: true,
+        // 2026-12-28 — never by the front page's worker. Workbox takes for outdated every list of kept files whose name holds this worker's address, and
+        // the front page's address is the beginning of every other app's: each time its worker started anew, it threw away what the Shop, Driver, Send
+        // and other apps had kept on that phone, and those did not open without a signal until their own next release (check-start.mjs holds it).
+        cleanupOutdatedCaches: !IS_ROOT,
         // 2026-12-24 — and the van of the opening screen, by name: it is there before anything else, so it is kept on the phone.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}', '**/assets/van-*.{avif,webp}'],
         /**

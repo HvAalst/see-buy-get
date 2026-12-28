@@ -638,6 +638,14 @@ const DATA = {
             '(2) In the Hub app, signed in as the test hub’s owner, open Hub settings. Under “What you earned and were paid”, “Invoices we make for you” says there is no invoice yet. ' +
             '(3) Tap “Change what your invoices carry”, type the hub’s name, and tap “Save”. ' +
             '(4) On 1 January 2027, open it again: the December invoice is there, numbered TEST-NL-2026-SB00001 while payments are test money. Tap it to read it.' },
+          { state: 'shipped', t: 'An app opens without signal, also after the front page was opened on that phone (2026-12-28)', d: 'Repaired 2026-12-28, found while trying the row below in a real browser. ' +
+            'WHAT WENT WRONG. Each app keeps itself on the phone, so that it opens without signal. When somebody opened seebuyget.com on that phone, the front page cleaned up old files, and threw away what the other apps had kept as well. The app still opened with signal. Without signal it did not, until that app’s own next release. ' +
+            'NOW. The front page leaves the other apps alone, and every build is checked for it. What was thrown away comes back by itself when an app is opened once with signal after this release. ' +
+            'STEPS TO TEST: ' +
+            '(1) After the release, open the Driver app on a phone, with signal, and wait half a minute. ' +
+            '(2) Open seebuyget.com in the same browser, and wait half a minute. ' +
+            '(3) Close both, and turn on airplane mode. ' +
+            '(4) Open the Driver app: its sign-in or start screen stands. Before, the browser said that there is no internet.' },
           { state: 'shipped', t: 'Visitors: what new visitors tap first on our site, and how many sign up (2026-12-28)', d: 'Built 2026-12-28 (you: “are we able to build a tracker to see what new visitors click first on our site and the conversion rate to sign up?”, and: “Build it, clear, staff can turn it on.”). ' +
             'IN THE CONSOLE. “Visitors” is new under Money and figures, for every member of staff, for their own countries. At the top: how many visits opened the site, tapped something, began a sign-up and finished it, with the share that signed up and how sure that share is. Then what they tapped first, and how many of those signed up. Then what they signed up as, where they came from, the page they opened first, and by device, language and country. ' +
             'A SENDER IS READ APART. For somebody who sends, a first parcel or load booked in the same visit is the real result, so that number stands beside it. ' +

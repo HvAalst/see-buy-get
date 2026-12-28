@@ -117,6 +117,8 @@ for (const app of apps) {
     const saved = new Set([...readFileSync(sw, 'utf8').matchAll(/url:"([^"]+)"/g)].map((m) => m[1]));
     if (saved.size < 5) problems.push(`its service worker lists ${saved.size} files — did sw.js change shape?`);
     for (const u of starts) if (!saved.has(u)) problems.push(`starts from ${u}, which the first visit does not save — without signal the next opening fails`);
+    // 2026-12-28 — the front page's worker throws nothing away: its address begins every other app's, and Workbox's clean-up goes by that (vite.config.ts).
+    if (app === 'home' && readFileSync(sw, 'utf8').includes('cleanupOutdatedCaches')) problems.push("its service worker cleans up kept files by address, and so removes every other app's: without signal those no longer open (vite.config.ts cleanupOutdatedCaches)");
   }
   checked++;
   if (problems.length) {
