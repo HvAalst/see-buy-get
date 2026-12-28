@@ -47,7 +47,7 @@ describe('the Shop app, opened by somebody new', () => {
     expect(host.querySelector('#password')).toBeNull();
     expect(host.querySelector('a.btn--primary')?.getAttribute('href')).toContain('?join=pudo');
     // 2026-12-28 — each has a name to be counted by, and what leads out of the app is an address: a visit goes along over a link only.
-    const how = withText(host, 'a', t('agent.welcome.how'));
+    const how = withText(host, 'a', t('agent.welcome.how'))!;
     expect([how.getAttribute('href'), Boolean(how.querySelector('svg'))]).toEqual(['/for/shops/', true]);
     expect([host.querySelector('a.btn--primary'), withText(host, 'button', t('agent.welcome.signIn')), how].map(named)).toEqual(['join-pudo', 'signin', 'how']);
     for (const name of ['join-pudo', 'signin', 'how', 'start', 'measure']) expect(VISIT_TAPS as readonly string[]).toContain(name);
@@ -89,7 +89,7 @@ describe('the Send app, opened by somebody new', () => {
     await send({ points: [] });
     expect(said()).toBe(true);
     expect(host.textContent).not.toContain(t('send.welcome.start'));
-    expect(withText(host, 'a', t('send.parcel.noShopsJoin')).getAttribute('href')).toBe('/for/shops/');
+    expect(withText(host, 'a', t('send.parcel.noShopsJoin'))?.getAttribute('href')).toBe('/for/shops/');
   });
 
   it('stays away from who signed in, was here before, began a parcel or saw a price on the front page', async () => {
