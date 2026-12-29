@@ -44,10 +44,12 @@ export interface AccountMailParams {
    */
   'appointment-reminder': { yours: boolean; fits: boolean; day: SayValue; hour?: SayValue; where: SayValue; reference: string; bring: SayValue[] };
   /** Somebody wrote to us from the help (support.service.ts): thanked, with the reference to quote. */
-  'support-received': { reference: string; category: string; message: string };
+  'support-received': { reference: string; category: string; message: string; /** 2026-12-29 — it came by email, under this subject. */ subject?: string; byMail?: true };
   /** A member of staff answered a message written from the help. Signed "SeeBuyGet support", never the member's name
    *  (the owner, 2026-12-09): who answered is kept in the staff record only (support.service.ts, answers[].by). */
-  'support-answer': { reference: string; asked: string; answer: string };
+  'support-answer': { reference: string; asked: string; answer: string; /** 2026-12-29 — of a conversation by email: what it is called. */ subject?: string };
+  /** 2026-12-29 — a country's desk writes first, to somebody it works with (support.service.ts first). Signed as an answer is. */
+  'support-first': { reference: string; subject: string; text: string };
 }
 
 const WELCOME_INTRO: Record<AccountMailParams['welcome']['role'], NoticeKey> = {
@@ -57,6 +59,9 @@ const WELCOME_INTRO: Record<AccountMailParams['welcome']['role'], NoticeKey> = {
   driver: 'mail.welcome.intro.driver',
 };
 const WELCOME_APP: Record<AccountMailParams['welcome']['role'], MailApp> = { shop: 'agent', hub: 'mdp', driver: 'driver', store: 'vendor' };
+
+/** An answer by email keeps the subject it was written under, with the number that brings the next one back to the same conversation. */
+const answerSubject = (subject: string, reference: string): string => `${/^re\s*:/i.test(subject) ? '' : 'Re: '}${subject.replace(reference, '').replace(/\(\s*\)/g, '').trim()} (${reference})`;
 
 /** What a message to us was about, by the help's own words (support.types.ts), as phrases. */
 const SUPPORT_TOPIC_KEY: Record<string, NoticeKey> = {
@@ -368,15 +373,16 @@ export const ACCOUNT_MAILS: MailTemplates<keyof AccountMailParams> = {
     wired: true,
     sendLater: 24,
     sample: { reference: 'SBG-7KQ2MX', category: 'parcel', message: 'My parcel has said “on its way” for three days. The tracking code is ABC123.' },
+    also: [{ key: 'by-mail', label: 'Written by email, to a country’s own address', sample: { reference: 'SBG-7KQ2MX', category: 'other', subject: 'Where is my parcel?', message: 'My parcel has said “on its way” for three days. The tracking code is ABC123.', byMail: true } }],
     phrased: true,
     build: (p, w) => ({
-      subject: w.say('mail.support-received.subject', { reference: p.reference }),
-      preheader: w.say('mail.support-received.preheader'),
+      subject: p.byMail && p.subject ? answerSubject(p.subject, p.reference) : w.say('mail.support-received.subject', { reference: p.reference }),
+      preheader: w.say(p.byMail ? 'mail.support-received.byMail.preheader' : 'mail.support-received.preheader'),
       blocks: [
         { kind: 'heading', text: w.say('mail.support-received.heading') },
-        { kind: 'paragraph', text: w.say('mail.support-received.lede') },
-        { kind: 'facts', rows: [[w.say('mail.support-received.reference'), p.reference], [w.say('mail.support-received.about'), w.say(SUPPORT_TOPIC_KEY[p.category] ?? SUPPORT_TOPIC_KEY.other)]] },
-        { kind: 'paragraph', text: w.say('mail.support-received.wrote', { message: p.message.length > 400 ? `${p.message.slice(0, 400)}…` : p.message }) },
+        { kind: 'paragraph', text: w.say(p.byMail ? 'mail.support-received.byMail.lede' : 'mail.support-received.lede') },
+        { kind: 'facts', rows: [[w.say('mail.support-received.reference'), p.reference], ...(p.byMail ? (p.subject ? [[w.say('mail.support-received.about'), p.subject] as [string, string]] : []) : [[w.say('mail.support-received.about'), w.say(SUPPORT_TOPIC_KEY[p.category] ?? SUPPORT_TOPIC_KEY.other)] as [string, string]])] },
+        ...(p.message ? [{ kind: 'paragraph' as const, text: w.say('mail.support-received.wrote', { message: p.message.length > 400 ? `${p.message.slice(0, 400)}…` : p.message }) }] : []),
         { kind: 'warning', title: w.say('mail.support-received.warnTitle'), text: w.say('mail.support-received.warnText') },
       ],
       reason: w.say('mail.support-received.reason'),
@@ -391,16 +397,35 @@ export const ACCOUNT_MAILS: MailTemplates<keyof AccountMailParams> = {
     sample: { reference: 'SBG-7KQ2MX', asked: 'My parcel has said “on its way” for three days.', answer: 'It reached the shop this morning: you can collect it with your code.' },
     phrased: true,
     build: (p, w) => ({
-      subject: w.say('mail.support-answer.subject', { reference: p.reference }),
+      subject: p.subject ? answerSubject(p.subject, p.reference) : w.say('mail.support-answer.subject', { reference: p.reference }),
       preheader: p.answer.length > 90 ? `${p.answer.slice(0, 90)}…` : p.answer,
       blocks: [
         { kind: 'heading', text: w.say('mail.support-answer.heading') },
         { kind: 'paragraph', text: p.answer },
         { kind: 'facts', rows: [[w.say('mail.support-answer.from'), w.say('mail.support-answer.signed')], [w.say('mail.support-answer.reference'), p.reference]] },
-        { kind: 'paragraph', text: w.say('mail.support-answer.wrote', { asked: p.asked.length > 300 ? `${p.asked.slice(0, 300)}…` : p.asked }) },
+        ...(p.asked ? [{ kind: 'paragraph' as const, text: w.say('mail.support-answer.wrote', { asked: p.asked.length > 300 ? `${p.asked.slice(0, 300)}…` : p.asked }) }] : []),
         { kind: 'warning', title: w.say('mail.support-answer.warnTitle'), text: w.say('mail.support-answer.warnText') },
       ],
       reason: w.say('mail.support-answer.reason'),
+    }),
+  },
+  'support-first': {
+    title: 'A message to somebody we work with, from a country’s own address',
+    sentWhen: 'The partner that stands in for us in a country writes to a shop, a hub, a driver or a fleet it pays, from Messages in the Partner app.',
+    wired: true,
+    sendLater: 48,
+    sample: { reference: 'SBG-7KQ2MX', subject: 'Where can we pay you?', text: 'We owe you 1,240 ETB for last week. Set your payout number in the Shop app under Settings, and it is with you the next working day.' },
+    phrased: true,
+    build: (p, w) => ({
+      subject: `${p.subject} (${p.reference})`,
+      preheader: p.text.length > 90 ? `${p.text.slice(0, 90)}…` : p.text,
+      blocks: [
+        { kind: 'heading', text: w.say('mail.support-first.heading') },
+        { kind: 'paragraph', text: p.text },
+        { kind: 'facts', rows: [[w.say('mail.support-answer.from'), w.say('mail.support-answer.signed')], [w.say('mail.support-answer.reference'), p.reference]] },
+        { kind: 'warning', title: w.say('mail.support-answer.warnTitle'), text: w.say('mail.support-answer.warnText') },
+      ],
+      reason: w.say('mail.support-first.reason'),
     }),
   },
 };

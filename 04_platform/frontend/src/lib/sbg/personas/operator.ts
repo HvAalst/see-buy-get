@@ -1361,6 +1361,10 @@ export function createOperatorApi(sbg: SbgClient) {
      * and what the last ask met. Staff only. `checkRouter` asks the routing server one question now.
      */
     connections: () => sbg.request((c) => c.GET('/v1/sbg/connections', {})),
+    /** 2026-12-29 — the email addresses of each country: how they stand, the test, and the switch. An administrator's. */
+    countryMail: () => sbg.request((c) => c.GET('/v1/sbg/connections/country-mail', {})),
+    testCountryMail: (country: string) => sbg.request((c) => c.POST('/v1/sbg/connections/country-mail/{country}/test', { params: { path: { country } } })),
+    switchCountryMail: (country: string, on: boolean) => sbg.request((c) => c.POST('/v1/sbg/connections/country-mail/{country}', { params: { path: { country } }, body: { on } })),
     /** 2026-11-16 — sign-in codes: every route a code goes by, and per country the order staff set (the plan's D1). */
     /** 2026-11-30 — each country's own regulations: the state each is in, who set it aside and until when, its numbers, its changes. */
     nationalRules: () => sbg.request((c) => c.GET('/v1/sbg/national-rules', {})),

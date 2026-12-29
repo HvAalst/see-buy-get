@@ -136,6 +136,7 @@ const PARTNER_WORDS: Partial<Record<StaffNoticeGroup, [title: NoticeKey, body: N
   partneryours: ['staffNotice.partnerYours.title', 'staffNotice.partnerYours.body'],
   partnerstuck: ['staffNotice.partnerStuck.title', 'staffNotice.partnerStuck.body'],
   partnerlines: ['staffNotice.partnerLines.title', 'staffNotice.partnerLines.body'],
+  partnermail: ['staffNotice.partnerMail.title', 'staffNotice.partnerMail.body'],
 };
 
 /** What an urgent notice is called, by its group. */
@@ -379,6 +380,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       partnerApplications: partnerApplications ? { staffWaiting: () => partnerApplications.staffWaiting() } : undefined,
       partnerContacts: partnerContacts ? { chosen: (now: number) => partnerContacts.chosen(now), withoutOne: () => partnerContacts.withoutOne() } : undefined,
       partnerAccounts: partnerAccounts ? { staffWaiting: () => partnerAccounts.staffWaiting() } : undefined,
+      partnerMail: support && partnerContacts ? { late: (now: number) => support.late(now).map((m) => ({ ...m, contacts: partnerContacts.idsOf(m.entityId) })) } : undefined,
       partnerLines: partnerBank ? { contactWaiting: (now: number) => partnerBank.contactWaiting(now) } : undefined,
       partnersStuck: partnerStandings ? { stuck: (now: number) => partnerStandings.stuck(now) } : undefined,
       // 2026-12-16 — the countries whose standing lets goods be taken in, with no rule for goods nobody collects in force.

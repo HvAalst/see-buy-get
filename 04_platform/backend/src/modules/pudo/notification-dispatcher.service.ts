@@ -1,3 +1,4 @@
+import { inCountry } from '../../foundation/mail/mail.desks';
 import { createHash } from 'crypto';
 import type { PlateClaim } from './plate-claim.types';
 import type { OrderHandedOn } from './fleet-overflow.types';
@@ -2821,6 +2822,17 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
    * A receiver with no account yet (never signed up) is silently skipped —
    * there is nowhere to push to, and the collection code is still delivered in-app when they sign in.
    */
+  /** 2026-12-29 — the country a parcel is collected in; before it has a shop, its store's: whose address an email about it leaves from. */
+  private whereOf(parcel: { destAgentDid?: string; vendorId?: string }): { country?: string } {
+    const shop = this.shop(parcel.destAgentDid)?.country;
+    if (shop) return { country: shop };
+    try {
+      return inCountry(parcel.vendorId ? this.vendors.get(parcel.vendorId).country : undefined);
+    } catch {
+      return {};
+    }
+  }
+
   /**
    * A store's order has been handed to the network: tell the BUYER by email, if the store gave us one.
    *
@@ -2838,7 +2850,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       } catch {
         /* a store that cannot be read is still a store — the email just names it generically */
       }
-      await this.mail.send('order-on-its-way', { address: parcel.buyerEmail, ...langOfBuyer(parcel) }, {
+      await this.mail.send('order-on-its-way', { address: parcel.buyerEmail, ...langOfBuyer(parcel), ...this.whereOf(parcel) }, {
         store,
         ...(parcel.externalOrderId ? { orderRef: parcel.externalOrderId } : {}),
         shop: this.shopName(parcel.destAgentDid) ?? parcel.destZone ?? 'the shop you chose',
@@ -2910,7 +2922,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       }
       if (!this.mail || !f.receiverEmail) return;
       this.dispatch.markCodeEmailed(freightId);
-      await this.mail.send('load-delivery-code', { address: f.receiverEmail, ...(f.receiverLang ? { lang: f.receiverLang } : {}) }, {
+      await this.mail.send('load-delivery-code', { address: f.receiverEmail, ...(f.receiverLang ? { lang: f.receiverLang } : {}), ...inCountry(f.destCountry) }, {
         code: f.deliveryCode,
         load: `${f.code} · ${f.description}`,
         from: f.postedByName ?? 'The sender',
@@ -3092,7 +3104,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         }
         const code = (parcel.emailCode ?? storeSays) && parcel.receiverName && parcel.collectionCode ? parcel.collectionCode : undefined;
         if (code) this.parcels.markCodeEmailed(parcel.parcelId);
-        void this.mail.send('ready-for-collection', { address: parcel.buyerEmail, ...langOfBuyer(parcel) }, {
+        void this.mail.send('ready-for-collection', { address: parcel.buyerEmail, ...langOfBuyer(parcel), ...this.whereOf(parcel) }, {
           ...(code ? { code, name: parcel.receiverName } : {}),
           shop: shop?.shopName ?? parcel.destZone ?? 'your pickup point',
           ...(shop?.physicalAddress || shop?.landmark ? { address: shop.physicalAddress ?? shop.landmark } : {}),
@@ -3174,7 +3186,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       const ends = new Date(Date.parse(since) + UNCOLLECTED_H * 3_600_000).toISOString();
       if (cost && this.mail && parcel.buyerEmail) {
         const shop = this.shop(parcel.destAgentDid);
-        void this.mail.send('free-time-ends', { address: parcel.buyerEmail, ...langOfBuyer(parcel) }, {
+        void this.mail.send('free-time-ends', { address: parcel.buyerEmail, ...langOfBuyer(parcel), ...this.whereOf(parcel) }, {
           shop: shop?.shopName ?? parcel.destZone ?? 'your pickup point',
           endsAt: ends,
           ...waitingMailOf(cost),
@@ -3998,7 +4010,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       if (this.mail && !quietFor && parcel.codeEmailedAt && parcel.buyerEmail && parcel.receiverName && parcel.collectionCode && (parcel.status === 'Ready_For_Pickup' || parcel.status === 'Unclaimed')) {
         const shop = this.shop(parcel.destAgentDid);
         this.parcels.markCodeEmailed(parcel.parcelId);
-        void this.mail.send('ready-for-collection', { address: parcel.buyerEmail, ...langOfBuyer(parcel) }, {
+        void this.mail.send('ready-for-collection', { address: parcel.buyerEmail, ...langOfBuyer(parcel), ...this.whereOf(parcel) }, {
           shop: shop?.shopName ?? parcel.destZone ?? 'your pickup point',
           ...(shop?.physicalAddress || shop?.landmark ? { address: shop.physicalAddress ?? shop.landmark } : {}),
           collectBy: new Date(Date.parse(parcel.readyAt ?? new Date().toISOString()) + UNCOLLECTED_H * 3_600_000).toISOString(),
@@ -4055,7 +4067,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     return this.shop(agentDid)?.shopName;
   }
 
-  private shop(agentDid?: string): { shopName: string; landmark?: string; physicalAddress?: string } | undefined {
+  private shop(agentDid?: string): { shopName: string; landmark?: string; physicalAddress?: string; country?: string } | undefined {
     if (!agentDid) return undefined;
     try {
       return this.agents.get(agentDid);

@@ -1,4 +1,7 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
+import { holdsEvery } from '../../foundation/auth/staff-countries';
+import { readerScope } from '../../foundation/auth/staff-country.interceptor';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { Public } from '../../foundation/auth/public.decorator';
 import { Actor } from '../../foundation/auth/actor.decorator';
@@ -25,12 +28,12 @@ export class SupportController {
     return this.support.write(dto);
   }
 
-  /** The messages, sorted: open ones by default — urgent first, then whoever has waited longest. */
+  /** The messages, sorted: open ones by default — urgent first, then whoever has waited longest. 2026-12-29 — those of the reader's countries. */
   @Roles('operator')
   @Get('ops/support')
-  inbox(@Query('status') status?: string): SupportInboxView {
+  inbox(@Actor() actor: IntrospectionResult, @Req() req: Request, @Query('status') status?: string): SupportInboxView {
     const s: SupportStatus = status === 'answered' || status === 'closed' ? status : 'open';
-    return this.support.inbox(s);
+    return this.support.inbox(s, Date.now(), readerScope(actor, req), holdsEvery(actor.staffCountries));
   }
 
   /** An answer, by email to the address the person gave, kept with the message under the name of who wrote it. */

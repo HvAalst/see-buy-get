@@ -339,8 +339,8 @@ describe('wired', () => {
   it('4e — a Money section, read with what it owes, from its own door', () => {
     const app = read('apps', 'partner', 'app.tsx');
     // 2026-12-26 — two offices: one we pay for its lane, and a carrier that sells trips itself (carrier.test.tsx).
-    expect(app).toContain('const order = known ? sectionsOf(carrier, bank) : [];');
-    expect(read('apps', 'partner', 'carrier.ts')).toContain("(carrier ? ['home', 'pay', 'prices', 'money'] : ['home', 'hands', 'money', ");
+    expect(app).toContain('const order = known ? sectionsOf(carrier, bank, mail) : [];');
+    expect(read('apps', 'partner', 'carrier.ts')).toContain("(carrier ? (['home', 'pay', 'prices', 'money'] as const) : (['home', 'hands', 'money', ");
     // 2026-11-26 — with the actions, for connecting its own Mollie account (counter-mollie.test.tsx).
     expect(app).toMatch(/section === 'money' \? \(\s*<MoneyScreen state=\{state\} actions=\{actions\} carrier=\{carrier\} \/>/);
     expect(read('apps', 'partner', 'api.ts')).toMatch(/money: \(\) => call\(\(c\) => c\.GET\('\/v1\/sbg\/partner\/me\/money'/);

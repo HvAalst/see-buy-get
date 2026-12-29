@@ -174,6 +174,9 @@ value that is there.
   ssh deploy@<IP> "cd /opt/seebuyget && docker compose up -d"
   ```
 
+- **Email of a country's own** (support@ and finance@ on a part of our domain per country). Not needed to start: until it is set
+  up, every email leaves from our own sender. The steps, once and per country, are in `mail-in/README.md`.
+
 **Every release** after that: tests, two images to GitHub's container registry, then `scripts/deploy.sh` on the
 server — it fetches them, refuses a web image built for another address, copies the data with the API stopped
 (`backups/`, the newest seven), starts the release, and **puts the one before back by itself if it does not come

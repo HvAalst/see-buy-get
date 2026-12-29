@@ -291,7 +291,7 @@ export class PartnerBankService implements OnApplicationBootstrap, OnModuleDestr
     const asked = { question: question.trim(), at: new Date(now).toISOString(), by };
     this.lines.set(lineId, { ...l, asked });
     const currency = this.accounts.currentOf(entityId)?.currency ?? '';
-    this.members?.tellBank(entityId, said('partner.bankAsked.title'), said('partner.bankAsked.body', { on: daySaid(l.day, l.day), amount: sumOfMoney(Math.abs(l.amount), currency), question: asked.question }), `bank-asked:${lineId}:${asked.at}`);
+    this.members?.tellOf(entityId, 'bank', said('partner.bankAsked.title'), said('partner.bankAsked.body', { on: daySaid(l.day, l.day), amount: sumOfMoney(Math.abs(l.amount), currency), question: asked.question }), `bank-asked:${lineId}:${asked.at}`);
     this.changed(entityId);
   }
 
@@ -394,7 +394,7 @@ export class PartnerBankService implements OnApplicationBootstrap, OnModuleDestr
     if (before && now - Date.parse(before) < 7 * DAY_MS) return;
     this.told.set(e.entityId, new Date(now).toISOString());
     const to = spanOf(this.filesOf(e.entityId, this.accounts.currentOf(e.entityId)?.accountId))?.to;
-    this.members?.tellBank(e.entityId, said('partner.bankFile.title'), to ? said('partner.bankFile.body', { to: daySaid(to, to) }) : said('partner.bankFile.first'), `bank-file:${e.entityId}:${new Date(now).toISOString().slice(0, 10)}`);
+    this.members?.tellOf(e.entityId, 'bank', said('partner.bankFile.title'), to ? said('partner.bankFile.body', { to: daySaid(to, to) }) : said('partner.bankFile.first'), `bank-file:${e.entityId}:${new Date(now).toISOString().slice(0, 10)}`);
   }
 
   /** Since when a file is wanted: eight days after the last one ends, or after the account was confirmed. Only from a partner that works. */

@@ -1,4 +1,5 @@
 ﻿import { TerminalSlotChangeDto } from './air-terminal.types';
+import { inCountry } from '../../foundation/mail/mail.desks';
 import { ClearingMandateService } from './clearing-mandate.service';
 import { ClearingLicenceService } from './clearing-licence.service';
 import { ClearingConductService } from './clearing-conduct.service';
@@ -8687,9 +8688,9 @@ export class SbgController {
       ...(staff && dto?.reason?.trim() ? { reason: dto.reason.trim().slice(0, 500) } : {}),
       ...(office ? { office } : {}),
     };
-    if (codeTo) void this.mail?.send('fleet-code-issued', { address: codeTo, name: m.companyName }, { ...base, code: m.loginCode! });
+    if (codeTo) void this.mail?.send('fleet-code-issued', { address: codeTo, name: m.companyName, ...inCountry(m.jurisdiction) }, { ...base, code: m.loginCode! });
     // The fleet's contact address hears about it — without the code, which only the Fleet app shows (or the text, or the email above).
-    if (m.contactEmail && m.contactEmail !== codeTo) void this.mail?.send('fleet-code-issued', { address: m.contactEmail, name: m.companyName }, { ...base, ...(sentBy === 'text' ? { texted: true } : {}) });
+    if (m.contactEmail && m.contactEmail !== codeTo) void this.mail?.send('fleet-code-issued', { address: m.contactEmail, name: m.companyName, ...inCountry(m.jurisdiction) }, { ...base, ...(sentBy === 'text' ? { texted: true } : {}) });
     // Never signed in and no way to hand it over: said so — the fleet signs in with its phone and PIN through "Forgot the code".
     const codeSentBy = sentBy ?? (codeTo ? 'email' : firstTime ? 'none' : undefined);
     return staff ? { codeRotatedAt: m.codeRotatedAt, ...(codeSentBy ? { codeSentBy } : {}) } : { loginCode: m.loginCode, codeRotatedAt: m.codeRotatedAt };
@@ -8779,7 +8780,7 @@ export class SbgController {
   /** Each step of a fleet's own sign-up, said to the address it gave. A fleet staff registered hears from staff. */
   private tellSignedUpFleet(m: FleetManager, stage: 'approved' | 'refused' | 'active', reason?: string): void {
     if (!m.signedUpAt || !m.contactEmail) return;
-    void this.mail?.send('fleet-signup', { address: m.contactEmail, name: m.companyName }, { company: m.companyName, stage, ...(reason ? { reason } : {}), when: new Date().toISOString() });
+    void this.mail?.send('fleet-signup', { address: m.contactEmail, name: m.companyName, ...inCountry(m.jurisdiction) }, { company: m.companyName, stage, ...(reason ? { reason } : {}), when: new Date().toISOString() });
   }
 
   /**

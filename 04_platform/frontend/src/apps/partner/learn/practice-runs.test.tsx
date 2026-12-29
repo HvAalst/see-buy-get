@@ -276,13 +276,13 @@ describe('a partner that does the work for companies of ours, as the app runs it
   it('reads what it owes, per hand and its money, answers for a line of its account; where its counters are paid, it connects an example account', async () => {
     const { run, reached, unanswered } = await round('partner', 'practice=partner&from=console&country=NL&currency=EUR');
     const steps = partnerSteps('NL');
-    expect(steps.map((s) => s.id)).toEqual(['join', 'owed', 'hands', 'money', 'bank', 'file', 'counters', 'around']);
+    expect(steps.map((s) => s.id)).toEqual(['join', 'owed', 'hands', 'money', 'bank', 'file', 'mail', 'counters', 'around']);
     await tap(button(t('partner.app.choose.join')));
     await settle();
     expect(stepAfter(steps, 0, run.calls)).toBe(1);
     // Its own office: no permission to ask for, no prices.
     const menu = [...document.querySelectorAll('nav button')].map((b) => (b.textContent ?? '').trim());
-    expect(menu).toEqual([t('partner.app.nav.owed'), t('partner.app.nav.hands'), t('partner.app.nav.money'), t('partner.app.nav.bank')]);
+    expect(menu).toEqual([t('partner.app.nav.owed'), t('partner.app.nav.hands'), t('partner.app.nav.money'), t('partner.app.nav.bank'), t('partner.app.nav.mail')]);
     // Its account has a question waiting, said on Home.
     expect(page()).toContain(t('partner.app.bank.waits.asked'));
     expect(page()).toContain(plain(t('partner.app.pay.waiting', { n: 1, amount: cash(2.75, 'EUR') })));
@@ -293,7 +293,21 @@ describe('a partner that does the work for companies of ours, as the app runs it
     await tap(button(t('partner.app.mollie.connect')));
     await settle();
     expect(page()).toContain(t('partner.app.mollie.connected', { name: t('partner.practice.world.partner') }));
-    expect(stepAfter(steps, 6, run.calls)).toBe(7);
+    expect(stepAfter(steps, 7, run.calls)).toBe(8);
+    // The email of its country: the one that waits is answered, and nobody waits any more.
+    await go(t('partner.app.nav.mail'));
+    expect(page()).toContain(t('partner.app.mail.waiting', { n: 1 }));
+    await tap([...document.querySelectorAll('.crow')].find((r) => r.textContent?.includes(t('partner.practice.world.mail.one'))));
+    const words = document.getElementById('mail-answer') as HTMLTextAreaElement;
+    await act(async () => {
+      words.value = 'On Friday.';
+      words.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await tap(button(t('partner.app.mail.send')));
+    await settle();
+    expect(page()).toContain(t('partner.app.mail.nobody'));
+    // Its counters are connected already, so the strip goes on to the last step.
+    expect(stepAfter(steps, 6, run.calls)).toBe(8);
     // The account: the question answered, both suggestions said yes to, then the week’s file, whatever file it is.
     await go(t('partner.app.nav.bank'));
     expect(page()).toContain(t('partner.practice.world.question'));
@@ -318,7 +332,7 @@ describe('a partner that does the work for companies of ours, as the app runs it
   });
 
   it('has no step about its counters where they are not paid that way', () => {
-    expect(partnerSteps('UG').map((s) => s.id)).toEqual(['join', 'owed', 'hands', 'money', 'bank', 'file', 'around']);
+    expect(partnerSteps('UG').map((s) => s.id)).toEqual(['join', 'owed', 'hands', 'money', 'bank', 'file', 'mail', 'around']);
     const world = partnerLesson('partner', new URLSearchParams('country=UG&currency=UGX')).answer;
     const call = (method: string, path: string) => world({ method, path: `/v1/sbg/partner/${path}`, query: new URLSearchParams(), body: {} });
     call('POST', 'invitations/mem_practice/accept');

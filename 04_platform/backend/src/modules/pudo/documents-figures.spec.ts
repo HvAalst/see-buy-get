@@ -18,6 +18,7 @@ import { HOLD_DECIDE_HOURS, HOLD_HELP_PATH, HOLD_HOURS } from './pay-hold.types'
 import { PAYOUT_NUMBER_HOLD_MS } from './payout-number.types';
 import { COMPUTER_ONCE_MS } from './person-devices';
 import { LINES_KEPT_MONTHS } from './partner-bank.service';
+import { SUPPORT_CLOSES_AFTER_DAYS, SUPPORT_KEPT_DAYS } from './support.service';
 import { MAX_PIN_ATTEMPTS, NUMBER_UNDO_MS, OLD_NUMBER_KEPT_MS } from './person.service';
 import {
   CLOSURE_KEPT_DAYS,
@@ -110,6 +111,7 @@ describe('the figures in the terms of use and in "Your data"', () => {
     expect([RETENTION_DAYS['vehicle-record'], RETENTION_DAYS['vehicle-asset'], RETENTION_DAYS['road-report'], RETENTION_DAYS['field-evidence'], RETENTION_DAYS['account-doc']]).toEqual([180, 30, 180, 90, 30]);
     expect(privacy).toContain('90 days after the parcel’s journey ended or the load was delivered');
     expect(privacy).toContain('kept until 180 days after the report');
+    expect(privacy).toContain(`**A message to SeeBuyGet.** ${SUPPORT_KEPT_DAYS} days after it is closed, with its email address. One that was answered closes by itself after ${SUPPORT_CLOSES_AFTER_DAYS} days`);
     expect(privacy).toContain('face-and-ID check are deleted 30 days after the decision');
     expect(privacy).toContain('deleted 180 days after the vehicle is retired, its papers 30 days after');
     expect(privacy).toContain(`A shift is deleted ${SHIFT_KEPT_MONTHS} months after it ended`);

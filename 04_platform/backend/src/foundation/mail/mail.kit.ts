@@ -1,6 +1,7 @@
 import type { MailDocument } from './mail.blocks';
+import type { MailFoot } from './mail.desks';
 import type { MailParams, MailTemplateId } from './mail.templates';
-import { at, day, joinIn, noticeLangOf, said, sayEnglish, sayIn, showIn, type NoticeLang, type NoticeWords, type SayValue } from '../../modules/pudo/notice-words/say';
+import { at, countryName, day, joinIn, noticeLangOf, said, sayEnglish, sayIn, showIn, type NoticeLang, type NoticeWords, type SayValue } from '../../modules/pudo/notice-words/say';
 import type { NoticeKey } from '../../modules/pudo/notice-words/catalog';
 
 /*
@@ -147,15 +148,29 @@ export const ENGLISH_MAIL_WORDS: MailWords = wordsFor('en');
  * THE WORDS OF ONE EMAIL, for the person it goes to: in their language where the template is phrased and every phrase of it
  * is written there, the footer too — else all of it in English.
  */
-export function writeMail<P>(def: MailTemplate<P>, params: P, reader?: { lang?: string; words?: NoticeWords }): MailDocument {
+export function writeMail<P>(def: MailTemplate<P>, params: P, reader?: { lang?: string; words?: NoticeWords; foot?: MailFoot }): MailDocument {
   const lang = noticeLangOf(reader?.lang);
   if (lang && lang !== 'en' && def.phrased) {
     const w = wordsFor(lang, reader?.words);
     const doc = def.build(params, w);
-    const footer = { noReply: w.say('mail.footer.noReply'), helpLead: w.say('mail.footer.helpLead'), helpLink: w.say('mail.footer.helpLink') };
+    const footer = footerIn(w, reader?.foot);
     if (!w.missed) return { ...doc, lang, footer };
   }
-  return def.build(params, ENGLISH_MAIL_WORDS);
+  const doc = def.build(params, ENGLISH_MAIL_WORDS);
+  return reader?.foot ? { ...doc, footer: footerIn(ENGLISH_MAIL_WORDS, reader.foot) } : doc;
+}
+
+/**
+ * The foot of an email: whether it can be answered, where else to write, the help. 2026-12-29 — from a country's own address (mail.desks.ts)
+ * it can be, and it says who reads the answer; and the company behind it by its registered name, as the law asks of a business's email.
+ */
+function footerIn(w: MailWords, foot: MailFoot | undefined): NonNullable<MailDocument['footer']> {
+  const help = { helpLead: w.say('mail.footer.helpLead'), helpLink: w.say('mail.footer.helpLink') };
+  if (!foot) return { noReply: w.say('mail.footer.noReply'), ...help };
+  const country = countryName(foot.name, foot.country);
+  const noReply = foot.how === 'write' ? w.say('mail.footer.write', { address: foot.address }) : foot.answers ? w.say('mail.footer.replyTo', { country, company: foot.answers }) : w.say('mail.footer.reply', { country });
+  const c = foot.company;
+  return { noReply, ...help, ...(c ? { company: c.number ? w.say('mail.footer.companyNumber', { country, company: c.name, number: c.number }) : w.say('mail.footer.company', { country, company: c.name }) } : {}) };
 }
 
 export interface MailTemplate<P> {

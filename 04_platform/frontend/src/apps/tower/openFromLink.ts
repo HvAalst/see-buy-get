@@ -91,6 +91,24 @@ export function useOpenCompanyFromLink<S extends string>(offered: readonly S[], 
 }
 
 /**
+ * 2026-12-29 — A NOTICE ABOUT ONE MESSAGE OPENS IT (an email to a country's address that a partner did not answer in time, or passed on): the
+ * link `?go=messages&message=<reference>` opens Messages with that one open. Only for somebody offered the messages; anybody else is left
+ * where they are.
+ */
+export function useOpenMessageFromLink<S extends string>(offered: readonly S[], go: (screen: S) => void, open: (reference: string) => void): void {
+  const latest = useRef({ go, open });
+  latest.current = { go, open };
+  const reaches = offered.includes('messages' as S);
+  useEffect(() => {
+    if (!reaches) return undefined;
+    return onLaunch('message', (reference) => {
+      latest.current.go('messages' as S);
+      latest.current.open(reference);
+    });
+  }, [reaches]);
+}
+
+/**
  * 2026-12-24 — A NOTICE ABOUT ONE CURRENCY'S RATE OPENS IT: the link `?go=fxrates&rate=KES` opens Exchange rates with that currency brought
  * into sight and marked. Only for somebody offered that screen; anybody else is left where they are.
  */

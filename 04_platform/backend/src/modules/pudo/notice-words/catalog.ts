@@ -52,6 +52,7 @@ import { EN_CARRIER_INVITES } from './en/carrier-invites';
 import { EN_CASE_REACH } from './en/case-reach';
 import { EN_PARTNER_CONTACT } from './en/partner-contact';
 import { EN_PARTNER_BANK } from './en/partner-bank';
+import { EN_PARTNER_MAIL } from './en/partner-mail';
 import { EN_PARTNERS } from './en/partners';
 import { EN_PAY_WAYS } from './en/pay-ways';
 import { EN_COUNTER_PAY } from './en/counter-pay';
@@ -118,6 +119,7 @@ import { SW_CARRIER_INVITES } from './sw/carrier-invites';
 import { SW_CASE_REACH } from './sw/case-reach';
 import { SW_PARTNER_CONTACT } from './sw/partner-contact';
 import { SW_PARTNER_BANK } from './sw/partner-bank';
+import { SW_PARTNER_MAIL } from './sw/partner-mail';
 import { SW_PARTNERS } from './sw/partners';
 import { SW_PAY_WAYS } from './sw/pay-ways';
 import { SW_COUNTER_PAY } from './sw/counter-pay';
@@ -184,6 +186,7 @@ import { NL_CARRIER_INVITES } from './nl/carrier-invites';
 import { NL_CASE_REACH } from './nl/case-reach';
 import { NL_PARTNER_CONTACT } from './nl/partner-contact';
 import { NL_PARTNER_BANK } from './nl/partner-bank';
+import { NL_PARTNER_MAIL } from './nl/partner-mail';
 import { NL_PARTNERS } from './nl/partners';
 import { NL_PAY_WAYS } from './nl/pay-ways';
 import { NL_COUNTER_PAY } from './nl/counter-pay';
@@ -250,6 +253,7 @@ import { AM_CARRIER_INVITES } from './am/carrier-invites';
 import { AM_CASE_REACH } from './am/case-reach';
 import { AM_PARTNER_CONTACT } from './am/partner-contact';
 import { AM_PARTNER_BANK } from './am/partner-bank';
+import { AM_PARTNER_MAIL } from './am/partner-mail';
 import { AM_PARTNERS } from './am/partners';
 import { AM_PAY_WAYS } from './am/pay-ways';
 import { AM_COUNTER_PAY } from './am/counter-pay';
@@ -316,6 +320,7 @@ import { BG_CARRIER_INVITES } from './bg/carrier-invites';
 import { BG_CASE_REACH } from './bg/case-reach';
 import { BG_PARTNER_CONTACT } from './bg/partner-contact';
 import { BG_PARTNER_BANK } from './bg/partner-bank';
+import { BG_PARTNER_MAIL } from './bg/partner-mail';
 import { BG_PARTNERS } from './bg/partners';
 import { BG_PAY_WAYS } from './bg/pay-ways';
 import { BG_COUNTER_PAY } from './bg/counter-pay';
@@ -382,6 +387,7 @@ import { FR_CARRIER_INVITES } from './fr/carrier-invites';
 import { FR_CASE_REACH } from './fr/case-reach';
 import { FR_PARTNER_CONTACT } from './fr/partner-contact';
 import { FR_PARTNER_BANK } from './fr/partner-bank';
+import { FR_PARTNER_MAIL } from './fr/partner-mail';
 import { FR_PARTNERS } from './fr/partners';
 import { FR_PAY_WAYS } from './fr/pay-ways';
 import { FR_COUNTER_PAY } from './fr/counter-pay';
@@ -448,6 +454,7 @@ import { AR_CARRIER_INVITES } from './ar/carrier-invites';
 import { AR_CASE_REACH } from './ar/case-reach';
 import { AR_PARTNER_CONTACT } from './ar/partner-contact';
 import { AR_PARTNER_BANK } from './ar/partner-bank';
+import { AR_PARTNER_MAIL } from './ar/partner-mail';
 import { AR_PARTNERS } from './ar/partners';
 import { AR_PAY_WAYS } from './ar/pay-ways';
 import { AR_COUNTER_PAY } from './ar/counter-pay';
@@ -517,6 +524,7 @@ export const NOTICE_AREAS = {
   'case-reach': EN_CASE_REACH,
   'partner-contact': EN_PARTNER_CONTACT,
   'partner-bank': EN_PARTNER_BANK,
+  'partner-mail': EN_PARTNER_MAIL,
   partners: EN_PARTNERS,
   'pay-ways': EN_PAY_WAYS,
   'counter-pay': EN_COUNTER_PAY,
@@ -586,6 +594,7 @@ export const NOTICE_EN = {
   ...EN_CASE_REACH,
   ...EN_PARTNER_CONTACT,
   ...EN_PARTNER_BANK,
+  ...EN_PARTNER_MAIL,
   ...EN_PARTNERS,
   ...EN_PAY_WAYS,
   ...EN_COUNTER_PAY,
@@ -659,6 +668,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'case-reach': SW_CASE_REACH,
     'partner-contact': SW_PARTNER_CONTACT,
     'partner-bank': SW_PARTNER_BANK,
+    'partner-mail': SW_PARTNER_MAIL,
     partners: SW_PARTNERS,
     'pay-ways': SW_PAY_WAYS,
     'counter-pay': SW_COUNTER_PAY,
@@ -727,6 +737,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'case-reach': NL_CASE_REACH,
     'partner-contact': NL_PARTNER_CONTACT,
     'partner-bank': NL_PARTNER_BANK,
+    'partner-mail': NL_PARTNER_MAIL,
     partners: NL_PARTNERS,
     'pay-ways': NL_PAY_WAYS,
     'counter-pay': NL_COUNTER_PAY,
@@ -795,6 +806,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'case-reach': AM_CASE_REACH,
     'partner-contact': AM_PARTNER_CONTACT,
     'partner-bank': AM_PARTNER_BANK,
+    'partner-mail': AM_PARTNER_MAIL,
     partners: AM_PARTNERS,
     'pay-ways': AM_PAY_WAYS,
     'counter-pay': AM_COUNTER_PAY,
@@ -863,6 +875,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'case-reach': BG_CASE_REACH,
     'partner-contact': BG_PARTNER_CONTACT,
     'partner-bank': BG_PARTNER_BANK,
+    'partner-mail': BG_PARTNER_MAIL,
     partners: BG_PARTNERS,
     'pay-ways': BG_PAY_WAYS,
     'counter-pay': BG_COUNTER_PAY,
@@ -931,6 +944,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'case-reach': FR_CASE_REACH,
     'partner-contact': FR_PARTNER_CONTACT,
     'partner-bank': FR_PARTNER_BANK,
+    'partner-mail': FR_PARTNER_MAIL,
     partners: FR_PARTNERS,
     'pay-ways': FR_PAY_WAYS,
     'counter-pay': FR_COUNTER_PAY,
@@ -999,6 +1013,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'case-reach': AR_CASE_REACH,
     'partner-contact': AR_PARTNER_CONTACT,
     'partner-bank': AR_PARTNER_BANK,
+    'partner-mail': AR_PARTNER_MAIL,
     partners: AR_PARTNERS,
     'pay-ways': AR_PAY_WAYS,
     'counter-pay': AR_COUNTER_PAY,

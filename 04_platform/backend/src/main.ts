@@ -7,6 +7,7 @@ import { isSandbox } from './foundation/runtime/sandbox';
 import { reviewCodeState } from './foundation/runtime/review-code';
 import { standInState } from './foundation/runtime/standin-code';
 import { applyEdge } from './edge';
+import { readIncomingMailRaw } from './foundation/mail/mail-incoming.raw';
 import { readProviderEventsRaw } from './foundation/mail/provider-events.raw';
 import { readSignedReportsRaw } from './foundation/sms/sms-reports.raw';
 import { flushPersistentMaps } from './foundation/store/persistent-map';
@@ -49,6 +50,8 @@ async function bootstrap() {
   // The mail provider's notices (a bounce) are believed by a signature over their BYTES: that one address is read
   // raw, before any parser below turns a body into an object and throws the bytes away.
   readProviderEventsRaw(app);
+  // 2026-12-29 — and an email that arrived at a country's own address, handed in by our own program: the same, over the whole email.
+  readIncomingMailRaw(app);
   // 2026-11-16 — and where WhatsApp and Telegram report what became of a code: believed by a signature over its bytes too.
   readSignedReportsRaw(app);
   // How large a request may be, route by route, worked out from the files each route takes — a company paper of 8 MB

@@ -1,7 +1,7 @@
 import { HelpLink } from '../../shared/guide/HelpLink';
 import { consoleArticles } from '../../shared/guide/staff-articles';
 import { useEffect, useState } from 'preact/hooks';
-import { useOpenChecklistFromLink, useOpenCompanyFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenRateFromLink, useOpenTakeOutsFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenCompanyFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenMessageFromLink, useOpenRateFromLink, useOpenTakeOutsFromLink } from './openFromLink';
 import { BrandMark, NotificationBell } from '../../shared/ui';
 import { useT } from '../../shared/i18n';
 import { CountryPick } from './CountryPick';
@@ -138,6 +138,7 @@ export function App() {
   const [askedRate, setAskedRate] = useState<{ currency: string; seq: number } | null>(null);
   // 2026-12-21 — what the console's bar asked a screen to open (ConsoleBar.tsx): each screen opens it once, by `seq`.
   const [askedSupport, setAskedSupport] = useState<SupportAsked | null>(null);
+  const [askedMessage, setAskedMessage] = useState<{ reference: string; seq: number } | null>(null);
   const [askedShop, setAskedShop] = useState<{ name: string; seq: number } | null>(null);
   const [askedCase, setAskedCase] = useState<{ id: string; seq: number } | null>(null);
   const [askedBusiness, setAskedBusiness] = useState<{ id: string; seq: number } | null>(null);
@@ -299,6 +300,11 @@ export function App() {
   useOpenRateFromLink(available, actions.go, (currency) => setAskedRate((was) => ({ currency, seq: (was?.seq ?? 0) + 1 })));
   // 2026-12-29 — and a notice about one company, a partner of theirs, opens that company's first page (openFromLink.ts).
   useOpenCompanyFromLink(available, (entityId) => void actions.enterCompany(entityId));
+  // 2026-12-29 — and a notice about one message opens it on Messages (openFromLink.ts).
+  useOpenMessageFromLink(available, actions.go, (reference) => {
+    if (state.supportStatus !== 'open') void actions.readSupport('open');
+    setAskedMessage((was) => ({ reference, seq: (was?.seq ?? 0) + 1 }));
+  });
   // A member of staff's own notices: what waits on them, told even when the console is closed. Nobody else has any.
   const notices = actions.notices();
   /*
@@ -624,7 +630,7 @@ export function App() {
           ) : state.screen === 'questions' ? (
             <QuestionsScreen state={state} actions={actions} />
           ) : state.screen === 'messages' ? (
-            <MessagesScreen state={state} actions={actions} />
+            <MessagesScreen state={state} actions={actions} asked={askedMessage} onPartner={listed ? (entityId) => void actions.enterCompany(entityId) : undefined} />
           ) : (
             <HazardsScreen state={state} actions={actions} />
           )}

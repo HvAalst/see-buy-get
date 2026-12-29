@@ -294,9 +294,9 @@ export class PartnerMemberService {
     for (const { personDid, address } of this.addressesOf(entityId)) void this.mail?.send('account-safety', addresseeOf(this.readers, personDid, address), { headline, what, next, when: c.at }).catch(() => false);
   }
 
-  /** 2026-12-29 — its account's file asked for, or a question about a line of it (partner-bank.service.ts): in its own bell. */
-  tellBank(entityId: string, title: Said, body: Said, tag: string): void {
-    void this.notices?.notify(this.partner(entityId).did, { kind: 'partner_money', ...noticeOf(title, body), link: '/?go=bank', tag }).catch(() => undefined);
+  /** 2026-12-29 — something on one page of its app that waits for it: its account (partner-bank.service.ts), or an email (support.service.ts). */
+  tellOf(entityId: string, go: 'bank' | 'mail', title: Said, body: Said, tag: string): void {
+    void this.notices?.notify(this.partner(entityId).did, { kind: go === 'bank' ? 'partner_money' : 'message', ...noticeOf(title, body), link: `/?go=${go}`, tag }).catch(() => undefined);
   }
 
   /** Where each person who joined this partner is written to, by the email of their own account. */

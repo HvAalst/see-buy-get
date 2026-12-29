@@ -23,10 +23,12 @@ import { readPhone } from './api';
 import { hasBank } from './bank';
 import { isCarrier, sectionShown, sectionsOf } from './carrier';
 import type { Section } from './logic';
+import { hasMail } from './mail';
 import { BankNote, BankScreen } from './screens/BankScreen';
 import { CarrierHome } from './screens/CarrierHome';
 import { ChooseScreen, OfficeSettings } from './screens/ChooseScreen';
 import { HandsScreen } from './screens/HandsScreen';
+import { MailNote, MailScreen } from './screens/MailScreen';
 import { MoneyScreen } from './screens/MoneyScreen';
 import { PayScreen } from './screens/PayScreen';
 import { PricesScreen } from './screens/PricesScreen';
@@ -42,7 +44,7 @@ import '../tower/tower.css';
 import './partner.css';
 
 /** Every section, for Back and for a shortcut's `?go=` (shared/nav.ts). */
-const SECTIONS = screensOf<Section>({ home: true, hands: true, money: true, pay: true, prices: true, bank: true });
+const SECTIONS = screensOf<Section>({ home: true, hands: true, money: true, pay: true, prices: true, bank: true, mail: true });
 
 const SECTION: Record<Section, { label: MessageKey; icon: IconName }> = {
   home: { label: 'partner.app.nav.owed', icon: 'wallet' },
@@ -54,6 +56,8 @@ const SECTION: Record<Section, { label: MessageKey; icon: IconName }> = {
   prices: { label: 'partner.sell.nav.prices', icon: 'edit' },
   // 2026-12-29 — the account it keeps for SeeBuyGet money alone.
   bank: { label: 'partner.app.nav.bank', icon: 'bank' },
+  // 2026-12-29 — the email of its country, which it answers.
+  mail: { label: 'partner.app.nav.mail', icon: 'mail' },
 };
 
 /**
@@ -108,9 +112,10 @@ export function App() {
   // Until the first read has said which office this is, no section is offered: the menu never changes under a thumb.
   const known = Boolean(state.permit || state.owed || state.owedFailed);
   const bank = hasBank(state.bank);
-  const order = known ? sectionsOf(carrier, bank) : [];
-  // A notice about the account opens it before that account was read: the page waits for it, and is not sent Home meanwhile.
-  const section = sectionShown(state.section, carrier, bank || (state.section === 'bank' && !state.bank));
+  const mail = hasMail(state.mail);
+  const order = known ? sectionsOf(carrier, bank, mail) : [];
+  // A notice about the account or an email opens its page before that was read: the page waits for it, and is not sent Home meanwhile.
+  const section = sectionShown(state.section, carrier, bank || (state.section === 'bank' && !state.bank), mail || (state.section === 'mail' && !state.mail));
   // For a carrier the account stands under Money: that is the tab that stays lit.
   const lit = carrier && section === 'bank' ? 'money' : section;
   const labelOf = (s: Section): MessageKey => (carrier && s === 'home' ? 'partner.sell.nav.home' : SECTION[s].label);
@@ -172,6 +177,7 @@ export function App() {
           {/* Right after a sign-in that took a code: the fingerprint, offered once. */}
           {looking ? null : <PasskeyOffer api={account.passkey} look="console" />}
           {section === 'home' && state.permit?.heldAt ? <HoldNote at={state.permit.heldAt} reason={state.permit.heldReason} office={partner.office} /> : null}
+          {known && section === 'home' ? <MailNote page={state.mail} onGo={() => actions.go('mail')} t={t} /> : null}
           {known && section === 'home' ? <BankNote page={state.bank} onGo={() => actions.go('bank')} t={t} /> : null}
           {!known ? (
             <p class="cons__empty" aria-busy="true" />
@@ -183,6 +189,8 @@ export function App() {
             <PricesScreen state={state} actions={actions} />
           ) : section === 'bank' ? (
             <BankScreen state={state} actions={actions} carrier={carrier} />
+          ) : section === 'mail' ? (
+            <MailScreen state={state} actions={actions} />
           ) : section === 'money' ? (
             <MoneyScreen state={state} actions={actions} carrier={carrier} />
           ) : carrier ? (

@@ -34,7 +34,7 @@ export interface MailDocument {
   reason: string;
   /** 2026-11-27 — the language it is written in, where not English; and the footer's words in it. */
   lang?: string;
-  footer?: { noReply: string; helpLead: string; helpLink: string };
+  footer?: { noReply: string; helpLead: string; helpLink: string; /** 2026-12-29 — the company behind it, by its registered name (mail.desks.ts). */ company?: string };
 }
 
 export interface RenderedMail {
@@ -190,11 +190,12 @@ export function renderDocument(doc: MailDocument, opts: { helpUrl: string; logoU
     `<tr><td style="padding:4px 28px 28px;"><div style="border-top:1px solid ${C.line};padding-top:16px;">` +
     `<p style="margin:0 0 8px;font:400 13px/1.5 ${FONT};color:${C.muted};">${e(doc.reason)}</p>` +
     (doc.footer
-      ? `<p style="margin:0;font:400 13px/1.5 ${FONT};color:${C.muted};">${e(doc.footer.noReply)} ${e(doc.footer.helpLead)} <a href="${safeHref(opts.helpUrl)}" style="color:${C.action};">${e(doc.footer.helpLink)}</a>.</p>`
+      ? `<p style="margin:0;font:400 13px/1.5 ${FONT};color:${C.muted};">${e(doc.footer.noReply)} ${e(doc.footer.helpLead)} <a href="${safeHref(opts.helpUrl)}" style="color:${C.action};">${e(doc.footer.helpLink)}</a>.</p>` +
+        (doc.footer.company ? `<p style="margin:8px 0 0;font:400 13px/1.5 ${FONT};color:${C.muted};">${e(doc.footer.company)}</p>` : '')
       : `<p style="margin:0;font:400 13px/1.5 ${FONT};color:${C.muted};">Please do not reply — this address is not read. Help with signing in and your account: <a href="${safeHref(opts.helpUrl)}" style="color:${C.action};">SeeBuyGet help</a>.</p>`) +
     `</div></td></tr>` +
     `</table></td></tr></table></body></html>`;
   const footerText = doc.footer ? `${doc.footer.noReply} ${doc.footer.helpLead} ${opts.helpUrl}` : `Please do not reply — this address is not read. Help: ${opts.helpUrl}`;
-  const text = ['SEEBUYGET', '', ...doc.blocks.flatMap((b) => [blockText(b), '']), '--', doc.reason, footerText].join('\n');
+  const text = ['SEEBUYGET', '', ...doc.blocks.flatMap((b) => [blockText(b), '']), '--', doc.reason, footerText, ...(doc.footer?.company ? [doc.footer.company] : [])].join('\n');
   return { subject: doc.subject, preheader: doc.preheader, html, text, images: logo ? [logo] : [] };
 }

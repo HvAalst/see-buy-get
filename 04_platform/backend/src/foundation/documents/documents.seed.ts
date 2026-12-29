@@ -36,9 +36,9 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Terms of use',
     changeNote: 'The first version, inserted with the system: drafted from what the SeeBuyGet system does on 28 December 2026.',
     news: {
-      of: '3fcb5f7044b4',
+      of: '254dec57ec98',
       changeNote:
-        'New in these terms: who you agree with where a partner or a local carrier sells the trip, and by when such a carrier pays whoever handles the parcel; the bank account a partner keeps for SeeBuyGet money; what waiting at a shop costs, and what happens to a parcel nobody collects; cancelling, refused goods, and sending back to a store; when a driver is paid for a load that was paid for first, and how a problem with it is decided; invoices made on your behalf; the opening days of a shop; what happens at a low rating; the yearly security declaration; and that the apps and their software belong to SeeBuyGet. Made clearer: when a photo is taken, who can collect a parcel, and when SeeBuyGet staff can stop new work.',
+        'New in these terms: who you agree with where a partner or a local carrier sells the trip, and by when such a carrier pays whoever handles the parcel; the bank account a partner keeps for SeeBuyGet money, and the emails a partner answers in its name; what waiting at a shop costs, and what happens to a parcel nobody collects; cancelling, refused goods, and sending back to a store; when a driver is paid for a load that was paid for first, and how a problem with it is decided; invoices made on your behalf; the opening days of a shop; what happens at a low rating; the yearly security declaration; and that the apps and their software belong to SeeBuyGet. Made clearer: when a photo is taken, who can collect a parcel, and when SeeBuyGet staff can stop new work.',
       askAgain: true,
     },
     body: [
@@ -142,6 +142,8 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '- Report it in your app as soon as you can. A wrap or a seal that is not as it should be is reported at once, and that parcel is held.',
       '- SeeBuyGet staff can stop new work for a shop, a sort hub, a fleet, a driver or a partner that breaks these terms, whose papers have run out, that does not pay what it owes, or for another serious reason. You read the reason in your app. What you already took on goes on; a driver’s running shift ends. Every such decision is kept with its reason.',
       '- To ask about a decision, to object to it, or for anything else, write to us from the Help pages.',
+      // 2026-12-29 — country-mail.service.ts and support.service.ts (L121): the partner answers, we read along.
+      '- Where a country has email addresses of SeeBuyGet of its own, the partner that stands in for SeeBuyGet there answers what is written to them, in SeeBuyGet’s name, within one working day, and uses them for nothing else. SeeBuyGet reads along, and can answer in the partner’s place.',
       '',
       '## Your data',
       '',
@@ -167,9 +169,9 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Your data at SeeBuyGet',
     changeNote: 'The first version, inserted with the system: what SeeBuyGet keeps and does on 28 December 2026, grouped by what you do with SeeBuyGet.',
     news: {
-      of: '6f68525b5bc4',
+      of: 'd93a50236fbe',
       changeNote:
-        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts made with a link, clearing work, how to reach a company, who of SeeBuyGet looks after a partner, the bank account a partner keeps for SeeBuyGet money, which phone numbers staff may look up when something is late, how the use of the apps and the website is counted, the locked copy that goes to a second place every night and is deleted after 30 days, and every other company that handles data. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
+        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts made with a link, clearing work, how to reach a company, who of SeeBuyGet looks after a partner, the bank account a partner keeps for SeeBuyGet money, the emails a partner answers for SeeBuyGet, which phone numbers staff may look up when something is late, how the use of the apps and the website is counted, the locked copy that goes to a second place every night and is deleted after 30 days, and every other company that handles data. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
       askAgain: false,
     },
     body: [
@@ -187,7 +189,8 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '- **Ratings.** SeeBuyGet keeps the stars you give and what you say went wrong. When you rate as a sender or a receiver, a one-way hash of your phone number is kept with it, not the number. Everybody can see the average of a shop, a driver, a fleet or a store; who gave a rating is not shown.',
       '- **Lessons.** When you take the test of a lesson, SeeBuyGet keeps for each lesson how many tests you took, your last result with its time, the pass that counts, and which questions you last answered wrong, so that those are asked again first. You see your own. The owner of a shop, a sort hub or a business, and a hub’s supervisors, see which lessons each of their own people passed. SeeBuyGet staff see only how many people passed a lesson in a country. A practice round keeps nothing and sends nothing.',
       '- **Inviting somebody.** SeeBuyGet keeps a code for each invitation and which new account came through it, never the name or the number of the person you invited. What is kept when a business invites its carrier to a contract is said under “If you run a fleet, a store or a business”.',
-      '- **Writing to SeeBuyGet.** Your email address and your message are kept, to answer you. Where you ask to be told when SeeBuyGet opens in a country, your email address and what you wrote are kept until you ask to have them removed.',
+      // 2026-12-29 — the second half: country-mail.service.ts, partner-mail.service.ts.
+      '- **Writing to SeeBuyGet.** Your email address and your message are kept, to answer you. Some countries have email addresses of SeeBuyGet of their own. Where a partner stands in for SeeBuyGet there, its people read what you write to those addresses, with your name and a part of your email address, and answer you; SeeBuyGet staff read it too, with the whole address. A file you send with it is not kept, only its name. Where you ask to be told when SeeBuyGet opens in a country, your email address and what you wrote are kept until you ask to have them removed.',
       '',
       '## If you send or receive a parcel',
       '',
@@ -303,7 +306,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '',
       '## Other companies that handle it',
       '',
-      '- **Carrying and keeping.** Cloudflare carries every SeeBuyGet page and app between your phone and the SeeBuyGet server, and protects the site from attacks; what you send, photos included, passes through it. It also tells the server which country your internet address is in, to choose the first country code beside a phone number box; nothing keeps that. DigitalOcean rents SeeBuyGet the server its database and photos are kept on. Every night a copy of both goes to a second data centre of DigitalOcean, locked so that only SeeBuyGet can open it.',
+      '- **Carrying and keeping.** Cloudflare carries every SeeBuyGet page and app between your phone and the SeeBuyGet server, and protects the site from attacks; what you send, photos included, passes through it. It also tells the server which country your internet address is in, to choose the first country code beside a phone number box; nothing keeps that. What you write to an email address of SeeBuyGet for one country arrives through Cloudflare too. DigitalOcean rents SeeBuyGet the server its database and photos are kept on. Every night a copy of both goes to a second data centre of DigitalOcean, locked so that only SeeBuyGet can open it.',
       '- **Email.** An email from SeeBuyGet — a sign-in code, a password reset, a notice about your account, an answer to your message, or word that an order is on its way — goes through ZeptoMail, by Zoho.',
       '- **Codes.** A code by text goes through Africa’s Talking or Twilio, and only to a number in a country where SeeBuyGet runs. Where you choose WhatsApp or Telegram for your code instead, Meta or Telegram receives your number and the code. Where you confirm your number with Truecaller, Truecaller tells SeeBuyGet the numbers your account there holds; SeeBuyGet reads only those, to see that yours is among them, and keeps nothing else of it.',
       '- **Notifications.** A notification goes through the push service of your phone or browser — Google, Apple, Microsoft or Mozilla — encrypted, so that the service cannot read it. For “Messages in the car”, Google’s Firebase receives that phone’s token and, when a message arrives, a wake-up that carries only the conversation’s reference: never the words, who sent it, or the load. Android Auto reads the message aloud in the car.',
@@ -326,7 +329,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '- **The lines of a partner’s bank account.** 24 months after the day of the line. The file they came from is not kept. Which account a partner used, and when, stays with the record of the company.',
       '- **A consignment note.** 365 days after its load is finished, with a warning 30 days before; its fingerprint stays, so a copy can still be checked.',
       '- **A photo or a paper never sent with anything**, such as in a sign-up left half-way: 48 hours.',
-      '- **A message to SeeBuyGet.** 180 days after it is closed, with its email address.',
+      '- **A message to SeeBuyGet.** 180 days after it is closed, with its email address. One that was answered closes by itself after 28 days without a new message.',
       '- **A question typed in the help** that no page answers, or whose answer you said did not help: kept for staff, so that they can write the page, with the app, the language, the country and any answer given, never who asked, and deleted 180 days after it was last asked.',
       '- **Codes and links.** A sign-in code lasts 10 minutes by text and 15 minutes by email, a password-reset link 30 minutes. That a code was sent is kept for 8 days.',
       '- **A phone or browser not used for 90 days** stops being one your PIN works on.',

@@ -229,6 +229,7 @@ export const GlosEvent = {
     FreightPaidDirectAsked: 'pudo.freight_paid_direct_asked', // delivered three days ago and nothing said: its carrier is asked whether it was paid
     FreightPaidDirect: 'pudo.freight_paid_direct', // a load settled between the parties: its carrier says the shipper paid it (2026-10-27); the shipper is told
     PartnerBank: 'pudo.partner_bank', // 2026-12-29 — a partner's account: a file read, a line explained or asked about (partner-bank.service.ts)
+    PartnerMail: 'pudo.partner_mail', // 2026-12-29 — an email to its country's address: arrived, answered, passed on (support.service.ts)
     PartnerPayout: 'pudo.partner_payout', // 2026-11-20 — a partner's payout to a hand made, paid, or waiting (the payments plan, 4c)
     HubPayment: 'pudo.hub_payment', // 2026-11-20 — a payment through the payment hub asked of a phone, paid or failed (the payments plan, step 4)
     PartnerOwed: 'pudo.partner_owed', // 2026-11-20 — in a Partnered country, a step of a parcel carried under the partner's promise: what the partner owes the hand that did it (the payments plan, 3a)

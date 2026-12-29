@@ -269,7 +269,8 @@ describe('staff notices: who is told', () => {
     expect(rowRuleOf({ route: 'GET sbg/border-routes', at: 'changes' })).toEqual({ at: 'changes', row: { field: ['country', 'to'] } });
     expect(rowRuleOf({ route: 'GET sbg/account-moves', at: 'items' })).toEqual({ at: '*', row: { of: 'account-move', id: 'moveId' } });
     expect(rowRuleOf({ route: 'GET sbg/border-routes', at: 'elsewhere' })).toBeNull();
-    expect(rowRuleOf({ route: 'GET sbg/ops/support' })).toBeNull();
+    expect(rowRuleOf({ route: 'GET sbg/ops/support', at: 'items' })).toEqual({ at: 'items', row: { field: 'country' }, general: true });
+    expect(rowRuleOf({ route: 'GET sbg/fleet/papers' })).toBeNull();
     expect(rowRuleOf({ route: 'GET sbg/operators/me' })).toBeNull();
   });
 
@@ -277,9 +278,36 @@ describe('staff notices: who is told', () => {
     const { svc, q, bell } = setUp();
     q.support.push({ reference: 'SUP-1', urgent: true }, { reference: 'SUP-2' });
     await svc.sweep(T0);
-    // Messages are not split by country yet: staff of every country only.
+    // Written from an app, which names no country: staff of every country only.
     expect(bell(CHLOE).find((n) => n.tag === 'staff:safety')).toMatchObject({ title: 'Somebody wrote to us about their safety', link: '/?go=messages' });
     expect(bell(AMINA)).toEqual([]);
+  });
+
+  it('2026-12-29 — an email to a country’s address is told to support there; one its partner answers, only once its day is over', async () => {
+    const { svc, q, bell } = setUp();
+    const mail = (reference: string, more: object) => ({ reference, country: 'KE', turn: { kind: 'staff' as const }, ...more });
+    q.support.push(mail('SBG-OURS22', {}), mail('SBG-THEIRS', { turn: { kind: 'partner' } }));
+    await svc.sweep(T0);
+    // Of the two, the one that is ours to answer.
+    for (const p of [AMINA, CHLOE]) expect(bell(p)[0]).toMatchObject({ tag: 'staff:routine', body: 'Messages: 1.', link: '/?go=messages' });
+    for (const p of [BRIAN, DAWIT]) expect(bell(p)).toEqual([]);
+    const late = setUp();
+    late.q.support.push(mail('SBG-THEIRS', { turn: { kind: 'partner' }, late: true }));
+    await late.svc.sweep(T0);
+    expect(late.bell(AMINA)[0]).toMatchObject({ body: 'Messages: 1.' });
+  });
+
+  it('2026-12-29 — an email its partner left unanswered is told to the partner’s contacts who may answer it, by itself, opening it', async () => {
+    const { svc, bell } = setUp();
+    // Amina answers messages in Kenya; Dawit checks companies there, and may not.
+    svc.useReads({ partnerMail: { late: () => [{ reference: 'SBG-THEIRS', country: 'KE', since: '2026-12-03T08:00:00.000Z', contacts: [AMINA.operatorId, DAWIT.operatorId] }] } });
+    await svc.sweep(T0);
+    expect(bell(AMINA)).toHaveLength(1);
+    expect(bell(AMINA)[0]).toMatchObject({ title: 'An email is not answered', link: '/?go=messages&message=SBG-THEIRS', body: expect.stringContaining('our address in Kenya') });
+    for (const p of [BRIAN, CHLOE, DAWIT]) expect(bell(p)).toEqual([]);
+    // Said once, not every hour.
+    await svc.sweep(T0 + 90 * MIN);
+    expect(bell(AMINA)).toHaveLength(1);
   });
 
   it('a driver who says the badge photo counters show is not them is told at once to vetting staff of where they work, in Joining the network', async () => {

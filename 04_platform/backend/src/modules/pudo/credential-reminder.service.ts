@@ -1,3 +1,4 @@
+import { inCountry } from '../../foundation/mail/mail.desks';
 import { Injectable, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { MailService } from '../../foundation/mail/mail.service';
@@ -47,7 +48,7 @@ export class CredentialReminderService implements OnApplicationBootstrap, OnModu
       if (!Number.isFinite(days) || days <= CODE_REMINDER_DAYS) continue;
       const key = `fleet-code:${m.did}:${since}`;
       if (this.reminded.has(key)) continue;
-      if (await this.mail.send('fleet-code-due', { address: m.contactEmail, name: m.companyName }, { company: m.companyName, days })) {
+      if (await this.mail.send('fleet-code-due', { address: m.contactEmail, name: m.companyName, ...inCountry(m.jurisdiction) }, { company: m.companyName, days })) {
         this.reminded.set(key, new Date(now).toISOString());
         sent++;
       }

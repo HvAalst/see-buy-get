@@ -6,6 +6,7 @@ import type { PartnerOwedRow, PartnerWork } from '../../../shared/partnerOwed';
 import type { Membership, PartnerMe, PartnerMollie, PartnerMoney, PartnerOffice, PartnerOwed, PartnerPayouts, PartnerStatements } from '../api';
 import { PAYS, SIZES, type CarrierAccounts, type CarrierFee, type CarrierPermit, type CarrierPrices, type HandAccount, type Pay, type Size } from '../carrier';
 import { exampleBank } from './bank-world';
+import { exampleMail, noMail } from './mail-world';
 import { PRACTICE_PARTNER_ID } from './boot';
 
 /**
@@ -263,6 +264,8 @@ export function carrierWorld(asked: URLSearchParams): Answer {
       if (path === '/v1/sbg/partner/me/fee') return { data: fee() };
       if (path === '/v1/sbg/partner/me/owed') return { data: owed() };
       if (path === '/v1/sbg/partner/me/statements') return { data: { statements: [], unpaid: {} } satisfies PartnerStatements };
+      // The email of a country is answered by the partner that stands in for us, and not by a company that sells its own trips.
+      if (path === '/v1/sbg/partner/me/messages') return { data: noMail };
       return bank.answer(call, path);
     }
 
@@ -354,6 +357,7 @@ export function partnerWorld(asked: URLSearchParams): Answer {
   const back = sundayAgo(opened);
   let connectedAt: string | null = null;
   const bank = exampleBank({ name: partnerName, currency, unit: u, opened, confirmed: true, hands: { one: () => names()[SHOP_ONE], two: () => names()[SHOP_TWO] }, seller: () => t('partner.practice.world.seller') });
+  const mail = exampleMail({ opened, people: () => [SHOP_ONE, SHOP_TWO, HUB, DRIVER].map((id) => ({ id, kind: kindOf(id), name: names()[id] })) });
 
   const owed = (): PartnerOwed => {
     const step = stepOf(partnerName(), currency, u);
@@ -415,7 +419,7 @@ export function partnerWorld(asked: URLSearchParams): Answer {
       if (path === '/v1/sbg/partner/me/money') return { data: money() };
       if (path === '/v1/sbg/partner/me/statements') return { data: statements() };
       if (path === '/v1/sbg/partner/me/mollie') return { data: mollie() };
-      return bank.answer(call, path);
+      return mail(call, path) ?? bank.answer(call, path);
     }
     if (counters && method === 'POST' && path === '/v1/sbg/partner/me/mollie/connect') {
       connectedAt = exampleAt(0);
@@ -425,7 +429,7 @@ export function partnerWorld(asked: URLSearchParams): Answer {
       connectedAt = null;
       return { data: mollie() };
     }
-    return bank.answer(call, path);
+    return mail(call, path) ?? bank.answer(call, path);
   });
 }
 

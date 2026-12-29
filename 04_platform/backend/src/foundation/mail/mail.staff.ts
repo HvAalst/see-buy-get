@@ -57,6 +57,8 @@ export function officeBlocks(office: MailOffice | undefined, w: MailWords): Mail
 export const SAMPLE_OFFICE: MailOffice = { company: 'SeeBuyGet Kenya', phone: '+254 20 765 4321', email: 'office@sbg-ke.example', address: 'Mombasa Road, Nairobi', hours: 'Mon–Fri 08:00–17:00', website: 'https://ke.seebuyget.example' };
 
 export interface StaffMailParams {
+  /** 2026-12-29 — a test from a country's own address, answered by the administrator who asked for it (country-mail.service.ts). */
+  'country-mail-test': { country: SayValue; address: string; code: string };
   /** 2026-12-25 — with the `link` to choose their own password by, and for how many `hours` it works. */
   'company-admin-added': { name: string; email: string; company: string; link?: string; hours?: number } & AddedBy;
   /** 2026-12-25 — a link to choose a password: a new login's, sent `again`, or the one asked for with "Forgot your password?". */
@@ -220,6 +222,26 @@ export const STAFF_MAILS: MailTemplates<keyof StaffMailParams> = {
         { kind: 'warning', title: w.say('mail.company-password-link.warnTitle'), text: w.say('mail.staff-password-link.warnText') },
       ],
       reason: w.say('mail.company-password-link.reason'),
+    }),
+  },
+  'country-mail-test': {
+    title: 'A test of a country’s own address',
+    sentWhen: 'An administrator presses “Send the test” for a country on the console’s Connections: one from each of its two addresses, to that administrator. Their answer proves that what is sent there reaches us.',
+    wired: true,
+    // Somebody waits for it: they press again.
+    sendLater: false,
+    asked: true,
+    sample: { country: 'Ethiopia', address: 'support@ethiopia.seebuyget.example', code: 'TEST-7KQ2MX' },
+    phrased: true,
+    build: (p, w) => ({
+      subject: w.say('mail.country-mail-test.subject', { address: p.address, code: p.code }),
+      preheader: w.say('mail.country-mail-test.preheader'),
+      blocks: [
+        { kind: 'heading', text: w.say('mail.country-mail-test.heading') },
+        { kind: 'paragraph', text: w.say('mail.country-mail-test.lede', { address: p.address, country: p.country }) },
+        { kind: 'paragraph', text: w.say('mail.country-mail-test.next') },
+      ],
+      reason: w.say('mail.country-mail-test.reason'),
     }),
   },
   'staff-two-step': {

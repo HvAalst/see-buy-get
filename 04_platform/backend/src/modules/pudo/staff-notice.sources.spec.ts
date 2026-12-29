@@ -61,6 +61,7 @@ const EVERY: Required<NoticeReads> = {
   partnersStuck: { stuck: none },
   // 2026-12-29 — a partner's account to check, and what stands open on one.
   partnerAccounts: { staffWaiting: none },
+  partnerMail: { late: none },
   partnerLines: { contactWaiting: none },
   // 2026-12-24 — an exchange rate waiting for a second person, or to look at.
   fxRates: { staffWaiting: none, toLookAt: none },

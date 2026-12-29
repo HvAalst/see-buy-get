@@ -37,7 +37,9 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
 // look after, that does not work yet; again each week it lasts. On their own, opening that company, and only to its contacts.
 // 2026-12-29 — `partnerlines`: at a partner they look after, a line on its account nobody explained for a week, a payment that is not on it, or
 // no file for two weeks; again each week it lasts. As the two above it.
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'apphealth', 'copies', 'partneryours', 'partnerstuck', 'partnerlines'] as const;
+// 2026-12-29 — `partnermail`: an email to the address of a country, not answered in time by the partner they look after, who answers there:
+// once, opening it under Messages, and only to those of its contacts who may answer it. The others in support find it among their messages.
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'apphealth', 'copies', 'partneryours', 'partnerstuck', 'partnerlines', 'partnermail'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */
@@ -117,8 +119,9 @@ export interface WaitingItem {
 // 2026-12-17 (round 5, V2) — and a fleet office's line of missing declarations on Approvals (`record`, `?go=approvals&record=<office>`).
 // 2026-12-17 (y6) — and a company's take-outs on Money, where a night's look brought some in line (`takeouts`, `?go=money&takeouts=<company>`).
 // 2026-12-24 — and one currency on Exchange rates (`rate`, `?go=fxrates&rate=KES`).
+// 2026-12-29 — and one message (`message`, `?go=messages&message=<reference>`).
 // 2026-12-29 — and a company's own page (`company`, `?go=companies&company=<company>`): a partner its contact is told of.
-export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record' | 'takeouts' | 'rate' | 'company'>> = { presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company' };
+export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record' | 'takeouts' | 'rate' | 'company' | 'message'>> = { messages: 'message', presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company' };
 
 /** 2026-12-23 — a group whose row is not its screen's usual one: a company's missing invoice details on Money (`?go=money&invoices=<company>`). */
 export const OPENS_PARAM_OF_GROUP: Partial<Record<StaffNoticeGroup, 'invoices'>> = { detailsasked: 'invoices', detailslast: 'invoices' };

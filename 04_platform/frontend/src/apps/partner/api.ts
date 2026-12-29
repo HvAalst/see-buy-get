@@ -8,6 +8,7 @@ import type { SettleWay, SettlementRow } from '../../shared/carrierPay';
 import type { PartnerOwedRow } from '../../shared/partnerOwed';
 import type { CarrierAccounts, CarrierFee, CarrierPermit, CarrierPayWayInput, CarrierPrices, CarrierPricesInput } from './carrier';
 import type { BankColumns, BankFileRead, GiveAccount, LineMeaning, PartnerBankPage } from './bank';
+import type { MailFirst, PartnerMailPage } from './mail';
 import { createSeededClient, makeConfig, publicRequest, type Result, type SbgConfig, type SeededAppClient } from '../../lib/sbg';
 
 const APP_VERSION = '1.0.0';
@@ -211,6 +212,12 @@ export interface PartnerClient {
   giveAccount(body: GiveAccount): Promise<Result<PartnerBankPage>>;
   bankFile(body: { name: string; file: string; columns?: BankColumns; keep?: boolean }): Promise<Result<BankFileRead>>;
   explainLines(body: { lineIds: string[]; as: LineMeaning; note?: string }): Promise<Result<PartnerBankPage>>;
+  /** 2026-12-29 — the email of its country (mail.ts): read, answered, ended, passed to our staff, and written first to somebody it pays. */
+  mail(): Promise<Result<PartnerMailPage>>;
+  answerMail(reference: string, text: string): Promise<Result<PartnerMailPage>>;
+  closeMail(reference: string): Promise<Result<PartnerMailPage>>;
+  passMailOn(reference: string, why: string): Promise<Result<PartnerMailPage>>;
+  writeMail(body: MailFirst): Promise<Result<PartnerMailPage>>;
   /** 2026-11-26 — its own Mollie account: read, connected (Mollie's sign-in, or at once on test money), disconnected. */
   mollie(): Promise<Result<PartnerMollie>>;
   connectMollie(): Promise<Result<{ url?: string; connected?: PartnerMollie['connected'] }>>;
@@ -260,6 +267,11 @@ export function createPartnerClient(): PartnerClient {
     giveAccount: (body) => call((c) => c.POST('/v1/sbg/partner/me/bank/account', { body }) as never),
     bankFile: (body) => call((c) => c.POST('/v1/sbg/partner/me/bank/files', { body }) as never),
     explainLines: (body) => call((c) => c.POST('/v1/sbg/partner/me/bank/lines', { body }) as never),
+    mail: () => call((c) => c.GET('/v1/sbg/partner/me/messages', {}) as never),
+    answerMail: (reference, text) => call((c) => c.POST('/v1/sbg/partner/me/messages/{reference}/answer', { params: { path: { reference } }, body: { text } }) as never),
+    closeMail: (reference) => call((c) => c.POST('/v1/sbg/partner/me/messages/{reference}/close', { params: { path: { reference } } }) as never),
+    passMailOn: (reference, why) => call((c) => c.POST('/v1/sbg/partner/me/messages/{reference}/pass-on', { params: { path: { reference } }, body: { why } }) as never),
+    writeMail: (body) => call((c) => c.POST('/v1/sbg/partner/me/messages', { body }) as never),
     mollie: () => call((c) => c.GET('/v1/sbg/partner/me/mollie', {}) as never),
     connectMollie: () => call((c) => c.POST('/v1/sbg/partner/me/mollie/connect', {}) as never),
     disconnectMollie: () => call((c) => c.DELETE('/v1/sbg/partner/me/mollie', {}) as never),

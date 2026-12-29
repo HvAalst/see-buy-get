@@ -2,7 +2,8 @@ import { Inject, Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/c
 import { randomBytes } from 'crypto';
 import { MailBounces } from './mail-bounces.service';
 import { RestingAccounts } from '../auth/resting-accounts';
-import { MAIL_SENDER, MailAddress, MailConnection, MailLast, MailReaders, MailSendError, MailSender, OutgoingMail } from './mail.types';
+import { footOf, type MailDesk, type MailDeskBook, type MailFoot, SENT_FROM } from './mail.desks';
+import { MAIL_SENDER, MailAddress, MailConnection, MailLast, MailReaders, MailSendError, MailSender, MailVia, OutgoingMail } from './mail.types';
 import { MAIL_TEMPLATES, MailParams, MailTemplateId, renderMail } from './mail.templates';
 import { OutboxMailSender } from './outbox-mail.sender';
 import { mailFrom, zeptoMailConfig } from './zeptomail';
@@ -19,6 +20,7 @@ interface WaitingMail {
   template: MailTemplateId;
   to: MailAddress;
   params: unknown;
+  via?: MailVia;
   /** The same on every try, so the provider (and a bounce) can tell it is one email. */
   reference: string;
   firstAt: number;
@@ -78,6 +80,31 @@ export class MailService implements OnModuleDestroy {
     this.readers = readers;
   }
 
+  /** 2026-12-29 — the countries' own addresses (said by country-mail.service.ts). Without it, every email leaves from our own sender. */
+  private desks?: MailDeskBook;
+
+  useDesks(desks: MailDeskBook): void {
+    this.desks = desks;
+  }
+
+  /** A country's desk, for whoever writes from it. None: its addresses are not switched on. */
+  deskFor(country: string | undefined, desk: MailDesk | undefined): (MailVia & Required<Pick<MailVia, 'desk' | 'desks'>>) | undefined {
+    const desks = desk ? this.desks?.desksOf(country) : undefined;
+    return desk && desks ? { desk, desks } : undefined;
+  }
+
+  /** Where this email leaves from, and what its foot says about answering it. Nothing: from our own sender, as every email did before. */
+  private leavesFrom(template: MailTemplateId, to: MailAddress, via: MailVia | undefined): { from?: MailAddress; foot?: MailFoot } {
+    const usual = SENT_FROM[template];
+    if (usual === 'ours' && !via?.desk) return {};
+    const desks = via?.desks ?? this.desks?.desksOf(to.country ?? this.desks.countryOf(to.address));
+    if (!desks) return {};
+    const read = via?.byUs ? { ...desks, answers: undefined } : desks;
+    const desk = via?.desk ?? (usual === 'support' || usual === 'finance' ? usual : undefined);
+    if (!desk) return { foot: footOf(read, 'write') };
+    return { from: { address: desks.addresses[desk], name: `SeeBuyGet ${desks.name}` }, foot: footOf(read, 'reply', desk) };
+  }
+
   /** The language an email to this address is written in, and the country's own words for it: the caller's, else looked up. */
   private readerOf(to: MailAddress): { lang?: string; words?: ReturnType<MailReaders['wordsOf']> } | undefined {
     const known = to.lang ? { lang: to.lang, wordsCountry: to.wordsCountry } : this.readers?.languageOf(to.address);
@@ -89,7 +116,7 @@ export class MailService implements OnModuleDestroy {
     this.stopLooking();
   }
 
-  async send<K extends MailTemplateId>(template: K, to: MailAddress, params: MailParams[K], now: number = Date.now()): Promise<boolean> {
+  async send<K extends MailTemplateId>(template: K, to: MailAddress, params: MailParams[K], now: number = Date.now(), via?: MailVia): Promise<boolean> {
     if (!to?.address || !to.address.includes('@')) return false;
     // SENDING FOR REAL, an address that cannot exist is not handed over. It could only bounce, and bounces are what a
     // provider judges an account by — a sandbox given a real token would otherwise mail every made-up person its
@@ -111,10 +138,10 @@ export class MailService implements OnModuleDestroy {
     if (!tpl?.asked && !tpl?.stillToRest && this.rest?.isRestingAddress(to.address)) return false;
     this.written += 1;
     const reference = `${template}:${randomBytes(6).toString('hex')}`;
-    const failure = await this.handOver(template, to, params, reference, now);
+    const failure = await this.handOver(template, to, params, reference, now, via);
     if (!failure) return true;
     this.failed += 1;
-    if (this.keepToTryAgain({ template, to, params, reference }, failure, now) && this.last) this.last.again = true;
+    if (this.keepToTryAgain({ template, to, params, reference, ...(via ? { via } : {}) }, failure, now) && this.last) this.last.again = true;
     return false;
   }
 
@@ -144,7 +171,7 @@ export class MailService implements OnModuleDestroy {
           continue;
         }
         if (notThere) continue;
-        const failure = await this.handOver(w.template, w.to, w.params, w.reference, now);
+        const failure = await this.handOver(w.template, w.to, w.params, w.reference, now, w.via);
         if (!failure) {
           this.forget(w);
           this.sentLater += 1;
@@ -202,10 +229,20 @@ export class MailService implements OnModuleDestroy {
   }
 
   /** Render it and give it to the sender. Nothing on success; what went wrong otherwise — said, logged, never thrown. */
-  private async handOver(template: MailTemplateId, to: MailAddress, params: unknown, reference: string, now: number): Promise<Error | undefined> {
+  private async handOver(template: MailTemplateId, to: MailAddress, params: unknown, reference: string, now: number, via?: MailVia): Promise<Error | undefined> {
     try {
-      const mail: OutgoingMail = { ...renderMail(template, params as never, undefined, this.readerOf(to)), template, to, reference, tracking: false };
-      await this.sender.send(mail);
+      const reader = this.readerOf(to);
+      const written = (foot: MailFoot | undefined, from?: MailAddress): OutgoingMail => ({ ...renderMail(template, params as never, undefined, { ...reader, ...(foot ? { foot } : {}) }), template, to, reference, tracking: false, ...(from ? { from } : {}) });
+      const { from, foot } = this.leavesFrom(template, to, via);
+      try {
+        await this.sender.send(written(foot, from));
+      } catch (err) {
+        // THE COUNTRY'S ADDRESS, NOT THE ACCOUNT, MAY BE WHAT IS TURNED DOWN: its part of the domain fell out of the provider's list. Then the
+        // same email goes from our own sender, with the country's address to write to; and where that is taken, whoever set it up is told.
+        if (!from || via?.only || !(err instanceof MailSendError) || err.kind !== 'refused') throw err;
+        await this.sender.send(written(foot && { ...foot, how: 'write' }));
+        this.desks?.notTaken(foot!.country);
+      }
       this.last = { at: new Date(now).toISOString(), ok: true, what: MAIL_TEMPLATES[template].title };
       return undefined;
     } catch (err) {
@@ -218,7 +255,7 @@ export class MailService implements OnModuleDestroy {
   }
 
   /** Keep it to be tried again, where that is right. Whether it was kept. */
-  private keepToTryAgain(mail: Pick<WaitingMail, 'template' | 'to' | 'params' | 'reference'>, failure: Error, now: number): boolean {
+  private keepToTryAgain(mail: Pick<WaitingMail, 'template' | 'to' | 'params' | 'reference' | 'via'>, failure: Error, now: number): boolean {
     const hours = MAIL_TEMPLATES[mail.template]?.sendLater;
     // A code is never sent late. And where the provider may have taken it, or turned this one email down, asking
     // again later is a second email or the same refusal.

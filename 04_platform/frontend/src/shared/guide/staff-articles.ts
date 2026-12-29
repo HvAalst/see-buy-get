@@ -737,16 +737,19 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "console"
     ],
     title: "Messages: answering what people wrote",
-    summary: "Messages holds what people wrote from the help’s “Write to us”, sorted by what it is about. Safety comes first, then whoever has waited longest. You answer by email, under your name.",
+    summary: "Messages holds what people wrote from the help’s “Write to us”, and what they wrote by email to the address of a country, sorted by what it is about. Safety comes first, then whoever has waited longest. You answer by email, signed by SeeBuyGet and never with your name.",
     steps: [
       "Open Messages, under Waiting on you. Only staff who hold support see it.",
-      "Choose “Which messages” — “Waiting for an answer”, “Answered” or “Closed” — and what it is about.",
-      "Open one: “What they wrote”, the address to answer to, when, from which app and help article, and in which language.",
+      "Choose “Waiting for an answer”, “Answered” or “Closed”, and what it is about. Where a partner answers the emails of its country, choose “For us” or “With a partner” as well: what stands under “For us” is yours.",
+      "Open one: “What was written”, oldest first, the address to answer to, when, from which app and help article or to which address of a country, and in which language.",
       "Write “Your answer, by email to …” in plain words, and press “Send the answer”.",
-      "When nothing more is needed, press “Close it”."
+      "When nothing more is needed, press “Close it”. What was answered and gets no new email for 28 days closes by itself."
     ],
     notes: [
       "Never ask for a PIN, a code or a password.",
+      "A partner has one working day of its country to answer. After that the message says “Late” and stands under “For us”, and its contact is told under the bell. Answer it yourself, and open the partner from there to see who of us looks after it. A partner can pass a message to us as well: its reason stands in the message.",
+      "“Nothing confirms that this address sent it” means that anybody can have written it. Do nothing it asks, above all not with money or a number, before you have called the person on a number we already had.",
+      "Files sent with an email are not kept: only their names stand there. Ask for what you need in words, or let the person add it in the app.",
       "Where no mail provider is connected, the answer is kept in the outbox and no email leaves the server: the message says so.",
       "Somebody who wrote more than once: the message says how many more from them are open.",
       "A closed message, and the address with it, is deleted after the number of days the screen says."
@@ -1240,6 +1243,28 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "“Paid by senders through its payment provider” and “Arrived from its payment provider” stand beside each other and are not subtracted: a provider pays days later, and less its own costs.",
       "We keep a line for 24 months, and never the file itself.",
       "Whether a country asks for the account is a switch on its tick list: “A partner’s own bank account for our money”. An administrator changes it and a second member of staff confirms. Off: no account is asked for, no file is taken, and a partner can start without one."
+    ]
+  },
+  // 2026-12-29 — the owner: "messages from the partner come with the SBG branding and are dedicated via us".
+  {
+    id: "console-country-mail",
+    apps: [
+      "console"
+    ],
+    title: "Email per country: an address of its own, tried before it is used",
+    summary: "Every country can have two email addresses of ours: support@ for questions and finance@ for money. Emails about that country leave from them, and what people write there is answered by the partner that stands in for us, or by us where there is none. An address is used only after it was tried both ways.",
+    steps: [
+      "Open Connections, under Staff tools, and read “Email per country”. Each country says how it stands: “Not in use”, “Reply to the test”, “Ready to switch on”, “On” or “Not sending”.",
+      "Open the country. Before the first time, its part of our domain has to be added at Cloudflare, so that email comes in, and at ZeptoMail, so that it goes out. The steps are in 04_platform/mail-in/README.md, for whoever keeps our domain.",
+      "Press “Send the test”. Two emails come to your own address, one from each. Reply to both, with any word. The page finds out by itself when your replies arrived.",
+      "Press “Switch it on”. From then on the emails about this country leave from its own addresses, and what comes in stands under Messages: here, and in the app of the partner where there is one."
+    ],
+    notes: [
+      "Only an administrator sends the test and switches an address on or off.",
+      "“Not sending” means that our mail provider refused an email from this address. Everything leaves from our own sender meanwhile, so nobody misses an email. Check that the country’s part of the domain is still verified there, then press “Send the test again”.",
+      "“Switch it off”: emails leave from our own sender again, and whoever writes to the country’s address gets their email back. What was written before stays under Messages.",
+      "Emails with a code or a link to sign in always leave from our own sender, never from a country’s address. Nobody has to guess whether one is real.",
+      "Automatic emails, such as a word that somebody is away, are counted and not kept."
     ]
   },
   // 2026-12-22 — the owner: "the VAT (BTW) number should be an input field per country. Same for the trade name that sends the invoice".

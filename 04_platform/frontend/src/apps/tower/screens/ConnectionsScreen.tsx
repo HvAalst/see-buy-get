@@ -6,6 +6,7 @@ import { adviserSays, bounceListenWords, checkSays, copySays, countWords, mailAd
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { sizeWords } from '../../../shared/upload';
+import { CountryMailPanel } from './CountryMailPanel';
 
 /** How often the screen looks whether the copy it is making is there. */
 const COPY_READ_MS = 4_000;
@@ -21,7 +22,7 @@ const COPY_READ_MS = 4_000;
  * Nothing is changed from here. The routing server can be asked one question; the adviser is not asked anything, since
  * a question to it is a question paid for — what the last office's question met says whether it is answering.
  */
-export function ConnectionsScreen({ actions }: { state: TowerState; actions: TowerActions }) {
+export function ConnectionsScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
   const t = useT();
   const client = actions.client();
   const [view, setView] = useState<Connections | null>(null);
@@ -267,6 +268,9 @@ export function ConnectionsScreen({ actions }: { state: TowerState; actions: Tow
             </p>
             <p class="chint">{t('tower.conn.mail.whereBounces')}</p>
           </section>
+
+          {/* 2026-12-29 — each country's own addresses, under the email they leave by. */}
+          <CountryMailPanel actions={actions} catalogue={state.catalogue} />
 
           <section class="cons__panel">
             <div class="cons__panelhead">

@@ -41,7 +41,7 @@ describe('which office this is', () => {
 
   it('the app draws each section of it, and until the first read offers none', () => {
     const app = readFileSync(join('src', 'apps/partner/app.tsx'), 'utf8');
-    for (const part of ["section === 'pay' ?", "section === 'prices' ?", '<PayScreen', '<PricesScreen', '<CarrierHome', 'const order = known ? sectionsOf(carrier, bank) : [];']) expect(app).toContain(part);
+    for (const part of ["section === 'pay' ?", "section === 'prices' ?", '<PayScreen', '<PricesScreen', '<CarrierHome', 'const order = known ? sectionsOf(carrier, bank, mail) : [];']) expect(app).toContain(part);
   });
 });
 

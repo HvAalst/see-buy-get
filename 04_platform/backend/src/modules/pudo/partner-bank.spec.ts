@@ -44,7 +44,7 @@ function aWorld() {
     verify: (_e: string, id: string) => void (papers.get(id)!.status = 'verified'),
     reject: (_e: string, id: string) => void (papers.get(id)!.status = 'rejected'),
   };
-  const members = { tellAccount: (entityId: string, c: Record<string, unknown>) => void told.push({ entityId, ...c }), tellBank: (entityId: string, title: { key: string }, _b: unknown, tag: string) => void asks.push({ entityId, tag, title: title.key }) };
+  const members = { tellAccount: (entityId: string, c: Record<string, unknown>) => void told.push({ entityId, ...c }), tellOf: (entityId: string, _go: string, title: { key: string }, _b: unknown, tag: string) => void asks.push({ entityId, tag, title: title.key }) };
   const contactsOf = {
     refuseContact: (id: string, key: string) => {
       if (contacts[id]?.includes(key.replace('operator:', ''))) throw Object.assign(new Error('its contact'), { code: 'FORBIDDEN' });

@@ -15,6 +15,7 @@ import { ACCOUNT_MAILS, type AccountMailParams } from './mail.account';
 import { COMPANIES_MAILS, type CompanyMailParams } from './mail.companies';
 import { GOODS_MAILS, type GoodsMailParams } from './mail.goods';
 import { STAFF_MAILS, type StaffMailParams } from './mail.staff';
+import type { MailFoot } from './mail.desks';
 import { helpUrl, writeMail, type MailTemplate } from './mail.kit';
 import type { NoticeWords } from '../../modules/pudo/notice-words/say';
 
@@ -31,7 +32,7 @@ export const MAIL_TEMPLATES: { [K in MailTemplateId]: MailTemplate<MailParams[K]
  * Write one email: the words for these parameters, rendered to HTML and text inside the shared layout — in the language of
  * the person it goes to where all of it is written there (2026-11-27; `reader`), else in English.
  */
-export function renderMail<K extends MailTemplateId>(template: K, params: MailParams[K], look?: { fontsUrl?: string }, reader?: { lang?: string; words?: NoticeWords }): RenderedMail {
+export function renderMail<K extends MailTemplateId>(template: K, params: MailParams[K], look?: { fontsUrl?: string }, reader?: { lang?: string; words?: NoticeWords; foot?: MailFoot }): RenderedMail {
   const def = MAIL_TEMPLATES[template] as MailTemplate<MailParams[K]>;
   // `MAIL_FONT_URL` — where the typeface files are served (this server serves them at /v1/mail/font). A look that is
   // passed in is the preview's, which points a browser at this server's own copy.

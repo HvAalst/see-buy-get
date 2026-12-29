@@ -1,3 +1,4 @@
+import { inCountry } from '../../foundation/mail/mail.desks';
 import { Body, Controller, Get, Optional, Param, Post } from '@nestjs/common';
 import { AgreementService } from '../../foundation/documents/agreement.service';
 import { Actor } from '../../foundation/auth/actor.decorator';
@@ -108,7 +109,7 @@ export class FleetSignupController {
     void this.invites?.signedUp(manager.did, dto.carrierInvite).catch(() => undefined);
     // The email says the papers are being checked: it goes when they are in, never for a fleet still to send them.
     if (papers && manager.contactEmail) {
-      void this.mail?.send('fleet-signup', { address: manager.contactEmail, name: manager.companyName }, { company: manager.companyName, stage: 'received', when: new Date().toISOString() });
+      void this.mail?.send('fleet-signup', { address: manager.contactEmail, name: manager.companyName, ...inCountry(manager.jurisdiction) }, { company: manager.companyName, stage: 'received', when: new Date().toISOString() });
     }
     return this.signupsOf(this.persons.requireByDid(person.personDid).roles).find((s) => s.did === manager.did)!;
   }

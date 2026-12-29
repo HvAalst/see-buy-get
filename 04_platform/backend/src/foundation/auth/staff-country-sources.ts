@@ -66,6 +66,8 @@ export const RECORD_KINDS = [
   'ask-question',
   // 2026-12-26 — a company that applied to become a partner: the country it wants to work in.
   'partner-application',
+  // 2026-12-29 — a message to us: the country whose address it came to; one written from an app names none.
+  'support-message',
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
@@ -262,6 +264,11 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/entities/:entityId/carrier-accounts': record('entity', 'entityId'),
   'GET sbg/entities/:entityId/carrier-fees': record('entity', 'entityId'),
   'GET sbg/partner-applications': list({ at: 'items', row: { field: 'country' } }),
+  // 2026-12-29 — messages to us: an email for staff of the country whose address it came to. One written from an app names no country,
+  // and stays with whoever works in every country, whatever they picked.
+  'GET sbg/ops/support': list({ at: 'items', row: { field: 'country' }, general: true }),
+  'POST sbg/ops/support/:reference/answer': record('support-message', 'reference'),
+  'POST sbg/ops/support/:reference/close': record('support-message', 'reference'),
   'POST sbg/partner-applications/:reference/decision': record('partner-application', 'reference'),
   // 2026-12-29 — a partner's contact, and its app opened to read: where the partner is. Where each stands: its own country.
   'GET sbg/entities/:entityId/partner-contact': record('entity', 'entityId'),
@@ -421,6 +428,9 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'POST sbg/border-arrivals/:country/readdress': { country: 'param', name: 'country' },
   'POST sbg/connections/router/check': every('the server’s connections — email, texts, storage — serve every country'),
   'POST sbg/connections/copy/now': every('the server’s connections — email, texts, storage — serve every country'),
+  'GET sbg/connections/country-mail': list({ at: 'items', row: { field: 'country' } }),
+  'POST sbg/connections/country-mail/:country/test': { country: 'param', name: 'country' },
+  'POST sbg/connections/country-mail/:country': { country: 'param', name: 'country' },
   'PUT sbg/help/:topic/:key/image': every('help pictures are read in every country'),
   'DELETE sbg/help/:topic/:key/image': every('help pictures are read in every country'),
   'POST sbg/fleet/papers/sweep': every('the papers check runs for every country at once'),

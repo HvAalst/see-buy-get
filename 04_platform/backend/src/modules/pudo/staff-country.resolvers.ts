@@ -32,6 +32,7 @@ import { TrailService } from './trail.service';
 import { BuyerReturnService } from './buyer-return.service';
 import { AskService } from './ask.service';
 import { PartnerApplicationService } from './partner-application.service';
+import { SupportService } from './support.service';
 
 /**
  * 2026-11-01 — WHICH COUNTRIES EACH KIND OF RECORD TOUCHES, answered by the service that keeps it, for staff separated by
@@ -73,6 +74,7 @@ export class StaffCountryResolvers implements OnModuleInit {
     @Optional() private readonly buyerReturns?: BuyerReturnService,
     @Optional() private readonly asks?: AskService,
     @Optional() private readonly applications?: PartnerApplicationService,
+    @Optional() private readonly support?: SupportService,
   ) {}
 
   onModuleInit(): void {
@@ -106,6 +108,8 @@ export class StaffCountryResolvers implements OnModuleInit {
     r.register('ask-question', (id) => this.asks?.countriesOf(id) ?? null);
     // 2026-12-26 — a company that applied to become a partner: the country it wants to work in.
     r.register('partner-application', (reference) => this.applications?.countriesOf(reference) ?? null);
+    // 2026-12-29 — a message to us: the country whose address it came to.
+    r.register('support-message', (reference) => this.support?.countriesOf(reference) ?? null);
     // 2026-12-24 — a currency: the countries whose money it is.
     r.register('currency', (code) => {
       const paying = countriesPaying(code);

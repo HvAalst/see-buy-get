@@ -1,3 +1,4 @@
+import { inCountry } from '../../foundation/mail/mail.desks';
 import { Injectable, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { MailService } from '../../foundation/mail/mail.service';
@@ -84,7 +85,7 @@ export class FleetPapersDueService implements OnApplicationBootstrap, OnModuleDe
       // Papers that came back, or a company signed up again: a new clock.
       const row: PapersDue = kept?.since === since && !kept.released ? kept : { since };
       const age = now - Date.parse(since);
-      const to = { address: m.contactEmail, name: m.companyName };
+      const to = { address: m.contactEmail, name: m.companyName, ...inCountry(m.jurisdiction) };
       if (row.last && now >= releaseAt(since, row.last, now)) {
         const gone = this.managers.releaseSignup(m.did);
         if (!gone) continue;

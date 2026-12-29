@@ -1,3 +1,4 @@
+import { inCountry } from '../../foundation/mail/mail.desks';
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { MailService } from '../../foundation/mail/mail.service';
@@ -565,7 +566,7 @@ export class PapersWatchService implements OnApplicationBootstrap, OnModuleDestr
               : paper;
           return said(r.subject === 'vehicle' ? 'mail.papers-due.item.vehicle' : 'mail.papers-due.item.driver', { label: r.label, what });
         };
-        const sent = await this.mail.send('papers-due', { address: m.contactEmail, name: m.companyName }, { company: m.companyName, lapsed: report.lapsed.map(line), due: report.due.map(line) });
+        const sent = await this.mail.send('papers-due', { address: m.contactEmail, name: m.companyName, ...inCountry(m.jurisdiction) }, { company: m.companyName, lapsed: report.lapsed.map(line), due: report.due.map(line) });
         if (sent) {
           for (const r of fresh) this.told.set(this.mailKey(m.did, r), new Date(now).toISOString());
           out.mails++;

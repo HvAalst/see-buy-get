@@ -1,3 +1,4 @@
+import { inCountry } from '../../foundation/mail/mail.desks';
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
 import { MailService } from '../../foundation/mail/mail.service';
 import { appUrl } from '../../foundation/mail/mail.templates';
@@ -120,7 +121,7 @@ export class ShopHoursService {
     }
     if (this.mail && p.buyerEmail?.trim()) {
       void this.mail
-        .send('shop-closed-dates', { address: p.buyerEmail, ...(p.buyerLang ? { lang: p.buyerLang } : {}) }, { shop, ...mail, openUrl: `${appUrl('send')}?parcel=${encodeURIComponent(p.parcelId)}` })
+        .send('shop-closed-dates', { address: p.buyerEmail, ...(p.buyerLang ? { lang: p.buyerLang } : {}), ...inCountry(this.agents.find?.(p.destAgentDid ?? '')?.country) }, { shop, ...mail, openUrl: `${appUrl('send')}?parcel=${encodeURIComponent(p.parcelId)}` })
         .catch(() => undefined);
     }
     return Boolean(person);
@@ -184,7 +185,7 @@ export class ShopHoursService {
       if (this.mail && address && !mailed.has(address)) {
         mailed.add(address);
         void this.mail
-          .send('shop-closed-dates', { address: p.buyerEmail!, ...(p.buyerLang ? { lang: p.buyerLang } : {}) }, { shop: shop.shopName, ...(calledOff ? { calledOff: true } : { from, to }), ...(onTheWay ? { onTheWay: true } : {}), openUrl: `${appUrl('send')}?parcel=${encodeURIComponent(p.parcelId)}` })
+          .send('shop-closed-dates', { address: p.buyerEmail!, ...(p.buyerLang ? { lang: p.buyerLang } : {}), ...inCountry(shop.country) }, { shop: shop.shopName, ...(calledOff ? { calledOff: true } : { from, to }), ...(onTheWay ? { onTheWay: true } : {}), openUrl: `${appUrl('send')}?parcel=${encodeURIComponent(p.parcelId)}` })
           .catch(() => undefined);
       }
     }

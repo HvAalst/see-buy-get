@@ -64520,7 +64520,7 @@
             }
           }
         },
-        "summary": "The messages, sorted: open ones by default — urgent first, then whoever has waited longest.",
+        "summary": "The messages, sorted: open ones by default — urgent first, then whoever has waited longest. 2026-12-29 — those of the reader's countries.",
         "tags": [
           "Support"
         ]
@@ -64594,6 +64594,315 @@
         },
         "tags": [
           "Support"
+        ]
+      }
+    },
+    "/v1/sbg/connections/country-mail": {
+      "get": {
+        "operationId": "CountryMail.page",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountryMailPage"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountryMail"
+        ]
+      }
+    },
+    "/v1/sbg/connections/country-mail/{country}/test": {
+      "post": {
+        "operationId": "CountryMail.test",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountryMailPage"
+                }
+              }
+            }
+          }
+        },
+        "summary": "An email from each of its two addresses, to whoever asks: both are answered before the addresses are used.",
+        "tags": [
+          "CountryMail"
+        ]
+      }
+    },
+    "/v1/sbg/connections/country-mail/{country}": {
+      "post": {
+        "operationId": "CountryMail.switch",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchCountryMailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountryMailPage"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "CountryMail"
+        ]
+      }
+    },
+    "/v1/mail/incoming": {
+      "post": {
+        "operationId": "IncomingMail.incoming",
+        "parameters": [
+          {
+            "name": "x-sbg-mail-to",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-sbg-mail-from",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-sbg-mail-at",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-sbg-mail-sign",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomingMailAnswer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "AN EMAIL THAT ARRIVED, handed in by our own program at the mail door of the domain (04_platform/mail-in/). Nobody is signed in: it is\nbelieved by its signature over the whole email, the address it was sent to and the moment (mail-incoming.ts), and by nothing else.\nWith no key on this server the address answers as if it were not there.",
+        "tags": [
+          "IncomingMail"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/messages": {
+      "get": {
+        "operationId": "PartnerMail.mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerMailPage"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PartnerMail"
+        ]
+      },
+      "post": {
+        "operationId": "PartnerMail.first",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerMailFirstDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerMailPage"
+                }
+              }
+            }
+          }
+        },
+        "summary": "To somebody it pays, first.",
+        "tags": [
+          "PartnerMail"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/messages/{reference}/answer": {
+      "post": {
+        "operationId": "PartnerMail.answer",
+        "parameters": [
+          {
+            "name": "reference",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerMailAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerMailPage"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PartnerMail"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/messages/{reference}/close": {
+      "post": {
+        "operationId": "PartnerMail.close",
+        "parameters": [
+          {
+            "name": "reference",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerMailPage"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PartnerMail"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/messages/{reference}/pass-on": {
+      "post": {
+        "operationId": "PartnerMail.passOn",
+        "parameters": [
+          {
+            "name": "reference",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerMailPassOnDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerMailPage"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Not for the partner to settle: to us, with why.",
+        "tags": [
+          "PartnerMail"
         ]
       }
     },
@@ -145101,6 +145410,10 @@
       "SupportAnswerView": {
         "type": "object",
         "properties": {
+          "partner": {
+            "type": "string",
+            "description": "Written by the partner's people, and by the partner of this name. Absent: by our staff."
+          },
           "by": {
             "type": "string"
           },
@@ -145120,6 +145433,76 @@
           "at",
           "text",
           "mailed"
+        ]
+      },
+      "SupportReplyView": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "description": "What was attached, by name: the files themselves are not kept.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cut": {
+            "type": "boolean",
+            "description": "More was written than is kept."
+          },
+          "unconfirmed": {
+            "type": "boolean",
+            "description": "Nothing confirms that this address sent it."
+          },
+          "at": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "text"
+        ]
+      },
+      "SupportTurn": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "staff",
+              "partner"
+            ],
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "SupportPassedOn": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "why"
         ]
       },
       "SupportMessageView": {
@@ -145179,6 +145562,66 @@
           "closedBy": {
             "type": "string"
           },
+          "via": {
+            "description": "`mail`: it came to a country's address, or was sent from one.",
+            "enum": [
+              "app",
+              "mail"
+            ],
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "desk": {
+            "enum": [
+              "support",
+              "finance"
+            ],
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name the sender's mail program gave."
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cut": {
+            "type": "boolean"
+          },
+          "unconfirmed": {
+            "type": "boolean"
+          },
+          "startedByUs": {
+            "type": "boolean",
+            "description": "We wrote first: `message` is empty, and the first answer is what was written."
+          },
+          "replies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupportReplyView"
+            }
+          },
+          "turn": {
+            "$ref": "#/components/schemas/SupportTurn"
+          },
+          "passedOn": {
+            "$ref": "#/components/schemas/SupportPassedOn"
+          },
+          "dueAt": {
+            "type": "string",
+            "description": "Open, and by email: when an answer is due, one working day of that country after they last wrote. And whether that is over."
+          },
+          "late": {
+            "type": "boolean"
+          },
           "reference": {
             "type": "string"
           },
@@ -145204,6 +145647,9 @@
           "category",
           "status",
           "answers",
+          "via",
+          "replies",
+          "turn",
           "reference",
           "email",
           "message",
@@ -145261,6 +145707,427 @@
         },
         "required": [
           "text"
+        ]
+      },
+      "CountryMailTry": {
+        "type": "object",
+        "properties": {
+          "desk": {
+            "enum": [
+              "support",
+              "finance"
+            ],
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "sent": {
+            "type": "boolean",
+            "description": "The provider took an email from this address."
+          },
+          "cameAt": {
+            "type": "string",
+            "description": "When an answer to it arrived here: what is sent to this address reaches us."
+          }
+        },
+        "required": [
+          "desk",
+          "address",
+          "sent"
+        ]
+      },
+      "CountryMailRow": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "off",
+              "testing",
+              "ready",
+              "on"
+            ],
+            "type": "string"
+          },
+          "support": {
+            "type": "string"
+          },
+          "finance": {
+            "type": "string"
+          },
+          "partner": {
+            "type": "string",
+            "description": "The partner that answers there. Absent: our own staff do."
+          },
+          "testedAt": {
+            "type": "string"
+          },
+          "testedBy": {
+            "type": "string"
+          },
+          "tries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountryMailTry"
+            }
+          },
+          "onSince": {
+            "type": "string"
+          },
+          "onBy": {
+            "type": "string"
+          },
+          "notTakenSince": {
+            "type": "string",
+            "description": "Since then the provider does not send from this address any more, and its emails leave from our own."
+          },
+          "lastAt": {
+            "type": "string",
+            "description": "The last email that arrived there."
+          },
+          "automatic": {
+            "type": "number",
+            "description": "Automatic emails that arrived there and were not kept."
+          }
+        },
+        "required": [
+          "country",
+          "name",
+          "state",
+          "support",
+          "finance",
+          "automatic"
+        ]
+      },
+      "CountryMailPage": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "description": "The domain the addresses stand under."
+          },
+          "placeholder": {
+            "type": "boolean",
+            "description": "It is one set aside for examples: nothing can be sent from it."
+          },
+          "listening": {
+            "type": "boolean",
+            "description": "The key an incoming email is signed with is set on this server."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountryMailRow"
+            }
+          }
+        },
+        "required": [
+          "domain",
+          "placeholder",
+          "listening",
+          "items"
+        ]
+      },
+      "SwitchCountryMailDto": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ]
+      },
+      "IncomingMailAnswer": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "refuse": {
+            "type": "string",
+            "enum": [
+              "nobody"
+            ]
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
+      "PartnerMailPart": {
+        "type": "object",
+        "properties": {
+          "who": {
+            "enum": [
+              "them",
+              "you",
+              "seebuyget"
+            ],
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "description": "The colleague who wrote it."
+          },
+          "at": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "files": {
+            "description": "What was attached, by name: the files are not kept.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cut": {
+            "type": "boolean",
+            "description": "More was written than is kept."
+          },
+          "unconfirmed": {
+            "type": "boolean",
+            "description": "Nothing confirms that this address sent it."
+          },
+          "notSent": {
+            "type": "boolean",
+            "description": "It could not be sent yet."
+          }
+        },
+        "required": [
+          "who",
+          "at",
+          "text"
+        ]
+      },
+      "PartnerMailView": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "answered",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "desk": {
+            "enum": [
+              "support",
+              "finance"
+            ],
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Whoever it is with: the name their mail program gave, else the address, not said whole."
+          },
+          "address": {
+            "type": "string",
+            "description": "The address, not said whole."
+          },
+          "at": {
+            "type": "string",
+            "description": "When somebody last wrote in it."
+          },
+          "parts": {
+            "description": "Oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerMailPart"
+            }
+          },
+          "yours": {
+            "type": "boolean",
+            "description": "The partner answers it. Not so where it was passed on, or while the partner is on hold."
+          },
+          "passedOn": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "by": {
+                "type": "string"
+              },
+              "why": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "by",
+              "why"
+            ]
+          },
+          "dueAt": {
+            "type": "string",
+            "description": "Open: when an answer is due."
+          },
+          "late": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reference",
+          "status",
+          "desk",
+          "subject",
+          "name",
+          "address",
+          "at",
+          "parts",
+          "yours"
+        ]
+      },
+      "PartnerMailPerson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "shop",
+              "hub",
+              "driver",
+              "fleet"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name"
+        ]
+      },
+      "PartnerMailPage": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "description": "The addresses of its country are switched on."
+          },
+          "support": {
+            "type": "string"
+          },
+          "finance": {
+            "type": "string"
+          },
+          "answers": {
+            "type": "boolean",
+            "description": "The partner answers there now. Not so while it is on hold."
+          },
+          "waiting": {
+            "type": "number",
+            "description": "How many wait for the partner."
+          },
+          "items": {
+            "description": "What waits first, whoever waits longest at the top; then what was last written in.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerMailView"
+            }
+          },
+          "people": {
+            "description": "Whom it may write to first: those it pays, who gave an email address.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerMailPerson"
+            }
+          },
+          "closesAfterDays": {
+            "type": "number"
+          },
+          "keptDays": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "on",
+          "answers",
+          "waiting",
+          "items",
+          "people",
+          "closesAfterDays",
+          "keptDays"
+        ]
+      },
+      "PartnerMailFirstDto": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Whom, by the id of the list."
+          },
+          "desk": {
+            "enum": [
+              "support",
+              "finance"
+            ],
+            "type": "string"
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "text": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "to",
+          "desk",
+          "subject",
+          "text"
+        ]
+      },
+      "PartnerMailAnswerDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "PartnerMailPassOnDto": {
+        "type": "object",
+        "properties": {
+          "why": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "why"
         ]
       },
       "SignupPlaceDto": {

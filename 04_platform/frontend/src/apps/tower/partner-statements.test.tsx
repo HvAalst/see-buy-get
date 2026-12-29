@@ -47,6 +47,6 @@ describe('what we owe a partner, week by week', () => {
     expect(renderToString(<StatementsSection view={{ statements: [], unpaid: {} }} t={t} />)).toBe('');
     // …on its Money screen, from what the app read.
     expect(readFileSync(join('src/apps/partner/screens', 'MoneyScreen.tsx'), 'utf8')).toMatch(/<StatementsSection view=\{state\.statements\} t=\{t\} \/>/);
-    expect(readFileSync(join('src/apps/partner', 'usePartnerApp.ts'), 'utf8')).toMatch(/const at = partner\.current;\n\s*const \[r, permit, weeks, bank\] = await Promise\.all\(\[at\.owed\(\), at\.permit\(\), at\.statements\(\), at\.bank\(\)\]\);/);
+    expect(readFileSync(join('src/apps/partner', 'usePartnerApp.ts'), 'utf8')).toMatch(/const at = partner\.current;\n\s*const \[r, permit, weeks, bank, mail\] = await Promise\.all\(\[at\.owed\(\), at\.permit\(\), at\.statements\(\), at\.bank\(\), at\.mail\(\)\]\);/);
   });
 });

@@ -1,0 +1,17 @@
+# The program that hands email to a country's address to our server (worker.js, README.md).
+name = "seebuyget-mail-in"
+main = "worker.js"
+compatibility_date = "2026-12-29"
+
+# EVERY ADDRESS IN USE, each on its own: a part of the domain has no "everything else" rule at Cloudflare. For a new country,
+# add its two addresses here, as Connections in the console writes them, and deploy again.
+# Its part of the domain must first be added at Cloudflare (README.md, step 1).
+addresses = [
+  "support@ethiopia.seebuyget.com",
+  "finance@ethiopia.seebuyget.com",
+]
+
+[vars]
+SBG_URL = "https://seebuyget.com"
+
+# MAIL_INCOMING_KEY is a secret and never stands in this file: npx wrangler secret put MAIL_INCOMING_KEY

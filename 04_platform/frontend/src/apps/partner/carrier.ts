@@ -28,10 +28,10 @@ export const isCarrier = (p: CarrierPermit | null): boolean => Boolean(p && (p.p
  * The sections a company's office has: a carrier pays and prices; a partner that stands in for us reads what its account pays by itself,
  * and keeps that account (2026-12-29, `bank`). A carrier need not have one: for it that page opens from Money.
  */
-export const sectionsOf = (carrier: boolean, bank = false): Section[] => (carrier ? ['home', 'pay', 'prices', 'money'] : ['home', 'hands', 'money', ...(bank ? (['bank'] as const) : [])]);
+export const sectionsOf = (carrier: boolean, bank = false, mail = false): Section[] => [...(carrier ? (['home', 'pay', 'prices', 'money'] as const) : (['home', 'hands', 'money', ...(bank ? (['bank'] as const) : [])] as const)), ...(mail ? (['mail'] as const) : [])];
 
 /** A section this office does not have (a link from a notice about something else) opens on Home. */
-export const sectionShown = (section: Section, carrier: boolean, bank = false): Section => (sectionsOf(carrier, bank).includes(section) || (section === 'bank' && bank) ? section : 'home');
+export const sectionShown = (section: Section, carrier: boolean, bank = false, mail = false): Section => (sectionsOf(carrier, bank, mail).includes(section) || (section === 'bank' && bank) ? section : 'home');
 
 /* ------------------------------------------------------------ what is still missing -- */
 

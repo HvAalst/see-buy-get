@@ -71,7 +71,7 @@ export function carrierSteps(currency: string): PracticeStep[] {
   ];
 }
 
-/** A partner that does the work for companies of ours: what it owes, per hand, its money and the account it keeps for it — and its counters' payments, where it has them. */
+/** A partner that does the work for companies of ours: what it owes, per hand, its money, the account it keeps for it and the email of its country — and its counters' payments, where it has them. */
 export function partnerSteps(country: string): PracticeStep[] {
   const counters: PracticeStep = {
     id: 'counters',
@@ -90,6 +90,11 @@ export function partnerSteps(country: string): PracticeStep[] {
     },
     // Read, and not waited for: whoever practises on a phone may have no such file at hand.
     { id: 'file', say: (t: Translate) => t('partner.practice.partner.file', { choose: t('partner.app.bank.file.choose') }) },
+    {
+      id: 'mail',
+      say: (t: Translate) => t('partner.practice.partner.mail', { mail: t('partner.app.nav.mail'), send: t('partner.app.mail.send') }),
+      done: (calls) => calls.some((c) => c.method === 'POST' && c.path.startsWith(`${ME}/messages/`)),
+    },
     ...(COUNTER_COUNTRIES.includes(country) ? [counters] : []),
     around,
   ];

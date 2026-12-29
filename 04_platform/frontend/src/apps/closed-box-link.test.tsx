@@ -75,9 +75,11 @@ describe('a box notice’s link', () => {
     expect(service).toContain("link: boxLink('/?go=loads', [p.parcelId]),");
     expect(service).toContain("link: boxLink('/?go=drop', mine.map((p) => p.parcelId)),");
     // 2026-12-17 (round 5, V2) — and a fleet office's line on Approvals (`record`).
-    expect(read('../backend/src/modules/pudo/staff-notice.types.ts')).toContain("{ presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company' }");
+    expect(read('../backend/src/modules/pudo/staff-notice.types.ts')).toContain("{ messages: 'message', presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company' }");
     // 2026-12-29 — and a partner's page, for its contact (`company`).
     expect(intentOf('/?go=companies&company=nile')).toEqual({ go: 'companies', company: 'nile' });
+    // 2026-12-29 — and one message, for whoever answers for it (`message`).
+    expect(intentOf('/?go=messages&message=SBG-AAA111')).toEqual({ go: 'messages', message: 'SBG-AAA111' });
     // 2026-12-17 (y6) — and a company's take-outs brought in line, on Money (`takeouts`).
     expect(intentOf('/?go=money&takeouts=sbg-ke')).toEqual({ go: 'money', takeouts: 'sbg-ke' });
     // 2026-12-23 — and the invoices we make for whoever we pay (`invoices`): theirs in their own app, a company's list on Money.

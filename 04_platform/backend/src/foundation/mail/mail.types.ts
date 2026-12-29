@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { RenderedMail } from './mail.blocks';
 import type { MailTemplateId } from './mail.templates';
+import type { CountryDesks, MailDesk } from './mail.desks';
 import { MailBounceConnection } from './mail-bounces.service';
 import type { NoticeWords } from '../../modules/pudo/notice-words/say';
 
@@ -33,6 +34,19 @@ export interface MailAddress {
   lang?: string;
   /** And the country whose review of that language their app reads its words in. */
   wordsCountry?: string;
+  /** 2026-12-29 — the country the email is about, where the caller knows it: whose address it leaves from (mail.desks.ts). Else it is looked up. */
+  country?: string;
+}
+
+/**
+ * 2026-12-29 — WHICH DESK OF A COUNTRY AN EMAIL LEAVES FROM, where the caller says so itself: an answer leaves from the address that was
+ * written to. `only` — from there or not at all: a test of that address. `byUs` — our own staff read the answer, whoever answers there.
+ */
+export interface MailVia {
+  desk?: MailDesk;
+  desks?: CountryDesks;
+  only?: true;
+  byUs?: true;
 }
 
 /**
@@ -51,6 +65,8 @@ export interface OutgoingMail extends RenderedMail {
   reference: string;
   /** Open/click tracking. Off for everything we send: these are account and security emails, not marketing. */
   tracking: boolean;
+  /** 2026-12-29 — a country's own address, where it leaves from one. Absent: our own sender. */
+  from?: MailAddress;
 }
 
 export interface MailSender {

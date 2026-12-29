@@ -36,6 +36,7 @@ describe('Connections: the nightly copy', () => {
     const api = {
       connections: vi.fn(async () => ({ data: now })),
       copyRecordsNow: vi.fn(async () => ({ data: { ...VIEW.copy, busy: true } })),
+      countryMail: async () => ({}),
     };
     act(() => render(<ConnectionsScreen state={{} as never} actions={{ client: () => ({ api }), go: () => undefined } as never} />, box));
     await settle();
@@ -61,7 +62,7 @@ describe('Connections: the nightly copy', () => {
   });
 
   it('has no button where there is nowhere to copy to, and says where to set it', async () => {
-    const api = { connections: async () => ({ data: { ...VIEW, copy: { state: 'off', missing: ['BACKUP_URL'], keepDays: 30, busy: false, late: false } } }) };
+    const api = { connections: async () => ({ data: { ...VIEW, copy: { state: 'off', missing: ['BACKUP_URL'], keepDays: 30, busy: false, late: false } } }), countryMail: async () => ({}) };
     act(() => render(<ConnectionsScreen state={{} as never} actions={{ client: () => ({ api }), go: () => undefined } as never} />, box));
     await settle();
     const panel = box.querySelector('.cons__panel')!;

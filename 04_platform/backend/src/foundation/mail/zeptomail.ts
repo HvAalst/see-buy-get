@@ -11,7 +11,6 @@ import { MailAddress, MailFailure, MailProblem, OutgoingMail } from './mail.type
 export interface ZeptoMailRequest {
   from: { address: string; name?: string };
   to: Array<{ email_address: { address: string; name?: string } }>;
-  reply_to?: Array<{ address: string; name?: string }>;
   subject: string;
   htmlbody: string;
   textbody: string;
@@ -33,11 +32,11 @@ export function mailFrom(): MailAddress {
   };
 }
 
-export function toZeptoMailRequest(mail: OutgoingMail, from: MailAddress = mailFrom(), replyTo?: MailAddress): ZeptoMailRequest {
+/** From our own sender, or from a country's address (mail.desks.ts): an answer goes to whichever it is, so no other address is named for it. */
+export function toZeptoMailRequest(mail: OutgoingMail, from: MailAddress = mail.from ?? mailFrom()): ZeptoMailRequest {
   return {
     from: { address: from.address, ...(from.name ? { name: from.name } : {}) },
     to: [{ email_address: { address: mail.to.address, ...(mail.to.name ? { name: mail.to.name } : {}) } }],
-    ...(replyTo ? { reply_to: [{ address: replyTo.address, ...(replyTo.name ? { name: replyTo.name } : {}) }] } : {}),
     subject: mail.subject,
     htmlbody: mail.html,
     textbody: mail.text,

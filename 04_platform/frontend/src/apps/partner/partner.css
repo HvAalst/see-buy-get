@@ -379,6 +379,66 @@
   color: var(--navy);
 }
 
+/* An icon before a sentence stands on its line (every svg is a block of its own: tokens.css). */
+.pa .chint > svg,
+.pa .cerr > svg,
+.sheet__body .chint > svg,
+.sheet__body .cerr > svg {
+  display: inline-block;
+  vertical-align: -2px;
+}
+/* 2026-12-29 — MESSAGES: a conversation, oldest first. Whoever wrote stands at one side, the company and our staff at the other, and each
+   says by name who it is: the side is never the only sign. */
+.pa-mail {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 16px;
+}
+.pa-mail__part {
+  padding: 10px 12px;
+  border: 1px solid var(--bd-soft);
+  border-radius: 10px;
+  background: var(--card);
+}
+.pa-mail__part--them {
+  margin-inline-end: 24px;
+}
+.pa-mail__part--you,
+.pa-mail__part--seebuyget {
+  margin-inline-start: 24px;
+  background: var(--panel);
+}
+.pa-mail__who {
+  margin: 0 0 4px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.pa-mail__who .chint {
+  font-weight: 400;
+}
+/* Whatever a stranger wrote stays inside its frame: a long address breaks, and its own lines are kept. */
+.pa-mail__text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pa-mail__part .chint,
+.pa-mail__part .cerr {
+  margin: 6px 0 0;
+}
+.pa-mail__who .chint {
+  margin: 0;
+}
+.pa-mail__with,
+.pa-mail__address {
+  overflow-wrap: anywhere;
+}
+.pa .crow__sub.pa-mail__subject,
+.sheet__body .crow__sub.pa-mail__subject {
+  font-weight: 600;
+  color: var(--tx);
+}
+
 /* ==========================================================================
    2026-12-26 — SEEBUYGET.COM/PARTNER, READ BY SOMEBODY WHO IS NO PARTNER YET (screens/VisitScreen.tsx): the front door's manner — large
    words, air, one call — in the console's own controls. One column on a phone; the price's parts beside the words from 860px.

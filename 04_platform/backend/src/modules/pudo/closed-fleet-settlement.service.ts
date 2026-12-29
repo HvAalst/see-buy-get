@@ -1,3 +1,4 @@
+import { inCountry } from '../../foundation/mail/mail.desks';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { MailService } from '../../foundation/mail/mail.service';
 import { NotificationService } from './notification.service';
@@ -144,7 +145,7 @@ export class ClosedFleetSettlementService {
       settlementId: s.settlementId,
     };
     void this.events.publish(GlosEvent.Pudo.FleetFinalSettlement, told, { source: 'pudo' }).catch(() => undefined);
-    void this.tellFleet(told, m.contactEmail, now);
+    void this.tellFleet(told, m.contactEmail, m.jurisdiction, now);
     return this.shown(s, by);
   }
 
@@ -152,7 +153,7 @@ export class ClosedFleetSettlementService {
    * The fleet is told — in its bell, and at its contact email where one is still kept — what is paid and where to: the remittance
    * advice of a last payment. Never a staff name: "SeeBuyGet" pays. Neither failing undoes the payment.
    */
-  private async tellFleet(told: FleetFinalSettlementTold, email: string | undefined, now: number): Promise<void> {
+  private async tellFleet(told: FleetFinalSettlementTold, email: string | undefined, country: string | undefined, now: number): Promise<void> {
     const amount = money(`${told.amount.toFixed(2)} ${told.currency}`, told.amount, told.currency);
     try {
       await this.notifications?.notify(told.fleetDid, {
@@ -170,7 +171,7 @@ export class ClosedFleetSettlementService {
     }
     if (!email) return;
     await this.mail
-      ?.send('fleet-final-settlement', { address: email, name: told.company }, { company: told.company, amount: told.amount, currency: told.currency, ...(told.to ? { to: told.to } : {}), when: new Date(now).toISOString(), reference: told.payoutId })
+      ?.send('fleet-final-settlement', { address: email, name: told.company, ...inCountry(country) }, { company: told.company, amount: told.amount, currency: told.currency, ...(told.to ? { to: told.to } : {}), when: new Date(now).toISOString(), reference: told.payoutId })
       .catch(() => false);
   }
 

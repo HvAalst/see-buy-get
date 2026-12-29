@@ -1,3 +1,4 @@
+import { inCountry } from '../../foundation/mail/mail.desks';
 import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { AnchorBook } from './anchor-book.service';
 import { createHash, randomBytes } from 'crypto';
@@ -159,7 +160,7 @@ export class DamageReportService implements OnModuleInit {
     if (!store || !insurer?.email) return;
     const now = Date.now();
     const made = this.issueLink(parcel.parcelId, store.did, now);
-    const sent = await this.mail.send('damage-report', { address: insurer.email, name: insurer.name }, {
+    const sent = await this.mail.send('damage-report', { address: insurer.email, name: insurer.name, ...inCountry(store.country) }, {
       number: report.body.number,
       parcelId: parcel.parcelId,
       ...(report.body.parcel.orderNumber ? { orderNumber: report.body.parcel.orderNumber } : {}),

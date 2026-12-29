@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { MAIL_DESKS, type MailDesk } from '../../foundation/mail/mail.desks';
 
 /**
  * WRITING TO US (the user, 2026-10-22): "direct message field that is sorted by category by the system for sbg staff.
@@ -8,6 +9,11 @@ import { IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class
  *
  * The person picks what it is about from these; staff read them sorted by it, what cannot wait first. A chatbot that
  * takes the message later fills the same three things — what it is about, the words, the address to answer.
+ *
+ * 2026-12-29 — AND BY EMAIL, to a country's own address (country-mail.service.ts): the same messages, in the same place. Where a partner
+ * stands in for us in that country it answers them in its own app (partner-mail.service.ts), in our name and from our address; our staff read
+ * every one of them, and step in where it has not answered after one working day or passes one on. What is written from the help inside an
+ * app stays with us, everywhere: whoever has something to say about a partner says it there.
  */
 export const SUPPORT_CATEGORIES = ['sign-in', 'parcel', 'damage', 'money', 'joining', 'business', 'safety', 'privacy', 'other'] as const;
 export type SupportCategory = (typeof SUPPORT_CATEGORIES)[number];
@@ -44,8 +50,35 @@ export class SupportReceivedView {
   reference!: string;
 }
 
+/** What the sender wrote after their first message, each time by answering ours. */
+export class SupportReplyView {
+  at!: string;
+  text!: string;
+  /** What was attached, by name: the files themselves are not kept. */
+  @ApiPropertyOptional({ type: [String] }) files?: string[];
+  /** More was written than is kept. */
+  @ApiPropertyOptional() cut?: boolean;
+  /** Nothing confirms that this address sent it. */
+  @ApiPropertyOptional() unconfirmed?: boolean;
+}
+
+/** Who answers a message now: our staff, or the partner that stands in for us in the country it was sent to. */
+export class SupportTurn {
+  @ApiProperty({ enum: ['staff', 'partner'] }) kind!: 'staff' | 'partner';
+  @ApiPropertyOptional() entityId?: string;
+  @ApiPropertyOptional() name?: string;
+}
+
+export class SupportPassedOn {
+  at!: string;
+  by!: string;
+  why!: string;
+}
+
 export class SupportAnswerView {
   by!: string;
+  /** Written by the partner's people, and by the partner of this name. Absent: by our staff. */
+  @ApiPropertyOptional() partner?: string;
   at!: string;
   text!: string;
   /** It left by email. False: it waits in the outbox (no mail provider wired yet), or could not be handed over. */
@@ -69,6 +102,24 @@ export class SupportMessageView {
   @ApiPropertyOptional() closedBy?: string;
   /** How many other messages from the same address are open: one person writing three times is one person. */
   others!: number;
+  /** `mail`: it came to a country's address, or was sent from one. */
+  @ApiProperty({ enum: ['app', 'mail'] }) via!: 'app' | 'mail';
+  @ApiPropertyOptional() country?: string;
+  @ApiPropertyOptional({ enum: MAIL_DESKS as unknown as string[] }) desk?: MailDesk;
+  @ApiPropertyOptional() subject?: string;
+  /** The name the sender's mail program gave. */
+  @ApiPropertyOptional() name?: string;
+  @ApiPropertyOptional({ type: [String] }) files?: string[];
+  @ApiPropertyOptional() cut?: boolean;
+  @ApiPropertyOptional() unconfirmed?: boolean;
+  /** We wrote first: `message` is empty, and the first answer is what was written. */
+  @ApiPropertyOptional() startedByUs?: boolean;
+  @ApiProperty({ type: [SupportReplyView] }) replies!: SupportReplyView[];
+  @ApiProperty({ type: SupportTurn }) turn!: SupportTurn;
+  @ApiPropertyOptional({ type: SupportPassedOn }) passedOn?: SupportPassedOn;
+  /** Open, and by email: when an answer is due, one working day of that country after they last wrote. And whether that is over. */
+  @ApiPropertyOptional() dueAt?: string;
+  @ApiPropertyOptional() late?: boolean;
 }
 
 export class SupportCategoryCount {

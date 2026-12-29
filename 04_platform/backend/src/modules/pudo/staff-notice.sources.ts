@@ -116,7 +116,7 @@ export interface NoticeReads {
       shops?: Array<{ did: string; renewal?: unknown }>;
     };
   };
-  support?: { inbox(status?: 'open'): { items: Array<{ reference: string; urgent?: boolean }> } };
+  support?: { inbox(status?: 'open', now?: number): { items: Array<{ reference: string; urgent?: boolean; country?: string; turn?: { kind: 'staff' | 'partner' }; late?: boolean }> } };
   constraints?: { disputed(): Array<{ constraintId: string }> };
   risks?: {
     openProposals(): Array<{ proposalId: string }>;
@@ -137,6 +137,7 @@ export interface NoticeReads {
   partnerContacts?: { chosen(now: number): Array<{ entityId: string; country: string; staffId: string; at: string }>; withoutOne(): Array<{ entityId: string; country: string }> };
   /** 2026-12-29 — a partner's account that waits for one of us, or for a second; and what stands open on one (partner-account.service.ts, partner-bank.service.ts). */
   partnerAccounts?: { staffWaiting(): Array<{ entityId: string; country: string; at: string; first?: First }> };
+  partnerMail?: { late(now: number): Array<{ reference: string; country: string; since: string; contacts: string[] }> };
   partnerLines?: { contactWaiting(now: number): Array<{ entityId: string; country: string; weeks: number; contacts: string[] }> };
   /** 2026-12-29 — the partners with nothing done for a week, each with its contacts (partner-standing.service.ts). */
   partnersStuck?: { stuck(now: number): Array<{ entityId: string; country: string; weeks: number; lastAt: string; contacts: string[] }> };
@@ -561,7 +562,15 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   // register's proposals and ratings past their quarter.
   if (r.support) {
     const support = r.support;
-    add({ key: 'messages', route: 'GET sbg/ops/support', group: 'messages', screen: 'messages', read: () => support.inbox('open').items.map((m) => ({ id: `message:${m.reference}`, ...(m.urgent ? { group: 'safety' as const } : {}) })) });
+    // 2026-12-29 — what a partner answers waits for us only once its day is over; and an email is told in the country it was sent to.
+    add({
+      key: 'messages',
+      route: 'GET sbg/ops/support',
+      at: 'items',
+      group: 'messages',
+      screen: 'messages',
+      read: (now) => support.inbox('open', now).items.filter((m) => m.turn?.kind !== 'partner' || m.late).map((m) => ({ id: `message:${m.reference}`, ...(m.country ? { country: m.country } : {}), ...(m.urgent ? { group: 'safety' as const } : {}) })),
+    });
   }
   if (r.constraints) {
     const constraints = r.constraints;
@@ -680,6 +689,18 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'joining',
       screen: 'companies',
       read: () => accounts.staffWaiting().map((a) => ({ id: `partner-account:${a.entityId}:${a.at}`, country: a.country, opens: a.entityId, ...(a.first ? { group: 'second' as const, notFor: not(a.first) } : {}) })),
+    });
+  }
+  // 2026-12-29 — AN EMAIL ITS PARTNER LEFT UNANSWERED for a working day: to its contacts, each by itself.
+  if (r.partnerMail) {
+    const mail = r.partnerMail;
+    add({
+      key: 'partner-mail',
+      route: 'GET sbg/ops/support',
+      at: 'items',
+      group: 'partnermail',
+      screen: 'messages',
+      read: (now) => mail.late(now).filter((m) => m.contacts.length).map((m) => ({ id: `partner-mail:${m.reference}:${m.since}`, country: m.country, onlyFor: m.contacts, opens: m.reference, alone: true })),
     });
   }
   if (r.partnerLines) {
