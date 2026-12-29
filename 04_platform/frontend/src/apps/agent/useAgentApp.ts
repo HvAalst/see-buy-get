@@ -157,6 +157,8 @@ export interface PostedFreight extends PackingView {
   photos?: import('../../shared/LoadContact').LoadPhotoView[];
   canMessage?: boolean;
   late?: import('../../shared/LoadContact').LoadLateView;
+  /** 2026-12-29 — no driver took it, and it stood there too long: what can be changed (shared/UntakenLoad.tsx). */
+  untaken?: import('../../shared/UntakenLoad').UntakenView;
   /** The note this shop's archive keeps for the load, once there is a copy it may read — what its links hang on (the server names it; no screen builds one). */
   noteId?: string;
   rating?: { stars: number; issues: string[]; at: string };

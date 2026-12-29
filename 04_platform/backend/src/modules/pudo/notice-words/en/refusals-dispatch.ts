@@ -224,4 +224,10 @@ export const EN_REFUSALS_DISPATCH = {
   'refuse.dispatch.goodsOnYourVehicle': 'The goods are on your vehicle — a load that has been taken over is delivered, or the sender is asked to turn it back',
   'refuse.dispatch.loadIsHeld': 'This load is held: {finding} ({where}, {date} {time} UTC). Keep it closed and where it is: operations has been told and releases it.',
   'refuse.dispatch.shopClosedNow': '{shop} is closed now: its bags wait there until it opens again',
+  'refuse.dispatch.oneChangeAtATime': 'Change one thing at a time: the most you pay, who names the price, or the day',
+  'refuse.dispatch.notOnTheBoardNow': 'Load {code} is not open to every driver now, so this cannot be changed here',
+  'refuse.dispatch.answerThePricesFirst': 'A driver named a price for load {code}: answer it first',
+  'refuse.dispatch.itNamesNoMost': 'Load {code} names no most that you pay: drivers name their own price for it',
+  'refuse.dispatch.itsPriceIsNotOpened': 'Drivers cannot be asked to name a price for load {code}',
+  'refuse.dispatch.aTimeAhead': 'Choose a time that is still to come, at most {days} days from now',
 } as const;

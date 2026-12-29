@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { MailConnection } from '../../foundation/mail/mail.types';
 import { SmsConnection } from '../../foundation/sms/sms.types';
+import { CopyConnection } from '../../foundation/backup/backup.types';
 import { ADVISER_FAILURES, AdviserFailure } from './plan-adviser.types';
 
 /*
@@ -117,6 +118,8 @@ export class ConnectionsView {
   @ApiProperty({ type: MailConnection }) mail: MailConnection;
   @ApiProperty({ type: PushConnection }) push: PushConnection;
   @ApiProperty({ type: SmsConnection }) sms: SmsConnection;
+  /** 2026-12-29 — the nightly copy of every record and file to a second place: whether it is set up, the last one, and the last test of one. */
+  @ApiProperty({ type: CopyConnection }) copy: CopyConnection;
   /**
    * This is a sandbox, where mail, push and texts are MEANT to be kept and not sent. Off a sandbox the same state is
    * people who are never told.

@@ -221,4 +221,10 @@ export const AR_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.goodsOnYourVehicle': 'البضائع على مركبتك: الحمولة التي جرى استلامها تُسلَّم، أو يُطلب من المرسِل إعادتها',
   'refuse.dispatch.loadIsHeld': 'هذه الحمولة محتجزة: {finding} ({where}، {date} {time} UTC). أبقِها مغلقة وفي مكانها: فريق العمليات أُبلغ وسيفرج عنها.',
   'refuse.dispatch.shopClosedNow': '{shop} مغلق الآن: تنتظر أكياسه هناك حتى يُفتح من جديد',
+  'refuse.dispatch.oneChangeAtATime': 'غيّر شيئًا واحدًا في كل مرة: أقصى ما تدفعه، أو من يحدد السعر، أو اليوم',
+  'refuse.dispatch.notOnTheBoardNow': 'الحمولة {code} ليست متاحة لكل السائقين الآن، لذا لا يمكن تغيير هذا هنا',
+  'refuse.dispatch.answerThePricesFirst': 'اقترح سائق سعرًا للحمولة {code}: أجب عنه أولًا',
+  'refuse.dispatch.itNamesNoMost': 'الحمولة {code} لا تذكر حدًا أقصى لما تدفعه: يحدد السائقون أسعارهم بأنفسهم',
+  'refuse.dispatch.itsPriceIsNotOpened': 'لا يمكن أن يُطلب من السائقين تحديد سعر للحمولة {code}',
+  'refuse.dispatch.aTimeAhead': 'اختر وقتًا لم يأتِ بعد، خلال {days} يومًا من الآن على الأكثر',
 };

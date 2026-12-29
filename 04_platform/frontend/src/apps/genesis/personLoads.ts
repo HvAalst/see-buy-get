@@ -3,6 +3,7 @@ import type { SbgClient } from '../../lib/sbg';
 import type { MessageKey } from '../../shared/i18n';
 import type { NowWith } from '../../shared/nowWith';
 import type { LoadLateView, LoadPhotoView } from '../../shared/LoadContact';
+import type { UntakenView } from '../../shared/UntakenLoad';
 import { EMPTY_WORK, workBlocker, workBody, type LoadWorkForm, type LoadWorkView } from '../../shared/loadWork';
 import { defaultReaderLanguage } from '../../shared/readerLanguage';
 import { haversineKm } from '../../shared/geo';
@@ -155,6 +156,11 @@ export interface PersonLoadRow extends PackingView {
   photos?: LoadPhotoView[];
   canMessage?: boolean;
   late?: LoadLateView;
+  /** 2026-12-29 — no driver took it, and it stood there too long: what can be changed; and whether it can be taken back. */
+  untaken?: UntakenView;
+  canCancel?: boolean;
+  scheduledPickupAt?: string;
+  maxSpend?: number;
   /** When it is expected: by its drive in one country, or past its border. */
   arrival?: { expectedAt?: string };
   crossing?: { expectedAt?: string };

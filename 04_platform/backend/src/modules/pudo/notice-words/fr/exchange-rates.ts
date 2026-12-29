@@ -16,4 +16,11 @@ export const FR_EXCHANGE_RATES: Record<keyof typeof EN_EXCHANGE_RATES, string> =
   'refuse.fxRates.dailyUnsure': 'Les deux sources ne sont pas d’accord sur {currency} aujourd’hui : le taux fixé à la main reste',
   'refuse.fxRates.theMeasure': 'Chaque taux est compté par rapport à {currency}, le sien ne peut donc pas être modifié',
   'refuse.fxRates.noSuchCurrency': 'La monnaie {currency} n’existe pas ici',
+  'staffNotice.screen.connections': 'Connexions',
+  'staffNotice.copies.unset.title': 'Nos données ne sont pas sauvegardées chaque nuit',
+  'staffNotice.copies.unset.body': 'Il n’y a de copie que sur le disque du serveur lui-même. « Connexions » dit quels réglages manquent encore.',
+  'staffNotice.copies.missed.title': 'La copie de nos données n’a pas été faite la nuit dernière',
+  'staffNotice.copies.missed.body': 'Un nouvel essai est fait toutes les heures. « Connexions » dit pourquoi elle a échoué, et un seul geste y fait une copie maintenant.',
+  'staffNotice.copies.broken.title': 'La copie de nos données n’a pas pu être remise en place',
+  'staffNotice.copies.broken.body': 'Chaque semaine, la copie la plus récente est remise en place dans une base vide, pour essai, et cette fois l’essai a échoué. « Connexions » dit pourquoi. Les vraies données ne sont pas touchées.',
 };

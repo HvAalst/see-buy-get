@@ -860,4 +860,13 @@ export const words: Record<string, string> = {
   "send.messages.toParcels": "ጥቅሎቼን ይክፈቱ",
   "send.parcels.messageShopLost": "ይህ ጥቅል እንደጠፋ ተመዝግቧል። ሱቁ ስለሱ የሚያውቀውን ይጠይቁ። እርስዎ እና ሱቁ ብቻ ማንበብ ይችላሉ።",
   "send.nav.messagesUnread": "መልዕክቶች፣ {n, plural, one {# ያልተነበበ} other {# ያልተነበቡ}}",
+  "send.tell.title": "መድረሱን ለተቀባይዎ ይንገሩ",
+  "send.tell.detail": "በመተግበሪያው ልናገኛቸው አልቻልንም፣ ስለዚህ ማንም አልነገራቸውም። በ{shop} ይገኛል። አንድ ንክኪ ቦታውን፣ ኮዱንና አገናኙን ይልክላቸዋል።",
+  "send.tell.button": "ለተቀባይዎ ይንገሩ",
+  "send.tell.copied": "መልእክቱ ተቀድቷል",
+  "send.tell.short": "ለተቀባዩ ይንገሩ",
+  "send.tell.shareAt": "እሽግዎ በ{place} ለመረከብ ዝግጁ ነው።",
+  "send.tell.shareCode": "የመረከቢያ ኮዱ {code} ነው፦ በመደርደሪያው ይንገሩት።",
+  "send.tell.shareFree": "እስከ {when} ያለ ክፍያ ይቆያል።",
+  "send.tell.shareCost": "የሚቆይበት እያንዳንዱ ቀን {rate} ያስከፍላል፣ በመደርደሪያው ይከፈላል።",
 };

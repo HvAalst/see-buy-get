@@ -220,4 +220,10 @@ export const AM_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.goodsOnYourVehicle': 'ዕቃዎቹ በተሽከርካሪዎ ላይ ናቸው — የተረከቡት ጭነት ይደርሳል፣ ወይም ላኪው እንዲመልሰው ይጠየቃል',
   'refuse.dispatch.loadIsHeld': 'ይህ ጭነት ተይዟል፦ {finding} ({where}፣ {date} {time} UTC)። እንደተዘጋ እና ባለበት ያቆዩት፦ ኦፕሬሽንስ ተነግሮታል እና ይለቀዋል።',
   'refuse.dispatch.shopClosedNow': '{shop} አሁን ዝግ ነው፦ ቦርሳዎቹ እንደገና እስኪከፈት ድረስ እዚያ ይጠብቃሉ',
+  'refuse.dispatch.oneChangeAtATime': 'በአንድ ጊዜ አንድ ነገር ብቻ ይቀይሩ፦ የሚከፍሉት ከፍተኛ መጠን፣ ዋጋውን የሚጠራው ማን እንደሆነ፣ ወይም ቀኑን',
+  'refuse.dispatch.notOnTheBoardNow': 'ጭነት {code} አሁን ለሁሉም አሽከርካሪዎች ክፍት አይደለም፣ ስለዚህ ይህ እዚህ ሊቀየር አይችልም',
+  'refuse.dispatch.answerThePricesFirst': 'አንድ አሽከርካሪ ለጭነት {code} ዋጋ አቅርቧል፦ መጀመሪያ ይመልሱለት',
+  'refuse.dispatch.itNamesNoMost': 'ጭነት {code} የሚከፍሉትን ከፍተኛ መጠን አይጠቅስም፦ አሽከርካሪዎች የራሳቸውን ዋጋ ይጠራሉ',
+  'refuse.dispatch.itsPriceIsNotOpened': 'አሽከርካሪዎች ለጭነት {code} ዋጋ እንዲጠሩ ሊጠየቁ አይችሉም',
+  'refuse.dispatch.aTimeAhead': 'ገና ያልደረሰ ጊዜ ይምረጡ፣ ከአሁን ጀምሮ ቢበዛ በ{days} ቀናት ውስጥ',
 };

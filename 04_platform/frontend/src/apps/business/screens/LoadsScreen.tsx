@@ -33,6 +33,7 @@ import { LoadPapers } from './LoadPapers';
 import { LoadLabels } from '../../../shared/LoadLabels';
 import { PackageList } from '../../../shared/packages/PackageList';
 import { LateLine, LoadContact } from '../../../shared/LoadContact';
+import { UntakenLoad } from '../../../shared/UntakenLoad';
 import { FreightAgentsPanel } from './FreightClearing';
 import { LoadSeals } from './LoadSeals';
 import { LoadRefusal } from './LoadRefusal';
@@ -259,9 +260,11 @@ export function LoadsScreen({ business, client, asked, onAsked }: { business: Bu
                     {/* What a row must not lose to an ellipsis: which load of an order this is, and what its carrier's
                         plan says of it — on no vehicle, outside its window, or (with no tag: it needs nobody) about
                         when. The line above gives way to the width; this one wraps. */}
-                    {r.partOf || says || handed || road || r.held || r.heldByAuthority || r.seals?.some((s) => s.state === 'broken') ? (
+                    {r.partOf || says || handed || road || r.untaken || r.held || r.heldByAuthority || r.seals?.some((s) => s.state === 'broken') ? (
                       <span class="biz-loads__flags">
                         {r.partOf ? <span class="ctag ctag--quiet">{t('business.loads.loadOf', { no: r.partOf.no, of: r.partOf.of, order: r.partOf.rootCode })}</span> : null}
+                        {/* 2026-12-29 — it stood there too long and no driver took it: what can be changed is on the load. */}
+                        {r.untaken ? <span class="ctag ctag--warn">{t('common.load.untaken.title')}</span> : null}
                         {says?.state === 'late' ? <span class="ctag ctag--danger">{t('business.loads.late.tag')}</span> : null}
                         {says?.state === 'left' ? <span class="ctag ctag--danger">{t('business.loads.left.tag')}</span> : null}
                         {says?.state === 'outside' ? <span class="ctag ctag--warn">{t('business.loads.win.tag')}</span> : null}
@@ -375,7 +378,7 @@ export function LoadDetail({ row, start, business, client, act, onClose, onChang
           {
             key: 'overview',
             label: t('business.loads.sec.overview'),
-            attention: Boolean(proposals?.some((p) => p.status === 'open')),
+            attention: Boolean(row.untaken || proposals?.some((p) => p.status === 'open')),
             content: (
               <>
                 {/* 2026-12-27 — what waits for an answer stands first: the drivers' prices, above what the load is. */}
@@ -431,6 +434,8 @@ export function LoadDetail({ row, start, business, client, act, onClose, onChang
                     </div>
                   </section>
                 ) : null}
+                {/* 2026-12-29 — no driver took it: what can be changed in one tap, before what the load is. */}
+                {act && client ? <UntakenLoad load={row} sbg={client.client.sbg} look="console" onChanged={() => void onChanged()} /> : null}
                 <section class="cons__panel">
                   <div class="cons__panelhead">
                     <span class="cons__panelt">

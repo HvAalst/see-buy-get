@@ -23,7 +23,7 @@ export interface CaseEvent {
 }
 
 /* 2026-12-28 — WHO TO CALL ABOUT A CASE (backend case-reach.types.ts). */
-export const CASE_PARTIES = ['driver', 'office', 'sender', 'receiver', 'shop', 'shop_from', 'shop_to', 'hub'] as const;
+export const CASE_PARTIES = ['driver', 'office', 'sender', 'receiver', 'shop', 'shop_from', 'shop_to', 'hub', 'fleet'] as const;
 export type CasePartyKind = (typeof CASE_PARTIES)[number];
 export const DRIVER_SAID = ['hour', 'today', 'tomorrow', 'delivered'] as const;
 export type DriverSaid = (typeof DRIVER_SAID)[number];
@@ -48,10 +48,46 @@ export interface CaseParty {
   takesNotices?: boolean;
 }
 
+/** The load a case is about. From `offeredSince` on: one no driver takes, and what it is. `most` is all its sender pays, our fee in it. */
+export interface CaseLoad {
+  freightId: string;
+  code: string;
+  status: string;
+  from: string;
+  to: string;
+  takenOverAt?: string;
+  plate?: string;
+  expectedAt?: string;
+  askedAt?: string;
+  toldAt?: string;
+  said?: string;
+  saidAt?: string;
+  offeredSince?: string;
+  pickupAt?: string;
+  what?: string;
+  weightKg?: number;
+  most?: number;
+  currency?: string;
+  driversNamePrice?: boolean;
+}
+
+/** A fleet of the pickup's country with a vehicle that fits the load; how far is from its office. */
+export interface CaseFleet {
+  did: string;
+  name: string;
+  vehicles: number;
+  atWork: number;
+  km?: number;
+  held: boolean;
+}
+
 export interface CaseReach {
   parties: CaseParty[];
-  load?: { freightId: string; code: string; status: string; from: string; to: string; takenOverAt?: string; plate?: string; expectedAt?: string; askedAt?: string; toldAt?: string; said?: string; saidAt?: string };
+  load?: CaseLoad;
   opens?: CaseOpens;
+  /** 2026-12-29 — a load no driver takes: the fleets that could carry it, the nearest first, and how many more there are. */
+  fleets?: CaseFleet[];
+  moreFleets?: number;
   canAsk: boolean;
   askAgainAt?: string;
   canSay: boolean;
@@ -59,6 +95,8 @@ export interface CaseReach {
 
 export interface CaseNumber {
   party: CasePartyKind;
+  /** Which fleet, where there are several. */
+  of?: string;
   name: string;
   held: boolean;
   phone?: string;
@@ -106,7 +144,10 @@ export function severityTone(s: CaseSeverity): 'danger' | 'warn' | 'info' | 'qui
   return s === 'critical' ? 'danger' : s === 'high' ? 'warn' : s === 'medium' ? 'info' : 'quiet';
 }
 
-const KINDS = ['Load_Not_Arrived', 'Stagnant_Inventory', 'Ghost_Bus', 'Stuck_At_MDP', 'Uncollected', 'Never_Dropped_Off', 'Connectivity_Loss', 'Blocked_Corridor', 'Buyer_Dispute', 'Short_Shipped', 'Temp_Breach', 'Not_Seen', 'Pilot_Off_Target', 'Tamper_Hold', 'Held_By_Authority', 'Bags_Waiting', 'Cargo_After_Shift', 'Shop_Found_Shut', 'Hub_Down_Unconfirmed', 'Not_Ordered'];
+/** 2026-12-29 — a load no driver takes: its case names the fleets that could carry it. */
+export const NOT_TAKEN = 'Load_Not_Taken';
+
+const KINDS = ['Load_Not_Arrived', NOT_TAKEN, 'Stagnant_Inventory', 'Ghost_Bus', 'Stuck_At_MDP', 'Uncollected', 'Never_Dropped_Off', 'Connectivity_Loss', 'Blocked_Corridor', 'Buyer_Dispute', 'Short_Shipped', 'Temp_Breach', 'Not_Seen', 'Pilot_Off_Target', 'Tamper_Hold', 'Held_By_Authority', 'Bags_Waiting', 'Cargo_After_Shift', 'Shop_Found_Shut', 'Hub_Down_Unconfirmed', 'Not_Ordered'];
 
 /** Round 35 — the kind whose case closes only by releasing the unit it holds (the tamper protocol). */
 export const HOLD_KIND = 'Tamper_Hold';

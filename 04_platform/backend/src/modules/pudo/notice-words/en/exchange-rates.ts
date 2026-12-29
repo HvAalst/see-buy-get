@@ -18,4 +18,11 @@ export const EN_EXCHANGE_RATES = {
   'refuse.fxRates.dailyUnsure': 'The two sources do not agree about {currency} today, so the rate set by hand stays',
   'refuse.fxRates.theMeasure': 'Every rate is counted against {currency}, so its own cannot be changed',
   'refuse.fxRates.noSuchCurrency': 'There is no currency {currency} here',
+  'staffNotice.screen.connections': 'Connections',
+  'staffNotice.copies.unset.title': 'Our records are not saved every night',
+  'staffNotice.copies.unset.body': 'There is a copy on the server’s own disk only. Connections says which settings are still missing.',
+  'staffNotice.copies.missed.title': 'Last night’s copy of our records was not made',
+  'staffNotice.copies.missed.body': 'It is tried again every hour. Connections says why it failed, and one tap there makes a copy now.',
+  'staffNotice.copies.broken.title': 'The copy of our records could not be put back',
+  'staffNotice.copies.broken.body': 'Every week the newest copy is put back in an empty database as a test, and this time it failed. Connections says why. The live records are not touched by it.',
 } as const;

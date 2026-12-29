@@ -56,7 +56,7 @@ describe('sections swiped through', () => {
     // Its tab carries a dot while offers wait for an answer; the road's while the cold chain is broken — or, since
     // 2026-11-02, while the load is held (a notice that it is held opens this section, and the hold is said there), and since
     // 2026-12-23 while it is later than it should be.
-    expect(overview).toMatch(/attention: Boolean\(proposals\?\.some\(\(p\) => p\.status === 'open'\)\)/);
+    expect(overview).toMatch(/attention: Boolean\(row\.untaken \|\| proposals\?\.some\(\(p\) => p\.status === 'open'\)\)/);
     expect(src.slice(src.indexOf("key: 'road'"), src.indexOf("key: 'papers'"))).toMatch(/attention: Boolean\(row\.coldChainBroken \|\| row\.held \|\| row\.heldByAuthority \|\| row\.late\?\.late\)/);
   });
 });

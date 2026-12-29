@@ -470,4 +470,13 @@ export const SW_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.finalSettlement.title': '{company}: malipo yako ya mwisho yako njiani',
   'dispatch2.finalSettlement.body': '{amount} ambazo SeeBuyGet bado ilikuwa inadaiwa na kampuni yako ya magari zinalipwa kwa {to}. Kwa kuwa akaunti yako imefungwa, hulipwa mara moja, kwa mkono.',
   'dispatch2.finalSettlement.bodyNoTo': '{amount} ambazo SeeBuyGet bado ilikuwa inadaiwa na kampuni yako ya magari zinalipwa. Kwa kuwa akaunti yako imefungwa, hulipwa mara moja, kwa mkono.',
+  'dispatch2.tellReceiver.ready.title': 'Kifurushi chako kiko dukani: mwambie mpokeaji',
+  'dispatch2.tellReceiver.ready.body': 'Kiko {where}. Hatuwezi kumfikia mpokeaji wako kwenye programu. Mtumie mahali na msimbo wa kuchukulia kwa mguso mmoja.',
+  'dispatch2.tellReceiver.ready.bodyCost': 'Kiko {where}. Hatuwezi kumfikia mpokeaji wako kwenye programu. Mtumie mahali na msimbo wa kuchukulia kwa mguso mmoja. {days, plural, one {Siku ya kwanza ni bure} other {Siku # za kwanza ni bure}}; baada ya hapo ni {rate} kwa siku.',
+  'dispatch2.tellReceiver.waiting.title': 'Kifurushi chako bado kinasubiri: mwambie mpokeaji',
+  'dispatch2.tellReceiver.waiting.body': 'Kiko {where}. Hatuwezi kumfikia mpokeaji wako kwenye programu: mtumie mahali na msimbo wa kuchukulia.',
+  'dispatch2.tellReceiver.waiting.bodyCost': 'Kiko {where}. Muda wake wa bure unaisha {day}; baada ya hapo ni {rate} kwa siku, hulipwa kaunta. Hatuwezi kumfikia mpokeaji wako kwenye programu: mtumie mahali na msimbo wa kuchukulia.',
+  'dispatch2.tellReceiver.unclaimed.title': 'Hakuna aliyechukua kifurushi chako bado',
+  'dispatch2.tellReceiver.unclaimed.body': 'Bado kiko {where}. Hatuwezi kumfikia mpokeaji wako kwenye programu: mpigie simu, au mtumie mahali na msimbo wa kuchukulia.',
+  'dispatch2.tellReceiver.unclaimed.bodyCost': 'Bado kiko {where}, na kusubiri sasa ni {rate} kwa siku, hulipwa kaunta. Hatuwezi kumfikia mpokeaji wako kwenye programu: mpigie simu, au mtumie mahali na msimbo wa kuchukulia.',
 };

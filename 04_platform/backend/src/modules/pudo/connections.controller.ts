@@ -2,6 +2,8 @@ import { Controller, Get, Optional, Post } from '@nestjs/common';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { MailService } from '../../foundation/mail/mail.service';
 import { SmsService } from '../../foundation/sms/sms.service';
+import { CopyConnection } from '../../foundation/backup/backup.types';
+import { RecordCopyService } from '../../foundation/backup/record-copy.service';
 import { isSandbox } from '../../foundation/runtime/sandbox';
 import { reviewCodeState } from '../../foundation/runtime/review-code';
 import { standInState } from '../../foundation/runtime/standin-code';
@@ -43,6 +45,8 @@ export class ConnectionsController {
     private readonly mail: MailService,
     private readonly notifications: NotificationService,
     private readonly sms: SmsService,
+    // 2026-12-29 — the nightly copy to a second place.
+    private readonly copies: RecordCopyService,
     // 2026-11-09 — the network's places measured by road (zone pricing step 4): how many, and when.
     @Optional() private readonly roadTable?: RoadRouter,
     // 2026-11-15 — with no fleet depot yet, a shop or a hub to ask about (the owner's check met "no fleet with a depot").
@@ -54,7 +58,18 @@ export class ConnectionsController {
   @Get()
   view(): ConnectionsView {
     const table = this.roadTable?.state();
-    return { router: { ...this.roads.status(), ...(table ? { table } : {}) }, adviser: this.adviser.connection(), mail: this.mail.connection(), push: this.notifications.connection(), sms: this.sms.connection(), sandbox: isSandbox(), reviewCode: reviewCodeState(), standInCodes: standInState(), since: SINCE };
+    return { router: { ...this.roads.status(), ...(table ? { table } : {}) }, adviser: this.adviser.connection(), mail: this.mail.connection(), push: this.notifications.connection(), sms: this.sms.connection(), copy: this.copies.connection(), sandbox: isSandbox(), reviewCode: reviewCodeState(), standInCodes: standInState(), since: SINCE };
+  }
+
+  /**
+   * 2026-12-29 — make a copy of every record and file now, and put it back as a test: for whoever has just set it up, or put
+   * right what a night failed on, and does not want to wait for the night to know. It goes on by itself; the answer is how it
+   * stands as it begins.
+   */
+  @Roles('operator')
+  @Post('copy/now')
+  copyNow(): CopyConnection {
+    return this.copies.begin();
   }
 
   /**

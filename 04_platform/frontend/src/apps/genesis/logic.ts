@@ -600,6 +600,7 @@ export function parcelRowLine(p: ConsumerParcelView, t: Translate): string {
   const bits = [p.relation === 'received' ? t('send.logic.rowFrom', { zone: p.originZone }) : t('send.logic.rowTo', { zone: p.destZone })];
   bits.push(p.vendorOrder ? t('send.logic.storeOrder') : t('send.logic.personalSend'));
   if (p.runningLate) bits.push(t('send.late.short'));
+  if (p.tellReceiver) bits.push(t('send.tell.short'));
   return bits.join(' · ');
 }
 

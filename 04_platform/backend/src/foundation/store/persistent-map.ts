@@ -369,6 +369,11 @@ const ARCHIVE_SCHEMA: SqlStatement[] = [
   { sql: 'CREATE INDEX IF NOT EXISTS glos_store_archived ON glos_store (collection, seq) WHERE archived_at IS NOT NULL' },
   { sql: 'CREATE INDEX IF NOT EXISTS glos_store_tags ON glos_store USING gin (tags) WHERE archived_at IS NOT NULL' },
 ];
+/** 2026-12-29 — the table as statements, a line each: what the nightly copy writes before its rows, and after them (foundation/backup). */
+const oneLine = (s: SqlStatement): string => s.sql.replace(/\s+/g, ' ').trim();
+export const STORE_TABLE_SQL: readonly string[] = [...SCHEMA, ...ARCHIVE_SCHEMA].map(oneLine).filter((s) => !s.startsWith('CREATE INDEX'));
+export const STORE_INDEX_SQL: readonly string[] = [...SCHEMA, ...ARCHIVE_SCHEMA].map(oneLine).filter((s) => s.startsWith('CREATE INDEX'));
+
 /** The databases whose archive columns are there. */
 const ARCHIVE_READY = new WeakSet<StoreClient>();
 

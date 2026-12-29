@@ -16,4 +16,11 @@ export const AM_EXCHANGE_RATES: Record<keyof typeof EN_EXCHANGE_RATES, string> =
   'refuse.fxRates.dailyUnsure': 'ሁለቱ ምንጮች ዛሬ ስለ {currency} አይስማሙም፣ ስለዚህ በእጅ የተቀመጠው ተመን ይቆያል',
   'refuse.fxRates.theMeasure': 'ሁሉም ተመን የሚቆጠረው በ{currency} ነው፣ ስለዚህ የራሱ ሊቀየር አይችልም',
   'refuse.fxRates.noSuchCurrency': '{currency} የሚባል ገንዘብ እዚህ የለም',
+  'staffNotice.screen.connections': 'ግንኙነቶች',
+  'staffNotice.copies.unset.title': 'መዝገቦቻችን በየሌሊቱ አይቀመጡም',
+  'staffNotice.copies.unset.body': 'ያለው ቅጂ በአገልጋዩ በራሱ ዲስክ ላይ ብቻ ነው። “ግንኙነቶች” የትኞቹ ቅንብሮች ገና እንደጎደሉ ይናገራል።',
+  'staffNotice.copies.missed.title': 'ያለፈው ሌሊት የመዝገቦቻችን ቅጂ አልተሠራም',
+  'staffNotice.copies.missed.body': 'በየሰዓቱ እንደገና ይሞከራል። “ግንኙነቶች” ለምን እንዳልተሳካ ይናገራል፣ እዚያም በአንድ ንክኪ አሁን ቅጂ ይሠራል።',
+  'staffNotice.copies.broken.title': 'የመዝገቦቻችን ቅጂ መመለስ አልተቻለም',
+  'staffNotice.copies.broken.body': 'በየሳምንቱ አዲሱ ቅጂ ለሙከራ ወደ ባዶ የመረጃ ቋት ይመለሳል፣ በዚህ ጊዜ ግን አልተሳካም። “ግንኙነቶች” ለምን እንደሆነ ይናገራል። ዋናዎቹ መዝገቦች በዚህ አይነኩም።',
 };

@@ -12,6 +12,7 @@ import { handoffLine, money, orderRowsToCsv, orderStatus, ordersSummary, paidWor
 import { DamageReportCard } from '../../../shared/damage/DamageReportCard';
 import type { SbgClient } from '../../../lib/sbg';
 import { LoadContact } from '../../../shared/LoadContact';
+import { UntakenLoad } from '../../../shared/UntakenLoad';
 import { ORDER_LIMIT, type OrderQuery, type VendorActions, type VendorState } from '../useVendorApp';
 import { ConversationList, ConversationSheet } from '../../../shared/conversation/Conversations';
 import type { ChatThread } from '../../../shared/conversation/logic';
@@ -95,6 +96,8 @@ export function SentAsFreight({ state, actions, client = null }: Pick<OrdersScre
                 {l.bringsBack ? <BringsBackLine load={l} state={state} actions={actions} /> : null}
                 {/* 2026-12-23 — later than it should be, its photographs, and a message to its driver. */}
                 <LoadContact load={l} sbg={client} />
+                {/* 2026-12-29 — no driver took it: what the store can change in one tap. */}
+                <UntakenLoad load={l} sbg={client} onChanged={() => void actions.refresh()} />
               </span>
             </div>
           );

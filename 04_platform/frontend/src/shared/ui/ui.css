@@ -4733,6 +4733,26 @@ a.btn {
  */
 
 /* A row of buttons side by side, wrapping on a narrow phone. */
+/* 2026-12-29 — a load no driver takes: what can be changed, one group under the other (shared/UntakenLoad.tsx). */
+.untaken {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0;
+  justify-items: start;
+}
+
+.untaken > .note {
+  width: 100%;
+}
+
+.untaken > p {
+  margin: 0;
+}
+
+.untaken .btnrow {
+  gap: 8px;
+}
+
 .btnrow {
   display: flex;
   flex-wrap: wrap;

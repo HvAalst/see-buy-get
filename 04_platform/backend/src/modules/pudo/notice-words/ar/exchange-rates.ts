@@ -16,4 +16,11 @@ export const AR_EXCHANGE_RATES: Record<keyof typeof EN_EXCHANGE_RATES, string> =
   'refuse.fxRates.dailyUnsure': 'المصدران غير متفقين بشأن {currency} اليوم، لذلك يبقى السعر المضبوط يدويًا',
   'refuse.fxRates.theMeasure': 'يُحسب كل سعر مقابل {currency}، لذلك لا يمكن تغيير سعره هو',
   'refuse.fxRates.noSuchCurrency': 'لا توجد عملة {currency} هنا',
+  'staffNotice.screen.connections': 'الاتصالات',
+  'staffNotice.copies.unset.title': 'سجلاتنا لا تُحفظ كل ليلة',
+  'staffNotice.copies.unset.body': 'لا توجد نسخة إلا على قرص الخادم نفسه. تبيّن صفحة «الاتصالات» الإعدادات التي ما زالت ناقصة.',
+  'staffNotice.copies.missed.title': 'لم تُنشأ نسخة سجلاتنا الليلة الماضية',
+  'staffNotice.copies.missed.body': 'تُعاد المحاولة كل ساعة. تبيّن صفحة «الاتصالات» سبب الفشل، وبلمسة واحدة هناك تُنشأ نسخة الآن.',
+  'staffNotice.copies.broken.title': 'تعذّرت استعادة نسخة سجلاتنا',
+  'staffNotice.copies.broken.body': 'كل أسبوع تُستعاد أحدث نسخة في قاعدة بيانات فارغة على سبيل التجربة، وفشلت التجربة هذه المرة. تبيّن صفحة «الاتصالات» السبب. ولا تُمسّ السجلات الفعلية.',
 };

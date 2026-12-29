@@ -792,6 +792,75 @@ describe('NotificationDispatcher — a parcel running late', () => {
   });
 });
 
+/*
+ * 2026-12-29 — NOBODY COULD TELL ITS RECEIVER, SO ITS SENDER IS TOLD (the owner: "Build all three"): a parcel between two people stood at the
+ * shop in silence where its receiver has no account, or none of their phones takes our notices. A receiver is still never texted.
+ */
+describe('NotificationDispatcher — a parcel whose receiver cannot be told', () => {
+  const HOUR = 3_600_000;
+  const shop = { 'did:glos:shop': { shopName: 'Mama Njeri' } };
+  const sender = { 'hash-s': { personDid: 'did:glos:person-s' } };
+  const both = { ...sender, 'hash-r': { personDid: 'did:glos:person-r' } };
+  const parcelOf = (over: Record<string, unknown> = {}) => ({
+    parcelId: 'PUD-TELL',
+    status: 'Ready_For_Pickup',
+    receiverPhoneHash: 'hash-r',
+    senderPhoneHash: 'hash-s',
+    destAgentDid: 'did:glos:shop',
+    destZone: 'Kisumu',
+    readyAt: new Date(Date.now() - 50 * HOUR).toISOString(),
+    ...over,
+  });
+  const arrives = async (h: ReturnType<typeof harness>) => {
+    await h.events.publish(GlosEvent.Pudo.ParcelReadyForPickup, { parcelId: 'PUD-TELL' });
+    await new Promise((r) => setImmediate(r));
+  };
+
+  it('on arrival its sender is told where it is, one tap from the parcel, and what waiting costs after the free days', async () => {
+    const waiting = { freeDays: 3, perDay: 10, currency: 'KES', maxDays: 14, backToSender: true, senderPaysDays: true };
+    const h = harness({ parcel: parcelOf({ waiting }), personByHash: sender, agents: shop });
+    await arrives(h);
+    const [note, ...more] = h.notifications.inboxFor('did:glos:person-s');
+    expect(more).toEqual([]);
+    expect(note).toMatchObject({ kind: 'parcel_ready', title: 'Your parcel is at the shop: tell your receiver', link: '/?parcel=PUD-TELL' });
+    expect(note.body).toContain('Mama Njeri');
+    expect(note.body).toContain('KES 10.00');
+  });
+
+  it('a day before waiting costs anything, once; and when it does', async () => {
+    const parcel = parcelOf();
+    const h = harness({ parcel, onShelf: [parcel], personByHash: sender, agents: shop, unclaimedSweep: () => [{ parcelId: 'PUD-TELL' }] });
+    expect(await h.dispatcher.remindUncollected()).toBe(1);
+    expect(await h.dispatcher.remindUncollected()).toBe(0);
+    expect(h.notifications.inboxFor('did:glos:person-s').map((n) => n.title)).toEqual(['Your parcel still waits: tell your receiver']);
+    await h.dispatcher.sweepShelf();
+    expect(h.notifications.inboxFor('did:glos:person-s').map((n) => n.title)).toContain('Nobody has collected your parcel yet');
+  });
+
+  it('a receiver with an account and no phone that takes our notices has it in the bell, and the sender is told too', async () => {
+    const h = harness({ parcel: parcelOf(), personByHash: both, agents: shop });
+    await arrives(h);
+    expect(h.notifications.inboxFor('did:glos:person-r')).toHaveLength(1);
+    expect(h.notifications.inboxFor('did:glos:person-s')).toHaveLength(1);
+  });
+
+  it('nothing to the sender where the receiver hears it, of a store’s order, of goods coming back, or of a parcel to oneself', async () => {
+    const heard = harness({ parcel: parcelOf(), personByHash: both, agents: shop });
+    heard.notifications.subscribe('did:glos:person-r', 'person', { endpoint: 'https://push.example/1', keys: { p256dh: 'p', auth: 'a' } } as never);
+    await arrives(heard);
+    expect(heard.notifications.inboxFor('did:glos:person-r')).toHaveLength(1);
+    expect(heard.notifications.inboxFor('did:glos:person-s')).toHaveLength(0);
+    for (const over of [{ vendorId: 'v1' }, { returnOf: { parcelId: 'PUD-1' } }]) {
+      const h = harness({ parcel: parcelOf(over), personByHash: sender, agents: shop });
+      await arrives(h);
+      expect(h.notifications.inboxFor('did:glos:person-s')).toHaveLength(0);
+    }
+    const own = harness({ parcel: parcelOf({ receiverPhoneHash: 'hash-s' }), personByHash: sender, agents: shop });
+    await arrives(own);
+    expect(own.notifications.inboxFor('did:glos:person-s').map((n) => n.title)).toEqual(['Your parcel has arrived']);
+  });
+});
+
 describe('NotificationDispatcher — the uncollected reminder', () => {
   const HOUR = 3_600_000;
   const shelved = (over: Record<string, unknown> = {}) => ({

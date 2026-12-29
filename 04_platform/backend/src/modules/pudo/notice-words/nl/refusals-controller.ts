@@ -239,4 +239,5 @@ export const NL_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.aHubTypesItsOwnAddress': 'Een hub typt zelf zijn adres, ingelogd als de hub. Het personeel wijzigt niets uit zijn naam',
   'refuse.controller.giveAMapsLink': 'Deel één plaats vanuit Google Maps: een link van maps.app.goo.gl of google.com/maps',
   'refuse.controller.mapsLinkNotRead': 'Die kaartlink wijst niet naar één plaats. Deel één plaats vanuit Google Maps, of zet een pin op de kaart',
+  'refuse.controller.whatIsOfferedIsTheSenders': 'Wat er voor een lading wordt geboden, beslist de afzender, ingelogd als de afzender. Het personeel belt de afzender of een vervoerder',
 };

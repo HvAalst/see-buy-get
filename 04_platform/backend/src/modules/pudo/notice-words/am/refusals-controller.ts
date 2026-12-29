@@ -239,4 +239,5 @@ export const AM_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.aHubTypesItsOwnAddress': 'ማዕከል የራሱን አድራሻ ራሱ ይጽፋል፣ እንደ ማዕከሉ ገብቶ። ሠራተኞች በስሙ ምንም አይለውጡም',
   'refuse.controller.giveAMapsLink': 'ከGoogle Maps አንድ ቦታ ያጋሩ፦ ከmaps.app.goo.gl ወይም ከgoogle.com/maps የመጣ ሊንክ',
   'refuse.controller.mapsLinkNotRead': 'ያ የካርታ ሊንክ አንድ ቦታ አይይዝም። ከGoogle Maps አንድ ቦታ ያጋሩ፣ ወይም በካርታው ላይ ፒን ያድርጉ',
+  'refuse.controller.whatIsOfferedIsTheSenders': 'ለጭነት የሚቀርበው የላኪው ውሳኔ ነው፣ እንደ ላኪው ገብቶ። ሠራተኞች ለላኪው ወይም ለአጓጓዥ ድርጅት ይደውላሉ',
 };

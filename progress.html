@@ -638,6 +638,33 @@ const DATA = {
             '(2) In the Hub app, signed in as the test hub’s owner, open Hub settings. Under “What you earned and were paid”, “Invoices we make for you” says there is no invoice yet. ' +
             '(3) Tap “Change what your invoices carry”, type the hub’s name, and tap “Save”. ' +
             '(4) On 1 January 2027, open it again: the December invoice is there, numbered TEST-NL-2026-SB00001 while payments are test money. Tap it to read it.' },
+          { state: 'shipped', t: 'A copy of everything every night, the sender told where the receiver cannot be, and a load that no driver takes (2026-12-29)', d: 'YOUR WORDS, 2026-12-29: “Build all three” ' +
+            'THE NIGHTLY COPY. Every record, photo and paper stood on one disk. Now the server makes a locked copy each night and puts it in a storage space in another data centre. Once a week it puts a copy back in an empty database, to prove that it works. Each copy is kept for 30 days. When a night fails, the administrators among our staff get a notice. The console shows it under Connections, “The nightly copy”. ' +
+            'IT STARTS WHEN YOU HAVE MADE THE STORAGE SPACE. Those steps are below. Until then the console says that everything stands on one disk. ' +
+            'A PARCEL THAT WAITS IN A SHOP. We never text a receiver, so somebody without the app did not know that the parcel was there. Now the sender is told in the app, and again before a day costs money. “Tell your receiver” opens the phone’s own share list with the shop, the pickup code, until when it is free, and the link. ' +
+            'A LOAD THAT NO DRIVER TAKES. The sender is told a day before the pick-up, and again when that hour has come. With no day named it is after one day and after three days. The load then says “No driver has taken it yet” and offers what can be changed, each in one tap: pay more, let drivers name their price, another day, or take it back. It is in the Send, Shop, Store and Business apps. ' +
+            'OUR STAFF. The same load is a case in the console, “Load without a driver”. Under “Who to call” stand the sender and “Fleets that can carry it”: active fleets of that country with a vehicle that fits, the nearest office first, each with “Show the number”. Staff cannot change the price or the day. ' +
+            'WHAT STAYS. The receiver still gets no text message. No live position of a driver is shown to staff. ' +
+            'YOUR STEPS FOR THE COPY, ONCE THIS IS LIVE: ' +
+            '(1) In DigitalOcean, choose Create, then Spaces Object Storage. Region Amsterdam, standard storage, no CDN, a name such as seebuyget-copies. Keep the file listing private. ' +
+            '(2) In Spaces Object Storage, open Access Keys and choose Create Access Key. Choose Limited Access, only this space, Read/Write/Delete. Keep the key ID and the secret: the secret is shown once. ' +
+            '(3) On the server, open the settings with: nano /opt/seebuyget/.env ' +
+            '(4) Fill in BACKUP_URL with the “Origin Endpoint” of the space, BACKUP_KEY_ID and BACKUP_KEY_SECRET. Leave BACKUP_LOCK as it is. ' +
+            '(5) Start the server on them with: cd /opt/seebuyget && docker compose up -d ' +
+            '(6) Wait a few minutes. In the console, open Connections. “The nightly copy” says “Saved, and tested”. ' +
+            '(7) Put the settings file in your password manager again. Without its BACKUP_LOCK nobody can open a copy. ' +
+            '(8) In DigitalOcean, open the Droplet, then Backups, and turn them on. ' +
+            '(9) In the console, publish the new text of “Your data” under Terms and notices. It says that a copy is kept for 30 days. ' +
+            'STEPS TO TEST A PARCEL THAT WAITS: ' +
+            '(10) In the Send app, send a parcel to a phone number that has no account with us. ' +
+            '(11) Bring it to the shop where it is collected, and take it in there in the Shop app. ' +
+            '(12) The sender has a notice. Tap it: the parcel opens. ' +
+            '(13) Tap “Tell your receiver” and choose WhatsApp. The message is ready to send. ' +
+            'STEPS TO TEST A LOAD THAT NO DRIVER TAKES: ' +
+            '(14) In the Business app, post a load to be picked up three hours from now. Let no driver take it. ' +
+            '(15) Two hours later there is a notice. Tap it: the load opens with “No driver has taken it yet”. ' +
+            '(16) In the console, open Cases, then “Load without a driver”. The fleets that can carry it are listed. ' +
+            '(17) In the Business app, tap one of the days. The load is with the drivers again, and the case closes.' },
           { state: 'shipped', t: 'Late loads sooner with our staff, a driver told that the phone stays silent, and invited fleets first (2026-12-29)', d: 'YOUR WORDS, 2026-12-29: “Build all three, starting with the late loads” ' +
             'A LATE LOAD. The driver is asked one hour after the load should have arrived, on a longer trip later. Without an answer the sender is told two hours after that. The case now opens in the console at that same moment. It used to open 24 hours after the arrival. ' +
             'A CASE NOBODY TAKES. A high-priority case that nobody took in four hours now rings for the support staff of that country who are on duty. If nobody opens that notice in 30 minutes, everybody it is for is told and emailed. Cases of a lower priority stay in the hourly and the morning notice, so that a ring keeps meaning something. ' +

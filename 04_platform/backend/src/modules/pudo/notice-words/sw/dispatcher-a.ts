@@ -339,4 +339,10 @@ export const SW_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.bagHeld.held.body': 'Kinasubiri {place} dereva, na hakuna aliyeweza kukichukua bado. Utaambiwa mara tu kitakapokuwa njiani tena.',
   'dispatch.bagHeld.moving.receiverBody': 'Dereva amekichukua kutoka {place}. Utaambiwa kitakapokuwa tayari kuchukuliwa.',
   'dispatch.bagHeld.moving.senderBody': 'Dereva amekichukua kutoka {place}. Ukurasa wake wa ufuatiliaji unaonyesha kilipo.',
+  'dispatch.untaken.first.title': 'Hakuna dereva aliyechukua {code} bado',
+  'dispatch.untaken.first.day': 'Unapaswa kuchukuliwa {when}. Ufungue uone unachoweza kubadilisha ili dereva auchukue, au uurudishe.',
+  'dispatch.untaken.first.body': 'Umekuwa wazi kwa madereva kwa siku moja. Ufungue uone unachoweza kubadilisha ili dereva auchukue, au uurudishe.',
+  'dispatch.untaken.again.title': '{code} bado hauna dereva',
+  'dispatch.untaken.again.day': 'Ulipaswa kuchukuliwa {when}. Wafanyakazi wetu wanauona pia. Ufungue ili uchague siku nyingine, uone nini kingine unaweza kubadilisha, au uurudishe.',
+  'dispatch.untaken.again.body': 'Umekuwa wazi kwa madereva kwa siku tatu. Wafanyakazi wetu wanauona pia. Ufungue uone unachoweza kubadilisha, au uurudishe.',
 };

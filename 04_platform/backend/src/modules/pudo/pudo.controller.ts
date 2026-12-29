@@ -299,6 +299,7 @@ import { FleetTripDto, SavedTripDto, TripPauseDto, TripSkipDto, type SavedTripVi
 import { BusinessRateDto, type BusinessRatesView } from './business-rate.types';
 import { whenSeen } from './observed-at';
 import { loadPhotosOf } from './load-photos';
+import { OfferAgainDto, OfferedAgain } from './load-untaken';
 import { CounterPriceService, type CounterPriceRow } from './counter-price.service';
 import { PriceReportService, PriceReportView } from './price-report.service';
 import { CatchmentService, CatchmentsView } from './catchment.service';
@@ -11416,6 +11417,18 @@ export class SbgController {
     const { did, role } = this.assertFreightSender(id, actor);
     const done = this.dispatch.cancelFreight(id, { did, role }, dto.reason);
     return { freightId: done.freightId, code: done.code, status: done.status, cancelledAt: done.cancelledAt ?? new Date().toISOString(), ...(done.cancellation?.refunded != null ? { refunded: done.cancellation.refunded } : {}) };
+  }
+
+  /**
+   * 2026-12-29 — A LOAD NO DRIVER TOOK, OFFERED AGAIN with one thing changed: more money, a price each driver names, or another day
+   * (load-untaken.ts). The sender's own word: staff who see it waiting call the sender, or a fleet, and change nothing in its name.
+   */
+  @SignedIn()
+  @Post('dispatch/freight/:id/offer-again')
+  freightOfferAgain(@Param('id') id: string, @Body() dto: OfferAgainDto, @Actor() actor: IntrospectionResult): OfferedAgain {
+    if (actor?.role === 'operator') throw refused('FORBIDDEN', said('refuse.controller.whatIsOfferedIsTheSenders'));
+    this.assertFreightSender(id, actor);
+    return this.dispatch.offerAgain(id, dto);
   }
 
   /** FP3 — the poster, the shipper (a store's order under its store id) or staff; anybody else is told the load does not exist. */

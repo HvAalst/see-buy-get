@@ -239,4 +239,5 @@ export const AR_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.aHubTypesItsOwnAddress': 'المركز يكتب عنوانه بنفسه، بتسجيل الدخول باسمه. لا يغيّر الفريق شيئًا باسمه',
   'refuse.controller.giveAMapsLink': 'شارك مكانًا واحدًا من Google Maps: رابطًا من maps.app.goo.gl أو google.com/maps',
   'refuse.controller.mapsLinkNotRead': 'رابط الخريطة هذا لا يحتوي مكانًا واحدًا. شارك مكانًا واحدًا من Google Maps، أو ضع دبّوسًا على الخريطة',
+  'refuse.controller.whatIsOfferedIsTheSenders': 'ما يُعرض مقابل حمولة يقرره المرسِل، بتسجيل الدخول بصفته مرسِلًا. يتصل الفريق بالمرسِل أو بشركة نقل',
 };

@@ -239,4 +239,5 @@ export const SW_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.aHubTypesItsOwnAddress': 'Kituo huandika anwani yake chenyewe, kikiwa kimeingia kama kituo. Wafanyakazi hawabadilishi chochote kwa jina lake',
   'refuse.controller.giveAMapsLink': 'Shiriki mahali pamoja kutoka Google Maps: kiungo cha maps.app.goo.gl au google.com/maps',
   'refuse.controller.mapsLinkNotRead': 'Kiungo hicho cha ramani hakina mahali pamoja. Shiriki mahali pamoja kutoka Google Maps, au weka pini kwenye ramani',
+  'refuse.controller.whatIsOfferedIsTheSenders': 'Kinachotolewa kwa mzigo ni cha mtumaji kuamua, akiwa ameingia kama mtumaji. Wafanyakazi humpigia mtumaji au kampuni ya usafirishaji',
 };

@@ -1667,4 +1667,5 @@ export const words: Record<string, string> = {
   "agent.carrier.stoppedTitle": "{carrier} сега не приема нови пратки",
   "agent.carrier.stopped": "Не приемайте тази пратка. Подателят отменя резервацията в приложението Send и резервира отново с друг превозвач. Още нищо не е платено.",
   "agent.carrier.priceBooked": "Цената на {carrier}, както я е резервирал подателят.",
+  "agent.freight.change": "Промени нещо",
 };

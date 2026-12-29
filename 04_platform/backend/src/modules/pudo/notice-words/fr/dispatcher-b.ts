@@ -448,4 +448,13 @@ export const FR_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.finalSettlement.title': '{company} : votre solde de tout compte est en route',
   'dispatch2.finalSettlement.body': '{amount} que SeeBuyGet devait encore à votre transporteur sont versés à {to}. Depuis la fermeture de votre compte, ce versement est fait une seule fois, à la main.',
   'dispatch2.finalSettlement.bodyNoTo': '{amount} que SeeBuyGet devait encore à votre transporteur sont en cours de versement. Depuis la fermeture de votre compte, ce versement est fait une seule fois, à la main.',
+  'dispatch2.tellReceiver.ready.title': 'Votre colis est à la boutique : prévenez votre destinataire',
+  'dispatch2.tellReceiver.ready.body': 'Il est chez {where}. Nous ne pouvons pas joindre votre destinataire dans l’application. Envoyez-lui l’adresse et le code de retrait d’un seul geste.',
+  'dispatch2.tellReceiver.ready.bodyCost': 'Il est chez {where}. Nous ne pouvons pas joindre votre destinataire dans l’application. Envoyez-lui l’adresse et le code de retrait d’un seul geste. {days, plural, one {Le premier jour est gratuit} other {Les # premiers jours sont gratuits}} ; ensuite, c’est {rate} par jour.',
+  'dispatch2.tellReceiver.waiting.title': 'Votre colis attend toujours : prévenez votre destinataire',
+  'dispatch2.tellReceiver.waiting.body': 'Il est chez {where}. Nous ne pouvons pas joindre votre destinataire dans l’application : envoyez-lui l’adresse et le code de retrait.',
+  'dispatch2.tellReceiver.waiting.bodyCost': 'Il est chez {where}. Son temps gratuit se termine le {day} ; ensuite, c’est {rate} par jour, à payer au comptoir. Nous ne pouvons pas joindre votre destinataire dans l’application : envoyez-lui l’adresse et le code de retrait.',
+  'dispatch2.tellReceiver.unclaimed.title': 'Personne n’a encore retiré votre colis',
+  'dispatch2.tellReceiver.unclaimed.body': 'Il est toujours chez {where}. Nous ne pouvons pas joindre votre destinataire dans l’application : appelez-le, ou envoyez-lui l’adresse et le code de retrait.',
+  'dispatch2.tellReceiver.unclaimed.bodyCost': 'Il est toujours chez {where}, et l’attente coûte maintenant {rate} par jour, à payer au comptoir. Nous ne pouvons pas joindre votre destinataire dans l’application : appelez-le, ou envoyez-lui l’adresse et le code de retrait.',
 };

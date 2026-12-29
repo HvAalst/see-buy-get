@@ -861,6 +861,7 @@ export const enAgent = {
   'agent.freight.open': 'See the prices',
   'agent.freight.waiting': '{n} waiting',
   'agent.freight.noneWaiting': 'No prices yet',
+  'agent.freight.change': 'Change something',
   'agent.freight.instant': 'First truck takes it',
   'agent.freight.negotiate': 'Drivers name a price',
   'agent.freight.budget': "Customer's budget {amount}",

@@ -14,6 +14,7 @@ import type { SbgClient } from '../../../lib/sbg';
 import { LoadLabels } from '../../../shared/LoadLabels';
 import { PackageList } from '../../../shared/packages/PackageList';
 import { LoadContact, loadMoment } from '../../../shared/LoadContact';
+import { UntakenLoad } from '../../../shared/UntakenLoad';
 import { MyBookingsSection } from './MyBookingsSection';
 import { RefusalCard } from '../../../shared/RefusalCard';
 import { Abbreviated } from '../../../shared/ui/Abbr';
@@ -162,6 +163,8 @@ function PostedRow({ f, onOpen }: { f: PostedFreight; onOpen: () => void }) {
         {f.claim ? <span class="row__s">{claimLine(f.claim, t, f.currency)}</span> : null}
         {/* 2026-11-15 — who has it now, by the company carrying it (plan R1). */}
         {f.nowWith ? <span class="row__s">{nowWithLine(f.nowWith, t)}</span> : null}
+        {/* 2026-12-29 — no driver took it, and it stood there too long: what can be changed is behind the button. */}
+        {f.untaken ? <span class="row__s row__s--warn">{t(f.untaken.overdue ? 'common.load.untaken.titleOverdue' : 'common.load.untaken.title')}</span> : null}
         {f.late?.late ? <span class="row__s row__s--warn">{t('common.load.late.late', { when: loadMoment(f.late.expectedAt) })}</span> : null}
         {/* FP6 — who has it, and what the shop said of them. */}
         {f.carrier ? <span class="row__s">{t('agent.freight.carrierLine', { driver: f.carrier.driverName ?? t('agent.freight.carrierUnknown'), plate: f.carrier.plate ?? '' })}</span> : null}
@@ -174,7 +177,7 @@ function PostedRow({ f, onOpen }: { f: PostedFreight; onOpen: () => void }) {
         {/* Offered even with nothing waiting: a shop looking at a load wants to see who declined and why it
             is still sitting there, not just be told there is nothing to do. */}
         <Button variant="link" icon="wallet" full={false} onClick={onOpen}>
-          {f.openProposals > 0 ? t('agent.freight.open') : t('agent.freight.noneWaiting')}
+          {f.openProposals > 0 ? t('agent.freight.open') : t(f.untaken ? 'agent.freight.change' : 'agent.freight.noneWaiting')}
         </Button>
       </span>
     </div>
@@ -218,11 +221,13 @@ function Prices({ load, state, actions, sbg }: { load: PostedFreight } & Freight
       ) : null}
       {/* 2026-12-27 — WHAT WAITS FOR AN ANSWER STANDS FIRST: the drivers' open prices, above what the load is and its papers. */}
       {state.error ? <ErrorNote error={state.error} /> : null}
+      {/* 2026-12-29 — no driver took it: what the shop can change in one tap, for the customer at the counter. */}
+      <UntakenLoad load={load} sbg={sbg ?? null} counter onChanged={() => void actions.loadPosted()} />
       {loading ? (
         <p class="scr__lede" aria-live="polite">
           {t('common.loading')}
         </p>
-      ) : state.prices.length === 0 && (load.status === 'available' || load.status === 'scheduled') ? (
+      ) : state.prices.length === 0 && !load.untaken && (load.status === 'available' || load.status === 'scheduled') ? (
         <Card tone="soft">
           <p class="card__note">{t('agent.freight.pricesEmpty')}</p>
         </Card>

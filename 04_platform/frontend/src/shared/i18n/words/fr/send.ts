@@ -860,4 +860,13 @@ export const words: Record<string, string> = {
   "send.messages.toParcels": "Ouvrir Mes colis",
   "send.parcels.messageShopLost": "Ce colis est marqué comme perdu. Demandez au point relais ce qu’il en sait. Vous seul et le point relais pouvez le lire.",
   "send.nav.messagesUnread": "Messages, {n, plural, one {# non lu} other {# non lus}}",
+  "send.tell.title": "Dites à votre destinataire qu’il est arrivé",
+  "send.tell.detail": "Nous ne pouvons pas le joindre dans l’application, donc personne ne l’a prévenu. Le colis est chez {shop}. Un seul geste lui envoie l’adresse, le code et le lien.",
+  "send.tell.button": "Prévenir votre destinataire",
+  "send.tell.copied": "Message copié",
+  "send.tell.short": "prévenez votre destinataire",
+  "send.tell.shareAt": "Votre colis est prêt à être retiré chez {place}.",
+  "send.tell.shareCode": "Le code de retrait est {code} : dites-le au comptoir.",
+  "send.tell.shareFree": "Il attend gratuitement jusqu’au {when}.",
+  "send.tell.shareCost": "Chaque jour d’attente coûte {rate}, à payer au comptoir.",
 };

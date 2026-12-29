@@ -99,6 +99,7 @@ import { SecurityDeclarationService } from './security-declaration.service';
 import { BagClosureService } from './bag-closure.service';
 import type { HeldByAuthority } from './load-detention.types';
 import { forStaff, lateView, overdueAt, overdueSteps, untilOf, type LoadLate, type Overdue, type StillComing, type StillComingSaid } from './load-overdue';
+import { PUT_OFF_DAYS, raisesOf, untakenClock, untakenStep, type OfferAgainDto, type OfferedAgain, type UntakenLoad } from './load-untaken';
 import { loadPhotosOf } from './load-photos';
 import { chatWithCarrierOpen } from './conversation.types';
 import { LedgerService } from '../../foundation/ledger/ledger.service';
@@ -1091,6 +1092,7 @@ export class DispatchService {
         f.lockedAt = undefined;
         f.paidStatus = undefined;
         f.driverPaid = undefined;
+        f.untaken = { offeredAt: new Date(now).toISOString() }; // drivers get their time again before its sender is told that nobody took it
         this.freights.set(f.freightId, f);
         ping(f); // back on the market — re-notify nearby drivers
         this.claimLapsed('load', f.code, lapsed.by, lapsed.at, FREIGHT_NOSHOW_GRACE_H, f.freightId);
@@ -2409,6 +2411,7 @@ export class DispatchService {
         scheduledPickupAt: f.scheduledPickupAt,
         createdAt: f.createdAt,
         openProposals,
+        ...this.untakenSaid(f, openProposals, now),
         ...(f.onBehalfOf ? { onBehalfOf: f.onBehalfOf } : {}),
         ...(f.partOf ? { partOf: f.partOf } : {}),
         ...(this.outsideWindowOf(f) ? { outsideWindow: this.outsideWindowOf(f) } : {}),
@@ -3026,6 +3029,100 @@ export class DispatchService {
       });
     }
     return out;
+  }
+
+  /** A load bringing a parcel to a door: its own screens say that nobody took it, and raise its most (raiseMaxSpend, PersonDoorService). */
+  private static toADoor(f: Freight): boolean {
+    return Boolean(f.bringsBack || f.deliversParcel);
+  }
+
+  /** Its price is each driver's own rate, and whoever posted it can read the prices drivers name: a store has no screen for them. */
+  private canOpenToPrices(f: Freight): boolean {
+    return commitModeOf(f) === 'instant' && f.maxSpend == null && !(f.shipperDid && this.vendors.has(f.shipperDid));
+  }
+
+  /** 2026-12-29 — what whoever sent it reads on a load that no driver takes, from the moment they are told of it (load-untaken.ts). */
+  private untakenSaid(f: Freight, openProposals: number, now: number): { untaken?: UntakenLoad } {
+    const c = openProposals || DispatchService.toADoor(f) ? undefined : untakenClock(f);
+    if (!c || now < c.first) return {};
+    const raiseTo = raisesOf(f.maxSpend);
+    return {
+      untaken: {
+        since: new Date(c.since).toISOString(),
+        overdue: c.pickup !== undefined && c.pickup <= now,
+        ...(raiseTo.length ? { raiseTo } : {}),
+        ...(this.canOpenToPrices(f) ? { canOpen: true } : {}),
+      },
+    };
+  }
+
+  /**
+   * WHO SENT A LOAD THAT NO DRIVER TAKES, to be told now: once while there is still time to change something, and once more when its hour
+   * has come. Not while a driver's price waits for an answer.
+   */
+  takeUntakenToTell(now: number = Date.now()): Array<{ step: 'first' | 'again'; freightId: string; code: string; destLabel: string; pickupAt?: string; zone?: string; posterDid: string }> {
+    const out: ReturnType<DispatchService['takeUntakenToTell']> = [];
+    let open: Map<string, number> | undefined;
+    for (const f of this.freights.values()) {
+      const due = DispatchService.toADoor(f) ? undefined : untakenStep(f, now);
+      if (!due) continue;
+      open ??= this.openProposalCounts();
+      if (open.get(f.freightId)) continue;
+      f.untaken = due.keep;
+      this.freights.set(f.freightId, f);
+      const sender = this.senderDidOf(f);
+      if (!sender) continue;
+      const zone = zonesOfCountry(f.pickupCountry)[0];
+      out.push({ step: due.step, freightId: f.freightId, code: f.code, destLabel: f.destLabel, ...(f.scheduledPickupAt ? { pickupAt: f.scheduledPickupAt } : {}), ...(zone ? { zone } : {}), posterDid: sender });
+    }
+    return out;
+  }
+
+  /** The loads no driver takes, for the staff who can call a fleet: from the moment whoever sent it is told, a parcel's way to a door as well. */
+  untakenForStaff(now: number = Date.now()): Array<{ load: Freight; hours: number; since: string }> {
+    const due = [...this.freights.values()].map((load) => ({ load, clock: untakenClock(load) })).filter(({ clock }) => clock && now >= clock.first);
+    if (!due.length) return [];
+    const open = this.openProposalCounts();
+    return due.filter(({ load }) => !open.get(load.freightId)).map(({ load, clock }) => ({ load, hours: Math.max(0, Math.round((now - clock!.since) / 3_600_000)), since: new Date(clock!.since).toISOString() }));
+  }
+
+  /**
+   * 2026-12-29 — A LOAD NOBODY TOOK, OFFERED AGAIN WITH ONE THING CHANGED: the most it pays, raised; drivers let name their price; or
+   * another day. By whoever sent it (the route decides who that is). Drivers near it are told again, and the clock starts anew.
+   */
+  offerAgain(freightId: string, dto: OfferAgainDto, now: number = Date.now()): OfferedAgain {
+    const f = this.requireFreight(freightId);
+    const asked = [dto.maxSpend != null, dto.openToPrices === true, dto.scheduledPickupAt != null].filter(Boolean).length;
+    if (asked !== 1) throw refused('INVALID_INPUT', said('refuse.dispatch.oneChangeAtATime'));
+    if (f.claimedBy) throw refused('INVALID_STATE', said('refuse.dispatch.loadWasTakenAlreadyIts', { code: f.code }));
+    if (DispatchService.toADoor(f) || !untakenClock(f)) throw refused('INVALID_STATE', said('refuse.dispatch.notOnTheBoardNow', { code: f.code }));
+    if (this.openProposalCounts().get(freightId)) throw refused('INVALID_STATE', said('refuse.dispatch.answerThePricesFirst', { code: f.code }));
+    let raisedTo: number | undefined;
+    if (dto.maxSpend != null) {
+      const most = Math.round(Number(dto.maxSpend) * 100) / 100;
+      if (f.maxSpend == null) throw refused('INVALID_INPUT', said('refuse.dispatch.itNamesNoMost', { code: f.code }), { field: 'maxSpend' });
+      if (!Number.isFinite(most) || most <= f.maxSpend) throw refused('INVALID_INPUT', said('refuse.dispatch.sayMoreThanMostRaised', { most: f.maxSpend }), { field: 'maxSpend' });
+      if (f.shipperDid && this.billedThroughUs(f) && this.vendors.has(f.shipperDid) && this.vendors.balanceOf(f.shipperDid) + 1e-9 < most) throw refused('WALLET_INSUFFICIENT', said('refuse.dispatch.topUpFirstYourBalance', { most }));
+      f.maxSpend = most;
+      raisedTo = most;
+    } else if (dto.openToPrices) {
+      if (!this.canOpenToPrices(f)) throw refused('INVALID_STATE', said('refuse.dispatch.itsPriceIsNotOpened', { code: f.code }));
+      f.commitMode = 'negotiate';
+    } else {
+      const when = Date.parse(dto.scheduledPickupAt!);
+      if (!Number.isFinite(when) || when <= now || when > now + PUT_OFF_DAYS * 86_400_000) throw refused('INVALID_INPUT', said('refuse.dispatch.aTimeAhead', { days: PUT_OFF_DAYS }), { field: 'scheduledPickupAt' });
+      f.scheduledPickupAt = new Date(when).toISOString();
+      f.status = 'scheduled';
+    }
+    f.untaken = { offeredAt: new Date(now).toISOString() };
+    this.freights.set(f.freightId, f);
+    // One that no driver may take before its day is said to them on that day (publishReadyFreight).
+    if (f.status === 'available' || f.allowEarlyClaim) {
+      void this.events
+        .publish(GlosEvent.Pudo.FreightPosted, { freightId: f.freightId, code: f.code, pickupLocation: f.pickupLocation, destLabel: f.destLabel, weightKg: f.weightKg, cargoClass: f.cargoClass, ...(raisedTo !== undefined ? { raisedTo, ...(f.postedCurrency ? { currency: f.postedCurrency } : {}) } : {}) }, { source: 'pudo' })
+        .catch(() => undefined);
+    }
+    return { freightId: f.freightId, code: f.code, status: f.status, commitMode: commitModeOf(f), ...(f.maxSpend != null ? { maxSpend: f.maxSpend } : {}), ...(f.scheduledPickupAt ? { scheduledPickupAt: f.scheduledPickupAt } : {}) };
   }
 
   /** Whoever sent it was told that it is late and its driver has not said, or a day has gone: a case for staff (load-overdue.ts, monitor.service.ts). */

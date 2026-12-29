@@ -108,12 +108,29 @@ export interface SmsConnection {
   /** Absent from a server that predates it. */
   cap?: SmsCap;
 }
+/** 2026-12-29 — the nightly copy of every record and file to a second place (backend foundation/backup). */
+export type CopyFailure = 'refused' | 'nospace' | 'unreachable' | 'database' | 'files' | 'room' | 'broken' | 'other';
+export interface CopyConnection {
+  state: 'on' | 'off' | 'incomplete' | 'nodatabase';
+  /** The settings that are not there, by name. */
+  missing: string[];
+  host?: string;
+  keepDays: number;
+  busy: boolean;
+  /** Last night has no copy, hours after it was due. */
+  late: boolean;
+  last?: { at: string; records: number; files: number; newFiles: number; bytes: number; ms: number };
+  missed?: { at: string; why: CopyFailure };
+  test?: { at: string; ok: boolean; why?: CopyFailure; records?: number; files?: number };
+  next?: string;
+}
 export interface Connections {
   router: RouterConnection;
   adviser: AdviserConnection;
   mail: MailConnection;
   push: PushConnection;
   sms: SmsConnection;
+  copy: CopyConnection;
   sandbox: boolean;
   /** The review code (GLOS_REVIEW_CODE_UNTIL): a new account's code is 000000 until the end of this day, UTC. */
   reviewCode?: { until: string } | null;
@@ -147,6 +164,29 @@ export function momentWords(iso: string): string {
   if (Number.isNaN(d.getTime())) return iso;
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/**
+ * The nightly copy. Three things have to be true before it is called good: last night's was made, whole; nothing failed since;
+ * and the last one that was put back as a test came back whole — a copy nobody has put back is a hope. Whatever is wrong is
+ * said with whose it is to put right.
+ */
+export function copySays(c: CopyConnection, sandbox: boolean, t: Translate): ConnectionSays {
+  if (c.state === 'nodatabase') return { tone: 'quiet', tag: t('tower.conn.copy.tag.laptop'), line: t('tower.conn.copy.laptop') };
+  if (c.state !== 'on') {
+    const line = c.state === 'incomplete' ? t('tower.conn.copy.incomplete', { names: c.missing.join(', ') }) : '';
+    return { tone: sandbox ? 'quiet' : 'danger', tag: t('tower.conn.tag.off'), line: [t('tower.conn.copy.off'), line].filter(Boolean).join(' ') };
+  }
+  if (c.busy) return { tone: 'info', tag: t('tower.conn.copy.tag.busy'), line: t('tower.conn.copy.busy') };
+  const failed = c.missed ? ` ${t('tower.conn.copy.failed', { when: momentWords(c.missed.at) })} ${t(`tower.conn.copy.why.${c.missed.why}`)}` : '';
+  if (c.late || (!c.last && c.missed)) {
+    return { tone: 'danger', tag: t(c.last ? 'tower.conn.copy.tag.late' : 'tower.conn.copy.tag.none'), line: (c.last ? t('tower.conn.copy.newest', { when: momentWords(c.last.at) }) : t('tower.conn.copy.none')) + failed };
+  }
+  if (!c.last) return { tone: 'info', tag: t('tower.conn.copy.tag.first'), line: t('tower.conn.copy.first') };
+  const made = t('tower.conn.copy.made', { when: momentWords(c.last.at) });
+  if (c.test && !c.test.ok) return { tone: 'danger', tag: t('tower.conn.copy.tag.broken'), line: `${made} ${t('tower.conn.copy.broken', { when: momentWords(c.test.at) })} ${t(`tower.conn.copy.why.${c.test.why ?? 'other'}`)}` };
+  if (c.missed) return { tone: 'warn', tag: t('tower.conn.copy.tag.again'), line: made + failed };
+  return { tone: 'ok', tag: t('tower.conn.copy.tag.ok'), line: c.test ? `${made} ${t('tower.conn.copy.tested', { when: momentWords(c.test.at) })}` : made };
 }
 
 /** The routing server: where it stands, and what that means for a day's plan. */

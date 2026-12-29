@@ -339,4 +339,10 @@ export const AM_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.bagHeld.held.body': 'በ{place} አሽከርካሪ እየጠበቀ ነው፣ እስካሁን ማንም ሊወስደው አልቻለም። እንደገና በመንገድ ላይ እንደሆነ ወዲያውኑ ይነገርዎታል።',
   'dispatch.bagHeld.moving.receiverBody': 'አንድ አሽከርካሪ ከ{place} ወስዶታል። ለመውሰድ ዝግጁ ሲሆን ይነገርዎታል።',
   'dispatch.bagHeld.moving.senderBody': 'አንድ አሽከርካሪ ከ{place} ወስዶታል። የመከታተያ ገጹ የት እንዳለ ያሳያል።',
+  'dispatch.untaken.first.title': 'እስካሁን {code}ን የወሰደ አሽከርካሪ የለም',
+  'dispatch.untaken.first.day': '{when} መነሳት አለበት። አሽከርካሪ እንዲወስደው ምን መቀየር እንደሚችሉ ለማየት ይክፈቱት፣ ወይም ይመልሱት።',
+  'dispatch.untaken.first.body': 'ለአንድ ቀን ለአሽከርካሪዎች ክፍት ሆኖ ቆይቷል። አሽከርካሪ እንዲወስደው ምን መቀየር እንደሚችሉ ለማየት ይክፈቱት፣ ወይም ይመልሱት።',
+  'dispatch.untaken.again.title': '{code} አሁንም አሽከርካሪ የለውም',
+  'dispatch.untaken.again.day': '{when} መነሳት ነበረበት። ሠራተኞቻችንም ያዩታል። ሌላ ቀን ለመምረጥ፣ ሌላ ምን መቀየር እንደሚችሉ ለማየት ወይም ለመመለስ ይክፈቱት።',
+  'dispatch.untaken.again.body': 'ለሦስት ቀናት ለአሽከርካሪዎች ክፍት ሆኖ ቆይቷል። ሠራተኞቻችንም ያዩታል። ምን መቀየር እንደሚችሉ ለማየት ይክፈቱት፣ ወይም ይመልሱት።',
 };

@@ -448,4 +448,13 @@ export const AR_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.finalSettlement.title': '{company}: تسويتك النهائية في الطريق',
   'dispatch2.finalSettlement.body': 'المبلغ {amount} الذي ما زال SeeBuyGet مدينًا به لشركة النقل لديك يُدفع إلى {to}. وبما أن حسابك أُغلق، فيُدفع مرة واحدة، يدويًا.',
   'dispatch2.finalSettlement.bodyNoTo': 'المبلغ {amount} الذي ما زال SeeBuyGet مدينًا به لشركة النقل لديك قيد الدفع. وبما أن حسابك أُغلق، فيُدفع مرة واحدة، يدويًا.',
+  'dispatch2.tellReceiver.ready.title': 'طردك في المتجر: أخبر المستلم',
+  'dispatch2.tellReceiver.ready.body': 'هو في {where}. لا يمكننا الوصول إلى المستلم في التطبيق. أرسل إليه المكان ورمز الاستلام بنقرة واحدة.',
+  'dispatch2.tellReceiver.ready.bodyCost': 'هو في {where}. لا يمكننا الوصول إلى المستلم في التطبيق. أرسل إليه المكان ورمز الاستلام بنقرة واحدة. {days, plural, one {اليوم الأول مجاني} two {أول يومين مجانيان} few {أول # أيام مجانية} many {أول # يومًا مجانية} other {أول # يوم مجانية}}؛ وبعد ذلك يكلف {rate} في اليوم.',
+  'dispatch2.tellReceiver.waiting.title': 'طردك ما زال ينتظر: أخبر المستلم',
+  'dispatch2.tellReceiver.waiting.body': 'هو في {where}. لا يمكننا الوصول إلى المستلم في التطبيق: أرسل إليه المكان ورمز الاستلام.',
+  'dispatch2.tellReceiver.waiting.bodyCost': 'هو في {where}. ينتهي وقته المجاني في {day}؛ وبعد ذلك يكلف {rate} في اليوم، يُدفع عند الكاونتر. لا يمكننا الوصول إلى المستلم في التطبيق: أرسل إليه المكان ورمز الاستلام.',
+  'dispatch2.tellReceiver.unclaimed.title': 'لم يستلم أحد طردك بعد',
+  'dispatch2.tellReceiver.unclaimed.body': 'ما زال في {where}. لا يمكننا الوصول إلى المستلم في التطبيق: اتصل به، أو أرسل إليه المكان ورمز الاستلام.',
+  'dispatch2.tellReceiver.unclaimed.bodyCost': 'ما زال في {where}، والانتظار يكلف الآن {rate} في اليوم، يُدفع عند الكاونتر. لا يمكننا الوصول إلى المستلم في التطبيق: اتصل به، أو أرسل إليه المكان ورمز الاستلام.',
 };

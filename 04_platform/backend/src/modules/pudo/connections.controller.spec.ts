@@ -2,6 +2,7 @@ import { MailService } from '../../foundation/mail/mail.service';
 import { OutboxMailSender } from '../../foundation/mail/outbox-mail.sender';
 import { OutboxSmsSender } from '../../foundation/sms/outbox-sms.sender';
 import { SmsService } from '../../foundation/sms/sms.service';
+import { RecordCopyService } from '../../foundation/backup/record-copy.service';
 import { ConnectionsController } from './connections.controller';
 import { NotificationService } from './notification.service';
 import { OutboxPushSender } from './push-sender';
@@ -23,7 +24,7 @@ describe('what this server is connected to — mail, push, and whether it is a s
     const mail = new MailService(new OutboxMailSender());
     const notifications = new NotificationService(new OutboxPushSender());
     const sms = new SmsService(new OutboxSmsSender());
-    return { mail, notifications, sms, connections: new ConnectionsController(roads as never, adviser as never, {} as never, mail, notifications, sms) };
+    return { mail, notifications, sms, connections: new ConnectionsController(roads as never, adviser as never, {} as never, mail, notifications, sms, new RecordCopyService()) };
   };
 
   it('carries what each service says of itself, as it stands when it is read', async () => {
@@ -74,7 +75,7 @@ describe('checking the route server', () => {
     const managers = { list: () => opts.depots ?? [] };
     const agents = { list: () => opts.shops ?? [] };
     const mdps = { list: () => opts.hubs ?? [] };
-    return { asked, c: new ConnectionsController(roads as never, {} as never, managers as never, mail, notifications, sms, undefined, agents as never, mdps as never) };
+    return { asked, c: new ConnectionsController(roads as never, {} as never, managers as never, mail, notifications, sms, new RecordCopyService(), undefined, agents as never, mdps as never) };
   };
 
   it('with no fleet depot, asks at a shop', async () => {

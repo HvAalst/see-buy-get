@@ -1667,4 +1667,5 @@ export const words: Record<string, string> = {
   "agent.carrier.stoppedTitle": "{carrier} haipokei vifurushi vipya sasa",
   "agent.carrier.stopped": "Usipokee hiki. Mtumaji anaghairi uandikishaji kwenye programu ya Send na kuandikisha tena na kampuni nyingine. Bado hakuna kilicholipwa.",
   "agent.carrier.priceBooked": "Bei ya {carrier}, kama mtumaji alivyoandikisha.",
+  "agent.freight.change": "Badilisha kitu",
 };

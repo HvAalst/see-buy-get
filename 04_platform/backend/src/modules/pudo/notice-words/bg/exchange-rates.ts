@@ -16,4 +16,11 @@ export const BG_EXCHANGE_RATES: Record<keyof typeof EN_EXCHANGE_RATES, string> =
   'refuse.fxRates.dailyUnsure': 'Двата източника не са единодушни за {currency} днес, затова ръчно зададеният курс остава',
   'refuse.fxRates.theMeasure': 'Всеки курс се смята спрямо {currency}, затова неговият собствен не може да се променя',
   'refuse.fxRates.noSuchCurrency': 'Тук няма валута {currency}',
+  'staffNotice.screen.connections': 'Връзки',
+  'staffNotice.copies.unset.title': 'Записите ни не се пазят всяка нощ',
+  'staffNotice.copies.unset.body': 'Има копие само на диска на самия сървър. „Връзки“ казва кои настройки още липсват.',
+  'staffNotice.copies.missed.title': 'Снощното копие на записите ни не беше направено',
+  'staffNotice.copies.missed.body': 'Опитва се отново на всеки час. „Връзки“ казва защо не е успяло и с едно докосване там се прави копие сега.',
+  'staffNotice.copies.broken.title': 'Копието на записите ни не можа да бъде върнато',
+  'staffNotice.copies.broken.body': 'Всяка седмица най-новото копие се връща за проба в празна база данни, а този път не успя. „Връзки“ казва защо. Истинските записи не се засягат.',
 };

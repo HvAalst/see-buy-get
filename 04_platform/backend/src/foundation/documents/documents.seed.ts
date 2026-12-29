@@ -165,9 +165,9 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Your data at SeeBuyGet',
     changeNote: 'The first version, inserted with the system: what SeeBuyGet keeps and does on 28 December 2026, grouped by what you do with SeeBuyGet.',
     news: {
-      of: '0a497233f2ce',
+      of: '5170bb5d6da8',
       changeNote:
-        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts between a business and its carrier made with a link, clearing work put out for clearing agents, which phone numbers staff may look up when something is late, how the use of the apps and the website is counted, and every other company that handles data, payment companies and tax authorities included. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
+        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts between a business and its carrier made with a link, clearing work put out for clearing agents, which phone numbers staff may look up when something is late, how the use of the apps and the website is counted, the locked copy of everything that goes to a second place every night and is deleted after 30 days, and every other company that handles data, payment companies and tax authorities included. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
       askAgain: false,
     },
     body: [
@@ -295,7 +295,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '',
       '## Other companies that handle it',
       '',
-      '- **Carrying and keeping.** Cloudflare carries every SeeBuyGet page and app between your phone and the SeeBuyGet server, and protects the site from attacks; what you send, photos included, passes through it. It also tells the server which country your internet address is in, to choose the first country code beside a phone number box; nothing keeps that. DigitalOcean rents SeeBuyGet the server its database and photos are kept on, and holds its backups.',
+      '- **Carrying and keeping.** Cloudflare carries every SeeBuyGet page and app between your phone and the SeeBuyGet server, and protects the site from attacks; what you send, photos included, passes through it. It also tells the server which country your internet address is in, to choose the first country code beside a phone number box; nothing keeps that. DigitalOcean rents SeeBuyGet the server its database and photos are kept on. Every night a copy of both goes to a second data centre of DigitalOcean, locked so that only SeeBuyGet can open it.',
       '- **Email.** An email from SeeBuyGet — a sign-in code, a password reset, a notice about your account, an answer to your message, or word that an order is on its way — goes through ZeptoMail, by Zoho.',
       '- **Codes.** A code by text goes through Africa’s Talking or Twilio, and only to a number in a country where SeeBuyGet runs. Where you choose WhatsApp or Telegram for your code instead, Meta or Telegram receives your number and the code. Where you confirm your number with Truecaller, Truecaller tells SeeBuyGet the numbers your account there holds; SeeBuyGet reads only those, to see that yours is among them, and keeps nothing else of it.',
       '- **Notifications.** A notification goes through the push service of your phone or browser — Google, Apple, Microsoft or Mozilla — encrypted, so that the service cannot read it. For “Messages in the car”, Google’s Firebase receives that phone’s token and, when a message arrives, a wake-up that carries only the conversation’s reference: never the words, who sent it, or the load. Android Auto reads the message aloud in the car.',
@@ -321,7 +321,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '- **A question typed in the help** that no page answers, or whose answer you said did not help: kept for staff, so that they can write the page, with the app, the language, the country and any answer given, never who asked, and deleted 180 days after it was last asked.',
       '- **Codes and links.** A sign-in code lasts 10 minutes by text and 15 minutes by email, a password-reset link 30 minutes. That a code was sent is kept for 8 days.',
       '- **A phone or browser not used for 90 days** stops being one your PIN works on.',
-      '- When a photo is deleted, a note that it existed stays with the record — not the photo. A deleted record can remain in a backup of the SeeBuyGet database until that backup is replaced by a newer one.',
+      '- When a photo is deleted, a note that it existed stays with the record — not the photo. What is deleted, a record or a photo, can still be in the locked copies of the nights before, which are deleted 30 days after they were made, and in a copy the server made before an update, until newer ones replace it.',
       '',
       '## What you can do',
       '',

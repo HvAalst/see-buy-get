@@ -2,9 +2,13 @@ import { ctag } from '../../../shared/ui/ctag';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
-import { adviserSays, bounceListenWords, checkSays, countWords, mailAddressWords, mailSays, momentWords, pushSays, routerSays, smsCapWords, smsCountryWords, smsSays, waitingWords, type Connections, type RouterCheck } from '../connections';
+import { adviserSays, bounceListenWords, checkSays, copySays, countWords, mailAddressWords, mailSays, momentWords, pushSays, routerSays, smsCapWords, smsCountryWords, smsSays, waitingWords, type Connections, type RouterCheck } from '../connections';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import { sizeWords } from '../../../shared/upload';
+
+/** How often the screen looks whether the copy it is making is there. */
+const COPY_READ_MS = 4_000;
 
 /**
  * WHAT THIS SERVER IS CONNECTED TO — the routing server and the adviser behind a fleet's planning panel, and the
@@ -47,6 +51,23 @@ export function ConnectionsScreen({ actions }: { state: TowerState; actions: Tow
     setCheck(r.data as unknown as RouterCheck);
   };
 
+  // 2026-12-29 — a copy being made goes on by itself: the screen reads again until it is there.
+  const copying = view?.copy.busy === true;
+  useEffect(() => {
+    if (!copying) return;
+    const timer = setInterval(() => void load(), COPY_READ_MS);
+    return () => clearInterval(timer);
+  }, [copying, load]);
+
+  const copyNow = async () => {
+    if (!client || !view) return;
+    const r = await client.api.copyRecordsNow();
+    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || t('tower.conn.unread'));
+    setError(null);
+    setView({ ...view, copy: r.data as unknown as Connections['copy'] });
+  };
+
+  const copy = view ? copySays(view.copy, view.sandbox, t) : null;
   const router = view ? routerSays(view.router, view.since, t) : null;
   const adviser = view ? adviserSays(view.adviser, view.since, t) : null;
   const mail = view ? mailSays(view.mail, view.sandbox, view.since, t) : null;
@@ -68,6 +89,54 @@ export function ConnectionsScreen({ actions }: { state: TowerState; actions: Tow
         )
       ) : (
         <>
+          {/* 2026-12-29 — first, because what the others lose can be asked again, and what this one saves cannot. */}
+          <section class="cons__panel">
+            <div class="cons__panelhead">
+              <span class="cons__panelt">{t('tower.conn.copy.title')}</span>
+              <span class={ctag(copy!.tone)}>{copy!.tag}</span>
+            </div>
+            <p class="cons__lede" role="status">{copy!.line}</p>
+            {view.copy.state === 'on' ? (
+              <>
+                <dl class="cons__facts">
+                  <div class="cons__fact">
+                    <dt class="cons__factk">{t('tower.conn.copy.fact.where')}</dt>
+                    <dd class="cons__factv">{view.copy.host}</dd>
+                  </div>
+                  {view.copy.last ? (
+                    <>
+                      <div class="cons__fact">
+                        <dt class="cons__factk">{t('tower.conn.copy.fact.holds')}</dt>
+                        <dd class="cons__factv">{t('tower.conn.copy.fact.holdsValue', { records: view.copy.last.records, files: view.copy.last.files })}</dd>
+                      </div>
+                      <div class="cons__fact">
+                        <dt class="cons__factk">{t('tower.conn.copy.fact.sent')}</dt>
+                        <dd class="cons__factv">{t('tower.conn.copy.fact.sentValue', { size: sizeWords(view.copy.last.bytes), files: view.copy.last.newFiles })}</dd>
+                      </div>
+                    </>
+                  ) : null}
+                  <div class="cons__fact">
+                    <dt class="cons__factk">{t('tower.conn.copy.fact.kept')}</dt>
+                    <dd class="cons__factv">{t('tower.conn.copy.fact.keptValue', { n: view.copy.keepDays })}</dd>
+                  </div>
+                  {view.copy.next ? (
+                    <div class="cons__fact">
+                      <dt class="cons__factk">{t('tower.conn.copy.fact.next')}</dt>
+                      <dd class="cons__factv">{momentWords(view.copy.next)}</dd>
+                    </div>
+                  ) : null}
+                </dl>
+                <div class="twr-panelend">
+                  <button type="button" class="cbtn cbtn--ghost" disabled={view.copy.busy} onClick={() => void copyNow()}>
+                    {t(view.copy.busy ? 'tower.conn.copy.making' : 'tower.conn.copy.cta')}
+                  </button>
+                </div>
+                <p class="chint">{t('tower.conn.copy.what')}</p>
+              </>
+            ) : null}
+            {view.copy.state === 'nodatabase' ? null : <p class="chint">{t('tower.conn.copy.where')}</p>}
+          </section>
+
           <section class="cons__panel">
             <div class="cons__panelhead">
               <span class="cons__panelt">{t('tower.conn.router.title')}</span>

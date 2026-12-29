@@ -16,4 +16,11 @@ export const NL_EXCHANGE_RATES: Record<keyof typeof EN_EXCHANGE_RATES, string> =
   'refuse.fxRates.dailyUnsure': 'De twee bronnen zijn het vandaag niet eens over {currency}, dus de met de hand ingestelde koers blijft',
   'refuse.fxRates.theMeasure': 'Elke koers wordt gerekend tegen {currency}, dus die van {currency} zelf kan niet worden gewijzigd',
   'refuse.fxRates.noSuchCurrency': 'De munt {currency} bestaat hier niet',
+  'staffNotice.screen.connections': 'Koppelingen',
+  'staffNotice.copies.unset.title': 'Onze gegevens worden niet elke nacht bewaard',
+  'staffNotice.copies.unset.body': 'Er staat alleen een kopie op de schijf van de server zelf. “Koppelingen” zegt welke instellingen nog ontbreken.',
+  'staffNotice.copies.missed.title': 'Vannacht is er geen kopie van onze gegevens gemaakt',
+  'staffNotice.copies.missed.body': 'Elk uur wordt het opnieuw geprobeerd. “Koppelingen” zegt waarom het niet lukte, en met één tik daar maak je nu een kopie.',
+  'staffNotice.copies.broken.title': 'De kopie van onze gegevens kon niet worden teruggezet',
+  'staffNotice.copies.broken.body': 'Elke week wordt de nieuwste kopie als proef in een lege database teruggezet, en deze keer lukte dat niet. “Koppelingen” zegt waarom. De echte gegevens blijven daarbij ongemoeid.',
 };

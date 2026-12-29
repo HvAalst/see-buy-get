@@ -54,6 +54,9 @@ const SHORT = {
   L100: 'Figures from our own records, and an AI that reads them',
   L101: 'A monthly invoice to stores and businesses, for parcels paid from their balance',
   L102: 'Self-billing: our company makes the invoice for what it pays',
+  L116: 'The terms of use of 28 December 2026, where they are new',
+  L117: 'Clearing work put out for clearing agents: are we a broker, and what binds an agent',
+  L118: 'A locked copy every night, kept 30 days, also of what somebody had deleted',
 };
 const FIRST = new Set(['L01', 'L02', 'L16', 'L19', 'L21']);
 // A question newly marked “before the first test” needs its short title here first.
@@ -81,6 +84,9 @@ const groups = [
       { id: 'y-env', need: 'needed', where: 'GO-LIVE.md, step 9', title: 'Keep the server’s settings in your password manager',
         why: 'The file holds the keys that unlock the stored data; they can never be made again.',
         steps: ['Copy it to your computer: `scp root@138.68.77.250:/opt/seebuyget/.env seebuyget.env`', 'Put it in your password manager.', 'Delete the copy on your computer.'] },
+      { id: 'y-copy', need: 'needed', where: 'DigitalOcean · the server · about fifteen minutes', title: 'The nightly copy in a second place',
+        why: 'Every record and photo stands on one disk. With this, a locked copy of all of it goes to a second data centre every night and is tried out every week. It costs a few dollars a month: DigitalOcean shows the price before you create it.',
+        steps: ['DigitalOcean › Create › Spaces Object Storage: region Amsterdam (the server is in Frankfurt), standard storage, no CDN, a name such as `seebuyget-copies`. File listing stays private.', 'Spaces Object Storage › Access Keys › Create Access Key: Limited Access, only this bucket, Read/Write/Delete. Copy the key ID and the secret: the secret is shown once.', 'On the server, open the settings: `nano /opt/seebuyget/.env`. Fill in `BACKUP_URL` (the bucket’s “Origin Endpoint”), `BACKUP_KEY_ID` and `BACKUP_KEY_SECRET`. Leave `BACKUP_LOCK` as it is.', 'Start on them: `cd /opt/seebuyget && docker compose up -d`.', 'After a few minutes, Console › Connections: “The nightly copy” says “Saved, and tested”.', 'Put the settings file in your password manager again: without its `BACKUP_LOCK` nobody can open a copy.', 'DigitalOcean › the Droplet › Backups: on. That copy cannot be deleted from the server itself.'] },
       { id: 'y-staff1', need: 'needed', where: 'ops.seebuyget.com', title: 'The first staff account, with two-step sign-in',
         steps: ['Open ops.seebuyget.com → “Who is signing in”: Setup key → enter `GLOS_CLIENT_SECRET` from the settings file.', 'Give your name and email. The account is made with every role; its first password is shown once: into the password manager.', 'Sign out, choose Network staff, sign in with it. The first time, scan the QR code with an authenticator app and enter its six-digit code.', 'Change the password in Settings.'] },
       { id: 'y-mail', need: 'needed', where: 'ZeptoMail · the domain · the server', title: 'Email through ZeptoMail',

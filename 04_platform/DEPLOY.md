@@ -499,8 +499,45 @@ pin in `geocoder/docker-compose.yml`, then step 17 again: the next refresh impor
 
 ### Backups
 
-The two volumes are the business. Turn on Droplet backups (or volume snapshots), and keep a copy off the server too —
-the records as a Postgres dump (it can be taken while everything runs), and the files:
+The two volumes are the business. Three things keep them, each against another accident:
+
+| What | Against | Who sets it up |
+|---|---|---|
+| **The nightly copy**, in object storage in another region | the server or its data centre lost, a mistake found days later | you, once: below |
+| **Droplet backups** (DigitalOcean, the Droplet › Backups) | a disk lost; somebody who got into the server and deleted things, the copies with them | you, once: a switch |
+| `/opt/seebuyget/backups/`: the data before each of the last seven releases | a release that went wrong | nobody: `deploy.sh` |
+
+**The nightly copy.** At 01:30 UTC the API reads every record in one snapshot of the database, while everything runs,
+and every photo and paper that is not in the space yet. All of it is locked (AES-256-GCM, `BACKUP_LOCK`) before it leaves the
+server. A night is kept 30 days (`BACKUP_DAYS`), never fewer than the last seven. A try that failed is made again
+every hour. Once a week, and after every copy asked for by hand, the newest copy is fetched and put back in an empty
+database beside the live one, every collection counted, and that database is dropped again. The console says how it
+stands on Connections; a missed night, a copy that does not go back, and a live server without a second place are told to
+the administrators who work in every country.
+
+To switch it on:
+
+1. DigitalOcean › Create › Spaces Object Storage: a region **other than the Droplet's** and in the same legal area
+   (Droplet in Frankfurt: Amsterdam), standard storage, no CDN, a name. File listing stays private.
+2. Spaces Object Storage › Access Keys › Create Access Key: *Limited Access*, only this bucket, *Read/Write/Delete*. The secret
+   is shown once.
+3. On the server, in `/opt/seebuyget/.env`: `BACKUP_URL` (the bucket's *Origin Endpoint*), `BACKUP_KEY_ID`,
+   `BACKUP_KEY_SECRET`. `BACKUP_LOCK` is there already: the release that brought this made it.
+4. `docker compose up -d`. The first copy is made and tested within minutes: Console › Connections, “The nightly copy”.
+5. **Keep `.env` in your password manager again** (step 7). Without `BACKUP_LOCK` no copy can be opened, by anybody.
+
+**Putting a night back**, on this server or on a new one:
+
+```bash
+cd /opt/seebuyget
+./deploy.sh --restore                       # the nights there are
+./deploy.sh --restore 20261229T013000Z      # that night: asks once more, stops the API, keeps what is here, puts it back
+```
+
+Everything done since that night is gone, and has to be done again; so has what people asked to have deleted since. A new
+server: `setup-droplet.sh`, the old server's `.env` in `/opt/seebuyget/` first, a release from GitHub, then the two lines above.
+
+**By hand**, for whoever wants a copy on their own machine — neither is locked, so treat them as the live data:
 
 ```bash
 docker compose exec -T db pg_dump -U glos -d glos --clean --if-exists | gzip > db-$(date +%F).sql.gz
@@ -508,11 +545,7 @@ docker run --rm -v seebuyget_api-data:/data -v "$PWD":/out alpine \
   tar czf /out/api-data-$(date +%F).tgz -C /data .
 ```
 
-Restore by stopping `api`, feeding the dump to `psql` (`gunzip -c db-….sql.gz | docker compose exec -T db psql -U
-glos -d glos`), and unpacking the files into the same volume. Released from GitHub, the server also keeps the data
-as it stood before each of the last seven releases that restarted the API, in `/opt/seebuyget/backups/` — on the
-same disk, so they answer a release that went wrong, not a disk that did. None of these hold `.env`: keep that
-copy yourself (step 7).
+None of these hold `.env`: keep that copy yourself (step 7).
 
 ### Worth knowing
 

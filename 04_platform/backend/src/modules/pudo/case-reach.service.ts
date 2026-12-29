@@ -2,7 +2,7 @@ import { Injectable, Optional } from '@nestjs/common';
 import type { Signer } from '../../foundation/entity/same-person';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { AgentService } from './agent.service';
-import { ASK_AGAIN_MIN, type CaseLoad, type CaseNumber, type CaseOpens, type CaseParty, type CasePartyKind, type CaseReach, type DriverSaid } from './case-reach.types';
+import { ASK_AGAIN_MIN, FLEETS_SHOWN, type CaseFleet, type CaseLoad, type CaseNumber, type CaseOpens, type CaseParty, type CasePartyKind, type CaseReach, type DriverSaid } from './case-reach.types';
 import { ContactCardService } from './contact-card.service';
 import { DispatchService } from './dispatch.service';
 import type { Freight } from './dispatch.types';
@@ -11,14 +11,20 @@ import { FlagCaseService } from './flag-case.service';
 import type { FlagCase } from './flag-case.types';
 import { FleetManagerService } from './fleet-manager.service';
 import { FleetService } from './fleet.service';
+import { excludedByShipper } from './freight-body';
+import { haversineKm } from './geo';
+import { countryNear } from './geo-gazetteer';
+import { untakenClock } from './load-untaken';
 import { MdpService } from './mdp.service';
 import { refused } from './notice-words/refuse';
 import { noticeOf, said } from './notice-words/say';
 import { NotificationService } from './notification.service';
 import { driverLoadLink } from './notification.types';
 import { ParcelService } from './parcel.service';
+import { NETWORK_JURISDICTION } from './pudo.config';
 import type { Parcel, Tote } from './pudo.types';
 import { ToteService } from './tote.service';
+import { VehicleService } from './vehicle.service';
 import { VendorService } from './vendor.service';
 
 /** Why a number was looked up, as the vault's receipt and the case's own number say it. */
@@ -60,6 +66,7 @@ export class CaseReachService {
     private readonly cards: ContactCardService,
     private readonly notifications: NotificationService,
     @Optional() private readonly fleet?: FleetService,
+    @Optional() private readonly vehicles?: VehicleService,
   ) {}
 
   /** Who can be called, the load it is about, and what can be done from here now. */
@@ -70,6 +77,7 @@ export class CaseReachService {
     const f = about.freight;
     const late = live && c.kind === 'Load_Not_Arrived' && f?.status === 'in_transit' && Boolean(f.claimedBy);
     const again = late ? this.askAgainAt(c, now) : undefined;
+    const fleets = live && f ? this.fleetsFor(c, f, now) : [];
     return {
       parties: this.partiesOf(about, c).map(({ phone: _phone, ...p }) => p),
       ...(f ? { load: loadOf(f) } : {}),
@@ -77,6 +85,8 @@ export class CaseReachService {
       canAsk: late && !again,
       ...(again ? { askAgainAt: again } : {}),
       canSay: late,
+      ...(fleets.length ? { fleets: fleets.slice(0, FLEETS_SHOWN).map(({ phone: _phone, ...x }) => x) } : {}),
+      ...(fleets.length > FLEETS_SHOWN ? { moreFleets: fleets.length - FLEETS_SHOWN } : {}),
     };
   }
 
@@ -84,18 +94,19 @@ export class CaseReachService {
    * THE NUMBER OF ONE OF THEM, to call it. On a live case only; kept in the case that it was asked, by whom and whose, never the number.
    * A party with no number to give is an answer, and nothing is written down for it.
    */
-  number(caseId: string, party: CasePartyKind, staff: Signer, requester: string, now: number = Date.now()): CaseNumber {
+  number(caseId: string, party: CasePartyKind, staff: Signer, requester: string, now: number = Date.now(), of?: string): CaseNumber {
     const c = this.requireLive(caseId);
-    const p = this.requireParty(c, party);
+    const p = this.requireParty(c, party, of, now);
+    const which = party === 'fleet' && of ? { of } : {};
     const phone = p.phone(requester)?.trim() || undefined;
-    if (!phone) return { party, name: p.name, held: false };
-    return { party, name: p.name, held: true, phone, case: this.cases.acted(caseId, staff, { act: 'number', party, who: p.name }, now) };
+    if (!phone) return { party, ...which, name: p.name, held: false };
+    return { party, ...which, name: p.name, held: true, phone, case: this.cases.acted(caseId, staff, { act: 'number', party, who: p.name }, now) };
   }
 
   /** Called, and nobody answered: kept, so that whoever takes over knows it was tried. */
-  noAnswer(caseId: string, party: CasePartyKind, staff: Signer, now: number = Date.now()): FlagCase {
+  noAnswer(caseId: string, party: CasePartyKind, staff: Signer, now: number = Date.now(), of?: string): FlagCase {
     const c = this.requireLive(caseId);
-    const p = this.requireParty(c, party);
+    const p = this.requireParty(c, party, of, now);
     return this.cases.acted(caseId, staff, { act: 'no_answer', party, who: p.name }, now);
   }
 
@@ -134,8 +145,9 @@ export class CaseReachService {
     return c;
   }
 
-  private requireParty(c: FlagCase, party: CasePartyKind): Reachable {
-    const p = this.partiesOf(this.about(c), c).find((x) => x.party === party);
+  private requireParty(c: FlagCase, party: CasePartyKind, of: string | undefined, now: number): Pick<Reachable, 'name' | 'phone'> {
+    const about = this.about(c);
+    const p = party === 'fleet' ? (about.freight ? this.fleetsFor(c, about.freight, now).find((x) => x.did === of) : undefined) : this.partiesOf(about, c).find((x) => x.party === party);
     if (!p) throw refused('NOT_FOUND', said('refuse.caseReach.nobodyOfThatKind'));
     return p;
   }
@@ -172,7 +184,8 @@ export class CaseReachService {
   }
 
   private partiesOf(about: Subject, c: FlagCase): Reachable[] {
-    if (about.freight) return this.ofLoad(about.freight);
+    // One nobody took has no driver yet, and whoever receives it cannot help: its sender, and the fleets below (fleetsFor).
+    if (about.freight) return this.ofLoad(about.freight).filter((p) => c.kind !== 'Load_Not_Taken' || p.party === 'sender');
     if (about.parcel) return this.ofParcel(about.parcel, about.tote);
     if (about.tote) return this.ofBag(about.tote);
     const shop = this.agents.list().find((a) => a.shopName === c.subject);
@@ -181,6 +194,37 @@ export class CaseReachService {
     if (hub) return some(this.hub(hub.mdpId));
     const driver = this.drivers.byBadge(c.subject);
     return driver ? this.driverAndOffice(driver.did) : [];
+  }
+
+  /**
+   * 2026-12-29 — THE FLEETS THAT COULD CARRY A LOAD NOBODY TAKES: active and taking work, of the country it is picked up in, with a vehicle
+   * on the road that bears its weight and has what it needs. The one whose office is nearest first. Staff call them and say which load it
+   * is: a driver of theirs takes it, or their office gives it to one, as with any load on the board.
+   */
+  private fleetsFor(c: FlagCase, f: Freight, now: number): Array<CaseFleet & { phone: () => string | undefined }> {
+    if (c.kind !== 'Load_Not_Taken' || !this.vehicles || !untakenClock(f)) return [];
+    const country = (f.pickupCountry ?? countryNear(f.pickupLocation))?.toUpperCase();
+    if (!country) return [];
+    return this.managers
+      .list()
+      .filter((m) => (m.jurisdiction ?? NETWORK_JURISDICTION).toUpperCase() === country && !this.managers.workBlockOf(m.did, now))
+      .map((m) => {
+        const fits = this.vehicles!.list({ managerDid: m.did, status: 'ACTIVE' }).filter(
+          (v) => v.capacityKg >= f.weightKg && !(v.truckSubtype && excludedByShipper(v.truckSubtype, f.excludedBodies)) && this.dispatch.vehicleCanCarryFreight(v, f.freightId),
+        );
+        const km = m.location && f.pickupLocation ? Math.round(haversineKm(m.location, f.pickupLocation)) : undefined;
+        return {
+          did: m.did,
+          name: m.tradingName || m.companyName,
+          vehicles: fits.length,
+          atWork: fits.filter((v) => this.fleet?.activeForVehicle(v.vehicleId)).length,
+          ...(km !== undefined && Number.isFinite(km) ? { km } : {}),
+          held: Boolean(m.contactPhone?.trim()),
+          phone: () => m.contactPhone,
+        };
+      })
+      .filter((x) => x.vehicles > 0)
+      .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity) || b.vehicles - a.vehicles);
   }
 
   /** A load: its driver, the driver's office, who sent it, and the contact the sender named at the door. */
@@ -268,6 +312,7 @@ export class CaseReachService {
 
 /** The load as staff read it before they call. */
 function loadOf(f: Freight): CaseLoad {
+  const waits = untakenClock(f);
   return {
     freightId: f.freightId,
     code: f.code,
@@ -280,6 +325,18 @@ function loadOf(f: Freight): CaseLoad {
     ...(f.overdue?.askedAt ? { askedAt: f.overdue.askedAt } : {}),
     ...(f.overdue?.toldAt ? { toldAt: f.overdue.toldAt } : {}),
     ...(f.overdue?.said ? { said: f.overdue.said.when, saidAt: f.overdue.said.at } : {}),
+    ...(waits
+      ? {
+          offeredSince: new Date(waits.since).toISOString(),
+          ...(f.scheduledPickupAt ? { pickupAt: f.scheduledPickupAt } : {}),
+          what: f.description,
+          weightKg: f.weightKg,
+          ...(f.maxSpend != null ? { most: f.maxSpend } : {}),
+          ...(f.postedCurrency ? { currency: f.postedCurrency } : {}),
+          ...(f.commitMode === 'negotiate' ? { driversNamePrice: true } : {}),
+          ...(f.untaken?.toldAt ? { toldAt: f.untaken.toldAt } : {}),
+        }
+      : {}),
   };
 }
 

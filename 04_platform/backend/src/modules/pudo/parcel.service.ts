@@ -1761,6 +1761,8 @@ export class ParcelService implements OnApplicationBootstrap {
       ...(this.wayFor(p) ? { way: this.wayFor(p) } : {}),
       // 2026-12-18 — what waiting at its shop costs, before it runs: to its sender and its receiver alike (waitingOf).
       ...(this.waitingOf(p) ? { waiting: this.waitingOf(p) } : {}),
+      // 2026-12-29 — at the shop, and its receiver not reached in the app: to its sender, with the place to pass on.
+      ...(relation === 'sent' && isCollectable(p.status) && this.untoldView?.(p) ? { tellReceiver: this.placeToPassOn(p) } : {}),
       // 2026-11-19 — a parcel abroad: where it stands at customs, and what is paid and to whom (step 3).
       ...(p.border ? { abroad: abroadViewOf(p) } : {}),
       // The receiver's OWN photos + free-text reason are theirs alone — the sender's sent-twin sees the
@@ -6175,6 +6177,20 @@ export class ParcelService implements OnApplicationBootstrap {
 
   registerShopChoiceView(fn: (parcelId: string) => ConsumerParcelView['shopChoice']): void {
     this.shopChoiceView = fn;
+  }
+
+  /** 2026-12-29 — whether nobody could tell its receiver in the app (NotificationDispatcher registers it: it tells people, and is above this). */
+  private untoldView?: (parcel: Parcel) => boolean;
+
+  registerReceiverUntold(fn: (parcel: Parcel) => boolean): void {
+    this.untoldView = fn;
+  }
+
+  /** Where it waits, as its sender passes it on: the shop's name and its address, or the landmark it is found by. */
+  private placeToPassOn(p: Parcel): { shop: string; address?: string } {
+    const shop = p.destAgentDid ? this.agents.find(p.destAgentDid) : undefined;
+    const address = shop?.physicalAddress ?? shop?.landmark;
+    return { shop: shop?.shopName ?? p.destZone, ...(address ? { address } : {}) };
   }
 
   /** 2026-12-22 — a booking paid online and called off says its money back (BookingPayService registers it: it is above this). */

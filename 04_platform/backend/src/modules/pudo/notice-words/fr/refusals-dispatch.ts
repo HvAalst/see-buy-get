@@ -221,4 +221,10 @@ export const FR_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.goodsOnYourVehicle': 'Les marchandises sont dans votre véhicule — un chargement pris en charge est livré, ou l’expéditeur est prié de le renvoyer',
   'refuse.dispatch.loadIsHeld': 'Ce chargement est retenu : {finding} ({where}, {date} {time} UTC). Gardez-le fermé et là où il est : l’exploitation a été prévenue et le libère.',
   'refuse.dispatch.shopClosedNow': '{shop} est fermé : ses sacs y attendent jusqu’à sa réouverture',
+  'refuse.dispatch.oneChangeAtATime': 'Changez une seule chose à la fois : le maximum que vous payez, qui propose le prix, ou le jour',
+  'refuse.dispatch.notOnTheBoardNow': 'Le chargement {code} n’est pas ouvert à tous les chauffeurs en ce moment : ceci ne peut pas être changé ici',
+  'refuse.dispatch.answerThePricesFirst': 'Un chauffeur a proposé un prix pour le chargement {code} : répondez-lui d’abord',
+  'refuse.dispatch.itNamesNoMost': 'Le chargement {code} n’indique pas de maximum : les chauffeurs proposent leur propre prix',
+  'refuse.dispatch.itsPriceIsNotOpened': 'On ne peut pas demander aux chauffeurs de proposer un prix pour le chargement {code}',
+  'refuse.dispatch.aTimeAhead': 'Choisissez un moment à venir, au plus {days} jours à partir de maintenant',
 };

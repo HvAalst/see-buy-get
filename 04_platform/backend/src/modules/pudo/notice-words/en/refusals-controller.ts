@@ -242,4 +242,5 @@ export const EN_REFUSALS_CONTROLLER = {
   'refuse.controller.aHubTypesItsOwnAddress': 'A hub types its own address, signed in as the hub. Staff change nothing in its name',
   'refuse.controller.giveAMapsLink': 'Share one place from Google Maps: a link from maps.app.goo.gl or google.com/maps',
   'refuse.controller.mapsLinkNotRead': 'That map link holds no single place. Share one place from Google Maps, or put a pin on the map',
+  'refuse.controller.whatIsOfferedIsTheSenders': 'What is offered for a load is its sender’s to decide, signed in as the sender. Staff call the sender or a fleet',
 } as const;

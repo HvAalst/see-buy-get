@@ -16,4 +16,11 @@ export const SW_EXCHANGE_RATES: Record<keyof typeof EN_EXCHANGE_RATES, string> =
   'refuse.fxRates.dailyUnsure': 'Vyanzo viwili havikubaliani kuhusu {currency} leo, kwa hiyo kiwango kilichowekwa kwa mkono kinabaki',
   'refuse.fxRates.theMeasure': 'Kila kiwango huhesabiwa dhidi ya {currency}, kwa hiyo chake chenyewe hakiwezi kubadilishwa',
   'refuse.fxRates.noSuchCurrency': 'Hakuna sarafu ya {currency} hapa',
+  'staffNotice.screen.connections': 'Miunganisho',
+  'staffNotice.copies.unset.title': 'Rekodi zetu hazihifadhiwi kila usiku',
+  'staffNotice.copies.unset.body': 'Kuna nakala kwenye diski ya seva yenyewe tu. “Miunganisho” inasema ni mipangilio ipi bado haipo.',
+  'staffNotice.copies.missed.title': 'Nakala ya rekodi zetu ya usiku uliopita haikutengenezwa',
+  'staffNotice.copies.missed.body': 'Inajaribiwa tena kila saa. “Miunganisho” inasema kwa nini ilishindikana, na kwa kugusa mara moja hapo unatengeneza nakala sasa.',
+  'staffNotice.copies.broken.title': 'Nakala ya rekodi zetu haikuweza kurudishwa',
+  'staffNotice.copies.broken.body': 'Kila wiki nakala mpya zaidi inarudishwa kwenye hifadhidata tupu kama jaribio, na mara hii ilishindikana. “Miunganisho” inasema kwa nini. Rekodi halisi haziguswi.',
 };

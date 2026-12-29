@@ -37,7 +37,7 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST(`/v1/sbg/flag-cases/${encodeURIComponent(caseId)}/${act}` as never, { body } as never) as never),
     /** 2026-12-28 — who to call about a case, without their numbers; one number when it is asked for; and the load's consignment note as a page. */
     caseReach: (caseId: string) => sbg.request((c) => c.GET('/v1/sbg/flag-cases/{caseId}/reach', { params: { path: { caseId } } })),
-    caseNumber: (caseId: string, party: string) => sbg.request((c) => c.GET('/v1/sbg/flag-cases/{caseId}/reach/{party}', { params: { path: { caseId, party } } })),
+    caseNumber: (caseId: string, party: string, of?: string) => sbg.request((c) => c.GET('/v1/sbg/flag-cases/{caseId}/reach/{party}', { params: { path: { caseId, party }, ...(of ? { query: { of } } : {}) } })),
     loadNotePage: (freightId: string) => sbg.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/consignment-note.html', { params: { path: { id: freightId } }, parseAs: 'text' })),
     /** Evidence that lasts: the fingerprints kept and whether their chain is whole; which server writes the store. */
     evidence: () => sbg.request((c) => c.GET('/v1/sbg/evidence' as never, {} as never) as never),
@@ -1509,6 +1509,8 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/border-arrivals/{country}/clearer', { params: { path: { country } }, body })),
     setBorderFee: (country: string, body: { amount: number; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/border-arrivals/{country}/fee', { params: { path: { country } }, body })),
     checkRouter: () => sbg.request((c) => c.POST('/v1/sbg/connections/router/check', {})),
+    /** 2026-12-29 — a copy of every record and file now, put back as a test: it begins, and the screen reads on. */
+    copyRecordsNow: () => sbg.request((c) => c.POST('/v1/sbg/connections/copy/now', {})),
     approveBusiness: (entityId: string, by?: string) =>
       sbg.request((c) => c.POST('/v1/sbg/businesses/{entityId}/approve', { params: { path: { entityId } }, body: { ...(by ? { by } : {}) } })),
     /** `reason` is what the business reads, in the app and by email: it is how they know what to put right. */

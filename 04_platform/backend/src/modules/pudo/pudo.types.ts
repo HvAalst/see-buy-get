@@ -1995,6 +1995,8 @@ export interface ConsumerPaymentRow extends ConsumerPaid {
 }
 
 export interface ConsumerParcelView {
+  /** 2026-12-29 — to its sender: it is at the shop and its receiver could not be told in the app. Where it is, to pass on. */
+  tellReceiver?: { shop: string; address?: string };
   /** 2026-12-18 — what waiting at its shop costs, to its sender and its receiver alike (WaitingTerms). */
   waiting?: WaitingTerms;
   /** 2026-12-13 — its way, stop by stop (parcel-way.ts): the plan kept when it was taken in, or before that the route as planned now. */

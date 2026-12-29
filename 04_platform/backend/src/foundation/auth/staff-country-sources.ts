@@ -410,6 +410,7 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'POST sbg/border-arrivals/:country/fee': { country: 'param', name: 'country' },
   'POST sbg/border-arrivals/:country/readdress': { country: 'param', name: 'country' },
   'POST sbg/connections/router/check': every('the server’s connections — email, texts, storage — serve every country'),
+  'POST sbg/connections/copy/now': every('the server’s connections — email, texts, storage — serve every country'),
   'PUT sbg/help/:topic/:key/image': every('help pictures are read in every country'),
   'DELETE sbg/help/:topic/:key/image': every('help pictures are read in every country'),
   'POST sbg/fleet/papers/sweep': every('the papers check runs for every country at once'),

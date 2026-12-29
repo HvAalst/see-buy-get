@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, Post, Query } from '@nestjs/common';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
@@ -25,16 +25,16 @@ export class CaseReachController {
   @Roles('operator')
   @Get('flag-cases/:caseId/reach/:party')
   @Header('Cache-Control', 'private, no-store')
-  number(@Param('caseId') caseId: string, @Param('party') party: string, @Actor() actor: IntrospectionResult): CaseNumber {
+  number(@Param('caseId') caseId: string, @Param('party') party: string, @Actor() actor: IntrospectionResult, @Query('of') of?: string): CaseNumber {
     namedStaff(actor, undefined, said('refuse.caseReach.namedSignIn'));
     if (!(CASE_PARTIES as readonly string[]).includes(party)) throw refused('NOT_FOUND', said('refuse.caseReach.nobodyOfThatKind'));
-    return this.reach.number(caseId, party as CasePartyKind, staffOf(actor), actor?.did ?? actor?.sub ?? 'operator');
+    return this.reach.number(caseId, party as CasePartyKind, staffOf(actor), actor?.did ?? actor?.sub ?? 'operator', Date.now(), of);
   }
 
   @Roles('operator')
   @Post('flag-cases/:caseId/no-answer')
   noAnswer(@Param('caseId') caseId: string, @Body() dto: CaseNoAnswerDto, @Actor() actor: IntrospectionResult): FlagCase {
-    return this.reach.noAnswer(caseId, dto.party, staffOf(actor, dto.by));
+    return this.reach.noAnswer(caseId, dto.party, staffOf(actor, dto.by), Date.now(), dto.of);
   }
 
   @Roles('operator')

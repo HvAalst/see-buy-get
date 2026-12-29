@@ -51,6 +51,12 @@ export interface VendorLoad {
   photos?: import('../../shared/LoadContact').LoadPhotoView[];
   canMessage?: boolean;
   late?: import('../../shared/LoadContact').LoadLateView;
+  /** 2026-12-29 — no driver took it, and it stood there too long: what can be changed (shared/UntakenLoad.tsx). */
+  untaken?: import('../../shared/UntakenLoad').UntakenView;
+  scheduledPickupAt?: string;
+  commitMode?: string;
+  currency?: string;
+  canCancel?: boolean;
 }
 import {
   clearCreds,

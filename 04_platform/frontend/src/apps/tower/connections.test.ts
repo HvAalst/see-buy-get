@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
-import { adviserSays, bounceListenWords, checkSays, countWords, mailBounceWords, mailAddressWords, mailAgainWords, mailSays, momentWords, plausible, approvedSays, pushSays, refusedWhy, routerSays, smsCapWords, smsCountryWords, smsRefusedWhy, smsSays, waitingWords, type AdviserConnection, type MailConnection, type PushConnection, type RouterConnection, type SmsConnection } from './connections';
+import { adviserSays, bounceListenWords, checkSays, copySays, type CopyConnection, countWords, mailBounceWords, mailAddressWords, mailAgainWords, mailSays, momentWords, plausible, approvedSays, pushSays, refusedWhy, routerSays, smsCapWords, smsCountryWords, smsRefusedWhy, smsSays, waitingWords, type AdviserConnection, type MailConnection, type PushConnection, type RouterConnection, type SmsConnection } from './connections';
 
 const since = '2026-10-06T06:00:00Z';
 const at = '2026-10-06T08:15:00Z';
@@ -12,6 +12,46 @@ const push = (over: Partial<PushConnection> = {}): PushConnection => ({ sends: t
 // As a server that really texts, through Twilio, with nothing wrong.
 const sms = (over: Partial<SmsConnection> = {}): SmsConnection => ({ sends: true, accountSet: true, credential: 'api_key', sender: 'service', standIn: false, countries: ['+254'], written: 0, failed: 0, fenced: 0, ...over });
 const noSms: Partial<SmsConnection> = { sends: false, accountSet: false, credential: undefined, sender: undefined, countries: [] };
+
+describe('the nightly copy', () => {
+  const copy = (over: Partial<CopyConnection> = {}): CopyConnection => ({ state: 'on', missing: [], host: 'copies.fra1.digitaloceanspaces.com', keepDays: 30, busy: false, late: false, ...over });
+  const last = { at, records: 10, files: 2, newFiles: 1, bytes: 5_000, ms: 900 };
+  const tested = { at, ok: true };
+
+  it('that is not set up says what is at stake, loudly on a live server, and which settings are missing', () => {
+    const s = copySays(copy({ state: 'incomplete', missing: ['BACKUP_KEY_SECRET'], host: undefined }), false, t);
+    expect([s.tone, s.tag]).toEqual(['danger', 'Not set up']);
+    expect(s.line).toBe('Every record and photo stands on this server’s own disk only. If that disk is lost, they are lost. Still missing in the server’s settings: BACKUP_KEY_SECRET.');
+    expect(copySays(copy({ state: 'off', missing: ['BACKUP_URL'] }), false, t).line).not.toContain('BACKUP');
+    expect(copySays(copy({ state: 'off' }), true, t).tone).toBe('quiet');
+    expect(copySays(copy({ state: 'nodatabase' }), false, t).tag).toBe('Not on this server');
+  });
+
+  it('is called good only when it was made last night, nothing failed since, and one was put back whole', () => {
+    const good = copySays(copy({ last, test: tested }), false, t);
+    expect([good.tone, good.tag]).toEqual(['ok', 'Saved, and tested']);
+    expect(good.line).toBe(`Every record, photo and paper was copied at ${momentWords(at)}. Put back in an empty database as a test at ${momentWords(at)}: all there.`);
+    for (const over of [{ late: true }, { missed: { at, why: 'unreachable' as const } }, { test: { at, ok: false, why: 'broken' as const } }]) {
+      expect(copySays(copy({ last, test: tested, ...over }), false, t).tone, JSON.stringify(over)).not.toBe('ok');
+    }
+  });
+
+  it('that failed says why, and whose it is to put right', () => {
+    const late = copySays(copy({ last, test: tested, late: true, missed: { at, why: 'refused' } }), false, t);
+    expect([late.tone, late.tag]).toEqual(['danger', 'Last night is missing']);
+    expect(late.line).toContain(`The newest copy is of ${momentWords(at)}. The try of ${momentWords(at)} failed. The storage refused our key`);
+    expect(copySays(copy({ missed: { at, why: 'nospace' } }), false, t)).toMatchObject({ tone: 'danger', tag: 'No copy yet', line: expect.stringContaining('check BACKUP_URL') });
+    expect(copySays(copy({ last, test: { at, ok: false } }), false, t)).toMatchObject({ tone: 'danger', tag: 'Could not be put back', line: expect.stringContaining('The server’s own log') });
+    // One try that failed while the night is not late yet: it is tried again, and not cried about.
+    expect(copySays(copy({ last, test: tested, missed: { at, why: 'unreachable' } }), false, t).tone).toBe('warn');
+    for (const why of ['refused', 'nospace', 'unreachable', 'database', 'files', 'room', 'broken', 'other'] as const) expect(copySays(copy({ missed: { at, why } }), false, t).line).not.toContain('tower.conn');
+  });
+
+  it('being made says so, whatever went before', () => {
+    expect(copySays(copy({ busy: true, late: true }), false, t)).toMatchObject({ tone: 'info', tag: 'Being made now' });
+    expect(copySays(copy(), false, t)).toMatchObject({ tone: 'info', tag: 'Set up, first copy to come' });
+  });
+});
 
 describe('what this server is connected to', () => {
   describe('the routing server', () => {

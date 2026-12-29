@@ -362,4 +362,10 @@ export const EN_DISPATCHER_A = {
   'dispatch.bagHeld.held.body': 'It is waiting at {place} for a driver, and none has been able to take it on yet. You are told as soon as it is on the road again.',
   'dispatch.bagHeld.moving.receiverBody': 'A driver has taken it on from {place}. You are told when it is ready to collect.',
   'dispatch.bagHeld.moving.senderBody': 'A driver has taken it on from {place}. Its tracking page shows where it is.',
+  'dispatch.untaken.first.title': 'No driver has taken {code} yet',
+  'dispatch.untaken.first.day': 'It is to be picked up {when}. Open it to see what you can change so that a driver takes it, or take it back.',
+  'dispatch.untaken.first.body': 'It has been open to drivers for a day. Open it to see what you can change so that a driver takes it, or take it back.',
+  'dispatch.untaken.again.title': '{code} still has no driver',
+  'dispatch.untaken.again.day': 'It was to be picked up {when}. Our staff see it too. Open it to choose another day, to see what else you can change, or to take it back.',
+  'dispatch.untaken.again.body': 'It has been open to drivers for three days. Our staff see it too. Open it to see what you can change, or take it back.',
 } as const;

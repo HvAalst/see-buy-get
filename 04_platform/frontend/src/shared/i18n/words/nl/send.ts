@@ -860,4 +860,13 @@ export const words: Record<string, string> = {
   "send.messages.toParcels": "Mijn pakketten openen",
   "send.parcels.messageShopLost": "Dit pakket staat als verloren. Vraag de winkel wat ze erover weten. Alleen jij en de winkel kunnen het lezen.",
   "send.nav.messagesUnread": "Berichten, {n, plural, one {# ongelezen} other {# ongelezen}}",
+  "send.tell.title": "Laat je ontvanger weten dat het er is",
+  "send.tell.detail": "We kunnen je ontvanger niet bereiken in de app, dus niemand heeft het verteld. Het ligt bij {shop}. Met één tik stuur je de plaats, de code en de link.",
+  "send.tell.button": "Laat het je ontvanger weten",
+  "send.tell.copied": "Bericht gekopieerd",
+  "send.tell.short": "laat het je ontvanger weten",
+  "send.tell.shareAt": "Je pakket ligt klaar bij {place}.",
+  "send.tell.shareCode": "De afhaalcode is {code}: zeg hem aan de balie.",
+  "send.tell.shareFree": "Het ligt er gratis tot {when}.",
+  "send.tell.shareCost": "Elke dag dat het wacht kost {rate}, te betalen aan de balie.",
 };

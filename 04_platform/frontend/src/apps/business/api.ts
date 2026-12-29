@@ -301,6 +301,9 @@ export interface PostedLoad extends PackingView {
   photos?: import('../../shared/LoadContact').LoadPhotoView[];
   canMessage?: boolean;
   late?: import('../../shared/LoadContact').LoadLateView;
+  /** 2026-12-29 — no driver took it, and it stood there too long: what can be changed (shared/UntakenLoad.tsx). */
+  untaken?: import('../../shared/UntakenLoad').UntakenView;
+  maxSpend?: number;
   rating?: { stars: number; issues: string[]; at: string };
   canRate: boolean;
   /** B4 — the client it was sent for, as their agent. */

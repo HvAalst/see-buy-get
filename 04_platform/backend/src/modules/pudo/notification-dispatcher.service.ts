@@ -519,6 +519,40 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
   ) {
     // 2026-12-18 — a driver on a break is not rung (shift-breaks.ts): what reaches them waits in their bell until the break is over.
     notifications.quietWhile?.((did) => Boolean(fleet.onBreakUntil?.(did)));
+    // 2026-12-29 — the sender's own page of a parcel says that nobody could tell its receiver (receiverUntold): asked here, where they are told.
+    parcels.registerReceiverUntold?.((p) => this.receiverUntold(p));
+  }
+
+  /**
+   * 2026-12-29 — NOBODY CAN TELL ITS RECEIVER BUT ITS SENDER (the owner: "Build all three"). A parcel between two people whose receiver
+   * has no account, or one no phone of which takes our notices, stood at the shop in silence: its receiver is never texted, and its
+   * sender was told nothing. A store's order is the store's to tell, and goods on their way back to their sender have one person only.
+   */
+  private receiverUntold(parcel: Parcel): boolean {
+    if (parcel.vendorId || parcel.returnOf || this.doors?.goesToADoor(parcel.parcelId)) return false;
+    const receiver = accountFor(this.parcels.receiverOf(parcel), this.persons);
+    if (!receiver) return true;
+    if (this.notifications.subscriptionsFor(receiver.personDid).length) return false;
+    return accountFor(this.parcels.senderOf(parcel), this.persons)?.personDid !== receiver.personDid;
+  }
+
+  /**
+   * …so its sender is told instead, at the three moments its receiver would have been: at the shop, a day before waiting costs anything,
+   * and when it does. One tap opens the parcel, where one more sends the place and the code to whoever collects it. False where nobody was
+   * told: the receiver hears it themselves, or whoever sent it has no account either.
+   */
+  private async tellSenderInstead(parcel: Parcel, moment: 'ready' | 'waiting' | 'unclaimed', words: { title: Said; body: Said }): Promise<boolean> {
+    if (!this.receiverUntold(parcel)) return false;
+    const sender = accountFor(this.parcels.senderOf(parcel), this.persons);
+    if (!sender) return false;
+    await this.notifications.notify(sender.personDid, {
+      kind: 'parcel_ready',
+      ...noticeOf(words.title, words.body),
+      link: `/?parcel=${parcel.parcelId}`,
+      tag: `tell-receiver:${moment}:${parcel.parcelId}`,
+      data: { parcelId: parcel.parcelId },
+    });
+    return true;
   }
 
   /** 2026-11-16 — about to write to an address that already came back: the poster or the store is told now, not never. */
@@ -558,6 +592,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     const late = () => {
       void this.sweepLate().catch(() => undefined);
       void this.sweepOverdue().catch(() => undefined);
+      void this.sweepUntaken().catch(() => undefined);
       void this.sweepParcelsLate().catch(() => undefined);
     };
     late();
@@ -1979,6 +2014,23 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     return due.length;
   }
 
+  /**
+   * 2026-12-29 — A LOAD THAT NO DRIVER TAKES. Nothing happens when nobody comes, so a sweep says it to whoever sent it: while there is
+   * still time to change something, and once more when its hour has come (load-untaken.ts). Tapped, it opens the load, where the changes are.
+   */
+  async sweepUntaken(now: number = Date.now()): Promise<number> {
+    const due = this.dispatch.takeUntakenToTell(now);
+    for (const l of due) {
+      const when = l.pickupAt ? at(new Date(l.pickupAt).toLocaleString('en-GB', { timeZone: l.zone ?? 'UTC', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + (l.zone ? '' : ' UTC'), l.pickupAt, l.zone) : undefined;
+      const [title, body] =
+        l.step === 'first'
+          ? [said('dispatch.untaken.first.title', { code: l.code }), when ? said('dispatch.untaken.first.day', { when }) : said('dispatch.untaken.first.body')]
+          : [said('dispatch.untaken.again.title', { code: l.code }), when ? said('dispatch.untaken.again.day', { when }) : said('dispatch.untaken.again.body')];
+      await this.tell(l.posterDid, { kind: 'freight_problem', ...noticeOf(title, body), tag: `freight:${l.freightId}:untaken`, data: { freightId: l.freightId }, link: loadLink(l.freightId) });
+    }
+    return due.length;
+  }
+
   private async onFreightStillComing(p: { freightId: string; code: string; posterDid: string; when: StillComing }): Promise<void> {
     const body = p.when === 'hour' ? said('dispatch.overdue.said.hour') : p.when === 'today' ? said('dispatch.overdue.said.today') : said('dispatch.overdue.said.tomorrow');
     await this.tell(p.posterDid, { kind: 'order_late', ...noticeOf(said('dispatch.overdue.said.title', { code: p.code }), body), tag: `freight:${p.freightId}:late`, data: { freightId: p.freightId }, link: loadLink(p.freightId, 'road') });
@@ -3052,9 +3104,14 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         this.toldIfItCameBack(parcel.buyerEmail);
       }
       const person = accountFor(this.parcels.receiverOf(parcel), this.persons);
+      const where = this.shopName(parcel.destAgentDid) ?? parcel.destZone ?? said('dispatch2.yourPickupPoint');
+      const costs = this.waitingCostOf(parcel);
+      await this.tellSenderInstead(parcel, 'ready', {
+        title: said('dispatch2.tellReceiver.ready.title'),
+        body: costs ? said('dispatch2.tellReceiver.ready.bodyCost', { where, days: costs.freeDays, rate: costs.rate }) : said('dispatch2.tellReceiver.ready.body', { where }),
+      });
       if (!person) return; // no receiver we can name, or one with no account — nothing to push to (they'll see it in-app later)
 
-      const where = this.shopName(parcel.destAgentDid) ?? parcel.destZone ?? said('dispatch2.yourPickupPoint');
       await this.notifications.notify(person.personDid, {
         kind: 'parcel_ready',
         // 2026-12-18 — with the days free and a day's cost after them, where a day costs anything there (waitingCostOf).
@@ -3124,10 +3181,17 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
           openUrl: `${appUrl('send')}?parcel=${encodeURIComponent(parcel.parcelId)}`,
         });
       }
-      if (!person) continue;
       try {
         const where = this.shopName(parcel.destAgentDid) ?? parcel.destZone ?? said('dispatch2.yourPickupPoint');
         const endsDay = ends.slice(0, 10);
+        const toSender = await this.tellSenderInstead(parcel, 'waiting', {
+          title: said('dispatch2.tellReceiver.waiting.title'),
+          body: cost ? said('dispatch2.tellReceiver.waiting.bodyCost', { where, day: day(endsDay, endsDay), rate: cost.rate }) : said('dispatch2.tellReceiver.waiting.body', { where }),
+        });
+        if (!person) {
+          if (toSender) sent += 1;
+          continue;
+        }
         await this.notifications.notify(person.personDid, {
           kind: 'parcel_ready',
           ...noticeOf(
@@ -3886,10 +3950,15 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       const person = accountFor(this.parcels.receiverOf(parcel), this.persons);
       // The rate fixed when the free time ended, in the money of the company whose shop holds it.
       const holding = this.parcels.holdingTermsOf(parcel);
+      const rate = money(`${holding.currency} ${holding.perDay.toFixed(2)}`, holding.perDay, holding.currency);
+      await this.tellSenderInstead(parcel, 'unclaimed', {
+        title: said('dispatch2.tellReceiver.unclaimed.title'),
+        body: holding.perDay > 0 ? said('dispatch2.tellReceiver.unclaimed.bodyCost', { where, rate }) : said('dispatch2.tellReceiver.unclaimed.body', { where }),
+      });
       if (person) {
         await this.notifications.notify(person.personDid, {
           kind: 'parcel_ready',
-          ...noticeOf(said('dispatch2.parcelUnclaimed.title'), said('dispatch2.parcelUnclaimed.body', { where, rate: money(`${holding.currency} ${holding.perDay.toFixed(2)}`, holding.perDay, holding.currency) })),
+          ...noticeOf(said('dispatch2.parcelUnclaimed.title'), said('dispatch2.parcelUnclaimed.body', { where, rate })),
           // A QUERY, not a path. Each app is a single index.html, so '/parcel/PUD-1' resolves against
           // the SW scope to /send/parcel/PUD-1 — which does not exist, and the one notification that
           // asks somebody to make a decision would open a 404. Same shape as the driver's offer link.

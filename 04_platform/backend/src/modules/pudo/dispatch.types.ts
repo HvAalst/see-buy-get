@@ -20,6 +20,7 @@ import { HubAtStop, HubOpenNow } from './hub-contact.types';
 import { SiteWeek } from './fleet-site.types';
 import { HeldByAuthority, HeldOnTheWay } from './load-detention.types';
 import { FreightOverdue, LoadLate } from './load-overdue';
+import { FreightUntaken, UntakenLoad } from './load-untaken';
 import { LoadPhoto } from './load-photos';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { GeoPoint } from './pudo.types';
@@ -1118,6 +1119,8 @@ export class Freight {
   @ApiPropertyOptional() lateTold?: { what: RunningLate; at: string };
   /** 2026-12-23 — a load off the board that should have arrived: when its driver was asked, its sender told, and what the driver said (load-overdue.ts). */
   @ApiPropertyOptional({ type: FreightOverdue }) overdue?: FreightOverdue;
+  /** 2026-12-29 — a load no driver takes: since when it is offered as it is, and when whoever sent it was told (load-untaken.ts). */
+  @ApiPropertyOptional({ type: FreightUntaken }) untaken?: FreightUntaken;
   /**
    * WHO the network owed for this haul, and on whose books — fixed when it was accrued at delivery. A claim
    * upheld weeks later takes the money back from this same party: never from whichever fleet the driver has
@@ -1881,6 +1884,8 @@ export class PostedFreightRow {
   createdAt: string;
   /** How many prices are waiting for an answer. The whole reason this row is on a screen. */
   openProposals: number;
+  /** 2026-12-29 — no driver took it and its day is near, or it has stood there too long: what whoever sent it can change in one tap. */
+  @ApiPropertyOptional({ type: UntakenLoad }) untaken?: UntakenLoad;
   /** B4 — the client an expeditor sent this for, as their agent. The client is the SENDER on the note. A copy, not a link. */
   @ApiPropertyOptional({ type: ClientRef }) onBehalfOf?: ClientRef;
   /** P1 — ordered under a standing contract: with which fleet, and the day it must arrive. */

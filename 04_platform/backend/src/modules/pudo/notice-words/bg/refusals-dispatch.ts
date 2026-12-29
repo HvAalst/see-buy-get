@@ -220,4 +220,10 @@ export const BG_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.goodsOnYourVehicle': 'Стоките са във Вашето превозно средство — поет товар се доставя или от изпращача се иска да го върне',
   'refuse.dispatch.loadIsHeld': 'Този товар е задържан: {finding} ({where}, {date} {time} UTC). Дръжте го затворен и там, където е: операциите са уведомени и ще го освободят.',
   'refuse.dispatch.shopClosedNow': '{shop} е затворен сега: торбите чакат там, докато отвори отново',
+  'refuse.dispatch.oneChangeAtATime': 'Променяйте по едно нещо: най-много колко плащате, кой казва цената, или деня',
+  'refuse.dispatch.notOnTheBoardNow': 'Товар {code} сега не е отворен за всички шофьори, затова това не може да се промени тук',
+  'refuse.dispatch.answerThePricesFirst': 'Шофьор предложи цена за товар {code}: първо ѝ отговорете',
+  'refuse.dispatch.itNamesNoMost': 'Товар {code} не посочва най-много колко плащате: шофьорите сами казват цената си',
+  'refuse.dispatch.itsPriceIsNotOpened': 'Шофьорите не могат да бъдат помолени да кажат цена за товар {code}',
+  'refuse.dispatch.aTimeAhead': 'Изберете време, което още предстои, най-много {days} дни от сега',
 };

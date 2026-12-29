@@ -470,4 +470,13 @@ export const AM_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.finalSettlement.title': '{company}፦ የመጨረሻ ክፍያዎ በመንገድ ላይ ነው',
   'dispatch2.finalSettlement.body': 'SeeBuyGet ለተሽከርካሪ ድርጅትዎ ገና ዕዳ የነበረበት {amount} ለ{to} እየተከፈለ ነው። ሂሳብዎ ስለተዘጋ አንድ ጊዜ በእጅ ይከፈላል።',
   'dispatch2.finalSettlement.bodyNoTo': 'SeeBuyGet ለተሽከርካሪ ድርጅትዎ ገና ዕዳ የነበረበት {amount} እየተከፈለ ነው። ሂሳብዎ ስለተዘጋ አንድ ጊዜ በእጅ ይከፈላል።',
+  'dispatch2.tellReceiver.ready.title': 'እሽግዎ ሱቁ ደርሷል፦ ለተቀባዩ ይንገሩ',
+  'dispatch2.tellReceiver.ready.body': 'በ{where} ይገኛል። ተቀባይዎን በመተግበሪያው ማግኘት አልቻልንም። ቦታውንና የመረከቢያ ኮዱን በአንድ ንክኪ ይላኩላቸው።',
+  'dispatch2.tellReceiver.ready.bodyCost': 'በ{where} ይገኛል። ተቀባይዎን በመተግበሪያው ማግኘት አልቻልንም። ቦታውንና የመረከቢያ ኮዱን በአንድ ንክኪ ይላኩላቸው። {days, plural, one {የመጀመሪያው ቀን ነፃ ነው} other {የመጀመሪያዎቹ # ቀናት ነፃ ናቸው}}፤ ከዚያ በኋላ በቀን {rate} ያስከፍላል።',
+  'dispatch2.tellReceiver.waiting.title': 'እሽግዎ አሁንም እየጠበቀ ነው፦ ለተቀባዩ ይንገሩ',
+  'dispatch2.tellReceiver.waiting.body': 'በ{where} ይገኛል። ተቀባይዎን በመተግበሪያው ማግኘት አልቻልንም፦ ቦታውንና የመረከቢያ ኮዱን ይላኩላቸው።',
+  'dispatch2.tellReceiver.waiting.bodyCost': 'በ{where} ይገኛል። ነፃው ጊዜ በ{day} ያበቃል፤ ከዚያ በኋላ በቀን {rate} ያስከፍላል፣ በመደርደሪያው ይከፈላል። ተቀባይዎን በመተግበሪያው ማግኘት አልቻልንም፦ ቦታውንና የመረከቢያ ኮዱን ይላኩላቸው።',
+  'dispatch2.tellReceiver.unclaimed.title': 'እሽግዎን እስካሁን ማንም አልወሰደም',
+  'dispatch2.tellReceiver.unclaimed.body': 'አሁንም በ{where} ይገኛል። ተቀባይዎን በመተግበሪያው ማግኘት አልቻልንም፦ ይደውሉላቸው፣ ወይም ቦታውንና የመረከቢያ ኮዱን ይላኩላቸው።',
+  'dispatch2.tellReceiver.unclaimed.bodyCost': 'አሁንም በ{where} ይገኛል፣ መቆየቱም አሁን በቀን {rate} ያስከፍላል፣ በመደርደሪያው ይከፈላል። ተቀባይዎን በመተግበሪያው ማግኘት አልቻልንም፦ ይደውሉላቸው፣ ወይም ቦታውንና የመረከቢያ ኮዱን ይላኩላቸው።',
 };

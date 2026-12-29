@@ -17,7 +17,7 @@ export interface BlobStore {
 
 /** Snapshot/media root — the same gitignored `data/` tree the PersistentMap snapshots live under. */
 const DATA_DIR = process.env.GLOS_DATA_DIR || join(process.cwd(), 'data');
-const MEDIA_DIR = process.env.GLOS_MEDIA_DIR || join(DATA_DIR, 'media');
+export const MEDIA_DIR = process.env.GLOS_MEDIA_DIR || join(DATA_DIR, 'media');
 
 /**
  * On by default; off when GLOS_PERSIST=off, and ALWAYS off under Jest (mirrors PersistentMap). A blob

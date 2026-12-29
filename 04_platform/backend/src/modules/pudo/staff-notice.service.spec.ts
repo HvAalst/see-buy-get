@@ -193,6 +193,25 @@ describe('staff notices: who is told', () => {
     expect(bell(HANNAH)).toHaveLength(2);
   });
 
+  it('2026-12-29 — a night with no copy of the records: told once to the administrators who work in every country, opening Connections; a next night is another one', async () => {
+    const HANNAH = person('op-hannah', 'Hannah Kamau', ['admin'], ['KE']);
+    const { svc, bell } = setUp([HANNAH, ESTHER, AMINA, CHLOE]);
+    const rows: Array<{ kind: 'unset' | 'missed' | 'broken'; since: string }> = [{ kind: 'missed', since: '2026-12-04' }];
+    svc.useReads({ copies: { toTell: () => rows } });
+    await svc.sweep(T0);
+    expect(bell(ESTHER)).toHaveLength(1);
+    expect(bell(ESTHER)[0]).toMatchObject({ kind: 'staff_waiting', tag: 'staff:own:copies:missed:2026-12-04', title: 'Last night’s copy of our records was not made', body: expect.stringMatching(/^It is tried again every hour/), link: '/?go=connections' });
+    for (const p of [HANNAH, AMINA, CHLOE]) expect(bell(p)).toEqual([]);
+    await svc.sweep(T0 + 61 * MIN);
+    expect(bell(ESTHER)).toHaveLength(1);
+    rows.splice(0, 1, { kind: 'missed', since: '2026-12-05' }, { kind: 'broken', since: '2026-12-05' });
+    await svc.sweep(T0 + 25 * 60 * MIN);
+    expect(bell(ESTHER)).toHaveLength(3);
+    rows.splice(0, 2, { kind: 'unset', since: '2026-12-06' });
+    await svc.sweep(T0 + 49 * 60 * MIN);
+    expect(bell(ESTHER)[0]).toMatchObject({ title: 'Our records are not saved every night' });
+  });
+
   it('2026-12-23 — invoice details not complete as the month ends: how many were reminded, then how many are left, each once, to money staff of that country, opening who on Money', async () => {
     const GRACE = person('op-grace', 'Grace Achieng', ['money'], ['KE']);
     const HANS = person('op-hans', 'Hans Bakker', ['money'], ['NL']);

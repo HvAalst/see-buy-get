@@ -39,6 +39,8 @@ export interface SourceRow {
   opens?: string;
   /** 2026-12-17 (y6) — told on its own, once, opening its row, never reminded (WaitingItem.alone). */
   alone?: boolean;
+  /** 2026-12-29 — which of its group's sentences says it (WaitingItem.says). */
+  says?: string;
 }
 
 export interface StaffNoticeSource {
@@ -164,6 +166,8 @@ export interface NoticeReads {
   takeOutFixes?: { broughtInLine(now: number): Array<{ entityId: string; country: string; day: string; count: number }> };
   /** 2026-12-27 — what goes less well in our apps than it did: how much, by country and by the day it was first seen (use-health.service.ts). */
   appHealth?: { toTell(now: number): Array<{ country: string; since: string; count: number }> };
+  /** 2026-12-29 — the nightly copy: a night without one, one that could not be put back, or no second place at all (foundation/backup). */
+  copies?: { toTell(now: number): Array<{ kind: 'unset' | 'missed' | 'broken'; since: string }> };
   /** 2026-12-23 — in a month's last days: how many we pay were reminded of their invoice details, then how many still lack some. */
   invoiceDetails?: { detailsNotices(now: number): Array<{ entityId: string; country: string; month: string; step: 'asked' | 'last'; count: number }> };
   /** 2026-12-24 — the exchange rates: one asked for by hand waiting for a second person, and the ones to look at (exchange-rates.service.ts). */
@@ -396,6 +400,19 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'apphealth',
       screen: 'apphealth',
       read: (now) => health.toTell(now).map((h) => ({ id: `apphealth:${h.country}:${h.since}`, country: h.country, count: h.count, alone: true })),
+    });
+  }
+
+  // 2026-12-29 — THE RECORDS ARE NOT SAVED: a night that made no copy, a copy that could not be put back as a test, or a live server that has
+  // nowhere to copy to. To the administrators who work in every country — the server serves them all — on its own, opening Connections.
+  if (r.copies) {
+    const copies = r.copies;
+    add({
+      key: 'nightly-copy',
+      route: 'GET sbg/connections',
+      group: 'copies',
+      screen: 'connections',
+      read: (now) => copies.toTell(now).map((c) => ({ id: `copies:${c.kind}:${c.since}`, says: c.kind, alone: true })),
     });
   }
 

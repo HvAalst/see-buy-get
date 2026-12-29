@@ -470,4 +470,13 @@ export const NL_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.finalSettlement.title': '{company}: je eindafrekening is onderweg',
   'dispatch2.finalSettlement.body': '{amount} die SeeBuyGet je wagenpark nog verschuldigd was, wordt betaald aan {to}. Omdat je account gesloten is, wordt dit één keer met de hand betaald.',
   'dispatch2.finalSettlement.bodyNoTo': '{amount} die SeeBuyGet je wagenpark nog verschuldigd was, wordt betaald. Omdat je account gesloten is, wordt dit één keer met de hand betaald.',
+  'dispatch2.tellReceiver.ready.title': 'Je pakket is in de winkel: laat het je ontvanger weten',
+  'dispatch2.tellReceiver.ready.body': 'Het ligt bij {where}. We kunnen je ontvanger niet bereiken in de app. Stuur met één tik de plaats en de afhaalcode.',
+  'dispatch2.tellReceiver.ready.bodyCost': 'Het ligt bij {where}. We kunnen je ontvanger niet bereiken in de app. Stuur met één tik de plaats en de afhaalcode. {days, plural, one {De eerste dag is gratis} other {De eerste # dagen zijn gratis}}; daarna kost het {rate} per dag.',
+  'dispatch2.tellReceiver.waiting.title': 'Je pakket ligt er nog: laat het je ontvanger weten',
+  'dispatch2.tellReceiver.waiting.body': 'Het ligt bij {where}. We kunnen je ontvanger niet bereiken in de app: stuur de plaats en de afhaalcode.',
+  'dispatch2.tellReceiver.waiting.bodyCost': 'Het ligt bij {where}. De gratis tijd eindigt op {day}; daarna kost het {rate} per dag, te betalen aan de balie. We kunnen je ontvanger niet bereiken in de app: stuur de plaats en de afhaalcode.',
+  'dispatch2.tellReceiver.unclaimed.title': 'Nog niemand heeft je pakket opgehaald',
+  'dispatch2.tellReceiver.unclaimed.body': 'Het ligt nog bij {where}. We kunnen je ontvanger niet bereiken in de app: bel, of stuur de plaats en de afhaalcode.',
+  'dispatch2.tellReceiver.unclaimed.bodyCost': 'Het ligt nog bij {where}, en wachten kost nu {rate} per dag, te betalen aan de balie. We kunnen je ontvanger niet bereiken in de app: bel, of stuur de plaats en de afhaalcode.',
 };

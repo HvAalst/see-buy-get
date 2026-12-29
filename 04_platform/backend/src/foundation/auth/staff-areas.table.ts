@@ -1248,6 +1248,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/carriers/:carrierDid/transit-authorities': 'vetting',
   'POST sbg/carriers/:carrierDid/transit-authorities/:authorityId/withdraw': 'vetting',
   'POST sbg/connections/router/check': 'admin',
+  'POST sbg/connections/copy/now': 'admin',
   'POST sbg/consignment-notes/:docId/links': 'none',
   'POST sbg/consignment-notes/:docId/links/:linkId/cancel': 'support',
   'POST sbg/consignment-notes/destination': 'none',
@@ -1300,6 +1301,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   // 2026-11-24 — when a person may pay for a load at a pin (route plan part 9).
   'GET sbg/dispatch/freight/pay-ways': 'support',
   'POST sbg/dispatch/freight/:id/cancel': 'support',
+  // 2026-12-29 — what a load nobody took is offered for: its sender's own word (load-untaken.ts). Staff call the sender, or a fleet.
+  'POST sbg/dispatch/freight/:id/offer-again': 'none',
   'POST sbg/dispatch/freight/:id/claim': 'support',
   'POST sbg/dispatch/freight/:id/commercial-invoice': 'none',
   'POST sbg/dispatch/freight/:id/border-manifest/references': 'none',

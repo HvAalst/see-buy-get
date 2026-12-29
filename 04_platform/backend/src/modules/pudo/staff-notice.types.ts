@@ -30,8 +30,10 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
 // 2026-12-23 — `detailsasked`, `detailslast`: whoever we pay was reminded that its invoice details are not complete, and, two days before
 // the month ends, how many still are not. Told like `takeouts`: on its own, once each, opening who they are on Money.
 // 2026-12-27 — `apphealth`: something in our apps goes less well than it did, in a release or since two days. On its own, once.
+// 2026-12-29 — `copies`: a night with no copy of the records, a copy that could not be put back as a test, or a live server that has no
+// second place for one (foundation/backup). On its own, once each, to the administrators of the network.
 // 2026-12-27 — `lowratings`: a driver's low rating that waits for a decision (rating-review.service.ts). An objection goes in `second`.
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'apphealth'] as const;
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'apphealth', 'copies'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */
@@ -42,7 +44,7 @@ export const URGENT_GROUPS: ReadonlySet<StaffNoticeGroup> = new Set<StaffNoticeG
  * The console screens a notice opens, in the order the console's menu lists them (apps/tower/nav.ts): a notice's lines
  * are said in the same order, each by the screen's own name.
  */
-export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'risks', 'network', 'money', 'fxrates', 'apphealth', 'presence', 'companies', 'documents', 'files'] as const;
+export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'risks', 'network', 'money', 'fxrates', 'apphealth', 'presence', 'companies', 'documents', 'files', 'connections'] as const;
 export type NoticeScreen = (typeof NOTICE_SCREENS)[number];
 
 /** An urgent thing nobody has opened this long after it was first told is told to everybody it is for, and emailed. */
@@ -88,6 +90,8 @@ export interface WaitingItem {
    * than one that waits (a night's take-outs brought in line). Never in the hourly notice nor the morning's.
    */
   alone?: boolean;
+  /** 2026-12-29 — which of its group's sentences says it, where a group has several (the nightly copy: `unset`, `missed`, `broken`). */
+  says?: string;
   /** 2026-12-09 — since when the oldest of it has waited (w2-hub 1): each notice of it says how long. */
   since?: string;
   /**

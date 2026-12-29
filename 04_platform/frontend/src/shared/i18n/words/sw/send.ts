@@ -860,4 +860,13 @@ export const words: Record<string, string> = {
   "send.messages.toParcels": "Fungua Vifurushi vyangu",
   "send.parcels.messageShopLost": "Kifurushi hiki kimewekwa kuwa kimepotea. Uliza duka wanachojua kukihusu. Ni wewe na duka tu mnaoweza kuusoma.",
   "send.nav.messagesUnread": "Ujumbe, {n, plural, one {# haujasomwa} other {# haijasomwa}}",
+  "send.tell.title": "Mwambie mpokeaji wako kwamba kimefika",
+  "send.tell.detail": "Hatuwezi kumfikia kwenye programu, kwa hiyo hakuna aliyemwambia. Kiko {shop}. Mguso mmoja humtumia mahali, msimbo na kiungo.",
+  "send.tell.button": "Mwambie mpokeaji",
+  "send.tell.copied": "Ujumbe umenakiliwa",
+  "send.tell.short": "mwambie mpokeaji",
+  "send.tell.shareAt": "Kifurushi chako kiko tayari kuchukuliwa {place}.",
+  "send.tell.shareCode": "Msimbo wa kuchukulia ni {code}: utaje kwenye kaunta.",
+  "send.tell.shareFree": "Kinasubiri bila malipo hadi {when}.",
+  "send.tell.shareCost": "Kila siku ya kusubiri ni {rate}, hulipwa kaunta.",
 };

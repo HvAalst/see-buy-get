@@ -1667,4 +1667,5 @@ export const words: Record<string, string> = {
   "agent.carrier.stoppedTitle": "{carrier} አሁን አዲስ ጥቅል አይቀበልም",
   "agent.carrier.stopped": "ይህን አይቀበሉ። ላኪው ቦታ ማስያዙን በSend መተግበሪያ ይሰርዛል፣ ከሌላ ድርጅት ጋርም እንደገና ያስይዛል። እስካሁን ምንም አልተከፈለም።",
   "agent.carrier.priceBooked": "የ{carrier} ዋጋ፣ ላኪው እንዳስያዘው።",
+  "agent.freight.change": "አንድ ነገር ቀይር",
 };

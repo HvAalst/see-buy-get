@@ -860,4 +860,13 @@ export const words: Record<string, string> = {
   "send.messages.toParcels": "Отвори Моите пратки",
   "send.parcels.messageShopLost": "Тази пратка е отбелязана като изгубена. Попитайте магазина какво знае за нея. Само вие и магазинът можете да го четете.",
   "send.nav.messagesUnread": "Съобщения, {n, plural, one {# непрочетено} other {# непрочетени}}",
+  "send.tell.title": "Кажете на получателя, че е тук",
+  "send.tell.detail": "Не можем да се свържем с него в приложението, затова никой не му е казал. Пратката е в {shop}. С едно докосване му изпращате мястото, кода и връзката.",
+  "send.tell.button": "Кажете на получателя",
+  "send.tell.copied": "Съобщението е копирано",
+  "send.tell.short": "кажете на получателя",
+  "send.tell.shareAt": "Пратката ви е готова за получаване в {place}.",
+  "send.tell.shareCode": "Кодът за получаване е {code}: кажете го на гишето.",
+  "send.tell.shareFree": "Чака безплатно до {when}.",
+  "send.tell.shareCost": "Всеки ден чакане струва {rate}, плаща се на гишето.",
 };

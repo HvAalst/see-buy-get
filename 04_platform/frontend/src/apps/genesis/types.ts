@@ -437,6 +437,8 @@ export interface ConsumerParcelView {
   parcelId: string;
   did?: string; // DT — the shipment's stable GLOS identity (the digital twin)
   relation: 'sent' | 'received';
+  /** 2026-12-29 — to its sender: it is at the shop and its receiver could not be told in the app. Where it is, to pass on. */
+  tellReceiver?: { shop: string; address?: string };
   direction: 'inbound' | 'outbound';
   status: ParcelStatus;
   originZone: string;

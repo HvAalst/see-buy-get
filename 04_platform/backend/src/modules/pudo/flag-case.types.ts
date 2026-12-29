@@ -8,7 +8,7 @@
  * says so. Its history is kept, never rewritten.
  */
 
-export const FLAG_KINDS = ['Stagnant_Inventory', 'Ghost_Bus', 'Stuck_At_MDP', 'Uncollected', 'Never_Dropped_Off', 'Connectivity_Loss', 'Blocked_Corridor', 'Buyer_Dispute', 'Short_Shipped', 'Temp_Breach', 'Not_Seen', 'Pilot_Off_Target', 'Tamper_Hold', 'Held_By_Authority', 'Bags_Waiting', 'Cargo_After_Shift', 'Shop_Found_Shut', 'Hub_Down_Unconfirmed', 'Not_Ordered', 'Load_Not_Arrived'] as const;
+export const FLAG_KINDS = ['Stagnant_Inventory', 'Ghost_Bus', 'Stuck_At_MDP', 'Uncollected', 'Never_Dropped_Off', 'Connectivity_Loss', 'Blocked_Corridor', 'Buyer_Dispute', 'Short_Shipped', 'Temp_Breach', 'Not_Seen', 'Pilot_Off_Target', 'Tamper_Hold', 'Held_By_Authority', 'Bags_Waiting', 'Cargo_After_Shift', 'Shop_Found_Shut', 'Hub_Down_Unconfirmed', 'Not_Ordered', 'Load_Not_Arrived', 'Load_Not_Taken'] as const;
 export type FlagKind = (typeof FLAG_KINDS)[number];
 
 export const CASE_SEVERITIES = ['critical', 'high', 'medium', 'low'] as const;
@@ -47,6 +47,8 @@ export const CASE_SEVERITY: Record<FlagKind, CaseSeverity> = {
   // buyer's dispute is.
   Not_Ordered: 'medium',
   Stagnant_Inventory: 'medium',
+  // 2026-12-29 — a load no driver took: whoever sent it was told, and somebody who knows the fleets there can call one.
+  Load_Not_Taken: 'medium',
   Connectivity_Loss: 'medium',
   // 2026-11-06 — closed bags at a shop or a store's own place no driver has come for: a shop is waiting, and its room fills.
   Bags_Waiting: 'medium',

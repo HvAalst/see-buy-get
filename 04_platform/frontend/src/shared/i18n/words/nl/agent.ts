@@ -1667,4 +1667,5 @@ export const words: Record<string, string> = {
   "agent.carrier.stoppedTitle": "{carrier} neemt nu geen nieuwe pakketten aan",
   "agent.carrier.stopped": "Neem dit pakket niet aan. De verzender annuleert de boeking in de Send-app en boekt opnieuw met een andere vervoerder. Er is nog niets betaald.",
   "agent.carrier.priceBooked": "De prijs van {carrier}, zoals de verzender die heeft geboekt.",
+  "agent.freight.change": "Iets veranderen",
 };

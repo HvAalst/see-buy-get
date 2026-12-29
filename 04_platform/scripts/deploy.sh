@@ -6,6 +6,8 @@
 #   ./deploy.sh <release>     a release is a commit id: its two images were built and pushed by the deploy workflow
 #   ./deploy.sh --rollback    back to the release that ran before this one
 #   ./deploy.sh --status      what is running
+#   ./deploy.sh --restore     which nightly copies there are in the second place (DEPLOY.md, "Backups")
+#   ./deploy.sh --restore <night>   put that night back: its records and its files, in place of what is here
 #
 # It lives in /opt/seebuyget beside docker-compose.yml, docker-compose.cloud.yml and .env.cloud.example — the
 # workflow copies all four at every release — and the server's own files:
@@ -109,7 +111,7 @@ flock -n 9 || die "another release is being put on this server right now"
 [[ -f docker-compose.yml && -f docker-compose.cloud.yml ]] || die "docker-compose.yml and docker-compose.cloud.yml are not here beside this script"
 
 case "${1:-}" in
-  --status | --rollback)
+  --status | --rollback | --restore)
     [[ -f .env ]] || die "this server has had no release yet (there is no .env)"
     REGISTRY="$(setting REGISTRY)"
     [[ -n "$REGISTRY" ]] || die ".env names no REGISTRY: this server was not set up by a release from GitHub"
@@ -147,8 +149,40 @@ case "${1:-}" in
     exit 0
     ;;
 
+  # THE NIGHTLY COPY, PUT BACK (2026-12-29). Read and unlocked by the API's own image (src/foundation/backup/restore.ts) with
+  # the settings in .env, so a new server needs the old one's .env and nothing else of it.
+  --restore)
+    [[ -n "$(setting BACKUP_URL)" && -n "$(setting BACKUP_LOCK)" ]] || die ".env has no BACKUP_URL or no BACKUP_LOCK: put back the .env you kept, from your password manager"
+    # Its input is nothing: left on the keyboard, it would take the answer typed below.
+    from_copy() { docker compose run --rm --no-deps -T api node dist/foundation/backup/restore.js "$@" < /dev/null; }
+    night="${2:-}"
+    if [[ -z "$night" ]]; then
+      say "The nights there are, the newest first"
+      from_copy list || die "no copy could be listed: the line above says why"
+      printf '\nPut one back with: ./deploy.sh --restore <night>\n'
+      exit 0
+    fi
+    [[ "$night" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || die "'$night' is not a night: ./deploy.sh --restore lists them"
+    nights="$(from_copy list)" || die "no copy could be listed: the line above says why"
+    grep -qx "$night" <<< "$nights" || die "there is no whole copy called $night: ./deploy.sh --restore lists them"
+    say "This puts every record back as it stood at $night. Whatever was done since is gone from the network."
+    read -r -p "Type the night again to go on: " again
+    [[ "$again" == "$night" ]] || die "that is not the same night: nothing was changed"
+    docker compose up --detach --no-build --pull never --wait db || die "the database did not start"
+    docker compose stop api
+    snapshot "restore-of-$night"
+    say "Putting the records back"
+    # One transaction (records-dump.ts): what is cut off half-way puts back nothing, and what was here is still here.
+    from_copy sql "$night" | docker compose exec -T db psql -U glos -d glos -q -v ON_ERROR_STOP=1 > /dev/null || die "the records were not put back, and are as they were. The API is stopped: start it with 'docker compose up -d'."
+    say "Putting the photos and papers back"
+    from_copy files "$night" || die "the records are back, and not every photo and paper is: run the same line again. The API is stopped."
+    up || { show_failure; die "the data is back, and the server did not come up: look at the output above."; }
+    say "Back as it stood at $night. How it stood before is in backups/. What people did or asked to have deleted since that night has to be done again."
+    exit 0
+    ;;
+
   "" | -*)
-    die "say which release: ./deploy.sh <commit id>, or --rollback, or --status"
+    die "say which release: ./deploy.sh <commit id>, or --rollback, --restore or --status"
     ;;
 esac
 
@@ -231,7 +265,8 @@ fill CADDY_EDGE "$edge"
 made=()
 # GLOS_CLIENT_SECRET is the console's setup key: without it, outside a sandbox, the first staff account cannot be made.
 # POSTGRES_PASSWORD is the database's: hex, so it can stand in a connection address as it is.
-for name in $wanted GLOS_CLIENT_SECRET POSTGRES_PASSWORD; do
+# BACKUP_LOCK is what every nightly copy is locked with (2026-12-29): made here so that nobody has to think one up.
+for name in $wanted GLOS_CLIENT_SECRET POSTGRES_PASSWORD BACKUP_LOCK; do
   if [[ -z "$(setting "$name")" ]]; then
     fill "$name" "$(openssl rand -hex 32)"
     made+=("$name")

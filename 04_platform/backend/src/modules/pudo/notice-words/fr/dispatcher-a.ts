@@ -323,4 +323,10 @@ export const FR_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.bagHeld.held.body': 'Il attend à {place} un chauffeur, et aucun n’a encore pu le prendre en charge. Vous êtes informé dès qu’il est de nouveau en route.',
   'dispatch.bagHeld.moving.receiverBody': 'Un chauffeur l’a pris en charge à {place}. Vous êtes informé quand il est prêt à être retiré.',
   'dispatch.bagHeld.moving.senderBody': 'Un chauffeur l’a pris en charge depuis {place}. Sa page de suivi montre où il se trouve.',
+  'dispatch.untaken.first.title': 'Aucun chauffeur n’a encore pris {code}',
+  'dispatch.untaken.first.day': 'Il doit être enlevé {when}. Ouvrez-le pour voir ce que vous pouvez changer pour qu’un chauffeur le prenne, ou retirez-le.',
+  'dispatch.untaken.first.body': 'Il est proposé aux chauffeurs depuis un jour. Ouvrez-le pour voir ce que vous pouvez changer pour qu’un chauffeur le prenne, ou retirez-le.',
+  'dispatch.untaken.again.title': '{code} n’a toujours pas de chauffeur',
+  'dispatch.untaken.again.day': 'Il devait être enlevé {when}. Notre équipe le voit aussi. Ouvrez-le pour choisir un autre jour, voir ce que vous pouvez changer d’autre, ou le retirer.',
+  'dispatch.untaken.again.body': 'Il est proposé aux chauffeurs depuis trois jours. Notre équipe le voit aussi. Ouvrez-le pour voir ce que vous pouvez changer, ou retirez-le.',
 };

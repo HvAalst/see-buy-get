@@ -39966,6 +39966,47 @@
         ]
       }
     },
+    "/v1/sbg/dispatch/freight/{id}/offer-again": {
+      "post": {
+        "operationId": "Sbg.freightOfferAgain",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferAgainDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferedAgain"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-29 — A LOAD NO DRIVER TOOK, OFFERED AGAIN with one thing changed: more money, a price each driver names, or another day\n(load-untaken.ts). The sender's own word: staff who see it waiting call the sender, or a fleet, and change nothing in its name.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/dispatch/freight/{id}/delivery-failed": {
       "post": {
         "operationId": "Sbg.freightDeliveryFailed",
@@ -49959,6 +50000,14 @@
             "name": "party",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "of",
+            "required": false,
+            "in": "query",
             "schema": {
               "type": "string"
             }
@@ -61585,6 +61634,28 @@
             }
           }
         },
+        "tags": [
+          "Connections"
+        ]
+      }
+    },
+    "/v1/sbg/connections/copy/now": {
+      "post": {
+        "operationId": "Connections.copyNow",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopyConnection"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-29 — make a copy of every record and file now, and put it back as a test: for whoever has just set it up, or put\nright what a night failed on, and does not want to wait for the night to know. It goes on by itself; the answer is how it\nstands as it begins.",
         "tags": [
           "Connections"
         ]
@@ -109135,6 +109206,20 @@
           "expectedAt"
         ]
       },
+      "FreightUntaken": {
+        "type": "object",
+        "properties": {
+          "offeredAt": {
+            "type": "string"
+          },
+          "toldAt": {
+            "type": "string"
+          },
+          "toldAgainAt": {
+            "type": "string"
+          }
+        }
+      },
       "InspectedPoint": {
         "type": "object",
         "properties": {
@@ -110237,6 +110322,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/FreightOverdue"
+              }
+            ]
+          },
+          "untaken": {
+            "description": "2026-12-29 — a load no driver takes: since when it is offered as it is, and when whoever sent it was told (load-untaken.ts).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FreightUntaken"
               }
             ]
           },
@@ -115975,6 +116068,30 @@
           "at"
         ]
       },
+      "UntakenLoad": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "raiseTo": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "canOpen": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "since",
+          "overdue"
+        ]
+      },
       "NowWithView": {
         "type": "object",
         "properties": {
@@ -116451,6 +116568,14 @@
           "currency": {
             "type": "string",
             "description": "The money the budget, the prices offered and the one agreed are in: the poster’s company’s (Freight.postedCurrency)."
+          },
+          "untaken": {
+            "description": "2026-12-29 — no driver took it and its day is near, or it has stood there too long: what whoever sent it can change in one tap.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UntakenLoad"
+              }
+            ]
           },
           "onBehalfOf": {
             "description": "B4 — the client an expeditor sent this for, as their agent. The client is the SENDER on the note. A copy, not a link.",
@@ -117586,6 +117711,49 @@
           "freightId",
           "code",
           "cancelledAt"
+        ]
+      },
+      "OfferAgainDto": {
+        "type": "object",
+        "properties": {
+          "maxSpend": {
+            "type": "number"
+          },
+          "openToPrices": {
+            "type": "boolean"
+          },
+          "scheduledPickupAt": {
+            "type": "string"
+          }
+        }
+      },
+      "OfferedAgain": {
+        "type": "object",
+        "properties": {
+          "freightId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "commitMode": {
+            "type": "string"
+          },
+          "maxSpend": {
+            "type": "number"
+          },
+          "scheduledPickupAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "freightId",
+          "code",
+          "status",
+          "commitMode"
         ]
       },
       "FreightDeliveryFailedDto": {
@@ -125625,7 +125793,8 @@
               "Shop_Found_Shut",
               "Hub_Down_Unconfirmed",
               "Not_Ordered",
-              "Load_Not_Arrived"
+              "Load_Not_Arrived",
+              "Load_Not_Taken"
             ]
           },
           "subject": {
@@ -125733,7 +125902,8 @@
               "Shop_Found_Shut",
               "Hub_Down_Unconfirmed",
               "Not_Ordered",
-              "Load_Not_Arrived"
+              "Load_Not_Arrived",
+              "Load_Not_Taken"
             ]
           },
           "severity": {
@@ -125833,7 +126003,8 @@
               "Shop_Found_Shut",
               "Hub_Down_Unconfirmed",
               "Not_Ordered",
-              "Load_Not_Arrived"
+              "Load_Not_Arrived",
+              "Load_Not_Taken"
             ],
             "type": "string"
           },
@@ -126007,7 +126178,8 @@
               "shop",
               "shop_from",
               "shop_to",
-              "hub"
+              "hub",
+              "fleet"
             ],
             "type": "string"
           },
@@ -126088,6 +126260,29 @@
           },
           "saidAt": {
             "type": "string"
+          },
+          "offeredSince": {
+            "type": "string",
+            "description": "2026-12-29 — one no driver takes: since when it is offered, when it is to be picked up, what it is, and what it pays."
+          },
+          "pickupAt": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          },
+          "weightKg": {
+            "type": "number"
+          },
+          "most": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "driversNamePrice": {
+            "type": "boolean",
+            "description": "Drivers name their price for it; otherwise it is taken at each driver's own rate."
           }
         },
         "required": [
@@ -126096,6 +126291,37 @@
           "status",
           "from",
           "to"
+        ]
+      },
+      "CaseFleet": {
+        "type": "object",
+        "properties": {
+          "did": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "vehicles": {
+            "type": "number",
+            "description": "How many of its vehicles fit the load, and how many of those are out with a driver now."
+          },
+          "atWork": {
+            "type": "number"
+          },
+          "km": {
+            "type": "number"
+          },
+          "held": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "did",
+          "name",
+          "vehicles",
+          "atWork",
+          "held"
         ]
       },
       "CaseReach": {
@@ -126128,6 +126354,16 @@
           "canSay": {
             "type": "boolean",
             "description": "What the driver says on the telephone can be recorded here: a load that should have arrived."
+          },
+          "fleets": {
+            "description": "2026-12-29 — a load nobody takes: the fleets that could, the nearest first, and how many more there are.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaseFleet"
+            }
+          },
+          "moreFleets": {
+            "type": "number"
           }
         },
         "required": [
@@ -126148,9 +126384,14 @@
               "shop",
               "shop_from",
               "shop_to",
-              "hub"
+              "hub",
+              "fleet"
             ],
             "type": "string"
+          },
+          "of": {
+            "type": "string",
+            "description": "Which fleet, where there are several."
           },
           "name": {
             "type": "string"
@@ -126188,9 +126429,15 @@
               "shop",
               "shop_from",
               "shop_to",
-              "hub"
+              "hub",
+              "fleet"
             ],
             "type": "string"
+          },
+          "of": {
+            "type": "string",
+            "description": "Which fleet, where there are several.",
+            "maxLength": 200
           },
           "by": {
             "type": "string",
@@ -140251,6 +140498,156 @@
           "fenced"
         ]
       },
+      "CopyMade": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "records": {
+            "type": "number",
+            "description": "Records in it."
+          },
+          "files": {
+            "type": "number",
+            "description": "Files in it, and how many of those were new that night: a file already there is not sent again."
+          },
+          "newFiles": {
+            "type": "number"
+          },
+          "bytes": {
+            "type": "number",
+            "description": "What was sent that night."
+          },
+          "ms": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "at",
+          "records",
+          "files",
+          "newFiles",
+          "bytes",
+          "ms"
+        ]
+      },
+      "CopyMissed": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "why": {
+            "enum": [
+              "refused",
+              "nospace",
+              "unreachable",
+              "database",
+              "files",
+              "room",
+              "broken",
+              "other"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "why"
+        ]
+      },
+      "CopyTest": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "why": {
+            "enum": [
+              "refused",
+              "nospace",
+              "unreachable",
+              "database",
+              "files",
+              "room",
+              "broken",
+              "other"
+            ],
+            "type": "string"
+          },
+          "records": {
+            "type": "number"
+          },
+          "files": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "at",
+          "ok"
+        ]
+      },
+      "CopyConnection": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "on",
+              "off",
+              "incomplete",
+              "nodatabase"
+            ],
+            "type": "string"
+          },
+          "missing": {
+            "description": "The settings that are not there, by name; never a value.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "host": {
+            "type": "string",
+            "description": "The host of the second place."
+          },
+          "keepDays": {
+            "type": "number",
+            "description": "How many days a night is kept."
+          },
+          "busy": {
+            "type": "boolean",
+            "description": "A copy or a test is being made now."
+          },
+          "late": {
+            "type": "boolean",
+            "description": "Last night has no copy, hours after it was due."
+          },
+          "last": {
+            "$ref": "#/components/schemas/CopyMade"
+          },
+          "missed": {
+            "$ref": "#/components/schemas/CopyMissed"
+          },
+          "test": {
+            "$ref": "#/components/schemas/CopyTest"
+          },
+          "next": {
+            "type": "string",
+            "description": "When the next one is due."
+          }
+        },
+        "required": [
+          "state",
+          "missing",
+          "keepDays",
+          "busy",
+          "late"
+        ]
+      },
       "ReviewCodeState": {
         "type": "object",
         "properties": {
@@ -140303,6 +140700,14 @@
           "sms": {
             "$ref": "#/components/schemas/SmsConnection"
           },
+          "copy": {
+            "description": "2026-12-29 — the nightly copy of every record and file to a second place: whether it is set up, the last one, and the last test of one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CopyConnection"
+              }
+            ]
+          },
           "reviewCode": {
             "nullable": true,
             "description": "The review code (GLOS_REVIEW_CODE_UNTIL): while it is on, a NEW account's phone code — and a new recovery email's —\nis 000000 where no text or mail can leave. The day it ends; null when it is off.",
@@ -140338,6 +140743,7 @@
           "mail",
           "push",
           "sms",
+          "copy",
           "sandbox",
           "since"
         ]
@@ -143861,7 +144267,8 @@
               "presence",
               "companies",
               "documents",
-              "files"
+              "files",
+              "connections"
             ]
           }
         },

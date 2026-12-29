@@ -220,4 +220,10 @@ export const SW_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.goodsOnYourVehicle': 'Bidhaa ziko kwenye gari lako — mzigo uliokwisha kuchukuliwa hufikishwa, au mtumaji anaombwa auurudishe',
   'refuse.dispatch.loadIsHeld': 'Mzigo huu umeshikiliwa: {finding} ({where}, {date} {time} UTC). Uweke umefungwa na hapo ulipo: uendeshaji umeambiwa na utauachilia.',
   'refuse.dispatch.shopClosedNow': '{shop} limefungwa sasa: mifuko yake inasubiri hapo hadi lifunguliwe tena',
+  'refuse.dispatch.oneChangeAtATime': 'Badilisha kitu kimoja kwa wakati: kiwango cha juu unacholipa, anayetaja bei, au siku',
+  'refuse.dispatch.notOnTheBoardNow': 'Mzigo {code} hauko wazi kwa madereva wote sasa, kwa hivyo hili haliwezi kubadilishwa hapa',
+  'refuse.dispatch.answerThePricesFirst': 'Dereva ametaja bei ya mzigo {code}: ijibu kwanza',
+  'refuse.dispatch.itNamesNoMost': 'Mzigo {code} hautaji kiwango cha juu unacholipa: madereva hutaja bei yao wenyewe',
+  'refuse.dispatch.itsPriceIsNotOpened': 'Madereva hawawezi kuombwa kutaja bei ya mzigo {code}',
+  'refuse.dispatch.aTimeAhead': 'Chagua wakati ambao bado haujafika, si zaidi ya siku {days} kuanzia sasa',
 };

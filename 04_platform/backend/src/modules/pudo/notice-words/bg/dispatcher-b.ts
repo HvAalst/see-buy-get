@@ -470,4 +470,13 @@ export const BG_DISPATCHER_B: Record<keyof typeof EN_DISPATCHER_B, string> = {
   'dispatch2.finalSettlement.title': '{company}: окончателното ви плащане е на път',
   'dispatch2.finalSettlement.body': '{amount}, които SeeBuyGet все още дължеше на вашия автопарк, се изплащат към {to}. Тъй като профилът ви е закрит, това се плаща веднъж, на ръка.',
   'dispatch2.finalSettlement.bodyNoTo': '{amount}, които SeeBuyGet все още дължеше на вашия автопарк, се изплащат. Тъй като профилът ви е закрит, това се плаща веднъж, на ръка.',
+  'dispatch2.tellReceiver.ready.title': 'Пратката ви е в магазина: кажете на получателя',
+  'dispatch2.tellReceiver.ready.body': 'Тя е в {where}. Не можем да се свържем с получателя в приложението. Изпратете му мястото и кода за получаване с едно докосване.',
+  'dispatch2.tellReceiver.ready.bodyCost': 'Тя е в {where}. Не можем да се свържем с получателя в приложението. Изпратете му мястото и кода за получаване с едно докосване. {days, plural, one {Първият ден е безплатен} other {Първите # дни са безплатни}}; след това струва {rate} на ден.',
+  'dispatch2.tellReceiver.waiting.title': 'Пратката ви още чака: кажете на получателя',
+  'dispatch2.tellReceiver.waiting.body': 'Тя е в {where}. Не можем да се свържем с получателя в приложението: изпратете му мястото и кода за получаване.',
+  'dispatch2.tellReceiver.waiting.bodyCost': 'Тя е в {where}. Безплатното време свършва на {day}; след това струва {rate} на ден, плаща се на гишето. Не можем да се свържем с получателя в приложението: изпратете му мястото и кода за получаване.',
+  'dispatch2.tellReceiver.unclaimed.title': 'Още никой не е получил пратката ви',
+  'dispatch2.tellReceiver.unclaimed.body': 'Тя още е в {where}. Не можем да се свържем с получателя в приложението: обадете му се или му изпратете мястото и кода за получаване.',
+  'dispatch2.tellReceiver.unclaimed.bodyCost': 'Тя още е в {where} и чакането вече струва {rate} на ден, плаща се на гишето. Не можем да се свържем с получателя в приложението: обадете му се или му изпратете мястото и кода за получаване.',
 };

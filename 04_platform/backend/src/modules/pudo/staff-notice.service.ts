@@ -71,6 +71,7 @@ import {
 import { SupportService } from './support.service';
 import { UnclaimedService } from './unclaimed.service';
 import { UseHealthService } from './use-health.service';
+import { RecordCopyService } from '../../foundation/backup/record-copy.service';
 import { RatingReviewService } from './rating-review.service';
 import { DocumentsService } from '../../foundation/documents/documents.service';
 import { CountryTermsService } from './country-terms.service';
@@ -115,6 +116,15 @@ const SCREEN_WORDS: Record<NoticeScreen, NoticeKey> = {
   companies: 'staffNotice.screen.companies',
   documents: 'staffNotice.screen.documents',
   files: 'staffNotice.screen.files',
+  // 2026-12-29 — the nightly copy of the records stands on Connections.
+  connections: 'staffNotice.screen.connections',
+};
+
+/** 2026-12-29 — what is said about the nightly copy, by what is the matter with it. */
+const COPY_WORDS: Record<string, [title: NoticeKey, body: NoticeKey]> = {
+  unset: ['staffNotice.copies.unset.title', 'staffNotice.copies.unset.body'],
+  missed: ['staffNotice.copies.missed.title', 'staffNotice.copies.missed.body'],
+  broken: ['staffNotice.copies.broken.title', 'staffNotice.copies.broken.body'],
 };
 
 /** What an urgent notice is called, by its group. */
@@ -268,6 +278,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() ratingReviews?: RatingReviewService,
     // 2026-12-28 — clearing work no agent heard of.
     @Optional() clearingJobs?: ClearingJobService,
+    // 2026-12-29 — a night with no copy of the records.
+    @Optional() copies?: RecordCopyService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -312,6 +324,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       shopHours: agents ? { watch: (now: number) => shopHoursWatch(agents, now) } : undefined,
       records: records ? { overdue: (now: number) => records.overdue(now) } : undefined,
       takeOutFixes: takeOuts ? { broughtInLine: (now: number) => takeOuts.broughtInLine(now) } : undefined,
+      copies: copies ? { toTell: (now: number) => copies.toTell(now) } : undefined,
       appHealth: health ? { toTell: (now: number) => health.toTell(now) } : undefined,
       invoiceDetails: selfBilling ? { detailsNotices: (now: number) => selfBilling.detailsNotices(now) } : undefined,
       fxRates: fxRates ? { staffWaiting: () => fxRates.staffWaiting(), toLookAt: (now: number) => fxRates.toLookAt(now) } : undefined,
@@ -396,7 +409,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       const decided = source.decidedAt ? countrySourceOf(source.decidedAt) : undefined;
       const rule = decided && 'every' in decided ? null : rowRuleOf(source);
       for (const row of rows) {
-        out.push({ id: row.id, group: row.group ?? source.group, screen: source.screen, area, countries: this.countriesOf(rule, row), ...(row.notFor?.length ? { notFor: row.notFor } : {}), ...(row.hub ? { hub: row.hub } : {}), ...(row.count !== undefined ? { count: row.count } : {}), ...(row.since ? { since: row.since } : {}), ...(row.opens ? { opens: row.opens } : {}), ...(row.alone ? { alone: true } : {}) });
+        out.push({ id: row.id, group: row.group ?? source.group, screen: source.screen, area, countries: this.countriesOf(rule, row), ...(row.notFor?.length ? { notFor: row.notFor } : {}), ...(row.hub ? { hub: row.hub } : {}), ...(row.count !== undefined ? { count: row.count } : {}), ...(row.since ? { since: row.since } : {}), ...(row.opens ? { opens: row.opens } : {}), ...(row.alone ? { alone: true } : {}), ...(row.says ? { says: row.says } : {}) });
       }
     }
     return out;
@@ -612,6 +625,11 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     }
     // 2026-12-27 — an app that goes less well than it did: how much of it, and where; which and since when is on the screen it opens.
     if (i.group === 'apphealth') return this.tell(key, ownTag(i), said('staffNotice.appHealth.title', { count: i.count ?? 0 }), said('staffNotice.appHealth.body', { count: i.count ?? 0, country: where ?? country ?? '' }), i.screen);
+    // 2026-12-29 — the nightly copy: what is the matter; when, and what to do, is on the screen it opens.
+    if (i.group === 'copies') {
+      const [title, text] = COPY_WORDS[i.says ?? ''] ?? COPY_WORDS.missed;
+      return this.tell(key, ownTag(i), said(title), said(text), i.screen);
+    }
     const body = where ? said('staffNotice.takeOutsInLine.bodyIn', { count: i.count ?? 0, country: where }) : said('staffNotice.takeOutsInLine.body', { count: i.count ?? 0 });
     return this.tell(key, ownTag(i), said('staffNotice.takeOutsInLine.title', { count: i.count ?? 0 }), body, i.screen, undefined, i.opens);
   }

@@ -374,7 +374,8 @@ describe('a parcel is kept by the account, not by the number', () => {
       await flush();
       expect(titles(p.personDid)).toContain('The pickup code has changed');
       // A peer send: the sender is the relay to a receiver with no app, and is told on their new number too.
-      expect(titles(sender.personDid)).toEqual(['The pickup code has changed']);
+      // 2026-12-29 — and that it is at the shop: no phone of the receiver takes our notices here, so the sender passes it on.
+      expect(titles(sender.personDid).sort()).toEqual(['The pickup code has changed', 'Your parcel is at the shop: tell your receiver']);
 
       // The free window runs out: the one notice that asks them to decide.
       expect((await dispatcher.sweepShelf(t0 + (UNCOLLECTED_H + 1) * 3_600_000)).closed).toBe(1);

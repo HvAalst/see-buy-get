@@ -220,4 +220,10 @@ export const NL_REFUSALS_DISPATCH: Record<keyof typeof EN_REFUSALS_DISPATCH, str
   'refuse.dispatch.goodsOnYourVehicle': 'De goederen staan op je voertuig — een lading die is overgenomen wordt afgeleverd, of de afzender wordt gevraagd hem terug te draaien',
   'refuse.dispatch.loadIsHeld': 'Deze lading wordt vastgehouden: {finding} ({where}, {date} {time} UTC). Houd hem dicht en waar hij is: de operatie is ingelicht en geeft hem vrij.',
   'refuse.dispatch.shopClosedNow': '{shop} is nu gesloten: de tassen wachten daar tot hij weer opengaat',
+  'refuse.dispatch.oneChangeAtATime': 'Verander één ding tegelijk: het meeste dat je betaalt, wie de prijs noemt, of de dag',
+  'refuse.dispatch.notOnTheBoardNow': 'Lading {code} staat nu niet open voor alle chauffeurs, dus dit kan hier niet worden veranderd',
+  'refuse.dispatch.answerThePricesFirst': 'Een chauffeur heeft een prijs genoemd voor lading {code}: beantwoord die eerst',
+  'refuse.dispatch.itNamesNoMost': 'Lading {code} noemt geen maximum dat je betaalt: chauffeurs noemen er zelf een prijs voor',
+  'refuse.dispatch.itsPriceIsNotOpened': 'Chauffeurs kunnen niet worden gevraagd een prijs te noemen voor lading {code}',
+  'refuse.dispatch.aTimeAhead': 'Kies een tijd die nog moet komen, hooguit {days} dagen vanaf nu',
 };

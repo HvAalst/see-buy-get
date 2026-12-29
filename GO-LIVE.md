@@ -251,6 +251,7 @@ The repository → Settings → Secrets and variables → Actions:
   - `./deploy.sh --rollback` — back to the release before (the code, not the data).
 - Something wrong only through Cloudflare? Set the record to DNS only (grey) for a minute and try the site directly.
 - The data is in two Docker volumes on the Droplet; the server also keeps a copy from before each of the last seven
-  releases in `/opt/seebuyget/backups/`. Droplet Backups (step 1) cover a lost disk.
+  releases in `/opt/seebuyget/backups/`. Droplet Backups (step 1) cover a lost disk. The nightly copy to a second
+  place covers the rest, once it is switched on: `04_platform/DEPLOY.md`, “Backups”; Console › Connections says how it stands.
 
 Sources for step 5: [MijnDomein help desk — De nameservers van je domeinnaam aanpassen](https://helpdesk.mijndomein.nl/hc/nl/articles/200426862-Nameservers-aanpassen).

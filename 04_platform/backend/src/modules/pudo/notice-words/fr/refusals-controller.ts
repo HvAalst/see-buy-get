@@ -239,4 +239,5 @@ export const FR_REFUSALS_CONTROLLER: Record<keyof typeof EN_REFUSALS_CONTROLLER,
   'refuse.controller.aHubTypesItsOwnAddress': 'Un hub saisit lui-même son adresse, connecté en tant que hub. L’équipe SeeBuyGet ne change rien en son nom',
   'refuse.controller.giveAMapsLink': 'Partagez un lieu depuis Google Maps : un lien de maps.app.goo.gl ou google.com/maps',
   'refuse.controller.mapsLinkNotRead': 'Ce lien de carte ne contient aucun lieu précis. Partagez un lieu depuis Google Maps, ou placez un repère sur la carte',
+  'refuse.controller.whatIsOfferedIsTheSenders': 'Ce qui est proposé pour un chargement revient à l’expéditeur, connecté en tant qu’expéditeur. L’équipe SeeBuyGet appelle l’expéditeur ou un transporteur',
 };

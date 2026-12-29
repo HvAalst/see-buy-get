@@ -8,6 +8,7 @@ import { PackageLinesFields } from '../../../shared/packages/PackageLinesFields'
 import { OwnPackingList } from '../../../shared/packages/OwnPackingList';
 import { PackageList } from '../../../shared/packages/PackageList';
 import { LoadContact, loadMoment } from '../../../shared/LoadContact';
+import { UntakenLoad } from '../../../shared/UntakenLoad';
 import { useBringIntoSight } from '../../../shared/soughtBox';
 import { PlacePicker, type PlaceNote } from '../../../shared/ui/PlacePicker';
 import { formatMoney, useT, readerLocale } from '../../../shared/i18n';
@@ -493,7 +494,7 @@ function LoadCard({ load, api, onChanged, phone, client, upload, sought }: { loa
           the load is, and its papers, come under it. */}
       {payment?.state === 'lapsed' && waiting ? <p class="hint">{t('send.load.lapsed')}</p> : null}
       {waiting ? (
-        offers === null ? null : offers.length === 0 ? (
+        offers === null || (load.untaken && !offers.length) ? null : offers.length === 0 ? (
           <p class="hint">{t('send.load.noOffers')}</p>
         ) : (
           <Listing rows={offers} words={(o) => [o.price, o.note, o.status]}>
@@ -510,6 +511,8 @@ function LoadCard({ load, api, onChanged, phone, client, upload, sought }: { loa
           </Listing>
         )
       ) : null}
+      {/* 2026-12-29 — no driver named a price: what can be changed in one tap; and, as long as no driver has it, taking it back. */}
+      <UntakenLoad load={load} sbg={client} always onChanged={onChanged} />
       {/* 2026-11-13 — a load paid first (part 3b): the payment waiting, the delivery code, money back. */}
       {payment?.state === 'awaiting' ? (
         <>

@@ -412,7 +412,7 @@ export interface TowerActions {
   /** Take a case, let it go, note it, or close it with a reason. True when the server took it. */
   caseAct(caseId: string, act: CaseAct, body?: Record<string, unknown>): Promise<FlagCaseRow | null>;
   /** 2026-12-28 — the number of somebody on a case, to call them; or why not. It is handed to the panel that asked and kept nowhere else. */
-  caseNumber(caseId: string, party: CasePartyKind): Promise<CaseNumber | SbgError | null>;
+  caseNumber(caseId: string, party: CasePartyKind, of?: string): Promise<CaseNumber | SbgError | null>;
   /** Show the live cases or the closed ones, of every kind (null) or of one. */
   caseFilter(which: CaseListName, kind: string | null): void;
   /** Declare a parcel lost after a search, or mark a lost one found. True when the server took it. */
@@ -1784,10 +1784,10 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         return error ? null : (narrow<FlagCaseRow>(data) ?? null);
       },
       // The number goes to the panel that asked, never into this state, which would outlive the look the server kept a line of.
-      caseNumber: async (caseId, party) => {
+      caseNumber: async (caseId, party, of) => {
         const client = clientRef.current;
         if (!client) return null;
-        const { data, error } = await client.api.caseNumber(caseId, party);
+        const { data, error } = await client.api.caseNumber(caseId, party, of);
         if (error) return error;
         // The case may be this person's from now on: the list says so too.
         await loadCases(client);

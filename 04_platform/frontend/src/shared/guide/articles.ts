@@ -236,6 +236,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'freight-tracking', apps: ['agent', 'send'], group: 'freight', steps: 3, notes: ['why', 'note', 'note'] },
   // 2026-12-23 — the two sides of a load on the road: writing to each other, its photographs, and a load that should have arrived.
   { id: 'load-on-the-road', apps: ['send', 'agent', 'driver', 'vendor', 'business'], group: 'freight', steps: 5, notes: ['note', 'note', 'note', 'note'] },
+  // 2026-12-29 — a load no driver takes (the owner: "Build all three"): told in time, and each change in one tap.
+  { id: 'load-no-driver', apps: ['send', 'agent', 'vendor', 'business'], group: 'freight', steps: 5, notes: ['note', 'note', 'note', 'note'] },
   { id: 'manager-dispatch', apps: ['fleet', 'driver'], group: 'freight', steps: 3, notes: ['why'] },
   { id: 'fleet-orders', apps: ['fleet'], group: 'freight', steps: 4, notes: ['note', 'note'] },
   { id: 'fleet-contract-link', apps: ['fleet', 'console'], group: 'freight', steps: 4, notes: ['why', 'note', 'note'] },

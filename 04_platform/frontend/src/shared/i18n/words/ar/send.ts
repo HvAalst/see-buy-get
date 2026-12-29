@@ -860,4 +860,13 @@ export const words: Record<string, string> = {
   "send.messages.toParcels": "فتح طرودي",
   "send.parcels.messageShopLost": "هذا الطرد مسجّل كمفقود. اسأل المحل عما يعرفه عنه. أنت والمحل فقط تستطيعان قراءتها.",
   "send.nav.messagesUnread": "الرسائل، {n, plural, one {# غير مقروءة} two {# غير مقروءتين} few {# غير مقروءة} many {# غير مقروءة} other {# غير مقروءة}}",
+  "send.tell.title": "أخبر المستلم بأنه وصل",
+  "send.tell.detail": "لا يمكننا الوصول إليه في التطبيق، لذلك لم يخبره أحد. الطرد في {shop}. نقرة واحدة ترسل إليه المكان والرمز والرابط.",
+  "send.tell.button": "أخبر المستلم",
+  "send.tell.copied": "تم نسخ الرسالة",
+  "send.tell.short": "أخبر المستلم",
+  "send.tell.shareAt": "طردك جاهز للاستلام في {place}.",
+  "send.tell.shareCode": "رمز الاستلام هو {code}: قله عند الكاونتر.",
+  "send.tell.shareFree": "ينتظر مجانًا حتى {when}.",
+  "send.tell.shareCost": "كل يوم انتظار يكلف {rate}، يُدفع عند الكاونتر.",
 };

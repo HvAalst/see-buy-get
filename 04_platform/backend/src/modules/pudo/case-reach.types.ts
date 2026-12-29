@@ -13,7 +13,7 @@ import { STILL_COMING, type StillComing } from './load-overdue';
  * A NUMBER IS ASKED FOR ONE AT A TIME, on a live case only, by a member of staff under their own name: the vault keeps a receipt, the
  * case keeps that it was asked and never the number, and a case nobody had becomes theirs, so that two people do not call one driver.
  */
-export const CASE_PARTIES = ['driver', 'office', 'sender', 'receiver', 'shop', 'shop_from', 'shop_to', 'hub'] as const;
+export const CASE_PARTIES = ['driver', 'office', 'sender', 'receiver', 'shop', 'shop_from', 'shop_to', 'hub', 'fleet'] as const;
 export type CasePartyKind = (typeof CASE_PARTIES)[number];
 
 /** What the driver said on the telephone: when the load comes (load-overdue.ts), or that it was delivered already. */
@@ -64,6 +64,32 @@ export class CaseLoad {
   @ApiPropertyOptional() toldAt?: string;
   @ApiPropertyOptional({ enum: STILL_COMING }) said?: StillComing;
   @ApiPropertyOptional() saidAt?: string;
+  /** 2026-12-29 — one no driver takes: since when it is offered, when it is to be picked up, what it is, and what it pays. */
+  @ApiPropertyOptional() offeredSince?: string;
+  @ApiPropertyOptional() pickupAt?: string;
+  @ApiPropertyOptional() what?: string;
+  @ApiPropertyOptional() weightKg?: number;
+  @ApiPropertyOptional() most?: number;
+  @ApiPropertyOptional() currency?: string;
+  /** Drivers name their price for it; otherwise it is taken at each driver's own rate. */
+  @ApiPropertyOptional() driversNamePrice?: boolean;
+}
+
+/** At most this many fleets are listed under a load nobody takes: the nearest. */
+export const FLEETS_SHOWN = 10;
+
+/**
+ * 2026-12-29 — A FLEET THAT COULD CARRY A LOAD NOBODY TAKES: active in the country it is picked up in, with a vehicle that fits it. How far
+ * is from the fleet's own office to the pickup: where a driver is now is not shown to anybody here.
+ */
+export class CaseFleet {
+  @ApiProperty() did!: string;
+  @ApiProperty() name!: string;
+  /** How many of its vehicles fit the load, and how many of those are out with a driver now. */
+  @ApiProperty() vehicles!: number;
+  @ApiProperty() atWork!: number;
+  @ApiPropertyOptional() km?: number;
+  @ApiProperty() held!: boolean;
 }
 
 export class CaseReach {
@@ -76,10 +102,15 @@ export class CaseReach {
   @ApiPropertyOptional() askAgainAt?: string;
   /** What the driver says on the telephone can be recorded here: a load that should have arrived. */
   @ApiProperty() canSay!: boolean;
+  /** 2026-12-29 — a load nobody takes: the fleets that could, the nearest first, and how many more there are. */
+  @ApiPropertyOptional({ type: [CaseFleet] }) fleets?: CaseFleet[];
+  @ApiPropertyOptional() moreFleets?: number;
 }
 
 export class CaseNumber {
   @ApiProperty({ enum: CASE_PARTIES }) party!: CasePartyKind;
+  /** Which fleet, where there are several. */
+  @ApiPropertyOptional() of?: string;
   @ApiProperty() name!: string;
   @ApiProperty() held!: boolean;
   @ApiPropertyOptional() phone?: string;
@@ -90,6 +121,8 @@ export class CaseNumber {
 /** Called, and nobody answered. */
 export class CaseNoAnswerDto {
   @ApiProperty({ enum: CASE_PARTIES }) @IsIn(CASE_PARTIES) party!: CasePartyKind;
+  /** Which fleet, where there are several. */
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(200) of?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(80) by?: string;
 }
 

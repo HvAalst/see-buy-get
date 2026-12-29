@@ -46,10 +46,10 @@ const actions = {
   client: () => client,
   caseFilter: () => undefined,
   refresh: async () => undefined,
-  caseNumber: async (_id: string, party: string) => {
-    acts.push(`number ${party}`);
+  caseNumber: async (_id: string, party: string, of?: string) => {
+    acts.push(`number ${party}${of ? ` ${of}` : ''}`);
     if (!('party' in number)) return number;
-    return { ...number, case: step({ act: 'number', party: 'driver', who: 'Okello' }) };
+    return { ...number, case: step({ act: 'number', party: number.party, who: number.name }) };
   },
   caseAct: async (_id: string, what: string, body?: object) => {
     acts.push(`${what} ${JSON.stringify(body ?? {})}`);
@@ -212,6 +212,58 @@ describe('who to call about a case', () => {
     expect(button(t('tower.reach.openParcel'))).toBeDefined();
     expect(button(t('tower.reach.note'))).toBeUndefined();
     expect(button(t('tower.reach.ask'))).toBeUndefined();
+  });
+
+  it('a load no driver takes: the fleets that could carry it, each with its own number, and what the sender alone can change', async () => {
+    row = { ...CASE, kind: 'Load_Not_Taken', severity: 'medium' };
+    reach = {
+      parties: [{ party: 'sender', name: 'Duka', held: true }],
+      load: { freightId: 'frt_1', code: 'FRT-TEST1', status: 'available', from: 'Ntinda', to: 'Entebbe', offeredSince: at(3), pickupAt: at(20), what: 'Maize', weightKg: 900, most: 5000, currency: 'KES', driversNamePrice: true },
+      opens: { kind: 'loads', ref: 'FRT-TEST1' },
+      fleets: [
+        { did: 'did:near', name: 'Karibu', vehicles: 2, atWork: 1, km: 4, held: true },
+        { did: 'did:far', name: 'Mbali', vehicles: 1, atWork: 0, held: true },
+        { did: 'did:none', name: 'Kimya', vehicles: 1, atWork: 0, km: 90, held: false },
+      ],
+      moreFleets: 3,
+      canAsk: false,
+      canSay: false,
+    };
+    number = { party: 'fleet', of: 'did:near', name: 'Karibu', held: true, phone: '+256 700 555 666' };
+    await openCase();
+    const fleets = () => [...panel().querySelectorAll('[data-reach-fleets] tbody tr')];
+    expect(fleets()).toHaveLength(3);
+    expect(fleets()[0].textContent).toContain(`${t('tower.reach.fleets.fit', { n: 2 })} · ${t('tower.reach.fleets.out', { n: 1 })}`);
+    expect(fleets()[0].textContent).toContain(t('tower.reach.fleets.km', { km: 4 }));
+    expect(fleets()[1].textContent).not.toContain(t('tower.reach.fleets.out', { n: 0 }));
+    expect(fleets()[2].textContent).toContain(t('tower.reach.noNumber'));
+    expect(panel().textContent).toContain(t('tower.reach.fleets.price', { code: 'FRT-TEST1' }));
+    expect(panel().textContent).toContain(t('tower.reach.fleets.more', { n: 3 }));
+    expect(panel().textContent).toContain(t('tower.reach.senderDoes'));
+    const facts = panel().querySelector('[data-reach-load]')!.textContent!;
+    expect(facts).toContain('Maize · 900 kg');
+    expect(facts).toContain('5,000');
+    // Its number is this fleet's alone, and after the call "No answer" is kept for this fleet.
+    await tap(fleets()[0].querySelector('button'));
+    await settle();
+    await show(...shown);
+    await settle();
+    expect(acts).toContain('number fleet did:near');
+    expect(panel().querySelectorAll('a[href^="tel:"]')).toHaveLength(1);
+    expect(fleets()[0].querySelector('a[href^="tel:"]')!.getAttribute('href')).toBe('tel:+256700555666');
+    await press(t('tower.reach.noAnswer'));
+    expect(acts).toContain('no-answer {"party":"fleet","of":"did:near"}');
+    // There is no driver to ask.
+    expect(button(t('tower.reach.ask'))).toBeUndefined();
+  });
+
+  it('and where no fleet of that country fits it, that is said', async () => {
+    row = { ...CASE, kind: 'Load_Not_Taken', severity: 'medium' };
+    reach = { parties: [{ party: 'sender', name: '', held: false }], load: { freightId: 'frt_1', code: 'FRT-TEST1', status: 'available', from: 'Ntinda', to: 'Entebbe', offeredSince: at(3) }, canAsk: false, canSay: false };
+    await openCase();
+    expect(panel().textContent).toContain(t('tower.reach.fleets.none'));
+    expect(panel().textContent).toContain(t('tower.reach.noNumberSender'));
+    expect(panel().querySelector('[data-reach-load]')!.textContent).toContain(t('tower.reach.load.rate'));
   });
 
   it('a case with nobody to call has no such part', async () => {

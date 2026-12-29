@@ -323,4 +323,10 @@ export const AR_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.bagHeld.held.body': 'هو ينتظر سائقًا في {place}، ولم يستطع أي سائق أخذه بعد. سنخبرك فور عودته إلى الطريق.',
   'dispatch.bagHeld.moving.receiverBody': 'أخذه سائق من {place}. سنخبرك عندما يصبح جاهزًا للاستلام.',
   'dispatch.bagHeld.moving.senderBody': 'أخذه سائق من {place}. تعرض صفحة التتبع الخاصة به مكانه.',
+  'dispatch.untaken.first.title': 'لم يأخذ أي سائق {code} بعد',
+  'dispatch.untaken.first.day': 'يجب أن تُستلم {when}. افتحها لترى ما يمكنك تغييره حتى يأخذها سائق، أو اسحبها.',
+  'dispatch.untaken.first.body': 'هي متاحة للسائقين منذ يوم. افتحها لترى ما يمكنك تغييره حتى يأخذها سائق، أو اسحبها.',
+  'dispatch.untaken.again.title': '{code} ما زالت بلا سائق',
+  'dispatch.untaken.again.day': 'كان يجب أن تُستلم {when}. يراها فريقنا أيضًا. افتحها لاختيار يوم آخر أو لترى ما يمكنك تغييره أيضًا أو لسحبها.',
+  'dispatch.untaken.again.body': 'هي متاحة للسائقين منذ ثلاثة أيام. يراها فريقنا أيضًا. افتحها لترى ما يمكنك تغييره، أو اسحبها.',
 };

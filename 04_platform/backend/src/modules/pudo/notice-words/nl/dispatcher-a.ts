@@ -339,4 +339,10 @@ export const NL_DISPATCHER_A: Record<keyof typeof EN_DISPATCHER_A, string> = {
   'dispatch.bagHeld.held.body': 'Het wacht bij {place} op een chauffeur, en er is er nog geen geweest die het kon meenemen. Je hoort het zodra het weer onderweg is.',
   'dispatch.bagHeld.moving.receiverBody': 'Een chauffeur heeft het meegenomen van {place}. Je hoort het als het klaar is om op te halen.',
   'dispatch.bagHeld.moving.senderBody': 'Een chauffeur heeft het meegenomen van {place}. De trackingpagina toont waar het is.',
+  'dispatch.untaken.first.title': 'Nog geen chauffeur heeft {code} genomen',
+  'dispatch.untaken.first.day': 'Hij moet {when} worden opgehaald. Open hem om te zien wat je kunt veranderen zodat een chauffeur hem neemt, of haal hem terug.',
+  'dispatch.untaken.first.body': 'Hij staat al een dag open voor chauffeurs. Open hem om te zien wat je kunt veranderen zodat een chauffeur hem neemt, of haal hem terug.',
+  'dispatch.untaken.again.title': '{code} heeft nog steeds geen chauffeur',
+  'dispatch.untaken.again.day': 'Hij zou {when} worden opgehaald. Ons personeel ziet het ook. Open hem om een andere dag te kiezen, om te zien wat je nog meer kunt veranderen, of om hem terug te halen.',
+  'dispatch.untaken.again.body': 'Hij staat al drie dagen open voor chauffeurs. Ons personeel ziet het ook. Open hem om te zien wat je kunt veranderen, of haal hem terug.',
 };
