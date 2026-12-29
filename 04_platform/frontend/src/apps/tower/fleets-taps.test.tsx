@@ -66,6 +66,20 @@ describe('a fleet stopped by one of us, on the fleets panel', () => {
   };
   const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 10))));
 
+  // 2026-12-29 — a business invited it and waits for our check: said in a word by its name, with who, and it stands first.
+  it('says who invited a fleet that is being set up, and puts it before the others that wait', async () => {
+    const papers = { businessRegCertRef: 'a', operatorLicenceRef: 'b', ownerIdRef: 'c', proofOfAddressRef: 'd', submittedAt: AT, enteredByMe: false };
+    await show([
+      fleet({ did: 'did:glos:eland', companyName: 'Eland Transport', status: 'KYC_PENDING', loginCode: undefined, papers }),
+      fleet({ status: 'KYC_PENDING', loginCode: undefined, papers, invitedBy: ['Kilimani Tiles'] }),
+    ]);
+    const names = [...host.querySelectorAll('.ctbl__strong')].map((n) => n.textContent ?? '');
+    expect(names[0]).toContain('Kilima Logistics');
+    expect(names[0]).toContain(t('tower.fleets.invited'));
+    expect(names[1]).toBe('Eland Transport');
+    expect(text()).toContain(t('tower.fleets.invitedBy', { names: 'Kilimani Tiles' }));
+  });
+
   it('stops an active fleet only with why — trimmed — says what it does first, and folds away once done; a refusal is said on the row', async () => {
     await show([fleet()]);
     expect(text()).toContain(t('tower.fleets.step.active'));

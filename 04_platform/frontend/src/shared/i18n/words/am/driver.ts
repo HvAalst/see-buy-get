@@ -1635,4 +1635,8 @@ export const words: Record<string, string> = {
   "driver.rating.issue.AFTER_HOURS": "ከሥራ ሰዓት በኋላ መጣ",
   "driver.rating.issue.EQUIPMENT_FAILURE": "የተሽከርካሪ ወይም የመሣሪያ ችግር",
   "driver.rating.issue.ROUGH_HANDLING": "ጥንቃቄ የጎደለው አያያዝ",
+  "driver.notHeard.off": "ስለ ጭነቶችዎ ከእኛ ምንም አይሰሙም፦ ማሳወቂያዎች በዚህ ስልክ ላይ ጠፍተዋል።",
+  "driver.notHeard.blocked": "ስለ ጭነቶችዎ ከእኛ ምንም አይሰሙም፦ ማሳወቂያዎች በዚህ ስልክ ላይ ታግደዋል።",
+  "driver.notHeard.cannot": "ስለ ጭነቶችዎ ከእኛ ምንም አይሰሙም፦ መተግበሪያው ወደዚህ ስልክ ማሳወቂያ ገና መላክ አይችልም።",
+  "driver.notHeard.how": "እንዴት እንደሚያበሩዋቸው",
 };

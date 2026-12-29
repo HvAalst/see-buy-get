@@ -1635,4 +1635,8 @@ export const words: Record<string, string> = {
   "driver.rating.issue.AFTER_HOURS": "Kwam na openingstijd",
   "driver.rating.issue.EQUIPMENT_FAILURE": "Probleem met voertuig of uitrusting",
   "driver.rating.issue.ROUGH_HANDLING": "Ruwe behandeling",
+  "driver.notHeard.off": "Je hoort niets van ons over je ladingen: meldingen staan uit op deze telefoon.",
+  "driver.notHeard.blocked": "Je hoort niets van ons over je ladingen: meldingen zijn geblokkeerd op deze telefoon.",
+  "driver.notHeard.cannot": "Je hoort niets van ons over je ladingen: de app kan deze telefoon nog geen meldingen sturen.",
+  "driver.notHeard.how": "Zo zet je ze aan",
 };

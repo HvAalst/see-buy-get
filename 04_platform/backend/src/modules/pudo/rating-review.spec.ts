@@ -75,7 +75,8 @@ describe('a low rating, looked at by a person', () => {
     const mine = reviews.mine(AMOS);
     expect(mine.ratings).toHaveLength(3);
     expect(mine.ratings).toContainEqual({ stars: 1, issues: ['ROUGH_HANDLING'], month: '2026-12', about: 'load' });
-    expect(JSON.stringify(mine)).not.toMatch(/shop1|biz1|f1"|Safi|Amina/);
+    // The load's own name whole: a review's random number may end in f1 too, one time in 256.
+    expect(JSON.stringify(mine)).not.toMatch(/shop1|biz1|"f1"|Safi|Amina/);
   });
 
   it('staff may leave the loads open at any moment, and pause them only once the driver answered or had three days', () => {

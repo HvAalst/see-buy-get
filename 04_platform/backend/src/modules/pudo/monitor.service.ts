@@ -222,7 +222,7 @@ export class MonitorService {
       const h = this.dispatch.heldByAuthority(f);
       if (h) flags.push({ type: 'Held_By_Authority', subject: f.code, detail: `load to ${f.destLabel} · held by ${HELD_BY_WORDS[h.by]}${h.who ? ` (${h.who})` : ''}${h.note ? ` · “${h.note}”` : ''}`, ageHours: Math.round(hoursSince(h.since)) });
     }
-    // 2026-12-23 — a load a day past the time it was to arrive: its driver was asked and its sender told (load-overdue.ts); now somebody
+    // 2026-12-23 — a load past the time it was to arrive, from when its driver was asked and its sender told (load-overdue.ts): somebody
     // calls the driver. The case clears itself when it is delivered, or when the driver gives another time.
     for (const f of this.dispatch.listFreight({ status: 'in_transit' })) {
       const o = this.dispatch.overdueForStaff?.(f);

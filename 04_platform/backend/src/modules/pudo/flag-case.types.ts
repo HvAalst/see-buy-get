@@ -33,7 +33,7 @@ export const CASE_SEVERITY: Record<FlagKind, CaseSeverity> = {
   Shop_Found_Shut: 'medium',
   // 2026-11-11 — a hub down past the time it gave, never confirming it opens: nothing is sent to it; somebody rings the hub.
   Hub_Down_Unconfirmed: 'high',
-  // 2026-12-23 — a load a day past the time it was to arrive, its driver asked and its sender told: somebody calls the driver.
+  // 2026-12-23 — a load past the time it was to arrive, its driver asked and its sender told: somebody calls the driver.
   Load_Not_Arrived: 'high',
   Short_Shipped: 'high',
   // A week with no scan: the search before a parcel is declared lost.

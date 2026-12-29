@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
-import { EMPTY_FLEET_FORM, FLEET_PAPERS, fleetBody, fleetCountries, fleetFormBlocker, fleetStep, fleetSystemWords, fleetsWaitingOnMe, joiningWaiting, papersOf, type FleetForm, type FleetSetupRow } from './fleets';
+import { EMPTY_FLEET_FORM, FLEET_PAPERS, fleetBody, fleetCountries, fleetFormBlocker, fleetStep, fleetSystemWords, fleetsInOrder, fleetsWaitingOnMe, joiningWaiting, papersOf, type FleetForm, type FleetSetupRow } from './fleets';
 
 const papers = (enteredByMe: boolean) => ({ businessRegCertRef: 'med_reg', operatorLicenceRef: 'med_lic', ownerIdRef: 'med_id', proofOfAddressRef: 'med_addr', submittedAt: '2026-10-11T10:00:00.000Z', enteredBy: 'Amina Otieno', enteredByMe });
 const row = (over: Partial<FleetSetupRow>): FleetSetupRow => ({
@@ -44,6 +44,24 @@ describe('papersOf — the pictures on record, in the order they were asked for'
     expect(papersOf(row({ papers: papers(false) }))).toEqual(['med_reg', 'med_lic', 'med_id', 'med_addr']);
     expect(papersOf(row({}))).toEqual([]);
     expect(FLEET_PAPERS.map(([, kind]) => kind)).toEqual(['kyc_registration', 'kyc_licence', 'kyc_id', 'kyc_address']);
+  });
+});
+
+describe('fleetsInOrder — what waits on this reader first, and an invited fleet before the others', () => {
+  it('invited and waiting, then waiting the longest, then the rest as it came', () => {
+    const sent = (at: string, enteredByMe = false) => ({ ...papers(enteredByMe), submittedAt: at });
+    const rows = [
+      row({ did: 'active', status: 'ACTIVE' }),
+      row({ did: 'late', status: 'KYC_PENDING', papers: sent('2026-12-20T10:00:00.000Z') }),
+      row({ did: 'early', status: 'KYC_PENDING', papers: sent('2026-12-10T10:00:00.000Z') }),
+      row({ did: 'invited', status: 'KYC_PENDING', papers: sent('2026-12-28T10:00:00.000Z'), invitedBy: ['Kilimani Tiles'] }),
+      // Invited, and not this reader's to move: its papers are still to come, or a colleague looks at them.
+      row({ did: 'theirs', status: 'DRAFT', signedUpAt: '2026-12-28T09:00:00.000Z', invitedBy: ['Kilimani Tiles'] }),
+      row({ did: 'mine', status: 'KYC_PENDING', papers: sent('2026-12-01T10:00:00.000Z', true) }),
+    ];
+    expect(fleetsInOrder(rows).map((r) => r.did)).toEqual(['invited', 'early', 'late', 'active', 'theirs', 'mine']);
+    // The list as it was read stays as it was.
+    expect(rows[0].did).toBe('active');
   });
 });
 

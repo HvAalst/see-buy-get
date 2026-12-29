@@ -101,6 +101,9 @@ describe('an invitation between a business and its carrier', () => {
     expect(asked).toEqual([]);
     const state = () => svc.mine('tiles', NOW + 2)[0].state;
     expect(state()).toBe('checking');
+    // 2026-12-29 — and the staff who check it read who waits for it.
+    expect(svc.invitersOf('did:fleet:eland')).toEqual([svc.read(code, NOW + 2).from]);
+    expect(svc.invitersOf('did:fleet:kudu')).toEqual([]);
     fleets[1].status = 'DRAFT';
     expect(state()).toBe('papers');
     fleets[1].status = 'APPROVED';

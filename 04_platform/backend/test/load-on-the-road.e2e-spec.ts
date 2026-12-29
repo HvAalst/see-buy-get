@@ -127,6 +127,13 @@ describe('a person’s load on the road, over the wire', () => {
     const dispatch = app.get(DispatchService);
     expect(dispatch.overdueForStaff(store.get(loadId) as never)).toMatchObject({ hours: expect.any(Number) });
     for (const at of [{ held: { at: new Date().toISOString() } }, { refusal: { at: new Date().toISOString() } }]) expect(dispatch.overdueForStaff({ ...store.get(loadId), ...at } as never)).toBeUndefined();
+    // 2026-12-29 — some hours late is no case before whoever sent it is told, and one from then on: it was a day.
+    const five = new Date(Date.now() - 5.5 * HOUR).toISOString();
+    const lately = { ...store.get(loadId), pickedUpAt: five, overdue: undefined };
+    expect(dispatch.overdueForStaff(lately as never)).toBeUndefined();
+    const expectedAt = new Date(dispatch.expectedAtOf(lately as never)!).toISOString();
+    expect(dispatch.overdueForStaff({ ...lately, overdue: { expectedAt, askedAt: five } } as never)).toBeUndefined();
+    expect(dispatch.overdueForStaff({ ...lately, overdue: { expectedAt, askedAt: five, toldAt: five } } as never)).toMatchObject({ hours: Math.floor((Date.now() - Date.parse(expectedAt)) / HOUR), expectedAt });
     const dispatcher = app.get(NotificationDispatcher);
     // Its own sweep may have run at start-up: whoever ran it, everybody hears it once.
     await dispatcher.sweepOverdue();

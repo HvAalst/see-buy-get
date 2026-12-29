@@ -337,6 +337,8 @@ export const AM_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.safety.body': 'አንድ ሰው አደጋ ላይ ሊሆን ይችላል። በመልዕክቶች ውስጥ ያንብቡትና ይመልሱ፦ በ{minutes} ደቂቃ ውስጥ ማንም ካልከፈተው የሚመለከታቸው ሁሉ ይነገራቸዋል፣ ኢሜይልም ይላክላቸዋል።',
   'staffNotice.notme.title': '{count, plural, one {አንድ አሽከርካሪ የባጅ ምስሉ እሳቸው እንዳልሆኑ ይናገራሉ} other {# አሽከርካሪዎች የባጅ ምስላቸው እነሱ እንዳልሆኑ ይናገራሉ}}',
   'staffNotice.notme.body': 'ካውንተሮች ማሳየት አቁመዋል። በኔትወርኩን መቀላቀል ውስጥ ይመልከቱት፣ ከዚያ በቋሚነት ያንሱት ወይም ይመልሱት፦ በ{minutes} ደቂቃ ውስጥ ማንም ካልከፈተው የሚመለከታቸው ሁሉ ይነገራቸዋል፣ ኢሜይልም ይላክላቸዋል።',
+  'staffNotice.untaken.title': '{count, plural, one {በ{hours} ሰዓት ውስጥ ማንም ያልወሰደው ከፍተኛ ቅድሚያ ያለው አንድ ጉዳይ} other {በ{hours} ሰዓት ውስጥ ማንም ያልወሰዳቸው ከፍተኛ ቅድሚያ ያላቸው # ጉዳዮች}}',
+  'staffNotice.untaken.body': 'ያልደረሰ ጭነት፣ ከሥራ ፈረቃ በኋላ ከአሽከርካሪ ጋር የቀሩ ከረጢቶች፣ ወይም በማዕከል የቆመ ጥቅል፦ የሚጠብቅ ሰው ሊኖር ይችላል። ጉዳዮችን ከፍተው ይውሰዱት፦ በ{minutes} ደቂቃ ውስጥ ማንም ካልከፈተው የሚመለከታቸው ሁሉ ይነገራቸዋል፣ ኢሜይልም ይላክላቸዋል።',
   'staffNotice.second.title': '{count, plural, one {አንድ ውሳኔ ሁለተኛ ሠራተኛን ይጠብቃል} other {# ውሳኔዎች ሁለተኛ ሠራተኛን ይጠብቃሉ}}',
   'staffNotice.second.body': 'ሌላ ሠራተኛ የመጀመሪያውን ክፍል ሠርቷል፣ የተለየ ሰው ያጠናቅቀዋል፦ {where}።',
   'staffNotice.routine.title': '{count, plural, one {በኮንሶሉ ውስጥ # ነገር ይጠብቅዎታል} other {በኮንሶሉ ውስጥ # ነገሮች ይጠብቁዎታል}}',

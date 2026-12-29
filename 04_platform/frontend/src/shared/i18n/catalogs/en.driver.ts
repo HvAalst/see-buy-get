@@ -250,6 +250,11 @@ export const enDriver = {
   'driver.push.reason': 'A load near you goes to whoever takes it first. We will tell you the moment one appears, and before your licence runs out — on this phone, with the app closed.',
   'driver.push.turnOn': 'Turn on notifications',
   'driver.push.notNow': 'Not now',
+  /* 2026-12-29 — loads with them and a silent phone: one line where loads are taken and carried (screens/NotHeard.tsx). */
+  'driver.notHeard.off': 'You will not hear from us about your loads: notifications are off on this phone.',
+  'driver.notHeard.blocked': 'You will not hear from us about your loads: notifications are blocked on this phone.',
+  'driver.notHeard.cannot': 'You will not hear from us about your loads: the app cannot send notifications to this phone yet.',
+  'driver.notHeard.how': 'How to turn them on',
 
   // Home screen — off shift.
   'driver.home.startTitle': 'Start your shift',

@@ -29,6 +29,7 @@ import { DispatchService } from './dispatch.service';
 import { DriverService } from './driver.service';
 import { ExchangeRatesService } from './exchange-rates.service';
 import { FlagCaseService } from './flag-case.service';
+import { ESCALATE_AFTER_H } from './flag-case.types';
 import { FleetManagerService } from './fleet-manager.service';
 import { Gs1DisputeService } from './gs1-dispute.service';
 import { IdDisputeService } from './id-dispute.service';
@@ -117,7 +118,7 @@ const SCREEN_WORDS: Record<NoticeScreen, NoticeKey> = {
 };
 
 /** What an urgent notice is called, by its group. */
-const URGENT_TITLE: Partial<Record<StaffNoticeGroup, NoticeKey>> = { held: 'staffNotice.held.title', safety: 'staffNotice.safety.title', notme: 'staffNotice.notme.title', second: 'staffNotice.second.title' };
+const URGENT_TITLE: Partial<Record<StaffNoticeGroup, NoticeKey>> = { held: 'staffNotice.held.title', safety: 'staffNotice.safety.title', notme: 'staffNotice.notme.title', untaken: 'staffNotice.untaken.title', second: 'staffNotice.second.title' };
 
 /** 2026-12-09 — the tag a thing told on its own is pushed and kept under (w-stop 1): its own, so one never takes another's place. */
 const ownTag = (i: Pick<WaitingItem, 'id'>): string => `staff:own:${i.id}`;
@@ -182,7 +183,7 @@ export function rowRuleOf(source: Pick<StaffNoticeSource, 'route' | 'at'>): List
  * staff is then told what is new for them:
  *
  *  - at once, a critical case nobody has taken, somebody who wrote about their safety, a driver who said their badge photo
- *    is not them, a decision waiting for a second person — one notice of each, its count brought up to date in place (a
+ *    is not them, a case of high priority nobody took in its 4 hours, a decision waiting for a second person — one notice of each, its count brought up to date in place (a
  *    tag), even with their console open;
  *  - what else waits, at most once an hour and only while no console of theirs is open, and in the morning on their own
  *    clock what still waits;
@@ -493,7 +494,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       const known = new Set(st.urgentIds![group] ?? []);
       const fresh = theirs.filter((i) => !known.has(i.id));
       if (fresh.length && !quiet) {
-        await this.tell(key, staffTag(group), said(URGENT_TITLE[group]!, { count: theirs.length }), this.urgentBody(group, theirs), firstScreen(fresh), undefined, oneRowOf(theirs));
+        await this.tell(key, staffTag(group), said(URGENT_TITLE[group]!, { count: theirs.length, ...(group === 'untaken' ? { hours: ESCALATE_AFTER_H.high } : {}) }), this.urgentBody(group, theirs), firstScreen(fresh), undefined, oneRowOf(theirs));
         for (const i of fresh) {
           const s = this.items.get(i.id);
           if (s && !s.toldAt) this.items.set(i.id, { ...s, toldAt: iso(now) });
@@ -630,6 +631,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     if (group === 'held') return said('staffNotice.held.body', { minutes: ESCALATE_AFTER_MIN });
     if (group === 'safety') return said('staffNotice.safety.body', { minutes: ESCALATE_AFTER_MIN });
     if (group === 'notme') return said('staffNotice.notme.body', { minutes: ESCALATE_AFTER_MIN });
+    if (group === 'untaken') return said('staffNotice.untaken.body', { minutes: ESCALATE_AFTER_MIN });
     return said('staffNotice.second.body', { where: whereOf(theirs) });
   }
 

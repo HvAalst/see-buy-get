@@ -9,7 +9,7 @@ import { BsnCoverNote, IdNumberNote } from '../../../shared/ui/IdNumberNote';
 import type { SbgError } from '../../../lib/sbg';
 import { CountrySelect } from './CountrySelect';
 import { DocumentStrip } from './DocumentStrip';
-import { EMPTY_FLEET_FORM, FLEET_PAPERS, fleetCountries, fleetFormBlocker, fleetStep, fleetsWaitingOnMe, papersOf, type FleetForm, type FleetPaperKey, type FleetSetupRow, type FleetStaffStep, type FleetStep } from '../fleets';
+import { EMPTY_FLEET_FORM, FLEET_PAPERS, fleetCountries, fleetFormBlocker, fleetStep, fleetsInOrder, fleetsWaitingOnMe, papersOf, type FleetForm, type FleetPaperKey, type FleetSetupRow, type FleetStaffStep, type FleetStep } from '../fleets';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { amount } from '../queues';
 import { stamp } from '../stamp';
@@ -72,7 +72,7 @@ export function FleetsPanel({ state, actions, shown }: { state: TowerState; acti
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {fleetsInOrder(rows).map((row) => (
               <FleetRow key={row.did} row={row} state={state} actions={actions} marked={row.did === shown?.did} askedAt={shown?.at} />
             ))}
           </tbody>
@@ -222,7 +222,15 @@ function FleetRow({ row, state, actions, marked = false, askedAt }: { row: Fleet
                 <span class={ctag('info')}>{t('tower.fleets.thisOne')}</span>
               </>
             ) : null}
+            {/* 2026-12-29 — a business waits for this fleet: said in a word beside its name, and by whom under it. */}
+            {row.invitedBy?.length ? (
+              <>
+                {' '}
+                <span class={ctag('info')}>{t('tower.fleets.invited')}</span>
+              </>
+            ) : null}
           </div>
+          {row.invitedBy?.length ? <div class="ctbl__sub">{t('tower.fleets.invitedBy', { names: row.invitedBy.join(', ') })}</div> : null}
           <div class="ctbl__sub">
             {row.contactPhone}
             {row.jurisdiction ? ` · ${row.jurisdiction}` : ''}

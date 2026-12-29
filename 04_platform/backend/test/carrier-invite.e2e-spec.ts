@@ -90,9 +90,14 @@ describe('an invitation between a business and its carrier, over the wire', () =
     const managers = app.get(FleetManagerService);
     managers.submitKyc(signed.did, { businessRegCertRef: 'reg.pdf', operatorLicenceRef: 'lic.pdf', ownerIdRef: 'id.pdf', proofOfAddressRef: 'addr.pdf' });
     expect((await mine()).state).toBe('checking');
+    // 2026-12-29 — whoever checks it reads who waits for it, until it may work.
+    const row = async () => ((await http().get('/v1/sbg/fleet/managers/setting-up').set(operator).expect(200)).body.items as Array<{ did: string; status: string; invitedBy?: string[] }>).find((r) => r.did === signed.did)!;
+    expect(await row()).toMatchObject({ status: 'KYC_PENDING', invitedBy: [tiles.name] });
     managers.decideKyc(signed.did, true);
     managers.recordBond(signed.did);
     expect((await mine()).state).toBe('ready');
+    expect(await row()).toMatchObject({ status: 'ACTIVE' });
+    expect(await row()).not.toHaveProperty('invitedBy');
     const office = await officeOf(signed.did);
     const asks = `/v1/sbg/fleet/managers/${signed.did}/carrier-invites`;
     expect((await http().get(asks).set(office).expect(200)).body.items).toEqual([expect.objectContaining({ entityId: tiles.entityId, name: tiles.name, country: 'KE' })]);

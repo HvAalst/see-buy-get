@@ -68,7 +68,7 @@ const not = (...who: First[]): Signer[] | undefined => {
 
 /** What the sources read, each optional: a server without one of them (a spec) tells of the others. */
 export interface NoticeReads {
-  cases?: { openNow(): Array<{ caseId: string; subject: string; severity: string }> };
+  cases?: { openNow(): Array<{ caseId: string; subject: string; severity: string; escalatedAt?: string }> };
   parcels?: { openDisputes(): Array<{ parcelId: string }> };
   dispatch?: {
     openFreightClaims(): Array<{ freightId: string }>;
@@ -178,10 +178,11 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   const out: StaffNoticeSource[] = [];
   const add = (source: Maybe<StaffNoticeSource>) => source && out.push(source);
 
-  // Cases: the critical ones nobody has taken at once (a unit held under the tamper protocol among them), the rest hourly.
+  // Cases: the critical ones nobody has taken at once (a unit held under the tamper protocol among them), those of high priority once
+  // nobody took them in time (2026-12-29), the rest hourly.
   if (r.cases) {
     const cases = r.cases;
-    add({ key: 'cases', route: 'GET sbg/flag-cases', at: 'items', group: 'cases', screen: 'cases', read: () => cases.openNow().map((c) => ({ id: `case:${c.caseId}`, recordId: c.subject, ...(c.severity === 'critical' ? { group: 'held' as const } : {}) })) });
+    add({ key: 'cases', route: 'GET sbg/flag-cases', at: 'items', group: 'cases', screen: 'cases', read: () => cases.openNow().map((c) => ({ id: `case:${c.caseId}`, recordId: c.subject, ...(c.severity === 'critical' ? { group: 'held' as const } : c.severity === 'high' && c.escalatedAt ? { group: 'untaken' as const } : {}) })) });
   }
 
   // Claims: a parcel disputed, a freight claim, a driver's pay held with a problem — and a decision against the protocol,

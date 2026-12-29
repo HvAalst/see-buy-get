@@ -1635,4 +1635,8 @@ export const words: Record<string, string> = {
   "driver.rating.issue.AFTER_HOURS": "جاء بعد ساعات العمل",
   "driver.rating.issue.EQUIPMENT_FAILURE": "مشكلة في المركبة أو المعدات",
   "driver.rating.issue.ROUGH_HANDLING": "تعامل خشن",
+  "driver.notHeard.off": "لن يصلك منا شيء عن حمولاتك: الإشعارات متوقفة على هذا الهاتف.",
+  "driver.notHeard.blocked": "لن يصلك منا شيء عن حمولاتك: الإشعارات محظورة على هذا الهاتف.",
+  "driver.notHeard.cannot": "لن يصلك منا شيء عن حمولاتك: لا يستطيع التطبيق إرسال الإشعارات إلى هذا الهاتف بعد.",
+  "driver.notHeard.how": "كيف تفعّلها",
 };

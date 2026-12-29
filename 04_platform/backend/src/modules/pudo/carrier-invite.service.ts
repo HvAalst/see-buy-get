@@ -165,6 +165,14 @@ export class CarrierInviteService implements OnApplicationBootstrap, OnModuleDes
       .map((i) => this.askOf(i));
   }
 
+  /**
+   * 2026-12-29 — WHO INVITED A FLEET, by name, for the staff who set it up (the owner: "Build all three"): a business that needs its
+   * carrier waits for our check, and in the console that fleet looked like any other. Only the name; which contract is theirs to say.
+   */
+  invitersOf(fleetDid: string): string[] {
+    return this.forFleet(fleetDid).map((i) => i.name);
+  }
+
   /** A fleet that may work already uses the link: from then on it can offer that business its contract. */
   use(fleetDid: string, rawCode: string | undefined, now = Date.now()): CarrierInviteAsk {
     this.settle(now);

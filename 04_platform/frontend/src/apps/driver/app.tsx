@@ -11,6 +11,7 @@ import { BoardScreen } from './screens/BoardScreen';
 import { EarningsScreen } from './screens/EarningsScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { LoadsScreen } from './screens/LoadsScreen';
+import { NotHeard } from './screens/NotHeard';
 import { OffersScreen } from './screens/OffersScreen';
 import { RouteScreen } from './screens/RouteScreen';
 import { SignInScreen } from './screens/SignInScreen';
@@ -47,6 +48,8 @@ type Tab = 'home' | 'route' | 'board' | 'loads' | 'earnings';
 // from any of them is the van. An offer is the route tab's face while there is one. A shortcut may open any screen but
 // the offers, which open themselves when one comes.
 const TABS: readonly Screen[] = ['route', 'offers', 'board', 'loads', 'earnings'];
+/** Where loads are taken and carried: the line about a silent phone stands on these (NotHeard.tsx). */
+const LOAD_SCREENS: readonly Screen[] = ['route', 'offers', 'board', 'loads'];
 const LAUNCH = screensOf<Screen>({ home: true, route: true, offers: true, loads: true, earnings: true, board: true }).filter((s) => s !== 'offers');
 
 export function App() {
@@ -283,6 +286,8 @@ export function App() {
         {onShift && arrival ? (
           <ArrivalCard leg={arrival} busy={state.busy} onDone={() => void actions.legDone()} onWayBack={() => void actions.wayBack()} onEndShift={() => setEndOpen(true)} onLater={actions.putArrivalAway} />
         ) : null}
+        {/* 2026-12-29 — loads with them and notifications off: said where loads are taken and carried, never on Home or Earnings. */}
+        {LOAD_SCREENS.includes(state.screen) ? <NotHeard key={state.screen} api={notifications} loads={state.claims.length} /> : null}
         <NavScreen nav={nav}>
           <ScreenRouter screen={state.screen} state={state} actions={actions} onOpenFleet={() => setFleetOpen(true)} sbg={sbg} onEndShift={() => setEndOpen(true)} badgeAsk={badgeAsk} onBadgeShown={() => setBadgeAsk(null)} />
         </NavScreen>

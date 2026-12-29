@@ -233,6 +233,8 @@ export class FleetSetupRow {
   stopped?: FleetStopShown;
   /** 2026-12-09 — when its code was last replaced (w2-fleet 2): from then on staff are not sent the code, which is the fleet's alone. */
   codeRotatedAt?: string;
+  /** 2026-12-29 — the businesses whose link it signed up with, while it is being set up: they wait for it to work. */
+  invitedBy?: string[];
 }
 
 /**

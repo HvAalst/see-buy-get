@@ -337,6 +337,8 @@ export const NL_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.safety.body': 'Iemand kan in gevaar zijn. Lees het bij Berichten en antwoord: opent niemand het binnen {minutes} minuten, dan krijgt iedereen voor wie het is een melding en een e-mail.',
   'staffNotice.notme.title': '{count, plural, one {Een chauffeur zegt dat de pasfoto iemand anders toont} other {# chauffeurs zeggen dat hun pasfoto iemand anders toont}}',
   'staffNotice.notme.body': 'Balies tonen hem niet meer. Bekijk hem bij Aansluiten bij het netwerk, en haal hem dan voorgoed weg of zet hem terug: opent niemand het binnen {minutes} minuten, dan krijgt iedereen voor wie het is een melding en een e-mail.',
+  'staffNotice.untaken.title': '{count, plural, one {Een zaak met hoge prioriteit die niemand in {hours} uur heeft opgepakt} other {# zaken met hoge prioriteit die niemand in {hours} uur heeft opgepakt}}',
+  'staffNotice.untaken.body': 'Een lading die niet is aangekomen, zakken die na een dienst bij een chauffeur bleven, of een pakket dat vastzit bij een hub: misschien wacht er iemand op. Open Zaken en pak het op: opent niemand het binnen {minutes} minuten, dan krijgt iedereen voor wie het is een melding en een e-mail.',
   'staffNotice.second.title': '{count, plural, one {Een beslissing wacht op een tweede medewerker} other {# beslissingen wachten op een tweede medewerker}}',
   'staffNotice.second.body': 'Een andere medewerker deed het eerste deel, en iemand anders maakt het af: {where}.',
   'staffNotice.routine.title': '{count, plural, one {# ding wacht op je in de console} other {# dingen wachten op je in de console}}',

@@ -16,6 +16,8 @@ export interface PushControls {
   state: PushState | 'loading';
   /** The phone's permission is already given: what is left is ours to finish, and the big ask is not shown again. */
   allowed: boolean;
+  /** 2026-12-29 — allowed already, and this app's part is being finished without a question: whether it worked is not known yet. */
+  settling: boolean;
   busy: PushBusy;
   flash: PushFlash | null;
   enable: () => Promise<void>;
@@ -78,28 +80,36 @@ function failText(reason: PushFailure | undefined): string {
  * here once, and every place that shows it is told when it changes.
  */
 let known: PushState | 'loading' = 'loading';
-const watchers = new Set<(s: PushState | 'loading') => void>();
+const watchers = new Set<(s: PushState | 'loading', settling: boolean) => void>();
 const tell = (s: PushState | 'loading'): void => {
   known = s;
-  for (const w of watchers) w(s);
+  for (const w of watchers) w(s, settling);
 };
 /** Finishing quietly is tried once an open, not on every screen that draws a bell. */
 let finishing: Promise<void> | null = null;
+/** …and while it is being tried, nobody is told that this phone stays silent. */
+let settling = false;
 
 /** For tests: as a freshly opened app. */
 export function forgetPushState(): void {
   known = 'loading';
   finishing = null;
+  settling = false;
   watchers.clear();
 }
 
 export function usePush(api: NotificationsApi | null): PushControls {
   const [state, setLocal] = useState<PushState | 'loading'>(known);
+  const [settlingNow, setSettlingNow] = useState(settling);
   const setState = tell;
   useEffect(() => {
-    watchers.add(setLocal);
-    setLocal(known);
-    return () => void watchers.delete(setLocal);
+    const watch = (s: PushState | 'loading', busyWithIt: boolean) => {
+      setLocal(s);
+      setSettlingNow(busyWithIt);
+    };
+    watchers.add(watch);
+    watch(known, settling);
+    return () => void watchers.delete(watch);
   }, []);
   const [busy, setBusy] = useState<PushBusy>(null);
   const [flash, setFlash] = useState<PushFlash | null>(null);
@@ -126,9 +136,14 @@ export function usePush(api: NotificationsApi | null): PushControls {
   // apps, or before the phone dropped the subscription — and did not turn it off here.
   useEffect(() => {
     if (!api || state !== 'prompt' || !permissionGranted() || finishing) return;
-    finishing = finishQuietly(api).then((r) => {
-      if (r?.ok) setState('on');
-    });
+    settling = true;
+    tell(known);
+    finishing = finishQuietly(api)
+      .catch(() => null)
+      .then((r) => {
+        settling = false;
+        tell(r?.ok ? 'on' : known);
+      });
   }, [api, state]);
 
   const loadInboxCb = useCallback(async () => {
@@ -246,5 +261,5 @@ export function usePush(api: NotificationsApi | null): PushControls {
   // Read when drawn: the permission can be given in the phone's own settings while the app is open.
   const allowed = state === 'on' || permissionGranted();
 
-  return { state, allowed, busy, flash, enable, disable, test, clearFlash, items, unread, inboxState, loadInbox: loadInboxCb, markRead, markAllRead, total, search, setSearch, loadOlder, screens, showOnScreen, takeOffScreen };
+  return { state, allowed, settling: settlingNow, busy, flash, enable, disable, test, clearFlash, items, unread, inboxState, loadInbox: loadInboxCb, markRead, markAllRead, total, search, setSearch, loadOlder, screens, showOnScreen, takeOffScreen };
 }

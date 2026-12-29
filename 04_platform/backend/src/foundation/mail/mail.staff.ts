@@ -275,7 +275,7 @@ export const STAFF_MAILS: MailTemplates<keyof StaffMailParams> = {
   'staff-waiting': {
     title: 'Something urgent waits in the console, and nobody has opened it',
     sentWhen:
-      'A critical case nobody has taken, a message about somebody’s safety, or a decision waiting for a second member of staff has waited 30 minutes after it was told and nobody opened it in the console: to every member of staff it is for (on duty, or all of them when nobody is); where no member of staff can open it at all, to the administrators.',
+      'A critical case nobody has taken, a case of high priority nobody took in 4 hours, a message about somebody’s safety, or a decision waiting for a second member of staff has waited 30 minutes after it was told and nobody opened it in the console: to every member of staff it is for (on duty, or all of them when nobody is); where no member of staff can open it at all, to the administrators.',
     wired: true,
     // An alarm: two hours late, the console has said it many times over.
     sendLater: 2,

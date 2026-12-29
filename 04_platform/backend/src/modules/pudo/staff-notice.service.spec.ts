@@ -46,7 +46,7 @@ function setUp(people: StaffPerson[] = [AMINA, BRIAN, CHLOE, DAWIT, ESTHER, FAIT
   const staff = { onStaff: () => people.map((p) => ({ ...p })) } as unknown as OperatorAccountService;
   const svc = new StaffNoticeService(notifications, staff, live, registry, mail as unknown as MailService);
   const q = {
-    cases: [] as Array<{ caseId: string; subject: string; severity: string }>,
+    cases: [] as Array<{ caseId: string; subject: string; severity: string; escalatedAt?: string }>,
     drivers: [] as Array<{ did: string }>,
     moves: [] as Array<{ moveId: string; state: 'asked' | 'checked'; first?: { name: string; key?: string } }>,
     support: [] as Array<{ reference: string; urgent?: boolean }>,
@@ -496,6 +496,31 @@ describe('staff notices: when', () => {
     await svc.sweep(T0 + 3 * MIN);
     expect(unread(AMINA)).toBe(0);
     expect(pushed(AMINA)).toHaveLength(2);
+  });
+
+  // 2026-12-29 — it was marked “Escalated” in the list, and nobody heard of it.
+  it('a case of high priority nobody took in its 4 hours is told at once, console open or not, and to everybody and by email 30 minutes on; medium and low wait for the hour', async () => {
+    const { svc, q, bell, open, mail } = setUp();
+    q.cases.push({ caseId: 'c1', subject: 'freight:KE1', severity: 'high' });
+    await svc.sweep(T0);
+    expect(bell(AMINA).map((n) => n.tag)).toEqual(['staff:routine']);
+    open.add(operatorKey(AMINA.operatorId));
+    const late = T0 + 241 * MIN;
+    q.cases[0].escalatedAt = new Date(late).toISOString();
+    q.cases.push({ caseId: 'c2', subject: 'bag:KE2', severity: 'medium', escalatedAt: new Date(late).toISOString() });
+    await svc.sweep(late);
+    for (const p of [AMINA, CHLOE]) expect(bell(p).find((n) => n.tag === 'staff:untaken')).toMatchObject({ title: 'A high-priority case nobody took in 4 hours', link: '/?go=cases' });
+    for (const p of [BRIAN, DAWIT]) expect(bell(p).some((n) => n.tag === 'staff:untaken')).toBe(false);
+    await svc.sweep(late + 5 * MIN);
+    expect(bell(AMINA).filter((n) => n.tag === 'staff:untaken')).toHaveLength(1);
+    expect(mail.send).not.toHaveBeenCalled();
+    await svc.sweep(late + 31 * MIN);
+    expect(bell(CHLOE).find((n) => n.tag === 'staff:escalated')).toMatchObject({ title: 'Nobody has opened this in 30 minutes' });
+    expect(mail.send).toHaveBeenCalledTimes(2);
+    // Taken: nobody is told of it again, and its notice is marked read.
+    q.cases.shift();
+    await svc.sweep(late + 32 * MIN);
+    expect(bell(AMINA).filter((n) => n.tag === 'staff:untaken' && !n.readAt)).toEqual([]);
   });
 
   it('a case that is not critical waits for the hour, with the rest; taken, its notice is marked read', async () => {

@@ -47,6 +47,8 @@ export interface FleetSetupRow {
   signedUpAt?: string;
   /** 2026-12-07 — stopped by SeeBuyGet staff (W5): since when, why, and which of us — staff read the name, the fleet never does. */
   stopped?: FleetStop;
+  /** 2026-12-29 — the businesses whose link it signed up with, while it is being set up: they wait for it to work. */
+  invitedBy?: string[];
 }
 
 /** 2026-12-07 — a staff stop of a fleet, as staff read it (W5). */
@@ -106,10 +108,24 @@ export function papersOf(row: Pick<FleetSetupRow, 'papers'>): string[] {
   return row.papers ? FLEET_PAPERS.map(([key]) => row.papers![key]).filter(Boolean) : [];
 }
 
-/** How many fleets are waiting on THIS reader: papers to put on record, a colleague's to look at, a bond to record. */
+/** Does this fleet wait on THIS reader: papers to put on record, a colleague's to look at, a bond to record? */
+const waitsOnMe = (r: FleetSetupRow): boolean => ['papers', 'approve', 'bond'].includes(fleetStep(r));
+
+/** How many fleets are waiting on THIS reader. */
 export function fleetsWaitingOnMe(rows: FleetSetupRow[] | null): number | null {
   if (rows === null) return null;
-  return rows.filter((r) => ['papers', 'approve', 'bond'].includes(fleetStep(r))).length;
+  return rows.filter(waitsOnMe).length;
+}
+
+/**
+ * 2026-12-29 — THE ORDER THE LIST IS WORKED IN (the owner: "Build all three"). It was the newest first, whatever it waited for. What waits
+ * on this reader comes first now: a fleet that a business invited before the others, because a contract waits for it as well; and of two
+ * alike the one that waits longest. The rest stands below, the newest first, as it came.
+ */
+export function fleetsInOrder(rows: FleetSetupRow[]): FleetSetupRow[] {
+  const since = (r: FleetSetupRow) => r.papers?.submittedAt ?? r.createdAt;
+  const mine = rows.filter(waitsOnMe).sort((a, b) => Number(Boolean(b.invitedBy?.length)) - Number(Boolean(a.invitedBy?.length)) || since(a).localeCompare(since(b)));
+  return [...mine, ...rows.filter((r) => !waitsOnMe(r))];
 }
 
 /**

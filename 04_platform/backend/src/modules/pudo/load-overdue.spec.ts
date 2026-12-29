@@ -1,4 +1,4 @@
-import { ASK_AFTER_MIN, ASK_AFTER_WORD_MIN, LATE_SHOWN_AFTER_MIN, REST_MIN, TELL_AFTER_ASK_MIN, lateView, overdueAt, overdueSteps, untilOf, type FreightOverdue } from './load-overdue';
+import { ASK_AFTER_MIN, ASK_AFTER_WORD_MIN, BACK_AFTER_WORD_MIN, LATE_SHOWN_AFTER_MIN, REST_MIN, STAFF_AFTER_H, TELL_AFTER_ASK_MIN, forStaff, lateView, overdueAt, overdueSteps, untilOf, type FreightOverdue } from './load-overdue';
 
 /**
  * A LOAD THAT SHOULD HAVE ARRIVED (the owner, 2026-12-23: "the delivery is running 24 hours for a trip of 25 minutes"). Its driver is
@@ -35,6 +35,28 @@ describe('a load that should have arrived', () => {
     const later = (min: number) => overdueSteps(due.keep, overdueAt(f(due.keep), drive, now + min * MIN), now + min * MIN)?.steps;
     expect(later(TELL_AFTER_ASK_MIN - 1)).toBeUndefined();
     expect(later(TELL_AFTER_ASK_MIN)).toEqual(['tell']);
+  });
+
+  // 2026-12-29 — it was a day, for a trip of 25 minutes too: whoever sent it knew hours before anybody could call the driver.
+  it('is a case for staff from the moment whoever sent it is told — not before, and not once the driver gave another time', () => {
+    const told: FreightOverdue = { expectedAt: new Date(drive).toISOString(), askedAt: new Date(at(ASK_AFTER_MIN)).toISOString(), toldAt: new Date(at(ASK_AFTER_MIN + TELL_AFTER_ASK_MIN)).toISOString() };
+    const asked: FreightOverdue = { expectedAt: told.expectedAt, askedAt: told.askedAt };
+    const three = at(ASK_AFTER_MIN + TELL_AFTER_ASK_MIN);
+    expect(forStaff(undefined, overdueAt(f(), drive, three))).toBe(false);
+    expect(forStaff(asked, overdueAt(f(asked), drive, three))).toBe(false);
+    expect(forStaff(told, overdueAt(f(told), drive, three))).toBe(true);
+    // Held to another arrival since (a border, a break): the steps are due again, and staff wait for them.
+    expect(forStaff(told, overdueAt(f(told), drive + 90 * MIN, three))).toBe(false);
+    // The driver said when it comes: nobody's case until that time has gone, and the two steps after it.
+    const until = three + 60 * MIN;
+    const word: FreightOverdue = { expectedAt: new Date(until).toISOString(), said: { when: 'hour', at: new Date(three).toISOString(), until: new Date(until).toISOString() } };
+    expect(forStaff(word, overdueAt(f(word), drive, until + 60 * MIN))).toBe(false);
+    // A day gone, whatever was kept: the sweep may not have run.
+    expect(forStaff(undefined, overdueAt(f(), drive, at(STAFF_AFTER_H * 60)))).toBe(true);
+  });
+
+  it('comes back to staff two and a half hours after the time a driver gave, as the console says (tower.reach.howHint)', () => {
+    expect(BACK_AFTER_WORD_MIN).toBe(150);
   });
 
   it('a longer trip is asked about later: a quarter of it, and a night’s rest for each nine hours of driving', () => {

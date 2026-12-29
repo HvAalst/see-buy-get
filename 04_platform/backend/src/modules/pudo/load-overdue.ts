@@ -12,7 +12,8 @@ import { clockAt, momentAt, zonesOfCountry } from './fleet-clock';
  * taken over, or its border crossing — and this climbs a ladder from there, each step once:
  *   ask     its driver is asked, in one tap: delivered, or when it comes. The likeliest reason is that it was delivered and not said.
  *   tell    still nothing: whoever sent it is told, and the office of its driver.
- *   staff   a day gone: it is a case for the staff of that country (monitor.service.ts, Load_Not_Arrived).
+ *   staff   from that same moment: a case for the staff of that country (monitor.service.ts, Load_Not_Arrived). 2026-12-29 — it was a day
+ *           after the arrival, for a trip of 25 minutes too; whoever sent it was told hours before anybody could call the driver.
  * What the driver answers is the new time, told to the sender at once, and the ladder starts again from it.
  */
 export const STILL_COMING = ['hour', 'today', 'tomorrow'] as const;
@@ -28,8 +29,10 @@ export const REST_MIN = 11 * 60;
 export const ASK_AFTER_WORD_MIN = 30;
 /** Whoever sent it is told this long after the driver was asked and did not say. */
 export const TELL_AFTER_ASK_MIN = 120;
-/** A case for staff, this long after it was to arrive. */
+/** A case for staff whatever the steps say, this long after it was to arrive: the sweep that asks and tells may not have run. */
 export const STAFF_AFTER_H = 24;
+/** After a time the driver gave: how long until whoever sent it is told again, and staff have the case again. The console says it in words (tower.reach.howHint: two and a half hours). */
+export const BACK_AFTER_WORD_MIN = ASK_AFTER_WORD_MIN + TELL_AFTER_ASK_MIN;
 /** Shown on the load as later than expected from here: before it, it is on its way. */
 export const LATE_SHOWN_AFTER_MIN = 15;
 /** The time it was to arrive moved by more than this: another time, and asked about anew. */
@@ -81,10 +84,17 @@ export function overdueAt(f: Pick<Freight, 'pickedUpAt' | 'overdue'>, driveSays:
   return { expected, lateMin: (now - expected) / MIN_MS, askAfterMin: word !== undefined ? ASK_AFTER_WORD_MIN : Math.max(ASK_AFTER_MIN, tripMin * ASK_AFTER_SHARE) + rest };
 }
 
+/** What is kept, where it is about the arrival the load is held to now: another one (a hub, a border, a break), and the steps are due again. */
+const ofThisArrival = (kept: FreightOverdue | undefined, o: Overdue): FreightOverdue | undefined => (kept && Math.abs(Date.parse(kept.expectedAt) - o.expected) <= SAME_TIME_MIN * MIN_MS ? kept : undefined);
+
+/** Is it a case for staff: whoever sent it was told, and its driver has not said since — or a day has gone. */
+export function forStaff(kept: FreightOverdue | undefined, o: Overdue): boolean {
+  return o.lateMin >= STAFF_AFTER_H * 60 || (o.lateMin >= o.askAfterMin && Boolean(ofThisArrival(kept, o)?.toldAt));
+}
+
 /** The steps due now and not taken yet, with what is kept of them. Nothing due: nothing. */
 export function overdueSteps(kept: FreightOverdue | undefined, o: Overdue, now: number): { steps: Array<'ask' | 'tell'>; keep: FreightOverdue } | undefined {
-  // Another arrival than the one the steps were taken for (a hub, a border, a break): they are due again.
-  const same = kept && Math.abs(Date.parse(kept.expectedAt) - o.expected) <= SAME_TIME_MIN * MIN_MS ? kept : undefined;
+  const same = ofThisArrival(kept, o);
   const steps: Array<'ask' | 'tell'> = [];
   if (o.lateMin >= o.askAfterMin && !same?.askedAt) steps.push('ask');
   // Counted from the asking, not from the arrival: found a day late (the sweep was not running), its driver still has their two hours,

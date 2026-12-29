@@ -16,6 +16,10 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
  * counter until one of us decides), and a decision waiting for a second member of staff. The rest are told at most once an
  * hour, and in the morning.
  *
+ * 2026-12-29 — and `untaken`: a case of high priority nobody took in its 4 hours (flag-case.types.ts, ESCALATE_AFTER_H). It was marked
+ * “Escalated” in the list and nobody heard of it. Medium and low stay with the hourly notice: a list that rings for everything rings
+ * for nothing.
+ *
  * 2026-12-09 — `hubstops` (w-stop 1): a hub staff stopped that has held a bag more than a day. Told on its own, opening that hub's
  * card in one tap — never with the hourly notice; then (w2-hub 1) reminded once a day while a bag still waits: in the morning's
  * notice for somebody who gets it, else on its own, STAFF_REMIND_H hours after the last.
@@ -27,11 +31,11 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
 // the month ends, how many still are not. Told like `takeouts`: on its own, once each, opening who they are on Money.
 // 2026-12-27 — `apphealth`: something in our apps goes less well than it did, in a release or since two days. On its own, once.
 // 2026-12-27 — `lowratings`: a driver's low rating that waits for a decision (rating-review.service.ts). An objection goes in `second`.
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'apphealth'] as const;
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'apphealth'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */
-export const URGENT_ORDER: readonly StaffNoticeGroup[] = ['held', 'safety', 'notme', 'second'];
+export const URGENT_ORDER: readonly StaffNoticeGroup[] = ['held', 'safety', 'notme', 'untaken', 'second'];
 export const URGENT_GROUPS: ReadonlySet<StaffNoticeGroup> = new Set<StaffNoticeGroup>(URGENT_ORDER);
 
 /**

@@ -163,7 +163,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Leaving a computer others use: sign out. That takes this computer off your notices. Closing the console does not: its notices keep coming."
     ],
     notes: [
-      "At once, even with the console open: a critical case nobody has taken, somebody who wrote to us about their safety, a driver who says the badge photo counters showed is not them, and a decision waiting for a second member of staff, a renewed card’s number read once among them. One notice of each, its count kept up to date in place.",
+      "At once, even with the console open: a critical case nobody has taken, a case of high priority nobody took in 4 hours, somebody who wrote to us about their safety, a driver who says the badge photo counters showed is not them, and a decision waiting for a second member of staff, a renewed card’s number read once among them. One notice of each, its count kept up to date in place.",
       "A new version of the Terms, the data page or cookies, waiting for a second member of staff, is told at once to the staff who hold administration and work in every country, the people who may publish it. Never to the person who wrote it. The notice opens Terms and notices. Once it is published, declined or withdrawn, nobody is told of it again.",
       "Anything else at most once an hour, and only while no console of yours is open. And once a day, from 8 in the morning on your clock until noon, what still waits from before: not while you are off duty, in your quiet hours or with the console open.",
       "Something urgent that nobody it is for has opened 30 minutes after it was told goes to everybody it is for who is on duty, or to everybody it is for when nobody is, and by email too, quiet hours or not. Opened means its screen was in front of somebody it is for.",
@@ -229,6 +229,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "The row now shows the fleet’s code. Give it to the fleet’s office. In the Fleet app they type it and tap “Forgot your PIN?”: a code is texted to the first manager’s phone, they add a recovery email and choose their own PIN."
     ],
     notes: [
+      "The fleets that wait for you stand first in the list, the longest waiting on top. A fleet marked “Invited” stands before the others: a business invited it with a link, its name is under the fleet’s name, and their contract waits for your check. It is checked as strictly as any other fleet, only sooner. The mark goes once the fleet is active.",
       "Papers that are not right are sent back with the reason, by either of you. The row then asks for the four pictures again, and shows who sent them back and why.",
       "“Not confirmed by a code” under a fleet’s phone number: it signed up with an email address, and no code went to that number. Call it and ask for the owner named on the papers before you approve them. Whoever holds the number cannot open the fleet with it: only the email address it signed up with does.",
       "Why it takes two: one person entering a company’s papers and approving them is one person letting a carrier onto the network alone. The number beside Joining the network counts a fleet whose papers are waiting for you, and not one that is waiting for a colleague.",
@@ -1048,7 +1049,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "The list is a table: “Priority”, “Case”, “About”, “Open for” and “Who has it”. The headings stay in place while you scroll the list. Press a case’s name to open it under the list: its row is marked with a bar at its start, and the case’s name stands over what opened. “Close” puts it away.",
       "Open a case and press “Take it”: it is yours. “Let it go” hands it back.",
       "“Who to call” lists the people of the load, the parcel or the bag: the driver, the fleet office, the sender, the shop, the hub or the contact at the delivery. Press “Show the number” beside one: the number stands there, and “Call now” dials it on a phone. A case nobody had becomes yours.",
-      "After the call, press what the driver said: “Within the hour”, “Later today”, “Tomorrow” or “Delivered already”. A time is told to whoever sent the load, and the case closes. “Delivered already” asks the driver to record it in the app: only the driver can. Nobody picked up? Press “No answer”.",
+      "After the call, press what the driver said: “Within the hour”, “Later today”, “Tomorrow” or “Delivered already”. A time is told to whoever sent the load, and the case closes; it comes back two and a half hours after that time if nothing more is heard. “Delivered already” asks the driver to record it in the app: only the driver can. Nobody picked up? Press “No answer”.",
       "“Ask the driver in the app” sends a notice that opens the load, once in 30 minutes. “Consignment note” shows the load’s papers, and “Open the load” its record.",
       "Write under “What you did or found” and press “Add the note”.",
       "To close it, press “Close with a reason”, write “What was done”, choose when to “Look again”, within a week, and press “Close the case”. If the flag is still there then, a following case opens.",
@@ -1059,8 +1060,8 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "The list shows the most pressing only: pick a kind to see all of it.",
       "A case that closed by itself, with nothing anybody did on it, is kept for 30 days; one somebody worked on is kept.",
       "Under “What happened”, every step on a case is on a line of its own, with its time and who did it. The times are on your own clock.",
-      "“Nobody” with the tag “Escalated” is a case no one took in time. The tag carries a square: act on it first.",
-      "“Load not arrived”: a load a day past the time it was expected. The app asked its driver whether it is delivered, and told whoever sent it. Call the driver under “Who to call”. The case closes by itself once the load is delivered, or once the driver says when it comes, to you or in the app.",
+      "“Nobody” with the tag “Escalated” is a case no one took in time: 1 hour for critical, 4 for high, 24 for medium, 72 for low. The tag carries a square: act on it first. Critical and high are also told at once to the staff who hold support in that country.",
+      "“Load not arrived”: a load past the time it was expected. An hour after that time the app asks its driver whether it is delivered, later on a long trip. Two hours on without an answer, whoever sent it is told and the case opens. Call the driver under “Who to call”. The case closes by itself once the load is delivered, or once the driver says when it comes, to you or in the app.",
       "Each number you open is noted in the case with your name, never the number itself. A sender who is a person and not a business has no number there: they and the driver write to each other in the app.",
       "A driver on a break is not rung by a notice, and one who has not switched notices on gets it only when the app is open: the page says so. Call instead.",
       "Goods held for tampering: the parcel, bag or load, what was found, its photographs and its trail open for staff who hold support in its country, who may also release it. The photographs stay with it after it is released, because a claim may follow; each look is kept under What staff opened."

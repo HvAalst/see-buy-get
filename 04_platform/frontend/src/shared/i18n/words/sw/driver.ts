@@ -1635,4 +1635,8 @@ export const words: Record<string, string> = {
   "driver.rating.issue.AFTER_HOURS": "Alikuja baada ya saa za kufungua",
   "driver.rating.issue.EQUIPMENT_FAILURE": "Tatizo la gari au vifaa",
   "driver.rating.issue.ROUGH_HANDLING": "Ushughulikiaji mbaya",
+  "driver.notHeard.off": "Hutasikia kutoka kwetu kuhusu mizigo yako: arifa zimezimwa kwenye simu hii.",
+  "driver.notHeard.blocked": "Hutasikia kutoka kwetu kuhusu mizigo yako: arifa zimezuiwa kwenye simu hii.",
+  "driver.notHeard.cannot": "Hutasikia kutoka kwetu kuhusu mizigo yako: programu bado haiwezi kutuma arifa kwenye simu hii.",
+  "driver.notHeard.how": "Jinsi ya kuziwasha",
 };

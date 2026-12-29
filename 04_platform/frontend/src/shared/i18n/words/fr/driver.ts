@@ -1635,4 +1635,8 @@ export const words: Record<string, string> = {
   "driver.rating.issue.AFTER_HOURS": "Est venu après les heures d’ouverture",
   "driver.rating.issue.EQUIPMENT_FAILURE": "Problème de véhicule ou d’équipement",
   "driver.rating.issue.ROUGH_HANDLING": "Manipulation brutale",
+  "driver.notHeard.off": "Vous n’aurez pas de nouvelles de nous sur vos chargements : les notifications sont désactivées sur ce téléphone.",
+  "driver.notHeard.blocked": "Vous n’aurez pas de nouvelles de nous sur vos chargements : les notifications sont bloquées sur ce téléphone.",
+  "driver.notHeard.cannot": "Vous n’aurez pas de nouvelles de nous sur vos chargements : l’application ne peut pas encore envoyer de notifications à ce téléphone.",
+  "driver.notHeard.how": "Comment les activer",
 };

@@ -1635,4 +1635,8 @@ export const words: Record<string, string> = {
   "driver.rating.issue.AFTER_HOURS": "Дойде след работното време",
   "driver.rating.issue.EQUIPMENT_FAILURE": "Проблем с превозното средство или оборудването",
   "driver.rating.issue.ROUGH_HANDLING": "Грубо боравене",
+  "driver.notHeard.off": "Няма да получавате вести от нас за товарите си: известията са изключени на този телефон.",
+  "driver.notHeard.blocked": "Няма да получавате вести от нас за товарите си: известията са блокирани на този телефон.",
+  "driver.notHeard.cannot": "Няма да получавате вести от нас за товарите си: приложението още не може да изпраща известия на този телефон.",
+  "driver.notHeard.how": "Как да ги включите",
 };

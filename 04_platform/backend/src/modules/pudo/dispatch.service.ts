@@ -98,7 +98,7 @@ import { DOOR_DAYS_AHEAD, doorAtAttempt, doorClosedDaysFrom, doorKeeps, doorOpen
 import { SecurityDeclarationService } from './security-declaration.service';
 import { BagClosureService } from './bag-closure.service';
 import type { HeldByAuthority } from './load-detention.types';
-import { STAFF_AFTER_H, lateView, overdueAt, overdueSteps, untilOf, type LoadLate, type Overdue, type StillComing, type StillComingSaid } from './load-overdue';
+import { forStaff, lateView, overdueAt, overdueSteps, untilOf, type LoadLate, type Overdue, type StillComing, type StillComingSaid } from './load-overdue';
 import { loadPhotosOf } from './load-photos';
 import { chatWithCarrierOpen } from './conversation.types';
 import { LedgerService } from '../../foundation/ledger/ledger.service';
@@ -3028,10 +3028,10 @@ export class DispatchService {
     return out;
   }
 
-  /** A day past the time it was to arrive, and still not delivered: a case for staff (monitor.service.ts). */
+  /** Whoever sent it was told that it is late and its driver has not said, or a day has gone: a case for staff (load-overdue.ts, monitor.service.ts). */
   overdueForStaff(f: Freight, now: number = Date.now()): { hours: number; expectedAt: string } | undefined {
     const o = this.overdueOf(f, now);
-    return o && o.lateMin >= STAFF_AFTER_H * 60 ? { hours: Math.floor(o.lateMin / 60), expectedAt: new Date(o.expected).toISOString() } : undefined;
+    return o && forStaff(f.overdue, o) ? { hours: Math.floor(o.lateMin / 60), expectedAt: new Date(o.expected).toISOString() } : undefined;
   }
 
   /**
