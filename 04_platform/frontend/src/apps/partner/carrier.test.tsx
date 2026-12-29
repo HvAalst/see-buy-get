@@ -228,6 +228,21 @@ describe('whom to pay', () => {
     expect(stopped).toContain(t('partner.sell.why.unpaid'));
   });
 
+  it('2026-12-29 — no number to pay on: the carrier reads that we asked for one and when, never that it has to find a way itself; and that cash will do', () => {
+    const body = (h: HandAccount) => renderToString(<PayBody accounts={accounts({ hands: [h] })} failed={false} live="live" acts={{} as never} t={tt} />);
+    expect(body(hand({ payOn: undefined, numberAskedAt: '2026-12-20T06:00:00.000Z' }))).toContain(t('partner.sell.pay.noNumberAsked', { date: dayShort('2026-12-20') }));
+    expect(body(hand({ payOn: undefined }))).toContain(t('partner.sell.pay.noNumber'));
+    for (const l of ['partner.sell.pay.noNumber', 'partner.sell.pay.noNumberAsked'] as const) expect(t(l, { date: '' })).toContain('in cash');
+  });
+
+  it('2026-12-29 — a new week to pay and an old payment that never came: each button right under what it is about', () => {
+    const open = { settlementId: 'cs_1', carrierEntityId: 'nile', carrierName: 'Nile Couriers', payeeId: 'did:driver', payeeKind: 'driver', name: 'Okello', currency: 'UGX', amount: 900, from: 'carrier', steps: 2, earned: 900, cash: 0, firstDay: '2026-12-07', lastDay: '2026-12-11', way: 'phone', saidAt: '2026-12-14T08:00:00Z', state: 'not_received', stopsOn: '2026-12-29' } as never;
+    const html = renderToString(<PayBody accounts={accounts({ hands: [hand({ open })] })} failed={false} live="live" acts={{} as never} t={tt} />);
+    const at = [t('partner.sell.pay.iPaid'), t('partner.sell.pay.denied', { amount: money(900) }), t('partner.sell.pay.again')].map((w) => html.indexOf(w));
+    expect(at.every((n) => n >= 0)).toBe(true);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+  });
+
   it('a payment that never came is said with the day its shops stop, and the word to say it again', () => {
     const open = { settlementId: 'cs_1', carrierEntityId: 'nile', carrierName: 'Nile Couriers', payeeId: 'did:driver', payeeKind: 'driver', name: 'Okello', currency: 'UGX', amount: 600, from: 'carrier', steps: 2, earned: 600, cash: 0, firstDay: '2026-12-14', lastDay: '2026-12-18', way: 'phone', saidAt: '2026-12-21T08:00:00Z', state: 'not_received', note: 'Nothing on my phone', stopsOn: '2026-12-29' } as never;
     const html = renderToString(<PayBody accounts={accounts({ toPay: 0, toPayHands: 0, hands: [hand({ due: sum(), open })] })} failed={false} live="live" acts={{} as never} t={tt} />);

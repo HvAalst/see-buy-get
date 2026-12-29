@@ -409,6 +409,8 @@ export class HandAccount {
   @ApiPropertyOptional() stopsOn?: string;
   /** The number or account the hand asked to be paid on: to the carrier that owes it, and to nobody else. */
   @ApiPropertyOptional() payOn?: string;
+  /** 2026-12-29 — it set none yet: when we last asked it to, in its own bell. */
+  @ApiPropertyOptional() numberAskedAt?: string;
   /** Said paid, not answered yet — or answered "not received". */
   @ApiPropertyOptional({ type: SettlementRow }) open?: SettlementRow;
 }
@@ -431,6 +433,8 @@ export class CarrierAccounts {
 export class MyCarrierAccounts {
   @ApiProperty({ type: [HandAccount] }) items: HandAccount[];
   @ApiProperty({ type: [SettlementRow] }) history: SettlementRow[];
+  /** 2026-12-29 — something is owed, and it has not said where it wants its money. */
+  @ApiPropertyOptional() needsNumber?: boolean;
 }
 
 export class SayPaidDto {

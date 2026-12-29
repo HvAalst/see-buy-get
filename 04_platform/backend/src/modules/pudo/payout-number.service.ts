@@ -27,7 +27,7 @@ import { MailService } from '../../foundation/mail/mail.service';
 import { PersonService } from './person.service';
 import { AccountService } from './account.service';
 import { NotificationService } from './notification.service';
-import { at, countryName, noticeOf, said, type Said } from './notice-words/say';
+import { at, countryName, noticeOf, said, type Said, type Shown } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 import { ReaderLanguageService, addresseeOf } from './reader-language.service';
 import { ShopTakeOutService } from './shop-take-out.service';
@@ -37,6 +37,8 @@ const MAX_ATTEMPTS = 5;
 const RESEND_COOLDOWN_MS = 60 * 1000;
 const MAX_PER_DAY = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Asked where its money goes, and nothing set: asked again after this long. */
+export const ASK_AGAIN_AFTER_MS = 7 * DAY_MS;
 
 /** Said to staff, who pass every role check: a payee's payout number is its own. */
 export const STAFF_SET_NO_PAYOUT_NUMBER = 'A payee sets its own payout number, signed in as itself. Staff see it masked on each payout, and change none.';
@@ -60,6 +62,8 @@ export class PayoutNumberService implements OnModuleInit {
   private readonly numbers = new PersistentMap<string, PayoutNumberRecord>('payout-numbers');
   /** Route plan part 4 — each payee's own bank account, where its partner pays to bank accounts: sealed. */
   private readonly banks = new PersistentMap<string, PayoutBankRecord>('payout-banks');
+  /** 2026-12-29 — when each payee was last asked where its money goes, per company that owes it: `payee|company`. */
+  private readonly asked = new PersistentMap<string, string>('payout-numbers-asked');
   // A code lives ten minutes: kept in memory, like every other code here. A restart only means asking again.
   private readonly pending = new Map<string, { msisdn: string; code: string; expires: number; attempts: number }>();
   private readonly rates = new Map<string, { lastAt: number; windowStart: number; count: number }>();
@@ -119,6 +123,7 @@ export class PayoutNumberService implements OnModuleInit {
   forget(payeeId: string): void {
     this.numbers.delete(payeeId);
     this.banks.delete(payeeId);
+    for (const key of [...this.asked.keys()]) if (key.startsWith(`${payeeId}|`)) this.asked.delete(key);
   }
 
   view(actor: IntrospectionResult | undefined, now: number = Date.now()): PayoutNumberView {
@@ -350,6 +355,51 @@ export class PayoutNumberService implements OnModuleInit {
     }
     const phone = this.numbers.get(payeeId);
     return phone && !(phone.heldUntil && Date.parse(phone.heldUntil) > now) ? `+${phone.msisdn}` : undefined;
+  }
+
+  /** Neither a number nor an account set — never said of one that only waits out its day after a change. */
+  noneSet(payeeId: string): boolean {
+    return !this.numbers.has(payeeId) && !this.banks.has(payeeId);
+  }
+
+  /** Whether this sign-in is paid to a number or an account of its own, and set none yet: its own screens offer the way to set it. */
+  needsNumber(actor: IntrospectionResult | undefined, now: number = Date.now()): boolean {
+    try {
+      const who = this.payeeOf(actor);
+      if ('notPayee' in who) return false;
+      const v = this.viewOf(who, now);
+      return v.way !== 'by_hand' && !v.masked;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * 2026-12-29 — MONEY THAT WAITS FOR A NUMBER IS SAID TO WHOEVER IT IS FOR. The company that owes it read "no number yet", and the shop
+   * or the driver read nothing: neither could end it, and a carrier could be stopped for paying late. So the payee is asked, in its own
+   * bell, with who owes it and how much; the notice opens the place where it is set. Once a week for as long as none is set.
+   */
+  askFor(payee: { payeeId: string; payeeKind: string }, owedBy: { entityId: string; name: string }, amount: Shown, now: number = Date.now()): void {
+    const key = `${payee.payeeId}|${owedBy.entityId}`;
+    const last = this.asked.get(key);
+    if (!this.notices || (last && now - Date.parse(last) < ASK_AGAIN_AFTER_MS)) return;
+    let did = payee.payeeId;
+    if (payee.payeeKind === 'hub') {
+      try {
+        did = this.mdps.require(payee.payeeId).did;
+      } catch {
+        return;
+      }
+    }
+    this.asked.set(key, new Date(now).toISOString());
+    void this.notices
+      .notify(did, { kind: 'partner_money', ...noticeOf(said('payout.askNumber.title', { name: owedBy.name, amount }), said('payout.askNumber.body')), link: '/?settings=payout', tag: `payout-number:${key}` })
+      .catch(() => undefined);
+  }
+
+  /** When it was last asked where this company's money goes: what the company reads beside the name. */
+  askedAt(payeeId: string, owedByEntityId: string): string | undefined {
+    return this.asked.get(`${payeeId}|${owedByEntityId}`);
   }
 
   /** 4e — when this payee's payout number was CHANGED (a first number is not a change): what the money checks read. */

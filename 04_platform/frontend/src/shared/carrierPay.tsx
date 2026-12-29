@@ -3,7 +3,7 @@ import { narrow, type SbgClient, type SbgError } from '../lib/sbg';
 import type { components } from '../lib/sbg/schema';
 import { formatDate, useT, type MessageKey, type Translate } from './i18n';
 import { cash } from './money';
-import { OwedRows, type MyPartnerOwed, type PartnerOwedRow } from './partnerOwed';
+import { NeedsNumber, OwedRows, type MyPartnerOwed, type PartnerOwedRow } from './partnerOwed';
 import { Button, Card, Icon, Listing, PastLink, Sheet } from './ui';
 import { Choice } from './ui/Choice';
 import { ErrorNote } from './ui/ErrorNote';
@@ -59,6 +59,8 @@ export function PaidOutside({ id, way, onWay, reference, onReference }: { id: st
           {t(way === 'cash' ? 'partner.hand.referenceCash' : 'partner.hand.reference')}
         </label>
         <input id={`${id}-ref`} class="input" maxLength={80} autoComplete="off" value={reference} onInput={(e) => onReference(e.currentTarget.value)} />
+        {/* 2026-12-29 — what the button below still waits for, in words. */}
+        {paidReady(way, reference) ? null : <p class="hint">{t('partner.hand.needReference')}</p>}
       </div>
     </>
   );
@@ -78,7 +80,7 @@ export interface CarrierPayActs {
 }
 
 /** What stands between a carrier and this hand — pure, for the test. */
-export function CarrierPayBody({ a, history, busy = false, acts, t }: { a: HandAccount; history: SettlementRow[]; busy?: boolean; acts: CarrierPayActs; t: Translate }) {
+export function CarrierPayBody({ a, history, busy = false, needsNumber = false, acts, t }: { a: HandAccount; history: SettlementRow[]; busy?: boolean; /** It has not said where it wants its money. */ needsNumber?: boolean; acts: CarrierPayActs; t: Translate }) {
   const carrier = a.carrierName;
   const money = (n: number) => cash(n, a.currency);
   const over = toHandOver(a);
@@ -136,6 +138,7 @@ export function CarrierPayBody({ a, history, busy = false, acts, t }: { a: HandA
           {a.payBy ? ` ${t(late ? 'partner.hand.late' : 'partner.hand.by', { date: dayShort(a.payBy) })}` : null}
         </p>
       ) : null}
+      {needsNumber && (a.due.amount > 0.005 || a.running.amount > 0.005) ? <NeedsNumber t={t} /> : null}
       {a.due.amount < -0.005 ? (
         <p class="t-body">
           <b>{t('partner.hand.holds', { carrier, amount: money(-a.due.amount) })}</b>
@@ -201,7 +204,7 @@ export function CarrierPayCard({ sbg }: { sbg: SbgClient | null }) {
     const r = await sbg.request((c) => c.GET('/v1/sbg/partner-owed/accounts', {}));
     if (!r.data) return;
     const v = narrow<Partial<MyCarrierAccounts>>(r.data);
-    setView({ items: v.items ?? [], history: v.history ?? [] });
+    setView({ items: v.items ?? [], history: v.history ?? [], ...(v.needsNumber ? { needsNumber: true } : {}) });
   };
   useEffect(() => void read(), [sbg]);
   if (!sbg || !view || !view.items.length) return null;
@@ -245,7 +248,7 @@ export function CarrierPayCard({ sbg }: { sbg: SbgClient | null }) {
     <>
       {error && !open ? <ErrorNote error={error} /> : null}
       {view.items.map((a) => (
-        <CarrierPayBody key={`${a.carrierEntityId}|${a.payeeId}`} a={a} history={view.history.filter((s) => s.carrierEntityId === a.carrierEntityId && s.payeeId === a.payeeId)} busy={busy} acts={acts} t={t} />
+        <CarrierPayBody key={`${a.carrierEntityId}|${a.payeeId}`} a={a} history={view.history.filter((s) => s.carrierEntityId === a.carrierEntityId && s.payeeId === a.payeeId)} busy={busy} needsNumber={view.needsNumber} acts={acts} t={t} />
       ))}
       <Sheet
         open={Boolean(open)}

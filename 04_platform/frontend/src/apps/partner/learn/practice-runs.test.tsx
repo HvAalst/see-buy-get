@@ -183,7 +183,11 @@ describe('a carrier that sells its own trips, as the app runs it', () => {
     expect(page()).toContain(plain(t('partner.sell.pay.now', { amount: cash((26 + 20 + 44) * u, 'UGX') })));
     const shop = t('partner.practice.world.shopOne');
     await tap([...rowOf(shop).querySelectorAll('button')].find((b) => b.textContent?.includes(t('partner.sell.pay.iPaid'))));
+    // The button waits for the reference, and says so.
+    const sheet = () => document.querySelector('[role="dialog"]')?.textContent ?? '';
+    expect(sheet()).toContain(t('partner.hand.needReference'));
     await type(document.querySelector('[role="dialog"] .cfield .cinput'), 'EX-1');
+    expect(sheet()).not.toContain(t('partner.hand.needReference'));
     await tap(button(t('partner.sell.sheet.confirm', { amount: cash(26 * u, 'UGX') })));
     await settle();
     // Said paid: it waits for the shop's word, and nothing is owed any more.
@@ -193,6 +197,7 @@ describe('a carrier that sells its own trips, as the app runs it', () => {
     stands('again');
     const driver = rowOf(t('partner.practice.world.driver'));
     expect(driver.textContent).toContain(t('partner.practice.world.notCome'));
+    expect(driver.textContent).toContain(t('partner.sell.pay.noNumberAsked', { date: '|' }).split('|')[0]);
     await tap([...driver.querySelectorAll('button')].find((b) => b.textContent?.trim() === t('partner.sell.pay.again')));
     await type(document.querySelector('[role="dialog"] .cfield .cinput'), 'EX-2');
     await tap(button(t('partner.sell.sheet.confirm', { amount: cash(30 * u, 'UGX') })));

@@ -16,6 +16,7 @@ import { PartnerPayoutService, PartnerPayoutsView } from './partner-payout.servi
 import { PartnerChecksService, PartnerChecksView, PartnerFlagLookedDto, PartnerFlagRow, PartnerReviewRow } from './partner-checks.service';
 import { PartnerOwedForPartner } from './partner-member.service';
 import { PartnerStatementPaidDto, PartnerStatementService, PartnerStatementView, PartnerStatementsView } from './partner-statement.service';
+import { PayoutNumberService } from './payout-number.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 
@@ -37,6 +38,7 @@ export class PartnerLedgerController {
     // 2026-11-24 — what a company of ours owes the partner, week by week (route plan part 4).
     private readonly statements: PartnerStatementService,
     private readonly weeks: CarrierSettleService,
+    private readonly numbers: PayoutNumberService,
   ) {}
 
   /** 2026-11-24 — what companies of ours owe a partner, week by week, Sunday to Saturday (route plan part 4), for our staff. */
@@ -169,7 +171,10 @@ export class PartnerLedgerController {
   @Roles('agent', 'mdp', 'driver', 'fleet_manager')
   @Get('partner-owed/mine')
   mine(@Actor() actor: IntrospectionResult): MyPartnerOwed {
-    return this.ledger.owedTo(handIdsOf(actor, this.mdps, this.drivers), this.payouts.paidLineIds());
+    const mine = this.ledger.owedTo(handIdsOf(actor, this.mdps, this.drivers), this.payouts.paidLineIds());
+    // A carrier's own steps are on its own card, with the same line there (CarrierController.mine).
+    const isOwed = mine.lines.some((l) => !l.carrier && !l.paid && l.amount > 0);
+    return { ...mine, ...(isOwed && this.numbers.needsNumber(actor) ? { needsNumber: true } : {}) };
   }
 }
 

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { narrow, type Result } from '../lib/sbg';
 import { useT, type MessageKey, type Translate, readerLocale } from './i18n';
+import { followLink } from './launch';
 import { cash } from './money';
-import { Card, Listing, PastLink } from './ui';
+import { Button, Card, Listing, Note, PastLink } from './ui';
 
 /**
  * 2026-11-20 — WHAT THE PARTNER OWES YOU, NAMED (the payments plan, 3a; the owner: the hands see it, "Yes, named"). In a country
@@ -36,6 +37,20 @@ export type PartnerWork = 'take_in' | 'shelving' | 'release' | 'handover' | 'hol
 export interface MyPartnerOwed {
   lines: PartnerOwedRow[];
   totals?: Array<{ partnerName: string; currency: string; amount: number; paid?: number }>;
+  /** 2026-12-29 — something is still to be paid, and this sign-in has not said where it wants its money. */
+  needsNumber?: boolean;
+}
+
+/** 2026-12-29 — MONEY WAITS, AND NOBODY KNOWS WHERE TO SEND IT: said to the one who can end it, with the place to set it one tap away. */
+export function NeedsNumber({ t }: { t: Translate }) {
+  return (
+    <div class="stack" style="margin:12px 0">
+      <Note tone="warn" icon="wallet" title={t('partner.needsNumber')} />
+      <Button variant="outline" icon="wallet" full={false} chevron={false} onClick={() => void followLink('/?settings=payout')}>
+        {t('partner.needsNumber.set')}
+      </Button>
+    </div>
+  );
 }
 
 export const PARTNER_STEP: Record<PartnerOwedRow['step'], MessageKey> = {
@@ -112,6 +127,7 @@ export function PartnerOwedList({ owed, t }: { owed: MyPartnerOwed | null; t: Tr
           <b>{totalWords(total, t)}</b>
         </p>
       ))}
+      {owed.needsNumber ? <NeedsNumber t={t} /> : null}
       <p class="hint">{t('partner.owed.note')}</p>
       <p class="hint">{t('partner.owed.daily')}</p>
       {/* 2026-12-27 — the total is what is owed; each step behind it is looked up, so it is behind a link with how many. */}

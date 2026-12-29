@@ -14,6 +14,7 @@ import { DriverService } from './driver.service';
 import { MdpService } from './mdp.service';
 import { PartnerHoldService } from './partner-hold.service';
 import { handIdsOf } from './partner-ledger.controller';
+import { PayoutNumberService } from './payout-number.service';
 import { PartnerMemberService } from './partner-member.service';
 import { staffOf } from './staff-of';
 
@@ -35,6 +36,7 @@ export class CarrierController {
     private readonly drivers: DriverService,
     private readonly holds: PartnerHoldService,
     private readonly contacts: PartnerContactService,
+    private readonly numbers: PayoutNumberService,
   ) {}
 
   /* ------------------------------------------------------------------------ our staff -- */
@@ -216,7 +218,9 @@ export class CarrierController {
   @Roles('agent', 'mdp', 'driver', 'fleet_manager')
   @Get('partner-owed/accounts')
   mine(@Actor() actor: IntrospectionResult): MyCarrierAccounts {
-    return this.weeks.mine(handIdsOf(actor, this.mdps, this.drivers));
+    const mine = this.weeks.mine(handIdsOf(actor, this.mdps, this.drivers));
+    const isOwed = mine.items.some((a) => a.due.amount > 0.005 || a.running.amount > 0.005);
+    return { ...mine, ...(isOwed && this.numbers.needsNumber(actor) ? { needsNumber: true } : {}) };
   }
 
   /** A shop handed over a carrier's cash, where it held more than it earned. */

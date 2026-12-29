@@ -2502,4 +2502,7 @@ export const words: Record<string, string> = {
   "common.load.untaken.done.open": "يراها السائقون من جديد ويحددون سعرهم",
   "common.load.untaken.done.day": "يمكن استلامها ابتداءً من {when}",
   "common.load.untaken.done.back": "سُحبت: لم يعد السائقون يرونها",
+  "partner.hand.needReference": "اكتب المرجع أولًا: الرقم الذي أعطاه مصرفك أو مال الهاتف للدفعة.",
+  "partner.needsNumber": "لا يمكن إرسال مالك بعد: لم تحدّد أين تريده.",
+  "partner.needsNumber.set": "حدّد أين تريده",
 };

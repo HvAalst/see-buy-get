@@ -199,8 +199,11 @@ export class CarrierSettleService implements CarrierDesk, OnApplicationBootstrap
   accounts(carrierEntityId: string, now: number = Date.now(), withNumbers = true): CarrierAccounts {
     const carrier = this.entities.get(carrierEntityId);
     const hands = this.handsOf(carrierEntityId, now).map((h) => {
-      const payOn = withNumbers && h.due.amount + Math.max(0, h.running.amount) > 0.005 ? this.numbers?.shownToCarrier(h.payeeId, now) : undefined;
-      return payOn ? { ...h, payOn } : h;
+      const isOwed = h.due.amount + Math.max(0, h.running.amount) > 0.005;
+      const payOn = withNumbers && isOwed ? this.numbers?.shownToCarrier(h.payeeId, now) : undefined;
+      // 2026-12-29 — none set: when it was asked for one, so the carrier need not find a way to ask (PayoutNumberService.askFor).
+      const numberAskedAt = isOwed && this.numbers?.noneSet(h.payeeId) ? this.numbers.askedAt(h.payeeId, carrierEntityId) : undefined;
+      return { ...h, ...(payOn ? { payOn } : {}), ...(numberAskedAt ? { numberAskedAt } : {}) };
     });
     const toPay = hands.filter((h) => h.due.amount > 0.005);
     return {
@@ -410,6 +413,8 @@ export class CarrierSettleService implements CarrierDesk, OnApplicationBootstrap
         if (struck || dayOf(now) < deniedStops(s)) continue;
         this.once(`stopped:${s.settlementId}:${s.again ?? 0}`, now, () => this.tell(carrier.did, said('sells.stopped.title', { amount: shown(s.amount, s.currency) }), said('sells.stopped.body'), '/?go=pay', `stopped:${s.settlementId}:${s.again ?? 0}`));
       }
+      // 2026-12-29 — a week to be paid, and nowhere to send it: whoever it is for is asked where, as the carrier has no way to reach them.
+      for (const h of due) if (this.numbers?.noneSet(h.payeeId)) this.numbers.askFor(h, carrier, shown(h.due.amount, currency), now);
       for (const h of hands) {
         if (!(h.due.amount < -0.005) || !h.payBy || h.open) continue;
         const did = this.didOf(h);

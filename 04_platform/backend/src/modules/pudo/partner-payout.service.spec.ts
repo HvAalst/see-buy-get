@@ -63,6 +63,9 @@ function aWorld(extra?: HubProvider[], partner: { entityId: string; name: string
       return b && b.bankId === bankId ? { account: b.account, holder: b.holder } : undefined;
     },
   };
+  /** 2026-12-29 — whoever was asked where its money goes, by whom, and how much waits for it. */
+  const asked: Array<[string, string, string]> = [];
+  Object.assign(numbers, { askFor: (p: { payeeId: string }, by: { name: string }, amount: { en: string }) => void asked.push([p.payeeId, by.name, amount.en]) });
   const entities = { get: () => partner, amountsFor: () => ({}) };
   const told: Array<[string, Record<string, unknown>]> = [];
   const events = { publish: async (name: string, payload: Record<string, unknown>) => void told.push([name, payload]) };
@@ -78,7 +81,7 @@ function aWorld(extra?: HubProvider[], partner: { entityId: string; name: string
   };
   const number = (payeeId: string, msisdn: string, heldUntil?: number) => set.set(payeeId, { numberId: `pn_${++seq}`, msisdn, ...(heldUntil ? { heldUntil } : {}) });
   const bank = (payeeId: string, account: string, holder: string, heldUntil?: number) => banks.set(payeeId, { bankId: `pb_${++seq}`, account, holder, ...(heldUntil ? { heldUntil } : {}) });
-  return { lines, hub, payouts, fund, number, bank, told, rang };
+  return { lines, hub, payouts, fund, number, bank, told, rang, asked };
 }
 
 describe('what a partner owes, paid once a day', () => {
@@ -99,6 +102,8 @@ describe('what a partner owes, paid once a day', () => {
     expect(by('mdp_addis')).toMatchObject({ amount: 25, steps: 1, state: 'paid' });
     // No number yet: it waits, and says why.
     expect(by('did:courier')).toMatchObject({ amount: 300, state: 'waiting', why: 'no_number' });
+    // …and the courier is asked where it wants it: nobody else, and nobody who said so.
+    expect(w.asked).toEqual([['did:courier', PARTNER.name, 'ETB 300']]);
     expect(view).toMatchObject({ currency: 'ETB', waiting: 1, waitingAmount: 300, shortAmount: 0, paidAmount: 65 });
     expect((await w.hub.accountView(PARTNER.entityId, at('15:01'))).balance).toBe(935);
     expect(w.hub.paymentsOf(PARTNER.entityId).filter((p) => p.kind === 'out').map((p) => [p.amount, p.phoneEnds, p.state]).sort()).toEqual([[25, '202', 'paid'], [40, '201', 'paid']]);

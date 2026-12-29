@@ -210,6 +210,8 @@ export function carrierWorld(asked: URLSearchParams): Answer {
       ...(d ? { payBy: dayOf(1, 6 + PAY_DAYS) } : {}),
       overdue: false,
       ...(d && PAY_ON.has(id) ? { payOn: PAY_ON.get(id) } : {}),
+      // None set: asked for one in its own app the morning the week was over, as a real one is.
+      ...(d && !PAY_ON.has(id) ? { numberAskedAt: at(dayOf(0, 0), '06') } : {}),
       ...(open ? { open } : {}),
     };
   };

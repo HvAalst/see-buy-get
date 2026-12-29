@@ -96,26 +96,28 @@ export function HandRow({ a, busy, acts, t }: { a: HandAccount; busy: boolean; a
         ) : null}
         {owes ? (
           a.payOn ? (
-            <span class="crow__sub">
-              {t('partner.sell.pay.on', { number: a.payOn })}{' '}
+            <span class="crow__sub">{t('partner.sell.pay.on', { number: a.payOn })}</span>
+          ) : (
+            // 2026-12-29 — the hand is asked for one in its own app (backend PayoutNumberService.askFor): the carrier has no way to reach it.
+            <span class="crow__sub">{a.numberAskedAt ? t('partner.sell.pay.noNumberAsked', { date: dayShort(a.numberAskedAt) }) : t('partner.sell.pay.noNumber')}</span>
+          )
+        ) : null}
+        {/* Under what it is about: a payment that never came has its own button below, and the two are never side by side. */}
+        {owes ? (
+          <span class="pa-acts">
+            {a.payOn ? (
               <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => void copy()}>
                 <Icon name={copied ? 'check' : 'copy'} size={14} /> {t(copied ? 'partner.sell.pay.copied' : 'partner.sell.pay.copy')}
               </button>
-            </span>
-          ) : (
-            <span class="crow__sub">{t('partner.sell.pay.noNumber')}</span>
-          )
-        ) : null}
-        {a.running.amount > 0.005 ? <span class="crow__sub">{t('partner.hand.running', { amount: money(a.running.amount) })}</span> : null}
-        {a.running.amount < -0.005 ? <span class="crow__sub">{t('partner.sell.pay.runningHolds', { amount: money(-a.running.amount) })}</span> : null}
-        {a.open ? <OpenPayment s={a.open} busy={busy} acts={acts} t={t} /> : null}
-        {owes ? (
-          <span class="pa-acts">
+            ) : null}
             <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => acts.onPaid(a)}>
               <Icon name="check" size={14} /> {t('partner.sell.pay.iPaid')}
             </button>
           </span>
         ) : null}
+        {a.running.amount > 0.005 ? <span class="crow__sub">{t('partner.hand.running', { amount: money(a.running.amount) })}</span> : null}
+        {a.running.amount < -0.005 ? <span class="crow__sub">{t('partner.sell.pay.runningHolds', { amount: money(-a.running.amount) })}</span> : null}
+        {a.open ? <OpenPayment s={a.open} busy={busy} acts={acts} t={t} /> : null}
       </span>
       <span class="crow__tail">{owes ? money(a.due.amount) : holds ? t('partner.sell.pay.handsYou', { amount: money(-a.due.amount) }) : money(0)}</span>
     </div>
@@ -238,6 +240,7 @@ function HowPaid({ way, onWay, reference, onReference, t }: { way: SettleWay; on
         <span class="cfield__label">{t(way === 'cash' ? 'partner.hand.referenceCash' : 'partner.hand.reference')}</span>
         <input class="cinput" maxLength={80} autoComplete="off" value={reference} onInput={(e) => onReference(e.currentTarget.value)} />
       </label>
+      {paidReady(way, reference) ? null : <p class="chint">{t('partner.hand.needReference')}</p>}
     </>
   );
 }

@@ -4,6 +4,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { renderToString } from 'preact-render-to-string';
 import { t } from './i18n';
+import { onLaunch } from './launch';
 import { cash } from './money';
 import { CarrierPayBody, CarrierPayCard, dayShort, paidReady, toHandOver, type HandAccount, type MyCarrierAccounts, type SettlementRow } from './carrierPay';
 import { pastLink, tap, withText } from './taps';
@@ -64,6 +65,24 @@ describe('what stands between a carrier and a hand', () => {
     const denied = body(account({ open: payment({ from: 'hand', state: 'not_received', note: 'No such number' }) }));
     expect(denied).toContain('No such number');
     expect(denied).toContain(t('partner.hand.again'));
+  });
+
+  it('2026-12-29 — owed something, and nowhere to send it: said, with the place to set it one tap away; nothing of it where only cash is held', async () => {
+    const owes = account({ due: sum({ amount: 600, earned: 600, steps: 3 }) });
+    const holds = account({ due: sum({ amount: -1300, cash: 1300 }) });
+    const html = (a: HandAccount, needsNumber: boolean) => renderToString(<CarrierPayBody a={a} history={[]} needsNumber={needsNumber} acts={nothing} t={tt} />);
+    expect(html(owes, true)).toContain(t('partner.needsNumber'));
+    expect(html(owes, false)).not.toContain(t('partner.needsNumber'));
+    expect(html(holds, true)).not.toContain(t('partner.needsNumber'));
+    const opened: string[] = [];
+    const stop = onLaunch('settings', (page) => void opened.push(page as string));
+    const el = document.body.appendChild(document.createElement('div'));
+    act(() => render(<CarrierPayBody a={owes} history={[]} needsNumber acts={nothing} t={tt} />, el));
+    await tap(withText(el, 'button', t('partner.needsNumber.set')));
+    expect(opened).toEqual(['payout']);
+    stop();
+    render(null, el);
+    el.remove();
   });
 
   it('the day is the day itself, in every time zone', () => {

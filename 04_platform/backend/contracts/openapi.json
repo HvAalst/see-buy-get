@@ -132582,6 +132582,10 @@
             "type": "string",
             "description": "The number or account the hand asked to be paid on: to the carrier that owes it, and to nobody else."
           },
+          "numberAskedAt": {
+            "type": "string",
+            "description": "2026-12-29 — it set none yet: when we last asked it to, in its own bell."
+          },
           "open": {
             "description": "Said paid, not answered yet — or answered \"not received\".",
             "allOf": [
@@ -133012,6 +133016,10 @@
             "items": {
               "$ref": "#/components/schemas/SettlementRow"
             }
+          },
+          "needsNumber": {
+            "type": "boolean",
+            "description": "2026-12-29 — something is owed, and it has not said where it wants its money."
           }
         },
         "required": [
@@ -134435,6 +134443,9 @@
             "items": {
               "$ref": "#/components/schemas/PartnerOwedSum"
             }
+          },
+          "needsNumber": {
+            "type": "boolean"
           }
         },
         "required": [

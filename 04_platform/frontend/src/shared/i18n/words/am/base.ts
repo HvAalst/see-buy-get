@@ -2502,4 +2502,7 @@ export const words: Record<string, string> = {
   "common.load.untaken.done.open": "አሽከርካሪዎች እንደገና ያዩታል፣ ዋጋቸውንም ይጠራሉ",
   "common.load.untaken.done.day": "ከ{when} ጀምሮ መነሳት ይችላል",
   "common.load.untaken.done.back": "ተመልሷል፦ አሽከርካሪዎች ከዚህ በኋላ አያዩትም",
+  "partner.hand.needReference": "መጀመሪያ ማጣቀሻውን ይጻፉ፦ ባንክዎ ወይም የሞባይል ገንዘብዎ ለክፍያው የሰጠው ቁጥር።",
+  "partner.needsNumber": "ገንዘብዎ ገና ሊላክ አይችልም፦ የት እንደሚፈልጉት አልገለጹም።",
+  "partner.needsNumber.set": "የት እንደሚፈልጉት ያስቀምጡ",
 };

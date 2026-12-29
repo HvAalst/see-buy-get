@@ -54,6 +54,8 @@ export const AR_CARRIERS_SELL: Record<keyof typeof EN_CARRIERS_SELL, string> = {
   'sells.cashDue.body': 'هذا هو النقد الذي أخذته لصالحها الأسبوع الماضي، ناقص ما كسبته. سلّمه في موعد أقصاه {by}.',
   'sells.feeInvoice.title': 'الفاتورة {number} عن {month}',
   'sells.feeInvoice.body': 'رسم SeeBuyGet على الرحلات التي بعتها: {sum}، يُدفع في موعد أقصاه {by}.',
+  'payout.askNumber.title': 'لك {amount} عند {name}',
+  'payout.askNumber.body': 'لا يمكن إرسال المبلغ بعد: لم تحدّد أين تريده. حدّد رقم صرف المستحقات أو حسابك المصرفي: يفتح هذا الإشعار المكان.',
   'sells.way.phone': 'عبر الهاتف',
   'sells.way.bank': 'عبر البنك',
   'sells.way.cash': 'نقدًا',

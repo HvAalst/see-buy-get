@@ -2502,4 +2502,7 @@ export const words: Record<string, string> = {
   "common.load.untaken.done.open": "Шофьорите го виждат отново и казват цената си",
   "common.load.untaken.done.day": "Може да се вземе от {when}",
   "common.load.untaken.done.back": "Оттеглен: шофьорите вече не го виждат",
+  "partner.hand.needReference": "Първо въведете основанието: номера, който банката или мобилните пари са дали на плащането.",
+  "partner.needsNumber": "Парите Ви още не могат да бъдат изпратени: не сте посочили къде ги искате.",
+  "partner.needsNumber.set": "Посочете къде ги искате",
 };

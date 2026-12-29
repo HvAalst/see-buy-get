@@ -54,6 +54,8 @@ export const FR_CARRIERS_SELL: Record<keyof typeof EN_CARRIERS_SELL, string> = {
   'sells.cashDue.body': 'Ce sont les espèces prises pour lui la semaine passée, moins ce que vous avez gagné. Remettez-les au plus tard le {by}.',
   'sells.feeInvoice.title': 'Facture {number} pour {month}',
   'sells.feeInvoice.body': 'Les frais de SeeBuyGet sur les trajets que vous avez vendus : {sum}, à payer au plus tard le {by}.',
+  'payout.askNumber.title': '{name} vous doit {amount}',
+  'payout.askNumber.body': 'L’argent ne peut pas encore être envoyé : vous n’avez pas indiqué où vous le voulez. Indiquez votre numéro de versement ou votre compte bancaire : cette notification ouvre le bon endroit.',
   'sells.way.phone': 'Par téléphone',
   'sells.way.bank': 'Par banque',
   'sells.way.cash': 'En espèces',

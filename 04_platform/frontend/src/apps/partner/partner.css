@@ -10,6 +10,9 @@
 .pa-choose > section {
   margin-bottom: 20px;
 }
+.pa-choose > .cons__lede {
+  margin-bottom: 20px;
+}
 .pa-choose .cons__panelt {
   display: block;
   margin-bottom: 8px;
@@ -18,6 +21,9 @@
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+}
+.pa-choose__answer {
+  margin: 8px 0 12px;
 }
 
 /* 2026-12-27 — where a sender pays it directly: a part of its own under the prices, with its own save button. */
@@ -175,6 +181,28 @@
   .sheet__body .crow__tail {
     max-width: 40%;
     text-align: end;
+  }
+  /* 2026-12-29 — whom to pay: the amount beside the name alone, and every line and button under it as wide as the row. */
+  .pa-hands .crow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+  .pa-hands .crow__body {
+    display: contents;
+  }
+  .pa-hands .crow__body > * {
+    grid-column: 1 / -1;
+  }
+  .pa-hands .crow__body > .crow__top {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .pa .pa-hands .crow__tail,
+  .sheet__body .pa-hands .crow__tail {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: 45vw;
   }
 }
 /* Air between what went wrong and the section under it. */

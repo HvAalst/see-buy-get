@@ -35,10 +35,15 @@ describe('what the partner owes you', () => {
 
   it('4c — what the partner has paid already, and what it still owes; a step paid says so; and that it pays once a day', () => {
     const lines = [line({ paid: true }), line({ lineId: 'po_2', reference: 'PUD-2' })];
+    // 2026-12-29 — nowhere to send it: said on the card, with the button; not where a number is set.
+    const nowhere = renderToString(<PartnerOwedList owed={{ lines, totals: [], needsNumber: true }} t={tt} />);
+    expect(nowhere).toContain(t('partner.needsNumber'));
+    expect(nowhere).toContain(t('partner.needsNumber.set'));
     const some = renderToString(<PartnerOwedList owed={{ lines, totals: [{ partnerName: 'Addis Courier PLC', currency: 'ETB', amount: 80, paid: 40 }] }} t={tt} />);
     expect(some).toMatch(/Addis Courier PLC has paid you [^<]*40[^<]*, and owes you [^<]*40[^<]* more/);
     expect(steps(lines).match(/ · paid/g)).toHaveLength(1);
     expect(some).toContain('It pays once a day, to the payout number you set in Settings.');
+    expect(some).not.toContain(t('partner.needsNumber'));
     const all = renderToString(<PartnerOwedList owed={{ lines: [line({ paid: true })], totals: [{ partnerName: 'Addis Courier PLC', currency: 'ETB', amount: 40, paid: 40 }] }} t={tt} />);
     expect(all).toMatch(/Addis Courier PLC has paid you all it owes: [^<]*40/);
   });

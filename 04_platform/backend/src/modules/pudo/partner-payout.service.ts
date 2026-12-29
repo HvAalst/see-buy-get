@@ -10,7 +10,7 @@ import type { PayeeAccount } from '../../foundation/payment-hub/hub.types';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { PartnerLedgerService, type PartnerOwedLine, type PartnerPayeeKind } from './partner-ledger.service';
 import { PayoutNumberService } from './payout-number.service';
-import { money, noticeOf, said } from './notice-words/say';
+import { money, noticeOf, said, sumOfMoney } from './notice-words/say';
 import { refused } from './notice-words/refuse';
 
 /** The hour of the day (UTC) a partner's hands are paid: 15:00 UTC is 18:00 in East Africa, the end of a working day. */
@@ -220,7 +220,11 @@ export class PartnerPayoutService implements OnApplicationBootstrap, OnModuleDes
     const country = p.country ?? this.ledger.linesOf(p.partnerEntityId).find((l) => l.lineId === p.lineIds[0])?.country;
     const kind = country ? (this.numbers.paysTo(country) ?? 'phone') : 'phone';
     const to = this.numbers.partnerDestination(p.payeeId, now, kind);
-    if ('reason' in to) return this.save({ ...tried, why: WAIT_OF[to.reason] ?? (kind === 'bank' ? 'no_bank' : 'no_number') });
+    if ('reason' in to) {
+      const why = WAIT_OF[to.reason] ?? (kind === 'bank' ? 'no_bank' : 'no_number');
+      if (why === 'no_number' || why === 'no_bank') this.askWhere(p, now);
+      return this.save({ ...tried, why });
+    }
     const description = `${p.partnerName}: ${p.lineIds.length} steps`;
     let payee: { payeePhone: string } | { payeeAccount: PayeeAccount };
     if (kind === 'bank') {
@@ -239,6 +243,12 @@ export class PartnerPayoutService implements OnApplicationBootstrap, OnModuleDes
     const waits = this.save({ ...next, why: paid.why === 'insufficient' ? 'balance' : 'refused' });
     if (waits.why === 'balance') this.tellShort(p.partnerEntityId, now);
     return waits;
+  }
+
+  /** 2026-12-29 — nowhere to send it: whoever it is for is asked where, with everything of this partner's that waits for them. */
+  private askWhere(p: PartnerPayout, now: number): void {
+    const waits = [...this.payouts.values()].filter((x) => x.partnerEntityId === p.partnerEntityId && x.payeeId === p.payeeId && x.state === 'waiting');
+    this.numbers.askFor(p, { entityId: p.partnerEntityId, name: p.partnerName }, sumOfMoney(round2(waits.reduce((s, x) => s + x.amount, 0)), p.currency), now);
   }
 
   /** 2026-11-26 — the partner's account cannot cover its payouts: said in its own bell, once a day, with what waits. */

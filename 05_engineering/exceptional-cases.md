@@ -181,3 +181,13 @@ To decide now:
 
 **Decided 2026-12-17 (the owner: "E13, answer b, allowed with a reason").** A driver may end a shift with bags still aboard, giving the reason in one tap (a run over several days, a breakdown, the hub closed, other). The reason goes on each parcel's trail and the bags' next shop or hub is told.
 **Built 17 December 2026.** The Driver app's end-of-shift sheet asks the reason in one tap while bags are aboard, and the end is refused in words without one; staff standing in end it without a reason, recorded as theirs. The reason (never the driver's own words) is on each parcel's steps in Send, Shop, Business and the console; the bag's next hub or shop is told once, the notice opening where it receives the bag. A bag on a local run still aboard is chased by operations in the driver's country from 08:00 the next morning, one on a run over several days once its planned arrival has passed. A closed box aboard still stops the end of a shift. Insurance for goods kept overnight in a driver's own vehicle is L97.
+
+## E14. A carrier that cannot pay because nobody said where
+
+**Today (29 December 2026).** Where we only match, a carrier pays every shop, hub, driver and fleet itself, within the days its country gives after the week is over. A week after that day its shops take no new parcels in for it. This also holds for somebody who has set no payout number. Since today that person is asked for one under the bell, once a week, and the carrier reads that it was asked and that it may pay in cash. The days still run.
+
+**To decide.** While somebody has set no number, is the carrier (a) late all the same, as today; or (b) not late for that one person, with the days to pay counting from the day the number is set?
+
+**Why common practice does not settle it.** In most trade a payer is not late while the other side has not said where to pay. But these are often people who live from this money, and the carrier can pay a shop in cash at the counter. Being strict also gives the carrier a reason to reach them.
+
+**Recommendation.** (b): one person who sets no number should not stop a carrier's trips for everybody. The money stays on the list as owed, the person is asked every week, and the days to pay start when the number is set. For everybody else the carrier is late as today.

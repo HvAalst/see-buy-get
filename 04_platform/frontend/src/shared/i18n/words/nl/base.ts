@@ -2502,4 +2502,7 @@ export const words: Record<string, string> = {
   "common.load.untaken.done.open": "Chauffeurs zien hem weer en noemen hun prijs",
   "common.load.untaken.done.day": "Hij kan worden opgehaald vanaf {when}",
   "common.load.untaken.done.back": "Teruggehaald: chauffeurs zien hem niet meer",
+  "partner.hand.needReference": "Typ eerst het kenmerk: het nummer dat je bank of mobiel geld aan de betaling gaf.",
+  "partner.needsNumber": "Je geld kan nog niet worden gestuurd: er staat nog niet waar je het wilt krijgen.",
+  "partner.needsNumber.set": "Zeg waar je het wilt krijgen",
 };

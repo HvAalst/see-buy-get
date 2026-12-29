@@ -54,6 +54,8 @@ export const BG_CARRIERS_SELL: Record<keyof typeof EN_CARRIERS_SELL, string> = {
   'sells.cashDue.body': 'Това са парите в брой, които приехте за него миналата седмица, без спечеленото от Вас. Предайте ги до {by}.',
   'sells.feeInvoice.title': 'Фактура {number} за {month}',
   'sells.feeInvoice.body': 'Таксата на SeeBuyGet за превозите, които продадохте: {sum}, за плащане до {by}.',
+  'payout.askNumber.title': '{name} Ви дължи {amount}',
+  'payout.askNumber.body': 'Още не могат да бъдат изпратени: не сте посочили къде ги искате. Задайте номер за изплащане или банкова сметка: това известие отваря мястото.',
   'sells.way.phone': 'По телефон',
   'sells.way.bank': 'По банка',
   'sells.way.cash': 'В брой',

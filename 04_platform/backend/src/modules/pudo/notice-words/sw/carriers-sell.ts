@@ -54,6 +54,8 @@ export const SW_CARRIERS_SELL: Record<keyof typeof EN_CARRIERS_SELL, string> = {
   'sells.cashDue.body': 'Ni pesa taslimu ulizoipokelea wiki iliyopita, ukitoa ulichopata. Zikabidhi kufikia {by}.',
   'sells.feeInvoice.title': 'Ankara {number} ya {month}',
   'sells.feeInvoice.body': 'Ada ya SeeBuyGet kwa safari ulizouza: {sum}, ilipwe kufikia {by}.',
+  'payout.askNumber.title': '{name} inapaswa kukulipa {amount}',
+  'payout.askNumber.body': 'Bado haziwezi kutumwa: hujasema unazitaka wapi. Weka nambari yako ya malipo au akaunti ya benki: arifa hii inafungua mahali pake.',
   'sells.way.phone': 'Kwa simu',
   'sells.way.bank': 'Kwa benki',
   'sells.way.cash': 'Pesa taslimu',

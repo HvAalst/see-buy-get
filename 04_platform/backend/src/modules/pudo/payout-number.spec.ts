@@ -12,6 +12,7 @@ import { ReaderLanguageService } from './reader-language.service';
 import { MAIL_TEMPLATES, writeMail, type MailParams } from '../../foundation/mail/mail.templates';
 import type { MailAddress } from '../../foundation/mail/mail.types';
 import { NOTICE_TRANSLATIONS } from './notice-words/catalog';
+import { sumOfMoney } from './notice-words/say';
 
 /**
  * WHO SETS A PAYOUT NUMBER, and what the payout run is told. A courier is paid itself; a fleet driver is not — its fleet
@@ -249,7 +250,7 @@ describe('a bank account kept only with the sign-in asked again', () => {
     const drivers = { get: (did: string) => ({ did, jurisdiction: 'BG' }) } as unknown as DriverService;
     const managers = { get: (did: string) => ({ did, jurisdiction: 'BG' }) } as unknown as FleetManagerService;
     const hubList: Array<{ did: string; mdpId: string }> = [{ did: 'did:hub-sofia', mdpId: 'mdp_sofia' }];
-    const mdps = { list: () => hubList, byDid: (did: string) => hubList.find((m) => m.did === did), countryOf: () => 'BG' } as unknown as MdpService;
+    const mdps = { list: () => hubList, byDid: (did: string) => hubList.find((m) => m.did === did), require: (id: string) => hubList.find((m) => m.mdpId === id), countryOf: () => 'BG' } as unknown as MdpService;
     const sms = { sends: () => false, mayGoTo: () => true } as unknown as SmsService;
     const agents = { get: (did: string) => ({ did }), countryOf: () => 'BG' };
     const partners = { partnerAt: () => ({ entityId: 'partner-bg', name: 'Sofia Partner OOD' }), carriersIn: () => [] };
@@ -295,6 +296,33 @@ describe('a bank account kept only with the sign-in asked again', () => {
     expect(svc.partnerDestination('mdp_sofia', T0, 'bank')).toEqual({ reason: 'no_bank' });
     expect(svc.setBank(hub, { account: IBAN, holder: 'Hub Sofia EOOD', password: 'hub-secret-1' }, T0).masked).toBe('BG•• •••• 5678');
     expect(passwords).toEqual(['did:hub-sofia', 'did:hub-sofia']);
+  });
+
+  it('2026-12-29 — money that waits for an account is said to whoever it is for: who owes it and how much, to the place where it is set, once a week', async () => {
+    const { svc, bells } = build();
+    const DAY = 24 * 60 * 60 * 1000;
+    const sofia = { payeeId: 'mdp_sofia', payeeKind: 'hub' };
+    const nile = { entityId: 'nile', name: 'Nile Couriers' };
+    const amount = sumOfMoney(40, 'BGN');
+    expect(svc.noneSet('mdp_sofia')).toBe(true);
+    expect(svc.needsNumber(hub, T0)).toBe(true);
+    expect(svc.askedAt('mdp_sofia', 'nile')).toBeUndefined();
+    svc.askFor(sofia, nile, amount, T0);
+    svc.askFor(sofia, nile, amount, T0 + 6 * DAY);
+    await Promise.resolve();
+    // A hub by its own sign-in, never by the id its record is kept under.
+    expect(bells).toEqual([{ owner: 'did:hub-sofia', kind: 'partner_money', title: 'Nile Couriers owes you BGN 40', link: '/?settings=payout' }]);
+    expect(svc.askedAt('mdp_sofia', 'nile')).toBe(new Date(T0).toISOString());
+    // Still none a week later: once more. Another company that owes it asks for itself.
+    svc.askFor(sofia, nile, amount, T0 + 7 * DAY);
+    svc.askFor(sofia, { entityId: 'lake', name: 'Lake Parcels' }, amount, T0 + 7 * DAY);
+    await Promise.resolve();
+    expect(bells.map((b) => b.title)).toEqual(['Nile Couriers owes you BGN 40', 'Nile Couriers owes you BGN 40', 'Lake Parcels owes you BGN 40']);
+    // Set: nothing is missing, though a changed one waits out its day. Its account closed: what was asked goes with it.
+    svc.setBank(hub, { account: IBAN, holder: 'Hub Sofia EOOD', password: 'hub-secret-1' }, T0 + 8 * DAY);
+    expect([svc.noneSet('mdp_sofia'), svc.needsNumber(hub, T0 + 8 * DAY)]).toEqual([false, false]);
+    svc.forget('mdp_sofia');
+    expect(svc.askedAt('mdp_sofia', 'nile')).toBeUndefined();
   });
 
   it('a first account is not told; a change is, in the bell (opening Settings on it) and by email', async () => {

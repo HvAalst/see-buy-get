@@ -1,7 +1,8 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { BrandMark, CallButton, Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { telOf } from '../../../shared/hubReach';
-import { useT } from '../../../shared/i18n';
+import { countryNameIn } from '../../../shared/documents/documents';
+import { getLocale, useT } from '../../../shared/i18n';
 import type { PartnerActions, PartnerState } from '../usePartnerApp';
 import { officeWebsite, type PartnerOffice } from '../api';
 
@@ -90,6 +91,7 @@ export function ChooseScreen({ state, actions }: { state: PartnerState; actions:
   const invited = items.filter((m) => m.state === 'invited');
   const joined = items.filter((m) => m.state === 'joined');
   const error = state.error ? refusalSentence(state.error) : null;
+  const countryOf = (m: { country: string }) => countryNameIn(m.country, getLocale());
 
   return (
     <div class="twr-signin pa-door">
@@ -109,7 +111,7 @@ export function ChooseScreen({ state, actions }: { state: PartnerState; actions:
         {invited.length ? (
           <section>
             <h2 class="cons__panelt">{t('partner.app.choose.invitedTitle')}</h2>
-            <Listing rows={invited} words={(m) => [m.name, m.country, m.office?.company ?? '']}>
+            <Listing rows={invited} words={(m) => [m.name, countryOf(m), m.office?.company ?? '']}>
               {(shown) => (
             <div class="crows crows--full">
               {shown.map((m) => (
@@ -119,16 +121,17 @@ export function ChooseScreen({ state, actions }: { state: PartnerState; actions:
                       <span class="crow__name">{m.name}</span>
                     </span>
                     {/* 2026-12-09 (the owner) — "SeeBuyGet staff", and the office of the country: never who of our staff. */}
-                    <span class="crow__sub">{t('partner.app.choose.invitedByStaff', { country: m.country })}</span>
+                    <span class="crow__sub">{t('partner.app.choose.invitedByStaff', { country: countryOf(m) })}</span>
+                    {/* 2026-12-29 — the answer first, and whom to ask under it. */}
+                    <span class="pa-choose__acts pa-choose__answer">
+                      <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={state.busy} onClick={() => void actions.accept(m.memberId)}>
+                        {t('partner.app.choose.join')}
+                      </button>
+                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={state.busy} onClick={() => void actions.decline(m.memberId)}>
+                        {t('partner.app.choose.decline')}
+                      </button>
+                    </span>
                     {m.office ? <OfficeLine office={m.office} /> : null}
-                  </span>
-                  <span class="crow__tail pa-choose__acts">
-                    <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={state.busy} onClick={() => void actions.accept(m.memberId)}>
-                      {t('partner.app.choose.join')}
-                    </button>
-                    <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={state.busy} onClick={() => void actions.decline(m.memberId)}>
-                      {t('partner.app.choose.decline')}
-                    </button>
                   </span>
                 </div>
               ))}
@@ -141,14 +144,14 @@ export function ChooseScreen({ state, actions }: { state: PartnerState; actions:
         {joined.length ? (
           <section>
             <h2 class="cons__panelt">{t('partner.app.choose.yoursTitle')}</h2>
-            <Listing rows={joined} words={(m) => [m.name, m.country]}>
+            <Listing rows={joined} words={(m) => [m.name, countryOf(m)]}>
               {(shown) => (
             <div class="cdos">
               {shown.map((m) => (
                 <button type="button" class="cdo" key={m.memberId} disabled={state.busy} onClick={() => void actions.open(m.entityId)} aria-label={`${t('partner.app.choose.open')} ${m.name}`}>
                   <span class="cdo__body">
                     <span class="cdo__t">{m.name}</span>
-                    <span class="cdo__sub">{m.country}</span>
+                    <span class="cdo__sub">{countryOf(m)}</span>
                   </span>
                   <Icon name="chevronRight" size={16} class="cdo__go" />
                 </button>

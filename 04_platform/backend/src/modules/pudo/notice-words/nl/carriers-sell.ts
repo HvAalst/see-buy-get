@@ -54,6 +54,8 @@ export const NL_CARRIERS_SELL: Record<keyof typeof EN_CARRIERS_SELL, string> = {
   'sells.cashDue.body': 'Het is het contante geld dat je er vorige week voor aannam, min wat je verdiende. Draag het uiterlijk {by} over.',
   'sells.feeInvoice.title': 'Factuur {number} voor {month}',
   'sells.feeInvoice.body': 'De vergoeding van SeeBuyGet over de ritten die je verkocht: {sum}, te betalen uiterlijk {by}.',
+  'payout.askNumber.title': '{name} moet je {amount} betalen',
+  'payout.askNumber.body': 'Het kan nog niet worden gestuurd: er staat nog niet waar je het wilt krijgen. Zet je uitbetalingsnummer of bankrekening: deze melding opent de plek.',
   'sells.way.phone': 'Per telefoon',
   'sells.way.bank': 'Via de bank',
   'sells.way.cash': 'Contant',

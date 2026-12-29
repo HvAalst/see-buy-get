@@ -57,6 +57,8 @@ export const EN_CARRIERS_SELL = {
   'sells.cashDue.body': 'It is the cash you took in for it last week, less what you earned. Hand it over by {by}.',
   'sells.feeInvoice.title': 'Invoice {number} for {month}',
   'sells.feeInvoice.body': 'The SeeBuyGet fee on the trips you sold: {sum}, to be paid by {by}.',
+  'payout.askNumber.title': '{name} owes you {amount}',
+  'payout.askNumber.body': 'It cannot be sent yet: you did not say where you want it. Set your payout number or bank account: this notice opens the place.',
   'sells.way.phone': 'By phone',
   'sells.way.bank': 'By bank',
   'sells.way.cash': 'In cash',

@@ -54,6 +54,8 @@ export const AM_CARRIERS_SELL: Record<keyof typeof EN_CARRIERS_SELL, string> = {
   'sells.cashDue.body': 'ባለፈው ሳምንት ለእሱ የተቀበሉት ጥሬ ገንዘብ ነው፣ ያገኙት ተቀንሶ። እስከ {by} ያስረክቡት።',
   'sells.feeInvoice.title': 'ደረሰኝ {number} ለ{month}',
   'sells.feeInvoice.body': 'በሸጧቸው ጉዞዎች ላይ የSeeBuyGet ክፍያ፦ {sum}፣ እስከ {by} የሚከፈል።',
+  'payout.askNumber.title': '{name} {amount} ሊከፍልዎ ይገባል',
+  'payout.askNumber.body': 'ገና ሊላክ አይችልም፦ የት እንደሚፈልጉት አልገለጹም። ገንዘብ የሚቀበሉበትን ቁጥር ወይም የባንክ ሂሳብዎን ያስቀምጡ፦ ይህ ማሳወቂያ ቦታውን ይከፍታል።',
   'sells.way.phone': 'በስልክ',
   'sells.way.bank': 'በባንክ',
   'sells.way.cash': 'በጥሬ ገንዘብ',

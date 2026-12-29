@@ -25,17 +25,19 @@ export function LiveTag({ live, t }: { live: LiveState; t: Translate }) {
 }
 
 /**
- * 2026-11-20 — ITS PAYOUTS (the payments plan, 4c; P3-d "the partner is told"): what waits for its account to hold enough,
- * first and in the warning's colour; what waits in all; what was paid out so far, and what is still to pay.
+ * 2026-11-20 — WHAT IS STILL TO PAY, AND ITS PAYOUTS (the payments plan, 4c; P3-d "the partner is told"): the figure the screen is
+ * for, what it came to in all, what waits for its account to hold enough, in the warning's colour, and what waits in all.
  */
 export function PayoutsNote({ owed, payouts, t }: { owed: PartnerOwed; payouts: PartnerPayouts | null; t: Translate }) {
-  if (!payouts) return null;
-  const open = Math.round((owed.owed - payouts.paidAmount) * 100) / 100;
+  if (!payouts) return <p class="pa-total">{t('partner.app.owed.total', { amount: cash(owed.owed, owed.currency) })}</p>;
+  const open = Math.max(Math.round((owed.owed - payouts.paidAmount) * 100) / 100, 0);
   return (
     <>
+      {/* 2026-12-29 — first what is still to pay: the sum of every step ever done, with what was paid out, read as a debt that was not there. */}
+      <p class="pa-total">{payouts.paidAmount > 0 ? t('partner.app.hands.open', { amount: cash(open, payouts.currency) }) : t('partner.app.owed.total', { amount: cash(owed.owed, owed.currency) })}</p>
+      {payouts.paidAmount > 0 ? <p class="chint">{t('partner.app.hands.inAll', { amount: cash(owed.owed, owed.currency) })}</p> : null}
       {payouts.shortAmount > 0 ? <p class="cerr">{t('partner.app.pay.short', { amount: cash(payouts.shortAmount, payouts.currency) })}</p> : null}
-      {payouts.waiting > 0 ? <p class="pa-total">{t('partner.app.pay.waiting', { n: payouts.waiting, amount: cash(payouts.waitingAmount, payouts.currency) })}</p> : null}
-      {payouts.paidAmount > 0 ? <p class="chint">{t('partner.app.pay.paid', { amount: cash(payouts.paidAmount, payouts.currency), open: cash(Math.max(open, 0), payouts.currency) })}</p> : null}
+      {payouts.waiting > 0 ? <p class="chint">{t('partner.app.pay.waiting', { n: payouts.waiting, amount: cash(payouts.waitingAmount, payouts.currency) })}</p> : null}
     </>
   );
 }
@@ -87,7 +89,6 @@ export function OwedBody({ owed, payouts = null, failed, live, t, install }: { o
         <p class="cons__empty">{t('partner.app.owed.none')}</p>
       ) : (
         <section class="cons__panel">
-          <p class="pa-total">{t('partner.app.owed.total', { amount: cash(owed.owed, owed.currency) })}</p>
           <PayoutsNote owed={owed} payouts={payouts} t={t} />
           <p class="cfield__label">{t('partner.app.owed.latest')}</p>
           <StepRows lines={owed.lines.slice(0, 100)} names={owed.names} t={t} />

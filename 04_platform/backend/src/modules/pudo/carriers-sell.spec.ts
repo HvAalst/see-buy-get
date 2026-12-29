@@ -22,7 +22,7 @@ const DRIVER = 'did:glos:driver-1';
 const row = (n: number) => ({ S: n, M: n * 2, L: n * 3, HEAVY: n * 6 });
 const INPUT = { near: row(1500), far: row(2500), pays: { takeIn: 200, handover: 90, shelving: 150, release: 150, bagLoad: 60 } };
 
-function aWorld() {
+function aWorld(numbers?: unknown) {
   const list = [NILE, LAKE, OURS].map((e) => ({ ...e })) as Array<Record<string, unknown> & { entityId: string; amounts?: Record<string, number>; jurisdiction: string }>;
   const lapsed = new Set<string>();
   const country = { level: 'matched' };
@@ -50,7 +50,7 @@ function aWorld() {
   const fees = new CarrierFeeService(entities as never, permits, books as never, { convert: (n: number) => n / 30 } as never, notices as never);
   const agents = { get: (did: string) => ({ did, shopName: 'Nakasero Shop' }), entityIdOrNone: () => undefined, countryOf: () => 'UG' };
   const drivers = { get: (did: string) => ({ did, displayName: 'Okello' }), payeeOrNone: (id: string) => ({ payeeDid: id }), countryOfWork: () => 'UG' };
-  const weeks = new CarrierSettleService(ledger, permits, fees, { registerCarrierDesk: () => undefined, bookedWith: (id: string) => booked.filter((b) => b.carrier === id) } as never, entities as never, agents as never, {} as never, drivers as never, {} as never, undefined, notices as never);
+  const weeks = new CarrierSettleService(ledger, permits, fees, { registerCarrierDesk: () => undefined, bookedWith: (id: string) => booked.filter((b) => b.carrier === id) } as never, entities as never, agents as never, {} as never, drivers as never, {} as never, numbers as never, notices as never);
   const gate = new WalletGateService({} as never, agents as never, { publish: async () => undefined } as never, books as never, entities as never, {} as never, drivers as never, ledger);
   const give = (id: string, terms: { feePct?: number; arrivals?: boolean; feeEntityId?: string } = {}, at = WED - 30 * DAY) => {
     permits.setPrices(id, INPUT, 'Chantal', at);
@@ -226,6 +226,34 @@ describe('a carrier’s weeks', () => {
       { did: 'did:glos:nile', title: 'Pay UGX 600 by 2026-12-26', body: expect.stringContaining('to be paid: 1.') },
       { did: SHOP, title: 'Hand over UGX 1,300 to Nile Parcels', body: expect.stringContaining('by 2026-12-26') },
     ]);
+  });
+
+  it('2026-12-29 — a week to be paid and nowhere to send it: the driver is asked where, and the carrier reads when it was', () => {
+    const asked = new Map<string, string>();
+    const set = new Set<string>();
+    const calls: Array<[string, string, string]> = [];
+    const w = aWorld({
+      noneSet: (id: string) => !set.has(id),
+      shownToCarrier: (id: string) => (set.has(id) ? '+256700000001' : undefined),
+      askedAt: (id: string) => asked.get(id),
+      askFor: (h: { payeeId: string }, by: { name: string }, amount: { en: string }, now: number) => (calls.push([h.payeeId, by.name, amount.en]), asked.set(h.payeeId, new Date(now).toISOString())),
+    });
+    w.give('nile');
+    w.ledger.oweCarriers({ country: 'UG', payeeId: DRIVER, payeeKind: 'driver', amount: 600, reference: 'BAG-1', refType: 'bag', step: 'haul', work: 'road' }, ['nile'], WED);
+    // This week still runs: nobody is asked yet.
+    w.weeks.look(WED + 3_600_000);
+    expect(calls).toEqual([]);
+    const sunday = Date.parse('2026-12-20T00:00:00Z');
+    w.weeks.look(sunday);
+    expect(calls).toEqual([[DRIVER, 'Nile Parcels', 'UGX 600']]);
+    expect(w.weeks.accounts('nile', sunday).hands[0]).toMatchObject({ payeeId: DRIVER, numberAskedAt: '2026-12-20T00:00:00.000Z' });
+    // Set: the number stands there, and nothing about asking; and nobody is asked again.
+    set.add(DRIVER);
+    w.weeks.look(sunday + 3_600_000);
+    expect(calls).toHaveLength(1);
+    const hand = w.weeks.accounts('nile', sunday + 3_600_000).hands[0];
+    expect(hand).toMatchObject({ payOn: '+256700000001' });
+    expect(hand).not.toHaveProperty('numberAskedAt');
   });
 
   it('2026-12-27 — a country that takes no cash at its counters: none for a carrier that is paid itself, and still for one with no way to be', () => {

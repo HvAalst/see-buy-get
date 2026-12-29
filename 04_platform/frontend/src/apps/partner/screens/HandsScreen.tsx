@@ -12,6 +12,8 @@ import type { LiveState } from '../../../shared/live';
  * nothing, and is not listed.
  */
 export function HandsBody({ owed, live, t }: { owed: PartnerOwed | null; live: LiveState; t: Translate }) {
+  // 2026-12-29 — first what is still to pay, as on "What we owe"; what it came to in all under it.
+  const open = owed?.byPayee.some((h) => h.open != null) ? Math.round(owed.byPayee.reduce((s, h) => s + (h.open ?? h.amount), 0) * 100) / 100 : null;
   return (
     <>
       <header class="cons__head">
@@ -27,8 +29,8 @@ export function HandsBody({ owed, live, t }: { owed: PartnerOwed | null; live: L
         <p class="cons__empty">{t('partner.app.hands.none')}</p>
       ) : (
         <section class="cons__panel">
-          <p class="pa-total">{t('partner.app.owed.total', { amount: cash(owed.owed, owed.currency) })}</p>
-          {owed.byPayee.some((h) => h.open != null) ? <p class="chint">{t('partner.app.hands.open', { amount: cash(Math.round(owed.byPayee.reduce((s, h) => s + (h.open ?? h.amount), 0) * 100) / 100, owed.currency) })}</p> : null}
+          <p class="pa-total">{open != null ? t('partner.app.hands.open', { amount: cash(open, owed.currency) }) : t('partner.app.owed.total', { amount: cash(owed.owed, owed.currency) })}</p>
+          {open != null && open !== owed.owed ? <p class="chint">{t('partner.app.hands.inAll', { amount: cash(owed.owed, owed.currency) })}</p> : null}
           <Listing rows={owed.byPayee} words={(h) => [owed.names[h.payeeId], h.payeeId, t(KIND[h.payeeKind])]}>
             {(shown) => (
           <div class="crows">

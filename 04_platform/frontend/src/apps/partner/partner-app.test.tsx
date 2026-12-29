@@ -70,12 +70,16 @@ describe('what we owe', () => {
 describe('its payouts (4c)', () => {
   const payouts = (over: Partial<PartnerPayouts> = {}): PartnerPayouts => ({ currency: 'ETB', waiting: 2, waitingAmount: 340, shortAmount: 300, paidAmount: 40, rows: [], ...over });
 
-  it('what waits for the account to hold enough, first and as a warning; what waits in all; paid so far and still to pay; a paid step tagged', () => {
+  it('first what is still to pay, then what it came to in all; what waits for the account to hold enough as a warning; what waits in all; a paid step tagged', () => {
     const paidLine = owed({ lines: owed().lines.map((l) => (l.lineId === 'po_1' ? { ...l, paid: true } : l)) });
     const html = renderToString(<OwedBody owed={paidLine} payouts={payouts()} failed={false} live="live" t={tt} />);
     expect(html).toMatch(/class="cerr">[^<]*300[^<]* of payouts wait for your account to hold enough/);
     expect(html).toMatch(/2 payouts wait, [^<]*340[^<]* in all\./);
-    expect(html).toMatch(/Paid out so far: [^<]*40[^<]*\. Still to pay: [^<]*300/);
+    // 2026-12-29 — the one figure the screen is for: never the sum with what was paid out, read as a debt.
+    expect(html).toMatch(/class="pa-total">Still to pay: [^<]*300/);
+    expect(html).toMatch(/340[^<]* in all, with what was paid out/);
+    expect(html).not.toContain('owed in all');
+    expect(html.match(/class="pa-total"/g)).toHaveLength(1);
     expect(html.match(/>paid</g)).toHaveLength(1);
     expect(html.indexOf('of payouts wait')).toBeLessThan(html.indexOf('payouts wait, '));
   });
@@ -83,7 +87,8 @@ describe('its payouts (4c)', () => {
   it('nothing waiting, nothing paid yet: nothing said of payouts', () => {
     const html = renderToString(<OwedBody owed={owed()} payouts={payouts({ waiting: 0, waitingAmount: 0, shortAmount: 0, paidAmount: 0 })} failed={false} live="live" t={tt} />);
     expect(html).not.toContain('payouts wait');
-    expect(html).not.toContain('Paid out so far');
+    expect(html).not.toContain('with what was paid out');
+    expect(html).toMatch(/class="pa-total">[^<]*340[^<]* owed in all/);
   });
 });
 
@@ -112,7 +117,10 @@ describe('per hand', () => {
     expect(html).toMatch(/Still to pay: [^<]*140/);
     // The courier's tail is the 100 still to pay, and its 300 is said as what it came to in all; the shop, all open, says nothing more.
     expect(html).toMatch(/300[^<]* in all, with what was paid out/);
-    expect(html.match(/in all, with what was paid out/g)).toHaveLength(1);
+    // …and once at the head, under what is still to pay.
+    expect(html).toMatch(/class="pa-total">Still to pay: [^<]*140/);
+    expect(html).toMatch(/340[^<]* in all, with what was paid out/);
+    expect(html.match(/in all, with what was paid out/g)).toHaveLength(2);
     // Before anything was paid out (no open figures), neither line is there.
     const before = renderToString(<HandsBody owed={owed()} live="live" t={tt} />);
     expect(before).not.toContain('Still to pay');
@@ -127,7 +135,9 @@ describe('the partners a person is in', () => {
   it('an invitation to answer, a company to open', () => {
     const html = renderToString(<ChooseScreen state={state([{ memberId: 'pm_1', entityId: 'p1', name: 'Addis Courier PLC', country: 'ET', state: 'invited' }, { memberId: 'pm_2', entityId: 'p2', name: 'Hawassa Express', country: 'ET', state: 'joined' }])} actions={actions} />);
     expect(html).toContain('You are asked to join');
-    expect(html).toContain('SeeBuyGet staff added you · ET');
+    // 2026-12-29 — the country by its name, on both.
+    expect(html).toContain('SeeBuyGet staff added you · Ethiopia');
+    expect(html).toContain('>Ethiopia<');
     expect(html).toContain('>Join<');
     expect(html).toContain('Hawassa Express');
     // The country gave no way to reach its office: no office line, nothing made up.
@@ -138,8 +148,10 @@ describe('the partners a person is in', () => {
     // 2026-12-09 (the owner): who of our staff added them is never said; the office the country published is.
     const office = { company: 'SeeBuyGet Ethiopia', phone: '+251 11 555 0100', email: 'office@sbg-et.example', address: 'Bole Road, Addis Ababa', hours: 'Mon–Fri 08:30–17:00' };
     const html = renderToString(<ChooseScreen state={state([{ memberId: 'pm_1', entityId: 'p1', name: 'Addis Courier PLC', country: 'ET', state: 'invited', office }])} actions={actions} />);
-    expect(html).toContain('SeeBuyGet staff added you · ET');
+    expect(html).toContain('SeeBuyGet staff added you · Ethiopia');
     expect(html).toContain('Your SeeBuyGet office: SeeBuyGet Ethiopia');
+    // The answer first, and whom to ask under it.
+    expect(html.indexOf('>Join<')).toBeLessThan(html.indexOf('Your SeeBuyGet office'));
     expect(html).toContain('href="tel:+251115550100"');
     expect(html).toContain('href="mailto:office@sbg-et.example"');
     expect(html).toContain('Bole Road, Addis Ababa');

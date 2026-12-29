@@ -132,6 +132,8 @@ export class PartnerOwedSum {
 export class MyPartnerOwed {
   @ApiProperty({ type: [PartnerOwedRow] }) lines: PartnerOwedRow[];
   @ApiPropertyOptional({ type: [PartnerOwedSum], description: 'Per partner, in its money.' }) totals?: PartnerOwedSum[];
+  /** 2026-12-29 — something is still to be paid, and it has not said where it wants its money. */
+  @ApiPropertyOptional() needsNumber?: boolean;
 }
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
