@@ -197,6 +197,9 @@ describe('carriers that sell trips where we only match, over the wire', () => {
 
     // A parcel paid straight to the carrier: the shop earned 200, due when the week is over.
     expect((await takeIn(`E-${tag}`, { carrierPaid: 'direct', carrierReference: 'MP240002' })).status).toBe(201);
+    // It says where it wants its money first: a shop that never did is asked for it, and that is a notice of its own.
+    const sent = (await http().post(`${V}/payout-number/code`).set(atShop).send({ phone: `07${String(Date.now()).slice(-8)}` }).expect(201)).body;
+    await http().post(`${V}/payout-number`).set(atShop).send({ code: sent.code }).expect(201);
     const later = Date.now() + 7 * DAY;
     expect(weeks.accounts(carrier, later)).toMatchObject({ toPay: 200, toPayHands: 1, overdue: 0 });
     // Not paid in time, and a week after that: no new parcel for it, until it says it paid.
