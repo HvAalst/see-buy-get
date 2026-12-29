@@ -418,6 +418,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'rate-a-store', apps: ['send'], group: 'daily', steps: 3, notes: ['note', 'note'] },
   { id: 'tax-invoices-kenya', apps: ['send'], group: 'account', steps: 3, notes: ['note'] },
   { id: 'yes-it-is-me', apps: ['home', 'agent', 'mdp', 'vendor'], group: 'start', site: true, steps: 4, notes: ['careful', 'note', 'note'] },
+  { id: 'invited-to-a-contract', apps: ['fleet', 'business', 'console'], group: 'start', site: true, steps: 5, notes: ['why', 'careful', 'note'] },
   { id: 'hub-from-invitation', apps: ['home'], group: 'start', site: true, steps: 4, notes: ['note'] },
   { id: 'your-seebuyget-apps', apps: ['agent', 'mdp', 'vendor'], group: 'account', steps: 4, notes: ['note'] },
   { id: 'send-a-parcel', apps: ['send'], group: 'start', steps: 6, notes: ['note', 'note', 'note', 'note', 'note', 'careful'] },
