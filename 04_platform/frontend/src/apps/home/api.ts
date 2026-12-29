@@ -585,7 +585,7 @@ export interface ProfileView {
   /** Why an empty record is not a bad record — we only count what came through this network. */
   recordSays?: string;
   /** HOW TO REACH A COMPANY — its own entry, published by it, never verified (its `basis` says so). */
-  contact?: { contactName?: string; phone?: string; phoneAlt?: string; email?: string; website?: string; address?: string; hours?: string; saidAt: string; saidByStaff?: boolean; basis: string } & VisitPlace;
+  contact?: { contactName?: string; phone?: string; phoneAlt?: string; email?: string; website?: string; address?: string; location?: { lat: number; lng: number }; hours?: string; saidAt: string; saidByStaff?: boolean; basis: string } & VisitPlace;
   /**
    * A HUB'S HOURS AND WHETHER IT IS OPEN NOW — and its number and gate only where it ticked that they go here (the user,
    * 2026-10-26: "public if the hub ticks it, but the phone number under a button that opens the phone app").

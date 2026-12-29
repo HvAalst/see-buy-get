@@ -155,7 +155,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // take the clearance job?"): the trader's page, and the agent's.
   { id: 'business-clearing-offers', apps: ['business', 'console'], group: 'daily', steps: 5, notes: ['why', 'note', 'note'] },
   { id: 'business-clearing-work', apps: ['business', 'console'], group: 'daily', steps: 5, notes: ['why', 'careful'] },
-  { id: 'business-clearing-authorisation', apps: ['business', 'console'], group: 'daily', steps: 4, notes: ['why', 'note'] },
+  { id: 'business-clearing-authorisation', apps: ['business', 'console'], group: 'daily', steps: 4, notes: ['why', 'note', 'note'] },
   { id: 'business-clearing-licence', apps: ['business', 'console'], group: 'daily', steps: 4, notes: ['why', 'careful'] },
   // 2026-11-02 — the bell in every phone app: a notice about something opens it in one tap.
   { id: 'notices-bell', apps: ['agent', 'mdp', 'fleet', 'driver', 'vendor', 'send'], group: 'daily', steps: 6, notes: ['careful', 'note', 'note'] },

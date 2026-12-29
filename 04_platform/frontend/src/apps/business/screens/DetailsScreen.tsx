@@ -1,5 +1,5 @@
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { MandatesPanel } from './MandateParts';
+import { MandatesPanel } from './MandatesPanel';
 import { LicencesPanel } from './LicenceParts';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { useT } from '../../../shared/i18n';
@@ -28,7 +28,8 @@ import type { SbgError } from '../../../lib/sbg';
  * change at any time.
  */
 /** 2026-12-11 — a panel a notice or a desk row opens Business details at (`?go=licences`, `?go=authorisations`). */
-export type DetailsPanel = { id: 'licences' | 'authorisations'; seq: number };
+/** 2026-12-29 — and the agent whose link asked for an authorisation (`?authorise=<its public name>`). */
+export type DetailsPanel = { id: 'licences' | 'authorisations'; seq: number; agent?: string };
 
 export function DetailsScreen({ business, actions, client, focus, onFocused }: { business: BusinessView; actions: BusinessActions; client: BusinessClient | null; focus?: DetailsPanel | null; onFocused?: () => void }) {
   const t = useT();
@@ -46,6 +47,11 @@ export function DetailsScreen({ business, actions, client, focus, onFocused }: {
       onFocused?.();
     }, 75);
     return () => clearInterval(timer);
+  }, [focus?.seq]);
+  // Kept after the panel is let go: the agent of a link is looked up while the panel comes into view.
+  const [agentAsked, setAgentAsked] = useState<{ handle: string; seq: number } | undefined>(undefined);
+  useEffect(() => {
+    if (focus?.agent) setAgentAsked({ handle: focus.agent, seq: focus.seq });
   }, [focus?.seq]);
   const owner = mayManage(business.you.role);
   // Its address in its country's parts (the owner, 2026-11-01: "it goes on invoices"): its own country first.
@@ -229,13 +235,13 @@ export function DetailsScreen({ business, actions, client, focus, onFocused }: {
       </section>
 
       {/* How anybody reaches them, published on their page and in every directory — once they are checked. */}
-      <ContactCardPanel entityId={business.entityId} who={business.you.name} client={client as never} />
+      <ContactCardPanel entityId={business.entityId} who={business.you.name} client={client as never} onPinned={() => setPlacesRev((n) => n + 1)} />
 
       {/* Its place in SeeBuyGet's public logistics directory, and its own line there (2026-10-30): an owner's to say. */}
       <DirectoryPanel client={client} owner={owner} actions={actions} placesRev={placesRev} />
 
       {/* 2026-12-11 — the authorisations between it and its clearing agents (the clearing-agent plan, part 2): given or held. */}
-      <MandatesPanel client={client} owner={owner} mayAct={business.you.role !== 'viewer'} />
+      <MandatesPanel client={client} business={business} owner={owner} mayAct={business.you.role !== 'viewer'} asked={agentAsked} onGo={actions.go} />
 
       {/* 2026-12-11 — its clearing licences, checked against each authority's list by two of our staff (the clearing-agent plan, part 3). */}
       <LicencesPanel client={client} mayAct={business.you.role !== 'viewer'} agent={business.activities.includes('clearing_agent')} />

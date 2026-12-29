@@ -1,5 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
+/** A point on the map, as a company put its pin. */
+export class GatePin {
+  @ApiProperty() lat: number;
+  @ApiProperty() lng: number;
+}
+
 /**
  * HOW TO REACH A COMPANY — written by them, published by them, never verified by us.
  *
@@ -19,6 +25,8 @@ export class ContactCardView {
   @ApiPropertyOptional() website?: string;
   /** Where the gate is, in the words a driver needs — not the registered address, which is a legal fact. */
   @ApiPropertyOptional() address?: string;
+  /** 2026-12-29 — the gate on the map, where the company put its pin: the way to it opens in one tap. */
+  @ApiPropertyOptional({ type: GatePin }) location?: GatePin;
   /** When somebody is there. The second question a haulier asks, after where. */
   @ApiPropertyOptional() hours?: string;
   /** The days visitors are received — `mon` … `sun` — and from when until when (`HH:MM`). Theirs to set. */

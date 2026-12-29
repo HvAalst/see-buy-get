@@ -15,7 +15,7 @@ export const words: Record<string, string> = {
   "directory.app.line": "Votre ligne",
   "directory.app.lineHint": "Ce que vous faites et où, avec vos mots — jusqu’à 240 lettres. Affichée comme la vôtre, jamais vérifiée par nous.",
   "directory.app.lineNone": "Pas encore de ligne de votre part.",
-  "directory.app.notOnMap": "Votre pays est placé sur la carte de l’annuaire par les lieux propres aux entreprises, et aucun des vôtres n’y figure encore. Ajoutez-en un sous “Vos lieux” sur cet écran — un repère sur la carte, ou une adresse que nous pouvons trouver.",
+  "directory.app.notOnMap": "Votre pays est placé sur la carte de l’annuaire par les lieux propres aux entreprises, et aucun des vôtres n’y figure encore. Placez le repère de votre entrée sous “Comment vous joindre” sur cet écran, ou ajoutez un lieu sous “Vos lieux”.",
   "directory.app.notOnMapFleet": "Votre transporteur n’a aucun lieu avec un repère, donc il ne place pas votre pays sur la carte de l’annuaire.",
   "directory.app.contactFromCard": "Les moyens de vous joindre sont votre fiche de contact, sur cet écran.",
   "directory.app.contactTitle": "Moyens de vous joindre, affichés dans l’annuaire",

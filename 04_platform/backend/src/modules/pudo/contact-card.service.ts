@@ -7,6 +7,7 @@ import { day as dayShown, said, type Said, type SayValue } from './notice-words/
 import type { NoticeKey } from './notice-words/catalog';
 import { contactShown } from './import-shown';
 import type { MailOffice } from '../../foundation/mail/mail.staff';
+import type { GeoPoint } from './pudo.types';
 
 /**
  * HOW TO REACH A COMPANY — their own entry, written by them, changed by them.
@@ -136,6 +137,12 @@ export interface ContactCard {
   website?: string;
   /** Where the gate is, in the words a driver needs. Not the registered address, which is a legal fact. */
   address?: string;
+  /**
+   * 2026-12-29 — THE GATE ON THE MAP (the owner: "Can we fix the pin for the business details? That would make navigation easier"):
+   * the company's own pin, put there by it and published with the rest of its entry, so that whoever comes there opens the way to it
+   * in one tap. Never worked out from the words above: a point nobody pointed at is not a gate.
+   */
+  location?: GeoPoint;
   /** When somebody is there. The second question a haulier asks, after "where". */
   hours?: string;
   /**
@@ -215,7 +222,7 @@ export class ContactCardService {
    */
   set(
     entityId: string,
-    patch: { contactName?: string; phone?: string; phoneAlt?: string; deskPhone?: string; email?: string; website?: string; address?: string; hours?: string; visitDays?: string[]; visitFrom?: string; visitTo?: string; visitHoursByDay?: Record<string, { from?: string; to?: string } | null>; closedDates?: ClosedDate[]; visitorsPerHour?: number | null },
+    patch: { contactName?: string; phone?: string; phoneAlt?: string; deskPhone?: string; email?: string; website?: string; address?: string; location?: GeoPoint | null; hours?: string; visitDays?: string[]; visitFrom?: string; visitTo?: string; visitHoursByDay?: Record<string, { from?: string; to?: string } | null>; closedDates?: ClosedDate[]; visitorsPerHour?: number | null },
     hand: string | { name: string; byStaff?: boolean },
     now = Date.now(),
   ): ContactCard {
@@ -259,6 +266,9 @@ export class ContactCardService {
     );
     put('address', patch.address, 300);
     put('hours', patch.hours, 120);
+    // The pin: absent is unchanged, null takes it off — the same merge, for a point.
+    if (patch.location === null) delete card.location;
+    else if (patch.location) card.location = { lat: patch.location.lat, lng: patch.location.lng };
 
     // Visiting days: absent is unchanged, an empty list clears them — the same merge, for a list.
     if (patch.visitDays !== undefined) {

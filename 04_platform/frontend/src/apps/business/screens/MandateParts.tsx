@@ -1,14 +1,11 @@
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { readerLocale, useT, type MessageKey } from '../../../shared/i18n';
 import { Abbreviated } from '../../../shared/ui/Abbr';
-import { Listing } from '../../../shared/ui/Listing';
 import { ctag, type CtagTone } from '../../../shared/ui/ctag';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { publicRequest, type components } from '../../../lib/sbg';
-import { businessConfig, type BusinessClient } from '../api';
+import { businessConfig } from '../api';
 import { authoriseBody, authoriseReady, signersFor, type Authorise, type ClearingApi, type MandateAsk, type MandateView } from '../clearing';
-import { ParticipantPicker } from '../../tower/screens/ParticipantPicker';
-import { agentRow, type DirectoryChoice } from '../../tower/directoryChoice';
 import { CountrySelect, useCountryAtlas } from '../../tower/screens/CountrySelect';
 
 /*
@@ -27,7 +24,7 @@ export function mandateStateKey(m: Pick<MandateView, 'state'>): MessageKey {
   return `business.mandate.state.${m.state}` as MessageKey;
 }
 
-const dayOf = (ymd: string) => new Date(`${ymd.slice(0, 10)}T12:00:00Z`).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+export const dayOf = (ymd: string) => new Date(`${ymd.slice(0, 10)}T12:00:00Z`).toLocaleDateString(readerLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
 /**
  * One authorisation as its row shows it: code and state, the other company, the terms, who signed, the fingerprint, and how it
@@ -125,6 +122,9 @@ export function AuthoriseStep(p: {
   country?: string;
   /** With an appointment: one signer, now. On its own: two may sign jointly. */
   inline: boolean;
+  /** 2026-12-29 — in a slide-up whose title names the agent already: its own heading left out, and the country it starts on. */
+  inSheet?: boolean;
+  startCountry?: string;
   busy: boolean;
   onSign: (authorise: Authorise | undefined) => void;
   onCancel: () => void;
@@ -132,7 +132,7 @@ export function AuthoriseStep(p: {
   const t = useT();
   const [ask, setAsk] = useState<MandateAsk | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState<{ representation: Authorise['representation'] | ''; signAs: string; declare: boolean; validUntil: string; countries: string[] }>({ representation: '', signAs: '', declare: false, validUntil: '', countries: p.country ? [p.country] : [] });
+  const [form, setForm] = useState<{ representation: Authorise['representation'] | ''; signAs: string; declare: boolean; validUntil: string; countries: string[] }>({ representation: '', signAs: '', declare: false, validUntil: '', countries: p.country ? [p.country] : p.startCountry ? [p.startCountry] : [] });
   const atlas = useCountryAtlas(p.country ? null : atlasApi);
   useEffect(() => {
     void p.clearing.mandateAsk(p.agent.id, p.country).then((r) => (r.error ? setError(refusalSentence(r.error)) : setAsk(r.data ?? null)));
@@ -167,7 +167,7 @@ export function AuthoriseStep(p: {
   const ready = authoriseReady(ask, form, p.inline) && (Boolean(p.country) || form.countries.length > 0);
   return (
     <div class="twr-knobs__row">
-      <h3 class="cons__sub">{t('business.mandate.signTitle', { agent: p.agent.name })}</h3>
+      {p.inSheet ? null : <h3 class="cons__sub">{t('business.mandate.signTitle', { agent: p.agent.name })}</h3>}
       <p class="chint">{t('business.mandate.signLede')}</p>
       <div class="cfield">
         <span class="cfield__label">{t('business.mandate.representation')}</span>
@@ -178,7 +178,9 @@ export function AuthoriseStep(p: {
             </button>
           ))}
         </div>
-        <span class="chint">{t(form.representation === 'indirect' ? 'business.mandate.indirectHint' : 'business.mandate.directHint')}</span>
+        {/* 2026-12-29 — both, until one is chosen: one alone read as if it were chosen already. */}
+        {form.representation === 'indirect' ? null : <span class="chint">{t('business.mandate.directHint')}</span>}
+        {form.representation === 'direct' ? null : <span class="chint">{t('business.mandate.indirectHint')}</span>}
       </div>
       {p.country ? null : (
         <CountrySelect value={form.countries[0] ?? ''} onChange={(c) => setForm({ ...form, countries: c ? [c] : [] })} label={t('business.mandate.country')} options={atlas} />
@@ -213,152 +215,5 @@ export function AuthoriseStep(p: {
         </button>
       </div>
     </div>
-  );
-}
-
-/**
- * DETAILS › AUTHORISATIONS: every authorisation the business gave or holds. The agent accepts; a second signer signs where two sign
- * jointly; either side ends it, at once, and files under way carry on. An owner signs a new one here before any file.
- */
-export function MandatesPanel({ client, owner, mayAct }: { client: BusinessClient | null; owner: boolean; mayAct: boolean }) {
-  const t = useT();
-  const [items, setItems] = useState<MandateView[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [ending, setEnding] = useState<{ id: string; reason: string } | null>(null);
-  const [cosigning, setCosigning] = useState<{ m: MandateView; ask: MandateAsk } | null>(null);
-  const [picking, setPicking] = useState(false);
-  const [agent, setAgent] = useState<{ id: string; name: string } | null>(null);
-  const load = useCallback(async () => {
-    if (!client) return;
-    const r = await client.clearing.mandates();
-    if (r.error) return setError(refusalSentence(r.error));
-    setItems(r.data?.items ?? []);
-  }, [client]);
-  useEffect(() => void load(), [load]);
-  if (!client || !items) return error ? <p class="cerr"><Abbreviated text={error} /></p> : null;
-  const act = async (call: () => Promise<{ error?: unknown }>) => {
-    setBusy(true);
-    setError(null);
-    const r = await call();
-    setBusy(false);
-    if (r.error) return setError(refusalSentence(r.error as never));
-    setEnding(null);
-    setCosigning(null);
-    setAgent(null);
-    await load();
-  };
-  const cosign = async (m: MandateView) => {
-    const r = await client.clearing.mandateAsk(m.agentEntityId);
-    if (r.error || !r.data) return setError((r.error && refusalSentence(r.error)) || null);
-    setCosigning({ m, ask: r.data });
-  };
-  return (
-    <section class="cons__panel" id="authorisations">
-      <div class="cons__panelhead">
-        <span class="cons__panelt">{t('business.mandate.title')}</span>
-        {owner ? (
-          <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => setPicking(true)}>
-            {t('business.mandate.new')}
-          </button>
-        ) : null}
-      </div>
-      <p class="cons__lede">{t('business.mandate.lede')}</p>
-      {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
-      <ParticipantPicker
-        open={picking}
-        title={t('business.mandate.new')}
-        actionLabel={t('business.mandate.choose')}
-        onClose={() => setPicking(false)}
-        kinds={[
-          {
-            key: 'agents',
-            labelKey: 'business.exports.agent.kind',
-            load: async () => {
-              const r = await client.api.chooseFromDirectory('clearing_agent');
-              const got = ((r.data as { items?: DirectoryChoice[] } | null | undefined)?.items ?? []);
-              return { basis: t('business.exports.agent.basis', { n: got.length }), rows: got.map((a) => agentRow(a, t, { seen: 'business.exports.agent.seen', fresh: 'business.exports.agent.new' })) };
-            },
-          },
-        ]}
-        onPick={(row) => {
-          setPicking(false);
-          setAgent({ id: row.id, name: row.name });
-        }}
-      />
-      {agent ? (
-        <AuthoriseStep
-          clearing={client.clearing}
-          agent={agent}
-          inline={false}
-          busy={busy}
-          onCancel={() => setAgent(null)}
-          onSign={(body) => (body ? void act(() => client.clearing.newMandate({ ...body, agentEntityId: agent.id })) : setAgent(null))}
-        />
-      ) : null}
-      {items.length ? (
-        <Listing rows={items} words={(m) => [m.code, m.traderName, m.agentName, ...m.countries]}>
-          {(shown) => (
-            <div class="crows">
-              {shown.map((m) => (
-                <div class="crow" key={m.mandateId}>
-                  <MandateLines m={m} />
-                  <span class="twr-panelend">
-                    {m.you === 'agent' && m.state === 'awaiting_agent' && mayAct ? (
-                      <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => void act(() => client.clearing.acceptMandate(m.mandateId))}>
-                        {t('business.mandate.accept')}
-                      </button>
-                    ) : null}
-                    {m.you === 'trader' && m.state === 'awaiting_signature' && owner ? (
-                      <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => void cosign(m)}>
-                        {t('business.mandate.cosign')}
-                      </button>
-                    ) : null}
-                    {m.state !== 'ended' && m.state !== 'expired' && mayAct && ending?.id !== m.mandateId ? (
-                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => setEnding({ id: m.mandateId, reason: '' })}>
-                        {t('business.mandate.end')}
-                      </button>
-                    ) : null}
-                  </span>
-                  {ending?.id === m.mandateId ? (
-                    <div class="twr-knobs__row">
-                      <label class="cfield">
-                        <span class="cfield__label">{t('business.mandate.endReason')}</span>
-                        <input class="cinput" value={ending.reason} maxLength={300} onInput={(e) => setEnding({ id: m.mandateId, reason: (e.target as HTMLInputElement).value })} />
-                        <span class="chint">{t('business.mandate.endHint')}</span>
-                      </label>
-                      <div class="twr-panelend">
-                        <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setEnding(null)}>
-                          {t('business.mandate.cancel')}
-                        </button>
-                        <button type="button" class="cbtn cbtn--danger cbtn--sm" disabled={busy} onClick={() => void act(() => client.clearing.endMandate(m.mandateId, ending.reason.trim() || undefined))}>
-                          {t('business.mandate.endConfirm')}
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
-                  {cosigning?.m.mandateId === m.mandateId ? (
-                    <div class="twr-panelend">
-                      {cosigning.ask.signers
-                        .filter((s) => s.signing === 'jointly' && !m.signatures.some((x) => x.as === s.name))
-                        .map((s) => (
-                          <button key={s.name} type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => void act(() => client.clearing.cosignMandate(m.mandateId, s.name))}>
-                            {t('business.mandate.cosignAs', { name: s.name })}
-                          </button>
-                        ))}
-                      <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => setCosigning(null)}>
-                        {t('business.mandate.cancel')}
-                      </button>
-                    </div>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          )}
-        </Listing>
-      ) : (
-        <p class="cons__empty">{t('business.mandate.none')}</p>
-      )}
-    </section>
   );
 }

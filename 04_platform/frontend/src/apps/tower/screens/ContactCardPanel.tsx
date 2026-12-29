@@ -8,6 +8,9 @@ import { Queue } from '../Queue';
 import { addClosedDate, closedDateWords, contactFold, ownHoursOf, removeClosedDate, visitorsPerHourOf, websiteNotSecure, windowOk, type ClosedDate, type VisitWindow } from '../contactCard';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { quoteWho } from '../../../shared/quote';
+import type { GeoPoint } from '../../../shared/geo';
+import { Button } from '../../../shared/ui/Button';
+import { PinOnMap } from '../../../shared/ui/PinOnMap';
 import type { SbgError } from '../../../lib/sbg';
 
 export interface ContactCardView {
@@ -19,6 +22,8 @@ export interface ContactCardView {
   email?: string;
   website?: string;
   address?: string;
+  /** 2026-12-29 — the gate on the map, where the company put a pin. */
+  location?: GeoPoint;
   hours?: string;
   visitDays?: string[];
   visitFrom?: string;
@@ -61,6 +66,11 @@ export const VISIT_DAYS = WEEK;
  * closure"; "the limitation is set by the country as an actual number of visitors per hour. They themselves can
  * decide how many desk workers they will dedicate for these visitation hours." Both are here too, and both are
  * saved with the rest of the entry: nothing takes effect until the company presses Save.
+ *
+ * 2026-12-29 — AND ITS GATE ON THE MAP (the owner: "Can we fix the pin for the business details? That would make navigation
+ * easier"). "Off Mombasa Road, past the weighbridge" is no place a phone can lead anybody to. The pin stands under the words and is
+ * the one thing here saved by itself, on "Use this place": it is chosen on a map over this form, and the form's own Save is a long
+ * way further down.
  */
 export function ContactCardPanel({
   entityId,
@@ -68,6 +78,7 @@ export function ContactCardPanel({
   client,
   desk = false,
   fold = false,
+  onPinned,
 }: {
   entityId: string;
   who?: string;
@@ -75,6 +86,8 @@ export function ContactCardPanel({
   desk?: boolean;
   /** Folded into its headline, where it sits beside work of its own (a yard's register): opens itself with no way to reach them. */
   fold?: boolean;
+  /** The gate's pin was put, moved or taken off: for a screen that says elsewhere whether the company is on a map. */
+  onPinned?: () => void;
   client: { api: Record<string, (...args: never[]) => Promise<{ data?: unknown; error?: SbgError | null }>> } | null;
 }) {
   const t = useT();
@@ -104,6 +117,9 @@ export function ContactCardPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // The pin as it is being put, and what came of saving it: said beside the map, not at the top of the form.
+  const [pin, setPin] = useState<GeoPoint | null>(null);
+  const [pinSaid, setPinSaid] = useState<{ text: string; failed?: boolean } | null>(null);
 
   const load = useCallback(async () => {
     if (!client) return;
@@ -111,6 +127,7 @@ export function ContactCardPanel({
     // No entry yet is a 404 and not a failure: the form simply starts empty.
     const got = r.error ? null : (r.data as ContactCardView);
     setCard(got);
+    setPin(got?.location ?? null);
     setRead(true);
     if (got) {
       setForm({
@@ -162,6 +179,25 @@ export function ContactCardPanel({
     }
     setDone(t('tower.contact.saved'));
     await load();
+  };
+
+  /** The pin, by itself: the entry is a merge, so what is typed and not saved yet stays as it is on this screen. */
+  const savePin = async (at: GeoPoint | null) => {
+    if (!client) return;
+    setBusy(true);
+    setPinSaid(null);
+    const r = await (client.api as never as { setContactCard: (id: string, body: Record<string, unknown>) => Promise<{ data?: unknown; error?: SbgError | null }> }).setContactCard(entityId, { location: at, ...(who ? { by: who } : {}) });
+    setBusy(false);
+    if (r.error || !r.data) {
+      setPin(card?.location ?? null);
+      setPinSaid({ text: (r.error && refusalSentence(r.error)) || t('tower.sites.failed'), failed: true });
+      return;
+    }
+    const now = r.data as ContactCardView;
+    setCard(now);
+    setPin(now.location ?? null);
+    setPinSaid({ text: t(at ? 'tower.contact.pin.saved' : 'tower.contact.pin.isOff') });
+    onPinned?.();
   };
 
   const said = contactFold(card, t('tower.contact.fold.none'));
@@ -217,13 +253,41 @@ export function ContactCardPanel({
           ) : null}
         </label>
         <label class="twr-knob cfield">
-          <span class="cfield__label">{t('tower.contact.f.address')}</span>
-          <input class="cinput" value={form.address} onChange={(e) => setForm({ ...form, address: (e.target as HTMLInputElement).value })} placeholder={t('tower.contact.f.addressPh')} />
-        </label>
-        <label class="twr-knob cfield">
           <span class="cfield__label">{t('tower.contact.f.hours')}</span>
           <input class="cinput" value={form.hours} onChange={(e) => setForm({ ...form, hours: (e.target as HTMLInputElement).value })} placeholder={t('tower.contact.f.hoursPh')} />
         </label>
+        <label class="twr-knob cfield">
+          <span class="cfield__label">{t('tower.contact.f.address')}</span>
+          <input class="cinput" value={form.address} onChange={(e) => setForm({ ...form, address: (e.target as HTMLInputElement).value })} placeholder={t('tower.contact.f.addressPh')} />
+        </label>
+      </div>
+
+      {/* 2026-12-29 — the same gate, on the map: under its words, and saved by itself. */}
+      <div class="cfield" id="contact-gate" style="margin-top:14px">
+        <span class="cfield__label">{t('tower.contact.pin.title')}</span>
+        <span class="chint">{t('tower.contact.pin.hint')}</span>
+        <PinOnMap
+          id="contact-gate-search"
+          title={t('tower.contact.pin.title')}
+          mapLabel={t('tower.contact.pin.map')}
+          pin={pin}
+          onPin={(p) => {
+            setPin(p);
+            setPinSaid(null);
+          }}
+          onUse={() => void savePin(pin)}
+          onLeave={() => setPin(card?.location ?? null)}
+        />
+        {card?.location ? (
+          <Button variant="link" icon="close" full={false} disabled={busy} onClick={() => void savePin(null)}>
+            {t('tower.contact.pin.off')}
+          </Button>
+        ) : null}
+        {pinSaid ? (
+          <p class={pinSaid.failed ? 'cerr' : 'chint'} role={pinSaid.failed ? 'alert' : 'status'}>
+            {pinSaid.text}
+          </p>
+        ) : null}
       </div>
 
       {/* WHEN VISITORS ARE RECEIVED. Theirs to set, like everything else here: the days, then from when until when. */}

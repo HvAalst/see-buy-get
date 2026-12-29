@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Icon, Sheet } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
@@ -64,6 +65,7 @@ export function ParticipantPicker({
   onClose,
   onPick,
   actionLabel,
+  more,
 }: {
   open: boolean;
   kinds: ParticipantKind[];
@@ -71,6 +73,8 @@ export function ParticipantPicker({
   onClose: () => void;
   onPick: (row: ParticipantRow) => void;
   actionLabel: string;
+  /** 2026-12-29 — what else there is to do where the one looked for is not listed: a list that ends in nothing is a dead end. */
+  more?: ComponentChildren;
 }) {
   const t = useT();
   const [kind, setKind] = useState(kinds[0]?.key ?? '');
@@ -205,6 +209,7 @@ export function ParticipantPicker({
           {actionLabel}
         </button>
       </div>
+      {more}
     </Sheet>
   );
 }

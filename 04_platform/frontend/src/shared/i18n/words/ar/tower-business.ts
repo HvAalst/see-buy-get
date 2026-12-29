@@ -1122,4 +1122,10 @@ export const words: Record<string, string> = {
   "tower.col.role": "الدور",
   "tower.col.language": "اللغة",
   "tower.imports.offerPlacesMap": "اختر على الخريطة",
+  "tower.contact.pin.title": "البوابة على الخريطة",
+  "tower.contact.pin.hint": "ضع الدبّوس عند البوابة نفسها. يُحفظ فورًا ويظهر في صفحتك العامة، فيفتح السائق أو الزائر الطريق إليك بلمسة واحدة.",
+  "tower.contact.pin.map": "بوابتك على الخريطة",
+  "tower.contact.pin.saved": "تم الحفظ. بوابتك على الخريطة.",
+  "tower.contact.pin.off": "إزالة الدبّوس",
+  "tower.contact.pin.isOff": "أُزيل الدبّوس من الخريطة.",
 };

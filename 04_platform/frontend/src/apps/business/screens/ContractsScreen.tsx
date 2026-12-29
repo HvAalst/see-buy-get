@@ -165,7 +165,7 @@ export function ContractsScreen({ business, actions, client }: { business: Busin
         </section>
       ) : null}
 
-      <InviteCarrier business={business} client={client} act={mayAct(business.you.role)} onPapers={() => actions.go('details')} />
+      <InviteCarrier business={business} client={client} act={mayAct(business.you.role)} onPapers={() => actions.go('home')} />
 
       {owner ? (
         <section class="cons__panel">

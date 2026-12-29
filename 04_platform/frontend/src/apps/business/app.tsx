@@ -126,7 +126,7 @@ export function App() {
   const [panel, setPanel] = useState<DetailsPanel | null>(null);
   const [loadSaid, setLoadSaid] = useState<string | null>(null);
   const asks = useRef(0);
-  const openPanel = (id: DetailsPanel['id']) => setPanel({ id, seq: ++asks.current });
+  const openPanel = (id: DetailsPanel['id'], agent?: string) => setPanel({ id, seq: ++asks.current, ...(agent ? { agent } : {}) });
   // 2026-12-25 — one record of Import & export, or (an app icon's shortcut from before the two were one page, `?go=exports`,
   // `?go=imports`) that way's list.
   const askTrade = (way: TradeAsked['way'], id?: string) => setAsked({ section: 'trade', trade: { way, ...(id ? { id } : {}), seq: ++asks.current } });
@@ -150,6 +150,8 @@ export function App() {
       onLaunch('clear', (id) => setClearing(id)),
       // 2026-12-28 — clearing work a trader put out: the Clearing desk, opened on it.
       onLaunch('clearjob', (id) => setAsked({ section: 'desk', work: { id, seq: ++asks.current } })),
+      // 2026-12-29 — a clearing agent's own link, sent to its client: Business details, on the authorisation for that agent.
+      onLaunch('authorise', (handle) => openPanel('authorisations', handle)),
       // 2026-12-24 — the code a television shows, scanned with the phone's own camera (seebuyget.com/tv): Screens opens with it.
       onLaunch('screen', (code) => setAsked({ section: 'screens', screen: { code, seq: ++asks.current } })),
       // 2026-11-02 — the bell's welcome: the guide to getting the most out of the app, kept in the menu, on one tap.

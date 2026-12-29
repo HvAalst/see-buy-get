@@ -24,6 +24,9 @@ export interface Yard {
   placeLabel: string;
   country: string;
   note?: string;
+  /** Where it is, and how well we know: a pin the yard put at its gate, or its name read as a town — no gate (2026-12-29). */
+  location?: { lat: number; lng: number };
+  locationFrom?: 'pin' | 'name';
   saidAt: string;
   /** A fleet is handed no person's name: not the yard's people's, not staff's (2026-12-08). Kept optional for staff's own reads. */
   saidBy?: string;

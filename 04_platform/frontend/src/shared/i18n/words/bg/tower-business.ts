@@ -1121,4 +1121,10 @@ export const words: Record<string, string> = {
   "tower.col.role": "Роля",
   "tower.col.language": "Език",
   "tower.imports.offerPlacesMap": "Изберете на картата",
+  "tower.contact.pin.title": "Входът на картата",
+  "tower.contact.pin.hint": "Поставете точката на самия вход. Тя се запазва веднага и стои на публичната Ви страница, така че шофьор или посетител отваря пътя до Вас с едно докосване.",
+  "tower.contact.pin.map": "Вашият вход на картата",
+  "tower.contact.pin.saved": "Запазено. Вашият вход е на картата.",
+  "tower.contact.pin.off": "Махнете точката",
+  "tower.contact.pin.isOff": "Точката е махната от картата.",
 };

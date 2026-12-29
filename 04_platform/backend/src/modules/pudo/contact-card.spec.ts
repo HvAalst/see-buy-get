@@ -46,6 +46,24 @@ describe('how to reach a company', () => {
     expect(cards.set(yardId, { website: '' }, 'Grace').website).toBeUndefined();
   });
 
+  it('keeps the pin of its gate beside its words, publishes it, and lets it be taken off (2026-12-29)', () => {
+    const gate = { lat: -1.4461, lng: 36.9784 };
+    cards.set(yardId, { phone: '+254712345678', address: 'Off Mombasa Road, past the weighbridge' }, 'Grace');
+    // The pin alone, as the map saves it: nothing else of the entry is touched.
+    expect(cards.set(yardId, { location: gate }, 'Grace')).toMatchObject({ location: gate, phone: '+254712345678', address: 'Off Mombasa Road, past the weighbridge' });
+    // A stranger reads it: that is what it is for.
+    expect(cards.of(yardId)?.location).toEqual(gate);
+    // Left out, it stays; null takes it off, and the words stay.
+    expect(cards.set(yardId, { hours: '6am–6pm' }, 'Grace').location).toEqual(gate);
+    const off = cards.set(yardId, { location: null }, 'Grace');
+    expect(off).not.toHaveProperty('location');
+    expect(off.address).toBe('Off Mombasa Road, past the weighbridge');
+  });
+
+  it('never works a pin out from the words: a point nobody pointed at is not a gate', () => {
+    expect(cards.set(yardId, { address: 'Mombasa Road, Nairobi' }, 'Grace')).not.toHaveProperty('location');
+  });
+
   it('checks the shape and never the choice', () => {
     expect(() => cards.set(yardId, { phone: 'ring the yard' }, 'Grace')).toThrow(/digits/);
     expect(() => cards.set(yardId, { email: 'grace at athiriver' }, 'Grace')).toThrow(/shape of an email/);

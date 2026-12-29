@@ -1121,4 +1121,10 @@ export const words: Record<string, string> = {
   "tower.col.role": "Wadhifa",
   "tower.col.language": "Lugha",
   "tower.imports.offerPlacesMap": "Chagua kwenye ramani",
+  "tower.contact.pin.title": "Lango kwenye ramani",
+  "tower.contact.pin.hint": "Weka pini kwenye lango lenyewe. Inahifadhiwa mara moja na huonekana kwenye ukurasa wako wa umma, ili dereva au mgeni afungue njia ya kuja kwako kwa kugusa mara moja.",
+  "tower.contact.pin.map": "Lango lako kwenye ramani",
+  "tower.contact.pin.saved": "Imehifadhiwa. Lango lako liko kwenye ramani.",
+  "tower.contact.pin.off": "Ondoa pini",
+  "tower.contact.pin.isOff": "Pini imeondolewa kwenye ramani.",
 };

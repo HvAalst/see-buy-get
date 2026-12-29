@@ -395,6 +395,8 @@ function ContactOnPage({ contact, name }: { contact: NonNullable<ProfileView['co
             <span>{t('home.profile.website')}</span>
           </a>
         ) : null}
+        {/* 2026-12-29 — its gate, where it put a pin: the way there in one tap. */}
+        {contact.location ? <OpenInMaps point={contact.location} label={t('home.profile.navigate')} /> : null}
       </div>
       <p class="card__note">{contact.basis}</p>
     </Card>

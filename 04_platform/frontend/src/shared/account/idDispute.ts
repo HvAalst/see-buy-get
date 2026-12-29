@@ -29,6 +29,8 @@ export interface DisputePlace {
   phoneAlt?: string;
   email?: string;
   address?: string;
+  /** 2026-12-29 — its door on the map, where it put a pin. */
+  location?: { lat: number; lng: number };
   hours?: string;
   /** The days it receives visitors (`mon` … `sun`), as the company set them in its own admin. Absent: it set none. */
   visitDays?: string[];

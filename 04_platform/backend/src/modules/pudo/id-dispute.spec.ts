@@ -776,7 +776,7 @@ describe('two people say one national ID is theirs', () => {
       expect(failure(() => appoint(o.reference, day, o.at))).toMatch(/^INVALID_STATE: The ID is yours/);
       // The country's company says, in its own admin, where it is and when it receives visitors — one day a week here.
       const visitDay = weekdayOf(day)!;
-      contacts.set(ke.entityId, { contactName: 'Grace at the front desk', phone: '+254 20 000 111', address: 'Mombasa Road, gate 4', hours: 'Mon–Fri 8–17', visitDays: [visitDay], visitFrom: '09:00', visitTo: '16:00' }, 'Grace');
+      contacts.set(ke.entityId, { contactName: 'Grace at the front desk', phone: '+254 20 000 111', address: 'Mombasa Road, gate 4', location: { lat: -1.3192, lng: 36.8519 }, hours: 'Mon–Fri 8–17', visitDays: [visitDay], visitFrom: '09:00', visitTo: '16:00' }, 'Grace');
       // Before any day is chosen, the app is told which days there are to choose from.
       expect(disputes.status(o.holderReference, o.at).support).toMatchObject({ address: 'Mombasa Road, gate 4', visitDays: [visitDay], visitFrom: '09:00', visitTo: '16:00' });
       const wrongDay = failure(() => appoint(o.holderReference, dayStr(o.at + 4 * DAY), o.at));
@@ -795,7 +795,8 @@ describe('two people say one national ID is theirs', () => {
         bring: ['id_card', 'phone', 'reference', 'second_document'],
         changesLeft: APPOINTMENT_CHANGES,
         willRemind: true,
-        place: { company: ke.name, contactName: 'Grace at the front desk', phone: '+254 20 000 111', address: 'Mombasa Road, gate 4', hours: 'Mon–Fri 8–17', visitDays: [visitDay], visitFrom: '09:00', visitTo: '16:00' },
+        // 2026-12-29 — with the pin of its door, so that the ticket opens the way there.
+        place: { company: ke.name, contactName: 'Grace at the front desk', phone: '+254 20 000 111', address: 'Mombasa Road, gate 4', location: { lat: -1.3192, lng: 36.8519 }, hours: 'Mon–Fri 8–17', visitDays: [visitDay], visitFrom: '09:00', visitTo: '16:00' },
       });
       // Staff are shown where the tickets send them.
       expect(disputes.one(o.disputeId, AMINA, o.at)).toMatchObject({ appointmentDate: day, appointmentBy: 'holder', place: { company: ke.name, address: 'Mombasa Road, gate 4', visitDays: [visitDay], visitFrom: '09:00', visitTo: '16:00' } });

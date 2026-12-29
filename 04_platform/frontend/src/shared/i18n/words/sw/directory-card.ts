@@ -15,7 +15,7 @@ export const words: Record<string, string> = {
   "directory.app.line": "Maelezo yako",
   "directory.app.lineHint": "Unachofanya na wapi, kwa maneno yako mwenyewe — hadi herufi 240. Yanaonyeshwa kama yako; hatuyakagui kamwe.",
   "directory.app.lineNone": "Bado huna maelezo yako mwenyewe.",
-  "directory.app.notOnMap": "Nchi yako huwekwa kwenye ramani ya saraka kwa maeneo ya kampuni zake zenyewe, na bado hakuna eneo lako hata moja hapo. Ongeza moja chini ya “Maeneo yako” kwenye skrini hii — pini kwenye ramani, au anwani tunayoweza kuipata.",
+  "directory.app.notOnMap": "Nchi yako huwekwa kwenye ramani ya saraka kwa maeneo ya kampuni zake zenyewe, na bado hakuna eneo lako hata moja hapo. Weka pini ya lango lako chini ya “Jinsi ya kuwasiliana nawe” kwenye skrini hii, au ongeza eneo chini ya “Maeneo yako”.",
   "directory.app.notOnMapFleet": "Kampuni yako ya magari haina eneo lenye pini, kwa hiyo haiweki nchi yako kwenye ramani ya saraka.",
   "directory.app.contactFromCard": "Njia za kuwasiliana nawe ni zile zilizo kwenye maelezo yako ya mawasiliano, kwenye skrini hii.",
   "directory.app.contactTitle": "Njia za kuwasiliana nawe, zinazoonyeshwa kwenye saraka",

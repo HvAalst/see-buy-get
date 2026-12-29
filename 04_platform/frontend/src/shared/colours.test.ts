@@ -227,6 +227,7 @@ const CUE_ELSEWHERE: Record<string, string> = {
   '.checkgate__item.is-on': 'the tick inside its box (CheckGate)',
   '.chip--neg.chip--on': 'the tick before a chosen chip’s words (button.chip--on::before, ui.css)',
   '.chip--tap.chip--on': 'the tick before a chosen chip’s words (button.chip--on::before, ui.css)',
+  '.mguide__opt--on': 'a tick before the words of the one chosen (MandateGuide, the Business app)',
   '.optpick__row--on': 'a tick at the end of the chosen row (OptionPicker, Choice)',
   '.orow--on': 'its own checkbox, ticked (the Store app’s orders and books)',
   '.pick--on': 'a tick in its round box (pick__tick, the Shop app’s hand-over)',

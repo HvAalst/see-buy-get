@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { GatePin } from './depot.types';
 
 /*
  * TWO PEOPLE SAY ONE NATIONAL ID IS THEIRS.
@@ -192,6 +193,8 @@ export class DisputePlace {
   @ApiPropertyOptional() phoneAlt?: string;
   @ApiPropertyOptional() email?: string;
   @ApiPropertyOptional() address?: string;
+  /** 2026-12-29 — its door on the map, where it put a pin: the way there opens in one tap from the ticket. */
+  @ApiPropertyOptional({ type: GatePin }) location?: GatePin;
   @ApiPropertyOptional() hours?: string;
   /** The days it receives visitors (`mon` … `sun`), set by the company itself. Absent: it has set none. */
   @ApiPropertyOptional({ type: [String] }) visitDays?: string[];

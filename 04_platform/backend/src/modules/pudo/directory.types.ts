@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { LicenceShown } from './clearing-licence.types';
+import { GatePin } from './depot.types';
 
 /**
  * THE DIRECTORY (the user, 2026-10-30: "a directory much similar to that of fiata.org but in our own style"; choices in
@@ -26,6 +27,8 @@ export class DirectoryContact {
   @ApiPropertyOptional() email?: string;
   @ApiPropertyOptional() website?: string;
   @ApiPropertyOptional() address?: string;
+  /** 2026-12-29 — its gate on the map, where it put a pin (contact-card.service.ts). */
+  @ApiPropertyOptional({ type: GatePin }) location?: GatePin;
   @ApiPropertyOptional() hours?: string;
 }
 

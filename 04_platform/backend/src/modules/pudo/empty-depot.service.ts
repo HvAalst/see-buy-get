@@ -371,15 +371,17 @@ export class EmptyDepotService {
         /*
          * WHERE IT IS, AND HOW WELL WE KNOW — a haulier is going to drive there.
          *
-         * A pin the yard dropped is the yard pointing at its own gate. Everything else is their NAME
+         * A pin the yard dropped is the yard pointing at its own gate: on its place in this register, or
+         * (2026-12-29) on its own entry, "How to reach you". Everything else is their NAME
          * resolved through the gazetteer, which lands on the middle of a town and is not a gate: good
          * enough to know which side of the city to set off for, not good enough to arrive at. The
          * difference travels as `locationFrom` so no screen can show the second and imply the first.
          *
          * Absent entirely where the name resolves to nothing, rather than a pin on the capital.
          */
-        const named = d.location ? undefined : lookupPlace(`${d.placeLabel}, ${d.country}`, [d.country]) ?? lookupPlace(d.placeLabel, [d.country]);
-        const where = d.location ?? named?.entry.location;
+        const pin = d.location ?? card?.location;
+        const named = pin ? undefined : lookupPlace(`${d.placeLabel}, ${d.country}`, [d.country]) ?? lookupPlace(d.placeLabel, [d.country]);
+        const where = pin ?? named?.entry.location;
         return {
           ...d,
           saidCount: register.said.length,
@@ -390,7 +392,7 @@ export class EmptyDepotService {
           answered90: register.answered90,
           stock: register.stock,
           ...(register.profile ? { profile: register.profile } : {}),
-          ...(where ? { location: where, locationFrom: d.location ? ('pin' as const) : ('name' as const) } : {}),
+          ...(where ? { location: where, locationFrom: pin ? ('pin' as const) : ('name' as const) } : {}),
           // A finder that says "ring them" and prints no number is the defect this closes.
           ...(card ? { contact: { ...card, basis: CONTACT_BASIS } } : {}),
           basis: DEPOT_BASIS,

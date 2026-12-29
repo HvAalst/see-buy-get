@@ -24,6 +24,7 @@ describe('a yard that says it holds empties', () => {
   /** What the yard's bell was sent: who to, and the notice. */
   let told: Array<{ to: string; notice: { kind: string; title: string; body: string; link?: string } }>;
   let boxes: ContainerBoxService;
+  let cards: ContactCardService;
   let entities: EntityService;
   let yardId: string;
   let otherYardId: string;
@@ -59,6 +60,7 @@ describe('a yard that says it holds empties', () => {
     entities.seed();
     depots = moduleRef.get(EmptyDepotService);
     boxes = moduleRef.get(ContainerBoxService);
+    cards = moduleRef.get(ContactCardService);
     yardId = entities.createCompany({ kind: 'partner', jurisdiction: 'ke', name: 'Athi River Empties' }, 'Amina').entityId;
     otherYardId = entities.createCompany({ kind: 'partner', jurisdiction: 'ke', name: 'Mombasa Road Yard' }, 'Amina').entityId;
   });
@@ -203,6 +205,16 @@ describe('a yard that says it holds empties', () => {
     expect(named.location).toBeDefined();
     expect(pinned.locationFrom).toBe('pin');
     expect(pinned.location).toEqual({ lat: -4.0619, lng: 39.6417 });
+  });
+
+  it('takes the pin of its own entry where the register has none, and says it is a pin (2026-12-29)', () => {
+    depots.declare(yardId, { placeLabel: 'Mombasa yard', country: 'KE' }, 'Hans');
+    cards.set(yardId, { location: { lat: -4.0435, lng: 39.6682 } }, 'Grace');
+    const row = depots.list().find((r) => r.entityId === yardId)!;
+    expect(row).toMatchObject({ location: { lat: -4.0435, lng: 39.6682 }, locationFrom: 'pin' });
+    // The pin it put in the register itself comes first: it is the one it gave for this yard.
+    depots.declare(yardId, { placeLabel: 'Mombasa yard', country: 'KE', location: { lat: -4.06, lng: 39.64 } }, 'Hans');
+    expect(depots.list().find((r) => r.entityId === yardId)!.location).toEqual({ lat: -4.06, lng: 39.64 });
   });
 
   it('gives a yard whose name means nothing to us no point at all', () => {

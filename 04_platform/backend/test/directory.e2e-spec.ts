@@ -368,8 +368,22 @@ describe('the directory, over the wire', () => {
     expect(eleventh.status).toBe(429);
     expect(eleventh.body.detail).toBe('You asked 10 hauliers today. Ask more tomorrow.');
 
-    // On the map once one of its own places has a pin.
-    expect((await http().get('/v1/sbg/business/me/directory').set(bearer(asker.token)).expect(200)).body.onMap).toBe(false);
+    // On the map once its gate, or one of its own places, has a pin.
+    const onMap = async () => (await http().get('/v1/sbg/business/me/directory').set(bearer(asker.token)).expect(200)).body.onMap as boolean;
+    expect(await onMap()).toBe(false);
+    // 2026-12-29 — the gate: put by the business itself, saved by itself, read on its public page, and taken off again.
+    const entry = `/v1/sbg/entities/${asker.entityId}/contact`;
+    const gate = { lat: -1.2921, lng: 36.8219 };
+    expect((await http().post(entry).set(bearer(asker.token)).send({ location: { lat: 95, lng: 36.8 } })).status).toBe(400);
+    expect((await http().post(entry).set(bearer(asker.token)).send({ location: { lat: -1.2 } })).status).toBe(400);
+    expect((await http().post(entry).set(bearer(asker.token)).send({ phone: '+254 700 222 333', location: gate }).expect(201)).body).toMatchObject({ phone: '+254 700 222 333', location: gate });
+    expect(await onMap()).toBe(true);
+    const handle = (await http().get('/v1/sbg/business/me/directory').set(bearer(asker.token)).expect(200)).body.handle as string;
+    expect((await http().get(`/v1/sbg/profiles/${handle}`).expect(200)).body.contact).toMatchObject({ location: gate });
+    const without = (await http().post(entry).set(bearer(asker.token)).send({ location: null }).expect(201)).body;
+    expect(without).toMatchObject({ phone: '+254 700 222 333' });
+    expect(without).not.toHaveProperty('location');
+    expect(await onMap()).toBe(false);
     await http().post(`/v1/sbg/entities/${asker.entityId}/sites`).set(bearer(asker.token)).send({ kind: 'delivery', name: 'Thika Road warehouse', location: { lat: -1.22, lng: 36.89 } }).expect(201);
     expect((await http().get('/v1/sbg/business/me/directory').set(bearer(asker.token)).expect(200)).body.onMap).toBe(true);
     expect((await http().get(`/v1/sbg/fleet/managers/${kudu.did}/directory`).set(bearer(await fleetToken(kudu.did))).expect(200)).body.onMap).toBe(true);

@@ -3,6 +3,7 @@ import { Icon } from '../../../shared/ui';
 import { PlaceMap } from '../../../shared/ui/PlaceMap';
 import { addEnglish, formatDate, useLocale, useT, wordsOf } from '../../../shared/i18n';
 import { keepLanguage } from '../sitePaths';
+import { mapsNavUrl } from '../../../shared/maps';
 import { licenceSaid, type LicenceShown } from '../../../shared/licence';
 import { enDirectory } from '../../../shared/i18n/catalogs/en.directory';
 import { countryNameIn } from '../../../shared/documents/documents';
@@ -462,6 +463,13 @@ function Firm({ e, country }: { e: DirectoryEntry; country?: string }) {
           <a class="pbtn dir__btn" href={c.website} target="_blank" rel="noopener noreferrer nofollow" title={siteHost(c.website)}>
             <Icon name="globe" size={18} />
             {t('directory.website')}
+          </a>
+        ) : null}
+        {/* 2026-12-29 — its gate, where it put a pin. */}
+        {mapsNavUrl(c.location) ? (
+          <a class="pbtn dir__btn" href={mapsNavUrl(c.location) ?? undefined} target="_blank" rel="noopener noreferrer">
+            <Icon name="pin" size={18} />
+            {t('common.shop.navigate')}
           </a>
         ) : null}
         <a class="land__link dir__page" href={`/@${e.handle}`}>

@@ -57,6 +57,11 @@ export interface LaunchIntent {
   clear?: string;
   /** 2026-12-28 — clearing work a trader put out (`?clearjob=<id>`), opened on the agent's Clearing desk in the Business app. */
   clearjob?: string;
+  /**
+   * 2026-12-29 — AN AGENT ASKS ITS CLIENT FOR AN AUTHORISATION (`?authorise=<the agent's public name>`): the link a clearing agent sends
+   * from its own phone. The Business app opens on Business details › Authorisations, with that agent chosen; an owner signs there.
+   */
+  authorise?: string;
   /** 2026-11-12 — a driver's saved trip (`?trip=<id>`): its bell opens its loads on the way (the Driver app's). */
   trip?: string;
   /**
@@ -195,7 +200,7 @@ export function intentOf(href: string): LaunchIntent | null {
   const named = p.get('share_files')?.trim();
   const files = named && /^[a-z0-9]{1,40}$/i.test(named) ? named : /\/share-target\/?$/.test(u.pathname) ? SHARE_LOST : undefined;
   // What a notice points at: a record's own id, and nothing a hand-made address could slip past it.
-  const id = (k: 'chat' | 'parcel' | 'offer' | 'load' | 'run' | 'booking' | 'export' | 'import' | 'clear' | 'clearjob' | 'trip' | 'hub' | 'vehicle' | 'lesson' | 'record' | 'takeouts' | 'invoices') => {
+  const id = (k: 'chat' | 'parcel' | 'offer' | 'load' | 'run' | 'booking' | 'export' | 'import' | 'clear' | 'clearjob' | 'authorise' | 'trip' | 'hub' | 'vehicle' | 'lesson' | 'record' | 'takeouts' | 'invoices') => {
     const v = p.get(k)?.trim();
     return v && ID.test(v) ? v : undefined;
   };
@@ -213,6 +218,7 @@ export function intentOf(href: string): LaunchIntent | null {
   const imported = id('import');
   const clear = id('clear');
   const clearjob = id('clearjob');
+  const authorise = id('authorise');
   const guide = p.get('guide') === '1' ? '1' : undefined;
   const trip = id('trip');
   const settings = SETTINGS_PAGES.find((v) => v === p.get('settings'));
@@ -231,7 +237,7 @@ export function intentOf(href: string): LaunchIntent | null {
   const rate = /^[A-Za-z]{3}$/.test(p.get('rate')?.trim() ?? '') ? p.get('rate')!.trim().toUpperCase() : undefined;
   const screen = tvCodeOf(p.get('screen')) ?? undefined;
   const computer = computerCodeOf(p.get('computer')) ?? undefined;
-  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !clearjob && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson && !box && !record && !takeouts && !invoices && !rate && !screen && !computer) return null;
+  if (!go && !shared && !files && !chat && !parcel && !offer && !load && !run && !exported && !imported && !clear && !clearjob && !authorise && !guide && !trip && !settings && !hub && !checklist && !vehicle && !lesson && !box && !record && !takeouts && !invoices && !rate && !screen && !computer) return null;
   return {
     ...(go ? { go } : {}),
     ...(shared ? { share: shared } : {}),
@@ -245,6 +251,7 @@ export function intentOf(href: string): LaunchIntent | null {
     ...(imported ? { import: imported } : {}),
     ...(clear ? { clear } : {}),
     ...(clearjob ? { clearjob } : {}),
+    ...(authorise ? { authorise } : {}),
     ...(guide ? { guide } : {}),
     ...(trip ? { trip } : {}),
     ...(settings ? { settings } : {}),
@@ -287,6 +294,7 @@ export interface LaunchKinds {
   import: string;
   clear: string;
   clearjob: string;
+  authorise: string;
   guide: string;
   trip: string;
   settings: SettingsPage;
@@ -309,8 +317,8 @@ type Listener<K extends Kind> = (value: LaunchKinds[K]) => void;
  * Each kind waits for its own listener (the share helper's catch, 2026-11-02): a share made to a closed app arrives
  * before anybody listens, and must reach the share sheet when it mounts — not whichever listener came first.
  */
-const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), clearjob: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set(), box: new Set(), record: new Set(), takeouts: new Set(), invoices: new Set(), rate: new Set(), screen: new Set(), computer: new Set() };
-const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], clearjob: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [], box: [], record: [], takeouts: [], invoices: [], rate: [], screen: [], computer: [] };
+const listeners: { [K in Kind]: Set<Listener<K>> } = { go: new Set(), share: new Set(), files: new Set(), chat: new Set(), parcel: new Set(), offer: new Set(), load: new Set(), run: new Set(), export: new Set(), import: new Set(), clear: new Set(), clearjob: new Set(), authorise: new Set(), guide: new Set(), trip: new Set(), settings: new Set(), hub: new Set(), checklist: new Set(), vehicle: new Set(), lesson: new Set(), box: new Set(), record: new Set(), takeouts: new Set(), invoices: new Set(), rate: new Set(), screen: new Set(), computer: new Set() };
+const pending: { [K in Kind]: Array<LaunchKinds[K]> } = { go: [], share: [], files: [], chat: [], parcel: [], offer: [], load: [], run: [], export: [], import: [], clear: [], clearjob: [], authorise: [], guide: [], trip: [], settings: [], hub: [], checklist: [], vehicle: [], lesson: [], box: [], record: [], takeouts: [], invoices: [], rate: [], screen: [], computer: [] };
 let started = false;
 
 function deliverKind<K extends Kind>(kind: K, value: LaunchKinds[K] | undefined): void {
@@ -335,6 +343,7 @@ function deliver(intent: LaunchIntent | null): void {
   deliverKind('import', intent.import);
   deliverKind('clear', intent.clear);
   deliverKind('clearjob', intent.clearjob);
+  deliverKind('authorise', intent.authorise);
   deliverKind('guide', intent.guide);
   deliverKind('trip', intent.trip);
   deliverKind('settings', intent.settings);
@@ -407,7 +416,7 @@ export function onLaunch<K extends Kind>(kind: K, listener: Listener<K>): () => 
 // 2026-12-09 — and a vehicle before its screen: `?go=vehicles&vehicle=<id>` opens its upkeep sheet in the Fleet app (w4-console 1).
 // 2026-12-16 — and a country's tick list before its screen: `?go=presence&checklist=<country>` opens that country's row in the console.
 // 2026-12-17 (y6) — and a company's take-outs before their screen: `?go=money&takeouts=<company>` opens Money at that company's take-outs.
-const LINK_KINDS = ['chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'clearjob', 'guide', 'trip', 'settings', 'hub', 'checklist', 'vehicle', 'lesson', 'takeouts', 'go'] as const;
+const LINK_KINDS = ['chat', 'parcel', 'offer', 'load', 'run', 'export', 'import', 'clear', 'clearjob', 'authorise', 'guide', 'trip', 'settings', 'hub', 'checklist', 'vehicle', 'lesson', 'takeouts', 'go'] as const;
 export type LinkKind = (typeof LINK_KINDS)[number];
 
 /**

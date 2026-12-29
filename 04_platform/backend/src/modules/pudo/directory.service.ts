@@ -260,6 +260,7 @@ export class DirectoryService {
       ...(card?.email ? { email: card.email } : {}),
       ...(secureWebsite(card?.website) ? { website: secureWebsite(card?.website) } : {}),
       ...(card?.address ? { address: card.address } : {}),
+      ...(card?.location ? { location: card.location } : {}),
       ...(card?.hours ? { hours: card.hours } : {}),
     };
     const says = offer && (offer.specialisms.length || offer.places.length) ? { clears: [...offer.specialisms], places: [...offer.places] } : undefined;
@@ -336,6 +337,9 @@ export class DirectoryService {
         if (m?.location) pins.push(m.location);
       } else {
         for (const s of this.sites.list(held.id)) if (s.location) pins.push(s.location);
+        // 2026-12-29 — and its gate, where it put a pin on its own entry.
+        const gate = this.contacts.of(held.id)?.location;
+        if (gate) pins.push(gate);
       }
     }
     if (!pins.length) return undefined;
@@ -363,7 +367,7 @@ export class DirectoryService {
       ...(!verified ? { why: 'Your business is shown once two of our staff have checked its papers.' } : !kinds.length ? { why: 'The directory lists forwarders, clearing agents, container depots and hauliers: say under Business details that you do one of these.' } : listing?.hidden ? { why: 'You took your business off the directory.' } : {}),
       ...(this.handles.forId(e.entityId) ? { handle: this.handles.forId(e.entityId)!.handle } : {}),
       ...(e.jurisdiction ? { country: e.jurisdiction } : {}),
-      onMap: this.sites.list(e.entityId).some((s) => Boolean(s.location)),
+      onMap: Boolean(card?.location) || this.sites.list(e.entityId).some((s) => Boolean(s.location)),
     };
   }
 

@@ -121,7 +121,8 @@ describe('a business invites its carrier', () => {
     expect(panel()!.querySelector('form')).toBeNull();
     expect(panel()!.textContent).toContain(t('business.invite.notYet'));
     await tap(button(t('business.invite.toPapers')));
-    expect(went).toEqual(['details']);
+    // 2026-12-29 — the papers are on the Overview; Your details has none, so the button led nowhere.
+    expect(went).toEqual(['home']);
   });
   it('a viewer reads what was sent and makes none; with nothing sent, the panel is not there', async () => {
     await show(server().client, 'viewer');

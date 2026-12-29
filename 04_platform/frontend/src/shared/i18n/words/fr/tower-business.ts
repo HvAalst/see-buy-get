@@ -1122,4 +1122,10 @@ export const words: Record<string, string> = {
   "tower.col.role": "Rôle",
   "tower.col.language": "Langue",
   "tower.imports.offerPlacesMap": "Choisir sur la carte",
+  "tower.contact.pin.title": "L’entrée sur la carte",
+  "tower.contact.pin.hint": "Placez le repère à l’entrée même. Il est enregistré aussitôt et figure sur votre page publique : un chauffeur ou un visiteur ouvre le chemin jusqu’à vous d’un seul geste.",
+  "tower.contact.pin.map": "Votre entrée sur la carte",
+  "tower.contact.pin.saved": "Enregistré. Votre entrée est sur la carte.",
+  "tower.contact.pin.off": "Retirer le repère",
+  "tower.contact.pin.isOff": "Le repère est retiré de la carte.",
 };

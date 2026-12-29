@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { Button, CodeCard, Icon, Note, RefusalNote } from '../ui';
 import { usePageCamera } from '../ui/usePageCamera';
+import { OpenInMaps } from '../ui/OpenInMaps';
 import { useT } from '../i18n';
 import type { Result, SbgError } from '../../lib/sbg';
 import { downscaleImage } from '../media';
@@ -138,6 +139,8 @@ export function IdDisputeCase({ api, reference, initial, ownId, onChanged }: IdD
                   {line}
                 </span>
               ))}
+              {/* 2026-12-29 — the way there, where the office put a pin at its door. */}
+              <OpenInMaps point={ticket.place?.location} label={t('common.shop.navigate')} />
             </dd>
             <dt>{t('account.id.ticket.bring')}</dt>
             <dd>

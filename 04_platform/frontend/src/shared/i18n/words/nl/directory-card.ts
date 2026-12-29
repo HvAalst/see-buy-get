@@ -15,7 +15,7 @@ export const words: Record<string, string> = {
   "directory.app.line": "Jouw regel",
   "directory.app.lineHint": "Wat je doet en waar, in je eigen woorden — maximaal 240 tekens. Getoond als van jou, door ons nooit gecontroleerd.",
   "directory.app.lineNone": "Je hebt nog geen eigen regel.",
-  "directory.app.notOnMap": "Je land komt op de kaart van de gids door de eigen plaatsen van de bedrijven daar, en er staat nog geen plaats van jou bij. Voeg er een toe onder “Je plaatsen” op dit scherm — een pin op de kaart, of een adres dat we kunnen vinden.",
+  "directory.app.notOnMap": "Je land komt op de kaart van de gids door de eigen plaatsen van de bedrijven daar, en er staat nog geen plaats van jou bij. Zet de pin van je poort onder “Hoe je te bereiken bent” op dit scherm, of voeg een plaats toe onder “Je plaatsen”.",
   "directory.app.notOnMapFleet": "Jouw vervoerder heeft geen plaats met een pin, dus je land komt hierdoor niet op de kaart van de gids.",
   "directory.app.contactFromCard": "Hoe mensen je kunnen bereiken, staat in je contactgegevens op dit scherm.",
   "directory.app.contactTitle": "Hoe mensen je kunnen bereiken, getoond in de gids",

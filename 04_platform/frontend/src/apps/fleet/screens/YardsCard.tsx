@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Button, Card, ErrorNote, Icon, Listing, Note, Pill, Sheet } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgClient } from '../../../lib/sbg';
+import { OpenInMaps } from '../../../shared/ui/OpenInMaps';
 import { listedBy, yardCall, yardsApi, type Yard, type YardArrival, type YardArrivalBody, type YardsApi } from '../yards';
 import { YardVisitPlan } from './YardVisitPlan';
 
@@ -178,6 +179,8 @@ function YardSheet({
       ) : (
         <p class="hint">{t('fleet.yards.noContact')}</p>
       )}
+      {/* 2026-12-29 — the way to its gate, only where the yard itself put the pin: a town's middle is no gate. */}
+      {yard.locationFrom === 'pin' ? <OpenInMaps point={yard.location} label={t('common.shop.navigate')} /> : null}
 
       {/* 2026-12-02 — before the truck leaves: announce the visit, and read the yard's answer. */}
       <YardVisitPlan yard={yard} mine={mine} onAnnounce={onAnnounce} onCancel={onCancel} />

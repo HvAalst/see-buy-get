@@ -419,6 +419,9 @@
 
 /* A thumb's size, where a thumb presses them. */
 @media (pointer: coarse) {
+  /* 2026-12-29 — and in a sheet, where a small button is the step itself (sign, cancel, direct or indirect). */
+  .biz .sheet__body .cbtn--sm,
+  .biz #authorisations .cbtn--sm,
   .biz-screen .cbtn--sm {
     min-height: 44px;
     padding: 0 16px;
@@ -889,6 +892,108 @@
 /* What was read off a packing list, under the list itself. */
 .biz-packcheck {
   margin-top: 18px;
+}
+
+/* 2026-12-29 — THE DRAWING OF AN AUTHORISATION (screens/MandateGuide.tsx): the company, the clearing agent and customs under each
+   other, so that a long name in any language has the whole width; what is true of one of them is said in a word with a tick. */
+.mguide {
+  display: grid;
+  gap: 6px;
+}
+.mguide__who {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--navy);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--navy);
+}
+.mguide__name {
+  flex: 1 1 8em;
+  font-weight: 700;
+}
+.mguide__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.mguide__join {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline-start: 14px;
+  font-size: 15px;
+}
+.mguide__pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.mguide__opt,
+.mguide__try {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--navy);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--navy);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mguide__opt {
+  flex: 1 1 10em;
+}
+.mguide__opt > svg {
+  flex: none;
+}
+/* The one chosen: filled, and with a tick before its words. */
+.mguide__opt--on,
+.mguide__try {
+  background: var(--navy);
+  color: var(--card);
+}
+/* Its height kept while it is empty, so the drawing does not move when the example says where it stands. */
+.mguide__state {
+  min-height: 1.4em;
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+.mguide__side {
+  display: grid;
+  gap: 6px;
+}
+.mguide__side + .mguide__side {
+  margin-top: 12px;
+}
+.mguide__steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mguide__n {
+  min-width: 1.2em;
+  font-size: 18px;
+}
+.mguide__final {
+  display: grid;
+  gap: 10px;
+}
+.mguide__final > .hint {
+  margin: 8px 0 0;
 }
 
 /* ------------------------------------------------ posting a load, one step per screen (2026-11-03) -- */

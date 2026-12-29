@@ -23,6 +23,8 @@ export const LAUNCH_QUERY: Readonly<Record<keyof LaunchKinds, readonly string[]>
   clear: ['clear'],
   // 2026-12-28 — clearing work put out, told to a clearing agent: its Clearing desk in the Business app, at that work.
   clearjob: ['clearjob'],
+  // 2026-12-29 — a clearing agent's link to its client: the authorisation for that agent, in the Business app.
+  authorise: ['authorise'],
   guide: ['guide'],
   trip: ['trip'],
   settings: ['settings'],

@@ -1121,4 +1121,10 @@ export const words: Record<string, string> = {
   "tower.col.role": "ሚና",
   "tower.col.language": "ቋንቋ",
   "tower.imports.offerPlacesMap": "በካርታው ላይ ይምረጡ",
+  "tower.contact.pin.title": "በሩ በካርታው ላይ",
+  "tower.contact.pin.hint": "ምልክቱን በሩ ላይ ራሱ ያድርጉ። ወዲያውኑ ይቀመጣል፣ በይፋዊ ገጽዎ ላይም ይታያል፤ ስለዚህ አሽከርካሪ ወይም ጎብኚ ወደ እርስዎ የሚወስደውን መንገድ በአንድ ንክኪ ይከፍታል።",
+  "tower.contact.pin.map": "በርዎ በካርታው ላይ",
+  "tower.contact.pin.saved": "ተቀምጧል። በርዎ በካርታው ላይ ነው።",
+  "tower.contact.pin.off": "ምልክቱን ያንሱ",
+  "tower.contact.pin.isOff": "ምልክቱ ከካርታው ተነስቷል።",
 };

@@ -2573,7 +2573,7 @@ export class SbgController {
     if (own !== entityId) throw refused('FORBIDDEN', said('refuse.controller.aCompanySOwnEntryIs'));
     const card = this.contacts.set(
       own,
-      { contactName: dto.contactName, phone: dto.phone, phoneAlt: dto.phoneAlt, deskPhone: dto.deskPhone, email: dto.email, website: dto.website, address: dto.address, hours: dto.hours, visitDays: dto.visitDays, visitFrom: dto.visitFrom, visitTo: dto.visitTo, visitHoursByDay: dto.visitHoursByDay, closedDates: dto.closedDates, visitorsPerHour: dto.visitorsPerHour },
+      { contactName: dto.contactName, phone: dto.phone, phoneAlt: dto.phoneAlt, deskPhone: dto.deskPhone, email: dto.email, website: dto.website, address: dto.address, location: dto.location, hours: dto.hours, visitDays: dto.visitDays, visitFrom: dto.visitFrom, visitTo: dto.visitTo, visitHoursByDay: dto.visitHoursByDay, closedDates: dto.closedDates, visitorsPerHour: dto.visitorsPerHour },
       this.importHand(actor, dto.by),
     );
     return { ...contactShown(card, this.entryReader(actor, own)), basis: CONTACT_BASIS } as never;

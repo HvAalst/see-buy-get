@@ -1121,4 +1121,10 @@ export const words: Record<string, string> = {
   "tower.col.role": "Rol",
   "tower.col.language": "Taal",
   "tower.imports.offerPlacesMap": "Kies op de kaart",
+  "tower.contact.pin.title": "De poort op de kaart",
+  "tower.contact.pin.hint": "Zet de pin bij de poort zelf. Hij wordt meteen bewaard en staat op je openbare pagina, zodat een chauffeur of bezoeker de weg naar jou met één tik opent.",
+  "tower.contact.pin.map": "Je poort op de kaart",
+  "tower.contact.pin.saved": "Bewaard. Je poort staat op de kaart.",
+  "tower.contact.pin.off": "De pin weghalen",
+  "tower.contact.pin.isOff": "De pin is van de kaart.",
 };

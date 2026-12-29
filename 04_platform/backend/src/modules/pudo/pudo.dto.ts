@@ -1054,6 +1054,12 @@ export class ByDto {
   @IsOptional() @IsString() by?: string;
 }
 
+/** A pin on the map: a point that exists on the globe, and nothing else. */
+export class GatePinDto {
+  @IsNumber() @Min(-90) @Max(90) lat!: number;
+  @IsNumber() @Min(-180) @Max(180) lng!: number;
+}
+
 /**
  * A company's own entry — how to reach them. Every field optional, because a yard with a telephone number
  * and nothing else is a yard a haulier can reach.
@@ -1070,6 +1076,8 @@ export class ContactCardDto {
   @IsOptional() @IsString() @MaxLength(120) email?: string;
   @IsOptional() @IsString() @MaxLength(160) website?: string;
   @IsOptional() @IsString() @MaxLength(300) address?: string;
+  /** 2026-12-29 — the gate on the map. Null takes the pin off; left out, it stays as it was. */
+  @ApiPropertyOptional({ type: GatePinDto, nullable: true }) @IsOptional() @ValidateNested() @Type(() => GatePinDto) location?: GatePinDto | null;
   @IsOptional() @IsString() @MaxLength(120) hours?: string;
   /** The days visitors are received: `mon` … `sun`. An empty list clears them. */
   @IsOptional() @IsArray() @IsString({ each: true }) visitDays?: string[];

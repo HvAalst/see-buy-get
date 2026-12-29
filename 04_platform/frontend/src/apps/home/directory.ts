@@ -46,7 +46,7 @@ export interface DirectoryEntry {
   says?: { clears: string[]; places: string[] };
   seen: { appointed?: number; cleared?: number; delivered?: number; arranged?: number };
   checks: Array<{ paper: string; what: string; at: string }>;
-  contact?: { phone?: string; email?: string; website?: string; address?: string; hours?: string };
+  contact?: { phone?: string; email?: string; website?: string; address?: string; location?: { lat: number; lng: number }; hours?: string };
   /** 2026-12-11 — a clearing agent's licence in its own country, where that country asks one (part 3). */
   licence?: import('../../shared/licence').LicenceShown;
   /** 2026-12-12 — when a clearing agent agreed to the code of conduct now in force; absent when it has not. */

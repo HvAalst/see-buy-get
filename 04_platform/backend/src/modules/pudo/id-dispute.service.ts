@@ -1112,6 +1112,7 @@ export class IdDisputeService implements OnModuleInit, OnModuleDestroy {
       ...(card.phoneAlt ? { phoneAlt: card.phoneAlt } : {}),
       ...(card.email ? { email: card.email } : {}),
       ...(card.address ? { address: card.address } : {}),
+      ...(card.location ? { location: { ...card.location } } : {}),
       ...(card.hours ? { hours: card.hours } : {}),
       ...(card.visitDays?.length ? { visitDays: [...card.visitDays] } : {}),
       ...(card.visitFrom ? { visitFrom: card.visitFrom } : {}),

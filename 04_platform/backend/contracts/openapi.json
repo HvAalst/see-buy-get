@@ -74649,6 +74649,21 @@
           "at"
         ]
       },
+      "GatePin": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
       "DirectoryContact": {
         "type": "object",
         "properties": {
@@ -74663,6 +74678,14 @@
           },
           "address": {
             "type": "string"
+          },
+          "location": {
+            "description": "2026-12-29 — its gate on the map, where it put a pin (contact-card.service.ts).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GatePin"
+              }
+            ]
           },
           "hours": {
             "type": "string"
@@ -94458,9 +94481,38 @@
           "stance"
         ]
       },
+      "GatePinDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
       "ContactCardDto": {
         "type": "object",
         "properties": {
+          "location": {
+            "nullable": true,
+            "description": "2026-12-29 — the gate on the map. Null takes the pin off; left out, it stays as it was.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GatePinDto"
+              }
+            ]
+          },
           "contactName": {
             "type": "string",
             "maxLength": 80
@@ -94563,6 +94615,14 @@
           "address": {
             "type": "string",
             "description": "Where the gate is, in the words a driver needs — not the registered address, which is a legal fact."
+          },
+          "location": {
+            "description": "2026-12-29 — the gate on the map, where the company put its pin: the way to it opens in one tap.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GatePin"
+              }
+            ]
           },
           "hours": {
             "type": "string",
@@ -120872,6 +120932,14 @@
           },
           "address": {
             "type": "string"
+          },
+          "location": {
+            "description": "2026-12-29 — its door on the map, where it put a pin: the way there opens in one tap from the ticket.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GatePin"
+              }
+            ]
           },
           "hours": {
             "type": "string"
