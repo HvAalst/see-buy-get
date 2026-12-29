@@ -11,6 +11,7 @@ import { createCompanyHint, runningOutFold } from '../folds';
 import { CarriersFold } from './CarriersFold';
 import { PartnerApplicationsFold } from './PartnerApplicationsFold';
 import { LapsingPapers } from './LapsingPapers';
+import { PartnerAccountsFold } from './PartnerAccounts';
 import { PartnersStandingFold } from './PartnerCare';
 import type { CompanyRow, TowerActions, TowerState } from '../useTowerApp';
 import { holds } from '../staffRoles';
@@ -97,6 +98,9 @@ export function CompaniesScreen({ state, actions }: { state: TowerState; actions
           onCompany={(entityId) => void actions.enterCompany(entityId)}
         />
       ) : null}
+
+      {/* 2026-12-29 — each partner's own account for our money: for whoever keeps the money. */}
+      {isOperator && holds(state.who?.roles, 'money') ? <PartnerAccountsFold api={actions.client?.()?.api ?? null} again={state.entities} onCompany={(entityId) => void actions.enterCompany(entityId)} /> : null}
 
       {isOperator ? <CarriersFold rows={state.carriers ?? null} onOpen={actions.openCompany} /> : null}
 

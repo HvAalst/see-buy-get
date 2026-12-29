@@ -66,6 +66,11 @@ export const enAbbr = {
   'abbr.kyc.about': 'Checking who somebody is before working with them: an ID and a photograph, seen by our staff.',
   'abbr.csv.name': 'Comma-Separated Values',
   'abbr.csv.about': 'A plain spreadsheet file, one row to a line. Any spreadsheet program opens and saves one.',
+  // 2026-12-29 — the two bank files a partner may put in besides CSV and Excel.
+  'abbr.camt.053.name': 'Cash Management message 053: a bank statement',
+  'abbr.camt.053.about': 'A bank statement as a file that computers read, by the standard banks use worldwide. Many banks in Europe offer it for download.',
+  'abbr.mt940.name': 'Message Type 940: a bank statement',
+  'abbr.mt940.about': 'The older form of the same file, from the network banks send their messages over. Many banks still offer it.',
   'abbr.api.name': 'Application Programming Interface',
   'abbr.api.about': 'How another company’s computer system talks to ours: it asks and is answered, with a key, without anybody typing.',
   'abbr.zpl.name': 'Zebra Programming Language',

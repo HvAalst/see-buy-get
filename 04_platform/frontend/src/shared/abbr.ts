@@ -62,6 +62,9 @@ export const ABBREVIATIONS = [
   'UN number',
   'KYC',
   'CSV',
+  // The files of a bank a partner puts in (2026-12-29).
+  'CAMT.053',
+  'MT940',
   'API',
   'ZPL',
   'UTC',

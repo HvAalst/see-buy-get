@@ -28,6 +28,8 @@ export const UPLOAD_LIMITS = {
   voice: 900_000,
   /** A spreadsheet (.xlsx) of orders or of a packing list. */
   workbook: 1_000_000,
+  /** 2026-12-29 — a bank's file of an account's lines: CSV, Excel, CAMT.053 or MT940. A month of a busy account is a tenth of it. */
+  bankFile: 3_000_000,
   /** A sheet of orders pasted or sent as text (CSV), in characters — ImportOrdersDto.text. */
   orderSheetText: 1_500_000,
   /** A packing list pasted or sent as text, in characters — PackingImportDto.text. */

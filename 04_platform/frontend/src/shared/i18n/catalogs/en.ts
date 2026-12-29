@@ -2750,6 +2750,10 @@ export const en = {
   'common.recordDeclaration.thanks': 'Thank you: your declaration is kept with your papers.',
   'common.kept.title': 'What you filled in is still here',
   'common.kept.again': 'Start again',
+  // 2026-12-29 — a file of a partner’s bank (shared/upload.ts, kind `bank`).
+  'upload.hint.bank': 'The file your bank calls CSV, Excel, CAMT.053 or MT940, up to {limit}. A PDF cannot be read.',
+  'upload.tooBig.bank': 'This file is {size}; the most is {limit}. Download fewer days from your bank, and send it in parts.',
+  'upload.wrongType.bank': 'That is not a file of a bank. Choose CSV, Excel, CAMT.053 or MT940.',
 };
 
 /** Every key there is — each app's own, and the console's, which only the apps that show them load at run time. */

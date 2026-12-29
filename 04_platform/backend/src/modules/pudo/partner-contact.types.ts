@@ -62,9 +62,9 @@ export class PartnerLookDto {
 
 /**
  * What a partner goes through, in the order most take it. `prices` and `permission` only where a carrier sells its own trips; `account`
- * only where it connects a payment account of its own.
+ * only where it connects a payment account of its own; `bank` only where it stands in for us: its own account for SeeBuyGet money.
  */
-export const PARTNER_STEPS = ['invited', 'joined', 'papers', 'prices', 'permission', 'account', 'live'] as const;
+export const PARTNER_STEPS = ['invited', 'joined', 'papers', 'bank', 'prices', 'permission', 'account', 'live'] as const;
 export type PartnerStep = (typeof PARTNER_STEPS)[number];
 
 export class PartnerStepView {

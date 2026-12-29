@@ -1460,6 +1460,27 @@
 }
 
 /* A quotation's proforma: a file input wearing a button, the label being the control (QuotePanel). */
+/* 2026-12-29 — a partner's account for our money (screens/PartnerAccounts.tsx): one even step between its parts, its links under each other. */
+.twr-pacc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.twr-pacc > * {
+  margin-block: 0;
+}
+.twr-pacc > .cbtn {
+  justify-self: start;
+}
+/* The two things to do before it is said to be right, in their order. */
+.twr-pacc__steps {
+  padding-inline-start: 24px;
+  list-style: decimal;
+  max-width: 80ch;
+}
+.twr-pacc__steps li {
+  margin: 4px 0;
+}
 .twr-quote__file {
   position: relative;
   cursor: pointer;

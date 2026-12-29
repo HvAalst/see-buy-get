@@ -2,7 +2,7 @@ import { NotificationService } from './notification.service';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, Optional } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
@@ -90,6 +90,15 @@ const round2 = (n: number): number => Math.round(n * 100) / 100;
 /** Why a hand's destination cannot be paid today, as the payout says it. */
 const WAIT_OF: Record<string, PayoutWait> = { no_number: 'no_number', number_new: 'number_new', no_bank: 'no_bank', bank_new: 'bank_new' };
 const dayOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+
+/**
+ * 2026-12-29 — A PAYOUT'S REFERENCE FOR THE BANK: SBG and eight signs, first in what the bank writes beside the transfer, so the line on the
+ * partner's account and on the hand's says which payout it is (partner-bank.service.ts). Capitals and figures only: many banks drop the rest.
+ */
+export function bankRefOf(payoutId: string): string {
+  const signs = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return `SBG${[...createHash('sha256').update(payoutId).digest().subarray(0, 8)].map((b) => signs[b % 32]).join('')}`;
+}
 
 @Injectable()
 export class PartnerPayoutService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -225,7 +234,7 @@ export class PartnerPayoutService implements OnApplicationBootstrap, OnModuleDes
       if (why === 'no_number' || why === 'no_bank') this.askWhere(p, now);
       return this.save({ ...tried, why });
     }
-    const description = `${p.partnerName}: ${p.lineIds.length} steps`;
+    const description = `${bankRefOf(p.payoutId)} ${p.partnerName}: ${p.lineIds.length} steps`;
     let payee: { payeePhone: string } | { payeeAccount: PayeeAccount };
     if (kind === 'bank') {
       const account = this.numbers.fullBank(p.payeeId, to.numberId);

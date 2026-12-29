@@ -260,6 +260,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-12-09 — and where the office of the country is: on the invitation, and in Settings once joined (note4).
   // 2026-12-29 — note5: its contact at SeeBuyGet, by name, who can open the app to see what the partner sees.
   { id: 'partner-join', apps: ['partner'], group: 'start', steps: 4, notes: ['note', 'note', 'careful', 'note', 'note'] },
+  // 2026-12-29 — the account it keeps for our money: given once, checked by two of our staff, its lines put in once a week. Read only.
+  { id: 'partner-bank-account', apps: ['partner'], group: 'start', steps: 5, notes: ['careful', 'note', 'note', 'note', 'note'] },
   { id: 'partner-counter-payments', apps: ['partner'], group: 'start', steps: 4, notes: ['note', 'careful', 'note', 'note', 'rare', 'rare'] },
   { id: 'partner-what-we-owe', apps: ['partner'], group: 'daily', steps: 3, notes: ['note', 'note', 'note', 'why'] },
   { id: 'partner-money', apps: ['partner'], group: 'daily', steps: 5, notes: ['note', 'note', 'note', 'note', 'rare'] },

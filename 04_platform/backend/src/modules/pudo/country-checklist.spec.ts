@@ -1,5 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { aiAnswersOn, bagsOvernightOf, counterCashOn, criminalRecordRuleOf, lowRatingPauseOn, fleetNumbersOn, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, liveMapOn, openLongerOn, returnToSenderOn, signupCountsOn, signupPapersOn, selfBillingOn, senderPaysHoldingOn, townStandingOn } from './country-checklist';
+import { aiAnswersOn, bagsOvernightOf, counterCashOn, criminalRecordRuleOf, lowRatingPauseOn, partnerAccountOn, fleetNumbersOn, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, liveMapOn, openLongerOn, returnToSenderOn, signupCountsOn, signupPapersOn, selfBillingOn, senderPaysHoldingOn, townStandingOn } from './country-checklist';
 import { criminalRecordAsked, criminalRecordCountries, driverHoursBad, driverHoursOf, DRIVER_HOURS_DEFAULT, hoursForVehicle, ruleBookOf, vehicleIsHeavy, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 
 /*
@@ -132,6 +132,7 @@ describe('a country’s tick list', () => {
       { item: 'use_counts', state: 'open', changes: [] },
       { item: 'visit_counts', state: 'open', changes: [] },
       { item: 'low_rating_pause', state: 'open', changes: [] },
+      { item: 'partner_account', state: 'open', changes: [] },
     ]);
     // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
     for (const bad of [
@@ -453,6 +454,15 @@ describe('a country’s tick list', () => {
     expect(lowRatingPauseOn('NL')).toBe(true);
     list.confirm('NL', 'low_rating_pause', boris, NOW);
     expect([lowRatingPauseOn('nl'), lowRatingPauseOn('KE')]).toEqual([false, true]);
+  });
+
+  it('2026-12-29 (L120) — a partner that stands in for us keeps an account of its own, until two of the country’s staff turn it off', () => {
+    expect([partnerAccountOn('NL'), partnerAccountOn(undefined)]).toEqual([true, true]);
+    expect(() => list.tick('NL', 'partner_account', { value: { on: 'no' }, source: 'The lawyer answered L120' }, amina, NOW)).toThrow();
+    list.tick('NL', 'partner_account', { value: { on: false }, source: 'The lawyer answered L120' }, amina, NOW);
+    expect(partnerAccountOn('NL')).toBe(true);
+    list.confirm('NL', 'partner_account', boris, NOW);
+    expect([partnerAccountOn('nl'), partnerAccountOn('KE')]).toEqual([false, true]);
   });
 
   it('2026-12-18 (L20) — a store is offered back its parcel nobody collects unless the country’s rule turned it off; no rule: on', () => {

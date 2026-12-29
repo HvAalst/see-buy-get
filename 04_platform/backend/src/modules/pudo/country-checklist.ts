@@ -88,7 +88,7 @@ export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers', 'use_counts', 'visit_counts', 'low_rating_pause'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers', 'use_counts', 'visit_counts', 'low_rating_pause', 'partner_account'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -163,6 +163,8 @@ export interface ChecklistValues {
   visit_counts: VisitCountsRule;
   /** 2026-12-27 — whether SeeBuyGet looks at drivers with a low rating here, and may pause their new loads (LowRatingPauseRule, below). */
   low_rating_pause: LowRatingPauseRule;
+  /** 2026-12-29 — whether a partner that stands in for us keeps an account of its own for our money, and shows us its lines (PartnerAccountRule, below). */
+  partner_account: PartnerAccountRule;
 }
 
 /**
@@ -499,6 +501,22 @@ export function lowRatingPauseOn(country: string | undefined): boolean {
   const c = code(country);
   const set = c ? book?.answerOf(c, 'low_rating_pause') : undefined;
   return set?.on ?? LOW_RATING_PAUSE_DEFAULT.on;
+}
+
+/**
+ * 2026-12-29 — A PARTNER THAT STANDS IN FOR US KEEPS AN ACCOUNT FOR SEEBUYGET MONEY ALONE, AND SHOWS US ITS LINES, PER COUNTRY
+ * (partner-account.service.ts, partner-bank.service.ts; the owner: "We will demand a dedicated bank account so we can track on the
+ * payments", read only, for every partner that stands in for us). On from the start: such a partner does not start without one. A country
+ * whose law keeps us from reading another company's account turns it off, and then none is asked for and no file is taken there (L120).
+ */
+export interface PartnerAccountRule {
+  on: boolean;
+}
+export const PARTNER_ACCOUNT_DEFAULT: Readonly<PartnerAccountRule> = Object.freeze({ on: true });
+export function partnerAccountOn(country: string | undefined): boolean {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'partner_account') : undefined;
+  return set?.on ?? PARTNER_ACCOUNT_DEFAULT.on;
 }
 
 /**

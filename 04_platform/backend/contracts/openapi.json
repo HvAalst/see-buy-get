@@ -5072,6 +5072,296 @@
         ]
       }
     },
+    "/v1/sbg/partner/me/bank": {
+      "get": {
+        "operationId": "PartnerBank.mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerBankPage"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PartnerBank"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/bank/account": {
+      "post": {
+        "operationId": "PartnerBank.give",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GivePartnerAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerBankPage"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The account, with a letter of its bank and the company's yes: the first, or another in the place of the one in use.",
+        "tags": [
+          "PartnerBank"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/bank/files": {
+      "post": {
+        "operationId": "PartnerBank.file",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankFileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankFileRead"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A file of the bank: read and shown, and kept only with `keep`.",
+        "tags": [
+          "PartnerBank"
+        ]
+      }
+    },
+    "/v1/sbg/partner/me/bank/lines": {
+      "post": {
+        "operationId": "PartnerBank.explain",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainLinesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerBankPage"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What one line is, or many at once.",
+        "tags": [
+          "PartnerBank"
+        ]
+      }
+    },
+    "/v1/sbg/partner-accounts": {
+      "get": {
+        "operationId": "PartnerBank.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerAccountRows"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PartnerBank"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/partner-bank": {
+      "get": {
+        "operationId": "PartnerBank.ofPartner",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerBankStaffPage"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PartnerBank"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/partner-bank/{accountId}/letter": {
+      "get": {
+        "operationId": "PartnerBank.letter",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "The letter of its bank: whoever checks an account reads the paper it is checked against, and no other paper of the company.",
+        "tags": [
+          "PartnerBank"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/partner-bank/decision": {
+      "post": {
+        "operationId": "PartnerBank.decide",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecidePartnerAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerBankStaffPage"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Right — the first says so, a different one confirms — or not right, with why.",
+        "tags": [
+          "PartnerBank"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/partner-bank/lines/{lineId}/question": {
+      "post": {
+        "operationId": "PartnerBank.ask",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lineId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskLineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerBankStaffPage"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A question about a line: it stands open again, and the partner is told.",
+        "tags": [
+          "PartnerBank"
+        ]
+      }
+    },
     "/v1/sbg/ask": {
       "post": {
         "operationId": "Ask.ask",
@@ -68359,6 +68649,7 @@
               "invited",
               "joined",
               "papers",
+              "bank",
               "prices",
               "permission",
               "account",
@@ -68407,6 +68698,7 @@
               "invited",
               "joined",
               "papers",
+              "bank",
               "prices",
               "permission",
               "account",
@@ -68618,6 +68910,969 @@
         "required": [
           "token",
           "partner"
+        ]
+      },
+      "PartnerAccountShown": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "holder": {
+            "type": "string"
+          },
+          "ends": {
+            "type": "string",
+            "description": "The last four characters of its number: all the partner's own app ever shows."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "givenAt": {
+            "type": "string"
+          },
+          "givenBy": {
+            "type": "string",
+            "description": "Who of the company gave it, by name."
+          },
+          "confirmedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId",
+          "bankName",
+          "holder",
+          "ends",
+          "currency",
+          "givenAt",
+          "givenBy"
+        ]
+      },
+      "PartnerAccountTurnedDown": {
+        "type": "object",
+        "properties": {
+          "bankName": {
+            "type": "string"
+          },
+          "ends": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bankName",
+          "ends",
+          "at",
+          "reason"
+        ]
+      },
+      "PartnerAccountView": {
+        "type": "object",
+        "properties": {
+          "wanted": {
+            "enum": [
+              "needed",
+              "optional",
+              "off"
+            ],
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "description": "The money the account has to be in: the partner's own."
+          },
+          "current": {
+            "description": "The account in use: given by the company, and confirmed by two of our staff.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PartnerAccountShown"
+              }
+            ]
+          },
+          "waiting": {
+            "description": "One given and being checked: the first, or one that will take the place of the one in use.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PartnerAccountShown"
+              }
+            ]
+          },
+          "turnedDown": {
+            "description": "The last one given was not right, and why: until another is given.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PartnerAccountTurnedDown"
+              }
+            ]
+          }
+        },
+        "required": [
+          "wanted",
+          "currency"
+        ]
+      },
+      "BankFileView": {
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "camt",
+              "mt940",
+              "table"
+            ],
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "number",
+            "description": "The new lines it brought."
+          },
+          "opening": {
+            "type": "number"
+          },
+          "closing": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "fileId",
+          "name",
+          "kind",
+          "at",
+          "by",
+          "lines"
+        ]
+      },
+      "BankTotals": {
+        "type": "object",
+        "properties": {
+          "in": {
+            "type": "number"
+          },
+          "out": {
+            "type": "number"
+          },
+          "lines": {
+            "type": "number"
+          },
+          "known": {
+            "type": "number"
+          },
+          "said": {
+            "type": "number"
+          },
+          "open": {
+            "type": "number"
+          },
+          "throughProvider": {
+            "type": "number",
+            "description": "What senders paid through the payment provider in these days, less what went back."
+          },
+          "fromProvider": {
+            "type": "number",
+            "description": "…and what arrived from it."
+          }
+        },
+        "required": [
+          "in",
+          "out",
+          "lines",
+          "known",
+          "said",
+          "open",
+          "throughProvider",
+          "fromProvider"
+        ]
+      },
+      "BankLineMatch": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "enum": [
+              "payment",
+              "given_back",
+              "payout",
+              "week"
+            ],
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "description": "The parcel, the payout or the transfer it is, by its reference."
+          },
+          "name": {
+            "type": "string",
+            "description": "The hand paid, or the company of ours that paid, by name."
+          },
+          "test": {
+            "type": "boolean",
+            "description": "A test payment: no real money moved."
+          }
+        },
+        "required": [
+          "to",
+          "reference"
+        ]
+      },
+      "BankLineAsked": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "description": "Who of our staff asked: read by staff alone."
+          }
+        },
+        "required": [
+          "question",
+          "at"
+        ]
+      },
+      "BankLineView": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "day": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "description": "Above zero: into the account; below: out of it."
+          },
+          "text": {
+            "type": "string"
+          },
+          "who": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "known",
+              "said",
+              "open"
+            ],
+            "type": "string"
+          },
+          "match": {
+            "$ref": "#/components/schemas/BankLineMatch"
+          },
+          "as": {
+            "enum": [
+              "provider",
+              "cash",
+              "seebuyget",
+              "hands",
+              "costs",
+              "own",
+              "wrong",
+              "other"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "saidBy": {
+            "type": "string"
+          },
+          "saidAt": {
+            "type": "string"
+          },
+          "looksLike": {
+            "enum": [
+              "provider",
+              "cash",
+              "seebuyget",
+              "hands",
+              "costs",
+              "own",
+              "wrong",
+              "other"
+            ],
+            "type": "string",
+            "description": "What it looks like, for a line nobody explained: one tap says so."
+          },
+          "asked": {
+            "description": "Our staff want to know more.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BankLineAsked"
+              }
+            ]
+          }
+        },
+        "required": [
+          "lineId",
+          "day",
+          "amount",
+          "text",
+          "state"
+        ]
+      },
+      "BankNotSeen": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "match": {
+            "$ref": "#/components/schemas/BankLineMatch"
+          }
+        },
+        "required": [
+          "day",
+          "amount",
+          "match"
+        ]
+      },
+      "BankGap": {
+        "type": "object",
+        "properties": {
+          "after": {
+            "type": "string"
+          },
+          "before": {
+            "type": "string"
+          },
+          "held": {
+            "type": "number"
+          },
+          "then": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "after",
+          "before",
+          "held",
+          "then"
+        ]
+      },
+      "PartnerBankView": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankFileView"
+            }
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string",
+            "description": "The last day a file covers."
+          },
+          "totals": {
+            "$ref": "#/components/schemas/BankTotals"
+          },
+          "open": {
+            "description": "What nobody explained, or our staff asked about, oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankLineView"
+            }
+          },
+          "lines": {
+            "description": "The rest, newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankLineView"
+            }
+          },
+          "linesAll": {
+            "type": "number",
+            "description": "How many of the rest there are in all."
+          },
+          "notSeen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankNotSeen"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankGap"
+            }
+          },
+          "fileDueSince": {
+            "type": "string",
+            "description": "A file is wanted: since when."
+          },
+          "keptMonths": {
+            "type": "number",
+            "description": "A line is taken off this many months after its day."
+          }
+        },
+        "required": [
+          "currency",
+          "files",
+          "totals",
+          "open",
+          "lines",
+          "linesAll",
+          "notSeen",
+          "gaps",
+          "keptMonths"
+        ]
+      },
+      "PartnerBankPage": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/PartnerAccountView"
+          },
+          "bank": {
+            "$ref": "#/components/schemas/PartnerBankView"
+          }
+        },
+        "required": [
+          "account"
+        ]
+      },
+      "GivePartnerAccountDto": {
+        "type": "object",
+        "properties": {
+          "bankName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "holder": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "number": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 42
+          },
+          "letter": {
+            "type": "string",
+            "description": "The bank's letter, or a statement with the name and the number on it: a PDF or a photograph, as a data URL.",
+            "minLength": 20
+          },
+          "agreed": {
+            "type": "boolean",
+            "description": "The company's yes: only for this money, read by us, never paid from by us."
+          }
+        },
+        "required": [
+          "bankName",
+          "holder",
+          "number",
+          "letter",
+          "agreed"
+        ]
+      },
+      "BankColumnsDto": {
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "day": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "in": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "out": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200
+          },
+          "text": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 200
+          }
+        },
+        "required": [
+          "heading",
+          "day"
+        ]
+      },
+      "BankFileDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "file": {
+            "type": "string",
+            "description": "The file's bytes, base64.",
+            "minLength": 1
+          },
+          "columns": {
+            "$ref": "#/components/schemas/BankColumnsDto"
+          },
+          "keep": {
+            "type": "boolean",
+            "description": "Left out or false: only read, nothing kept."
+          }
+        },
+        "required": [
+          "name",
+          "file"
+        ]
+      },
+      "BankTableQuestion": {
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": "number"
+          },
+          "headings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "heading",
+          "headings",
+          "examples"
+        ]
+      },
+      "BankFileRead": {
+        "type": "object",
+        "properties": {
+          "kept": {
+            "type": "boolean"
+          },
+          "question": {
+            "$ref": "#/components/schemas/BankTableQuestion"
+          },
+          "kind": {
+            "enum": [
+              "camt",
+              "mt940",
+              "table"
+            ],
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "number"
+          },
+          "fresh": {
+            "type": "number",
+            "description": "Of them, the ones not read before."
+          },
+          "known": {
+            "type": "number",
+            "description": "…and of those, the ones our books know."
+          },
+          "unread": {
+            "type": "number",
+            "description": "Rows with a figure for a day that could not be read."
+          },
+          "in": {
+            "type": "number"
+          },
+          "out": {
+            "type": "number"
+          },
+          "closing": {
+            "type": "number"
+          },
+          "first": {
+            "description": "The first few, as read: so somebody sees that it is right.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankLineView"
+            }
+          }
+        },
+        "required": [
+          "kept"
+        ]
+      },
+      "ExplainLinesDto": {
+        "type": "object",
+        "properties": {
+          "lineIds": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          "as": {
+            "enum": [
+              "provider",
+              "cash",
+              "seebuyget",
+              "hands",
+              "costs",
+              "own",
+              "wrong",
+              "other"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "lineIds",
+          "as"
+        ]
+      },
+      "PartnerAccountRow": {
+        "type": "object",
+        "properties": {
+          "entityId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "wanted": {
+            "enum": [
+              "needed",
+              "optional",
+              "off"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "none",
+              "first",
+              "second",
+              "confirmed",
+              "turned_down"
+            ],
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "ends": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string",
+            "description": "The last day a file covers."
+          },
+          "lastFileAt": {
+            "type": "string"
+          },
+          "fileDueSince": {
+            "type": "string"
+          },
+          "open": {
+            "type": "number"
+          },
+          "notSeen": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "entityId",
+          "name",
+          "country",
+          "wanted",
+          "state",
+          "open",
+          "notSeen"
+        ]
+      },
+      "PartnerAccountRows": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerAccountRow"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "PartnerAccountChecked": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "bankName": {
+            "type": "string"
+          },
+          "holder": {
+            "type": "string"
+          },
+          "ends": {
+            "type": "string",
+            "description": "The last four characters of its number: all the partner's own app ever shows."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "givenAt": {
+            "type": "string"
+          },
+          "givenBy": {
+            "type": "string",
+            "description": "Who of the company gave it, by name."
+          },
+          "confirmedAt": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string",
+            "description": "The whole number."
+          },
+          "documentId": {
+            "type": "string",
+            "description": "The letter of its bank, among the company’s papers."
+          },
+          "firstBy": {
+            "type": "string",
+            "description": "The first of our staff who said that it is right."
+          },
+          "firstAt": {
+            "type": "string"
+          },
+          "firstMine": {
+            "type": "boolean",
+            "description": "…and that is whoever reads this: a different member of staff confirms."
+          },
+          "alsoOf": {
+            "type": "string",
+            "description": "Another partner that uses this number too."
+          }
+        },
+        "required": [
+          "accountId",
+          "bankName",
+          "holder",
+          "ends",
+          "currency",
+          "givenAt",
+          "givenBy",
+          "number",
+          "documentId"
+        ]
+      },
+      "PartnerAccountEvent": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "what": {
+            "enum": [
+              "given",
+              "first",
+              "confirmed",
+              "turned_down"
+            ],
+            "type": "string"
+          },
+          "ends": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "what",
+          "ends"
+        ]
+      },
+      "PartnerAccountStaffView": {
+        "type": "object",
+        "properties": {
+          "entityId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "legalName": {
+            "type": "string",
+            "description": "Its name as registered: whose name should stand on the account."
+          },
+          "wanted": {
+            "enum": [
+              "needed",
+              "optional",
+              "off"
+            ],
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "current": {
+            "$ref": "#/components/schemas/PartnerAccountChecked"
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/PartnerAccountChecked"
+          },
+          "turnedDown": {
+            "$ref": "#/components/schemas/PartnerAccountTurnedDown"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerAccountEvent"
+            }
+          }
+        },
+        "required": [
+          "entityId",
+          "name",
+          "country",
+          "wanted",
+          "currency",
+          "history"
+        ]
+      },
+      "PartnerBankStaffPage": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/PartnerAccountStaffView"
+          },
+          "bank": {
+            "$ref": "#/components/schemas/PartnerBankView"
+          }
+        },
+        "required": [
+          "account"
+        ]
+      },
+      "DecidePartnerAccountDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "right": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "accountId",
+          "right"
+        ]
+      },
+      "AskLineDto": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "question"
         ]
       },
       "AskDto": {

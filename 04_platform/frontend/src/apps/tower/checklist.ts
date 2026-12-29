@@ -14,7 +14,7 @@ export const CHECKLIST_ITEMS = ['unclaimed_goods', 'criminal_record'] as const;
  * 2026-12-17 (round 4) — a country's own figures, on the same list (backend country-checklist.ts SETTING_ITEMS): ticked and confirmed
  * the same way, with why in place of where the law is; never counted in the tick list's total, and the defaults hold until set.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers', 'use_counts', 'visit_counts', 'low_rating_pause'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers', 'use_counts', 'visit_counts', 'low_rating_pause', 'partner_account'] as const;
 export type ChecklistItem = (typeof CHECKLIST_ITEMS)[number] | (typeof SETTING_ITEMS)[number];
 export const isSetting = (item: ChecklistItem): boolean => (SETTING_ITEMS as readonly string[]).includes(item);
 
@@ -268,14 +268,14 @@ export const CARRIER_PAY_DAYS_BOUNDS = { least: 1, most: 30 } as const;
  * under (`tower.checklist.<that>.on`, `onHint`, `lineOn`, `lineOff`). One more is one line here and its words; the form, its line and what
  * it sends follow. (backend country-checklist.ts)
  */
-export const ON_ITEMS = { town_standing: 'standing', fleet_numbers: 'crew', use_counts: 'use', visit_counts: 'visits', low_rating_pause: 'rating' } as const;
+export const ON_ITEMS = { town_standing: 'standing', fleet_numbers: 'crew', use_counts: 'use', visit_counts: 'visits', low_rating_pause: 'rating', partner_account: 'pacc' } as const;
 export type OnItem = keyof typeof ON_ITEMS;
 export const isOnItem = (item: ChecklistItem): item is OnItem => item in ON_ITEMS;
 const ON: Readonly<{ on: boolean }> = { on: true };
 const OFF: Readonly<{ on: boolean }> = { on: false };
 
 /** The defaults of one of the country's own figures, said while it set none. */
-export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours | BagsOvernight | CapitalCities | TownNames | SelfBilling | AiAnswers | OpenLongerRule | SignupPapersRule | SignupCounts | LiveMapRule | CarrierSalesRule | CounterCashRule> = { town_standing: ON, fleet_numbers: ON, use_counts: OFF, visit_counts: OFF, low_rating_pause: ON, carrier_sales: CARRIER_SALES_DEFAULT, counter_cash: COUNTER_CASH_DEFAULT, waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT, bags_overnight: BAGS_OVERNIGHT_DEFAULT, capital_cities: CAPITAL_CITIES_DEFAULT, town_names: TOWN_NAMES_DEFAULT, self_billing: SELF_BILLING_DEFAULT, ai_answers: AI_ANSWERS_DEFAULT, open_longer: OPEN_LONGER_DEFAULT, signup_papers: SIGNUP_PAPERS_DEFAULT, signup_counts: SIGNUP_COUNTS_DEFAULT, live_map: LIVE_MAP_DEFAULT };
+export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours | BagsOvernight | CapitalCities | TownNames | SelfBilling | AiAnswers | OpenLongerRule | SignupPapersRule | SignupCounts | LiveMapRule | CarrierSalesRule | CounterCashRule> = { town_standing: ON, fleet_numbers: ON, use_counts: OFF, visit_counts: OFF, low_rating_pause: ON, partner_account: ON, carrier_sales: CARRIER_SALES_DEFAULT, counter_cash: COUNTER_CASH_DEFAULT, waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT, bags_overnight: BAGS_OVERNIGHT_DEFAULT, capital_cities: CAPITAL_CITIES_DEFAULT, town_names: TOWN_NAMES_DEFAULT, self_billing: SELF_BILLING_DEFAULT, ai_answers: AI_ANSWERS_DEFAULT, open_longer: OPEN_LONGER_DEFAULT, signup_papers: SIGNUP_PAPERS_DEFAULT, signup_counts: SIGNUP_COUNTS_DEFAULT, live_map: LIVE_MAP_DEFAULT };
 
 export const UNCLAIMED_NOTICES = ['app', 'letter', 'public'] as const;
 export const UNCLAIMED_AFTER = ['kept', 'charity', 'destroyed', 'sold'] as const;
@@ -385,6 +385,7 @@ export const ITEM_LABEL: Record<ChecklistItem, MessageKey> = {
   use_counts: 'tower.checklist.item.use_counts',
   visit_counts: 'tower.checklist.item.visit_counts',
   low_rating_pause: 'tower.checklist.item.low_rating_pause',
+  partner_account: 'tower.checklist.item.partner_account',
 };
 export const STATE_LABEL: Record<ChecklistState, MessageKey> = {
   open: 'tower.checklist.state.open',

@@ -30,13 +30,14 @@ export const UPLOAD_LIMITS = {
   orderSheetText: 1_500_000,
   packingText: 3_000_000,
   zoneAreasText: 6_000_000,
+  bankFile: 3_000_000,
 } as const;
 
 /** What a file is for, which says its most, what it may be, and what to do when it is refused. */
-export type UploadKind = 'photo' | 'document' | 'voice' | 'sheet';
+export type UploadKind = 'photo' | 'document' | 'voice' | 'sheet' | 'bank';
 
 /** The types the server reads for each kind (decode-image.ts, decode-document.ts, decode-audio.ts). */
-export const UPLOAD_TYPES: Record<Exclude<UploadKind, 'sheet'>, readonly string[]> = {
+export const UPLOAD_TYPES: Record<Exclude<UploadKind, 'sheet' | 'bank'>, readonly string[]> = {
   photo: ['image/jpeg', 'image/png', 'image/webp'],
   document: ['application/pdf', 'image/png', 'image/jpeg'],
   voice: ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg'],
@@ -81,11 +82,13 @@ export function limitWords(maxBytes: number): string {
 }
 
 /** The hint beside a picker, said before a file is chosen: what it may be, and up to how large. */
-export function uploadHint(kind: 'document' | 'sheet' | 'photo' | 'evidence' | 'boundary', maxBytes?: number): string {
+export function uploadHint(kind: 'document' | 'sheet' | 'photo' | 'evidence' | 'boundary' | 'bank', maxBytes?: number): string {
   if (kind === 'photo') return t('upload.hint.photo');
   // 2026-11-08 — a country's official areas as a boundary file, for its zones: its own words, never a spreadsheet's.
   if (kind === 'boundary') return t('upload.hint.boundary', { limit: limitWords(maxBytes ?? UPLOAD_LIMITS.zoneAreasText) });
   if (kind === 'evidence') return t('upload.hint.evidence');
+  // 2026-12-29 — a file of a partner's bank: what a bank calls it, and never a PDF.
+  if (kind === 'bank') return t('upload.hint.bank', { limit: limitWords(maxBytes ?? UPLOAD_LIMITS.bankFile) });
   if (kind === 'sheet') return t('upload.hint.sheet', { limit: limitWords(maxBytes ?? UPLOAD_LIMITS.workbook) });
   return t('upload.hint.document', { limit: limitWords(maxBytes ?? UPLOAD_LIMITS.document) });
 }
@@ -95,12 +98,14 @@ const TOO_BIG: Record<UploadKind, MessageKey> = {
   document: 'upload.tooBig.document',
   voice: 'upload.tooBig.voice',
   sheet: 'upload.tooBig.sheet',
+  bank: 'upload.tooBig.bank',
 };
 const WRONG_TYPE: Record<UploadKind, MessageKey> = {
   photo: 'upload.wrongType.photo',
   document: 'upload.wrongType.document',
   voice: 'upload.wrongType.voice',
   sheet: 'upload.wrongType.sheet',
+  bank: 'upload.wrongType.bank',
 };
 
 function tooBigWords(kind: UploadKind, bytes?: number, maxBytes?: number): string {

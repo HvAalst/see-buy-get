@@ -5,6 +5,7 @@ import { exampleAt, exampleDay, practiceCountry, practiceCurrency } from '../../
 import type { PartnerOwedRow, PartnerWork } from '../../../shared/partnerOwed';
 import type { Membership, PartnerMe, PartnerMollie, PartnerMoney, PartnerOffice, PartnerOwed, PartnerPayouts, PartnerStatements } from '../api';
 import { PAYS, SIZES, type CarrierAccounts, type CarrierFee, type CarrierPermit, type CarrierPrices, type HandAccount, type Pay, type Size } from '../carrier';
+import { exampleBank } from './bank-world';
 import { PRACTICE_PARTNER_ID } from './boot';
 
 /**
@@ -15,7 +16,8 @@ import { PRACTICE_PARTNER_ID } from './boot';
  * `carrier`: a company that sells its own trips, where we only match. It starts with nothing set. It sets its prices, asks for the
  * permission, says where senders pay it — and then two weeks have gone by: the staff said yes, a first week was paid and a second is to
  * be paid, one hand says its money never came, and one shop says it handed over the cash it held.
- * `partner`: a company that does the work for companies of ours, with what it owes, its payouts and its money to read.
+ * `partner`: a company that does the work for companies of ours, with what it owes, its payouts and its money to read, and the account it
+ * keeps for that money alone (bank-world.ts).
  *
  * The examples are in the money and the country of whoever practises (the address says them; a name never). Their numbers and
  * references are ones nobody has.
@@ -125,6 +127,8 @@ export function carrierWorld(asked: URLSearchParams): Answer {
   let wayAfter = false;
   let gone = false;
   let nextPaid = 1;
+  // It need not have an account for this money alone; it can go through giving one.
+  const bank = exampleBank({ name: carrierName, currency, unit: u, opened, confirmed: false, hands: { one: () => names()[SHOP_ONE], two: () => names()[SHOP_TWO] }, seller: () => t('partner.practice.world.seller') });
 
   /** One payment between the company and a hand, as the server lists it. */
   const payment = (p: Partial<SettlementRow> & Pick<SettlementRow, 'settlementId' | 'payeeId' | 'amount' | 'state' | 'saidAt'>, week: number): SettlementRow => ({
@@ -259,7 +263,7 @@ export function carrierWorld(asked: URLSearchParams): Answer {
       if (path === '/v1/sbg/partner/me/fee') return { data: fee() };
       if (path === '/v1/sbg/partner/me/owed') return { data: owed() };
       if (path === '/v1/sbg/partner/me/statements') return { data: { statements: [], unpaid: {} } satisfies PartnerStatements };
-      return null;
+      return bank.answer(call, path);
     }
 
     if (method === 'PUT' && path === '/v1/sbg/partner/me/prices') {
@@ -306,7 +310,7 @@ export function carrierWorld(asked: URLSearchParams): Answer {
       payments = payments.map((p) => (p === row ? next : p));
       return { status: 201, data: next };
     }
-    return null;
+    return bank.answer(call, path);
   });
 }
 
@@ -349,6 +353,7 @@ export function partnerWorld(asked: URLSearchParams): Answer {
   const opened = Date.now();
   const back = sundayAgo(opened);
   let connectedAt: string | null = null;
+  const bank = exampleBank({ name: partnerName, currency, unit: u, opened, confirmed: true, hands: { one: () => names()[SHOP_ONE], two: () => names()[SHOP_TWO] }, seller: () => t('partner.practice.world.seller') });
 
   const owed = (): PartnerOwed => {
     const step = stepOf(partnerName(), currency, u);
@@ -410,7 +415,7 @@ export function partnerWorld(asked: URLSearchParams): Answer {
       if (path === '/v1/sbg/partner/me/money') return { data: money() };
       if (path === '/v1/sbg/partner/me/statements') return { data: statements() };
       if (path === '/v1/sbg/partner/me/mollie') return { data: mollie() };
-      return null;
+      return bank.answer(call, path);
     }
     if (counters && method === 'POST' && path === '/v1/sbg/partner/me/mollie/connect') {
       connectedAt = exampleAt(0);
@@ -420,7 +425,7 @@ export function partnerWorld(asked: URLSearchParams): Answer {
       connectedAt = null;
       return { data: mollie() };
     }
-    return null;
+    return bank.answer(call, path);
   });
 }
 

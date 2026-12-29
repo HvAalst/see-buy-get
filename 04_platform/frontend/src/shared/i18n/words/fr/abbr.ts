@@ -181,4 +181,8 @@ export const words: Record<string, string> = {
   "abbr.bsn.about": "Le numéro personnel que le gouvernement néerlandais donne à toute personne qui vit aux Pays-Bas, imprimé sur sa carte d’identité et son passeport. Une entreprise ne peut l’utiliser que là où une loi le prévoit : SeeBuyGet ne le demande donc jamais, ne le lit jamais et ne le conserve jamais.",
   "abbr.eori.name": "Numéro d’enregistrement et d’identification des opérateurs économiques",
   "abbr.eori.about": "Le numéro que possède toute entreprise en relation avec la douane dans l’Union européenne, délivré par un État membre et valable dans tous.",
+  "abbr.camt.053.name": "Message 053 de gestion de trésorerie (Cash Management) : un relevé bancaire",
+  "abbr.camt.053.about": "Un relevé bancaire sous forme de fichier lu par les ordinateurs, selon la norme des banques du monde entier. Beaucoup de banques en Europe le proposent au téléchargement.",
+  "abbr.mt940.name": "Type de message 940 : un relevé bancaire",
+  "abbr.mt940.about": "L’ancienne forme du même fichier, du réseau par lequel les banques s’envoient leurs messages. Beaucoup de banques le proposent encore.",
 };

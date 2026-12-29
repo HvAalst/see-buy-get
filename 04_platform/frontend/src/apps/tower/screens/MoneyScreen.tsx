@@ -98,7 +98,7 @@ export function MoneyScreen({ state, actions, askedTakeOuts, askedDetails }: { s
           {/* 2026-12-26 — one that sells trips where we only match: how its weeks stand, and our fee. */}
           {isOperator ? <CarrierWeeksFold entityId={company.entityId} api={client.api} by={state.who?.name} /> : null}
           <PartnerOwedFold entityId={company.entityId} load={(id) => client.api.partnerOwed(id)} />
-          <PartnerStatementsFold entityId={company.entityId} load={(id) => client.api.partnerStatements(id)} paid={(id, statementId, reference) => client.api.partnerStatementPaid(id, statementId, reference)} />
+          <PartnerStatementsFold entityId={company.entityId} load={(id) => client.api.partnerStatements(id)} paid={(id, statementId, reference) => client.api.partnerStatementPaid(id, statementId, reference)} account={isOperator ? (id) => client.api.partnerBank(id) : undefined} />
           <PartnerChecksFold entityId={company.entityId} load={(id) => client.api.partnerChecks(id)} looked={(id, flagId, note) => client.api.partnerCheckLooked(id, flagId, note)} review={(id) => client.api.partnerReview(id)} />
           <PartnerPaymentFold entityId={company.entityId} load={(id) => client.api.partnerPaymentAccount(id)} tryIt={(id, phone, amount) => client.api.tryPartnerPayment(id, phone, amount)} setFee={(id, pct) => client.api.setPartnerFee(id, pct)} loadPayouts={(id) => client.api.partnerPayouts(id)} payNow={(id) => client.api.payPartnerNow(id)} setKey={(id, key, test) => client.api.setPartnerPayoutKey(id, key, test)} switchLive={(id) => client.api.switchPartnerPayoutLive(id)} />
         </>

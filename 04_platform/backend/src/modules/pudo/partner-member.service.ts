@@ -17,7 +17,7 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { isFor, waitsAt, type Addressed } from './addressed-to';
 import { PartnerLedgerView } from './partner-ledger.service';
 import { PersonService } from './person.service';
-import { noticeOf, said } from './notice-words/say';
+import { noticeOf, said, type Said } from './notice-words/say';
 import { ReaderLanguageService, addresseeOf } from './reader-language.service';
 import { refused } from './notice-words/refuse';
 import { ContactCardService } from './contact-card.service';
@@ -270,6 +270,33 @@ export class PartnerMemberService {
     void this.notices
       ?.notify(entity.did, { kind: 'partner_money', ...noticeOf(said('partner.contact.title', { name }), said('partner.contact.body', { name, partner: entity.name })), link: '/?go=home', tag: `partner-contact:${entityId}:${at}` })
       .catch(() => undefined);
+  }
+
+  /**
+   * 2026-12-29 — THE ACCOUNT FOR SEEBUYGET MONEY (partner-account.service.ts): another one given by somebody of the company, one confirmed,
+   * or one that was not right. In its own bell; and, where another was given, by email to every person who joined — a changed bank account is
+   * how payments are stolen, and the one who changed it is the only one who would not tell.
+   */
+  tellAccount(entityId: string, c: { what: 'given' | 'confirmed' | 'turned_down'; bank: string; ends: string; by?: string; reason?: string; at: string }): void {
+    const entity = this.partner(entityId);
+    const account = said('partner.account.name', { bank: c.bank, ends: c.ends });
+    const link = '/?go=bank';
+    const tag = `partner-account:${entityId}:${c.at}`;
+    if (c.what !== 'given') {
+      const words = c.what === 'confirmed' ? noticeOf(said('partner.account.confirmed.title'), said('partner.account.confirmed.body', { account })) : noticeOf(said('partner.account.turnedDown.title'), said('partner.account.turnedDown.body', { account, reason: c.reason ?? '' }));
+      void this.notices?.notify(entity.did, { kind: 'partner_money', ...words, link, tag }).catch(() => undefined);
+      return;
+    }
+    const headline = said('partner.account.given.title', { partner: entity.name });
+    const what = said('partner.account.given.what', { by: c.by ?? '', account });
+    const next = said('partner.account.given.next');
+    void this.notices?.notify(entity.did, { kind: 'security', ...noticeOf(headline, said('bell.twoParts', { what, next })), link, tag }).catch(() => undefined);
+    for (const { personDid, address } of this.addressesOf(entityId)) void this.mail?.send('account-safety', addresseeOf(this.readers, personDid, address), { headline, what, next, when: c.at }).catch(() => false);
+  }
+
+  /** 2026-12-29 — its account's file asked for, or a question about a line of it (partner-bank.service.ts): in its own bell. */
+  tellBank(entityId: string, title: Said, body: Said, tag: string): void {
+    void this.notices?.notify(this.partner(entityId).did, { kind: 'partner_money', ...noticeOf(title, body), link: '/?go=bank', tag }).catch(() => undefined);
   }
 
   /** Where each person who joined this partner is written to, by the email of their own account. */

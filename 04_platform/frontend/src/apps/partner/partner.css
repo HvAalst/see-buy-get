@@ -330,6 +330,39 @@
   }
 }
 
+/* 2026-12-29 — BANK: the lines of its account. The amount beside the name, and what the line is under both, as wide as the row. */
+.pa-line .crow__sub svg {
+  vertical-align: -2px;
+}
+.pa-line__asked {
+  overflow-wrap: anywhere;
+}
+/* The way back to the page it was opened from, with air under it. */
+.pa-back {
+  margin-bottom: 12px;
+}
+/* A picker beside other buttons starts where they do. */
+.pa-acts .twr-quote__file {
+  margin-inline-start: 0;
+}
+.pa-acts .cbtn svg {
+  flex: none;
+}
+/* A tick and a choice of a thumb's size in a slide-up. */
+.pa-tick,
+.pa-agree {
+  min-height: 36px;
+  padding: 6px 0;
+}
+.pa-steps {
+  margin: 0 0 12px;
+  padding-inline-start: 24px;
+  list-style: decimal;
+}
+.pa-steps li {
+  margin: 0 0 10px;
+}
+
 /* 2026-12-29 — its contact at SeeBuyGet, on Home. */
 .pa-contact {
   display: flex;

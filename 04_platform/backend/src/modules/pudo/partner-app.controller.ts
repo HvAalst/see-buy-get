@@ -20,6 +20,7 @@ import { PartnerPayoutRow, PartnerPayoutService, PartnerPayoutsView } from './pa
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PartnerStatementService, PartnerStatementsView } from './partner-statement.service';
 import { statementShown } from './load-shown';
+import { payeeNameOf } from './payee-name';
 import { PaymentHubService } from '../../foundation/payment-hub/payment-hub.service';
 
 /** 4e — one sender's payment into the partner's account: for which parcel, how much, where it stands — never the phone. */
@@ -278,15 +279,7 @@ export class PartnerAppController {
   }
 
   private nameOf(kind: PartnerPayeeKind, id: string): string | undefined {
-    try {
-      if (kind === 'shop') return this.agents.get(id).shopName;
-      if (kind === 'hub') return this.mdps.require(id).name;
-      if (kind === 'driver') return this.drivers.get(id).displayName;
-      const fleet = this.fleets.get(id);
-      return fleet.tradingName ?? fleet.companyName;
-    } catch {
-      return undefined;
-    }
+    return payeeNameOf({ agents: this.agents, mdps: this.mdps, drivers: this.drivers, fleets: this.fleets }, kind, id);
   }
 }
 

@@ -20,8 +20,10 @@ import { InstallGuideSheet } from '../../shared/ui/InstallBar';
 import { useWideScreen } from '../../shared/useWideScreen';
 import { ConsoleMenu } from '../tower/ConsoleMenu';
 import { readPhone } from './api';
+import { hasBank } from './bank';
 import { isCarrier, sectionShown, sectionsOf } from './carrier';
 import type { Section } from './logic';
+import { BankNote, BankScreen } from './screens/BankScreen';
 import { CarrierHome } from './screens/CarrierHome';
 import { ChooseScreen, OfficeSettings } from './screens/ChooseScreen';
 import { HandsScreen } from './screens/HandsScreen';
@@ -40,7 +42,7 @@ import '../tower/tower.css';
 import './partner.css';
 
 /** Every section, for Back and for a shortcut's `?go=` (shared/nav.ts). */
-const SECTIONS = screensOf<Section>({ home: true, hands: true, money: true, pay: true, prices: true });
+const SECTIONS = screensOf<Section>({ home: true, hands: true, money: true, pay: true, prices: true, bank: true });
 
 const SECTION: Record<Section, { label: MessageKey; icon: IconName }> = {
   home: { label: 'partner.app.nav.owed', icon: 'wallet' },
@@ -50,6 +52,8 @@ const SECTION: Record<Section, { label: MessageKey; icon: IconName }> = {
   // 2026-12-26 — a carrier's own, where SeeBuyGet only matches: who to pay now, and what its senders pay.
   pay: { label: 'partner.sell.nav.pay', icon: 'send' },
   prices: { label: 'partner.sell.nav.prices', icon: 'edit' },
+  // 2026-12-29 — the account it keeps for SeeBuyGet money alone.
+  bank: { label: 'partner.app.nav.bank', icon: 'bank' },
 };
 
 /**
@@ -103,8 +107,12 @@ export function App() {
   const carrier = isCarrier(state.permit);
   // Until the first read has said which office this is, no section is offered: the menu never changes under a thumb.
   const known = Boolean(state.permit || state.owed || state.owedFailed);
-  const order = known ? sectionsOf(carrier) : [];
-  const section = sectionShown(state.section, carrier);
+  const bank = hasBank(state.bank);
+  const order = known ? sectionsOf(carrier, bank) : [];
+  // A notice about the account opens it before that account was read: the page waits for it, and is not sent Home meanwhile.
+  const section = sectionShown(state.section, carrier, bank || (state.section === 'bank' && !state.bank));
+  // For a carrier the account stands under Money: that is the tab that stays lit.
+  const lit = carrier && section === 'bank' ? 'money' : section;
   const labelOf = (s: Section): MessageKey => (carrier && s === 'home' ? 'partner.sell.nav.home' : SECTION[s].label);
   return (
     <div class={`cons pa${looking ? ' pa-along' : ''}`}>
@@ -151,7 +159,7 @@ export function App() {
             <div class="cons__railgroup">
               <p class="cons__railhead">{t('partner.app.nav.heading')}</p>
               {order.map((s) => (
-                <button key={s} type="button" class={`cons__railitem${section === s ? ' cons__railitem--on' : ''}`} aria-current={section === s ? 'page' : undefined} onClick={() => actions.go(s)}>
+                <button key={s} type="button" class={`cons__railitem${lit === s ? ' cons__railitem--on' : ''}`} aria-current={lit === s ? 'page' : undefined} onClick={() => actions.go(s)}>
                   <Icon name={carrier && s === 'home' ? 'home' : SECTION[s].icon} size={18} />
                   <span>{t(labelOf(s))}</span>
                 </button>
@@ -164,6 +172,7 @@ export function App() {
           {/* Right after a sign-in that took a code: the fingerprint, offered once. */}
           {looking ? null : <PasskeyOffer api={account.passkey} look="console" />}
           {section === 'home' && state.permit?.heldAt ? <HoldNote at={state.permit.heldAt} reason={state.permit.heldReason} office={partner.office} /> : null}
+          {known && section === 'home' ? <BankNote page={state.bank} onGo={() => actions.go('bank')} t={t} /> : null}
           {!known ? (
             <p class="cons__empty" aria-busy="true" />
           ) : section === 'hands' ? (
@@ -172,6 +181,8 @@ export function App() {
             <PayScreen state={state} actions={actions} />
           ) : section === 'prices' ? (
             <PricesScreen state={state} actions={actions} />
+          ) : section === 'bank' ? (
+            <BankScreen state={state} actions={actions} carrier={carrier} />
           ) : section === 'money' ? (
             <MoneyScreen state={state} actions={actions} carrier={carrier} />
           ) : carrier ? (
@@ -183,7 +194,7 @@ export function App() {
         </main>
       </div>
 
-      {wide || !known ? null : <BottomNav items={order.map((s) => ({ key: s as string, label: t(labelOf(s)), icon: carrier && s === 'home' ? ('home' as const) : SECTION[s].icon }))} active={section} onSelect={(s) => actions.go(s as Section)} />}
+      {wide || !known ? null : <BottomNav items={order.map((s) => ({ key: s as string, label: t(labelOf(s)), icon: carrier && s === 'home' ? ('home' as const) : SECTION[s].icon }))} active={lit} onSelect={(s) => actions.go(s as Section)} />}
 
       {/* 2026-12-09 — and the office of the partner's country, with a button to call it (never a printed number). */}
       <SettingsSheet open={settings} onClose={() => { setSettings(false); setSettingsAt(null); computer.done(); }} api={account} startAt={settingsAt} computerCode={computer.code} onSignOut={actions.signOut}>

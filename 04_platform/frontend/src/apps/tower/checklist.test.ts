@@ -77,7 +77,7 @@ describe('a country’s tick list', () => {
     expect([valueOf('counter_cash', { ...d, counterCash: false }), valueOf('counter_cash', d), valueOf('counter_cash', { ...d, liveMap: false })]).toEqual([{ on: false }, { on: true }, { on: true }]);
     expect([draftBlocker('counter_cash', { ...d, source: 'no' }), draftBlocker('counter_cash', d)]).toEqual(['tower.checklist.block.why', null]);
     // 2026-12-27 — the switches that are only on or off: one form for all of them, and why.
-    for (const item of ['town_standing', 'fleet_numbers', 'low_rating_pause'] as const) {
+    for (const item of ['town_standing', 'fleet_numbers', 'low_rating_pause', 'partner_account'] as const) {
       expect([valueOf(item, { ...d, on: false }), valueOf(item, d), valueOf(item, { ...d, liveMap: false })]).toEqual([{ on: false }, { on: true }, { on: true }]);
       expect([draftBlocker(item, { ...d, source: 'no' }), draftBlocker(item, d)]).toEqual(['tower.checklist.block.why', null]);
       expect(draftOf({ item, state: 'done', current: { value: { on: false }, source: 'The works council decides first', by: 'Amina Otieno', at: '2026-12-27T08:00:00Z', mine: false }, changes: [] })).toMatchObject({ on: false });

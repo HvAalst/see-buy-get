@@ -71,7 +71,7 @@ export function carrierSteps(currency: string): PracticeStep[] {
   ];
 }
 
-/** A partner that does the work for companies of ours: what it owes, per hand, its money — and its counters' payments, where it has them. */
+/** A partner that does the work for companies of ours: what it owes, per hand, its money and the account it keeps for it — and its counters' payments, where it has them. */
 export function partnerSteps(country: string): PracticeStep[] {
   const counters: PracticeStep = {
     id: 'counters',
@@ -83,6 +83,13 @@ export function partnerSteps(country: string): PracticeStep[] {
     { id: 'owed', say: (t: Translate) => t('partner.practice.partner.owed', { owed: t('partner.app.nav.owed') }) },
     { id: 'hands', say: (t: Translate) => t('partner.practice.partner.hands', { hands: t('partner.app.nav.hands') }) },
     { id: 'money', say: (t: Translate) => t('partner.practice.partner.money', { money: t('partner.app.nav.money') }) },
+    {
+      id: 'bank',
+      say: (t: Translate) => t('partner.practice.partner.bank', { bank: t('partner.app.nav.bank'), answer: t('partner.app.bank.answer'), save: t('partner.app.bank.save') }),
+      done: (calls) => asked(calls, 'POST', `${ME}/bank/lines`),
+    },
+    // Read, and not waited for: whoever practises on a phone may have no such file at hand.
+    { id: 'file', say: (t: Translate) => t('partner.practice.partner.file', { choose: t('partner.app.bank.file.choose') }) },
     ...(COUNTER_COUNTRIES.includes(country) ? [counters] : []),
     around,
   ];

@@ -135,6 +135,9 @@ export interface NoticeReads {
   partnerApplications?: { staffWaiting(now?: number): Array<{ reference: string; country: string }> };
   /** 2026-12-29 — a partner's contacts: who was chosen, and the partners without one (partner-contact.service.ts). */
   partnerContacts?: { chosen(now: number): Array<{ entityId: string; country: string; staffId: string; at: string }>; withoutOne(): Array<{ entityId: string; country: string }> };
+  /** 2026-12-29 — a partner's account that waits for one of us, or for a second; and what stands open on one (partner-account.service.ts, partner-bank.service.ts). */
+  partnerAccounts?: { staffWaiting(): Array<{ entityId: string; country: string; at: string; first?: First }> };
+  partnerLines?: { contactWaiting(now: number): Array<{ entityId: string; country: string; weeks: number; contacts: string[] }> };
   /** 2026-12-29 — the partners with nothing done for a week, each with its contacts (partner-standing.service.ts). */
   partnersStuck?: { stuck(now: number): Array<{ entityId: string; country: string; weeks: number; lastAt: string; contacts: string[] }> };
   /** 2026-12-15 — a country's tick list: answers waiting for a second member of staff, each with who gave it (country-checklist.service.ts). */
@@ -663,6 +666,31 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'partnerstuck',
       screen: 'companies',
       read: (now) => partners.stuck(now).filter((p) => p.contacts.length).map((p) => ({ id: `partner-stuck:${p.entityId}:${p.lastAt}:${p.weeks}`, country: p.country, onlyFor: p.contacts, opens: p.entityId, alone: true })),
+    });
+  }
+  // 2026-12-29 — A PARTNER'S ACCOUNT FOR SEEBUYGET MONEY: given and to be looked at, or looked at and to be confirmed by a different one, to
+  // whoever keeps the money of its country; and what stands open on it, to its contacts alone, again each week it lasts.
+  if (r.partnerAccounts) {
+    const accounts = r.partnerAccounts;
+    add({
+      key: 'partner-accounts',
+      route: 'GET sbg/partner-accounts',
+      at: 'items',
+      decidedAt: 'POST sbg/entities/:entityId/partner-bank/decision',
+      group: 'joining',
+      screen: 'companies',
+      read: () => accounts.staffWaiting().map((a) => ({ id: `partner-account:${a.entityId}:${a.at}`, country: a.country, opens: a.entityId, ...(a.first ? { group: 'second' as const, notFor: not(a.first) } : {}) })),
+    });
+  }
+  if (r.partnerLines) {
+    const lines = r.partnerLines;
+    add({
+      key: 'partner-lines',
+      route: 'GET sbg/partners/standing',
+      at: 'items',
+      group: 'partnerlines',
+      screen: 'companies',
+      read: (now) => lines.contactWaiting(now).filter((p) => p.contacts.length).map((p) => ({ id: `partner-lines:${p.entityId}:${p.weeks}`, country: p.country, onlyFor: p.contacts, opens: p.entityId, alone: true })),
     });
   }
   // 2026-12-15 — an answer on a country's tick list, waiting for a second member of staff: told to the administrators of that

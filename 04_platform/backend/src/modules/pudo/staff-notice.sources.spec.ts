@@ -59,6 +59,9 @@ const EVERY: Required<NoticeReads> = {
   // 2026-12-29 — a partner's contacts, and the partners that stopped on their way in.
   partnerContacts: { chosen: none, withoutOne: none },
   partnersStuck: { stuck: none },
+  // 2026-12-29 — a partner's account to check, and what stands open on one.
+  partnerAccounts: { staffWaiting: none },
+  partnerLines: { contactWaiting: none },
   // 2026-12-24 — an exchange rate waiting for a second person, or to look at.
   fxRates: { staffWaiting: none, toLookAt: none },
   // 2026-12-26 — a carrier that asked to sell trips where we only match, or waits for a second member of staff.

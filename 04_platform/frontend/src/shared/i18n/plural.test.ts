@@ -20,6 +20,11 @@ describe('a counted word', () => {
     expect(interpolate(parcels, { count: 1 })).toBe('1 parcel on the bus');
     expect(interpolate(parcels, { count: 3 })).toBe('3 parcels on the bus');
     expect(interpolate(parcels, { count: 0 })).toBe('0 parcels on the bus');
+    // One full stop where a value brings its own; three stay three.
+    expect(interpolate('Прочетено до {to}. После?', { to: '26.12.2026 г.' })).toBe('Прочетено до 26.12.2026 г. После?');
+    expect(interpolate('Pay {name}.', { name: 'Addis P.L.C.' })).toBe('Pay Addis P.L.C.');
+    expect(interpolate('Pay {name}.', { name: 'Addis' })).toBe('Pay Addis.');
+    expect(interpolate('{name}...', { name: 'A.' })).toBe('A....');
   });
 
   it('answers an exact number before the rule, and keeps the other placeholders around and inside it', () => {

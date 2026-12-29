@@ -7,6 +7,8 @@ import { PastLink } from '../../../shared/ui/PastLink';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import type { PartnerMollie, PartnerMoney, PartnerStatements } from '../api';
 import type { PartnerActions, PartnerState } from '../usePartnerApp';
+import { hasBank } from '../bank';
+import { Icon } from '../../../shared/ui';
 import { mollieBackSays, type MollieBack } from '../../../shared/account/mollie';
 import type { SbgError } from '../../../lib/sbg';
 import { FeePanel } from './FeePanel';
@@ -247,12 +249,28 @@ export function CounterPaymentsSection({ view, back, busy, error, onConnect, onD
   );
 }
 
+/** 2026-12-29 — a carrier that sells its own trips may keep an account for SeeBuyGet money too, and does not have to: one line, and its page. */
+export function AccountLink({ state, onGo, t }: { state: Pick<PartnerState, 'bank'>; onGo: () => void; t: Translate }) {
+  if (!hasBank(state.bank)) return null;
+  const current = state.bank?.account.current;
+  return (
+    <section class="cons__panel">
+      <p class="cfield__label">{t('partner.app.bank.account')}</p>
+      <p class="chint">{current ? t('partner.app.bank.name', { bank: current.bankName, ends: current.ends }) : t('partner.app.bank.optional')}</p>
+      <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={onGo}>
+        <Icon name="bank" size={14} /> {t(current ? 'partner.app.bank.open.page' : 'partner.app.bank.give')}
+      </button>
+    </section>
+  );
+}
+
 export function MoneyScreen({ state, actions, carrier = false }: { state: PartnerState; actions: PartnerActions; /** 2026-12-26 — a carrier's money is its own: here it reads only what SeeBuyGet charges it, and owes it. */ carrier?: boolean }) {
   const t = useT();
   if (carrier)
     return (
       <>
         <FeePanel state={state} actions={actions} />
+        <AccountLink state={state} onGo={() => actions.go('bank')} t={t} />
         <StatementsSection view={state.statements} t={t} />
         <SelfBilledInvoices sbg={actions.partnerClient()?.client.sbg ?? null} kind="partner" id={state.partner?.entityId} look="console" />
       </>

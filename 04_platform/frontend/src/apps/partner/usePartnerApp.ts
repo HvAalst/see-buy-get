@@ -43,6 +43,7 @@ import {
   type PersonClient,
 } from './api';
 import { isCarrier, type CarrierAccounts, type CarrierFee, type CarrierPermit, type CarrierPrices } from './carrier';
+import type { PartnerBankPage } from './bank';
 import { openOnArrival, type Section } from './logic';
 import { leaveLook, looksHere, takeLookCode } from './look';
 
@@ -95,6 +96,8 @@ export interface PartnerState {
   prices: CarrierPrices | null;
   accounts: CarrierAccounts | null;
   fee: CarrierFee | null;
+  /** 2026-12-29 — its own account for SeeBuyGet money, and what it shows. */
+  bank: PartnerBankPage | null;
   /** The last read failed: the figures on screen are the ones before it, and it says so. */
   owedFailed: boolean;
   /** Whether the live view is open: the figures follow each step as it is done. */
@@ -130,6 +133,7 @@ const INITIAL: PartnerState = {
   prices: null,
   accounts: null,
   fee: null,
+  bank: null,
   owedFailed: false,
   live: 'off',
   section: 'home',
@@ -207,7 +211,7 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
   /** Read what the partner owes. A failed read keeps the figures already on screen, and says so. */
   const refresh = useCallback(async () => {
     const at = partner.current;
-    const [r, permit, weeks] = await Promise.all([at.owed(), at.permit(), at.statements()]);
+    const [r, permit, weeks, bank] = await Promise.all([at.owed(), at.permit(), at.statements(), at.bank()]);
     if (r.error?.status === 401 || r.error?.status === 403) return looksHere() ? endLook() : void (await backToListRef.current());
     if (r.error || !r.data) return patch({ owedFailed: true });
     // 2026-12-26 — a carrier pays its hands itself: its own weeks, prices and fee are read, not payouts by an account it does not have here.
@@ -223,11 +227,12 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
         ...(accounts.data ? { accounts: accounts.data } : {}),
         ...(prices.data ? { prices: prices.data } : {}),
         ...(fee.data ? { fee: fee.data } : {}),
+        ...(bank.data ? { bank: bank.data } : {}),
       });
     }
     const [paid, money, mollie] = await Promise.all([at.payouts(), at.money(), at.mollie()]);
     if (partner.current !== at) return;
-    patch({ owed: r.data, owedFailed: false, ...(permit.data ? { permit: permit.data } : {}), ...(paid.data ? { payouts: paid.data } : {}), ...(money.data ? { money: money.data } : {}), ...(weeks.data ? { statements: weeks.data } : {}), ...(mollie.data ? { mollie: mollie.data } : {}) });
+    patch({ owed: r.data, owedFailed: false, ...(permit.data ? { permit: permit.data } : {}), ...(paid.data ? { payouts: paid.data } : {}), ...(money.data ? { money: money.data } : {}), ...(weeks.data ? { statements: weeks.data } : {}), ...(mollie.data ? { mollie: mollie.data } : {}), ...(bank.data ? { bank: bank.data } : {}) });
   }, []);
 
   // 2026-11-26 — BACK FROM MOLLIE'S SIGN-IN: the partner opens on Money, saying how it ended, once; the address loses those words.
@@ -298,7 +303,7 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
     rememberLast(null);
     partner.current = createPartnerClient();
     setPartnerOpen(false);
-    patch({ partner: null, owed: null, payouts: null, money: null, statements: null, mollie: null, mollieBack: null, permit: null, prices: null, accounts: null, fee: null, owedFailed: false, phase: 'boot', section: 'home' });
+    patch({ partner: null, owed: null, payouts: null, money: null, statements: null, mollie: null, mollieBack: null, permit: null, prices: null, accounts: null, fee: null, bank: null, owedFailed: false, phase: 'boot', section: 'home' });
     await loadMine();
   }, [loadMine]);
   const backToListRef = useRef(backToList);

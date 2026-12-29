@@ -5,6 +5,7 @@ import { cash } from '../../../shared/money';
 import { Listing } from '../../../shared/ui/Listing';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { ConsoleFold } from '../ConsoleFold';
+import { inFours, type AccountStaffPage, type AccountStaffView } from '../partnerAccounts';
 import { Queue } from '../Queue';
 
 /** One week's statement, as the server says it (backend partner-statement.service.ts, PartnerStatementView). */
@@ -82,17 +83,35 @@ export function PartnerStatementsBody({ view, t, onPaid, busy }: { view: Partner
   );
 }
 
-export function PartnerStatementsFold({ entityId, load, paid }: { entityId: string; load: (entityId: string) => Promise<Result<unknown>>; paid: (entityId: string, statementId: string, reference: string) => Promise<Result<unknown>> }) {
+/** 2026-12-29 — where a week is paid: the account two of us confirmed, or that there is none. Nothing where its country asks for none. */
+export function payToLine(v: AccountStaffView | null | undefined, t: Translate): string | null {
+  if (!v || (v.wanted !== 'needed' && !v.current)) return null;
+  return v.current ? t('tower.pacc.payTo', { holder: v.current.holder, bank: v.current.bankName, number: inFours(v.current.number) }) : t('tower.pacc.payToNone');
+}
+
+export function PartnerStatementsFold({ entityId, load, paid, account }: { entityId: string; load: (entityId: string) => Promise<Result<unknown>>; paid: (entityId: string, statementId: string, reference: string) => Promise<Result<unknown>>; /** Its account for our money, for our own staff. */ account?: (entityId: string) => Promise<Result<unknown>> }) {
   const t = useT();
   const [view, setView] = useState<PartnerStatements | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [to, setTo] = useState<AccountStaffView | null>(null);
+  useEffect(() => {
+    let gone = false;
+    setTo(null);
+    void account?.(entityId).then((r) => {
+      if (!gone && !r.error) setTo((r.data as AccountStaffPage | undefined)?.account ?? null);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [entityId]);
   const read = () => void load(entityId).then((r) => setView(r.error || !r.data ? null : narrow<PartnerStatements>(r.data)));
   useEffect(read, [entityId]);
   if (!view) return null;
   return (
     <ConsoleFold title={t('tower.partner.statementsTitle')} hint={unpaidLine(view, t)} defaultOpen={Object.keys(view.unpaid).length > 0}>
       <p class="chint">{t('tower.partner.statementsLede')}</p>
+      {payToLine(to, t) ? <p class={to?.current ? 'chint' : 'cerr'}>{payToLine(to, t)}</p> : null}
       {problem ? <p class="cerr">{problem}</p> : null}
       <PartnerStatementsBody
         view={view}

@@ -2506,4 +2506,7 @@ export const words: Record<string, string> = {
   "partner.needsNumber": "Je geld kan nog niet worden gestuurd: er staat nog niet waar je het wilt krijgen.",
   "partner.needsNumber.set": "Zeg waar je het wilt krijgen",
   "partner.needsNumber.days": "De dagen waarin {carrier} je moet betalen, beginnen als je het hebt ingesteld.",
+  "upload.hint.bank": "Het bestand dat je bank CSV, Excel, CAMT.053 of MT940 noemt, tot {limit}. Een PDF is niet te lezen.",
+  "upload.tooBig.bank": "Dit bestand is {size}; het meeste is {limit}. Download minder dagen bij je bank en stuur het in delen.",
+  "upload.wrongType.bank": "Dat is geen bestand van een bank. Kies CSV, Excel, CAMT.053 of MT940.",
 };

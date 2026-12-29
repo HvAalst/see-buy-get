@@ -360,7 +360,7 @@ describe('the partner’s live view', () => {
   it('wired: the event that a step was owed reaches the partner’s screens', () => {
     const live = read('live.service.ts');
     // …and, 4c, that a payout was made, paid or is waiting.
-    expect(live).toMatch(/if \(e\.type === GlosEvent\.Pudo\.PartnerOwed \|\| e\.type === GlosEvent\.Pudo\.PartnerPayout\) this\.toPartner\(\(e\.payload as \{ partnerEntityId\?: string \} \| undefined\)\?\.partnerEntityId, 'owed'\);/);
+    expect(live).toMatch(/if \(e\.type === GlosEvent\.Pudo\.PartnerOwed \|\| e\.type === GlosEvent\.Pudo\.PartnerPayout \|\| e\.type === GlosEvent\.Pudo\.PartnerBank\) this\.toPartner\(\(e\.payload as \{ partnerEntityId\?: string \} \| undefined\)\?\.partnerEntityId, 'owed'\);/);
     expect(GlosEvent.Pudo.PartnerOwed).toBe('pudo.partner_owed');
     // 4e — and money asked of a phone, paid or failed, in the partner's account.
     expect(live).toContain("if (e.type === GlosEvent.Pudo.HubPayment) this.toPartner((e.payload as { ownerEntityId?: string } | undefined)?.ownerEntityId, 'owed');");

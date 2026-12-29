@@ -273,16 +273,18 @@ describe('a carrier that sells its own trips, as the app runs it', () => {
 });
 
 describe('a partner that does the work for companies of ours, as the app runs it', () => {
-  it('reads what it owes, per hand and its money; where its counters are paid, it connects an example account', async () => {
+  it('reads what it owes, per hand and its money, answers for a line of its account; where its counters are paid, it connects an example account', async () => {
     const { run, reached, unanswered } = await round('partner', 'practice=partner&from=console&country=NL&currency=EUR');
     const steps = partnerSteps('NL');
-    expect(steps.map((s) => s.id)).toEqual(['join', 'owed', 'hands', 'money', 'counters', 'around']);
+    expect(steps.map((s) => s.id)).toEqual(['join', 'owed', 'hands', 'money', 'bank', 'file', 'counters', 'around']);
     await tap(button(t('partner.app.choose.join')));
     await settle();
     expect(stepAfter(steps, 0, run.calls)).toBe(1);
     // Its own office: no permission to ask for, no prices.
     const menu = [...document.querySelectorAll('nav button')].map((b) => (b.textContent ?? '').trim());
-    expect(menu).toEqual([t('partner.app.nav.owed'), t('partner.app.nav.hands'), t('partner.app.nav.money')]);
+    expect(menu).toEqual([t('partner.app.nav.owed'), t('partner.app.nav.hands'), t('partner.app.nav.money'), t('partner.app.nav.bank')]);
+    // Its account has a question waiting, said on Home.
+    expect(page()).toContain(t('partner.app.bank.waits.asked'));
     expect(page()).toContain(plain(t('partner.app.pay.waiting', { n: 1, amount: cash(2.75, 'EUR') })));
     await go(t('partner.app.nav.hands'));
     expect(page()).toContain(t('partner.practice.world.driver'));
@@ -291,13 +293,32 @@ describe('a partner that does the work for companies of ours, as the app runs it
     await tap(button(t('partner.app.mollie.connect')));
     await settle();
     expect(page()).toContain(t('partner.app.mollie.connected', { name: t('partner.practice.world.partner') }));
+    expect(stepAfter(steps, 6, run.calls)).toBe(7);
+    // The account: the question answered, both suggestions said yes to, then the week’s file, whatever file it is.
+    await go(t('partner.app.nav.bank'));
+    expect(page()).toContain(t('partner.practice.world.question'));
+    await tap(button(t('partner.app.bank.answer')));
+    await act(async () => document.querySelectorAll<HTMLInputElement>('[role="dialog"] input[type="radio"]')[0].click());
+    await tap(button(t('partner.app.bank.save')));
+    await settle();
+    expect(page()).not.toContain(t('partner.practice.world.question'));
     expect(stepAfter(steps, 4, run.calls)).toBe(5);
+    await tap(button(t('partner.app.bank.yesAll', { n: 2 })));
+    await settle();
+    expect(document.querySelector('[data-open-lines]')).toBeNull();
+    const input = document.querySelector('input[data-upload="sheet"]')!;
+    Object.defineProperty(input, 'files', { configurable: true, value: [new File(['a,b'], 'mine.csv', { type: 'text/csv' })] });
+    await act(async () => void input.dispatchEvent(new Event('change', { bubbles: true })));
+    await settle();
+    await tap(button(t('partner.app.bank.file.keep', { n: 4 })));
+    await settle();
+    expect(page()).toContain(t('partner.app.bank.open', { n: 2 }));
     expect(reached).toEqual([]);
     expect(unanswered.filter((c) => /partner|notifications/.test(c))).toEqual([]);
   });
 
   it('has no step about its counters where they are not paid that way', () => {
-    expect(partnerSteps('UG').map((s) => s.id)).toEqual(['join', 'owed', 'hands', 'money', 'around']);
+    expect(partnerSteps('UG').map((s) => s.id)).toEqual(['join', 'owed', 'hands', 'money', 'bank', 'file', 'around']);
     const world = partnerLesson('partner', new URLSearchParams('country=UG&currency=UGX')).answer;
     const call = (method: string, path: string) => world({ method, path: `/v1/sbg/partner/${path}`, query: new URLSearchParams(), body: {} });
     call('POST', 'invitations/mem_practice/accept');
@@ -319,6 +340,7 @@ describe('the words of the rounds', () => {
     expect(say('prices')).toContain('5 · 6.5 · 9 · 15');
     expect(carrierSteps('UGX')[1].say(t)).toContain('6000 · 7800 · 10800 · 18000');
     expect(say('paid')).toContain(`“${t('partner.sell.pay.iPaid')}”`);
+    expect(say('bank')).toContain(`“${t('partner.app.bank.answer')}”`);
     expect(say('counters')).toContain(`“${t('partner.app.mollie.connect')}”`);
   });
 });

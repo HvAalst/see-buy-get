@@ -5,6 +5,7 @@ import { EntityService } from '../../foundation/entity/entity.service';
 import type { Entity } from '../../foundation/entity/entity.types';
 import { MollieConnectService } from '../../foundation/mollie/mollie-connect.service';
 import { CarrierPermitService } from './carrier-permit.service';
+import { PARTNER_ACCOUNT_ITEM, PartnerAccountService } from './partner-account.service';
 import { PartnerContactService } from './partner-contact.service';
 import type { PartnerStandingRow, PartnerStandings, PartnerStep, PartnerStepView } from './partner-contact.types';
 import { PartnerMemberService } from './partner-member.service';
@@ -14,7 +15,7 @@ export const STUCK_DAYS = 7;
 const DAY_MS = 86_400_000;
 
 /** Whose turn a step is. The permission is asked by the company and given by us: once it asked, it is ours. */
-const TURN: Record<PartnerStep, 'partner' | 'staff'> = { invited: 'staff', joined: 'partner', papers: 'partner', prices: 'partner', permission: 'partner', account: 'partner', live: 'staff' };
+const TURN: Record<PartnerStep, 'partner' | 'staff'> = { invited: 'staff', joined: 'partner', papers: 'partner', bank: 'partner', prices: 'partner', permission: 'partner', account: 'partner', live: 'staff' };
 
 /**
  * 2026-12-29 — WHERE EACH PARTNER STANDS, from the first invitation to its first day of work (the owner, on the Partner app: "allow us
@@ -31,6 +32,8 @@ export class PartnerStandingService {
     @Optional() private readonly permits?: CarrierPermitService,
     @Optional() private readonly readiness?: CompanyReadinessService,
     @Optional() private readonly mollie?: MollieConnectService,
+    // 2026-12-29 — its own account for SeeBuyGet money: given, and confirmed by two of us.
+    @Optional() private readonly accounts?: PartnerAccountService,
   ) {}
 
   /** The stuck ones first, whoever waited longest at the top; then the others on their way; then those that work, by name. */
@@ -55,7 +58,10 @@ export class PartnerStandingService {
     const first = (list: Array<string | undefined>) => list.filter((x): x is string => Boolean(x)).sort()[0];
     const invitedAt = first(people.map((m) => m.invitedAt));
     const joinedAt = first(people.filter((m) => m.state === 'joined').map((m) => m.joinedAt));
-    const missing = this.readiness?.readinessOf(id).items.filter((i) => !i.met).length ?? 0;
+    const missing = this.readiness?.readinessOf(id).items.filter((i) => !i.met && i.key !== PARTNER_ACCOUNT_ITEM).length ?? 0;
+    const bank = this.accounts?.wantedOf(entity) === 'needed' ? this.accounts : undefined;
+    const bankState = bank?.stateOf(id);
+    const bankTimes = bank?.timesOf(id);
     const permit = this.permits?.viewFor(id, 'company', now);
     const sells = Boolean(permit?.possible);
     const pricesAt = sells ? this.permits?.pricesView(id).setAt : undefined;
@@ -65,13 +71,14 @@ export class PartnerStandingService {
       { step: 'invited', done: Boolean(invitedAt), ...(invitedAt ? { at: invitedAt } : {}) },
       { step: 'joined', done: Boolean(joinedAt), ...(joinedAt ? { at: joinedAt } : {}) },
       { step: 'papers', done: missing === 0, ...(missing ? { missing } : {}) },
+      ...(bank ? [{ step: 'bank' as const, done: Boolean(bankTimes?.confirmedAt), ...(bankTimes?.confirmedAt ? { at: bankTimes.confirmedAt } : {}) }] : []),
       ...(sells ? [{ step: 'prices' as const, done: Boolean(pricesAt), ...(pricesAt ? { at: pricesAt } : {}) }] : []),
       ...(sells ? [{ step: 'permission' as const, done: Boolean(permit?.agreedAt), ...(permit?.agreedAt ? { at: permit.agreedAt } : {}) }] : []),
       ...(account?.available && !sells ? [{ step: 'account' as const, done: Boolean(account.connected), ...(account.connected ? { at: account.connected.connectedAt } : {}) }] : []),
       { step: 'live', done: Boolean(live), ...(live && permit?.givenAt ? { at: permit.givenAt } : {}) },
     ];
     const open = live ? undefined : steps.find((s) => !s.done);
-    const lastAt = [entity.createdAt, this.entities.changes(id, 1)[0]?.at, invitedAt, ...people.map((m) => m.joinedAt), pricesAt, permit?.agreedAt, account?.connected?.connectedAt, permit?.givenAt]
+    const lastAt = [entity.createdAt, this.entities.changes(id, 1)[0]?.at, invitedAt, ...people.map((m) => m.joinedAt), pricesAt, permit?.agreedAt, account?.connected?.connectedAt, permit?.givenAt, bankTimes?.lastAt]
       .filter((x): x is string => Boolean(x))
       .sort()
       .pop() as string;
@@ -82,7 +89,8 @@ export class PartnerStandingService {
       name: entity.name,
       country: entity.jurisdiction ?? '',
       steps,
-      ...(open ? { next: open.step, turn: TURN[open.step] } : {}),
+      // Its account, once given, waits for two of us.
+      ...(open ? { next: open.step, turn: open.step === 'bank' && (bankState === 'first' || bankState === 'second') ? ('staff' as const) : TURN[open.step] } : {}),
       lastAt,
       days,
       stuck: Boolean(open) && !entity.hold && days >= STUCK_DAYS,

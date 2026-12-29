@@ -2506,4 +2506,7 @@ export const words: Record<string, string> = {
   "partner.needsNumber": "Pesa zako bado haziwezi kutumwa: hujasema unazitaka wapi.",
   "partner.needsNumber.set": "Weka mahali unapozitaka",
   "partner.needsNumber.days": "Siku ambazo {carrier} inapaswa kukulipa zinaanza unapoweka.",
+  "upload.hint.bank": "Faili ambayo benki yako huiita CSV, Excel, CAMT.053 au MT940, hadi {limit}. PDF haiwezi kusomwa.",
+  "upload.tooBig.bank": "Faili hii ni {size}; kiwango cha juu ni {limit}. Pakua siku chache kutoka benki yako, na uitume kwa sehemu.",
+  "upload.wrongType.bank": "Hiyo si faili ya benki. Chagua CSV, Excel, CAMT.053 au MT940.",
 };

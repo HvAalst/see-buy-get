@@ -268,6 +268,11 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'PUT sbg/entities/:entityId/partner-contact': record('entity', 'entityId'),
   'POST sbg/entities/:entityId/partner-look': record('entity', 'entityId'),
   'GET sbg/partners/standing': list({ at: 'items', row: { field: 'country' } }),
+  'GET sbg/partner-accounts': list({ at: 'items', row: { field: 'country' } }),
+  'GET sbg/entities/:entityId/partner-bank': record('entity', 'entityId'),
+  'GET sbg/entities/:entityId/partner-bank/:accountId/letter': record('entity', 'entityId'),
+  'POST sbg/entities/:entityId/partner-bank/decision': record('entity', 'entityId'),
+  'POST sbg/entities/:entityId/partner-bank/lines/:lineId/question': record('entity', 'entityId'),
   'GET sbg/clearing/desk/:entityId': record('entity', 'entityId'),
   'GET sbg/clearing/mandates/:entityId': record('entity', 'entityId'),
   // 2026-12-11 — licences: each row, and each act, for staff of the licence's own country (part 3).

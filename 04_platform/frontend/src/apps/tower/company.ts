@@ -505,6 +505,8 @@ export function readinessLine(item: ReadinessItem, t: (key: MessageKey, vars?: R
   const tail = colon < 0 ? '' : item.key.slice(colon + 1);
   if (Object.prototype.hasOwnProperty.call(READY_WORDS, item.key)) return t(READY_WORDS[item.key]);
   if (item.key === 'bank_account') return has('currency') ? t('tower.company.ready.bankAccount', { currency: String(v.currency) }) : t('tower.company.ready.bankAccountAny');
+  // 2026-12-29 — the account a partner keeps for our money (backend partner-account.service.ts).
+  if (item.key === 'partner_account') return t('tower.company.ready.partnerAccount', { currency: has('currency') ? String(v.currency) : '' });
   if (head === 'licence' && tail) return t('tower.company.ready.licence', { number: tail });
   if (head === 'insurance' && tail) return t('tower.company.ready.policy', { number: tail });
   if (head === 'language' && tail && has('country')) return t('tower.company.ready.language', { language: languageNameOf(tail), country: country() });

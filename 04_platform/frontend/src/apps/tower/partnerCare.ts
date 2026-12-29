@@ -44,6 +44,7 @@ export const STEP_WORD: Record<StandingStep, MessageKey> = {
   invited: 'tower.care.step.invited',
   joined: 'tower.care.step.joined',
   papers: 'tower.care.step.papers',
+  bank: 'tower.care.step.bank',
   prices: 'tower.care.step.prices',
   permission: 'tower.care.step.permission',
   account: 'tower.care.step.account',

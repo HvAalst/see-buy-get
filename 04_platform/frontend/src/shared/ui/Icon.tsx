@@ -17,6 +17,7 @@ import type { ErrorIconName } from '../../lib/sbg/errors';
  */
 export type IconName =
   | ErrorIconName // wallet, lock, keypad, camera, search, pin, clock, scale, block, box, key, edit, offline, refresh, warning
+  | 'bank'
   | 'chevronRight'
   | 'chevronLeft'
   | 'chevronDown'
@@ -266,6 +267,13 @@ const PATHS: Record<IconName, JSX.Element> = {
 
   /* --- symbols an error presentation can ask for (ErrorIconName) ----------- */
 
+  // 2026-12-29 — a bank: its roof, its columns and the step they stand on.
+  bank: (
+    <>
+      <path d="M4 9.6 12 4.6l8 5H4Z" />
+      <path d="M6.6 12.4v4.4M12 12.4v4.4M17.4 12.4v4.4M4.4 19.6h15.2" />
+    </>
+  ),
   wallet: (
     <>
       <path d="M4 8.6a2 2 0 0 1 2-2h11.4a2 2 0 0 1 2 2v8.8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8.6Z" />

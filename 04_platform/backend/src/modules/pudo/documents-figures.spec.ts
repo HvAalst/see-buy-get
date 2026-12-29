@@ -17,6 +17,7 @@ import { RETENTION_DAYS } from './media.types';
 import { HOLD_DECIDE_HOURS, HOLD_HELP_PATH, HOLD_HOURS } from './pay-hold.types';
 import { PAYOUT_NUMBER_HOLD_MS } from './payout-number.types';
 import { COMPUTER_ONCE_MS } from './person-devices';
+import { LINES_KEPT_MONTHS } from './partner-bank.service';
 import { MAX_PIN_ATTEMPTS, NUMBER_UNDO_MS, OLD_NUMBER_KEPT_MS } from './person.service';
 import {
   CLOSURE_KEPT_DAYS,
@@ -101,6 +102,8 @@ describe('the figures in the terms of use and in "Your data"', () => {
     // 2026-12-29 — our staff looking along in a partner's app.
     expect(LOOK_SECONDS).toBe(60 * 60);
     expect(privacy).toContain('only to read and for an hour at a time');
+    // 2026-12-29 — the lines of a partner's account for our money.
+    expect(privacy).toContain(`**The lines of a partner’s bank account.** ${LINES_KEPT_MONTHS} months after the day of the line.`);
     // 2026-12-29 — the nightly copy in a second place.
     expect(privacy).toContain(`the locked copies of the nights before, which are deleted ${COPY_DAYS} days after they were made`);
     expect([RETENTION_DAYS['shipment-proof'], RETENTION_DAYS['dispute-evidence'], RETENTION_DAYS['identity-check']]).toEqual([90, 180, 30]);

@@ -2506,4 +2506,7 @@ export const words: Record<string, string> = {
   "partner.needsNumber": "ገንዘብዎ ገና ሊላክ አይችልም፦ የት እንደሚፈልጉት አልገለጹም።",
   "partner.needsNumber.set": "የት እንደሚፈልጉት ያስቀምጡ",
   "partner.needsNumber.days": "{carrier} እርስዎን የሚከፍልባቸው ቀናት የሚጀምሩት ሲያስቀምጡት ነው።",
+  "upload.hint.bank": "ባንክዎ CSV፣ Excel፣ CAMT.053 ወይም MT940 የሚለው ፋይል፣ እስከ {limit}። PDF ሊነበብ አይችልም።",
+  "upload.tooBig.bank": "ይህ ፋይል {size} ነው፤ ከፍተኛው {limit} ነው። ከባንክዎ ጥቂት ቀናት ያውርዱና በክፍሎች ይላኩት።",
+  "upload.wrongType.bank": "ያ የባንክ ፋይል አይደለም። CSV፣ Excel፣ CAMT.053 ወይም MT940 ይምረጡ።",
 };

@@ -13,6 +13,7 @@ import { openCompanyOf, waitingAt, waitingFor } from '../companyView';
 import type { CompanyRecordView } from '../company';
 import type { Screen, TowerActions, TowerState } from '../useTowerApp';
 import { NoCompanyOpen } from './NoCompanyOpen';
+import { PartnerAccountPanel } from './PartnerAccounts';
 import { PartnerCarePanel } from './PartnerCare';
 
 /** How many of a company's last changes this page shows; the rest are on its record. */
@@ -133,6 +134,8 @@ export function CompanyHappeningScreen({ state, actions, reaches }: { state: Tow
 
       {/* 2026-12-29 — a partner: who of us looks after it, its app as it sees it, and where it stands. Staff only. */}
       {staff && client && company.kind === 'partner' ? <PartnerCarePanel entityId={company.entityId} api={client.api} by={state.who?.name} currency={company.currency ?? undefined} /> : null}
+      {/* …and the account it keeps for our money: what waits for one of us opens here from the bell. */}
+      {staff && keepsMoney && client && company.kind === 'partner' ? <PartnerAccountPanel entityId={company.entityId} api={client.api} by={state.who?.name} /> : null}
 
       <section class="cons__panel">
         <div class="cons__panelhead">

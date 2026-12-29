@@ -36,9 +36,9 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Terms of use',
     changeNote: 'The first version, inserted with the system: drafted from what the SeeBuyGet system does on 28 December 2026.',
     news: {
-      of: 'a75ae524a78e',
+      of: '3fcb5f7044b4',
       changeNote:
-        'New in these terms: who you agree with where a partner or a local carrier sells the trip, and by when such a carrier pays whoever handles the parcel; what waiting at a shop costs, and what happens to a parcel nobody collects; cancelling, refused goods, and sending back to a store; when a driver is paid for a load that was paid for first, and how a problem with it is decided; invoices made on your behalf; the opening days of a shop; what happens at a low rating; the yearly security declaration; and that the apps and their software belong to SeeBuyGet. Made clearer: when a photo is taken, who can collect a parcel, and when SeeBuyGet staff can stop new work.',
+        'New in these terms: who you agree with where a partner or a local carrier sells the trip, and by when such a carrier pays whoever handles the parcel; the bank account a partner keeps for SeeBuyGet money; what waiting at a shop costs, and what happens to a parcel nobody collects; cancelling, refused goods, and sending back to a store; when a driver is paid for a load that was paid for first, and how a problem with it is decided; invoices made on your behalf; the opening days of a shop; what happens at a low rating; the yearly security declaration; and that the apps and their software belong to SeeBuyGet. Made clearer: when a photo is taken, who can collect a parcel, and when SeeBuyGet staff can stop new work.',
       askAgain: true,
     },
     body: [
@@ -96,6 +96,8 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '',
       '## Money',
       '',
+      // 2026-12-29 — partner-account.service.ts and partner-bank.service.ts; a country can switch it off (`partner_account`, L120).
+      '- A partner that stands in for SeeBuyGet in a country keeps one account at its own bank, in its own name, for SeeBuyGet money alone: what senders pay, what it pays shops, sort hubs, drivers and fleets, and what a SeeBuyGet company pays it. SeeBuyGet confirms the account before the partner starts. Once a week the partner gives SeeBuyGet the lines of it, and SeeBuyGet reads them and may ask about them. The account and the money on it are the partner’s: SeeBuyGet cannot pay from it or block it. A country can leave this out.',
       '- Where a SeeBuyGet company or a partner pays out to shops, sort hubs, drivers and fleets, a payment goes out only after a person has approved it. For 24 hours after a payout number or account was changed, nothing is paid to the new one.',
       '- A shop that takes cash for parcels has credit for about 20 parcels with the SeeBuyGet company it works with. When that is used up, it takes in no new parcel until it tops up its balance.',
       '- When a person pays for a load first, the driver is paid 24 hours after delivery. A problem reported in those 24 hours is decided by a fixed protocol of three questions, answered from the record and the same for everybody: either the driver is paid, or the price of the carriage goes back to whoever paid. If staff have not confirmed it within 72 hours, the answer of the protocol applies by itself. Never more than the price of the carriage goes back. The protocol is explained under [When something goes wrong](/help/when-something-goes-wrong/).',
@@ -165,9 +167,9 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Your data at SeeBuyGet',
     changeNote: 'The first version, inserted with the system: what SeeBuyGet keeps and does on 28 December 2026, grouped by what you do with SeeBuyGet.',
     news: {
-      of: '4083d40cb6ce',
+      of: '6f68525b5bc4',
       changeNote:
-        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts between a business and its carrier made with a link, clearing work put out for clearing agents, what a company shows of how to reach it, who of SeeBuyGet looks after a partner and can look along in its app, which phone numbers staff may look up when something is late, how the use of the apps and the website is counted, the locked copy of everything that goes to a second place every night and is deleted after 30 days, and every other company that handles data, payment companies and tax authorities included. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
+        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts made with a link, clearing work, how to reach a company, who of SeeBuyGet looks after a partner, the bank account a partner keeps for SeeBuyGet money, which phone numbers staff may look up when something is late, how the use of the apps and the website is counted, the locked copy that goes to a second place every night and is deleted after 30 days, and every other company that handles data. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
       askAgain: false,
     },
     body: [
@@ -253,6 +255,8 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '- **Becoming a partner.** When a company asks to become a partner, with the form at seebuyget.com/partner, SeeBuyGet keeps what was filled in: the company and its country, the name, email address and phone number of the person who applied, and what they wrote about the company. SeeBuyGet staff read it to answer by email. It is deleted 180 days after that answer.',
       // 2026-12-29 — its contact (partner-contact.service.ts), and our staff looking along in its app (partner-look.service.ts).
       '- **Who looks after a partner.** SeeBuyGet keeps which member of its staff is the contact of a partner, who helps, and who chose them and when. The people of the partner read the name of the contact in the Partner app. The contact, whoever helps, and the SeeBuyGet staff who handle money in that country can open the app as the partner sees it, only to read and for an hour at a time. SeeBuyGet keeps who opened it and when.',
+      // 2026-12-29 — partner-account.service.ts and partner-bank.service.ts: read only, by whoever keeps the money of the country.
+      '- **A partner’s bank account.** A partner that stands in for SeeBuyGet keeps one bank account for this work alone, and another partner may. SeeBuyGet keeps the name of the bank, the name on the account, its number, locked, and the letter of the bank; who of the partner gave it, and which members of staff confirmed or refused it. Once a week the partner puts in the lines of that account: the day, the amount, the words of the bank and the name of whoever paid or was paid. If a partner paid you from that account, or you paid into it, your name can stand in such a line. Beside it SeeBuyGet keeps what the partner said the line is, and a question of staff about it. The people of the partner read the lines, with the last four characters of the number; so do the SeeBuyGet staff who handle money in that country, with the whole number.',
       '',
       '## When money is paid',
       '',
@@ -319,6 +323,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '- **ID numbers typed at a counter that did not fit.** Counted for a day, never the number. Once a driver has been told, how many, when and where wait until a member of staff has looked into it.',
       '- **A vehicle.** Photos of a defect are deleted 180 days after the vehicle is retired, its papers 30 days after.',
       '- **A danger on the road.** Its photo is deleted 180 days after staff cleared it.',
+      '- **The lines of a partner’s bank account.** 24 months after the day of the line. The file they came from is not kept. Which account a partner used, and when, stays with the record of the company.',
       '- **A consignment note.** 365 days after its load is finished, with a warning 30 days before; its fingerprint stays, so a copy can still be checked.',
       '- **A photo or a paper never sent with anything**, such as in a sign-up left half-way: 48 hours.',
       '- **A message to SeeBuyGet.** 180 days after it is closed, with its email address.',

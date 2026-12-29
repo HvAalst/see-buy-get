@@ -181,4 +181,8 @@ export const words: Record<string, string> = {
   "abbr.bsn.about": "Namba binafsi ambayo serikali ya Uholanzi humpa kila mtu anayeishi Uholanzi, iliyochapishwa kwenye kitambulisho na pasipoti yake. Kampuni inaweza kuitumia tu pale sheria inaposema hivyo, kwa hiyo SeeBuyGet haiiombi kamwe, haiisomi wala haiihifadhi.",
   "abbr.eori.name": "Namba ya Usajili na Utambulisho wa Waendeshaji wa Kiuchumi",
   "abbr.eori.about": "Namba ambayo kila biashara inayoshughulika na forodha katika Umoja wa Ulaya inayo, inayotolewa na nchi moja mwanachama na halali katika zote.",
+  "abbr.camt.053.name": "Ujumbe 053 wa Cash Management: taarifa ya benki",
+  "abbr.camt.053.about": "Taarifa ya benki kama faili inayosomwa na kompyuta, kwa kiwango kinachotumiwa na benki duniani kote. Benki nyingi za Ulaya huitoa kwa kupakua.",
+  "abbr.mt940.name": "Aina ya ujumbe 940: taarifa ya benki",
+  "abbr.mt940.about": "Aina ya zamani ya faili hiyohiyo, kutoka mtandao ambao benki hutumia kutumiana ujumbe. Benki nyingi bado huitoa.",
 };

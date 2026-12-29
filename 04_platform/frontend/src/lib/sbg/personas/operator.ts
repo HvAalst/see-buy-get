@@ -561,6 +561,15 @@ export function createOperatorApi(sbg: SbgClient) {
     setPartnerContact: (entityId: string, body: { leadId: string; otherIds?: string[]; by?: string }) =>
       sbg.request((c) => c.PUT('/v1/sbg/entities/{entityId}/partner-contact', { params: { path: { entityId } }, body })),
     partnersStanding: () => sbg.request((c) => c.GET('/v1/sbg/partners/standing')),
+    /** 2026-12-29 — a partner's own account for SeeBuyGet money: every partner's, one with its lines, right or not, a question about a line, and its bank's letter. */
+    partnerAccounts: () => sbg.request((c) => c.GET('/v1/sbg/partner-accounts')),
+    partnerBank: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/partner-bank', { params: { path: { entityId } } })),
+    decidePartnerAccount: (entityId: string, body: { accountId: string; right: boolean; reason?: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/partner-bank/decision', { params: { path: { entityId } }, body })),
+    askPartnerLine: (entityId: string, lineId: string, body: { question: string; by?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/partner-bank/lines/{lineId}/question', { params: { path: { entityId, lineId } }, body })),
+    partnerBankLetter: (entityId: string, accountId: string) =>
+      sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/partner-bank/{accountId}/letter', { params: { path: { entityId, accountId } }, parseAs: 'blob' })),
     partnerLook: (entityId: string) => sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/partner-look', { params: { path: { entityId } } })),
     carrierPermitEnd: (entityId: string, body: { reason: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/carrier-permit/end', { params: { path: { entityId } }, body })),

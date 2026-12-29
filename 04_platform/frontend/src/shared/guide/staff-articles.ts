@@ -1217,6 +1217,31 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "“Try a payment” sends a payment prompt to a phone, or shows a code to scan on Mollie’s test page."
     ]
   },
+  // 2026-12-29 — the owner: "We will demand a dedicated bank account so we can track on the payments", read only.
+  {
+    id: "console-partner-account",
+    apps: [
+      "console"
+    ],
+    title: "A partner’s bank account for our money: check it, and read its lines",
+    summary: "A partner that stands in for us keeps one account at its own bank for this work alone. It gives the account in the Partner app. Two of us confirm it before the partner can start, and after that we read the lines the partner puts in once a week. We can never pay from it.",
+    steps: [
+      "Your bell says that a partner gave its account; one tap opens the partner. All of them stand under The companies, in “Partners’ accounts for SeeBuyGet money”: what waits for us comes first.",
+      "Press “Open the letter”. The bank, the name and the number in it have to be the same as on the screen. The screen says whether the name is the one on the company’s record, and whether another partner gave the same number.",
+      "Call the company on the number we already had, never on one in the letter or in an email, and let somebody there read the account number to you. This is the step that stops fraud: do not skip it, not for a change either.",
+      "Right? Press “It is right”. A different member of staff, who is not the partner’s contact, does the same and presses “Confirm it”. Not right? Press “It is not right” and say why: the partner reads it and can give the account again.",
+      "Once a week the partner puts in the file of its bank. Lines our books know are explained by themselves; the partner says what the others are. Does a line take long, or look odd? Press “Ask what this is”. The partner reads your question beside the line, without your name.",
+      "Does it say “amounts our books paid are not on the account”? The files cover those days, and the payment is not there. Call the partner. The bank may have sent it back, or it was paid from another account."
+    ],
+    notes: [
+      "Only staff with the money role in the partner’s country see the account and its lines. The partner’s own app shows the last four characters of the number.",
+      "A carrier that sells its own trips in its own name does not have to have such an account. If it gives one, it is checked the same way.",
+      "What we owe a partner is paid to this account: on its Money page, above the weeks, stands the number that two of us confirmed. Never pay to a number from an email or a telephone call.",
+      "“Paid by senders through its payment provider” and “Arrived from its payment provider” stand beside each other and are not subtracted: a provider pays days later, and less its own costs.",
+      "We keep a line for 24 months, and never the file itself.",
+      "Whether a country asks for the account is a switch on its tick list: “A partner’s own bank account for our money”. An administrator changes it and a second member of staff confirms. Off: no account is asked for, no file is taken, and a partner can start without one."
+    ]
+  },
   // 2026-12-22 — the owner: "the VAT (BTW) number should be an input field per country. Same for the trade name that sends the invoice".
   {
     id: "console-invoicing",

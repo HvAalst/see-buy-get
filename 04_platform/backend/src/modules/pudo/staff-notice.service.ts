@@ -15,6 +15,8 @@ import { CarrierSettleService } from './carrier-settle.service';
 import { PartnerApplicationService } from './partner-application.service';
 import { PartnerContactService } from './partner-contact.service';
 import { PartnerStandingService } from './partner-standing.service';
+import { PartnerAccountService } from './partner-account.service';
+import { PartnerBankService } from './partner-bank.service';
 import { PartnerHoldService } from './partner-hold.service';
 import { CountryChecklistService } from './country-checklist.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
@@ -127,6 +129,13 @@ const COPY_WORDS: Record<string, [title: NoticeKey, body: NoticeKey]> = {
   unset: ['staffNotice.copies.unset.title', 'staffNotice.copies.unset.body'],
   missed: ['staffNotice.copies.missed.title', 'staffNotice.copies.missed.body'],
   broken: ['staffNotice.copies.broken.title', 'staffNotice.copies.broken.body'],
+};
+
+/** 2026-12-29 — what a partner's contacts are told of it, each on its own. */
+const PARTNER_WORDS: Partial<Record<StaffNoticeGroup, [title: NoticeKey, body: NoticeKey]>> = {
+  partneryours: ['staffNotice.partnerYours.title', 'staffNotice.partnerYours.body'],
+  partnerstuck: ['staffNotice.partnerStuck.title', 'staffNotice.partnerStuck.body'],
+  partnerlines: ['staffNotice.partnerLines.title', 'staffNotice.partnerLines.body'],
 };
 
 /** What an urgent notice is called, by its group. */
@@ -285,6 +294,9 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     // 2026-12-29 — a partner's contacts, and the partners that stopped on their way in.
     @Optional() partnerContacts?: PartnerContactService,
     @Optional() partnerStandings?: PartnerStandingService,
+    // 2026-12-29 — a partner's account that waits for one of us, or for a second; and what stands open on it.
+    @Optional() partnerAccounts?: PartnerAccountService,
+    @Optional() partnerBank?: PartnerBankService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -366,6 +378,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       partnerHolds: partnerHolds ? { staffWaiting: (now?: number) => partnerHolds.staffWaiting(now) } : undefined,
       partnerApplications: partnerApplications ? { staffWaiting: () => partnerApplications.staffWaiting() } : undefined,
       partnerContacts: partnerContacts ? { chosen: (now: number) => partnerContacts.chosen(now), withoutOne: () => partnerContacts.withoutOne() } : undefined,
+      partnerAccounts: partnerAccounts ? { staffWaiting: () => partnerAccounts.staffWaiting() } : undefined,
+      partnerLines: partnerBank ? { contactWaiting: (now: number) => partnerBank.contactWaiting(now) } : undefined,
       partnersStuck: partnerStandings ? { stuck: (now: number) => partnerStandings.stuck(now) } : undefined,
       // 2026-12-16 — the countries whose standing lets goods be taken in, with no rule for goods nobody collects in force.
       unclaimedRule: checklists && presence ? { missing: () => checklists.withoutUnclaimedRule(presence.list().filter((p) => p.capabilities.takeIn).map((p) => p.jurisdiction)) } : undefined,
@@ -634,8 +648,9 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     // 2026-12-27 — an app that goes less well than it did: how much of it, and where; which and since when is on the screen it opens.
     if (i.group === 'apphealth') return this.tell(key, ownTag(i), said('staffNotice.appHealth.title', { count: i.count ?? 0 }), said('staffNotice.appHealth.body', { count: i.count ?? 0, country: where ?? country ?? '' }), i.screen);
     // 2026-12-29 — a partner they look after: chosen as its contact, or a week with nothing done. Which one is on the page it opens.
-    if (i.group === 'partneryours' || i.group === 'partnerstuck') {
-      const [title, text] = i.group === 'partneryours' ? (['staffNotice.partnerYours.title', 'staffNotice.partnerYours.body'] as const) : (['staffNotice.partnerStuck.title', 'staffNotice.partnerStuck.body'] as const);
+    const partnerWords = PARTNER_WORDS[i.group];
+    if (partnerWords) {
+      const [title, text] = partnerWords;
       return this.tell(key, ownTag(i), said(title), said(text, { country: where ?? country ?? '' }), i.screen, undefined, i.opens);
     }
     // 2026-12-29 — the nightly copy: what is the matter; when, and what to do, is on the screen it opens.

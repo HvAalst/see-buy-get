@@ -843,6 +843,17 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/partners/standing': 'any',
   'POST sbg/entities/:entityId/partner-look': 'any',
   'POST sbg/partner/look': 'none',
+  // 2026-12-29 — a partner's own account for SeeBuyGet money (partner-bank.controller.ts): given and explained by its own people; checked —
+  // one says it is right, a different one confirms — and read by staff who keep the money of its country.
+  'GET sbg/partner-accounts': 'money',
+  'GET sbg/entities/:entityId/partner-bank': 'money',
+  'GET sbg/entities/:entityId/partner-bank/:accountId/letter': 'money',
+  'POST sbg/entities/:entityId/partner-bank/decision': 'money',
+  'POST sbg/entities/:entityId/partner-bank/lines/:lineId/question': 'money',
+  'GET sbg/partner/me/bank': 'none',
+  'POST sbg/partner/me/bank/account': 'none',
+  'POST sbg/partner/me/bank/files': 'none',
+  'POST sbg/partner/me/bank/lines': 'none',
   'GET sbg/entities/:entityId/carrier-accounts': 'money',
   'GET sbg/entities/:entityId/carrier-fees': 'money',
   'GET sbg/entities/:entityId/carrier-fees/:invoiceId/page': 'money',

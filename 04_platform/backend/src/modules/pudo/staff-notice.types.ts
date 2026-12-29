@@ -35,7 +35,9 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
 // 2026-12-27 — `lowratings`: a driver's low rating that waits for a decision (rating-review.service.ts). An objection goes in `second`.
 // 2026-12-29 — `partneryours`: they were chosen as the contact of a partner. `partnerstuck`: nothing happened for a week at a partner they
 // look after, that does not work yet; again each week it lasts. On their own, opening that company, and only to its contacts.
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'apphealth', 'copies', 'partneryours', 'partnerstuck'] as const;
+// 2026-12-29 — `partnerlines`: at a partner they look after, a line on its account nobody explained for a week, a payment that is not on it, or
+// no file for two weeks; again each week it lasts. As the two above it.
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'apphealth', 'copies', 'partneryours', 'partnerstuck', 'partnerlines'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */

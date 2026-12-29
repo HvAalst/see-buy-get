@@ -7,6 +7,7 @@ import type { components } from '../../lib/sbg/schema';
 import type { SettleWay, SettlementRow } from '../../shared/carrierPay';
 import type { PartnerOwedRow } from '../../shared/partnerOwed';
 import type { CarrierAccounts, CarrierFee, CarrierPermit, CarrierPayWayInput, CarrierPrices, CarrierPricesInput } from './carrier';
+import type { BankColumns, BankFileRead, GiveAccount, LineMeaning, PartnerBankPage } from './bank';
 import { createSeededClient, makeConfig, publicRequest, type Result, type SbgConfig, type SeededAppClient } from '../../lib/sbg';
 
 const APP_VERSION = '1.0.0';
@@ -205,6 +206,11 @@ export interface PartnerMollie {
 
 export interface PartnerClient {
   client: SeededAppClient;
+  /** 2026-12-29 — its own account for SeeBuyGet money (bank.ts): read, given, a file of its bank, and what lines are. */
+  bank(): Promise<Result<PartnerBankPage>>;
+  giveAccount(body: GiveAccount): Promise<Result<PartnerBankPage>>;
+  bankFile(body: { name: string; file: string; columns?: BankColumns; keep?: boolean }): Promise<Result<BankFileRead>>;
+  explainLines(body: { lineIds: string[]; as: LineMeaning; note?: string }): Promise<Result<PartnerBankPage>>;
   /** 2026-11-26 — its own Mollie account: read, connected (Mollie's sign-in, or at once on test money), disconnected. */
   mollie(): Promise<Result<PartnerMollie>>;
   connectMollie(): Promise<Result<{ url?: string; connected?: PartnerMollie['connected'] }>>;
@@ -250,6 +256,10 @@ export function createPartnerClient(): PartnerClient {
     answerPaid: (settlementId, received, note) => call((c) => c.POST('/v1/sbg/partner/me/payments/{settlementId}/answer', { params: { path: { settlementId } }, body: { received, ...(note ? { note } : {}) } }) as never),
     fee: () => call((c) => c.GET('/v1/sbg/partner/me/fee', {}) as never),
     feePage: (invoiceId) => call((c) => c.GET('/v1/sbg/partner/me/fee/{invoiceId}/page', { params: { path: { invoiceId } }, parseAs: 'text' }) as never),
+    bank: () => call((c) => c.GET('/v1/sbg/partner/me/bank', {}) as never),
+    giveAccount: (body) => call((c) => c.POST('/v1/sbg/partner/me/bank/account', { body }) as never),
+    bankFile: (body) => call((c) => c.POST('/v1/sbg/partner/me/bank/files', { body }) as never),
+    explainLines: (body) => call((c) => c.POST('/v1/sbg/partner/me/bank/lines', { body }) as never),
     mollie: () => call((c) => c.GET('/v1/sbg/partner/me/mollie', {}) as never),
     connectMollie: () => call((c) => c.POST('/v1/sbg/partner/me/mollie/connect', {}) as never),
     disconnectMollie: () => call((c) => c.DELETE('/v1/sbg/partner/me/mollie', {}) as never),

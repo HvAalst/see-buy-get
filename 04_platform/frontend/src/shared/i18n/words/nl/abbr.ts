@@ -181,4 +181,8 @@ export const words: Record<string, string> = {
   "abbr.bsn.about": "Het persoonlijke nummer dat de Nederlandse overheid geeft aan iedereen die in Nederland woont, gedrukt op de identiteitskaart en het paspoort. Een bedrijf mag het alleen gebruiken waar een wet dat zegt, dus SeeBuyGet vraagt er nooit om, leest het nooit en bewaart het nooit.",
   "abbr.eori.name": "Registratie- en identificatienummer voor marktdeelnemers",
   "abbr.eori.about": "Het nummer dat elk bedrijf heeft dat met de douane in de Europese Unie te maken heeft, afgegeven door één lidstaat en geldig in alle.",
+  "abbr.camt.053.name": "Bericht 053 voor kasbeheer (Cash Management): een bankafschrift",
+  "abbr.camt.053.about": "Een bankafschrift als bestand dat computers lezen, volgens de standaard die banken wereldwijd gebruiken. Veel banken in Europa bieden het als download aan.",
+  "abbr.mt940.name": "Berichttype 940: een bankafschrift",
+  "abbr.mt940.about": "De oudere vorm van hetzelfde bestand, van het netwerk waarover banken hun berichten sturen. Veel banken bieden het nog aan.",
 };
