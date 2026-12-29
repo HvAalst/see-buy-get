@@ -191,3 +191,6 @@ To decide now:
 **Why common practice does not settle it.** In most trade a payer is not late while the other side has not said where to pay. But these are often people who live from this money, and the carrier can pay a shop in cash at the counter. Being strict also gives the carrier a reason to reach them.
 
 **Recommendation.** (b): one person who sets no number should not stop a carrier's trips for everybody. The money stays on the list as owed, the person is asked every week, and the days to pay start when the number is set. For everybody else the carrier is late as today.
+
+**Decided 2026-12-29 (the owner: "they are not late to pay if they do not know where the money has to go").** Answer (b).
+**Built 29 December 2026.** While somebody has set no number and no bank account, what the carrier owes them has no last day: it is owed on every list, never late, and stops no trips. The country's days to pay start on the day the number is first set; a later change gives no new days. Cash a shop holds for the carrier keeps its day. The carrier is told once when somebody who was asked has set a number, with the amount and the last day. The terms of use say so; L119 asks the lawyer whether the days may start that late.

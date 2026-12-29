@@ -29,6 +29,7 @@ function standing(h: Hand, t: Translate): { word: string; tone: 'warn' | 'info' 
   if (h.open?.state === 'not_received') return { word: t(STATE_WORD.not_received), tone: 'warn' };
   if (h.overdue) return { word: t('tower.sells.weeks.late'), tone: 'warn' };
   if (h.open) return { word: t(STATE_WORD[h.open.state]), tone: 'info' };
+  if (h.waitsForNumber) return { word: t('tower.sells.weeks.waitsNumber'), tone: 'quiet' };
   return { word: t(Math.abs(h.due.amount) > 0.005 ? 'tower.sells.weeks.toPay' : 'tower.sells.weeks.running'), tone: 'quiet' };
 }
 
@@ -69,6 +70,7 @@ export function CarrierWeeksBody({ a, t, busy = false, onProven }: { a: CarrierA
             )}
           </Listing>
           <p class="chint">{t('tower.sells.weeks.minus')}</p>
+          {hands.some((h) => h.waitsForNumber) ? <p class="chint">{t('tower.sells.weeks.numberNote')}</p> : null}
           {denied.length ? (
             <div data-proof>
               <p class="cfield__label">{t('tower.sells.proof.title')}</p>

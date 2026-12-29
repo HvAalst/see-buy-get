@@ -36,9 +36,9 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Terms of use',
     changeNote: 'The first version, inserted with the system: drafted from what the SeeBuyGet system does on 28 December 2026.',
     news: {
-      of: 'c90b2848f74f',
+      of: 'a75ae524a78e',
       changeNote:
-        'New in these terms: who you agree with where a partner or a local carrier sells the trip; what waiting at a shop costs, and what happens to a parcel nobody collects; cancelling, refused goods, and sending back to a store; when a driver is paid for a load that was paid for first, and how a problem with it is decided; invoices made on your behalf; the opening days of a shop; what happens at a low rating; the yearly security declaration; and that the apps and their software belong to SeeBuyGet. Made clearer: when a photo is taken, who can collect a parcel, and when SeeBuyGet staff can stop new work.',
+        'New in these terms: who you agree with where a partner or a local carrier sells the trip, and by when such a carrier pays whoever handles the parcel; what waiting at a shop costs, and what happens to a parcel nobody collects; cancelling, refused goods, and sending back to a store; when a driver is paid for a load that was paid for first, and how a problem with it is decided; invoices made on your behalf; the opening days of a shop; what happens at a low rating; the yearly security declaration; and that the apps and their software belong to SeeBuyGet. Made clearer: when a photo is taken, who can collect a parcel, and when SeeBuyGet staff can stop new work.',
       askAgain: true,
     },
     body: [
@@ -52,7 +52,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '- In a country where a SeeBuyGet company stands, you agree with that company, and your app names it.',
       '- In a country where a partner of SeeBuyGet carries in its own name, you agree with that partner for the carriage and the money of it. SeeBuyGet provides the apps.',
       '- In a country where neither stands yet, you agree with SeeBuyGet Group, which provides the apps. No SeeBuyGet company of that country handles money there: what you charge, earn or pay is settled between you and the other party.',
-      '- In such a country a local carrier may, with SeeBuyGet’s permission, sell the trip of a parcel in its own name. The shop and the app name it before you pay. For that trip you agree with that carrier: it sets the price, takes it, answers for the parcel, and pays the shops, sort hubs and drivers that handle it. It pays them within 7 days after the week ends, unless the country set another number of days. A carrier that is 7 days late with that sells no new trips until it has paid.',
+      '- In such a country a local carrier may, with SeeBuyGet’s permission, sell the trip of a parcel in its own name. The shop and the app name it before you pay. For that trip you agree with that carrier: it sets the price, takes it, answers for the parcel, and pays the shops, sort hubs and drivers that handle it. It pays them within 7 days after the week ends, unless the country set another number of days. For whoever has not said yet where the money has to go, those days start on the day they say so. A carrier that is 7 days late with that sells no new trips until it has paid.',
       '',
       '## Your account',
       '',
@@ -165,7 +165,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Your data at SeeBuyGet',
     changeNote: 'The first version, inserted with the system: what SeeBuyGet keeps and does on 28 December 2026, grouped by what you do with SeeBuyGet.',
     news: {
-      of: 'c1b9ca7f19fb',
+      of: '4083d40cb6ce',
       changeNote:
         'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts between a business and its carrier made with a link, clearing work put out for clearing agents, what a company shows of how to reach it, who of SeeBuyGet looks after a partner and can look along in its app, which phone numbers staff may look up when something is late, how the use of the apps and the website is counted, the locked copy of everything that goes to a second place every night and is deleted after 30 days, and every other company that handles data, payment companies and tax authorities included. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
       askAgain: false,
@@ -246,7 +246,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '## If you carry in your own name, clear goods or are a partner',
       '',
       '- **What a carrier owes.** Where a local carrier sells trips in its own name, SeeBuyGet keeps what that carrier owes each shop, sort hub, driver and fleet that handled its parcels, step by step, the cash a shop holds for it, and each payment between them: the amount, when and how it was said to be paid, its reference, and whether the one paid said that it came, or what staff saw as proof. SeeBuyGet moves none of that money.',
-      '- **What a carrier sees.** The name of each of them, each step they did and what it owes them; and, only while it owes them money, their payout number or bank account with the holder’s name, so that it can pay them. They see the same about themselves. SeeBuyGet staff who handle money in that country see it without the number.',
+      '- **What a carrier sees.** The name of each of them, each step they did and what it owes them; and, only while it owes them money, their payout number or bank account with the holder’s name, so that it can pay them. Where they set none, it sees that, and when SeeBuyGet last asked them for one. They see the same about themselves. SeeBuyGet staff who handle money in that country see it without the number.',
       '- **How a carrier is paid.** A carrier may set the payment number or the payment code on which a sender pays it directly. Shops in its country show it to the sender, with the name that goes with it. SeeBuyGet keeps the one set now, with who set it and when, and the one shown before it, and tells the carrier’s people when one replaces another; SeeBuyGet staff see it. A picture chosen to read such a code from is read on the device and is not sent to SeeBuyGet.',
       '- **A clearing agent.** SeeBuyGet keeps what you clear, your licence, and the authorisations traders gave you. You read the papers of a load a trader appointed you for. When you offer on clearing work a trader put out, your fee and your words are kept too, also when another agent is chosen: that trader and SeeBuyGet staff read them, with the name of your company, and no other agent does.',
       '- **What you report from a border.** It is kept as you wrote it; its photo is deleted after 90 days.',

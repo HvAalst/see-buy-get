@@ -10,7 +10,7 @@ import { Icon, PastLink, Sheet } from '../../../shared/ui';
 import { ctag } from '../../../shared/ui/ctag';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { Listing } from '../../../shared/ui/Listing';
-import { deadlines, payable, payRows, type CarrierAccounts, type HandAccount } from '../carrier';
+import { deadlines, payable, payableBy, payNumber, payRows, type CarrierAccounts, type HandAccount } from '../carrier';
 import type { PartnerActions, PartnerState } from '../usePartnerApp';
 import { KIND, LiveTag } from './HomeScreen';
 
@@ -96,10 +96,11 @@ export function HandRow({ a, busy, acts, t }: { a: HandAccount; busy: boolean; a
         ) : null}
         {owes ? (
           a.payOn ? (
-            <span class="crow__sub">{t('partner.sell.pay.on', { number: a.payOn })}</span>
+            <span class="crow__sub">{t('partner.sell.pay.on', { number: payNumber(a.payOn) })}</span>
           ) : (
             // 2026-12-29 — the hand is asked for one in its own app (backend PayoutNumberService.askFor): the carrier has no way to reach it.
-            <span class="crow__sub">{a.numberAskedAt ? t('partner.sell.pay.noNumberAsked', { date: dayShort(a.numberAskedAt) }) : t('partner.sell.pay.noNumber')}</span>
+            // One that is set but not shown was changed less than a day ago: said as that, for its days to pay do run.
+            <span class="crow__sub">{!a.waitsForNumber ? t('partner.sell.pay.numberNew') : a.numberAskedAt ? t('partner.sell.pay.noNumberAsked', { date: dayShort(a.numberAskedAt) }) : t('partner.sell.pay.noNumber')}</span>
           )
         ) : null}
         {/* Under what it is about: a payment that never came has its own button below, and the two are never side by side. */}
@@ -145,6 +146,8 @@ export function LateLine({ accounts, t }: { accounts: CarrierAccounts; t: Transl
 /** The screen's inside, from what the server said — pure, for the test. */
 export function PayBody({ accounts, failed, live, busy = false, error = null, acts, t }: { accounts: CarrierAccounts | null; failed: boolean; live: LiveState; busy?: boolean; error?: SbgError | null; acts: PayActs; t: Translate }) {
   const when = accounts ? deadlines(accounts) : {};
+  // 2026-12-29 (E14) — whoever never said where its money goes: owed, and not late.
+  const waits = accounts?.hands.filter((h) => h.waitsForNumber).length ?? 0;
   return (
     <>
       <header class="cons__head">
@@ -164,6 +167,7 @@ export function PayBody({ accounts, failed, live, busy = false, error = null, ac
             <PayTotal accounts={accounts} t={t} />
             {accounts.toPay > 0 && when.by ? <p class="chint">{t('partner.sell.pay.hands', { n: accounts.toPayHands, date: dayShort(when.by) })}</p> : null}
             {accounts.overdueHands > 0 ? <LateLine accounts={accounts} t={t} /> : null}
+            {waits ? <p class="chint">{t('partner.sell.pay.waitsNumber', { n: waits })}</p> : null}
             {accounts.cashOut > 0.005 ? <p class="chint">{t('partner.sell.pay.cashOut', { amount: cash(accounts.cashOut, accounts.currency) })}</p> : null}
             {accounts.toPayHands > 0 ? (
               <span class="pa-acts">
@@ -285,6 +289,8 @@ export function PayScreen({ state, actions }: { state: PartnerState; actions: Pa
   const paid = (a: HandAccount) => () => client?.sayPaid(a.payeeId, { way, ...extra, expected: a.due.amount });
   const answer = (s: SettlementRow, received: boolean) => say([() => client?.answerPaid(s.settlementId, received, note.trim() || undefined)]);
   const due = accounts?.hands.filter(payable) ?? [];
+  const run = payableBy(due, way);
+  const runTotal = run.reduce((s, h) => s + h.due.amount, 0);
   // The figure as last read: one that moved while the sheet was open is said again before it is confirmed.
   const one = open?.kind === 'paid' ? due.find((h) => h.payeeId === open.a.payeeId) : undefined;
   const acts: PayActs = {
@@ -311,7 +317,7 @@ export function PayScreen({ state, actions }: { state: PartnerState; actions: Pa
         {error ? <p class="cerr">{refusalSentence(error)}</p> : null}
         {open?.kind === 'paid' && one ? (
           <>
-            {one.payOn ? <p class="chint">{t('partner.sell.pay.on', { number: one.payOn })}</p> : null}
+            {one.payOn ? <p class="chint">{t('partner.sell.pay.on', { number: payNumber(one.payOn) })}</p> : null}
             <HowPaid way={way} onWay={setWay} reference={reference} onReference={setReference} t={t} />
             <p class="chint">{t('partner.hand.tellsThem', { name: one.name })}</p>
             {confirm(cash(one.due.amount, one.currency), () => void say([paid(one)]))}
@@ -321,9 +327,10 @@ export function PayScreen({ state, actions }: { state: PartnerState; actions: Pa
         {open?.kind === 'everybody' && accounts ? (
           due.length ? (
             <>
-              <p class="chint">{t('partner.sell.sheet.everybody', { n: due.length, amount: cash(accounts.toPay, accounts.currency) })}</p>
+              {run.length ? <p class="chint">{t('partner.sell.sheet.everybody', { n: run.length, amount: cash(runTotal, accounts.currency) })}</p> : null}
+              {run.length < due.length ? <p class="chint">{t('partner.sell.sheet.without', { n: due.length - run.length })}</p> : null}
               <HowPaid way={way} onWay={setWay} reference={reference} onReference={setReference} t={t} />
-              {confirm(cash(accounts.toPay, accounts.currency), () => void say(due.map(paid)))}
+              {run.length ? confirm(cash(runTotal, accounts.currency), () => void say(run.map(paid))) : null}
             </>
           ) : (
             <p class="chint">{t('partner.sell.sheet.nothing')}</p>

@@ -402,13 +402,15 @@ export class HandAccount {
   @ApiProperty({ type: SettleSum }) due: SettleSum;
   /** This week so far. */
   @ApiProperty({ type: SettleSum }) running: SettleSum;
-  /** The last day the closed weeks are paid by. */
+  /** The last day the closed weeks are paid by — absent while `waitsForNumber`. */
   @ApiPropertyOptional() payBy?: string;
   @ApiProperty() overdue: boolean;
   /** The day the carrier stops selling if it has not paid by then. */
   @ApiPropertyOptional() stopsOn?: string;
   /** The number or account the hand asked to be paid on: to the carrier that owes it, and to nobody else. */
   @ApiPropertyOptional() payOn?: string;
+  /** 2026-12-29 (E14) — it never said where its money goes: the days to pay it have not started, so `payBy` is absent and nothing is late. */
+  @ApiPropertyOptional() waitsForNumber?: boolean;
   /** 2026-12-29 — it set none yet: when we last asked it to, in its own bell. */
   @ApiPropertyOptional() numberAskedAt?: string;
   /** Said paid, not answered yet — or answered "not received". */

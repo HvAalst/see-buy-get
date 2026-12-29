@@ -6474,4 +6474,6 @@ export const words: Record<string, string> = {
   "tower.care.contact.add": "Ongeza mtu wa kusaidia",
   "tower.care.contact.takeOff": "Mtoe {name}",
   "tower.care.contact.noChoices": "Bado hakuna mfanyakazi wetu katika nchi hii.",
+  "tower.sells.weeks.waitsNumber": "Inasubiri nambari",
+  "tower.sells.weeks.numberNote": "“Inasubiri nambari”: bado hajasema anataka pesa zake wapi. Anaulizwa kwenye programu yake, mara moja kwa wiki. Kampuni haijachelewa kwake: siku za kulipa zinaanza anaposema.",
 };

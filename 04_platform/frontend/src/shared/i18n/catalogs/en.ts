@@ -2001,6 +2001,7 @@ export const en = {
   'partner.hand.referenceCash': 'A receipt number, or who took it (not required)',
   'partner.hand.needReference': 'Type the reference first: the number your bank or phone money gave the payment.',
   'partner.needsNumber': 'Your money cannot be sent yet: you did not say where you want it.',
+  'partner.needsNumber.days': 'The days {carrier} has to pay you start when you set it.',
   'partner.needsNumber.set': 'Set where you want it',
   'partner.hand.tellsThem': '{name} is told, and says whether it came. SeeBuyGet moves no money.',
   'partner.hand.state.said': 'Waits for an answer',

@@ -30,6 +30,8 @@ export const DENIED_BY_HANDS = 3;
 export const DENIED_WITHIN_DAYS = 30;
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 const dayOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+/** The last day of the week this day is in, as a moment: a week runs Sunday to Saturday. */
+const saturdayOf = (day: string): number => Date.parse(`${weekStartOf(`${day}T00:00:00.000Z`)}T00:00:00.000Z`) + 6 * DAY;
 const shown = sumOfMoney;
 const ymd = (d: string) => day(d, d);
 
@@ -155,10 +157,7 @@ export class CarrierSettleService implements CarrierDesk, OnApplicationBootstrap
     const thisWeek = weekStartOf(new Date(now).toISOString());
     const due = sumOf(lines.filter((l) => l.at.slice(0, 10) < thisWeek));
     const running = sumOf(lines.filter((l) => l.at.slice(0, 10) >= thisWeek));
-    const payDays = carrierSalesOf(carrier.jurisdiction).payDays;
-    // The oldest week that is over is the one that is late first: its Saturday, and the days this country gives after it.
-    const lastDay = due.firstDay ? Date.parse(`${weekStartOf(`${due.firstDay}T00:00:00.000Z`)}T00:00:00.000Z`) + (6 + payDays) * DAY : undefined;
-    const owes = Math.abs(due.amount) > 0.005;
+    const lastDay = this.lastDayOf(hand.payeeId, due, carrierSalesOf(carrier.jurisdiction).payDays);
     const open = this.openOf(carrierEntityId, hand.payeeId, now);
     return {
       carrierEntityId,
@@ -168,11 +167,31 @@ export class CarrierSettleService implements CarrierDesk, OnApplicationBootstrap
       currency: this.permits.currencyOf(carrier),
       due,
       running,
-      ...(owes && lastDay ? { payBy: dayOf(lastDay) } : {}),
-      overdue: Boolean(owes && lastDay && now >= lastDay + DAY),
+      ...(lastDay ? { payBy: dayOf(lastDay) } : {}),
+      overdue: Boolean(lastDay && now >= lastDay + DAY),
       ...(due.amount > 0.005 && lastDay ? { stopsOn: dayOf(lastDay + (1 + CARRIER_STOP_AFTER_DAYS) * DAY) } : {}),
+      ...(due.amount > 0.005 && this.numbers?.noneSet(hand.payeeId) ? { waitsForNumber: true } : {}),
       ...(open ? { open: this.rowOf(open, now) } : {}),
     };
+  }
+
+  /**
+   * THE LAST DAY TO PAY: the oldest week that is over is the one that is late first, so its Saturday, and the days this country gives
+   * after it. 2026-12-29 (E14, the owner: "they are not late to pay if they do not know where the money has to go") — what a carrier owes a
+   * hand that never said where its money goes has no last day: it is owed, on every list, and nothing is late or stops for it. The days
+   * start when the hand says so. Cash a shop holds for the carrier waits for no number, and keeps its day.
+   */
+  private lastDayOf(payeeId: string, due: SettleSum, payDays: number): number | undefined {
+    if (!due.firstDay || Math.abs(due.amount) <= 0.005) return undefined;
+    if (due.amount < 0 || !this.numbers) return saturdayOf(due.firstDay) + payDays * DAY;
+    const since = this.numbers.saidWhereAt(payeeId);
+    return since ? Math.max(saturdayOf(due.firstDay), Date.parse(`${since.slice(0, 10)}T00:00:00.000Z`)) + payDays * DAY : undefined;
+  }
+
+  /** Its week was over before it said where the money goes: the carrier's days for it started later than for the others. */
+  private saidWhereLate(h: HandAccount): boolean {
+    const since = this.numbers?.saidWhereAt(h.payeeId);
+    return Boolean(since && h.due.firstDay && Date.parse(since) >= saturdayOf(h.due.firstDay) + DAY);
   }
 
   /** The oldest payment between the two that nobody answered yet, or that never came. */
@@ -395,8 +414,22 @@ export class CarrierSettleService implements CarrierDesk, OnApplicationBootstrap
       const due = hands.filter((h) => h.due.amount > 0.005);
       const sum = (of: HandAccount[]) => shown(round2(of.reduce((s, h) => s + h.due.amount, 0)), currency);
       if (due.length) {
-        const by = due.map((h) => h.payBy as string).sort()[0];
-        this.once(`week:${p.entityId}:${weekStartOf(new Date(now).toISOString())}`, now, () => this.tell(carrier.did, said('sells.weekReady.title', { amount: sum(due), by: ymd(by) }), said('sells.weekReady.body', { n: due.length }), '/?go=pay', `week:${p.entityId}:${by}`));
+        // 2026-12-29 (E14) — a day is said only for those the carrier can send it to; the others are named as waiting, never as late.
+        const ready = due.filter((h) => h.payBy);
+        const waits = due.length - ready.length;
+        const firstBy = (of: HandAccount[]) => of.map((h) => h.payBy as string).sort()[0];
+        const week = `week:${p.entityId}:${weekStartOf(new Date(now).toISOString())}`;
+        const newWeek = !this.told.has(week);
+        this.once(week, now, () =>
+          ready.length
+            ? this.tell(carrier.did, said('sells.weekReady.title', { amount: sum(ready), by: ymd(firstBy(ready)) }), waits ? said('sells.weekReady.waits', { n: ready.length, m: waits }) : said('sells.weekReady.body', { n: due.length }), '/?go=pay', `week:${p.entityId}:${firstBy(ready)}`)
+            : this.tell(carrier.did, said('sells.weekNoNumber.title', { amount: sum(due) }), said('sells.weekNoNumber.body', { n: waits }), '/?go=pay', week),
+        );
+        // Somebody we asked has said where the money goes, and a week waited for it: the days to pay run from now, so the carrier is told, once.
+        const came = ready.filter((h) => this.numbers?.askedAt(h.payeeId, p.entityId) && this.saidWhereLate(h) && !this.told.has(`number:${p.entityId}:${h.payeeId}`));
+        for (const h of came) this.told.set(`number:${p.entityId}:${h.payeeId}`, new Date(now).toISOString());
+        if (came.length && !newWeek)
+          this.tell(carrier.did, said('sells.numberSet.title', { amount: sum(came), by: ymd(firstBy(came)) }), said('sells.numberSet.body', { names: came.map((h) => h.name).join(', ') }), '/?go=pay', `number:${p.entityId}:${came[0].payeeId}`);
         const late = due.filter((h) => h.overdue);
         if (late.length) {
           const stops = late.map((h) => h.stopsOn as string).sort()[0];

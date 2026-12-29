@@ -1411,6 +1411,8 @@ export const enTower = {
   'tower.sells.weeks.col.by': 'To be paid by',
   'tower.sells.weeks.col.running': 'This week so far',
   'tower.sells.weeks.minus': 'An amount below zero: a shop holds more of the carrier’s cash than it earned, and hands it over.',
+  'tower.sells.weeks.waitsNumber': 'Waits for a number',
+  'tower.sells.weeks.numberNote': '“Waits for a number”: it has not said where it wants its money. It is asked in its own app, once a week. The carrier is not late with it: the days to pay start when it says so.',
   'tower.sells.weeks.none': 'Nothing stands open.',
   'tower.sells.proof.title': 'Paid, it says; and it did not come',
   'tower.sells.proof.lede': 'Did the company show you that it was paid — a statement of its bank, a message of the mobile-money company? Put that on record: it then counts as paid, both sides read what you saw, and it no longer stops the company.',

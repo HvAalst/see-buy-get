@@ -321,8 +321,11 @@ describe('a bank account kept only with the sign-in asked again', () => {
     // Set: nothing is missing, though a changed one waits out its day. Its account closed: what was asked goes with it.
     svc.setBank(hub, { account: IBAN, holder: 'Hub Sofia EOOD', password: 'hub-secret-1' }, T0 + 8 * DAY);
     expect([svc.noneSet('mdp_sofia'), svc.needsNumber(hub, T0 + 8 * DAY)]).toEqual([false, false]);
+    // E14 — from then a carrier's days to pay it run; changing the account later gives the carrier no new days.
+    svc.setBank(hub, { account: 'BG53BNBG96611020345679', holder: 'Hub Sofia EOOD', password: 'hub-secret-1' }, T0 + 20 * DAY);
+    expect(svc.saidWhereAt('mdp_sofia')).toBe(new Date(T0 + 8 * DAY).toISOString());
     svc.forget('mdp_sofia');
-    expect(svc.askedAt('mdp_sofia', 'nile')).toBeUndefined();
+    expect([svc.askedAt('mdp_sofia', 'nile'), svc.saidWhereAt('mdp_sofia')]).toEqual([undefined, undefined]);
   });
 
   it('a first account is not told; a change is, in the bell (opening Settings on it) and by email', async () => {

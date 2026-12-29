@@ -197,7 +197,11 @@ describe('a carrier that sells its own trips, as the app runs it', () => {
     stands('again');
     const driver = rowOf(t('partner.practice.world.driver'));
     expect(driver.textContent).toContain(t('partner.practice.world.notCome'));
-    expect(driver.textContent).toContain(t('partner.sell.pay.noNumberAsked', { date: '|' }).split('|')[0]);
+    // The hub set no number: it was asked for one, and no day to pay it by is said (E14).
+    const hub = rowOf(t('partner.practice.world.hub'));
+    expect(hub.textContent).toContain(t('partner.sell.pay.noNumberAsked', { date: '|' }).split('|')[0]);
+    expect(hub.textContent).not.toContain(t('partner.sell.pay.by', { date: '|' }).split('|')[0].trim());
+    expect(driver.textContent).toContain(t('partner.sell.pay.by', { date: '|' }).split('|')[0].trim());
     await tap([...driver.querySelectorAll('button')].find((b) => b.textContent?.trim() === t('partner.sell.pay.again')));
     await type(document.querySelector('[role="dialog"] .cfield .cinput'), 'EX-2');
     await tap(button(t('partner.sell.sheet.confirm', { amount: cash(30 * u, 'UGX') })));

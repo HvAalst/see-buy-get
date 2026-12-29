@@ -96,6 +96,7 @@ export function PermitPanel({ p, payDays, busy, error, onAsk, onGo, t }: { p: Ca
             <li>{t('partner.sell.takes.sells')}</li>
             <li>{t('partner.sell.takes.price')}</li>
             <li>{t('partner.sell.takes.pays', { n: payDays })}</li>
+            <li>{t('partner.sell.takes.number')}</li>
             <li>{t('partner.sell.takes.stops')}</li>
           </ul>
           <label class="cfield--check">

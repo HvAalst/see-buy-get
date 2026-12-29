@@ -2505,4 +2505,5 @@ export const words: Record<string, string> = {
   "partner.hand.needReference": "Tapez d’abord la référence : le numéro que votre banque ou votre argent mobile a donné au paiement.",
   "partner.needsNumber": "Votre argent ne peut pas encore être envoyé : vous n’avez pas indiqué où vous le voulez.",
   "partner.needsNumber.set": "Indiquer où vous le voulez",
+  "partner.needsNumber.days": "Les jours dont {carrier} dispose pour vous payer commencent quand vous l’indiquez.",
 };

@@ -206,6 +206,14 @@ describe('how its weeks stand', () => {
     expect(renderToString(<CarrierWeeksBody a={accounts()} t={tt} />)).not.toContain(t('tower.sells.weeks.f.notCome'));
   });
 
+  it('2026-12-29 (E14) — one that never said where its money goes waits for a number: no day, not late, and said why', () => {
+    const waits = renderToString(<CarrierWeeksBody a={accounts({ hands: [hand({ waitsForNumber: true, payBy: undefined })] })} t={tt} />);
+    expect(waits).toContain(t('tower.sells.weeks.waitsNumber'));
+    expect(waits).toContain(t('tower.sells.weeks.numberNote'));
+    expect(waits).not.toContain(t('tower.sells.weeks.late'));
+    expect(renderToString(<CarrierWeeksBody a={accounts()} t={tt} />)).not.toContain(t('tower.sells.weeks.numberNote'));
+  });
+
   it('is read only: it pays people itself, and nothing here pays anybody', () => {
     const html = renderToString(<CarrierWeeksBody a={accounts()} t={tt} />);
     expect(html).toContain('Okello');

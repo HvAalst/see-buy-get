@@ -2505,4 +2505,5 @@ export const words: Record<string, string> = {
   "partner.hand.needReference": "Typ eerst het kenmerk: het nummer dat je bank of mobiel geld aan de betaling gaf.",
   "partner.needsNumber": "Je geld kan nog niet worden gestuurd: er staat nog niet waar je het wilt krijgen.",
   "partner.needsNumber.set": "Zeg waar je het wilt krijgen",
+  "partner.needsNumber.days": "De dagen waarin {carrier} je moet betalen, beginnen als je het hebt ingesteld.",
 };

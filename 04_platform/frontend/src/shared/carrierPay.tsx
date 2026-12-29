@@ -138,7 +138,7 @@ export function CarrierPayBody({ a, history, busy = false, needsNumber = false, 
           {a.payBy ? ` ${t(late ? 'partner.hand.late' : 'partner.hand.by', { date: dayShort(a.payBy) })}` : null}
         </p>
       ) : null}
-      {needsNumber && (a.due.amount > 0.005 || a.running.amount > 0.005) ? <NeedsNumber t={t} /> : null}
+      {needsNumber && (a.due.amount > 0.005 || a.running.amount > 0.005) ? <NeedsNumber t={t} {...(a.waitsForNumber ? { carrier } : {})} /> : null}
       {a.due.amount < -0.005 ? (
         <p class="t-body">
           <b>{t('partner.hand.holds', { carrier, amount: money(-a.due.amount) })}</b>

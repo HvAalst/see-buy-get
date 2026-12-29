@@ -230,10 +230,11 @@ describe('a carrier’s weeks', () => {
 
   it('2026-12-29 — a week to be paid and nowhere to send it: the driver is asked where, and the carrier reads when it was', () => {
     const asked = new Map<string, string>();
-    const set = new Set<string>();
+    const set = new Map<string, string>();
     const calls: Array<[string, string, string]> = [];
     const w = aWorld({
       noneSet: (id: string) => !set.has(id),
+      saidWhereAt: (id: string) => set.get(id),
       shownToCarrier: (id: string) => (set.has(id) ? '+256700000001' : undefined),
       askedAt: (id: string) => asked.get(id),
       askFor: (h: { payeeId: string }, by: { name: string }, amount: { en: string }, now: number) => (calls.push([h.payeeId, by.name, amount.en]), asked.set(h.payeeId, new Date(now).toISOString())),
@@ -248,12 +249,102 @@ describe('a carrier’s weeks', () => {
     expect(calls).toEqual([[DRIVER, 'Nile Parcels', 'UGX 600']]);
     expect(w.weeks.accounts('nile', sunday).hands[0]).toMatchObject({ payeeId: DRIVER, numberAskedAt: '2026-12-20T00:00:00.000Z' });
     // Set: the number stands there, and nothing about asking; and nobody is asked again.
-    set.add(DRIVER);
+    set.set(DRIVER, new Date(sunday + 1_800_000).toISOString());
     w.weeks.look(sunday + 3_600_000);
     expect(calls).toHaveLength(1);
     const hand = w.weeks.accounts('nile', sunday + 3_600_000).hands[0];
     expect(hand).toMatchObject({ payOn: '+256700000001' });
     expect(hand).not.toHaveProperty('numberAskedAt');
+  });
+
+  describe('2026-12-29 (E14) — nobody is late with money that has nowhere to go', () => {
+    const OTHER = 'did:glos:driver-2';
+    const at = (d: string, time = '09:00') => Date.parse(`${d}T${time}:00Z`);
+    const aHand = (known: Array<[string, string]> = []) => {
+      const set = new Map(known);
+      const asked = new Map<string, string>();
+      const w = aWorld({
+        noneSet: (id: string) => !set.has(id),
+        saidWhereAt: (id: string) => set.get(id),
+        shownToCarrier: (id: string) => (set.has(id) ? '+256700000001' : undefined),
+        askedAt: (id: string) => asked.get(id),
+        askFor: (h: { payeeId: string }, _by: unknown, _amount: unknown, now: number) => void asked.set(h.payeeId, new Date(now).toISOString()),
+      });
+      w.give('nile');
+      const owe = (payeeId: string, amount: number, ms = WED) => w.ledger.oweCarriers({ country: 'UG', payeeId, payeeKind: 'driver', amount, reference: `BAG-${payeeId.slice(-1)}-${ms}`, refType: 'bag', step: 'haul', work: 'road' }, ['nile'], ms);
+      return { w, set, asked, owe };
+    };
+    const titles = (w: ReturnType<typeof aWorld>) => w.told.filter((n) => n.did === 'did:glos:nile').map((n) => n.title);
+
+    it('none said: owed on every list, with no day to pay, never late, and the carrier keeps selling', () => {
+      const { w, owe } = aHand();
+      owe(DRIVER, 600);
+      const march = at('2027-03-01');
+      const a = w.weeks.accounts('nile', march);
+      expect(a).toMatchObject({ toPay: 600, toPayHands: 1, overdue: 0, overdueHands: 0 });
+      expect(a.hands[0]).toMatchObject({ waitsForNumber: true, overdue: false });
+      expect([a.hands[0].payBy, a.hands[0].stopsOn]).toEqual([undefined, undefined]);
+      // The driver reads the same of its own money.
+      expect(w.weeks.mine([DRIVER], march).items[0]).toMatchObject({ due: { amount: 600 }, waitsForNumber: true, overdue: false });
+      expect(w.weeks.lateOf('nile', march)).toMatchObject({ overdue: 0, overdueHands: 0 });
+      expect(w.permits.standing('nile', march).pauses).toEqual([]);
+    });
+
+    it('said later: the days this country gives run from that day, and then it is late, and stops, as for everybody', () => {
+      const { w, set, owe } = aHand();
+      owe(DRIVER, 600);
+      set.set(DRIVER, '2027-01-10T15:00:00.000Z');
+      const hand = w.weeks.accounts('nile', at('2027-01-10', '16:00')).hands[0];
+      expect(hand).toMatchObject({ payBy: '2027-01-17', overdue: false, stopsOn: '2027-01-25', payOn: '+256700000001' });
+      expect(hand).not.toHaveProperty('waitsForNumber');
+      expect(w.weeks.lateOf('nile', at('2027-01-17', '23:00')).overdueHands).toBe(0);
+      expect(w.weeks.lateOf('nile', at('2027-01-18', '00:00'))).toMatchObject({ overdue: 600, overdueHands: 1 });
+      expect(w.permits.standing('nile', at('2027-01-24')).pauses).toEqual([]);
+      expect(w.permits.standing('nile', at('2027-01-25')).pauses).toEqual(['unpaid']);
+    });
+
+    it('said before the week was over: its Saturday counts, as before — and one who said nothing excuses nobody else', () => {
+      const { w, owe } = aHand([[OTHER, '2026-12-01T09:00:00.000Z']]);
+      owe(DRIVER, 600);
+      owe(OTHER, 400);
+      const a = w.weeks.accounts('nile', at('2026-12-27'));
+      expect(a).toMatchObject({ toPay: 1000, overdue: 400, overdueHands: 1 });
+      expect(a.hands.find((h) => h.payeeId === OTHER)).toMatchObject({ payBy: '2026-12-26', overdue: true, stopsOn: '2027-01-03' });
+      expect(w.permits.standing('nile', at('2027-01-03')).pauses).toEqual(['unpaid']);
+    });
+
+    it('cash a shop holds for the carrier waits for no number: its day stays', () => {
+      const { w } = aHand();
+      w.ledger.holdCash({ carrierEntityId: 'nile', payeeId: SHOP, amount: 1500, reference: 'GLOS-9', country: 'UG' }, WED);
+      const shop = w.weeks.accounts('nile', at('2026-12-27')).hands.find((h) => h.payeeId === SHOP);
+      expect(shop).toMatchObject({ due: { amount: -1500 }, payBy: '2026-12-26', overdue: true });
+      expect(shop).not.toHaveProperty('waitsForNumber');
+    });
+
+    it('the carrier is told a day only for whom it can pay, and once more when somebody who was asked says where', () => {
+      const { w, set, owe } = aHand([[OTHER, '2026-12-01T09:00:00.000Z']]);
+      owe(DRIVER, 600);
+      owe(OTHER, 400);
+      w.told.length = 0;
+      w.weeks.look(at('2026-12-20', '00:30'));
+      expect(w.told).toEqual([{ did: 'did:glos:nile', title: 'Pay UGX 400 by 2026-12-26', body: expect.stringContaining('Not said yet where they want their money: 1.') }]);
+      set.set(DRIVER, '2026-12-22T09:00:00.000Z');
+      w.weeks.look(at('2026-12-22', '09:30'));
+      w.weeks.look(at('2026-12-22', '10:30'));
+      expect(titles(w)).toEqual(['Pay UGX 400 by 2026-12-26', 'You can send UGX 600 now: pay it by 2026-12-29']);
+      expect(w.told[1].body).toContain('Okello');
+    });
+
+    it('nobody said where: the week is told without a day, and nothing late follows it', () => {
+      const { w, owe } = aHand();
+      owe(DRIVER, 600);
+      w.told.length = 0;
+      w.weeks.look(at('2026-12-20', '00:30'));
+      w.weeks.look(at('2026-12-26'));
+      expect(titles(w)).toEqual(['UGX 600 waits until they say where they want it']);
+      w.weeks.look(at('2027-01-05'));
+      expect(titles(w).filter((x) => /late|no new trips/.test(x))).toEqual([]);
+    });
   });
 
   it('2026-12-27 — a country that takes no cash at its counters: none for a carrier that is paid itself, and still for one with no way to be', () => {

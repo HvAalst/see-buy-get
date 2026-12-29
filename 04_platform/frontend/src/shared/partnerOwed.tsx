@@ -42,10 +42,10 @@ export interface MyPartnerOwed {
 }
 
 /** 2026-12-29 — MONEY WAITS, AND NOBODY KNOWS WHERE TO SEND IT: said to the one who can end it, with the place to set it one tap away. */
-export function NeedsNumber({ t }: { t: Translate }) {
+export function NeedsNumber({ t, carrier }: { t: Translate; /** E14 — the carrier whose days to pay start only then: for a week that is over. */ carrier?: string }) {
   return (
     <div class="stack" style="margin:12px 0">
-      <Note tone="warn" icon="wallet" title={t('partner.needsNumber')} />
+      <Note tone="warn" icon="wallet" title={t('partner.needsNumber')} {...(carrier ? { detail: t('partner.needsNumber.days', { carrier }) } : {})} />
       <Button variant="outline" icon="wallet" full={false} chevron={false} onClick={() => void followLink('/?settings=payout')}>
         {t('partner.needsNumber.set')}
       </Button>

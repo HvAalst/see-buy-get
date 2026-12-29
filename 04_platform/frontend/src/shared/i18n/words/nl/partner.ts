@@ -344,4 +344,8 @@ export const words: Record<string, string> = {
   "partner.practice.partner.money": "Open “{money}”: wat afzenders hebben ingelegd, wat er is uitbetaald, wat wacht en waarom. Daaronder staat wat de bedrijven van SeeBuyGet de partner per week schuldig zijn.",
   "partner.practice.partner.counters": "Tik op dezelfde pagina, onder “{title}”, op “{connect}”. Een echte partner logt daar in op zijn eigen Mollie-account; hier wordt een voorbeeldaccount gekoppeld.",
   "partner.sell.pay.noNumberAsked": "Er staat nog geen nummer om op te betalen. We hebben er op {date} om gevraagd. Je kunt ook contant betalen en dat hier zeggen.",
+  "partner.sell.takes.number": "Heeft een van hen nog niet gezegd waar het geld heen moet, dan beginnen de dagen voor die ene pas als dat gezegd is.",
+  "partner.sell.pay.numberNew": "Nog geen dag geleden is veranderd waar het geld heen moet. Het nieuwe nummer staat hier een dag na de wijziging, zodat niemand het geld stilletjes ergens anders heen kan sturen.",
+  "partner.sell.pay.waitsNumber": "{n, plural, one {# van hen heeft nog niet gezegd waar het geld heen moet. Daarmee ben je niet te laat: je dagen om te betalen beginnen als dat gezegd is.} other {# van hen hebben nog niet gezegd waar het geld heen moet. Daarmee ben je niet te laat: je dagen om te betalen beginnen als dat gezegd is.}}",
+  "partner.sell.sheet.without": "{n, plural, one {Bij # van hen staat hier nog geen nummer; die telt nu niet mee. Betaal die contant en zeg het onder de naam.} other {Bij # van hen staat hier nog geen nummer; die tellen nu niet mee. Betaal die contant en zeg het onder elke naam.}}",
 };

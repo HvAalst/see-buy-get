@@ -6474,4 +6474,6 @@ export const words: Record<string, string> = {
   "tower.care.contact.add": "የሚያግዝ ሰው ያክሉ",
   "tower.care.contact.takeOff": "{name}ን ያስወግዱ",
   "tower.care.contact.noChoices": "በዚህ አገር የሚሠራ ሠራተኛ እስካሁን የለንም።",
+  "tower.sells.weeks.waitsNumber": "ቁጥር ይጠብቃል",
+  "tower.sells.weeks.numberNote": "“ቁጥር ይጠብቃል”፦ ገንዘቡን የት እንደሚፈልግ ገና አልገለጸም። በራሱ መተግበሪያ በሳምንት አንድ ጊዜ ይጠየቃል። ድርጅቱ ለእሱ አልዘገየም፦ የመክፈያ ቀናቱ የሚጀምሩት ሲገልጽ ነው።",
 };

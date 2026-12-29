@@ -2505,4 +2505,5 @@ export const words: Record<string, string> = {
   "partner.hand.needReference": "اكتب المرجع أولًا: الرقم الذي أعطاه مصرفك أو مال الهاتف للدفعة.",
   "partner.needsNumber": "لا يمكن إرسال مالك بعد: لم تحدّد أين تريده.",
   "partner.needsNumber.set": "حدّد أين تريده",
+  "partner.needsNumber.days": "تبدأ الأيام التي يجب أن يدفع لك فيها {carrier} عندما تحدد ذلك.",
 };

@@ -2505,4 +2505,5 @@ export const words: Record<string, string> = {
   "partner.hand.needReference": "መጀመሪያ ማጣቀሻውን ይጻፉ፦ ባንክዎ ወይም የሞባይል ገንዘብዎ ለክፍያው የሰጠው ቁጥር።",
   "partner.needsNumber": "ገንዘብዎ ገና ሊላክ አይችልም፦ የት እንደሚፈልጉት አልገለጹም።",
   "partner.needsNumber.set": "የት እንደሚፈልጉት ያስቀምጡ",
+  "partner.needsNumber.days": "{carrier} እርስዎን የሚከፍልባቸው ቀናት የሚጀምሩት ሲያስቀምጡት ነው።",
 };

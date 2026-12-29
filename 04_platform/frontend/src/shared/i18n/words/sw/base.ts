@@ -2505,4 +2505,5 @@ export const words: Record<string, string> = {
   "partner.hand.needReference": "Andika rejea kwanza: nambari ambayo benki au pesa za simu ziliyapa malipo hayo.",
   "partner.needsNumber": "Pesa zako bado haziwezi kutumwa: hujasema unazitaka wapi.",
   "partner.needsNumber.set": "Weka mahali unapozitaka",
+  "partner.needsNumber.days": "Siku ambazo {carrier} inapaswa kukulipa zinaanza unapoweka.",
 };

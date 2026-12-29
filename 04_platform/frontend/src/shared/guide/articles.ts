@@ -271,9 +271,9 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'become-a-partner', apps: ['partner', 'home'], group: 'start', site: true, steps: 4, notes: ['note', 'note', 'note'] },
   { id: 'partner-on-hold', apps: ['partner'], group: 'wrong', steps: 3, notes: ['careful', 'note'] },
   { id: 'carrier-prices', apps: ['partner'], group: 'start', steps: 4, notes: ['note', 'note', 'careful'] },
-  { id: 'carrier-pay', apps: ['partner'], group: 'daily', steps: 4, notes: ['note', 'note', 'careful'] },
+  { id: 'carrier-pay', apps: ['partner'], group: 'daily', steps: 4, notes: ['note', 'note', 'careful', 'note'] },
   { id: 'take-in-for-a-carrier', apps: ['agent'], group: 'daily', steps: 5, notes: ['careful', 'note', 'note', 'careful', 'note'] },
-  { id: 'carrier-pays-you', apps: ['agent', 'mdp', 'driver', 'fleet'], group: 'daily', steps: 4, notes: ['note', 'note'] },
+  { id: 'carrier-pays-you', apps: ['agent', 'mdp', 'driver', 'fleet'], group: 'daily', steps: 4, notes: ['note', 'note', 'careful'] },
   // 2026-12-06 — note 4: no badge photo under a driver's badge: their ID compared, and the number on it checked.
   { id: 'hub-floor-round', apps: ['mdp'], group: 'daily', steps: 6, notes: ['note', 'note', 'note', 'careful'] },
   { id: 'hub-down', apps: ['mdp'], group: 'wrong', steps: 6, notes: ['note', 'careful'] },

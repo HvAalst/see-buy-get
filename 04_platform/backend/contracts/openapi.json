@@ -132569,7 +132569,7 @@
           },
           "payBy": {
             "type": "string",
-            "description": "The last day the closed weeks are paid by."
+            "description": "The last day the closed weeks are paid by — absent while `waitsForNumber`."
           },
           "overdue": {
             "type": "boolean"
@@ -132581,6 +132581,10 @@
           "payOn": {
             "type": "string",
             "description": "The number or account the hand asked to be paid on: to the carrier that owes it, and to nobody else."
+          },
+          "waitsForNumber": {
+            "type": "boolean",
+            "description": "2026-12-29 (E14) — it never said where its money goes: the days to pay it have not started, so `payBy` is absent and nothing is late."
           },
           "numberAskedAt": {
             "type": "string",

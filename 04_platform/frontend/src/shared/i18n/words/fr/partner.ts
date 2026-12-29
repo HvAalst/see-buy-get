@@ -343,4 +343,8 @@ export const words: Record<string, string> = {
   "partner.practice.partner.money": "Ouvrez “{money}” : ce que les expéditeurs ont versé, ce qui a été payé, ce qui attend et pourquoi. En dessous figure ce que les sociétés de SeeBuyGet doivent au partenaire, semaine par semaine.",
   "partner.practice.partner.counters": "Sur la même page, sous “{title}”, touchez “{connect}”. Un vrai partenaire s’y connecte à son propre compte Mollie ; ici, un compte d’exemple est relié.",
   "partner.sell.pay.noNumberAsked": "Pas encore de numéro de paiement : nous l’avons demandé le {date} et vous pouvez aussi payer en espèces, puis le dire ici.",
+  "partner.sell.takes.number": "Si l’un d’eux n’a pas encore indiqué où envoyer l’argent, les jours pour le payer commencent quand il l’indique.",
+  "partner.sell.pay.numberNew": "Il a changé l’endroit où il veut son argent il y a moins d’un jour. Le nouveau numéro s’affiche ici un jour après le changement, pour que personne ne puisse détourner son argent en silence.",
+  "partner.sell.pay.waitsNumber": "{n, plural, one {# d’entre eux n’a pas encore indiqué où envoyer l’argent. Vous n’êtes pas en retard pour lui : vos jours pour payer commencent quand il l’indique.} other {# d’entre eux n’ont pas encore indiqué où envoyer l’argent. Vous n’êtes pas en retard pour eux : vos jours pour payer commencent quand ils l’indiquent.}}",
+  "partner.sell.sheet.without": "{n, plural, one {# d’entre eux n’a pas encore de numéro ici et n’est pas compté. Payez-le en espèces et dites-le sous son nom.} other {# d’entre eux n’ont pas encore de numéro ici et ne sont pas comptés. Payez-les en espèces et dites-le sous chaque nom.}}",
 };

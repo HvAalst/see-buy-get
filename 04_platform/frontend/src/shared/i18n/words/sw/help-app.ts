@@ -2196,4 +2196,6 @@ export const words: Record<string, string> = {
   "help.load-no-driver.note4": "Je, dereva ametaja bei? Ijibu kwanza. Inaposubiri, programu haisemi kuhusu mzigo bila dereva.",
   "help.business-clearing-authorisation.note3": "Je, wewe ndiye wakala wa forodha? “Mwombe mteja idhini”, kwenye ukurasa huo huo, inakupa kiungo cha kutuma kutoka simu yako mwenyewe. Kinafungua kusaini kwa ajili ya kampuni yako: mmiliki wa upande wa mteja wako anasaini, unaarifiwa, na unaikubali. Biashara yako lazima iwe kwenye saraka ya usafirishaji kwa hilo; pale isipokuwemo, ukurasa unasema kwa nini na la kufanya.",
   "help.partner-join.note5": "Je, “Mwanzo” au “Tunachodaiwa” inataja mhusika wako katika SeeBuyGet? Mtu huyo anakusaidia kuhusu hati zako, bei zako na malipo yako: muulizie kwa jina ofisini. Ili kukusaidia, anaweza kufungua app hii na kuona unachokiona. Hawezi kubadilisha chochote ndani yake.",
+  "help.carrier-pay.note4": "Kuna mtu ambaye bado hajasema pesa zitumwe wapi? Kwa huyo hujachelewa: siku zako za kulipa zinaanza siku anaposema, na kengele inakuambia. Kwa wengine wote zinahesabiwa tangu mwisho wa wiki.",
+  "help.carrier-pays-you.note3": "Hujaweka nambari wala akaunti ya benki bado? Basi siku ambazo kampuni inapaswa kukulipa zinaanza siku unapoweka. Unachodai kinabaki kwenye orodha hadi kilipwe.",
 };

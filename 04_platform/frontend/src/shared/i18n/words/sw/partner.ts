@@ -344,4 +344,8 @@ export const words: Record<string, string> = {
   "partner.practice.partner.money": "Fungua “{money}”: kile watumaji walicholipa, kilicholipwa nje, kinachosubiri na kwa nini. Chini yake kuna kile kampuni za SeeBuyGet zinachodaiwa na mshirika, wiki kwa wiki.",
   "partner.practice.partner.counters": "Kwenye ukurasa huohuo, chini ya “{title}”, gusa “{connect}”. Mshirika wa kweli huingia hapo kwenye akaunti yake ya Mollie; hapa akaunti ya mfano inaunganishwa.",
   "partner.sell.pay.noNumberAsked": "Bado hajaweka namba ya kulipwa. Tulimwomba aiweke tarehe {date}. Unaweza pia kumlipa kwa pesa taslimu na kusema hapa.",
+  "partner.sell.takes.number": "Ikiwa mmoja wao bado hajasema pesa zitumwe wapi, siku za kumlipa huyo zinaanza anaposema.",
+  "partner.sell.pay.numberNew": "Amebadilisha mahali anapotaka pesa zake chini ya siku moja iliyopita. Nambari mpya inaonyeshwa hapa siku moja baada ya mabadiliko, ili mtu yeyote asiweze kupeleka pesa zake kwingine kimyakimya.",
+  "partner.sell.pay.waitsNumber": "{n, plural, one {Mhusika # bado hajasema pesa zitumwe wapi. Kwa huyo hujachelewa: siku zako za kulipa zinaanza anaposema.} other {Wahusika # bado hawajasema pesa zitumwe wapi. Kwa hao hujachelewa: siku zako za kulipa zinaanza wanaposema.}}",
+  "partner.sell.sheet.without": "{n, plural, one {Mhusika # hana nambari hapa bado na hajajumuishwa. Mlipe kwa pesa taslimu, na useme chini ya jina lake.} other {Wahusika # hawana nambari hapa bado na hawajajumuishwa. Walipe kwa pesa taslimu, na useme chini ya kila jina.}}",
 };

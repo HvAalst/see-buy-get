@@ -6474,4 +6474,6 @@ export const words: Record<string, string> = {
   "tower.care.contact.add": "Voeg iemand toe die meehelpt",
   "tower.care.contact.takeOff": "Haal {name} eraf",
   "tower.care.contact.noChoices": "Er werkt nog niemand van ons in dit land.",
+  "tower.sells.weeks.waitsNumber": "Wacht op een nummer",
+  "tower.sells.weeks.numberNote": "“Wacht op een nummer”: er is nog niet gezegd waar het geld heen moet. In de eigen app wordt er één keer per week om gevraagd. De vervoerder is daarmee niet te laat: de dagen om te betalen beginnen als het gezegd is.",
 };

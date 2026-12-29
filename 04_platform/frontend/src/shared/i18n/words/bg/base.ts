@@ -2505,4 +2505,5 @@ export const words: Record<string, string> = {
   "partner.hand.needReference": "Първо въведете основанието: номера, който банката или мобилните пари са дали на плащането.",
   "partner.needsNumber": "Парите Ви още не могат да бъдат изпратени: не сте посочили къде ги искате.",
   "partner.needsNumber.set": "Посочете къде ги искате",
+  "partner.needsNumber.days": "Дните, в които {carrier} трябва да Ви плати, започват, когато го посочите.",
 };

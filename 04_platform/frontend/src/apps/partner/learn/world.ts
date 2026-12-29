@@ -156,7 +156,7 @@ export function carrierWorld(asked: URLSearchParams): Answer {
     payments = [
       payment({ settlementId: HANDED, payeeId: SHOP_TWO, amount: round2(18 * u), from: 'hand', reference: 'EX-4401', state: 'said', saidAt: exampleAt(-120, opened), earned: round2(12 * u), cash: round2(30 * u), steps: 9 }, 1),
       payment({ settlementId: DENIED, payeeId: DRIVER, amount: round2(30 * u), reference: 'EX-3303', state: 'not_received', saidAt: paidOn, answeredAt: exampleAt(-24 * 60, opened), note: t('partner.practice.world.notCome'), stopsOn: exampleDay(6, opened), steps: 3 }, 2),
-      payment({ settlementId: 'cs_practice_hub', payeeId: HUB, amount: round2(14 * u), reference: 'EX-3302', state: 'received', saidAt: paidOn, answeredAt: at(dayOf(1, 2)), steps: 7 }, 2),
+      payment({ settlementId: 'cs_practice_hub', payeeId: HUB, amount: round2(14 * u), way: 'cash', reference: 'EX-3302', state: 'received', saidAt: paidOn, answeredAt: at(dayOf(1, 2)), steps: 7 }, 2),
       payment({ settlementId: 'cs_practice_shop', payeeId: SHOP_ONE, amount: round2(22 * u), reference: 'EX-3301', state: 'received', saidAt: paidOn, answeredAt: at(dayOf(1, 2)), steps: 11 }, 2),
     ];
   };
@@ -187,10 +187,10 @@ export function carrierWorld(asked: URLSearchParams): Answer {
     payWay: way ? { ...(way.payTo ? { payTo: way.payTo } : {}), ...(way.code ? { code: way.code } : {}), setAt: way.setAt, setBy: t('partner.practice.world.you') } : {},
   });
 
-  /** The numbers two of them asked to be paid on; the driver has set none yet, which the screen says. */
+  /** The numbers two of them asked to be paid on; the hub has set none yet, which the screen says: it was paid in cash before. */
   const PAY_ON = new Map([
     [SHOP_ONE, '+000 000 0001'],
-    [HUB, '+000 000 0002'],
+    [DRIVER, '+000 000 0002'],
   ]);
   const NOTHING = { amount: 0, steps: 0, earned: 0, cash: 0 };
   const accountOf = (id: string): HandAccount => {
@@ -207,11 +207,12 @@ export function carrierWorld(asked: URLSearchParams): Answer {
       currency,
       due: d ? { amount: round2(d.earned - d.cash), steps: d.steps, earned: d.earned, cash: d.cash, firstDay: dayOf(1, 1), lastDay: dayOf(1, 6) } : NOTHING,
       running: id === SHOP_TWO ? { amount: -holds, steps: 1, earned: 0, cash: holds, firstDay: exampleDay(0, opened), lastDay: exampleDay(0, opened) } : NOTHING,
-      ...(d ? { payBy: dayOf(1, 6 + PAY_DAYS) } : {}),
+      // Whoever set no number has no day yet: the days to pay start when it does (E14).
+      ...(d && PAY_ON.has(id) ? { payBy: dayOf(1, 6 + PAY_DAYS) } : {}),
       overdue: false,
       ...(d && PAY_ON.has(id) ? { payOn: PAY_ON.get(id) } : {}),
       // None set: asked for one in its own app the morning the week was over, as a real one is.
-      ...(d && !PAY_ON.has(id) ? { numberAskedAt: at(dayOf(0, 0), '06') } : {}),
+      ...(d && !PAY_ON.has(id) ? { waitsForNumber: true, numberAskedAt: at(dayOf(0, 0), '06') } : {}),
       ...(open ? { open } : {}),
     };
   };

@@ -6474,4 +6474,6 @@ export const words: Record<string, string> = {
   "tower.care.contact.add": "أضف من يساعد",
   "tower.care.contact.takeOff": "إزالة {name}",
   "tower.care.contact.noChoices": "لا يعمل أحد من فريقنا في هذا البلد بعد.",
+  "tower.sells.weeks.waitsNumber": "في انتظار رقم",
+  "tower.sells.weeks.numberNote": "“في انتظار رقم”: لم يحدد بعد أين يريد ماله. يُسأل في تطبيقه مرة في الأسبوع. شركة النقل ليست متأخرة معه: تبدأ أيام الدفع عندما يحدد ذلك.",
 };

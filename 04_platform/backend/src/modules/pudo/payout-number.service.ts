@@ -362,6 +362,16 @@ export class PayoutNumberService implements OnModuleInit {
     return !this.numbers.has(payeeId) && !this.banks.has(payeeId);
   }
 
+  /**
+   * 2026-12-29 — THE MOMENT IT FIRST SAID WHERE ITS MONEY GOES, a number or an account, whichever came first: a carrier's days to pay
+   * it start no earlier (E14, carrier-settle.service.ts). A later change gives the carrier no new days. None said, none.
+   */
+  saidWhereAt(payeeId: string): string | undefined {
+    return [this.numbers.get(payeeId), this.banks.get(payeeId)]
+      .flatMap((r) => (r ? [r.history.find((e) => e.act === 'set')?.at ?? r.confirmedAt] : []))
+      .sort()[0];
+  }
+
   /** Whether this sign-in is paid to a number or an account of its own, and set none yet: its own screens offer the way to set it. */
   needsNumber(actor: IntrospectionResult | undefined, now: number = Date.now()): boolean {
     try {

@@ -69,12 +69,24 @@ export function missingOf(p: CarrierPermit): Missing {
 /** Who can be paid now: owed for a week that is over, and no payment waiting for the hand's answer. */
 export const payable = (a: HandAccount): boolean => a.due.amount > 0.005;
 
+/**
+ * 2026-12-29 — WHO A PAYMENT RUN CAN REACH: money sent by phone or bank goes only to a hand whose number is shown. "I paid everybody" said it
+ * of one without a number too, who then said it never came — and that counts against the carrier. In cash everybody can be paid.
+ */
+export const payableBy = (hands: HandAccount[], way: string): HandAccount[] => hands.filter((h) => payable(h) && (way === 'cash' || Boolean(h.payOn)));
+
 /** The day the first of them has to be paid by, and the first day the shops would stop. */
 export function deadlines(a: CarrierAccounts): { by?: string; stops?: string } {
   const due = a.hands.filter(payable);
   const first = (days: Array<string | undefined>) => days.filter((d): d is string => Boolean(d)).sort()[0];
   return { by: first(due.map((h) => h.payBy)), stops: first(due.filter((h) => h.overdue).map((h) => h.stopsOn)) };
 }
+
+/**
+ * 2026-12-29 — A NUMBER MONEY IS SENT TO, inside a sentence of any language: held left to right, for in an Arabic line its groups were drawn
+ * in reverse order, and whoever typed it over paid somebody else. (U+2066 … U+2069: a <bdi> for plain text.)
+ */
+export const payNumber = (n: string): string => `\u2066${n}\u2069`;
 
 /** The payment list as a bank or a phone-money office takes it: who, on what, how much. */
 export function payRows(a: CarrierAccounts, kindOf: (h: HandAccount) => string): Array<Array<string | number>> {

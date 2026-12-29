@@ -103,7 +103,7 @@ function HowPaid({ c, price, sub, form, onForm, onEarnings }: { c: CarrierMoney;
           ) : null}
           {c.payTo ? (
             <p class="t-body" style="margin-top:12px">
-              {t(c.payCode ? 'agent.carrier.orPayTo' : 'agent.carrier.payTo')} <b>{c.payTo}</b>
+              {t(c.payCode ? 'agent.carrier.orPayTo' : 'agent.carrier.payTo')} <b><bdi dir="ltr">{c.payTo}</bdi></b>
             </p>
           ) : null}
           <div class="field" style="margin-top:12px">

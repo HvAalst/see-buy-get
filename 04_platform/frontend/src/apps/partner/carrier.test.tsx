@@ -9,7 +9,7 @@ import { dayShort } from '../../shared/carrierPay';
 import { t } from '../../shared/i18n';
 import { cash } from '../../shared/money';
 import { tap, withText } from '../../shared/taps';
-import { deadlines, figure, isCarrier, leaves, missingOf, payRows, payWayChange, payWayForm, priceForm, pricesReady, sectionShown, sectionsOf, type CarrierPayWay, type CarrierAccounts, type CarrierFee, type CarrierPermit, type CarrierPrices, type HandAccount, type PriceForm } from './carrier';
+import { deadlines, figure, isCarrier, leaves, missingOf, payNumber, payRows, payWayChange, payWayForm, priceForm, pricesReady, sectionShown, sectionsOf, type CarrierPayWay, type CarrierAccounts, type CarrierFee, type CarrierPermit, type CarrierPrices, type HandAccount, type PriceForm } from './carrier';
 import { CarrierHomeBody, PermitPanel } from './screens/CarrierHome';
 import { FeeBody } from './screens/FeePanel';
 import { PayBody, PayScreen } from './screens/PayScreen';
@@ -230,9 +230,32 @@ describe('whom to pay', () => {
 
   it('2026-12-29 — no number to pay on: the carrier reads that we asked for one and when, never that it has to find a way itself; and that cash will do', () => {
     const body = (h: HandAccount) => renderToString(<PayBody accounts={accounts({ hands: [h] })} failed={false} live="live" acts={{} as never} t={tt} />);
-    expect(body(hand({ payOn: undefined, numberAskedAt: '2026-12-20T06:00:00.000Z' }))).toContain(t('partner.sell.pay.noNumberAsked', { date: dayShort('2026-12-20') }));
-    expect(body(hand({ payOn: undefined }))).toContain(t('partner.sell.pay.noNumber'));
+    const none = { payOn: undefined, waitsForNumber: true, payBy: undefined } as const;
+    expect(body(hand({ ...none, numberAskedAt: '2026-12-20T06:00:00.000Z' }))).toContain(t('partner.sell.pay.noNumberAsked', { date: dayShort('2026-12-20') }));
+    expect(body(hand(none))).toContain(t('partner.sell.pay.noNumber'));
+    // Set, and changed less than a day ago: not shown yet, and never said to be missing.
+    expect(body(hand({ payOn: undefined }))).toContain(t('partner.sell.pay.numberNew'));
+    expect(body(hand({ payOn: undefined }))).not.toContain(t('partner.sell.pay.noNumber'));
     for (const l of ['partner.sell.pay.noNumber', 'partner.sell.pay.noNumberAsked'] as const) expect(t(l, { date: '' })).toContain('in cash');
+  });
+
+  it('the number money is sent to is held left to right inside the sentence, whatever the language', () => {
+    const html = renderToString(<PayBody accounts={accounts({ hands: [hand({ payOn: '+256 700 000 001' })] })} failed={false} live="live" acts={{} as never} t={tt} />);
+    expect(html).toContain('\u2066+256 700 000 001\u2069');
+  });
+
+  it('2026-12-29 (E14) — whoever never said where the money goes: owed, no day to pay it by, and said not to be late', () => {
+    const body = (hands: HandAccount[]) => renderToString(<PayBody accounts={accounts({ toPay: 600 * hands.length, toPayHands: hands.length, hands })} failed={false} live="live" acts={{} as never} t={tt} />);
+    const none = hand({ payeeId: 'b', payOn: undefined, waitsForNumber: true, payBy: undefined, stopsOn: undefined });
+    const both = body([hand(), none]);
+    expect(both).toContain(t('partner.sell.pay.waitsNumber', { n: 1 }));
+    expect(both).toContain(t('partner.sell.pay.hands', { n: 2, date: dayShort('2026-12-26') }));
+    // Nobody can be paid yet: no day is named at all.
+    const alone = body([none]);
+    expect(alone).toContain(t('partner.sell.pay.waitsNumber', { n: 1 }));
+    expect(alone).not.toContain(dayShort('2026-12-26'));
+    expect(body([hand()])).not.toContain(t('partner.sell.pay.waitsNumber', { n: 1 }));
+    expect(renderToString(<CarrierHomeBody permit={permit()} accounts={null} owed={null} failed={false} live="live" busy={false} error={null} onAsk={() => undefined} onGo={() => undefined} t={tt} />)).toContain(t('partner.sell.takes.number'));
   });
 
   it('2026-12-29 — a new week to pay and an old payment that never came: each button right under what it is about', () => {
@@ -267,7 +290,7 @@ describe('whom to pay', () => {
     const late = accounts({ toPay: 1600, toPayHands: 2, overdue: 1600, overdueHands: 2, hands: [hand({ overdue: true }), hand({ payeeId: 'b', name: 'Hub Jinja', payeeKind: 'hub', due: sum({ amount: 1000, steps: 4 }), overdue: true })] });
     const html = renderToString(<PayBody accounts={late} failed={false} live="live" acts={{} as never} t={tt} />);
     expect(html).toContain(t('partner.sell.pay.late', { n: 2, date: dayShort('2027-01-03') }));
-    expect(html).toContain(t('partner.sell.pay.on', { number: '+256700000001' }));
+    expect(html).toContain(t('partner.sell.pay.on', { number: payNumber('+256700000001') }));
     expect(html).toContain(t('partner.sell.pay.everybody'));
   });
 
@@ -320,11 +343,11 @@ describe('asked and paid', () => {
   });
 
   const two = () => accounts({ toPay: 1600, toPayHands: 2, hands: [hand(), hand({ payeeId: 'did:hub', name: 'Hub Jinja', payeeKind: 'hub', due: sum({ amount: 1000, steps: 4 }) })] });
-  const office = (answers: Array<{ data?: unknown; error?: unknown }>) => {
+  const office = (answers: Array<{ data?: unknown; error?: unknown }>, owed: CarrierAccounts = two()) => {
     const sayPaid = vi.fn(async (_payeeId: string, _body: unknown) => answers.shift() ?? { data: {} });
     const refresh = vi.fn(async () => undefined);
     const client = { sayPaid };
-    return { sayPaid, refresh, node: <PayScreen state={{ accounts: two(), owedFailed: false, live: 'live' } as never} actions={{ partnerClient: () => client, refresh } as never} /> };
+    return { sayPaid, refresh, node: <PayScreen state={{ accounts: owed, owedFailed: false, live: 'live' } as never} actions={{ partnerClient: () => client, refresh } as never} /> };
   };
   const refusal = { error: { code: 'PRICE_CHANGED', message: 'The amount changed.', status: 409 } };
 
@@ -348,6 +371,24 @@ describe('asked and paid', () => {
     await tap(button(t('partner.sell.sheet.confirm', { amount: money(1600) })));
     expect(o.sayPaid.mock.calls.map((c) => c[0])).toEqual(['did:driver', 'did:hub']);
     expect(document.querySelector('[role="dialog"] .cerr')).not.toBeNull();
+  });
+
+  it('2026-12-29 — everybody by phone or bank is everybody with a number: one without is left out and said so, and comes along in cash', async () => {
+    const none = hand({ payeeId: 'did:late', name: 'Musa', due: sum({ amount: 200 }), payOn: undefined, waitsForNumber: true, payBy: undefined });
+    const o = office([], accounts({ toPay: 1800, toPayHands: 3, hands: [...two().hands, none] }));
+    await draw(o.node);
+    await tap(holding(t('partner.sell.pay.everybody')));
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(t('partner.sell.sheet.without', { n: 1 }));
+    await typeRef('RUN-3');
+    expect(button(t('partner.sell.sheet.confirm', { amount: money(1800) }))).toBeUndefined();
+    // A radio is chosen by a click of its own, not by a dispatched event.
+    const choose = (n: number) => act(async () => document.querySelectorAll<HTMLInputElement>('[role="dialog"] input[type="radio"]')[n].click());
+    await choose(2);
+    expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain(t('partner.sell.sheet.without', { n: 1 }));
+    expect(button(t('partner.sell.sheet.confirm', { amount: money(1800) }))).toBeTruthy();
+    await choose(0);
+    await tap(button(t('partner.sell.sheet.confirm', { amount: money(1600) })));
+    expect(o.sayPaid.mock.calls.map((c) => c[0])).toEqual(['did:driver', 'did:hub']);
   });
 
   it('and never past a refusal: whoever comes after it is not said paid', async () => {

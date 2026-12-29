@@ -73,6 +73,10 @@ describe('what stands between a carrier and a hand', () => {
     const html = (a: HandAccount, needsNumber: boolean) => renderToString(<CarrierPayBody a={a} history={[]} needsNumber={needsNumber} acts={nothing} t={tt} />);
     expect(html(owes, true)).toContain(t('partner.needsNumber'));
     expect(html(owes, false)).not.toContain(t('partner.needsNumber'));
+    // E14 — for a week that is over, the carrier's days to pay start only then, and the one who can start them reads it.
+    const days = t('partner.needsNumber.days', { carrier: owes.carrierName });
+    expect(html({ ...owes, waitsForNumber: true, payBy: undefined }, true)).toContain(days);
+    expect(html(owes, true)).not.toContain(days);
     expect(html(holds, true)).not.toContain(t('partner.needsNumber'));
     const opened: string[] = [];
     const stop = onLaunch('settings', (page) => void opened.push(page as string));
