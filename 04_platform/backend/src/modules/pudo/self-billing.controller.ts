@@ -4,6 +4,7 @@ import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { isShopStaff } from '../../foundation/auth/at-the-counter';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
+import { ToLookAlong } from '../../foundation/auth/looking-along';
 import { Roles } from '../../foundation/auth/scopes.decorator';
 import { AgentService } from './agent.service';
 import { DriverService } from './driver.service';
@@ -49,6 +50,7 @@ export class SelfBillingController {
   /** The party's invoices, newest first, what they carry, and whether its company makes them. */
   @Roles('mdp', 'driver', 'fleet_manager', 'agent', 'partner')
   @Get('self-billing/:kind/:id')
+  @ToLookAlong()
   view(@Param('kind') kind: string, @Param('id') id: string, @Actor() actor: IntrospectionResult): SelfBillingView {
     const { payee, country } = this.ownParty(kind, id, actor);
     return this.selfBilling.viewFor(payee, id, country);
@@ -57,6 +59,7 @@ export class SelfBillingController {
   /** One invoice as its printable page. */
   @Roles('mdp', 'driver', 'fleet_manager', 'agent', 'partner')
   @Get('self-billing/:kind/:id/invoices/:invoiceId/invoice.html')
+  @ToLookAlong()
   @Header('Content-Type', 'text/html; charset=utf-8')
   page(@Param('kind') kind: string, @Param('id') id: string, @Param('invoiceId') invoiceId: string, @Actor() actor: IntrospectionResult): string {
     const { payee } = this.ownParty(kind, id, actor);
@@ -78,7 +81,7 @@ export class SelfBillingController {
     const notYours = () => refused('FORBIDDEN', said('refuse.selfBilling.notYours'));
     if (payee === 'partner') {
       if (actor?.role !== 'partner') throw notYours();
-      const { entity } = this.members.requireMember(actor);
+      const { entity } = this.members.requireReader(actor);
       if (entity.entityId !== id) throw notYours();
       return { payee, country: entity.jurisdiction };
     }

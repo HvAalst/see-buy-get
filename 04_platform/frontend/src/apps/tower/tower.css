@@ -537,7 +537,7 @@
 .crow.is-sought {
   outline: 2px solid var(--blue);
   outline-offset: -2px;
-  scroll-margin-top: calc(var(--c-mast-h) + 12px);
+  scroll-margin-top: calc(var(--c-top) + 12px);
 }
 
 .twr-link {
@@ -1398,13 +1398,13 @@
 .twr-checklist li.is-sought {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
-  scroll-margin-top: calc(var(--c-mast-h) + 12px);
+  scroll-margin-top: calc(var(--c-top) + 12px);
 }
 
 /* What "Open" scrolls to at a desk. The masthead is sticky, so without this the top of the detail
    arrives underneath it — scrolled to, and not visible, which is the same as not scrolled to. */
 .twr-detail {
-  scroll-margin-top: calc(var(--c-mast-h) + 12px);
+  scroll-margin-top: calc(var(--c-top) + 12px);
 }
 
 /* 2026-12-24 — what a detail is the detail of, and the way back out of it (ConsoleDetail.tsx): the record's name under the bar
@@ -1943,4 +1943,17 @@
   height: 24px;
   margin: 0;
   accent-color: var(--blue);
+}
+
+/* 2026-12-29 — where each partner stands: air between the line, the counts, the list and the practice company. */
+.twr-standing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.twr-standing > .chint {
+  margin-top: 0;
+}
+.twr-standing > .cbtn {
+  justify-self: start;
 }

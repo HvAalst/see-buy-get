@@ -1,4 +1,5 @@
-import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { formatDate, useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { dayShort } from '../../../shared/carrierPay';
 import type { LiveState } from '../../../shared/live';
 import { cash } from '../../../shared/money';
 import { Listing } from '../../../shared/ui/Listing';
@@ -60,7 +61,7 @@ export function MoneyBody({ money, failed, live, t }: { money: PartnerMoney | nu
               </Listing>
   );
   const outList = (rows: PartnerMoney['payouts']) => (
-              <Listing rows={rows} words={(o) => [money!.names[o.payeeId], o.payeeId, t(KIND[o.payeeKind]), o.state, o.day]}>
+              <Listing rows={rows} words={(o) => [money!.names[o.payeeId], o.payeeId, t(KIND[o.payeeKind]), o.state, o.day, dayShort(o.day)]}>
                 {(shown) => (
               <div class="crows">
                 {shown.map((o) => (
@@ -72,7 +73,7 @@ export function MoneyBody({ money, failed, live, t }: { money: PartnerMoney | nu
                         <span class={`ctag ${o.state === 'paid' ? 'ctag--ok' : 'ctag--warn'}`}>{o.state === 'paid' ? t('partner.app.money.outPaid') : t('partner.app.money.outWaits', { why: t(WAIT[o.why ?? 'unreachable']) })}</span>
                       </span>
                       <span class="crow__sub">
-                        {t('partner.app.hands.steps', { n: o.steps })} · {o.day}
+                        {t('partner.app.hands.steps', { n: o.steps })} · {dayShort(o.day)}
                       </span>
                     </span>
                     <span class="crow__tail">{cash(o.amount, o.currency)}</span>
@@ -161,15 +162,15 @@ export function StatementsSection({ view, t }: { view: PartnerStatements | null;
   const weeks = view.statements.slice(0, 26);
   const open = weeks.filter((s) => !s.paidAt);
   const list = (rows: PartnerStatements['statements']) => (
-      <Listing rows={rows} words={(s) => [s.weekStart, s.weekEnd, s.sellerName, s.paidAt?.slice(0, 10), s.paidReference]}>
+      <Listing rows={rows} words={(s) => [s.weekStart, s.weekEnd, dayShort(s.weekStart), dayShort(s.weekEnd), s.sellerName, s.paidAt?.slice(0, 10), s.paidReference]}>
         {(shown) => (
       <div class="crows">
         {shown.map((s) => (
           <div class="crow" key={s.statementId}>
             <span class="crow__body">
               <span class="crow__top">
-                <span class="crow__name">{t('partner.app.statements.week', { from: s.weekStart, to: s.weekEnd })}</span>
-                <span class={`ctag ${s.paidAt ? 'ctag--ok' : s.closed ? 'ctag--warn' : 'ctag--quiet'}`}>{s.paidAt ? t('partner.app.statements.paid', { date: s.paidAt.slice(0, 10), reference: s.paidReference ?? '' }) : t(s.closed ? 'partner.app.statements.toPay' : 'partner.app.statements.open')}</span>
+                <span class="crow__name">{t('partner.app.statements.week', { from: dayShort(s.weekStart), to: dayShort(s.weekEnd) })}</span>
+                <span class={`ctag ${s.paidAt ? 'ctag--ok' : s.closed ? 'ctag--warn' : 'ctag--quiet'}`}>{s.paidAt ? t('partner.app.statements.paid', { date: formatDate(s.paidAt), reference: s.paidReference ?? '' }) : t(s.closed ? 'partner.app.statements.toPay' : 'partner.app.statements.open')}</span>
               </span>
               <span class="crow__sub">{t('partner.app.statements.who', { company: s.sellerName, n: s.steps })}</span>
             </span>

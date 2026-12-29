@@ -1,7 +1,7 @@
 import { HelpLink } from '../../shared/guide/HelpLink';
 import { consoleArticles } from '../../shared/guide/staff-articles';
 import { useEffect, useState } from 'preact/hooks';
-import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenRateFromLink, useOpenTakeOutsFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenCompanyFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenRateFromLink, useOpenTakeOutsFromLink } from './openFromLink';
 import { BrandMark, NotificationBell } from '../../shared/ui';
 import { useT } from '../../shared/i18n';
 import { CountryPick } from './CountryPick';
@@ -297,6 +297,8 @@ export function App() {
   });
   // 2026-12-24 — and a notice about one currency's rate opens Exchange rates at it (openFromLink.ts).
   useOpenRateFromLink(available, actions.go, (currency) => setAskedRate((was) => ({ currency, seq: (was?.seq ?? 0) + 1 })));
+  // 2026-12-29 — and a notice about one company, a partner of theirs, opens that company's first page (openFromLink.ts).
+  useOpenCompanyFromLink(available, (entityId) => void actions.enterCompany(entityId));
   // A member of staff's own notices: what waits on them, told even when the console is closed. Nobody else has any.
   const notices = actions.notices();
   /*

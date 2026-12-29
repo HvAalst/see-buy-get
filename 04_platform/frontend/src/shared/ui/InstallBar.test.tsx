@@ -89,7 +89,7 @@ describe('the call to install, in every app that installs', () => {
     // The first thing the home draws, before its heading.
     expect(drawn).toMatch(/return \(\s*<>\s*(\{\/\*[\s\S]*?\*\/\}\s*)?<InstallBar app="business" \/>\s*<header class="cons__head">/);
     const css = readFileSync(join('src', 'apps', 'business', 'business.css'), 'utf8');
-    expect(css).toMatch(/\.biz \.installbar \{\s*top: var\(--c-mast-h\);/);
+    expect(css).toMatch(/\.biz \.installbar \{\s*top: var\(--c-top\);/);
     // The main area scrolls a wide table sideways; while the bar is there it must not, or the bar scrolls away.
     expect(css).toMatch(/\.biz \.cons__main:has\(> \.installbar\) \{\s*overflow-x: clip;/);
     // The mast's menu keeps "Get the most out of the app", opening the same guide.
@@ -104,7 +104,7 @@ describe('the call to install, in every app that installs', () => {
     expect(home).toMatch(/return \(\s*<>\s*\{install \? <InstallBar app="partner" \/> : null\}\s*<header class="cons__head">/);
     expect(home).toMatch(/<OwedBody owed=\{state\.owed\} payouts=\{state\.payouts\} failed=\{state\.owedFailed\} live=\{state\.live\} t=\{t\} install \/>/);
     const css = readFileSync(join('src', 'apps', 'partner', 'partner.css'), 'utf8');
-    expect(css).toMatch(/\.pa \.installbar \{\s*top: var\(--c-mast-h\);/);
+    expect(css).toMatch(/\.pa \.installbar \{\s*top: var\(--c-top\);/);
     expect(css).toMatch(/\.pa \.cons__main:has\(> \.installbar\) \{\s*overflow-x: clip;/);
     const shell = readFileSync(join('src', 'apps', 'partner', 'app.tsx'), 'utf8');
     expect(shell).toMatch(/\{ key: 'install', icon: 'bell', label: t\('install\.menu'\), onGo: \(\) => setGuide\(true\) \}/);

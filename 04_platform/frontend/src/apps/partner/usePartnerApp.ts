@@ -29,6 +29,7 @@ import {
   rememberPerson,
   requestOtp,
   signedOutHere,
+  takeLook,
   verifyOtp,
   type Membership,
   type PartnerClient,
@@ -43,6 +44,7 @@ import {
 } from './api';
 import { isCarrier, type CarrierAccounts, type CarrierFee, type CarrierPermit, type CarrierPrices } from './carrier';
 import { openOnArrival, type Section } from './logic';
+import { leaveLook, looksHere, takeLookCode } from './look';
 
 /**
  * `login` phone + PIN · `phone` → `code` → `pin` (→ `email` the first time a PIN is chosen): a new device, a new person, or a
@@ -52,7 +54,8 @@ export type SignInStep = 'login' | 'phone' | 'code' | 'pin' | 'email';
 
 export interface PartnerState {
   /** `visit` (2026-12-26): somebody nobody knows here yet reads what a partner is, and can ask to be one (screens/VisitScreen.tsx). */
-  phase: 'boot' | 'visit' | 'signin' | 'choose' | 'ready';
+  /** `lookEnded` (2026-12-29): one of our staff looked along, and the hour is over or they are no longer this partner's contact. */
+  phase: 'boot' | 'visit' | 'signin' | 'choose' | 'ready' | 'lookEnded';
   step: SignInStep;
   phone: string;
   /** The number was remembered from last time, so only the PIN is asked for. */
@@ -155,6 +158,9 @@ export interface PartnerActions {
   /** Read what the partner owes again. */
   refresh: () => Promise<void>;
   signOut: () => void;
+  /** 2026-12-29 — our staff's look is over: the tab closes, or says so where a browser keeps it open. And the app's own sign-in, from there. */
+  closeLook: () => void;
+  signInInstead: () => void;
   /** The session reading for the partner, for the account's own screens. Null before one is open. */
   partnerClient: () => PartnerClient | null;
   /** 2026-11-26 — connect its own Mollie account (Mollie's sign-in opens), or disconnect it. */
@@ -190,11 +196,19 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
     patch({ phase: 'signin', step: remembered ? 'login' : 'phone', phone: remembered ?? '', phoneKnown: Boolean(remembered), busy: false });
   };
 
+  /** 2026-12-29 — our staff's look has ended: nothing of the partner stays on the screen, and nobody is asked to sign in. */
+  const endLook = () => {
+    clearPartnerSession();
+    partner.current = createPartnerClient();
+    setPartnerOpen(false);
+    setState({ ...INITIAL, phase: 'lookEnded' });
+  };
+
   /** Read what the partner owes. A failed read keeps the figures already on screen, and says so. */
   const refresh = useCallback(async () => {
     const at = partner.current;
     const [r, permit, weeks] = await Promise.all([at.owed(), at.permit(), at.statements()]);
-    if (r.error?.status === 401 || r.error?.status === 403) return void (await backToListRef.current());
+    if (r.error?.status === 401 || r.error?.status === 403) return looksHere() ? endLook() : void (await backToListRef.current());
     if (r.error || !r.data) return patch({ owedFailed: true });
     // 2026-12-26 — a carrier pays its hands itself: its own weeks, prices and fee are read, not payouts by an account it does not have here.
     const mayPermit = permit.data ?? stateRef.current.permit;
@@ -220,7 +234,8 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
   const mollieBackRef = useRef<MollieBack | null>(typeof location === 'undefined' ? null : mollieBackOf(location.search));
   const enterPartner = useCallback(
     (me: PartnerMe) => {
-      rememberLast(me.entityId);
+      // Which partner was open is kept for its own people; our staff looking along leave nothing on a computer.
+      if (!me.looking) rememberLast(me.entityId);
       setPartnerOpen(true);
       const back = mollieBackRef.current;
       mollieBackRef.current = null;
@@ -303,6 +318,21 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
 
   // Coming back: an open partner first, then the person's list, then the door.
   useEffect(() => {
+    // 2026-12-29 — opened from the console to look along: the code, or a reload of the tab it opened. Never the way to a sign-in.
+    const code = takeLookCode();
+    if (code || looksHere()) {
+      void (async () => {
+        if (code) {
+          const r = await takeLook(code);
+          if (r.error || !r.data) return endLook();
+          await partner.current.client.seed({ access_token: r.data.token.access_token, expires_in: r.data.token.expires_in ?? 3600 });
+          return enterPartner(r.data.partner);
+        }
+        const me = await partner.current.me();
+        return me.data ? enterPartner(me.data) : endLook();
+      })();
+      return;
+    }
     const carried = takeCarryFromAddress(partnerConfig());
     carrying.current = Boolean(carried);
     void carried?.then((r) => {
@@ -439,6 +469,15 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
       setPartnerOpen(false);
       const remembered = readPhone();
       setState({ ...INITIAL, phase: 'signin', step: remembered ? 'login' : 'phone', phone: remembered ?? '', phoneKnown: Boolean(remembered) });
+    },
+
+    closeLook: () => {
+      endLook();
+      window.close();
+    },
+    signInInstead: () => {
+      leaveLook();
+      toSignIn();
     },
 
     partnerClient: () => (partnerOpen ? partner.current : null),

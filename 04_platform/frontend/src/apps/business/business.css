@@ -653,7 +653,7 @@
    the phone apps pin it under their top bar, and edge to edge across the main area at every width, as it is there. The
    main area's own padding is what it reaches over: 24px at a desk, 16px below 1100px, 12px on a phone. */
 .biz .installbar {
-  top: var(--c-mast-h);
+  top: var(--c-top);
   width: calc(100% + 48px);
   margin: -22px -24px 18px;
   padding: 10px 24px;
@@ -1154,7 +1154,7 @@
    box a sticky bar sticks to while it scrolls sideways, so while the wizard is there it clips sideways instead (as the
    install bar has it above). */
 .biz-post .steps--pinned {
-  top: var(--c-mast-h);
+  top: var(--c-top);
   margin: 0 -24px 20px;
   padding: 0 24px;
   background: var(--appbg);

@@ -14,6 +14,8 @@ export interface WaitingTab {
   /** Whether the browser gave us the tab at the tap. */
   readonly opened: boolean;
   show(content: Blob | string, type?: string): void;
+  /** 2026-12-29 — one of our own pages in it (the Partner app, looked along at from the console), once its address is known. */
+  go(address: string): void;
   cancel(): void;
 }
 
@@ -43,6 +45,11 @@ export function tabAtTheTap(): WaitingTab {
       else window.open(url, '_blank', 'noopener');
       // A minute is long after the tab has read it; the address is not kept for anything else.
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    },
+    go(address) {
+      shown = true;
+      if (tab && !tab.closed) tab.location.href = address;
+      else window.open(address, '_blank', 'noopener');
     },
     cancel() {
       if (!shown && tab && !tab.closed) tab.close();

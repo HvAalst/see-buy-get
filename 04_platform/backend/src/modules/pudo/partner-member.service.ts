@@ -8,6 +8,8 @@ import { IsString, MaxLength, MinLength } from 'class-validator';
 import { randomBytes } from 'crypto';
 import { AuthService } from '../../foundation/auth/auth.service';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
+import { isLookingAlong } from '../../foundation/auth/looking-along';
+import { OperatorAccountService } from '../../foundation/entity/operator-account.service';
 import { EntityService } from '../../foundation/entity/entity.service';
 import type { Entity } from '../../foundation/entity/entity.types';
 import { hashPhone, isPlausiblePhone, normalizePhone } from '../../foundation/identity/phone';
@@ -121,6 +123,13 @@ export class PartnerMeView {
   @ApiPropertyOptional({ type: PartnerOfficeView, description: 'The SeeBuyGet office of the partner’s country, where it has said how to reach it.' }) office?: PartnerOfficeView;
   /** 2026-12-26 — on hold: since when, and why in our staff's words. No new parcel under its name; the rest goes on (PartnerHoldService). */
   @ApiPropertyOptional({ type: 'object', properties: { since: { type: 'string' }, reason: { type: 'string' } }, required: ['since', 'reason'] }) hold?: { since: string; reason: string };
+  /**
+   * 2026-12-29 — its contact at SeeBuyGet, by name (partner-contact.service.ts; the owner agreed to it): the one member of staff a partner
+   * reads the name of. Reached through the office, never by a number of their own.
+   */
+  @ApiPropertyOptional({ description: 'Its contact at SeeBuyGet, by name. Reached through the office.' }) contact?: string;
+  /** 2026-12-29 — one of our staff looking along: nothing can be changed (foundation/auth/looking-along.ts). */
+  @ApiPropertyOptional() looking?: boolean;
 }
 
 /** What the partner owes, as its own people read it: the record our staff read, with each hand's name as the partner knows it. */
@@ -174,12 +183,24 @@ export class PartnerMemberService {
     @Optional() private readonly readers?: ReaderLanguageService,
     // 2026-12-09 — the office of the partner's country, said to its people in place of a staff member's name.
     @Optional() private readonly contacts?: ContactCardService,
+    // 2026-12-29 — whether a number is one of our own staff's: they look along from the console, and are no partner's people.
+    @Optional() private readonly staff?: OperatorAccountService,
   ) {
     this.persons.onNumberLeft((personDid, fromHash) => this.keepWith(personDid, fromHash));
     this.mollie?.onPartnerChange((c) => this.tellMollieChange(c));
     // 2026-12-02 — a person's phone, enrolled with the partner's sign-in, is the partner's to reach only while they are
     // in it: asked as every push leaves, as a business's is.
     this.notices?.onDeviceAsked?.((sub) => !sub.personDid || sub.role !== 'partner' || this.stillIn(sub.ownerDid, sub.personDid));
+  }
+
+  /** 2026-12-29 — its contact's name, and who of our staff may look along: told by the services that know (they read this one). */
+  private contactName: (entityId: string) => string | undefined = () => undefined;
+  private mayLook: (entityId: string, staffKey: string) => boolean = () => false;
+  readContact(fn: (entityId: string) => string | undefined): void {
+    this.contactName = fn;
+  }
+  readLookers(fn: (entityId: string, staffKey: string) => boolean): void {
+    this.mayLook = fn;
   }
 
   /** Is this person a joined member of the partner with this DID, now? Never throws. */
@@ -243,6 +264,14 @@ export class PartnerMemberService {
     }
   }
 
+  /** 2026-12-29 — who looks after the company at SeeBuyGet, the first time and when it changes: in its own bell, by name. */
+  tellContact(entityId: string, name: string, at: string): void {
+    const entity = this.partner(entityId);
+    void this.notices
+      ?.notify(entity.did, { kind: 'partner_money', ...noticeOf(said('partner.contact.title', { name }), said('partner.contact.body', { name, partner: entity.name })), link: '/?go=home', tag: `partner-contact:${entityId}:${at}` })
+      .catch(() => undefined);
+  }
+
   /** Where each person who joined this partner is written to, by the email of their own account. */
   private addressesOf(entityId: string): Array<{ personDid: string; address: string }> {
     return [...this.members.values()].flatMap((m) => {
@@ -270,6 +299,7 @@ export class PartnerMemberService {
     if (live.some((m) => m.phoneHash === phoneHash)) throw refused('CONFLICT', said('refuse.partnerMember.thatNumberIsAlreadyIn'), { field: 'phone' });
     if (live.length >= MAX_MEMBERS) throw refused('INVALID_STATE', said('refuse.partnerMember.aPartnerCanHavePeople', { MAX_MEMBERS }));
     const settled = this.persons.settledAt(phoneHash, now);
+    this.refuseOurOwn(settled);
     const member: PartnerMember = {
       memberId: `pm_${randomBytes(8).toString('hex')}`,
       entityId: partner.entityId,
@@ -282,6 +312,17 @@ export class PartnerMemberService {
     };
     this.members.set(member.memberId, member);
     return viewOf(member);
+  }
+
+  /**
+   * 2026-12-29 — NOBODY OF OUR STAFF IS A PARTNER'S PERSON. As one they could change its prices, connect its payment account and say a shop
+   * was paid, on a phone we do not see — and one administrator could put themselves in alone. Told by the confirmed email of the account
+   * behind the number; asked when they are added, and again when they say yes. They look along from the console instead.
+   */
+  private refuseOurOwn(person: ReturnType<PersonService['findByDid']>): void {
+    if (!person || !this.staff) return;
+    const email = this.persons.emailOf(person);
+    if (email && this.staff.staffKeyOfEmail(email)) throw refused('FORBIDDEN', said('refuse.partnerMember.staffNumber'), { field: 'phone' });
   }
 
   /** Who is in the partner's app, who is invited, and who said no or was taken out — newest first. */
@@ -379,6 +420,7 @@ export class PartnerMemberService {
   /** Say yes — as the person whose number it was addressed to, signed in with their own PIN. */
   accept(personDid: string, memberId: string, now: number = Date.now()): PartnerMembershipView {
     const member = this.invitationFor(personDid, memberId);
+    this.refuseOurOwn(this.persons.findByDid(personDid));
     member.personDid = personDid;
     member.joinedAt = new Date(now).toISOString();
     this.members.set(member.memberId, member);
@@ -416,9 +458,26 @@ export class PartnerMemberService {
     return { member, entity };
   }
 
+  /**
+   * 2026-12-29 — WHO IS READING, where nothing is changed: one of its people, or one of our staff looking along who still may. Every door
+   * that changes something asks requireMember, which a look never passes: the guard is the first lock, this is the second.
+   */
+  requireReader(actor: IntrospectionResult | undefined): { entity: Entity } {
+    if (!isLookingAlong(actor)) return { entity: this.requireMember(actor).entity };
+    const entity = actor?.tenant ? this.entities.find(actor.tenant) : undefined;
+    if (!entity || entity.kind !== 'partner' || !this.mayLook(entity.entityId, actor!.revocationKey as string)) throw refused('FORBIDDEN', said('refuse.partnerLook.ended'), { reason: 'look_ended' });
+    return { entity };
+  }
+
   me(actor: IntrospectionResult | undefined): PartnerMeView {
+    if (isLookingAlong(actor)) return this.meForLook(this.requireReader(actor).entity.entityId, actor?.actorName ?? '');
     const { member, entity } = this.requireMember(actor);
     return this.meOf(entity, member);
+  }
+
+  /** The same, for one of our staff looking along: the partner's own page, with who looks. */
+  meForLook(entityId: string, name: string): PartnerMeView {
+    return { ...this.meOf(this.partner(entityId), { name }), looking: true };
   }
 
   /* ------------------------------------------------------------- an account's life -- */
@@ -451,10 +510,11 @@ export class PartnerMemberService {
     return kept;
   }
 
-  private meOf(entity: Entity, member: PartnerMember): PartnerMeView {
+  private meOf(entity: Entity, member: Pick<PartnerMember, 'name'>): PartnerMeView {
     // 2026-12-09 — and the office of its country, read now from that country's own card: the Partner app's Settings shows it.
     const office = this.contacts?.officeOf(entity.jurisdiction);
-    return { entityId: entity.entityId, name: entity.name, country: entity.jurisdiction ?? '', currency: this.entities.amountsFor(entity.entityId).currency ?? entity.currency ?? '', memberName: member.name, ...(office ? { office } : {}), ...(entity.hold ? { hold: { since: entity.hold.at, reason: entity.hold.reason } } : {}) };
+    const contact = this.contactName(entity.entityId);
+    return { ...(contact ? { contact } : {}), entityId: entity.entityId, name: entity.name, country: entity.jurisdiction ?? '', currency: this.entities.amountsFor(entity.entityId).currency ?? entity.currency ?? '', memberName: member.name, ...(office ? { office } : {}), ...(entity.hold ? { hold: { since: entity.hold.at, reason: entity.hold.reason } } : {}) };
   }
 
   private partner(entityId: string): Entity {

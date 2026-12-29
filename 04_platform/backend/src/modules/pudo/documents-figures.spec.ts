@@ -1,3 +1,4 @@
+import { LOOK_SECONDS } from '../../foundation/auth/looking-along';
 import { COPY_DAYS } from '../../foundation/backup/backup-settings';
 import { DOCUMENT_SEEDS } from '../../foundation/documents/documents.seed';
 import { INACTIVE_MONTHS } from './account-closing.service';
@@ -97,6 +98,9 @@ describe('the figures in the terms of use and in "Your data"', () => {
   });
 
   it('"Your data": how long things are kept', () => {
+    // 2026-12-29 — our staff looking along in a partner's app.
+    expect(LOOK_SECONDS).toBe(60 * 60);
+    expect(privacy).toContain('only to read and for an hour at a time');
     // 2026-12-29 — the nightly copy in a second place.
     expect(privacy).toContain(`the locked copies of the nights before, which are deleted ${COPY_DAYS} days after they were made`);
     expect([RETENTION_DAYS['shipment-proof'], RETENTION_DAYS['dispute-evidence'], RETENTION_DAYS['identity-check']]).toEqual([90, 180, 30]);

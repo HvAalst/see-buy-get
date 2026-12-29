@@ -108,6 +108,11 @@ export class PartnerApplicationService {
     return [...this.applications.values()].filter((a) => a.state === 'open').map((a) => ({ reference: a.reference, country: a.country }));
   }
 
+  /** 2026-12-29 — the country it wants to work in, for the contact chosen with it. */
+  countryOf(reference: string): string | undefined {
+    return this.applications.get(reference.trim().toUpperCase())?.country;
+  }
+
   /** The country it wants to work in: whose staff read it and decide (StaffCountryRegistry). */
   countriesOf(reference: string): string[] | null {
     const a = this.applications.get(reference.trim().toUpperCase());

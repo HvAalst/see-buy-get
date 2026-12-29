@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 // Vitest auto-loads vite.config.ts when no vitest.config.* exists — and that config
@@ -12,6 +13,8 @@ export default defineConfig({
     jsx: 'automatic',
     jsxImportSource: 'preact',
   },
+  // 2026-12-29 — a module the build makes, for a test that draws a whole app (src/test-pwa.ts).
+  resolve: { alias: { 'virtual:pwa-register/preact': fileURLToPath(new URL('./src/test-pwa.ts', import.meta.url)) } },
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     // Component tests that need a DOM should opt in per file with

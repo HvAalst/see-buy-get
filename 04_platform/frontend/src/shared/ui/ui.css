@@ -5372,6 +5372,13 @@ a.btn {
   background: var(--panel);
   color: var(--navy);
 }
+/* On a desk its button is as wide as its words, and not as the window. */
+@media (min-width: 700px) {
+  .practice > .btn {
+    justify-self: start;
+    width: auto;
+  }
+}
 .practice--blocked {
   position: static;
   margin: 24px 16px;

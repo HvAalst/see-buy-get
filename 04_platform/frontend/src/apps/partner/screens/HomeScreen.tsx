@@ -2,6 +2,7 @@ import { ctag } from '../../../shared/ui/ctag';
 import { useT, type MessageKey, type Translate, readerLocale } from '../../../shared/i18n';
 import type { LiveState } from '../../../shared/live';
 import { cash } from '../../../shared/money';
+import { practiceRun } from '../../../shared/learn/practice-boot';
 import { workWords, type PartnerOwedRow } from '../../../shared/partnerOwed';
 import { Listing } from '../../../shared/ui/Listing';
 import { InstallBar } from '../../../shared/ui/InstallBar';
@@ -17,8 +18,9 @@ export const KIND: Record<PartnerOwedRow['payeeKind'], MessageKey> = { shop: 'pa
 
 export const when = (at: string) => new Date(at).toLocaleString(readerLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-/** Live, or not live and why the figures may be behind. */
+/** Live, or not live and why the figures may be behind. In a practice round neither: its figures are examples, and nothing is behind. */
 export function LiveTag({ live, t }: { live: LiveState; t: Translate }) {
+  if (practiceRun()) return null;
   return <span class={ctag(live === 'live' ? 'ok' : 'quiet')}>{t(live === 'live' ? 'partner.app.owed.live' : 'partner.app.owed.notLive')}</span>;
 }
 

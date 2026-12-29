@@ -26,6 +26,8 @@ export interface SourceRow {
   group?: StaffNoticeGroup;
   /** Not told to them: the first member of staff of a two-person step, the person a change is about. */
   notFor?: Signer[];
+  /** 2026-12-29 — told to these alone, by their account (WaitingItem.onlyFor). */
+  onlyFor?: string[];
   /** 2026-12-09 — the hub whose card a notice of it opens in one tap (w-stop 1). */
   hub?: string;
   /** 2026-12-09 — how many it is about, said in its notice: a count only. */
@@ -131,6 +133,10 @@ export interface NoticeReads {
   partnerHolds?: { staffWaiting(now?: number): Array<{ entityId: string; country: string; id: string }> };
   /** 2026-12-26 — companies that applied to become a partner and wait for an answer (partner-application.service.ts). */
   partnerApplications?: { staffWaiting(now?: number): Array<{ reference: string; country: string }> };
+  /** 2026-12-29 — a partner's contacts: who was chosen, and the partners without one (partner-contact.service.ts). */
+  partnerContacts?: { chosen(now: number): Array<{ entityId: string; country: string; staffId: string; at: string }>; withoutOne(): Array<{ entityId: string; country: string }> };
+  /** 2026-12-29 — the partners with nothing done for a week, each with its contacts (partner-standing.service.ts). */
+  partnersStuck?: { stuck(now: number): Array<{ entityId: string; country: string; weeks: number; lastAt: string; contacts: string[] }> };
   /** 2026-12-15 — a country's tick list: answers waiting for a second member of staff, each with who gave it (country-checklist.service.ts). */
   checklists?: { staffWaiting(): Array<{ id: string; country: string; first: First }> };
   /**
@@ -623,6 +629,40 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'joining',
       screen: 'companies',
       read: (now) => applications.staffWaiting(now).map((a) => ({ id: `partner-application:${a.reference}`, country: a.country })),
+    });
+  }
+  // 2026-12-29 — A MEMBER OF OUR STAFF FOR EVERY PARTNER: whoever was chosen is told on its own, once, opening that partner; a partner
+  // without a contact waits with the rest of Joining the network, for the administrators who can choose one; and a partner with nothing
+  // done for a week is told to its contacts alone, again each week it lasts (the week is in its id).
+  if (r.partnerContacts) {
+    const contacts = r.partnerContacts;
+    add({
+      key: 'partner-yours',
+      route: 'GET sbg/partners/standing',
+      at: 'items',
+      group: 'partneryours',
+      screen: 'companies',
+      read: (now) => contacts.chosen(now).map((c) => ({ id: `partner-yours:${c.entityId}:${c.staffId}:${c.at}`, country: c.country, onlyFor: [c.staffId], opens: c.entityId, alone: true })),
+    });
+    add({
+      key: 'partner-no-contact',
+      route: 'GET sbg/partners/standing',
+      at: 'items',
+      decidedAt: 'PUT sbg/entities/:entityId/partner-contact',
+      group: 'joining',
+      screen: 'companies',
+      read: () => contacts.withoutOne().map((p) => ({ id: `partner-no-contact:${p.entityId}`, country: p.country, opens: p.entityId })),
+    });
+  }
+  if (r.partnersStuck) {
+    const partners = r.partnersStuck;
+    add({
+      key: 'partner-stuck',
+      route: 'GET sbg/partners/standing',
+      at: 'items',
+      group: 'partnerstuck',
+      screen: 'companies',
+      read: (now) => partners.stuck(now).filter((p) => p.contacts.length).map((p) => ({ id: `partner-stuck:${p.entityId}:${p.lastAt}:${p.weeks}`, country: p.country, onlyFor: p.contacts, opens: p.entityId, alone: true })),
     });
   }
   // 2026-12-15 — an answer on a country's tick list, waiting for a second member of staff: told to the administrators of that

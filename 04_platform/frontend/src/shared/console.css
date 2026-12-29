@@ -48,8 +48,12 @@
   --c-gap: 16px;
   --c-rail-w: 232px;
   --c-mast-h: 56px;
+  /* 2026-12-29 — WHERE WHAT IS PINNED UNDER THE MASTHEAD STANDS: its height, under whatever stands over the app already, as the strip
+     of a practice round does (ui.css, --sa-t). Without it that strip lay over the company's name and the title of every screen. */
+  --c-top: calc(var(--c-mast-h) + var(--sa-t));
 
   min-height: 100dvh;
+  padding-top: var(--sa-t);
   display: grid;
   /* ONE COLUMN THAT CANNOT GROW PAST THE WINDOW. An auto track is floored by the minimum size of what is
      in it, so a single nowrap name in the masthead is enough to make the whole document wider than the
@@ -76,7 +80,7 @@
    who you are signed in as is the thing an operator checks before a decision that names them. */
 .cons__mast {
   position: sticky;
-  top: 0;
+  top: var(--sa-t);
   z-index: 30;
   display: flex;
   align-items: center;
@@ -134,9 +138,9 @@
    own when the groups outgrow a short window. */
 .cons__rail {
   position: sticky;
-  top: var(--c-mast-h);
+  top: var(--c-top);
   align-self: start;
-  height: calc(100dvh - var(--c-mast-h));
+  height: calc(100dvh - var(--c-top));
   overflow-y: auto;
   border-inline-end: 1px solid var(--bd-soft);
   background: var(--bg);

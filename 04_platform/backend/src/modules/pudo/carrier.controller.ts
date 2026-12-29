@@ -3,6 +3,8 @@ import { auditActor } from '../../foundation/auth/acting';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
+import { ToLookAlong } from '../../foundation/auth/looking-along';
+import { PartnerContactService } from './partner-contact.service';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { CarrierFeeService } from './carrier-fee.service';
 import { CarrierPermitService } from './carrier-permit.service';
@@ -32,6 +34,7 @@ export class CarrierController {
     private readonly mdps: MdpService,
     private readonly drivers: DriverService,
     private readonly holds: PartnerHoldService,
+    private readonly contacts: PartnerContactService,
   ) {}
 
   /* ------------------------------------------------------------------------ our staff -- */
@@ -85,6 +88,8 @@ export class CarrierController {
   @Roles('operator')
   @Post('entities/:entityId/carrier-permit/decision')
   decide(@Param('entityId') entityId: string, @Body() dto: PermitDecisionDto, @Actor() actor: IntrospectionResult): CarrierPermitView {
+    // 2026-12-29 — whoever looks after a partner may put it forward, or say no; the yes is somebody else's.
+    if (dto.give) this.contacts.refuseContact(entityId, staffKeyOf(actor));
     return this.permits.decide(entityId, dto.give, dto.note, staffOf(actor, dto.by));
   }
 
@@ -125,8 +130,9 @@ export class CarrierController {
 
   @Roles('partner')
   @Get('partner/me/permit')
+  @ToLookAlong()
   myPermit(@Actor() actor: IntrospectionResult): CarrierPermitView {
-    return this.permits.viewFor(this.members.requireMember(actor).entity.entityId, 'company');
+    return this.permits.viewFor(this.members.requireReader(actor).entity.entityId, 'company');
   }
 
   /** It asks to sell trips here, and says yes to what it takes on. */
@@ -139,8 +145,9 @@ export class CarrierController {
 
   @Roles('partner')
   @Get('partner/me/prices')
+  @ToLookAlong()
   myPrices(@Actor() actor: IntrospectionResult): CarrierPricesView {
-    return this.permits.pricesView(this.members.requireMember(actor).entity.entityId);
+    return this.permits.pricesView(this.members.requireReader(actor).entity.entityId);
   }
 
   @Roles('partner')
@@ -160,8 +167,9 @@ export class CarrierController {
 
   @Roles('partner')
   @Get('partner/me/accounts')
+  @ToLookAlong()
   myAccounts(@Actor() actor: IntrospectionResult): CarrierAccounts {
-    return this.weeks.accounts(this.members.requireMember(actor).entity.entityId);
+    return this.weeks.accounts(this.members.requireReader(actor).entity.entityId);
   }
 
   /** Paid to this shop, hub, driver or fleet, outside SeeBuyGet: how, and the payment's reference. */
@@ -189,15 +197,17 @@ export class CarrierController {
 
   @Roles('partner')
   @Get('partner/me/fee')
+  @ToLookAlong()
   myFee(@Actor() actor: IntrospectionResult): CarrierFeeView {
-    return this.fees.viewFor(this.members.requireMember(actor).entity.entityId);
+    return this.fees.viewFor(this.members.requireReader(actor).entity.entityId);
   }
 
   @Roles('partner')
   @Get('partner/me/fee/:invoiceId/page')
+  @ToLookAlong()
   @Header('Content-Type', 'text/html; charset=utf-8')
   myFeePage(@Param('invoiceId') invoiceId: string, @Actor() actor: IntrospectionResult): string {
-    return this.fees.html(this.members.requireMember(actor).entity.entityId, invoiceId);
+    return this.fees.html(this.members.requireReader(actor).entity.entityId, invoiceId);
   }
 
   /* -------------------------------------------------- a shop, a hub, a courier, a fleet -- */

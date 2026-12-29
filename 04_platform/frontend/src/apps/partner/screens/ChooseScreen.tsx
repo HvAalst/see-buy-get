@@ -52,7 +52,7 @@ export function OfficeLine({ office }: { office: PartnerOffice }) {
  * named, read from who is signed in, so a partner's people can reach it after they joined too. Drawn in the Settings sheet's
  * own look (the phone apps' buttons); the number under a call button, never printed. Absent where the country gave no way.
  */
-export function OfficeSettings({ office }: { office: PartnerOffice }) {
+export function OfficeSettings({ office, contact }: { office: PartnerOffice; /** 2026-12-29 — its contact there, by name. */ contact?: string }) {
   const t = useT();
   const where = [office.company, office.address, office.hours].filter(Boolean).join(' · ');
   const website = officeWebsite(office);
@@ -60,6 +60,7 @@ export function OfficeSettings({ office }: { office: PartnerOffice }) {
     <section class="stack pa-office" aria-label={t('partner.app.office.title')}>
       <p class="t-label">{t('partner.app.office.title')}</p>
       <p class="t-body">{where}</p>
+      {contact ? <p class="t-body">{t('partner.app.contact.atOffice', { name: contact })}</p> : null}
       <p class="t-body">{t('partner.app.office.lede')}</p>
       {office.phone ? <CallButton phone={office.phone} label={t('partner.app.office.call', { office: office.company })} full /> : null}
       {office.email ? (
@@ -110,7 +111,7 @@ export function ChooseScreen({ state, actions }: { state: PartnerState; actions:
             <h2 class="cons__panelt">{t('partner.app.choose.invitedTitle')}</h2>
             <Listing rows={invited} words={(m) => [m.name, m.country, m.office?.company ?? '']}>
               {(shown) => (
-            <div class="crows">
+            <div class="crows crows--full">
               {shown.map((m) => (
                 <div class="crow" key={m.memberId}>
                   <span class="crow__body">

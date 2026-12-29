@@ -263,6 +263,11 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/entities/:entityId/carrier-fees': record('entity', 'entityId'),
   'GET sbg/partner-applications': list({ at: 'items', row: { field: 'country' } }),
   'POST sbg/partner-applications/:reference/decision': record('partner-application', 'reference'),
+  // 2026-12-29 — a partner's contact, and its app opened to read: where the partner is. Where each stands: its own country.
+  'GET sbg/entities/:entityId/partner-contact': record('entity', 'entityId'),
+  'PUT sbg/entities/:entityId/partner-contact': record('entity', 'entityId'),
+  'POST sbg/entities/:entityId/partner-look': record('entity', 'entityId'),
+  'GET sbg/partners/standing': list({ at: 'items', row: { field: 'country' } }),
   'GET sbg/clearing/desk/:entityId': record('entity', 'entityId'),
   'GET sbg/clearing/mandates/:entityId': record('entity', 'entityId'),
   // 2026-12-11 — licences: each row, and each act, for staff of the licence's own country (part 3).

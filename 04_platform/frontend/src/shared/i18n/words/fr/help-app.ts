@@ -2195,4 +2195,5 @@ export const words: Record<string, string> = {
   "help.load-no-driver.note3": "L’équipe SeeBuyGet du pays d’enlèvement le voit aussi et peut appeler un transporteur. Elle ne peut changer ni ce que vous payez ni le jour.",
   "help.load-no-driver.note4": "Un chauffeur a proposé un prix ? Répondez-lui d’abord. Tant qu’il attend, rien n’est dit d’un chargement sans chauffeur.",
   "help.business-clearing-authorisation.note3": "Êtes-vous le commissionnaire en douane ? “Demander un mandat à un client”, sur la même page, vous donne un lien à envoyer depuis votre propre téléphone. Il ouvre la signature pour votre entreprise : un propriétaire chez votre client signe, vous êtes prévenu et vous l’acceptez. Votre entreprise doit pour cela figurer dans l’annuaire logistique ; sinon, la page dit pourquoi et que faire.",
+  "help.partner-join.note5": "“Accueil” ou “Ce que nous devons” nomme votre interlocuteur chez SeeBuyGet ? Cette personne vous aide pour vos documents, vos prix et vos paiements : demandez-la par son nom au bureau. Pour vous aider, elle peut ouvrir cette application et voir ce que vous voyez. Elle ne peut rien y changer.",
 };

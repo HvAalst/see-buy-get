@@ -554,8 +554,14 @@ export function createOperatorApi(sbg: SbgClient) {
     carrierPaymentProven: (entityId: string, settlementId: string, body: { reason: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/carrier-payments/{settlementId}/proven', { params: { path: { entityId, settlementId } }, body })),
     partnerApplications: () => sbg.request((c) => c.GET('/v1/sbg/partner-applications')),
-    decidePartnerApplication: (reference: string, body: { takeOn: boolean; note?: string; by?: string }) =>
+    decidePartnerApplication: (reference: string, body: { takeOn: boolean; note?: string; by?: string; leadId?: string; otherIds?: string[] }) =>
       sbg.request((c) => c.POST('/v1/sbg/partner-applications/{reference}/decision', { params: { path: { reference } }, body })),
+    /** 2026-12-29 — a member of our staff for each partner: who, chosen by an administrator; where every partner stands; and a code that opens the Partner app as one of them sees it, to read. */
+    partnerContact: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/partner-contact', { params: { path: { entityId } } })),
+    setPartnerContact: (entityId: string, body: { leadId: string; otherIds?: string[]; by?: string }) =>
+      sbg.request((c) => c.PUT('/v1/sbg/entities/{entityId}/partner-contact', { params: { path: { entityId } }, body })),
+    partnersStanding: () => sbg.request((c) => c.GET('/v1/sbg/partners/standing')),
+    partnerLook: (entityId: string) => sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/partner-look', { params: { path: { entityId } } })),
     carrierPermitEnd: (entityId: string, body: { reason: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/carrier-permit/end', { params: { path: { entityId } }, body })),
     carrierAccounts: (entityId: string) => sbg.request((c) => c.GET('/v1/sbg/entities/{entityId}/carrier-accounts', { params: { path: { entityId } } })),

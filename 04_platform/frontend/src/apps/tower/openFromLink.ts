@@ -76,6 +76,21 @@ export function useOpenTakeOutsFromLink<S extends string>(offered: readonly S[],
 }
 
 /**
+ * 2026-12-29 — A NOTICE ABOUT ONE COMPANY OPENS ITS PAGES (a partner without a contact, one that stands still, one that is yours now): the
+ * link `?go=companies&company=<company>` opens the company's first page. Only for somebody offered the companies; anybody else is left
+ * where they are.
+ */
+export function useOpenCompanyFromLink<S extends string>(offered: readonly S[], open: (entityId: string) => void): void {
+  const latest = useRef(open);
+  latest.current = open;
+  const reaches = offered.includes('companies' as S);
+  useEffect(() => {
+    if (!reaches) return undefined;
+    return onLaunch('company', (entityId) => latest.current(entityId));
+  }, [reaches]);
+}
+
+/**
  * 2026-12-24 — A NOTICE ABOUT ONE CURRENCY'S RATE OPENS IT: the link `?go=fxrates&rate=KES` opens Exchange rates with that currency brought
  * into sight and marked. Only for somebody offered that screen; anybody else is left where they are.
  */

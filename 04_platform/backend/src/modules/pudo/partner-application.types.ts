@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { MAX_OTHER_CONTACTS, PartnerContactPerson } from './partner-contact.types';
 
 /**
  * 2026-12-26 — A COMPANY THAT WANTS TO BE A PARTNER (the owner: "it should run on SeeBuyGet.com/partner because that would allow us to put
@@ -49,6 +50,8 @@ export class PartnerApplicationView {
   @ApiPropertyOptional() note?: string;
   /** Taken on: the company made for it, as a draft. */
   @ApiPropertyOptional() entityId?: string;
+  /** 2026-12-29 — not answered yet: who can be its contact at SeeBuyGet, staff who work in its country. Sent to administrators only. */
+  @ApiPropertyOptional({ type: [PartnerContactPerson] }) choices?: PartnerContactPerson[];
 }
 
 export class PartnerApplications {
@@ -60,6 +63,9 @@ export class PartnerApplications {
 export class PartnerApplicationDecisionDto {
   /** Go on with it: a draft company is made and the person is invited to the Partner app. */
   @IsBoolean() takeOn!: boolean;
+  /** 2026-12-29 — its contact at SeeBuyGet (partner-contact.service.ts), and others who help. Absent: whoever takes it on, where they work in its country. */
+  @IsOptional() @IsString() @MinLength(1) @MaxLength(80) leadId?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_OTHER_CONTACTS) @IsString({ each: true }) @MaxLength(80, { each: true }) otherIds?: string[];
   /** Why not now: the company reads it. */
   @IsOptional() @IsString() @MinLength(10) @MaxLength(400) note?: string;
   @IsOptional() @IsString() @MaxLength(80) by?: string;

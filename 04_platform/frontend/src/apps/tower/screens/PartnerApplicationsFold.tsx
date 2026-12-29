@@ -8,8 +8,10 @@ import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { Listing } from '../../../shared/ui/Listing';
 import { ConsoleFold } from '../ConsoleFold';
 import { applicationsAnswered, applicationsOpen, reasonReady, type PartnerApplication, type PartnerApplicationList } from '../partners';
+import { choiceOf, type ContactChoice } from '../partnerCare';
 import { Facts, Queue } from '../Queue';
 import { stamp, stampDay } from '../stamp';
+import { ContactPick } from './PartnerCare';
 
 /**
  * 2026-12-26 — COMPANIES THAT APPLIED TO BECOME A PARTNER, from seebuyget.com/partner. Each is answered: go on with it — a draft company is
@@ -19,8 +21,10 @@ import { stamp, stampDay } from '../stamp';
 const place = (a: Pick<PartnerApplication, 'country'>): string => countryNameIn(a.country, readerLocale() ?? 'en');
 
 /** One application, open: what it said, whom to call, and the answer. */
-function OneApplication({ a, may, busy, onDecide, t }: { a: PartnerApplication; may: boolean; busy: boolean; onDecide: (takeOn: boolean, note?: string) => void; t: Translate }) {
+function OneApplication({ a, may, busy, onDecide, t }: { a: PartnerApplication; may: boolean; busy: boolean; onDecide: (takeOn: boolean, note?: string, contact?: ContactChoice) => void; t: Translate }) {
   const [no, setNo] = useState(false);
+  // 2026-12-29 — its contact at SeeBuyGet from the start: whoever answers, where they work in its country, until somebody else is chosen.
+  const [contact, setContact] = useState<ContactChoice>(() => choiceOf(null, a.choices));
   const [note, setNote] = useState('');
   return (
     <>
@@ -45,8 +49,9 @@ function OneApplication({ a, may, busy, onDecide, t }: { a: PartnerApplication; 
       />
       {a.state !== 'open' ? null : may ? (
         <>
+          {a.choices ? <ContactPick choices={a.choices} value={contact} onChange={setContact} disabled={busy} /> : null}
           <div class="twr-panelend">
-            <button type="button" class="cbtn cbtn--primary" disabled={busy} onClick={() => onDecide(true)}>
+            <button type="button" class="cbtn cbtn--primary" disabled={busy} onClick={() => onDecide(true, undefined, contact)}>
               {t('tower.applied.takeOn')}
             </button>
             <button type="button" class="cbtn cbtn--ghost" disabled={busy} aria-expanded={no} onClick={() => setNo(!no)}>
@@ -80,7 +85,7 @@ const STATE: Record<PartnerApplication['state'], { word: 'tower.applied.state.op
 };
 
 /** The list and the one opened — pure but for which is open, for the test. */
-export function PartnerApplicationsBody({ list, may, busy = false, onDecide, onCompany, t }: { list: PartnerApplicationList; may: boolean; busy?: boolean; onDecide: (reference: string, takeOn: boolean, note?: string) => void; onCompany: (entityId: string) => void; t: Translate }) {
+export function PartnerApplicationsBody({ list, may, busy = false, onDecide, onCompany, t }: { list: PartnerApplicationList; may: boolean; busy?: boolean; onDecide: (reference: string, takeOn: boolean, note?: string, contact?: ContactChoice) => void; onCompany: (entityId: string) => void; t: Translate }) {
   const rows = [...applicationsOpen(list), ...applicationsAnswered(list)];
   const [open, setOpen] = useState<string | null>(applicationsOpen(list)[0]?.reference ?? null);
   const one = rows.find((a) => a.reference === open);
@@ -113,7 +118,7 @@ export function PartnerApplicationsBody({ list, may, busy = false, onDecide, onC
               </button>
             ) : null}
           </div>
-          <OneApplication key={one.reference} a={one} may={may} busy={busy} t={t} onDecide={(takeOn, note) => onDecide(one.reference, takeOn, note)} />
+          <OneApplication key={one.reference} a={one} may={may} busy={busy} t={t} onDecide={(takeOn, note, contact) => onDecide(one.reference, takeOn, note, contact)} />
         </section>
       ) : null}
     </>
@@ -121,7 +126,7 @@ export function PartnerApplicationsBody({ list, may, busy = false, onDecide, onC
 }
 
 export interface ApplicationsApi {
-  decidePartnerApplication: (reference: string, body: { takeOn: boolean; note?: string; by?: string }) => Promise<Result<unknown>>;
+  decidePartnerApplication: (reference: string, body: { takeOn: boolean; note?: string; by?: string; leadId?: string; otherIds?: string[] }) => Promise<Result<unknown>>;
 }
 
 export function PartnerApplicationsFold({ list, api, may, by, onChanged, onCompany }: { list: PartnerApplicationList | null; api: ApplicationsApi | null; may: boolean; by?: string; onChanged: () => void; onCompany: (entityId: string) => void }) {
@@ -130,10 +135,10 @@ export function PartnerApplicationsFold({ list, api, may, by, onChanged, onCompa
   const [problem, setProblem] = useState<string | null>(null);
   if (!list?.items.length || !api) return null;
   const waiting = applicationsOpen(list).length;
-  const decide = async (reference: string, takeOn: boolean, note?: string) => {
+  const decide = async (reference: string, takeOn: boolean, note?: string, contact?: ContactChoice) => {
     setBusy(true);
     setProblem(null);
-    const r = await api.decidePartnerApplication(reference, { takeOn, ...(note ? { note } : {}), ...(by ? { by } : {}) });
+    const r = await api.decidePartnerApplication(reference, { takeOn, ...(note ? { note } : {}), ...(takeOn && contact?.leadId ? { leadId: contact.leadId, ...(contact.otherIds.length ? { otherIds: contact.otherIds } : {}) } : {}), ...(by ? { by } : {}) });
     setBusy(false);
     if (r.error) return setProblem(refusalSentence(r.error));
     onChanged();
@@ -141,7 +146,7 @@ export function PartnerApplicationsFold({ list, api, may, by, onChanged, onCompa
   return (
     <ConsoleFold title={t('tower.applied.title')} hint={waiting ? t('tower.applied.hint', { n: waiting }) : t('tower.applied.hintNone')} defaultOpen={waiting > 0}>
       {problem ? <p class="cerr">{problem}</p> : null}
-      <PartnerApplicationsBody list={list} may={may} busy={busy} t={t} onDecide={(reference, takeOn, note) => void decide(reference, takeOn, note)} onCompany={onCompany} />
+      <PartnerApplicationsBody list={list} may={may} busy={busy} t={t} onDecide={(reference, takeOn, note, contact) => void decide(reference, takeOn, note, contact)} onCompany={onCompany} />
     </ConsoleFold>
   );
 }

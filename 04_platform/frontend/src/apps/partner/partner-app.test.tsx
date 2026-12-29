@@ -163,7 +163,7 @@ describe('the partners a person is in', () => {
     expect(renderToString(<OfficeSettings office={{ company: 'SeeBuyGet Ethiopia', email: 'office@sbg-et.example' }} />)).not.toContain('tel:');
     // Wired: the Partner app's Settings sheet holds it, from who is signed in.
     const app = readFileSync(join('src', 'apps/partner/app.tsx'), 'utf8');
-    expect(app).toMatch(/<SettingsSheet [^\n]*onSignOut=\{actions\.signOut\}>\s*\{partner\.office \? <OfficeSettings office=\{partner\.office\} \/> : null\}\s*<\/SettingsSheet>/);
+    expect(app).toMatch(/<SettingsSheet [^\n]*onSignOut=\{actions\.signOut\}>\s*\{partner\.office \? <OfficeSettings office=\{partner\.office\} contact=\{partner\.contact\} \/> : null\}\s*<\/SettingsSheet>/);
   });
 
   it('the office’s website where the country set one — a button, opened apart; an address that is not https is never made a link (S17)', () => {

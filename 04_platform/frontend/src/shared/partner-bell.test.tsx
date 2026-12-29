@@ -20,7 +20,8 @@ const read = (p: string) => readFileSync(join('src', p), 'utf8');
 describe('the bell in the Partner app', () => {
   it('in its mast, the company’s inbox through the session that reads for it, shared by its people', () => {
     const app = read('apps/partner/app.tsx');
-    expect(app).toContain("<NotificationBell api={bell} shared={{ canMark: true, whose: 'partner' }} />");
+    // 2026-12-29 — one of our staff looking along reads it, and marks nothing read for the company.
+    expect(app).toContain("<NotificationBell api={bell} shared={{ canMark: !looking, whose: 'partner', looking }} />");
     expect(app).toContain('createNotificationsApi(client.client.sbg)');
     // Its notices open Money, the app's own screen, on one tap: ?go= is read for the Partner app's screens.
     expect(app).toMatch(/useScreenNav<Section>\(\{[^)]*launch: SECTIONS/);

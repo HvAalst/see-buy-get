@@ -2195,4 +2195,5 @@ export const words: Record<string, string> = {
   "help.load-no-driver.note3": "Wafanyakazi wa SeeBuyGet katika nchi unakochukuliwa wanauona pia, na wanaweza kupigia kampuni ya usafirishaji. Hawawezi kubadilisha unacholipa wala siku.",
   "help.load-no-driver.note4": "Je, dereva ametaja bei? Ijibu kwanza. Inaposubiri, programu haisemi kuhusu mzigo bila dereva.",
   "help.business-clearing-authorisation.note3": "Je, wewe ndiye wakala wa forodha? “Mwombe mteja idhini”, kwenye ukurasa huo huo, inakupa kiungo cha kutuma kutoka simu yako mwenyewe. Kinafungua kusaini kwa ajili ya kampuni yako: mmiliki wa upande wa mteja wako anasaini, unaarifiwa, na unaikubali. Biashara yako lazima iwe kwenye saraka ya usafirishaji kwa hilo; pale isipokuwemo, ukurasa unasema kwa nini na la kufanya.",
+  "help.partner-join.note5": "Je, “Mwanzo” au “Tunachodaiwa” inataja mhusika wako katika SeeBuyGet? Mtu huyo anakusaidia kuhusu hati zako, bei zako na malipo yako: muulizie kwa jina ofisini. Ili kukusaidia, anaweza kufungua app hii na kuona unachokiona. Hawezi kubadilisha chochote ndani yake.",
 };

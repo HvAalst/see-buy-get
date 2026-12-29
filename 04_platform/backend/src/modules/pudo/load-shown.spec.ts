@@ -90,7 +90,7 @@ describe('a load, a parcel’s steps, a line and a partner’s week as each read
     it('the partner’s own door gives its weeks without who of staff marked them paid', () => {
       const week = { statementId: 'st_1', weekStart: '2026-11-30', amount: 40, currency: 'EUR', paidAt: AT, paidBy: 'Amina', paidReference: 'NL12INGB-0042' } as PartnerStatementView;
       const door = Object.create(PartnerAppController.prototype) as { myStatements: (actor: unknown) => { statements: PartnerStatementView[]; unpaid: Record<string, number> }; members: unknown; statements: unknown };
-      door.members = { requireMember: () => ({ entity: { entityId: 'ent_partner' } }) };
+      door.members = { requireReader: () => ({ entity: { entityId: 'ent_partner' } }) };
       door.statements = { statementsOf: () => ({ statements: [week], unpaid: { EUR: 0 } }) };
       const mine = door.myStatements({ role: 'partner' });
       expect(mine.statements).toEqual([{ statementId: 'st_1', weekStart: '2026-11-30', amount: 40, currency: 'EUR', paidAt: AT, paidReference: 'NL12INGB-0042' }]);

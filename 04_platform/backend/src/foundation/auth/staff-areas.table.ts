@@ -835,6 +835,14 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/country-payments/:country/ways/:wayId/choice': 'admin',
   'GET sbg/partner-applications': 'any',
   'POST sbg/partner-applications/:reference/decision': 'admin',
+  // 2026-12-29 — a partner's contact at SeeBuyGet, and where each stands: read by every working role; the contact is chosen by an
+  // administrator. Its app opened as the partner sees it: asked by anybody on staff, given to its contacts and the money role of its
+  // country (partner-look.service.ts); taken by the Partner app with the code.
+  'GET sbg/entities/:entityId/partner-contact': 'any',
+  'PUT sbg/entities/:entityId/partner-contact': 'admin',
+  'GET sbg/partners/standing': 'any',
+  'POST sbg/entities/:entityId/partner-look': 'any',
+  'POST sbg/partner/look': 'none',
   'GET sbg/entities/:entityId/carrier-accounts': 'money',
   'GET sbg/entities/:entityId/carrier-fees': 'money',
   'GET sbg/entities/:entityId/carrier-fees/:invoiceId/page': 'money',

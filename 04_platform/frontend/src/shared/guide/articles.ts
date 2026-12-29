@@ -258,7 +258,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // app shares). Joining a company, what is owed to its hands, its money, payments at its counters, and what we owe it by the week.
   // Each says what the screens do today and promises nothing more (the fee and whose money it is are legal.html L62, L75, L76).
   // 2026-12-09 — and where the office of the country is: on the invitation, and in Settings once joined (note4).
-  { id: 'partner-join', apps: ['partner'], group: 'start', steps: 4, notes: ['note', 'note', 'careful', 'note'] },
+  // 2026-12-29 — note5: its contact at SeeBuyGet, by name, who can open the app to see what the partner sees.
+  { id: 'partner-join', apps: ['partner'], group: 'start', steps: 4, notes: ['note', 'note', 'careful', 'note', 'note'] },
   { id: 'partner-counter-payments', apps: ['partner'], group: 'start', steps: 4, notes: ['note', 'careful', 'note', 'note', 'rare', 'rare'] },
   { id: 'partner-what-we-owe', apps: ['partner'], group: 'daily', steps: 3, notes: ['note', 'note', 'note', 'why'] },
   { id: 'partner-money', apps: ['partner'], group: 'daily', steps: 5, notes: ['note', 'note', 'note', 'note', 'rare'] },

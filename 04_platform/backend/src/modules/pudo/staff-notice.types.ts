@@ -33,7 +33,9 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
 // 2026-12-29 — `copies`: a night with no copy of the records, a copy that could not be put back as a test, or a live server that has no
 // second place for one (foundation/backup). On its own, once each, to the administrators of the network.
 // 2026-12-27 — `lowratings`: a driver's low rating that waits for a decision (rating-review.service.ts). An objection goes in `second`.
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'apphealth', 'copies'] as const;
+// 2026-12-29 — `partneryours`: they were chosen as the contact of a partner. `partnerstuck`: nothing happened for a week at a partner they
+// look after, that does not work yet; again each week it lasts. On their own, opening that company, and only to its contacts.
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'apphealth', 'copies', 'partneryours', 'partnerstuck'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */
@@ -78,6 +80,8 @@ export interface WaitingItem {
   countries: string[] | null;
   /** Who is not told of it: the first member of staff of a two-person step, and the person a change is about. */
   notFor?: Signer[];
+  /** 2026-12-29 — told to these members of staff alone, by their account: a partner's contacts. Their role and country are asked too. */
+  onlyFor?: string[];
   /**
    * 2026-12-09 — the hub whose card a notice of it opens, in one tap (w-stop 1): told on its own, once while it waits, never in a
    * notice of several things.
@@ -111,7 +115,8 @@ export interface WaitingItem {
 // 2026-12-17 (round 5, V2) — and a fleet office's line of missing declarations on Approvals (`record`, `?go=approvals&record=<office>`).
 // 2026-12-17 (y6) — and a company's take-outs on Money, where a night's look brought some in line (`takeouts`, `?go=money&takeouts=<company>`).
 // 2026-12-24 — and one currency on Exchange rates (`rate`, `?go=fxrates&rate=KES`).
-export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record' | 'takeouts' | 'rate'>> = { presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate' };
+// 2026-12-29 — and a company's own page (`company`, `?go=companies&company=<company>`): a partner its contact is told of.
+export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record' | 'takeouts' | 'rate' | 'company'>> = { presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company' };
 
 /** 2026-12-23 — a group whose row is not its screen's usual one: a company's missing invoice details on Money (`?go=money&invoices=<company>`). */
 export const OPENS_PARAM_OF_GROUP: Partial<Record<StaffNoticeGroup, 'invoices'>> = { detailsasked: 'invoices', detailslast: 'invoices' };

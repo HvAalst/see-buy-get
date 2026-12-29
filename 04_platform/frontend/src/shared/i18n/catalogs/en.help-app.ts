@@ -969,6 +969,7 @@ export const enHelpApp = {
   'help.partner-join.note2': 'Everyone signs in as themselves. There is no shared company password, and your PIN is the same in every SeeBuyGet app you open with this phone number.',
   'help.partner-join.note3': 'Never give your PIN or a code to a colleague. Ask SeeBuyGet’s staff to add them by their own number.',
   'help.partner-join.note4': 'To reach SeeBuyGet: your invitation shows the office of your country, and so does Settings once you have joined (open the menu, then “Settings”), with a button to call it and one to write to it. Who of SeeBuyGet’s staff added you is not shown.',
+  'help.partner-join.note5': 'Does “Home” or “What we owe” name your contact at SeeBuyGet? That person helps you with your papers, your prices and your payments: ask for them by name at the office. They can open this app and see what you see, to help you. They cannot change anything in it.',
   'help.partner-counter-payments.title': 'Take payments at your counters with Mollie',
   'help.partner-counter-payments.summary': 'In a country of the European Union, senders pay at your shops by scanning a code with their phone, and the money goes straight into your own Mollie account. You connect that account once.',
   'help.partner-counter-payments.step1': 'Open “Money” and find “Payments at your counters”.',

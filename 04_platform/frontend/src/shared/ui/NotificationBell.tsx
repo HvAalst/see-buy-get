@@ -22,7 +22,7 @@ export interface NotificationBellProps {
    * them has read is read and says by whom, and `canMark: false` is somebody who reads and changes nothing (a
    * viewer) — a notice opens for them and stays unread for the people who can act on it.
    */
-  shared?: { canMark: boolean; /** 2026-11-26 — whose inbox it is: a business's (as before) or a partner company's. */ whose?: 'business' | 'partner' };
+  shared?: { canMark: boolean; /** 2026-11-26 — whose inbox it is: a business's (as before) or a partner company's. */ whose?: 'business' | 'partner'; /** 2026-12-29 — one of our staff looking along: the inbox is read, and no phone of theirs is enrolled for it. */ looking?: boolean };
 }
 
 /** Icon per notification kind (typed set — never an emoji). Unknown kinds fall back to the bell. */
@@ -325,7 +325,7 @@ export function NotificationBell({ api, shared, act }: NotificationBellProps & {
           <>
             <p class="hint nlist__shared">{t('notify.sharedPartner')}</p>
             {/* 2026-12-02 — a partner company's people too: the inbox is the company's, the phone their own. */}
-            <PushControls push={push} />
+            {shared.looking ? null : <PushControls push={push} />}
           </>
         ) : shared ? (
           <>

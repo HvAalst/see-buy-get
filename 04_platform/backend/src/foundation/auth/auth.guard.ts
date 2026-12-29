@@ -13,6 +13,7 @@ import { staffGateHolds } from './staff-gate';
 import { DEVELOPER_ONLY, FOR_THE_DEVELOPER_KEY, isStoreDeveloper } from './for-the-developer';
 import { AT_THE_COUNTER_KEY, OWNER_ONLY, isShopStaff } from './at-the-counter';
 import { FOR_THE_WALL_KEY, WALL_ONLY, isWallScreen } from './for-the-wall';
+import { TO_LOOK_ALONG_KEY, isLookingAlong, readsOnly } from './looking-along';
 import { isSandbox } from '../runtime/sandbox';
 import { ActorRole, IntrospectionResult } from './auth.types';
 import { Tier } from '../data-firewall/data-firewall.types';
@@ -70,7 +71,8 @@ export class AuthGuard implements CanActivate {
     if (keys.key) request.sbgRateKey = keys.key;
     if (keys.ceiling) request.sbgRateCeilingKey = keys.ceiling;
     // A staff token works only from where staff work, when a deployment says where that is (GLOS_STAFF_NETWORKS).
-    if (auth.role === 'operator' && !staffNetworkAllows(request.ip)) throw refused('FORBIDDEN', said('refuse.staffNetwork.onlyFromStaffNetworks'));
+    // 2026-12-29 — and so does the look they take along in a partner's app, which is theirs.
+    if ((auth.role === 'operator' || isLookingAlong(auth)) && !staffNetworkAllows(request.ip)) throw refused('FORBIDDEN', said('refuse.staffNetwork.onlyFromStaffNetworks'));
     // THE SETUP KEY IS NOBODY. Outside a sandbox it sets network staff up and does nothing else: refused here, before
     // any role or scope is read, on every route that is not marked for it — the unlabelled ones included.
     if (setupKeyOutsideSandbox(auth) && !this.reflector.getAllAndOverride<boolean>(SETUP_KEY_KEY, targets)) {
@@ -99,6 +101,12 @@ export class AuthGuard implements CanActivate {
     // board's doors and no other — asked before anything else can let it in, the engine's unwritten routes included. Read off the
     // handler alone, as the counter's mark is.
     if (isWallScreen(auth) && this.reflector.get<boolean>(FOR_THE_WALL_KEY, context.getHandler()) !== true) throw new ForbiddenException(WALL_ONLY);
+
+    // 2026-12-29 — A MEMBER OF STAFF LOOKING ALONG IN A PARTNER'S APP (looking-along.ts) signs in as the partner: let through a door
+    // marked for it, and only to read. Asked before anything else can let it in, off the handler alone, as the wall's mark is.
+    if (isLookingAlong(auth) && (!readsOnly(request.method) || this.reflector.get<boolean>(TO_LOOK_ALONG_KEY, context.getHandler()) !== true)) {
+      throw refused('FORBIDDEN', said('refuse.partnerLook.readOnly'), { reason: 'looking' });
+    }
 
     // Round 38 — A MEMBER OF STAFF HOLDS ROLES (staff-roles.ts; the user: "Four roles"): each door staff pass is for
     // support, vetting, money or administration — or any of them — and a named member of staff passes only theirs. Asked

@@ -127,6 +127,26 @@ describe('a partner’s own people', () => {
     expect(members.membersOf(kePartner)).toMatchObject([{ name: 'Wanjiru Kamau', invitedBy: 'Amina Otieno' }]);
   });
 
+  it('nobody of our own staff is a partner’s person: refused when they are added, and again when they say yes (2026-12-29)', () => {
+    const staffKeyOfEmail = (email: string) => (email === 'amina@sbg.test' ? 'operator:op_amina' : undefined);
+    const guarded = new PartnerMemberService(entities, persons, auth, undefined, undefined, undefined, undefined, contacts, { staffKeyOfEmail } as never);
+    const amina = aPerson();
+    const selam = aPerson();
+    const emails: Record<string, string> = {};
+    jest.spyOn(persons, 'emailOf').mockImplementation((p) => emails[p.personDid]);
+    // Invited while the number was nobody's we knew, and theirs by the time they say yes.
+    const { memberId } = guarded.invite(partnerId, { phone: amina.phone, name: 'Amina' }, 'Brian Otieno');
+    emails[amina.personDid] = 'amina@sbg.test';
+    expect(() => guarded.accept(amina.personDid, memberId)).toThrow(/member of SeeBuyGet staff/);
+    const other = entities.createCompany({ kind: 'partner', jurisdiction: 'UG', name: `Lira Courier ${(seq += 1)}` }, 'Amina').entityId;
+    expect(() => guarded.invite(other, { phone: amina.phone, name: 'Amina' }, 'Brian Otieno')).toThrow(/member of SeeBuyGet staff/);
+    expect(guarded.membersOf(other)).toEqual([]);
+    // Anybody else, with an email or without one, as before.
+    emails[selam.personDid] = 'selam@partner.test';
+    expect(guarded.invite(partnerId, { phone: selam.phone, name: 'Selam Tesfaye' }, 'Brian Otieno')).toMatchObject({ state: 'invited' });
+    jest.restoreAllMocks();
+  });
+
   it('taken out by our staff: from the next request, nothing more — and kept on the record, by name', () => {
     const selam = aPerson();
     const { memberId } = members.invite(partnerId, { phone: selam.phone, name: 'Selam Tesfaye' }, 'Amina Otieno');
@@ -345,7 +365,7 @@ describe('the partner’s live view', () => {
     // 4e — and money asked of a phone, paid or failed, in the partner's account.
     expect(live).toContain("if (e.type === GlosEvent.Pudo.HubPayment) this.toPartner((e.payload as { ownerEntityId?: string } | undefined)?.ownerEntityId, 'owed');");
     // 2026-12-09 — a hub's phones listen too (weakness A), its people through the counter's door.
-    expect(read('live.controller.ts')).toMatch(/@Roles\('fleet_manager', 'entity_admin', 'operator', 'partner', 'mdp'\)\s*(\/\/[^\n]*\n\s*)?@AtTheCounter\(\)\s*(\/\/[^\n]*\n\s*)?@ForTheWall\(\)\s*@Sse\('live'\)/);
+    expect(read('live.controller.ts')).toMatch(/@Roles\('fleet_manager', 'entity_admin', 'operator', 'partner', 'mdp'\)\s*(\/\/[^\n]*\n\s*)?@AtTheCounter\(\)\s*(\/\/[^\n]*\n\s*)?@ForTheWall\(\)\s*(\/\/[^\n]*\n\s*)?@ToLookAlong\(\)\s*@Sse\('live'\)/);
   });
 });
 

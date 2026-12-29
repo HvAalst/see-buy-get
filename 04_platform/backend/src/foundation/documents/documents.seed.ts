@@ -165,9 +165,9 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Your data at SeeBuyGet',
     changeNote: 'The first version, inserted with the system: what SeeBuyGet keeps and does on 28 December 2026, grouped by what you do with SeeBuyGet.',
     news: {
-      of: '8796cecde4e5',
+      of: 'c1b9ca7f19fb',
       changeNote:
-        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts between a business and its carrier made with a link, clearing work put out for clearing agents, what a company shows of how to reach it, which phone numbers staff may look up when something is late, how the use of the apps and the website is counted, the locked copy of everything that goes to a second place every night and is deleted after 30 days, and every other company that handles data, payment companies and tax authorities included. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
+        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts between a business and its carrier made with a link, clearing work put out for clearing agents, what a company shows of how to reach it, who of SeeBuyGet looks after a partner and can look along in its app, which phone numbers staff may look up when something is late, how the use of the apps and the website is counted, the locked copy of everything that goes to a second place every night and is deleted after 30 days, and every other company that handles data, payment companies and tax authorities included. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
       askAgain: false,
     },
     body: [
@@ -251,6 +251,8 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '- **A clearing agent.** SeeBuyGet keeps what you clear, your licence, and the authorisations traders gave you. You read the papers of a load a trader appointed you for. When you offer on clearing work a trader put out, your fee and your words are kept too, also when another agent is chosen: that trader and SeeBuyGet staff read them, with the name of your company, and no other agent does.',
       '- **What you report from a border.** It is kept as you wrote it; its photo is deleted after 90 days.',
       '- **Becoming a partner.** When a company asks to become a partner, with the form at seebuyget.com/partner, SeeBuyGet keeps what was filled in: the company and its country, the name, email address and phone number of the person who applied, and what they wrote about the company. SeeBuyGet staff read it to answer by email. It is deleted 180 days after that answer.',
+      // 2026-12-29 — its contact (partner-contact.service.ts), and our staff looking along in its app (partner-look.service.ts).
+      '- **Who looks after a partner.** SeeBuyGet keeps which member of its staff is the contact of a partner, who helps, and who chose them and when. The people of the partner read the name of the contact in the Partner app. The contact, whoever helps, and the SeeBuyGet staff who handle money in that country can open the app as the partner sees it, only to read and for an hour at a time. SeeBuyGet keeps who opened it and when.',
       '',
       '## When money is paid',
       '',

@@ -84,10 +84,18 @@ export type IconName =
   // Words to paste elsewhere: a key, a link (CopyButton.tsx).
   | 'copy'
   // A border post, on the map of where goods are cleared (2026-12-28, ClearancePlaceSheet.tsx): a barrier across the road.
-  | 'barrier';
+  | 'barrier'
+  // Somebody of ours looking along, who changes nothing (2026-12-29, apps/partner/screens/LookScreens.tsx).
+  | 'eye';
 
 const PATHS: Record<IconName, JSX.Element> = {
   barrier: <path d="M5 20.5V8m-2 12.5h4M3 8h18v4H3V8Zm5 0-2 4m7-4-2 4m7-4-2 4" />,
+  eye: (
+    <>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </>
+  ),
   chevronRight: <path d="m9 5 7 7-7 7" />,
   plus: <path d="M12 5v14M5 12h14" />,
   tv: <path d="M4.5 5h15A1.5 1.5 0 0 1 21 6.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5ZM8 20.5h8" />,

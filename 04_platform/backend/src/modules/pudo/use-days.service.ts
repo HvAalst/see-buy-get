@@ -1,5 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
+import { isLookingAlong } from '../../foundation/auth/looking-along';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
@@ -81,7 +82,8 @@ export class UseDaysService {
   seen(r: UseSeen, now: number = Date.now()): void {
     const client = useClientOf(r.client);
     const act = useActOf(r.method, r.route);
-    if (r.off || !client || !act || OWN_ACTS.has(act) || r.method === 'OPTIONS' || r.method === 'HEAD') return;
+    // 2026-12-29 — one of our staff looking along in a partner's app is no user of it.
+    if (r.off || !client || isLookingAlong(r.auth) || !act || OWN_ACTS.has(act) || r.method === 'OPTIONS' || r.method === 'HEAD') return;
     const ok = r.status < 400;
     if (r.method === 'GET' && ok) return;
     if (r.code && QUIET_CODES.has(r.code)) return;
@@ -96,7 +98,7 @@ export class UseDaysService {
    */
   report(r: Pick<UseSeen, 'client' | 'userAgent' | 'lang' | 'readCountry' | 'off' | 'auth'>, sums: UseReportDto, now: number = Date.now()): boolean {
     const client = useClientOf(r.client);
-    if (r.off || !client) return false;
+    if (r.off || !client || isLookingAlong(r.auth)) return false;
     const place = this.placeOf(r.auth, r.readCountry, now);
     if (!place.country || !useCountsOn(place.country)) return false;
     const from = this.fromOf(r, client, { ...place, country: place.country }, now);

@@ -16,6 +16,7 @@ import { ScreenShownView } from './tv.types';
 import { welcomeAppOf } from './welcome';
 import { SubscribeDto, UnsubscribeDto } from './notification.dto';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
+import { ToLookAlong, isLookingAlong } from '../../foundation/auth/looking-along';
 import { refused } from './notice-words/refuse';
 
 /** 2026-11-26 — the language an app speaks, on every call it makes (reader-language.service.ts). */
@@ -130,14 +131,16 @@ export class NotificationsController {
   @Scopes('notification:manage:self')
   @Get('inbox')
   @AtTheCounter()
+  // 2026-12-29 — read, never marked read, by one of our staff looking along in a partner's app.
+  @ToLookAlong()
   @ApiHeader(LANG_DOC)
   @ApiHeader(WORDS_COUNTRY_DOC)
   inbox(@Actor() actor: IntrospectionResult, @Req() req?: AskedIn, @Query() q: ListQueryDto = {}) {
-    this.stillIn(actor);
+    this.stillIn(actor, true);
     const did = actingDid(actor);
     // 2026-11-02 — the first read of a bell in an app — right after the first sign-in there, or a business's people's
     // next — finds its welcome: what arrives here, and the way to the app's guide. Once per inbox (welcome.ts).
-    const app = welcomeAppOf(actor?.role);
+    const app = isLookingAlong(actor) ? undefined : welcomeAppOf(actor?.role);
     if (app) this.notifications.welcomeOnce(did, app);
     // 2026-11-26 — said in the reader's language, the app's own (x-sbg-lang): a shared inbox to each of its people in theirs.
     // 2026-11-27 — with their country's own words for the phrases (the language is kept for emails by ReaderLanguageInterceptor).
@@ -196,10 +199,12 @@ export class NotificationsController {
   }
 
   /** 2026-11-26 — a partner's inbox is read only by a person still in it: taken out, refused on the next click. */
-  private stillIn(actor: IntrospectionResult): void {
+  private stillIn(actor: IntrospectionResult, reads = false): void {
     if (actor?.role !== 'partner') return;
     if (!this.partnerMembers) throw refused('FORBIDDEN', said('refuse.notificationsDoor.thisNeedsAPartnerApp'));
-    this.partnerMembers.requireMember(actor);
+    // 2026-12-29 — to read it, one of our staff looking along too; to change anything, its people alone.
+    if (reads) this.partnerMembers.requireReader(actor);
+    else this.partnerMembers.requireMember(actor);
   }
 }
 

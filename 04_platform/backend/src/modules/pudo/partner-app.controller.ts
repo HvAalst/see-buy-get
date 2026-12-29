@@ -9,6 +9,7 @@ import { auditActor } from '../../foundation/auth/acting';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import type { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
+import { ToLookAlong } from '../../foundation/auth/looking-along';
 import { AgentService } from './agent.service';
 import { CounterPayService } from './counter-pay.service';
 import { DriverService } from './driver.service';
@@ -87,8 +88,9 @@ export class PartnerAppController {
    */
   @Roles('partner')
   @Get('partner/me/mollie')
+  @ToLookAlong()
   myMollie(@Actor() actor: IntrospectionResult): MolliePartnerView {
-    const { entity } = this.members.requireMember(actor);
+    const { entity } = this.members.requireReader(actor);
     const view = this.mollie?.partnerView(entity.entityId, entity.jurisdiction) ?? { available: false, why: 'off' };
     // 2026-11-26 — connected to another company than the partner's own: said, with both numbers — its counters do not use it.
     const org = this.mollie?.connection(entity.entityId)?.organization;
@@ -138,8 +140,9 @@ export class PartnerAppController {
   /** 2026-11-24 — what SeeBuyGet's companies owe this partner for its hands' work on parcels they sold, week by week. */
   @Roles('partner')
   @Get('partner/me/statements')
+  @ToLookAlong()
   myStatements(@Actor() actor: IntrospectionResult): PartnerStatementsView {
-    const { entity } = this.members.requireMember(actor);
+    const { entity } = this.members.requireReader(actor);
     // 2026-12-08 — paid, when and the reference: never who of SeeBuyGet staff marked it paid (load-shown.ts). Staff read it whole.
     const view = this.statements?.statementsOf(entity.entityId) ?? { statements: [], unpaid: {} };
     return { ...view, statements: view.statements.map(statementShown) };
@@ -205,6 +208,7 @@ export class PartnerAppController {
 
   @Roles('partner')
   @Get('partner/me')
+  @ToLookAlong()
   me(@Actor() actor: IntrospectionResult): PartnerMeView {
     return this.members.me(actor);
   }
@@ -212,16 +216,18 @@ export class PartnerAppController {
   /** 4c — the partner's own payouts to its hands: what waits, and why (the account short above all), and what was paid. */
   @Roles('partner')
   @Get('partner/me/payouts')
+  @ToLookAlong()
   myPayouts(@Actor() actor: IntrospectionResult): PartnerPayoutsView {
-    const { entity } = this.members.requireMember(actor);
+    const { entity } = this.members.requireReader(actor);
     return this.payouts.viewOf(entity.entityId);
   }
 
   /** 4e — the partner's money: paid in, given back, paid out, waiting — live, with each hand by its name. */
   @Roles('partner')
   @Get('partner/me/money')
+  @ToLookAlong()
   async myMoney(@Actor() actor: IntrospectionResult): Promise<PartnerMoneyView> {
-    const { entity } = this.members.requireMember(actor);
+    const { entity } = this.members.requireReader(actor);
     const id = entity.entityId;
     const account = this.hub ? await this.hub.accountView(id) : undefined;
     const totals = this.hub?.totalsOf(id) ?? { paidIn: 0, givenBack: 0, paidOut: 0 };
@@ -257,8 +263,9 @@ export class PartnerAppController {
   /** What the partner owes its hands: in all, per hand, every step — the record our staff read on its page. */
   @Roles('partner')
   @Get('partner/me/owed')
+  @ToLookAlong()
   owed(@Actor() actor: IntrospectionResult): PartnerOwedForPartner {
-    const { entity } = this.members.requireMember(actor);
+    const { entity } = this.members.requireReader(actor);
     const view = this.ledger.ledgerOf(entity.entityId, { paidLineIds: this.payouts.paidLineIds() });
     // Each hand by the name the partner knows it by — it contracts them — and never a phone number.
     const names: Record<string, string> = {};

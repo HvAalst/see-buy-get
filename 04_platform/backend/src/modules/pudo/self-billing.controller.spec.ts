@@ -35,7 +35,7 @@ function doors(opts: { readsEarnings?: boolean } = {}) {
   } as unknown as FleetManagerService;
   const people = { readsEarnings: () => opts.readsEarnings ?? true } as unknown as ShopStaffService;
   const members = {
-    requireMember: (a: IntrospectionResult) => {
+    requireReader: (a: IntrospectionResult) => {
       if (a.did !== 'did:glos:partner-member') throw new Error('not a member');
       return { entity: { entityId: 'ent_partner', jurisdiction: 'BG' } };
     },

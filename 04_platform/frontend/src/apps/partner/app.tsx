@@ -30,6 +30,7 @@ import { PayScreen } from './screens/PayScreen';
 import { PricesScreen } from './screens/PricesScreen';
 import { HoldNote } from './screens/HoldNote';
 import { HomeScreen } from './screens/HomeScreen';
+import { ContactPanel, LookBar, LookEnded } from './screens/LookScreens';
 import { SignInScreen } from './screens/SignInScreen';
 import { VisitScreen } from './screens/VisitScreen';
 import { usePartnerApp } from './usePartnerApp';
@@ -73,7 +74,9 @@ export function App() {
   const [needRefresh] = sw.needRefresh;
   const client = actions.partnerClient();
   // The person's own account (PIN, recovery email, phone), reached through the partner session, which carries them.
-  const account = useAccount(client?.client.sbg ?? null, state.phase === 'ready');
+  // 2026-12-29 — not for our staff looking along: nobody of the partner's is behind that session.
+  const looking = Boolean(state.partner?.looking);
+  const account = useAccount(client?.client.sbg ?? null, state.phase === 'ready' && !looking);
   // 2026-12-26 — "Connect a computer": from the menu, or a computer's code scanned with the phone's own camera (`?computer=`).
   const onComputer = useIsComputer();
   const [settingsAt, setSettingsAt] = useState<SettingsPage | null>(null);
@@ -92,6 +95,7 @@ export function App() {
   if (state.phase === 'boot') return <div class="twr-boot" aria-busy="true" />;
   if (state.phase === 'visit') return <VisitScreen onSignIn={actions.leavePage} />;
   if (state.phase === 'signin') return <SignInScreen state={state} actions={actions} />;
+  if (state.phase === 'lookEnded') return <LookEnded onSignIn={actions.signInInstead} />;
   if (state.phase === 'choose' || !state.partner) return <ChooseScreen state={state} actions={actions} />;
 
   const partner = state.partner;
@@ -103,7 +107,8 @@ export function App() {
   const section = sectionShown(state.section, carrier);
   const labelOf = (s: Section): MessageKey => (carrier && s === 'home' ? 'partner.sell.nav.home' : SECTION[s].label);
   return (
-    <div class="cons pa">
+    <div class={`cons pa${looking ? ' pa-along' : ''}`}>
+      {looking ? <LookBar partner={partner.name} onClose={actions.closeLook} /> : null}
       <header class="cons__mast">
         <div class="cons__brand">
           <BrandMark size={26} />
@@ -111,7 +116,7 @@ export function App() {
           <span class="cons__mastwork pa-mast__name">· {partner.name}</span>
         </div>
         <div class="pa-mast__end">
-          <NotificationBell api={bell} shared={{ canMark: true, whose: 'partner' }} />
+          <NotificationBell api={bell} shared={{ canMark: !looking, whose: 'partner', looking }} />
           {needRefresh ? (
             <button type="button" class="topbar__lead" onClick={() => void sw.updateServiceWorker(true)} aria-label={t('update.ready.aria')} title={t('update.ready.title')}>
               <Icon name="refresh" size={22} />
@@ -120,7 +125,10 @@ export function App() {
           <ConsoleMenu
             name={partner.memberName}
             under={partner.name}
-            entries={[
+            entries={looking ? [
+              { key: 'help', icon: 'info', label: t('guide.link'), onGo: () => setHelpOpen(true) },
+              { key: 'out', icon: 'close', label: t('partner.look.close'), danger: true, onGo: actions.closeLook },
+            ] : [
               // ONE Settings entry for how this person signs in (the user: these actions live in Settings).
               { key: 'settings', icon: 'settings', label: t('partner.app.menu.settings'), onGo: () => setSettings(true) },
               // 2026-12-26 — a computer signed in from this phone, as a chat app's linked devices (the owner). Not offered on the computer itself.
@@ -154,7 +162,7 @@ export function App() {
 
         <main class="cons__main">
           {/* Right after a sign-in that took a code: the fingerprint, offered once. */}
-          <PasskeyOffer api={account.passkey} look="console" />
+          {looking ? null : <PasskeyOffer api={account.passkey} look="console" />}
           {section === 'home' && state.permit?.heldAt ? <HoldNote at={state.permit.heldAt} reason={state.permit.heldReason} office={partner.office} /> : null}
           {!known ? (
             <p class="cons__empty" aria-busy="true" />
@@ -171,6 +179,7 @@ export function App() {
           ) : (
             <HomeScreen state={state} />
           )}
+          {known && section === 'home' && partner.contact ? <ContactPanel name={partner.contact} office={partner.office} /> : null}
         </main>
       </div>
 
@@ -178,13 +187,13 @@ export function App() {
 
       {/* 2026-12-09 — and the office of the partner's country, with a button to call it (never a printed number). */}
       <SettingsSheet open={settings} onClose={() => { setSettings(false); setSettingsAt(null); computer.done(); }} api={account} startAt={settingsAt} computerCode={computer.code} onSignOut={actions.signOut}>
-        {partner.office ? <OfficeSettings office={partner.office} /> : null}
+        {partner.office ? <OfficeSettings office={partner.office} contact={partner.contact} /> : null}
       </SettingsSheet>
       <AppsSheet open={apps} onClose={() => setApps(false)} carry={() => account.carry(readPhone() ?? undefined)} />
       <ShareSheet open={sharing} onClose={() => setSharing(false)} api={account} />
       <InstallGuideSheet open={guide} onClose={() => setGuide(false)} app="partner" />
       {/* What they agreed to, asked again when a version since asks it. */}
-      <AgreementGate sbg={client?.client.sbg ?? null} onSignOut={actions.signOut} />
+      {looking ? null : <AgreementGate sbg={client?.client.sbg ?? null} onSignOut={actions.signOut} />}
     </div>
   );
 }

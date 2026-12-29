@@ -146,29 +146,40 @@
   gap: 0 12px;
   align-items: end;
 }
-/* Whom to pay, on a phone: the name first and whole, its tags under it, every line read to its end, and the amount beside them. */
+/* EVERY LIST OF THIS APP, on a phone: the name first and whole, its tags under it, every line read to its end, and the amount beside
+   them. 2026-12-29: it held for whom to pay alone; under Money the name of a payout gave way to its tag, and in Bulgarian it was gone.
+   In a sheet too (what is over, behind its link), which stands outside the app's own box. */
 .pa-hands {
   margin-top: 4px;
 }
-.pa-hands .crow__top {
+.pa .crow__top,
+.sheet__body .crow__top {
   flex-wrap: wrap;
 }
-.pa-hands .crow__sub {
+.pa .crow__sub,
+.sheet__body .crow__sub {
   white-space: normal;
   overflow-wrap: anywhere;
 }
 @media (max-width: 560px) {
-  .pa-hands .crow {
+  .pa .crow,
+  .sheet__body .crow {
     align-items: flex-start;
   }
-  .pa-hands .crow__name {
+  .pa .crow__name,
+  .sheet__body .crow__name {
     flex: 0 0 100%;
     white-space: normal;
   }
-  .pa-hands .crow__tail {
+  .pa .crow__tail,
+  .sheet__body .crow__tail {
     max-width: 40%;
     text-align: end;
   }
+}
+/* Air between what went wrong and the section under it. */
+.pa .cerr + .cons__panel {
+  margin-top: 16px;
 }
 /* Air under each section’s line, before the next heading, box or button. */
 .pa .cons__panel {
@@ -184,7 +195,7 @@
 /* THE CALL TO INSTALL on the home (shared/ui/InstallBar.tsx), as the Business app has it: pinned under the console's mast,
    edge to edge across the main area at every width — over its padding: 24px at a desk, 16px below 1100px, 12px on a phone. */
 .pa .installbar {
-  top: var(--c-mast-h);
+  top: var(--c-top);
   width: calc(100% + 48px);
   margin: -22px -24px 18px;
   padding: 10px 24px;
@@ -236,6 +247,72 @@
   margin: 0 0 6px;
 }
 .pa-hold__t {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+/* 2026-12-29 — ONE OF OUR STAFF LOOKING ALONG, said over every screen for as long as it lasts: a dashed edge and an eye beside the words. */
+.pa-along {
+  grid-template-rows: auto var(--c-mast-h) 1fr;
+}
+.pa-look {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-block-end: 2px dashed var(--navy);
+  background: var(--panel);
+  color: var(--tx);
+}
+.pa-look > svg {
+  flex: none;
+  color: var(--navy);
+}
+.pa-look p {
+  flex: 1;
+  margin: 0;
+}
+.pa-look .cbtn {
+  flex: none;
+}
+/* On a phone the line runs its whole width, and the way out stands under it. */
+@media (max-width: 560px) {
+  .pa-look {
+    flex-wrap: wrap;
+  }
+  .pa-look p {
+    flex: 1 1 calc(100% - 40px);
+  }
+}
+@media (pointer: coarse) {
+  .pa-look .cbtn {
+    min-height: 44px;
+  }
+}
+
+/* 2026-12-29 — a small button is still the step itself (Join, I paid, It came): a thumb's size wherever a finger taps it, as in the
+   Business app. In a sheet too, which stands outside the app's own box. */
+@media (pointer: coarse) {
+  .pa .cbtn--sm,
+  .pa-door .cbtn--sm,
+  .sheet__body .cbtn--sm {
+    min-height: 44px;
+    padding: 0 16px;
+  }
+}
+
+/* 2026-12-29 — its contact at SeeBuyGet, on Home. */
+.pa-contact {
+  display: flex;
+  gap: 12px;
+}
+.pa-contact > svg {
+  flex: none;
+  color: var(--navy);
+}
+.pa-contact__name {
+  margin: 0 0 4px;
   font-size: 17px;
   font-weight: 700;
   color: var(--navy);

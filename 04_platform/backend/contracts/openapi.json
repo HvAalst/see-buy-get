@@ -4920,6 +4920,158 @@
         ]
       }
     },
+    "/v1/sbg/entities/{entityId}/partner-contact": {
+      "get": {
+        "operationId": "PartnerStaff.contactOf",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerContactView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PartnerStaff"
+        ]
+      },
+      "put": {
+        "operationId": "PartnerStaff.setContact",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerContactDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerContactView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PartnerStaff"
+        ]
+      }
+    },
+    "/v1/sbg/partners/standing": {
+      "get": {
+        "operationId": "PartnerStaff.standing",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerStandings"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Where each partner stands, from the invitation to its first day of work: those that stopped first.",
+        "tags": [
+          "PartnerStaff"
+        ]
+      }
+    },
+    "/v1/sbg/entities/{entityId}/partner-look": {
+      "post": {
+        "operationId": "PartnerStaff.look",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerLookCode"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PartnerStaff"
+        ]
+      }
+    },
+    "/v1/sbg/partner/look": {
+      "post": {
+        "operationId": "PartnerStaff.lookWith",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerLookDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerSession"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The Partner app takes it: no sign-in of its own, the code is the key.",
+        "tags": [
+          "PartnerStaff"
+        ]
+      }
+    },
     "/v1/sbg/ask": {
       "post": {
         "operationId": "Ask.ask",
@@ -67981,6 +68133,25 @@
           "reference"
         ]
       },
+      "PartnerContactPerson": {
+        "type": "object",
+        "properties": {
+          "staffId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "you": {
+            "type": "boolean",
+            "description": "Among those who can be chosen: the reader."
+          }
+        },
+        "required": [
+          "staffId",
+          "name"
+        ]
+      },
       "PartnerApplicationView": {
         "type": "object",
         "properties": {
@@ -68032,6 +68203,13 @@
           "entityId": {
             "type": "string",
             "description": "Taken on: the company made for it, as a draft."
+          },
+          "choices": {
+            "description": "2026-12-29 — not answered yet: who can be its contact at SeeBuyGet, staff who work in its country. Sent to administrators only.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerContactPerson"
+            }
           }
         },
         "required": [
@@ -68072,6 +68250,19 @@
             "type": "boolean",
             "description": "Go on with it: a draft company is made and the person is invited to the Partner app."
           },
+          "leadId": {
+            "type": "string",
+            "description": "2026-12-29 — its contact at SeeBuyGet (partner-contact.service.ts), and others who help. Absent: whoever takes it on, where they work in its country.",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "otherIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
           "note": {
             "type": "string",
             "description": "Why not now: the company reads it.",
@@ -68085,6 +68276,348 @@
         },
         "required": [
           "takeOn"
+        ]
+      },
+      "PartnerContactView": {
+        "type": "object",
+        "properties": {
+          "entityId": {
+            "type": "string"
+          },
+          "lead": {
+            "description": "The partner's contact. Absent: nobody was chosen, or whoever was has left or no longer works in its country.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PartnerContactPerson"
+              }
+            ]
+          },
+          "others": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerContactPerson"
+            }
+          },
+          "setBy": {
+            "type": "string"
+          },
+          "setAt": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "The reader is one of them."
+          },
+          "mayLook": {
+            "type": "boolean",
+            "description": "The reader may open the Partner app as this partner sees it: the money role, or one of its contacts."
+          },
+          "choices": {
+            "description": "Who can be chosen: staff who work in the partner's country. Sent to administrators only.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerContactPerson"
+            }
+          }
+        },
+        "required": [
+          "entityId",
+          "others",
+          "mine",
+          "mayLook"
+        ]
+      },
+      "PartnerContactDto": {
+        "type": "object",
+        "properties": {
+          "leadId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "otherIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "leadId"
+        ]
+      },
+      "PartnerStepView": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "enum": [
+              "invited",
+              "joined",
+              "papers",
+              "prices",
+              "permission",
+              "account",
+              "live"
+            ],
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string",
+            "description": "When, where the record says it."
+          },
+          "missing": {
+            "type": "number",
+            "description": "How many things are missing (its papers and record)."
+          }
+        },
+        "required": [
+          "step",
+          "done"
+        ]
+      },
+      "PartnerStandingRow": {
+        "type": "object",
+        "properties": {
+          "entityId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerStepView"
+            }
+          },
+          "next": {
+            "description": "The first step not done. Absent: it works.",
+            "enum": [
+              "invited",
+              "joined",
+              "papers",
+              "prices",
+              "permission",
+              "account",
+              "live"
+            ],
+            "type": "string"
+          },
+          "turn": {
+            "description": "Whose turn the next step is: the company's, or ours.",
+            "enum": [
+              "partner",
+              "staff"
+            ],
+            "type": "string"
+          },
+          "lastAt": {
+            "type": "string",
+            "description": "When something was last done on the way there."
+          },
+          "days": {
+            "type": "number",
+            "description": "Whole days since."
+          },
+          "stuck": {
+            "type": "boolean",
+            "description": "Nothing was done for a week, and it does not work yet."
+          },
+          "held": {
+            "type": "boolean"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/PartnerContactPerson"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "The reader is its contact, or helps."
+          },
+          "mayLook": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "entityId",
+          "name",
+          "country",
+          "steps",
+          "lastAt",
+          "days",
+          "stuck",
+          "held",
+          "mine",
+          "mayLook"
+        ]
+      },
+      "PartnerStandings": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartnerStandingRow"
+            }
+          },
+          "stuckDays": {
+            "type": "number",
+            "description": "After this many days with nothing done, a partner that does not work yet is said to be stuck."
+          }
+        },
+        "required": [
+          "items",
+          "stuckDays"
+        ]
+      },
+      "PartnerLookCode": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "PartnerLookDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "PartnerToken": {
+        "type": "object",
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "token_type": {
+            "type": "string"
+          },
+          "expires_in": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in"
+        ]
+      },
+      "PartnerOfficeView": {
+        "type": "object",
+        "properties": {
+          "company": {
+            "type": "string",
+            "description": "The sister company of the country: \"SeeBuyGet Ethiopia\"."
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "hours": {
+            "type": "string"
+          },
+          "website": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "company"
+        ]
+      },
+      "PartnerMeView": {
+        "type": "object",
+        "properties": {
+          "entityId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "The partner company."
+          },
+          "country": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "memberName": {
+            "type": "string",
+            "description": "The person signed in, as our staff named them."
+          },
+          "office": {
+            "description": "The SeeBuyGet office of the partner’s country, where it has said how to reach it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PartnerOfficeView"
+              }
+            ]
+          },
+          "hold": {
+            "type": "object",
+            "properties": {
+              "since": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          },
+          "contact": {
+            "type": "string",
+            "description": "Its contact at SeeBuyGet, by name. Reached through the office."
+          },
+          "looking": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "entityId",
+          "name",
+          "country",
+          "currency",
+          "memberName"
+        ]
+      },
+      "PartnerSession": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "$ref": "#/components/schemas/PartnerToken"
+          },
+          "partner": {
+            "$ref": "#/components/schemas/PartnerMeView"
+          }
+        },
+        "required": [
+          "token",
+          "partner"
         ]
       },
       "AskDto": {
@@ -134061,33 +134594,6 @@
           "name"
         ]
       },
-      "PartnerOfficeView": {
-        "type": "object",
-        "properties": {
-          "company": {
-            "type": "string",
-            "description": "The sister company of the country: \"SeeBuyGet Ethiopia\"."
-          },
-          "phone": {
-            "type": "string"
-          },
-          "email": {
-            "type": "string"
-          },
-          "address": {
-            "type": "string"
-          },
-          "hours": {
-            "type": "string"
-          },
-          "website": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "company"
-        ]
-      },
       "PartnerMembershipView": {
         "type": "object",
         "properties": {
@@ -134140,88 +134646,6 @@
         },
         "required": [
           "items"
-        ]
-      },
-      "PartnerToken": {
-        "type": "object",
-        "properties": {
-          "access_token": {
-            "type": "string"
-          },
-          "token_type": {
-            "type": "string"
-          },
-          "expires_in": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "access_token",
-          "token_type",
-          "expires_in"
-        ]
-      },
-      "PartnerMeView": {
-        "type": "object",
-        "properties": {
-          "entityId": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string",
-            "description": "The partner company."
-          },
-          "country": {
-            "type": "string"
-          },
-          "currency": {
-            "type": "string"
-          },
-          "memberName": {
-            "type": "string",
-            "description": "The person signed in, as our staff named them."
-          },
-          "office": {
-            "description": "The SeeBuyGet office of the partner’s country, where it has said how to reach it.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PartnerOfficeView"
-              }
-            ]
-          },
-          "hold": {
-            "type": "object",
-            "properties": {
-              "since": {
-                "type": "string"
-              },
-              "reason": {
-                "type": "string"
-              }
-            }
-          }
-        },
-        "required": [
-          "entityId",
-          "name",
-          "country",
-          "currency",
-          "memberName"
-        ]
-      },
-      "PartnerSession": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "$ref": "#/components/schemas/PartnerToken"
-          },
-          "partner": {
-            "$ref": "#/components/schemas/PartnerMeView"
-          }
-        },
-        "required": [
-          "token",
-          "partner"
         ]
       },
       "PartnerMoneyIn": {

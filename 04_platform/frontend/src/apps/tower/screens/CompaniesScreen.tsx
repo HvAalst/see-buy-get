@@ -11,6 +11,7 @@ import { createCompanyHint, runningOutFold } from '../folds';
 import { CarriersFold } from './CarriersFold';
 import { PartnerApplicationsFold } from './PartnerApplicationsFold';
 import { LapsingPapers } from './LapsingPapers';
+import { PartnersStandingFold } from './PartnerCare';
 import type { CompanyRow, TowerActions, TowerState } from '../useTowerApp';
 import { holds } from '../staffRoles';
 
@@ -44,6 +45,9 @@ export function CompaniesScreen({ state, actions }: { state: TowerState; actions
     actions.carriersChanged?.();
     actions.applicationsChanged?.();
   }, [isOperator]);
+  const currencyOf = (country: string | undefined) => state.catalogue?.find((c) => c.code === country)?.currency;
+  // The practice partner is in the country looked at, or the reader's own.
+  const practiceIn = state.picked ?? state.who?.countries?.find((c) => c !== '*') ?? undefined;
 
   return (
     <>
@@ -79,6 +83,18 @@ export function CompaniesScreen({ state, actions }: { state: TowerState; actions
           by={state.who?.name}
           onChanged={() => actions.applicationsChanged(true)}
           onCompany={actions.openCompany}
+        />
+      ) : null}
+
+      {/* 2026-12-29 — where every partner stands on its way in, who looks after it, and its app as it sees it. */}
+      {isOperator ? (
+        <PartnersStandingFold
+          api={actions.client?.()?.api ?? null}
+          by={state.who?.name}
+          again={state.entities}
+          currencyOf={currencyOf}
+          practice={{ country: practiceIn, currency: currencyOf(practiceIn) }}
+          onCompany={(entityId) => void actions.enterCompany(entityId)}
         />
       ) : null}
 

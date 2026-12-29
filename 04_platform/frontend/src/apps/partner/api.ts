@@ -102,12 +102,19 @@ export interface PartnerMe {
   memberName: string;
   /** 2026-12-09 — the SeeBuyGet office of the partner's country, for Settings; absent where it gave no way to reach it. */
   office?: PartnerOffice;
+  /** 2026-12-29 — its contact at SeeBuyGet, by name: the one member of staff a partner reads the name of. Reached through the office. */
+  contact?: string;
+  /** 2026-12-29 — one of our staff looking along (./look.ts): everything is read, nothing can be changed. */
+  looking?: boolean;
 }
 
 export interface PartnerSession {
   token: { access_token: string; expires_in?: number };
   partner: PartnerMe;
 }
+
+/** 2026-12-29 — the console's code for a look, taken once for a session that only reads. */
+export const takeLook = (code: string): Promise<Result<PartnerSession>> => publicRequest<PartnerSession>(partnerConfig(), '/v1/sbg/partner/look', { body: { code } });
 
 /** What the partner owes, as its own people read it: in all, per hand, every step — and each hand's name. */
 export interface PartnerOwed {

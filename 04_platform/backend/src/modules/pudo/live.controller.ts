@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { IntrospectionResult } from '../../foundation/auth/auth.types';
 import { Roles } from '../../foundation/auth/scopes.decorator';
+import { ToLookAlong } from '../../foundation/auth/looking-along';
 import { isStaffAccount } from '../../foundation/auth/setup-key';
 import { AtTheCounter, isShopStaff, SHOP_STAFF_KEY_PREFIX } from '../../foundation/auth/at-the-counter';
 import { ForTheWall, wallScreenIdOf } from '../../foundation/auth/for-the-wall';
@@ -53,6 +54,8 @@ export class LiveController {
   @AtTheCounter()
   // 2026-12-09 — and the hub's paired wall screens (weakness A2): the wall board reads again as the floor changes.
   @ForTheWall()
+  // 2026-12-29 — and one of our staff looking along in a partner's app: its figures move as they do for the partner.
+  @ToLookAlong()
   @Sse('live')
   stream(@Actor() actor: IntrospectionResult): Observable<MessageEvent> {
     const who = listenerOf(actor);

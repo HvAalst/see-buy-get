@@ -23,12 +23,11 @@ const elena = { role: 'partner', did: P.did, tenant: P.entityId, personDid: 'did
 describe('the partner’s own inbox', () => {
   const build = (stillIn = true) => {
     const notifications = new NotificationService(new OutboxPushSender());
-    const members = {
-      requireMember: (a: IntrospectionResult) => {
-        if (!stillIn || a.role !== 'partner') throw new GlosError('FORBIDDEN', 'This needs a Partner app sign-in');
-        return { member: { name: a.actorName }, entity: P };
-      },
+    const requireMember = (a: IntrospectionResult) => {
+      if (!stillIn || a.role !== 'partner') throw new GlosError('FORBIDDEN', 'This needs a Partner app sign-in');
+      return { member: { name: a.actorName }, entity: P };
     };
+    const members = { requireMember, requireReader: requireMember };
     return { notifications, controller: new NotificationsController(notifications, members as never) };
   };
 
@@ -110,7 +109,7 @@ describe('what the partner hears in its bell', () => {
 describe('the Partner app’s Money says who connected the account, and what real money waits for', () => {
   const controller = (record: { registrationNumber?: string } | undefined, connection: Record<string, unknown>) => {
     const entity = { ...P, ...(record ? { record } : {}) };
-    const members = { requireMember: () => ({ member: { name: 'Elena Petrova' }, entity }) };
+    const members = { requireReader: () => ({ entity }) };
     const mollie = { partnerView: () => ({ available: true, via: 'oauth', connected: { via: 'oauth', testmode: connection.testmode, connectedAt: connection.connectedAt } }), connection: () => connection };
     const none = {} as never;
     return new PartnerAppController(members as never, none, none, none, none, none, none, undefined, undefined, mollie as never);

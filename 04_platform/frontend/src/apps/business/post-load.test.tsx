@@ -787,7 +787,7 @@ describe('a step up in type and room, inside the wizard only', () => {
   });
 
   it('pins its step bar under the console’s mast', () => {
-    expect(css).toMatch(/\.biz-post \.steps--pinned \{\s*top: var\(--c-mast-h\);/);
+    expect(css).toMatch(/\.biz-post \.steps--pinned \{\s*top: var\(--c-top\);/);
     expect(css).toMatch(/\.biz \.cons__main:has\(\.biz-post\) \{\s*overflow-x: clip;/);
   });
 });

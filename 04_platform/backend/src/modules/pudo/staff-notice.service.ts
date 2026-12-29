@@ -13,6 +13,8 @@ import { PresenceService } from '../../foundation/presence/presence.service';
 import { CarrierPermitService } from './carrier-permit.service';
 import { CarrierSettleService } from './carrier-settle.service';
 import { PartnerApplicationService } from './partner-application.service';
+import { PartnerContactService } from './partner-contact.service';
+import { PartnerStandingService } from './partner-standing.service';
 import { PartnerHoldService } from './partner-hold.service';
 import { CountryChecklistService } from './country-checklist.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
@@ -280,6 +282,9 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() clearingJobs?: ClearingJobService,
     // 2026-12-29 — a night with no copy of the records.
     @Optional() copies?: RecordCopyService,
+    // 2026-12-29 — a partner's contacts, and the partners that stopped on their way in.
+    @Optional() partnerContacts?: PartnerContactService,
+    @Optional() partnerStandings?: PartnerStandingService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -360,6 +365,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       carriersDenied: carrierWeeks ? { staffWaiting: (now?: number) => carrierWeeks.staffWaiting(now) } : undefined,
       partnerHolds: partnerHolds ? { staffWaiting: (now?: number) => partnerHolds.staffWaiting(now) } : undefined,
       partnerApplications: partnerApplications ? { staffWaiting: () => partnerApplications.staffWaiting() } : undefined,
+      partnerContacts: partnerContacts ? { chosen: (now: number) => partnerContacts.chosen(now), withoutOne: () => partnerContacts.withoutOne() } : undefined,
+      partnersStuck: partnerStandings ? { stuck: (now: number) => partnerStandings.stuck(now) } : undefined,
       // 2026-12-16 — the countries whose standing lets goods be taken in, with no rule for goods nobody collects in force.
       unclaimedRule: checklists && presence ? { missing: () => checklists.withoutUnclaimedRule(presence.list().filter((p) => p.capabilities.takeIn).map((p) => p.jurisdiction)) } : undefined,
       // 2026-12-09 — new versions of the Terms waiting for a second person (C2); not one a company not yet switched on holds.
@@ -409,7 +416,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       const decided = source.decidedAt ? countrySourceOf(source.decidedAt) : undefined;
       const rule = decided && 'every' in decided ? null : rowRuleOf(source);
       for (const row of rows) {
-        out.push({ id: row.id, group: row.group ?? source.group, screen: source.screen, area, countries: this.countriesOf(rule, row), ...(row.notFor?.length ? { notFor: row.notFor } : {}), ...(row.hub ? { hub: row.hub } : {}), ...(row.count !== undefined ? { count: row.count } : {}), ...(row.since ? { since: row.since } : {}), ...(row.opens ? { opens: row.opens } : {}), ...(row.alone ? { alone: true } : {}), ...(row.says ? { says: row.says } : {}) });
+        out.push({ id: row.id, group: row.group ?? source.group, screen: source.screen, area, countries: this.countriesOf(rule, row), ...(row.notFor?.length ? { notFor: row.notFor } : {}), ...(row.onlyFor ? { onlyFor: row.onlyFor } : {}), ...(row.hub ? { hub: row.hub } : {}), ...(row.count !== undefined ? { count: row.count } : {}), ...(row.since ? { since: row.since } : {}), ...(row.opens ? { opens: row.opens } : {}), ...(row.alone ? { alone: true } : {}), ...(row.says ? { says: row.says } : {}) });
       }
     }
     return out;
@@ -437,7 +444,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
   }
 
   /** Is this thing this person's to be told of: their role, their countries, and not theirs to keep away from? */
-  fits(p: StaffPerson, item: Pick<WaitingItem, 'area' | 'countries' | 'notFor'>): boolean {
+  fits(p: StaffPerson, item: Pick<WaitingItem, 'area' | 'countries' | 'notFor' | 'onlyFor'>): boolean {
+    if (item.onlyFor && !item.onlyFor.includes(p.operatorId)) return false;
     if (!staffMay(p.roles, item.area as StaffArea)) return false;
     if (!holdsEvery(p.countries) && (item.countries === null || !reaches(p.countries, item.countries))) return false;
     const me = { name: p.name, key: operatorKey(p.operatorId) };
@@ -625,6 +633,11 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     }
     // 2026-12-27 — an app that goes less well than it did: how much of it, and where; which and since when is on the screen it opens.
     if (i.group === 'apphealth') return this.tell(key, ownTag(i), said('staffNotice.appHealth.title', { count: i.count ?? 0 }), said('staffNotice.appHealth.body', { count: i.count ?? 0, country: where ?? country ?? '' }), i.screen);
+    // 2026-12-29 — a partner they look after: chosen as its contact, or a week with nothing done. Which one is on the page it opens.
+    if (i.group === 'partneryours' || i.group === 'partnerstuck') {
+      const [title, text] = i.group === 'partneryours' ? (['staffNotice.partnerYours.title', 'staffNotice.partnerYours.body'] as const) : (['staffNotice.partnerStuck.title', 'staffNotice.partnerStuck.body'] as const);
+      return this.tell(key, ownTag(i), said(title), said(text, { country: where ?? country ?? '' }), i.screen, undefined, i.opens);
+    }
     // 2026-12-29 — the nightly copy: what is the matter; when, and what to do, is on the screen it opens.
     if (i.group === 'copies') {
       const [title, text] = COPY_WORDS[i.says ?? ''] ?? COPY_WORDS.missed;

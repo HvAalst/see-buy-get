@@ -1647,6 +1647,29 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "The companies shows “On hold” beside every partner that is."
     ]
   },
+  // 2026-12-29 — the owner: "it is important that I can assign a staff member to every partner company … see everything first hand".
+  {
+    id: "console-partner-contact",
+    apps: [
+      "console"
+    ],
+    title: "Look after a partner: its contact, its app, and where it stands",
+    summary: "Every partner has one of us who looks after it, by a name the partner reads. That person can open the partner’s app as the partner sees it, and reads at which step it stands. An example company is there to practise on.",
+    steps: [
+      "Open The companies and open the partner. On What is happening stands “Who looks after this partner”.",
+      "An administrator presses “Choose its contact”, picks somebody who works in that country, adds whoever helps, and presses “Save”. The partner reads the contact’s name in its app, with the phone number and the email of our office there, never your own number.",
+      "Press “Open its app as it sees it”. The Partner app opens in a new tab with everything this partner sees. Nothing can be changed there, and it ends after an hour. “Stop looking” closes it.",
+      "To press every button yourself, press “Practise on an example company”. An example company asks you to join, and a strip above the screen says each step, from the invitation to the end. Nothing is saved or sent, and nobody’s papers are needed.",
+      "On The companies, “Where each partner stands” lists them all: the next step, whose turn it is, how long ago the last step was, and the contact. A partner where nothing happened for a week stands first. Above the list it says at which step they wait now: where many wait, look at what we ask there."
+    ],
+    notes: [
+      "A contact prepares the papers, the prices and the questions. The last approval of that partner is always given by a different one of us.",
+      "Do not add your own number to a real partner: a number of our staff is refused there. Open its app from the console, or practise on the example company.",
+      "A partner’s app is opened by its contact, by whoever helps, and by staff with the money role in its country. Each time is on record under What staff opened.",
+      "You read it under the bell when a partner becomes yours, and when nothing happened for a week at one of yours.",
+      "Was something hard to find or to understand while you practised or looked along? Write it down and pass it on: every partner meets the same."
+    ]
+  },
   {
     id: "console-partner-applications",
     apps: [
@@ -1657,7 +1680,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     steps: [
       "Open The companies. The number beside it in the menu says how many wait. Open “Companies that want to become a partner”.",
       "Open one: what the company does now, who to ask for, and how to call or write to them. Call first if anything is not clear.",
-      "Do you go on with it? Press “Go on with it”. That makes a draft company in its name, and invites the person who applied to the Partner app on the phone number they gave.",
+      "Do you go on with it? Choose its contact first, under “Its contact at SeeBuyGet”: who of us looks after this company from now on. Then press “Go on with it”. That makes a draft company in its name, and invites the person who applied to the Partner app on the phone number they gave.",
       "Not now? Press “Not now”, write why in words the company reads, and press “Send the answer”.",
       "Went on with it? “Open its record” brings you to the draft: its papers, its address and its permission come next, as for every partner."
     ],

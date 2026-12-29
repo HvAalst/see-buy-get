@@ -6,6 +6,8 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import { DidService } from '../did/did.service';
 import { OperationalStore } from '../data-firewall/operational-store.service';
 import { scopesForRole } from './actor-scopes';
+import { LOOK_SECONDS } from './looking-along';
+import { STAFF_KEY_PREFIX } from './setup-key';
 import { AccessToken, ActorRole, IntrospectionResult, IssueTokenInput, TokenClaims } from './auth.types';
 import { Tier } from '../data-firewall/data-firewall.types';
 import { refused } from '../../modules/pudo/notice-words/refuse';
@@ -225,6 +227,27 @@ export class AuthService {
       tokenVersion: this.versionOf(input.did),
       ...(input.revocationKey ? { revocationKey: input.revocationKey, revocationVersion: this.revocations.get(input.revocationKey) ?? 0 } : {}),
       ttlSeconds: SHIFT_TTL_SECONDS,
+    });
+  }
+
+  /**
+   * 2026-12-29 — A MEMBER OF STAFF LOOKING ALONG IN A PARTNER'S APP (looking-along.ts): the partner's role and DID, no person, and the
+   * member of staff's own sign-out key. What it may do is the guard's to say: only read, only behind a door marked for it. An hour long.
+   */
+  mintLookingSession(input: { did: string; tenant: string; name: string; staffKey: string }): AccessToken {
+    if (!input.staffKey.startsWith(STAFF_KEY_PREFIX)) throw new ForbiddenException('Only a member of staff signed in to their own account looks along');
+    return this.issueToken({
+      sub: input.did,
+      type: 'did',
+      role: 'partner',
+      did: input.did,
+      scopes: scopesForRole('partner'),
+      tenant: input.tenant,
+      actorName: input.name,
+      tokenVersion: this.versionOf(input.did),
+      revocationKey: input.staffKey,
+      revocationVersion: this.revocations.get(input.staffKey) ?? 0,
+      ttlSeconds: LOOK_SECONDS,
     });
   }
 
