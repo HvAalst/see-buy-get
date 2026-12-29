@@ -535,4 +535,11 @@ export const words: Record<string, string> = {
   "partner.practice.world.mail.two.answer": "ስለነገሩን እናመሰግናለን። ውስጡ ያለው ደህና ከሆነ ምንም ማድረግ አያስፈልግዎትም።",
   "partner.practice.world.mail.who": "የምሳሌ ላኪ",
   "partner.practice.partner.mail": "“{mail}”ን ይክፈቱ፦ በዚህ አገር ያሉ ሰዎች ለSeeBuyGet የሚጽፉትና አጋር የሚመልሰው ነው። የሚጠብቀውን ኢሜይል ይንኩ፣ አንድ መስመር ይጻፉና “{send}”ን ይንኩ። በእውነት የሚላክ ነገር የለም።",
+  "partner.app.mail.first.look": "ከእነዚህ አንዱን መመለስ ይፈልጋሉ? እዚህ ይክፈቱት።",
+  "partner.app.mail.first.with": "ከ{name} ጋር ያደረጓቸው ኢሜይሎች",
+  "partner.app.mail.first.noneWith": "ከ{name} ጋር ገና ምንም ኢሜይል የለም።",
+  "partner.app.mail.first.answerThis": "ይህን ኢሜይል ይመልሱ",
+  "partner.app.mail.first.whole": "ሙሉውን ውይይት አሳይ",
+  "partner.app.mail.first.all": "ሁሉንም አሳይ፦ {n}",
+  "partner.app.mail.first.from": "በኢሜይል ከ{address} ይላካል። እነሱ በሚያነቡት ቋንቋ ይጻፉ።",
 };

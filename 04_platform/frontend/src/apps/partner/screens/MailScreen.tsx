@@ -157,7 +157,7 @@ export function MailNote({ page, onGo, t }: { page: PartnerMailPage | null; onGo
   );
 }
 
-type Open = { kind: 'mail'; reference: string } | { kind: 'first' };
+type Open = { kind: 'mail'; reference: string; begun?: string } | { kind: 'first' };
 
 export function MailScreen({ state, actions }: { state: PartnerState; actions: PartnerActions }) {
   const t = useT();
@@ -192,6 +192,7 @@ export function MailScreen({ state, actions }: { state: PartnerState; actions: P
       <MailSheet
         page={page}
         mail={mail}
+        begun={open?.kind === 'mail' ? open.begun : undefined}
         busy={busy}
         error={error}
         onClose={() => start(null)}
@@ -201,7 +202,7 @@ export function MailScreen({ state, actions }: { state: PartnerState; actions: P
           onPassOn: (m, why) => void say(() => client?.passMailOn(m.reference, why)),
         }}
       />
-      <FirstSheet open={open?.kind === 'first'} page={page} busy={busy} error={error} onClose={() => start(null)} onSend={(f) => void say(() => client?.writeMail(f), page.people.find((p) => p.id === f.to)?.name)} />
+      <FirstSheet open={open?.kind === 'first'} page={page} busy={busy} error={error} onClose={() => start(null)} onSend={(f) => void say(() => client?.writeMail(f), page.people.find((p) => p.id === f.to)?.name)} onAnswer={(m, typed) => start({ kind: 'mail', reference: m.reference, begun: typed })} />
     </>
   );
 }

@@ -535,4 +535,11 @@ export const words: Record<string, string> = {
   "partner.practice.world.mail.two.answer": "Dank je voor het melden. Als de inhoud in orde is, hoef je niets te doen.",
   "partner.practice.world.mail.who": "Voorbeeldafzender",
   "partner.practice.partner.mail": "Open “{mail}”: wat mensen in dit land aan SeeBuyGet schrijven, en een partner beantwoordt. Tik op de e-mail die wacht, schrijf een regel en tik op “{send}”. Er wordt niets echt verstuurd.",
+  "partner.app.mail.first.look": "Wil je een van deze beantwoorden? Open hem hier.",
+  "partner.app.mail.first.with": "Je e-mails met {name}",
+  "partner.app.mail.first.noneWith": "Nog geen e-mails met {name}.",
+  "partner.app.mail.first.answerThis": "Beantwoord deze e-mail",
+  "partner.app.mail.first.whole": "Toon het hele gesprek",
+  "partner.app.mail.first.all": "Toon alle: {n}",
+  "partner.app.mail.first.from": "Het gaat per e-mail weg van {address}. Schrijf in een taal die zij lezen.",
 };

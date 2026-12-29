@@ -2219,7 +2219,7 @@ export const words: Record<string, string> = {
   "help.partner-messages.step5": "Imemalizika? Gusa “Limemalizika”. Wakiandika tena, inarudi juu.",
   "help.partner-messages.note1": "Usimwombe mtu yeyote PIN, msimbo au nambari ya kadi, wala usiiandike. Programu ikisema kwamba anwani haikuweza kuthibitishwa, usilipe wala usibadilishe chochote kwa sababu ya barua pepe hiyo.",
   "help.partner-messages.note2": "Wafanyakazi wa SeeBuyGet wanaweza kusoma barua pepe hizi pia. Hilo limekubaliwa na kampuni yako, ili mtu yeyote asibaki bila jibu.",
-  "help.partner-messages.note3": "Unaweza pia kuandika wewe kwanza, kwa mtu unayemlipa: gusa “Mwandikie mtu unayemlipa”. Jibu lake linarudi hapa.",
+  "help.partner-messages.note3": "Unaweza pia kuandika wewe kwanza, kwa mtu unayemlipa: gusa “Mwandikie mtu unayemlipa”. Mliyoandikiana awali yako kando yake. Jibu lake linarudi hapa.",
   "help.partner-messages.note4": "Programu inaonyesha jina na sehemu ya anwani ya aliyeandika, kamwe si anwani nzima. Faili zilizotumwa na barua pepe hazihifadhiwi: uliza kilichokuwamo.",
   "help.partner-messages.note5": "Huoni “Ujumbe”? Basi anwani za nchi yako hazijawashwa bado, na wafanyakazi wa SeeBuyGet wanajibu.",
 };

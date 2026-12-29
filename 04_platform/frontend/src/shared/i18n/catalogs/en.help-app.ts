@@ -993,7 +993,7 @@ export const enHelpApp = {
   'help.partner-messages.step5': 'Is it settled? Tap “It is settled”. Do they write again, then it comes back to the top.',
   'help.partner-messages.note1': 'Never ask anybody for a PIN, a code or a card number, and never write one. Does the app say that an address could not be confirmed? Then pay nothing and change nothing because of that email.',
   'help.partner-messages.note2': 'SeeBuyGet’s staff can read these emails too. That is agreed with your company, so that nobody is left without an answer.',
-  'help.partner-messages.note3': 'You can write first as well, to somebody you pay: tap “Write to somebody you pay”. Their answer comes back here.',
+  'help.partner-messages.note3': 'You can write first as well, to somebody you pay: tap “Write to somebody you pay”. What you wrote with them before stands beside it. Their answer comes back here.',
   'help.partner-messages.note4': 'The app shows a name and a part of the address of whoever wrote, never the whole address. Files sent with an email are not kept: ask what was in them.',
   'help.partner-messages.note5': 'Do you not see “Messages”? Then the addresses of your country are not switched on yet, and SeeBuyGet’s staff answer.',
   'help.partner-counter-payments.title': 'Take payments at your counters with Mollie',

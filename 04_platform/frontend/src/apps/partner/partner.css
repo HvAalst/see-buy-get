@@ -429,6 +429,64 @@
 .pa-mail__who .chint {
   margin: 0;
 }
+/* 2026-12-29 — an email being written, with what it is about: under whom it goes to on a phone, beside the words on a computer. */
+.pa-first {
+  display: grid;
+  gap: 16px;
+}
+.pa-first__to,
+.pa-first__words,
+.pa-earlier {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+.pa-first__to > .chint,
+.pa-earlier > .chint,
+.pa-earlier > .cfield__label {
+  margin: 0;
+}
+.pa-first__look:empty {
+  display: none;
+}
+.pa-earlier .crow[aria-expanded='true'] {
+  border-bottom: 0;
+}
+.pa-earlier__one {
+  min-width: 0;
+}
+.pa-earlier__one > .pa-mail {
+  margin: 8px 0 12px;
+}
+.pa-earlier__one > .cbtn {
+  margin: 0 0 12px;
+}
+/* Every question in a slide-up of this app looks the same: a choice's own label is a field's. */
+.sheet__body .field__label {
+  font-size: var(--c-fs-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--navy);
+}
+@media (min-width: 900px) {
+  .pa-first {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'to look' 'words look';
+    grid-template-rows: auto 1fr;
+    column-gap: 32px;
+  }
+  .pa-first__to {
+    grid-area: to;
+  }
+  .pa-first__look {
+    grid-area: look;
+  }
+  .pa-first__words {
+    grid-area: words;
+  }
+}
 .pa-mail__with,
 .pa-mail__address {
   overflow-wrap: anywhere;

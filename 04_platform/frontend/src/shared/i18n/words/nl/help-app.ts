@@ -2219,7 +2219,7 @@ export const words: Record<string, string> = {
   "help.partner-messages.step5": "Is het klaar? Tik op “Het is afgehandeld”. Schrijven ze opnieuw, dan staat hij weer bovenaan.",
   "help.partner-messages.note1": "Vraag nooit iemand om een pincode, een code of een kaartnummer, en schrijf er nooit een. Zegt de app dat een adres niet bevestigd kon worden? Betaal en wijzig dan niets vanwege die e-mail.",
   "help.partner-messages.note2": "Medewerkers van SeeBuyGet kunnen deze e-mails ook lezen. Dat is met je bedrijf afgesproken, zodat niemand zonder antwoord blijft.",
-  "help.partner-messages.note3": "Je kunt ook zelf als eerste schrijven, aan iemand die je betaalt: tik op “Schrijf iemand die je betaalt”. Het antwoord komt hier terug.",
+  "help.partner-messages.note3": "Je kunt ook zelf als eerste schrijven, aan iemand die je betaalt: tik op “Schrijf iemand die je betaalt”. Wat jullie eerder schreven staat ernaast. Het antwoord komt hier terug.",
   "help.partner-messages.note4": "De app toont een naam en een deel van het adres van wie schreef, nooit het hele adres. Bestanden bij een e-mail worden niet bewaard: vraag wat erin stond.",
   "help.partner-messages.note5": "Zie je “Berichten” niet? Dan staan de adressen van je land nog niet aan, en antwoorden medewerkers van SeeBuyGet.",
 };

@@ -2219,7 +2219,7 @@ export const words: Record<string, string> = {
   "help.partner-messages.step5": "C’est terminé ? Touchez « C’est réglé ». S’ils écrivent de nouveau, il revient en haut.",
   "help.partner-messages.note1": "Ne demandez jamais à personne un code PIN, un code ou un numéro de carte, et n’en écrivez jamais. L’application dit qu’une adresse n’a pas pu être confirmée ? Alors ne payez rien et ne changez rien à cause de cet e-mail.",
   "help.partner-messages.note2": "L’équipe SeeBuyGet peut lire ces e-mails aussi. C’est convenu avec votre entreprise, pour que personne ne reste sans réponse.",
-  "help.partner-messages.note3": "Vous pouvez aussi écrire en premier, à quelqu’un que vous payez : touchez « Écrire à quelqu’un que vous payez ». Sa réponse revient ici.",
+  "help.partner-messages.note3": "Vous pouvez aussi écrire en premier, à quelqu’un que vous payez : touchez « Écrire à quelqu’un que vous payez ». Ce que vous vous êtes écrit avant est à côté. Sa réponse revient ici.",
   "help.partner-messages.note4": "L’application montre un nom et une partie de l’adresse de la personne qui a écrit, jamais l’adresse entière. Les fichiers joints à un e-mail ne sont pas conservés : demandez ce qu’ils contenaient.",
   "help.partner-messages.note5": "Vous ne voyez pas « Messages » ? Alors les adresses de votre pays ne sont pas encore activées, et l’équipe SeeBuyGet répond.",
 };

@@ -534,4 +534,11 @@ export const words: Record<string, string> = {
   "partner.practice.world.mail.two.answer": "Благодарим, че ни казахте. Ако съдържанието е наред, не е нужно да правите нищо.",
   "partner.practice.world.mail.who": "Примерен подател",
   "partner.practice.partner.mail": "Отворете „{mail}“: това, което хората в тази държава пишат на SeeBuyGet и на което отговаря партньор. Докоснете имейла, който чака, напишете един ред и докоснете „{send}“. Нищо не се изпраща наистина.",
+  "partner.app.mail.first.look": "Искате ли да отговорите на някой от тези? Отворете го тук.",
+  "partner.app.mail.first.with": "Имейлите ви с {name}",
+  "partner.app.mail.first.noneWith": "Още няма имейли с {name}.",
+  "partner.app.mail.first.answerThis": "Отговорете на този имейл",
+  "partner.app.mail.first.whole": "Покажете целия разговор",
+  "partner.app.mail.first.all": "Покажете всички: {n}",
+  "partner.app.mail.first.from": "Изпраща се по имейл от {address}. Пишете на език, който четат.",
 };

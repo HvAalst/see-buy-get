@@ -535,4 +535,11 @@ export const words: Record<string, string> = {
   "partner.practice.world.mail.two.answer": "Asante kwa kutuambia. Huhitaji kufanya chochote ikiwa kilicho ndani kiko sawa.",
   "partner.practice.world.mail.who": "Mtumaji wa mfano",
   "partner.practice.partner.mail": "Fungua “{mail}”: kile watu wa nchi hii huiandikia SeeBuyGet, na mshirika hujibu. Gusa barua pepe inayosubiri, andika mstari mmoja kisha gusa “{send}”. Hakuna kinachotumwa kweli.",
+  "partner.app.mail.first.look": "Unataka kujibu mojawapo ya hizi? Ifungue hapa.",
+  "partner.app.mail.first.with": "Barua pepe zako na {name}",
+  "partner.app.mail.first.noneWith": "Bado hakuna barua pepe na {name}.",
+  "partner.app.mail.first.answerThis": "Jibu barua pepe hii",
+  "partner.app.mail.first.whole": "Onyesha mazungumzo yote",
+  "partner.app.mail.first.all": "Onyesha zote: {n}",
+  "partner.app.mail.first.from": "Inatumwa kwa barua pepe kutoka {address}. Andika kwa lugha wanayoisoma.",
 };

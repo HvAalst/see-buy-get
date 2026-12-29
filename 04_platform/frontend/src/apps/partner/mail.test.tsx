@@ -8,7 +8,7 @@ import { tap, withText } from '../../shared/taps';
 import './english';
 import { sectionShown, sectionsOf } from './carrier';
 import { exampleMail } from './learn/mail-world';
-import { firstMissing, hasMail, lastLine, mailWaits, mayAnswer, mayClose, mayPassOn, sorted, type PartnerMailPage, type PartnerMailView } from './mail';
+import { firstMissing, hasMail, lastLine, mailWaits, mayAnswer, mayClose, mayPassOn, sorted, writtenWith, type PartnerMailPage, type PartnerMailView } from './mail';
 import { MailBody, MailNote, MailScreen } from './screens/MailScreen';
 
 /*
@@ -192,6 +192,64 @@ describe('tapped through', () => {
     await tap(button(t('partner.app.mail.first.send')));
     await settle();
     expect(o.writeMail.mock.calls).toEqual([[{ to: 'shop-1', desk: 'support', subject: 'Bags', text: 'We bring new bags.' }]]);
+  });
+});
+
+describe('what an email is about stands beside it (the owner: "the message is hidden behind the slide up")', () => {
+  const people = [
+    { id: 'shop-1', kind: 'shop' as const, name: 'Corner Shop' },
+    { id: 'hub-1', kind: 'hub' as const, name: 'Hill Hub' },
+  ];
+  const shown = () => plain(dialog()?.textContent);
+  const choose = async (name: string) => {
+    await tap(document.querySelector('[aria-labelledby~="mail-to-label"]'));
+    await tap([...document.querySelectorAll('[role="option"]')].find((b) => b.textContent?.includes(name)));
+  };
+
+  it('with one of those it pays: by the name the email gives, newest first; what nobody confirmed is put under nobody', () => {
+    const items = [
+      mail({ reference: 'A', name: 'corner  shop', at: '2026-12-01T08:00:00Z' }),
+      mail({ reference: 'B', name: 'Corner Shop', at: '2026-12-20T08:00:00Z', status: 'closed' }),
+      mail({ reference: 'C', name: 'Corner Shop', parts: [{ who: 'them', at: '2026-12-21T08:00:00Z', text: 'Pay here', unconfirmed: true }] }),
+      mail({ reference: 'D', name: 'Amina' }),
+    ];
+    expect(writtenWith(items, 'Corner Shop').map((m) => m.reference)).toEqual(['B', 'A']);
+    expect(writtenWith(items, undefined)).toEqual([]);
+  });
+
+  it('nobody chosen: who waits, opened in its place, and answered with what was typed already', async () => {
+    const o = office(page({ people, items: [mail(), answered()] }));
+    await draw(o.node);
+    await tap(button(t('partner.app.mail.first')));
+    expect(document.querySelector('[data-look="waiting"]')?.textContent).toContain('Where is my parcel?');
+    expect(document.querySelector('[data-look="waiting"]')?.textContent).not.toContain('Paid twice');
+    await type('mail-text', 'It comes today.');
+    expect(button(t('partner.app.mail.first.answerThis'))).toBeUndefined();
+    await tap(document.querySelector('.pa-earlier button.crow'));
+    expect(document.querySelector('.pa-earlier .pa-mail__text')?.textContent).toBe('It should have come yesterday.');
+    await tap(button(t('partner.app.mail.first.answerThis')));
+    expect((document.getElementById('mail-answer') as HTMLTextAreaElement).value).toBe('It comes today.');
+    await tap(button(t('partner.app.mail.send')));
+    await settle();
+    expect(o.answerMail.mock.calls).toEqual([['SBG-AAA111', 'It comes today.']]);
+    expect(o.writeMail).not.toHaveBeenCalled();
+  });
+
+  it('chosen: what was written with them, the newest open; with somebody else nothing yet, and who waits stays in sight', async () => {
+    const long = Array.from({ length: 5 }, (_, i) => ({ who: 'them' as const, at: `2026-12-2${i}T08:00:00Z`, text: `Word ${i}` }));
+    const items = [mail(), answered({ name: 'Corner Shop', subject: 'Paid twice', parts: long, at: '2026-12-24T08:00:00Z' })];
+    await draw(office(page({ people, items })).node);
+    await tap(button(t('partner.app.mail.first')));
+    await choose('Corner Shop');
+    expect(shown()).toContain(t('partner.app.mail.first.with', { name: 'Corner Shop' }));
+    expect(shown()).toContain('Word 4');
+    expect(shown()).not.toContain('Word 1');
+    expect(shown()).not.toContain('Where is my parcel?');
+    await tap(button(t('partner.app.mail.first.whole')));
+    expect(shown()).toContain('Word 0');
+    await choose('Hill Hub');
+    expect(shown()).toContain(t('partner.app.mail.first.noneWith', { name: 'Hill Hub' }));
+    expect(shown()).toContain('Where is my parcel?');
   });
 });
 

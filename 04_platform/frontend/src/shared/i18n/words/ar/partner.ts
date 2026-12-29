@@ -534,4 +534,11 @@ export const words: Record<string, string> = {
   "partner.practice.world.mail.two.answer": "شكرًا لإخبارنا. لا يلزمك فعل شيء ما دام المحتوى سليمًا.",
   "partner.practice.world.mail.who": "مرسل كمثال",
   "partner.practice.partner.mail": "افتح «{mail}»: ما يكتبه الناس في هذا البلد إلى SeeBuyGet ويردّ عليه شريك. المس الرسالة التي تنتظر، واكتب سطرًا، ثم المس «{send}». لا يُرسل شيء فعليًّا.",
+  "partner.app.mail.first.look": "هل تريد الرد على إحدى هذه؟ افتحها هنا.",
+  "partner.app.mail.first.with": "رسائلك مع {name}",
+  "partner.app.mail.first.noneWith": "لا رسائل مع {name} بعد.",
+  "partner.app.mail.first.answerThis": "الرد على هذه الرسالة",
+  "partner.app.mail.first.whole": "عرض المحادثة كاملة",
+  "partner.app.mail.first.all": "عرض الكل: {n}",
+  "partner.app.mail.first.from": "تُرسل بالبريد من {address}. اكتب بلغة يقرؤونها.",
 };

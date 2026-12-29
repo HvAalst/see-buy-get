@@ -47,6 +47,16 @@ export const mayAnswer = (page: PartnerMailPage, m: PartnerMailView): boolean =>
 export const mayClose = (page: PartnerMailPage, m: PartnerMailView): boolean => mayAnswer(page, m) && m.status === 'answered';
 export const mayPassOn = (page: PartnerMailPage, m: PartnerMailView): boolean => page.answers && m.yours && m.status === 'open';
 
+/**
+ * What was written with one of those it pays, the newest first: shown beside the email being written to them. By the name the email itself
+ * gives, so the partner learns nothing about who wrote that it does not read already; and what nobody could confirm is put under nobody's name.
+ */
+export function writtenWith(items: readonly PartnerMailView[], name: string | undefined): PartnerMailView[] {
+  const same = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+  if (!name) return [];
+  return items.filter((m) => same(m.name) === same(name) && !m.parts.some((p) => p.unconfirmed)).sort((a, b) => b.at.localeCompare(a.at));
+}
+
 /** What an email to somebody it pays still needs, first to last — or null when it can be sent. The server asks the same of it. */
 export function firstMissing(f: MailFirst): MessageKey | null {
   if (!f.to) return 'partner.app.mail.first.needTo';

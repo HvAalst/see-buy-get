@@ -534,6 +534,13 @@ export const enPartner = {
   'partner.app.mail.first.needTo': 'Choose who it is for.',
   'partner.app.mail.first.needSubject': 'Write a subject.',
   'partner.app.mail.first.needText': 'Write your message.',
+  'partner.app.mail.first.look': 'Do you want to answer one of these? Open it here.',
+  'partner.app.mail.first.with': 'Your emails with {name}',
+  'partner.app.mail.first.noneWith': 'No emails with {name} yet.',
+  'partner.app.mail.first.answerThis': 'Answer this email',
+  'partner.app.mail.first.whole': 'Show the whole conversation',
+  'partner.app.mail.first.all': 'Show all: {n}',
+  'partner.app.mail.first.from': 'It goes by email from {address}. Write in a language they read.',
   'partner.app.mail.waits.late': 'At least one of them is late.',
   'partner.app.mail.waits.go': 'Read and answer',
   // 2026-12-29 — the example emails of a practice round (learn/mail-world.ts).

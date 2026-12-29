@@ -534,4 +534,11 @@ export const words: Record<string, string> = {
   "partner.practice.world.mail.two.answer": "Merci de nous l’avoir dit. Si le contenu est intact, vous n’avez rien à faire.",
   "partner.practice.world.mail.who": "Expéditeur exemple",
   "partner.practice.partner.mail": "Ouvrez « {mail} » : ce que les gens de ce pays écrivent à SeeBuyGet, et à quoi un partenaire répond. Touchez l’e-mail qui attend, écrivez une ligne, puis touchez « {send} ». Rien n’est vraiment envoyé.",
+  "partner.app.mail.first.look": "Voulez-vous répondre à l’un d’eux ? Ouvrez-le ici.",
+  "partner.app.mail.first.with": "Vos e-mails avec {name}",
+  "partner.app.mail.first.noneWith": "Pas encore d’e-mails avec {name}.",
+  "partner.app.mail.first.answerThis": "Répondre à cet e-mail",
+  "partner.app.mail.first.whole": "Afficher toute la conversation",
+  "partner.app.mail.first.all": "Tout afficher : {n}",
+  "partner.app.mail.first.from": "Il part par e-mail depuis {address}. Écrivez dans une langue qu’ils lisent.",
 };
