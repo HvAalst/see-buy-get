@@ -102,6 +102,8 @@ describe('a colleague of one country, and every other country’s money', () => 
 
   /** The same for everybody, and on no screen of the console: the public map, each shop with its own price. */
   const SAME_FOR_EVERYBODY = ['GET sbg/network/points/mine'];
+  /** Text and no figures: a legal question about several countries may be told with a sum from one of them. Whose they are is asked below. */
+  const TOLD_WITH_AN_EXAMPLE = ['GET sbg/legal'];
 
   // 2026-12-24 — the exchange rates (the owner: "need not see a currency that isn't theirs"): each to staff of the countries that pay with it.
   it('the exchange rates: a colleague of the Netherlands reads and sets the euro’s, and the shilling’s does not exist for them', async () => {
@@ -128,9 +130,17 @@ describe('a colleague of one country, and every other country’s money', () => 
       const r = await http().get(`/v1/${key.slice(4)}`).set(bearer(dutch));
       if (r.status !== 200) continue;
       answered += 1;
-      if (/\b(KES|KSh)\b/.test(r.text ?? JSON.stringify(r.body)) && !SAME_FOR_EVERYBODY.includes(key)) said.push(key);
+      if (/\b(KES|KSh)\b/.test(r.text ?? JSON.stringify(r.body)) && ![...SAME_FOR_EVERYBODY, ...TOLD_WITH_AN_EXAMPLE].includes(key)) said.push(key);
     }
     expect(answered).toBeGreaterThan(40);
     expect(said).toEqual([]);
   }, 120_000);
+
+  it('a legal question that is about Kenya alone does not exist for a colleague of the Netherlands; one about both does', async () => {
+    const rows: Array<{ id: string; countries: string[] }> = (await read('/v1/sbg/legal', dutch)).questions;
+    const all: Array<{ id: string; countries: string[] }> = (await read('/v1/sbg/legal', everywhere)).questions;
+    expect(rows.length).toBeGreaterThan(50);
+    expect(rows.filter((q) => !q.countries.includes('NL') && !q.countries.includes('*'))).toEqual([]);
+    expect(all.filter((q) => q.countries.length === 1 && q.countries[0] === 'KE').length).toBeGreaterThan(0);
+  });
 });
