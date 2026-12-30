@@ -3,12 +3,14 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { SbgError } from '../../../lib/sbg';
 import { CopyButton } from '../../../shared/CopyButton';
 import { useT, type MessageKey, type Translate } from '../../../shared/i18n';
+import { payToSaid } from '../../../shared/payTo';
 import { Button, CodeCard, Icon, QrBlock, Sheet, type IconName } from '../../../shared/ui';
 import { Choice } from '../../../shared/ui/Choice';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { CONTACT_PATH } from '../help';
 import { REMIND_MIN, STAFF_MIN, UNWANTED_WHY, canSayNo, isOver, maySeePay, paidForNothing, shopTold, unreachable, type Order, type OrderDoors, type OrderShop, type OrderState, type UnwantedWhy } from '../order';
 import { townPrice } from '../townPrice';
+import { PayCodeGuide } from './PayCodeGuide';
 import { Said, ShopCard, dayOf, momentOf, timeOf } from './OrderParts';
 
 /*
@@ -107,28 +109,35 @@ function Step({ n, done, title, children }: { n: number; done?: boolean; title: 
 }
 
 /** Whom to pay: the number, the code, and the name their payment app must show — or what to do where there is none. */
-function PayWay({ o }: { o: Order }) {
+function PayWay({ o, sum }: { o: Order; sum: string }) {
   const t = useT();
   const seller = o.seller;
-  const { payTo, code, payee, pausedUntil } = o.pay ?? {};
+  const [guide, setGuide] = useState(false);
+  const { payTo, code, pausedUntil } = o.pay ?? {};
+  const to = payTo ? payToSaid(payTo) : null;
+  // The name in the code, or the one the seller put beside their IBAN: a bank asks for it, and says when it is another.
+  const payee = o.pay?.payee ?? to?.name;
   if (!payTo && !code) return <p class="land__p">{pausedUntil ? t('order.pay.wait', { seller, time: timeOf(pausedUntil) }) : t('order.pay.none', { seller })}</p>;
   return (
     <div class="ord__pay">
-      {payTo ? (
+      {to ? (
         <div>
           <p class="land__p">{t('order.pay.to')}</p>
           <p class="ord__payto">
-            <bdi dir="ltr">{payTo}</bdi>
+            <bdi dir="ltr">{to.shown}</bdi>
           </p>
-          {/* Copied without its spaces: a payment app refuses them. */}
-          <CopyButton text={payTo.replace(/\s/g, '')} label={t('order.pay.copy')} copied={t('order.pay.copied')} />
+          {/* The number alone, without its spaces: a payment app refuses anything else. */}
+          <CopyButton text={to.copy} label={t('order.pay.copy')} copied={t('order.pay.copied')} />
         </div>
       ) : null}
       {code ? (
         <div>
           <p class="land__p">{t(payTo ? 'order.pay.scan' : 'order.pay.scanOnly')}</p>
           <QrBlock value={code} size={264} ecc="M" label={t('order.pay.codeLabel', { seller })} />
-          <p class="land__fine">{t('order.pay.scanTip')}</p>
+          <Button variant="link" icon="info" full={false} onClick={() => setGuide(true)}>
+            {t('order.pay.how')}
+          </Button>
+          {guide ? <PayCodeGuide code={code} seller={seller} name={payee ?? seller} sum={sum} onClose={() => setGuide(false)} /> : null}
         </div>
       ) : null}
       {payee ? (
@@ -348,7 +357,7 @@ export function OrderMine({
                 </>
               ) : payOpen ? (
                 <>
-                  <PayWay o={o} />
+                  <PayWay o={o} sum={sum} />
                   <form
                     class="ord__form"
                     onSubmit={(e) => {

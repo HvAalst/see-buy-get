@@ -39,6 +39,8 @@ export interface PhoneFieldProps {
   /** The box's style: the apps' `input`, the console's `cinput`. */
   inputClass?: string;
   ariaLabel?: string;
+  /** 2026-12-30 — the country what they do here belongs to (an order collected at a shop there): it outranks where they seem to be, never their own choice. */
+  country?: string;
   enterKeyHint?: 'done' | 'go' | 'next' | 'search' | 'send';
 }
 
@@ -50,15 +52,16 @@ export interface PhoneFieldProps {
  * it, "+256772123456", so no server ever guesses which country a number is in. A number typed with its own + moves the
  * code to match.
  */
-export function PhoneField({ id, value, onInput, disabled, placeholder, autoComplete = 'tel', inputClass = 'input', ariaLabel, enterKeyHint }: PhoneFieldProps) {
+export function PhoneField({ id, value, onInput, disabled, placeholder, autoComplete = 'tel', inputClass = 'input', ariaLabel, country: belongs, enterKeyHint }: PhoneFieldProps) {
   const t = useT();
   const locale = useLocale();
-  const [country, setCountry] = useState(() => countryOfNumber(value) ?? firstGuess());
-  const [text, setText] = useState(() => nationalOf(value, countryOfNumber(value) ?? firstGuess()));
+  const begin = () => countryOfNumber(value) ?? firstGuess(belongs);
+  const [country, setCountry] = useState(begin);
+  const [text, setText] = useState(() => nationalOf(value, begin()));
   // What this box last told the screen, so a number set from outside (a contact picked, a form cleared) is told apart.
   const told = useRef(value);
   // Once the person has typed or chosen, no later guess moves the code under them.
-  const settled = useRef(Boolean(value) || Boolean(rememberedCountry()));
+  const settled = useRef(Boolean(value) || Boolean(rememberedCountry()) || Boolean(belongs));
 
   useEffect(() => {
     if (value === told.current) return;
@@ -70,6 +73,7 @@ export function PhoneField({ id, value, onInput, disabled, placeholder, autoComp
 
   // Where Cloudflare reads this visitor to be: asked once a page, and taken only while nothing has been typed or chosen.
   useEffect(() => {
+    if (settled.current) return;
     let live = true;
     void visitorCountry().then((there) => {
       if (!live || !there || settled.current) return;

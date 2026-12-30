@@ -14,7 +14,7 @@ export const en: TrainingWords = {
       body: 'Two things are needed once. Buyers must know where to pay you: they pay you directly, and SeeBuyGet never holds this money. And our staff look once at a photo of your ID, because your buyers trust you with their money.',
       steps: [
         'Open “My store” and tap “Where buyers pay you”.',
-        'Type the number you are paid on, or add your QR code. Tap “Save”. Pay a small amount to it once, so that you know it is right.',
+        'Type the number you are paid on or your IBAN, or add your QR code: “How being paid with a QR code works” shows you how. Tap “Save”. Pay a small amount to it once, so that you know it is right.',
         'Tap “Your ID”. Take a photo of an ID card, a passport or a driving licence. You may cover the numbers. Tap “Send it”.',
       ],
       remember: 'Nobody from SeeBuyGet ever asks for the PIN or the password of your bank or wallet.',
@@ -25,8 +25,8 @@ export const en: TrainingWords = {
       steps: [
         'Tap “New link”. Add a photo of the thing itself, say what it is, and type your price.',
         'Choose the smallest size it fits in when it is packed. Tap “Next: how it goes”.',
-        'Choose the shop where you hand it in, who pays the delivery, and whether the buyer may look first.',
-        'Tap “Make my link”, then “Copy the message”. Paste it in your chat or under your video.',
+        'Choose the shop where you hand it in, who pays the delivery, whether the buyer may look first, and who may see it: everybody on your page, or only who gets the link.',
+        'Tap “Make my link”, then “Copy the message”. Paste it in your chat or under your video. For a status, tap “Make a picture for my status”.',
       ],
       remember: 'More people order when they may look first and pay after it.',
     },

@@ -4,6 +4,7 @@ import { ClearanceOffer, ClearanceRecord } from './import.types';
 import { ContactCardView } from './depot.types';
 import { HubOnPage } from './hub-contact.types';
 import { GeoPoint } from './pudo.types';
+import { SellerPageView } from './sale.types';
 
 /**
  * What a presence level PROMISES, in the words a stranger reads on a public page.
@@ -55,6 +56,8 @@ export function profileDoes(kind: string): string {
        * they actually clear is THEIR claim, carried in `offer` and shown as theirs.
        */
       return 'Clears goods through customs for importers, and says what papers each border will ask for.';
+    case 'seller':
+      return 'Sells in a chat. You collect at a shop near you, and pay them there.';
     default:
       return 'A company on this network.';
   }
@@ -320,5 +323,13 @@ export class ProfileView {
   /** 2026-12-17 — A SHOP'S WEEK on its page, as its town page and "near you" say it. Absent where it set no hours and planned no closure. */
   @ApiPropertyOptional({ type: ShopHoursOnPage })
   shopHours?: ShopHoursOnPage;
+
+  /**
+   * 2026-12-30 — WHAT A SELLER SELLS (sale.service.ts pageOf): somebody who sells in a chat and whose ID one of us looked at. The links they
+   * put on their page and still take orders on, the newest first. Nothing of a buyer, and no number of the seller: that is given to a buyer,
+   * at the shop.
+   */
+  @ApiPropertyOptional({ type: SellerPageView })
+  sale?: SellerPageView;
 }
 

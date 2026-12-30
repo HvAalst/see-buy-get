@@ -10,7 +10,7 @@ export const sw: TrainingWords = {
       body: 'Mambo mawili yanahitajika mara moja. Wanunuzi lazima wajue mahali pa kukulipa: wanakulipa moja kwa moja, na SeeBuyGet haipokei wala haishikilii pesa hizi kamwe. Na wafanyakazi wetu wanaangalia picha ya ID yako mara moja, kwa sababu wanunuzi wako wanakuamini kwa pesa zao.',
       steps: [
         'Fungua “Duka langu” kisha gusa “Mahali wanunuzi wanakulipa”.',
-        'Andika nambari unayolipwa nayo, au ongeza msimbo wako wa QR. Gusa “Hifadhi”. Lipa kiasi kidogo kwenye nambari hiyo mara moja, ujue kwamba ni sahihi.',
+        'Andika nambari unayolipwa nayo au IBAN yako, au ongeza msimbo wako wa QR: “Jinsi ya kulipwa kwa msimbo wa QR” inakuonyesha jinsi. Gusa “Hifadhi”. Lipa kiasi kidogo kwenye nambari hiyo mara moja, ujue kwamba ni sahihi.',
         'Gusa “ID yako”. Piga picha ya kadi ya kitambulisho, pasipoti au leseni ya udereva. Unaweza kuficha nambari. Gusa “Itume”.',
       ],
       remember: 'Hakuna mtu kutoka SeeBuyGet anayeomba PIN au nenosiri la benki yako au pochi yako kamwe.',
@@ -21,8 +21,8 @@ export const sw: TrainingWords = {
       steps: [
         'Gusa “Kiungo kipya”. Weka picha ya kitu chenyewe, sema ni nini, kisha andika bei yako.',
         'Chagua ukubwa mdogo zaidi unaoingia kikiwa kimefungwa. Gusa “Ifuatayo: itakavyokwenda”.',
-        'Chagua duka ambako unakabidhi, nani analipa usafirishaji, na kama mnunuzi anaruhusiwa kuangalia kwanza.',
-        'Gusa “Tengeneza kiungo changu”, kisha “Nakili ujumbe”. Bandika kwenye chat yako au chini ya video yako.',
+        'Chagua duka ambako unakabidhi, nani analipa usafirishaji, kama mnunuzi anaruhusiwa kuangalia kwanza, na nani anaweza kukiona: kila mtu kwenye ukurasa wako, au anayepata kiungo pekee.',
+        'Gusa “Tengeneza kiungo changu”, kisha “Nakili ujumbe”. Bandika kwenye chat yako au chini ya video yako. Kwa status, gusa “Tengeneza picha ya status yangu”.',
       ],
       remember: 'Watu wengi zaidi huagiza wanaporuhusiwa kuangalia kwanza na kulipa baadaye.',
     },

@@ -15,6 +15,8 @@ const PLAIN: Record<string, string> = {
   ID: 'everyday', PIN: 'everyday', QR: 'everyday', OK: 'everyday', PDF: 'everyday', PNG: 'everyday', JPEG: 'everyday', SMS: 'everyday', MB: 'everyday', KB: 'everyday', GPS: 'everyday', AI: 'everyday', EU: 'everyday',
   // 2026-12-28 — a sample of an invitation's code, as it is written: ABCDE-FGHJK.
   ABCDE: 'a sample code', FGHJK: 'a sample code',
+  // 2026-12-30 — an account number as a bank writes it, shown as an example: NL91 ABNA 0417 1643 00.
+  NL91: 'a sample account', ABNA: 'a sample account',
   // A currency or a country by its code, beside an amount or in a list of them.
   KES: 'money', USD: 'money', US: 'money', UGX: 'money', TZS: 'money', ETB: 'money', KE: 'country',
   // A place on a shop's shelf, the help's example: column D, row 3 — what the shop writes on its shelf, no short form.

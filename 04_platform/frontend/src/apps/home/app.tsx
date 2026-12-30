@@ -1,6 +1,6 @@
 import { useRegisterSW } from 'virtual:pwa-register/preact';
 import { Icon, TopBar } from '../../shared/ui';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Suspense } from 'preact/compat';
 import { useLocale, useT, wordsReady } from '../../shared/i18n';
 import { WelcomeScreen } from './screens/WelcomeScreen';
@@ -10,10 +10,12 @@ import { LanguageButton } from './screens/BarButtons';
 import { welcomeSpoken } from './logic';
 import { lookAtDocumentLink, lookAtReportLink, takeDocumentLink, takeReportLink, verifyNote } from './api';
 // Not in the homepage's first download: each is fetched when it is opened (lazyScreens.ts).
-import { AgentsScreen, DamageReportLinkPage, DocumentLinkPage, HomeInstall, InstallAgain, JoinScreen, LaterBox, MarketScreen, ZonesScreen, NoteCheck, ProfileScreen, RolesScreen, SignInScreen, StoreScreen, TownLazy, townBuilt, YesItIsMeScreen, adviceScreen, directoryScreen, helpScreen, invitationScreen, loadAdvicePage, loadDirectoryPage, loadHelpPage, loadInvitationPage, loadOrderPage, orderScreen } from './lazyScreens';
+import { AgentsScreen, DamageReportLinkPage, DocumentLinkPage, HomeInstall, InstallAgain, JoinScreen, LaterBox, MarketScreen, ZonesScreen, NoteCheck, ProfileScreen, RolesScreen, SellerPage, SignInScreen, StoreScreen, TownLazy, townBuilt, YesItIsMeScreen, adviceScreen, directoryScreen, helpScreen, invitationScreen, loadAdvicePage, loadDirectoryPage, loadHelpPage, loadInvitationPage, loadOrderPage, orderScreen } from './lazyScreens';
 import { roleMeta } from './logic';
 import { useHomeApp } from './useHomeApp';
-import { addressInLanguage, useHomeNav } from './homeNav';
+import { addressInLanguage, isHandlePath, useHomeNav } from './homeNav';
+import { currentPath } from './prerendered';
+import { WAIT_PAGE, splitLocale } from './sitePaths';
 import { useBarAway } from './barAway';
 import { useMayOfferInstall } from '../../shared/installOffer';
 import '../../shared/screens.css';
@@ -30,6 +32,7 @@ export function App() {
   const { state, actions, opened } = home;
   // 2026-12-10 — the phone's Back walks the front page's screens, a sheet first (homeNav.ts); the top bar makes room to read (barAway.ts).
   const nav = useHomeNav(home);
+  const atHandle = useRef(WAIT_PAGE.test(splitLocale(currentPath()).rest) || isHandlePath(currentPath())).current;
   const barAway = useBarAway(state.screen);
   // Round 13: whether "Add to home screen" can be offered here at all, before its code is fetched. Round 15: asked by the
   // small part that keeps the browser's offer (shared/installOffer.ts); install.ts itself comes with the call, later.
@@ -91,6 +94,25 @@ export function App() {
       <InstallAgain />
     </Suspense>
   ) : null;
+  // 2026-12-30 — OPENED AT SOMEBODY'S PAGE (/@name): the site's frame with nothing in it, until their page is asked for and read. The web server
+  // answers these with the same frame (sitePaths.ts WAIT_PATH), so nobody meets our front page on the way to a seller's.
+  if (atHandle && ((state.screen === 'welcome' && !opened) || (state.screen === 'profile' && state.profileState === 'loading'))) {
+    return (
+      <PublicShell update={update} barAway={barAway} footEnd={footEnd}>
+        <div class="pg" aria-busy="true" />
+      </PublicShell>
+    );
+  }
+  // 2026-12-30 — somebody who sells in a chat has a page of what they sell: the public site's frame, as the page each thing on it opens has.
+  if (state.screen === 'profile' && state.profileState === 'ready' && state.profile?.kind === 'seller') {
+    return (
+      <PublicShell update={update} barAway={barAway} footEnd={footEnd}>
+        <Suspense fallback={<div class="pg" aria-busy="true" />}>
+          <SellerPage page={state.profile} />
+        </Suspense>
+      </PublicShell>
+    );
+  }
   if (state.screen === 'welcome') {
     return (
       <PublicShell update={update} readAloud={() => welcomeSpoken(t)} barAway={barAway} footEnd={footEnd}>

@@ -1,7 +1,8 @@
+import { ibanIn } from '../../foundation/payouts/iban';
 import { PAY_WAY_PAUSE_MS } from './carrier.types';
 import { readPayCode } from './pay-code';
 import { refused } from './notice-words/refuse';
-import type { Shown } from './notice-words/say';
+import { said, type Shown } from './notice-words/say';
 
 /** Somebody's own number or code, where others pay them straight: a carrier where we only match, or whoever sells in a chat. Never ours. */
 export interface PayWay {
@@ -41,10 +42,11 @@ const print = (w: { payTo?: string; code?: string } | undefined): string | undef
 
 /**
  * A NUMBER OR A CODE SET OR CHANGED BY ITS OWNER. A code is read first: one for another country, another money or a single payment is
- * refused in words. The first one is shown at once; a change waits a day, but for going back to the one shown before. Undefined: nothing changed.
+ * refused in words, and so is an IBAN with a letter mistyped, which no bank would pay. The first one is shown at once; a change waits a day, but for going back to the one shown before. Undefined: nothing changed.
  */
 export function payWayChanged(was: PayWay | undefined, input: { payTo?: string; code?: string }, where: { country: string; currency: string; countrySaid: Shown }, now: number): PayWay | undefined {
   const payTo = input.payTo === undefined ? was?.payTo : input.payTo.trim() || undefined;
+  if (payTo && payTo !== was?.payTo && ibanIn(payTo) === 'wrong') throw refused('VALIDATION_FAILED', said('refuse.payWay.iban'), { field: 'payTo' });
   let code = was?.code;
   let payee = was?.payee;
   if (input.code !== undefined) {

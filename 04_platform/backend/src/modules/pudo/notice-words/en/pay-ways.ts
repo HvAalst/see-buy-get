@@ -4,6 +4,7 @@
  */
 export const EN_PAY_WAYS = {
   'refuse.payWay.notAPayment': 'This code is not a way to pay you. Scan the code your bank or wallet gave you for payments.',
+  'refuse.payWay.iban': 'This IBAN is not right: a letter or a figure is missing or wrong. Compare it with your bank app.',
   'refuse.payWay.tooLong': 'This code is too long to show on a shop’s screen. Give your number instead.',
   'refuse.payWay.notWhole': 'This code could not be read completely. Scan it again, straight and in good light.',
   'refuse.payWay.onePayment': 'This code was made for one payment. Give the code that stays the same for every payment.',

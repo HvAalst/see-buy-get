@@ -24,8 +24,10 @@ import {
   liveDoors,
   maySeePay,
   nearestFirst,
+  codeInAddress,
+  codeSaid,
   orderCode,
-  orderHash,
+  orderPath,
   paidForNothing,
   pollMs,
   sessionOver,
@@ -98,7 +100,7 @@ class Fake {
 let host: HTMLElement;
 let fake: Fake;
 const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 0))));
-const open = async (doors: OrderDoors | null = fake.doors, address = '/order/#ABCDE-FGHJK') => {
+const open = async (doors: OrderDoors | null = fake.doors, address = '/order/ABCDE-FGHJK') => {
   history.replaceState(null, '', address);
   await act(async () => render(<OrderScreen doors={doors ?? undefined} />, host));
   await settle();
@@ -160,8 +162,12 @@ afterEach(async () => {
 
 describe('what the address, the server’s answers and this browser hold', () => {
   it('a code is read from the whole link, from a message around it, and from the letters alone', () => {
-    expect([orderCode('https://seebuyget.com/order/#ABCDE-FGHJK'), orderCode('Order here: https://seebuyget.com/order/#ABCDE-FGHJK thanks'), orderCode(' abcde fghjk '), orderCode('ABC'), orderCode('https://seebuyget.com/order/'), orderCode(null)]).toEqual([CODE, CODE, CODE, null, null, null]);
-    expect(orderCode(orderHash(CODE))).toBe(CODE);
+    const links = ['https://seebuyget.com/order/ABCDE-FGHJK', 'https://seebuyget.com/@hana-fashion/ABCDE-FGHJK', 'https://seebuyget.com/sw/@hana-fashion/abcde-fghjk?x=1', 'Order here: https://seebuyget.com/order/ABCDE-FGHJK thanks', 'https://seebuyget.com/order/#ABCDE-FGHJK', ' abcde fghjk '];
+    expect(links.map(orderCode)).toEqual(links.map(() => CODE));
+    expect([orderCode('ABC'), orderCode('https://seebuyget.com/order/'), orderCode('https://seebuyget.com/@hana-fashion'), orderCode(null)]).toEqual([null, null, null, null]);
+    expect([codeSaid(CODE), orderPath(CODE), orderPath(CODE, 'hana-fashion')]).toEqual(['ABCDE-FGHJK', '/order/ABCDE-FGHJK', '/@hana-fashion/ABCDE-FGHJK']);
+    const at = (address: string) => codeInAddress(new URL(address, 'https://seebuyget.com'));
+    expect([at('/order/ABCDE-FGHJK'), at('/nl/order/ABCDE-FGHJK/'), at('/@hana-fashion/ABCDE-FGHJK'), at('/order/#ABCDE-FGHJK'), at('/order/'), at('/@hana-fashion')]).toEqual([CODE, CODE, CODE, CODE, null, null]);
   });
   it('the figures it says are the server’s own', () => {
     const types = readFileSync('../backend/src/modules/pudo/sale.types.ts', 'utf8');
@@ -355,10 +361,10 @@ describe('what goes otherwise', () => {
     await open(fake.doors, '/order/');
     expect(text()).toContain(say('order.lede'));
     fake.answers.look = [no({ code: 'NOT_FOUND', status: 404, detail: 'We do not know this link.' })];
-    await write(host.querySelector('#ord-link'), 'Buy here https://seebuyget.com/order/#ABCDE-FGHJK');
+    await write(host.querySelector('#ord-link'), 'Buy here https://seebuyget.com/order/ABCDE-FGHJK');
     await submit(host.querySelector('#ord-link'));
     expect(text(host.querySelector('[role="alert"]')!)).toContain('We do not know this link.');
-    expect(location.hash).toBe('#ABCDE-FGHJK');
+    expect(location.pathname).toBe('/order/ABCDE-FGHJK');
     await submit(host.querySelector('#ord-link'));
     expect(title()).toBe('Blue dress');
   });

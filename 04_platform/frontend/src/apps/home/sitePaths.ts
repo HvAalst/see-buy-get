@@ -35,9 +35,10 @@ export function splitLocale(path: string): { locale: PageLocale; rest: string } 
 /**
  * The paths whose pages the build makes as finished HTML of their own: each language's, and the pages kept in every one.
  * The front page's service worker leaves a visit to them to the network (vite.config.ts) — the front page's shell is not them.
+ * 2026-12-30 — nor is it somebody's own page (/@name), or a link of theirs under it: their first moment is the frame alone (WAIT_PAGE).
  */
-export const OWN_PAGE_DIRS: readonly string[] = [...PAGE_LOCALES, 'help', 'towns', 'directory', 'for', 'about', 'invitation', 'legal-advice', 'order', 'terms', 'privacy', 'cookies', 'conduct'];
-export const OWN_PAGE = new RegExp(`^/(${OWN_PAGE_DIRS.join('|')})(/|$)`);
+export const OWN_PAGE_DIRS: readonly string[] = [...PAGE_LOCALES, 'help', 'towns', 'directory', 'for', 'about', 'invitation', 'legal-advice', 'order', 'page', 'terms', 'privacy', 'cookies', 'conduct'];
+export const OWN_PAGE = new RegExp(`^/(?:(?:${OWN_PAGE_DIRS.join('|')})(?:/|$)|@)`);
 
 /**
  * For the BUILD only (vite.config.ts): the front page's service worker's test for a visit to one of those pages. The worker is
@@ -53,8 +54,17 @@ export function ownPageVisit(): (at: { request: Request; url: URL }) => boolean 
 export const INVITATION_PAGE = /^\/invitation\/?$/;
 /** 2026-12-30 — the page a legal adviser opens our questions on (AdviceScreen.tsx). Not in the sitemap either. */
 export const ADVICE_PAGE = /^\/legal-advice\/?$/;
-/** 2026-12-30 — the page a link from a seller in a chat opens on (OrderScreen.tsx). Not in the sitemap either. */
-export const ORDER_PAGE = /^\/order\/?$/;
+/**
+ * 2026-12-30 — the page a link from a seller in a chat opens on (OrderScreen.tsx). Not in the sitemap either. The link's code stands in the
+ * address, under the seller's own page where they have one: /@hana-fashion/ABCDE-FGHJK, or /order/ABCDE-FGHJK (order.ts reads it).
+ */
+export const ORDER_PAGE = /^\/(?:order(?:\/[^/]*)?|@[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})\/?$/;
+/**
+ * 2026-12-30 — THE FRAME OF THE SITE WITH NOTHING IN IT YET: built once per language, and what the web server answers at somebody's page (/@name)
+ * until their page is read. Before it, whoever opened a seller's page met our front page first, for as long as a thin connection took.
+ */
+export const WAIT_PATH = '/page/';
+export const WAIT_PAGE = /^\/page\/?$/;
 
 const IN_EVERY_LANGUAGE = [/^\/$/, /^\/about\/?$/, INVITATION_PAGE, ADVICE_PAGE, ORDER_PAGE, /^\/for\/[a-z]+\/?$/, /^\/help\/?$/, /^\/help\/[a-z0-9-]+\/?$/, /^\/towns\/[^/]+\/?$/, /^\/directory\/?$/, /^\/directory\/[a-z]{2}\/?$/i];
 

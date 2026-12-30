@@ -1,8 +1,12 @@
-import { Body, Controller, Header, HttpCode, Optional, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Optional, Param, Post, Query, StreamableFile, UseGuards } from '@nestjs/common';
+import { ApiExcludeEndpoint } from '@nestjs/swagger';
 import { Public } from '../../foundation/auth/public.decorator';
+import { HandleService } from '../../foundation/handle/handle.service';
 import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { SmsService } from '../../foundation/sms/sms.service';
+import { refused } from './notice-words/refuse';
+import { said } from './notice-words/say';
 import { OtpService } from './otp.service';
 import { PersonService } from './person.service';
 import { sendPhoneCode, type PhoneCodeSent } from './phone-code';
@@ -11,8 +15,9 @@ import { SaleService } from './sale.service';
 
 /**
  * 2026-12-30 — THE DOORS OF WHOEVER BUYS IN A CHAT (sale.service.ts). No account with us and no app: the seller's link, and a code to their
- * own number the moment they order. Everything travels in the body of a request, the link's own code too: an address is written down by
- * every server it passes.
+ * own number the moment they order. Whatever is a buyer's own — their number, their sign-in on this link — travels in the body of a request,
+ * for an address is written down by every server it passes. The link's code is the seller's, put on a status for everybody to read: it stands
+ * in the address of the picture and of the preview a chat asks for, and opens nobody's order.
  */
 @Public()
 @UseGuards(RateLimitGuard)
@@ -24,7 +29,41 @@ export class OrderLinkController {
     private readonly presence: PresenceService,
     private readonly persons: PersonService,
     @Optional() private readonly sms?: SmsService,
+    @Optional() private readonly handles?: HandleService,
   ) {}
+
+  /** The picture of a link: for the preview in a chat, and in a small size for the seller's page. One link has one picture, so it is kept a day. */
+  @RateLimit(3000, 15 * 60)
+  @Header('Cache-Control', 'public, max-age=86400')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @Get(':code/photo')
+  photo(@Param('code') code: string, @Query('size') size?: string): StreamableFile {
+    const { bytes, contentType } = this.sales.photoOf(code, size === 'small');
+    return new StreamableFile(bytes, { type: contentType });
+  }
+
+  /** What a chat shows of a link: a small page read by the chat's own server, sent here by ours (frontend/Caddyfile). Nobody else asks it. */
+  @ApiExcludeEndpoint()
+  @RateLimit(3000, 15 * 60)
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  @Header('Cache-Control', 'private, max-age=300')
+  @Get(':code/card')
+  card(@Param('code') code: string): string {
+    return this.sales.cardOf(code);
+  }
+
+  /** …and of a seller's page, /@name. */
+  @ApiExcludeEndpoint()
+  @RateLimit(3000, 15 * 60)
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  @Header('Cache-Control', 'private, max-age=300')
+  @Get('page/:handle/card')
+  pageCard(@Param('handle') handle: string): string {
+    const held = this.handles?.resolve(handle);
+    const card = held?.kind === 'seller' ? this.sales.pageCardOf(held.id, held.handle) : undefined;
+    if (!card) throw refused('NOT_FOUND', said('refuse.controller.noSuchProfile'));
+    return card;
+  }
 
   /** What is sold, and the order this phone holds. The page asks it again while the buyer stands at the counter. */
   @RateLimit(600, 15 * 60)

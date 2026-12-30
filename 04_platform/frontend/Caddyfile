@@ -124,6 +124,51 @@ http://127.0.0.1:9180 {
 		}
 	}
 
+	# 2026-12-30 — WHAT A CHAT SHOWS OF A SELLER'S LINK. WhatsApp, Telegram and the others ask the address of a link for a
+	# page and read its title, a sentence and a picture. The page of an order link is one file for every link, with nothing
+	# in it, so whoever fetches a preview is answered by the API, which knows what is sold (backend order-card.ts). They say
+	# who they are; the browser inside those apps does not say it this way, so a buyer who taps the link gets the page itself.
+	# home-nav.test.ts reads these rules and tries them.
+	@previewLink {
+		method GET HEAD
+		header_regexp chat User-Agent "(?i)(^(WhatsApp|Viber)/|facebookexternalhit|Facebot|meta-external|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot|SkypeUriPreview|TikTokSpider|Pinterestbot|redditbot)"
+		path_regexp link ^(?:/(?:sw|nl|am|bg|fr|ar))?/(?:order|@[A-Za-z0-9][A-Za-z0-9-]*)/([A-Za-z0-9]{5}-?[A-Za-z0-9]{5})/?$
+	}
+	handle @previewLink {
+		rewrite * /v1/sbg/order-links/{re.link.1}/card
+		reverse_proxy api:3000 {
+			header_up X-Forwarded-For {client_ip}
+			import api_edge_{$CADDY_EDGE}
+			header_down +Vary User-Agent
+		}
+	}
+
+	# And of a seller's page, /@name. One the build made as a file (a fleet's) says what it is about itself, and is answered as it
+	# is to anybody; a page name that is not a seller's (a shop's) as well.
+	@previewPage {
+		method GET HEAD
+		not file {
+			root /srv/site
+			try_files {path}/index.html
+		}
+		header_regexp chat User-Agent "(?i)(^(WhatsApp|Viber)/|facebookexternalhit|Facebot|meta-external|TelegramBot|Twitterbot|LinkedInBot|Slackbot|Discordbot|SkypeUriPreview|TikTokSpider|Pinterestbot|redditbot)"
+		path_regexp name ^(?:/(?:sw|nl|am|bg|fr|ar))?/@([A-Za-z0-9][A-Za-z0-9-]*)/?$
+	}
+	handle @previewPage {
+		rewrite * /v1/sbg/order-links/page/{re.name.1}/card
+		reverse_proxy api:3000 {
+			header_up X-Forwarded-For {client_ip}
+			import api_edge_{$CADDY_EDGE}
+			header_down +Vary User-Agent
+			@notSeller status 404
+			handle_response @notSeller {
+				root * /srv/site
+				rewrite * /page/index.html
+				file_server
+			}
+		}
+	}
+
 	handle {
 		root * /srv/site
 		import static_caching
@@ -162,12 +207,27 @@ http://127.0.0.1:9180 {
 			file_server
 		}
 
+		# 2026-12-30 — a link of somebody who sells in a chat (/order/ABCDE-FGHJK, or under their page: /@name/ABCDE-FGHJK) is the
+		# one page of an order link, in the language of its address; the page reads the code from the address.
+		@orderLink path_regexp order ^((?:/(?:sw|nl|am|bg|fr|ar))?)/(?:order|@[A-Za-z0-9][A-Za-z0-9-]*)/[A-Za-z0-9]{5}-?[A-Za-z0-9]{5}/?$
+		handle @orderLink {
+			rewrite * {re.order.1}/order/index.html
+			file_server
+		}
+
+		# Somebody's page, /@name: the one the build made, where it did (a fleet's); else it is read after the page is there, and until
+		# then the site's frame with nothing in it, never the front page, which would stand there for a moment and go (sitePaths.ts
+		# WAIT_PATH).
+		@somebody path_regexp somebody ^((?:/(?:sw|nl|am|bg|fr|ar))?)/@[A-Za-z0-9][A-Za-z0-9-]*/?$
+		handle @somebody {
+			try_files {path}/index.html {re.somebody.1}/page/index.html
+			file_server
+		}
+
 		# 2026-12-17 — a town's address may be in its own script (/towns/አዲስ-አበባ/, sent as /towns/%E1%8A%A0…/): {path} is the
 		# decoded path, and the build names the folder by it (scripts/iri-dirs.mjs), so the same rule finds it.
 		# Everything else is the front door: prerendered town pages (/towns/<slug>/), help.html, and the
-		# front door's own routes (a participant's page, /@handle).
-		# 2026-12-10 — and in a language, /sw/@handle (nl, am, bg too): no file there either, so the front door's page;
-		# main.tsx takes the language from the path (frontend/src/apps/home/home-nav.test.ts reads this rule).
+		# front door's own routes. main.tsx takes the language from the path (frontend/src/apps/home/home-nav.test.ts reads this rule).
 		handle {
 			try_files {path} {path}/index.html /index.html
 			file_server

@@ -77,6 +77,30 @@ export function OrderRow({ order: o, actions }: { order: SaleOrderView; actions:
   );
 }
 
+/** A picture of their payment code, chosen from the phone: in the sheet where buyers pay, and on the last step of how that works. */
+export function PictureChoice({ id, disabled = false, look = 'link', onCodePicture }: { id: string; disabled?: boolean; look?: 'link' | 'outline'; onCodePicture: (file: File) => void }) {
+  const t = useT();
+  return (
+    <label class={`btn btn--${look}`}>
+      <Icon name="image" size={20} class="btn__ic" />
+      <span>{t('seller.pay.picture')}</span>
+      <input
+        id={id}
+        class="sr-only"
+        type="file"
+        data-upload="photo"
+        accept="image/*"
+        disabled={disabled}
+        onChange={(e) => {
+          const file = e.currentTarget.files?.[0];
+          e.currentTarget.value = '';
+          if (file) onCodePicture(file);
+        }}
+      />
+    </label>
+  );
+}
+
 /** A fact of an order: what it is, and the answer. */
 export function Fact({ name, children }: { name: MessageKey; children: ComponentChildren }) {
   const t = useT();

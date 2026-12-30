@@ -33,9 +33,9 @@ const INPUTS = FILES.flatMap(({ path, text }) =>
 
 /**
  * What hands a chosen photo to a path that makes it smaller. Each is checked below to really get there: a PhotoField's
- * `upload` and the handlers behind it all call downscaleImage. (codeInPicture reads the picture on this phone and sends it nowhere.)
+ * `upload` and the handlers behind it all call downscaleImage. (codeInPicture reads the picture on this phone and sends it nowhere; onCodePicture hands it to that.)
  */
-const SHRINKS = /downscaleImage\(|pickAvatar\(|\bupload\(file\)|\.saveAvatar\(|\.saveShopfront\(|\.uploadPhoto\(|\.uploadPicture\(|\.licencePhoto\(|\.sealPhoto\(|\.claimPhoto\(|uploadContent\(|readShot\(|\bphoto\(|\bpick\(|\banswer\(|\bonPicked\(|codeInPicture\(/;
+const SHRINKS = /downscaleImage\(|pickAvatar\(|\bupload\(file\)|\.saveAvatar\(|\.saveShopfront\(|\.uploadPhoto\(|\.uploadPicture\(|\.licencePhoto\(|\.sealPhoto\(|\.claimPhoto\(|uploadContent\(|readShot\(|\bphoto\(|\bpick\(|\banswer\(|\bonPicked\(|codeInPicture\(|\bonCodePicture\(/;
 
 describe('every file a person chooses', () => {
   it('is found — the guard read the pickers: the profile photo among them', () => {

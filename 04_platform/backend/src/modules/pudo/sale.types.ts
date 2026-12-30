@@ -15,6 +15,11 @@ import { CODE_WAYS, type CodeWay } from '../../foundation/sms/code-routes.types'
  *
  * LOOK FIRST, THEN PAY. At the counter the buyer proves who they are with the four digits, looks at the goods, and only then pays. A
  * seller may switch that off for a link, and the buyer reads it before they order.
+ *
+ * THE LINK SHOWS WHAT IT IS WHERE IT IS PASTED, AND THE SELLER HAS A PAGE (the same day; the owner: "is the shared link going to be a rich
+ * content message?", "seebuyget.com/@hanafashion and she has a simple storefront with us"). The link's code stands in the address, so that our
+ * server can answer whoever fetches a preview with the photo, the name and the price (order-card.ts). It opens no order: that takes the
+ * buyer's own number. Once their ID was looked at, a seller holds a page name (HandleService) and everything they put on their page stands there.
  */
 
 export const SALE_SIZES = ['S', 'M', 'L'] as const;
@@ -92,6 +97,10 @@ export interface SaleLink {
   at: string;
   until: string;
   closedAt?: string;
+  /** Agreed with one buyer: only whoever is sent the link sees it, and the seller's page does not show it. */
+  offPage?: true;
+  /** The language the seller made it in: what a chat shows of the link is said in it. */
+  lang?: string;
 }
 
 export interface SaleOrder {
@@ -183,6 +192,9 @@ export class SellerView {
   /** Stopped by our staff, and why, as they read it: never by whom. */
   stoppedAt?: string;
   stoppedWhy?: string;
+  /** Their page, once their ID was looked at: its name without the '@', and its whole address. */
+  handle?: string;
+  pageUrl?: string;
 }
 
 export class SaleLinkView {
@@ -203,6 +215,8 @@ export class SaleLinkView {
   until: string;
   /** Takes orders now. */
   open: boolean;
+  /** On the seller's own page, for everybody who opens it. */
+  onPage: boolean;
 }
 
 export class SaleBackView {
@@ -278,10 +292,31 @@ export class OrderLinkView {
   lookFirst: boolean;
   until: string;
   left: number;
+  /** The seller's page name, where they have one: what else they sell. */
+  page?: string;
   /** The picture, whole, as a data URL: nobody signed in reads this page. */
   photo?: string;
   /** This phone ordered here already, and is still inside. */
   mine?: BuyerOrderView;
+}
+
+/** One thing on a seller's page: what a stranger may read of a link, and no more. */
+export class SellerPageLink {
+  code: string;
+  what: string;
+  price: number;
+  currency: string;
+  left: number;
+  until: string;
+}
+
+/** A seller's page, as anybody reads it at /@name (ProfileView.sale). */
+export class SellerPageView {
+  /** When our staff looked at their ID. */
+  idSeenAt: string;
+  /** Their links take orders now: false where our staff stopped them, or the country turned it off. Never why. */
+  takes: boolean;
+  links: SellerPageLink[];
 }
 
 export class OrderPriceView {
@@ -441,6 +476,8 @@ export class SellerPayWayDto {
 
 export class SellerPhotoDto {
   @IsString() @Length(4, 80) photoRef: string;
+  /** The name their buyers know them by, where they change it: looked at together with the photo. */
+  @IsOptional() @IsString() @Length(2, 60) name?: string;
 }
 
 export class SaleLinkDto {
@@ -455,6 +492,12 @@ export class SaleLinkDto {
   @Type(() => Number) @IsIn(SALE_LINK_DAYS as unknown as number[]) days: number;
   /** The seller's word that nothing in it is on the list of goods we never carry. */
   @IsBoolean() nothingForbidden: boolean;
+  /** Also on their own page, for everybody (left out: yes); no: only whoever is sent the link. */
+  @IsOptional() @IsBoolean() onPage?: boolean;
+}
+
+export class SalePageDto {
+  @IsBoolean() onPage: boolean;
 }
 
 export class SaleMoneyDto {

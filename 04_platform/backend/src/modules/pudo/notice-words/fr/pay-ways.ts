@@ -1,6 +1,7 @@
 /** 2026-12-26 — ../en/pay-ways.ts says what these are for. */
 export const FR_PAY_WAYS = {
   'refuse.payWay.notAPayment': 'Ce code ne permet pas de vous payer. Scannez le code que votre banque ou votre portefeuille vous a donné pour les paiements.',
+  'refuse.payWay.iban': 'Cet IBAN n’est pas correct : il manque une lettre ou un chiffre, ou l’un d’eux est faux. Comparez-le avec l’appli de votre banque.',
   'refuse.payWay.tooLong': 'Ce code est trop long pour l’écran d’une boutique. Donnez plutôt votre numéro.',
   'refuse.payWay.notWhole': 'Ce code n’a pas pu être lu en entier. Scannez-le à nouveau, bien droit et avec assez de lumière.',
   'refuse.payWay.onePayment': 'Ce code a été fait pour un seul paiement. Donnez le code qui reste le même pour chaque paiement.',

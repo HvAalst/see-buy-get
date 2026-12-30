@@ -7,6 +7,7 @@ import { BackStack, setBackStackForTests, useBackLayer, type HistoryPort } from 
 import { resetLaunchForTests } from '../../shared/launch';
 import { runHook, settle } from '../../shared/hookHarness';
 import { standInFetch } from './hookHarness';
+import { ORDER_PAGE, PAGE_LOCALES, WAIT_PAGE } from './sitePaths';
 import { ADDRESS_PAGES, addressInLanguage, frontAddress, isHandlePath, languageHome, screenAddress, useHomeNav, type Shown } from './homeNav';
 import { MARKET_REACH_KM, pointIn, readDeepLink } from './logic';
 import { MARKET_REACHES, useHomeApp, type Screen } from './useHomeApp';
@@ -432,12 +433,45 @@ describe('an agent’s page in its language, and the market at its point', () =>
     expect([page.current.state.screen, location.pathname, phone.left]).toEqual(['welcome', '/bg/', false]);
   });
 
-  it('served by the host as a plain handle is: the last rule of the public site answers any path that is no file with the front page', () => {
+  it('served by the host: somebody’s page is the frame of the site, a link under it the page of an order link, each in its language; the rest the front page', () => {
     const caddy = readFileSync('Caddyfile', 'utf8').replace(/\r\n/g, '\n');
-    expect(caddy).toMatch(/# front door's own routes \(a participant's page, \/@handle\)\.\n(\t\t#[^\n]*\n)*\t\thandle \{\n\t\t\ttry_files \{path\} \{path\}\/index\.html \/index\.html\n/);
-    // No rule before it takes a path with an '@' (or a language) for anything else.
-    const before = caddy.slice(caddy.indexOf('{$SBG_PUBLIC_URL} {'), caddy.indexOf("# front door's own routes"));
-    expect(before).not.toMatch(/path_regexp[^\n]*(@|\(sw\|)/);
+    expect(caddy).toMatch(/# front door's own routes\.[^\n]*\n(\t\t#[^\n]*\n)*\t\thandle \{\n\t\t\ttry_files \{path\} \{path\}\/index\.html \/index\.html\n/);
+    // A rule by its name: its pattern, tried here, and what it answers with.
+    const rule = (name: string) => {
+      const pattern = new RegExp(`@${name} (?:\\{[\\s\\S]*?)?path_regexp \\w+ (\\S+)`).exec(caddy)![1]!;
+      const answer = new RegExp(`handle @${name} \\{\\n\\t+(?:rewrite \\*|try_files \\{path\\}/index\\.html) (\\S+)`).exec(caddy)![1]!;
+      return (path: string) => {
+        const m = new RegExp(pattern).exec(path);
+        return m ? answer.replace(/\{re\.\w+\.1\}/, m[1] ?? '') : null;
+      };
+    };
+    const [link, page, previewLink, previewPage] = ['orderLink', 'somebody', 'previewLink', 'previewPage'].map(rule) as Array<(path: string) => string | null>;
+    // Every language of the site, held to the one list: a language added there is added to these rules.
+    for (const lang of ['', ...PAGE_LOCALES.map((l) => `/${l}`)]) {
+      expect([link!(`${lang}/order/ABCDE-FGHJK`), link!(`${lang}/@amani/ABCDEFGHJK/`), link!(`${lang}/@amani`)]).toEqual([`${lang}/order/index.html`, `${lang}/order/index.html`, null]);
+      expect([page!(`${lang}/@amani-clearing`), page!(`${lang}/@amani/`), page!(`${lang}/@amani/ABCDE-FGHJK`)]).toEqual([`${lang}/page/index.html`, `${lang}/page/index.html`, null]);
+      expect([previewLink!(`${lang}/@amani/ABCDE-FGHJK`), previewPage!(`${lang}/@amani`)]).toEqual(['/v1/sbg/order-links/ABCDE-FGHJK/card', '/v1/sbg/order-links/page/amani/card']);
+    }
+    for (const other of ['/order/', '/order/?example', '/towns/addis-ababa/', '/xx/@amani', '/@amani/more', '/']) expect([link!(other), page!(other), previewLink!(other), previewPage!(other)], other).toEqual([null, null, null, null]);
+    // The page and the frame are two that the build makes, and the page reads what the rule let through.
+    for (const p of ['/order/ABCDE-FGHJK', '/@amani/ABCDE-FGHJK']) expect(ORDER_PAGE.test(p), p).toBe(true);
+    expect(WAIT_PAGE.test('/page/')).toBe(true);
+  });
+
+  it('a chat that fetches a preview is told what is sold; a buyer in the browser of that chat gets the page', () => {
+    const caddy = readFileSync('Caddyfile', 'utf8');
+    const said = [...caddy.matchAll(/header_regexp chat User-Agent "\(\?i\)([^"]+)"/g)].map((m) => m[1]!);
+    expect(said).toHaveLength(2);
+    expect(said[0]).toBe(said[1]);
+    const chat = new RegExp(said[0]!, 'i');
+    const fetches = ['WhatsApp/2.23.20.0 A', 'WhatsApp/2.24.1.1 I', 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)', 'TelegramBot (like TwitterBot)', 'Twitterbot/1.0', 'LinkedInBot/1.0 (compatible; Mozilla/5.0)', 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)', 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)'];
+    const people = [
+      'Mozilla/5.0 (Linux; Android 13; SM-A135F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+      'Mozilla/5.0 (Linux; Android 13; SM-A135F; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36 Instagram 311.0.0.32.118 Android',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/21A329 [FBAN/FBIOS;FBAV/440.0.0.38.109]',
+      'Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/119.0.0.0 Mobile Safari/537.36 trill_320503 BytedanceWebview/d8a21c6',
+    ];
+    expect([fetches.filter((u) => !chat.test(u)), people.filter((u) => chat.test(u))]).toEqual([[], []]);
   });
 
   it('the market’s point read back as a hub invitation’s is: two numbers on the globe, and only beside a place', () => {

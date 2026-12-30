@@ -6,7 +6,7 @@ import { openingHoursLd } from '../../shared/shopWeek';
 import { DIRECTORY_PATH, directoryCountryPath, directoryPageOf, type DirectoryBuilt, type DirectoryCountryView, type DirectoryEntry, type DirectoryIndex, type DirectoryPage } from './directory';
 import { countryNameIn } from '../../shared/documents/documents';
 import { setLocale, t, wordsReady } from '../../shared/i18n';
-import { ADVICE_PAGE, ALL_PAGE_LOCALES, INVITATION_PAGE, OG_LOCALE, ORDER_PAGE, PAGE_LOCALES, hasLanguages, localizeHrefs, pathIn, splitLocale, type PageLocale } from './sitePaths';
+import { ADVICE_PAGE, ALL_PAGE_LOCALES, INVITATION_PAGE, OG_LOCALE, ORDER_PAGE, PAGE_LOCALES, WAIT_PAGE, WAIT_PATH, hasLanguages, localizeHrefs, pathIn, splitLocale, type PageLocale } from './sitePaths';
 import { FAQ } from './screens/WelcomeScreen';
 import { TOWN_PRICE_SIZES, type TownPage, type TownPrices } from './api';
 
@@ -197,7 +197,7 @@ export async function prerender(data: { url: string }): Promise<{
   const help = helpPageOf(rest);
   const info = infoPageOf(rest);
   const listed = handle ? (await loadListed()).get(handle.toLowerCase()) : undefined;
-  const head = town ? townHead(town, prices) : help ? helpHead(help) : info ? infoHead(info) : dirPage ? directoryHead(dirPage, directory ?? {}) : listed ? listedHead(listed) : INVITATION_PAGE.test(rest) ? invitationHead() : ADVICE_PAGE.test(rest) ? adviceHead() : ORDER_PAGE.test(rest) ? orderHead() : frontHead(openCountries);
+  const head = town ? townHead(town, prices) : help ? helpHead(help) : info ? infoHead(info) : dirPage ? directoryHead(dirPage, directory ?? {}) : listed ? listedHead(listed) : INVITATION_PAGE.test(rest) ? invitationHead() : ADVICE_PAGE.test(rest) ? adviceHead() : ORDER_PAGE.test(rest) ? orderHead() : WAIT_PAGE.test(rest) ? waitHead(openCountries) : frontHead(openCountries);
   const L = (p: string) => pathIn(locale, p);
   return {
     html,
@@ -215,6 +215,7 @@ export async function prerender(data: { url: string }): Promise<{
             L(INVITATION_PATH),
             L(ADVICE_PATH),
             L(ORDER_PATH),
+            L(WAIT_PATH),
             L(DIRECTORY_PATH),
             ...AUDIENCES.map((a) => L(forPath(a.who))),
             ...(locale === 'en' ? [NOTICES.terms.path, NOTICES.privacy.path, NOTICES.cookies.path, NOTICES.conduct.path, ...PAGE_LOCALES.map((l) => pathIn(l, '/'))] : []),
@@ -345,6 +346,15 @@ function adviceHead(): { title: string; elements: Set<HeadElement> } {
 function orderHead(): { title: string; elements: Set<HeadElement> } {
   const title = t('order.metaTitle');
   return { title, elements: new Set([meta({ name: 'robots', content: 'noindex' }), ...common(title, t('order.metaDescription'), ORDER_PATH)]) };
+}
+
+/**
+ * 2026-12-30 — the frame somebody's own page (/@name) opens in while it is read (sitePaths.ts WAIT_PATH): the front page's preview, as those
+ * pages had before it, and kept out of search engines. A seller's page shows its own in a chat (frontend/Caddyfile, `@preview`).
+ */
+function waitHead(openCountries: Parameters<typeof frontHead>[0]): { title: string; elements: Set<HeadElement> } {
+  const front = frontHead(openCountries);
+  return { title: front.title, elements: new Set([meta({ name: 'robots', content: 'noindex' }), ...front.elements]) };
 }
 
 /** SeeBuyGet at a glance, or a page for one reader: what it is, and the questions as a FAQPage a machine can read. */

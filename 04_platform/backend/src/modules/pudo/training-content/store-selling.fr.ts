@@ -10,7 +10,7 @@ export const fr: TrainingWords = {
       body: 'Deux choses sont nécessaires une seule fois. Les acheteurs doivent savoir où vous payer : ils vous paient directement, et SeeBuyGet ne détient jamais cet argent. Et notre équipe regarde une seule fois une photo de votre pièce d’identité, car vos acheteurs vous confient leur argent.',
       steps: [
         'Ouvrez “Ma boutique en ligne” et touchez “Où les acheteurs vous paient”.',
-        'Tapez le numéro sur lequel vous êtes payé, ou ajoutez votre code QR. Touchez “Enregistrer”. Payez-y une petite somme une fois, pour être sûr que c’est bon.',
+        'Tapez le numéro sur lequel vous êtes payé ou votre IBAN, ou ajoutez votre code QR : “Comment être payé avec un code QR” vous montre comment. Touchez “Enregistrer”. Payez-y une petite somme une fois, pour être sûr que c’est bon.',
         'Touchez “Votre pièce d’identité”. Prenez une photo d’une carte d’identité, d’un passeport ou d’un permis de conduire. Vous pouvez cacher les numéros. Touchez “L’envoyer”.',
       ],
       remember: 'Personne chez SeeBuyGet ne demande jamais le code PIN ni le mot de passe de votre banque ou de votre portefeuille.',
@@ -21,8 +21,8 @@ export const fr: TrainingWords = {
       steps: [
         'Touchez “Nouveau lien”. Ajoutez une photo de l’article lui-même, dites ce que c’est, et tapez votre prix.',
         'Choisissez la plus petite taille où il tient une fois emballé. Touchez “Suite : comment ça marche”.',
-        'Choisissez le point relais où vous le déposez, qui paie la livraison, et si l’acheteur peut regarder d’abord.',
-        'Touchez “Créer mon lien”, puis “Copier le message”. Collez-le dans votre discussion ou sous votre vidéo.',
+        'Choisissez le point relais où vous le déposez, qui paie la livraison, si l’acheteur peut regarder d’abord, et qui peut le voir : tout le monde sur votre page, ou seulement qui reçoit le lien.',
+        'Touchez “Créer mon lien”, puis “Copier le message”. Collez-le dans votre discussion ou sous votre vidéo. Pour un statut, touchez “Faire une image pour mon statut”.',
       ],
       remember: 'Davantage de personnes commandent quand elles peuvent regarder d’abord et payer ensuite.',
     },

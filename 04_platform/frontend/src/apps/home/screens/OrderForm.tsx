@@ -360,7 +360,7 @@ export function OrderForm({ doors, code, link, onPlaced, onMoved }: { doors: Ord
                   {t('order.you.nameHint', { seller: link.seller })}
                 </p>
               </div>
-              <PhoneBox doors={doors} p={p} hint={t('order.you.phoneHint', { seller: link.seller })} />
+              <PhoneBox doors={doors} p={p} country={link.country} hint={t('order.you.phoneHint', { seller: link.seller })} />
             </>
           )}
           {error ? <Said icon="warning" title={error} alert /> : null}
@@ -388,7 +388,7 @@ export function OrderForm({ doors, code, link, onPlaced, onMoved }: { doors: Ord
 }
 
 /** They ordered here before: the number and its code open that order, on this phone too. */
-export function OrderAgain({ doors, code, over, onPlaced, onBack }: { doors: OrderDoors; code: string; /** It was open here until now, and the number is asked again. */ over: boolean; onPlaced: Placed; onBack?: () => void }) {
+export function OrderAgain({ doors, code, country, over, onPlaced, onBack }: { doors: OrderDoors; code: string; country?: string; /** It was open here until now, and the number is asked again. */ over: boolean; onPlaced: Placed; onBack?: () => void }) {
   const t = useT();
   const p = usePhoneCode(doors, code, {});
   const [busy, setBusy] = useState(false);
@@ -424,7 +424,7 @@ export function OrderAgain({ doors, code, over, onPlaced, onBack }: { doors: Ord
           void go();
         }}
       >
-        {p.sentAt ? <CodeBox doors={doors} p={p} busy={busy} onRefused={setError} /> : <PhoneBox doors={doors} p={p} />}
+        {p.sentAt ? <CodeBox doors={doors} p={p} busy={busy} onRefused={setError} /> : <PhoneBox doors={doors} p={p} country={country} />}
         {error ? <Said icon="warning" title={error} alert /> : null}
         <Button type="submit" chevron={false} busy={busy || p.sending} disabled={p.sentAt ? p.otp.length !== 6 : !p.valid}>
           {t(p.sentAt ? 'order.you.openMine' : 'home.join.phone.cta')}

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, HttpCode, Optional, Param, Post, Put, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Get, Header, Headers, HttpCode, Optional, Param, Post, Put, StreamableFile } from '@nestjs/common';
 import { actingDid, auditActor } from '../../foundation/auth/acting';
 import { Actor } from '../../foundation/auth/actor.decorator';
 import { AtTheCounter } from '../../foundation/auth/at-the-counter';
@@ -22,6 +22,7 @@ import {
   SaleLinkView,
   SaleMoneyDto,
   SaleOrderView,
+  SalePageDto,
   SellerDecisionDto,
   SellerStopDto,
   SellerPayWayDto,
@@ -71,7 +72,7 @@ export class SaleController {
   @Post('seller/me/id-photo')
   @HttpCode(200)
   idPhoto(@Body() dto: SellerPhotoDto, @Actor() actor: IntrospectionResult): SellerView {
-    this.sellers.sendIdPhoto(actor?.did ?? '', dto.photoRef);
+    this.sellers.sendIdPhoto(actor?.did ?? '', dto.photoRef, dto.name);
     return this.sales.seller(actor?.did);
   }
 
@@ -90,8 +91,16 @@ export class SaleController {
 
   @Roles('genesis')
   @Post('seller/me/links')
-  link(@Body() dto: SaleLinkDto, @Actor() actor: IntrospectionResult): SaleLinkView {
-    return this.sales.makeLink(actor?.did, dto);
+  link(@Body() dto: SaleLinkDto, @Headers('x-sbg-lang') lang: string | undefined, @Actor() actor: IntrospectionResult): SaleLinkView {
+    return this.sales.makeLink(actor?.did, dto, lang);
+  }
+
+  /** On their own page, for everybody, or only for whoever is sent the link. */
+  @Roles('genesis')
+  @Post('seller/me/links/:linkId/page')
+  @HttpCode(200)
+  linkOnPage(@Param('linkId') linkId: string, @Body() dto: SalePageDto, @Actor() actor: IntrospectionResult): SaleLinkView {
+    return this.sales.putOnPage(actor?.did, linkId, dto.onPage);
   }
 
   @Roles('genesis')

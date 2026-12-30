@@ -32,6 +32,13 @@ export const BG_SALE: Record<keyof typeof EN_SALE, string> = {
   'sale.staffNo.body': 'Служителите на SeeBuyGet прегледаха какво казахте Вие и {name}. Пратката остава в магазина, докато не бъде платена. Причина: {reason}',
   'sale.backReady.title': '{what} се върна в {shop}',
   'sale.backReady.body': 'Отворете поръчката за кода, с който да я получите.',
+  // What a chat shows of a link that is pasted in it (../../order-card.ts).
+  'sale.card.title': '{what}, {sum}',
+  'sale.card.look': '{seller} продава това. Поръчайте го тук, вземете го от магазин наблизо, първо го разгледайте и платете на {seller} там.',
+  'sale.card.body': '{seller} продава това. Поръчайте го тук, вземете го от магазин наблизо и платете на {seller} там.',
+  'sale.card.over': 'Връзката вече не приема поръчки. Попитайте {seller} какво има сега.',
+  'sale.page.title': '{seller} в SeeBuyGet',
+  'sale.page.body': 'Вижте какво продава {seller} сега. Взимате го от магазин наблизо и плащате на {seller} там.',
   'refuse.sale.notPaid': 'Още не е платено: купувачът плаща на продавача {sum}, а продавачът го потвърждава. После можете да я предадете',
   'refuse.sale.notTaken': 'Купувачът не иска тази пратка. Тя чака продавача, който избира как да я получи обратно',
   'refuse.sale.codeFirst': 'Първо поискайте от купувача четирите цифри',

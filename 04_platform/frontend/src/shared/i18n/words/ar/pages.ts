@@ -123,7 +123,7 @@ export const words: Record<string, string> = {
   "pages.for.stores.q3": "هل لدى SeeBuyGet واجهة برمجية للمتاجر؟",
   "pages.for.stores.a3": "نعم: واجهة SeeBuyGet البرمجية للشحن، بمفتاح معلن لصفحة المتجر على الويب ومفتاح سري لخادمه.",
   "pages.for.stores.q4": "هل يمكنني البيع مع SeeBuyGet دون متجر إلكتروني؟",
-  "pages.for.stores.a4": "نعم. من يبيع على Telegram أو TikTok أو Instagram أو WhatsApp يصنع رابط طلب من SeeBuyGet ويلصقه في المحادثة. لا يحتاج المشتري إلى تطبيق: يختار محلًا، وينظر إلى البضاعة هناك، ويدفع للبائع مباشرةً.",
+  "pages.for.stores.a4": "نعم. من يبيع على Telegram أو TikTok أو Instagram أو WhatsApp يصنع رابط طلب من SeeBuyGet ويلصقه في المحادثة. لا يحتاج المشتري إلى تطبيق: يختار محلًا، وينظر إلى البضاعة هناك، ويدفع للبائع مباشرةً. وما يبيعه الآن يظهر أيضًا على صفحة خاصة به.",
   "pages.for.stores.cta": "سجّل متجرك",
   "pages.for.business.metaTitle": "شحن البضائع للشاحنين والمستوردين والوكلاء — SeeBuyGet",
   "pages.for.business.metaDescription": "تطبيق SeeBuyGet Business للشاحنين والمستوردين ومسيّري الشحن ومخلّصي الجمارك وساحات الحاويات: انشر الحمولات، واطلب بموجب العقود، واحتفظ بكل سند شحن.",

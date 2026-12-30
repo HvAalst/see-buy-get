@@ -2,6 +2,8 @@ import { t } from '../../../shared/i18n';
 export { wordsFirst } from '../../../shared/learn/practice-words';
 import type { PracticeAnswer, PracticeCall, PracticeLesson } from '../../../shared/learn/practice-boot';
 import { DRAWING, PALETTE } from '../../../shared/palette';
+import { EXAMPLE_PAGE, EXAMPLE_SELLER, exampleLinkPath } from '../../../shared/exampleSeller';
+import { frontDoorUrl } from '../../../shared/frontDoor';
 import { exampleAt, examplePlace, practiceCountry, practiceCurrency } from '../../../shared/learn/practice-examples';
 import { qrMatrix, qrPath } from '../../../shared/qr';
 import type { SaleLinkInput, SaleLinkView, SaleOrderView, SellerView } from '../seller/api';
@@ -62,9 +64,10 @@ export function sellerWorld(asked: URLSearchParams): PracticeLesson['answer'] {
   const most = round2(1500 * u);
 
   /** The reader's own photos, for as long as the page is open: shown back to them where the app shows the goods. */
-  const photos = new Map<string, string>();
+  const photos = new Map<string, Blob>();
   let payWay: SellerView['payWay'] = {};
   let check: SellerView['check'] = { state: 'none' };
+  let name = EXAMPLE_SELLER;
   let dropOffDid: string | undefined;
   let gone = false;
   let links: SaleLinkView[] = [];
@@ -80,12 +83,15 @@ export function sellerWorld(asked: URLSearchParams): PracticeLesson['answer'] {
   };
 
   const isOpen = (o: SaleOrderView) => !['done', 'back_done', 'cancelled', 'lost'].includes(o.state);
-  const me = (): SellerView => ({ vendorId: 'ven_practice', name: t('seller.practice.world.store'), country, currency, on: true, check, payWay, most, open: orders.filter(isOpen).length, openMost: 5, wentWell: gone ? 2 : 0, ...(dropOffDid ? { dropOffDid } : {}) });
+  /** The front door as a buyer types it: the example pages stand there, and open (learn/practice-boot.ts). */
+  const door = new URL(frontDoorUrl(), globalThis.location?.href ?? 'https://seebuyget.com/').href;
+  const me = (): SellerView => ({ vendorId: 'ven_practice', name, ...(check.state === 'ok' ? { handle: EXAMPLE_PAGE, pageUrl: `${door}@${EXAMPLE_PAGE}?example=${country}` } : {}), country, currency, on: true, check, payWay, most, open: orders.filter(isOpen).length, openMost: 5, wentWell: gone ? 2 : 0, ...(dropOffDid ? { dropOffDid } : {}) });
 
-  const linkOf = (id: string, what: string, photoRef: string, price: number, left: number, days: number, open = true): SaleLinkView => ({
+  const linkOf = (id: string, item: 1 | 2 | 3, what: string, photoRef: string, price: number, left: number, days: number, open = true): SaleLinkView => ({
     linkId: id,
     code: id,
-    url: `https://example.com/order/#${id.toUpperCase()}`,
+    url: `${door}${exampleLinkPath(country, item)}`,
+    onPage: true,
     what,
     photoRef,
     price: round2(price),
@@ -129,9 +135,9 @@ export function sellerWorld(asked: URLSearchParams): PracticeLesson['answer'] {
   const goBy = (mine: SaleLinkView) => {
     gone = true;
     check = { state: 'ok', at: at(0, -90) };
-    const dress = linkOf('expdress', t('seller.practice.world.dress'), 'practice-dress', 150 * u, 2, 5);
-    const shoes = linkOf('expshoes', t('seller.practice.world.shoes'), 'practice-shoes', 210 * u, 4, 4);
-    const bag = linkOf('expbag', t('seller.practice.world.bag'), 'practice-bag', 180 * u, 3, 6);
+    const dress = linkOf('expdress', 1, t('seller.practice.world.dress'), 'practice-dress', 150 * u, 2, 5);
+    const shoes = linkOf('expshoes', 2, t('seller.practice.world.shoes'), 'practice-shoes', 210 * u, 4, 4);
+    const bag = linkOf('expbag', 3, t('seller.practice.world.bag'), 'practice-bag', 180 * u, 3, 6);
     links = [{ ...mine, left: Math.max(0, mine.pieces - 1) }, dress, shoes, bag];
     orders = [
       orderOf(NEW_ORDER, mine, t('seller.practice.world.buyerA'), '118', 'placed', 0, { handIn: codeSvg(NEW_ORDER), handInBy: at(3), at: at(0, -25) }),
@@ -152,8 +158,8 @@ export function sellerWorld(asked: URLSearchParams): PracticeLesson['answer'] {
 
   const picture = (id: string): PracticeAnswer => {
     const own = photos.get(id);
-    // The reader's own photo, as they chose it: drawn from this page, never sent.
-    if (own) return { raw: { type: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300"><image href="${own}" width="400" height="300" preserveAspectRatio="xMidYMid slice"/></svg>` } };
+    // The reader's own photo, as they chose it: from this page, never sent.
+    if (own) return { photo: own };
     const what = id === 'practice-dress' ? t('seller.practice.world.dress') : id === 'practice-shoes' ? t('seller.practice.world.shoes') : t('seller.practice.world.bag');
     return { raw: { type: 'image/svg+xml', body: goodsSvg(id, what, t('seller.practice.world.example')) } };
   };
@@ -178,7 +184,8 @@ export function sellerWorld(asked: URLSearchParams): PracticeLesson['answer'] {
     if (path === '/v1/sbg/media' && method === 'POST') {
       const mediaId = `practice-photo-${photos.size + 1}`;
       const data = String(body.dataUrl ?? '');
-      if (/^data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/=]+$/.test(data)) photos.set(mediaId, data);
+      const [, base64] = data.split('data:image/jpeg;base64,');
+      if (base64) photos.set(mediaId, new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type: 'image/jpeg' }));
       return { status: 201, data: { mediaId } };
     }
     if (path === '/v1/sbg/seller/me/pay-way' && method === 'PUT') {
@@ -189,12 +196,13 @@ export function sellerWorld(asked: URLSearchParams): PracticeLesson['answer'] {
     }
     if (path === '/v1/sbg/seller/me/id-photo' && method === 'POST') {
       check = { state: 'waiting', at: at(0) };
+      name = String(body.name ?? name);
       return { status: 201, data: me() };
     }
     if (path === '/v1/sbg/seller/me/links' && method === 'POST') {
       const f = body as unknown as SaleLinkInput;
       dropOffDid = f.dropOffDid;
-      const made: SaleLinkView = { ...linkOf(`mine${links.length + 1}`, f.what, f.photoRef, f.price, f.pieces ?? 1, 0), size: f.size, pieces: f.pieces ?? 1, deliveryBy: f.deliveryBy ?? 'buyer', lookFirst: f.lookFirst ?? true, dropOffDid: f.dropOffDid, until: at(f.days ?? 7) };
+      const made: SaleLinkView = { ...linkOf(`mine${links.length + 1}`, 1, f.what, f.photoRef, f.price, f.pieces ?? 1, 0), size: f.size, pieces: f.pieces ?? 1, deliveryBy: f.deliveryBy ?? 'buyer', lookFirst: f.lookFirst ?? true, onPage: f.onPage ?? true, dropOffDid: f.dropOffDid, until: at(f.days ?? 7) };
       if (gone) links = [made, ...links];
       else goBy(made);
       return { status: 201, data: made };
@@ -206,6 +214,14 @@ export function sellerWorld(asked: URLSearchParams): PracticeLesson['answer'] {
       const over = { ...l, open: false };
       links = links.map((x) => (x.linkId === l.linkId ? over : x));
       return { status: 201, data: over };
+    }
+    const page = /^\/v1\/sbg\/seller\/me\/links\/([^/]+)\/page$/.exec(path);
+    if (page && method === 'POST') {
+      const l = links.find((x) => x.linkId === page[1]);
+      if (!l) return refuse(404, 'NOT_FOUND', '');
+      const put = { ...l, onPage: body.onPage === true };
+      links = links.map((x) => (x.linkId === l.linkId ? put : x));
+      return { status: 201, data: put };
     }
     const order = /^\/v1\/sbg\/seller\/me\/orders\/([^/]+)\/(money|cancel|back)$/.exec(path);
     if (order && method === 'POST') {

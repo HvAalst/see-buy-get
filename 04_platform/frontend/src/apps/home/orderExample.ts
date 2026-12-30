@@ -1,11 +1,18 @@
 import type { Result } from '../../lib/sbg';
-import { getLocale, t } from '../../shared/i18n';
+import { addEnglish, getLocale, t, wordsOf, wordsReady } from '../../shared/i18n';
+import type { MessageKey } from '../../shared/i18n';
+import { enOrder } from '../../shared/i18n/catalogs/en.order';
+import { EXAMPLE_PAGE, EXAMPLE_SELLER as SELLER } from '../../shared/exampleSeller';
+import type { ProfileView } from './api';
 import type { ExampleMove, Order, OrderDoors, OrderLink, OrderPrice, OrderShop, OrderState } from './order';
 
 /*
  * 2026-12-30 — THE PAGE OF AN ORDER LINK AS AN EXAMPLE (/order/?example): for a seller who wants to see what their buyer sees. The same
  * screen on made-up data, kept in memory: it asks no server, no map and no phone for anything, and a page loaded again starts it over. What
  * others do in the story — the seller, the van, the shop — is done by one button; what the buyer does, by the page's own.
+ *
+ * The example's seller has a page too, /@hana-fashion, with three things on it. The name is nobody's, for good (the server never gives it:
+ * handle.service.ts), and so are the codes: a real one has no L in it. The practice round of the Store app shows these addresses.
  */
 
 /** The money and the towns of an example: a country's own, as a price is never said in another one's. `?example=NL` names one. */
@@ -23,10 +30,28 @@ export function exampleAsked(search: string): string | null {
   const m = EXAMPLE.exec(search);
   if (!m) return null;
   const named = (m[1] ?? '').toUpperCase();
-  return PLACES[named] ? named : (BY_LANGUAGE[getLocale().slice(0, 2)] ?? 'KE');
+  return PLACES[named] ? named : countryHere();
 }
+const countryHere = (): string => BY_LANGUAGE[getLocale().slice(0, 2)] ?? 'KE';
 
-const SELLER = 'Hana Fashion';
+/** What is on it: the price is this part of the dress's. */
+const GOODS: ReadonlyArray<{ what: MessageKey; part: number; photo: string }> = [
+  { what: 'order.example.what', part: 1, photo: '/img/landing/order-example.svg' },
+  { what: 'order.example.shoes', part: 1.4, photo: '/img/landing/order-example-shoes.svg' },
+  { what: 'order.example.bag', part: 1.2, photo: '/img/landing/order-example-bag.svg' },
+];
+/** EXAMPLEKE1: the country, and which of the things on the page. No code of a real link holds an L. */
+const EXAMPLE_CODE = /^EXAMPLE([A-Z]{2})(\d)$/;
+export function exampleOf(code: string | null): { country: string; item: number } | null {
+  const m = code ? EXAMPLE_CODE.exec(code) : null;
+  return m ? { country: PLACES[m[1]!] ? m[1]! : countryHere(), item: GOODS[Number(m[2]) - 1] ? Number(m[2]) : 1 } : null;
+}
+const codeOf = (country: string, item: number): string => `EXAMPLE${country}${item}`;
+/** A price somebody would ask: 2,100, and not 2,099.99. */
+const priceOf = (country: string, item: number): number => {
+  const p = PLACES[country]!.price * GOODS[item - 1]!.part;
+  return p > 100 ? Math.round(p / 50) * 50 : Math.round(p);
+};
 const SHOPS: ReadonlyArray<{ did: string; shopName: string; north: number; east: number }> = [
   { did: 'example-1', shopName: 'Amani Shop', north: 0.004, east: 0.003 },
   { did: 'example-2', shopName: 'Lulu Shop', north: -0.012, east: 0.011 },
@@ -40,9 +65,38 @@ const DAY = 24 * HOUR;
 const iso = (ms: number) => new Date(ms).toISOString();
 const ok = <T>(data: T): Promise<Result<T>> => Promise.resolve({ data, error: null, status: 200 });
 
-export function exampleDoors(country: string): OrderDoors {
-  const place = PLACES[country] ?? PLACES.KE!;
+/** The example's page, as the server would say a seller's (ProfileView). It is asked for before the screen that brings the words, so it brings them. */
+export async function examplePage(search: string): Promise<ProfileView> {
+  addEnglish(enOrder);
+  wordsOf('order');
+  await wordsReady().catch(() => undefined);
+  const country = exampleAsked(search) ?? countryHere();
+  const now = Date.now();
+  return {
+    handle: EXAMPLE_PAGE,
+    kind: 'seller',
+    name: SELLER,
+    country,
+    since: iso(now - 90 * DAY),
+    does: '',
+    verified: [],
+    sale: {
+      idSeenAt: iso(now - 80 * DAY),
+      takes: true,
+      links: GOODS.map((g, i) => ({ code: codeOf(country, i + 1), what: t(g.what), price: priceOf(country, i + 1), currency: PLACES[country]!.currency, left: i === 1 ? 1 : 3, until: iso(now + 30 * DAY) })),
+    },
+  };
+}
+/** The picture of a thing in the example, or undefined where the code is a real one's. */
+export const examplePhoto = (code: string): string | undefined => {
+  const at = exampleOf(code);
+  return at ? GOODS[at.item - 1]!.photo : undefined;
+};
+
+export function exampleDoors(country: string, item = 1): OrderDoors {
   const here = PLACES[country] ? country : 'KE';
+  const place = { ...PLACES[here]!, price: priceOf(here, item) };
+  const goods = GOODS[item - 1]!;
   let order: Order | null = null;
 
   const total = place.price + place.delivery;
@@ -50,7 +104,8 @@ export function exampleDoors(country: string): OrderDoors {
   const link = (): OrderLink => ({
     state: 'open',
     seller: SELLER,
-    what: t('order.example.what'),
+    what: t(goods.what),
+    page: EXAMPLE_PAGE,
     price: place.price,
     currency: place.currency,
     country: here,
@@ -59,8 +114,8 @@ export function exampleDoors(country: string): OrderDoors {
     lookFirst: true,
     until: iso(Date.now() + 30 * DAY),
     left: 3,
-    photo: '/img/landing/order-example.svg',
-    ...(order ? { mine: { ...order, what: t('order.example.what') } } : {}),
+    photo: goods.photo,
+    ...(order ? { mine: { ...order, what: t(goods.what) } } : {}),
   });
   const pay = { payTo: place.payTo, payee: SELLER, code: `${globalThis.location?.origin ?? ''}/order/?example=${here}` };
 
@@ -100,7 +155,7 @@ export function exampleDoors(country: string): OrderDoors {
         orderId: 'example',
         state: 'placed',
         seller: SELLER,
-        what: t('order.example.what'),
+        what: t(goods.what),
         ...price,
         lookFirst: true,
         name: body.name ?? '',
@@ -122,7 +177,7 @@ export function exampleDoors(country: string): OrderDoors {
     findPlace: () => Promise.resolve({ lat: place.lat, lng: place.lng }),
     whereAmI: () => Promise.resolve({ lat: place.lat, lng: place.lng }),
     example: {
-      code: 'EXAMPLE234',
+      code: codeOf(here, item),
       otp: '123456',
       phone: `${place.payTo.slice(0, -1)}1`,
       ways: [],

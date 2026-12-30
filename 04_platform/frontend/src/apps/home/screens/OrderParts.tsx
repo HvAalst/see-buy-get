@@ -96,7 +96,7 @@ export function usePhoneCode(doors: OrderDoors, code: string, first: { phone?: s
 }
 
 /** The box for the number, and by which app the code comes where the country offers one. */
-export function PhoneBox({ doors, p, hint }: { doors: OrderDoors; p: PhoneCode; hint?: string }) {
+export function PhoneBox({ doors, p, country, hint }: { doors: OrderDoors; p: PhoneCode; /** Where the order is collected. */ country?: string; hint?: string }) {
   const t = useT();
   const example = doors.example;
   return (
@@ -106,7 +106,7 @@ export function PhoneBox({ doors, p, hint }: { doors: OrderDoors; p: PhoneCode; 
           {t('home.join.phone.label')}
         </label>
         {/* The example asks nobody for a number: the box is filled in, and no country is looked up for it. */}
-        {example ? <input id="ord-phone" class="input" type="tel" dir="ltr" readOnly value={p.phone} aria-describedby="ord-phone-hint" /> : <PhoneField id="ord-phone" value={p.phone} onInput={p.setPhone} enterKeyHint="send" />}
+        {example ? <input id="ord-phone" class="input" type="tel" dir="ltr" readOnly value={p.phone} aria-describedby="ord-phone-hint" /> : <PhoneField id="ord-phone" value={p.phone} onInput={p.setPhone} country={country} enterKeyHint="send" />}
         {example ?? hint ? (
           <p class="land__fine" id="ord-phone-hint">
             {example ? t('order.example.phone') : hint}

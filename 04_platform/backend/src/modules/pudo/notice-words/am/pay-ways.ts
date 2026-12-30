@@ -1,6 +1,7 @@
 /** 2026-12-26 — ../en/pay-ways.ts says what these are for. */
 export const AM_PAY_WAYS = {
   'refuse.payWay.notAPayment': 'ይህ ኮድ የመክፈያ መንገድ አይደለም። ባንክዎ ወይም የስልክ ገንዘብ አገልግሎትዎ ለክፍያ የሰጠዎትን ኮድ ይቃኙ።',
+  'refuse.payWay.iban': 'ይህ IBAN ትክክል አይደለም፦ አንድ ፊደል ወይም አሃዝ ጎድሏል ወይም ተሳስቷል። ከባንክ መተግበሪያዎ ጋር ያወዳድሩት።',
   'refuse.payWay.tooLong': 'ይህ ኮድ በሱቅ ማያ ገጽ ላይ ለማሳየት በጣም ረጅም ነው። በምትኩ ቁጥርዎን ይስጡ።',
   'refuse.payWay.notWhole': 'ይህ ኮድ ሙሉ በሙሉ አልተነበበም። ቀጥ አድርገው በጥሩ ብርሃን እንደገና ይቃኙት።',
   'refuse.payWay.onePayment': 'ይህ ኮድ ለአንድ ክፍያ ብቻ የተሠራ ነው። ለእያንዳንዱ ክፍያ የማይለወጠውን ኮድ ይስጡ።',

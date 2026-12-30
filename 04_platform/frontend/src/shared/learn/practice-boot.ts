@@ -47,6 +47,8 @@ export interface PracticeAnswer {
    * by the app as it reads the server's bytes. Only a picture, or a table as text (2026-12-30): nothing that runs.
    */
   raw?: { type: 'image/svg+xml' | 'text/csv'; body: string };
+  /** 2026-12-30 — the reader's own photo, given back as this page holds it: whole, so that what is drawn from it is what they will get. */
+  photo?: Blob;
 }
 
 /** A lesson's example world: what the server would have said. Nothing for a call it does not know. */
@@ -170,6 +172,7 @@ export function practiceFetch(run: PracticeRun, world: Promise<PracticeLesson | 
     run.calls.push(call);
     queueMicrotask(() => told.forEach((fn) => fn()));
     if (answer?.refuse) return refusal(answer.refuse.status, answer.refuse.code, answer.refuse.detail, answer.refuse.params);
+    if (answer?.photo) return new Response(answer.photo, { headers: { 'content-type': answer.photo.type } });
     if (answer?.raw) return new Response(answer.raw.body, { status: answer.status ?? 200, headers: { 'content-type': answer.raw.type } });
     if (answer) return json(answer.status ?? 200, answer.data === undefined ? null : answer.data);
     // Not part of the lesson: a read is answered with nothing, as a quiet server; a write is refused in words.
@@ -305,7 +308,8 @@ export function leavesRound(href: string, here: string = globalThis.location?.hr
  * IN A ROUND, NOTHING OPENS THE REAL THING. A link tapped that leaves the round, or a window opened on an address, is not followed
  * and the coach says so; a link to the app's own page with something to open (`/?go=…`, `/?settings=…`) is opened inside the page,
  * as a notice's link is, rather than loading the page again without the round. A window opened empty (a label to print, written by
- * the app itself) opens as ever.
+ * the app itself) opens as ever. And so does a page that is an example itself (`data-example`: the buyer's page of the Store app's round),
+ * in a tab of its own: it asks no server for anything.
  */
 export function stayInRound(): void {
   const doc = globalThis.document;
@@ -316,7 +320,7 @@ export function stayInRound(): void {
       const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
       if (!a) return;
       const href = a.getAttribute('href') ?? '';
-      if (!href || href.startsWith('#')) return;
+      if (!href || href.startsWith('#') || (a.target === '_blank' && a.hasAttribute('data-example'))) return;
       if (leavesRound(href)) {
         e.preventDefault();
         tellOutside(href);

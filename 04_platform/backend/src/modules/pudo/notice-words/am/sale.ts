@@ -32,6 +32,13 @@ export const AM_SALE: Record<keyof typeof EN_SALE, string> = {
   'sale.staffNo.body': 'የSeeBuyGet ሠራተኞች እርስዎና {name} የተናገሩትን ተመልክተዋል። ጥቅሉ ክፍያው እስኪፈጸም ድረስ ሱቁ ላይ ይቆያል። ምክንያት፦ {reason}',
   'sale.backReady.title': '{what} ወደ {shop} ተመልሷል',
   'sale.backReady.body': 'ለመውሰድ የሚጠቀሙበትን ኮድ ለማግኘት ትዕዛዙን ይክፈቱ።',
+  // What a chat shows of a link that is pasted in it (../../order-card.ts).
+  'sale.card.title': '{what}፣ {sum}',
+  'sale.card.look': '{seller} ይህን ይሸጣል። እዚህ ይዘዙ፣ በአቅራቢያዎ ካለ ሱቅ ይውሰዱ፣ መጀመሪያ ይመልከቱት፣ ከዚያም ለ{seller} እዚያው ይክፈሉ።',
+  'sale.card.body': '{seller} ይህን ይሸጣል። እዚህ ይዘዙ፣ በአቅራቢያዎ ካለ ሱቅ ይውሰዱ እና ለ{seller} እዚያው ይክፈሉ።',
+  'sale.card.over': 'ይህ ሊንክ ከእንግዲህ ትዕዛዝ አይቀበልም። አሁን ምን እንዳለ {seller}ን ይጠይቁ።',
+  'sale.page.title': '{seller} በSeeBuyGet ላይ',
+  'sale.page.body': '{seller} አሁን የሚሸጠውን ይመልከቱ። በአቅራቢያዎ ካለ ሱቅ ይወስዳሉ፣ ለ{seller} እዚያው ይከፍላሉ።',
   'refuse.sale.notPaid': 'ገና አልተከፈለም፦ ገዢው ለሻጩ {sum} ይከፍላል፣ ሻጩም ያረጋግጣል። ከዚያ ማስረከብ ይችላሉ',
   'refuse.sale.notTaken': 'ገዢው ይህን ጥቅል አልፈለገውም። ሻጩን ይጠብቃል፣ እሱም እንዴት እንደሚመለስ ይመርጣል',
   'refuse.sale.codeFirst': 'መጀመሪያ ከገዢው አራቱን አሃዞች ይጠይቁ',

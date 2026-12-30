@@ -1,5 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { catalogueEntry } from '../../foundation/countries/catalogue';
+import { HandleService } from '../../foundation/handle/handle.service';
 import { FX_BASE, FxService } from '../../foundation/money/fx.service';
 import { currencyForJurisdiction } from '../../foundation/money/currency';
 import { PresenceService } from '../../foundation/presence/presence.service';
@@ -36,6 +37,7 @@ export class SellerService {
     private readonly media: MediaService,
     @Optional() private readonly notifications?: NotificationService,
     @Optional() private readonly fx?: FxService,
+    @Optional() private readonly handles?: HandleService,
   ) {}
 
   /** Signed in as themselves, with a PIN. Asked twice, it answers the one they have: a tap that was sent again makes no second store. */
@@ -100,12 +102,37 @@ export class SellerService {
     return { state: 'none' };
   }
 
-  sendIdPhoto(did: string, photoRef: string, now: number = Date.now()): SellerRecord {
+  /**
+   * THEIR PAGE NAME, `@hana-fashion`: made from the name their buyers know them by, once one of us looked at their ID and at that name, and never
+   * taken back (HandleService). Nobody asks for one: the same call gives it the first time and finds it afterwards.
+   */
+  handleOf(vendorId: string): string | undefined {
+    const seller = this.sellers.get(vendorId);
+    if (!seller?.idOk || !this.vendors.has(vendorId)) return undefined;
+    const { did, name, country } = this.vendors.get(vendorId);
+    return this.handles?.issue({ kind: 'seller', id: did, name, country }).handle;
+  }
+
+  /** The seller a page name stands for, for as long as they sell here. */
+  ofDid(did: string): { vendor: Vendor; seller: SellerRecord } | undefined {
+    const vendor = this.vendors.byDid(did);
+    const seller = vendor?.seller ? this.sellers.get(vendor.vendorId) : undefined;
+    return vendor && seller ? { vendor, seller } : undefined;
+  }
+
+  /**
+   * A photo of their ID, and with it the name they sell under, which one of us looks at too: with a yes it becomes the name of their page, for
+   * good. Until then it is theirs to change, so whoever is refused because it is somebody else's shop or brand can send another.
+   */
+  sendIdPhoto(did: string, photoRef: string, saidName?: string, now: number = Date.now()): SellerRecord {
     const { vendor, seller } = this.ofActor(did);
     if (seller.idOk) throw refused('INVALID_STATE', said('refuse.sale.idSeenAlready'));
+    const name = saidName === undefined ? vendor.name : saidName.trim().replace(/\s+/g, ' ');
+    if (name.length < 2) throw refused('FIELD_REQUIRED', said('refuse.sale.nameFirst'), { field: 'name' });
     if (!photoRef || !this.media.adopt(photoRef, did, { type: 'vendor', id: vendor.vendorId }, 'kyc_id')) throw refused('PHOTO_REQUIRED', said('refuse.driver.thePhotoNotAttached'), { field: 'photoRef' });
     // Sent again before we looked: the first one goes at once.
     if (seller.idPhoto && seller.idPhoto.ref !== photoRef) this.media.dropCheckedPaper(seller.idPhoto.ref);
+    this.vendors.keepSellerName(vendor.vendorId, name);
     const { idRefused: _was, ...rest } = seller;
     const next: SellerRecord = { ...rest, idPhoto: { ref: photoRef, sentAt: iso(now) } };
     this.sellers.set(vendor.vendorId, next);
@@ -135,6 +162,7 @@ export class SellerService {
     const { idPhoto: _gone, ...rest } = seller;
     const next: SellerRecord = ok ? { ...rest, idOk: { at: iso(now), by } } : { ...rest, idRefused: { at: iso(now), by, reason: why! } };
     this.sellers.set(vendorId, next);
+    this.handleOf(vendorId);
     const vendor = this.vendors.get(vendorId);
     void this.notifications
       ?.notify(vendor.did, {

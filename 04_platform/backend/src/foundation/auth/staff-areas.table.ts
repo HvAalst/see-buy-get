@@ -1425,6 +1425,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/seller/me/sales': 'none',
   'POST sbg/seller/me/links': 'none',
   'POST sbg/seller/me/links/:linkId/close': 'none',
+  'POST sbg/seller/me/links/:linkId/page': 'none',
   'POST sbg/seller/me/orders/:orderId/money': 'none',
   'POST sbg/seller/me/orders/:orderId/cancel': 'none',
   'POST sbg/seller/me/orders/:orderId/back': 'none',

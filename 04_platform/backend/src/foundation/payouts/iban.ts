@@ -27,6 +27,33 @@ export function ibanProblem(raw: string): 'not_iban' | 'not_sepa' | 'length' | '
   return mod97(iban.slice(4) + iban.slice(0, 4)) === 1 ? undefined : 'check';
 }
 
+/**
+ * 2026-12-30 — AN IBAN IN WHAT SOMEBODY TYPED about where they are paid ("NL91 ABNA 0417 1643 00, H. Tadesse"; pay-way.ts). `iban`, and what stands
+ * beside it: the name on the account, or the bank. `wrong`: it begins as one and its length or its check digits are not right, so a letter was
+ * mistyped. Undefined where nothing in it looks like one: a wallet's number, or an account in a country without IBANs. The apps read it the same
+ * way (frontend/src/shared/payTo.ts, held to this by its test).
+ */
+export function ibanIn(typed: string): { iban: string; rest: string } | 'wrong' | undefined {
+  const text = typed ?? '';
+  for (const m of text.matchAll(/(?<![A-Za-z0-9])[A-Za-z]{2}\d{2}(?=[\s-]?[A-Za-z0-9])/g)) {
+    const length = SEPA_IBAN_LENGTH[m[0].slice(0, 2).toUpperCase()];
+    if (!length) continue;
+    let iban = '';
+    let end = m.index;
+    while (end < text.length && iban.length < length && /[A-Za-z0-9\s-]/.test(text[end]!)) {
+      if (/[A-Za-z0-9]/.test(text[end]!)) iban += text[end]!.toUpperCase();
+      end += 1;
+    }
+    if (iban.length === length && !/[A-Za-z0-9]/.test(text[end] ?? '') && ibanProblem(iban) === undefined) {
+      const rest = `${text.slice(0, m.index).replace(/\bIBAN\b\s*:?\s*$/i, '')} ${text.slice(end)}`.replace(/\s+/g, ' ').replace(/^[\s,;:·.-]+|[\s,;:·-]+$/g, '');
+      return { iban, rest };
+    }
+    // “No12345678” is a number, and not the start of an account in Norway.
+    if (!m[0].startsWith('No') && (iban.match(/\d/g) ?? []).length >= 8) return 'wrong';
+  }
+  return undefined;
+}
+
 /** Shown in place of it: the country, then only the last four characters. */
 export function maskIban(raw: string): string {
   const iban = normaliseIban(raw);

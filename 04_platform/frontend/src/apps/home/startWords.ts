@@ -665,7 +665,7 @@ export const enStart: Partial<Messages> = {
   'pages.for.stores.a1': 'No. A buyer picks a SeeBuyGet shop at checkout and collects the parcel there with a code.',
   'pages.for.stores.a2': 'Yes. A store with its own GS1 prefix can print its own GS1 barcodes on SeeBuyGet labels.',
   'pages.for.stores.a3': 'Yes: the SeeBuyGet shipping API, with a publishable key for the store’s web page and a secret key for its server.',
-  'pages.for.stores.a4': 'Yes. Whoever sells on Telegram, TikTok, Instagram or WhatsApp makes a SeeBuyGet order link and pastes it in the chat. The buyer needs no app: they choose a shop, look at the goods there and pay the seller directly.',
+  'pages.for.stores.a4': 'Yes. Whoever sells on Telegram, TikTok, Instagram or WhatsApp makes a SeeBuyGet order link and pastes it in the chat. The buyer needs no app: they choose a shop, look at the goods there and pay the seller directly. What they sell now also stands on a page of their own.',
   'pages.for.stores.cta': 'Sign up your store',
   'pages.for.stores.lede': 'A SeeBuyGet store ships each order to the neighbourhood shop its buyer picks, and the buyer collects it there with a code. A SeeBuyGet store needs no couriers of its own.',
   'pages.for.stores.metaDescription': 'A SeeBuyGet store ships each order to the shop its buyer picks, and the buyer collects it with a code. How it works, what you need, and how to start.',

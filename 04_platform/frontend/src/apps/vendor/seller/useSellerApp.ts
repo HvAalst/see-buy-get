@@ -127,13 +127,14 @@ export interface SellerActions {
   makeLink: () => Promise<void>;
   anotherLink: () => void;
   closeLink: (linkId: string) => Promise<boolean>;
+  linkOnPage: (linkId: string, onPage: boolean) => Promise<boolean>;
   money: (orderId: string, here: boolean) => Promise<boolean>;
   cancel: (orderId: string) => Promise<boolean>;
   back: (orderId: string, way: 'home' | 'here') => Promise<boolean>;
   setPayWay: (body: { payTo?: string; code?: string }) => Promise<boolean>;
   uploadGoods: (file: File) => Promise<Uploaded>;
   uploadId: (file: File) => Promise<Uploaded>;
-  sendId: (photoRef: string) => Promise<boolean>;
+  sendId: (photoRef: string, name?: string) => Promise<boolean>;
   findPlace: (q: string) => Promise<PlaceFound | null>;
   photo: (mediaId: string) => Promise<{ data: Blob | null; error: unknown }>;
 }
@@ -288,6 +289,8 @@ export function useSellerApp(make: (did: string) => SellerClient = createSellerC
   };
   const withOrder = (s: SellerState, o: SaleOrderView): Partial<SellerState> => (s.sales ? { sales: { ...s.sales, orders: s.sales.orders.map((x) => (x.orderId === o.orderId ? o : x)) } } : {});
 
+  const withLink = (s: SellerState, link: SaleLinkView): Partial<SellerState> => (s.sales ? { sales: { ...s.sales, links: s.sales.links.map((l) => (l.linkId === link.linkId ? link : l)) } } : {});
+
   const send = async (kind: 'goods' | 'kyc_id', file: File): Promise<Uploaded> => {
     const at = clientRef.current;
     try {
@@ -376,14 +379,15 @@ export function useSellerApp(make: (did: string) => SellerClient = createSellerC
       if (ok) keptDraft.done();
     },
     anotherLink: () => patch({ made: null, error: null }),
-    closeLink: (linkId) => act(linkId, (at) => at.api.closeLink(linkId), (s, link) => (s.sales ? { sales: { ...s.sales, links: s.sales.links.map((l) => (l.linkId === link.linkId ? link : l)) } } : {})),
+    closeLink: (linkId) => act(linkId, (at) => at.api.closeLink(linkId), withLink),
+    linkOnPage: (linkId, onPage) => act(linkId, (at) => at.api.linkOnPage(linkId, onPage), withLink),
     money: (id, here) => act(id, (at) => at.api.money(id, here), withOrder),
     cancel: (id) => act(id, (at) => at.api.cancel(id), withOrder),
     back: (id, way) => act(id, (at) => at.api.back(id, way), withOrder),
     setPayWay: (body) => act('pay', (at) => at.api.setPayWay(body), (_s, me) => ({ me })),
     uploadGoods: (file) => send('goods', file),
     uploadId: (file) => send('kyc_id', file),
-    sendId: (photoRef) => act('id', (at) => at.api.sendIdPhoto(photoRef), (_s, me) => ({ me })),
+    sendId: (photoRef, name) => act('id', (at) => at.api.sendIdPhoto(photoRef, name), (_s, me) => ({ me })),
     findPlace: async (q) => {
       const country = stateRef.current.me?.country;
       const r = await fetchPlace(q, country ? [country] : []);

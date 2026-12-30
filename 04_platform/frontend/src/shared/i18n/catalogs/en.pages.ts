@@ -141,7 +141,7 @@ export const enPages = {
   'pages.for.stores.q3': 'Does SeeBuyGet have an API for stores?',
   'pages.for.stores.a3': 'Yes: the SeeBuyGet shipping API, with a publishable key for the store’s web page and a secret key for its server.',
   'pages.for.stores.q4': 'Can I sell with SeeBuyGet without a web shop?',
-  'pages.for.stores.a4': 'Yes. Whoever sells on Telegram, TikTok, Instagram or WhatsApp makes a SeeBuyGet order link and pastes it in the chat. The buyer needs no app: they choose a shop, look at the goods there and pay the seller directly.',
+  'pages.for.stores.a4': 'Yes. Whoever sells on Telegram, TikTok, Instagram or WhatsApp makes a SeeBuyGet order link and pastes it in the chat. The buyer needs no app: they choose a shop, look at the goods there and pay the seller directly. What they sell now also stands on a page of their own.',
   'pages.for.stores.cta': 'Sign up your store',
 
   // Businesses (/for/business/).

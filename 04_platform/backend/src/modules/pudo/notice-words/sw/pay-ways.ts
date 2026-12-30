@@ -1,6 +1,7 @@
 /** 2026-12-26 — ../en/pay-ways.ts says what these are for. */
 export const SW_PAY_WAYS = {
   'refuse.payWay.notAPayment': 'Msimbo huu si njia ya kukulipa. Changanua msimbo ambao benki au pochi yako ya simu ilikupa kwa malipo.',
+  'refuse.payWay.iban': 'IBAN hii si sahihi: herufi au tarakimu inakosekana au si sahihi. Ilinganishe na programu ya benki yako.',
   'refuse.payWay.tooLong': 'Msimbo huu ni mrefu mno kuonyeshwa kwenye skrini ya duka. Toa namba yako badala yake.',
   'refuse.payWay.notWhole': 'Msimbo huu haukusomeka wote. Uchanganue tena, ukiwa umenyooka na kwenye mwanga mzuri.',
   'refuse.payWay.onePayment': 'Msimbo huu ulitengenezwa kwa malipo moja. Toa msimbo unaobaki vilevile kwa kila malipo.',

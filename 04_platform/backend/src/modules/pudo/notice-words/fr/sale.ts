@@ -32,6 +32,13 @@ export const FR_SALE: Record<keyof typeof EN_SALE, string> = {
   'sale.staffNo.body': 'L’équipe de SeeBuyGet a regardé ce que vous et {name} avez dit. Le colis reste au point relais jusqu’à ce qu’il soit payé. Pourquoi : {reason}',
   'sale.backReady.title': '{what} est de retour à {shop}',
   'sale.backReady.body': 'Ouvrez la commande pour voir le code de retrait.',
+  // What a chat shows of a link that is pasted in it (../../order-card.ts).
+  'sale.card.title': '{what}, {sum}',
+  'sale.card.look': '{seller} vend cet article. Commandez-le ici, retirez-le dans un point relais près de chez vous, regardez-le d’abord et payez {seller} sur place.',
+  'sale.card.body': '{seller} vend cet article. Commandez-le ici, retirez-le dans un point relais près de chez vous et payez {seller} sur place.',
+  'sale.card.over': 'Ce lien ne prend plus de commandes. Demandez à {seller} ce qu’il y a en ce moment.',
+  'sale.page.title': '{seller} sur SeeBuyGet',
+  'sale.page.body': 'Voyez ce que {seller} vend en ce moment. Vous retirez dans un point relais près de chez vous et payez {seller} sur place.',
   'refuse.sale.notPaid': 'Pas encore payé : l’acheteur paie {sum} au vendeur, et le vendeur le confirme. Alors vous pouvez le remettre',
   'refuse.sale.notTaken': 'L’acheteur n’a pas voulu ce colis. Il attend le vendeur, qui choisit comment le récupérer',
   'refuse.sale.codeFirst': 'Demandez d’abord à l’acheteur les quatre chiffres',

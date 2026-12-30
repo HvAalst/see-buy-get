@@ -207,9 +207,9 @@ export function deviceCountry(): string | undefined {
   return undefined;
 }
 
-/** The country a phone box starts on before the network has answered. */
-export function firstGuess(): string {
-  return rememberedCountry() ?? deviceCountry() ?? HOME_COUNTRY;
+/** The country a phone box starts on before the network has answered; `belongs` is the one of what they do there, where the screen knows it. */
+export function firstGuess(belongs?: string): string {
+  return rememberedCountry() ?? (belongs && DIAL.has(belongs) ? belongs : undefined) ?? deviceCountry() ?? HOME_COUNTRY;
 }
 
 let asked: Promise<string | undefined> | null = null;

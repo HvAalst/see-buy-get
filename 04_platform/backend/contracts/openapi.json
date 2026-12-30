@@ -4744,6 +4744,47 @@
         ]
       }
     },
+    "/v1/sbg/seller/me/links/{linkId}/page": {
+      "post": {
+        "operationId": "Sale.linkOnPage",
+        "parameters": [
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalePageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleLinkView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "On their own page, for everybody, or only for whoever is sent the link.",
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
     "/v1/sbg/seller/me/links/{linkId}/close": {
       "post": {
         "operationId": "Sale.closeLink",
@@ -5234,6 +5275,38 @@
         },
         "tags": [
           "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/order-links/{code}/photo": {
+      "get": {
+        "operationId": "OrderLink.photo",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "The picture of a link: for the preview in a chat, and in a small size for the seller's page. One link has one picture, so it is kept a day.",
+        "tags": [
+          "OrderLink"
         ]
       }
     },
@@ -70362,6 +70435,13 @@
           },
           "stoppedWhy": {
             "type": "string"
+          },
+          "handle": {
+            "type": "string",
+            "description": "Their page, once their ID was looked at: its name without the '@', and its whole address."
+          },
+          "pageUrl": {
+            "type": "string"
           }
         },
         "required": [
@@ -70383,6 +70463,12 @@
             "type": "string",
             "minLength": 4,
             "maxLength": 80
+          },
+          "name": {
+            "type": "string",
+            "description": "The name their buyers know them by, where they change it: looked at together with the photo.",
+            "minLength": 2,
+            "maxLength": 60
           }
         },
         "required": [
@@ -70462,6 +70548,10 @@
           "open": {
             "type": "boolean",
             "description": "Takes orders now."
+          },
+          "onPage": {
+            "type": "boolean",
+            "description": "On the seller's own page, for everybody who opens it."
           }
         },
         "required": [
@@ -70480,7 +70570,8 @@
           "dropOffDid",
           "at",
           "until",
-          "open"
+          "open",
+          "onPage"
         ]
       },
       "SaleBackView": {
@@ -70769,6 +70860,10 @@
           "nothingForbidden": {
             "type": "boolean",
             "description": "The seller's word that nothing in it is on the list of goods we never carry."
+          },
+          "onPage": {
+            "type": "boolean",
+            "description": "Also on their own page, for everybody (left out: yes); no: only whoever is sent the link."
           }
         },
         "required": [
@@ -70782,6 +70877,17 @@
           "dropOffDid",
           "days",
           "nothingForbidden"
+        ]
+      },
+      "SalePageDto": {
+        "type": "object",
+        "properties": {
+          "onPage": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "onPage"
         ]
       },
       "SaleMoneyDto": {
@@ -71393,6 +71499,10 @@
           },
           "left": {
             "type": "number"
+          },
+          "page": {
+            "type": "string",
+            "description": "The seller's page name, where they have one: what else they sell."
           },
           "photo": {
             "type": "string",
@@ -113636,6 +113746,61 @@
           }
         }
       },
+      "SellerPageLink": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "left": {
+            "type": "number"
+          },
+          "until": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "what",
+          "price",
+          "currency",
+          "left",
+          "until"
+        ]
+      },
+      "SellerPageView": {
+        "type": "object",
+        "properties": {
+          "idSeenAt": {
+            "type": "string",
+            "description": "When our staff looked at their ID."
+          },
+          "takes": {
+            "type": "boolean",
+            "description": "Their links take orders now: false where our staff stopped them, or the country turned it off. Never why."
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SellerPageLink"
+            }
+          }
+        },
+        "required": [
+          "idSeenAt",
+          "takes",
+          "links"
+        ]
+      },
       "ProfileView": {
         "type": "object",
         "properties": {
@@ -113645,7 +113810,8 @@
               "hub",
               "fleet",
               "company",
-              "driver"
+              "driver",
+              "seller"
             ],
             "type": "string"
           },
@@ -113747,6 +113913,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/ShopHoursOnPage"
+              }
+            ]
+          },
+          "sale": {
+            "description": "2026-12-30 — WHAT A SELLER SELLS (sale.service.ts pageOf): somebody who sells in a chat and whose ID one of us looked at. The links they\nput on their page and still take orders on, the newest first. Nothing of a buyer, and no number of the seller: that is given to a buyer,\nat the shop.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SellerPageView"
               }
             ]
           },

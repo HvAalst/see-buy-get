@@ -68,7 +68,11 @@ describe('a seller’s ID in staff’s queue', () => {
 
   it('says what to look at and that the photo is deleted, before anything is pressed; the BSN only for a seller in the Netherlands', async () => {
     await show([row()]);
-    expect([...host.querySelectorAll('[data-seller-look] li')].map((li) => li.textContent)).toEqual([t('tower.sellerIds.look.id'), t('tower.sellerIds.look.read'), t('tower.sellerIds.look.date'), t('tower.sellerIds.look.theirs')]);
+    expect([...host.querySelectorAll('[data-seller-look] li')].map((li) => li.textContent)).toEqual([t('tower.sellerIds.look.id'), t('tower.sellerIds.look.read'), t('tower.sellerIds.look.date'), t('tower.sellerIds.look.theirs'), t('tower.sellerIds.look.name', { page: '@wanjikus-bags' })]);
+    // A name in other letters than ours gives the page name the server falls back on.
+    await show([row({ name: 'ሐና ፋሽን', country: 'ET' })]);
+    expect(host.querySelector('[data-seller-page]')!.textContent).toBe(t('tower.sellerIds.look.name', { page: '@seller-et' }));
+    await show([row()]);
     expect(host.querySelector('[data-seller-deleted]')!.textContent).toBe(t('tower.sellerIds.deleted'));
     expect(host.querySelector('[data-seller-bsn]')).toBeNull();
     await show([row({ country: 'NL' })]);

@@ -10,7 +10,7 @@ export const nl: TrainingWords = {
       body: 'Twee dingen zijn één keer nodig. Kopers moeten weten waar ze je betalen: ze betalen je rechtstreeks, en SeeBuyGet houdt dit geld nooit vast. En onze medewerkers kijken één keer naar een foto van je ID, omdat je kopers hun geld aan je toevertrouwen.',
       steps: [
         'Open “Mijn webwinkel” en tik op “Waar kopers je kunnen betalen”.',
-        'Typ het nummer waarop je betaald wordt, of voeg je QR-code toe. Tik op “Opslaan”. Betaal er één keer een klein bedrag naartoe, zodat je weet dat het klopt.',
+        'Typ het nummer waarop je betaald wordt of je IBAN, of voeg je QR-code toe: “Zo werkt betaald worden met een QR-code” laat zien hoe. Tik op “Opslaan”. Betaal er één keer een klein bedrag naartoe, zodat je weet dat het klopt.',
         'Tik op “Je ID”. Maak een foto van een identiteitskaart, een paspoort of een rijbewijs. Je mag de nummers afdekken. Tik op “Verstuur het”.',
       ],
       remember: 'Niemand van SeeBuyGet vraagt ooit naar de PIN of het wachtwoord van je bank of portemonnee.',
@@ -21,8 +21,8 @@ export const nl: TrainingWords = {
       steps: [
         'Tik op “Nieuwe link”. Voeg een foto van het product zelf toe, zeg wat het is, en typ je prijs.',
         'Kies de kleinste maat waar het ingepakt in past. Tik op “Volgende: hoe het gaat”.',
-        'Kies de winkel waar je het inlevert, wie de bezorging betaalt, en of de koper eerst mag kijken.',
-        'Tik op “Maak mijn link”, en daarna op “Kopieer het bericht”. Plak het in je chat of onder je video.',
+        'Kies de winkel waar je het inlevert, wie de bezorging betaalt, of de koper eerst mag kijken, en wie het mag zien: iedereen op je pagina, of alleen wie de link krijgt.',
+        'Tik op “Maak mijn link”, en daarna op “Kopieer het bericht”. Plak het in je chat of onder je video. Voor een status tik je op “Maak een foto voor mijn status”.',
       ],
       remember: 'Meer mensen bestellen als ze eerst mogen kijken en daarna betalen.',
     },

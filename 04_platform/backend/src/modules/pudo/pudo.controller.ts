@@ -254,6 +254,7 @@ import { AcceptParcelDto, CounterPaymentDto, BookFreightDto, OpenConsignmentDto,
   StoreAccountDto, BorderRuleDto, BagBaysDto, CollectionPointDto, OpenDockBagDto, DockAnotherWayDto, ShopChoiceAskDto, DeclineOfferDto, SuggestVehicleDto, CarrierPlaceDto, ReservationAnswerDto, SendDriverCoverDto, RecordDriverCoverDto, DeclareAreaDto, DeclareLegDto, DeclineReturnDto, DerivedLegDto, NudgeMinEarnDto, PayoutFailureDto, PayoutSettleDto, PayoutStaffDto, SnoozeDto, AnswerRestDto, SuggestNearbyDto, TakeOnAheadDto, DisputeDto, DriverDto, DriverKycDecisionDto, DriverKycDto, IdPhotoDto, IdPhotoDecisionDto, BadgePhotoDto, BadgePhotoDecisionDto, BadgePhotoReasonDto, FleetStopDto, FleetWorkAgainDto, DriveAgainDto, RenewedIdDto, DropBagDto, EntityAdminDto, EntityAdminLoginDto, EntityAdminForgotDto, StaffLoginDto, TwoStepCodeDto, StaffProposalDeclineDto, StaffWelcomeCheckDto, StaffWelcomeDto, EntityAdminPasswordDto, EntityFeeDto, EntityInsuranceDto, CarrierPapersDto, SealRulesDto, RunPayDto, VehicleLoadSpaceDto, VehicleEquipmentDto, SiteToolsDto, HubPriceDto, HubBayDto, HubFeeCeilingDto, HubBagUnitsMaxDto, HubFeeDecisionDto, CustodyCapsDto, ImportZoneAreasDto, ZoneGroupsDto, ZoneChangeDto, CatchmentAssignDto, ZoneMergeDto, ZoneMoveDto, ZonePublishDto, PriceCardSettingsDto, PricingModeDto, PriceCardStartDto, PriceCardTermsDto, PriceCardRefDto, PriceCardApproveDto, StaffProposalDto, StaffRolesDto, StaffCountriesDto, CarrierPapersRecordDto, SendCarrierPaperDto, RefuseCarrierPaperDto, CancelBookingDto, SwapVehicleDto, BookDepartureDto, AddOwnLoadDto, DeliverDepartureDto, SecureDepartureDto, OpenBookingClaimDto, AnswerBookingClaimDto, DeclareDepartureDto, DepartureStatusDto, AssignDepartureDriverDto, WaitingStopDto, WaiveWaitingDto, EntityAmountsDto, EntityRatesDto, EntityTaxDto, EntityTopUpFeeDto, InterestDto, OpenBagDto, SealBagDto, FillToteDto, HandoverDto, HandoverManifestDto, HandOverSheetAnswerDto, HandOverShopAnswerDto, ReadBadgeDto, CheckBadgeIdDto, InboundOrderDto, IntakeDto, CancelParcelDto, ForgotDto, KycDecisionDto, LoadBagDto, LocateDto, LoginDto, ConfirmLinkDto, TakeHandOverDto, TakeCarryDto, PairChallengeDto, ManagerKycDecisionDto, ManagerKycDto, ManagerLoginDto, ManagerSessionDto, ManagerChoicesDto, DriverSessionDto, FleetOfferDto, FleetOfferView, DriverOfferView, RemoveDriverDto, RideAloneDto, OwnVehicleDto, VehiclePlateDto, PlateCorrectedView, VehicleStickerView, BagStickerView, FleetMoveView, FleetLeaveView, ChangePasswordDto, RotateSecretDto, PhoneRequestDto, PhoneVerifyDto, ReceiveBagDto, ResetDto, SignupDto, PickupDto, PlanJourneyDto, RateDto, RateDriverDto, ReissueReleaseDto, RegisterAgentDto, RegisterDriverDto, RegisterFleetManagerDto, RegisterFreightDto, RegisterMdpDto, RegisterVehicleDto, RegisterVendorDto, ResolveDisputeDto, SetHoursDto, SetLocationDto, SetPriceDto, IssueApiKeyDto, ShelfDto, ShopfrontDto, RenameShopDto, RenameHubDto, SiteAddressDto, HubAddressDto, AddressSeenDto,ShelveDto, SortParcelDto, StartSessionDto, EndSessionDto, SubmitKycDto, SuggestRouteDto, SurgeRuleDto, TopUpDto, StorePinAddressView, UpdateVendorDto, VendorLoginDto, VehicleDocsDto, VoidDto, RefuseAtCounterDto, FreightActionDto, CancelFreightDto, LoadArrivedDto, LoadReceiverEmailDto, FreightDeliveryFailedDto, DecideRefusalDto, AnswerNotPaidDto, OpenFreightClaimDto, FreightBoardQueryDto, MarketQueryDto, MarketSeriesQueryDto, LaneCarriersQueryDto, DeclareSiteDto, SiteGlnDto, OurGs1StatusView, BagTagView, BagTagsView, SiteLoadingDto, SitesQueryDto, ProposeFreightDto, WithdrawProposalDto, RecordTempDto, VendorOrdersQueryDto, VendorLedgerQueryDto, AgentParcelsQueryDto, AgentLedgerQueryDto, DriverJobsQueryDto, FleetEarningsQueryDto, FleetShiftsQueryDto, WriteOffParcelDto, ReportConstraintDto, RefuteConstraintDto, ConfirmConstraintDto, ClearConstraintDto, ConstraintsNearQueryDto, ConstraintsRouteQueryDto, RenewLicenceDto, SendLicenceRenewalDto, RefuseLicenceRenewalDto, ShopLicenceRenewalDto, ShopLicenceRecordDto, FleetDispatchQueryDto, FleetAssignDto, RateFreightDto, FreightInstructionsDto, FreightLabelsDto, HandBackDto, NoteArchiveQueryDto, VerifyNoteDto, ConnectDestinationDto, AccountDeviceDto, AccountDevicePhoneDto, AccountDeviceAgainDto, TruecallerStartDto, StoreReplyDto, TakeRoadLoadDto, FiscalCodesDto, TelematicsProviderDto, ListQueryDto, VehicleOutOfServiceDto, VehicleBackInServiceDto, FleetCodeRotateDto, ClearanceStepDto, WithdrawClearanceStepDto } from './pudo.dto';
 import { CarrierInviteService } from './carrier-invite.service';
 import { PartnerContactService } from './partner-contact.service';
+import { SaleService } from './sale.service';
 import { UnclaimedService } from './unclaimed.service';
 import { MerchantRatingService } from './merchant-rating.service';
 import { classifySize, measuredFactor, NETWORK_CURRENCY, NETWORK_JURISDICTION, SIZE_WEIGHT_KG } from './pudo.config';
@@ -599,6 +600,8 @@ export class SbgController {
     @Optional() private readonly partnerContacts?: PartnerContactService,
     // 2026-12-30 — how far each driver of a fleet is with the app, and the invitation that brings them there.
     @Optional() private readonly driverInvites?: DriverInviteService,
+    // 2026-12-30 — the page of somebody who sells in a chat (sale.service.ts).
+    @Optional() private readonly sales?: SaleService,
   ) {}
 
   /** 2026-12-11 (part 6) — where a company stands with the code of conduct; nothing where it cannot be read. */
@@ -7398,9 +7401,13 @@ export class SbgController {
     // Nor a driver a fleet took off: between fleets is not their own boss, and nobody contracted them as one.
     const driver = held.kind === 'driver' ? this.drivers.list().find((d) => d.did === held.id && !d.managerDid && !d.removedFrom) : undefined;
 
-    const name = shop?.shopName ?? hub?.name ?? fleet?.companyName ?? company?.name ?? driver?.displayName;
+    // Somebody who sells in a chat, for as long as they do: a closed account has no page (seller.service.ts forget).
+    const sale = held.kind === 'seller' ? this.sales?.pageOf(held.id) : undefined;
+    const seller = sale ? this.vendors.byDid(held.id) : undefined;
+
+    const name = shop?.shopName ?? hub?.name ?? fleet?.companyName ?? company?.name ?? driver?.displayName ?? seller?.name;
     if (!name) throw refused('NOT_FOUND', said('refuse.controller.noSuchProfile'));
-    const country = shop ? this.agents.countryOf(shop) : hub ? this.mdps.countryOf(hub) : (fleet?.jurisdiction ?? company?.jurisdiction ?? driver?.jurisdiction);
+    const country = shop ? this.agents.countryOf(shop) : hub ? this.mdps.countryOf(hub) : (fleet?.jurisdiction ?? company?.jurisdiction ?? driver?.jurisdiction ?? seller?.country);
     // Only claim a standing where we know WHICH country to claim it in — resolve() answers 'observed' for
     // an unknown jurisdiction, which is right for the ladder and reads as a falsehood on a public page.
     const presence = country ? this.presence.resolve(country) : undefined;
@@ -7484,7 +7491,7 @@ export class SbgController {
        * they run is the movement-pattern harm the old no-drivers rule was right to worry about. The page
        * says what they carried and never where they are.
        */
-      since: shop?.createdAt ?? hub?.createdAt ?? fleet?.createdAt ?? company?.createdAt ?? driver?.createdAt ?? new Date(0).toISOString(),
+      since: shop?.createdAt ?? hub?.createdAt ?? fleet?.createdAt ?? company?.createdAt ?? driver?.createdAt ?? seller?.createdAt ?? new Date(0).toISOString(),
       ...(presence ? { presence: { level: presence.level, says: presenceSays(presence.level) } } : {}),
       // What they do, and for a company that clears containers it says so — which is the whole answer to
       // "how does an importer find an agent": the page can now state the work, not just the name.
@@ -7502,6 +7509,7 @@ export class SbgController {
       // shopWeekOf), as its town page and "near you" say them. Nothing where it set no hours and planned no closure.
       ...(shop ? shopHoursOnPage(shopWeekOf(shop, country, Date.now())) : {}),
       ...(clears || offer ? { recordSays: RECORD_SAYS } : {}),
+      ...(sale ? { sale } : {}),
     };
   }
 

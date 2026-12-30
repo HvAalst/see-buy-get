@@ -127,6 +127,129 @@ describe('a seller signs in', () => {
   });
 });
 
+const LINK = { linkId: 'l1', code: 'ABCDEFGHJK', url: 'https://seebuyget.com/@hanas-dresses/ABCDE-FGHJK', what: 'Red dress', photoRef: 'm1', price: 1500, currency: 'ETB', size: 'M', pieces: 3, left: 2, deliveryBy: 'buyer', lookFirst: true, dropOffDid: 'a', at: '2026-12-30T10:00:00Z', until: '2027-01-06T10:00:00Z', open: true, onPage: true };
+const inside = async (me: object = {}) => {
+  localStorage.setItem('glos-seller-did', 'did:seller');
+  sessionStorage.setItem('sbg:seller:did:seller', 'store-token');
+  says['GET /v1/sbg/seller/me'] = { body: { ...ME, ...me } };
+  await open();
+};
+const store = async (go: string) => {
+  await act(async () => void followLink('/?go=store'));
+  await settle();
+  await tap([...document.querySelectorAll('button.row')].find((b) => b.textContent?.includes(go)));
+  await settle();
+};
+
+describe('where buyers pay', () => {
+  it('an IBAN is said to be typed right or wrong at once, and kept with the name on the account', async () => {
+    await inside({ country: 'NL', currency: 'EUR', payWay: {} });
+    await store(t('seller.pay.title'));
+    expect(text()).toContain(t('seller.pay.numberHintIban'));
+    expect(document.querySelector('#seller-payname')).toBeNull();
+    await type('#seller-payto', 'NL92 ABNA 0417 1643 00');
+    expect(text()).toContain(t('seller.pay.ibanWrong'));
+    expect(button(t('seller.pay.save'))!.disabled).toBe(true);
+    await type('#seller-payto', 'nl91abna0417164300');
+    expect(text()).toContain(t('seller.pay.ibanOk'));
+    await type('#seller-payname', 'Hana Tesfaye');
+    says['PUT /v1/sbg/seller/me/pay-way'] = { body: { ...ME, payWay: { payTo: 'NL91 ABNA 0417 1643 00, Hana Tesfaye' } } };
+    await tap(button(t('seller.pay.save')));
+    await settle();
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ payTo: 'NL91 ABNA 0417 1643 00, Hana Tesfaye' });
+  });
+
+  it('outside those countries the box says that an IBAN works too, and a wallet’s number is sent as it was typed', async () => {
+    await inside({ payWay: {} });
+    await store(t('seller.pay.title'));
+    expect(text()).toContain(t('seller.pay.numberHint'));
+    await type('#seller-payto', 'Telebirr 0911 234 567');
+    expect(document.querySelector('#seller-payname')).toBeNull();
+    says['PUT /v1/sbg/seller/me/pay-way'] = { body: ME };
+    await tap(button(t('seller.pay.save')));
+    await settle();
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ payTo: 'Telebirr 0911 234 567' });
+  });
+
+  it('how a QR code works is four steps with one to try, ends on the real buttons, and loses nothing that was typed', async () => {
+    await inside({ payWay: {} });
+    await store(t('seller.pay.title'));
+    await type('#seller-payto', '0911 234 567');
+    await tap(button(t('seller.qr.more')));
+    await settle();
+    expect(text()).toContain(t('seller.qr.what.t'));
+    await tap(button(t('common.next')));
+    expect(text()).toContain(t('seller.qr.find.try', { receive: t('seller.qr.draw.receive') }));
+    expect(document.querySelector('.payphone__code')).toBeNull();
+    await tap([...document.querySelectorAll('button.payphone__row')].find((b) => b.textContent?.includes(t('seller.qr.draw.receive'))));
+    expect(document.querySelector('.payphone__code')).not.toBeNull();
+    await tap(button(t('common.next')));
+    await tap(button(t('common.next')));
+    expect(text()).toContain(t('seller.qr.check.t'));
+    expect(document.querySelector('#seller-guide-picture')).not.toBeNull();
+    await tap(button(t('seller.pay.scan')));
+    await settle();
+    expect(text()).not.toContain(t('seller.qr.check.t'));
+    expect((document.querySelector('#seller-payto') as HTMLInputElement).value).toBe('0911 234 567');
+  });
+});
+
+describe('the name they sell under', () => {
+  it('is sent with the photo of their ID where they changed it: whoever was refused for it can choose another', async () => {
+    await inside({ check: { state: 'refused', reason: 'That is the name of another shop.' } });
+    await store(t('seller.id.title'));
+    expect(text()).toContain('That is the name of another shop.');
+    expect((document.querySelector('#seller-id-name') as HTMLInputElement).value).toBe(ME.name);
+    expect(text()).toContain(t('seller.id.nameHint'));
+  });
+});
+
+describe('their page', () => {
+  it('before our yes: what it will be called; after it: its address to copy, and to look at', async () => {
+    await inside({ name: 'Hana’s dresses', check: { state: 'waiting' } });
+    await act(async () => void followLink('/?go=store'));
+    await settle();
+    expect(text()).toContain(t('seller.page.willBe'));
+    expect(document.querySelector('.salepage')?.textContent).toMatch(/\/@hanas-dresses$/);
+    await act(async () => render(null, host));
+    await inside({ handle: 'hanas-dresses', pageUrl: 'https://seebuyget.com/@hanas-dresses' });
+    await act(async () => void followLink('/?go=store'));
+    await settle();
+    expect(document.querySelector('.salepage')?.textContent).toBe('seebuyget.com/@hanas-dresses');
+    expect(button(t('seller.page.copy'))).toBeTruthy();
+    expect([...document.querySelectorAll('a')].find((a) => a.textContent?.includes(t('seller.page.see')))?.href).toBe('https://seebuyget.com/@hanas-dresses');
+  });
+
+  it('a thing they sell is taken off it, and put back', async () => {
+    says['GET /v1/sbg/seller/me/sales'] = { body: { links: [LINK], orders: [] } };
+    await inside({ handle: 'hanas-dresses', pageUrl: 'https://seebuyget.com/@hanas-dresses' });
+    await tap([...document.querySelectorAll('button.row')].find((b) => b.textContent?.includes('Red dress')));
+    await settle();
+    expect(text()).toContain(t('seller.link.card'));
+    expect(text()).toContain(t('seller.link.onPage'));
+    says['POST /v1/sbg/seller/me/links/l1/page'] = { body: { ...LINK, onPage: false } };
+    await tap(button(t('seller.link.takeOff')));
+    await settle();
+    expect(calls.find((c) => c.path.endsWith('/l1/page'))?.body).toEqual({ onPage: false });
+    expect(text()).toContain(t('seller.link.offPage'));
+    expect(button(t('seller.link.putOn'))).toBeTruthy();
+  });
+
+  it('a picture for a status: where this phone cannot draw one, the message with the link is what is left', async () => {
+    says['GET /v1/sbg/seller/me/sales'] = { body: { links: [LINK], orders: [] } };
+    await inside();
+    await tap([...document.querySelectorAll('button.row')].find((b) => b.textContent?.includes('Red dress')));
+    await tap(button(t('seller.status.open')));
+    await settle(30);
+    expect(text()).toContain(t('seller.status.lede'));
+    expect(text()).toContain(t('seller.status.cannot'));
+    expect(button(t('seller.link.copy'))).toBeTruthy();
+    expect(button(t('seller.status.share'))).toBeUndefined();
+    await tap(button(t('common.back')));
+    expect(text()).toContain(t('seller.link.onPage'));
+  });
+});
+
 describe('a new seller with as many open orders as they may have', () => {
   it('reads beside their links that these take no orders for now, and not once there is room', async () => {
     localStorage.setItem('glos-seller-did', 'did:seller');

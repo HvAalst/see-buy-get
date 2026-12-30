@@ -1,16 +1,23 @@
 import { useState } from 'preact/hooks';
 import type { SbgClient } from '../../../lib/sbg';
+import { CopyButton } from '../../../shared/CopyButton';
 import { codeInPicture } from '../../../shared/codePicture';
+import { EXAMPLE_PAGE } from '../../../shared/exampleSeller';
+import { frontDoorUrl } from '../../../shared/frontDoor';
+import { pageNameFor } from '../../../shared/handle';
 import { formatDate, useT } from '../../../shared/i18n';
 import { LearnCard } from '../../../shared/learn/LearnCard';
 import type { LessonAsk } from '../../../shared/learn/LearnPlayer';
 import { addPictureGroup } from '../../../shared/learn/pictures';
+import { practiceRun } from '../../../shared/learn/practice-boot';
+import { IBAN_LENGTH } from '../../../shared/payTo';
 import { Button, Card, ErrorNote, Icon, Note, OpensRow, PhotoField, QrBlock, Sheet } from '../../../shared/ui';
 import { Scanner } from '../../../shared/ui/Scanner';
 import { money } from '../logic';
 import type { SellerPayWay, SellerView } from './api';
-import { hasPayWay, payChange } from './logic';
-import { StoppedNote } from './parts';
+import { addressSaid, hasPayWay, payChange, payToKept, payToOf } from './logic';
+import { PictureChoice, StoppedNote } from './parts';
+import { QrGuide } from './QrGuide';
 import type { SellerActions, SellerState } from './useSellerApp';
 
 // The pictures of the Store app's lesson: fetched when a page of it first shows one, never at the start.
@@ -40,6 +47,7 @@ export function MyStorePage({ state, actions, sbg = null, lessonAsk = null }: { 
           <OpensRow icon="badge" title={t('seller.id.title')} sub={t(`seller.id.${id}`)} asks={id === 'none' || id === 'refused'} onOpen={() => actions.openNeeds('id')} />
         </div>
       </section>
+      <PagePart me={me} />
       <Card title={t('seller.limits.title')}>
         <p class="t-body">{me.openMost ? t('seller.limits.open', { n: me.open, most: me.openMost }) : t('seller.limits.free')}</p>
         {me.most ? <p class="t-body">{t('seller.limits.price', { sum: money(me.most, me.currency) })}</p> : null}
@@ -52,16 +60,61 @@ export function MyStorePage({ state, actions, sbg = null, lessonAsk = null }: { 
   );
 }
 
+/** Their page for everybody, /@name: its address to put in a profile; before their ID is looked at, what it will be. */
+function PagePart({ me }: { me: SellerView }) {
+  const t = useT();
+  const door = new URL(frontDoorUrl(), globalThis.location?.href ?? 'https://seebuyget.com/').href;
+  const name = practiceRun() ? EXAMPLE_PAGE : pageNameFor(me.name, me.country);
+  if (me.handle && me.pageUrl)
+    return (
+      <section class="sect" aria-labelledby="seller-page-part">
+        <h2 class="sect__title" id="seller-page-part">{t('seller.page.title')}</h2>
+        <Card>
+          <p class="t-body">{t('seller.page.lede')}</p>
+          <p class="salepage"><bdi dir="ltr">{addressSaid(me.pageUrl)}</bdi></p>
+          <div class="saleshare">
+            <CopyButton text={me.pageUrl} label={t('seller.page.copy')} copied={t('seller.copied')} variant="primary" />
+            <CopyButton text={me.pageUrl} words={t('seller.page.words')} withWords share label={t('seller.link.share')} copied={t('seller.copied')} />
+          </div>
+          <div class="linkcol">
+            <a class="btn btn--link" href={me.pageUrl} target="_blank" rel="noopener noreferrer" data-example={practiceRun() ? '' : undefined}>
+              <Icon name="eye" size={20} class="btn__ic" />
+              <span>{t('seller.page.see')}</span>
+            </a>
+          </div>
+        </Card>
+      </section>
+    );
+  // A name in other letters than ours gives no address that can be said beforehand.
+  if (!name) return null;
+  return (
+    <section class="sect" aria-labelledby="seller-page-part">
+      <h2 class="sect__title" id="seller-page-part">{t('seller.page.title')}</h2>
+      <Card>
+        <p class="t-body">{t('seller.page.willBe')}</p>
+        <p class="salepage"><bdi dir="ltr">{addressSaid(door)}@{name}</bdi></p>
+        <p class="card__note">{t('seller.page.taken')}</p>
+      </Card>
+    </section>
+  );
+}
+
 /** Where buyers pay them: a number, a QR code of their own bank or wallet, or both. A change is shown to buyers a day later, and that is said first. */
 export function PayWaySheet({ me, state, actions, onClose }: { me: SellerView; state: SellerState; actions: SellerActions; onClose: () => void }) {
   const t = useT();
   const kept: SellerPayWay = me.payWay;
-  const [payTo, setPayTo] = useState(kept.payTo ?? '');
+  const first = payToKept(kept.payTo);
+  const [typed, setTyped] = useState(first.typed);
+  const [name, setName] = useState(first.name);
   const [code, setCode] = useState(kept.code ?? '');
   const [scanning, setScanning] = useState(false);
   const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const change = payChange(kept, { payTo, code });
+  const [guide, setGuide] = useState(false);
+  const to = payToOf(typed, name);
+  // What stands there as it was kept is no change, however the spaces in it fall.
+  const same = typed === first.typed && to.name === first.name;
+  const change = to.iban === 'wrong' ? null : payChange(kept, { payTo: same ? (kept.payTo ?? '') : to.payTo, code });
   const had = hasPayWay(kept);
   const busy = state.busy === 'pay' || reading;
   const edit = (fn: () => void) => {
@@ -77,6 +130,21 @@ export function PayWaySheet({ me, state, actions, onClose }: { me: SellerView; s
     if (found) edit(() => setCode(found));
     else setProblem(t('seller.pay.noCode'));
   };
+  // In place of the sheet, so nothing lies over another; what was typed is kept here.
+  if (guide)
+    return (
+      <QrGuide
+        onScan={() => {
+          setGuide(false);
+          setScanning(true);
+        }}
+        onPicture={(file) => {
+          setGuide(false);
+          void picture(file);
+        }}
+        onClose={() => setGuide(false)}
+      />
+    );
   return (
     <Sheet open onClose={onClose} title={t('seller.pay.title')}>
       <p class="t-body">{t('seller.pay.lede')}</p>
@@ -85,9 +153,29 @@ export function PayWaySheet({ me, state, actions, onClose }: { me: SellerView; s
         <label class="field__label" for="seller-payto">
           {t('seller.pay.number')}
         </label>
-        <input id="seller-payto" class="input" maxLength={120} autocomplete="off" value={payTo} onInput={(e) => { const v = e.currentTarget.value; edit(() => setPayTo(v)); }} />
-        <p class="card__note">{t('seller.pay.numberHint')}</p>
+        <input id="seller-payto" class="input" maxLength={120} autocomplete="off" value={typed} aria-describedby="seller-payto-said" onInput={(e) => { const v = e.currentTarget.value; edit(() => setTyped(v)); }} />
+        <p class="card__note" id="seller-payto-said">{t(IBAN_LENGTH[me.country] ? 'seller.pay.numberHintIban' : 'seller.pay.numberHint')}</p>
+        <div role="status">
+          {to.iban === 'ok' ? (
+            <p class="salesaid">
+              <Icon name="check" size={20} /> <span>{t('seller.pay.ibanOk')}</span>
+            </p>
+          ) : to.iban === 'wrong' ? (
+            <p class="salesaid">
+              <Icon name="warning" size={20} /> <span>{t('seller.pay.ibanWrong')}</span>
+            </p>
+          ) : null}
+        </div>
       </div>
+      {to.iban === 'ok' ? (
+        <div class="field">
+          <label class="field__label" for="seller-payname">
+            {t('seller.pay.name')}
+          </label>
+          <input id="seller-payname" class="input" maxLength={70} autocomplete="name" value={to.name} onInput={(e) => { const v = e.currentTarget.value; edit(() => setName(v)); }} />
+          <p class="card__note">{t('seller.pay.nameHint')}</p>
+        </div>
+      ) : null}
       <p class="field__label">{t('seller.pay.code')}</p>
       {code ? (
         <div class="saleqr">
@@ -101,23 +189,10 @@ export function PayWaySheet({ me, state, actions, onClose }: { me: SellerView; s
         <Button variant="link" icon="camera" full={false} disabled={busy} onClick={() => setScanning(true)}>
           {t('seller.pay.scan')}
         </Button>
-        <label class="btn btn--link">
-          <Icon name="image" size={20} class="btn__ic" />
-          <span>{t('seller.pay.picture')}</span>
-          <input
-            id="seller-paycode-picture"
-            class="sr-only"
-            type="file"
-            data-upload="photo"
-            accept="image/*"
-            disabled={busy}
-            onChange={(e) => {
-              const file = e.currentTarget.files?.[0];
-              e.currentTarget.value = '';
-              if (file) void picture(file);
-            }}
-          />
-        </label>
+        <PictureChoice id="seller-paycode-picture" disabled={busy} onCodePicture={(file) => void picture(file)} />
+        <Button variant="link" icon="info" full={false} onClick={() => setGuide(true)}>
+          {t('seller.qr.more')}
+        </Button>
         {code ? (
           <Button variant="link" icon="close" full={false} disabled={busy} onClick={() => edit(() => setCode(''))}>
             {t('seller.pay.takeOff')}
@@ -143,7 +218,9 @@ export function PayWaySheet({ me, state, actions, onClose }: { me: SellerView; s
 export function IdSheet({ me, state, actions, onClose }: { me: SellerView; state: SellerState; actions: SellerActions; onClose: () => void }) {
   const t = useT();
   const [ref, setRef] = useState('');
+  const [name, setName] = useState(me.name);
   const { check } = me;
+  const said = name.trim();
   const ask = check.state === 'none' || check.state === 'refused';
   return (
     <Sheet open onClose={onClose} title={t('seller.id.title')}>
@@ -159,8 +236,15 @@ export function IdSheet({ me, state, actions, onClose }: { me: SellerView; state
             <li>{t('seller.id.gone')}</li>
           </ul>
           <PhotoField id="seller-id" value={ref} onCapture={setRef} upload={actions.uploadId} label={t('seller.id.take')} />
+          <div class="field">
+            <label class="field__label" for="seller-id-name">
+              {t('seller.id.name')}
+            </label>
+            <input id="seller-id-name" class="input" maxLength={60} autocomplete="off" value={name} onInput={(e) => { actions.clearError(); setName(e.currentTarget.value); }} />
+            <p class="card__note">{t('seller.id.nameHint')}</p>
+          </div>
           {state.error ? <ErrorNote error={state.error} showDetail /> : null}
-          <Button chevron={false} icon="send" busy={state.busy === 'id'} disabled={!ref} onClick={() => void actions.sendId(ref).then((ok) => ok && onClose())}>
+          <Button chevron={false} icon="send" busy={state.busy === 'id'} disabled={!ref || said.length < 2} onClick={() => void actions.sendId(ref, said === me.name ? undefined : said).then((ok) => ok && onClose())}>
             {t('seller.id.send')}
           </Button>
         </>

@@ -1,3 +1,4 @@
+import { EXAMPLE_PAGE, EXAMPLE_SELLER } from '../../exampleSeller';
 import { addEnglish, t, wordsOf } from '../../i18n';
 import { enSeller } from '../../i18n/catalogs/en.seller';
 import { cash } from '../../money';
@@ -14,7 +15,7 @@ wordsOf('seller');
 
 /** Example data, as the app shows it: a number to be paid on, a link and a code. Never words. */
 const PAY_TO = '0911 000 000';
-const LINK = 'seebuyget.com/order/#ABCDE-FGHJK';
+const LINK = `seebuyget.com/@${EXAMPLE_PAGE}/ABCDE-FGHJK`;
 const PARCEL = 'SBG-4K7Q2M';
 /** Example sums, in an example seller's money. */
 const ETB = (n: number) => cash(n, 'ETB');
@@ -28,7 +29,7 @@ export const PICTURES: PictureSet = {
   /** "My store": where buyers pay them, and the ID that is looked at (MyStorePage). */
   needs: () => (
     <Screen>
-      <p class="scr__title">{t('seller.practice.world.store')}</p>
+      <p class="scr__title">{EXAMPLE_SELLER}</p>
       <div class="rows">
         <OpensRow icon="wallet" title={t('seller.pay.title')} sub={<bdi dir="ltr">{PAY_TO}</bdi>} onOpen={nothing} />
         <OpensRow icon="badge" title={t('seller.id.title')} sub={t('seller.id.waiting')} onOpen={nothing} />

@@ -22,6 +22,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     steps: [
       "Open Joining the network. Under “ID photos of sellers in a chat” stands each seller who waits. Open the photo and go through “What to look at”.",
       "Is it right? Press “It is their ID”. Can it not be read, has it expired, or is it not theirs? Press “Ask for another photo” and write why: the seller reads your words.",
+      "Look at the name as well. With your yes they get a page of their own, with the name you see under “What to look at”, and that name stays for good. Is it the name of a shop or a brand that is not theirs? Press “Ask for another photo”, and write that they choose another name: they can change it when they send the photo.",
       "Look before you answer: yes or no, the photo is deleted at once.",
       "Does somebody cheat their buyers? Open Stores, choose the seller, and press “Stop their order links”. Write why: the seller reads it. What is ordered already goes on, and “Let them sell again” undoes it.",
       "To turn selling in a chat off in a country, or to set the most one order may cost there: open Where we operate, choose the country, and find “Selling in a chat with an order link” in its tick list. A second member of staff confirms it."

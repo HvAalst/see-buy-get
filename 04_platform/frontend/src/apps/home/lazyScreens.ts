@@ -1,6 +1,6 @@
 import type { ComponentType } from 'preact';
 import { lazy } from 'preact/compat';
-import { loadHelpWords, loadRestOfEnglish } from '../../shared/i18n';
+import { loadHelpWords, loadRestOfEnglish, wordsReady } from '../../shared/i18n';
 import type { HelpScreen as HelpScreenComponent } from './screens/HelpScreen';
 
 /*
@@ -25,6 +25,8 @@ export const ZonesScreen = screen(() => import('./screens/ZonesScreen').then((m)
 export const RolesScreen = screen(() => import('./screens/RolesScreen').then((m) => m.RolesScreen));
 export const StoreScreen = screen(() => import('./screens/StoreScreen').then((m) => m.StoreScreen));
 export const ProfileScreen = screen(() => import('./screens/ProfileScreen').then((m) => m.ProfileScreen));
+// 2026-12-30 — the page of somebody who sells in a chat (/@name), with the words of an order link's page.
+export const SellerPage = screen(() => import('./screens/SellerPage').then(async (m) => (await wordsReady().catch(() => undefined), m.SellerPage)));
 export const AgentsScreen = screen(() => import('./screens/AgentsScreen').then((m) => m.AgentsScreen));
 export const SignInScreen = screen(() => import('./screens/SignInScreen').then((m) => m.SignInScreen));
 export const YesItIsMeScreen = screen(() => import('./screens/YesItIsMeScreen').then((m) => m.YesItIsMeScreen));

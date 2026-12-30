@@ -32,6 +32,13 @@ export const AR_SALE: Record<keyof typeof EN_SALE, string> = {
   'sale.staffNo.body': 'نظر موظفو SeeBuyGet فيما قلته أنت و{name}. يبقى الطرد في المحل حتى يُدفع. السبب: {reason}',
   'sale.backReady.title': '{what} عاد إلى {shop}',
   'sale.backReady.body': 'افتح الطلب لتجد الرمز الذي تستلمه به.',
+  // What a chat shows of a link that is pasted in it (../../order-card.ts).
+  'sale.card.title': '{what}، {sum}',
+  'sale.card.look': 'هذا المنتج يبيعه {seller}. اطلبه هنا، واستلمه من محل قريب منك، وافحصه أولًا ثم ادفع إلى {seller} هناك.',
+  'sale.card.body': 'هذا المنتج يبيعه {seller}. اطلبه هنا، واستلمه من محل قريب منك، وادفع إلى {seller} هناك.',
+  'sale.card.over': 'لم يعد هذا الرابط يقبل الطلبات. اسأل {seller} عمّا هو متوفر الآن.',
+  'sale.page.title': '{seller} على SeeBuyGet',
+  'sale.page.body': 'شاهد ما يبيعه {seller} الآن. تستلم من محل قريب منك، وتدفع إلى {seller} هناك.',
   'refuse.sale.notPaid': 'لم يُدفع بعد: يدفع المشتري للبائع {sum}، ويؤكد البائع ذلك. بعدها يمكنك تسليم الطرد',
   'refuse.sale.notTaken': 'لم يرد المشتري هذا الطرد. ينتظر البائع، وهو يختار كيف يستعيده',
   'refuse.sale.codeFirst': 'اطلب من المشتري الأرقام الأربعة أولًا',

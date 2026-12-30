@@ -71,10 +71,13 @@ export function openStore(personToken: string): Promise<Result<{ entityDid: stri
 export interface SellerApi {
   me(): Promise<Result<SellerView>>;
   sales(): Promise<Result<SellerSales>>;
-  sendIdPhoto(photoRef: string): Promise<Result<SellerView>>;
+  /** The photo of their ID, and the name they sell under where they changed it: our staff look at both. */
+  sendIdPhoto(photoRef: string, name?: string): Promise<Result<SellerView>>;
   setPayWay(body: { payTo?: string; code?: string }): Promise<Result<SellerView>>;
   makeLink(body: SaleLinkInput): Promise<Result<SaleLinkView>>;
   closeLink(linkId: string): Promise<Result<SaleLinkView>>;
+  /** On their page for everybody, or only for who gets the link. */
+  linkOnPage(linkId: string, onPage: boolean): Promise<Result<SaleLinkView>>;
   money(orderId: string, here: boolean): Promise<Result<SaleOrderView>>;
   cancel(orderId: string): Promise<Result<SaleOrderView>>;
   back(orderId: string, way: 'home' | 'here'): Promise<Result<SaleOrderView>>;
@@ -101,10 +104,11 @@ export function createSellerClient(did: string): SellerClient {
     api: {
       me: () => typed(sbg.request((c) => c.GET('/v1/sbg/seller/me', {}))),
       sales: () => typed(sbg.request((c) => c.GET('/v1/sbg/seller/me/sales', {}))),
-      sendIdPhoto: (photoRef) => typed(sbg.request((c) => c.POST('/v1/sbg/seller/me/id-photo', { body: { photoRef } }))),
+      sendIdPhoto: (photoRef, name) => typed(sbg.request((c) => c.POST('/v1/sbg/seller/me/id-photo', { body: { photoRef, ...(name ? { name } : {}) } }))),
       setPayWay: (body) => typed(sbg.request((c) => c.PUT('/v1/sbg/seller/me/pay-way', { body }))),
       makeLink: (body) => typed(sbg.request((c) => c.POST('/v1/sbg/seller/me/links', { body }))),
       closeLink: (linkId) => typed(sbg.request((c) => c.POST('/v1/sbg/seller/me/links/{linkId}/close', { params: { path: { linkId } } }))),
+      linkOnPage: (linkId, onPage) => typed(sbg.request((c) => c.POST('/v1/sbg/seller/me/links/{linkId}/page', { params: { path: { linkId } }, body: { onPage } }))),
       money: (orderId, here) => typed(sbg.request((c) => c.POST('/v1/sbg/seller/me/orders/{orderId}/money', { params: { path: { orderId } }, body: { here } }))),
       cancel: (orderId) => typed(sbg.request((c) => c.POST('/v1/sbg/seller/me/orders/{orderId}/cancel', { params: { path: { orderId } } }))),
       back: (orderId, way) => typed(sbg.request((c) => c.POST('/v1/sbg/seller/me/orders/{orderId}/back', { params: { path: { orderId } }, body: { way } }))),

@@ -11,8 +11,9 @@ import { formatLinkCode, newLinkCode, normaliseLinkCode } from './link-code';
 import { MediaService } from './media.service';
 import { NotificationService } from './notification.service';
 import { refused } from './notice-words/refuse';
-import { noticeOf, number, said, sumOfMoney, type Said } from './notice-words/say';
+import { noticeOf, number, said, sumOfMoney, wholeLangOf, type Said, type WholeLang } from './notice-words/say';
 import type { NotificationPayload } from './notification.types';
+import { orderCard, sellerCard } from './order-card';
 import { OtpService } from './otp.service';
 import { ParcelService } from './parcel.service';
 import { PersonService } from './person.service';
@@ -36,6 +37,7 @@ import {
   type SaleCancelledBy,
   type SaleForStaff,
   type SellerForStaff,
+  type SellerPageView,
   type SaleLink,
   type SaleLinkDto,
   type SaleLinkView,
@@ -62,8 +64,17 @@ const iso = (ms: number): string => new Date(ms).toISOString();
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 const hashOf = (token: string): string => createHash('sha256').update(token).digest('hex');
 const ENDED: ReadonlySet<SaleState> = new Set<SaleState>(['done', 'back_done', 'cancelled', 'lost']);
-/** The code stands after the `#`: a browser keeps that part to itself, so it is in no server's log on the way. */
-export const orderUrl = (code: string): string => `${appUrl('home').replace(/\/+$/, '')}/order/#${formatLinkCode(code)}`;
+/** The most a seller's page shows: the newest. */
+const PAGE_MOST = 60;
+const home = (): string => appUrl('home').replace(/\/+$/, '');
+/** A seller's page. */
+export const pageUrl = (handle: string): string => `${home()}/@${handle}`;
+/**
+ * A link's address: under the seller's page once they have one, so whoever reads it in a chat reads whose it is. The code alone finds it,
+ * whatever stands before: a link shared before there was a page works for as long as the link does. Until 2026-12-30 the code stood after a
+ * `#`, which no server is told, and nobody's chat could show what the link was; those open still (OrderScreen.tsx).
+ */
+export const orderUrl = (code: string, handle?: string): string => `${handle ? pageUrl(handle) : `${home()}/order`}/${formatLinkCode(code)}`;
 
 /** What a size chosen from a picture is measured as: the largest the size may be, so the counter never finds more than was paid for. */
 function measured(size: SaleSize): { dims: { l: number; w: number; h: number }; kg: number } {
@@ -136,6 +147,7 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
     const { vendor, seller } = this.sellers.ofActor(did);
     const { open, wentWell } = this.standing(vendor.vendorId);
     const most = this.sellers.mostIn(vendor.country);
+    const handle = this.sellers.handleOf(vendor.vendorId);
     return {
       vendorId: vendor.vendorId,
       name: vendor.name,
@@ -150,6 +162,7 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       wentWell,
       ...(seller.dropOffDid ? { dropOffDid: seller.dropOffDid } : {}),
       ...(seller.stopped ? { stoppedAt: seller.stopped.at, stoppedWhy: seller.stopped.reason } : {}),
+      ...(handle ? { handle, pageUrl: pageUrl(handle) } : {}),
     };
   }
 
@@ -162,7 +175,7 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
     };
   }
 
-  makeLink(did: string | undefined, dto: SaleLinkDto, now: number = Date.now()): SaleLinkView {
+  makeLink(did: string | undefined, dto: SaleLinkDto, lang?: string, now: number = Date.now()): SaleLinkView {
     const { vendor, seller } = this.sellers.ofActor(did);
     requireNothingForbidden(dto.nothingForbidden);
     if (seller.stopped) throw refused('FORBIDDEN', said('refuse.sale.stopped', { reason: seller.stopped.reason }));
@@ -192,10 +205,23 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       dropOffDid: dto.dropOffDid,
       at: iso(now),
       until: iso(now + dto.days * DAY),
+      ...(dto.onPage === false ? { offPage: true as const } : {}),
+      ...(wholeLangOf(lang) ? { lang: wholeLangOf(lang) } : {}),
     };
     this.links.set(linkId, link);
     this.sellers.noteDropOff(vendor.vendorId, dto.dropOffDid);
     return this.linkView(link, now);
+  }
+
+  /** On the seller's page, or only for whoever is sent the link. */
+  putOnPage(did: string | undefined, linkId: string, onPage: boolean, now: number = Date.now()): SaleLinkView {
+    const { vendor } = this.sellers.ofActor(did);
+    const link = this.links.get(linkId);
+    if (!link || link.vendorId !== vendor.vendorId) throw refused('NOT_FOUND', said('refuse.sale.noSuchLink'));
+    const { offPage: _was, ...rest } = link;
+    const next: SaleLink = onPage ? rest : { ...rest, offPage: true };
+    this.links.set(linkId, next);
+    return this.linkView(next, now);
   }
 
   /** No new orders on it. What was ordered goes on. */
@@ -245,6 +271,7 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
     const link = this.linkOf(rawCode);
     const vendor = this.vendors.get(link.vendorId);
     const mine = session ? this.ordersOn.of(link.linkId).find((o) => this.holds(o, session, now)) : undefined;
+    const page = this.sellers.handleOf(link.vendorId);
     return {
       state: this.linkState(link, now),
       seller: vendor.name,
@@ -257,7 +284,8 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       lookFirst: link.lookFirst,
       until: link.until,
       left: this.leftOf(link),
-      ...(photo ? this.picture(link.photoRef) : {}),
+      ...(page ? { page } : {}),
+      ...(photo && (mine || !this.stopped(link)) ? this.picture(link.photoRef) : {}),
       ...(mine ? { mine: this.buyerView(mine, now) } : {}),
     };
   }
@@ -267,6 +295,56 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
     this.requireTaking(link, now);
     const { quote: _quote, carrierId: _id, ...view } = this.priceTo(link, shopDid, now);
     return view;
+  }
+
+  /** The picture of a link by itself, for a chat's preview and the seller's page: whoever holds the code sees it on the link's page too. */
+  photoOf(rawCode: string, small: boolean): { bytes: Buffer; contentType: string } {
+    const link = this.linkOf(rawCode);
+    const { photoRef } = link;
+    if (!photoRef || this.stopped(link)) throw refused('NOT_FOUND', said('refuse.media.noSuchMedia'));
+    return this.media.blob(photoRef, small ? 'thumb' : 'full');
+  }
+
+  /** What a chat shows of a link that is pasted in it (order-card.ts): the photo, what it is, the price and whose it is. */
+  cardOf(rawCode: string, now: number = Date.now()): string {
+    const link = this.linkOf(rawCode);
+    const state = this.linkState(link, now);
+    return orderCard({
+      lang: this.langOf(link),
+      seller: this.vendors.get(link.vendorId).name,
+      what: link.what,
+      price: link.price,
+      currency: link.currency,
+      lookFirst: link.lookFirst,
+      over: state === 'over' || state === 'full' || this.stopped(link),
+      url: orderUrl(link.code, this.sellers.handleOf(link.vendorId)),
+      ...(link.photoRef && !this.stopped(link) ? { photo: `${home()}/v1/sbg/order-links/${link.code}/photo` } : {}),
+    });
+  }
+
+  /** …and of a seller's page: their name, with the picture of the newest thing on it. */
+  pageCardOf(did: string, handle: string, now: number = Date.now()): string | undefined {
+    const at = this.sellers.ofDid(did);
+    if (!at) return undefined;
+    const [newest] = this.onPageOf(at.vendor.vendorId, now);
+    return sellerCard({
+      lang: newest ? this.langOf(newest) : 'en',
+      seller: at.vendor.name,
+      url: pageUrl(handle),
+      ...(newest?.photoRef ? { photo: `${home()}/v1/sbg/order-links/${newest.code}/photo` } : {}),
+    });
+  }
+
+  /** WHAT ANYBODY READS AT /@name: what the seller put there and still sells, the newest first, and nothing of any buyer. */
+  pageOf(did: string, now: number = Date.now()): SellerPageView | undefined {
+    const at = this.sellers.ofDid(did);
+    if (!at?.seller.idOk) return undefined;
+    const { vendor, seller } = at;
+    return {
+      idSeenAt: seller.idOk!.at,
+      takes: !seller.stopped && !this.vendors.isResting(vendor.vendorId) && this.sellers.onIn(vendor.country) && Boolean(this.sellers.payToNow(seller, now)),
+      links: this.onPageOf(vendor.vendorId, now).map((l) => ({ code: l.code, what: l.what, price: l.price, currency: l.currency, left: this.leftOf(l), until: l.until })),
+    };
   }
 
   /** The number a code goes to, asked before one is sent: never for a link that takes no orders, unless they ordered on it before. */
@@ -501,6 +579,12 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
     return link;
   }
 
+  /** Stopped by our staff, or gone: their photos are shown to nobody any more but a buyer who holds an order for the thing. */
+  private stopped(link: SaleLink): boolean {
+    const seller = this.sellers.find(link.vendorId);
+    return !seller || Boolean(seller.stopped);
+  }
+
   private linkState(link: SaleLink, now: number): OrderLinkView['state'] {
     const seller = this.sellers.find(link.vendorId);
     if (link.closedAt || Date.parse(link.until) <= now) return 'over';
@@ -509,6 +593,18 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
     if (this.leftOf(link) <= 0) return 'full';
     const { open, wentWell } = this.standing(link.vendorId);
     return wentWell < SALE_PROVEN_AFTER && open >= SALE_OPEN_AT_FIRST ? 'busy' : 'open';
+  }
+
+  private onPageOf(vendorId: string, now: number): SaleLink[] {
+    return this.linksOf
+      .of(vendorId)
+      .filter((l) => !l.offPage && ['open', 'busy'].includes(this.linkState(l, now)))
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .slice(0, PAGE_MOST);
+  }
+
+  private langOf(link: SaleLink): WholeLang {
+    return wholeLangOf(link.lang) ?? 'en';
   }
 
   private requireTaking(link: SaleLink, now: number): void {
@@ -772,7 +868,7 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
     return {
       linkId: l.linkId,
       code: l.code,
-      url: orderUrl(l.code),
+      url: orderUrl(l.code, this.sellers.handleOf(l.vendorId)),
       what: l.what,
       photoRef: l.photoRef,
       price: l.price,
@@ -786,6 +882,7 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       at: l.at,
       until: l.closedAt ?? l.until,
       open: !l.closedAt && Date.parse(l.until) > now && this.leftOf(l) > 0,
+      onPage: !l.offPage,
     };
   }
 

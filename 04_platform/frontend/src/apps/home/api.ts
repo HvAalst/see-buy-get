@@ -9,6 +9,7 @@ import type { Agreement, MyAgreement } from '../../shared/documents/documents';
 import type { DocumentLinkView, LinkAnswer } from '../../shared/archive/documentLink';
 import type { ReportLinkAnswer, ReportLinkView } from '../../shared/damage/damageReport';
 import type { ProofAnswer } from '../../lib/sbg/personas/archive';
+import type { components } from '../../lib/sbg/schema';
 import type { HubOpenNow, HubWeek } from '../../shared/hubReach';
 import type { WeekSpans } from '../../shared/shopWeek';
 import type { VisitPlace } from '../../shared/visitHours';
@@ -516,7 +517,7 @@ export function fetchStoreReputation(vendorId: string): Promise<Result<StoreRepu
 /** One participant's public profile — `seebuyget.com/@fedex`. Handle with or without the '@'. */
 export interface ProfileView {
   handle: string;
-  kind: 'shop' | 'hub' | 'fleet' | 'company';
+  kind: 'shop' | 'hub' | 'fleet' | 'company' | 'driver' | 'seller';
   name: string;
   formerly?: string;
   country?: string;
@@ -528,6 +529,8 @@ export interface ProfileView {
   presence?: { level: string; says: string };
   does: string;
   verified: Array<{ what: string; at: string }>;
+  /** 2026-12-30 — somebody who sells in a chat: when one of us looked at their ID, and what they sell now. */
+  sale?: components['schemas']['SellerPageView'];
   /** What the company put on record itself since it was switched on. It counts; nobody at SeeBuyGet checked it. */
   onRecord?: Array<{ what: string; at: string }>;
   /** CL4 — what they did with the loads they took. Absent for a kind that mobilises nothing. */
@@ -703,7 +706,9 @@ export function findAgents(q: AgentQuery): Promise<Result<{ items: AgentCard[]; 
  * clearing agent meant typing a company id somebody had to send you out of band, so a page nobody can
  * read without an account would close nothing at all.
  */
-export function fetchProfile(handle: string): Promise<Result<ProfileView>> {
+export async function fetchProfile(handle: string): Promise<Result<ProfileView>> {
+  // 2026-12-30 — the seller of our own examples, whose name the server gives to nobody (orderExample.ts).
+  if (/^@?hana-fashion$/i.test(handle)) return { data: await (await import('./orderExample')).examplePage(globalThis.location?.search ?? ''), error: null, status: 200 };
   return publicRequest<ProfileView>(homeConfig(), `/v1/sbg/profiles/${encodeURIComponent(handle.replace(/^@/, ''))}`);
 }
 

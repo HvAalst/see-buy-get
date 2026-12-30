@@ -8,8 +8,9 @@ import { geocode, homeConfig } from './api';
 
 /*
  * 2026-12-30 — THE PAGE OF AN ORDER LINK, WITHOUT ITS SCREEN (backend order-link.controller.ts, sale.service.ts). Somebody buys in a chat: the
- * seller's link opens /order/ on their phone, with no app and no account. The link's code stands after the # of the address, which no server
- * on the way is told, and travels in the body of a request.
+ * seller's link opens on their phone, with no app and no account. The link's code stands in the address, under the seller's own page where they
+ * have one (/@hana-fashion/ABCDE-FGHJK), or under /order/: so the chat it is pasted in can show what it is (backend order-card.ts). It opens
+ * nobody's order: that takes the buyer's own number. A link of before 2026-12-30 has it after a #, and opens still.
  *
  * WHAT THIS BROWSER KEEPS: under `sbg.order`, that the number was confirmed for this link (thirty days, the server's own), the shop chosen and
  * how the order stood when it was last read, so a page opened at a counter without internet still says where it stands and the four digits.
@@ -34,15 +35,27 @@ export const UNWANTED_WHY: readonly UnwantedWhy[] = ['not_as_shown', 'damaged', 
 
 const LENGTH = 10;
 
+/** A link inside a message: its code after /order/ or after a seller's page, with or without the # of before. */
+const IN_LINK = /\/(?:order|@[A-Za-z0-9-]+)\/#?([A-Za-z0-9]{5}-?[A-Za-z0-9]{5})(?![A-Za-z0-9])/;
+
 /** The code of a link as somebody pastes or types it — the whole message of the chat too — or null when it is none. */
 export function orderCode(raw: string | null | undefined): string | null {
   const text = (raw ?? '').trim();
+  const linked = IN_LINK.exec(text)?.[1];
+  if (linked) return linked.toUpperCase().replace('-', '');
   const at = text.lastIndexOf('#');
   const given = at < 0 ? text : text.slice(at + 1).trim().split(/[\s/?&]/)[0]!;
   const code = given.toUpperCase().replace(/[^A-Z0-9]/g, '');
   return code.length === LENGTH ? code : null;
 }
-export const orderHash = (code: string): string => `#${code.slice(0, 5)}-${code.slice(5)}`;
+/** As it is written and read out: ABCDE-FGHJK. */
+export const codeSaid = (code: string): string => `${code.slice(0, 5)}-${code.slice(5)}`;
+/** The address of a link: under the seller's page where they have one. */
+export const orderPath = (code: string, page?: string): string => `${page ? `/@${page}/` : ORDER_PATH}${codeSaid(code)}`;
+/** The code in the address of this page: in its path, or after its # where the link is of before 2026-12-30. */
+export const codeInAddress = (at: Pick<Location, 'pathname' | 'hash'>): string | null => (at.hash.length > 1 ? orderCode(at.hash) : null) ?? IN_LINK.exec(at.pathname)?.[1]?.toUpperCase().replace('-', '') ?? null;
+/** The picture of a link, small, for a seller's page. */
+export const linkPhoto = (code: string): string => `${homeConfig().baseUrl}/v1/sbg/order-links/${encodeURIComponent(code)}/photo?size=small`;
 
 /* ------------------------------------------------------------------------------------------------ what this browser keeps -- */
 

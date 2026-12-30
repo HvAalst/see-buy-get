@@ -11,6 +11,7 @@ import { PlacedFromAddressLine } from './PlacedFromAddress';
 import { TwoPlacesMap } from './TwoPlacesMap';
 import { placedFromAddress } from '../network';
 import { useFiscalAsked } from '../../../shared/fiscalAsked';
+import { pageNameFor } from '../../../shared/handle';
 import { noBsnIn } from '../../../shared/idNumbers';
 import { renewalBlocker } from '../../../shared/papers';
 import { CarriersFold } from './CarriersFold';
@@ -1090,6 +1091,7 @@ export function SellerIdRowView({ row, state, actions, kept }: { row: SellerIdRo
             <li>{t('tower.sellerIds.look.read')}</li>
             <li>{t('tower.sellerIds.look.date')}</li>
             <li>{t('tower.sellerIds.look.theirs')}</li>
+            <li data-seller-page>{t('tower.sellerIds.look.name', { page: `@${pageNameFor(row.name, row.country) || pageNameFor('seller', row.country)}` })}</li>
             {noBsnIn(row.country) ? (
               <li data-seller-bsn>
                 <Abbreviated text={t('tower.sellerIds.look.bsn')} />

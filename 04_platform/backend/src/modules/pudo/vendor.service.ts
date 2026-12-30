@@ -337,6 +337,14 @@ export class VendorService {
     return vendor;
   }
 
+  /** 2026-12-30 — the name somebody who sells in a chat is known by: theirs to change until one of us has looked at it (SellerService). */
+  keepSellerName(vendorId: string, name: string): void {
+    const vendor = this.get(vendorId);
+    if (!vendor.seller || vendor.name === name) return;
+    vendor.name = name;
+    this.vendors.set(vendor.vendorId, vendor);
+  }
+
   /** The name a business's parcels go out under follows the business's own (it may rename itself). */
   keepBusinessName(vendorId: string, name: string): Vendor {
     const vendor = this.get(vendorId);

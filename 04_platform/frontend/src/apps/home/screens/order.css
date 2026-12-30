@@ -111,6 +111,84 @@
   margin-bottom: 0.6rem;
 }
 
+/* A seller's page: each thing a card, the whole card the link. */
+.pub .ord .ord__now {
+  margin-top: 1.6rem;
+}
+
+.ord__goods {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+
+.ord__good {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 2px solid var(--p-ink);
+  border-radius: 4px;
+  background: var(--p-paper);
+  color: var(--p-ink);
+  text-decoration: none;
+  overflow: hidden;
+}
+
+.ord__good:active {
+  background: var(--p-bg);
+}
+
+.ord__goodpic {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 12rem;
+  object-fit: contain;
+  background: var(--p-bg);
+  border-bottom: 2px solid var(--p-rule);
+}
+
+.ord__goodb {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  padding: 0.8rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+.ord__goodt {
+  font-size: 1.1rem;
+}
+
+.ord__goodp {
+  font-family: var(--p-display);
+  font-weight: 800;
+  font-size: 1.3rem;
+}
+
+.ord__goodgo {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.ord__points {
+  list-style: disc;
+  margin: 0;
+  padding-inline-start: 1.3rem;
+  display: grid;
+  gap: 0.5rem;
+  font-size: 1rem;
+  color: var(--p-ink);
+}
+
 /* Said in a frame of its own: how it goes, what went wrong, what became of a link. */
 .ord__said,
 .ord__example {

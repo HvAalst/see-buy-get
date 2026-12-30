@@ -123,7 +123,7 @@ export const words: Record<string, string> = {
   "pages.for.stores.q3": "SeeBuyGet propose-t-il une API pour les boutiques en ligne ?",
   "pages.for.stores.a3": "Oui : l’API d’expédition SeeBuyGet, avec une clé publiable pour la page web de la boutique en ligne et une clé secrète pour son serveur.",
   "pages.for.stores.q4": "Puis-je vendre avec SeeBuyGet sans boutique en ligne ?",
-  "pages.for.stores.a4": "Oui. Quiconque vend sur Telegram, TikTok, Instagram ou WhatsApp crée un lien de commande SeeBuyGet et le colle dans la discussion. L’acheteur n’a besoin d’aucune application : il choisit un point relais, regarde l’article là-bas et paie directement le vendeur.",
+  "pages.for.stores.a4": "Oui. Quiconque vend sur Telegram, TikTok, Instagram ou WhatsApp crée un lien de commande SeeBuyGet et le colle dans la discussion. L’acheteur n’a besoin d’aucune application : il choisit un point relais, regarde l’article là-bas et paie directement le vendeur. Ce qu’il vend en ce moment est aussi sur sa propre page.",
   "pages.for.stores.cta": "Inscrire votre boutique en ligne",
   "pages.for.business.metaTitle": "Fret pour chargeurs, importateurs et agents — SeeBuyGet",
   "pages.for.business.metaDescription": "L’application Business de SeeBuyGet s’adresse aux chargeurs, importateurs, expéditeurs, commissionnaires en douane et dépôts de conteneurs : publiez des chargements, commandez dans le cadre de contrats, gardez chaque lettre de voiture.",

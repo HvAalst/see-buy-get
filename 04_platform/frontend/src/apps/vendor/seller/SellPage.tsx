@@ -7,9 +7,10 @@ import { KeptNote } from '../../../shared/ui/KeptNote';
 import { money } from '../logic';
 import { ShopPicker } from '../screens/ShopPicker';
 import { LINK_DAYS, PIECES_MOST, SIZES, blankDraft, goodsStop, hasPayWay, priceOf, wayStop } from './logic';
-import { LinkShare } from './OrdersPage';
+import { LinkShare, linkWords } from './OrdersPage';
 import { BusyNote, StoppedNote, shopOf } from './parts';
 import { SizePicture } from './SizePicture';
+import { StatusSheet } from './StatusSheet';
 import type { SellerActions, SellerState } from './useSellerApp';
 
 type Page = 'goods' | 'way' | 'shop';
@@ -22,6 +23,7 @@ type Page = 'goods' | 'way' | 'shop';
 export function SellPage({ state, actions, draftBack }: { state: SellerState; actions: SellerActions; draftBack: boolean }) {
   const t = useT();
   const [page, setPage] = useState<Page>('goods');
+  const [status, setStatus] = useState(false);
   const { me, draft: d, made } = state;
   useEffect(() => globalThis.scrollTo?.(0, 0), [page, made]);
   // Back from the second page or the shops is the page before, not another tab.
@@ -37,8 +39,9 @@ export function SellPage({ state, actions, draftBack }: { state: SellerState; ac
         {me.check.state === 'ok' ? null : <Note tone="warn" icon="badge" title={t(me.check.state === 'waiting' ? 'seller.made.waiting' : 'seller.made.noId')} detail={t(me.check.state === 'waiting' ? 'seller.made.waitingSub' : 'seller.made.noIdSub')} />}
         <BusyNote me={me} />
         <Card>
-          <LinkShare link={made} />
+          <LinkShare link={made} onStatus={() => setStatus(true)} />
         </Card>
+        {status ? <StatusSheet link={made} me={me} words={linkWords(made, t)} actions={actions} onClose={() => setStatus(false)} /> : null}
         {me.check.state === 'none' || me.check.state === 'refused' ? (
           <Button variant="outline" icon="badge" chevron={false} onClick={() => actions.openNeeds('id')}>
             {t('seller.made.sendId')}
@@ -242,6 +245,19 @@ export function SellPage({ state, actions, draftBack }: { state: SellerState; ac
       <Card>
         <Stepper id="seller-pieces" label={t('seller.way.pieces')} value={d.pieces} min={1} max={PIECES_MOST} onChange={(pieces) => actions.draft({ pieces })} lessLabel={t('seller.way.piecesLess')} moreLabel={t('seller.way.piecesMore')} hint={t('seller.way.piecesHint')} />
         <Choice id="seller-days" label={t('seller.way.days')} value={String(d.days)} onChange={(v) => actions.draft({ days: Number(v) })} options={LINK_DAYS.map((n) => ({ value: String(n), label: t('seller.way.daysMany', { n }) }))} />
+      </Card>
+      <Card>
+        <Choice
+          id="seller-page"
+          label={t('seller.way.page')}
+          value={d.onPage ? 'all' : 'one'}
+          onChange={(v) => actions.draft({ onPage: v === 'all' })}
+          options={[
+            { value: 'all', label: t('seller.way.pageAll') },
+            { value: 'one', label: t('seller.way.pageOne') },
+          ]}
+        />
+        <p class="card__note">{t(d.onPage ? 'seller.way.pageAllSub' : 'seller.way.pageOneSub')}</p>
       </Card>
       <ForbiddenGoods said={d.nothingForbidden} onChange={(nothingForbidden) => actions.draft({ nothingForbidden })} />
       {state.error ? <ErrorNote error={state.error} showDetail /> : null}

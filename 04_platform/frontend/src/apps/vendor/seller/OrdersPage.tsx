@@ -1,13 +1,15 @@
 import { useState } from 'preact/hooks';
 import { CopyButton } from '../../../shared/CopyButton';
 import { formatDate, useT, type Translate } from '../../../shared/i18n';
+import { practiceRun } from '../../../shared/learn/practice-boot';
 import { Button, Card, ErrorNote, Icon, PastLink, Sheet } from '../../../shared/ui';
 import { money } from '../logic';
-import type { SaleLinkView } from './api';
+import type { SaleLinkView, SellerView } from './api';
 import { sorted, startsWith } from './logic';
 import { OrderSheet } from './OrderSheet';
 import { BusyNote, GoodsPhoto, GoodsRow, OrderRow, StoppedNote } from './parts';
 import { StartCard } from './StartCard';
+import { StatusSheet } from './StatusSheet';
 import type { SellerActions, SellerState } from './useSellerApp';
 
 /**
@@ -112,7 +114,7 @@ export function OrdersPage({ state, actions }: { state: SellerState; actions: Se
       </div>
 
       <OrderSheet key={state.order ?? ''} order={sales.orders.find((o) => o.orderId === state.order)} state={state} actions={actions} />
-      {link ? <LinkSheet link={link} state={state} actions={actions} onClose={() => setOpen(null)} /> : null}
+      {link ? <LinkSheet link={link} me={me} state={state} actions={actions} onClose={() => setOpen(null)} /> : null}
     </div>
   );
 }
@@ -127,28 +129,38 @@ function LinkRow({ link: l, actions, onOpen }: { link: SaleLinkView; actions: Se
 }
 
 /** The words that go before the link in a chat: what it is, what it costs, and what a buyer does with it. */
-export function LinkShare({ link: l }: { link: SaleLinkView }) {
+export const linkWords = (l: SaleLinkView, t: Translate): string => t('seller.link.words', { what: l.what, price: money(l.price, l.currency) });
+
+export function LinkShare({ link: l, onStatus }: { link: SaleLinkView; /** Opens the picture for a status. */ onStatus: () => void }) {
   const t = useT();
-  const words = t('seller.link.words', { what: l.what, price: money(l.price, l.currency) });
+  const words = linkWords(l, t);
   return (
     <div class="saleshare">
       <blockquote class="salewords">
         <bdi>{words}</bdi> <bdi dir="ltr">{l.url}</bdi>
       </blockquote>
+      <p class="card__note">{t('seller.link.card')}</p>
       <CopyButton text={l.url} words={words} withWords label={t('seller.link.copy')} copied={t('seller.copied')} variant="primary" />
       <CopyButton text={l.url} words={words} withWords share label={t('seller.link.share')} copied={t('seller.copied')} />
-      <a class="btn btn--link" href={l.url} target="_blank" rel="noopener noreferrer">
-        <Icon name="eye" size={20} class="btn__ic" />
-        <span>{t('seller.link.see')}</span>
-      </a>
+      <div class="linkcol">
+        <Button variant="link" icon="image" onClick={onStatus}>
+          {t('seller.status.open')}
+        </Button>
+        <a class="btn btn--link" href={l.url} target="_blank" rel="noopener noreferrer" data-example={practiceRun() ? '' : undefined}>
+          <Icon name="eye" size={20} class="btn__ic" />
+          <span>{t('seller.link.see')}</span>
+        </a>
+      </div>
     </div>
   );
 }
 
-function LinkSheet({ link: l, state, actions, onClose }: { link: SaleLinkView; state: SellerState; actions: SellerActions; onClose: () => void }) {
+function LinkSheet({ link: l, me, state, actions, onClose }: { link: SaleLinkView; me: SellerView; state: SellerState; actions: SellerActions; onClose: () => void }) {
   const t = useT();
   const [sure, setSure] = useState(false);
+  const [status, setStatus] = useState(false);
   const sold = l.pieces - l.left;
+  if (status) return <StatusSheet link={l} me={me} words={linkWords(l, t)} actions={actions} onClose={() => setStatus(false)} />;
   return (
     <Sheet open onClose={onClose} title={l.what}>
       {state.error ? <ErrorNote error={state.error} showDetail /> : null}
@@ -158,8 +170,12 @@ function LinkSheet({ link: l, state, actions, onClose }: { link: SaleLinkView; s
       </p>
       {l.open ? (
         <>
-          <LinkShare link={l} />
+          <LinkShare link={l} onStatus={() => setStatus(true)} />
           <p class="hint">{t('seller.link.until', { when: formatDate(l.until, { weekday: 'long', day: 'numeric', month: 'long' }) })}</p>
+          <p class="hint">{t(l.onPage ? 'seller.link.onPage' : 'seller.link.offPage')}</p>
+          <Button variant="link" icon={l.onPage ? 'lock' : 'globe'} busy={state.busy === l.linkId} onClick={() => void actions.linkOnPage(l.linkId, !l.onPage)}>
+            {t(l.onPage ? 'seller.link.takeOff' : 'seller.link.putOn')}
+          </Button>
           {sure ? (
             <>
               <p>{t('seller.link.stopSure')}</p>

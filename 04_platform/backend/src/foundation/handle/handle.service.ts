@@ -3,8 +3,8 @@ import { PersistentMap } from '../store/persistent-map';
 import { refused } from '../../modules/pudo/notice-words/refuse';
 import { said } from '../../modules/pudo/notice-words/say';
 
-/** What kind of participant a handle points at. 'driver' means an OWNER-DRIVER — see the service doc. */
-export const HANDLE_KINDS = ['shop', 'hub', 'fleet', 'company', 'driver'] as const;
+/** What kind of participant a handle points at. 'driver' means an OWNER-DRIVER — see the service doc; 'seller' whoever sells in a chat (2026-12-30). */
+export const HANDLE_KINDS = ['shop', 'hub', 'fleet', 'company', 'driver', 'seller'] as const;
 export type HandleKind = (typeof HANDLE_KINDS)[number];
 
 export interface HandleRecord {
@@ -31,9 +31,9 @@ const MAX = 30;
  * Paths the web root already owns, or might. The '@' prefix means a handle can never actually collide with
  * one of these — that is the whole reason the address shape is `/@name` — but a handle that READS like a
  * system page is still a phishing surface, so they are refused at derivation and land on the discriminated
- * form instead.
+ * form instead. The last one is the store of our own examples (an order link's page, the Store app's practice round): nobody's, for good.
  */
-const SHY = new Set(['admin', 'api', 'app', 'agent', 'driver', 'mdp', 'vendor', 'fleet', 'tower', 'home', 'genesis', 'send', 'login', 'signin', 'signup', 'support', 'help', 'about', 'legal', 'privacy', 'terms', 'seebuyget', 'sbg', 'glos', 'official', 'verified', 'staff', 'security', 'billing', 'payments']);
+const SHY = new Set(['admin', 'api', 'app', 'agent', 'driver', 'mdp', 'vendor', 'fleet', 'tower', 'home', 'genesis', 'send', 'login', 'signin', 'signup', 'support', 'help', 'about', 'legal', 'privacy', 'terms', 'seebuyget', 'sbg', 'glos', 'official', 'verified', 'staff', 'security', 'billing', 'payments', 'order', 'orders', 'store', 'stores', 'shop', 'hub', 'seller', 'hana-fashion']);
 
 /**
  * A HANDLE, so a participant has an address a person can type: `seebuyget.com/@fedex`.
@@ -100,6 +100,8 @@ export class HandleService {
       .replace(/[ßæœøłđðþı]/g, (c) => PLAIN[c] ?? c)
       .normalize('NFKD')
       .replace(/\p{M}+/gu, '')
+      // 2026-12-30 — "Wanjiku's bags" is wanjikus-bags; one issued as wanjiku-s-bags still stems to itself.
+      .replace(/['’‘ʼ`´]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .slice(0, MAX)
@@ -124,7 +126,8 @@ export class HandleService {
 
     let handle = base;
     if (this.handles.has(handle)) {
-      const withCountry = input.country ? `${base}-${input.country.toLowerCase()}` : base;
+      // One that carries the country already is counted on: a second name in Amharic script is seller-et-2, and never seller-et-et.
+      const withCountry = input.country && base === stem ? `${base}-${input.country.toLowerCase()}` : base;
       handle = withCountry;
       for (let n = 2; this.handles.has(handle); n += 1) handle = `${withCountry}-${n}`;
     }

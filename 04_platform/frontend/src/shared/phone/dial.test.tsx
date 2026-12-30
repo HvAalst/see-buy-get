@@ -124,6 +124,14 @@ describe('the phone box', () => {
     expect(dialCountries().length).toBeGreaterThan(150);
   });
 
+  it('starts on the country of what they do there, where the screen names one, and on their own earlier choice before that', () => {
+    vi.stubGlobal('localStorage', storage());
+    const code = () => /aria-hidden="true">(\+\d+)</.exec(renderToString(<PhoneField id="p" value="" country="ET" onInput={() => undefined} />))?.[1];
+    expect(code()).toBe('+251');
+    rememberCountry('UG');
+    expect(code()).toBe('+256');
+  });
+
   it('opens on a number it is given, in that number’s country, as it is typed at home', () => {
     vi.stubGlobal('localStorage', storage());
     const html = renderToString(<PhoneField id="p" value="+256772123456" onInput={() => undefined} />);

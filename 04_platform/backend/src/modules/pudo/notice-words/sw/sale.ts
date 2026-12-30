@@ -32,6 +32,13 @@ export const SW_SALE: Record<keyof typeof EN_SALE, string> = {
   'sale.staffNo.body': 'Wafanyakazi wa SeeBuyGet wameangalia mlichosema wewe na {name}. Kifurushi kinabaki dukani hadi kilipwe. Kwa nini: {reason}',
   'sale.backReady.title': '{what}: imerudi kwenye {shop}',
   'sale.backReady.body': 'Fungua oda upate msimbo wa kuichukulia.',
+  // What a chat shows of a link that is pasted in it (../../order-card.ts).
+  'sale.card.title': '{what}, {sum}',
+  'sale.card.look': '{seller} anauza hii. Agiza hapa, ichukue kwenye duka karibu nawe, iangalie kwanza kisha umlipe {seller} hapo.',
+  'sale.card.body': '{seller} anauza hii. Agiza hapa, ichukue kwenye duka karibu nawe na umlipe {seller} hapo.',
+  'sale.card.over': 'Kiungo hiki hakipokei oda tena. Muulize {seller} kuna nini sasa.',
+  'sale.page.title': '{seller} kwenye SeeBuyGet',
+  'sale.page.body': 'Tazama kile {seller} anauza sasa. Unachukua kwenye duka karibu nawe, na unamlipa {seller} hapo.',
   'refuse.sale.notPaid': 'Bado hajalipa: mnunuzi analipa muuzaji {sum}, na muuzaji anathibitisha. Kisha unaweza kukikabidhi',
   'refuse.sale.notTaken': 'Mnunuzi hakutaka kifurushi hiki. Kinasubiri muuzaji, anayechagua jinsi ya kukirudisha',
   'refuse.sale.codeFirst': 'Kwanza muulize mnunuzi tarakimu nne',

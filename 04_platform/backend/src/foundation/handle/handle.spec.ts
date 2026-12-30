@@ -14,7 +14,7 @@ describe('handles — the directory, as a page per participant', () => {
     it('falls out of the verified name', () => {
       const s = svc();
       expect(s.issue({ kind: 'company', id: 'ent-1', name: 'FedEx', country: 'KE' }).handle).toBe('fedex');
-      expect(s.issue({ kind: 'shop', id: 'did:shop:1', name: "Mama Sarah's Shop", country: 'KE' }).handle).toBe('mama-sarah-s-shop');
+      expect(s.issue({ kind: 'shop', id: 'did:shop:1', name: "Mama Sarah's Shop", country: 'KE' }).handle).toBe('mama-sarahs-shop');
     });
 
     it('gives the SECOND claimant a discriminated handle, never the bare one', () => {
@@ -47,6 +47,8 @@ describe('handles — the directory, as a page per participant', () => {
     it('still gives an address to a name that survives as nothing', () => {
       const s = svc();
       expect(s.issue({ kind: 'shop', id: 'did:shop:x', name: '!!!', country: 'ET' }).handle).toBe('shop-et');
+      // 2026-12-30 — the country once, and then a number: names in Amharic script come here one after another.
+      expect(['ሐና ፋሽን', 'ሰላም ልብስ'].map((name, i) => s.issue({ kind: 'seller', id: `did:s:${i}`, name, country: 'ET' }).handle)).toEqual(['seller-et', 'seller-et-2']);
     });
   });
 
@@ -131,6 +133,9 @@ describe('handles — the directory, as a page per participant', () => {
         ['Ærø Færge', 'aero-faerge'],
         ['Łódź Spedycja', 'lodz-spedycja'],
         ['FedEx Kenya Ltd', 'fedex-kenya-ltd'],
+        ["Mama Sarah's Shop", 'mama-sarahs-shop'],
+        ['Wanjiku’s bags', 'wanjikus-bags'],
+        ['wanjiku-s-bags', 'wanjiku-s-bags'],
       ];
       for (const [name, stem] of cases) expect([name, HandleService.stem(name)]).toEqual([name, stem]);
       // One issued the old way still answers to its own address.

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { SaleOrderView, SellerView } from './api';
-import { LINK_DAYS, PIECES_MOST, SIZES, STATE, asksOf, blankDraft, goodsStop, isOver, linkInput, payChange, priceOf, rowSaid, sorted, startsWith, wayStop, type SaleState } from './logic';
+import { LINK_DAYS, PIECES_MOST, SIZES, STATE, addressSaid, asksOf, blankDraft, goodsStop, isOver, linkInput, payChange, payToKept, payToOf, priceOf, rowSaid, sorted, startsWith, statusAddress, wayStop, type SaleState } from './logic';
 
 /* 2026-12-30 — what the Store app works out for somebody who sells in a chat (./logic.ts). */
 
@@ -61,7 +61,8 @@ describe('a new link', () => {
     expect(wayStop(full)).toBeNull();
   });
   it('is sent as the server reads it: the buyer pays the delivery and looks first unless the seller chose otherwise', () => {
-    expect(linkInput(full)).toEqual({ what: 'Red dress', photoRef: 'm1', price: 1500, size: 'M', pieces: 1, deliveryBy: 'buyer', lookFirst: true, dropOffDid: 'did:a', days: 7, nothingForbidden: true });
+    expect(linkInput(full)).toEqual({ what: 'Red dress', photoRef: 'm1', price: 1500, size: 'M', pieces: 1, deliveryBy: 'buyer', lookFirst: true, dropOffDid: 'did:a', days: 7, onPage: true, nothingForbidden: true });
+    expect(linkInput({ ...full, onPage: false }).onPage).toBe(false);
   });
   it('offers the sizes, the days and the pieces the server takes', () => {
     const src = (f: string) => readFileSync(`../backend/src/modules/pudo/${f}`, 'utf8');
@@ -82,6 +83,29 @@ describe('where buyers pay', () => {
     expect(payChange({ payTo: '0911', code: 'X' }, { payTo: '0922', code: 'X' })).toEqual({ payTo: '0922' });
     expect(payChange({ payTo: '0911', code: 'X' }, { payTo: '0911', code: '' })).toEqual({ code: '' });
     expect(payChange({}, { payTo: '', code: '' })).toBeNull();
+  });
+  it('an IBAN is read with the name on the account beside it, in the one box they are kept in', () => {
+    const iban = 'NL91 ABNA 0417 1643 00';
+    expect(payToOf('nl91abna0417164300', '')).toEqual({ payTo: iban, iban: 'ok', name: '' });
+    expect(payToOf('nl91abna0417164300', 'Hana Tesfaye')).toEqual({ payTo: `${iban}, Hana Tesfaye`, iban: 'ok', name: 'Hana Tesfaye' });
+    // The name typed in the same box is taken for what it is.
+    expect(payToOf(`${iban} Hana Tesfaye`, '')).toMatchObject({ payTo: `${iban}, Hana Tesfaye`, name: 'Hana Tesfaye' });
+    expect(payToOf('NL92 ABNA 0417 1643 00', '')).toMatchObject({ iban: 'wrong' });
+    expect(payToOf(' Telebirr 0911 234 567 ', 'left over')).toEqual({ payTo: 'Telebirr 0911 234 567', name: '' });
+    expect(payToKept(`${iban}, Hana Tesfaye`)).toEqual({ typed: iban, name: 'Hana Tesfaye' });
+    expect([payToKept('Telebirr 0911 234 567'), payToKept(undefined)]).toEqual([{ typed: 'Telebirr 0911 234 567', name: '' }, { typed: '', name: '' }]);
+  });
+});
+
+describe('the address said on a screen, and on the picture for a status', () => {
+  it('is what somebody types: no https, no question behind it', () => {
+    expect([addressSaid('https://www.seebuyget.com/@hana?example=KE'), addressSaid('http://localhost:5180/@hana')]).toEqual(['seebuyget.com/@hana', 'localhost:5180/@hana']);
+  });
+  it('is their page where the thing stands on it, else the short address of the thing alone', () => {
+    const url = 'https://seebuyget.com/@hana/ABCDE-FGHJK';
+    expect(statusAddress({ url, onPage: true }, { pageUrl: 'https://seebuyget.com/@hana' })).toBe('seebuyget.com/@hana');
+    expect(statusAddress({ url, onPage: false }, { pageUrl: 'https://seebuyget.com/@hana' })).toBe('seebuyget.com/order/ABCDE-FGHJK');
+    expect(statusAddress({ url: 'https://seebuyget.com/order/ABCDE-FGHJK', onPage: true }, {})).toBe('seebuyget.com/order/ABCDE-FGHJK');
   });
 });
 

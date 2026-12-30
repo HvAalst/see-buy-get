@@ -37,6 +37,13 @@ export const EN_SALE = {
   'sale.staffNo.body': 'SeeBuyGet staff looked at what you and {name} said. The parcel stays at the shop until it is paid. Why: {reason}',
   'sale.backReady.title': '{what} is back at {shop}',
   'sale.backReady.body': 'Open the order for the code to collect it with.',
+  // What a chat shows of a link that is pasted in it (../../order-card.ts).
+  'sale.card.title': '{what}, {sum}',
+  'sale.card.look': '{seller} sells this. Order it here, collect it at a shop near you, look at it first and pay {seller} there.',
+  'sale.card.body': '{seller} sells this. Order it here, collect it at a shop near you and pay {seller} there.',
+  'sale.card.over': 'This link takes no orders any more. Ask {seller} what there is now.',
+  'sale.page.title': '{seller} on SeeBuyGet',
+  'sale.page.body': 'See what {seller} sells now. You collect at a shop near you, and pay {seller} there.',
   // What is refused: at the counter.
   'refuse.sale.notPaid': 'Not paid yet: the buyer pays the seller {sum}, and the seller confirms it. Then you can hand it over',
   'refuse.sale.notTaken': 'The buyer did not want this parcel. It waits for the seller, who chooses how to get it back',

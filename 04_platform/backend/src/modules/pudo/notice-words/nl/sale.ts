@@ -32,6 +32,13 @@ export const NL_SALE: Record<keyof typeof EN_SALE, string> = {
   'sale.staffNo.body': 'Medewerkers van SeeBuyGet hebben gekeken naar wat jij en {name} zeiden. Het pakket blijft in de winkel tot het betaald is. Waarom: {reason}',
   'sale.backReady.title': '{what} is terug bij {shop}',
   'sale.backReady.body': 'Open de bestelling voor de code om het mee op te halen.',
+  // What a chat shows of a link that is pasted in it (../../order-card.ts).
+  'sale.card.title': '{what}, {sum}',
+  'sale.card.look': '{seller} verkoopt dit. Bestel het hier, haal het op bij een winkel in de buurt, bekijk het eerst en betaal {seller} daar.',
+  'sale.card.body': '{seller} verkoopt dit. Bestel het hier, haal het op bij een winkel in de buurt en betaal {seller} daar.',
+  'sale.card.over': 'Op deze link kan niet meer worden besteld. Vraag {seller} wat er nu is.',
+  'sale.page.title': '{seller} op SeeBuyGet',
+  'sale.page.body': 'Bekijk wat {seller} nu verkoopt. Je haalt het op bij een winkel in de buurt en betaalt {seller} daar.',
   'refuse.sale.notPaid': 'Nog niet betaald: de koper betaalt de verkoper {sum}, en de verkoper bevestigt het. Dan kun je het meegeven',
   'refuse.sale.notTaken': 'De koper wil dit pakket niet. Het wacht op de verkoper, die kiest hoe het terugkomt',
   'refuse.sale.codeFirst': 'Vraag de koper eerst om de vier cijfers',

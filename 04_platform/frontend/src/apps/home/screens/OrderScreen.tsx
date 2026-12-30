@@ -4,8 +4,9 @@ import { addEnglish, useT, wordsOf, type MessageKey } from '../../../shared/i18n
 import { enOrder } from '../../../shared/i18n/catalogs/en.order';
 import { Button, Icon, type IconName } from '../../../shared/ui';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
-import { dropOrder, heldOrder, keepOrder, keepSeen, liveDoors, orderCode, orderHash, pollMs, sessionOver, unreachable, type ExampleMove, type Order, type OrderDoors, type OrderLink, type OrderPlaced, type OrderShop } from '../order';
-import { exampleAsked, exampleDoors } from '../orderExample';
+import { dropOrder, heldOrder, keepOrder, codeInAddress, codeSaid, keepSeen, liveDoors, orderCode, orderPath, pollMs, sessionOver, unreachable, type ExampleMove, type Order, type OrderDoors, type OrderLink, type OrderPlaced, type OrderShop } from '../order';
+import { exampleAsked, exampleDoors, exampleOf } from '../orderExample';
+import { pathIn, splitLocale } from '../sitePaths';
 import { townPrice } from '../townPrice';
 import { OrderAgain, OrderForm } from './OrderForm';
 import { OrderMine } from './OrderMine';
@@ -18,7 +19,7 @@ addEnglish(enOrder);
 wordsOf('order');
 
 /**
- * 2026-12-30 — THE BUYER'S PAGE OF AN ORDER LINK, at /order/ (the owner: whoever sells in a chat pastes a link, and the buyer opens it with no
+ * 2026-12-30 — THE BUYER'S PAGE OF AN ORDER LINK, at /@seller/CODE or /order/CODE (the owner: whoever sells in a chat pastes a link, and the buyer opens it with no
  * app and no account). What is sold and by whom, the shop they collect at, what they pay, their name and number with one code; then the same
  * page is their order, from "ordered" to "you have your parcel" (OrderForm.tsx, OrderMine.tsx).
  *
@@ -57,6 +58,18 @@ const MOVE: Record<ExampleMove, MessageKey> = {
   again: 'order.example.again',
 };
 
+/** The bar says the link's own address: under the seller's page, whatever was typed or shared before it, in the language it is read in. */
+function settle(code: string, page?: string): void {
+  const { locale, rest } = splitLocale(location.pathname);
+  const want = orderPath(code, page);
+  if (rest === want && !location.hash) return;
+  try {
+    history.replaceState(history.state, '', `${pathIn(locale, want)}${location.search}`);
+  } catch {
+    /* a browser that refuses the rewrite shows the page all the same */
+  }
+}
+
 export function OrderScreen({ doors: given }: { /** The tests bring their own. */ doors?: OrderDoors }) {
   const t = useT();
   const [phase, setPhase] = useState<Phase>({ at: 'start' });
@@ -90,7 +103,7 @@ export function OrderScreen({ doors: given }: { /** The tests bring their own. *
       if (shown.current) return setPhase((p) => (p.at === 'open' ? { ...p, stale: true } : p));
       const seen = doors.current.example ? undefined : heldOrder(mine)?.seen;
       if (unreachable(r.error)) return setPhase(seen ? { at: 'open', link: seen.link, read: seen.at, stale: true } : { at: 'away' });
-      setTyped(orderHash(mine).slice(1));
+      setTyped(codeSaid(mine));
       return setPhase({ at: 'ask', wrong: refusalSentence(r.error) });
     }
     if (held && !r.data.mine) {
@@ -98,7 +111,10 @@ export function OrderScreen({ doors: given }: { /** The tests bring their own. *
       dropOrder(mine);
       setAgain('over');
     }
-    if (!doors.current.example) keepSeen(mine, r.data);
+    if (!doors.current.example) {
+      keepSeen(mine, r.data);
+      settle(mine, r.data.page);
+    }
     if (r.data.photo) setPhoto(r.data.photo);
     setPhase({ at: 'open', link: r.data, read: new Date().toISOString(), stale: false });
   }, []);
@@ -122,9 +138,11 @@ export function OrderScreen({ doors: given }: { /** The tests bring their own. *
   // The address says which link: opened from a chat, or another link pasted over it. The page is built without one.
   useEffect(() => {
     const follow = () => {
-      const example = given ? null : exampleAsked(location.search);
-      if (example && !doors.current.example) doors.current = exampleDoors(example);
-      const at = doors.current.example?.code ?? orderCode(location.hash);
+      const asked = codeInAddress(location);
+      const thing = exampleOf(asked);
+      const example = given ? null : (thing?.country ?? exampleAsked(location.search));
+      if (example && !doors.current.example) doors.current = exampleDoors(example, thing?.item);
+      const at = doors.current.example?.code ?? asked;
       if (at && at !== code.current) open(at);
       else if (!at && !code.current) setPhase({ at: 'ask' });
     };
@@ -238,9 +256,9 @@ export function OrderScreen({ doors: given }: { /** The tests bring their own. *
           />
         ) : (
           <>
-            <Sold link={link} photo={picture} onPhoto={photo === 'none' ? () => void readPhoto() : undefined} />
+            <Sold link={link} photo={picture} onPhoto={photo === 'none' && link.state !== 'off' ? () => void readPhoto() : undefined} />
             {again ? (
-              <OrderAgain key={key} doors={doors.current} code={key} over={again === 'over'} onPlaced={placed} onBack={() => setAgain(null)} />
+              <OrderAgain key={key} doors={doors.current} code={key} country={link.country} over={again === 'over'} onPlaced={placed} onBack={() => setAgain(null)} />
             ) : link.state === 'open' ? (
               <OrderForm key={key} doors={doors.current} code={key} link={link} onPlaced={placed} onMoved={() => void read()} />
             ) : (
@@ -248,11 +266,19 @@ export function OrderScreen({ doors: given }: { /** The tests bring their own. *
                 <p>{t(CLOSED[link.state].note, { seller: link.seller })}</p>
               </Said>
             )}
-            {again || story ? null : (
-              <Button variant="link" icon="parcel" full={false} onClick={() => setAgain('asked')}>
-                {t('order.again.link')}
-              </Button>
-            )}
+            <div class="ord__acts">
+              {again || story ? null : (
+                <Button variant="link" icon="parcel" full={false} onClick={() => setAgain('asked')}>
+                  {t('order.again.link')}
+                </Button>
+              )}
+              {link.page ? (
+                <a class="land__link" href={`${pathIn(splitLocale(location.pathname).locale, `/@${link.page}`)}${story ? `?example=${link.country}` : ''}`}>
+                  <Icon name="bag" size={20} />
+                  {t('order.more', { seller: link.seller })}
+                </a>
+              ) : null}
+            </div>
           </>
         )}
       </article>
@@ -279,7 +305,7 @@ export function OrderScreen({ doors: given }: { /** The tests bring their own. *
           onSubmit={(e) => {
             e.preventDefault();
             if (!pasted) return;
-            history.replaceState(history.state, '', `${location.pathname}${location.search}${orderHash(pasted)}`);
+            settle(pasted);
             open(pasted);
           }}
         >

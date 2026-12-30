@@ -1,6 +1,7 @@
 import type { MessageKey } from '../../../shared/i18n';
 import type { IconName } from '../../../shared/ui/Icon';
-import type { SaleLinkInput, SaleOrderView, SellerPayWay, SellerView } from './api';
+import { ibanIn, inFours, withName } from '../../../shared/payTo';
+import type { SaleLinkInput, SaleLinkView, SaleOrderView, SellerPayWay, SellerView } from './api';
 
 /** 2026-12-30 — what the Store app works out for a seller, apart from the screens so that a test can ask it. */
 
@@ -69,9 +70,11 @@ export interface LinkDraft {
   lookFirst: boolean;
   dropOffDid: string;
   days: number;
+  /** On their page for everybody; or only for who gets the link: what was agreed with one buyer. */
+  onPage: boolean;
   nothingForbidden: boolean;
 }
-export const blankDraft = (dropOffDid = ''): LinkDraft => ({ photoRef: '', what: '', price: '', size: '', pieces: 1, deliveryBy: 'buyer', lookFirst: true, dropOffDid, days: 7, nothingForbidden: false });
+export const blankDraft = (dropOffDid = ''): LinkDraft => ({ photoRef: '', what: '', price: '', size: '', pieces: 1, deliveryBy: 'buyer', lookFirst: true, dropOffDid, days: 7, onPage: true, nothingForbidden: false });
 
 /**
  * A price as somebody types it: spaces, and a comma or a point. A mark followed by exactly three figures parts the thousands ("1,500"
@@ -119,6 +122,7 @@ export function linkInput(d: LinkDraft): SaleLinkInput {
     lookFirst: d.lookFirst,
     dropOffDid: d.dropOffDid,
     days: d.days as SaleLinkInput['days'],
+    onPage: d.onPage,
     nothingForbidden: d.nothingForbidden,
   };
 }
@@ -139,6 +143,32 @@ export function startsWith(me: SellerView, links: number): { id: boolean; pay: b
   const pay = hasPayWay(me.payWay);
   const link = links > 0;
   return { id, pay, link, all: me.check.state === 'ok' && pay && link };
+}
+
+/**
+ * What the one box and the name beside it give: an IBAN with the name on the account after it, else what was typed. `iban` says whether an IBAN
+ * stands in it, and whether it is typed right; the server refuses a mistyped one in the same way.
+ */
+export function payToOf(typed: string, name: string): { payTo: string; iban?: 'ok' | 'wrong'; name: string } {
+  const found = ibanIn(typed);
+  if (!found) return { payTo: typed.trim(), name: '' };
+  if (found === 'wrong') return { payTo: typed.trim(), iban: 'wrong', name: '' };
+  const said = name || found.rest;
+  return { payTo: withName(found.iban, said), iban: 'ok', name: said };
+}
+/** What was kept, back in the two boxes. */
+export function payToKept(kept: string | undefined): { typed: string; name: string } {
+  const found = ibanIn(kept ?? '');
+  return found && found !== 'wrong' ? { typed: inFours(found.iban), name: found.rest } : { typed: kept ?? '', name: '' };
+}
+
+/** An address as it is said on a screen or a picture: `seebuyget.com/@name`, without what a browser puts before and behind it. */
+export const addressSaid = (url: string): string => url.replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '');
+/** The address on the picture for a status: somebody types it, so it is the short one. Their page where the thing stands on it, else its code. */
+export function statusAddress(l: Pick<SaleLinkView, 'url' | 'onPage'>, me: Pick<SellerView, 'pageUrl'>): string {
+  if (l.onPage && me.pageUrl) return addressSaid(me.pageUrl);
+  const parts = addressSaid(l.url).split('/');
+  return `${parts[0]}/order/${parts[parts.length - 1]}`;
 }
 
 /** The change of where buyers pay, each only where it changed, empty where it is taken off; null where nothing did. */

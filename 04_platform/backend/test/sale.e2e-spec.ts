@@ -146,7 +146,7 @@ describe('selling in a chat, over the wire', () => {
     expect((await link(s, from.did)).body.detail).toMatch(/number or the QR code your buyers pay you on/);
     await http().put('/v1/sbg/seller/me/pay-way').set(s.auth).send({ payTo: s.phone }).expect(200);
     const made = (await link(s, from.did)).body;
-    expect(made).toMatchObject({ open: true, left: 3, url: expect.stringMatching(/\/order\/#/) });
+    expect(made).toMatchObject({ open: true, left: 3, onPage: true, url: expect.stringMatching(/\/order\/[A-Z0-9]{5}-[A-Z0-9]{5}$/) });
     expect((await links('look', { code: made.code }).expect(200)).body.state).toBe('waiting');
     expect((await links('code', { code: made.code, phone: '+254711222333' })).body.detail).toMatch(/still checking who this seller is/);
 
@@ -166,13 +166,79 @@ describe('selling in a chat, over the wire', () => {
     await http().get(`/v1/sbg/sellers/${s.vendorId}/id-photo`).set(staff).expect(404);
     expect((await http().get('/v1/sbg/seller/me').set(s.auth).expect(200)).body.check).toMatchObject({ state: 'refused', reason: 'The name cannot be read' });
 
+    // The name they sell under is looked at with the photo: theirs to change until our yes, and never after it.
+    s.name = `Zawadi Bags ${s.vendorId.slice(-6)}`;
+    await http().post('/v1/sbg/seller/me/id-photo').set(s.auth).send({ photoRef: await photo(s.auth, 'kyc_id'), name: `  ${s.name} ` }).expect(200);
+    expect((await http().get('/v1/sbg/sellers/to-check').set(staff).expect(200)).body.items.find((x: { vendorId: string }) => x.vendorId === s.vendorId).name).toBe(s.name);
     await checked(s);
+    await http().post('/v1/sbg/seller/me/id-photo').set(s.auth).send({ photoRef: await photo(s.auth, 'kyc_id'), name: 'Another shop' }).expect(400);
+    expect((await http().get('/v1/sbg/seller/me').set(s.auth).expect(200)).body).toMatchObject({ name: s.name, handle: `zawadi-bags-${s.vendorId.slice(-6)}` });
     const look = (await links('look', { code: made.code, photo: true }).expect(200)).body;
     expect(look).toMatchObject({ state: 'open', seller: s.name, what: 'Blue dress, size M', price: 1500, currency: 'KES', lookFirst: true, photo: expect.stringMatching(/^data:image\/png;base64,/) });
     // The link says nothing of the seller’s number, and an order is never on the seller’s own.
     expect(JSON.stringify(look)).not.toContain(s.phone.slice(4));
     jest.spyOn(app.get(OtpService), 'verify').mockImplementationOnce(() => undefined as never);
     expect((await links('place', { code: made.code, phone: s.phone, otp: '123456', name: 'Me', shopDid: to.did })).body.detail).toMatch(/number of the seller/);
+  });
+
+  it('a chat shows the photo, the name and the price of a link, and the seller has a page of what they sell', async () => {
+    const from = shopIn('Duka', -1.28);
+    const s = await aSeller(`Hana <b>${digits()}`);
+    const me = async () => (await http().get('/v1/sbg/seller/me').set(s.auth).expect(200)).body as { handle?: string; pageUrl?: string };
+    await http().put('/v1/sbg/seller/me/pay-way').set(s.auth).send({ payTo: s.phone }).expect(200);
+    // Before one of us looked at their ID there is no page, and a link has no name before it.
+    expect((await me()).handle).toBeUndefined();
+    const early = (await link(s, from.did)).body;
+    await checked(s);
+    const { handle, pageUrl } = await me();
+    expect(handle).toMatch(/^hana-b-\d+$/);
+    expect(pageUrl).toMatch(new RegExp(`/@${handle}$`));
+    const made = (await http().post('/v1/sbg/seller/me/links').set(s.auth).set('x-sbg-lang', 'nl').send({ what: 'Tas "Zon" & riem', photoRef: await photo(s.auth, 'goods'), price: 900, size: 'S', pieces: 1, deliveryBy: 'buyer', lookFirst: true, dropOffDid: from.did, days: 7, nothingForbidden: true, onPage: false }).expect(201)).body;
+    expect(made).toMatchObject({ onPage: false, url: expect.stringMatching(new RegExp(`/@${handle}/[A-Z0-9]{5}-[A-Z0-9]{5}$`)) });
+    // The first link's address has the name in it too from now on; the code alone is what opens it.
+    expect((await http().get('/v1/sbg/seller/me/sales').set(s.auth).expect(200)).body.links.every((l: { url: string }) => l.url.includes(`/@${handle}/`))).toBe(true);
+    expect((await links('look', { code: made.code }).expect(200)).body.page).toBe(handle);
+
+    // The page: what is on it, for everybody, with nothing of the seller's number.
+    const page = async () => (await http().get(`/v1/sbg/profiles/${handle}`).expect(200)).body as { sale: { links: Array<{ code: string }>; takes: boolean } };
+    const read = await page();
+    expect(read).toMatchObject({ kind: 'seller', name: s.name, country: 'KE', sale: { takes: true, links: [{ code: early.code, what: 'Blue dress, size M', price: 1500, currency: 'KES', left: 3 }] } });
+    expect(JSON.stringify(read)).not.toContain(s.phone.slice(4));
+    // Put on it, and taken off again; only by the seller themselves.
+    const putOn = (id: string, onPage: boolean, auth = s.auth) => http().post(`/v1/sbg/seller/me/links/${id}/page`).set(auth).send({ onPage });
+    expect((await putOn(made.linkId, true).expect(200)).body.onPage).toBe(true);
+    expect((await page()).sale.links.map((l) => l.code).sort()).toEqual([early.code, made.code].sort());
+    await putOn(early.linkId, false).expect(200);
+    expect((await page()).sale.links.map((l) => l.code)).toEqual([made.code]);
+    await putOn(made.linkId, false, (await ready()).auth).expect(404);
+
+    // The preview: in the language the seller made the link in, with nothing of a name or a text read as a page's own code.
+    const card = await http().get(`/v1/sbg/order-links/${made.code}/card`).expect(200).expect('content-type', /text\/html/);
+    expect(card.text).toContain('Tas &quot;Zon&quot; &amp; riem');
+    expect(card.text).toContain('bekijk het eerst');
+    expect(card.text).not.toContain('<b>');
+    expect(card.text).toContain('content="noindex"');
+    expect(card.text).toMatch(new RegExp(`og:image" content="[^"]+/v1/sbg/order-links/${made.code}/photo"`));
+    expect(card.text).toMatch(new RegExp(`og:url" content="[^"]+/@${handle}/`));
+    await http().get(`/v1/sbg/order-links/${made.code}/photo`).expect(200).expect('content-type', /image\/png/).expect('cache-control', /public/);
+    await http().get(`/v1/sbg/order-links/${made.code}/photo?size=small`).expect(200).expect('content-type', /image/);
+    expect((await http().get(`/v1/sbg/order-links/page/${handle}/card`).expect(200)).text).toContain('/photo"');
+    for (const nobody of ['ZZZZZZZZZZ/card', 'ZZZZZZZZZZ/photo', 'page/nobody-here/card']) await http().get(`/v1/sbg/order-links/${nobody}`).expect(404);
+
+    // Stopped by our staff: the page stays, takes no orders, and does not say why. Closed: gone.
+    await http().post(`/v1/sbg/seller/me/links/${made.linkId}/close`).set(s.auth).expect(200);
+    expect((await http().get(`/v1/sbg/order-links/${made.code}/card`).expect(200)).text).toContain('Op deze link kan niet meer worden besteld');
+    app.get(SellerService).stop(s.vendorId, true, 'Amina Otieno', 'A copy of a brand');
+    const stopped = await page();
+    expect(stopped.sale).toMatchObject({ takes: false, links: [] });
+    expect(JSON.stringify(stopped)).not.toContain('A copy of a brand');
+  });
+
+  it('a number with a mistyped letter in an IBAN is not kept', async () => {
+    const s = await aSeller();
+    const put = (payTo: string) => http().put('/v1/sbg/seller/me/pay-way').set(s.auth).send({ payTo });
+    expect((await put('NL91 ABNA 0417 1643 01').expect(400)).body.detail).toMatch(/IBAN/);
+    expect((await put('NL91 ABNA 0417 1643 00, H. Tadesse').expect(200)).body.payWay.payTo).toBe('NL91 ABNA 0417 1643 00, H. Tadesse');
   });
 
   it('the buyer looks, pays the seller, the seller says the money is there, and only then it is handed over', async () => {
@@ -332,6 +398,11 @@ describe('selling in a chat, over the wire', () => {
     const stopped = (await http().post(`/v1/sbg/sellers/${s.vendorId}/stop`).set(staff).send({ stop: true, reason: 'Three buyers paid and got nothing' }).expect(200)).body;
     expect(stopped).toMatchObject({ openLinks: 0, stopped: { reason: 'Three buyers paid and got nothing' } });
     expect((await links('look', { code: made.code }).expect(200)).body.state).toBe('off');
+    // Their photos are nobody's to see any more, wherever the link was pasted; only the buyer who holds an order still does.
+    expect((await links('look', { code: made.code, photo: true }).expect(200)).body.photo).toBeUndefined();
+    expect((await links('look', { code: made.code, photo: true, session: o.session }).expect(200)).body.photo).toMatch(/^data:image/);
+    await http().get(`/v1/sbg/order-links/${made.code}/photo`).expect(404);
+    expect((await http().get(`/v1/sbg/order-links/${made.code}/card`).expect(200)).text).not.toMatch(/og:image|Order it here/);
     expect((await link(s, from.did)).body.detail).toMatch(/Three buyers paid and got nothing/);
     const me = (await http().get('/v1/sbg/seller/me').set(s.auth).expect(200)).body;
     // They read why, never by whom.
@@ -341,6 +412,7 @@ describe('selling in a chat, over the wire', () => {
     expect((await links('mine', { code: made.code, session: o.session }).expect(200)).body.state).toBe('placed');
     expect((await http().post(`/v1/sbg/sellers/${s.vendorId}/stop`).set(staff).send({ stop: false }).expect(200)).body.stopped).toBeUndefined();
     expect((await links('look', { code: made.code }).expect(200)).body.state).toBe('open');
+    await http().get(`/v1/sbg/order-links/${made.code}/photo`).expect(200);
     await http().get('/v1/sbg/sellers/vnd_nobody').set(staff).expect(404);
   });
 

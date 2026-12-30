@@ -112,7 +112,7 @@ export interface HomeState {
   /** 2026-12-09 — the countries agents are registered in, listed first in the finder's country sheet. Null until read. */
   agentCountries: string[] | null;
   profileState: 'idle' | 'loading' | 'ready' | 'error';
-  profileError: string | null;
+  profileError: SbgError | null;
   reputation: StoreReputation | null;
   reputationState: 'idle' | 'loading' | 'ready' | 'error';
   reputationError: SbgError | null;
@@ -504,7 +504,7 @@ export function useHomeApp() {
     moveTo((s) => ({ ...s, screen: 'profile', profileHandle: handle.replace(/^@/, ''), profileState: 'loading', profileError: null }));
     const r = await fetchProfile(handle);
     if (r.error) {
-      setState((s) => ({ ...s, profileState: 'error', profileError: refusalSentence(r.error) }));
+      setState((s) => ({ ...s, profileState: 'error', profileError: r.error }));
       return;
     }
     setState((s) => ({ ...s, profile: r.data, profileState: 'ready', profileError: null }));

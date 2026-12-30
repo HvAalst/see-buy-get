@@ -14,6 +14,8 @@ describe('the page name a name gives, as the server makes it', () => {
       ['Ærø Færge', 'aero-faerge'],
       ['Łódź Spedycja', 'lodz-spedycja'],
       ['FedEx Kenya Ltd', 'fedex-kenya-ltd'],
+      ["Mama Sarah's Shop", 'mama-sarahs-shop'],
+      ['Wanjiku’s bags', 'wanjikus-bags'],
     ];
     for (const [name, stem] of cases) expect([name, pageStem(name)]).toEqual([name, stem]);
   });

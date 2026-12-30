@@ -1,4 +1,4 @@
-import { CallButton, Card, Icon, Note, OpenInMaps, Pill, ReadAloud, SkeletonCards } from '../../../shared/ui';
+import { CallButton, Card, ErrorNote, Icon, Note, OpenInMaps, Pill, ReadAloud, SkeletonCards } from '../../../shared/ui';
 import { HUB_WEEK, openNowLine } from '../../../shared/hubReach';
 import { clockTime, spanSaid, weekDayName } from '../../../shared/shopWeek';
 import { visitSpans } from '../../../shared/visitHours';
@@ -42,19 +42,26 @@ export interface ProfileScreenProps {
  *
  * And nothing here comes out of the identity vault: a trading name, a country, a coarse pin and a date.
  */
-export function ProfileScreen({ state }: ProfileScreenProps) {
+export function ProfileScreen({ state, actions }: ProfileScreenProps) {
   const t = useT();
   const p = state.profile;
 
   // 2026-12-10 — the shape of the page while it comes, the wait said in words (shared/ui/Skeleton.tsx).
   if (state.profileState === 'loading') return <SkeletonCards label={t('home.profile.loading')} count={2} />;
 
+  // 2026-12-30 — a page that did not arrive is said as that: with no signal it read "Nobody holds that name", to a buyer sent there by a seller.
+  if (state.profileError && state.profileError.code !== 'NOT_FOUND')
+    return (
+      <Card>
+        <ErrorNote error={state.profileError} onRetry={() => void actions.openProfile(state.profileHandle ?? '')} />
+      </Card>
+    );
   if (state.profileState === 'error' || !p) {
     return (
       <Card>
         {/* A handle nobody holds is the ordinary case — somebody mistyped, or read it off a lorry. It is
             not an error to apologise for, and it must not imply the participant was removed. */}
-        <Note tone="warn" icon="info" title={t('home.profile.notFoundTitle')} detail={state.profileError ?? t('home.profile.notFoundBody')} />
+        <Note tone="warn" icon="info" title={t('home.profile.notFoundTitle')} detail={t('home.profile.notFoundBody')} />
       </Card>
     );
   }
