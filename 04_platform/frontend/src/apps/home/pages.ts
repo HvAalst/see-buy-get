@@ -38,7 +38,7 @@ export const AUDIENCES: readonly AudienceSpec[] = [
   // A fleet signs itself up on the front page since 2026-10-23, and had no page of its own to be found by.
   { who: 'fleets', join: '/?join=fleet', help: 'fleet', steps: 4, needs: 3, questions: 3, label: 'home.role.fleet.label', blurb: 'home.role.fleet.blurb' },
   { who: 'hubs', join: '/?join=mdp', help: 'hub', steps: 4, needs: 2, questions: 2, label: 'home.role.mdp.label', blurb: 'home.role.mdp.blurb' },
-  { who: 'stores', join: '/?join=vendor', help: 'store', steps: 4, needs: 3, questions: 3, label: 'home.role.vendor.label', blurb: 'home.role.vendor.blurb' },
+  { who: 'stores', join: '/?join=vendor', help: 'store', steps: 4, needs: 3, questions: 4, label: 'home.role.vendor.label', blurb: 'home.role.vendor.blurb' },
   { who: 'business', join: '/business/', help: 'business', steps: 4, needs: 2, questions: 2, label: 'pages.for.business.title', blurb: 'pages.for.business.lede' },
   // 2026-12-26 — a local company that sells parcel trips where we only match: its form is on the Partner app's own landing page. The words are in
   // en.for-partners.ts, which that page reads too.

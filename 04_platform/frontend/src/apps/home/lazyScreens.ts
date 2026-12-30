@@ -131,6 +131,23 @@ export async function loadAdvicePage(): Promise<void> {
 }
 
 /*
+ * 2026-12-30 — THE PAGE OF AN ORDER LINK (OrderScreen.tsx): the same way. It is opened from a chat by whoever buys there, and by nobody else.
+ */
+let order: typeof import('./screens/OrderScreen').OrderScreen | null = null;
+
+/** The buyer's page, once it is here. */
+export function orderScreen(): typeof order {
+  return order;
+}
+
+/** Bring the buyer's page and its words in, once. */
+export async function loadOrderPage(): Promise<void> {
+  if (order) return;
+  const [m] = await Promise.all([import('./screens/OrderScreen'), englishFirst()]);
+  order = m.OrderScreen;
+}
+
+/*
  * THE HELP: a page of its own, finished HTML at build time — so its code and its words (the biggest catalog there is)
  * are brought in BEFORE it is drawn (main.tsx, prerender.tsx), never in the middle of taking over its markup.
  */

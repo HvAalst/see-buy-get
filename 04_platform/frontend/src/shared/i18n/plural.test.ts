@@ -25,6 +25,9 @@ describe('a counted word', () => {
     expect(interpolate('Pay {name}.', { name: 'Addis P.L.C.' })).toBe('Pay Addis P.L.C.');
     expect(interpolate('Pay {name}.', { name: 'Addis' })).toBe('Pay Addis.');
     expect(interpolate('{name}...', { name: 'A.' })).toBe('A....');
+    // An amount in Arabic ends with a full stop and a mark nobody sees.
+    const sum = '\u200f1,500.00 ر.س.\u200f';
+    expect(interpolate('يدفع لك المشتري {sum}. شكرًا', { sum }, 'ar')).toBe(`يدفع لك المشتري ${sum} شكرًا`);
   });
 
   it('answers an exact number before the rule, and keeps the other placeholders around and inside it', () => {

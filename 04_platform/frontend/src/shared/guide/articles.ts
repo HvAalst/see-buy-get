@@ -138,7 +138,10 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'whether-you-are-counted', apps: ['agent', 'mdp', 'driver', 'fleet', 'vendor', 'send', 'business', 'partner'], group: 'account', steps: 4, notes: ['note', 'note', 'why'] },
   { id: 'who-you-contract-with', apps: ['agent', 'mdp', 'fleet', 'driver', 'vendor', 'business'], group: 'account', steps: 4, notes: ['note', 'why', 'rare'] },
   { id: 'account-recovery', apps: ['fleet', 'driver', 'send'], group: 'account', site: true, steps: 5, notes: ['note', 'why', 'note', 'note', 'careful', 'rare', 'rare', 'rare', 'careful', 'rare', 'rare', 'rare', 'rare', 'rare', 'note', 'why', 'note', 'rare', 'why', 'note', 'careful', 'rare', 'note'] },
-  { id: 'store-sign-in', apps: ['vendor'], group: 'start', site: true, steps: 10, notes: ['note'] },
+  { id: 'store-sign-in', apps: ['vendor'], group: 'start', site: true, steps: 10, notes: ['note', 'note'] },
+  // 2026-12-30 — selling in a chat with an order link (apps/vendor/seller), and the buyer's page of it (/order/, apps/home).
+  { id: 'sell-in-a-chat', apps: ['vendor', 'home'], group: 'start', site: true, steps: 6, notes: ['careful', 'note', 'note', 'why', 'note', 'rare', 'note'] },
+  { id: 'buy-with-an-order-link', apps: ['home', 'send'], group: 'start', site: true, steps: 6, notes: ['careful', 'note', 'why', 'note'] },
   { id: 'store-secret', apps: ['vendor'], group: 'account', steps: 4, notes: ['note', 'note', 'careful'] },
   { id: 'api-keys', apps: ['vendor'], group: 'account', steps: 3, notes: ['note'] },
   { id: 'send-sign-in', apps: ['send', 'home'], group: 'start', site: true, steps: 5, notes: ['note'] },
@@ -352,6 +355,9 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'store-papers-abroad', apps: ['vendor'], group: 'daily', steps: 5, notes: ['careful', 'note'] },
   { id: 'store-balance', apps: ['vendor'], group: 'daily', steps: 5, notes: ['note'] },
   { id: 'store-nobody-collected', apps: ['vendor'], group: 'wrong', steps: 4, notes: ['careful'] },
+  // 2026-12-30 — what is the seller's alone: goods a buyer did not take, and the lesson with its practice sale.
+  { id: 'goods-back-from-a-buyer', apps: ['vendor'], group: 'wrong', steps: 4, notes: ['careful', 'note', 'note'] },
+  { id: 'seller-learn', apps: ['vendor'], group: 'start', steps: 4, notes: ['note', 'note'] },
   { id: 'store-shipments-list', apps: ['vendor'], group: 'daily', steps: 4, notes: ['note'] },
   { id: 'hand-in-at-another-shop', apps: ['vendor', 'business'], group: 'daily', steps: 5, notes: ['note'] },
   { id: 'store-sent-as-freight', apps: ['vendor'], group: 'freight', steps: 5, notes: ['note', 'note'] },
@@ -363,6 +369,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'store-where-you-are', apps: ['vendor'], group: 'start', steps: 3, notes: ['note', 'note'] },
   { id: 'email-the-collection-code', apps: ['vendor', 'business'], group: 'daily', steps: 4, notes: ['careful', 'note'] },
   { id: 'store-your-developer', apps: ['vendor'], group: 'account', steps: 6, notes: ['careful'] },
+  // 2026-12-30 — a parcel sold in a chat: the digits, a look, the payment to the seller, and only then the hand-over (agent/screens/SaleSteps.tsx).
+  { id: 'sold-in-a-chat', apps: ['agent'], group: 'daily', steps: 6, notes: ['careful', 'note', 'note', 'note'] },
   { id: 'take-in-a-parcel', apps: ['agent'], group: 'daily', steps: 7, notes: ['note', 'note', 'note', 'careful', 'rare', 'note', 'careful'] },
   { id: 'take-in-a-booked-parcel', apps: ['agent'], group: 'daily', steps: 5, notes: ['note', 'note', 'careful', 'careful', 'note', 'note'] },
   // 2026-12-14 — note 4: a parcel nobody collects, told on the shop's bell at each step, each notice opening the parcel.

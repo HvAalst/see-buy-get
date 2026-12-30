@@ -30,6 +30,8 @@ import {
   type CountryItem,
   carrierSalesOf,
   CARRIER_PAY_DAYS_BOUNDS,
+  chatSalesOf,
+  CHAT_SALES_MOST_BOUNDS,
   type SettingItem,
   type ChecklistValues,
   type CountryRuleBook,
@@ -354,6 +356,13 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
       const payDays = v.payDays === undefined ? carrierSalesOf(country).payDays : Number(v.payDays);
       if (!Number.isInteger(payDays) || payDays < CARRIER_PAY_DAYS_BOUNDS.least || payDays > CARRIER_PAY_DAYS_BOUNDS.most) throw bad('payDays');
       return { on: v.on, payDays } as ChecklistValues[K];
+    }
+    if (item === 'chat_sales') {
+      // 2026-12-30 — a yes or a no, and the most one order may cost in the country's money; left out, it stays as it is in force; 0: none of its own.
+      if (typeof v.on !== 'boolean') throw bad('on');
+      const most = v.most === undefined ? chatSalesOf(country).most : Number(v.most);
+      if (most !== undefined && most !== 0 && (!Number.isInteger(most) || most < CHAT_SALES_MOST_BOUNDS.least || most > CHAT_SALES_MOST_BOUNDS.most)) throw bad('most');
+      return { on: v.on, ...(most ? { most } : {}) } as ChecklistValues[K];
     }
     if (item === 'bags_overnight') {
       // 2026-12-18 (L97) — the two switches, each a yes or a no; one left out is the one in force (else the default).

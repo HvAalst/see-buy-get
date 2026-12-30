@@ -9,6 +9,7 @@ import { AGREED } from './agreed';
 import { ToteService } from '../src/modules/pudo/tote.service';
 import { VehicleService } from '../src/modules/pudo/vehicle.service';
 import { aBus } from './a-bus';
+import { AMOUNT_KEYS } from '../src/modules/pudo/amount-keys';
 import { STICKER_ALPHABET } from '../src/modules/pudo/sticker-proof';
 import { staffOnboardsShop } from './staff-onboards-a-shop';
 import { ruleBookOf, useCountryRuleBook } from '../src/modules/pudo/country-checklist';
@@ -1610,5 +1611,22 @@ describe('GLOS backend (e2e)', () => {
     expect(await rowOf('wholesale')).toEqual({ key: 'wholesale', amount: 1.6, own: false, startsAt: 1.6 });
     expect(await rowOf('handoverFee')).toMatchObject({ amount: 0.5, own: false });
     expect(await gate()).toMatchObject({ threshold: 1.6, credit: { limit: 32 } });
+  });
+
+  it('2026-12-30 — every figure on the list can be set at the door: one it does not know would be dropped and still answered as saved', async () => {
+    const http = app.getHttpServer();
+    const staff = { Authorization: `Bearer ${(await request(http).post('/v1/auth/token').send({ role: 'operator', type: 'client_credentials' }).expect(201)).body.access_token}` };
+    const KE = '/v1/sbg/entities/sbg-ke';
+    const rowOf = async (key: string) => ((await request(http).get(`${KE}/pricing`).set(staff).expect(200)).body.amounts as Array<{ key: string }>).find((r) => r.key === key)!;
+    const before = Object.fromEntries(await Promise.all(AMOUNT_KEYS.map(async (key) => [key, await rowOf(key)] as const)));
+    try {
+      for (const key of AMOUNT_KEYS) {
+        await request(http).post(`${KE}/amounts`).set(staff).send({ [key]: 3.25 }).expect(201);
+        expect(await rowOf(key)).toMatchObject({ key, amount: 3.25, own: true });
+      }
+    } finally {
+      await request(http).post(`${KE}/amounts`).set(staff).send(Object.fromEntries(AMOUNT_KEYS.map((k) => [k, null]))).expect(201);
+    }
+    for (const key of AMOUNT_KEYS) expect(await rowOf(key)).toEqual(before[key]);
   });
 });

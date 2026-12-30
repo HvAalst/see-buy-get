@@ -27,8 +27,8 @@ import type { StaffRole } from '../../foundation/auth/staff-roles';
 export const TRAINING_LANGS = ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar', 'pl', 'ru'] as const;
 export type TrainingLang = (typeof TRAINING_LANGS)[number];
 
-/** Whose module it is: the app it is taken in. 2026-12-25 — and the Business app (the owner: "We need training for business like how it is integrated in hubs"). */
-export const TRAINING_AUDIENCES = ['shop', 'hub', 'driver', 'fleet', 'business', 'staff'] as const;
+/** Whose module it is: the app it is taken in. 2026-12-25 — and the Business app (the owner: "We need training for business like how it is integrated in hubs"). 2026-12-30 — and the Store app, for somebody who sells in a chat. */
+export const TRAINING_AUDIENCES = ['shop', 'hub', 'driver', 'fleet', 'business', 'store', 'staff'] as const;
 export type TrainingAudience = (typeof TRAINING_AUDIENCES)[number];
 
 /** Of staff: everybody, or whoever holds a role. */
@@ -80,7 +80,7 @@ export interface TrainingModuleDef {
   validDays?: number;
   minutes: number;
   /** The practice round on the real screens: which app's, and which lesson of it. */
-  practice?: { app: 'agent' | 'mdp' | 'driver' | 'fleet' | 'business' | 'tower'; lesson: string };
+  practice?: { app: 'agent' | 'mdp' | 'driver' | 'fleet' | 'business' | 'vendor' | 'tower'; lesson: string };
   /** The lesson itself, page by page: read first, before the situations and the test. */
   pages: readonly TrainingPageDef[];
   scenes: readonly TrainingSceneDef[];

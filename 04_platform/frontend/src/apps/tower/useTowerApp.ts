@@ -1,6 +1,6 @@
 import { FLEET_PAPERS, fleetBody, type FleetForm, type FleetPaperKey, type FleetSetupRow, type FleetStaffStep } from './fleets';
 import type { ParcelWay } from './parcelWay';
-import type { CaseAct, CaseBoard, CaseKindCount, CaseListName, CaseNumber, CasePartyKind, FlagCaseRow } from './cases';
+import { SALE_KIND, type CaseAct, type CaseBoard, type CaseKindCount, type CaseListName, type CaseNumber, type CasePartyKind, type FlagCaseRow, type SaleForStaff } from './cases';
 import type { LostParcelRow } from './lost';
 import type { TamperUnit } from '../../shared/tamper';
 import type { GeoPoint } from '../../shared/geo';
@@ -28,7 +28,7 @@ import type { ConstraintView } from './logic';
 import type { EntityPricing, EntityRow } from './money';
 import type { CarrierRow } from './carriers';
 import type { PartnerApplicationList } from './partners';
-import type { AddressChangeRow, ShopHoursWatchRow, ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, BadgeStoppedRow, ClaimDecision, ClaimRow, CounterFoundRow, CounterReach, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, IdMissCounterStep, RiderIdRow, StalledRow } from './queues';
+import type { AddressChangeRow, ShopHoursWatchRow, ApprovalRow, BadgeDisputeRow, BadgeFoundRow, BadgeIdMissCounterRow, BadgeIdMissRow, BadgePhotoRow, BadgePhotoStep, BadgeReach, BadgeStoppedRow, ClaimDecision, ClaimRow, CounterFoundRow, CounterReach, DamageReportRow, DisposalRow, DriverApplication, FreightClaimRow, HubApplication, IdMissCounterStep, RiderIdRow, SellerIdRow, StalledRow } from './queues';
 import { LISTING_PAGE } from '../../shared/ui/Listing';
 import type { HoldRow } from './screens/HeldPayPanel';
 import { amount } from './queues';
@@ -170,6 +170,8 @@ export interface TowerState {
   shopHoursWatch: ShopHoursWatchRow[] | null;
   /** Round 39 — light couriers whose photo of their ID waits for one of us to see it. Null while unread. */
   riderIds: RiderIdRow[] | null;
+  /** 2026-12-30 — sellers in a chat whose photo of their ID waits for one of us; absent before that, null while unread. */
+  sellerIds?: SellerIdRow[] | null;
   /** 2026-12-05 — badge photos sent after the papers, waiting to be compared with the driver's ID. Null while unread. */
   badgePhotos: BadgePhotoRow[] | null;
   /** 2026-12-05 — drivers who said the badge photo counters showed is not them, read with the badge photos. Null while unread. */
@@ -415,6 +417,11 @@ export interface TowerActions {
   caseAct(caseId: string, act: CaseAct, body?: Record<string, unknown>): Promise<FlagCaseRow | null>;
   /** 2026-12-28 — the number of somebody on a case, to call them; or why not. It is handed to the panel that asked and kept nowhere else. */
   caseNumber(caseId: string, party: CasePartyKind, of?: string): Promise<CaseNumber | SbgError | null>;
+  /**
+   * 2026-12-30 — an order made in a chat, decided from its case: whether the money arrived, and why. The order as it is after it, with the
+   * case, which closes itself; or why not.
+   */
+  decideSale(caseId: string, parcelId: string, paid: boolean, reason: string): Promise<{ sale: SaleForStaff; row?: FlagCaseRow } | SbgError | null>;
   /** Show the live cases or the closed ones, of every kind (null) or of one. */
   caseFilter(which: CaseListName, kind: string | null): void;
   /** Declare a parcel lost after a search, or mark a lost one found. True when the server took it. */
@@ -496,6 +503,9 @@ export interface TowerActions {
   askPin(kind: 'shop' | 'hub', id: string): Promise<void>;
   /** Round 39 — a light courier's ID photo: seen (their cap grows from now), or not, with the reason they are shown. */
   decideRiderId(did: string, seen: boolean, reason?: string): Promise<void>;
+  /** 2026-12-30 — the ID of somebody who sells in a chat: theirs (their links take orders from now), or not, with the reason they read. */
+  /** `photoRef` is the photo that was on screen: another one sent meanwhile is not decided on. */
+  decideSellerId(vendorId: string, photoRef: string, ok: boolean, reason?: string): Promise<void>;
   /**
    * 2026-12-05 — a badge photo compared with the driver's ID: accepted with the number read off the ID (counters show it from
    * now), or sent back with the reason whoever sent it is shown.
@@ -1124,7 +1134,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     if (!support && !vetting) return;
     const ask = <T,>(mine: boolean, read: () => Promise<T>): Promise<T> => (mine ? read() : Promise.resolve(NOT_ASKED as T));
     setState((s) => ({ ...s, loading: true }));
-    const [claims, freightClaims, heldPays, disposal, approvals, stalled, driverApplications, businesses, accountMoves, idDisputes, paperReports, fleets, damageReports, gs1Disputes, hubApplications, riderIds, badgePhotos, addressChanges, shopHoursWatch, carriers, lowRatings] = await Promise.all([
+    const [claims, freightClaims, heldPays, disposal, approvals, stalled, driverApplications, businesses, accountMoves, idDisputes, paperReports, fleets, damageReports, gs1Disputes, hubApplications, riderIds, badgePhotos, addressChanges, shopHoursWatch, carriers, lowRatings, sellerIds] = await Promise.all([
       ask(support, () => client.api.disputes()),
       ask(support, () => client.api.freightClaims()),
       // 2026-11-15 — the money waits on these: a held pay, a problem reported, the protocol to apply.
@@ -1163,6 +1173,8 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       ask(vetting, () => client.api.carriers()),
       // 2026-12-27 — a driver rated below the limit: a person decides, and nothing stops by itself.
       ask(vetting, () => client.api.lowRatings()),
+      // 2026-12-30 — somebody who sells in a chat: their links take no orders until one of us has seen their ID.
+      ask(vetting, () => client.api.sellersToCheck()),
     ]);
     setState((s) => ({
       ...s,
@@ -1180,6 +1192,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       shopHoursWatch: shopHoursWatch.error ? null : (narrow<{ items: ShopHoursWatchRow[] }>(shopHoursWatch.data)?.items ?? []),
       carriers: carriers.error ? null : (narrow<{ items: CarrierRow[] }>(carriers.data)?.items ?? []),
       riderIds: riderIds.error ? null : (narrow<{ items: RiderIdRow[] }>(riderIds.data)?.items ?? []),
+      sellerIds: sellerIds.error ? null : (narrow<{ items: SellerIdRow[] }>(sellerIds.data)?.items ?? []),
       badgePhotos: badgePhotos.error ? null : (narrow<{ items: BadgePhotoRow[] }>(badgePhotos.data)?.items ?? []),
       // 2026-12-05 — "This is not me": read in the same answer as the badge photos waiting.
       badgeDisputes: badgePhotos.error ? null : (narrow<{ disputed?: BadgeDisputeRow[] }>(badgePhotos.data)?.disputed ?? []),
@@ -1791,6 +1804,21 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         await loadCases(client);
         return narrow<CaseNumber>(data) ?? null;
       },
+      // What the server refuses is said in the panel that asked, where the reason is still written.
+      decideSale: async (caseId, parcelId, paid, reason) => {
+        const client = clientRef.current;
+        if (!client) return null;
+        setState((s) => ({ ...s, caseBusy: caseId, caseError: null }));
+        const { data, error } = await client.api.decideSale(parcelId, { paid, reason });
+        const sale = error ? undefined : narrow<SaleForStaff>(data);
+        // Its flag is gone with the decision, so this read closes the case. It leaves the live list, and is read once more for the page it stays open on.
+        if (sale) await loadCases(client);
+        const closed = sale ? await client.api.flagCases('closed', SALE_KIND) : null;
+        const row = closed && !closed.error ? narrow<CaseBoard>(closed.data)?.items?.find((c) => c.caseId === caseId) : undefined;
+        // Busy until all of it is read: a second tap would ask for a second decision.
+        setState((s) => ({ ...s, caseBusy: null }));
+        return error ?? (sale ? { sale, ...(row ? { row } : {}) } : null);
+      },
       lostAct: async (parcelId, act, words) => {
         const client = clientRef.current;
         if (!client) return false;
@@ -2314,6 +2342,15 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
           return;
         }
         setState((s) => ({ ...s, busyId: null, queueError: null, done: t(seen ? 'tower.riderIds.seen' : 'tower.riderIds.sentBack') }));
+        await loadQueues(client);
+      },
+      decideSellerId: async (vendorId: string, photoRef: string, ok: boolean, reason?: string) => {
+        const client = clientRef.current;
+        if (!client) return;
+        setState((s) => ({ ...s, busyId: vendorId, queueError: null }));
+        const { error } = await client.api.decideSellerId(vendorId, { photoRef, ok, ...(reason ? { reason } : {}) });
+        setState((s) => ({ ...s, busyId: null, ...(error ? { queueError: refusalSentence(error) } : { queueError: null, done: t(ok ? 'tower.sellerIds.said' : 'tower.sellerIds.sentBack') }) }));
+        // Also after a refusal: a colleague may have looked at it first, and then its photo is gone.
         await loadQueues(client);
       },
       decideBadgePhoto: async (did: string, decision: { accepted: true; idNumber: string; foreignDocument?: boolean } | { accepted: false; reason: string }): Promise<SbgError | null> => {

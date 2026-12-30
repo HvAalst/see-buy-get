@@ -49,6 +49,8 @@ export interface StoreRow {
   createdAt: string;
   /** A business's parcel account (2026-10-29), not a store: its parcels are sent from the Business app; nobody signs in to it as a store. */
   forBusiness?: boolean;
+  /** 2026-12-30 — somebody who sells in a chat with an order link: they sign in with their phone and PIN, and pay at the counter, so they hold no float. */
+  inChat?: boolean;
 }
 
 export interface StoreDesk extends StoreRow {
@@ -104,6 +106,7 @@ export function storeRowOf(vendor: Omit<Vendor, 'secret'>, standing: StoreStandi
     ...(vendor.address ? { address: vendor.address } : {}),
     createdAt: vendor.createdAt,
     ...(vendor.business ? { forBusiness: true } : {}),
+    ...(vendor.seller ? { inChat: true } : {}),
   };
 }
 

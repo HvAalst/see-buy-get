@@ -28,6 +28,7 @@ import { holdPhoto, mayHold } from '../../shared/heldPhotos';
 import { onOutboxSent } from '../../shared/outbox';
 import { isOfflineNow } from '../../shared/connectivity';
 import { priceFromRow, type CounterPriceRow } from './counterPrice';
+import { SALE_READ_EVERY_MS, SALE_READ_FOR_MS, saleFollowed, saleGoesOn, saleOpen, saleRefused, type SaleAtCounter, type SaleUnwantedWhy } from './sale';
 import { bookedDue, counterBlock, counterMoney, counterPaid, dueKey, orderDue, readFor, releaseDue, walkUpDue, type CounterDue, type CounterMoney, type PriceMoved } from './counterPay';
 import { bookedBlock, bookedExtras, carrierBlock, carrierExtras, carrierOf, carriersHere, isNear, paidHow, priceOf, sizeHere, soldSaid, type SoldFor } from './carrier';
 import { sealTries, type SealTries, type TamperUnit, type UnitHold } from '../../shared/tamper';
@@ -424,7 +425,8 @@ export interface AgentState {
    * (`selected`, in the order they were scanned). `missed` is the server's answer when some on the list were not.
    */
   handover: { badge: string; selected: string[]; missed: string[]; list: BusList | null; listState: 'idle' | 'loading' | 'ready'; scan: string; lastScanned: string | null; offPlan: Array<{ parcelId: string; planned: string }>; left: Array<{ parcelId: string; reason: string }> };
-  release: { stickerId: string; parcel: ParcelView | null; otp: string; stars: number; photoRef: string };
+  /** 2026-12-30 — `sale`: sold in a chat, where that stands (sale.ts); `saleQuiet`: no longer read by itself. Both go with the parcel. */
+  release: { stickerId: string; parcel: ParcelView | null; otp: string; stars: number; photoRef: string; sale?: SaleAtCounter | null; saleQuiet?: boolean };
   collect: { code: string; found: CollectView | null; disputing: boolean; reason: string; photoRef: string; handPhotoRef: string; nameChecked: boolean };
   /** `putAway`: a bag was just received, and these are the slots its parcels go in — shown until the shop says they are in. */
   /** code: the bag's tag as scanned (`<number>:<secret>`, the secret never shown) or its number typed; check: the check
@@ -3180,9 +3182,120 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
         setRelease({ parcel: null });
         return fail(r.error);
       }
-      setRelease({ parcel: narrow<ParcelView>(r.data), otp: '', stars: 0 });
+      const found = narrow<ParcelView>(r.data);
+      // 2026-12-30 — the four digits typed at the top come along to the hand-over, and to the first step of one sold in a chat: asked for once.
+      const was = stateRef.current.release;
+      setRelease({ parcel: found, otp: !was.parcel && otpValid(was.otp) ? was.otp : '', stars: 0, sale: null, saleQuiet: false });
     });
   }, [client, run, fail, setRelease]);
+
+  /* ---------------------------------------------------- sold in a chat (sale.ts) -- */
+
+  /** Each act on a sale: what was asked before it, and answers after it, tells of a moment that is past. */
+  const saleActs = useRef(0);
+
+  /** Where a sale stands, as the server said: shown — and off to the hand-over once the seller has the money, or the parcel read again where it goes another way. */
+  const saleLanded = useCallback(
+    async (parcelId: string, said: SaleAtCounter | null) => {
+      if (!client || !said) return;
+      const was = stateRef.current.release;
+      if (was.parcel?.parcelId !== parcelId) return;
+      if (was.sale && was.sale.state !== said.state && (said.state === 'paid' || said.state === 'not_seen')) buzz();
+      const mine = (s: AgentState, over: Partial<AgentState['release']>): AgentState => (s.release.parcel?.parcelId === parcelId ? { ...s, release: { ...s.release, ...over } } : s);
+      if (said.state === 'paid' || said.state === 'unwanted' || saleGoesOn(said)) {
+        setState((s) => mine(s, { sale: said, ...(s.release.parcel ? { parcel: { ...s.release.parcel, sale: { orderId: said.orderId, paid: said.state === 'paid' } } } : {}) }));
+        return;
+      }
+      // On its way back, over or called off: the parcel says what it is now. Read once, never round and round.
+      setState((s) => mine(s, { sale: null, saleQuiet: true }));
+      const again = await client.api.parcel(parcelId);
+      const parcel = again.error ? null : narrow<ParcelView>(again.data);
+      if (parcel) setState((s) => mine(s, { parcel, otp: '' }));
+    },
+    [client],
+  );
+
+  /** Read it again. No signal, or a server that is away for a moment, is no news: it is asked again. A refusal is said, and ends the asking. */
+  const readSale = useCallback(
+    async (parcelId: string) => {
+      if (!client) return;
+      const acts = saleActs.current;
+      const r = await client.api.saleAt(parcelId);
+      if (acts !== saleActs.current || stateRef.current.release.parcel?.parcelId !== parcelId) return;
+      if (r.error) {
+        if (isOffline(r.error) || r.error.retryable) return;
+        setRelease({ saleQuiet: true });
+        return fail(r.error);
+      }
+      // What the phone kept from before says nothing of now.
+      if ('cachedAt' in r && r.cachedAt) return;
+      await saleLanded(parcelId, narrow<SaleAtCounter>(r.data));
+    },
+    [client, fail, setRelease, saleLanded],
+  );
+
+  // While its parcel stands at the counter it is read again every few seconds: the buyer says they paid on their own phone, the seller on theirs.
+  const saleOf = saleFollowed(state.release.parcel);
+  const saleState = state.release.sale?.state;
+  useEffect(() => {
+    if (!client || !saleOf || state.screen !== 'release' || state.release.saleQuiet || (saleState && !saleGoesOn({ state: saleState }))) return;
+    const since = Date.now();
+    let asking = false;
+    const ask = () => {
+      if (asking) return;
+      asking = true;
+      void readSale(saleOf).finally(() => {
+        asking = false;
+      });
+    };
+    if (!saleState) ask();
+    const timer = setInterval(() => {
+      if (Date.now() - since > SALE_READ_FOR_MS) return setRelease({ saleQuiet: true });
+      ask();
+    }, SALE_READ_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [client, saleOf, saleState, state.release.sale?.shown, state.release.saleQuiet, state.screen, readSale, setRelease]);
+
+  /** One act of the counter on the sale of the parcel in hand. True once the server did it. */
+  const saleAct = useCallback(
+    async (key: string, act: (api: AgentClient['api'], parcelId: string) => Promise<{ data: unknown; error: SbgError | null }>): Promise<boolean> => {
+      const parcelId = saleFollowed(stateRef.current.release.parcel);
+      if (!client || !parcelId) return false;
+      let done = false;
+      await run(key, async () => {
+        saleActs.current += 1;
+        const r = await act(client.api, parcelId);
+        saleActs.current += 1;
+        if (r.error) return fail(r.error);
+        done = true;
+        buzz();
+        // Somebody is at the counter: read by itself again, where that had stopped.
+        setRelease({ saleQuiet: false });
+        await saleLanded(parcelId, narrow<SaleAtCounter>(r.data));
+      });
+      return done;
+    },
+    [client, run, fail, setRelease, saleLanded],
+  );
+
+  /** The buyer's four digits, before they look. They are kept: the hand-over itself asks for them once more. */
+  const proveSaleBuyer = useCallback(() => {
+    const otp = stateRef.current.release.otp.trim();
+    return otpValid(otp) ? saleAct('sale-code', (api, id) => api.saleCode(id, otp)) : Promise.resolve(false);
+  }, [saleAct]);
+  const saySalePaid = useCallback(() => saleAct('sale-paid', (api, id) => api.salePaid(id)), [saleAct]);
+  const saySaleUnwanted = useCallback((why: SaleUnwantedWhy) => saleAct('sale-unwanted', (api, id) => api.saleUnwanted(id, why)), [saleAct]);
+  /** Asked by a tap, once it is no longer read by itself. */
+  const lookSaleAgain = useCallback(() => {
+    const { parcel, sale } = stateRef.current.release;
+    setRelease({ saleQuiet: false });
+    if (parcel && sale) void readSale(parcel.parcelId);
+  }, [readSale, setRelease]);
+  /** This one stays on the shelf: the counter is free for whoever is next. */
+  const nextCustomer = useCallback(() => {
+    setState((s) => ({ ...s, error: null, release: { ...EMPTY_RELEASE }, collect: { ...EMPTY_COLLECT } }));
+    void loadShopParcels();
+  }, [loadShopParcels]);
 
   /**
    * 2026-11-20 — ASK THE SENDER TO PAY BY PHONE (a partner's country, 4b): a prompt on the payer's phone, into the partner's
@@ -3321,13 +3434,17 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
   const submitPickup = useCallback(async () => {
     if (!client || !did) return;
     const f = stateRef.current.release;
-    if (!f.parcel || !otpValid(f.otp)) return;
+    if (!f.parcel || !otpValid(f.otp) || saleOpen(f.parcel)) return;
     // 2026-12-27 — what is still to be paid, by phone or QR code first unless cash was chosen for it (counterPay.ts).
     const paying = moneyOf(releaseDue(f.parcel));
     if (counterBlock(paying, !isOfflineNow(), t)) return;
     await run('pickup', async () => {
       const r = await client.api.pickup(f.parcel!.parcelId, did, f.otp.trim(), f.photoRef || undefined, counterPaid(paying));
-      if (r.error) return fail(r.error);
+      if (r.error) {
+        // 2026-12-30 — sold in a chat and its seller has no money yet, which this phone did not know: its steps, with the digits typed here.
+        const orderId = saleRefused(r.error);
+        return orderId ? setRelease({ parcel: { ...f.parcel!, sale: { orderId, paid: false } }, sale: null, saleQuiet: false }) : fail(r.error);
+      }
       buzz();
       pathDone('hand-out');
       if (paying) setState((s) => ({ ...s, ...NOTHING_PAID }));
@@ -3412,7 +3529,12 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
     if (counterBlock(paying, !isOfflineNow(), t)) return;
     await run('collect-confirm', async () => {
       const r = await client.api.collectConfirm(f.found!.parcel.parcelId, did, f.code.trim(), f.handPhotoRef || undefined, f.found!.checkName ? f.nameChecked : undefined, counterPaid(paying));
-      if (r.error) return fail(r.error);
+      if (r.error) {
+        const orderId = saleRefused(r.error);
+        if (!orderId) return fail(r.error);
+        const parcel: ParcelView = { ...f.found!.parcel, sale: { orderId, paid: false } };
+        return setState((s) => ({ ...s, collect: { ...EMPTY_COLLECT }, release: { ...EMPTY_RELEASE, parcel, stickerId: parcel.parcelId } }));
+      }
       buzz();
       pathDone('hand-out');
       setState((s) => ({ ...s, ...(paying ? NOTHING_PAID : {}), collect: { ...EMPTY_COLLECT }, screen: 'home' }));
@@ -3737,6 +3859,11 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       sealBag,
       clearBag,
       findRelease,
+      proveSaleBuyer,
+      saySalePaid,
+      saySaleUnwanted,
+      lookSaleAgain,
+      nextCustomer,
       markArrived,
       thermalLabel,
       submitPickup,

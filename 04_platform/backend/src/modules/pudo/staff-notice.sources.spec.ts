@@ -69,6 +69,8 @@ const EVERY: Required<NoticeReads> = {
   fxRates: { staffWaiting: none, toLookAt: none },
   // 2026-12-26 — a carrier that asked to sell trips where we only match, or waits for a second member of staff.
   carriers: { staffWaiting: none },
+  // 2026-12-30 — whoever sells in a chat, whose ID waits for one of us.
+  sellers: { toCheck: none },
   // …one stopped over payments that never came, a partner long on hold, a company that applied to become one.
   carriersDenied: { staffWaiting: none },
   partnerHolds: { staffWaiting: none },

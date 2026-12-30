@@ -29,7 +29,15 @@ import {
   onlyJoinable,
   pickedClasses,
   pickedVehicle,
+  SELLER,
+  sellerSignupBody,
+  firstStep,
+  madeAtThePin,
+  notBegun,
+  readyLine,
+  roleFor,
   signupBody,
+  stepName,
   stepBlocker,
   vehicleClassFor,
   stepsFor,
@@ -112,6 +120,46 @@ describe('wizard steps', () => {
     expect(prevStep('signup', 'phone')).toBe('phone');
     expect(nextStep('signup', 'done')).toBe('done');
     expect(prevStep('signup', 'login')).toBe('where');
+  });
+});
+
+/*
+ * 2026-12-30 — SELLING IN CHATS (the owner: "make it accessible for social sellers"): the same Store, a second way in. Asked first, and a
+ * driver's way with no place and no papers.
+ */
+describe('a seller in chats', () => {
+  it('is a store that is asked how it sells, and no sixth tile', () => {
+    expect(ROLES).not.toContain(SELLER);
+    expect(ROLES.map((r) => firstStep(r))).toEqual(ROLES.map((r) => (r.id === 'vendor' ? 'how' : 'phone')));
+    expect(firstStep(SELLER)).toBe('how');
+    expect([roleFor('vendor', 'chat'), roleFor('vendor', 'web'), roleFor('vendor', ''), roleFor('vendor')]).toEqual([SELLER, role('vendor'), role('vendor'), role('vendor')]);
+    // How a store sells says nothing of anybody else.
+    expect([roleFor('driver', 'chat'), roleFor('astronaut', 'chat')]).toEqual([role('driver'), undefined]);
+    expect([...ROLES, SELLER].filter(madeAtThePin).map((r) => r.kind)).toEqual(['driver', 'seller']);
+    expect((['how', 'phone', 'code', 'about', 'pin'] as const).map(notBegun)).toEqual([true, true, false, false, false]);
+  });
+
+  it('gives a number, its code, a name and a PIN, in that order — never called an online store', () => {
+    expect(stepsFor('seller')).toEqual(['phone', 'code', 'about', 'pin', 'done']);
+    expect([nextStep('seller', 'code'), nextStep('seller', 'about'), nextStep('seller', 'pin'), prevStep('seller', 'pin'), prevStep('seller', 'about')]).toEqual(['about', 'pin', 'done', 'about', 'code']);
+    expect(stepName(SELLER, 'about', t)).toBe(t('home.join.steps.sellerName'));
+    expect([roleMeta(SELLER, t).label, roleMeta(SELLER, t).appNoun]).toEqual([t('home.role.seller.label'), roleMeta(role('vendor'), t).appNoun]);
+    expect(readyLine(SELLER, t)).toBe(t('home.join.ready.seller'));
+    expect(joinSpoken(SELLER, 'how', t)).toBe(t('home.join.spoken.how'));
+    expect(joinSpoken(SELLER, 'about', t)).toBe(t('home.join.spoken.sellerName'));
+  });
+
+  it('is asked for a name of two letters at least, a PIN nobody guesses and a yes to the texts — and sends no more than that', () => {
+    const f = filled({ displayName: '  Hana Shoes ', phone: '+254 712 000 123', country: 'ke', pin: '48261' });
+    expect(stepBlocker(SELLER, 'about', { ...f, displayName: ' H ' }, t)).toBe(t('home.block.nameSeller'));
+    expect(stepBlocker(SELLER, 'about', { ...f, country: '' }, t)).toBe(t('home.block.country'));
+    // Neither an address nor an ID number stands in the way: a web shop is asked for its address here.
+    expect(stepBlocker(SELLER, 'about', { ...f, nationalId: '' }, t)).toBeNull();
+    expect(stepBlocker(SELLER, 'pin', { ...f, pin: '12345' }, t)).toBe(t('account.pin.guessable'));
+    expect(stepBlocker(SELLER, 'pin', { ...f, agreement: null }, t)).toBe(t('agreement.needed'));
+    expect(stepBlocker(SELLER, 'pin', f, t)).toBeNull();
+    expect(sellerSignupBody(f)).toEqual({ phone: '+254712000123', name: 'Hana Shoes', country: 'KE', agreement: f.agreement });
+    expect(sellerSignupBody({ ...f, country: '', agreement: null })).toEqual({ phone: '+254712000123', name: 'Hana Shoes' });
   });
 });
 

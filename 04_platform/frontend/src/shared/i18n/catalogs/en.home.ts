@@ -145,8 +145,11 @@ export const enHome = {
   'home.role.vendor.labelLower': 'an online store',
   'home.role.vendor.name': 'online store',
   'home.role.vendor.appNoun': 'store',
-  'home.role.vendor.blurb': 'Ship your orders to a shop the buyer picks.',
+  'home.role.vendor.blurb': 'Sell in chats or in a web shop: your buyer collects at a shop they pick.',
   'home.role.vendor.promise': 'Click-and-collect without your own couriers.',
+  // 2026-12-30 — the Store app's second way in: somebody who sells in chats, with an order link and no web shop.
+  'home.role.seller.label': 'A seller in chats',
+  'home.role.seller.labelLower': 'a seller in chats',
   'home.role.fleet.label': 'A fleet office',
   'home.role.fleet.labelLower': 'a fleet office',
   'home.role.fleet.name': 'fleet office',
@@ -242,6 +245,8 @@ export const enHome = {
   'home.landing.forSender': 'Sending or collecting',
   'home.landing.forSenderPromise': 'No address needed: a shop near you is the address.',
   'home.landing.joinAs': 'Sign up as {role}',
+  // 2026-12-30 — the front page's way in for a store, which is for whoever sells in chats too.
+  'home.landing.joinStore': 'Sign up to sell online or in chats',
   'home.landing.joinFleet': 'How a fleet joins',
   'home.landing.alt.sender': 'A person holding a parcel',
   'home.landing.alt.pudo': 'A shop with parcels on its shelf',
@@ -306,7 +311,7 @@ export const enHome = {
   'home.signin.cred.pudo': 'Email and password',
   'home.signin.cred.driver': 'Phone number and PIN',
   'home.signin.cred.mdp': 'Email and password',
-  'home.signin.cred.vendor': 'Email and password',
+  'home.signin.cred.vendor': 'Email and password, or phone number and PIN',
   'home.signin.cred.fleet': 'Phone number and PIN, or email and password',
   'home.signin.business': 'A business: shippers, importers and expeditors',
   'home.signin.businessSub': 'Your team, each with their own phone and PIN — also clearing agents and container yards',
@@ -340,12 +345,14 @@ export const enHome = {
   'home.join.steps.fleetPapers': 'Your four papers',
   'home.join.steps.shopPapers': 'Your papers',
   'home.join.steps.login': 'Your email and password',
+  'home.join.steps.sellerName': 'Your name for buyers',
   'home.join.steps.done': 'Done',
   // What to have ready, on the first step: the sign-ups are not alike (2026-11-01).
   'home.join.ready.title': 'Have ready',
   'home.join.ready.pudo': 'Your ID number, the shop’s trading licence number and its opening hours — and an email address and a password for the shop’s account: the Shop app signs in with them.',
   'home.join.ready.mdp': 'An email address and a password for the hub’s account — the Hub app signs in with them — where the hub is, how many bags its floor holds at once and how many parcels it sorts in a day.',
   'home.join.ready.vendor': 'An email address and a password for the store’s account: the Store app signs in with them.',
+  'home.join.ready.seller': 'An email address you can open, for when you lose your phone number. The Store app opens with this phone number and a PIN you choose.',
   'home.join.ready.driver': 'Your ID number. On a motorcycle or anything larger, your driving licence too — its number, its expiry date and a photo of it — and a photo of your ID card. The Driver app opens with this phone number and a PIN you choose.',
   'home.join.ready.fleet': 'The company’s registration, operator’s licence and tax numbers, and a photo or a PDF of four papers: the certificate of registration, the operator’s licence, the owner’s ID and a proof of address. The Fleet app opens with this phone number and a PIN you choose.',
   'home.join.ready.fleetEmail': 'The company’s registration, operator’s licence and tax numbers, and a photo or a PDF of four papers: the certificate of registration, the operator’s licence, the owner’s ID and a proof of address. The Fleet app opens with this email address and a password you choose.',
@@ -358,6 +365,8 @@ export const enHome = {
   'home.join.spoken.emailCode': 'Type the code we just sent to your email address.',
   'home.join.spoken.aboutDriver': 'Tell us about yourself.',
   'home.join.spoken.aboutPlace': 'Tell us about your place.',
+  'home.join.spoken.how': 'How do you sell? In chats, or in a web shop. Tap one.',
+  'home.join.spoken.sellerName': 'Type the name your buyers know you by.',
   'home.join.spoken.where': 'Tap the map to show where you are. No street address needed.',
   'home.join.spoken.login': 'Last step. Pick an email and a password to sign in with.',
   'home.join.spoken.done': 'You are signed up.',
@@ -370,6 +379,7 @@ export const enHome = {
   'home.block.phone': 'Type the phone number you use every day.',
   'home.block.code': 'Type the code we sent you.',
   'home.block.nameStore': 'Name your store.',
+  'home.block.nameSeller': 'Type the name your buyers know you by.',
   'home.block.nameShop': 'Name your shop.',
   'home.block.nameHub': 'Name your hub.',
   // 2026-11-02 — a hub's space, on "About your hub".
@@ -418,9 +428,19 @@ export const enHome = {
   'home.join.driverPapers.send': 'Sign up and send them',
   'home.join.spoken.driverPapers': 'Photograph your ID card and your driving licence. A member of our staff checks them before your first load, and the photos are deleted once they have decided.',
 
+  // 2026-12-30 — "How do you sell?", asked when somebody chose Store; and what a seller in chats gives.
+  'home.join.how.title': 'How do you sell?',
+  'home.join.how.chat': 'In chats: Telegram, TikTok, Instagram, WhatsApp',
+  'home.join.how.chatSub': 'You get an order link for your chat, and your buyer collects at a shop near them.',
+  'home.join.how.web': 'In a web shop',
+  'home.join.how.webSub': 'Each order goes to a shop your buyer picks, made by hand or from your shop system.',
+  'home.join.seller.lede': 'Buyers read this name when they open your order link. Use the name you have in the chat.',
+  'home.join.seller.name': 'Name your buyers know you by',
+
   // Join wizard — step: phone.
   'home.join.phone.lede': 'Your phone number is your key to the network. We send a code to check it works.',
   'home.join.phone.ledePlace': 'The {place}’s phone number. Its app signs in with an email and a password you choose at the end; this number confirms each new phone or browser with a code. We send a code now to check it works.',
+  'home.join.phone.ledeSeller': 'The phone number you use every day. You open the Store app with it, and a PIN you choose. We send a code now to check it works.',
   'home.join.phone.ledeStore': 'The store’s phone number. The store’s sign-in works only on its own phones and browsers, and each new one is confirmed by a code to this number. We send a code now to check it works.',
   'home.join.phone.ledeFleet': 'The phone number of the person who runs the fleet. You open the Fleet app with it, and a PIN you choose next. We send a code now to check it works.',
   'home.join.phone.label': 'Phone number',
@@ -635,6 +655,7 @@ export const enHome = {
   'home.join.country.notActiveBody':
     'We can match you with loads here, and you can register today. What we cannot do is handle the money: there is no SeeBuyGet company in {name}, so nobody of ours invoices, pays you, or carries any responsibility for what you are owed. You agree the price with whoever you carry for and you settle it with them directly. When a company of ours is established here, it becomes the company you work with: you will be told in your app, and asked to agree to its terms.',
   'home.join.country.activeNote': 'This is the company you will be paid by, so it has to be where you really are.',
+  'home.join.country.storeNote': 'This has to be where you really are: your prices are in the money of this country.',
   /* THE WAY OUT OF THE ONLY DEAD END ON THIS FORM. Most of the world answers "we do not reach here yet",
      and somebody who would carry freight there is the evidence a switch-on decision never had. The copy
      promises the switch-on and nothing else — a reply somebody has to remember is the promise that breaks. */
@@ -729,6 +750,11 @@ export const enHome = {
   'home.join.done.store1': 'Open the Store app and sign in with your email and password',
   'home.join.done.store2': 'Add money to your balance, and make your first orders by hand: no shop system is needed for that',
   'home.join.done.store3': 'When you are ready, connect your webshop or shop system from the Store app: your developer finds everything there',
+  // 2026-12-30 — a seller in chats: what the Store app asks next, in this order.
+  'home.join.done.seller1': 'Open the Store app and sign in with your phone number and your PIN',
+  'home.join.done.seller2': 'Take a photo of your ID. We look at it once, then delete it',
+  'home.join.done.seller3': 'Add the number or the QR code your buyers pay you on. They pay you, not us',
+  'home.join.done.seller4': 'Make your first order link and paste it in your chat',
   'home.join.done.storeConnect': 'What connecting your shop system does, and how',
   'home.join.done.whatNext': 'What happens next',
   'home.join.done.active1': 'Your app is ready to open',

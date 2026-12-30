@@ -41,9 +41,11 @@ import {
 } from './pudo.config';
 import { ANSWER_DAYS, KEEP_MONTHS, OBJECTION_DAYS, PAUSE_DAYS } from './rating-review.types';
 import { MIN_PUBLIC_RATINGS, RATING_FLOOR } from './rating.service';
+import { SALE_HAND_IN_DAYS, SALE_KEPT_DAYS, SALE_OPEN_AT_FIRST, SALE_PROVEN_AFTER, SALE_SESSION_DAYS, SALE_STAFF_MIN } from './sale.types';
 import { SHIFT_KEPT_MONTHS } from './shift-keeping.service';
 import { LICENCE_GRACE_DAYS } from './shop-licence';
 import { RO_REACH_KM } from './telemetry.types';
+import { STORE_SELLING } from './training-content/store-selling.def';
 import { USE_KEPT_DAYS } from './use-days.types';
 
 /**
@@ -74,6 +76,24 @@ describe('the figures in the terms of use and in "Your data"', () => {
     expect(terms).toContain(`the sender says within ${REFUSAL_DECIDE_H} hours`);
     expect(terms).toContain(`for ${DEFAULT_RETURN_WINDOW_DAYS} days after collecting it`);
     expect(terms).toContain(`The store answers within ${RETURN_ANSWER_DAYS} days`);
+  });
+
+  it('an order link in a chat: the terms, "Your data" and Cookies', () => {
+    expect(terms).toContain(`has not said so ${SALE_STAFF_MIN} minutes after the buyer said they paid`);
+    expect(terms).toContain(`not handed in within ${SALE_HAND_IN_DAYS} days ends by itself`);
+    expect(privacy).toContain(`taken off the order ${SALE_KEPT_DAYS} days after it ended`);
+    expect(privacy).toContain(`deleted ${SALE_KEPT_DAYS} days after the link and its last order have ended`);
+    expect(DOCUMENT_SEEDS.cookies.body).toContain(`how the order stood when the page last read it, for ${SALE_SESSION_DAYS} days`);
+  });
+
+  it('the lesson about an order link, in every language: how long, how many at first, and after how many no longer', () => {
+    for (const [lang, w] of Object.entries(STORE_SELLING.words)) {
+      const says = (text: string, n: number) => expect(`${lang} ${n}: ${new RegExp(`(^|\\D)${n}(\\D|$)`).test(text)}`).toBe(`${lang} ${n}: true`);
+      says(w.questions.days!.why, SALE_HAND_IN_DAYS);
+      says(w.pages.handin!.body, SALE_HAND_IN_DAYS);
+      says(w.questions.five!.ask, SALE_OPEN_AT_FIRST);
+      says(w.questions.five!.why, SALE_PROVEN_AFTER);
+    }
   });
 
   it('the terms: money', () => {

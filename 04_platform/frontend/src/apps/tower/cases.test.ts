@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../../shared/i18n';
-import { caseScreenOf, closedLine, doneBlocker, eventLine, kindCountLine, kindWords, openFor, ownerLine, partyWord, saidWord, severityTone } from './cases';
+import { caseScreenOf, closedLine, doneBlocker, eventLine, kindCountLine, kindWords, openFor, ownerLine, partyWord, SALE_KIND, saidWord, severityTone } from './cases';
 
 describe('flags as cases, in the console', () => {
   it('reads only a critical case in the danger colour', () => {
@@ -10,6 +10,9 @@ describe('flags as cases, in the console', () => {
   it('says every kind in words, and an unknown one as it came', () => {
     expect(kindWords('Ghost_Bus', t)).toBe('A bus nobody can account for');
     expect(kindWords('Something_New', t)).toBe('Something_New');
+    // 2026-12-30 — sold in a chat: the kind, and the two people it is between.
+    expect(kindWords(SALE_KIND, t)).toBe('A buyer at the shop says they paid, and the seller does not confirm it');
+    expect(['seller', 'buyer'].map((p) => partyWord(p, t))).toEqual(['Seller', 'Buyer']);
   });
 
   it('says how long, whose, and what happened, as a person would', () => {

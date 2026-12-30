@@ -6,7 +6,7 @@ import { formatDate, t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import './english';
 import { runHomeApp, standInFetch } from './hookHarness';
-import { EMPTY_JOIN, roleById, roleMeta, type JoinForm } from './logic';
+import { EMPTY_JOIN, roleById, roleMeta, stepsFor, type JoinForm } from './logic';
 import { JOIN_LATER_MS, canKeepLater, laterKept, laterOffered, laterSnapshot, readJoinLater, writeJoinLater } from './joinMemory';
 import { stepCounter } from './joinSteps';
 import { JoinScreen } from './screens/JoinScreen';
@@ -82,6 +82,8 @@ describe('what “Finish later” keeps', () => {
   it('is offered once there is something to keep, until the account is made — not for a shop at its papers, nor over a fleet’s list', () => {
     const offered = (step: string, more: Record<string, unknown> = {}) => laterOffered({ roleId: 'fleet', step: step as never, ...more });
     expect(['phone', 'code', 'pin', 'about', 'where', 'papers', 'login', 'done'].map((s) => offered(s))).toEqual([false, true, true, true, true, true, true, false]);
+    // 2026-12-30 — nor at a store's first question: nothing is typed yet.
+    expect(offered('how')).toBe(false);
     expect(offered('papers', { shopPapers: true })).toBe(false);
     expect(offered('about', { list: true })).toBe(false);
     expect(laterOffered({ step: 'about' })).toBe(false);
@@ -129,6 +131,17 @@ describe('each step of a sign-up, counted once', () => {
     steps.seen({ roleId: 'pudo', step: 'about', country: 'KE' });
     expect(steps.seen({ roleId: 'pudo', step: 'where', country: 'KE' })).toEqual({ role: 'pudo', step: 'where', country: 'KE', after: 'about' });
     expect(steps.seen({ roleId: 'pudo', step: 'login', country: 'Kenya' })).toEqual({ role: 'pudo', step: 'login', after: 'where', afterCountry: 'KE' });
+  });
+
+  it('a path with its own order is counted in that order: who chooses a PIN after they said who they are passed that step (2026-12-30)', () => {
+    const order = stepsFor('driver', true);
+    const steps = stepCounter();
+    expect(order.slice(0, -1).map((step) => steps.seen({ roleId: 'driver', step, steps: order })?.after)).toEqual([undefined, 'phone', 'code', 'about', 'where', 'pin']);
+    // Put back at the PIN: every step before it in this order was counted, and the papers after it were not.
+    const back = stepCounter();
+    back.resumed('driver', 'pin', order);
+    for (const step of ['phone', 'code', 'about', 'where', 'pin'] as const) expect([step, back.seen({ roleId: 'driver', step, steps: order })]).toEqual([step, null]);
+    expect(back.seen({ roleId: 'driver', step: 'papers', steps: order })).toEqual({ role: 'driver', step: 'papers', after: 'pin' });
   });
 
   it('another kind of account, or a sign-up left, is a new sign-up; one put back says how far it had come', () => {

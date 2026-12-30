@@ -125,7 +125,8 @@ export function Sheet({ open, onClose, title, children, dismissible = true, full
     // Its first control — not an underlined term in its sentences (shared/ui/Abbr.tsx), which a reader would hear first; nor a field
     // marked data-waits (a chat's, 2026-12-23): the cursor in it brings up the keyboard, over the messages somebody came to read.
     const first = Array.from(panel?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).find((n) => !n.classList.contains('abbr__term') && !n.hasAttribute('data-waits'));
-    (first ?? panel)?.focus();
+    // 2026-12-30 — without scrolling to it: a sheet whose first button stands far down (a code to show, a map under it) opened half-way.
+    (first ?? panel)?.focus({ preventScroll: true });
 
     const onKey = (e: KeyboardEvent) => {
       // A sheet opened over this one answers its own keys: Escape closes it alone, and the focus stays in it.

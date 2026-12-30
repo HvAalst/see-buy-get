@@ -213,6 +213,11 @@ export class VendorService {
     }
   }
 
+  /** 2026-12-30 — its owner muted their account: an order link of theirs takes no orders until they are back. */
+  isResting(vendorId: string): boolean {
+    return Boolean(this.rest?.isResting(this.vendors.get(vendorId)?.did));
+  }
+
   /**
    * The sister company that settles this vendor. Records written before entities existed carry no
    * entityId, so they resolve from the country they already recorded — the same shape as the currency
@@ -294,6 +299,17 @@ export class VendorService {
     const did = this.dids.generate(`vendor:${input.name}`, { role: 'vendor' }).id;
     this.core.upsert({ did, tier: 2, status: 'active', capabilities: ['vendor'], metadata: { country } });
     const vendor: Vendor = { vendorId: `ven_${randomBytes(6).toString('hex')}`, did, name: input.name, callbackUrl: input.callbackUrl, secret: input.secret ?? `whsec_${randomBytes(12).toString('hex')}`, location: input.location, address: input.address?.trim() || undefined, country, ...(entity ? { entityId: entity.entityId } : {}), contactMobile: input.ownerPhone?.trim() || undefined, balance: entity ? 0 : null, shippingPolicy: VendorService.policy(input.shippingPolicy), createdAt: new Date().toISOString() };
+    this.vendors.set(vendor.vendorId, vendor);
+    return vendor;
+  }
+
+  /**
+   * 2026-12-30 — SOMEBODY WHO SELLS IN A CHAT (seller.service.ts): a store's account with no website and no balance to top up, opened with
+   * their own phone and PIN. Their parcels go as any person's, paid at the counter that takes them in.
+   */
+  registerSeller(input: { name: string; country: string; ownerPhone: string; personDid: string }, now: number = Date.now()): Vendor {
+    const vendor = this.register({ name: input.name, country: input.country, ownerPhone: input.ownerPhone });
+    vendor.seller = { personDid: input.personDid, since: new Date(now).toISOString() };
     this.vendors.set(vendor.vendorId, vendor);
     return vendor;
   }
@@ -745,6 +761,8 @@ export class VendorService {
     const vendor = this.byDid(vendorDid);
     if (!vendor) return;
     delete vendor.contactMobile;
+    // 2026-12-30 — who sells in a chat sells under their own name: it goes with them.
+    if (vendor.seller) vendor.name = 'Closed account';
     this.vendors.set(vendor.vendorId, vendor);
     this.dids.forgetController(vendorDid);
   }

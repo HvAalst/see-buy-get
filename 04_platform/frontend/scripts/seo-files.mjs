@@ -55,8 +55,8 @@ function pages(dir, out = []) {
 
 // 2026-11-18 — and the Send app's page: public (prices, booking, tracking), with a head of its own (send-head.mjs), but
 // skipped with the other apps' folders above.
-// 2026-12-28 — never the page an invitation to a contract opens on: it is for whoever was sent one, and says so itself (noindex). Nor a legal adviser's (12-30).
-const found = [...pages(DIST).filter((p) => !/^\/([a-z]{2}\/)?(invitation|legal-advice)\/$/.test(p)), ...(existsSync(join(DIST, 'send', 'index.html')) ? ['/send/'] : [])].sort((a, b) => (a === '/' ? -1 : b === '/' ? 1 : a.localeCompare(b)));
+// 2026-12-28 — never the page an invitation to a contract opens on: it is for whoever was sent one, and says so itself (noindex). Nor a legal adviser's, nor an order link's (12-30).
+const found = [...pages(DIST).filter((p) => !/^\/([a-z]{2}\/)?(invitation|legal-advice|order)\/$/.test(p)), ...(existsSync(join(DIST, 'send', 'index.html')) ? ['/send/'] : [])].sort((a, b) => (a === '/' ? -1 : b === '/' ? 1 : a.localeCompare(b)));
 const today = new Date().toISOString().slice(0, 10);
 
 const robots = [

@@ -4578,6 +4578,884 @@
         ]
       }
     },
+    "/v1/sbg/vendors/signups": {
+      "post": {
+        "operationId": "Sale.signUp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerSignupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerSignedUp"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/seller/me": {
+      "get": {
+        "operationId": "Sale.me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/seller/me/id-photo": {
+      "post": {
+        "operationId": "Sale.idPhoto",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerPhotoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/seller/me/pay-way": {
+      "put": {
+        "operationId": "Sale.payWay",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerPayWayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/seller/me/sales": {
+      "get": {
+        "operationId": "Sale.mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerSales"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/seller/me/links": {
+      "post": {
+        "operationId": "Sale.link",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleLinkView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/seller/me/links/{linkId}/close": {
+      "post": {
+        "operationId": "Sale.closeLink",
+        "parameters": [
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleLinkView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/seller/me/orders/{orderId}/money": {
+      "post": {
+        "operationId": "Sale.money",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleMoneyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleOrderView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/seller/me/orders/{orderId}/cancel": {
+      "post": {
+        "operationId": "Sale.cancel",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleOrderView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/seller/me/orders/{orderId}/back": {
+      "post": {
+        "operationId": "Sale.back",
+        "parameters": [
+          {
+            "name": "orderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleBackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleOrderView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/sales/at/{parcelId}": {
+      "get": {
+        "operationId": "Sale.atCounter",
+        "parameters": [
+          {
+            "name": "parcelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleAtCounter"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/sales/at/{parcelId}/code": {
+      "post": {
+        "operationId": "Sale.prove",
+        "parameters": [
+          {
+            "name": "parcelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CounterCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleAtCounter"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/sales/at/{parcelId}/paid": {
+      "post": {
+        "operationId": "Sale.saidPaid",
+        "parameters": [
+          {
+            "name": "parcelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleAtCounter"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/sales/at/{parcelId}/unwanted": {
+      "post": {
+        "operationId": "Sale.unwanted",
+        "parameters": [
+          {
+            "name": "parcelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CounterUnwantedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleAtCounter"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/sellers/to-check": {
+      "get": {
+        "operationId": "Sale.toCheck",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/sellers/{vendorId}/id-photo": {
+      "get": {
+        "operationId": "Sale.photo",
+        "parameters": [
+          {
+            "name": "vendorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "The photo of their ID, while it waits for the decision, and no other picture.",
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/sellers/{vendorId}/id-photo-decision": {
+      "post": {
+        "operationId": "Sale.decideId",
+        "parameters": [
+          {
+            "name": "vendorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/sellers/{vendorId}": {
+      "get": {
+        "operationId": "Sale.seller",
+        "parameters": [
+          {
+            "name": "vendorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerForStaff"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One seller: how it goes with them, and whether one of us stopped them.",
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/sellers/{vendorId}/stop": {
+      "post": {
+        "operationId": "Sale.stopSeller",
+        "parameters": [
+          {
+            "name": "vendorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerStopDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerForStaff"
+                }
+              }
+            }
+          }
+        },
+        "summary": "No order link of theirs takes orders any more, with why — or they may go on.",
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/sales/{parcelId}": {
+      "get": {
+        "operationId": "Sale.forStaff",
+        "parameters": [
+          {
+            "name": "parcelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleForStaff"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/sales/{parcelId}/decision": {
+      "post": {
+        "operationId": "Sale.decide",
+        "parameters": [
+          {
+            "name": "parcelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleForStaff"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/order-links/look": {
+      "post": {
+        "operationId": "OrderLink.look",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderLinkView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What is sold, and the order this phone holds. The page asks it again while the buyer stands at the counter.",
+        "tags": [
+          "OrderLink"
+        ]
+      }
+    },
+    "/v1/sbg/order-links/price": {
+      "post": {
+        "operationId": "OrderLink.price",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderPriceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPriceView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "OrderLink"
+        ]
+      }
+    },
+    "/v1/sbg/order-links/code": {
+      "post": {
+        "operationId": "OrderLink.code",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The digits to their number: the one text an order costs. Counted by address, which many phones of one mobile network share; a number has limits of its own (OtpService).",
+        "tags": [
+          "OrderLink"
+        ]
+      }
+    },
+    "/v1/sbg/order-links/place": {
+      "post": {
+        "operationId": "OrderLink.place",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderPlaceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPlaced"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "OrderLink"
+        ]
+      }
+    },
+    "/v1/sbg/order-links/mine": {
+      "post": {
+        "operationId": "OrderLink.mine",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerOrderView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "OrderLink"
+        ]
+      }
+    },
+    "/v1/sbg/order-links/paid": {
+      "post": {
+        "operationId": "OrderLink.paid",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderPaidDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerOrderView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "OrderLink"
+        ]
+      }
+    },
+    "/v1/sbg/order-links/unwanted": {
+      "post": {
+        "operationId": "OrderLink.unwanted",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderUnwantedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerOrderView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "OrderLink"
+        ]
+      }
+    },
     "/v1/sbg/legal": {
       "get": {
         "operationId": "Legal.board",
@@ -69320,6 +70198,1436 @@
           "status"
         ]
       },
+      "AgreementDto": {
+        "type": "object",
+        "properties": {
+          "versions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "example": {
+              "terms": 1,
+              "privacy": 1,
+              "cookies": 1,
+              "terms@KE": 1
+            }
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 2
+          }
+        },
+        "required": [
+          "versions"
+        ]
+      },
+      "SellerSignupDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 24
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          },
+          "country": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 2
+          },
+          "agreement": {
+            "description": "What they agreed to in the sign-up (AgreementService).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgreementDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "phone",
+          "name"
+        ]
+      },
+      "SellerSignedUp": {
+        "type": "object",
+        "properties": {
+          "vendorId": {
+            "type": "string"
+          },
+          "did": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vendorId",
+          "did"
+        ]
+      },
+      "SellerCheck": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "description": "`none` nothing sent; `waiting` our staff look at it; `ok`; `refused` with why.",
+            "enum": [
+              "refused",
+              "ok",
+              "none",
+              "waiting"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "SellerPayWay": {
+        "type": "object",
+        "properties": {
+          "payTo": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "payee": {
+            "type": "string"
+          },
+          "setAt": {
+            "type": "string"
+          },
+          "pausedUntil": {
+            "type": "string",
+            "description": "Changed a moment ago: buyers see the one before it until then, or none when that one was taken away."
+          }
+        }
+      },
+      "SellerView": {
+        "type": "object",
+        "properties": {
+          "vendorId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean",
+            "description": "Selling in a chat is on in this country, and it is open for parcels."
+          },
+          "check": {
+            "$ref": "#/components/schemas/SellerCheck"
+          },
+          "payWay": {
+            "$ref": "#/components/schemas/SellerPayWay"
+          },
+          "most": {
+            "type": "number",
+            "description": "The most one order may cost here, in `currency`."
+          },
+          "open": {
+            "type": "number",
+            "description": "Open orders now, and the most they may have open until some went well. Absent once they have."
+          },
+          "openMost": {
+            "type": "number"
+          },
+          "wentWell": {
+            "type": "number"
+          },
+          "dropOffDid": {
+            "type": "string"
+          },
+          "stoppedAt": {
+            "type": "string",
+            "description": "Stopped by our staff, and why, as they read it: never by whom."
+          },
+          "stoppedWhy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vendorId",
+          "name",
+          "country",
+          "currency",
+          "on",
+          "check",
+          "payWay",
+          "open",
+          "wentWell"
+        ]
+      },
+      "SellerPhotoDto": {
+        "type": "object",
+        "properties": {
+          "photoRef": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "photoRef"
+        ]
+      },
+      "SellerPayWayDto": {
+        "type": "object",
+        "properties": {
+          "payTo": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "SaleLinkView": {
+        "type": "object",
+        "properties": {
+          "linkId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          },
+          "photoRef": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "size": {
+            "enum": [
+              "L",
+              "S",
+              "M"
+            ],
+            "type": "string"
+          },
+          "pieces": {
+            "type": "number"
+          },
+          "left": {
+            "type": "number"
+          },
+          "deliveryBy": {
+            "enum": [
+              "seller",
+              "buyer"
+            ],
+            "type": "string"
+          },
+          "lookFirst": {
+            "type": "boolean"
+          },
+          "dropOffDid": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean",
+            "description": "Takes orders now."
+          }
+        },
+        "required": [
+          "linkId",
+          "code",
+          "url",
+          "what",
+          "photoRef",
+          "price",
+          "currency",
+          "size",
+          "pieces",
+          "left",
+          "deliveryBy",
+          "lookFirst",
+          "dropOffDid",
+          "at",
+          "until",
+          "open"
+        ]
+      },
+      "SaleBackView": {
+        "type": "object",
+        "properties": {
+          "way": {
+            "type": "string",
+            "enum": [
+              "here",
+              "home"
+            ]
+          },
+          "parcelId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "shopDid": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "The digits the seller shows at the counter, once it is there."
+          },
+          "due": {
+            "type": "number"
+          },
+          "dueCurrency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "way",
+          "parcelId",
+          "status"
+        ]
+      },
+      "SaleOrderView": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "linkId": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "cancelled",
+              "back",
+              "done",
+              "paid",
+              "placed",
+              "on_way",
+              "at_shop",
+              "said_paid",
+              "not_seen",
+              "unwanted",
+              "back_done",
+              "lost"
+            ],
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          },
+          "photoRef": {
+            "type": "string"
+          },
+          "size": {
+            "enum": [
+              "L",
+              "S",
+              "M"
+            ],
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "delivery": {
+            "type": "number"
+          },
+          "deliveryBy": {
+            "enum": [
+              "seller",
+              "buyer"
+            ],
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "lookFirst": {
+            "type": "boolean"
+          },
+          "buyer": {
+            "type": "string"
+          },
+          "tail": {
+            "type": "string",
+            "description": "The last digits of the buyer's number, to know them by in the chat."
+          },
+          "at": {
+            "type": "string"
+          },
+          "dropOffDid": {
+            "type": "string"
+          },
+          "collectDid": {
+            "type": "string"
+          },
+          "parcelId": {
+            "type": "string"
+          },
+          "handIn": {
+            "type": "string",
+            "description": "To be handed in: the code to show at the counter, and by when before the order ends by itself."
+          },
+          "handInBy": {
+            "type": "string"
+          },
+          "saidPaidAt": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "notSeenAt": {
+            "type": "string"
+          },
+          "staffNo": {
+            "type": "string"
+          },
+          "paidAt": {
+            "type": "string"
+          },
+          "paidBy": {
+            "enum": [
+              "staff",
+              "seller"
+            ],
+            "type": "string"
+          },
+          "staffYes": {
+            "type": "string",
+            "description": "Our staff found that it arrived: why they say so, which both sides read."
+          },
+          "unwantedWhy": {
+            "enum": [
+              "damaged",
+              "not_as_shown",
+              "wrong_item",
+              "changed_mind"
+            ],
+            "type": "string"
+          },
+          "uncollected": {
+            "type": "boolean",
+            "description": "`true`: nobody came for it."
+          },
+          "homePrice": {
+            "type": "number",
+            "description": "Goods nobody took: what sending them back costs, where that can be done."
+          },
+          "homeCurrency": {
+            "type": "string"
+          },
+          "back": {
+            "$ref": "#/components/schemas/SaleBackView"
+          },
+          "cancelledBy": {
+            "enum": [
+              "shop",
+              "seller",
+              "buyer",
+              "time"
+            ],
+            "type": "string"
+          },
+          "endedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "linkId",
+          "state",
+          "what",
+          "photoRef",
+          "size",
+          "price",
+          "delivery",
+          "deliveryBy",
+          "total",
+          "currency",
+          "lookFirst",
+          "buyer",
+          "tail",
+          "at",
+          "dropOffDid",
+          "collectDid",
+          "parcelId"
+        ]
+      },
+      "SellerSales": {
+        "type": "object",
+        "properties": {
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleLinkView"
+            }
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleOrderView"
+            }
+          }
+        },
+        "required": [
+          "links",
+          "orders"
+        ]
+      },
+      "SaleLinkDto": {
+        "type": "object",
+        "properties": {
+          "what": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80
+          },
+          "photoRef": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 80
+          },
+          "price": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 1000000000
+          },
+          "size": {
+            "enum": [
+              "S",
+              "M",
+              "L"
+            ],
+            "type": "string"
+          },
+          "pieces": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "deliveryBy": {
+            "enum": [
+              "buyer",
+              "seller"
+            ],
+            "type": "string"
+          },
+          "lookFirst": {
+            "type": "boolean"
+          },
+          "dropOffDid": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 120
+          },
+          "days": {
+            "type": "number",
+            "enum": [
+              3,
+              7,
+              14,
+              30
+            ]
+          },
+          "nothingForbidden": {
+            "type": "boolean",
+            "description": "The seller's word that nothing in it is on the list of goods we never carry."
+          }
+        },
+        "required": [
+          "what",
+          "photoRef",
+          "price",
+          "size",
+          "pieces",
+          "deliveryBy",
+          "lookFirst",
+          "dropOffDid",
+          "days",
+          "nothingForbidden"
+        ]
+      },
+      "SaleMoneyDto": {
+        "type": "object",
+        "properties": {
+          "here": {
+            "type": "boolean",
+            "description": "Yes: it arrived. No: not there."
+          }
+        },
+        "required": [
+          "here"
+        ]
+      },
+      "SaleBackDto": {
+        "type": "object",
+        "properties": {
+          "way": {
+            "enum": [
+              "home",
+              "here"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "way"
+        ]
+      },
+      "SaleAtCounter": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "parcelId": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "cancelled",
+              "back",
+              "done",
+              "paid",
+              "placed",
+              "on_way",
+              "at_shop",
+              "said_paid",
+              "not_seen",
+              "unwanted",
+              "back_done",
+              "lost"
+            ],
+            "type": "string"
+          },
+          "seller": {
+            "type": "string"
+          },
+          "buyer": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "lookFirst": {
+            "type": "boolean"
+          },
+          "shown": {
+            "type": "boolean"
+          },
+          "saidPaidAt": {
+            "type": "string"
+          },
+          "notSeenAt": {
+            "type": "string"
+          },
+          "pay": {
+            "description": "For a buyer who has no internet at the counter: whom to pay.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SellerPayWay"
+              }
+            ]
+          },
+          "staffNo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "parcelId",
+          "state",
+          "seller",
+          "buyer",
+          "what",
+          "total",
+          "currency",
+          "lookFirst",
+          "shown"
+        ]
+      },
+      "CounterCodeDto": {
+        "type": "object",
+        "properties": {
+          "otp": {
+            "type": "string",
+            "pattern": "^\\s*\\d{4}\\s*$"
+          }
+        },
+        "required": [
+          "otp"
+        ]
+      },
+      "CounterUnwantedDto": {
+        "type": "object",
+        "properties": {
+          "why": {
+            "enum": [
+              "not_as_shown",
+              "damaged",
+              "wrong_item",
+              "changed_mind"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "why"
+        ]
+      },
+      "SellerDecisionDto": {
+        "type": "object",
+        "properties": {
+          "photoRef": {
+            "type": "string",
+            "description": "The photo that was looked at: the seller may have sent another one meanwhile, and that one nobody saw.",
+            "minLength": 4,
+            "maxLength": 200
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "photoRef",
+          "ok"
+        ]
+      },
+      "SellerStopped": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "reason"
+        ]
+      },
+      "SellerForStaff": {
+        "type": "object",
+        "properties": {
+          "vendorId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string"
+          },
+          "check": {
+            "$ref": "#/components/schemas/SellerCheck"
+          },
+          "openLinks": {
+            "type": "number"
+          },
+          "openOrders": {
+            "type": "number"
+          },
+          "wentWell": {
+            "type": "number"
+          },
+          "stopped": {
+            "$ref": "#/components/schemas/SellerStopped"
+          }
+        },
+        "required": [
+          "vendorId",
+          "name",
+          "country",
+          "since",
+          "check",
+          "openLinks",
+          "openOrders",
+          "wentWell"
+        ]
+      },
+      "SellerStopDto": {
+        "type": "object",
+        "properties": {
+          "stop": {
+            "type": "boolean",
+            "description": "Yes: no link of theirs takes orders. No: they may go on."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why, for the seller to read. Asked for a stop.",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "stop"
+        ]
+      },
+      "SaleForStaff": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "vendorId": {
+            "type": "string"
+          },
+          "parcelId": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "cancelled",
+              "back",
+              "done",
+              "paid",
+              "placed",
+              "on_way",
+              "at_shop",
+              "said_paid",
+              "not_seen",
+              "unwanted",
+              "back_done",
+              "lost"
+            ],
+            "type": "string"
+          },
+          "seller": {
+            "type": "string"
+          },
+          "buyer": {
+            "type": "string"
+          },
+          "tail": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "shopDid": {
+            "type": "string"
+          },
+          "saidPaidAt": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "notSeenAt": {
+            "type": "string"
+          },
+          "paidAt": {
+            "type": "string"
+          },
+          "paidBy": {
+            "enum": [
+              "staff",
+              "seller"
+            ],
+            "type": "string"
+          },
+          "decidedBy": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "staffNo": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "name",
+              "reason"
+            ]
+          }
+        },
+        "required": [
+          "orderId",
+          "vendorId",
+          "parcelId",
+          "state",
+          "seller",
+          "buyer",
+          "tail",
+          "what",
+          "total",
+          "currency",
+          "at",
+          "shopDid"
+        ]
+      },
+      "SaleDecisionDto": {
+        "type": "object",
+        "properties": {
+          "paid": {
+            "type": "boolean",
+            "description": "Yes: the money arrived, hand it over. No: it did not."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "paid",
+          "reason"
+        ]
+      },
+      "OrderLinkDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 40
+          },
+          "session": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "photo": {
+            "type": "boolean",
+            "description": "The picture with it: asked for once, as the page opens, and not at every look after."
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "SaleShopView": {
+        "type": "object",
+        "properties": {
+          "shopName": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "landmark": {
+            "type": "string"
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "shopName",
+          "zone"
+        ]
+      },
+      "BuyerOrderView": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "cancelled",
+              "back",
+              "done",
+              "paid",
+              "placed",
+              "on_way",
+              "at_shop",
+              "said_paid",
+              "not_seen",
+              "unwanted",
+              "back_done",
+              "lost"
+            ],
+            "type": "string"
+          },
+          "seller": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "delivery": {
+            "type": "number"
+          },
+          "deliveryBy": {
+            "enum": [
+              "seller",
+              "buyer"
+            ],
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "lookFirst": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "shopDid": {
+            "type": "string"
+          },
+          "shop": {
+            "description": "Where that is, as the shop says it: read where the public map does not load, or no longer has it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SaleShopView"
+              }
+            ]
+          },
+          "parcelId": {
+            "type": "string"
+          },
+          "handInBy": {
+            "type": "string"
+          },
+          "expectedAt": {
+            "type": "string",
+            "description": "When it can be collected, as planned."
+          },
+          "readyAt": {
+            "type": "string"
+          },
+          "keptUntil": {
+            "type": "string",
+            "description": "The free days on the shelf end then."
+          },
+          "code": {
+            "type": "string",
+            "description": "The four digits the counter asks for, once it is there."
+          },
+          "pay": {
+            "description": "Whom to pay, once it is there and not before.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SellerPayWay"
+              }
+            ]
+          },
+          "shownAt": {
+            "type": "string"
+          },
+          "saidPaidAt": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "notSeenAt": {
+            "type": "string"
+          },
+          "staffNo": {
+            "type": "string"
+          },
+          "paidAt": {
+            "type": "string"
+          },
+          "staffYes": {
+            "type": "string",
+            "description": "Our staff found that it arrived: why they say so."
+          },
+          "cancelledBy": {
+            "enum": [
+              "shop",
+              "seller",
+              "buyer",
+              "time"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "orderId",
+          "state",
+          "seller",
+          "what",
+          "price",
+          "delivery",
+          "deliveryBy",
+          "total",
+          "currency",
+          "lookFirst",
+          "name",
+          "at",
+          "shopDid",
+          "parcelId"
+        ]
+      },
+      "OrderLinkView": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "description": "`open` takes orders; `waiting` our staff still check the seller; `busy` a new seller with as many open\n orders as they may have; `full` nothing left; `over` ended; `off` not sold here now.",
+            "enum": [
+              "open",
+              "over",
+              "full",
+              "off",
+              "waiting",
+              "busy"
+            ],
+            "type": "string"
+          },
+          "seller": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "size": {
+            "enum": [
+              "L",
+              "S",
+              "M"
+            ],
+            "type": "string"
+          },
+          "deliveryBy": {
+            "enum": [
+              "seller",
+              "buyer"
+            ],
+            "type": "string"
+          },
+          "lookFirst": {
+            "type": "boolean"
+          },
+          "until": {
+            "type": "string"
+          },
+          "left": {
+            "type": "number"
+          },
+          "photo": {
+            "type": "string",
+            "description": "The picture, whole, as a data URL: nobody signed in reads this page."
+          },
+          "mine": {
+            "description": "This phone ordered here already, and is still inside.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BuyerOrderView"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "seller",
+          "what",
+          "price",
+          "currency",
+          "country",
+          "size",
+          "deliveryBy",
+          "lookFirst",
+          "until",
+          "left"
+        ]
+      },
+      "OrderPriceDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 40
+          },
+          "shopDid": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "code",
+          "shopDid"
+        ]
+      },
+      "OrderPriceView": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "number"
+          },
+          "delivery": {
+            "type": "number"
+          },
+          "total": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "deliveryBy": {
+            "enum": [
+              "seller",
+              "buyer"
+            ],
+            "type": "string"
+          },
+          "carrier": {
+            "type": "string",
+            "description": "Where we only match: the carrier that brings it."
+          }
+        },
+        "required": [
+          "price",
+          "delivery",
+          "total",
+          "currency",
+          "deliveryBy"
+        ]
+      },
+      "OrderCodeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 40
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 24
+          },
+          "via": {
+            "enum": [
+              "sms",
+              "whatsapp",
+              "telegram"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "phone"
+        ]
+      },
+      "OrderPlaceDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 40
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 24
+          },
+          "otp": {
+            "type": "string",
+            "pattern": "^\\s*\\d{4,8}\\s*$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "shopDid": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "total": {
+            "type": "number",
+            "description": "What the buyer read they would pay: refused with the new sum where it changed since.",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "code",
+          "phone",
+          "otp"
+        ]
+      },
+      "OrderPlaced": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "order": {
+            "$ref": "#/components/schemas/BuyerOrderView"
+          },
+          "had": {
+            "type": "boolean",
+            "description": "They had ordered here already: that order, and no second one."
+          }
+        },
+        "required": [
+          "session",
+          "order"
+        ]
+      },
+      "OrderSessionDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 40
+          },
+          "session": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "code",
+          "session"
+        ]
+      },
+      "OrderPaidDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 40
+          },
+          "session": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 80
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "code",
+          "session"
+        ]
+      },
+      "OrderUnwantedDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 40
+          },
+          "session": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 80
+          },
+          "why": {
+            "enum": [
+              "not_as_shown",
+              "damaged",
+              "wrong_item",
+              "changed_mind"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "session"
+        ]
+      },
       "LegalAreaView": {
         "type": "object",
         "properties": {
@@ -76318,10 +78626,10 @@
               "removed",
               "stopped",
               "replaced",
+              "deleted",
               "moved",
               "edited",
               "restored",
-              "deleted",
               "deleted_now",
               "version_dropped",
               "link_made",
@@ -76872,6 +79180,7 @@
               "driver",
               "fleet",
               "business",
+              "store",
               "staff"
             ],
             "type": "string"
@@ -77276,6 +79585,7 @@
               "driver",
               "fleet",
               "business",
+              "store",
               "staff"
             ],
             "type": "string"
@@ -77385,6 +79695,7 @@
               "driver",
               "fleet",
               "business",
+              "store",
               "staff"
             ],
             "type": "string"
@@ -77527,6 +79838,7 @@
               "driver",
               "fleet",
               "business",
+              "store",
               "staff"
             ],
             "type": "string"
@@ -93123,30 +95435,6 @@
           "code"
         ]
       },
-      "AgreementDto": {
-        "type": "object",
-        "properties": {
-          "versions": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "example": {
-              "terms": 1,
-              "privacy": 1,
-              "cookies": 1,
-              "terms@KE": 1
-            }
-          },
-          "country": {
-            "type": "string",
-            "maxLength": 2
-          }
-        },
-        "required": [
-          "versions"
-        ]
-      },
       "SignupDto": {
         "type": "object",
         "properties": {
@@ -102107,6 +104395,22 @@
             "nullable": true,
             "description": "What a day of holding a parcel costs once its free time has ended.",
             "minimum": 0
+          },
+          "freightPerKm": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "freightBaseFee": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0
+          },
+          "directPayFee": {
+            "type": "number",
+            "nullable": true,
+            "description": "What we charge for a load its two sides settle between themselves.",
+            "minimum": 0
           }
         }
       },
@@ -107268,6 +109572,9 @@
         "properties": {
           "parcelId": {
             "type": "string"
+          },
+          "sale": {
+            "type": "object"
           },
           "did": {
             "type": "string"
@@ -127077,7 +129384,8 @@
               "tamper",
               "filed",
               "invoice",
-              "packing_list"
+              "packing_list",
+              "goods"
             ],
             "type": "string"
           },
@@ -128862,9 +131170,9 @@
           "reason": {
             "enum": [
               "other",
+              "sale",
               "repair",
               "return",
-              "sale",
               "sample",
               "gift"
             ],
@@ -130654,6 +132962,7 @@
           "kind": {
             "type": "string",
             "enum": [
+              "Sale_Unanswered",
               "Stagnant_Inventory",
               "Ghost_Bus",
               "Stuck_At_MDP",
@@ -130763,6 +133072,7 @@
           "kind": {
             "type": "string",
             "enum": [
+              "Sale_Unanswered",
               "Stagnant_Inventory",
               "Ghost_Bus",
               "Stuck_At_MDP",
@@ -130864,6 +133174,7 @@
           },
           "kind": {
             "enum": [
+              "Sale_Unanswered",
               "Stagnant_Inventory",
               "Ghost_Bus",
               "Stuck_At_MDP",
@@ -131059,7 +133370,9 @@
               "shop_from",
               "shop_to",
               "hub",
-              "fleet"
+              "fleet",
+              "seller",
+              "buyer"
             ],
             "type": "string"
           },
@@ -131265,7 +133578,9 @@
               "shop_from",
               "shop_to",
               "hub",
-              "fleet"
+              "fleet",
+              "seller",
+              "buyer"
             ],
             "type": "string"
           },
@@ -131310,7 +133625,9 @@
               "shop_from",
               "shop_to",
               "hub",
-              "fleet"
+              "fleet",
+              "seller",
+              "buyer"
             ],
             "type": "string"
           },

@@ -14,6 +14,7 @@ export const SW_LINES: Record<keyof typeof EN_LINES, string> = {
   'scanNote.arrivedShelf': 'kimefika · rafu {shelf}',
   'scanNote.otpLocked': 'msimbo wa mara moja umefungwa baada ya misimbo isiyo sahihi mara kwa mara',
   'scanNote.otpVerified': 'msimbo wa mara moja umethibitishwa',
+  'scanNote.takenBackBySeller': 'imechukuliwa na muuzaji: mnunuzi hakuichukua',
   'scanNote.voidedRefunded': 'kimeghairiwa + pesa imerudishwa',
   'scanNote.cancelled': 'kimeghairiwa',
   'scanNote.cancelledWhy': 'kimeghairiwa · {reason}',

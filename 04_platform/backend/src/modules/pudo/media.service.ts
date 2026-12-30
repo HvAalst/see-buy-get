@@ -406,6 +406,12 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
     this.purge(ref);
   }
 
+  /** 2026-12-30 — the picture of goods sold in a chat, once its link and every order on it are long over (sale.service.ts). This kind only. */
+  dropGoods(mediaId: string | undefined): void {
+    const ref = mediaId ? this.refs.get(mediaId) : undefined;
+    if (ref && ref.kind === 'goods') this.purge(ref);
+  }
+
   /**
    * 2026-12-14 — A PHOTOGRAPH OF SOMEBODY'S IDENTITY DOCUMENT: an ID card or passport sent as a paper (`kyc_id`), or a face
    * held beside one (`id_check`). Staff never open these through the general media door; each is read only through the door

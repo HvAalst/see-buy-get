@@ -196,6 +196,13 @@ describe('joiningWaiting — the number beside the screen', () => {
     expect(joiningWaiting(null, null, null, null, null, null, null, null, null, [])).toBe(0);
     expect(joiningWaiting(null, null, null, null, null, null, null, null, null, null)).toBeNull();
   });
+  it('the ID photo of somebody who sells in a chat is counted too, until one of us has looked at it (2026-12-30)', () => {
+    const nobody = [null, null, null, null, null, null, null, null, null, null, null] as const;
+    expect(joiningWaiting(...nobody, [{}, {}])).toBe(2);
+    expect(joiningWaiting([{}], null, null, null, [{}], null, null, null, null, null, [{}], [{}])).toBe(4);
+    expect(joiningWaiting(...nobody, [])).toBe(0);
+    expect(joiningWaiting(...nobody, null)).toBeNull();
+  });
   it('a fleet alone is enough to be counted: the screen held nothing but shops once', () => {
     expect(joiningWaiting([], [], [fleet('DRAFT')], [])).toBe(1);
     expect(joiningWaiting([], [], [fleet('APPROVED')], [])).toBe(1);

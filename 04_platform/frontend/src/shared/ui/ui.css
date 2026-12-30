@@ -4885,8 +4885,26 @@ a.btn {
   user-select: all;
 }
 
+/* 2026-12-30 — the words a seller pastes in a chat, and a code to show, on their own pages and in the pictures of their lesson. */
+.salewords {
+  margin: 0;
+  padding: 12px 14px;
+  border-inline-start: 4px solid var(--navy);
+  border-radius: var(--r-ctl);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+.saleqr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+}
+
 /* A short list of points, with its dots. */
 .bullets {
+  list-style: disc;
   margin: 6px 0 0;
   padding-inline-start: 20px;
   color: var(--tx2);

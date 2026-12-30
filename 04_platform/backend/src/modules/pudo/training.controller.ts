@@ -16,6 +16,7 @@ import { MdpService } from './mdp.service';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 import { LANG_HEADER, langOf, type AskedIn } from './reader-language.service';
+import { SellerService } from './seller.service';
 import { namedStaff } from './staff-of';
 import { TrainingService, checksLessons } from './training.service';
 import {
@@ -54,7 +55,7 @@ function numberOf(raw: string | undefined): number | undefined {
  *
  * WHO LEARNS is read off the sign-in, never off the request: a member of staff by their own staff account; a shop's or a
  * hub's person by their own place at its counter, else the place's own sign-in; a driver or a fleet by its own; one of a
- * business's people by their place in that business.
+ * business's people by their place in that business; somebody who sells in a chat by the store they have.
  */
 @Controller('sbg/training')
 export class TrainingController {
@@ -68,12 +69,14 @@ export class TrainingController {
     @Optional() private readonly fleets?: FleetManagerService,
     // 2026-12-25 — the Business app's people: each learns as a member of the business they are signed in to.
     @Optional() private readonly businesses?: BusinessService,
+    // 2026-12-30 — somebody who sells in a chat: one person, and their store is what learns.
+    @Optional() private readonly sellers?: SellerService,
   ) {}
 
   /* ------------------------------------------------------------- a person's -- */
 
   /** The modules of the app this person is signed in to, each as it stands for them. */
-  @Roles('agent', 'mdp', 'driver', 'fleet_manager', 'business', 'operator')
+  @Roles('agent', 'mdp', 'driver', 'fleet_manager', 'business', 'genesis', 'operator')
   @Get('modules')
   @AtTheCounter()
   @ApiHeader(LANG_DOC)
@@ -83,7 +86,7 @@ export class TrainingController {
   }
 
   /** One module, with its scenes. */
-  @Roles('agent', 'mdp', 'driver', 'fleet_manager', 'business', 'operator')
+  @Roles('agent', 'mdp', 'driver', 'fleet_manager', 'business', 'genesis', 'operator')
   @Get('modules/:moduleId')
   @AtTheCounter()
   @ApiHeader(LANG_DOC)
@@ -93,7 +96,7 @@ export class TrainingController {
   }
 
   /** A test started: its questions, without their answers. Starting another puts this one away. */
-  @Roles('agent', 'mdp', 'driver', 'fleet_manager', 'business', 'operator')
+  @Roles('agent', 'mdp', 'driver', 'fleet_manager', 'business', 'genesis', 'operator')
   @Post('modules/:moduleId/tests')
   @AtTheCounter()
   @ApiHeader(LANG_DOC)
@@ -102,7 +105,7 @@ export class TrainingController {
   }
 
   /** A test answered: marked, and kept on this person's record. */
-  @Roles('agent', 'mdp', 'driver', 'fleet_manager', 'business', 'operator')
+  @Roles('agent', 'mdp', 'driver', 'fleet_manager', 'business', 'genesis', 'operator')
   @Post('modules/:moduleId/tests/:attemptId/answers')
   @AtTheCounter()
   @ApiHeader(LANG_DOC)
@@ -201,6 +204,12 @@ export class TrainingController {
       if (!this.businesses) throw refused('FORBIDDEN', said('refuse.training.noSuchModule'));
       const acting = this.businesses.requireMember(actor);
       return { key: businessLearnerKey(acting.member.memberId), audience: 'business', place: acting.entity.did, ...countryOr(() => acting.entity.jurisdiction) };
+    }
+    if (actor.role === 'genesis') {
+      // A store of somebody who sells in a chat. Any other sign-in of this kind has no lessons, and `ofActor` says so.
+      if (!this.sellers) throw refused('FORBIDDEN', said('refuse.training.noSuchModule'));
+      const { vendor } = this.sellers.ofActor(did);
+      return { key: did, audience: 'store', place: vendor.did, ...countryOr(() => vendor.country) };
     }
     return { key: actor.personDid ?? did, audience: 'fleet', place: did, ...countryOr(() => this.fleets?.get(did).jurisdiction) };
   }

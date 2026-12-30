@@ -5,7 +5,7 @@ import { EntityService } from '../../foundation/entity/entity.service';
 import { canTransact, type Entity } from '../../foundation/entity/entity.types';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
-import { CARRIER_NEAR_KM, CARRIER_SIZES, PAY_WAY_PAUSE_MS, type CarrierPayWay, type CarrierPayWayView, type CarrierPermit, type CarrierPermitView, type CarrierPrices, type CarrierPricesView, type CarrierSize, type PermitPause, type PermitTerms, type PermitTermsView } from './carrier.types';
+import { CARRIER_NEAR_KM, CARRIER_SIZES, type CarrierPayWay, type CarrierPayWayView, type CarrierPermit, type CarrierPermitView, type CarrierPrices, type CarrierPricesView, type CarrierSize, type PermitPause, type PermitTerms, type PermitTermsView } from './carrier.types';
 import { carrierSalesOf } from './country-checklist';
 import { NotificationService } from './notification.service';
 import { PartnerMemberService } from './partner-member.service';
@@ -13,7 +13,7 @@ import { at as momentSaid, countryName, noticeOf, said } from './notice-words/sa
 import { zonesOfCountry } from './fleet-clock';
 import { PartnerLedgerService } from './partner-ledger.service';
 import { refused } from './notice-words/refuse';
-import { readPayCode } from './pay-code';
+import { payWayChanged, payWayShown } from './pay-way';
 
 const SEEBUYGET_STAFF = 'SeeBuyGet staff';
 /** A moment by the clock of the country it is about. */
@@ -307,10 +307,7 @@ export class CarrierPermitService {
 
   /** What a counter shows now: its number, its code, the name the payer's app will say — or, just changed, from when. */
   straightOf(entityId: string, now: number = Date.now()): { payTo?: string; payCode?: string; payee?: string; payPausedUntil?: string } {
-    const w = this.payWays.get(entityId);
-    if (!w || (!w.payTo && !w.code)) return {};
-    if (w.pausedUntil && now < Date.parse(w.pausedUntil)) return { payPausedUntil: w.pausedUntil };
-    return { ...(w.payTo ? { payTo: w.payTo } : {}), ...(w.code ? { payCode: w.code } : {}), ...(w.code && w.payee ? { payee: w.payee } : {}) };
+    return payWayShown(this.payWays.get(entityId), now);
   }
 
   private payWayView(entityId: string, now: number): CarrierPayWayView {
@@ -324,25 +321,11 @@ export class CarrierPermitService {
     const entity = this.partner(entityId);
     const was = this.payWays.get(entityId);
     const country = entity.jurisdiction ?? '';
-    const payTo = input.payTo === undefined ? was?.payTo : input.payTo.trim() || undefined;
-    let code = was?.code;
-    let payee = was?.payee;
-    if (input.code !== undefined) {
-      code = payee = undefined;
-      if (input.code.trim()) {
-        const read = readPayCode(input.code, { country, currency: this.currencyOf(entity), countrySaid: this.countrySaid(country) });
-        if ('refusal' in read) throw refused('VALIDATION_FAILED', read.refusal, { field: 'code' });
-        ({ code, payee } = read);
-      }
-    }
-    const print = (w: { payTo?: string; code?: string }): string | undefined => (w.payTo || w.code ? JSON.stringify([w.payTo ?? '', w.code ?? '']) : undefined);
-    const next = print({ payTo, code });
-    if (next === (was ? print(was) : undefined)) return this.pricesView(entityId, now);
-    // What the shops showed last: the one before this change — or, where that one still waited, the one before it.
-    const shown = was ? (was.pausedUntil && now < Date.parse(was.pausedUntil) ? was.before : (print(was) ?? was.before)) : undefined;
-    const waits = Boolean(next && shown && next !== shown);
-    const pausedUntil = waits ? new Date(now + PAY_WAY_PAUSE_MS).toISOString() : undefined;
-    this.payWays.set(entityId, { entityId, ...(payTo ? { payTo } : {}), ...(code ? { code } : {}), ...(payee ? { payee } : {}), setAt: new Date(now).toISOString(), setBy: by, ...(pausedUntil ? { pausedUntil } : {}), ...(shown ? { before: shown } : {}) });
+    // One rule for whoever is paid straight (pay-way.ts): a code is read first, and a change waits a day before it is shown.
+    const next = payWayChanged(was, input, { country, currency: this.currencyOf(entity), countrySaid: this.countrySaid(country) }, now);
+    if (!next) return this.pricesView(entityId, now);
+    const { pausedUntil } = next;
+    this.payWays.set(entityId, { entityId, ...next, setAt: new Date(now).toISOString(), setBy: by });
     if (pausedUntil) {
       void this.notices
         ?.notify(entity.did, { kind: 'partner_money', ...noticeOf(said('sells.payWay.title', { name: by }), said('sells.payWay.body', { when: momentThere(pausedUntil, country) })), link: '/?go=prices', tag: `payway:${entityId}:${now}` })

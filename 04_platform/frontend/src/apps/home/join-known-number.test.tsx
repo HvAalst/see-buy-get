@@ -5,7 +5,7 @@ import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { readDeviceKey, saveDeviceKey } from '../../shared/account/pin';
-import { EMPTY_JOIN, numberKnownHere, roleById, stepBlocker } from './logic';
+import { EMPTY_JOIN, numberKnownHere, roleById, SELLER, stepBlocker } from './logic';
 import { JoinScreen } from './screens/JoinScreen';
 import { useHomeApp } from './useHomeApp';
 
@@ -178,11 +178,12 @@ describe('signing up a fleet with a number that has its account', () => {
 });
 
 describe('who a number is known for, and what the PIN step still asks', () => {
-  it('a driver and a fleet, on a phone that holds the number’s key; never a shop, a hub or a store', () => {
+  it('a driver, a fleet and a seller in chats, on a phone that holds the number’s key; never a shop, a hub or a web shop', () => {
     const role = (id: string) => roleById(id)!;
     expect(numberKnownHere(role('fleet'), PHONE)).toBe(false);
     saveDeviceKey(PHONE, 'dvc_here');
     expect(['fleet', 'driver', 'pudo', 'mdp', 'vendor'].map((id) => numberKnownHere(role(id), PHONE))).toEqual([true, true, false, false, false]);
+    expect(numberKnownHere(SELLER, PHONE)).toBe(true);
     expect(numberKnownHere(role('fleet'), '+254712')).toBe(false);
   });
   it('the PIN they have is not judged as one being chosen; a driver still agrees, a fleet does so with its papers', () => {

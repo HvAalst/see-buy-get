@@ -14,6 +14,7 @@ export const NL_LINES: Record<keyof typeof EN_LINES, string> = {
   'scanNote.arrivedShelf': 'aangekomen · schap {shelf}',
   'scanNote.otpLocked': 'eenmalige code geblokkeerd na herhaalde verkeerde codes',
   'scanNote.otpVerified': 'eenmalige code gecontroleerd',
+  'scanNote.takenBackBySeller': 'opgehaald door de verkoper: de koper nam het niet',
   'scanNote.voidedRefunded': 'geannuleerd + terugbetaald',
   'scanNote.cancelled': 'geannuleerd',
   'scanNote.cancelledWhy': 'geannuleerd · {reason}',

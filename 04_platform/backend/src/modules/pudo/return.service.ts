@@ -189,6 +189,29 @@ export class ReturnService {
    * Nothing, silently, where it cannot be done: no shop it was handed in at, the same shop, no account to ask, or no way back.
    */
   private offerToSender(parcel: Parcel, now: number): ReturnOffer | null {
+    const offer = this.senderOffer(parcel, now);
+    if (offer) this.offers.set(offer.offerId, offer);
+    return offer;
+  }
+
+  /**
+   * 2026-12-30 — GOODS SOLD IN A CHAT THAT NOBODY TOOK (sale.service.ts): what sending them back to the shop they were handed in at costs
+   * their seller, asked before they choose. Undefined where it cannot be done: the one shop, or no way back of ours.
+   */
+  priceHome(parcelId: string, now: number = Date.now()): { amount: number; currency: string } | undefined {
+    const offer = this.senderOffer(this.parcels.get(parcelId), now);
+    return offer ? { amount: Math.round((offer.returnCost + (offer.holdingCost ?? 0)) * 100) / 100, currency: offer.currency } : undefined;
+  }
+
+  /** …and the seller's yes: an offer of its own, answered at once, as any parcel its sender takes back. */
+  sendHome(parcelId: string, personDid: string, now: number = Date.now()): ReturnOffer {
+    const parcel = this.parcels.get(parcelId);
+    const open = this.offersFor(parcelId).some((o) => o.senderDid === personDid && this.lapse(o, now).status === 'offered');
+    if (!open && !this.offerToSender(parcel, now)) throw refused('INVALID_STATE', said('refuse.sale.noWayHome'));
+    return this.answerBySender(parcelId, personDid, true, now);
+  }
+
+  private senderOffer(parcel: Parcel, now: number): ReturnOffer | null {
     const from = parcel.destAgentDid;
     const to = parcel.originAgentDid;
     if (!from || !to || from === to || !parcel.senderPhoneHash) return null;
@@ -220,7 +243,6 @@ export class ReturnService {
       offeredAt: new Date(now).toISOString(),
       expiresAt: new Date(now + RETURN_OFFER_TTL_H * 3_600_000).toISOString(),
     };
-    this.offers.set(offer.offerId, offer);
     return offer;
   }
 
@@ -264,7 +286,8 @@ export class ReturnService {
       .find((o) => o.status === 'offered');
     if (!open) throw refused('NOT_FOUND', said('refuse.return.noOfferToYou'));
     const parcel = this.parcels.get(parcelId);
-    if (parcel.status !== 'Unclaimed') {
+    // 2026-12-30 — or goods sold in a chat that their buyer looked at and did not take: they need not wait for the free days to run out.
+    if (parcel.status !== 'Unclaimed' && !(parcel.sale?.unwantedAt && parcel.status === 'Ready_For_Pickup')) {
       open.status = 'expired';
       open.decidedAt = new Date(now).toISOString();
       this.offers.set(open.offerId, open);

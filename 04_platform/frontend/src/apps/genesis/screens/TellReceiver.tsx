@@ -27,7 +27,8 @@ export function TellReceiver({ parcel }: { parcel: ConsumerParcelView }) {
   if (!parcel.tellReceiver) return null;
   return (
     <Card title={t('send.tell.title')}>
-      <p class="card__note">{t('send.tell.detail', { shop: parcel.tellReceiver.shop })}</p>
+      {/* 2026-12-30 — sold in a chat, the code is the buyer's alone, on the page of their order: this message has none, and says so. */}
+      <p class="card__note">{t(parcel.sale ? 'genesis.sale.tell' : 'send.tell.detail', { shop: parcel.tellReceiver.shop })}</p>
       <div style="margin-top:10px">
         <CopyButton
           variant="primary"

@@ -2,6 +2,7 @@ import { CodeWayChoice, OtherWays, rememberedWay, type CodeWay } from '../../../
 import { TruecallerOffer } from '../../../shared/account/Truecaller';
 import { EnergyChoice } from '../../../shared/ui/EnergyChoice';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import type { IconName } from '../../../shared/ui/Icon';
 import { Button, Card, Checklist, Choice, CodeBoxes, ErrorNote, Icon, Listing, Note, PhotoField, PlaceMap, PlaceWords, Sheet, ShopDetailSheet, PhoneField, StepList, refusalSentence } from '../../../shared/ui';
 import { AddressFields } from '../../../shared/account/AddressFields';
 import { addressFormatOf } from '../api';
@@ -40,7 +41,7 @@ import { JoinHelp } from './JoinHelp';
 import { GetApp, useGetApp } from './GetApp';
 import { WhileWaiting } from '../../../shared/learn/WhileWaiting';
 
-import { addressCountry, fromAddressForNow, placedFromAddressMay, readyLine, stepName, driverSendsPapers, emailKnownHere, ANDROID_CHOICES, DRIVER_CLASSES, FLEET_PAPERS, fleetSignupWords, joinSpoken, joiningCountry, fixVerdict, joinPins, needsLicence, numberKnownHere, pickedClasses, pickedVehicle, roleMeta, stepBlocker, stepsFor, vehicleClassFor, type FleetPaper } from '../logic';
+import { addressCountry, fromAddressForNow, placedFromAddressMay, readyLine, stepName, driverSendsPapers, emailKnownHere, ANDROID_CHOICES, DRIVER_CLASSES, FLEET_PAPERS, fleetSignupWords, joinSpoken, joiningCountry, fixVerdict, joinPins, needsLicence, madeAtThePin, numberKnownHere, pickedClasses, pickedVehicle, roleMeta, SELLER_NAME_MOST, stepBlocker, stepsFor, vehicleClassFor, type FleetPaper, type SellsWay } from '../logic';
 import { INTEREST_KINDS, MAX_INTEREST_MESSAGE, leaveInterest, type OperatingCountry } from '../api';
 import type { HomeActions, HomeState } from '../useHomeApp';
 
@@ -52,7 +53,7 @@ export interface JoinScreenProps {
 /**
  * The join wizard — one decision per screen, the only place in the product where an
  * account is BORN. Every role signs itself up from a checked phone number: a shop, a hub and
- * a store choose an email and a password at the end; a driver and a fleet office a PIN. A fleet office has a second way
+ * a store choose an email and a password at the end; a driver, a fleet office and (2026-12-30) somebody who sells in chats a PIN. A fleet office has a second way
  * (2026-12-23, the owner: "we give both Sign up and Sign In options"): its person's email address and a password.
  */
 export function JoinScreen({ state, actions }: JoinScreenProps) {
@@ -82,7 +83,8 @@ export function JoinScreen({ state, actions }: JoinScreenProps) {
   return (
     <div class="scr">
       {/* Every step by name — done, now, still to come (the owner, 2026-11-01: "you don't read what is gonna come next"). */}
-      {state.step !== 'done' ? (
+      {/* 2026-12-30 — not over "How do you sell?": which steps there are is what its answer decides. */}
+      {state.step !== 'done' && state.step !== 'how' ? (
         <StepList title={t('home.join.signingUpAs', { role: roleMeta(role, t).labelLower })} steps={steps.slice(0, -1).map((s) => stepName(role, s, t, byEmail))} at={at - 1} pinned />
       ) : null}
 
@@ -98,10 +100,11 @@ export function JoinScreen({ state, actions }: JoinScreenProps) {
       {state.step !== 'about' && bsnRefused(state.error) ? <IdNumberNote plain error={state.error} foreign={state.form.foreignDocument} onForeign={(yes) => actions.setForm({ foreignDocument: yes })} /> : null}
       <TestingAsk error={state.error} kind={askKindOf(role?.id)} config={homeConfig()} />
 
+      {state.step === 'how' ? <HowStep actions={actions} /> : null}
       {state.step === 'phone' ? byEmail ? <EmailFirstStep state={state} actions={actions} /> : <PhoneStep state={state} actions={actions} /> : null}
       {state.step === 'code' ? <CodeStep state={state} actions={actions} /> : null}
       {state.step === 'pin' ? byEmail ? <PasswordStep state={state} actions={actions} /> : <PinStep state={state} actions={actions} /> : null}
-      {state.step === 'about' ? showSignups ? <FleetSignups state={state} actions={actions} /> : fleet ? <FleetAboutStep state={state} actions={actions} /> : <AboutStep state={state} actions={actions} /> : null}
+      {state.step === 'about' ? showSignups ? <FleetSignups state={state} actions={actions} /> : fleet ? <FleetAboutStep state={state} actions={actions} /> : role.kind === 'seller' ? <SellerNameStep state={state} actions={actions} /> : <AboutStep state={state} actions={actions} /> : null}
       {state.step === 'where' ? <WhereStep state={state} actions={actions} /> : null}
       {state.step === 'papers' ? fleet ? <PapersStep state={state} actions={actions} /> : role.id === 'pudo' ? <ShopPapersStep state={state} actions={actions} /> : <DriverPapersStep state={state} actions={actions} /> : null}
       {state.step === 'login' ? <LoginStep state={state} actions={actions} /> : null}
@@ -159,7 +162,8 @@ function AlreadyRegistered({ state, actions }: JoinScreenProps) {
   const disputable = field === 'nationalId' && (role.id === 'driver' || role.id === 'pudo');
   return (
     <div>
-      <Note tone="warn" icon="lock" title={t(DUP_TITLE[field])} detail={t(dupDetail(role.id, field))} />
+      {/* 2026-12-30 — a number that is a web shop's already: whose it is and how it signs in is the server's own sentence. */}
+      <Note tone="warn" icon="lock" title={t(DUP_TITLE[field])} detail={role.kind === 'seller' ? refusalSentence(state.error!) : t(dupDetail(role.id, field))} />
       <div class="btnrow" style="margin-top:10px">
         {/* Every role has an app to open: "sign in with that account" with no way there was a dead end for a hub and a store. */}
         <Button full={false} chevron={false} onClick={() => window.location.assign(role.app)}>
@@ -185,6 +189,43 @@ function AlreadyRegistered({ state, actions }: JoinScreenProps) {
   );
 }
 
+/* ------------------------------------------------------ a store: how it sells -- */
+
+/** The two ways to sell, each with what it gives. Two big tap cards, as "What are you?" has: a tap is the answer. */
+const SELLS: ReadonlyArray<{ way: SellsWay; icon: IconName; title: MessageKey; detail: MessageKey }> = [
+  { way: 'chat', icon: 'chat', title: 'home.join.how.chat', detail: 'home.join.how.chatSub' },
+  { way: 'web', icon: 'globe', title: 'home.join.how.web', detail: 'home.join.how.webSub' },
+];
+
+/**
+ * 2026-12-30 — "HOW DO YOU SELL?" (the owner: "make it accessible for social sellers"), asked as soon as somebody chose Store. In chats
+ * they have no web shop and often no more than a phone: a number, a PIN and a name. In a web shop it goes as it did.
+ */
+function HowStep({ actions }: Pick<JoinScreenProps, 'actions'>) {
+  const t = useT();
+  return (
+    <>
+      <h1 class="scr__title">{t('home.join.how.title')}</h1>
+      <div class="rows" role="list">
+        {SELLS.map((s) => (
+          <button key={s.way} type="button" class="row role" data-sells={s.way} onClick={() => actions.sellIn(s.way)}>
+            <span class="row__ic">
+              <Icon name={s.icon} size={24} />
+            </span>
+            <span class="row__body">
+              <span class="row__t">{t(s.title)}</span>
+              <span class="row__s">{t(s.detail)}</span>
+            </span>
+            <span class="row__end">
+              <Icon name="chevronRight" size={22} />
+            </span>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /* ------------------------------------------------------------------ phone -- */
 
 function PhoneStep({ state, actions }: JoinScreenProps) {
@@ -206,6 +247,8 @@ function PhoneStep({ state, actions }: JoinScreenProps) {
       <p class="scr__lede">
         {role.kind === 'vendor'
           ? t('home.join.phone.ledeStore')
+          : role.kind === 'seller'
+            ? t('home.join.phone.ledeSeller')
           : role.kind === 'fleet'
             ? t('home.join.phone.ledeFleet')
             : role.kind === 'driver'
@@ -469,6 +512,8 @@ function CountryField({ id, state, actions }: JoinScreenProps & { id: string }) 
     );
   if (countries.length < 2) return null;
   const chosenCountry = countries.find((c) => c.country === form.country);
+  // 2026-12-30 — whoever sells is not paid by us: their buyers pay them. What the country decides for them is the money their prices are in.
+  const payNote = state.role?.kind === 'seller' || state.role?.kind === 'vendor' ? 'home.join.country.storeNote' : 'home.join.country.activeNote';
   return (
     <div class="field" style="margin-top:12px">
       {/* 2026-12-09 — the app's own sheet, never the phone's list (the owner: "the dropdown selector should open in a slide down sheet"). */}
@@ -501,7 +546,7 @@ function CountryField({ id, state, actions }: JoinScreenProps & { id: string }) 
        * have not reached and should say so rather than quietly omit.
        */}
       {!chosenCountry ? (
-        <p class="card__note">{t('home.join.country.activeNote')}</p>
+        <p class="card__note">{t(payNote)}</p>
       ) : chosenCountry.joinable === false ? (
         <>
           <Note
@@ -528,7 +573,7 @@ function CountryField({ id, state, actions }: JoinScreenProps & { id: string }) 
           detail={t('home.join.country.notActiveBody', { name: chosenCountry.name })}
         />
       ) : (
-        <p class="card__note">{t('home.join.country.activeNote')}</p>
+        <p class="card__note">{t(payNote)}</p>
       )}
     </div>
   );
@@ -627,7 +672,8 @@ function PinStep({ state, actions }: JoinScreenProps) {
   const t = useT();
   const role = state.role!;
   const f = state.form;
-  const driver = role.kind === 'driver';
+  // 2026-12-30 — a seller in chats signs in here as a driver does: on the last step, which makes the account and is agreed on.
+  const last = madeAtThePin(role);
   // 2026-12-23 — the PIN they have: typed, with its own way round, on a phone or browser that may first need a code.
   const same = state.samePin;
   const [forgot, setForgot] = useState(false);
@@ -636,7 +682,7 @@ function PinStep({ state, actions }: JoinScreenProps) {
   const blocker = stepBlocker(role, 'pin', f, t, undefined, same) ?? (state.pinEmail && (!f.recoveryEmail.includes('@') || !/^\d{6}$/.test(f.recoveryCode)) ? t('home.block.recoveryEmail') : null);
   return (
     <>
-      <h1 class="scr__title">{t(state.pinEmail === 'reset' ? 'account.safety.resetTitle' : state.pinEmail ? 'home.join.pin.emailTitle' : same ? 'home.join.pin.titleSame' : driver ? 'home.join.pin.titleDriver' : 'home.join.pin.title')}</h1>
+      <h1 class="scr__title">{t(state.pinEmail === 'reset' ? 'account.safety.resetTitle' : state.pinEmail ? 'home.join.pin.emailTitle' : same ? 'home.join.pin.titleSame' : last ? 'home.join.pin.titleDriver' : 'home.join.pin.title')}</h1>
       <p class="scr__lede">{state.pinEmail === 'reset' ? t('account.safety.resetLede') : state.pinEmail ? t('home.join.pin.emailLede') : same ? t('account.carry.samePin') : t('home.join.pin.lede', { app: roleMeta(role, t).appNoun })}</p>
 
       <Card>
@@ -664,15 +710,15 @@ function PinStep({ state, actions }: JoinScreenProps) {
           </div>
         ) : null}
         {/* Where the person's account is made: everybody signing up agrees here (2026-10-25) — to the general documents,
-            their phone's country's own, and (a driver, who chose it already) the own of the country they drive in. A fleet's
+            their phone's country's own, and (a driver or a seller, who chose it already) the own of the country they work in. A fleet's
             person who signs in with the PIN they have agreed then; anything newer is asked on the papers step. */}
-        {same && !driver ? null : <AgreementBlock agreed={f.agreement} onChange={(agreement) => actions.setForm({ agreement })} countries={[countryOfNumber(f.phone), driver ? f.country : undefined]} />}
+        {same && !last ? null : <AgreementBlock agreed={f.agreement} onChange={(agreement) => actions.setForm({ agreement })} countries={[countryOfNumber(f.phone), last ? f.country : undefined]} />}
       </Card>
 
       <div class="scr__cta">
         <Button onClick={() => void actions.choosePin()} disabled={Boolean(blocker)} busy={state.busy === 'pin'}>
-          {/* A driver's last step makes the driver; a fleet's person goes on to the company. */}
-          {driver ? t('home.join.joinAs', { role: roleMeta(role, t).labelLower }) : t('home.join.pin.cta')}
+          {/* A driver's last step makes the driver, and a seller's the seller; a fleet's person goes on to the company. */}
+          {last ? t('home.join.joinAs', { role: roleMeta(role, t).labelLower }) : t('home.join.pin.cta')}
         </Button>
         {blocker ? <p class="hint" style="margin-top:8px">{blocker}</p> : null}
       </div>
@@ -1327,6 +1373,44 @@ function AboutStep({ state, actions }: JoinScreenProps) {
   );
 }
 
+/* ------------------------------------------------- a seller in chats: the name -- */
+
+/** 2026-12-30 — the one thing a driver's path does not have: the name their buyers know. The country was chosen beside the number. */
+function SellerNameStep({ state, actions }: JoinScreenProps) {
+  const t = useT();
+  const f = state.form;
+  const blocker = stepBlocker(state.role!, 'about', f, t);
+  return (
+    <>
+      <h1 class="scr__title">{t('home.join.steps.sellerName')}</h1>
+      <p class="scr__lede">{t('home.join.seller.lede')}</p>
+      <Card>
+        <div class="field">
+          <label class="field__label" for="seller-name">
+            {t('home.join.seller.name')}
+          </label>
+          <input
+            id="seller-name"
+            class="input"
+            value={f.displayName}
+            maxLength={SELLER_NAME_MOST}
+            autocomplete="off"
+            enterkeyhint="next"
+            onInput={(e) => actions.setForm({ displayName: e.currentTarget.value })}
+          />
+        </div>
+        {f.country ? <p class="card__note">{t('home.join.where.inCountry', { country: state.countries.find((c) => c.country === f.country)?.name ?? f.country })}</p> : null}
+      </Card>
+      <div class="scr__cta">
+        <Button onClick={() => actions.advance()} disabled={Boolean(blocker)}>
+          {t('home.continue')}
+        </Button>
+        {blocker ? <p class="hint" style="margin-top:8px">{blocker}</p> : null}
+      </div>
+    </>
+  );
+}
+
 /* ------------------------------------------------------------------ where -- */
 
 /** The whole world, where nothing better is known — never one country's city for everybody. */
@@ -1671,7 +1755,7 @@ function DoneStep({ state, actions }: JoinScreenProps) {
   return (
     <>
       <h1 class="scr__title">{t('home.join.done.title')}</h1>
-      <p class="scr__lede">{role.id === 'vendor' ? t('home.join.done.ledeVendor', { email: store?.email ?? state.form.email }) : t('home.join.done.ledeWelcome', { name: state.form.displayName })}</p>
+      <p class="scr__lede">{role.kind === 'vendor' ? t('home.join.done.ledeVendor', { email: store?.email ?? state.form.email }) : t('home.join.done.ledeWelcome', { name: state.form.displayName.trim() })}</p>
       {/* 2026-11-03 — the address signs in to another kind of account already: it signs in here once its owner said yes. */}
       {acc?.linkPending || store?.linkPending ? (
         <Note tone="info" icon="mail" title={t('home.join.done.linkTitle')} detail={t('home.join.done.linkSays', { email: acc?.email ?? store?.email ?? state.form.email, app: roleMeta(role, t).appNoun })} />
@@ -1685,6 +1769,13 @@ function DoneStep({ state, actions }: JoinScreenProps) {
           <p class="hint" style="margin-top:8px">
             <a href={`${role.app}?go=connect`}>{t('home.join.done.storeConnect')}</a>
           </p>
+        </Card>
+      ) : null}
+
+      {/* 2026-12-30 — sells in chats: the three things the Store app asks before the first order, in the order it asks them. */}
+      {role.kind === 'seller' ? (
+        <Card title={t('home.join.done.whatNext')} tone="soft">
+          <Checklist items={[t('home.join.done.seller1'), t('home.join.done.seller2'), t('home.join.done.seller3'), t('home.join.done.seller4')]} />
         </Card>
       ) : null}
 
@@ -1710,7 +1801,7 @@ function DoneStep({ state, actions }: JoinScreenProps) {
       <GetApp role={role} way={way} />
 
       <div class="scr__cta">
-        <a class={`btn ${way === 'here' ? 'btn--outline' : 'btn--primary'} btn--full`} href={role.app}>
+        <a class={`btn ${way === 'here' ? 'btn--outline' : 'btn--primary'} btn--full`} href={role.kind === 'seller' ? `${role.app}?go=store` : role.app}>
           {t('home.join.done.openApp', { name: roleMeta(role, t).appNoun })}
           <Icon name="chevronRight" size={20} class="btn__chev" />
         </a>

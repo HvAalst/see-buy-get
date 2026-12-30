@@ -30,6 +30,7 @@ import { enAbbr } from './en.abbr';
 import { enRefusal } from './en.refusal';
 import { enAnotherWay } from './en.another-way';
 import { enAdvice } from './en.advice';
+import { enOrder } from './en.order';
 import { enDirectory } from './en.directory';
 import { enSiteTools } from './en.site-tools';
 import { enNowWith } from './en.now-with';
@@ -41,6 +42,7 @@ import { enComputer } from './en.computer';
 import { enNumbers } from './en.numbers';
 import { enTv } from './en.tv';
 import { enForPartners } from './en.for-partners';
+import { enSeller } from './en.seller';
 
 export const enApps = {
   ...enAgent,
@@ -51,6 +53,8 @@ export const enApps = {
   ...enUpkeep,
   ...enMdp,
   ...enVendor,
+  // 2026-12-30 — the Store app for somebody who sells in a chat.
+  ...enSeller,
   ...enHome,
   ...enProfile,
   ...enBusiness,
@@ -71,6 +75,8 @@ export const enApps = {
   ...enDirectory,
   // 2026-12-30 — a legal adviser's page on the public site; the console reads the subjects of a question from it.
   ...enAdvice,
+  // 2026-12-30 — the page of an order link, on the public site.
+  ...enOrder,
   // 2026-11-15 — who has it now (plan R1), said by the Send, Business and Shop apps alike.
   ...enNowWith,
   // 2026-12-14 — the words around a lesson (shared/learn), said by every app that has lessons.

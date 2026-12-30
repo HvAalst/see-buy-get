@@ -7,11 +7,12 @@ import { stamp, stampDay, stampsIn } from '../stamp';
 import { ConsoleDetail } from '../ConsoleDetail';
 import { Facts, Moments, Queue } from '../Queue';
 import { ConsolePick } from '../ConsolePick';
-import { closedLine, doneBlocker, eventLine, HOLD_KIND, kindCountLine, kindWords, openFor, RECHECK_CHOICES, severityTone, type CaseAct, type CaseListName, type CaseOpens, type FlagCaseRow } from '../cases';
+import { closedLine, doneBlocker, eventLine, HOLD_KIND, kindCountLine, kindWords, openFor, RECHECK_CHOICES, SALE_KIND, severityTone, type CaseAct, type CaseListName, type CaseOpens, type FlagCaseRow } from '../cases';
 import { CaseReachPanel } from './CaseReachPanel';
 import { TamperPanel } from './TamperPanel';
 import { BagsWaitingPanel } from './BagsWaitingPanel';
 import { LeftAboardPanel } from './LeftAboardPanel';
+import { SaleCasePanel } from './SaleCasePanel';
 import { lostLine, lostReasonBlocker, SEARCH_KIND, type LostParcelRow } from '../lost';
 import type { TowerActions, TowerState } from '../useTowerApp';
 
@@ -357,6 +358,9 @@ function CaseDetail({ row, state, actions, onActed, onClose, onOpen, canOpen }: 
       ) : null}
 
       <CaseReachPanel key={row.caseId} row={row} actions={actions} busy={busy} error={state.caseError} act={act} onActed={onActed} onOpen={onOpen} canOpen={canOpen} />
+
+      {/* 2026-12-30 — sold in a chat, and the seller does not answer: the order, and whether the money arrived; once closed, who decided and why. */}
+      {row.kind === SALE_KIND ? <SaleCasePanel key={`sale:${row.caseId}`} row={row} actions={actions} busy={busy} onActed={onActed} /> : null}
 
       {hold ? <TamperPanel subject={row.subject} live={live} state={state} actions={actions} onReleased={onClose} /> : null}
       {/* 2026-11-06 — closed bags waiting long: offered straight to a driver staff choose. */}

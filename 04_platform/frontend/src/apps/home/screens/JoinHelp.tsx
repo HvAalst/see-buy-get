@@ -23,7 +23,8 @@ export function joiningArticles(roleId: string | null, list: GuideArticle[] = si
   const app = roleId ? JOINING[roleId]?.app : undefined;
   if (!app) return [...signUp, ...list.filter((a) => a.id === 'which-sign-in')];
   const theirs = list.filter((a) => a.apps.includes(app));
-  return [...signUp, ...theirs.filter((a) => a.id.endsWith('-papers')), ...theirs.filter((a) => a.id.endsWith('-sign-in'))];
+  // 2026-12-30 — whoever sells in a chat signs up as a store too, and has no papers to send: how that works comes first.
+  return [...signUp, ...theirs.filter((a) => a.id === 'sell-in-a-chat'), ...theirs.filter((a) => a.id.endsWith('-papers')), ...theirs.filter((a) => a.id.endsWith('-sign-in'))];
 }
 
 /**

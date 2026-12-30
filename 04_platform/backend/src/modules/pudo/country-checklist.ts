@@ -88,7 +88,7 @@ export const RECHECK_MONTHS_BOUNDS = Object.freeze({ least: 6, most: 60 });
  * hold, and a country is never kept from switching on for want of them. Set the same way — an administrator of the country gives the
  * four figures with why, a second member of staff confirms — and read by ONE function, `waitingLimitsOf`.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers', 'use_counts', 'visit_counts', 'low_rating_pause', 'partner_account'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers', 'use_counts', 'visit_counts', 'low_rating_pause', 'partner_account', 'chat_sales'] as const;
 export type SettingItem = (typeof SETTING_ITEMS)[number];
 /** Every line a country's tick list keeps: what its law says (CHECKLIST_ITEMS) and its own figures (SETTING_ITEMS). */
 export type CountryItem = ChecklistItem | SettingItem;
@@ -165,6 +165,8 @@ export interface ChecklistValues {
   low_rating_pause: LowRatingPauseRule;
   /** 2026-12-29 — whether a partner that stands in for us keeps an account of its own for our money, and shows us its lines (PartnerAccountRule, below). */
   partner_account: PartnerAccountRule;
+  /** 2026-12-30 — whether somebody may sell in a chat with an order link here, and the most one order may cost (ChatSalesRule, below). */
+  chat_sales: ChatSalesRule;
 }
 
 /**
@@ -517,6 +519,24 @@ export function partnerAccountOn(country: string | undefined): boolean {
   const c = code(country);
   const set = c ? book?.answerOf(c, 'partner_account') : undefined;
   return set?.on ?? PARTNER_ACCOUNT_DEFAULT.on;
+}
+
+/**
+ * 2026-12-30 — SELLING IN A CHAT WITH AN ORDER LINK, PER COUNTRY (sale.service.ts, seller.service.ts; the owner: "build the store app as
+ * recommended"). On from the start wherever we take parcels in: the money for the goods goes from the buyer to the seller and never to us. A
+ * country whose law asks more of whoever brings the two together turns it off, and then no new order is taken there; what was ordered goes
+ * on (legal question L123). `most`: the most one order may cost, in the country's own money; left out, about SALE_MOST_USD dollars in it.
+ */
+export interface ChatSalesRule {
+  on: boolean;
+  most?: number;
+}
+export const CHAT_SALES_DEFAULT: Readonly<ChatSalesRule> = Object.freeze({ on: true });
+export const CHAT_SALES_MOST_BOUNDS = Object.freeze({ least: 1, most: 1_000_000_000 });
+export function chatSalesOf(country: string | undefined): ChatSalesRule {
+  const c = code(country);
+  const set = c ? book?.answerOf(c, 'chat_sales') : undefined;
+  return { on: set?.on ?? CHAT_SALES_DEFAULT.on, ...(set?.most ? { most: set.most } : {}) };
 }
 
 /**

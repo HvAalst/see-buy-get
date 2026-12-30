@@ -23,6 +23,7 @@ import { driverLoadLink } from './notification.types';
 import { ParcelService } from './parcel.service';
 import { NETWORK_JURISDICTION } from './pudo.config';
 import type { Parcel, Tote } from './pudo.types';
+import { SaleService } from './sale.service';
 import { ToteService } from './tote.service';
 import { VehicleService } from './vehicle.service';
 import { VendorService } from './vendor.service';
@@ -67,6 +68,7 @@ export class CaseReachService {
     private readonly notifications: NotificationService,
     @Optional() private readonly fleet?: FleetService,
     @Optional() private readonly vehicles?: VehicleService,
+    @Optional() private readonly sales?: SaleService,
   ) {}
 
   /** Who can be called, the load it is about, and what can be done from here now. */
@@ -186,6 +188,8 @@ export class CaseReachService {
   private partiesOf(about: Subject, c: FlagCase): Reachable[] {
     // One nobody took has no driver yet, and whoever receives it cannot help: its sender, and the fleets below (fleetsFor).
     if (about.freight) return this.ofLoad(about.freight).filter((p) => c.kind !== 'Load_Not_Taken' || p.party === 'sender');
+    // 2026-12-30 — sold in a chat, and its seller does not answer: the two of them first, then the shop where one of them stands.
+    if (about.parcel?.sale) return [...this.ofSale(about.parcel), ...this.ofParcel(about.parcel, about.tote).filter((p) => p.party !== 'shop_from' || c.kind !== 'Sale_Unanswered')];
     if (about.parcel) return this.ofParcel(about.parcel, about.tote);
     if (about.tote) return this.ofBag(about.tote);
     const shop = this.agents.list().find((a) => a.shopName === c.subject);
@@ -251,6 +255,12 @@ export class CaseReachService {
       ...(p.destAgentDid !== p.originAgentDid ? some(this.shop('shop_to', p.destAgentDid)) : []),
       ...(p.vendorId && this.vendors.has(p.vendorId) ? some(this.sender(this.vendors.get(p.vendorId).did)) : []),
     ];
+  }
+
+  private ofSale(p: Parcel): Reachable[] {
+    const both = this.sales?.toCall(p.parcelId);
+    if (!both) return [];
+    return (['seller', 'buyer'] as const).map((party) => ({ party, name: both[party].name, held: Boolean(both[party].phone), phone: () => both[party].phone }));
   }
 
   private ofBag(t: Tote): Reachable[] {

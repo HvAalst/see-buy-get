@@ -24,6 +24,7 @@ import {
   fetchStoreReputation,
   geocode,
   handOff,
+  handOffSeller,
   handOffStore,
   type MarketRow,
   type MarketSeriesView,
@@ -43,14 +44,14 @@ import {
   type VendorRegisteredView,
 } from './api';
 import { currentPath, townSlugFromPath } from './prerendered';
-import { ADVICE_PAGE, INVITATION_PAGE, splitLocale } from './sitePaths';
+import { ADVICE_PAGE, INVITATION_PAGE, ORDER_PAGE, splitLocale } from './sitePaths';
 import { helpPageOf, type HelpPage } from './help';
 import { infoPageOf, type InfoPage } from './pages';
 import { directoryPageOf, type DirectoryPage } from './directory';
 import { readLinkKey } from '../../shared/archive/documentLink';
 import { readReportKey } from '../../shared/damage/damageReport';
 import { addressBody } from '../../shared/account/address';
-import { carriedForm, carriedStep, countriesOf, codeLooksValid, driverSendsPapers, emailKnownHere, EMPTY_JOIN, FLEET_PAPERS, fleetSignupBody, nextStep, readDeepLink, MARKET_REACH_KM, normalizePhone, numberKnownHere, onlyJoinable, prevStep, roleById, signupBody, stepBlocker, type JoinForm, type JoinStep, type RoleSpec } from './logic';
+import { carriedForm, carriedStep, countriesOf, codeLooksValid, driverSendsPapers, emailKnownHere, EMPTY_JOIN, firstStep, FLEET_PAPERS, fleetSignupBody, madeAtThePin, nextStep, notBegun, readDeepLink, MARKET_REACH_KM, normalizePhone, numberKnownHere, onlyJoinable, prevStep, roleById, roleFor, sellerSignupBody, signupBody, stepBlocker, stepsFor, type JoinForm, type JoinStep, type RoleSpec, type SellsWay } from './logic';
 import { saveShopDeviceKey } from '../../shared/account/shopDevice';
 import { isPinReset } from '../../shared/account/recovery';
 import { isNewDevice } from '../../shared/account/pin';
@@ -58,10 +59,10 @@ import { rememberSent } from '../../shared/account/sentCode';
 import { captureInvite } from '../../shared/invite';
 import { dropInvitation, heldInvitation } from '../../shared/invitation';
 import { readEmailLink } from './emailLink';
-import { takeCarry, type Carried, enrollPerson, openWithPin, mySignups, sendPapersAgain, sendShopPapers as sendShopPapersApi, signUpDriver, signUpFleet, uploadPaper, uploadCompanyPaper, type FleetSignupView, type PersonSession } from './api';
+import { takeCarry, type Carried, enrollPerson, openWithPin, mySignups, sendPapersAgain, sendShopPapers as sendShopPapersApi, signUpDriver, signUpFleet, signUpSeller, uploadPaper, uploadCompanyPaper, type FleetSignupView, type PersonSession } from './api';
 import { refusalSentence } from '../../shared/ui/ErrorNote';
 
-export type Screen = 'welcome' | 'roles' | 'join' | 'signin' | 'market' | 'store' | 'profile' | 'agents' | 'verify' | 'document' | 'report' | 'link' | 'town' | 'help' | 'info' | 'directory' | 'zones' | 'invitation' | 'advice';
+export type Screen = 'welcome' | 'roles' | 'join' | 'signin' | 'market' | 'store' | 'profile' | 'agents' | 'verify' | 'document' | 'report' | 'link' | 'town' | 'help' | 'info' | 'directory' | 'zones' | 'invitation' | 'advice' | 'order';
 
 /** FB3b — how far the visitor cares to look. `null` IS a choice: the whole market. */
 export type MarketReach = number | null;
@@ -173,7 +174,7 @@ export interface HomeState {
   /** 2026-12-28 — the code of the business's invitation this fleet was signed up with, for its last screen to say who asked. */
   fleetInvitation: string | null;
   /** 2026-12-25 — a sign-up kept on this phone or computer with "Finish later" (joinMemory.ts): which kind, and until when. Read after the first paint. */
-  later: { roleId: string; until: number } | null;
+  later: { roleId: string; until: number; sells?: SellsWay } | null;
 }
 
 const INITIAL: HomeState = {
@@ -234,6 +235,12 @@ const INITIAL: HomeState = {
   later: null,
 };
 
+/** The steps of a sign-up, in its own order: with papers for a driver on a licence and for a shop. */
+const stepsOf = (role: RoleSpec, form: Pick<JoinForm, 'licenceClasses'>): JoinStep[] => stepsFor(role.kind, driverSendsPapers(role.kind, form), role.id === 'pudo');
+
+/** A sign-up kept with "Finish later", as the front page says it: what it is, and until when. */
+const laterSaid = (kept: { roleId: string; at: number; form: Partial<JoinForm> }): NonNullable<HomeState['later']> => ({ roleId: kept.roleId, until: kept.at + JOIN_LATER_MS, ...(kept.form.sells ? { sells: kept.form.sells } : {}) });
+
 /** A change to the state: the next state, or how to make it from the one before. */
 type HomeUpdate = HomeState | ((s: HomeState) => HomeState);
 
@@ -273,6 +280,7 @@ export function useHomeApp() {
     if (directoryPage) return { ...INITIAL, screen: 'directory', directoryPage };
     if (INVITATION_PAGE.test(path)) return { ...INITIAL, screen: 'invitation' };
     if (ADVICE_PAGE.test(path)) return { ...INITIAL, screen: 'advice' };
+    if (ORDER_PAGE.test(path)) return { ...INITIAL, screen: 'order' };
     const infoPage = infoPageOf(path);
     return infoPage ? { ...INITIAL, screen: 'info', infoPage } : INITIAL;
   });
@@ -607,13 +615,13 @@ export function useHomeApp() {
     const saved = own ?? (openedFromHere() && !again ? null : readJoinAway(Date.now()));
     if (again && saved?.roleId !== again) return;
     if (saved && !own) dropJoinAway();
-    const back = joinRestored(saved, (id) => roleById(id)?.kind ?? null, Date.now());
-    const role = back ? roleById(back.roleId) : undefined;
+    const back = joinRestored(saved, (id) => roleFor(id, saved?.form.sells)?.kind ?? null, Date.now());
+    const role = back ? roleFor(back.roleId, back.form.sells) : undefined;
     if (!back || !role) return;
     putBackRef.current = true;
     // The steps up to where they were had been counted before the page went (joinSteps.ts).
-    if (saved) stepsRef.current.resumed(role.id, saved.step);
-    if (saved && saved.step !== 'phone') visitWentOn();
+    if (saved) stepsRef.current.resumed(role.id, saved.step, stepsOf(role, { ...EMPTY_JOIN, ...back.form }));
+    if (saved && !notBegun(saved.step)) visitWentOn();
     // 2026-12-23 — signed up with an email address, and further than the password: this browser knows the address, so that password is asked.
     const known = Boolean(back.form.byEmail) && emailKnownHere(role, back.form.email ?? '');
     const step = known && back.step === 'code' ? 'pin' : back.step;
@@ -651,7 +659,9 @@ export function useHomeApp() {
       return;
     }
     inJoinRef.current = true;
-    const body = stepsRef.current.seen({ roleId: state.role.id, step: state.step, country: stateRef.current.form.country });
+    // 2026-12-30 — "How do you sell?" is asked before a store's first step: the server counts no such step (joinSteps.ts), and nothing is begun by reading it.
+    if (state.step === 'how') return;
+    const body = stepsRef.current.seen({ roleId: state.role.id, step: state.step, country: stateRef.current.form.country, steps: stepsOf(state.role, stateRef.current.form) });
     if (body) void countJoinStep(body).catch(() => undefined);
     // 2026-12-28 — and how far this visit to the site came (shared/visits.ts): begun once a number or an address was given. Papers sent again are no sign-up.
     if (state.step === 'done') {
@@ -667,7 +677,7 @@ export function useHomeApp() {
    */
   useEffect(() => {
     const kept = laterKept(readJoinLater(), (id) => Boolean(roleById(id)), Date.now());
-    if (kept) setState((s) => ({ ...s, later: { roleId: kept.roleId, until: kept.at + JOIN_LATER_MS } }));
+    if (kept) setState((s) => ({ ...s, later: laterSaid(kept) }));
     else writeJoinLater(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -798,7 +808,7 @@ export function useHomeApp() {
         ...s,
         screen: 'join',
         role,
-        step: carried ? carriedStep(role.kind, 'phone', carried, role.id === 'pudo') : 'phone',
+        step: carried ? carriedStep(role.kind, firstStep(role), carried, role.id === 'pudo') : firstStep(role),
         form: carried ? carriedForm({ ...EMPTY_JOIN }, carried) : { ...EMPTY_JOIN },
         ...NO_FLEET,
         samePin: Boolean(carried?.hasPin),
@@ -813,6 +823,19 @@ export function useHomeApp() {
     },
     [loadPoints, loadCountries, moveTo],
   );
+
+  /**
+   * 2026-12-30 — "HOW DO YOU SELL?", answered: in chats goes the way a driver goes, with a number, a PIN and the name their buyers know; in a
+   * web shop goes as it always did. What was typed stays, for somebody who went back and chose the other.
+   */
+  const sellIn = useCallback((sells: SellsWay) => {
+    setState((s) => {
+      const role = s.role ? roleFor(s.role.id, sells) : undefined;
+      if (!role) return s;
+      const carried = carriedRef.current;
+      return { ...s, role, form: { ...s.form, sells, code: '', pin: '' }, step: carried ? carriedStep(role.kind, 'phone', carried) : 'phone', person: null, pinEmail: null, samePin: Boolean(carried?.hasPin), issuedCode: null, error: null };
+    });
+  }, []);
 
   const setForm = useCallback(
     (p: Partial<JoinForm>) => {
@@ -829,7 +852,9 @@ export function useHomeApp() {
     const out = joinFrom.current;
     moveTo((s) => {
       if (!s.role) return { ...s, screen: out };
-      if (s.step === 'phone') return { ...s, screen: out, error: null };
+      // 2026-12-30 — a store's number is behind its first question: how it sells.
+      if (s.step === 'phone' && firstStep(s.role) === 'how') return { ...s, step: 'how', error: null };
+      if (notBegun(s.step)) return { ...s, screen: out, error: null };
       // A fleet's person is signed in by now: back from the papers sent again is back to their list, and back from
       // the first form is out of the join — never into a PIN step whose code has been spent.
       if (s.role.kind === 'fleet' && s.person) {
@@ -854,21 +879,21 @@ export function useHomeApp() {
     if (!kept) return;
     writeJoinLater(kept);
     const out = joinFrom.current;
-    moveTo((s) => ({ ...s, screen: out, form: { ...EMPTY_JOIN }, ...NO_FLEET, samePin: false, issuedCode: null, error: null, later: { roleId: kept.roleId, until: kept.at + JOIN_LATER_MS } }), 'pop');
+    moveTo((s) => ({ ...s, screen: out, form: { ...EMPTY_JOIN }, ...NO_FLEET, samePin: false, issuedCode: null, error: null, later: laterSaid(kept) }), 'pop');
   }, [moveTo]);
 
   /** Go on with the sign-up kept: from its first step — the number or address is confirmed again — with the rest filled in. */
   const goOnLater = useCallback(() => {
     const kept = laterKept(readJoinLater(), (id) => Boolean(roleById(id)), Date.now());
-    const role = kept ? roleById(kept.roleId) : undefined;
+    const role = kept ? roleFor(kept.roleId, kept.form.sells) : undefined;
     if (!kept || !role) {
       writeJoinLater(null);
       setState((s) => ({ ...s, later: null }));
       return;
     }
     // The steps up to where they stopped were counted then: going on is not a second sign-up given up (joinSteps.ts).
-    stepsRef.current.resumed(role.id, kept.step);
-    if (kept.step !== 'phone') visitWentOn();
+    stepsRef.current.resumed(role.id, kept.step, stepsOf(role, { ...EMPTY_JOIN, ...kept.form }));
+    if (!notBegun(kept.step)) visitWentOn();
     joinFrom.current = 'welcome';
     moveTo((s) => ({ ...s, screen: 'join', role, step: 'phone', form: { ...EMPTY_JOIN, ...kept.form }, ...NO_FLEET, samePin: false, issuedCode: null, account: null, store: null, error: null }));
     if (stateRef.current.pointsState !== 'ready') void loadPoints();
@@ -944,7 +969,7 @@ export function useHomeApp() {
     }
     // 2026-12-23 — a driver's or a fleet's number this phone or browser already signed in with: their PIN is asked, and no code sent.
     if (numberKnownHere(role, form.phone)) {
-      setState((s) => ({ ...s, error: null, samePin: true, pinEmail: null, form: { ...s.form, pin: '' }, step: nextStep(role.kind, 'code') }));
+      setState((s) => ({ ...s, error: null, samePin: true, pinEmail: null, person: null, form: { ...s.form, pin: '' }, step: nextStep(role.kind, 'code') }));
       return;
     }
     await run('code', async () => {
@@ -955,7 +980,7 @@ export function useHomeApp() {
       }
       const code = r.data?.code ?? r.data?.otp ?? r.data?.verificationCode ?? null;
       if (via) rememberWay(via);
-      setState((s) => ({ ...s, issuedCode: code, samePin: false, emailHeld: false, step: 'code', form: { ...s.form, code: code ?? '' }, codeSentAt: Date.now(), codeVia: via ?? 'sms' }));
+      setState((s) => ({ ...s, issuedCode: code, samePin: false, emailHeld: false, person: null, step: 'code', form: { ...s.form, code: code ?? '' }, codeSentAt: Date.now(), codeVia: via ?? 'sms' }));
     });
   }, [run, sendEmailCode]);
 
@@ -963,7 +988,7 @@ export function useHomeApp() {
   const phoneConfirmed = useCallback(() => {
     const { role, form } = stateRef.current;
     if (!role || stepBlocker(role, 'phone', form, t)) return;
-    setState((s) => ({ ...s, error: null, samePin: false, step: nextStep(role.kind, 'code') }));
+    setState((s) => ({ ...s, error: null, samePin: false, person: null, step: nextStep(role.kind, 'code') }));
   }, []);
 
   /** Step 2 → 3: the backend marks the number verified, which signup then requires. */
@@ -1007,9 +1032,26 @@ export function useHomeApp() {
   }, []);
 
   /**
+   * 2026-12-30 — somebody who sells in chats, made the same way. A number that is a web shop's, or whose check is gone, is put right where
+   * it is typed: back to it, with why — and signed in as nobody, for the next number is another person's.
+   */
+  const makeSeller = useCallback(async (person: PersonSession) => {
+    const { form } = stateRef.current;
+    const body = sellerSignupBody(form);
+    const r = await signUpSeller(person, body);
+    if (r.error || !r.data) {
+      const atTheNumber = r.error?.code === 'PHONE_NOT_VERIFIED' || (r.error?.code === 'DUPLICATE' && r.error.params?.field === 'phone');
+      setState((s) => ({ ...s, error: r.error, ...(atTheNumber ? { step: 'phone' as JoinStep, person: null, samePin: false } : {}) }));
+      return;
+    }
+    handOffSeller({ did: r.data.did, vendorId: r.data.vendorId, phone: body.phone });
+    setState((s) => ({ ...s, step: 'done', error: null }));
+  }, []);
+
+  /**
    * THE PERSON SIGNS IN: the PIN their app opens with — and, the first time, a recovery email behind it. A fleet's
    * person does it before the papers (they are uploaded under this sign-in), and then the fleets they signed up before
-   * are read, so somebody coming back is shown those. A driver does it last, and the driver is made under it.
+   * are read, so somebody coming back is shown those. A driver and a seller in chats do it last, and are made under it.
    */
   const choosePin = useCallback(async (now?: { phone: string; pin: string } | { email: string; password: string }) => {
     const { role, pinEmail, person: signedIn, samePin } = stateRef.current;
@@ -1021,7 +1063,8 @@ export function useHomeApp() {
     await run('pin', async () => {
       // A driver whose details were refused (already registered) puts them right and comes back here signed in: the
       // code is spent, so the driver is made again under the sign-in they already have.
-      if (role.kind === 'driver' && signedIn) {
+      if (madeAtThePin(role) && signedIn) {
+        if (role.kind === 'seller') return makeSeller(signedIn);
         // On a motorcycle or larger the photographs come first; the driver is made with them.
         if (driverSendsPapers(role.kind, form)) setState((s) => ({ ...s, step: 'papers', error: null }));
         else await makeDriver(signedIn);
@@ -1062,6 +1105,11 @@ export function useHomeApp() {
         return;
       }
       const person = r.data;
+      if (role.kind === 'seller') {
+        setState((s) => ({ ...s, person, pinEmail: null, error: null }));
+        await makeSeller(person);
+        return;
+      }
       if (role.kind === 'driver') {
         // On a motorcycle or larger: signed in now, so the ID and licence are photographed under this sign-in, and the
         // driver is made with them on the next step (the owner, 2026-10-30). A bicycle rider is made at once.
@@ -1077,7 +1125,7 @@ export function useHomeApp() {
       // Put back after the phone closed the page: on at the step they were at, with what they had filled in (joinMemory.ts).
       setState((s) => ({ ...s, person, pinEmail: null, fleetSignups: mine.data?.items ?? [], ...fleetLanding(s.resume, mine.data?.items ?? [], s.form.displayName), resume: null, error: null }));
     });
-  }, [run, makeDriver, sendEmailCode]);
+  }, [run, makeDriver, makeSeller, sendEmailCode]);
 
   /** A driver's ID card or licence, photographed and uploaded as the person. */
   const uploadDriverPaper = useCallback(async (kind: string, file: File): Promise<Uploaded> => {
@@ -1311,7 +1359,7 @@ export function useHomeApp() {
     state,
     /** Every address the page was opened at has been read: the screen showing is the first, and moves from here are steps. */
     opened: linksRead,
-    actions: { go, goBack, checkCopy, openStore, openProfile, findAgentsBy, loadAgentCountries, startJoin, setForm, back, revisit, signUpBy, sendCode, phoneConfirmed, confirmCode, advance, submit, restart, loadPoints, loadTruckSubtypes, setMarketQuery, lookUpMarket, setMarketReach, setMarketView, loadSeries, choosePin, uploadFleetPaper, uploadDriverPaper, sendDriverPapers, uploadShopPaper, sendShopPapers, signUpAnother, resendPapers, submitFleet, submitFleetLater, loadCountries, finishLater, goOnLater, dropLater },
+    actions: { go, goBack, checkCopy, openStore, openProfile, findAgentsBy, loadAgentCountries, startJoin, sellIn, setForm, back, revisit, signUpBy, sendCode, phoneConfirmed, confirmCode, advance, submit, restart, loadPoints, loadTruckSubtypes, setMarketQuery, lookUpMarket, setMarketReach, setMarketView, loadSeries, choosePin, uploadFleetPaper, uploadDriverPaper, sendDriverPapers, uploadShopPaper, sendShopPapers, signUpAnother, resendPapers, submitFleet, submitFleetLater, loadCountries, finishLater, goOnLater, dropLater },
   };
 }
 

@@ -88,7 +88,7 @@ describe('the store’s shop picker: a shop’s week in its preview', () => {
   it('passes the shop’s week, clock and closures to the preview sheet', () => {
     const source = readFileSync(join(__dirname, 'ShopPicker.tsx'), 'utf8');
     expect(source).toContain('extra={preview ? <ShopWeek card={{ week: preview.week, clock: preview.clock, closedDays: preview.closures }} /> : null}');
-    expect(source).toContain('distanceLabel(haversineKm(near, preview.location)) : null, t, true)');
+    expect(source).toContain('distanceLabel(haversineKm(near, preview.location)) : null, t, true, undefined, plain)');
   });
 
   it('says a closure within a fortnight under the week, so the facts above leave it out; the mint’s rows keep it', () => {

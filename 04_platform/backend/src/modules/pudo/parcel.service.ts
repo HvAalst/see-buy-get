@@ -685,6 +685,7 @@ import { CARRIER_NEAR_KM, type CarrierAtIntake, type CarrierChoice, type Carrier
 import { gs1_128SvgGroup, gs1_128Width, ssccHumanReadable, ssccSpaced } from '../../foundation/gs1/gs1';
 import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
+import type { ParcelSale } from './sale.types';
 import { wholeLangOf, said, sayEnglish, day as dayShown, at as momentShown, clock as clockShown, money as moneyShown, sumOfMoney, countryName as countryShown, number as numberShown, listOf as listOfShown, type Said, type SayValue } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { uncoveredMs } from './shop-closure';
@@ -770,6 +771,8 @@ export function operationalParcelView(p: Parcel, holding?: { amount: number; cur
     vendorId: p.vendorId,
     externalOrderId: p.externalOrderId,
     trackingKey: p.trackingKey,
+    // 2026-12-30 — sold in a chat: the counter knows before the buyer stands there that this one is looked at and paid first.
+    ...(p.sale && !p.sale.backAt ? { sale: { orderId: p.sale.orderId, paid: Boolean(p.sale.paidAt) } } : {}),
     shortShippedAt: p.shortShippedAt,
     shortShipReason: p.shortShipReason,
     acceptedAt: p.acceptedAt,
@@ -1203,6 +1206,9 @@ export class ParcelService implements OnApplicationBootstrap {
    */
   private codeShownTo(p: Parcel, relation: 'received' | 'sent'): string | undefined {
     const isPeerSend = !p.vendorId;
+    // 2026-12-30 — SOLD IN A CHAT (sale.service.ts): the digits are the buyer's alone, never their seller's, who could collect with them the goods
+    // somebody paid for; and once the buyer did not take it they are nobody's, until the seller collects it themselves with new ones.
+    if (p.sale && !p.sale.backAt && (relation === 'sent' || p.sale.unwantedAt)) return undefined;
     const secret = p.collectionCode ?? p.otp;
     const audienceOk = relation === 'received' || isPeerSend; // the sender is a party only on a peer send
     // isCollectable, not Ready_For_Pickup: a parcel whose free window has run out is still collectable,
@@ -1741,6 +1747,8 @@ export class ParcelService implements OnApplicationBootstrap {
       items: p.items,
       trackingKey: p.trackingKey,
       vendorOrder: Boolean(p.vendorId),
+      // 2026-12-30 — sold in a chat: what its buyer pays its seller before it is handed over, and whether the seller has it.
+      ...(p.sale && !p.sale.backAt ? { sale: { total: p.sale.total, currency: p.sale.currency, lookFirst: p.sale.lookFirst, paid: Boolean(p.sale.paidAt), ...(p.sale.waitingSince ? { waiting: true } : {}), ...(p.sale.unwantedAt ? { unwanted: true } : {}) } } : {}),
       ...(this.isSameShop(p) ? { sameShop: true } : {}),
       ...((p.carrier ?? p.carrierBooked) ? { carriedBy: (p.carrier ?? p.carrierBooked)!.name } : {}),
       // 2026-11-06 — the sender's own booking, not dropped off yet: where, and what the counter takes for it — so they may move it.
@@ -2961,6 +2969,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const parcel = this.require(parcelId);
     this.refuseIfLost(parcel);
     this.refuseIfHeld(parcel);
+    this.refuseIfSaleOpen(parcel);
     // Unclaimed releases exactly like Ready_For_Pickup. The window closing changes what is OWED, never
     // whether the person standing at the counter with the right code may have their parcel.
     if (!isCollectable(parcel.status)) throw refused('INVALID_STATE', said('refuse.parcel.parcelIsStatusExpectedReadyFor', { status: codeSaid('parcel', parcel.status) }));
@@ -2980,35 +2989,137 @@ export class ParcelService implements OnApplicationBootstrap {
     // credit line too", as a walk-up's and a booking's cash) — or, 2026-12-27, it was paid by phone or QR code (collectionMoney).
     const money = this.collectionMoney(parcel, agentDid, paymentId);
 
-    if (parcel.otp !== (otp || '').trim()) {
-      parcel.otpAttempts = (parcel.otpAttempts ?? 0) + 1;
-      if (parcel.otpAttempts >= OTP_MAX_ATTEMPTS) {
-        // Burn it. This is the only check standing between a stranger and someone else's parcel.
-        parcel.otpLockedAt = new Date().toISOString();
-        this.scan(parcel, 'Ready_For_Pickup', agentDid, said('scanNote.otpLocked'));
-        throw refused('OTP_LOCKED', said('refuse.parcel.tooManyWrongCodesAskThe'));
-      }
-      this.persist(parcel); // keep the attempt counter durable so a restart can't reset the lockout
-      throw refused('OTP_INVALID', said('refuse.parcel.incorrectOtp'));
-    }
+    this.proveOtp(parcel, agentDid, otp);
 
     // What was left to pay for it, and the holding fee where its free window ran out (settleCollection).
     this.settleCollection(parcel, agentDid, money);
-    parcel.status = 'Delivered';
-    parcel.deliveredAt = new Date().toISOString();
+    // 2026-12-30 — goods sold in a chat that their buyer did not take, collected here by whoever sold them: back with their sender, delivered to nobody.
+    const takenBack = Boolean(parcel.sale?.backAt);
+    parcel.status = takenBack ? 'Returned' : 'Delivered';
+    if (!takenBack) parcel.deliveredAt = new Date().toISOString();
     parcel.deliveredPhotoRef = deliveredPhotoRef;
     // S26: the delivered proof + any earlier drop-off proof enter the 90-day shipment-proof window now.
     if (deliveredPhotoRef) this.media.adopt(deliveredPhotoRef, agentDid, { type: 'parcel', id: parcelId }, 'pod');
     this.media.anchorParcelTerminal(parcelId);
     this.shelf.release(parcel.destAgentDid ?? agentDid, parcelId); // free the shelf slot
-    this.handTo(parcel, 'receiver', parcel.receiverPhoneHash ?? 'receiver', said('custodyNote.collectedInPerson'));
+    this.handTo(parcel, takenBack ? 'sender' : 'receiver', parcel.receiverPhoneHash ?? 'receiver', said('custodyNote.collectedInPerson'));
     this.endCustody(parcel);
-    this.scan(parcel, 'Delivered', agentDid, said('scanNote.otpVerified'));
+    this.scan(parcel, parcel.status, agentDid, said(takenBack ? 'scanNote.takenBackBySeller' : 'scanNote.otpVerified'));
     // THE OTHER HALF OF THE SHOP'S PAY (see RELEASE_FEE). It was paid where an order is collected by its QR and not
     // here, so a shop that handed over a parcel sent from a counter was paid for shelving it and nothing for the rest.
     // What of it its own fee has not already paid at shelving (releasePayOf); nothing written where that is nothing.
     this.payRelease(agentDid, parcel);
-    void this.events.publish(GlosEvent.Pudo.ParcelDelivered, { parcelId, agentDid }, { source: 'pudo' }).catch(() => undefined);
+    if (!takenBack) void this.events.publish(GlosEvent.Pudo.ParcelDelivered, { parcelId, agentDid }, { source: 'pudo' }).catch(() => undefined);
+    return parcel;
+  }
+
+  /** The four digits, asked at a counter: one count of wrong ones, and one lock, whichever door asks (collecting, and looking at goods sold in a chat). */
+  private proveOtp(parcel: Parcel, agentDid: string, otp: string): void {
+    if (parcel.otp === (otp || '').trim()) return;
+    parcel.otpAttempts = (parcel.otpAttempts ?? 0) + 1;
+    if (parcel.otpAttempts >= OTP_MAX_ATTEMPTS) {
+      // Burn it. This is the only check standing between a stranger and someone else's parcel.
+      parcel.otpLockedAt = new Date().toISOString();
+      this.scan(parcel, 'Ready_For_Pickup', agentDid, said('scanNote.otpLocked'));
+      throw refused('OTP_LOCKED', said('refuse.parcel.tooManyWrongCodesAskThe'));
+    }
+    this.persist(parcel); // keep the attempt counter durable so a restart can't reset the lockout
+    throw refused('OTP_INVALID', said('refuse.parcel.incorrectOtp'));
+  }
+
+  /* ------------------------------------------------------- 2026-12-30: sold in a chat (sale.service.ts) -- */
+
+  /**
+   * NOT HANDED OVER BEFORE THE SELLER HAS THEIR MONEY. Asked right after refuseIfHeld by every door that hands a parcel out, before a
+   * code is counted. Not inside refuseIfHeld: goods the buyer did not take still go back to their seller.
+   */
+  private refuseIfSaleOpen(parcel: Parcel): void {
+    const s = parcel.sale;
+    if (!s || s.paidAt || s.backAt) return;
+    throw refused('INVALID_STATE', s.unwantedAt ? said('refuse.sale.notTaken') : said('refuse.sale.notPaid', { sum: sumOfMoney(s.total, s.currency) }), { sale: s.orderId });
+  }
+
+  /** The buyer at the counter, proved by their digits before they look at the goods. Nothing is handed over. */
+  proveSaleBuyer(parcelId: string, agentDid: string, otp: string): Parcel {
+    const parcel = this.saleParcel(parcelId);
+    this.refuseIfLost(parcel);
+    this.refuseIfHeld(parcel);
+    if (!isCollectable(parcel.status)) throw refused('INVALID_STATE', said('refuse.parcel.parcelIsStatusExpectedReadyFor', { status: codeSaid('parcel', parcel.status) }));
+    if (parcel.destAgentDid !== agentDid) throw refused('WRONG_PUDO', said('refuse.parcel.thisParcelIsOnAnotherShop'));
+    if (parcel.sale!.unwantedAt) throw refused('INVALID_STATE', said('refuse.sale.notTaken'));
+    if (parcel.otpLockedAt) throw refused('OTP_LOCKED', said('refuse.parcel.tooManyWrongCodesAskThe'));
+    this.proveOtp(parcel, agentDid, otp);
+    return parcel;
+  }
+
+  /** The buyer says they paid: from here until somebody confirms it, the free days on the shelf stand still. */
+  saleWaits(parcelId: string, now: number = Date.now()): Parcel {
+    const parcel = this.saleParcel(parcelId);
+    if (!parcel.sale!.paidAt && !parcel.sale!.waitingSince) {
+      parcel.sale = { ...parcel.sale!, waitingSince: new Date(now).toISOString() };
+      this.persist(parcel);
+    }
+    return parcel;
+  }
+
+  /** The money is with the seller: from here it may be handed over. */
+  salePaid(parcelId: string, now: number = Date.now()): Parcel {
+    const parcel = this.saleParcel(parcelId);
+    if (parcel.sale!.paidAt) return parcel;
+    this.giveWaitBack(parcel, now);
+    parcel.sale = { ...parcel.sale!, paidAt: new Date(now).toISOString() };
+    this.persist(parcel);
+    return parcel;
+  }
+
+  /** One of us found that the money had not arrived: nobody's word is waited for, and the free days run again from where they stood. */
+  saleWaitEnds(parcelId: string, now: number = Date.now()): Parcel {
+    const parcel = this.saleParcel(parcelId);
+    this.giveWaitBack(parcel, now);
+    this.persist(parcel);
+    return parcel;
+  }
+
+  /** The time it waited for the seller's word is given back to the free days, as a closed shop's is. */
+  private giveWaitBack(parcel: Parcel, now: number): void {
+    const { waitingSince, ...sale } = parcel.sale!;
+    parcel.sale = sale;
+    const field = parcel.status === 'Ready_For_Pickup' ? 'readyAt' : parcel.status === 'Unclaimed' ? 'unclaimedAt' : undefined;
+    if (waitingSince && field && parcel[field]) parcel[field] = new Date(Date.parse(parcel[field]!) + Math.max(0, now - Date.parse(waitingSince))).toISOString();
+  }
+
+  /** The buyer does not want it: its digits open nothing any more, and whoever sold it chooses what happens with it. */
+  saleUnwanted(parcelId: string, now: number = Date.now()): Parcel {
+    const parcel = this.saleParcel(parcelId);
+    const { waitingSince: _waited, ...sale } = parcel.sale!;
+    parcel.sale = { ...sale, unwantedAt: new Date(now).toISOString() };
+    this.persist(parcel);
+    return parcel;
+  }
+
+  /** Whoever sold it collects it where it stands: it is addressed to them from now, under new digits. */
+  saleTakenBackHere(parcelId: string, now: number = Date.now()): Parcel {
+    const parcel = this.saleParcel(parcelId);
+    this.refuseIfHeld(parcel);
+    if (!isCollectable(parcel.status)) throw refused('INVALID_STATE', said('refuse.parcel.parcelIsStatusExpectedReadyFor', { status: codeSaid('parcel', parcel.status) }));
+    let otp = releaseOtp();
+    while (otp === parcel.otp) otp = releaseOtp();
+    parcel.otp = otp;
+    parcel.otpAttempts = 0;
+    delete parcel.otpLockedAt;
+    parcel.receiverPhoneHash = parcel.senderPhoneHash;
+    parcel.receiverMobile = '';
+    const { waitingSince: _waited, ...sale } = parcel.sale!;
+    parcel.sale = { ...sale, backAt: new Date(now).toISOString() };
+    this.persist(parcel);
+    const owner = this.senderAccountOf(parcel);
+    this.keep(parcelId, { sender: owner, receiver: owner });
+    return parcel;
+  }
+
+  private saleParcel(parcelId: string): Parcel {
+    const parcel = this.require(parcelId);
+    if (!parcel.sale) throw refused('NOT_FOUND', said('refuse.sale.noSuchOrder'));
     return parcel;
   }
 
@@ -3389,7 +3500,7 @@ export class ParcelService implements OnApplicationBootstrap {
    * collects it at the drop-off scan, so the label issues immediately (it is the sender's drop-off
    * credential, not a payment receipt).
    */
-  createConsumerSend(input: { senderPersonDid: string; senderPhoneHash: string; receiverMobile: string; originAgentDid: string; destAgentDid: string; dimensionsCm: { l: number; w: number; h: number }; weightKg: number; fragile?: boolean; natureCode?: CargoNature; /** Absent where a carrier sells the trip (`carrier`): its price is its own. */ quote?: ShipmentQuote; /** 2026-12-26 — where we only match: the carrier chosen, and the price shown. */ carrier?: { entityId?: string; expectedTotal?: number }; noGoodsWithOwnRules?: boolean; nothingForbidden?: boolean }): { parcel: Parcel; code: PhygitalLabel } {
+  createConsumerSend(input: { sale?: ParcelSale; senderPersonDid: string; senderPhoneHash: string; receiverMobile: string; originAgentDid: string; destAgentDid: string; dimensionsCm: { l: number; w: number; h: number }; weightKg: number; fragile?: boolean; natureCode?: CargoNature; /** Absent where a carrier sells the trip (`carrier`): its price is its own. */ quote?: ShipmentQuote; /** 2026-12-26 — where we only match: the carrier chosen, and the price shown. */ carrier?: { entityId?: string; expectedTotal?: number }; noGoodsWithOwnRules?: boolean; nothingForbidden?: boolean }): { parcel: Parcel; code: PhygitalLabel } {
     const origin = this.agents.get(input.originAgentDid);
     const dest = this.agents.get(input.destAgentDid);
     // 2026-11-05 — drop-off and collection at the one shop is a same-shop parcel (it was refused): priced as one stop by
@@ -3435,6 +3546,7 @@ export class ParcelService implements OnApplicationBootstrap {
       parcelId,
       did: this.mintShipmentDid(parcelId, 'outbound'), // DT — the twin's stable GLOS identity, minted at creation
       ...(input.nothingForbidden ? { forbiddenWord: { at: new Date().toISOString(), by: 'sender' as const } } : {}),
+      ...(input.sale ? { sale: input.sale } : {}), // 2026-12-30 — sold in a chat (sale.service.ts)
       direction: 'outbound',
       size,
       dimensionsCm: input.dimensionsCm,
@@ -4330,6 +4442,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const parcel = this.require(parcelId);
     this.refuseIfLost(parcel);
     this.refuseIfHeld(parcel);
+    this.refuseIfSaleOpen(parcel);
     if (!isCollectable(parcel.status)) throw refused('INVALID_STATE', said('refuse.parcel.parcelIsStatusExpectedReadyFor', { status: codeSaid('parcel', parcel.status) }));
     if (parcel.destAgentDid !== agentDid) throw refused('WRONG_PUDO', said('refuse.parcel.releaseOnlyAtTheDestinationPudo'));
     if (parcel.otpLockedAt) throw refused('CODE_LOCKED', said('refuse.parcel.tooManyWrongCodesAskThe'));
@@ -4398,6 +4511,7 @@ export class ParcelService implements OnApplicationBootstrap {
     const parcel = this.require(parcelId);
     this.refuseIfLost(parcel);
     this.refuseIfHeld(parcel);
+    this.refuseIfSaleOpen(parcel);
     if (!isCollectable(parcel.status)) throw refused('INVALID_STATE', said('refuse.parcel.parcelIsStatusExpectedReadyFor', { status: codeSaid('parcel', parcel.status) }));
     if (parcel.destAgentDid !== agentDid) throw refused('WRONG_PUDO', said('refuse.parcel.handedOverOnlyAtTheShop'));
     const at = new Date(now).toISOString();
@@ -4758,6 +4872,11 @@ export class ParcelService implements OnApplicationBootstrap {
     return parcel;
   }
 
+  /** The same, or nothing: for whoever reads beside a parcel that may be gone. */
+  find(parcelId: string): Parcel | undefined {
+    return this.parcels.get(parcelId);
+  }
+
   get(parcelId: string): Parcel {
     return this.require(parcelId);
   }
@@ -4870,7 +4989,7 @@ export class ParcelService implements OnApplicationBootstrap {
    * 2026-11-20 — A BOOKING'S CODE (P4-e): what the sender shows at the shop — the parcel's QR, which the counter scans, and its
    * number. Not a label: nothing to stick on a box before it is paid. The words around it are the Send app's, in its language.
    */
-  private bookingCode(parcel: Parcel): PhygitalLabel {
+  bookingCode(parcel: Parcel): PhygitalLabel {
     const qrPayload = `sbg:parcel:${parcel.parcelId}`;
     const esc = (s: string) => s.replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c] as string);
     const svg = [

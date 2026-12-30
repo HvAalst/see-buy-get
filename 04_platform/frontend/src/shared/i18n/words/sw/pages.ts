@@ -122,6 +122,8 @@ export const words: Record<string, string> = {
   "pages.for.stores.a2": "Ndiyo. Duka la mtandaoni lenye kiambishi awali chake cha GS1 linaweza kuchapisha misimbopau yake ya GS1 kwenye lebo za SeeBuyGet.",
   "pages.for.stores.q3": "Je, SeeBuyGet ina API kwa maduka ya mtandaoni?",
   "pages.for.stores.a3": "Ndiyo: API ya usafirishaji ya SeeBuyGet, yenye ufunguo wa wazi kwa ukurasa wa tovuti wa duka la mtandaoni na ufunguo wa siri kwa seva yake.",
+  "pages.for.stores.q4": "Naweza kuuza kwa SeeBuyGet bila duka la mtandaoni?",
+  "pages.for.stores.a4": "Ndiyo. Yeyote anayeuza kwenye Telegram, TikTok, Instagram au WhatsApp anatengeneza kiungo cha oda cha SeeBuyGet na kukibandika kwenye chat. Mnunuzi hahitaji programu: anachagua duka, anaangalia bidhaa hapo, kisha anamlipa muuzaji moja kwa moja.",
   "pages.for.stores.cta": "Sajili duka lako la mtandaoni",
   "pages.for.business.metaTitle": "Mizigo kwa watumaji wa mizigo, waagizaji na mawakala — SeeBuyGet",
   "pages.for.business.metaDescription": "Programu ya SeeBuyGet Business ni kwa watumaji wa mizigo, waagizaji, mawakala wa watumaji wa mizigo, mawakala wa forodha na yadi za kontena: tangaza mizigo, agiza chini ya mikataba, hifadhi kila hati ya mzigo.",

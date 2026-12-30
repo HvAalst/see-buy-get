@@ -101,6 +101,8 @@ describe('the page they came in on', () => {
   it('whoever holds a paper, an email’s link or a store’s address is no visitor', () => {
     // 2026-12-30 — a legal adviser reading our questions is no visitor of the site.
     expect([landedOn('/legal-advice/', '', '#ABCDE-FGHJK'), landedOn('/legal-advice')]).toEqual([null, null]);
+    // Nor is whoever opens an order link from a chat.
+    expect([landedOn('/order/', '', '#ABCDE-FGHJK'), landedOn('/order'), landedOn('/order/', '?example')]).toEqual([null, null, null]);
     expect([landedOn('/', '', '#doc=k'), landedOn('/', '', '#report=k'), landedOn('/', '', '#link=k'), landedOn('/', '?note=k'), landedOn('/', '?store=k')]).toEqual([null, null, null, null, null]);
   });
 });

@@ -9,6 +9,7 @@ import { callbackTone, findStores, floatState, keyState, storePage, storesInOrde
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { stamp, stampDay } from '../stamp';
 import { Facts, Queue } from '../Queue';
+import { SellerPanel } from './SellerPanel';
 
 const TROUBLE: Record<StoreTrouble, { tag: MessageKey; says: MessageKey }> = {
   unpaid: { tag: 'tower.stores.trouble.unpaid', says: 'tower.stores.says.unpaid' },
@@ -30,7 +31,7 @@ const CALLBACK: Record<StoreDesk['callbacks']['recent'][number]['state'], Messag
 };
 const KEY: Record<ReturnType<typeof keyState>, MessageKey> = { used: 'tower.stores.key.used', unused: 'tower.stores.key.unused', revoked: 'tower.stores.key.revoked' };
 /** The float, as words: the figure in its own money, an empty one, or none held here at all. */
-function floatWords(row: Pick<StoreRow, 'balance' | 'currency'>, t: Translate): string {
+function floatWords(row: Pick<StoreRow, 'balance' | 'currency' | 'inChat'>, t: Translate): string {
   const state = floatState(row);
   if (state === 'none') return t('tower.stores.floatNone');
   return state === 'empty' ? t('tower.stores.floatEmpty') : t('tower.stores.float', { amount: formatMoney(row.balance ?? 0, row.currency) });
@@ -126,8 +127,8 @@ export function StoresScreen({ state, actions }: { state: TowerState; actions: T
                   return (
                     <>
                       {float === 'empty' ? <span class="ctag ctag--warn">{t('tower.stores.tag.empty')}</span> : null}
-                      {float === 'none' ? <span class="ctag ctag--quiet">{t('tower.stores.tag.noTill')}</span> : null}
-                      {r.forBusiness ? <span class="ctag ctag--quiet">{t('tower.stores.tag.business')}</span> : r.hasAccount ? null : <span class="ctag ctag--quiet">{t('tower.stores.tag.bySecret')}</span>}
+                      {float === 'none' && !r.inChat ? <span class="ctag ctag--quiet">{t('tower.stores.tag.noTill')}</span> : null}
+                      {r.forBusiness ? <span class="ctag ctag--quiet">{t('tower.stores.tag.business')}</span> : r.inChat ? <span class="ctag ctag--quiet">{t('tower.stores.tag.chat')}</span> : r.hasAccount ? null : <span class="ctag ctag--quiet">{t('tower.stores.tag.bySecret')}</span>}
                     </>
                   );
                 },
@@ -202,7 +203,7 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
               ))}
             </span>
           ) : null}
-          {desk && troubles.length === 0 ? <span class="ctag ctag--ok">{t('tower.stores.nothingWrong')}</span> : null}
+          {desk && !desk.inChat && troubles.length === 0 ? <span class="ctag ctag--ok">{t('tower.stores.nothingWrong')}</span> : null}
         </div>
         {error ? <p class="cerr"><Abbreviated text={error} /></p> : null}
         {!desk && !error ? <p class="cons__empty">{t('tower.imports.loading')}</p> : null}
@@ -216,7 +217,7 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
                 </p>
               ))
             ) : (
-              <p class="cons__lede">{t('tower.stores.nothingWrongLede')}</p>
+              <p class="cons__lede">{t(desk.inChat ? 'tower.stores.chatLede' : 'tower.stores.nothingWrongLede')}</p>
             )}
             <Facts
               rows={[
@@ -227,13 +228,13 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
                 [
                   t('tower.stores.fact.signIn'),
                   <>
-                    {t(desk.signIn.hasAccount ? 'tower.stores.signIn.account' : 'tower.stores.signIn.secret')}
+                    {t(desk.inChat ? 'tower.stores.signIn.chat' : desk.signIn.hasAccount ? 'tower.stores.signIn.account' : 'tower.stores.signIn.secret')}
                     {desk.signIn.secretRotatedAt ? ` ${t('tower.stores.signIn.rotated', { date: stampDay(desk.signIn.secretRotatedAt) })}` : ''}
                   </>,
                 ],
                 [t('tower.stores.fact.phone'), desk.contact.phoneEnding ? t('tower.stores.phoneEnding', { ending: desk.contact.phoneEnding }) : t('tower.stores.phoneNone')],
-                [t('tower.stores.fact.dock'), desk.dock ? t('tower.stores.dock', { label: desk.dock.label, zone: desk.dock.zone, bays: desk.dock.bays }) : t('tower.stores.dockNone')],
-                [
+                desk.inChat ? null : [t('tower.stores.fact.dock'), desk.dock ? t('tower.stores.dock', { label: desk.dock.label, zone: desk.dock.zone, bays: desk.dock.bays }) : t('tower.stores.dockNone')],
+                desk.inChat ? null : [
                   t('tower.stores.fact.rating'),
                   desk.reputation.isNew || desk.reputation.count === 0 ? t('tower.stores.ratingNew') : t('tower.stores.rating', { average: desk.reputation.average.toFixed(1), count: desk.reputation.count }),
                 ],
@@ -243,7 +244,9 @@ function StoreDetail({ row, state, actions, onClose }: { row: StoreRow; state: T
         ) : null}
       </section>
 
-      {desk ? (
+      {row.inChat ? <SellerPanel vendorId={row.vendorId} actions={actions} /> : null}
+      {/* A seller in a chat has no float, no software and no labels of a store's own: their orders are said above. */}
+      {desk && !desk.inChat ? (
         <>
           <section class="cons__panel">
             <div class="cons__panelhead">

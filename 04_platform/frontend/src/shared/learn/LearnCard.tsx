@@ -13,8 +13,10 @@ import { LearnSheet } from './LearnSheet';
  * 2026-12-15 — the Hub's and the Fleet's lessons have their practice rounds on the app's own screens (apps/mdp/learn,
  * apps/fleet/learn): `country` and `currency` are what its examples are in, and `ask` (a round coming back, `?lesson=<id>`)
  * opens the sheet at that lesson.
+ *
+ * 2026-12-30 — and in the Store app of somebody who sells in a chat (apps/vendor/seller), under My store.
  */
-export function LearnCard({ sbg, who, app, country, currency, ask = null }: { sbg: SbgClient | null; who: string | undefined; app: 'mdp' | 'driver' | 'fleet'; country?: string; currency?: string; ask?: LessonAsk | null }) {
+export function LearnCard({ sbg, who, app, country, currency, ask = null }: { sbg: SbgClient | null; who: string | undefined; app: 'mdp' | 'driver' | 'fleet' | 'vendor'; country?: string; currency?: string; ask?: LessonAsk | null }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   useEffect(() => {

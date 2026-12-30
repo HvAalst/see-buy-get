@@ -13,7 +13,7 @@ import { STILL_COMING, type StillComing } from './load-overdue';
  * A NUMBER IS ASKED FOR ONE AT A TIME, on a live case only, by a member of staff under their own name: the vault keeps a receipt, the
  * case keeps that it was asked and never the number, and a case nobody had becomes theirs, so that two people do not call one driver.
  */
-export const CASE_PARTIES = ['driver', 'office', 'sender', 'receiver', 'shop', 'shop_from', 'shop_to', 'hub', 'fleet'] as const;
+export const CASE_PARTIES = ['driver', 'office', 'sender', 'receiver', 'shop', 'shop_from', 'shop_to', 'hub', 'fleet', 'seller', 'buyer'] as const;
 export type CasePartyKind = (typeof CASE_PARTIES)[number];
 
 /** What the driver said on the telephone: when the load comes (load-overdue.ts), or that it was delivered already. */

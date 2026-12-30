@@ -14,6 +14,7 @@ export const AR_LINES: Record<keyof typeof EN_LINES, string> = {
   'scanNote.arrivedShelf': 'وصل · الرف {shelf}',
   'scanNote.otpLocked': 'قُفل رمز OTP بعد إدخال رموز خاطئة مرارًا',
   'scanNote.otpVerified': 'تم التحقق من رمز OTP',
+  'scanNote.takenBackBySeller': 'استلمه البائع: لم يأخذه المشتري',
   'scanNote.voidedRefunded': 'أُلغي وأُعيد المبلغ',
   'scanNote.cancelled': 'أُلغي',
   'scanNote.cancelledWhy': 'أُلغي · {reason}',

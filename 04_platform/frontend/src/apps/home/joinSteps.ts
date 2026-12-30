@@ -11,6 +11,10 @@ import type { JoinStep } from './logic';
  * sign-up keeps of itself anyway (joinMemory.ts) — so the same steps are not counted twice.
  */
 
+/**
+ * The order the steps come in where the caller does not say its own. 2026-12-30 — it does (`steps`, logic.ts stepsFor): a driver and a
+ * seller in chats choose their PIN AFTER they said who they are, so in this one order their step before the PIN was never passed.
+ */
 const ORDER: readonly JoinStep[] = ['phone', 'code', 'pin', 'about', 'where', 'papers', 'login', 'done'];
 
 /** What the server's door takes (backend JoinStepDto). */
@@ -24,9 +28,9 @@ export interface JoinStepBody {
 
 export interface StepCounter {
   /** This step is on screen now: what to tell the server, or nothing where it was counted already in this sign-up. */
-  seen(input: { roleId: string; step: JoinStep; country?: string }): JoinStepBody | null;
+  seen(input: { roleId: string; step: JoinStep; country?: string; steps?: readonly JoinStep[] }): JoinStepBody | null;
   /** A sign-up put back: every step up to the one it had reached was counted before the page went. */
-  resumed(roleId: string, reached: JoinStep): void;
+  resumed(roleId: string, reached: JoinStep, steps?: readonly JoinStep[]): void;
   /** The sign-up was left: the next one is counted from its first step. */
   left(): void;
 }
@@ -55,7 +59,8 @@ export function stepCounter(): StepCounter {
       counted.set(input.step, country);
       // Gone on from the step before: only forwards, and each step once — a new step is reached once. It is passed under the
       // country it was REACHED under, whatever was chosen since, so reached and passed are counted in the same place.
-      const went = before && ORDER.indexOf(before) < ORDER.indexOf(input.step) ? before : null;
+      const order = input.steps ?? ORDER;
+      const went = before && order.includes(before) && order.indexOf(before) < order.indexOf(input.step) ? before : null;
       const wentIn = went ? (counted.get(went) ?? country) : '';
       return {
         role,
@@ -64,10 +69,10 @@ export function stepCounter(): StepCounter {
         ...(went ? { after: went, ...(wentIn ? { afterCountry: wentIn } : {}) } : {}),
       };
     },
-    resumed(roleId, reached) {
+    resumed(roleId, reached, steps = ORDER) {
       role = roleId;
-      const upTo = ORDER.indexOf(reached);
-      counted = new Map(ORDER.filter((_, i) => i <= upTo).map((step) => [step, undefined]));
+      const upTo = steps.indexOf(reached);
+      counted = new Map(steps.filter((_, i) => i <= upTo).map((step) => [step, undefined]));
       last = null;
     },
     left() {

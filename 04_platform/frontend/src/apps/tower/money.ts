@@ -93,11 +93,12 @@ export function pctToFraction(text: string): number | null {
 }
 
 /** A money amount as typed. Same discipline, no scaling: a cover limit is currency, not a rate. */
-export function amountOf(text: string): number | null {
+export function amountOf(text: string, decimals = 2): number | null {
   const trimmed = text.trim().replace(/[\s,]/g, '');
   if (!trimmed) return null;
   const n = Number(trimmed);
-  return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
+  const step = 10 ** decimals;
+  return Number.isFinite(n) ? Math.round(n * step) / step : null;
 }
 
 /* ------------------------------------------------------------------ the form -- */
@@ -243,6 +244,9 @@ export const ROAD_AMOUNTS: AmountKey[] = ['freightPerKm', 'freightBaseFee'];
  */
 export const DIRECT_PAY_AMOUNTS: AmountKey[] = ['directPayFee'];
 
+/** As fine as the server keeps it (entity.service.ts): the price of a kilometre in three decimals, every other figure in two. */
+const decimalsOf = (key: AmountKey): number => (key === 'freightPerKm' ? 3 : 2);
+
 const amountRow = (pricing: Pick<EntityPricing, 'amounts'>, key: AmountKey): CompanyAmount | undefined => pricing.amounts.find((r) => r.key === key);
 
 /** The form as it opens: this company's own figures, and an empty box wherever it has not set one. */
@@ -268,9 +272,9 @@ export function amountsPayload(form: AmountsForm, pricing: Pick<EntityPricing, '
       if (row?.own) out[key] = null;
       continue;
     }
-    const n = amountOf(typed);
+    const n = amountOf(typed, decimalsOf(key));
     if (n === null) continue; // amountsFormError has said so; nothing half-read is sent
-    if (!row?.own || row.amount !== Math.round(n * 100) / 100) out[key] = n;
+    if (!row?.own || row.amount !== n) out[key] = n;
   }
   return out;
 }
@@ -292,8 +296,8 @@ export function amountsFormError(form: AmountsForm, pricing: Pick<EntityPricing,
 export function amountsInForce(form: AmountsForm, pricing: Pick<EntityPricing, 'amounts'>): Record<AmountKey, number> {
   const out = {} as Record<AmountKey, number>;
   for (const key of AMOUNT_ORDER) {
-    const typed = amountOf(form[key].trim());
-    out[key] = form[key].trim() && typed !== null ? Math.round(typed * 100) / 100 : (amountRow(pricing, key)?.startsAt ?? 0);
+    const typed = amountOf(form[key].trim(), decimalsOf(key));
+    out[key] = form[key].trim() && typed !== null ? typed : (amountRow(pricing, key)?.startsAt ?? 0);
   }
   return out;
 }

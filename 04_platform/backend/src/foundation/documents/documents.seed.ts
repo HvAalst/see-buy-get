@@ -36,9 +36,9 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Terms of use',
     changeNote: 'The first version, inserted with the system: drafted from what the SeeBuyGet system does on 28 December 2026.',
     news: {
-      of: '254dec57ec98',
+      of: 'd02917174868',
       changeNote:
-        'New in these terms: who you agree with where a partner or a local carrier sells the trip, and by when such a carrier pays whoever handles the parcel; the bank account a partner keeps for SeeBuyGet money, and the emails a partner answers in its name; what waiting at a shop costs, and what happens to a parcel nobody collects; cancelling, refused goods, and sending back to a store; when a driver is paid for a load that was paid for first, and how a problem with it is decided; invoices made on your behalf; the opening days of a shop; what happens at a low rating; the yearly security declaration; and that the apps and their software belong to SeeBuyGet. Made clearer: when a photo is taken, who can collect a parcel, and when SeeBuyGet staff can stop new work.',
+        'New in these terms: who you agree with where a partner or a local carrier sells the trip, and by when such a carrier pays whoever handles the parcel; the bank account a partner keeps for SeeBuyGet money, and the emails a partner answers in its name; what waiting at a shop costs, and what happens to a parcel nobody collects; cancelling, refused goods, and sending back to a store; when a driver is paid for a load that was paid for first, and how a problem with it is decided; invoices made on your behalf; the opening days of a shop; what happens at a low rating; the yearly security declaration; buying and selling with an order link in a chat; and that the apps and their software belong to SeeBuyGet. Made clearer: when a photo is taken, who can collect a parcel, and when SeeBuyGet staff can stop new work.',
       askAgain: true,
     },
     body: [
@@ -93,6 +93,18 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '- You can withdraw a load until the driver has picked it up. What was paid for it is given back.',
       '- When goods are refused at the door, the sender says within 48 hours what happens to them: back to where they were picked up, to another place, or given up. With no answer they go back. The sender pays that way.',
       '- A buyer can ask an online store in the app to take a parcel back, for 14 days after collecting it or for the days the store states. The store answers within 14 days, and pays the way back unless its own policy says that the buyer does. The money for the goods is between the buyer and the store.',
+      '',
+      // 2026-12-30 — seller.service.ts and sale.service.ts (L123).
+      '## Buying and selling with an order link',
+      '',
+      '- Somebody who sells in a chat can make an order link in the Store app. Whoever orders with it buys from that seller. SeeBuyGet carries the parcel and is no party to the sale: it does not vouch for the goods, and does not take them back.',
+      '- Before you order, the page says the price, what the delivery costs and who pays it, and whether you may look at the goods before you pay.',
+      '- The seller pays the delivery at the shop that takes the parcel in. The buyer pays the seller directly, once the parcel is at the shop they chose. SeeBuyGet never receives that money, does not hold it, and cannot give it back.',
+      '- The shop keeps the parcel until the seller says that the money is there. When the seller has not said so 30 minutes after the buyer said they paid, SeeBuyGet staff look at it. They ask both, and may decide that the shop hands the parcel over or that the money did not arrive. Both read the reason.',
+      '- A buyer who does not want the goods leaves them at the shop and owes nothing. The seller then chooses: they collect the parcel there, or have it brought back and pay for that.',
+      '- An order that is not handed in within 7 days ends by itself.',
+      '- A link takes orders only after SeeBuyGet staff have looked at a photo of the seller’s ID. Staff can stop the links of a seller, for example one who takes money and sends nothing. The seller reads the reason, and what is ordered already goes on.',
+      '- A country’s SeeBuyGet staff can turn selling with an order link off there, and set the most one order may cost.',
       '',
       '## Money',
       '',
@@ -169,9 +181,9 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Your data at SeeBuyGet',
     changeNote: 'The first version, inserted with the system: what SeeBuyGet keeps and does on 28 December 2026, grouped by what you do with SeeBuyGet.',
     news: {
-      of: 'c31c5bbe6e4e',
+      of: 'f5946f833a73',
       changeNote:
-        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts made with a link, clearing work, how to reach a company, who of SeeBuyGet looks after a partner, the bank account a partner keeps for SeeBuyGet money, the emails a partner answers for SeeBuyGet, which phone numbers staff may look up when something is late, that a fleet’s office can call its drivers from the app and invite new ones to it, lawyers who advise SeeBuyGet, how the use of the apps and the website is counted, the locked copy made every night and deleted after 30 days, and every other company that handles data. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
+        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with all that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts made with a link, orders from a link in a chat, clearing work, how to reach a company, who of SeeBuyGet looks after a partner, the bank account a partner keeps for SeeBuyGet money, the emails a partner answers for SeeBuyGet, which phone numbers staff may look up when something is late, that a fleet’s office can call its drivers and invite new ones, lawyers who advise SeeBuyGet, how the use of the apps and the website is counted, the locked copy made every night and deleted after 30 days, and every other company that handles data. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
       askAgain: false,
     },
     body: [
@@ -199,6 +211,8 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '- **The parcel.** SeeBuyGet keeps the sender’s and the receiver’s phone numbers, the two shops, every step with its time, the photos taken at a hand-over, and the name of somebody the receiver names to collect it. The shop that takes in or hands out the parcel receives its record, with the phone numbers on it.',
       '- **To your own door.** The place you chose on the map is kept with the parcel, and the driver who brings it sees it.',
       '- **From an online store.** SeeBuyGet keeps what the store sends with the order: your name, your email address, what you bought and what it is worth.',
+      // 2026-12-30 — sale.types.ts (SaleOrder), sale.service.ts lookAfter: what names the buyer goes after SALE_KEPT_DAYS.
+      '- **With an order link from a chat.** SeeBuyGet keeps your name, your phone number, the shop you chose, what you ordered and for how much, when you said that you paid and the payment number, if you gave one, and whether you wanted the goods. The seller reads your name, the last three digits of your phone number and that payment number, never the whole number. The shop reads your name and what you have to pay. Your name and number are taken off the order 90 days after it ended; the parcel itself is kept like any other.',
       '- **To another country.** SeeBuyGet keeps the customs papers: what is inside and how many, its value with a photo of its invoice, a photo of its contents, its seal number, and the sender’s and the receiver’s names as the shop wrote them from their ID. The papers are printed for the pouch on the parcel, to be shown at the border, and read by the shop that took it in and by staff.',
       '- **Sending it back to a store.** SeeBuyGet keeps your reason, the photos you add (three at most), the shop you hand it in at, the store’s answer with who gave it, when and why, and the code the shop takes it in with. The store reads the reason and the photos, never your phone number. SeeBuyGet support staff in the parcel’s country read the reason, and may open the photos from that return alone. The photos are deleted 90 days after you asked.',
       '- **When nobody collects it.** For a parcel that staff closed under a country’s rule, SeeBuyGet keeps where the box went after that — the shop, the driver, the sort hub — with each time, and what was done with it at the end, by which member of staff and when. That shop, driver and sort hub see it, and so do SeeBuyGet staff in that country.',
@@ -244,6 +258,8 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '## If you run a fleet, a store or a business',
       '',
       '- **Who you are.** SeeBuyGet keeps the company with its numbers and papers, and the name and phone number of the person responsible; for a fleet their national ID number too.',
+      // 2026-12-30 — seller.service.ts: SellerRecord.
+      '- **If you sell in a chat.** SeeBuyGet keeps the name your buyers know you by, your phone number, the number or the payment code your buyers pay you on with the name that goes with it, and the one before it, and your links with their photo and price. The photo of your ID is seen by SeeBuyGet staff only, and is deleted as soon as they have looked at it; who looked, and when, is kept. When staff stop your links, that is kept with the reason until they let you go on. Whoever opens a link reads your name, the photo and the price. The buyer, and the shop where the parcel stands, read where to pay you, only from when it is there until you say that the money came. The photo of a link is deleted 90 days after the link and its last order have ended. A picture chosen to read a payment code from is read on the phone and is not sent to SeeBuyGet.',
       '- **Your people.** SeeBuyGet keeps the names and sign-ins of the people you add: the office of a fleet, the people of a business, the developers of a store with their email address. Somebody taken out stays named on what they did.',
       // 2026-12-29 — the gate on the map (contact-card.service.ts `location`), with the rest of what a company says of itself.
       '- **How people reach you.** What you write about how to reach you — a phone number, an email address, a website, your hours, where your gate is and its pin on the map — is shown to anybody, on your public page and in SeeBuyGet’s directories. What you take out is no longer shown there.',
@@ -288,7 +304,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '',
       '- SeeBuyGet shows no advertising, and no other company’s analytics or tracking script runs on its pages or in its apps.',
       '- SeeBuyGet’s emails carry no open or click tracking.',
-      '- SeeBuyGet sends no text about a parcel. A text from SeeBuyGet only ever carries a code — to sign in, or to confirm a payout number — or tells an old payout number that it was replaced.',
+      '- SeeBuyGet sends no text about a parcel. A text from SeeBuyGet only ever carries a code — to sign in, to order with a link from a chat, or to confirm a payout number — or tells an old payout number that it was replaced.',
       '- A photo taken or chosen in a SeeBuyGet app has its location and phone details removed on the phone, before it is sent. A paper sent as a PDF file is sent as it is.',
       '- On the front page, “Shops near you” asks your phone where it is only when you tap “Use my location”; the position is rounded on the phone to about a kilometre before it is sent. On the page about price zones the exact position is sent, to say which zone it is in. SeeBuyGet keeps nothing of either.',
       '',
@@ -327,7 +343,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '- **As long as your account.** Your name, number, address and picture, your notices, your language, your lessons, your own numbers, your payout number and its history, how your latest payment run went, the history of a badge, and any ID document not named below; one that was replaced is deleted 30 days later. After you change your phone number, the old one stays yours for 7 days.',
       '- **Photos of a hand-over, and a packing list.** 90 days after the parcel’s journey ended or the load was delivered. The photos of the invoice and the contents of a parcel to another country go then too.',
       '- **When damage or a problem is reported.** All photos of that parcel or load are kept until 180 days after the report.',
-      '- **Papers sent to be checked.** The photo of the ID of a person who answers for a shop, a sort hub or a driver, and of a driving licence, is deleted as soon as SeeBuyGet staff have approved or refused it; who decided, and when, is kept, with a licence’s number and last day. Refused papers are all deleted at once; the reason stays. Photos from a face-and-ID check are deleted 30 days after the decision.',
+      '- **Papers sent to be checked.** The photo of the ID of a person who answers for a shop, a sort hub or a driver, or who sells in a chat, and of a driving licence, is deleted as soon as SeeBuyGet staff have approved or refused it; who decided, and when, is kept, with a licence’s number and last day. Refused papers are all deleted at once; the reason stays. Photos from a face-and-ID check are deleted 30 days after the decision.',
       '- **Badge photos.** One staff take off is deleted at once, and the photo of the ID sent with a new one as soon as staff have decided. The old number of a renewed ID card is no longer kept once two members of staff have recorded the new one.',
       '- **ID numbers typed at a counter that did not fit.** Counted for a day, never the number. Once a driver has been told, how many, when and where wait until a member of staff has looked into it.',
       '- **A vehicle.** Photos of a defect are deleted 180 days after the vehicle is retired, its papers 30 days after.',
@@ -365,9 +381,9 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Cookies',
     changeNote: 'The first version, inserted with the system: what SeeBuyGet keeps in a browser on 28 December 2026.',
     news: {
-      of: 'f0ecc0dd96c8',
+      of: 'f5c5bc75aef5',
       changeNote:
-        'Still no cookies. New: the steps of a sign-up are counted and, where a country turned it on, how the apps and this website are used; you can turn that off for your browser. The list of what SeeBuyGet keeps in your browser is complete again, and grouped: a form you had not sent yet, “Finish later” in a sign-up, a computer you connected with your phone, the papers a driver needs without signal, a fleet’s invitation to its driver, the page of a lawyer who advises SeeBuyGet, a screen, and your choices.',
+        'Still no cookies. New: the steps of a sign-up are counted and, where a country turned it on, how the apps and this website are used; you can turn that off for your browser. The list of what SeeBuyGet keeps in your browser is complete again, and grouped: a form you had not sent yet, “Finish later” in a sign-up, a computer you connected with your phone, the papers a driver needs without signal, a fleet’s invitation to its driver, the page of a lawyer who advises SeeBuyGet, an order made with a link from a chat, a screen, and your choices.',
       askAgain: false,
     },
     body: [
@@ -399,6 +415,8 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '- Where somebody invited you: the code of that invitation, for 30 days. From the office of a fleet to its driver: the code and the language it chose, until you signed in, for 14 days at most, and then a note until the first steps in the app were shown.',
       // 2026-12-30 — legal.types.ts LEGAL_SESSION_DAYS; frontend apps/home/advice.ts.
       '- Where SeeBuyGet asked you for legal advice: that you typed the code from your email, for 7 days, and what you are writing and have not sent yet, until you close the window.',
+      // 2026-12-30 — frontend apps/home/order.ts: SESSION_DAYS.
+      '- Where you ordered with a link from a chat: that you typed the code sent to your number, the shop you chose, and how the order stood when the page last read it, for 30 days. What you typed and did not order yet, your name and number included, stays until you close the window.',
       '- A random number for this browser, sent when a shop signs up, so SeeBuyGet knows the shop’s own phone.',
       '',
       '### While you sign up',

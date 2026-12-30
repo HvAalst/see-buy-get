@@ -83,6 +83,7 @@ import {
   townMoves,
   BAGS_HINT,
   CARRIER_PAY_DAYS_BOUNDS,
+  CHAT_SALES_MOST_BOUNDS,
   BAGS_LABEL,
   BAGS_SWITCHES,
   RECHECK_MONTHS_BOUNDS,
@@ -1393,6 +1394,22 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
               <span class="cfield__label">{t('tower.checklist.carriers.days')}</span>
               <input class="cinput" type="number" inputMode="numeric" min={CARRIER_PAY_DAYS_BOUNDS.least} max={CARRIER_PAY_DAYS_BOUNDS.most} step="1" value={draft.carrierPayDays} onInput={(e) => set({ carrierPayDays: e.currentTarget.value })} />
               <span class="chint">{t('tower.checklist.f.limitBounds', { least: CARRIER_PAY_DAYS_BOUNDS.least, most: CARRIER_PAY_DAYS_BOUNDS.most })}</span>
+            </label>
+          </div>
+        </div>
+      ) : item === 'chat_sales' ? (
+        // 2026-12-30 — whether anybody may sell in a chat with an order link, and the most one order may cost; empty: about 200 US dollars.
+        <div style="margin-top:8px" data-chat-sales>
+          <label class="docs__check">
+            <input type="checkbox" checked={draft.chatSales} onChange={(e) => set({ chatSales: e.currentTarget.checked })} />
+            <span>{t('tower.checklist.chat.on')}</span>
+          </label>
+          <p class="chint">{t('tower.checklist.chat.onHint')}</p>
+          <div class="twr-corridorform">
+            <label class="cfield">
+              <span class="cfield__label">{t('tower.checklist.chat.most')}</span>
+              <input class="cinput" type="number" inputMode="numeric" min={CHAT_SALES_MOST_BOUNDS.least} max={CHAT_SALES_MOST_BOUNDS.most} step="1" value={draft.chatSalesMost} onInput={(e) => set({ chatSalesMost: e.currentTarget.value })} />
+              <span class="chint">{t('tower.checklist.chat.mostHint')}</span>
             </label>
           </div>
         </div>

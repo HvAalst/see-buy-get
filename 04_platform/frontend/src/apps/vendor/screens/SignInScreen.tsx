@@ -20,6 +20,8 @@ export interface SignInScreenProps {
   state: VendorState;
   actions: VendorActions;
   error: SbgError | null;
+  /** The sign-in of somebody who sells in a chat: a phone number and a PIN (../seller/SellerSignIn.tsx). */
+  onSeller?: () => void;
 }
 
 /**
@@ -33,7 +35,7 @@ export interface SignInScreenProps {
  * The old door stays for ONE purpose: a store that was registered before this, and has set no account up yet, signs in
  * with its ID and secret one last time and is asked to set one up. Once it has, that door refuses it.
  */
-export function SignInScreen({ state, actions, error }: SignInScreenProps) {
+export function SignInScreen({ state, actions, error, onSeller }: SignInScreenProps) {
   const t = useT();
   const [email, setEmail] = useState(() => actions.readEmail() ?? '');
   const [password, setPassword] = useState('');
@@ -112,6 +114,11 @@ export function SignInScreen({ state, actions, error }: SignInScreenProps) {
           with no account yet, with the form it stands beside. */}
       <div class="linkcol">
         <SignUpLink role="vendor" />
+        {onSeller ? (
+          <Button variant="link" icon="chat" onClick={onSeller}>
+            {t('seller.signin.fromStore')}
+          </Button>
+        ) : null}
         {/* The other door, with the form it stands in for: a store registered before stores had an email and password. */}
         <Button variant="link" icon={bySecret ? 'mail' : 'lock'} onClick={() => setBySecret(!bySecret)}>
           {t(bySecret ? 'vendor.signin.byEmail' : 'vendor.signin.bySecret')}

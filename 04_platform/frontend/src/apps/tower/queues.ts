@@ -392,6 +392,21 @@ export interface RiderIdRow {
   idCheck: { photoRef: string; sentAt: string };
 }
 
+/* ----------------------------------------------------------- sellers' ID photos -- */
+
+/**
+ * 2026-12-30 — SOMEBODY WHO SELLS IN A CHAT, WHOSE ID WAITS TO BE SEEN (GET sellers/to-check; seller.service.ts, SellerToCheck). Their
+ * order links take no orders until one of us has looked. `name` is the one their buyers know them by, not always the one on the ID.
+ */
+export interface SellerIdRow {
+  vendorId: string;
+  name: string;
+  country: string;
+  since: string;
+  sentAt: string;
+  photoRef: string;
+}
+
 /* -------------------------------------------------------------- badge photos -- */
 
 /**

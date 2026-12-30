@@ -1,6 +1,6 @@
 import { formatDate, useT } from '../../../shared/i18n';
 import { Button, Card } from '../../../shared/ui';
-import { roleById, roleMeta } from '../logic';
+import { roleFor, roleMeta } from '../logic';
 
 /**
  * 2026-12-25 — A SIGN-UP KEPT WITH "FINISH LATER" (joinMemory.ts), said at the top of the front page for as long as it is kept:
@@ -9,9 +9,9 @@ import { roleById, roleMeta } from '../logic';
  * download: what a browser keeps is read after the first paint, and this is fetched only where there is something to say
  * (lazyScreens.ts).
  */
-export function LaterBox({ later, onGoOn, onRemove }: { later: { roleId: string; until: number }; onGoOn: () => void; onRemove: () => void }) {
+export function LaterBox({ later, onGoOn, onRemove }: { later: { roleId: string; until: number; sells?: string }; onGoOn: () => void; onRemove: () => void }) {
   const t = useT();
-  const role = roleById(later.roleId);
+  const role = roleFor(later.roleId, later.sells);
   if (!role) return null;
   return (
     <div class="pub__in" data-later={later.roleId}>

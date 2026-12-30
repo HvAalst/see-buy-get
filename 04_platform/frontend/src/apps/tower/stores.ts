@@ -25,6 +25,8 @@ export interface StoreRow {
   createdAt: string;
   /** A business's parcel account (2026-10-29): it sends from the Business app, and nobody signs in to it as a store. */
   forBusiness?: boolean;
+  /** Somebody who sells in a chat with an order link (2026-12-30): no secret, no float, and nothing of theirs is wrong for having none. */
+  inChat?: boolean;
 }
 
 export type CallbackState = 'pending' | 'delivered' | 'failed';
@@ -84,8 +86,8 @@ export function storePage<T>(rows: T[], page: number, size: number = STORES_PAGE
 /** The float as a row can say it: none held here, empty, or the figure. Which of the three matters more than the number. */
 export type FloatState = 'none' | 'empty' | 'held';
 
-export function floatState(row: Pick<StoreRow, 'balance'>): FloatState {
-  if (row.balance === null) return 'none';
+export function floatState(row: Pick<StoreRow, 'balance' | 'inChat'>): FloatState {
+  if (row.balance === null || row.inChat) return 'none';
   return row.balance > 0 ? 'held' : 'empty';
 }
 

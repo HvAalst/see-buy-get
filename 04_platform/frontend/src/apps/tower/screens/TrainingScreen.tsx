@@ -27,6 +27,7 @@ addPictureGroup('driver', () => import('../../../shared/learn/pictures/driver'))
 addPictureGroup('fleet', () => import('../../../shared/learn/pictures/fleet'));
 addPictureGroup('staff', () => import('../../../shared/learn/pictures/staff'));
 addPictureGroup('business', () => import('../../../shared/learn/pictures/business'));
+addPictureGroup('store', () => import('../../../shared/learn/pictures/store'));
 
 type Client = NonNullable<ReturnType<TowerActions['client']>>;
 type Answer<T> = { data?: T; error?: SbgError | null };

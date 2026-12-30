@@ -1,0 +1,119 @@
+import { useEffect, useState } from 'preact/hooks';
+import type { components } from '../../../lib/sbg/schema';
+import { narrow } from '../../../lib/sbg';
+import { useT } from '../../../shared/i18n';
+import { Icon, Sheet } from '../../../shared/ui';
+import { refusalSentence } from '../../../shared/ui/ErrorNote';
+import { Facts } from '../Queue';
+import { stamp, stampDay } from '../stamp';
+import type { TowerActions } from '../useTowerApp';
+
+type Seller = components['schemas']['SellerForStaff'];
+/** The shortest reason the server takes (seller.service.ts), and the longest. */
+const REASON = { least: 3, most: 300 } as const;
+
+/**
+ * 2026-12-30 — ONE SELLER IN A CHAT, AND A WAY TO STOP THEM. Beside a case about an order of theirs and on their store: since when they sell,
+ * whether their ID was looked at, how many orders went well. A seller who takes money and sends nothing is stopped here by a person, who
+ * writes why: no link of theirs takes orders from then on, what is ordered goes on, and the seller reads the reason. Undone the same way.
+ */
+export function SellerPanel({ vendorId, actions }: { vendorId: string; actions: TowerActions }) {
+  const t = useT();
+  const client = actions.client();
+  const [seller, setSeller] = useState<Seller | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [saying, setSaying] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!client) return;
+    let mine = true;
+    void client.api.sellerForStaff(vendorId).then((r) => {
+      if (!mine) return;
+      if (r.error) return setFailed(refusalSentence(r.error));
+      setFailed(null);
+      setSeller(narrow<Seller>(r.data) ?? null);
+    });
+    return () => {
+      mine = false;
+    };
+  }, [client, vendorId]);
+
+  const act = async (stop: boolean) => {
+    if (!client) return;
+    setBusy(true);
+    setFailed(null);
+    const r = await client.api.stopSeller(vendorId, stop ? { stop, reason: reason.trim() } : { stop });
+    setBusy(false);
+    if (r.error) return setFailed(refusalSentence(r.error));
+    setSaying(false);
+    setReason('');
+    setSeller(narrow<Seller>(r.data) ?? null);
+  };
+
+  return (
+    <section class="cons__panel" data-seller>
+      <div class="cons__panelhead">
+        <span class="cons__panelt">{t('tower.seller.title')}</span>
+        {seller?.stopped ? <span class="ctag ctag--warn">{t('tower.seller.stopped')}</span> : null}
+      </div>
+      {failed && !saying ? (
+        <p class="cerr" role="alert">
+          {failed}
+        </p>
+      ) : null}
+      {!seller ? (
+        failed ? null : <p class="cons__empty">{t('tower.queues.loading')}</p>
+      ) : (
+        <>
+          <Facts
+            rows={[
+              [t('tower.seller.name'), <bdi>{seller.name}</bdi>],
+              [t('tower.seller.since'), stampDay(seller.since)],
+              [t('tower.seller.id'), t(`tower.seller.id.${seller.check.state}`)],
+              [t('tower.seller.links'), String(seller.openLinks)],
+              [t('tower.seller.orders'), String(seller.openOrders)],
+              [t('tower.seller.well'), String(seller.wentWell)],
+              seller.stopped ? [t('tower.seller.stoppedBy'), `${seller.stopped.by} · ${stamp(seller.stopped.at)}`] : null,
+              seller.stopped ? [t('tower.sale.why'), <bdi>{seller.stopped.reason}</bdi>] : null,
+            ]}
+          />
+          <div class="twr-panelend">
+            {seller.stopped ? (
+              <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void act(false)}>
+                <Icon name="check" size={14} />
+                {t('tower.seller.goOn')}
+              </button>
+            ) : (
+              <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => { setFailed(null); setSaying(true); }}>
+                <Icon name="block" size={14} />
+                {t('tower.seller.stop')}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      {saying && seller ? (
+        <Sheet open onClose={() => setSaying(false)} title={t('tower.seller.stopWho', { name: seller.name })}>
+          <p class="chint">{t('tower.seller.stopDoes')}</p>
+          <label class="cfield">
+            <span class="cfield__label">{t('tower.seller.why')}</span>
+            <textarea class="ctextarea" rows={3} maxLength={REASON.most} value={reason} disabled={busy} onInput={(e) => setReason(e.currentTarget.value)} />
+            <span class="chint">{t('tower.seller.whyHint')}</span>
+          </label>
+          {failed ? (
+            <p class="cerr" role="alert">
+              {failed}
+            </p>
+          ) : null}
+          <div class="twr-panelend">
+            <button type="button" class="cbtn cbtn--primary" disabled={busy || reason.trim().length < REASON.least} onClick={() => void act(true)}>
+              {t('tower.seller.stop')}
+            </button>
+          </div>
+        </Sheet>
+      ) : null}
+    </section>
+  );
+}

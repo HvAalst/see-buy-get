@@ -149,8 +149,10 @@ export function joiningWaiting(
   idMissCounters: unknown[] | null = null,
   addressChanges: unknown[] | null = null,
   carriers: unknown[] | null = null,
+  sellers: unknown[] | null = null,
 ): number | null {
-  if (shops === null && drivers === null && fleets === null && hubs === null && riders === null && badges === null && disputes === null && idMisses === null && idMissCounters === null && addressChanges === null && carriers === null) return null;
+  if (shops === null && drivers === null && fleets === null && hubs === null && riders === null && badges === null && disputes === null && idMisses === null && idMissCounters === null && addressChanges === null && carriers === null && sellers === null) return null;
+  // 2026-12-30 — and somebody who sells in a chat, whose photo of their ID waits to be looked at.
   // 2026-12-26 — and a carrier that asked to sell trips where we only match, or was put forward by somebody else of us (carriers.ts).
   // 2026-12-10 (w6-hub round 3) — and an approved shop or hub that changed its address, until one of us has looked at it.
   // 2026-12-05 — and a badge photo waiting to be compared with the driver's ID: a driver waits on us for it too; and one a
@@ -168,7 +170,8 @@ export function joiningWaiting(
     (idMisses?.length ?? 0) +
     (idMissCounters?.length ?? 0) +
     (addressChanges?.length ?? 0) +
-    (carriers?.length ?? 0)
+    (carriers?.length ?? 0) +
+    (sellers?.length ?? 0)
   );
 }
 

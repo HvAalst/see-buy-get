@@ -1,4 +1,4 @@
-import type { MessageKey, Translate } from '../../shared/i18n';
+import { formatNumber, type MessageKey, type Translate } from '../../shared/i18n';
 
 /**
  * 2026-12-15 — A COUNTRY'S TICK LIST BEFORE IT IS SWITCHED ON (E8), as the console shows it under Where we operate. The server
@@ -14,7 +14,7 @@ export const CHECKLIST_ITEMS = ['unclaimed_goods', 'criminal_record'] as const;
  * 2026-12-17 (round 4) — a country's own figures, on the same list (backend country-checklist.ts SETTING_ITEMS): ticked and confirmed
  * the same way, with why in place of where the law is; never counted in the tick list's total, and the defaults hold until set.
  */
-export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers', 'use_counts', 'visit_counts', 'low_rating_pause', 'partner_account'] as const;
+export const SETTING_ITEMS = ['waiting_limits', 'driver_hours', 'bags_overnight', 'capital_cities', 'town_names', 'self_billing', 'ai_answers', 'open_longer', 'signup_papers', 'signup_counts', 'live_map', 'carrier_sales', 'counter_cash', 'town_standing', 'fleet_numbers', 'use_counts', 'visit_counts', 'low_rating_pause', 'partner_account', 'chat_sales'] as const;
 export type ChecklistItem = (typeof CHECKLIST_ITEMS)[number] | (typeof SETTING_ITEMS)[number];
 export const isSetting = (item: ChecklistItem): boolean => (SETTING_ITEMS as readonly string[]).includes(item);
 
@@ -263,6 +263,17 @@ export const CARRIER_SALES_DEFAULT: Readonly<CarrierSalesRule> = { on: true, pay
 export const CARRIER_PAY_DAYS_BOUNDS = { least: 1, most: 30 } as const;
 
 /**
+ * 2026-12-30 — whether anybody may sell in a chat with an order link, and the most one order may cost in the country's own money (backend
+ * country-checklist.ts ChatSalesRule). With none of its own it is about 200 US dollars; a tick with 0 takes the country's own one away.
+ */
+export interface ChatSalesRule {
+  on: boolean;
+  most?: number;
+}
+export const CHAT_SALES_DEFAULT: Readonly<ChatSalesRule> = { on: true };
+export const CHAT_SALES_MOST_BOUNDS = { least: 1, most: 1_000_000_000 } as const;
+
+/**
  * 2026-12-27 — SWITCHES THAT ARE ONLY ON OR OFF, on until two of the country's staff turn them off (`use_counts` and `visit_counts` the other way
  * round: off until two turn them on, since "Your data", and for visits "Cookies" too, has to say it first): the item, and what its words are filed
  * under (`tower.checklist.<that>.on`, `onHint`, `lineOn`, `lineOff`). One more is one line here and its words; the form, its line and what
@@ -275,7 +286,7 @@ const ON: Readonly<{ on: boolean }> = { on: true };
 const OFF: Readonly<{ on: boolean }> = { on: false };
 
 /** The defaults of one of the country's own figures, said while it set none. */
-export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours | BagsOvernight | CapitalCities | TownNames | SelfBilling | AiAnswers | OpenLongerRule | SignupPapersRule | SignupCounts | LiveMapRule | CarrierSalesRule | CounterCashRule> = { town_standing: ON, fleet_numbers: ON, use_counts: OFF, visit_counts: OFF, low_rating_pause: ON, partner_account: ON, carrier_sales: CARRIER_SALES_DEFAULT, counter_cash: COUNTER_CASH_DEFAULT, waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT, bags_overnight: BAGS_OVERNIGHT_DEFAULT, capital_cities: CAPITAL_CITIES_DEFAULT, town_names: TOWN_NAMES_DEFAULT, self_billing: SELF_BILLING_DEFAULT, ai_answers: AI_ANSWERS_DEFAULT, open_longer: OPEN_LONGER_DEFAULT, signup_papers: SIGNUP_PAPERS_DEFAULT, signup_counts: SIGNUP_COUNTS_DEFAULT, live_map: LIVE_MAP_DEFAULT };
+export const SETTING_DEFAULT: Record<(typeof SETTING_ITEMS)[number], WaitingLimits | DriverHours | BagsOvernight | CapitalCities | TownNames | SelfBilling | AiAnswers | OpenLongerRule | SignupPapersRule | SignupCounts | LiveMapRule | CarrierSalesRule | ChatSalesRule | CounterCashRule> = { town_standing: ON, fleet_numbers: ON, use_counts: OFF, visit_counts: OFF, low_rating_pause: ON, partner_account: ON, carrier_sales: CARRIER_SALES_DEFAULT, chat_sales: CHAT_SALES_DEFAULT, counter_cash: COUNTER_CASH_DEFAULT, waiting_limits: WAITING_LIMITS_DEFAULT, driver_hours: DRIVER_HOURS_DEFAULT, bags_overnight: BAGS_OVERNIGHT_DEFAULT, capital_cities: CAPITAL_CITIES_DEFAULT, town_names: TOWN_NAMES_DEFAULT, self_billing: SELF_BILLING_DEFAULT, ai_answers: AI_ANSWERS_DEFAULT, open_longer: OPEN_LONGER_DEFAULT, signup_papers: SIGNUP_PAPERS_DEFAULT, signup_counts: SIGNUP_COUNTS_DEFAULT, live_map: LIVE_MAP_DEFAULT };
 
 export const UNCLAIMED_NOTICES = ['app', 'letter', 'public'] as const;
 export const UNCLAIMED_AFTER = ['kept', 'charity', 'destroyed', 'sold'] as const;
@@ -304,7 +315,7 @@ export interface CriminalRecordRule {
 }
 
 export interface ChecklistAnswer {
-  value: Partial<UnclaimedGoodsRule> & Partial<CriminalRecordRule> & Partial<WaitingLimits> & Partial<DriverHours> & Partial<BagsOvernight> & Partial<CapitalCities> & Partial<TownNames> & Partial<SelfBilling> & Partial<CarrierSalesRule>;
+  value: Partial<UnclaimedGoodsRule> & Partial<CriminalRecordRule> & Partial<WaitingLimits> & Partial<DriverHours> & Partial<BagsOvernight> & Partial<CapitalCities> & Partial<TownNames> & Partial<SelfBilling> & Partial<CarrierSalesRule> & Partial<ChatSalesRule>;
   source: string;
   note?: string;
   by: string;
@@ -386,6 +397,7 @@ export const ITEM_LABEL: Record<ChecklistItem, MessageKey> = {
   visit_counts: 'tower.checklist.item.visit_counts',
   low_rating_pause: 'tower.checklist.item.low_rating_pause',
   partner_account: 'tower.checklist.item.partner_account',
+  chat_sales: 'tower.checklist.item.chat_sales',
 };
 export const STATE_LABEL: Record<ChecklistState, MessageKey> = {
   open: 'tower.checklist.state.open',
@@ -444,6 +456,11 @@ export function answerLine(item: ChecklistItem, value: ChecklistAnswer['value'],
   if (item === 'carrier_sales') {
     const v = { ...CARRIER_SALES_DEFAULT, ...(value as Partial<CarrierSalesRule>) };
     return v.on ? t('tower.checklist.carriers.lineOn', { n: v.payDays }) : t('tower.checklist.carriers.lineOff');
+  }
+  if (item === 'chat_sales') {
+    const v = { ...CHAT_SALES_DEFAULT, ...(value as Partial<ChatSalesRule>) };
+    if (!v.on) return t('tower.checklist.chat.lineOff');
+    return v.most ? t('tower.checklist.chat.lineOnMost', { sum: formatNumber(v.most) }) : t('tower.checklist.chat.lineOn');
   }
   if (item === 'bags_overnight') {
     // 2026-12-18 (L97) — both switches said, each time (a value leaving one out reads its default).
@@ -540,6 +557,9 @@ export interface ChecklistDraft {
   /** 2026-12-26 — a carrier with our permission may sell trips, on or off, and its days to pay as typed. */
   carrierSales: boolean;
   carrierPayDays: string;
+  /** 2026-12-30 — selling in a chat with an order link, on or off, and the most one order may cost as typed; empty: none of the country's own. */
+  chatSales: boolean;
+  chatSalesMost: string;
   /** 2026-12-20 — the capital cities, as typed: always CAPITAL_CITIES_MOST boxes, the empty ones left out. */
   capitals: string[];
   /** 2026-12-20 — the town names merged, as typed: those set and TOWN_ROWS_SPARE empty pairs (more on a tap), up to TOWN_MERGES_MOST. */
@@ -582,6 +602,8 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
     on: v.on ?? (isOnItem(view.item) ? (SETTING_DEFAULT[view.item] as { on: boolean }).on : true),
     carrierSales: v.on ?? CARRIER_SALES_DEFAULT.on,
     carrierPayDays: String(v.payDays ?? CARRIER_SALES_DEFAULT.payDays),
+    chatSales: v.on ?? CHAT_SALES_DEFAULT.on,
+    chatSalesMost: v.most ? String(v.most) : '',
     capitals: Array.from({ length: CAPITAL_CITIES_MOST }, (_, i) => v.cities?.[i] ?? ''),
     towns: Array.from({ length: Math.min(TOWN_MERGES_MOST, (v.merges?.length ?? 0) + TOWN_ROWS_SPARE) }, (_, i) => ({ from: v.merges?.[i]?.from ?? '', to: v.merges?.[i]?.to ?? '' })),
     correctTowns: Array.from({ length: Math.min(TOWN_CORRECT_MOST, (v.correct?.length ?? 0) + TOWN_ROWS_SPARE) }, (_, i) => v.correct?.[i] ?? ''),
@@ -613,6 +635,12 @@ export function draftBlocker(item: ChecklistItem, d: ChecklistDraft): MessageKey
   if (item === 'carrier_sales') {
     const n = Number(d.carrierPayDays);
     if (!/^\d+$/.test(d.carrierPayDays.trim()) || n < CARRIER_PAY_DAYS_BOUNDS.least || n > CARRIER_PAY_DAYS_BOUNDS.most) return 'tower.checklist.block.carrierDays';
+    return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
+  }
+  if (item === 'chat_sales') {
+    const typed = d.chatSalesMost.trim();
+    const n = Number(typed);
+    if (typed && (!/^\d+$/.test(typed) || n < CHAT_SALES_MOST_BOUNDS.least || n > CHAT_SALES_MOST_BOUNDS.most)) return 'tower.checklist.block.chatMost';
     return d.source.trim().length < 5 ? 'tower.checklist.block.why' : null;
   }
   // 2026-12-18 (L95) — the months: 0 (never) or a whole number from 6 to 60.
@@ -662,6 +690,8 @@ export function valueOf(item: ChecklistItem, d: ChecklistDraft): Record<string, 
   if (item === 'counter_cash') return { on: d.counterCash };
   if (isOnItem(item)) return { on: d.on };
   if (item === 'carrier_sales') return { on: d.carrierSales, payDays: Number(d.carrierPayDays) };
+  // An empty box is said as 0: left out, the server keeps the one in force.
+  if (item === 'chat_sales') return { on: d.chatSales, most: Number(d.chatSalesMost.trim() || 0) };
   if (item === 'town_names') return { merges: pairsTyped(d.towns), correct: correctTyped(d.correctTowns) };
   if (item === 'capital_cities') return { cities: d.capitals.map((c) => c.trim().replace(/\s+/g, ' ')).filter(Boolean) };
   if (item === 'unclaimed_goods') return { keptDays: Number(d.keptDays), notice: d.notice, after: d.after, shopDoes: d.shopDoes, returnToSender: d.returnToSender, senderPaysHolding: d.senderPaysHolding };

@@ -1,0 +1,152 @@
+import type { MessageKey } from '../../../shared/i18n';
+import type { IconName } from '../../../shared/ui/Icon';
+import type { SaleLinkInput, SaleOrderView, SellerPayWay, SellerView } from './api';
+
+/** 2026-12-30 — what the Store app works out for a seller, apart from the screens so that a test can ask it. */
+
+export type SaleState = SaleOrderView['state'];
+export type SaleSize = SaleLinkInput['size'];
+
+/* ---------------------------------------------------------------------- the orders -- */
+
+/** What an order asks of the seller now, or nothing: the money looked at, goods nobody took, goods to collect, a parcel to hand in. */
+export type Asks = 'money' | 'choose' | 'collect' | 'handIn';
+export function asksOf(o: Pick<SaleOrderView, 'state' | 'uncollected' | 'back'>): Asks | null {
+  if (o.state === 'said_paid' || o.state === 'not_seen') return 'money';
+  if (o.state === 'unwanted' || (o.state === 'at_shop' && o.uncollected)) return 'choose';
+  if (o.state === 'back' && o.back?.code) return 'collect';
+  if (o.state === 'placed') return 'handIn';
+  return null;
+}
+const OVER: ReadonlySet<SaleState> = new Set<SaleState>(['done', 'back_done', 'cancelled', 'lost']);
+export const isOver = (o: Pick<SaleOrderView, 'state'>): boolean => OVER.has(o.state);
+
+const FIRST: Asks[] = ['money', 'choose', 'collect', 'handIn'];
+/** The orders as a seller reads them: what waits for them (somebody's money first), what goes on by itself, what is over. */
+export function sorted(orders: readonly SaleOrderView[]): { waiting: SaleOrderView[]; going: SaleOrderView[]; over: SaleOrderView[] } {
+  const waiting = orders.filter((o) => asksOf(o)).sort((a, b) => FIRST.indexOf(asksOf(a)!) - FIRST.indexOf(asksOf(b)!));
+  return { waiting, going: orders.filter((o) => !asksOf(o) && !isOver(o)), over: orders.filter(isOver) };
+}
+
+/** Every state has its word and its sign: never told by colour alone. */
+export const STATE: Record<SaleState, { said: MessageKey; icon: IconName }> = {
+  placed: { said: 'seller.state.placed', icon: 'box' },
+  on_way: { said: 'seller.state.onWay', icon: 'truck' },
+  at_shop: { said: 'seller.state.atShop', icon: 'home' },
+  said_paid: { said: 'seller.state.saidPaid', icon: 'wallet' },
+  not_seen: { said: 'seller.state.notSeen', icon: 'warning' },
+  paid: { said: 'seller.state.paid', icon: 'check' },
+  done: { said: 'seller.state.done', icon: 'check' },
+  unwanted: { said: 'seller.state.unwanted', icon: 'repeat' },
+  back: { said: 'seller.state.back', icon: 'repeat' },
+  back_done: { said: 'seller.state.backDone', icon: 'check' },
+  cancelled: { said: 'seller.state.cancelled', icon: 'close' },
+  lost: { said: 'seller.state.lost', icon: 'warning' },
+};
+/** What the row says: what it asks of the seller, else where it stands. */
+export function rowSaid(o: SaleOrderView): MessageKey {
+  const asks = asksOf(o);
+  if (asks === 'money') return o.state === 'not_seen' ? 'seller.asks.moneyAgain' : 'seller.asks.money';
+  if (asks === 'choose') return o.uncollected ? 'seller.asks.uncollected' : 'seller.asks.choose';
+  if (asks === 'collect') return 'seller.asks.collect';
+  if (asks === 'handIn') return 'seller.asks.handIn';
+  return STATE[o.state].said;
+}
+
+/* --------------------------------------------------------------------- a new link -- */
+
+/** How long a link takes orders (the server's SALE_LINK_DAYS), and the most pieces on one (SALE_PIECES_MOST). */
+export const LINK_DAYS = [3, 7, 14, 30] as const;
+export const PIECES_MOST = 100;
+
+export interface LinkDraft {
+  photoRef: string;
+  what: string;
+  price: string;
+  size: SaleSize | '';
+  pieces: number;
+  deliveryBy: SaleLinkInput['deliveryBy'];
+  lookFirst: boolean;
+  dropOffDid: string;
+  days: number;
+  nothingForbidden: boolean;
+}
+export const blankDraft = (dropOffDid = ''): LinkDraft => ({ photoRef: '', what: '', price: '', size: '', pieces: 1, deliveryBy: 'buyer', lookFirst: true, dropOffDid, days: 7, nothingForbidden: false });
+
+/**
+ * A price as somebody types it: spaces, and a comma or a point. A mark followed by exactly three figures parts the thousands ("1,500"
+ * and "1.500" are fifteen hundred); by one or two it parts the cents. Null where it is no price.
+ */
+export function priceOf(typed: string): number | null {
+  let v = typed.trim().replace(/[\s'’]/g, '');
+  if (!/^\d[\d.,]*$/.test(v)) return null;
+  const marks = v.match(/[.,]/g) ?? [];
+  const last = Math.max(v.lastIndexOf('.'), v.lastIndexOf(','));
+  const after = last < 0 ? 0 : v.length - last - 1;
+  const cents = after === 1 || after === 2;
+  if (marks.length && !cents && after !== 3) return null;
+  const whole = (cents ? v.slice(0, last) : v).replace(/[.,]/g, '');
+  v = cents ? `${whole}.${v.slice(last + 1)}` : whole;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+}
+
+/** What the first page still waits for, or null. */
+export function goodsStop(d: LinkDraft, most?: number): MessageKey | null {
+  if (!d.photoRef) return 'seller.new.need.photo';
+  if (d.what.trim().length < 2) return 'seller.new.need.what';
+  const price = priceOf(d.price);
+  if (price == null) return 'seller.new.need.price';
+  if (most && price > most) return 'seller.new.need.less';
+  if (!d.size) return 'seller.new.need.size';
+  return null;
+}
+/** What the second page still waits for, or null. */
+export function wayStop(d: LinkDraft): MessageKey | null {
+  if (!d.dropOffDid) return 'seller.new.need.shop';
+  if (!d.nothingForbidden) return 'seller.new.need.forbidden';
+  return null;
+}
+
+export function linkInput(d: LinkDraft): SaleLinkInput {
+  return {
+    what: d.what.trim(),
+    photoRef: d.photoRef,
+    price: priceOf(d.price)!,
+    size: d.size as SaleSize,
+    pieces: d.pieces,
+    deliveryBy: d.deliveryBy,
+    lookFirst: d.lookFirst,
+    dropOffDid: d.dropOffDid,
+    days: d.days as SaleLinkInput['days'],
+    nothingForbidden: d.nothingForbidden,
+  };
+}
+
+/** What a size is, in centimetres and kilos: the server's own bands (backend pudo.config.ts SIZE_LIMITS), held by a test. */
+export const SIZES: ReadonlyArray<{ size: SaleSize; cm: [number, number, number]; kg: number; name: MessageKey; like: MessageKey }> = [
+  { size: 'S', cm: [35, 25, 10], kg: 2, name: 'seller.size.s', like: 'seller.size.sLike' },
+  { size: 'M', cm: [45, 35, 25], kg: 5, name: 'seller.size.m', like: 'seller.size.mLike' },
+  { size: 'L', cm: [60, 50, 40], kg: 15, name: 'seller.size.l', like: 'seller.size.lLike' },
+];
+
+/* ----------------------------------------------------------------------- the store -- */
+
+export const hasPayWay = (w: SellerPayWay | undefined): boolean => Boolean(w?.payTo || w?.code);
+/** What a seller still has to do before their links take orders, in the order it is asked. */
+export function startsWith(me: SellerView, links: number): { id: boolean; pay: boolean; link: boolean; all: boolean } {
+  const id = me.check.state === 'ok' || me.check.state === 'waiting';
+  const pay = hasPayWay(me.payWay);
+  const link = links > 0;
+  return { id, pay, link, all: me.check.state === 'ok' && pay && link };
+}
+
+/** The change of where buyers pay, each only where it changed, empty where it is taken off; null where nothing did. */
+export function payChange(kept: SellerPayWay, f: { payTo: string; code: string }): { payTo?: string; code?: string } | null {
+  const payTo = f.payTo.trim();
+  const out = { ...(payTo !== (kept.payTo ?? '') ? { payTo } : {}), ...(f.code !== (kept.code ?? '') ? { code: f.code } : {}) };
+  return Object.keys(out).length ? out : null;
+}
+
+export const phoneReady = (phone: string): boolean => phone.replace(/\D/g, '').length >= 9;
+export const digitsReady = (code: string, length: number): boolean => new RegExp(`^\\d{${length}}$`).test(code);

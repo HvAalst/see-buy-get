@@ -10,6 +10,8 @@ import { useConnectivity } from '../../../shared/connectivity';
 import { dueDetail, handoverRoute, money, otpValid, releaseBlockedDetail, releaseStage } from '../logic';
 import type { AgentActions, AgentState } from '../useAgentApp';
 import { counterBlock, counterMoney, releaseDue } from '../counterPay';
+import { saleAloud, saleOpen } from '../sale';
+import { SaleSteps } from './SaleSteps';
 import { CollectBody } from './CollectScreen';
 import { CounterPay } from './CounterPayCard';
 import { PhotoField } from './PhotoField';
@@ -52,7 +54,10 @@ export function ReleaseScreen({ state, actions, sbg = null }: ReleaseScreenProps
   // 2026-12-27 — what is still to be paid, by phone or QR code where that works here (counterPay.ts): before the code and the hand-over.
   const paying = stage === 'otp' ? counterMoney({ terms: state.takeInTerms, due: releaseDue(p), pay: state.phonePay, cashFor: state.payCashFor, moved: state.payMoved, gate: state.gate, online: signal }) : null;
   const digital = paying?.way === 'digital';
-  const unpaid = counterBlock(paying, signal, t);
+  // 2026-12-30 — sold in a chat (sale.ts): its buyer looks and pays the seller, and the seller says the money is there, before the hand-over below.
+  const sold = saleOpen(p);
+  const unwanted = sold && f.sale?.state === 'unwanted';
+  const unpaid = sold ? t('agent.sale.first') : counterBlock(paying, signal, t);
 
   return (
     <div class="scr">
@@ -62,7 +67,7 @@ export function ReleaseScreen({ state, actions, sbg = null }: ReleaseScreenProps
       {!signal ? <Note tone="warn" icon="warning" title={t('agent.counter.noSignalTitle')} detail={t('agent.counter.noSignalDetail')} /> : null}
       {/* A business's parcels here on their way to its own door: handed only to their load's driver, by pass. */}
       <DoorHandoverCard sbg={sbg} shopDid={state.agent?.did} readBadge={actions.readBadge} checkBadgeId={actions.checkBadgeId} />
-      {state.error ? <ErrorNote error={state.error} showDetail={state.error.code === 'SHELF_FULL'} /> : null}
+      {state.error && !(sold && stage === 'otp') ? <ErrorNote error={state.error} showDetail={state.error.code === 'SHELF_FULL'} /> : null}
 
       {/* The one question the customer can always answer. */}
       <Card>
@@ -129,10 +134,10 @@ export function ReleaseScreen({ state, actions, sbg = null }: ReleaseScreenProps
       ) : null}
 
       {p && stage === 'otp' ? (
-        <Card title={t('agent.release.confirmHandover')} label={p.parcelId}>
-          {p.binSlot ? <p class="t-body">{t('agent.release.fetchShelf', { slot: slotName(p.binSlot, t) })}</p> : null}
+        <Card title={t(sold ? 'agent.sale.title' : 'agent.release.confirmHandover')} label={p.parcelId}>
+          {p.binSlot && !unwanted ? <p class="t-body">{t('agent.release.fetchShelf', { slot: slotName(p.binSlot, t) })}</p> : null}
           {/* Money owed BEFORE the code and the hand-over button, never after them — as for an order collected by its code. */}
-          {p.payAtCollection ? (
+          {p.payAtCollection && !unwanted ? (
             <Note
               tone="warn"
               icon="wallet"
@@ -140,30 +145,38 @@ export function ReleaseScreen({ state, actions, sbg = null }: ReleaseScreenProps
               detail={dueDetail(p.payAtCollection, p.crossedFrom, t, !digital)}
             />
           ) : null}
-          {p.holdingOwed ? <Note tone="warn" icon="clock" title={t('agent.collect.holdingTitle', { amount: money(p.holdingOwed, p.holdingCurrency) })} detail={t('agent.collect.holdingDetail')} /> : null}
-          {paying ? <CounterPay m={paying} online={signal} busy={state.busy} actions={actions} /> : null}
-          <div class="field" style="margin-top:8px">
-            <span class="field__label">{t('agent.release.enterCode')}</span>
-            <CodeBoxes id="otp" label={t('agent.release.codeBoxLabel')} value={f.otp} onInput={(otp) => actions.setRelease({ otp })} />
-          </div>
+          {p.holdingOwed && !unwanted ? <Note tone="warn" icon="clock" title={t('agent.collect.holdingTitle', { amount: money(p.holdingOwed, p.holdingCurrency) })} detail={t('agent.collect.holdingDetail')} /> : null}
+          {sold ? <SaleSteps sale={f.sale} quiet={f.saleQuiet} otp={f.otp} online={signal} busy={state.busy} error={state.error} actions={actions} /> : null}
+          {p.sale?.paid ? <Note tone="ok" icon="check" title={t('agent.sale.paid')} /> : null}
+          {paying && !sold ? <CounterPay m={paying} online={signal} busy={state.busy} actions={actions} /> : null}
+          {sold ? null : (
+            <div class="field" style="margin-top:8px">
+              <span class="field__label">{t('agent.release.enterCode')}</span>
+              <CodeBoxes id="otp" label={t('agent.release.codeBoxLabel')} value={f.otp} onInput={(otp) => actions.setRelease({ otp })} />
+            </div>
+          )}
           {/* Taken in here and collected here (2026-11-05): the counter that saw the code at take-in releases it, so the
               hand-over is photographed — the receiver's evidence, if a collection is ever disputed. */}
-          {p.sameShop || (p.originAgentDid && p.originAgentDid === p.destAgentDid) ? <Note tone="info" icon="camera" title={t('agent.release.hereTitle')} detail={t('agent.release.hereDetail')} /> : null}
-          <div style="margin-top:12px">
-            <PhotoField
-              id="handover-photo"
-              value={f.photoRef}
-              label={t(p.sameShop || (p.originAgentDid && p.originAgentDid === p.destAgentDid) ? 'agent.release.handoverPhotoNeeded' : 'agent.release.handoverPhoto')}
-              upload={(file) => actions.uploadPhoto('pod', file)}
-              onCapture={(ref) => actions.setRelease({ photoRef: ref })}
-            />
-          </div>
-          <div style="margin-top:12px">
-            <Button chevron onClick={() => void actions.submitPickup()} disabled={!otpValid(f.otp) || (Boolean(p.sameShop || (p.originAgentDid && p.originAgentDid === p.destAgentDid)) && !f.photoRef) || Boolean(unpaid)} busy={state.busy === 'pickup'}>
-              {t('agent.release.confirmHandover')}
-            </Button>
-            {unpaid ? <p class="hint" style="margin-top:8px">{unpaid}</p> : null}
-          </div>
+          {!sold && (p.sameShop || (p.originAgentDid && p.originAgentDid === p.destAgentDid)) ? <Note tone="info" icon="camera" title={t('agent.release.hereTitle')} detail={t('agent.release.hereDetail')} /> : null}
+          {sold ? null : (
+            <div style="margin-top:12px">
+              <PhotoField
+                id="handover-photo"
+                value={f.photoRef}
+                label={t(p.sameShop || (p.originAgentDid && p.originAgentDid === p.destAgentDid) ? 'agent.release.handoverPhotoNeeded' : 'agent.release.handoverPhoto')}
+                upload={(file) => actions.uploadPhoto('pod', file)}
+                onCapture={(ref) => actions.setRelease({ photoRef: ref })}
+              />
+            </div>
+          )}
+          {unwanted ? null : (
+            <div style="margin-top:12px">
+              <Button chevron onClick={() => void actions.submitPickup()} disabled={!otpValid(f.otp) || (Boolean(p.sameShop || (p.originAgentDid && p.originAgentDid === p.destAgentDid)) && !f.photoRef) || Boolean(unpaid)} busy={state.busy === 'pickup'}>
+                {t('agent.release.confirmHandover')}
+              </Button>
+              {unpaid ? <p class="hint" style="margin-top:8px">{unpaid}</p> : null}
+            </div>
+          )}
         </Card>
       ) : null}
 
@@ -195,9 +208,9 @@ export function ReleaseScreen({ state, actions, sbg = null }: ReleaseScreenProps
 
       {p && stage === 'blocked' ? <Note tone="info" icon="clock" title={t('agent.release.nothingTitle')} detail={releaseBlockedDetail(p.status, t)} /> : null}
 
-      {p && stage === 'otp' ? (
+      {p && stage === 'otp' && !unwanted ? (
         <Card title={t('agent.release.noCodeTitle')} tone="soft">
-          <Checklist items={[t('agent.release.noCode1'), t('agent.release.noCode2'), t('agent.release.noCode3')]} />
+          <Checklist items={p.sale ? [t('agent.sale.noCode1'), t('agent.sale.noCode2'), t('agent.release.noCode3')] : [t('agent.release.noCode1'), t('agent.release.noCode2'), t('agent.release.noCode3')]} />
         </Card>
       ) : null}
 
@@ -211,7 +224,7 @@ export function ReleaseScreen({ state, actions, sbg = null }: ReleaseScreenProps
                 ? t('agent.release.aloudScan')
                 : t('agent.counter.aloudCode')
               : stage === 'otp'
-                ? t('agent.release.aloudOtp')
+                ? sold ? saleAloud(f.sale, t) : t('agent.release.aloudOtp')
                 : stage === 'arrive'
                   ? t('agent.release.aloudArrive')
                   : stage === 'rate'
@@ -270,6 +283,7 @@ function WaitingCustomers({ state, actions }: ReleaseScreenProps) {
                     {x.binSlot ? t('agent.counter.onShelf', { slot: slotName(x.binSlot, t) }) : x.destZone}
                     {x.readyAt ? ` · ${t('agent.counter.since', { when: new Date(x.readyAt).toLocaleDateString(readerLocale()) })}` : ''}
                     {x.status === 'Unclaimed' ? ` · ${t('agent.counter.unclaimed')}` : ''}
+                    {saleOpen(x) ? ` · ${t('agent.sale.short')}` : ''}
                   </span>
                   {failed?.parcelId === x.parcelId ? <span class="row__s">{failed.text}</span> : null}
                 </span>

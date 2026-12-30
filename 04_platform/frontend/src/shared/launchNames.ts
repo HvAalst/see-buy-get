@@ -16,6 +16,8 @@ export const LAUNCH_QUERY: Readonly<Record<keyof LaunchKinds, readonly string[]>
   chat: ['chat'],
   parcel: ['parcel'],
   offer: ['offer'],
+  // 2026-12-30 — one order on a seller's link, in the Store app.
+  order: ['order'],
   load: ['load'],
   run: ['run'],
   export: ['export'],

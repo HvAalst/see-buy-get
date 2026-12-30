@@ -5,6 +5,7 @@ import { BUSINESS_LOADS } from './business-loads.def';
 import { HUB_FEES } from './hub-fees.def';
 import { SHOP_FLOAT } from './shop-float.def';
 import { SHOP_RETURNS } from './shop-returns.def';
+import { STORE_SELLING } from './store-selling.def';
 import { am as driverHandoverAm } from './driver-handover.am';
 import { bg as driverHandoverBg } from './driver-handover.bg';
 import { fr as driverHandoverFr } from './driver-handover.fr';
@@ -193,4 +194,6 @@ export const APP_MODULES: readonly TrainingModule[] = [
   BUSINESS_BORDERS,
   // …and a short third, for a business that only receives: the two above are written for a sender.
   BUSINESS_RECEIVING,
+  // 2026-12-30 — the Store app, for somebody who sells in a chat: from the order link to the money.
+  STORE_SELLING,
 ];

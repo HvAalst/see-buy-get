@@ -40,6 +40,12 @@ export function createOperatorApi(sbg: SbgClient) {
     /** 2026-12-28 — who to call about a case, without their numbers; one number when it is asked for; and the load's consignment note as a page. */
     caseReach: (caseId: string) => sbg.request((c) => c.GET('/v1/sbg/flag-cases/{caseId}/reach', { params: { path: { caseId } } })),
     caseNumber: (caseId: string, party: string, of?: string) => sbg.request((c) => c.GET('/v1/sbg/flag-cases/{caseId}/reach/{party}', { params: { path: { caseId, party }, ...(of ? { query: { of } } : {}) } })),
+    /** 2026-12-30 — an order made in a chat, by its parcel: what the buyer and the seller said; and what one of us found, which both read. */
+    saleForStaff: (parcelId: string) => sbg.request((c) => c.GET('/v1/sbg/sales/{parcelId}', { params: { path: { parcelId } } })),
+    /** One seller in a chat: how it goes with them; and stopped with why, or let go on. */
+    sellerForStaff: (vendorId: string) => sbg.request((c) => c.GET('/v1/sbg/sellers/{vendorId}', { params: { path: { vendorId } } })),
+    stopSeller: (vendorId: string, body: { stop: boolean; reason?: string }) => sbg.request((c) => c.POST('/v1/sbg/sellers/{vendorId}/stop', { params: { path: { vendorId } }, body })),
+    decideSale: (parcelId: string, body: { paid: boolean; reason: string }) => sbg.request((c) => c.POST('/v1/sbg/sales/{parcelId}/decision', { params: { path: { parcelId } }, body })),
     loadNotePage: (freightId: string) => sbg.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/consignment-note.html', { params: { path: { id: freightId } }, parseAs: 'text' })),
     /** Evidence that lasts: the fingerprints kept and whether their chain is whole; which server writes the store. */
     evidence: () => sbg.request((c) => c.GET('/v1/sbg/evidence' as never, {} as never) as never),
@@ -1669,6 +1675,14 @@ export function createOperatorApi(sbg: SbgClient) {
     idPhotoQueue: () => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/id-photos', {})),
     decideIdPhoto: (did: string, body: { seen: boolean; reason?: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/id-photo-decision', { params: { path: { did } }, body })),
+    /**
+     * 2026-12-30 — sellers in a chat whose ID waits to be looked at; the photo, through its own door (it is deleted with the decision,
+     * so there is no smaller one of it); and the decision: it is their ID, or not and why.
+     */
+    sellersToCheck: () => sbg.request((c) => c.GET('/v1/sbg/sellers/to-check', {})),
+    sellerIdPhotoBlob: (vendorId: string) => sbg.request((c) => c.GET('/v1/sbg/sellers/{vendorId}/id-photo', { params: { path: { vendorId } }, parseAs: 'blob' } as never)),
+    decideSellerId: (vendorId: string, body: { photoRef: string; ok: boolean; reason?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/sellers/{vendorId}/id-photo-decision', { params: { path: { vendorId } }, body })),
     /**
      * 2026-12-05 — badge photos sent after the papers, waiting to be compared with the driver's ID; and the decision:
      * accepted with the number read on the ID (the one the driver signed up with), or sent back with the reason.

@@ -36,6 +36,11 @@ export type JoinKind =
   /** POST /v1/sbg/vendors — self-serve, returns a store id + secret shown once. */
   | 'vendor'
   /**
+   * 2026-12-30 — POST /v1/sbg/vendors/signups: somebody who sells in chats and has no web shop. They sign in as themselves (a code, a
+   * PIN, a recovery email the first time), as a driver does, and give one more thing: the name their buyers know them by.
+   */
+  | 'seller'
+  /**
    * POST /v1/sbg/fleet/signups — the person who runs the fleet signs in as themselves (a code, a PIN) and sends the
    * company's details and its four papers; staff check them before the Fleet app opens. It was `invite` — a fleet
    * could only write to us and wait (the user, 2026-10-23: "it should give a clear sign up form that can be checked by
@@ -69,6 +74,21 @@ export function roleById(id: string): RoleSpec | undefined {
   return ROLES.find((r) => r.id === id);
 }
 
+/** 2026-12-30 — how somebody who chose Store sells: in chats, with an order link, or in a web shop. Asked first; '' until they said. */
+export const SELLS_WAYS = ['chat', 'web'] as const;
+export type SellsWay = (typeof SELLS_WAYS)[number];
+
+/** The Store app's second way in. Not one of ROLES: the front page offers one Store, and the question behind it leads here. */
+export const SELLER: RoleSpec = { id: 'vendor', icon: 'chat', app: '/vendor/', kind: 'seller' };
+
+/** The kind of account a sign-up is for, with how they sell where they said so (a sign-up put back, or gone on with later). */
+export function roleFor(id: string, sells?: string): RoleSpec | undefined {
+  return id === SELLER.id && sells === 'chat' ? SELLER : roleById(id);
+}
+
+/** Who signs in on the last step but one, with a phone number and a PIN, and is made under that sign-in: a driver and a seller. */
+export const madeAtThePin = (role: Pick<RoleSpec, 'kind'>): boolean => role.kind === 'driver' || role.kind === 'seller';
+
 /** The plain-words presentation of a role — the same words, in several forms the screens need. */
 export interface RoleMeta {
   /** What this person calls themselves — the full label, "A shop". */
@@ -84,7 +104,15 @@ export interface RoleMeta {
   promise: string;
 }
 
-const ROLE_KEYS: Record<RoleSpec['id'], { label: MessageKey; labelLower: MessageKey; name: MessageKey; appNoun: MessageKey; blurb: MessageKey; promise: MessageKey }> = {
+interface RoleKeys {
+  label: MessageKey;
+  labelLower: MessageKey;
+  name: MessageKey;
+  appNoun: MessageKey;
+  blurb: MessageKey;
+  promise: MessageKey;
+}
+const ROLE_KEYS: Record<RoleSpec['id'], RoleKeys> = {
   pudo: { label: 'home.role.pudo.label', labelLower: 'home.role.pudo.labelLower', name: 'home.role.pudo.name', appNoun: 'home.role.pudo.appNoun', blurb: 'home.role.pudo.blurb', promise: 'home.role.pudo.promise' },
   driver: { label: 'home.role.driver.label', labelLower: 'home.role.driver.labelLower', name: 'home.role.driver.name', appNoun: 'home.role.driver.appNoun', blurb: 'home.role.driver.blurb', promise: 'home.role.driver.promise' },
   mdp: { label: 'home.role.mdp.label', labelLower: 'home.role.mdp.labelLower', name: 'home.role.mdp.name', appNoun: 'home.role.mdp.appNoun', blurb: 'home.role.mdp.blurb', promise: 'home.role.mdp.promise' },
@@ -92,8 +120,11 @@ const ROLE_KEYS: Record<RoleSpec['id'], { label: MessageKey; labelLower: Message
   fleet: { label: 'home.role.fleet.label', labelLower: 'home.role.fleet.labelLower', name: 'home.role.fleet.name', appNoun: 'home.role.fleet.appNoun', blurb: 'home.role.fleet.blurb', promise: 'home.role.fleet.promise' },
 };
 
+/** 2026-12-30 — whoever sells in chats is never called an online store; the app is the same Store app. */
+const SELLER_KEYS: RoleKeys = { ...ROLE_KEYS.vendor, label: 'home.role.seller.label', labelLower: 'home.role.seller.labelLower' };
+
 export function roleMeta(role: RoleSpec, t: Translate): RoleMeta {
-  const k = ROLE_KEYS[role.id];
+  const k = role.kind === 'seller' ? SELLER_KEYS : ROLE_KEYS[role.id];
   return { label: t(k.label), labelLower: t(k.labelLower), name: t(k.name), appNoun: t(k.appNoun), blurb: t(k.blurb), promise: t(k.promise) };
 }
 
@@ -203,6 +234,8 @@ export interface JoinForm {
   code: string;
   email: string;
   password: string;
+  /** 2026-12-30 — how a store sells (SELLS_WAYS), kept with the rest of the form so a sign-up put back is the same one. */
+  sells: SellsWay | '';
   /* the person / business */
   displayName: string;
   fullName: string;
@@ -311,6 +344,10 @@ export const FLEET_PAPERS = [
 ] as const;
 export type FleetPaper = (typeof FLEET_PAPERS)[number][0];
 
+/** 2026-12-30 — how short and how long a seller's name may be: the server's bounds (backend sale.types.ts SellerSignupDto). */
+export const SELLER_NAME_LEAST = 2;
+export const SELLER_NAME_MOST = 60;
+
 /** The Android versions a shop is asked to choose from. */
 export const ANDROID_CHOICES = ['15', '14', '13', '12', '11', '10', 'older', 'none'] as const;
 
@@ -343,6 +380,7 @@ export const EMPTY_JOIN: JoinForm = {
   code: '',
   email: '',
   password: '',
+  sells: '',
   displayName: '',
   fullName: '',
   nationalId: '',
@@ -389,8 +427,11 @@ export const EMPTY_JOIN: JoinForm = {
 /**
  * The wizard's steps, per role. `vendor` checks its number too (round 40) but has no 'where' — and, like everybody
  * else, says how it signs in: a store is registered WITH its email and password, never with a secret as its way in.
+ *
+ * 2026-12-30 — `how` is the question before a store's steps, "How do you sell?": in no list of steps, as the answer decides which steps
+ * there are, and not counted, as the server knows no such step.
  */
-export type JoinStep = 'phone' | 'code' | 'pin' | 'about' | 'where' | 'papers' | 'login' | 'done';
+export type JoinStep = 'how' | 'phone' | 'code' | 'pin' | 'about' | 'where' | 'papers' | 'login' | 'done';
 
 /**
  * WHETHER A DRIVER SENDS PAPERS WHILE SIGNING UP: on a motorcycle or anything larger, which is driven on a licence (the
@@ -401,7 +442,17 @@ export function driverSendsPapers(kind: JoinKind, form: Pick<JoinForm, 'licenceC
   return kind === 'driver' && needsLicence(form.licenceClasses);
 }
 
+/** Where a sign-up of this kind starts: a store is asked how it sells before anything else. */
+export function firstStep(role: Pick<RoleSpec, 'id'>): JoinStep {
+  return role.id === SELLER.id ? 'how' : 'phone';
+}
+
+/** Nothing of theirs was given yet: the question before the steps, or the number itself. */
+export const notBegun = (step: JoinStep): boolean => step === 'how' || step === 'phone';
+
 export function stepsFor(kind: JoinKind, papers = false, shop = false): JoinStep[] {
+  // 2026-12-30 — a seller in chats: a driver's steps with no place and no papers. Their ID is asked in the Store app.
+  if (kind === 'seller') return ['phone', 'code', 'about', 'pin', 'done'];
   // Round 40 — a store's sign-in works only on its own phones and browsers, each confirmed by a code to its number:
   // the number is checked first, as a shop's and a hub's are. It has no 'where' (its country is asked in 'about').
   if (kind === 'vendor') return ['phone', 'code', 'about', 'login', 'done'];
@@ -435,7 +486,7 @@ export function stepName(role: RoleSpec, step: JoinStep, t: Translate, byEmail =
     case 'pin':
       return t('home.join.steps.pin');
     case 'about':
-      return kind === 'driver' ? t('home.join.steps.aboutYou') : kind === 'fleet' ? t('home.join.steps.aboutFleet') : t('home.join.steps.aboutPlace', { place: roleMeta(role, t).appNoun });
+      return kind === 'driver' ? t('home.join.steps.aboutYou') : kind === 'seller' ? t('home.join.steps.sellerName') : kind === 'fleet' ? t('home.join.steps.aboutFleet') : t('home.join.steps.aboutPlace', { place: roleMeta(role, t).appNoun });
     case 'where':
       return kind === 'driver' ? t('home.join.steps.whereStart') : kind === 'fleet' ? t('home.join.steps.whereDepot') : t('home.join.steps.wherePlace');
     case 'papers':
@@ -450,6 +501,7 @@ export function stepName(role: RoleSpec, step: JoinStep, t: Translate, byEmail =
 /** WHAT TO HAVE READY, said on the first step: the sign-ups are not alike, and each says what it will ask (2026-11-01). */
 export function readyLine(role: RoleSpec, t: Translate, byEmail = false): string {
   if (byEmail && role.id === 'fleet') return t('home.join.ready.fleetEmail');
+  if (role.kind === 'seller') return t('home.join.ready.seller');
   const key: Record<RoleSpec['id'], MessageKey> = { pudo: 'home.join.ready.pudo', mdp: 'home.join.ready.mdp', vendor: 'home.join.ready.vendor', driver: 'home.join.ready.driver', fleet: 'home.join.ready.fleet' };
   return t(key[role.id]);
 }
@@ -491,9 +543,10 @@ export function prevStep(kind: JoinKind, step: JoinStep, papers = false, shop = 
 
 /**
  * 2026-12-23 — does this phone or browser already sign in with this number (the key it was handed when a code was typed on it)? Only
- * a driver and a fleet sign in with a number and a PIN; a shop, a hub and a store have an email address and a password.
+ * a driver, a fleet and (2026-12-30) a seller in chats sign in with a number and a PIN; a shop, a hub and a web shop have an email
+ * address and a password.
  */
-export const numberKnownHere = (role: RoleSpec, phone: string): boolean => (role.kind === 'driver' || role.kind === 'fleet') && phoneLooksValid(phone) && Boolean(readDeviceKey(normalizePhone(phone)));
+export const numberKnownHere = (role: RoleSpec, phone: string): boolean => (madeAtThePin(role) || role.kind === 'fleet') && phoneLooksValid(phone) && Boolean(readDeviceKey(normalizePhone(phone)));
 
 /** 2026-12-23 — the same for an email address: only a fleet's sign-up has that way, beside the phone's. */
 export const emailKnownHere = (role: RoleSpec, email: string): boolean => role.kind === 'fleet' && looksLikeEmail(email) && Boolean(readDeviceKey(email));
@@ -533,6 +586,8 @@ export function stepBlocker(role: RoleSpec, step: JoinStep, f: JoinForm, t: Tran
       if (role.kind === 'driver') return f.driverPapers.idCopyRef && f.driverPapers.licenceCopyRef ? null : t('home.block.driverPapers');
       return FLEET_PAPERS.every(([key]) => f.papers[key]) ? null : t('home.block.papers');
     case 'about':
+      // 2026-12-30 — a seller in chats gives one thing: the name (two letters at least, as the server asks).
+      if (role.kind === 'seller') return f.displayName.trim().length < SELLER_NAME_LEAST ? t('home.block.nameSeller') : !f.country.trim() ? t('home.block.country') : null;
       // A store never reaches the 'where' step; its country was asked on the first step, and is checked again here.
       // 2026-12-24 — and its address, in its country's own parts: its invoices and consignment notes must carry one.
       if (role.kind === 'vendor') return !f.displayName.trim() ? t('home.block.nameStore') : !f.country.trim() ? t('home.block.country') : !f.addressFormat || !anyPart(f.address) || missingPart(f.address, f.addressFormat) ? t('home.block.addressStore') : null;
@@ -781,6 +836,12 @@ export function fleetSignupBody(f: JoinForm, opts: { papers: boolean } = { paper
   };
 }
 
+/** 2026-12-30 — what a seller in chats sends, signed in as themselves: their number, the name their buyers know, their country. */
+export function sellerSignupBody(f: JoinForm): { phone: string; name: string; country?: string; agreement?: Agreement } {
+  const country = f.country.trim().toUpperCase();
+  return { phone: normalizePhone(f.phone), name: f.displayName.trim(), ...(country ? { country } : {}), ...(f.agreement ? { agreement: f.agreement } : {}) };
+}
+
 /** Where a fleet that signed itself up stands, as the front page says it to its person. */
 export type FleetSignupStatus = 'DRAFT' | 'KYC_PENDING' | 'APPROVED' | 'ACTIVE' | 'SUSPENDED';
 export function fleetSignupWords(status: FleetSignupStatus, refused: boolean): MessageKey {
@@ -802,6 +863,8 @@ export function joinSpoken(role: RoleSpec, step: JoinStep, t: Translate, byEmail
   if (byEmail && step === 'code') return t('home.join.spoken.emailCode');
   if (byEmail && step === 'pin') return t('home.join.spoken.password');
   switch (step) {
+    case 'how':
+      return t('home.join.spoken.how');
     case 'phone':
       return t('home.join.spoken.phone', { role: roleMeta(role, t).label });
     case 'code':
@@ -811,7 +874,7 @@ export function joinSpoken(role: RoleSpec, step: JoinStep, t: Translate, byEmail
     case 'papers':
       return role.id === 'driver' ? t('home.join.spoken.driverPapers') : role.id === 'pudo' ? t('home.join.spoken.shopPapers') : t('home.join.spoken.papers');
     case 'about':
-      return role.id === 'driver' ? t('home.join.spoken.aboutDriver') : t('home.join.spoken.aboutPlace');
+      return role.id === 'driver' ? t('home.join.spoken.aboutDriver') : role.kind === 'seller' ? t('home.join.spoken.sellerName') : t('home.join.spoken.aboutPlace');
     case 'where':
       return t('home.join.spoken.where');
     case 'login':

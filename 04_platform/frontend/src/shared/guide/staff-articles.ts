@@ -11,6 +11,47 @@ import { articles, type GuideArticle } from './articles';
  * read too: the console shows them in place, every other app and the public help without them.
  */
 export const STAFF_ARTICLES: GuideArticle[] = [
+  // 2026-12-30 — whoever sells in a chat with an order link (seller.service.ts, sale.service.ts; QueuesScreen.tsx, SaleCasePanel.tsx).
+  {
+    id: "chat-sellers",
+    apps: [
+      "console"
+    ],
+    title: "Sellers in a chat: their ID photo, and the switch for a country",
+    summary: "Somebody who sells on Telegram, TikTok or Instagram makes an order link in the Store app. Their links take no orders until one of us has looked at a photo of their ID.",
+    steps: [
+      "Open Joining the network. Under “ID photos of sellers in a chat” stands each seller who waits. Open the photo and go through “What to look at”.",
+      "Is it right? Press “It is their ID”. Can it not be read, has it expired, or is it not theirs? Press “Ask for another photo” and write why: the seller reads your words.",
+      "Look before you answer: yes or no, the photo is deleted at once.",
+      "Does somebody cheat their buyers? Open Stores, choose the seller, and press “Stop their order links”. Write why: the seller reads it. What is ordered already goes on, and “Let them sell again” undoes it.",
+      "To turn selling in a chat off in a country, or to set the most one order may cost there: open Where we operate, choose the country, and find “Selling in a chat with an order link” in its tick list. A second member of staff confirms it."
+    ],
+    notes: [
+      "In the Netherlands the citizen service number (BSN) must be covered. Can you read it? Ask for another photo, and write nothing of the number down.",
+      "As long as a country has not said otherwise it is on, and one order may cost about 200 US dollars in the country’s own money.",
+      "A new seller has at most 5 open orders at the same time. After 3 that went well, that limit ends."
+    ]
+  },
+  {
+    id: "chat-sale-not-answered",
+    apps: [
+      "console"
+    ],
+    title: "A buyer says they paid, and the seller does not answer",
+    summary: "With an order link the buyer pays the seller directly, at the counter. When the seller has not said within 30 minutes that the money is there, a case opens for us. Somebody is waiting at a shop, so take it first.",
+    steps: [
+      "Open the case. “The order and the payment” says what was ordered, for how much, and what the buyer and the seller each say.",
+      "Speak with both. Ask the buyer to show the payment in their own payment app, with its number. Ask the seller to look in their own account.",
+      "The money is there: press “The money is there: hand it over”. The shop may hand the parcel over at once, and you cannot take that back.",
+      "The money is not there: press “The money did not arrive”. The parcel stays at the shop, and the buyer can still pay.",
+      "Write what you found and how you know it. The seller and the buyer both read it, so write no phone number and no account number."
+    ],
+    notes: [
+      "We never pay for goods and never give money for goods back: it went from the buyer to the seller. A buyer who wants it back asks the seller.",
+      "A picture that somebody sends you proves little. The payment in the payment app itself, with its number, says more.",
+      "Under the order stands the seller: since when they sell and how many orders went well. If they cheat, you can stop their order links there."
+    ]
+  },
   // 2026-12-28 — clearing work traders put out for clearing agents to offer on.
   {
     id: "clearing-work-put-out",

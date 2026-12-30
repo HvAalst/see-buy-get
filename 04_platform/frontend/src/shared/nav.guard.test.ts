@@ -15,11 +15,20 @@ const read = (p: string) => readFileSync(p, 'utf8');
 const APPS = ['agent', 'mdp', 'driver', 'fleet', 'vendor', 'genesis', 'business', 'partner'] as const;
 const SLIDES = new Set(['agent', 'mdp', 'driver', 'fleet', 'vendor', 'genesis']);
 
+/**
+ * 2026-12-30 — the Store app is two shells behind one door: a web shop's, and that of somebody who sells in a chat. Its `App` only chooses, so
+ * each shell is read by its own name.
+ */
+const SHELLS: ReadonlyArray<{ app: string; file: string; from: string }> = [
+  ...APPS.map((app) => ({ app, file: 'app.tsx', from: app === 'vendor' ? 'function StoreApp(' : 'export function App(' })),
+  { app: 'vendor', file: 'seller/SellerApp.tsx', from: 'export function SellerApp(' },
+];
+
 describe('every app hands its screens to the shared navigation', () => {
-  for (const app of APPS) {
-    it(`${app}: Back walks its screens`, () => {
-      const src = read(`src/apps/${app}/app.tsx`);
-      const start = src.indexOf('export function App(');
+  for (const { app, file, from } of SHELLS) {
+    it(`${app} (${file}): Back walks its screens`, () => {
+      const src = read(`src/apps/${app}/${file}`);
+      const start = src.indexOf(from);
       // The guard proves it read the shell it is guarding.
       expect(src.length).toBeGreaterThan(1000);
       expect(start).toBeGreaterThan(-1);

@@ -14,6 +14,7 @@ export const BG_LINES: Record<keyof typeof EN_LINES, string> = {
   'scanNote.arrivedShelf': 'пристигна · рафт {shelf}',
   'scanNote.otpLocked': 'еднократният код е заключен след многократни грешни кодове',
   'scanNote.otpVerified': 'еднократният код е потвърден',
+  'scanNote.takenBackBySeller': 'взето от продавача: купувачът не го прие',
   'scanNote.voidedRefunded': 'анулирана + парите са върнати',
   'scanNote.cancelled': 'отменена',
   'scanNote.cancelledWhy': 'отменена · {reason}',

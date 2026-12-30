@@ -336,7 +336,9 @@ const filled = (value: string | number, locale: string): string => (typeof value
 /**
  * `{name}` becomes its value, and `{name, plural, …}` the form for its number (pluralOf). Anything else is left as written.
  * 2026-12-29 — one full stop where a value brings its own: a Bulgarian date ("26.12.2026 г.") or a name ("P.L.C.") at the end of a sentence.
+ * 2026-12-30 — and an amount in Arabic, whose "ر.س." is followed by a mark nobody sees (U+200F).
  */
+const OWN_STOP = /\.[\u200e\u200f]*$/;
 export function interpolate(msg: string, params: Record<string, string | number>, locale: string = DEFAULT_LOCALE): string {
   let out = '';
   let at = 0;
@@ -348,7 +350,7 @@ export function interpolate(msg: string, params: Record<string, string | number>
     const plural = /^(\w+),\s*plural,([\s\S]*)$/.exec(inner);
     out += plural ? pluralOf(plural[1], plural[2], params, locale) : /^\w+$/.test(inner) && inner in params ? filled(params[inner]!, locale) : `{${inner}}`;
     at = end + 1;
-    if (!plural && out.endsWith('.') && msg[at] === '.' && msg[at + 1] !== '.') at += 1;
+    if (!plural && OWN_STOP.test(out) && msg[at] === '.' && msg[at + 1] !== '.') at += 1;
   }
   return out + msg.slice(at);
 }

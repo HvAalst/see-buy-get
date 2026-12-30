@@ -138,6 +138,9 @@ export const NOTIFICATION_KINDS = [
   'hub_fees',
   /** 2026-11-12 — A SAVED TRIP (the owner: "much like an alarm"): before a run, the loads on the way; the evening before a morning run. */
   'trip',
+  /** 2026-12-30 — SOLD IN A CHAT: to the seller, about an order of theirs; and that a buyer says they paid, to answer now (sale.service.ts). */
+  'sale_order',
+  'sale_paid',
   /** 2026-11-05 — PRE-DROP-OFF: to whoever booked a parcel, the time left on the place held for it at its drop-off shop. */
   'drop_off_hold',
   /** 2026-11-05 — to a shop, that bookings are going elsewhere because its shelf has no place left: make room. */

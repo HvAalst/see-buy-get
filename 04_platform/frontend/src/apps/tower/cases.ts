@@ -1,3 +1,4 @@
+import type { components } from '../../lib/sbg';
 import type { MessageKey, Translate } from '../../shared/i18n';
 
 /*
@@ -23,7 +24,7 @@ export interface CaseEvent {
 }
 
 /* 2026-12-28 — WHO TO CALL ABOUT A CASE (backend case-reach.types.ts). */
-export const CASE_PARTIES = ['driver', 'office', 'sender', 'receiver', 'shop', 'shop_from', 'shop_to', 'hub', 'fleet'] as const;
+export const CASE_PARTIES = ['driver', 'office', 'sender', 'receiver', 'shop', 'shop_from', 'shop_to', 'hub', 'fleet', 'seller', 'buyer'] as const;
 export type CasePartyKind = (typeof CASE_PARTIES)[number];
 export const DRIVER_SAID = ['hour', 'today', 'tomorrow', 'delivered'] as const;
 export type DriverSaid = (typeof DRIVER_SAID)[number];
@@ -147,7 +148,14 @@ export function severityTone(s: CaseSeverity): 'danger' | 'warn' | 'info' | 'qui
 /** 2026-12-29 — a load no driver takes: its case names the fleets that could carry it. */
 export const NOT_TAKEN = 'Load_Not_Taken';
 
-const KINDS = ['Load_Not_Arrived', NOT_TAKEN, 'Stagnant_Inventory', 'Ghost_Bus', 'Stuck_At_MDP', 'Uncollected', 'Never_Dropped_Off', 'Connectivity_Loss', 'Blocked_Corridor', 'Buyer_Dispute', 'Short_Shipped', 'Temp_Breach', 'Not_Seen', 'Pilot_Off_Target', 'Tamper_Hold', 'Held_By_Authority', 'Bags_Waiting', 'Cargo_After_Shift', 'Shop_Found_Shut', 'Hub_Down_Unconfirmed', 'Not_Ordered'];
+/**
+ * 2026-12-30 — something sold in a chat: the buyer says they paid, the seller does not answer. Its subject is the parcel; one of us hears
+ * both and says whether the money arrived (screens/SaleCasePanel.tsx).
+ */
+export const SALE_KIND = 'Sale_Unanswered';
+export type SaleForStaff = components['schemas']['SaleForStaff'];
+
+const KINDS = ['Load_Not_Arrived', NOT_TAKEN, SALE_KIND, 'Stagnant_Inventory', 'Ghost_Bus', 'Stuck_At_MDP', 'Uncollected', 'Never_Dropped_Off', 'Connectivity_Loss', 'Blocked_Corridor', 'Buyer_Dispute', 'Short_Shipped', 'Temp_Breach', 'Not_Seen', 'Pilot_Off_Target', 'Tamper_Hold', 'Held_By_Authority', 'Bags_Waiting', 'Cargo_After_Shift', 'Shop_Found_Shut', 'Hub_Down_Unconfirmed', 'Not_Ordered'];
 
 /** Round 35 — the kind whose case closes only by releasing the unit it holds (the tamper protocol). */
 export const HOLD_KIND = 'Tamper_Hold';

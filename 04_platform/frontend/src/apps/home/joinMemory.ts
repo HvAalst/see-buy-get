@@ -1,4 +1,4 @@
-import type { JoinForm, JoinKind, JoinStep } from './logic';
+import { notBegun, type JoinForm, type JoinKind, type JoinStep } from './logic';
 import type { SignupView } from './api';
 
 /**
@@ -191,7 +191,7 @@ export interface JoinLater {
 
 /** "Finish later" is offered once there is something to keep and until the account is made. */
 export function laterOffered(input: { roleId?: string; step: JoinStep; shopPapers?: boolean; list?: boolean }): boolean {
-  if (!input.roleId || input.step === 'phone' || input.step === 'done') return false;
+  if (!input.roleId || notBegun(input.step) || input.step === 'done') return false;
   // A shop at its papers has its account already, and a fleet's person reading their list has nothing half typed.
   return !input.shopPapers && !input.list;
 }

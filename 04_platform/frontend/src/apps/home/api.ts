@@ -282,6 +282,14 @@ export function signUpFleet(session: PersonSession, body: Record<string, unknown
   return publicRequest<FleetSignupView>(homeConfig(), '/v1/sbg/fleet/signups', { body, bearer: session.token });
 }
 
+/**
+ * 2026-12-30 — somebody who sells in chats, made under their own sign-in as a driver is: their number, the name their buyers know them
+ * by and their country. Sent twice, it answers the one they have. A number that is a web shop's is refused, by the shop's name.
+ */
+export function signUpSeller(session: PersonSession, body: { phone: string; name: string; country?: string; agreement?: Agreement }): Promise<Result<{ vendorId: string; did: string }>> {
+  return publicRequest<{ vendorId: string; did: string }>(homeConfig(), '/v1/sbg/vendors/signups', { body, bearer: session.token });
+}
+
 export function mySignups(session: PersonSession): Promise<Result<{ items: FleetSignupView[] }>> {
   return publicRequest<{ items: FleetSignupView[] }>(homeConfig(), '/v1/sbg/fleet/signups/mine', { bearer: session.token });
 }
@@ -843,6 +851,24 @@ export function handOffStore(email: string): void {
     globalThis.localStorage?.setItem('glos-vendor-email', email);
   } catch {
     /* storage unavailable — the Store app will simply ask for the address */
+  }
+}
+
+/**
+ * 2026-12-30 — and for somebody who sells in chats: who they are and the number they signed up with, so the Store app opens on their own
+ * part and asks only for the PIN. An address a web shop left on this phone goes: the Store app would ask for its password instead. Never
+ * the PIN, and never a token.
+ */
+export function handOffSeller(seller: { did: string; vendorId: string; phone: string }): void {
+  try {
+    const ls = globalThis.localStorage;
+    if (!ls) return;
+    ls.setItem('glos-seller-did', seller.did);
+    ls.setItem('glos-seller-phone', seller.phone);
+    ls.setItem('glos-vendor-id', seller.vendorId);
+    ls.removeItem('glos-vendor-email');
+  } catch {
+    /* storage unavailable — the Store app will simply ask for the number and the PIN */
   }
 }
 

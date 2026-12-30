@@ -100,6 +100,7 @@ export const AUDIENCE_SAID: Record<CheckRow['audience'], MessageKey> = {
   driver: 'tower.training.aud.driver',
   fleet: 'tower.training.aud.fleet',
   business: 'tower.training.aud.business',
+  store: 'tower.training.aud.store',
   staff: 'tower.training.aud.staff',
 };
 

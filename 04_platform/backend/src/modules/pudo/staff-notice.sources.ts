@@ -127,6 +127,8 @@ export interface NoticeReads {
   };
   staff?: { staffWaiting(now?: number): Array<{ proposalId: string; countries: string[]; first: First; about?: First }> };
   presence?: { staffWaiting(now?: number): Array<{ proposalId: string; jurisdiction: string; first: First }> };
+  /** 2026-12-30 — whoever sells in a chat, and sent a photo of their ID (seller.service.ts). */
+  sellers?: { toCheck(): Array<{ vendorId: string; country: string; sentAt: string }> };
   /** 2026-12-26 — carriers that asked to sell trips where we only match, or were put forward and wait for a second member of staff (carrier-permit.service.ts). */
   carriers?: { staffWaiting(): Array<{ entityId: string; country: string; at: string; first?: First }> };
   /** 2026-12-26 — carriers stopped because their payments never came, said twice or by several (CarrierSettleService.struck). */
@@ -605,6 +607,11 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   if (r.presence) {
     const presence = r.presence;
     add({ key: 'presence', route: 'GET sbg/presence/proposals', at: '*', group: 'second', screen: 'presence', read: (now) => presence.staffWaiting(now).map((p) => ({ id: `presence:${p.proposalId}`, country: p.jurisdiction, notFor: not(p.first) })) });
+  }
+  // 2026-12-30 — somebody who sells in a chat waits for their ID to be looked at: until then their links take no orders.
+  if (r.sellers) {
+    const sellers = r.sellers;
+    add({ key: 'sellers', route: 'GET sbg/sellers/to-check', at: 'items', group: 'joining', screen: 'approvals', read: () => sellers.toCheck().map((s) => ({ id: `seller:${s.vendorId}:${s.sentAt}`, recordId: s.vendorId })) });
   }
   // 2026-12-26 — a carrier that asked to sell trips where we only match: told to whoever vets there, on Joining the network; put forward by
   // one of us, told at once to the others — never to whoever put it forward.

@@ -1984,6 +1984,12 @@ export class EntityAmountsDto {
   @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(0) mdpReceiveSack?: number | null;
   /** What a day of holding a parcel costs once its free time has ended. */
   @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(0) holdingFeePerDay?: number | null;
+  // 2026-12-30 — these three stood on the list and in the console and not here, so the door dropped them and answered that they were saved.
+  /** What a lorry load is suggested to cost for each kilometre, and what it starts from. */
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(0) freightPerKm?: number | null;
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(0) freightBaseFee?: number | null;
+  /** What we charge for a load its two sides settle between themselves. */
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsNumber() @Min(0) directPayFee?: number | null;
 }
 
 /**

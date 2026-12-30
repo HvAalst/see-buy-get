@@ -20,6 +20,7 @@ export const EN_LINES = {
   'scanNote.arrivedShelf': 'arrived · shelf {shelf}',
   'scanNote.otpLocked': 'OTP locked after repeated wrong codes',
   'scanNote.otpVerified': 'OTP verified',
+  'scanNote.takenBackBySeller': 'collected by the seller: the buyer did not take it',
   'scanNote.voidedRefunded': 'voided + refunded',
   'scanNote.cancelled': 'cancelled',
   'scanNote.cancelledWhy': 'cancelled · {reason}',

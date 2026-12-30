@@ -1,0 +1,375 @@
+import { Test } from '@nestjs/testing';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+import { AccountClosingService } from '../src/modules/pudo/account-closing.service';
+import { AgentService } from '../src/modules/pudo/agent.service';
+import { DropOffMoveService } from '../src/modules/pudo/drop-off-move.service';
+import { MonitorService } from '../src/modules/pudo/monitor.service';
+import { OtpService } from '../src/modules/pudo/otp.service';
+import { ParcelService, operationalParcelView } from '../src/modules/pudo/parcel.service';
+import { PersonService } from '../src/modules/pudo/person.service';
+import { SaleService } from '../src/modules/pudo/sale.service';
+import { SellerService } from '../src/modules/pudo/seller.service';
+import { TrainingService } from '../src/modules/pudo/training.service';
+import { SALE_HAND_IN_DAYS, SALE_OPEN_AT_FIRST, SALE_REMIND_MIN, SALE_STAFF_MIN } from '../src/modules/pudo/sale.types';
+import { WalletGateService } from '../src/modules/pudo/wallet-gate.service';
+import { AGREED } from './agreed';
+
+/**
+ * 2026-12-30 — SELLING IN A CHAT, over the wire (sale.service.ts). A person signs up as a seller with their phone and PIN, shows their ID
+ * once, says where their buyers pay them, and makes an order link. A buyer without an app or an account orders on it, looks at the goods at
+ * the counter, pays the seller themselves — and the counter hands nothing over before the seller says the money is there.
+ */
+describe('selling in a chat, over the wire', () => {
+  let app: INestApplication;
+  let http: () => ReturnType<typeof request>;
+  let staff: Record<string, string> = {};
+  const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
+  const digits = () => String(Math.floor(Math.random() * 9_000_000) + 1_000_000);
+  const tag = digits();
+  let seq = 0;
+  /** Nobody’s yet: the last two are counted, so no two in this file are the same. */
+  const phoneNo = () => `+2547${digits().slice(0, 6)}${String((seq += 1)).padStart(2, '0')}`;
+  const MIN = 60_000;
+  const DAY = 86_400_000;
+  const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+  const shopIn = (name: string, lat: number) => {
+    seq += 1;
+    const h = { open: '08:00', close: '18:00' };
+    const agents = app.get(AgentService);
+    const shop = agents.register({
+      shopName: `${name} ${tag}`, zone: `KE-${tag}`, country: 'KE', location: { lat, lng: 36.82 }, landmark: 'by the market', openingHours: { mon: h, tue: h, wed: h, thu: h, fri: h, sat: h, sun: h }, shelf: { rows: 3, cols: 3 },
+      fullName: `${name} Owner`, nationalId: `NS${tag}${seq}`, mobile: phoneNo(), deviceImei: `IMEI-S-${tag}-${seq}`, requirements: { androidVersion: 13, reliablePower: true, tradingLicence: `L-${tag}`, criminalRecordClear: true },
+    } as never);
+    agents.submitKyc(shop.did, { idCopyRef: 'id.jpg', tradingLicenceRef: 'tl.jpg', shopPhotoRefs: ['shop.jpg'] });
+    agents.decideKyc(shop.did, true, undefined, undefined, '2099-12-31');
+    app.get(WalletGateService).topUp(shop.did, 5000);
+    expect(agents.get(shop.did).status).toBe('ACTIVE');
+    return shop;
+  };
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.setGlobalPrefix('v1');
+    await app.init();
+    http = () => request(app.getHttpServer());
+    staff = bearer((await http().post('/v1/auth/token').send({ role: 'operator' }).expect(201)).body.access_token);
+  }, 60_000);
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  async function aSeller(name = `Hana ${digits()}`) {
+    const phone = phoneNo();
+    const asked = await http().post('/v1/sbg/auth/phone/request').send({ phone }).expect(201);
+    await http().post('/v1/sbg/auth/phone/verify').send({ phone, code: asked.body.code }).expect(201);
+    const email = `seller-${tag}-${seq}@example.com`;
+    const mailed = await http().post('/v1/sbg/identity/email/request').send({ email });
+    const person = (await http().post('/v1/sbg/identity/enroll').send({ ...AGREED, phone, pin: '48261', email, emailCode: mailed.body.code }).expect(201)).body;
+    const made = (await http().post('/v1/sbg/vendors/signups').set(bearer(person.token.access_token)).send({ ...AGREED, phone, name, country: 'KE' }).expect(201)).body as { vendorId: string; did: string };
+    // The same phone and PIN open the Store app: signed in as themselves, then as the store they are.
+    const back = (await http().post('/v1/sbg/identity/login').send({ phone, pin: '48261', device: person.device }).expect(201)).body;
+    const store = (await http().post('/v1/sbg/identity/switch').set(bearer(back.token.access_token)).send({ role: 'vendor' }).expect(201)).body;
+    return { phone, name, personDid: app.get(PersonService).findByPhone(phone)!.personDid, person: bearer(back.token.access_token), auth: bearer((store.token ?? store).access_token), ...made };
+  }
+  type Seller = Awaited<ReturnType<typeof aSeller>>;
+  const photo = async (auth: Record<string, string>, kind: string) => (await http().post('/v1/sbg/media').set(auth).send({ kind, dataUrl: PNG }).expect(201)).body.mediaId as string;
+
+  const checked = async (s: Seller) => {
+    const photoRef = await photo(s.auth, 'kyc_id');
+    await http().post('/v1/sbg/seller/me/id-photo').set(s.auth).send({ photoRef }).expect(200);
+    await http().post(`/v1/sbg/sellers/${s.vendorId}/id-photo-decision`).set(staff).send({ photoRef, ok: true }).expect(200);
+  };
+  const link = async (s: Seller, from: string, over: Record<string, unknown> = {}) =>
+    http()
+      .post('/v1/sbg/seller/me/links')
+      .set(s.auth)
+      .send({ what: 'Blue dress, size M', photoRef: await photo(s.auth, 'goods'), price: 1500, size: 'S', pieces: 3, deliveryBy: 'buyer', lookFirst: true, dropOffDid: from, days: 7, nothingForbidden: true, ...over });
+  const links = (path: string, body: Record<string, unknown>) => http().post(`/v1/sbg/order-links/${path}`).send(body);
+  /** The buyer orders: a code to their number, then the order. */
+  const order = async (code: string, shopDid: string, name = 'Sara') => {
+    const phone = phoneNo();
+    const total = (await links('price', { code, shopDid }).expect(200)).body.total as number;
+    const otp = (await links('code', { code, phone }).expect(200)).body.code as string;
+    const placed = (await links('place', { code, phone, otp, name, shopDid, total }).expect(200)).body as { session: string; order: { orderId: string; parcelId: string; total: number } };
+    return { phone, session: placed.session, ...placed.order };
+  };
+  /** On the shelf of the shop it goes to, as a driver and two counters would have brought it. */
+  const arrives = (parcelId: string) => {
+    const p = app.get(ParcelService).get(parcelId);
+    Object.assign(p, { status: 'Ready_For_Pickup', readyAt: new Date().toISOString(), paidStatus: 'ParcelPaid', otp: p.otp ?? '4821' });
+    return p.otp!;
+  };
+  /** The counter hands it over, with a photo of its own. */
+  const handsOver = async (counter: Record<string, string>, did: string, parcelId: string, otp: string) => app.get(ParcelService).pickup(parcelId, did, otp, await photo(counter, 'pod')).status;
+  const shopToken = async (did: string) => bearer((await http().post('/v1/auth/token').send({ role: 'agent', did }).expect(201)).body.access_token);
+  const ready = async () => {
+    const s = await aSeller();
+    await http().put('/v1/sbg/seller/me/pay-way').set(s.auth).send({ payTo: s.phone }).expect(200);
+    await checked(s);
+    return s;
+  };
+
+  it('a seller signs up with their own phone and PIN, once, and only a seller comes in here', async () => {
+    const s = await aSeller('Hana Fashion');
+    const me = (await http().get('/v1/sbg/seller/me').set(s.auth).expect(200)).body;
+    expect(me).toMatchObject({ vendorId: s.vendorId, name: 'Hana Fashion', country: 'KE', currency: 'KES', on: true, check: { state: 'none' }, payWay: {}, open: 0, openMost: SALE_OPEN_AT_FIRST });
+    expect(me.most).toBeGreaterThan(1000);
+    // A tap sent again makes no second store.
+    expect((await http().post('/v1/sbg/vendors/signups').set(s.person).send({ ...AGREED, phone: s.phone, name: 'Hana again', country: 'KE' }).expect(201)).body.vendorId).toBe(s.vendorId);
+    // Nobody signs up with somebody else’s number, nor without signing in.
+    await http().post('/v1/sbg/vendors/signups').set(s.person).send({ ...AGREED, phone: '+254700111222', name: 'Hana', country: 'KE' }).expect(403);
+    await http().post('/v1/sbg/vendors/signups').send({ ...AGREED, phone: s.phone, name: 'Hana', country: 'KE' }).expect(401);
+    // A store of its own is not a seller, and a person signed in as themselves is neither.
+    await http().get('/v1/sbg/seller/me').set(s.person).expect(403);
+    // Their lesson, once an administrator has released it: read, tested and kept as this store's.
+    const lessons = async () => (await http().get('/v1/sbg/training/modules').set(s.auth).expect(200)).body.items as Array<{ id: string; practice?: unknown }>;
+    expect(await lessons()).toEqual([]);
+    app.get(TrainingService).release('store.selling', 'Amina Otieno');
+    expect((await lessons()).map((m) => [m.id, m.practice])).toEqual([['store.selling', { app: 'vendor', lesson: 'first-sale' }]]);
+    const lesson = (await http().get('/v1/sbg/training/modules/store.selling').set(s.auth).expect(200)).body;
+    expect(lesson.pages).toHaveLength(6);
+    const test = (await http().post('/v1/sbg/training/modules/store.selling/tests').set(s.auth).send({}).expect(201)).body as { questions: unknown[] };
+    expect(test.questions).toHaveLength(5);
+    await http().get('/v1/sbg/training/modules').set(s.person).expect(403);
+  });
+
+  it('no order before their ID was looked at; the photo goes with the decision, and what was wrong is said', async () => {
+    const from = shopIn('Duka', -1.28);
+    const to = shopIn('Kiosk', -1.3);
+    const s = await aSeller();
+    expect((await link(s, from.did)).body.detail).toMatch(/number or the QR code your buyers pay you on/);
+    await http().put('/v1/sbg/seller/me/pay-way').set(s.auth).send({ payTo: s.phone }).expect(200);
+    const made = (await link(s, from.did)).body;
+    expect(made).toMatchObject({ open: true, left: 3, url: expect.stringMatching(/\/order\/#/) });
+    expect((await links('look', { code: made.code }).expect(200)).body.state).toBe('waiting');
+    expect((await links('code', { code: made.code, phone: '+254711222333' })).body.detail).toMatch(/still checking who this seller is/);
+
+    await http().post('/v1/sbg/seller/me/id-photo').set(s.auth).send({ photoRef: await photo(s.auth, 'kyc_id') }).expect(200);
+    const waits = async () => ((await http().get('/v1/sbg/sellers/to-check').set(staff).expect(200)).body.items as Array<{ vendorId: string; photoRef: string }>).find((x) => x.vendorId === s.vendorId)!.photoRef;
+    const first = await waits();
+    await http().get(`/v1/sbg/sellers/${s.vendorId}/id-photo`).set(staff).expect(200).expect('content-type', /image/).expect('cache-control', /no-store/);
+    await http().get('/v1/sbg/sellers/to-check').set(s.auth).expect(403);
+    // Refused without a reason: no. With one: they read it, and the picture is gone.
+    const says = (body: Record<string, unknown>) => http().post(`/v1/sbg/sellers/${s.vendorId}/id-photo-decision`).set(staff).send(body);
+    await says({ photoRef: first, ok: false }).expect(400);
+    await says({ ok: true }).expect(400);
+    // Another photo came while the first one was on screen: a yes to the first is no yes to that one.
+    await http().post('/v1/sbg/seller/me/id-photo').set(s.auth).send({ photoRef: await photo(s.auth, 'kyc_id') }).expect(200);
+    expect((await says({ photoRef: first, ok: true })).body.detail).toMatch(/sent a new photo while you looked/);
+    await says({ photoRef: await waits(), ok: false, reason: 'The name cannot be read' }).expect(200);
+    await http().get(`/v1/sbg/sellers/${s.vendorId}/id-photo`).set(staff).expect(404);
+    expect((await http().get('/v1/sbg/seller/me').set(s.auth).expect(200)).body.check).toMatchObject({ state: 'refused', reason: 'The name cannot be read' });
+
+    await checked(s);
+    const look = (await links('look', { code: made.code, photo: true }).expect(200)).body;
+    expect(look).toMatchObject({ state: 'open', seller: s.name, what: 'Blue dress, size M', price: 1500, currency: 'KES', lookFirst: true, photo: expect.stringMatching(/^data:image\/png;base64,/) });
+    // The link says nothing of the seller’s number, and an order is never on the seller’s own.
+    expect(JSON.stringify(look)).not.toContain(s.phone.slice(4));
+    jest.spyOn(app.get(OtpService), 'verify').mockImplementationOnce(() => undefined as never);
+    expect((await links('place', { code: made.code, phone: s.phone, otp: '123456', name: 'Me', shopDid: to.did })).body.detail).toMatch(/number of the seller/);
+  });
+
+  it('the buyer looks, pays the seller, the seller says the money is there, and only then it is handed over', async () => {
+    const from = shopIn('Duka', -1.28);
+    const to = shopIn('Kiosk', -1.3);
+    const counter = await shopToken(to.did);
+    const s = await ready();
+    const made = (await link(s, from.did)).body;
+    const b = await order(made.code, to.did);
+    expect(b.total).toBeGreaterThan(1500); // the delivery on top
+
+    const at = (path: string) => `/v1/sbg/sales/at/${b.parcelId}${path}`;
+    // The seller reads the order, the last digits of the number and the code to hand it in with; never the buyer’s digits.
+    const placed = (await http().get('/v1/sbg/seller/me/sales').set(s.auth).expect(200)).body.orders[0];
+    expect(placed).toMatchObject({ orderId: b.orderId, state: 'placed', buyer: 'Sara', tail: b.phone.slice(-3), handIn: expect.stringContaining('<svg') });
+    expect(JSON.stringify(placed)).not.toContain(b.phone);
+    // Not there yet: no number to pay on, and saying so is refused.
+    const early = (await links('mine', { code: made.code, session: b.session }).expect(200)).body;
+    expect(early.pay).toBeUndefined();
+    expect((await links('paid', { code: made.code, session: b.session })).body.detail).toMatch(/not at the shop yet/);
+
+    const otp = arrives(b.parcelId);
+    expect((await links('mine', { code: made.code, session: b.session }).expect(200)).body).toMatchObject({ state: 'at_shop', code: otp, pay: { payTo: s.phone } });
+    // The seller’s own Send app shows the parcel, and not the digits that open it.
+    const sent = (await http().get('/v1/sbg/identity/my-parcels').set(s.person)).body;
+    expect(JSON.stringify(sent)).not.toContain(`"${otp}"`);
+
+    // Every door that hands a parcel over says no.
+    expect((await http().post(`/v1/sbg/parcels/${b.parcelId}/pickup`).set(counter).send({ agentDid: to.did, otp, deliveredPhotoRef: 'p' })).status).toBeGreaterThanOrEqual(400);
+    expect(() => app.get(ParcelService).pickup(b.parcelId, to.did, otp, 'photo')).toThrow(/Not paid yet/);
+
+    // The counter: the digits first, then the look, then the money.
+    expect((await http().post(at('/paid')).set(counter)).body.detail).toMatch(/four digits first/);
+    await http().post(at('/code')).set(counter).send({ otp: otp === '0000' ? '1111' : '0000' }).expect(400);
+    expect((await http().post(at('/code')).set(counter).send({ otp }).expect(200)).body).toMatchObject({ shown: true, state: 'at_shop', lookFirst: true });
+    expect((await links('paid', { code: made.code, session: b.session, reference: 'QX12' }).expect(200)).body).toMatchObject({ state: 'said_paid', reference: 'QX12' });
+    expect(() => app.get(ParcelService).pickup(b.parcelId, to.did, otp, 'photo')).toThrow(/Not paid yet/);
+
+    // The seller does not see it, looks again, and it is there.
+    expect((await http().post(`/v1/sbg/seller/me/orders/${b.orderId}/money`).set(s.auth).send({ here: false }).expect(200)).body.state).toBe('not_seen');
+    expect((await http().post(`/v1/sbg/seller/me/orders/${b.orderId}/money`).set(s.auth).send({ here: true }).expect(200)).body).toMatchObject({ state: 'paid', paidBy: 'seller' });
+    expect((await http().get(at('')).set(counter).expect(200)).body).toMatchObject({ state: 'paid' });
+    expect(await handsOver(counter, to.did, b.parcelId, otp)).toBe('Delivered');
+    expect((await links('mine', { code: made.code, session: b.session }).expect(200)).body.state).toBe('done');
+    expect((await http().get('/v1/sbg/seller/me').set(s.auth).expect(200)).body).toMatchObject({ open: 0, wentWell: 1 });
+  });
+
+  it('a seller who does not answer: asked again, then a case our staff decide with why, and both read it', async () => {
+    const from = shopIn('Duka', -1.28);
+    const to = shopIn('Kiosk', -1.3);
+    const counter = await shopToken(to.did);
+    const s = await ready();
+    const made = (await link(s, from.did)).body;
+    const b = await order(made.code, to.did, 'Dawit');
+    const otp = arrives(b.parcelId);
+    await http().post(`/v1/sbg/sales/at/${b.parcelId}/code`).set(counter).send({ otp }).expect(200);
+    // No internet at the counter: the shop says it for them.
+    await http().post(`/v1/sbg/sales/at/${b.parcelId}/paid`).set(counter).expect(200);
+    app.get(SaleService).sweep(Date.now() + (SALE_REMIND_MIN + 1) * MIN);
+    const flags = () => app.get(MonitorService).flags().filter((f) => f.type === 'Sale_Unanswered' && f.subject === b.parcelId);
+    const saidAgo = (minutes: number) => Object.assign(app.get(ParcelService).get(b.parcelId).sale!, { waitingSince: new Date(Date.now() - minutes * MIN).toISOString() });
+    saidAgo(SALE_STAFF_MIN - 5);
+    expect(flags()).toEqual([]);
+    saidAgo(SALE_STAFF_MIN + 1);
+    expect(flags()).toHaveLength(1);
+
+    const decide = (body: Record<string, unknown>) => http().post(`/v1/sbg/sales/${b.parcelId}/decision`).set(staff).send(body);
+    expect((await http().get(`/v1/sbg/sales/${b.parcelId}`).set(staff).expect(200)).body).toMatchObject({ seller: s.name, buyer: 'Dawit', state: 'said_paid' });
+    await decide({ paid: false, reason: 'x' }).expect(400);
+    await decide({ paid: false, reason: 'The bank of the seller shows no payment' }).expect(200);
+    expect((await links('mine', { code: made.code, session: b.session }).expect(200)).body).toMatchObject({ state: 'at_shop', staffNo: 'The bank of the seller shows no payment' });
+    expect(flags()).toEqual([]);
+    await links('paid', { code: made.code, session: b.session }).expect(200);
+    await decide({ paid: true, reason: 'The seller sent us the message of the bank' }).expect(200);
+    // Both read why.
+    const yes = { state: 'paid', staffYes: 'The seller sent us the message of the bank' };
+    expect((await links('mine', { code: made.code, session: b.session }).expect(200)).body).toMatchObject(yes);
+    expect((await http().get('/v1/sbg/seller/me/sales').set(s.auth).expect(200)).body.orders[0]).toMatchObject(yes);
+    expect(await handsOver(counter, to.did, b.parcelId, otp)).toBe('Delivered');
+  });
+
+  it('goods the buyer does not take: the digits open nothing, and the seller sends them home or collects them there', async () => {
+    const from = shopIn('Duka', -1.28);
+    const to = shopIn('Kiosk', -1.3);
+    const counter = await shopToken(to.did);
+    const s = await ready();
+    const made = (await link(s, from.did)).body;
+    const [a, b] = [await order(made.code, to.did, 'Sara'), await order(made.code, to.did, 'Liya')];
+    for (const o of [a, b]) {
+      const otp = arrives(o.parcelId);
+      expect((await http().post(`/v1/sbg/seller/me/orders/${o.orderId}/back`).set(s.auth).send({ way: 'here' })).body.detail).toMatch(/can still collect it/);
+      await http().post(`/v1/sbg/sales/at/${o.parcelId}/code`).set(counter).send({ otp }).expect(200);
+      expect((await http().post(`/v1/sbg/sales/at/${o.parcelId}/unwanted`).set(counter).send({ why: 'not_as_shown' }).expect(200)).body.state).toBe('unwanted');
+      expect(() => app.get(ParcelService).pickup(o.parcelId, to.did, otp, 'photo')).toThrow(/did not want this parcel/);
+    }
+    // Collected where it is: new digits, the seller’s alone, and it ends as returned and not as delivered.
+    const here = (await http().post(`/v1/sbg/seller/me/orders/${a.orderId}/back`).set(s.auth).send({ way: 'here' }).expect(200)).body;
+    expect(here).toMatchObject({ state: 'back', back: { way: 'here', shopDid: to.did, code: expect.stringMatching(/^\d{4}$/) } });
+    expect(await handsOver(counter, to.did, a.parcelId, here.back.code)).toBe('Returned');
+    // Sent home: a parcel of its own to the shop it was handed in at.
+    const row = ((await http().get('/v1/sbg/seller/me/sales').set(s.auth).expect(200)).body.orders as Array<{ orderId: string; state: string; homePrice?: number }>).find((x) => x.orderId === b.orderId)!;
+    expect(row).toMatchObject({ state: 'unwanted', homePrice: expect.any(Number) });
+    const home = (await http().post(`/v1/sbg/seller/me/orders/${b.orderId}/back`).set(s.auth).send({ way: 'home' }).expect(200)).body;
+    expect(home).toMatchObject({ state: 'back', back: { way: 'home', shopDid: from.did } });
+  });
+
+  it('what is done with its parcel in the Send app is what the order says: called off there, or handed in at another shop', async () => {
+    const from = shopIn('Duka', -1.28);
+    const other = shopIn('Mall', -1.29);
+    const to = shopIn('Kiosk', -1.3);
+    const s = await ready();
+    const made = (await link(s, from.did)).body;
+    const [a, b] = [await order(made.code, to.did, 'Sara'), await order(made.code, to.did, 'Liya')];
+    const row = async (id: string) => ((await http().get('/v1/sbg/seller/me/sales').set(s.auth).expect(200)).body.orders as Array<{ orderId: string }>).find((x) => x.orderId === id);
+    const moves = app.get(DropOffMoveService);
+    moves.move(a.parcelId, other.did, moves.preview(a.parcelId, other.did).now, s.personDid);
+    expect(await row(a.orderId)).toMatchObject({ state: 'placed', dropOffDid: other.did, total: a.total });
+    await http().post(`/v1/sbg/identity/parcels/${b.parcelId}/cancel`).set(s.person).expect(201);
+    const over = { state: 'cancelled', cancelledBy: 'seller' };
+    expect(await row(b.orderId)).toMatchObject(over);
+    expect((await links('mine', { code: made.code, session: b.session }).expect(200)).body).toMatchObject(over);
+    app.get(SaleService).sweep();
+    expect(await row(b.orderId)).toMatchObject({ ...over, endedAt: expect.any(String) });
+    // The shop it goes to: on its list as sold in a chat; and to its buyer as that shop says where it is.
+    expect(operationalParcelView(app.get(ParcelService).get(a.parcelId))).toMatchObject({ sale: { orderId: a.orderId, paid: false } });
+    expect((await links('mine', { code: made.code, session: a.session }).expect(200)).body.shop).toMatchObject({ shopName: to.shopName, landmark: 'by the market', lat: -1.3 });
+  });
+
+  it('a seller who muted their account takes no orders; one who closed it is forgotten, with the number their buyers paid on', async () => {
+    const from = shopIn('Duka', -1.28);
+    const s = await ready();
+    const made = (await link(s, from.did)).body;
+    const state = async () => (await links('look', { code: made.code }).expect(200)).body;
+    const persons = app.get(PersonService);
+    persons.mute(s.personDid);
+    expect((await state()).state).toBe('off');
+    persons.unmute(s.personDid);
+    expect((await state()).state).toBe('open');
+    persons.markClosable(s.personDid, Date.now());
+    await app.get(AccountClosingService).close(s.personDid, '48261');
+    expect(await state()).toMatchObject({ state: 'off', seller: 'Closed account' });
+    expect(app.get(SellerService).find(s.vendorId)).toBeUndefined();
+  });
+
+  it('a seller who cheats is stopped by one of our staff, with why: no new orders, what is ordered goes on, and they may be let go on', async () => {
+    const from = shopIn('Duka', -1.28);
+    const to = shopIn('Kiosk', -1.3);
+    const s = await ready();
+    const made = (await link(s, from.did)).body;
+    const o = await order(made.code, to.did);
+    expect((await http().get(`/v1/sbg/sellers/${s.vendorId}`).set(staff).expect(200)).body).toMatchObject({ name: s.name, country: 'KE', check: { state: 'ok' }, openLinks: 1, openOrders: 1, wentWell: 0 });
+    // Their row in the console's list of stores says what they are: no secret, no float.
+    const row = ((await http().get('/v1/sbg/vendors').set(staff).expect(200)).body as Array<{ vendorId: string; inChat?: boolean }>).find((v) => v.vendorId === s.vendorId);
+    expect(row).toMatchObject({ inChat: true });
+    expect((await http().post(`/v1/sbg/sellers/${s.vendorId}/stop`).set(staff).send({ stop: true })).body.code).toBe('REASON_REQUIRED');
+    await http().post(`/v1/sbg/sellers/${s.vendorId}/stop`).set(s.auth).send({ stop: false }).expect(403);
+    const stopped = (await http().post(`/v1/sbg/sellers/${s.vendorId}/stop`).set(staff).send({ stop: true, reason: 'Three buyers paid and got nothing' }).expect(200)).body;
+    expect(stopped).toMatchObject({ openLinks: 0, stopped: { reason: 'Three buyers paid and got nothing' } });
+    expect((await links('look', { code: made.code }).expect(200)).body.state).toBe('off');
+    expect((await link(s, from.did)).body.detail).toMatch(/Three buyers paid and got nothing/);
+    const me = (await http().get('/v1/sbg/seller/me').set(s.auth).expect(200)).body;
+    // They read why, never by whom.
+    expect(me.stoppedWhy).toBe('Three buyers paid and got nothing');
+    expect(JSON.stringify(me)).not.toContain(stopped.stopped.by);
+    // The buyer who ordered before is still let in, and their order goes on.
+    expect((await links('mine', { code: made.code, session: o.session }).expect(200)).body.state).toBe('placed');
+    expect((await http().post(`/v1/sbg/sellers/${s.vendorId}/stop`).set(staff).send({ stop: false }).expect(200)).body.stopped).toBeUndefined();
+    expect((await links('look', { code: made.code }).expect(200)).body.state).toBe('open');
+    await http().get('/v1/sbg/sellers/vnd_nobody').set(staff).expect(404);
+  });
+
+  it('called off before it is handed in, by either of them or by time; and a new seller’s open orders are few', async () => {
+    const from = shopIn('Duka', -1.28);
+    const to = shopIn('Kiosk', -1.3);
+    const s = await ready();
+    const made = (await link(s, from.did, { pieces: 20 })).body;
+    const orders = [];
+    for (let i = 0; i < SALE_OPEN_AT_FIRST; i += 1) orders.push(await order(made.code, to.did, `Buyer ${i}`));
+    // The next one reads it on the page, and is sent no text for an order that cannot be taken.
+    expect((await links('look', { code: made.code }).expect(200)).body.state).toBe('busy');
+    const no = await links('code', { code: made.code, phone: phoneNo() });
+    expect(no.body.detail).toMatch(/as many open orders as a new seller may have/);
+    expect([no.status, no.body.code, no.body.params]).toEqual([400, 'INVALID_STATE', { link: 'busy' }]);
+    // Each their own order and nobody else’s.
+    expect((await links('mine', { code: made.code, session: orders[1].session }).expect(200)).body.orderId).toBe(orders[1].orderId);
+    await links('mine', { code: made.code, session: 'x'.repeat(43) }).expect(403);
+    expect((await links('unwanted', { code: made.code, session: orders[0].session }).expect(200)).body).toMatchObject({ state: 'cancelled', cancelledBy: 'buyer' });
+    expect((await links('look', { code: made.code }).expect(200)).body.state).toBe('open');
+    expect((await http().post(`/v1/sbg/seller/me/orders/${orders[1].orderId}/cancel`).set(s.auth).expect(200)).body).toMatchObject({ state: 'cancelled', cancelledBy: 'seller' });
+    app.get(SaleService).sweep(Date.now() + (SALE_HAND_IN_DAYS + 0.1) * DAY);
+    const all = (await http().get('/v1/sbg/seller/me/sales').set(s.auth).expect(200)).body.orders as Array<{ cancelledBy?: string }>;
+    expect(all.filter((o) => o.cancelledBy === 'time')).toHaveLength(SALE_OPEN_AT_FIRST - 2);
+    // Another seller finds none of it.
+    const other = await aSeller();
+    await http().post(`/v1/sbg/seller/me/orders/${orders[2].orderId}/cancel`).set(other.auth).expect(404);
+    await http().post(`/v1/sbg/seller/me/links/${made.linkId}/close`).set(other.auth).expect(404);
+    expect((await http().post(`/v1/sbg/seller/me/links/${made.linkId}/close`).set(s.auth).expect(200)).body.open).toBe(false);
+    expect((await links('look', { code: made.code }).expect(200)).body.state).toBe('over');
+  });
+});

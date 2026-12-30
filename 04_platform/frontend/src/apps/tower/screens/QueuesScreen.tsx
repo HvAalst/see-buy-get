@@ -10,6 +10,8 @@ import { SiteStopLine } from './SiteStopStaff';
 import { PlacedFromAddressLine } from './PlacedFromAddress';
 import { TwoPlacesMap } from './TwoPlacesMap';
 import { placedFromAddress } from '../network';
+import { useFiscalAsked } from '../../../shared/fiscalAsked';
+import { noBsnIn } from '../../../shared/idNumbers';
 import { renewalBlocker } from '../../../shared/papers';
 import { CarriersFold } from './CarriersFold';
 import { FleetsPanel } from './FleetsPanel';
@@ -46,6 +48,7 @@ import {
   type AddressChangeRow,
   type ShopHoursWatchRow,
   type RiderIdRow,
+  type SellerIdRow,
   type BadgePhotoRow,
   type BadgeDisputeRow,
   type BadgeFoundRow,
@@ -752,6 +755,8 @@ export function ApprovalsScreen({ state, actions }: { state: TowerState; actions
 
       <ShopHoursWatchPanel state={state} />
 
+      <SellerIdsPanel state={state} actions={actions} />
+
       <RiderIdsPanel state={state} actions={actions} />
 
       <BadgePhotosPanel state={state} actions={actions} />
@@ -997,6 +1002,110 @@ export function RiderIdRowView({ row, state, actions, kept }: { row: RiderIdRow;
               <span class="twr-clear__act">
                 <button type="button" class="cbtn cbtn--danger cbtn--sm" disabled={busy || !why.trim()} onClick={() => void actions.decideRiderId(row.did, false, why.trim())}>
                   {t('tower.riderIds.sendBack')}
+                </button>
+              </span>
+            </>
+          ) : null}
+        </td>
+      </tr>
+    </>
+  );
+}
+
+/**
+ * 2026-12-30 — THE ID OF SOMEBODY WHO SELLS IN A CHAT, LOOKED AT ONCE. Their order links take no orders until one of us has seen it.
+ * The photo is deleted with the answer, yes or no, which the row says before anybody answers; a no carries the reason the seller
+ * reads, and they send another. The citizen service number is said only for the country whose law keeps it out (idNumbers.ts).
+ */
+export function SellerIdsPanel({ state, actions }: { state: TowerState; actions: TowerActions }) {
+  const t = useT();
+  const rows = state.sellerIds ?? null;
+  const kept = useKeptStore();
+  return (
+    <section class="cons__panel" data-seller-ids>
+      <div class="cons__panelhead">
+        <span class="cons__panelt">{t('tower.sellerIds.title')}</span>
+        {rows === null ? null : <span class="ctbl__sub">{t('tower.sellerIds.count', { n: rows.length })}</span>}
+      </div>
+      <p class="cons__lede">{t('tower.sellerIds.lede')}</p>
+      {rows === null ? (
+        <p class="cons__empty">{t('tower.queues.loading')}</p>
+      ) : rows.length === 0 ? (
+        <p class="cons__empty">{t('tower.sellerIds.none')}</p>
+      ) : (
+        <Listing rows={rows} words={(row) => [row.name, countryNameOf(row.country, state.catalogue), row.country, row.vendorId]}>
+          {(shown) => (
+        <table class="ctbl ctbl--stack">
+          <thead>
+            <tr>
+              <th>{t('tower.sellerIds.col.seller')}</th>
+              <th>{t('tower.sellerIds.col.sent')}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((row) => (
+              // A photo sent again is another photo: nothing of the one before it stays on the row.
+              <SellerIdRowView key={`${row.vendorId}:${row.sentAt}`} row={row} state={state} actions={actions} kept={kept} />
+            ))}
+          </tbody>
+        </table>
+          )}
+        </Listing>
+      )}
+    </section>
+  );
+}
+
+export function SellerIdRowView({ row, state, actions, kept }: { row: SellerIdRow; state: TowerState; actions: TowerActions; kept: Kept }) {
+  const t = useT();
+  useFiscalAsked();
+  const busy = state.busyId === row.vendorId;
+  const [why, setWhy] = useKept<string | null>(kept, `why:${row.vendorId}:${row.sentAt}`, null);
+  return (
+    <>
+      <tr>
+        <td>
+          <div class="ctbl__strong" dir="auto">{row.name}</div>
+          <div class="ctbl__sub">{countryNameOf(row.country, state.catalogue)}</div>
+        </td>
+        <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.sellerIds.col.sent')}</span>{stamp(row.sentAt)}</td>
+        <td>
+          <span class="twr-clear__act">
+            <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => void actions.decideSellerId(row.vendorId, row.photoRef, true)}>
+              {t('tower.sellerIds.yes')}
+            </button>
+            <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-expanded={why != null} onClick={() => setWhy(why == null ? '' : null)}>
+              {t('tower.sellerIds.no')}
+            </button>
+          </span>
+        </td>
+      </tr>
+      <tr class="ctbl__editor">
+        <td colSpan={3}>
+          <DocumentStrip refs={[row.photoRef]} state={state} actions={actions} load={throughDoor(actions, (api) => api.sellerIdPhotoBlob(row.vendorId))} emptyKey="tower.riderIds.nothingToSee" titleKey="tower.riderIds.whatTheySent" />
+          <span class="cfield__label">{t('tower.sellerIds.look')}</span>
+          <ul class="chint" data-seller-look>
+            <li>{t('tower.sellerIds.look.id')}</li>
+            <li>{t('tower.sellerIds.look.read')}</li>
+            <li>{t('tower.sellerIds.look.date')}</li>
+            <li>{t('tower.sellerIds.look.theirs')}</li>
+            {noBsnIn(row.country) ? (
+              <li data-seller-bsn>
+                <Abbreviated text={t('tower.sellerIds.look.bsn')} />
+              </li>
+            ) : null}
+          </ul>
+          <p class="chint" data-seller-deleted>{t('tower.sellerIds.deleted')}</p>
+          {why != null ? (
+            <>
+              <label class="cfield">
+                <span class="cfield__label">{t('tower.sellerIds.whyLabel')}</span>
+                <textarea class="ctextarea" rows={2} maxLength={300} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
+              </label>
+              <span class="twr-clear__act">
+                <button type="button" class="cbtn cbtn--danger cbtn--sm" disabled={busy || !why.trim()} onClick={() => void actions.decideSellerId(row.vendorId, row.photoRef, false, why.trim())}>
+                  {t('tower.sellerIds.sendBack')}
                 </button>
               </span>
             </>

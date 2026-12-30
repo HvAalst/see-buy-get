@@ -14,6 +14,7 @@ export const FR_LINES: Record<keyof typeof EN_LINES, string> = {
   'scanNote.arrivedShelf': 'arrivé · étagère {shelf}',
   'scanNote.otpLocked': 'code à usage unique bloqué après plusieurs codes erronés',
   'scanNote.otpVerified': 'code à usage unique vérifié',
+  'scanNote.takenBackBySeller': 'récupéré par le vendeur : l’acheteur ne l’a pas pris',
   'scanNote.voidedRefunded': 'annulé + remboursé',
   'scanNote.cancelled': 'annulé',
   'scanNote.cancelledWhy': 'annulé · {reason}',

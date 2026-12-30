@@ -1,0 +1,372 @@
+/* The page of an order link (OrderScreen.tsx): the public pages' look (pages.css, public.css), made to be read on a phone in a shop. What
+   the apps draw in their own colour — a button, a code, a chip — is the site's ink here. A state is always words, with a sign beside them. */
+
+.ord {
+  --blue: var(--p-ink);
+  --blue-dark: var(--p-ink);
+  --blue-light: var(--p-rule);
+  --blue-soft: var(--p-bg);
+  --bd: var(--p-ink);
+  --tx2: var(--p-ink);
+}
+
+.pub .ord {
+  max-width: 40rem;
+  padding-top: 1.5rem;
+}
+
+.pub .ord .land__title {
+  font-size: clamp(1.7rem, 6vw, 2.6rem);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.pub .ord .land__title:focus,
+.pub .ord .land__h2:focus {
+  outline: none;
+}
+
+.pub .ord .land__sec {
+  margin-top: 1.6rem;
+  padding-top: 1.4rem;
+}
+
+/* An icon keeps its size beside words that run to a second line. */
+.ord svg {
+  flex: none;
+}
+
+.pub .ord .land__p,
+.pub .ord .land__fine {
+  font-size: 1rem;
+  color: var(--p-ink);
+  overflow-wrap: anywhere;
+}
+
+.pub .ord .land__fine {
+  margin: 0.4rem 0 0;
+  font-size: 0.92rem;
+  color: var(--p-muted);
+}
+
+.pub .ord .land__link {
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+}
+
+.pub .ord .btn--link {
+  margin-top: 0.4rem;
+  color: var(--p-link);
+}
+
+.pub .ord .btn--outline {
+  border-radius: 4px;
+}
+
+/* The question above a box reads as the one above any box here. */
+.pub .ord .field__label {
+  font-size: 1rem;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--p-ink);
+}
+
+/* What is sold: its photo beside it where there is room. */
+.ord__head {
+  display: grid;
+  gap: 1rem;
+}
+
+.ord__price {
+  margin: 0;
+  font-family: var(--p-display);
+  font-weight: 800;
+  font-size: 1.6rem;
+  color: var(--p-ink);
+}
+
+.ord__seller {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.3rem 0 0;
+  color: var(--p-ink);
+  overflow-wrap: anywhere;
+}
+
+.ord__photo {
+  display: block;
+  width: 100%;
+  max-height: 22rem;
+  object-fit: contain;
+  background: var(--p-paper);
+  border: 2px solid var(--p-rule);
+  border-radius: 4px;
+}
+
+.ord__photo--small {
+  width: auto;
+  max-width: 100%;
+  max-height: 9rem;
+  margin-bottom: 0.6rem;
+}
+
+/* Said in a frame of its own: how it goes, what went wrong, what became of a link. */
+.ord__said,
+.ord__example {
+  margin: 1.2rem 0;
+  padding: 0.9rem 1rem;
+  background: var(--p-paper);
+  border: 2px solid var(--p-ink);
+  border-radius: 4px;
+  color: var(--p-ink);
+}
+
+.ord__said {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+
+.ord__said > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ord__said p,
+.ord__said h2 {
+  margin: 0;
+}
+
+.ord__said p + p,
+.ord__said h2 + p {
+  margin-top: 0.5rem;
+}
+
+.ord__saidt {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-family: var(--p-body);
+  font-size: 1.1rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.ord__example {
+  margin-top: 0;
+  border-style: dashed;
+}
+
+.ord__example .land__p {
+  margin-bottom: 0.7rem;
+}
+
+/* The shops: a row each, the whole row a button. */
+.ord__find {
+  margin-top: 1.1rem;
+}
+
+.ord__find .field__label {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+.ord__looks {
+  margin: 0.8rem 0;
+}
+
+.pub .ord .chip--tap {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 1rem;
+}
+
+.ord__shops {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.ord__shop {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  min-height: 60px;
+  padding: 0.7rem 0.9rem;
+  background: var(--p-paper);
+  border: 2px solid var(--p-ink);
+  border-radius: 4px;
+  color: var(--p-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ord__shop:active {
+  background: var(--p-bg);
+}
+
+.ord__shopb {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.ord__card {
+  padding: 0.9rem 1rem;
+  background: var(--p-paper);
+  border: 2px solid var(--p-ink);
+  border-radius: 4px;
+}
+
+.ord__shopname {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--p-ink);
+  overflow-wrap: anywhere;
+}
+
+.ord__total {
+  border-top: 2px solid var(--p-ink);
+  margin-top: 0.3rem;
+  padding-top: 0.6rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+/* One column no wider than the phone: six boxes for a code are narrower on a narrow screen, never off it. */
+.ord__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 0.8rem;
+}
+
+.ord__acts {
+  display: grid;
+  justify-items: start;
+}
+
+.ord__mono {
+  font-family: var(--p-mono);
+}
+
+/* Where the order stands. */
+.pub .ord .ord__at {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.ord__lines {
+  margin-bottom: 1rem;
+}
+
+.ord__lines p {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+  color: var(--p-ink);
+}
+
+.ord__steps {
+  list-style: none;
+  margin: 1.4rem 0 0.6rem;
+  padding: 0;
+  display: grid;
+  gap: 1.4rem;
+}
+
+.ord__step {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+  gap: 0.8rem;
+}
+
+.ord__step--done {
+  gap: 0.5rem 0.8rem;
+  color: var(--p-muted);
+}
+
+.ord__stepb {
+  min-width: 0;
+}
+
+.ord__n {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 2px solid var(--p-ink);
+  border-radius: 6px;
+  background: var(--p-orange);
+  color: var(--p-ink);
+  font-weight: 800;
+}
+
+.ord__step--done .ord__n {
+  background: var(--p-paper);
+}
+
+.ord__steph {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.7rem;
+  margin: 0 0 0.5rem;
+  padding-top: 0.35rem;
+  font-family: var(--p-body);
+  font-size: 1.2rem;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--p-ink);
+}
+
+.ord__done {
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.ord__pay {
+  display: grid;
+  gap: 1rem;
+}
+
+/* The number as large as the digits of a phone's own keypad: it is typed over into another app. */
+.ord__payto {
+  margin: 0.2rem 0 0.5rem;
+  font-family: var(--p-mono);
+  font-size: 1.6rem;
+  font-weight: 600;
+  color: var(--p-ink);
+  overflow-wrap: anywhere;
+}
+
+.ord__payee {
+  margin: 0;
+  color: var(--p-ink);
+}
+
+.ord__payee p {
+  margin: 0;
+}
+
+.ord__payee p + p {
+  margin-top: 0.35rem;
+}
+
+@media (min-width: 720px) {
+  .ord__head:has(> .ord__photo) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 16rem);
+    align-items: start;
+  }
+}

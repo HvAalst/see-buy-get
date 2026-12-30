@@ -6,6 +6,7 @@ import { printShelfLabels, saveShelfLabels, shelfLabelsHtml } from '../shelf-lab
 import { DEFAULT_BAG_BAYS, MAX_BAG_BAYS, MAX_CLOSED_BAG_ROOM, MIN_SHELF_SLOTS, SHELF_COLORS, gridDims } from '../logic';
 import type { AgentActions, AgentState } from '../useAgentApp';
 import type { ShelfSlotView } from '../types';
+import { saleOpen } from '../sale';
 
 export interface ShelfScreenProps {
   state: AgentState;
@@ -251,12 +252,12 @@ export function slotContents<P extends { parcelId: string }>(grid: ShelfSlotView
 }
 
 /**
- * What is known of a parcel standing in a place: since when it waits, and whether its free days are over. A parcel the
+ * What is known of a parcel standing in a place: since when it waits, whether its free days are over, and (2026-12-30) that it was sold in a chat and its seller has no money yet. A parcel the
  * shop's list does not carry (it was read a moment before the parcel came) is still named by its code, with no line.
  */
-export function slotParcelLine(parcel: { readyAt?: string; status?: string } | undefined, t: Translate): string {
+export function slotParcelLine(parcel: { readyAt?: string; status?: string; sale?: { orderId: string; paid: boolean } } | undefined, t: Translate): string {
   if (!parcel) return '';
-  return [parcel.readyAt ? t('agent.shelf.inSlotSince', { when: new Date(parcel.readyAt).toLocaleDateString(readerLocale()) }) : '', parcel.status === 'Unclaimed' ? t('agent.counter.unclaimed') : ''].filter(Boolean).join(' · ');
+  return [parcel.readyAt ? t('agent.shelf.inSlotSince', { when: new Date(parcel.readyAt).toLocaleDateString(readerLocale()) }) : '', parcel.status === 'Unclaimed' ? t('agent.counter.unclaimed') : '', saleOpen(parcel) ? t('agent.sale.short') : ''].filter(Boolean).join(' · ');
 }
 
 /**

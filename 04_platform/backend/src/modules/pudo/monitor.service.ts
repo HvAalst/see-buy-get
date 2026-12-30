@@ -35,6 +35,7 @@ import { unconfirmedPast } from './hub-down.types';
 import { AGENT_ONLINE_H, CARGO_AFTER_SHIFT_MIN, CONNECTIVITY_LOSS_H, GHOST_BUS_H, NOT_SEEN_H, STAGNANT_INVENTORY_H , NEVER_DROPPED_H, UNCOLLECTED_H} from './pudo.config';
 import { hoursAtHub, overDwell, waitedLongForDriver, waitingForDriverSince } from './hub-attention';
 import { LeftAboardService } from './left-aboard.service';
+import { SALE_STAFF_MIN } from './sale.types';
 import type { LeftAboardWhy } from './pudo.types';
 
 /** 2026-12-17 — why bags were kept aboard (E13), as a Cargo_After_Shift case says it (the console's panel says it in the reader's words). */
@@ -48,7 +49,7 @@ const KEPT_WHY: Record<LeftAboardWhy, string> = {
 };
 
 export interface PudoFlag {
-  type: 'Load_Not_Arrived' | 'Load_Not_Taken' | 'Stagnant_Inventory' | 'Ghost_Bus' | 'Stuck_At_MDP' | 'Uncollected' | 'Never_Dropped_Off' | 'Connectivity_Loss' | 'Blocked_Corridor' | 'Buyer_Dispute' | 'Short_Shipped' | 'Temp_Breach' | 'Not_Seen' | 'Pilot_Off_Target' | 'Tamper_Hold' | 'Held_By_Authority' | 'Bags_Waiting' | 'Cargo_After_Shift' | 'Shop_Found_Shut' | 'Hub_Down_Unconfirmed' | 'Not_Ordered';
+  type: 'Load_Not_Arrived' | 'Load_Not_Taken' | 'Sale_Unanswered' | 'Stagnant_Inventory' | 'Ghost_Bus' | 'Stuck_At_MDP' | 'Uncollected' | 'Never_Dropped_Off' | 'Connectivity_Loss' | 'Blocked_Corridor' | 'Buyer_Dispute' | 'Short_Shipped' | 'Temp_Breach' | 'Not_Seen' | 'Pilot_Off_Target' | 'Tamper_Hold' | 'Held_By_Authority' | 'Bags_Waiting' | 'Cargo_After_Shift' | 'Shop_Found_Shut' | 'Hub_Down_Unconfirmed' | 'Not_Ordered';
   subject: string;
   detail: string;
   ageHours?: number;
@@ -205,6 +206,14 @@ export class MonitorService {
       if (p.receiverResponse?.choice !== 'not-mine') continue;
       const shop = p.destAgentDid ? this.agents.find(p.destAgentDid)?.shopName : undefined;
       flags.push({ type: 'Not_Ordered', subject: p.parcelId, detail: `receiver says they never ordered it · ${p.vendorId ? 'vendor order' : 'peer send'}${shop ? ` · at ${shop}` : ''}`, ageHours: Math.round(hoursSince(p.receiverResponse.at)) });
+    }
+    // 2026-12-30 — SOLD IN A CHAT, ITS BUYER SAYS THEY PAID AND ITS SELLER HAS NOT SAID THE MONEY IS THERE (sale.service.ts): somebody is
+    // standing at a counter, or went home without their parcel. The case clears itself when the seller, or one of us, answers.
+    for (const p of [...this.parcels.list({ status: 'Ready_For_Pickup' }), ...this.parcels.list({ status: 'Unclaimed' })]) {
+      const s = p.sale;
+      if (!s?.waitingSince || s.paidAt || now - Date.parse(s.waitingSince) < SALE_STAFF_MIN * 60_000) continue;
+      const shop = p.destAgentDid ? this.agents.find(p.destAgentDid)?.shopName : undefined;
+      flags.push({ type: 'Sale_Unanswered', subject: p.parcelId, detail: `buyer says ${s.currency} ${s.total} is paid · seller has not confirmed it${shop ? ` · at ${shop}` : ''}`, ageHours: Math.round(hoursSince(s.waitingSince)) });
     }
     // S33b: a cold-chain freight whose temperature left the safe band in transit — the chain is broken, the
     // cargo suspect. Surfaced while it is still moving so an operator can act (reroute, alert the shipper).
@@ -522,6 +531,8 @@ export class MonitorService {
       releaseLockedAt: p.otpLockedAt,
       // 2026-11-05 — taken in and collected at the one shop: its counter photographs the hand-over before releasing it.
       ...(p.destAgentDid && p.originAgentDid === p.destAgentDid ? { sameShop: true } : {}),
+      // 2026-12-30 — sold in a chat: the counter asks how its buyer pays its seller (`sales/at/:id`) before it hands it over.
+      ...(p.sale && !p.sale.backAt ? { sale: { orderId: p.sale.orderId, paid: Boolean(p.sale.paidAt) } } : {}),
       // A parcel held at a border: did the shop that took it in see its papers in the pouch, and when.
       ...(p.customs ? { crossesBorder: true, papersSeen: p.papersSeen } : {}),
       // What the counter takes in cash as it is handed over (2026-10-27): the way back of a person's goods turned round at a

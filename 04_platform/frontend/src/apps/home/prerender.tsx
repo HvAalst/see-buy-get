@@ -1,12 +1,12 @@
 import './prerenderEnglish';
 import { renderToString } from 'preact-render-to-string';
 import { App } from './app';
-import { loadAdvicePage, loadDirectoryPage, loadFrontNear, loadHelpPage, loadInvitationPage, loadTown } from './lazyScreens';
+import { loadAdvicePage, loadDirectoryPage, loadFrontNear, loadHelpPage, loadInvitationPage, loadOrderPage, loadTown } from './lazyScreens';
 import { openingHoursLd } from '../../shared/shopWeek';
 import { DIRECTORY_PATH, directoryCountryPath, directoryPageOf, type DirectoryBuilt, type DirectoryCountryView, type DirectoryEntry, type DirectoryIndex, type DirectoryPage } from './directory';
 import { countryNameIn } from '../../shared/documents/documents';
 import { setLocale, t, wordsReady } from '../../shared/i18n';
-import { ADVICE_PAGE, ALL_PAGE_LOCALES, INVITATION_PAGE, OG_LOCALE, PAGE_LOCALES, hasLanguages, localizeHrefs, pathIn, splitLocale, type PageLocale } from './sitePaths';
+import { ADVICE_PAGE, ALL_PAGE_LOCALES, INVITATION_PAGE, OG_LOCALE, ORDER_PAGE, PAGE_LOCALES, hasLanguages, localizeHrefs, pathIn, splitLocale, type PageLocale } from './sitePaths';
 import { FAQ } from './screens/WelcomeScreen';
 import { TOWN_PRICE_SIZES, type TownPage, type TownPrices } from './api';
 
@@ -15,6 +15,7 @@ import type { PublishedDocument } from '../../shared/documents/documents';
 import { townSlugFromPath } from './prerendered';
 import { INVITATION_PATH } from '../../shared/invitation';
 import { ADVICE_PATH } from './advice';
+import { ORDER_PATH } from './order';
 import { townCalled } from '../../shared/townSlug';
 import { CONTACT_PATH, HELP_PATH, articlePath, helpPageOf } from './help';
 import { ABOUT_PATH, AUDIENCES, NOTICES, forPath, infoPageOf, noticeKey, openCountriesOf, pageKey, range, type InfoPage, type Notice, type OpenCountry } from './pages';
@@ -177,6 +178,7 @@ export async function prerender(data: { url: string }): Promise<{
   if (dirPage || handle) await loadDirectoryPage();
   if (INVITATION_PAGE.test(rest)) await loadInvitationPage();
   if (ADVICE_PAGE.test(rest)) await loadAdvicePage();
+  if (ORDER_PAGE.test(rest)) await loadOrderPage();
   // Every word the page shows, in its language, before it is drawn: the plugin builds one page at a time.
   BUILD_LOCALE = locale;
   setLocale(locale);
@@ -195,7 +197,7 @@ export async function prerender(data: { url: string }): Promise<{
   const help = helpPageOf(rest);
   const info = infoPageOf(rest);
   const listed = handle ? (await loadListed()).get(handle.toLowerCase()) : undefined;
-  const head = town ? townHead(town, prices) : help ? helpHead(help) : info ? infoHead(info) : dirPage ? directoryHead(dirPage, directory ?? {}) : listed ? listedHead(listed) : INVITATION_PAGE.test(rest) ? invitationHead() : ADVICE_PAGE.test(rest) ? adviceHead() : frontHead(openCountries);
+  const head = town ? townHead(town, prices) : help ? helpHead(help) : info ? infoHead(info) : dirPage ? directoryHead(dirPage, directory ?? {}) : listed ? listedHead(listed) : INVITATION_PAGE.test(rest) ? invitationHead() : ADVICE_PAGE.test(rest) ? adviceHead() : ORDER_PAGE.test(rest) ? orderHead() : frontHead(openCountries);
   const L = (p: string) => pathIn(locale, p);
   return {
     html,
@@ -212,6 +214,7 @@ export async function prerender(data: { url: string }): Promise<{
             L(ABOUT_PATH),
             L(INVITATION_PATH),
             L(ADVICE_PATH),
+            L(ORDER_PATH),
             L(DIRECTORY_PATH),
             ...AUDIENCES.map((a) => L(forPath(a.who))),
             ...(locale === 'en' ? [NOTICES.terms.path, NOTICES.privacy.path, NOTICES.cookies.path, NOTICES.conduct.path, ...PAGE_LOCALES.map((l) => pathIn(l, '/'))] : []),
@@ -336,6 +339,12 @@ function invitationHead(): { title: string; elements: Set<HeadElement> } {
 function adviceHead(): { title: string; elements: Set<HeadElement> } {
   const title = t('advice.metaTitle');
   return { title, elements: new Set([meta({ name: 'robots', content: 'noindex' }), ...common(title, t('advice.metaDescription'), ADVICE_PATH)]) };
+}
+
+/** 2026-12-30 — the page of an order link: one page for every link, with no goods, no seller and no price in it, kept out of search engines. */
+function orderHead(): { title: string; elements: Set<HeadElement> } {
+  const title = t('order.metaTitle');
+  return { title, elements: new Set([meta({ name: 'robots', content: 'noindex' }), ...common(title, t('order.metaDescription'), ORDER_PATH)]) };
 }
 
 /** SeeBuyGet at a glance, or a page for one reader: what it is, and the questions as a FAQPage a machine can read. */

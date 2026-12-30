@@ -23,6 +23,13 @@ const ROWS = [
   row({ vendorId: 'ven_c3', name: 'Addis Leather', country: 'ET', companyName: 'SeeBuyGet Ethiopia', currency: 'ETB', balance: 0, address: undefined }),
 ];
 
+describe('somebody who sells in a chat', () => {
+  it('holds no float, so none is ever empty', () => {
+    expect(floatState(row({ balance: 0, inChat: true }))).toBe('none');
+    expect(floatState(row({ balance: 0 }))).not.toBe('none');
+  });
+});
+
 describe('finding a store', () => {
   it('lists them by name, the way a caller gives it — whatever the capitals, and without reordering what it was handed', () => {
     expect(storesInOrder(ROWS).map((r) => r.name)).toEqual(['Addis Leather', 'kampala Threads', 'Nairobi Threads']);

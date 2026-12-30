@@ -520,6 +520,16 @@ export function createAgentApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/parcels/{id}/arrive', { params: { path: { id: parcelId } }, body: { destAgentDid, observedAt: new Date().toISOString() } })),
 
     /** Verify the customer's 4-digit code and hand the parcel over (photo optional, kept as proof). */
+    /** 2026-12-30 — a parcel sold in a chat (apps/agent/sale.ts): where its sale stands, for the counter that holds it… */
+    saleAt: (parcelId: string) => sbg.request((c) => c.GET('/v1/sbg/sales/at/{parcelId}', { params: { path: { parcelId } } })),
+    /** …its buyer proved by the four digits, before they look… */
+    saleCode: (parcelId: string, otp: string) => sbg.request((c) => c.POST('/v1/sbg/sales/at/{parcelId}/code', { params: { path: { parcelId } }, body: { otp } })),
+    /** …the buyer has no internet: the counter says for them that they paid, and the seller is asked… */
+    salePaid: (parcelId: string) => sbg.request((c) => c.POST('/v1/sbg/sales/at/{parcelId}/paid', { params: { path: { parcelId } } })),
+    /** …or they do not want it: its seller chooses what happens with it. */
+    saleUnwanted: (parcelId: string, why: 'not_as_shown' | 'damaged' | 'wrong_item' | 'changed_mind') =>
+      sbg.request((c) => c.POST('/v1/sbg/sales/at/{parcelId}/unwanted', { params: { path: { parcelId } }, body: { why } })),
+
     pickup: (parcelId: string, agentDid: string, otp: string, deliveredPhotoRef?: string, /** 2026-12-27 — what was to be paid, paid by phone or QR code. */ paymentId?: string) =>
       sbg.request((c) =>
         c.POST('/v1/sbg/parcels/{id}/pickup', {

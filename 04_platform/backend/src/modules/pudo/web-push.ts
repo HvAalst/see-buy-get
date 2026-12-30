@@ -158,6 +158,8 @@ const ACT_WITHIN_THE_HOUR: ReadonlySet<NotificationPayload['kind']> = new Set<No
   'vehicle_order',
   'fleet_stop',
   'security',
+  // 2026-12-30 — a buyer stands at a counter and says they paid: the seller looks now.
+  'sale_paid',
   'staff_waiting',
 ]);
 

@@ -83,6 +83,8 @@ export const MEDIA_KINDS = [
   'invoice',
   /** 2026-12-24 — the packing list a sender already had, attached to its load, a PDF or a photo (own-packing-list.ts). Opened through the load. */
   'packing_list',
+  /** 2026-12-30 — what somebody sells in a chat, on their order link (sale.service.ts): seen by whoever holds the link. */
+  'goods',
 ] as const;
 
 export type MediaKind = (typeof MEDIA_KINDS)[number];
@@ -100,7 +102,7 @@ export type MediaStatus = 'active' | 'expired';
 /** What a media item is attached to — drives who may see it and when its retention clock starts. */
 export interface MediaLink {
   /** `fleet` — a fleet OPERATOR's own papers (its transport licence, its cover), sent from the fleet app. */
-  type: 'parcel' | 'vehicle' | 'agent' | 'driver' | 'person' | 'freight' | 'constraint' | 'box' | 'fleet' | 'id-dispute' | 'gs1-dispute' | 'bag' | 'hub';
+  type: 'parcel' | 'vehicle' | 'agent' | 'driver' | 'person' | 'freight' | 'constraint' | 'box' | 'fleet' | 'id-dispute' | 'gs1-dispute' | 'bag' | 'hub' | 'vendor';
   id: string;
 }
 
@@ -180,6 +182,7 @@ export const KIND_RETENTION: Record<MediaKind, RetentionClass> = {
   dispute: 'dispute-evidence',
   vehicle: 'vehicle-asset',
   trailer: 'vehicle-asset',
+  goods: 'vehicle-asset', // 2026-12-30 — the seller's own picture: goes with its link (MediaService.dropGoods), never proof of anything
   registration: 'vehicle-asset',
   kyc_id: 'account-doc',
   kyc_licence: 'account-doc',

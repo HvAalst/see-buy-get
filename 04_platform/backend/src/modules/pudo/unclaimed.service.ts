@@ -145,6 +145,8 @@ export class UnclaimedService {
       if (this.parcels.codeHeldUntil(parcel, now)) continue;
       // Its last leg to its business's door is looking for a driver: nobody is late to collect it.
       if (this.doors?.driverSought(parcel.parcelId)) continue;
+      // 2026-12-30 — sold in a chat, and its buyer says they paid: it waits for its seller's word, not for its buyer (sale.service.ts).
+      if (parcel.sale?.waitingSince && !parcel.sale.paidAt) continue;
       // 2026-11-09 — its shop is closed: nobody can collect it, so its free days do not run out (Q2). Opening again, the time
       // it was closed is added to them (ParcelService.giveClosedTimeBack). 2026-12-15 — and on a day the shop planned to be closed
       // (E6): when that closure is over, its days are added the same way (ShopHoursService.giveDaysBack).

@@ -256,6 +256,8 @@ describe('a company’s list of amounts', () => {
     expect(amountsPayload(typed(stored, { labourFee: '  ' }), stored)).toEqual({});
     // "0.4" typed where nothing was set makes it this company's own 0.4: it no longer follows the starting figure.
     expect(amountsPayload(typed(stored, { labourFee: '0.4' }), stored)).toEqual({ labourFee: 0.4 });
+    // A kilometre is priced in three decimals, as the server keeps it; every other figure in two.
+    expect(amountsPayload(typed(stored, { freightPerKm: '0.085', releaseFee: '0.085' }), stored)).toEqual({ freightPerKm: 0.085, releaseFee: 0.09 });
   });
 
   it('says the server’s refusals before the button is pressed', () => {

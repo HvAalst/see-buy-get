@@ -480,7 +480,7 @@ const SIBLING_DIRS = Object.values(APPS)
 // 2026-11-18 — the pages in Kiswahili, Dutch and Amharic (sw/, nl/, am/): each opened on its own, never all downloaded at once.
 // 2026-12-10 — those paths from sitePaths.ts OWN_PAGE_DIRS, never typed here: this list had lost Bulgarian, so every Bulgarian
 // page was downloaded on a first visit. And a firm's link preview (@handle/, prerender.tsx), each opened on its own.
-const ROOT_ON_DEMAND = [...OWN_PAGE_DIRS.map((d) => `${d}/**`), '@*/**', 'assets/DirectoryScreen-*', 'assets/InvitationScreen-*', 'assets/AdviceScreen-*', 'help.html', 'assets/en.help-*', 'assets/HelpScreen-*', 'assets/prerenderEntry-*', 'assets/inter-*', 'assets/bricolage-grotesque-latin-wdth-*', 'img/share-card.png', 'img/share-card-network.png', 'img/share-card-invitation.png', 'img/landing/invite*.svg'];
+const ROOT_ON_DEMAND = [...OWN_PAGE_DIRS.map((d) => `${d}/**`), '@*/**', 'assets/DirectoryScreen-*', 'assets/InvitationScreen-*', 'assets/AdviceScreen-*', 'assets/OrderScreen-*', 'help.html', 'assets/en.help-*', 'assets/HelpScreen-*', 'assets/prerenderEntry-*', 'assets/inter-*', 'assets/bricolage-grotesque-latin-wdth-*', 'img/share-card.png', 'img/share-card-network.png', 'img/share-card-invitation.png', 'img/landing/invite*.svg', 'img/landing/order-example.svg'];
 const APP_DIR = resolve(ROOT, 'src/apps', APP_ID);
 
 /**

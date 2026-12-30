@@ -953,4 +953,21 @@ export const enSend = {
   'send.leftAboard.why.other': 'another reason',
   'send.leftAboard.why.staff': 'SeeBuyGet staff ended the shift',
   'send.leftAboard.why.system': 'the shift was ended for the driver',
+
+  // 2026-12-30 — a parcel sold in a chat (apps/genesis/screens/SaleLine.tsx): the buyer pays the seller straight, never SeeBuyGet or the shop.
+  'genesis.sale.payTitle': 'You still have to pay the seller {amount}',
+  'genesis.sale.lookFirst': 'At the counter you look at it first. Then you pay the seller straight, and once they say the money is there you get it.',
+  'genesis.sale.payFirst': 'At the counter you pay the seller straight, before it is opened. Once they say the money is there you get it.',
+  'genesis.sale.waitingTitle': 'You said that you paid {amount}',
+  'genesis.sale.waitingDetail': 'The seller looks whether the money is there. Once they say so, the shop hands it to you.',
+  'genesis.sale.paidTitle': 'The seller has the money',
+  'genesis.sale.paidDetail': 'You paid {amount} to the seller. There is nothing left to pay them.',
+  'genesis.sale.leftTitle': 'You did not take this one',
+  'genesis.sale.leftDetail': 'It stays at the shop, and the seller chooses how they get it back. You do nothing more.',
+  'genesis.sale.sentTitle': 'Sold in a chat',
+  'genesis.sale.sentUnpaid': 'Not paid yet. The buyer pays you {amount} at the counter, and you say in the Store app that the money is there.',
+  'genesis.sale.sentWaiting': 'The buyer says they paid you {amount}. Look in your own account, then answer in the Store app.',
+  'genesis.sale.sentPaid': 'Paid: you have the {amount}.',
+  'genesis.sale.sentLeft': 'The buyer did not take it. Choose in the Store app how you get it back.',
+  'genesis.sale.tell': 'We cannot reach them in the app, so nobody has told them. It is at {shop}. One tap sends them the place and the link. The code is on the page of their order, not with you.',
 };

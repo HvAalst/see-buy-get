@@ -18,7 +18,7 @@ import type { TowerActions, TowerState } from './useTowerApp';
 const row: PresenceRow = { jurisdiction: 'NL', level: 'matched', capabilities: {} as PresenceRow['capabilities'], hasEntity: false, recorded: true };
 const open = (item: string) => ({ item, state: 'open' as const, changes: [] });
 const list = (): CountryChecklist =>
-  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers'), open('open_longer'), open('signup_papers'), open('signup_counts'), open('live_map'), open('counter_cash'), open('carrier_sales'), open('town_standing'), open('fleet_numbers'), open('use_counts'), open('visit_counts'), open('low_rating_pause'), open('partner_account')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
+  ({ country: 'NL', items: [open('unclaimed_goods'), open('criminal_record')], settings: [open('waiting_limits'), open('driver_hours'), open('bags_overnight'), open('self_billing'), open('ai_answers'), open('open_longer'), open('signup_papers'), open('signup_counts'), open('live_map'), open('counter_cash'), open('carrier_sales'), open('town_standing'), open('fleet_numbers'), open('use_counts'), open('visit_counts'), open('low_rating_pause'), open('partner_account'), open('chat_sales')], done: 0, total: 2, complete: false }) as unknown as CountryChecklist;
 
 describe('a country’s switches on the record and on bags overnight, under Where we operate', () => {
   let host: HTMLElement;
@@ -239,5 +239,33 @@ describe('a country’s switches on the record and on bags overnight, under Wher
     await tap(withText(sells(), 'button', t('tower.checklist.send')));
     await settle();
     expect(ticked).toEqual([['NL', 'carrier_sales', expect.objectContaining({ value: { on: true, payDays: 14 } })]]);
+  });
+
+  it('selling in a chat: allowed, with about 200 US dollars an order, until the country says otherwise; an emptied box takes its own figure away (2026-12-30)', async () => {
+    await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
+    await settle();
+    const chat = () => rowOf('tower.checklist.item.chat_sales');
+    expect(chat().textContent).toContain(t('tower.checklist.chat.lineOn'));
+    await tap(withText(chat(), 'button', t('tower.checklist.tick')));
+    const form = chat().querySelector('[data-chat-sales]')!;
+    expect(form.textContent).toContain(t('tower.checklist.chat.onHint'));
+    expect(form.textContent).toContain(t('tower.checklist.chat.mostHint'));
+    expect(inputOf(chat(), 'tower.checklist.chat.most').value).toBe('');
+    await typeInto(inputOf(chat(), 'tower.checklist.f.why'), 'The consumer law here asks more above this sum');
+    // Less than one, or part of one: refused before anything is sent, and said beside the button.
+    await typeInto(inputOf(chat(), 'tower.checklist.chat.most'), '0');
+    expect((withText(chat(), 'button', t('tower.checklist.send')) as HTMLButtonElement).disabled).toBe(true);
+    expect(chat().textContent).toContain(t('tower.checklist.block.chatMost'));
+    await typeInto(inputOf(chat(), 'tower.checklist.chat.most'), '150');
+    await tap(withText(chat(), 'button', t('tower.checklist.send')));
+    await settle();
+    expect(ticked).toEqual([['NL', 'chat_sales', expect.objectContaining({ value: { on: true, most: 150 } })]]);
+    // Turned off, with no figure of its own.
+    await tap(withText(chat(), 'button', t('tower.checklist.tick')));
+    await check(chat(), 'tower.checklist.chat.on');
+    await typeInto(inputOf(chat(), 'tower.checklist.f.why'), 'The law here is not checked yet');
+    await tap(withText(chat(), 'button', t('tower.checklist.send')));
+    await settle();
+    expect(ticked[1]).toEqual(['NL', 'chat_sales', expect.objectContaining({ value: { on: false, most: 0 } })]);
   });
 });

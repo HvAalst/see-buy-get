@@ -14,6 +14,7 @@ export const AM_LINES: Record<keyof typeof EN_LINES, string> = {
   'scanNote.arrivedShelf': 'ደርሷል · መደርደሪያ {shelf}',
   'scanNote.otpLocked': 'የአንድ ጊዜ ኮዱ በተደጋጋሚ የተሳሳቱ ኮዶች ምክንያት ተቆልፏል',
   'scanNote.otpVerified': 'የአንድ ጊዜ ኮዱ ተረጋግጧል',
+  'scanNote.takenBackBySeller': 'ሻጩ ወስዶታል፦ ገዢው አልወሰደውም',
   'scanNote.voidedRefunded': 'ተሰርዟል + ገንዘቡ ተመልሷል',
   'scanNote.cancelled': 'ተሰርዟል',
   'scanNote.cancelledWhy': 'ተሰርዟል · {reason}',

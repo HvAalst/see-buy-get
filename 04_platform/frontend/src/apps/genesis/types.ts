@@ -448,6 +448,8 @@ export interface ConsumerParcelView {
   items?: Array<{ name: string; qty: number }>;
   trackingKey?: string;
   vendorOrder: boolean;
+  /** 2026-12-30 — sold in a chat: what its buyer pays its seller at the counter, and where that stands (screens/SaleLine.tsx). */
+  sale?: { total: number; currency: string; lookFirst: boolean; paid: boolean; waiting?: boolean; unwanted?: boolean };
   /** 2026-11-05 — handed in and collected at the one shop: no bus, no hub. */
   sameShop?: boolean;
   /** 2026-12-26 — where we only match: the carrier that sold this trip in its own name and answers for the parcel. */

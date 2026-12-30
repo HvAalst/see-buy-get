@@ -20,6 +20,7 @@ import type { ShopClosure } from './shop-closure';
 import type { LastLegVehicle } from './last-leg';
 import type { PaidAtCounter } from './counter-pay.types';
 import type { ParcelCarrier, ParcelCarrierBooked } from './carrier.types';
+import type { ParcelSale } from './sale.types';
 
 /** 2026-12-10 (w6-hub round 3) — an approved place's address change that staff have not looked at yet: the address before, and when. */
 export class AddressChanged {
@@ -1769,6 +1770,8 @@ export class Vendor {
    * it: the business's own people send from the Business app, and its system from its company key. Absent: a store.
    */
   business?: { entityId: string; did: string };
+  /** 2026-12-30 — somebody who sells in a chat and has no web shop (seller.service.ts): they sign in as themselves, with their phone and PIN. */
+  seller?: { personDid: string; since: string };
 }
 
 /**
@@ -2036,6 +2039,8 @@ export interface ConsumerParcelView {
   trackingKey?: string; // the same shareable public key; handy for a quick-look link
   vendorOrder: boolean; // a vendor/e-commerce order vs a walk-up peer send
   sameShop?: boolean; // 2026-11-05 — handed in and collected at the one shop
+  /** 2026-12-30 — sold in a chat: what its buyer pays its seller before it is handed over, and where that stands (sale.service.ts). */
+  sale?: { total: number; currency: string; lookFirst: boolean; paid: boolean; waiting?: boolean; unwanted?: boolean };
   /** 2026-12-26 — where we only match: the carrier that sold this trip in its own name and answers for the parcel, to sender and receiver alike. */
   carriedBy?: string;
   /** 2026-11-06 — to its sender, while not dropped off yet: the shop it is booked at and the cash the counter takes for it. */
@@ -2199,6 +2204,8 @@ export interface CounterRefusal {
 
 export class Parcel {
   parcelId: string; // pre-printed QR sticker id (the human handle; reusable across shipments)
+  /** 2026-12-30 — sold in a chat (sale.service.ts): not handed over before its seller has the money. */
+  sale?: ParcelSale;
   // DT — the shipment's stable GLOS identity: a real DID minted at creation (the digital twin's id, distinct
   // from the reusable sticker parcelId). Resolvable + ledger-anchored, so the twin is a first-class entity.
   did?: string;

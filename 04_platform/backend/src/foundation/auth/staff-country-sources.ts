@@ -324,6 +324,14 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'PUT sbg/legal/advisers/:adviserId': record('legal-adviser', 'adviserId'),
   'POST sbg/legal/advisers/:adviserId/withdraw': record('legal-adviser', 'adviserId'),
   'POST sbg/legal/advisers/:adviserId/mail': record('legal-adviser', 'adviserId'),
+  // 2026-12-30 — selling in a chat: a seller's ID where the seller is; an order whose seller does not answer where its parcel is.
+  'GET sbg/sellers/to-check': list({ at: 'items', row: { of: 'vendor', id: 'vendorId' } }),
+  'GET sbg/sellers/:vendorId/id-photo': record('vendor', 'vendorId'),
+  'POST sbg/sellers/:vendorId/id-photo-decision': record('vendor', 'vendorId'),
+  'GET sbg/sellers/:vendorId': record('vendor', 'vendorId'),
+  'POST sbg/sellers/:vendorId/stop': record('vendor', 'vendorId'),
+  'GET sbg/sales/:parcelId': record('parcel', 'parcelId'),
+  'POST sbg/sales/:parcelId/decision': record('parcel', 'parcelId'),
   'GET sbg/account-moves': list({ at: '*', row: { of: 'account-move', id: 'moveId' } }),
 
   // parcels, loads and the papers of the road

@@ -343,6 +343,8 @@ export interface ParcelView {
   crossedFrom?: string;
   holdingOwed?: number;
   holdingCurrency?: string;
+  /** 2026-12-30 — sold in a chat: whether its seller has the money. Until then it is not handed over (sale.ts). Absent once its seller takes it back. */
+  sale?: { orderId: string; paid: boolean };
 }
 
 /** A destination PUDO the counter can pick from the public directory (Map/Address intake picker). */

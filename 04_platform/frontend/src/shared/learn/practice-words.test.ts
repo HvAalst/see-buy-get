@@ -32,7 +32,7 @@ describe('the words before the first answer of a practice round', () => {
     expect(done).toBe(true);
   });
 
-  it.each(['agent', 'business', 'driver', 'fleet', 'mdp', 'partner'])('the round of %s waits for them', (app) => {
+  it.each(['agent', 'business', 'driver', 'fleet', 'mdp', 'partner', 'vendor'])('the round of %s waits for them', (app) => {
     const boot = readFileSync(resolve(process.cwd(), 'src/apps', app, 'learn/boot.ts'), 'utf8');
     expect(boot).toMatch(/import\('\.\/world'\)\.then\(\(m\) => m\.wordsFirst\(\)\.then\(\(\) => m\.\w+Lesson\(lesson, asked\)\)\)/);
   });

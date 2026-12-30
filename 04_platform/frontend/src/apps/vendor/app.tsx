@@ -15,6 +15,8 @@ import { useArchive, type ArchiveApiState } from '../../shared/archive/useArchiv
 import { useDestination, type DestinationApiState } from '../../shared/archive/useDestination';
 import { useT } from '../../shared/i18n';
 import { vendorConfig } from './api';
+import { forgetSeller, sellsHere } from './seller/api';
+import { SellerApp } from './seller/SellerApp';
 import { money, vendorWorkLine } from './logic';
 import { AccountSetup } from './screens/AccountSetup';
 import { AddressAsk } from './screens/AddressAsk';
@@ -38,7 +40,27 @@ const TABS: readonly Screen[] = ['mint', 'books', 'dock', 'notes', 'store'];
 // 2026-11-15 — and Connect your shop system, opened from the sign-up's last screen (?go=connect).
 const LAUNCH = screensOf<Screen>({ orders: true, mint: true, books: true, dock: true, store: true, notes: true, connect: true });
 
+/**
+ * 2026-12-30 — TWO KINDS OF STORE, ONE APP. A store with a web shop signs in with an email and a password and has its orders, its dock and
+ * its books; somebody who sells in a chat signs in with their phone number and has three pages (seller/SellerApp.tsx). This phone opens on
+ * the one that was used on it last, and either sign-in opens the other.
+ */
 export function App() {
+  const [sells, setSells] = useState(sellsHere);
+  if (sells) {
+    return (
+      <SellerApp
+        onWebStore={() => {
+          forgetSeller();
+          setSells(false);
+        }}
+      />
+    );
+  }
+  return <StoreApp onSeller={() => setSells(true)} />;
+}
+
+function StoreApp({ onSeller }: { onSeller: () => void }) {
   const t = useT();
   const { state, actions, sbg, paper } = useVendorApp();
   // The person behind this account — their photo, PIN, address and page. The menu is ABSENT where there is no
@@ -82,7 +104,7 @@ export function App() {
         <main class="app__scroll app__scroll--nonav">
           {/* 2026-11-02 — what every installed app has: the call to install, what is shared to it, its gestures. */}
           <AppLayer app="vendor" chats={null} />
-          <SignInScreen state={state} actions={actions} error={state.error} />
+          <SignInScreen state={state} actions={actions} error={state.error} onSeller={onSeller} />
         </main>
         <Toasts state={state} actions={actions} noNav />
       </div>

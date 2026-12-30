@@ -190,6 +190,8 @@ describe('the bar before signing in', () => {
         // 2026-11-20 — the Partner app's card, built like the Business app's.
         'apps/partner/screens/SignInScreen.tsx',
         'apps/vendor/screens/SignInScreen.tsx',
+        // 2026-12-30 — the Store app's other sign-in: somebody who sells in a chat, with a phone number and a PIN.
+        'apps/vendor/seller/SellerSignIn.tsx',
         'shared/account/ConfirmDevice.tsx',
       ].sort(),
     );
@@ -294,7 +296,7 @@ describe('the help on the sign-up', () => {
     expect(ids('mdp')).toEqual(['sign-up', 'hub-papers', 'shop-sign-in']);
     expect(ids('driver')).toEqual(['sign-up', 'driver-sign-in']);
     expect(ids('fleet')).toEqual(['sign-up', 'fleet-sign-in']);
-    expect(ids('vendor')).toEqual(['sign-up', 'store-sign-in']);
+    expect(ids('vendor')).toEqual(['sign-up', 'sell-in-a-chat', 'store-sign-in']);
     // Before a role is chosen: signing up, and which app is whose.
     expect(ids(null)).toEqual(['sign-up', 'which-sign-in']);
     // The sheet itself, open: the sign-up article's own title is the first in it.

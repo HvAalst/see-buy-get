@@ -384,7 +384,12 @@ function pluralOf(name: string, body: string, params: Record<string, string | nu
   return interpolate(form.replace(/#/g, String(params[name])), params, locale);
 }
 
-/** `{name}` becomes its value, and `{name, plural, …}` the form for its number. Anything else is left as written. */
+/**
+ * `{name}` becomes its value, and `{name, plural, …}` the form for its number. Anything else is left as written.
+ * 2026-12-30 — one full stop where a value brings its own, as the apps write it (shared/i18n): "P.L.C.", or an amount in Arabic, whose "ر.س."
+ * is followed by a mark nobody sees (U+200F).
+ */
+const OWN_STOP = /\.[\u200e\u200f]*$/;
 export function interpolate(msg: string, params: Record<string, string | number>, locale = 'en'): string {
   let out = '';
   let at = 0;
@@ -396,6 +401,7 @@ export function interpolate(msg: string, params: Record<string, string | number>
     const plural = /^(\w+),\s*plural,([\s\S]*)$/.exec(inner);
     out += plural ? pluralOf(plural[1], plural[2], params, locale) : /^\w+$/.test(inner) && inner in params ? String(params[inner]) : `{${inner}}`;
     at = end + 1;
+    if (!plural && OWN_STOP.test(out) && msg[at] === '.' && msg[at + 1] !== '.') at += 1;
   }
   return out + msg.slice(at);
 }

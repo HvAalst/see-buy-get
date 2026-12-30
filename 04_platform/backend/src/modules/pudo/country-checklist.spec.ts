@@ -1,5 +1,5 @@
 import { CountryChecklistService } from './country-checklist.service';
-import { aiAnswersOn, bagsOvernightOf, counterCashOn, criminalRecordRuleOf, lowRatingPauseOn, partnerAccountOn, fleetNumbersOn, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, liveMapOn, openLongerOn, returnToSenderOn, signupCountsOn, signupPapersOn, selfBillingOn, senderPaysHoldingOn, townStandingOn } from './country-checklist';
+import { aiAnswersOn, bagsOvernightOf, chatSalesOf, counterCashOn, criminalRecordRuleOf, lowRatingPauseOn, partnerAccountOn, fleetNumbersOn, fleetTickCounts, recordDueAgain, recordDueAgainAt, recordKeepsWorking, invoiceDetailsFirst, liveMapOn, openLongerOn, returnToSenderOn, signupCountsOn, signupPapersOn, selfBillingOn, senderPaysHoldingOn, townStandingOn } from './country-checklist';
 import { criminalRecordAsked, criminalRecordCountries, driverHoursBad, driverHoursOf, DRIVER_HOURS_DEFAULT, hoursForVehicle, ruleBookOf, vehicleIsHeavy, unclaimedRuleOf, useCountryRuleBook, waitingLimitsOf, WAITING_LIMITS_DEFAULT } from './country-checklist';
 
 /*
@@ -133,6 +133,7 @@ describe('a country’s tick list', () => {
       { item: 'visit_counts', state: 'open', changes: [] },
       { item: 'low_rating_pause', state: 'open', changes: [] },
       { item: 'partner_account', state: 'open', changes: [] },
+      { item: 'chat_sales', state: 'open', changes: [] },
     ]);
     // Refused before anything is written: every figure, a whole number within its bounds, staff told a week after the reminder, and why.
     for (const bad of [
@@ -169,6 +170,35 @@ describe('a country’s tick list', () => {
     list.tick('KE', 'waiting_limits', { value: { ...limits, boxAtShopDays: 9 }, ...why }, boris, NOW + 2000);
     expect(list.summaries(['KE'])).toEqual([{ country: 'KE', done: 0, total: 2, waiting: 1, unclaimed: false }]);
     expect(waitingLimitsOf('KE').boxAtShopDays).toBe(5);
+  });
+
+  it('2026-12-30 — selling in a chat with an order link: on from the start; off, or the most one order may cost, once two of us said so', () => {
+    const why = { source: 'The consumer law here asks more above this sum' };
+    const set = (value: Record<string, unknown>, at: number) => {
+      list.tick('KE', 'chat_sales', { value, ...why }, amina, at);
+      return list.confirm('KE', 'chat_sales', boris, at + 1000);
+    };
+    // Nothing set: on, with no figure of the country's own.
+    expect(chatSalesOf('KE')).toEqual({ on: true });
+    expect(chatSalesOf(undefined)).toEqual({ on: true });
+    // Refused before anything is written: a yes or a no, and a whole number within its bounds.
+    for (const bad of [{ most: 100 }, { on: 'yes' }, { on: true, most: -1 }, { on: true, most: 1.5 }, { on: true, most: 1_000_000_001 }, { on: true, most: 'a lot' }]) {
+      expect(() => list.tick('KE', 'chat_sales', { value: bad, ...why }, amina, NOW)).toThrow();
+    }
+    expect(chatSalesOf('KE')).toEqual({ on: true });
+    // Ticked is not in force; a second person's yes is.
+    list.tick('KE', 'chat_sales', { value: { on: true, most: 25_000 }, ...why }, amina, NOW);
+    expect(chatSalesOf('KE')).toEqual({ on: true });
+    list.confirm('KE', 'chat_sales', boris, NOW + 1000);
+    expect(chatSalesOf('ke')).toEqual({ on: true, most: 25_000 });
+    expect(chatSalesOf('UG')).toEqual({ on: true });
+    // Turned off without a word about the figure: it stays. Said as 0: the country has none of its own again.
+    set({ on: false }, NOW + 5000);
+    expect(chatSalesOf('KE')).toEqual({ on: false, most: 25_000 });
+    const none = set({ on: true, most: 0 }, NOW + 10_000);
+    expect(chatSalesOf('KE')).toEqual({ on: true });
+    // A setting of its own: never a line of the law's tick list.
+    expect(none).toMatchObject({ done: 0, total: 2, complete: false });
   });
 
   it('2026-12-18 — a country’s own driving hours: the defaults until set, bounded both ways, the smallest part never above the break, confirmed by a second', () => {

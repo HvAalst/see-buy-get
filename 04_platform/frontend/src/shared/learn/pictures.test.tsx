@@ -20,7 +20,7 @@ const ALL = Object.entries(GROUPS).flatMap(([path, m]) => {
   return Object.entries(m.PICTURES).map(([name, draw]) => ({ id: `${group}.${name}`, draw }));
 });
 /** A word's key left standing where its words should be: `driver.door.code`. */
-const KEY = /\b(?:common|agent|mdp|driver|fleet|tower|vehicles|learn)\.[a-zA-Z]+(?:\.[a-zA-Z]+)*\b/;
+const KEY = /\b(?:common|agent|mdp|driver|fleet|tower|vehicles|learn|seller)\.[a-zA-Z]+(?:\.[a-zA-Z]+)*\b/;
 
 describe('the pictures on a lesson’s pages', () => {
   let host: HTMLElement | null = null;
@@ -102,6 +102,7 @@ describe('the pictures on a lesson’s pages', () => {
     expect(added('apps/fleet/screens/DashboardScreen.tsx')).toEqual(['fleet']);
     expect(added('apps/mdp/screens/SettingsScreen.tsx')).toEqual(['hub']);
     expect(added('apps/business/screens/HomeScreen.tsx')).toEqual(['business']);
-    expect(added('apps/tower/screens/TrainingScreen.tsx')).toEqual(['business', 'driver', 'fleet', 'float', 'hub', 'returns', 'shop', 'staff']);
+    expect(added('apps/vendor/seller/MyStorePage.tsx')).toEqual(['store']);
+    expect(added('apps/tower/screens/TrainingScreen.tsx')).toEqual(['business', 'driver', 'fleet', 'float', 'hub', 'returns', 'shop', 'staff', 'store']);
   });
 });

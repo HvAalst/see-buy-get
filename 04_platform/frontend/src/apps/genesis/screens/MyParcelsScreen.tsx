@@ -20,6 +20,7 @@ import { PhotoField } from './PhotoField';
 import { DoorBlock, doorUnderWay } from './DoorDelivery';
 import { PersonLoadsGroup } from './PersonLoad';
 import { HoldBlock } from './HoldBlock';
+import { SaleLine } from './SaleLine';
 import { TellReceiver } from './TellReceiver';
 import { TrackingCode } from './TrackingCode';
 import { abroadNote } from '../abroad';
@@ -290,6 +291,9 @@ function ParcelDetail({ parcel, state, actions, client }: { parcel: ConsumerParc
           </span>
         </span>
       </section>
+
+      {/* 2026-12-30 — sold in a chat: what is still paid to the seller at the counter, or that they have it. Before the code, as it is paid before. */}
+      <SaleLine parcel={parcel} />
 
       {/* 2026-12-29 — at the shop, and nobody could tell its receiver: its sender does, in one tap. First, for a notice brings them here for
           it; and only once the parcel itself has been read, for the code that goes with it comes with that and not with the list. */}

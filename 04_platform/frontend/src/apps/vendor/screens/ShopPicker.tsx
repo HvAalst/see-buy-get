@@ -30,9 +30,13 @@ export interface ShopPickerProps {
   sheetTitle: string;
   /** What the map says it shows, for its count of shops. */
   mapLabel: (count: number) => string;
+  /** What stands under the place box until a place is found; the store's own words where none is given. */
+  placeHint?: string;
+  /** 2026-12-30 — for somebody who only hands in there (a seller in a chat): without the zone, and without what the shop earns on a parcel. */
+  plain?: boolean;
 }
 
-export function ShopPicker({ points: all, findPlace, onPick, placeLabel, placeHolder, placeId, chooseLabel, sheetTitle, mapLabel }: ShopPickerProps) {
+export function ShopPicker({ points: all, findPlace, onPick, placeLabel, placeHolder, placeId, chooseLabel, sheetTitle, mapLabel, placeHint, plain }: ShopPickerProps) {
   const t = useT();
   const [placeText, setPlaceText] = useState('');
   const [here, setHere] = useState<GeoPoint | null>(null);
@@ -100,7 +104,7 @@ export function ShopPicker({ points: all, findPlace, onPick, placeLabel, placeHo
           </div>
         </form>
         <p class="card__note" role="status">
-          {said ?? t('vendor.mint.placeHint')}
+          {said ?? placeHint ?? t('vendor.mint.placeHint')}
         </p>
         <OsmCredit />
       </Card>
@@ -123,7 +127,7 @@ export function ShopPicker({ points: all, findPlace, onPick, placeLabel, placeHo
         {(shown) => (
           <div class="rows" role="list">
             {shown.map((p) => (
-              <PointRow key={p.did} point={p} sub={[near && p.location ? distanceLabel(haversineKm(near, p.location)) : undefined, closedSaid(p, t)].filter(Boolean).join(' · ') || undefined} onPick={() => onPick(p.did)} />
+              <PointRow key={p.did} point={p} sub={[near && p.location ? distanceLabel(haversineKm(near, p.location)) : undefined, closedSaid(p, t)].filter(Boolean).join(' · ') || undefined} onPick={() => onPick(p.did)} plain={plain} />
             ))}
           </div>
         )}
@@ -133,8 +137,8 @@ export function ShopPicker({ points: all, findPlace, onPick, placeLabel, placeHo
       <ShopDetailSheet
         open={!!preview}
         title={preview?.shopName ?? sheetTitle}
-        subtitle={preview ? [preview.landmark, t('vendor.zone', { zone: preview.zone })].filter(Boolean).join(' · ') : undefined}
-        lines={preview ? shopFacts(preview, near && preview.location ? distanceLabel(haversineKm(near, preview.location)) : null, t, true) : []}
+        subtitle={preview ? [preview.landmark, plain ? undefined : t('vendor.zone', { zone: preview.zone })].filter(Boolean).join(' · ') : undefined}
+        lines={preview ? shopFacts(preview, near && preview.location ? distanceLabel(haversineKm(near, preview.location)) : null, t, true, undefined, plain) : []}
         location={preview?.location ?? null}
         // 2026-12-17 — its whole week, today marked, on its own clock; the closures it planned within a fortnight by their dates.
         extra={preview ? <ShopWeek card={{ week: preview.week, clock: preview.clock, closedDays: preview.closures }} /> : null}
@@ -166,13 +170,13 @@ export function closedSaid(point: Pick<NetworkPoint, 'closures' | 'clock'>, t: T
 }
 
 /** The detail lines a shop preview shows: price to handle, distance, open state, the days it will be closed, free slots, rating. */
-export function shopFacts(shop: NetworkPoint, away: string | null, t: Translate, weekShown = false, now: number = Date.now()): string[] {
+export function shopFacts(shop: NetworkPoint, away: string | null, t: Translate, weekShown = false, now: number = Date.now(), plain = false): string[] {
   // 2026-12-17 — where its week is shown beside these (ShopWeek), a closure within a fortnight is said there by its dates: here only
   // when it is further off.
   const closed = weekShown && closuresWithin(shop.closures ?? [], shop.clock, now).length ? null : closedSaid(shop, t, now);
   return [
-    t('vendor.shop.handleTheParcel', { price: money(shop.pricePerParcel, shop.currency) }),
-    away ? t('vendor.shop.away', { dist: away }) : t('vendor.zone', { zone: shop.zone }),
+    ...(plain ? [] : [t('vendor.shop.handleTheParcel', { price: money(shop.pricePerParcel, shop.currency) })]),
+    ...(away ? [t('vendor.shop.away', { dist: away })] : plain ? [] : [t('vendor.zone', { zone: shop.zone })]),
     shop.openState === 'open' ? t('vendor.shop.openNow') : t('vendor.shop.closedNow'),
     ...(closed ? [closed] : []),
     ...(shop.freeSlots != null ? [shop.freeSlots === 1 ? t('vendor.shop.slotOne', { count: shop.freeSlots }) : t('vendor.shop.slotMany', { count: shop.freeSlots })] : []),
@@ -180,7 +184,7 @@ export function shopFacts(shop: NetworkPoint, away: string | null, t: Translate,
   ];
 }
 
-export function PointRow({ point, onPick, price, sub, full }: { point: NetworkPoint; onPick: () => void; price?: string | null; sub?: string; full?: boolean }) {
+export function PointRow({ point, onPick, price, sub, full, plain }: { point: NetworkPoint; onPick: () => void; price?: string | null; sub?: string; full?: boolean; plain?: boolean }) {
   const t = useT();
   return (
     <button type="button" class="row" onClick={onPick} disabled={full}>
@@ -189,7 +193,7 @@ export function PointRow({ point, onPick, price, sub, full }: { point: NetworkPo
       </span>
       <span class="row__body">
         <span class="row__t">{point.shopName}</span>
-        <span class="row__s">{`${sub ? `${sub} · ` : ''}${t('vendor.zone', { zone: point.zone })}${point.landmark ? ` · ${point.landmark}` : ''}`}</span>
+        <span class="row__s">{[sub, plain ? undefined : t('vendor.zone', { zone: point.zone }), point.landmark].filter(Boolean).join(' · ')}</span>
       </span>
       <span class="row__end">
         {full ? <Pill tone="idle">{t('vendor.mint.originFull')}</Pill> : price !== undefined ? price === null ? <Pill tone="idle">{t('vendor.mint.noRoute')}</Pill> : <b class="mono-t">{price}</b> : null}

@@ -114,7 +114,9 @@ describe('the help centre', () => {
         // 2026-12-26 — a form the phone closed halfway.
         'form-kept',
         // 2026-12-26 — a company that wants to become a partner: read before it has any account.
-        'become-a-partner'].sort(),
+        'become-a-partner',
+        // 2026-12-30 — selling in a chat with an order link, and buying with one: both begin before anybody has an app.
+        'sell-in-a-chat', 'buy-with-an-order-link'].sort(),
     );
     // One more, not about getting started: the procedures every consignment note refers to (e-CMR Art. 5(2): 'referred to in
     // the electronic consignment note and readily ascertainable') — read by whoever holds the note, with or without an app.
