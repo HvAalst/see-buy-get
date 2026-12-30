@@ -1583,8 +1583,8 @@ export const words: Record<string, string> = {
   "fleet.practice.world.dateWanted": "Saisissez la date telle qu’elle figure sur le permis.",
   "fleet.practice.world.loadGone": "Ce chargement est déjà confié à un chauffeur.",
   "fleet.practice.world.notThisDriver": "Dans cet exemple, seul le chauffeur A est en service, avec des heures restantes pour ce chargement.",
-  "fleet.practice.still": "Sur “{dash}”, “{card}” montre {plate} à l’arrêt loin de ses arrêts. En vrai, vous appelez d’abord le chauffeur. Ici, dites comment cela s’est passé : choisissez “{well}”.",
-  "fleet.practice.papers": "Ouvrez “{tab}”. L’assurance de {plate} se termine dans quelques jours. Touchez “{papers}” sur ce véhicule, saisissez la nouvelle date de fin, {date}, et enregistrez-la.",
+  "fleet.practice.still": "Sur “{dash}”, “{card}” montre {plate} à l’arrêt loin de ses arrêts. Touchez d’abord “{call}” ; dans l’exercice, personne n’est appelé. Dites ensuite comment cela s’est passé : choisissez “{well}”.",
+  "fleet.practice.papers": "L’assurance de {plate} se termine dans quelques jours. Touchez {plate}, sous “{papers}” sur “{dash}” ou dans la liste de “{tab}”. Saisissez la nouvelle date de fin, {date}, et enregistrez-la.",
   "fleet.practice.card": "Ouvrez “{tab}”. {name} a envoyé une photo d’un permis renouvelé. Touchez “{read}”, lisez vous-même la date sur le permis, puis touchez “{record}”.",
   "fleet.practice.cardWhy": "Le chauffeur a saisi {theirs} ; le permis indique {card}. Le bureau enregistre ce que dit le permis, jamais ce qui a été saisi.",
   "fleet.practice.shift": "Ouvrez “{tab}”. Choisissez {name} et le véhicule {plate}, puis touchez “{couple}”. Cela va en haut de sa liste ; le chauffeur démarre le service avec son propre code PIN.",
@@ -1609,4 +1609,7 @@ export const words: Record<string, string> = {
   "fleet.contracts.linkText": "Chez {fleet}, nous avons mis notre contrat avec {shipper} sur SeeBuyGet, pour que vos chargements nous parviennent aussitôt. Lisez comment cela marche, et acceptez-le :",
   "fleet.signin.stands.papers": "Inscrit — ses documents sont encore à envoyer",
   "fleet.signin.sendPapers": "Envoyer ses documents",
+  "fleet.call.driver": "Appeler le chauffeur",
+  "fleet.call.none": "SeeBuyGet n’a pas de numéro de téléphone de ce chauffeur.",
+  "fleet.call.practice": "En vrai, vous appelez maintenant le chauffeur. Dans l’exercice, personne n’est appelé.",
 };

@@ -9579,6 +9579,22 @@ export class SbgController {
     return { did, passport: kept.passport! };
   }
 
+  /**
+   * 2026-12-30 — A DRIVER'S NUMBER, FOR THEIR OWN FLEET'S OFFICE TO CALL THEM (the owner, in the practice round: "call the driver could be a
+   * tap away, but it is not now"). The app says "call the driver" for a vehicle standing still, a phone gone silent, a breakdown and a
+   * hand-over nobody confirmed, and had no number to offer. Asked for one at a time and on a tap, so it never stands in a list; the vault keeps
+   * who asked and when. The office of the fleet they are in now, and nobody else: staff have their own way, from a case.
+   */
+  @Roles('fleet_manager')
+  @Post('fleet/drivers/:did/number')
+  @Header('Cache-Control', 'private, no-store')
+  driverNumber(@Param('did') did: string, @Actor() actor: IntrospectionResult): { name: string; held: boolean; phone?: string } {
+    const driver = this.drivers.get(did); // 404 if unknown
+    if (!this.isFleetOffice(actor, driver.managerDid)) throw refused('FORBIDDEN', said('refuse.controller.driverNotInFleet'));
+    const phone = this.drivers.phoneForStaff(did, `fleet:${driver.managerDid}:${auditActor(actor)}`, 'fleet-office-calls-driver');
+    return { name: driver.displayName, held: Boolean(phone), ...(phone ? { phone } : {}) };
+  }
+
   @Roles('fleet_manager', 'operator')
   @Post('fleet/drivers/:did/licence')
   renewDriverLicence(@Param('did') did: string, @Body() dto: RenewLicenceDto, @Actor() actor: IntrospectionResult, @Req() req?: AskedIn) {

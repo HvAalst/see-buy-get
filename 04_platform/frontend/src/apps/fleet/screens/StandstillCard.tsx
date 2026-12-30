@@ -3,6 +3,7 @@ import { Button, Card, Chip, ErrorNote, Listing, Note, OpenInMaps, Pill } from '
 import { formatDate, useT } from '../../../shared/i18n';
 import type { SbgClient } from '../../../lib/sbg';
 import { useLiveTick } from '../../../shared/useLiveTick';
+import { CallDriver } from './CallDriver';
 import { WATCH_CHOICES, caseLine, casesInOrder, minutesWords, outcomeWord, silenceLine, standstillApi, watchLine, type StandstillCase, type StandstillOutcome, type StandstillView, type WatchMinutes } from '../standstill';
 
 /** Read again every minute: a vehicle standing still is news while it stands, not when the screen is next opened. */
@@ -64,7 +65,7 @@ export function StandstillCard({ sbg, did }: { sbg: SbgClient | null; did?: stri
         {(shown) => (
           <>
             {shown.map((c) => (
-              <StandstillRow key={c.caseId} c={c} api={api} when={when} onAnswered={answered} />
+              <StandstillRow key={c.caseId} c={c} sbg={sbg} api={api} when={when} onAnswered={answered} />
             ))}
           </>
         )}
@@ -107,7 +108,7 @@ function Minutes({ label, now, onPick }: { label: string; now: WatchMinutes; onP
 }
 
 /** One vehicle: how long it has stood (or its phone said nothing), where, and — once its office has called — how it was. */
-function StandstillRow({ c, api, when, onAnswered }: { c: StandstillCase; api: ReturnType<typeof standstillApi>; when: (iso: string) => string; onAnswered: (c: StandstillCase) => void }) {
+function StandstillRow({ c, sbg, api, when, onAnswered }: { c: StandstillCase; sbg: SbgClient | null; api: ReturnType<typeof standstillApi>; when: (iso: string) => string; onAnswered: (c: StandstillCase) => void }) {
   const t = useT();
   const [wrong, setWrong] = useState(false);
   const [note, setNote] = useState('');
@@ -158,9 +159,11 @@ function StandstillRow({ c, api, when, onAnswered }: { c: StandstillCase; api: R
           </>
         ) : (
           <>
-            <p class="hint">{t('fleet.still.callFirst')}</p>
+            <p class="hint" style="margin-top:10px">{t('fleet.still.callFirst')}</p>
+            {/* 2026-12-30 — the call it asks for, on it (the owner: "could be a tap away, but it is not now"): first, and how it went after. */}
+            <CallDriver sbg={sbg} did={c.driverDid} name={c.driverName} variant="primary" full />
             <div class="btnrow">
-              <Button chevron={false} full={false} busy={busy === 'all_well'} onClick={() => void say('all_well')}>
+              <Button chevron={false} variant="outline" full={false} busy={busy === 'all_well'} onClick={() => void say('all_well')}>
                 {t('fleet.still.outcome.all_well')}
               </Button>
               <Button chevron={false} variant="outline" full={false} busy={busy === 'no_answer'} onClick={() => void say('no_answer')}>
@@ -173,7 +176,12 @@ function StandstillRow({ c, api, when, onAnswered }: { c: StandstillCase; api: R
           </>
         )
       ) : null}
-      {c.state === 'answered' && c.answer?.outcome === 'no_answer' ? <Note tone="warn" icon="phone" title={t('fleet.still.noAnswerStill')} /> : null}
+      {c.state === 'answered' && c.answer?.outcome === 'no_answer' ? (
+        <>
+          <Note tone="warn" icon="phone" title={t('fleet.still.noAnswerStill')} />
+          <CallDriver sbg={sbg} did={c.driverDid} name={c.driverName} variant="outline" full />
+        </>
+      ) : null}
       {error ? <ErrorNote error={error as never} showDetail /> : null}
     </div>
   );

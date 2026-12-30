@@ -35884,6 +35884,30 @@
         ]
       }
     },
+    "/v1/sbg/fleet/drivers/{did}/number": {
+      "post": {
+        "operationId": "Sbg.driverNumber",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-30 — A DRIVER'S NUMBER, FOR THEIR OWN FLEET'S OFFICE TO CALL THEM (the owner, in the practice round: \"call the driver could be a\ntap away, but it is not now\"). The app says \"call the driver\" for a vehicle standing still, a phone gone silent, a breakdown and a\nhand-over nobody confirmed, and had no number to offer. Asked for one at a time and on a tap, so it never stands in a list; the vault keeps\nwho asked and when. The office of the fleet they are in now, and nobody else: staff have their own way, from a case.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/fleet/drivers/{did}/licence": {
       "post": {
         "operationId": "Sbg.renewDriverLicence",
@@ -132484,6 +132508,10 @@
           "plate": {
             "type": "string"
           },
+          "driverDid": {
+            "type": "string",
+            "description": "2026-12-30 — whom the office calls about it."
+          },
           "location": {
             "$ref": "#/components/schemas/GeoPoint"
           },
@@ -132506,6 +132534,7 @@
           "state",
           "caseId",
           "plate",
+          "driverDid",
           "location",
           "since",
           "openedAt",

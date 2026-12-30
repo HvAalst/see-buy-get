@@ -5,10 +5,13 @@ import { formatDate, useT } from '../../../shared/i18n';
 import { corridorState, freeDrivers, freeVehicles, onBreakUntil, overShiftLimit, roadOf, shortDid, usableCorridors } from '../logic';
 import type { AssignmentRow, CorridorRow } from '../types';
 import type { FleetActions, FleetState } from '../useFleetApp';
+import type { SbgClient } from '../../../lib/sbg';
+import { CallDriver } from './CallDriver';
 
 export interface SessionsScreenProps {
   state: FleetState;
   actions: FleetActions;
+  sbg?: SbgClient | null;
 }
 
 /**
@@ -24,7 +27,7 @@ export interface SessionsScreenProps {
  * corridor without ending it, and when the network has published none the screen says that rather than
  * offering an empty list a manager has no way to fill.
  */
-export function SessionsScreen({ state, actions }: SessionsScreenProps) {
+export function SessionsScreen({ state, actions, sbg = null }: SessionsScreenProps) {
   // 2026-11-24 — the vehicle whose manifest is open (corridor compliance, slice 2).
   const [aboardOf, setAboardOf] = useState<string | null>(null);
   const t = useT();
@@ -109,6 +112,7 @@ export function SessionsScreen({ state, actions }: SessionsScreenProps) {
                       </span>
                     </span>
                     <span class="row__end">
+                      <CallDriver sbg={sbg} did={a.driverDid} name={d?.displayName} />
                       {/* FP5 — from the shift to the market: this driver, this vehicle, what they could take. */}
                       <Button variant="link" icon="search" full={false} onClick={() => actions.openDispatch(a.driverDid)}>
                         {t('fleet.dispatch.findLoad')}

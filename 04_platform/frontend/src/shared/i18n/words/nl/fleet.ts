@@ -1583,8 +1583,8 @@ export const words: Record<string, string> = {
   "fleet.practice.world.dateWanted": "Typ de datum zoals die op het rijbewijs staat.",
   "fleet.practice.world.loadGone": "Deze lading staat al op een chauffeur.",
   "fleet.practice.world.notThisDriver": "In dit voorbeeld is alleen Chauffeur A in dienst, met uren over voor deze lading.",
-  "fleet.practice.still": "Op “{dash}” toont “{card}” dat {plate} stilstaat, weg van zijn stops. In het echt bel je eerst de chauffeur. Hier zeg je hoe het was: kies “{well}”.",
-  "fleet.practice.papers": "Open “{tab}”. De verzekering van {plate} loopt over een paar dagen af. Tik erbij op “{papers}”, typ de nieuwe einddatum, {date}, en bewaar die.",
+  "fleet.practice.still": "Op “{dash}” toont “{card}” dat {plate} stilstaat, weg van zijn stops. Tik eerst op “{call}”; in de oefenronde wordt niemand gebeld. Zeg daarna hoe het was: kies “{well}”.",
+  "fleet.practice.papers": "De verzekering van {plate} loopt over een paar dagen af. Tik op {plate}, onder “{papers}” op “{dash}” of in de lijst op “{tab}”. Typ de nieuwe einddatum, {date}, en bewaar die.",
   "fleet.practice.card": "Open “{tab}”. {name} stuurde een foto van een vernieuwd rijbewijs. Tik op “{read}”, lees de datum zelf van het rijbewijs af en tik op “{record}”.",
   "fleet.practice.cardWhy": "De chauffeur typte {theirs}; op het rijbewijs staat {card}. Het kantoor legt vast wat op het rijbewijs staat, nooit wat er getypt werd.",
   "fleet.practice.shift": "Open “{tab}”. Kies {name} en voertuig {plate}, en tik op “{couple}”. Het komt bovenaan hun lijst; de chauffeur start de dienst met de eigen PIN.",
@@ -1609,4 +1609,7 @@ export const words: Record<string, string> = {
   "fleet.contracts.linkText": "Wij van {fleet} hebben ons contract met {shipper} op SeeBuyGet gezet, zodat jullie ladingen ons meteen bereiken. Lees hoe het werkt, en accepteer het:",
   "fleet.signin.stands.papers": "Aangemeld — de papieren moeten nog komen",
   "fleet.signin.sendPapers": "Stuur de papieren",
+  "fleet.call.driver": "Bel de chauffeur",
+  "fleet.call.none": "SeeBuyGet heeft geen telefoonnummer van deze chauffeur.",
+  "fleet.call.practice": "In het echt bel je nu de chauffeur. In de oefenronde wordt niemand gebeld.",
 };

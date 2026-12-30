@@ -1,7 +1,7 @@
 import { useStep } from '../../../shared/steps';
-import { AuthImage, Button, Card, ErrorNote, Listing, Note, PastLink, PhotoField, Pill, ReadAloud, RefusalNote, Sheet, PhoneField } from '../../../shared/ui';
+import { AuthImage, Button, Card, ErrorNote, Icon, Listing, Note, PastLink, PhotoField, Pill, ReadAloud, RefusalNote, Sheet, PhoneField } from '../../../shared/ui';
 import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
-import type { SbgError } from '../../../lib/sbg';
+import type { SbgClient, SbgError } from '../../../lib/sbg';
 import type { DuplicateField } from '../../../shared/duplicate';
 import { KeptNote } from '../../../shared/ui/KeptNote';
 import { EMPTY_DRIVER, cardsFirst, cardsToRead, driverAction, driverMissing, isHeavySelection, leftAboardPatternLine, licenceSource, recordHeldLine, onBreakUntil, paperDay, paperLine, paperLineClass, papersToShow, readingDiffers, shortDid, statusTone, toggleClass } from '../logic';
@@ -18,6 +18,7 @@ import { BsnCoverNote, IdNumberNote } from '../../../shared/ui/IdNumberNote';
 import { criminalRecordAsked, recordStaffTicks } from '../../../shared/criminalRecordAsked';
 import { useFiscalAsked } from '../../../shared/fiscalAsked';
 import { RecordCheckCard } from './RecordCheckCard';
+import { CallDriver } from './CallDriver';
 import { recordRowId, useBringIntoSight, useSoughtRecord } from '../../../shared/soughtBox';
 
 export interface DriversScreenProps {
@@ -25,6 +26,7 @@ export interface DriversScreenProps {
   actions: FleetActions;
   /** 2026-12-26 — what was filled in before is back on the form: said, with the way to start again. */
   back?: boolean;
+  sbg?: SbgClient | null;
 }
 
 /**
@@ -39,7 +41,7 @@ const DUP_TITLE: Partial<Record<DuplicateField, MessageKey>> = {
   licence: 'fleet.drivers.dupTitle.licence',
 };
 
-export function DriversScreen({ state, actions, back = false }: DriversScreenProps) {
+export function DriversScreen({ state, actions, back = false, sbg = null }: DriversScreenProps) {
   const t = useT();
   // 2026-12-15 — whose criminal record the law of the fleet's country asks (E5): read before the record tick is drawn.
   useFiscalAsked();
@@ -54,6 +56,13 @@ export function DriversScreen({ state, actions, back = false }: DriversScreenPro
   // FP4 — whose renewed licence is being recorded. Held by id and read off the list each time: a driver who
   // sends a clearer photograph while the sheet is open must not leave it showing the one that was deleted.
   const [licenceDid, setLicenceDid] = useState<string | null>(null);
+  // 2026-12-30 — tapped under "Papers" on the dashboard: this driver's licence opens as soon as they are listed.
+  const { papersAsk } = state;
+  useEffect(() => {
+    if (papersAsk?.subject !== 'driver' || !state.drivers.some((d) => d.did === papersAsk.id)) return;
+    setLicenceDid(papersAsk.id);
+    actions.papersShown();
+  }, [papersAsk, state.drivers]);
   // 2026-11-10 — whose passport is being recorded (a fleet in Kenya or Ethiopia: for a load across the Moyale border).
   const [passportDid, setPassportDid] = useState<string | null>(null);
   const moyale = MOYALE_COUNTRIES.includes(state.dashboard?.country ?? '');
@@ -312,6 +321,8 @@ export function DriversScreen({ state, actions, back = false }: DriversScreenPro
               return (
                 <div key={d.did} id={d.did === soughtDid ? recordRowId(d.did) : undefined} tabIndex={d.did === soughtDid ? -1 : undefined} class={d.did === soughtDid ? 'row row--static row--sought' : 'row row--static'} role="listitem" aria-current={d.did === soughtDid ? 'true' : undefined}>
                   <span class="row__body">
+                    {/* 2026-12-30 — the name opens the licence, as a vehicle's plate opens its papers. */}
+                    <button type="button" class="row__open" aria-haspopup="dialog" onClick={() => setLicenceDid(d.did)}>
                     <span class="row__t">
                       {d.displayName}
                       {d.did === soughtDid ? (
@@ -320,6 +331,7 @@ export function DriversScreen({ state, actions, back = false }: DriversScreenPro
                           <span class="pill pill--info">{t('common.thisOne')}</span>
                         </>
                       ) : null}
+                      <Icon name="chevronRight" size={18} />
                     </span>
                     <span class="row__s">
                       {`${d.badgeId ?? shortDid(d.did)} · ${d.registry} · ${(d.licence?.classes ?? []).join(', ') || '—'}`}
@@ -334,6 +346,7 @@ export function DriversScreen({ state, actions, back = false }: DriversScreenPro
                       </span>
                     ))}
                     {d.licenceRenewal ? <span class="row__s row__s--warn">{t('fleet.card.sentRow', { date: formatDate(d.licenceRenewal.sentAt) })}</span> : null}
+                    </button>
                     {/* 2026-12-18 — on a break, and until when (shift-breaks.ts). */}
                     {(() => {
                       const until = onBreakUntil(state.assignments.find((a) => a.driverDid === d.did));
@@ -385,6 +398,7 @@ export function DriversScreen({ state, actions, back = false }: DriversScreenPro
                             ? t('fleet.drivers.beingChecked')
                             : d.status.replace(/_/g, ' ').toLowerCase()}
                     </Pill>
+                    <CallDriver sbg={sbg} did={d.did} name={d.displayName} />
                     <Button variant="link" icon={d.licenceRenewal ? 'scan' : 'badge'} full={false} onClick={() => setLicenceDid(d.did)}>
                       {t(d.licenceRenewal ? 'fleet.card.readBtn' : 'fleet.drivers.licenceBtn')}
                     </Button>

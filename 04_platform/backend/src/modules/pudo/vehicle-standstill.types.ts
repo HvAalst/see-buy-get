@@ -113,6 +113,8 @@ export class StandstillCaseView {
   caseId: string;
   @ApiProperty({ enum: STANDSTILL_KINDS }) kind: StandstillKind;
   plate: string;
+  /** 2026-12-30 — whom the office calls about it. */
+  driverDid: string;
   @ApiPropertyOptional() driverName?: string;
   location: GeoPoint;
   since: string;

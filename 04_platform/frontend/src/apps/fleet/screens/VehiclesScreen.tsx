@@ -141,6 +141,14 @@ export function VehiclesScreen({ state, actions, back = false, sbg = null, careA
   const [priceFor, setPriceFor] = useState<VehicleRow | null>(null);
   const [qrFor, setQrFor] = useState<VehicleRow | null>(null);
   const [papersFor, setPapersFor] = useState<VehicleRow | null>(null);
+  // 2026-12-30 — tapped under "Papers" on the dashboard: this vehicle's papers open as soon as it is listed.
+  const { papersAsk } = state;
+  useEffect(() => {
+    const asked = papersAsk?.subject === 'vehicle' ? (state.vehicles.find((v) => v.vehicleId === papersAsk.id) as VehicleRow | undefined) : undefined;
+    if (!asked) return;
+    setPapersFor(asked);
+    actions.papersShown();
+  }, [papersAsk, state.vehicles]);
   const [energyFor, setEnergyFor] = useState<VehicleRow | null>(null);
   // 2026-11-13 — its loading equipment, changed after it is registered (the owner: "build loading equipment").
   const [equipmentFor, setEquipmentFor] = useState<VehicleRow | null>(null);
@@ -437,7 +445,13 @@ export function VehiclesScreen({ state, actions, back = false, sbg = null, careA
               return (
               <div key={v.vehicleId} class="row row--static" role="listitem">
                 <span class="row__body">
-                  <span class="row__t mono">{v.plate}</span>
+                  {/* 2026-12-30 — THE PLATE OPENS THE PAPERS (the owner: "doesn't open on clicking the EX 202B"): it, and what is said of them under it, is one
+                      thing to tap. The links below stay for the rest. */}
+                  <button type="button" class="row__open" aria-haspopup="dialog" onClick={() => setPapersFor(v)}>
+                  <span class="row__t">
+                    <span class="mono">{v.plate}</span>
+                    <Icon name="chevronRight" size={18} />
+                  </span>
                   <span class="row__s">
                     {`${v.vehicleClass}${v.truckSubtype ? ` · ${v.truckSubtype.replace(/_/g, ' ')}` : ''}${v.energy ? ` · ${energyWord(v.energy, t).toLowerCase()}` : ''} · ${v.capacityKg} kg · QR ${v.qr} · ${perKmText(Number(v.pricePerKm ?? 0), state.dashboard?.currency)}/km`}
                   </span>
@@ -451,6 +465,7 @@ export function VehiclesScreen({ state, actions, back = false, sbg = null, careA
                       {paperLine(p, t)}
                     </span>
                   ))}
+                  </button>
                   {/* 2026-12-09 — out of service by SeeBuyGet staff's order (w2-fleet 1): since when and why, never who. */}
                   {v.outOfService ? <span class={paperLineClass('lapsed')}>{outOfServiceLine(v.outOfService, t)}</span> : null}
                   {/* What keeps it off the road besides its papers: in the workshop, a defect, a service overdue. */}

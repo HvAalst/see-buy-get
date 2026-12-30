@@ -4,6 +4,7 @@ import { formatDate, useT } from '../../../shared/i18n';
 import type { SbgClient } from '../../../lib/sbg';
 import { CAUSE_WORD, careApi, whereWords, type VehicleBreakdown } from '../../../shared/upkeep/care';
 import { useLiveTick } from '../../../shared/useLiveTick';
+import { CallDriver } from './CallDriver';
 
 /** What the live connection says that moves this card. */
 const VEHICLES_LIVE = ['vehicles', 'changed'] as const;
@@ -55,6 +56,7 @@ export function BrokenDownCard({ sbg, fleetDid, reload, onOpen }: { sbg: SbgClie
                 </span>
                 <span class="row__end">
                   {b.status === 'open' ? null : <Pill tone="idle">{t('fleet.brk.ended')}</Pill>}
+                  <CallDriver sbg={sbg} did={b.driverDid} name={b.driverName} />
                   <Button variant="link" icon="settings" full={false} onClick={() => onOpen(b.vehicleId)}>
                     {t('fleet.vehicles.careBtn')}
                   </Button>

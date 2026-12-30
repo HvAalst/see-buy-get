@@ -18,6 +18,8 @@ export interface StandstillCase {
   caseId: string;
   kind: StandstillKind;
   plate: string;
+  /** 2026-12-30 — whom to call about it. */
+  driverDid?: string;
   driverName?: string;
   location: { lat: number; lng: number };
   since: string;

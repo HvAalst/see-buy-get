@@ -1583,8 +1583,8 @@ export const words: Record<string, string> = {
   "fleet.practice.world.dateWanted": "Andika tarehe kama ilivyo kwenye leseni.",
   "fleet.practice.world.loadGone": "Mzigo huu tayari umepewa dereva.",
   "fleet.practice.world.notThisDriver": "Katika mfano huu ni Dereva A pekee aliye kwenye zamu, mwenye saa zilizobaki kwa mzigo huu.",
-  "fleet.practice.still": "Kwenye “{dash}”, “{card}” inaonyesha {plate} limesimama mbali na vituo vyake. Kwa kweli ungempigia dereva simu kwanza. Hapa, sema ilikuwaje: chagua “{well}”.",
-  "fleet.practice.papers": "Fungua “{tab}”. Bima ya {plate} inaisha baada ya siku chache. Gusa “{papers}” kwenye gari hilo, andika tarehe mpya ya mwisho, {date}, kisha uihifadhi.",
+  "fleet.practice.still": "Kwenye “{dash}”, “{card}” inaonyesha {plate} limesimama mbali na vituo vyake. Gusa “{call}” kwanza; katika mazoezi hakuna anayepigiwa. Kisha sema ilikuwaje: chagua “{well}”.",
+  "fleet.practice.papers": "Bima ya {plate} inaisha baada ya siku chache. Gusa {plate}, chini ya “{papers}” kwenye “{dash}” au katika orodha ya “{tab}”. Andika tarehe mpya ya mwisho, {date}, kisha uihifadhi.",
   "fleet.practice.card": "Fungua “{tab}”. {name} ametuma picha ya leseni iliyohuishwa. Gusa “{read}”, soma tarehe kwenye leseni mwenyewe, kisha gusa “{record}”.",
   "fleet.practice.cardWhy": "Dereva aliandika {theirs}; leseni inasema {card}. Ofisi inarekodi kinachosemwa na leseni, kamwe si kilichoandikwa.",
   "fleet.practice.shift": "Fungua “{tab}”. Chagua {name} na gari {plate}, kisha gusa “{couple}”. Linaenda juu ya orodha yake; dereva anaanzisha zamu kwa PIN yake mwenyewe.",
@@ -1609,4 +1609,7 @@ export const words: Record<string, string> = {
   "fleet.contracts.linkText": "Sisi wa {fleet} tumeweka mkataba wetu na {shipper} kwenye SeeBuyGet, ili mizigo yenu itufikie mara moja. Soma inavyofanya kazi, na uukubali:",
   "fleet.signin.stands.papers": "Imesajiliwa — hati zake bado hazijatumwa",
   "fleet.signin.sendPapers": "Tuma hati zake",
+  "fleet.call.driver": "Mpigie dereva simu",
+  "fleet.call.none": "SeeBuyGet haina namba ya simu ya dereva huyu.",
+  "fleet.call.practice": "Kwa kweli sasa ungempigia dereva simu. Katika mazoezi hakuna anayepigiwa.",
 };

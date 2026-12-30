@@ -1583,8 +1583,8 @@ export const words: Record<string, string> = {
   "fleet.practice.world.dateWanted": "اكتب التاريخ كما هو على البطاقة.",
   "fleet.practice.world.loadGone": "هذه الحمولة على سائق بالفعل.",
   "fleet.practice.world.notThisDriver": "في هذا المثال السائق A وحده في وردية، وله ساعات تكفي لهذه الحمولة.",
-  "fleet.practice.still": "في “{dash}”، تُظهر “{card}” أن {plate} واقفة بعيدًا عن محطاتها. في الواقع تتصل بالسائق أولًا. أما هنا فقل كيف كان الأمر: اختر “{well}”.",
-  "fleet.practice.papers": "افتح “{tab}”. ينتهي تأمين {plate} بعد أيام قليلة. المس “{papers}” عليها، واكتب تاريخ الانتهاء الجديد، {date}، واحفظه.",
+  "fleet.practice.still": "في “{dash}”، تُظهر “{card}” أن {plate} واقفة بعيدًا عن محطاتها. المس “{call}” أولًا؛ في التدريب لا يُتصل بأحد. ثم قل كيف كان الأمر: اختر “{well}”.",
+  "fleet.practice.papers": "ينتهي تأمين {plate} بعد أيام قليلة. المس {plate}، تحت “{papers}” في “{dash}” أو في القائمة في “{tab}”. اكتب تاريخ الانتهاء الجديد، {date}، واحفظه.",
   "fleet.practice.card": "افتح “{tab}”. أرسل {name} صورة لبطاقة رخصة مجدَّدة. المس “{read}”، واقرأ التاريخ من البطاقة بنفسك، ثم المس “{record}”.",
   "fleet.practice.cardWhy": "كتب السائق {theirs}؛ وتقول البطاقة {card}. يسجّل المكتب ما تقوله البطاقة، لا ما كُتب أبدًا.",
   "fleet.practice.shift": "افتح “{tab}”. اختر {name} والمركبة {plate}، ثم المس “{couple}”. تذهب إلى أعلى قائمته؛ ويبدأ السائق الوردية برمز PIN الخاص به.",
@@ -1609,4 +1609,7 @@ export const words: Record<string, string> = {
   "fleet.contracts.linkText": "نحن في {fleet} وضعنا عقدنا مع {shipper} على SeeBuyGet لتصلنا حمولاتكم فورًا. اقرأ كيف يسير الأمر، ثم اقبله:",
   "fleet.signin.stands.papers": "سُجّلت — لم تُرسل أوراقها بعد",
   "fleet.signin.sendPapers": "إرسال أوراقها",
+  "fleet.call.driver": "اتصل بالسائق",
+  "fleet.call.none": "ليس لدى SeeBuyGet رقم هاتف لهذا السائق.",
+  "fleet.call.practice": "في الواقع تتصل الآن بالسائق. أما في التدريب فلا يُتصل بأحد.",
 };

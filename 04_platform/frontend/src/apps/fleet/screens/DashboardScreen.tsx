@@ -12,6 +12,7 @@ import type { SbgClient, SbgError } from '../../../lib/sbg';
 import { systemApi, systemSummary, type SystemView } from '../system';
 import { DirectoryCard } from './DirectoryCard';
 import { StandstillCard } from './StandstillCard';
+import { CallDriver } from './CallDriver';
 import { NoBadgePhotoCard } from './BadgePhotoSheet';
 import { ageWords, signalState, dashboardSummary, hoursLabel, paperDay, paperKindLabel, paperLine, paperLineClass, papersAloud } from '../logic';
 import type { PapersReport } from '../types';
@@ -85,7 +86,7 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null, noPin =
       {/* FP4 — what is off the road and what is running out. Read from the same rules the six-hourly sweep
           enforces, so this card and the email the fleet gets cannot disagree. Absent entirely (not empty) when the
           server has no report, so an old backend does not read as "all in date". */}
-      {d?.papers ? <PapersCard report={d.papers} /> : null}
+      {d?.papers ? <PapersCard report={d.papers} onOpen={actions.openPapers} /> : null}
       {state.ownPapers ? <CompanyPapersCard own={state.ownPapers} state={state} actions={actions} /> : null}
       {/* 2026-12-06 — drivers counters see without a face: how many, and the way to "Badge photo" under each. */}
       <NoBadgePhotoCard drivers={state.drivers} onOpen={() => actions.go('drivers')} />
@@ -133,6 +134,7 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null, noPin =
                       <span class="row__s">{t('fleet.dash.onDutyRow', { plate: s.plate, cls: s.vehicleClass, hours: hoursLabel(s.hoursOnDuty) })}</span>
                       {/* FP8 — over the limit: they finish what is aboard; the office puts nothing more on them. */}
                       {s.overLimit ? <span class="row__s row__s--danger">{t('fleet.dash.overLimit', { limit: s.limit ?? d?.hours?.limit ?? 13 })}</span> : null}
+                      <CallDriver sbg={sbg ?? null} did={s.driverDid} name={s.driverName} />
                     </span>
                     <span class="row__end">
                       {/* Located means heard from lately. A vehicle silent for ten minutes is said to be dark, with how long:
@@ -189,7 +191,8 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null, noPin =
   );
 }
 
-function PapersCard({ report }: { report: PapersReport }) {
+/** 2026-12-30 — each row opens the papers it speaks of: the vehicle's, or the driver's licence (the owner: "doesn't open on clicking the EX 202B"). */
+function PapersCard({ report, onOpen }: { report: PapersReport; onOpen: FleetActions['openPapers'] }) {
   const t = useT();
   const rows = [...report.lapsed, ...report.due];
   return (
@@ -202,7 +205,8 @@ function PapersCard({ report }: { report: PapersReport }) {
           {(shown) => (
             <div class="rows" role="list">
               {shown.map((r) => (
-                <div key={r.subject + ':' + r.id + ':' + r.kind} class="row row--static" role="listitem">
+                <div key={r.subject + ':' + r.id + ':' + r.kind} role="listitem">
+                <button type="button" class="row" onClick={() => onOpen(r.subject, r.id)}>
                   <span class="row__ic">
                     <Icon name={r.subject === 'vehicle' ? 'truck' : 'person'} size={24} />
                   </span>
@@ -218,7 +222,9 @@ function PapersCard({ report }: { report: PapersReport }) {
                     <Pill tone={r.state === 'lapsed' ? 'danger' : 'warn'} dot>
                       {r.state === 'lapsed' ? t('fleet.papers.offRoad') : t('fleet.papers.runningOut')}
                     </Pill>
+                    <Icon name="chevronRight" size={20} />
                   </span>
+                </button>
                 </div>
               ))}
             </div>

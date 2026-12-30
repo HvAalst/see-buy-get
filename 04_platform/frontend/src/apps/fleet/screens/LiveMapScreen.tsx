@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Button, Card, ErrorNote, Icon, Listing, Note, PlaceMap, Pill, Sheet } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import type { SbgClient } from '../../../lib/sbg';
+import { CallDriver } from './CallDriver';
 import type { LiveState } from '../../../shared/live';
 import { CAUSE_WORD, careApi, whereWords, type VehicleBreakdown } from '../../../shared/upkeep/care';
 import { vehicleWord } from '../../driver/vehicle-words';
@@ -104,7 +105,7 @@ export function LiveMapScreen({ sbg, did, dashboard, hazards, stream, onVehicles
             </div>
           ) : null}
           {chosen ? (
-            <Chosen row={chosen} dashboard={dashboard} sessions={now} broken={broken} followed={follow} onFollow={() => setFollow(true)} onClose={() => { setPicked(null); setFollow(false); }} />
+            <Chosen row={chosen} sbg={sbg} dashboard={dashboard} sessions={now} broken={broken} followed={follow} onFollow={() => setFollow(true)} onClose={() => { setPicked(null); setFollow(false); }} />
           ) : null}
         </div>
 
@@ -219,8 +220,9 @@ function Row({ row: { v, now }, on, onPick }: { row: LiveRow; on: boolean; onPic
 }
 
 /** The vehicle chosen, under the map: how it is known where it is, then what an office asks next. */
-function Chosen({ row: { v, now }, dashboard, sessions, broken, followed, onFollow, onClose }: {
+function Chosen({ row: { v, now }, sbg, dashboard, sessions, broken, followed, onFollow, onClose }: {
   row: LiveRow;
+  sbg: SbgClient | null;
   dashboard: DashboardView | null;
   sessions: ReturnType<typeof shiftsNow>;
   broken: VehicleBreakdown[];
@@ -273,6 +275,7 @@ function Chosen({ row: { v, now }, dashboard, sessions, broken, followed, onFoll
         </ul>
       )}
       <div class="linkcol">
+        <CallDriver sbg={sbg} did={v.driverDid} name={v.driverName} />
         {v.trip ? (
           <a class="openmaps" href={v.trip.url} target="_blank" rel="noopener noreferrer">
             <Icon name="expand" size={20} />

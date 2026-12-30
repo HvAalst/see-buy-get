@@ -721,3 +721,45 @@
 .app--sections .rows:not(:has(> :not(.sess))) > .sess > .sess__cor {
   padding: 0 16px 14px;
 }
+
+/* 2026-12-30 — THE NAME OF A ROW THAT ALSO HOLDS LINKS OPENS WHAT THE ROW IS ABOUT: a vehicle's papers, a driver's licence. A button without a
+   button's look, as wide as the words; the arrow behind the name says that it opens. */
+.row__open {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.row__open .row__t {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.row__open .row__t > svg {
+  flex: none;
+  color: var(--blue);
+}
+
+/* 2026-12-30 — call the driver (screens/CallDriver.tsx): the button, and under it what came of the tap. */
+.calldriver {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 100%;
+}
+.calldriver--full {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-block: 10px;
+}
+.row__body > .calldriver > .btn--link,
+.linkcol > .calldriver > .btn--link {
+  margin-inline-start: -8px;
+}

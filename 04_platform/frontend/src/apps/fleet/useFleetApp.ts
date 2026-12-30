@@ -150,6 +150,8 @@ export interface FleetState {
   /** CL3 — the market as a whole, so an empty board can say whether that is the market or this reach.
    *  Null until the series has been read; the board never waits on it. */
   market: MarketSeriesView | null;
+  /** 2026-12-30 — the vehicle or the driver whose papers were tapped on the dashboard, until its own screen has opened them. */
+  papersAsk: { subject: 'vehicle' | 'driver'; id: string } | null;
   /** The driver being dispatched for ('' = let the server's first driver on shift stand in). */
   dispatchDriver: string;
   /** Reach in km from where they are; 0 = the whole market. */
@@ -181,6 +183,7 @@ const EMPTY_KYC = { for: null, idCopyRef: '', licenceCopyRef: '', photoRef: '' }
 const INITIAL: FleetState = {
   dispatch: null,
   market: null,
+  papersAsk: null,
   dispatchDriver: '',
   dispatchRadius: 50,
   dispatchState: 'idle',
@@ -781,6 +784,13 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
     },
     [fetchEarningsWith],
   );
+
+  /** The papers a row of the dashboard speaks of: the screen they stand on, with them open. */
+  const openPapers = useCallback((subject: 'vehicle' | 'driver', id: string) => {
+    setState((s) => ({ ...s, papersAsk: { subject, id } }));
+    go(subject === 'vehicle' ? 'vehicles' : 'drivers');
+  }, [go]);
+  const papersShown = useCallback(() => setState((s) => ({ ...s, papersAsk: null })), []);
 
   const setVForm = useCallback((p: Partial<VehicleForm>) => {
     setState((s) => ({ ...s, vForm: { ...s.vForm, ...p } }));
@@ -1776,6 +1786,8 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       sayPaid,
       sayNotPaid,
       openDispatch,
+      openPapers,
+      papersShown,
       setDispatchDriver,
       setDispatchRadius,
       assignLoad,

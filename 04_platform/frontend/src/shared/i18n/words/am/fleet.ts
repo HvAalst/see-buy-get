@@ -1583,8 +1583,8 @@ export const words: Record<string, string> = {
   "fleet.practice.world.dateWanted": "ቀኑን በካርዱ ላይ እንዳለው ይጻፉ።",
   "fleet.practice.world.loadGone": "ይህ ጭነት አስቀድሞ ለአሽከርካሪ ተሰጥቷል።",
   "fleet.practice.world.notThisDriver": "በዚህ ምሳሌ በፈረቃ ላይ ያለውና ለዚህ ጭነት ሰዓት የቀረው አሽከርካሪ A ብቻ ነው።",
-  "fleet.practice.still": "በ“{dash}” ላይ “{card}” {plate} ከማቆሚያዎቹ ርቆ ቆሞ እንዳለ ያሳያል። በእውነተኛ ሥራ መጀመሪያ አሽከርካሪውን ይደውሉለታል። እዚህ እንዴት እንደነበር ይናገሩ፦ “{well}”ን ይምረጡ።",
-  "fleet.practice.papers": "“{tab}”ን ይክፈቱ። የ{plate} መድን በጥቂት ቀናት ውስጥ ያበቃል። በእሱ ላይ “{papers}”ን ይንኩ፣ አዲሱን የማብቂያ ቀን {date} ይጻፉ፣ ያስቀምጡትም።",
+  "fleet.practice.still": "በ“{dash}” ላይ “{card}” {plate} ከማቆሚያዎቹ ርቆ ቆሞ እንዳለ ያሳያል። መጀመሪያ “{call}”ን ይንኩ፤ በልምምዱ ውስጥ ለማንም አይደወልም። ከዚያ እንዴት እንደነበር ይናገሩ፦ “{well}”ን ይምረጡ።",
+  "fleet.practice.papers": "የ{plate} መድን በጥቂት ቀናት ውስጥ ያበቃል። {plate}ን ይንኩ፣ በ“{dash}” ላይ በ“{papers}” ሥር ወይም በ“{tab}” ዝርዝር ውስጥ። አዲሱን የማብቂያ ቀን {date} ይጻፉ፣ ያስቀምጡትም።",
   "fleet.practice.card": "“{tab}”ን ይክፈቱ። {name} የታደሰ መንጃ ፈቃድ ፎቶ ልኳል። “{read}”ን ይንኩ፣ ቀኑን ራስዎ ከካርዱ ያንብቡ፣ “{record}”ንም ይንኩ።",
   "fleet.practice.cardWhy": "አሽከርካሪው {theirs} ብሎ ጽፏል፤ ካርዱ {card} ይላል። ቢሮው የሚመዘግበው ካርዱ የሚለውን ነው፣ የተጻፈውን ፈጽሞ አይደለም።",
   "fleet.practice.shift": "“{tab}”ን ይክፈቱ። {name}ን እና ተሽከርካሪ {plate}ን ይምረጡ፣ “{couple}”ንም ይንኩ። በዝርዝራቸው አናት ላይ ይቀመጣል፤ አሽከርካሪው ፈረቃውን በራሱ PIN ይጀምራል።",
@@ -1609,4 +1609,7 @@ export const words: Record<string, string> = {
   "fleet.contracts.linkText": "እኛ {fleet} ጭነቶችዎ ወዲያውኑ እንዲደርሱን ከ{shipper} ጋር ያለንን ውል በSeeBuyGet ላይ አስቀምጠናል። እንዴት እንደሚሠራ ያንብቡና ይቀበሉት፦",
   "fleet.signin.stands.papers": "ተመዝግቧል — ሰነዶቹ ገና አልተላኩም",
   "fleet.signin.sendPapers": "ሰነዶቹን ይላኩ",
+  "fleet.call.driver": "ለአሽከርካሪው ይደውሉ",
+  "fleet.call.none": "SeeBuyGet የዚህ አሽከርካሪ ስልክ ቁጥር የለውም።",
+  "fleet.call.practice": "በእውነተኛ ሥራ አሁን ለአሽከርካሪው ይደውላሉ። በልምምዱ ውስጥ ለማንም አይደወልም።",
 };

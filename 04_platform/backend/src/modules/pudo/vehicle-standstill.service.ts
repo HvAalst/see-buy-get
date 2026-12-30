@@ -553,6 +553,7 @@ function viewOf(c: StandstillCase, now: number): StandstillCaseView {
     caseId: c.caseId,
     kind: kindOf(c),
     plate: c.plate,
+    driverDid: c.driverDid,
     ...(c.driverName ? { driverName: c.driverName } : {}),
     location: c.location,
     since: c.since,

@@ -3,6 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'http';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { IdentityVault } from '../src/foundation/data-firewall/identity-vault.service';
 import { DispatchService } from '../src/modules/pudo/dispatch.service';
 import { FleetHookService } from '../src/modules/pudo/fleet-hooks.service';
 import { FleetManagerService } from '../src/modules/pudo/fleet-manager.service';
@@ -126,6 +127,19 @@ describe('a vehicle standing still, over the wire', () => {
     await http().get(`${own}/standstill`).set(bearer(operator)).expect(200);
     expect((await http().post(`${own}/standstill/${opened.caseId}/answer`).set(bearer(operator)).send({ outcome: 'all_well' }).expect(403)).body.detail).toMatch(/change none of it/);
     await http().put(`${own}/standstill/settings`).set(bearer(operator)).send({ on: false, afterMin: 45 }).expect(403);
+
+    // 2026-12-30 — the driver is a tap away: their number, to their own fleet's office alone, with who asked written down. No list carries it.
+    expect(read.cases[0].driverDid).toBe(driver.did);
+    const number = `/v1/sbg/fleet/drivers/${encodeURIComponent(driver.did)}/number`;
+    const called = await http().post(number).set(bearer(fleet.office)).expect(201);
+    expect(called.body).toEqual({ name: 'Otieno', held: true, phone: expect.stringMatching(/^\+2547\d{7}5$/) });
+    expect(called.headers['cache-control']).toContain('no-store');
+    for (const token of [rival.office, operator, driver.token]) await http().post(number).set(bearer(token)).expect(403);
+    await http().post(number).expect(401);
+    const asks = app.get(IdentityVault).getAccessLog().filter((r) => r.purpose === 'fleet-office-calls-driver' && r.requesterDid.includes(fleet.did));
+    expect(asks).toEqual([expect.objectContaining({ requesterDid: expect.stringContaining(`fleet:${fleet.did}:`) })]);
+    const lists = [await http().get('/v1/sbg/fleet/drivers').set(bearer(fleet.office)).expect(200), await http().get(`${own}/standstill`).set(bearer(fleet.office)).expect(200)];
+    for (const l of lists) expect(JSON.stringify(l.body)).not.toContain(called.body.phone);
 
     // The office called the driver: something wrong is said in words.
     expect((await http().post(`${own}/standstill/${opened.caseId}/answer`).set(bearer(fleet.office)).send({ outcome: 'problem' }).expect(400)).body.detail).toMatch(/Say what is wrong/);

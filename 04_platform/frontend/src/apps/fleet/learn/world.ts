@@ -146,6 +146,7 @@ export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
     caseId: STILL_CASE,
     kind: 'standing',
     plate: PLATE_ON,
+    driverDid: DRIVER_ON,
     driverName: driverName('A'),
     location: places.still,
     since: exampleAt(-48, opened),
