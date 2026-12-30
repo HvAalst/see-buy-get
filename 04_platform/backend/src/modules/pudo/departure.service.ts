@@ -923,13 +923,13 @@ export class DepartureService {
    * A BREAKDOWN'S QUESTION: the bookings aboard a vehicle's runs that have left, and the shipper of each where the load
    * was sold to one. The fleet's own bookings name nobody to tell: the office is the one telling.
    */
-  bookingsAboard(vehicleId: string): Array<{ departureId: string; bookingId: string; lineName: string; description: string; weightKg: number; shipperDid?: string }> {
+  bookingsAboard(vehicleId: string): Array<{ departureId: string; bookingId: string; lineName: string; description: string; weightKg: number; volumeM3?: number; shipperDid?: string }> {
     return this.list()
       .filter((d) => d.vehicleId === vehicleId && d.status === 'departed')
       .flatMap((d) =>
         d.bookings
           .filter((b) => b.status === 'booked')
-          .map((b) => ({ departureId: d.departureId, bookingId: b.bookingId, lineName: d.lineName, description: b.description, weightKg: b.weightKg, ...(b.kind === 'sold' ? { shipperDid: b.shipperDid } : {}) })),
+          .map((b) => ({ departureId: d.departureId, bookingId: b.bookingId, lineName: d.lineName, description: b.description, weightKg: b.weightKg, ...(b.volumeM3 ? { volumeM3: b.volumeM3 } : {}), ...(b.kind === 'sold' ? { shipperDid: b.shipperDid } : {}) })),
       );
   }
 

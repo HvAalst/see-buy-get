@@ -5,6 +5,7 @@ import { cash } from '../../../shared/money';
 import { blockerIcon, blockerTone } from '../../../shared/board';
 import { boardVsMarket } from '../../../shared/market';
 import { dispatchDistanceLine, dispatchRowState, dispatchSummary } from '../logic';
+import { doingNow } from '../driverNow';
 import type { DispatchRow } from '../types';
 import { packagesLine } from '../../../shared/packages/PackageList';
 import type { FleetActions, FleetState } from '../useFleetApp';
@@ -25,6 +26,7 @@ export function DispatchScreen({ state, actions }: { state: FleetState; actions:
   const v = state.dispatch;
   const drivers = v?.drivers ?? [];
   const me = drivers.find((d) => d.did === (v?.driver ?? state.dispatchDriver));
+  const doing = me ? doingNow(state.drivers.find((d) => d.did === me.did), state.assignments.find((a) => a.driverDid === me.did)) : null;
   const loading = state.dispatchState === 'loading' || state.dispatchState === 'idle';
   const rows = v?.rows ?? [];
   const can = rows.filter((r) => dispatchRowState(r) === 'take').length;
@@ -85,6 +87,8 @@ export function DispatchScreen({ state, actions }: { state: FleetState; actions:
               {t('fleet.dispatch.onBreak', { name: me.name, time: formatDate(me.onBreakUntil, { timeStyle: 'short' }) })}
             </p>
           ) : null}
+          {/* 2026-12-30 — they asked for nothing new for now: the office may still put a load on them, and knows it. */}
+          {doing?.state === 'nothing_new' ? <p class="hint">{t('fleet.now.nothingNewHint', { name: me.name })}</p> : null}
         </Card>
       ) : null}
 

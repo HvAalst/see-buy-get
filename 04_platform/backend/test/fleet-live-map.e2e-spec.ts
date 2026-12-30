@@ -151,6 +151,31 @@ describe('a fleet’s live map', () => {
     }
   });
 
+  /* 2026-12-30 — the owner: "make sure loads/onduty/ resting/ etc are displayed properly in the fleet app since some of this data comes from the driver app". */
+  it('says to a driver’s own office what they are doing now, as their own app told it, with what is aboard and the room left; never to staff', async () => {
+    const mine = await aFleetWithADriver();
+    const door = `/v1/sbg/fleet/drivers/${encodeURIComponent(mine.driverDid)}`;
+    const now = async (who = mine.office) => ((await http().get('/v1/sbg/fleet/drivers').set(bearer(who)).expect(200)).body as Array<{ did: string; now?: Record<string, unknown> }>).find((d) => d.did === mine.driverDid)?.now;
+    const said = (path: string, body: object = {}) => http().post(`${door}/${path}`).set(bearer(mine.driverToken)).send(body).expect(201);
+
+    expect(await now()).toMatchObject({ state: 'working', vehicleId: mine.vehicleId, limit: 13, carrying: { aboard: 0, toCollect: 0, room: { capacityKg: 8000, aboardKg: 0, freeKg: 8000 } } });
+    expect(await now(operator)).toBeUndefined();
+    // The list and the sheet behind it say one figure.
+    const sheet = (await http().get(`/v1/sbg/fleet/managers/${encodeURIComponent(mine.did)}/vehicles/${mine.vehicleId}/manifest`).set(bearer(mine.office)).expect(200)).body;
+    expect(sheet.room).toEqual(((await now()) as { carrying: { room: unknown } }).carrying.room);
+
+    await said('snooze', { minutes: 30, break: true });
+    expect(await now()).toMatchObject({ state: 'break', until: expect.any(String) });
+    await said('resume');
+    await said('snooze', { minutes: 60 });
+    expect(await now()).toMatchObject({ state: 'nothing_new', until: expect.any(String) });
+    await said('resume');
+    expect((await now())?.state).toBe('working');
+    // A shift of minutes owes no rest: free to start again.
+    await said('end-session', { pin: PIN });
+    expect(await now()).toEqual({ state: 'off' });
+  });
+
   it('keeps what one of its people began typing for them alone: no colleague’s, no other fleet’s, not ours', async () => {
     const [mine, other] = [await aFleetWithADriver(), await aFleetWithADriver()];
     const as = (person: string, did = mine.did) => bearer(app.get(AuthService).mintActorToken({ role: 'fleet_manager', did, tenant: did, personDid: person }).access_token);

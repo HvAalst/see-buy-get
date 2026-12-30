@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Button, Card, ErrorNote, Icon, Listing, Note, PlaceMap, Pill, Sheet } from '../../../shared/ui';
-import { formatDate, useT } from '../../../shared/i18n';
+import { formatDate, readerLocale, useT } from '../../../shared/i18n';
 import type { SbgClient } from '../../../lib/sbg';
 import { CallDriver } from './CallDriver';
 import type { LiveState } from '../../../shared/live';
@@ -8,14 +8,18 @@ import { CAUSE_WORD, careApi, whereWords, type VehicleBreakdown } from '../../..
 import { vehicleWord } from '../../driver/vehicle-words';
 import { hazardWords, hoursLabel, stopDetail, vehicleDetail } from '../logic';
 import { LIVE_ICON, LIVE_TONE, livePins, liveRows, liveWords, shiftsNow, speedWords, useLiveMap, type LiveRow } from '../liveMap';
-import type { DashboardView, HazardRow } from '../types';
+import { cargoKey, cargoWords, doingNow } from '../driverNow';
+import { AboardButton, Carries, DoingPill } from './DriverNow';
+import { ManifestSheet } from '../../../shared/ui/ManifestSheet';
+import type { AssignmentRow, DashboardView, DriverNow, DriverRow, HazardRow } from '../types';
+import type { FleetActions } from '../useFleetApp';
 
 /*
  * 2026-12-26 — THE LIVE MAP (liveMap.ts): every vehicle on a shift where it is now, on a screen of its own. It was a card at the foot of the
  * Fleet screen, read every 45 seconds. Tapped, a vehicle is followed: the map keeps it in the middle, and what an office asks next — how
  * it is known, the next stop, the hours left, the loads — stands under the map, never over it. At a desk the list is beside the map.
  */
-export function LiveMapScreen({ sbg, did, dashboard, hazards, stream, onVehicles }: {
+export function LiveMapScreen({ sbg, did, dashboard, hazards, stream, onVehicles, drivers = [], assignments = [], manifest }: {
   sbg: SbgClient | null;
   did?: string;
   /** Its shifts, hours and loads, as the app read them. */
@@ -24,8 +28,13 @@ export function LiveMapScreen({ sbg, did, dashboard, hazards, stream, onVehicles
   /** Whether the live connection is open. */
   stream: LiveState;
   onVehicles: () => void;
+  /** 2026-12-30 — what each driver is doing and carries, and what is aboard: as on Shifts and Drivers. */
+  drivers?: DriverRow[];
+  assignments?: AssignmentRow[];
+  manifest?: Pick<FleetActions, 'vehicleManifest' | 'vehicleManifestCsv'>;
 }) {
   const t = useT();
+  const [aboardOf, setAboardOf] = useState<string | null>(null);
   const live = useLiveMap(sbg, did, stream);
   const [picked, setPicked] = useState<string | null>(null);
   const [follow, setFollow] = useState(false);
@@ -105,7 +114,12 @@ export function LiveMapScreen({ sbg, did, dashboard, hazards, stream, onVehicles
             </div>
           ) : null}
           {chosen ? (
-            <Chosen row={chosen} sbg={sbg} dashboard={dashboard} sessions={now} broken={broken} followed={follow} onFollow={() => setFollow(true)} onClose={() => { setPicked(null); setFollow(false); }} />
+            <Chosen
+              row={chosen}
+              doing={doingNow(drivers.find((x) => x.did === chosen.v.driverDid), assignments.find((a) => a.driverDid === chosen.v.driverDid), live.clock, dashboard?.hours?.limit)}
+              clock={live.clock}
+              onAboard={manifest ? () => setAboardOf(chosen.v.vehicleId) : undefined}
+              sbg={sbg} dashboard={dashboard} sessions={now} broken={broken} followed={follow} onFollow={() => setFollow(true)} onClose={() => { setPicked(null); setFollow(false); }} />
           ) : null}
         </div>
 
@@ -140,6 +154,8 @@ export function LiveMapScreen({ sbg, did, dashboard, hazards, stream, onVehicles
           </Card>
         </div>
       </div>
+
+      {aboardOf && manifest ? <ManifestSheet open onClose={() => setAboardOf(null)} fetchManifest={() => manifest.vehicleManifest(aboardOf)} fetchCsv={() => manifest.vehicleManifestCsv(aboardOf)} /> : null}
 
       {/* A stop: who is heading there and what each does there. A hazard: what was reported and how many agree. */}
       <Sheet open={Boolean(stop)} onClose={() => setPicked(null)} title={stop?.label ?? ''}>
@@ -220,8 +236,11 @@ function Row({ row: { v, now }, on, onPick }: { row: LiveRow; on: boolean; onPic
 }
 
 /** The vehicle chosen, under the map: how it is known where it is, then what an office asks next. */
-function Chosen({ row: { v, now }, sbg, dashboard, sessions, broken, followed, onFollow, onClose }: {
+function Chosen({ row: { v, now }, doing, clock, onAboard, sbg, dashboard, sessions, broken, followed, onFollow, onClose }: {
   row: LiveRow;
+  doing: DriverNow | null;
+  clock: number;
+  onAboard?: () => void;
   sbg: SbgClient | null;
   dashboard: DashboardView | null;
   sessions: ReturnType<typeof shiftsNow>;
@@ -241,6 +260,8 @@ function Chosen({ row: { v, now }, sbg, dashboard, sessions, broken, followed, o
         {vehicleWord(v.vehicleClass, t)} · {liveWords(now, t)}
         {speed ? ` · ${speed}` : ''}
       </p>
+      {/* A break is said with where they are, above; nothing new for now is said here. */}
+      {doing?.state === 'nothing_new' ? <p><DoingPill doing={doing} clock={clock} /></p> : null}
       {v.from === 'tracker' ? <p class="hint">{t('fleet.live.tracker')}</p> : null}
       {(v.accuracyM ?? 0) > ROUGH_M ? <p class="hint">{t('fleet.live.rough', { m: v.accuracyM! })}</p> : null}
       {now.kind === 'away' ? <p class="hint">{t('fleet.live.awayWhy')}</p> : null}
@@ -258,17 +279,19 @@ function Chosen({ row: { v, now }, sbg, dashboard, sessions, broken, followed, o
           {d.hoursLeft != null ? ` · ${t('fleet.map.hoursLeft', { hours: hoursLabel(d.hoursLeft) })}` : ''}
         </p>
       ) : null}
+      {doing?.over ? <p class="hint hint--danger">{t('fleet.dash.overLimit', { limit: doing.limit ?? dashboard?.hours?.limit ?? 13 })}</p> : null}
+      <Carries doing={doing} />
       {!d?.loads.length ? (
         <p class="hint">{t('fleet.map.noLoad')}</p>
       ) : (
         <ul class="rows">
-          {d.loads.map((l) => (
-            <li key={l.ref} class="row row--static">
+          {d.loads.map((l, i) => (
+            <li key={cargoKey(l, i)} class="row row--static">
               <span class="row__body">
                 <span class="row__t">
-                  {l.ref} · {l.weightKg} kg
+                  {cargoWords(l, t).what} · {l.weightKg.toLocaleString(readerLocale())} kg
                 </span>
-                <span class="row__s">{l.nextStop ? t(l.nextStop.what === 'pickup' ? 'fleet.map.loadPickup' : 'fleet.map.loadDrop', { place: l.nextStop.label }) : l.destLabel}</span>
+                <span class="row__s">{cargoWords(l, t).where}</span>
               </span>
             </li>
           ))}
@@ -276,6 +299,7 @@ function Chosen({ row: { v, now }, sbg, dashboard, sessions, broken, followed, o
       )}
       <div class="linkcol">
         <CallDriver sbg={sbg} did={v.driverDid} name={v.driverName} />
+        {onAboard ? <AboardButton onOpen={onAboard} /> : null}
         {v.trip ? (
           <a class="openmaps" href={v.trip.url} target="_blank" rel="noopener noreferrer">
             <Icon name="expand" size={20} />

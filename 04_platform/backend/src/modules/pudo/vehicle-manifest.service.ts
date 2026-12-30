@@ -11,7 +11,7 @@ import { LoadPassageService } from './load-passage.service';
 import { ParcelService } from './parcel.service';
 import { toCsv } from './query';
 import { VehicleService } from './vehicle.service';
-import type { AboardKind, ManifestAmount, ManifestCrossing, ManifestFlag, ManifestItem, VehicleManifest } from './vehicle-manifest.types';
+import type { AboardKind, ManifestAmount, ManifestCrossing, ManifestFlag, ManifestItem, ManifestRoom, VehicleManifest } from './vehicle-manifest.types';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 
@@ -22,6 +22,8 @@ export interface Aboard {
   label: string;
   state: 'aboard' | 'to_collect';
   weightKg: number;
+  /** Where it was said. */
+  volumeM3?: number;
   freightId?: string;
   shipperDid?: string;
   lineName?: string;
@@ -38,8 +40,8 @@ export function loadsAboard(
   v: Pick<Vehicle, 'vehicleId'>,
   driverDid: string,
 ): Aboard[] {
-  const freight = deps.dispatch.loadsOnVehicle(driverDid, v.vehicleId).map((f) => ({ kind: 'freight' as const, id: f.freightId, freightId: f.freightId, label: f.code, state: f.state, weightKg: f.weightKg, ...(f.shipperDid ? { shipperDid: f.shipperDid } : {}) }));
-  const bookings = deps.departures.bookingsAboard(v.vehicleId).map((b) => ({ kind: 'booking' as const, id: b.bookingId, label: b.description, state: 'aboard' as const, lineName: b.lineName, departureId: b.departureId, weightKg: b.weightKg, ...(b.shipperDid ? { shipperDid: b.shipperDid } : {}) }));
+  const freight = deps.dispatch.loadsOnVehicle(driverDid, v.vehicleId).map((f) => ({ kind: 'freight' as const, id: f.freightId, freightId: f.freightId, label: f.code, state: f.state, weightKg: f.weightKg, ...(f.volumeM3 ? { volumeM3: f.volumeM3 } : {}), ...(f.shipperDid ? { shipperDid: f.shipperDid } : {}) }));
+  const bookings = deps.departures.bookingsAboard(v.vehicleId).map((b) => ({ kind: 'booking' as const, id: b.bookingId, label: b.description, state: 'aboard' as const, lineName: b.lineName, departureId: b.departureId, weightKg: b.weightKg, ...(b.volumeM3 ? { volumeM3: b.volumeM3 } : {}), ...(b.shipperDid ? { shipperDid: b.shipperDid } : {}) }));
   // The driver's bags — on the vehicle, or claimed and still to collect — and the parcels a shop handed them loose.
   const bags = deps.dispatch.bagsWith(driverDid).map((t) => ({ kind: 'bag' as const, id: t.code, label: t.code, state: t.status === 'claimed' ? ('to_collect' as const) : ('aboard' as const), weightKg: t.weightKg }));
   const loose = (deps.parcels?.onBusWith(deps.drivers.get(driverDid).badgeId) ?? []).map((p) => ({ kind: 'parcel' as const, id: p.parcelId, label: p.parcelId, state: 'aboard' as const, weightKg: p.weightKg }));
@@ -80,7 +82,8 @@ export class VehicleManifestService {
     } catch {
       driverName = undefined;
     }
-    const items = loadsAboard({ dispatch: this.dispatch, departures: this.departures, parcels: this.parcels, drivers: this.drivers }, v, driverDid).map((a) => this.item(a, now));
+    const aboard = this.aboardOf(driverDid, v);
+    const items = aboard.map((a) => this.item(a, now));
     const values = new Map<string, number>();
     let ron = 0;
     let allRon = true;
@@ -105,11 +108,64 @@ export class VehicleManifestService {
       shiftStartedAt: shift.startedAt,
       items,
       totalWeightKg: r1(items.reduce((n, i) => n + i.weightKg, 0)),
+      room: this.roomIn(driverDid, v, aboard),
       totalValue: [...values].map(([currency, amount]): ManifestAmount => ({ amount: Math.round(amount * 100) / 100, currency })),
       ...(values.size && allRon ? { totalValueRon: Math.round(ron) } : {}),
       flagged: items.filter((i) => i.flags.length).length,
       crossings,
       at: new Date(now).toISOString(),
+    };
+  }
+
+  private aboardOf(driverDid: string, v: Pick<Vehicle, 'vehicleId'>): Aboard[] {
+    return loadsAboard({ dispatch: this.dispatch, departures: this.departures, parcels: this.parcels, drivers: this.drivers }, v, driverDid);
+  }
+
+  /**
+   * 2026-12-30 — WHAT A DRIVER ON A SHIFT CARRIES, IN FIGURES, for a list that names many of them: how many things are aboard, how many are
+   * still to collect, and the room left. Read off the same list as the manifest, so the line and the sheet behind it never disagree.
+   */
+  carrying(driverDid: string): { aboard: number; toCollect: number; room: ManifestRoom } | undefined {
+    const v = this.fleet.vehicleForDriver(driverDid);
+    if (!v) return undefined;
+    const all = this.aboardOf(driverDid, v);
+    return { aboard: all.filter((a) => a.state === 'aboard').length, toCollect: all.filter((a) => a.state === 'to_collect').length, room: this.roomIn(driverDid, v, all) };
+  }
+
+  /**
+   * 2026-12-30 — what a driver carries that is no claim of theirs, for their office's list of what is moving: the parcels counters handed
+   * them loose, together, and each booking on a run that has left. A driver with twenty parcels in the boot read as carrying nothing.
+   */
+  besideClaims(driverDid: string): { parcels: number; parcelsKg: number; bookings: Array<{ ref: string; label: string; lineName?: string; weightKg: number }> } {
+    const v = this.fleet.vehicleForDriver(driverDid);
+    const all = v ? this.aboardOf(driverDid, v) : [];
+    const loose = all.filter((a) => a.kind === 'parcel');
+    return {
+      parcels: loose.length,
+      parcelsKg: r1(loose.reduce((n, a) => n + a.weightKg, 0)),
+      bookings: all.filter((a) => a.kind === 'booking').map((a) => ({ ref: a.id, label: a.label, ...(a.lineName ? { lineName: a.lineName } : {}), weightKg: r1(a.weightKg) })),
+    };
+  }
+
+  /** The room left in the vehicle (ManifestRoom): what a claim is judged by (remainingCapacity), less what its runs sold of it. */
+  private roomIn(driverDid: string, v: Vehicle, all: readonly Aboard[]): ManifestRoom {
+    const kg = (of: readonly Aboard[]) => of.reduce((n, a) => n + a.weightKg, 0);
+    const aboard = kg(all.filter((a) => a.state === 'aboard'));
+    const toCollect = kg(all.filter((a) => a.state === 'to_collect'));
+    const left = this.dispatch.remainingCapacity(driverDid) - kg(all.filter((a) => a.kind === 'booking'));
+    // Held for something not on the list: parcels taken on ahead, and not in anybody's hands yet.
+    const promised = r1(v.capacityKg - aboard - toCollect - left);
+    const bags = all.some((a) => a.kind === 'bag') || v.toteCapacity != null;
+    const noVolume = all.filter((a) => a.volumeM3 == null).length;
+    return {
+      capacityKg: v.capacityKg,
+      aboardKg: r1(aboard),
+      toCollectKg: r1(toCollect),
+      ...(promised > 0 ? { promisedKg: promised } : {}),
+      freeKg: Math.max(0, r1(left)),
+      ...(r1(left) < 0 ? { overKg: r1(-left) } : {}),
+      ...(bags ? { bagPlaces: this.dispatch.toteCapacityOf(v), freeBagPlaces: this.dispatch.remainingTotes(driverDid) } : {}),
+      ...(v.volumeM3 != null ? { spaceM3: v.volumeM3, ...(noVolume ? { noVolume } : { freeM3: Math.max(0, r1(v.volumeM3 - all.reduce((n, a) => n + (a.volumeM3 ?? 0), 0))) }) } : {}),
     };
   }
 

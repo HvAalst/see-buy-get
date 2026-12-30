@@ -1,4 +1,5 @@
 import { readerLocale, t } from '../../../shared/i18n';
+export { wordsFirst } from '../../../shared/learn/practice-words';
 import type { PracticeAnswer, PracticeCall, PracticeLesson } from '../../../shared/learn/practice-boot';
 import { examplePicture, examplePlace, exampleAt, practiceCountry, practiceCurrency } from '../../../shared/learn/practice-examples';
 import type { BusinessView, PostedLoad } from '../api';

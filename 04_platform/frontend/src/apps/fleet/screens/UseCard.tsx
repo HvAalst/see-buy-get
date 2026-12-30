@@ -3,6 +3,7 @@ import { Button, ErrorNote, Listing } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
 import { shiftDay, useLines, weekEnding, type FleetUse, type SitesApi } from '../sites';
 import { localDay } from '../../../shared/upkeep/care';
+import { vehicleWord } from '../../driver/vehicle-words';
 
 /**
  * HOW THE VEHICLES WERE USED, a week at a time: the fleet, each site, and each vehicle — days out, hours on shift, what
@@ -73,14 +74,14 @@ export function UseReport({ api }: { api: SitesApi }) {
                     ))}
                   </>
                 ) : null}
-                <Listing rows={use.vehicles.filter((v) => v.siteId === s.siteId)} words={(v) => [v.plate, v.vehicleClass]}>
+                <Listing rows={use.vehicles.filter((v) => v.siteId === s.siteId)} words={(v) => [v.plate, vehicleWord(v.vehicleClass, t)]}>
                   {(shown) => (
                     <ul class="rows">
                       {shown.map((v) => (
                         <li key={v.vehicleId} class="row row--static">
                           <span class="row__body">
                             <span class="row__t">
-                              {v.plate} · {v.vehicleClass}
+                              {v.plate} · {vehicleWord(v.vehicleClass, t)}
                             </span>
                             {useLines(v, use.days, t).map((line) => (
                               <span key={line} class="row__s">

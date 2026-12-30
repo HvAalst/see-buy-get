@@ -236,6 +236,15 @@
   border-bottom: 0;
 }
 
+/* 2026-12-30 — what a driver is doing, over hours, the corridor and the road: each whole, on as many lines as it takes. In a line of the row's
+   own they were cut off after the first. */
+.row__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
 .sess__cor {
   display: flex;
   gap: 8px;

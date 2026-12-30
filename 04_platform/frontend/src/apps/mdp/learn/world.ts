@@ -1,4 +1,5 @@
 import { readerLocale, t } from '../../../shared/i18n';
+export { wordsFirst } from '../../../shared/learn/practice-words';
 import type { PracticeAnswer, PracticeCall, PracticeLesson } from '../../../shared/learn/practice-boot';
 import { asDataUrl, exampleAt, exampleDay, examplePicture, examplePlace, practiceCountry, practiceCurrency } from '../../../shared/learn/practice-examples';
 import { PRACTICE_HUB, PRACTICE_HUB_ID } from './boot';

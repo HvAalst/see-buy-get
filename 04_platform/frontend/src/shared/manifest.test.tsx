@@ -33,8 +33,48 @@ describe('the master manifest, read', () => {
     const html = renderToString(<ManifestBody m={m} />);
     expect(html).toContain(t('common.aboard.platesWithTrailer', { truck: 'NL-12-AB', trailer: 'WT-99-ZZ' }));
     expect(html).toContain('Piet');
-    expect(html).toContain(t('common.aboard.totals', { count: 2, kg: 812.3 }));
+    // 2026-12-30 — what is still to collect is not aboard: said apart.
+    expect(html).toContain(t('common.aboard.nowAboard', { count: 1, kg: '800' }));
+    expect(html).toContain(t('common.aboard.nowCollect', { count: 1, kg: '12.3' }));
+    expect(html).toContain(t('common.aboard.parcels', { count: 3 }));
     expect(html).toContain('EUR');
+    // A server that does not say the room yet: no figure, and no bar of nothing.
+    expect(html).not.toContain('room__bar');
+  });
+
+  /* 2026-12-30 — THE ROOM LEFT (the owner: "It should carry atleast what is aboard and the remaining empty space"). */
+  const room = { capacityKg: 3000, aboardKg: 800, toCollectKg: 12.3, freeKg: 2187.7 };
+  const withRoom = (over: Partial<NonNullable<ManifestView['room']>> = {}) => renderToString(<ManifestBody m={{ ...m, room: { ...room, ...over } }} />);
+
+  it('says the room left first, what it may carry, and draws it with a pattern for each part beside its words', () => {
+    const html = withRoom();
+    expect(html).toContain(t('common.aboard.free', { kg: '2,187.7' }));
+    expect(html).toContain(t('common.aboard.mayCarry', { kg: '3,000' }));
+    expect(html.indexOf('room__free')).toBeLessThan(html.indexOf('room__key'));
+    expect(html).toContain('<div class="room__bar" aria-hidden="true">');
+    // The same mark in the bar and before its words.
+    expect(html.match(/class="room__in"/g)).toHaveLength(2);
+    expect(html.match(/class="room__ahead"/g)).toHaveLength(2);
+    expect(html).not.toContain('room__kept');
+    expect(html).not.toContain('m³');
+  });
+
+  it('full, over what it may carry, and room kept for parcels taken on ahead: each in words', () => {
+    expect(withRoom({ freeKg: 0 })).toContain(t('common.aboard.full'));
+    const over = withRoom({ capacityKg: 700, freeKg: 0, overKg: 112.3 });
+    expect(over).toContain(t('common.aboard.over', { kg: '112.3' }));
+    expect(over).not.toContain(t('common.aboard.full'));
+    // The bar holds everything aboard, however much too much it is.
+    const widths = [...over.matchAll(/width:([\d.]+)%/g)].map((x) => Number(x[1]));
+    expect(widths.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(100.01);
+    expect(withRoom({ promisedKg: 100, freeKg: 2087.7 })).toContain(t('common.aboard.promised', { kg: '100' }));
+  });
+
+  it('the places for bags, and its load space: free of it only where everything said its volume', () => {
+    expect(withRoom({ bagPlaces: 12, freeBagPlaces: 11 })).toContain(t('common.aboard.bagPlaces', { free: 11, places: 12 }));
+    expect(withRoom({ spaceM3: 20, freeM3: 14.5 })).toContain(t('common.aboard.space', { free: '14.5', space: '20' }));
+    const unknown = withRoom({ spaceM3: 20, noVolume: 2 });
+    expect(unknown).toContain(t('common.aboard.spaceUnknown', { space: '20', count: 2 }));
   });
 
   it('puts what wants a look first, each flag in words, then every thing aboard with its codes', () => {

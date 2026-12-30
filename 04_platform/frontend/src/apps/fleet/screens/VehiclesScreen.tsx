@@ -6,7 +6,7 @@ import { usePageCamera } from '../../../shared/ui/usePageCamera';
 import { VehicleSticker } from '../../../shared/ui/VehicleSticker';
 import { Abbreviated } from '../../../shared/ui/Abbr';
 import { MOYALE_COUNTRIES } from '../../../shared/manifestGaps';
-import { useT } from '../../../shared/i18n';
+import { useT, type MessageKey } from '../../../shared/i18n';
 import { cash, perKmText } from '../../../shared/money';
 import type { MediaKind } from '../../../lib/sbg/personas/media';
 import { failedWords, mediaIdOf } from '../../../shared/upload';
@@ -25,6 +25,10 @@ import { UpkeepRulesCard } from './UpkeepRulesCard';
 import { EnergyChoice } from '../../../shared/ui/EnergyChoice';
 import { energyFits, energyWord } from '../../../shared/vehicleEnergy';
 import { BrokenDownCard } from './BrokenDownCard';
+import { vehicleWord } from '../../driver/vehicle-words';
+
+/** 2026-12-30 — how a vehicle stands, in the reader's words: it read "active", "grounded" or "retired" in every language. */
+const VEHICLE_STANDING: Record<string, MessageKey> = { ACTIVE: 'fleet.vehicles.standing.active', GROUNDED: 'fleet.papers.offRoad', RETIRED: 'fleet.vehicles.standing.retired' };
 
 /**
  * Capture pad (S26) — one (registration) or many (vehicle/trailer) photos. Each capture is downscaled,
@@ -189,7 +193,7 @@ export function VehiclesScreen({ state, actions, back = false, sbg = null, careA
             <select id="v-class" class="select" value={f.vehicleClass} onChange={(e) => { const vehicleClass = e.currentTarget.value as typeof f.vehicleClass; actions.setVForm({ vehicleClass, truckSubtype: '', equipment: [], ...(energyFits(vehicleClass, f.energy) ? {} : { energy: '' }) }); }}>
               {VEHICLE_CLASSES.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {vehicleWord(c, t)}
                 </option>
               ))}
             </select>
@@ -437,7 +441,7 @@ export function VehiclesScreen({ state, actions, back = false, sbg = null, careA
         {state.vehicles.length === 0 ? (
           <p class="hint">{t('fleet.vehicles.empty')}</p>
         ) : (
-          <Listing rows={state.vehicles} words={(v) => [v.plate, v.vehicleClass, v.truckSubtype, v.qr, v.status, v.energy, v.outOfService ? t('vehicle.outOfService.title') : null, v.outOfService?.reason]}>
+          <Listing rows={state.vehicles} words={(v) => [v.plate, vehicleWord(v.vehicleClass, t), v.truckSubtype, v.qr, v.status, v.energy, v.outOfService ? t('vehicle.outOfService.title') : null, v.outOfService?.reason]}>
             {(shown) => (
           <div class="rows" role="list">
             {shown.map((v) => {
@@ -453,7 +457,7 @@ export function VehiclesScreen({ state, actions, back = false, sbg = null, careA
                     <Icon name="chevronRight" size={18} />
                   </span>
                   <span class="row__s">
-                    {`${v.vehicleClass}${v.truckSubtype ? ` · ${v.truckSubtype.replace(/_/g, ' ')}` : ''}${v.energy ? ` · ${energyWord(v.energy, t).toLowerCase()}` : ''} · ${v.capacityKg} kg · QR ${v.qr} · ${perKmText(Number(v.pricePerKm ?? 0), state.dashboard?.currency)}/km`}
+                    {`${vehicleWord(v.vehicleClass, t)}${v.truckSubtype ? ` · ${v.truckSubtype.replace(/_/g, ' ')}` : ''}${v.energy ? ` · ${energyWord(v.energy, t).toLowerCase()}` : ''} · ${v.capacityKg} kg · QR ${v.qr} · ${perKmText(Number(v.pricePerKm ?? 0), state.dashboard?.currency)}/km`}
                   </span>
                   {/* 2026-11-13 — what it carries for loading, said under its name; nothing where it is loaded by hand only. */}
                   {equipmentWords(v.equipment, t) ? <span class="row__s">{t('equipment.line', { list: equipmentWords(v.equipment, t) })}</span> : null}
@@ -525,7 +529,7 @@ export function VehiclesScreen({ state, actions, back = false, sbg = null, careA
                 </span>
                 <span class="row__end">
                   <Pill tone={v.offRoad?.length ? 'danger' : v.status === 'ACTIVE' ? 'ok' : 'idle'} dot>
-                    {v.offRoad?.length ? t('fleet.papers.offRoad') : v.verified ? t('fleet.vehicles.verified') : v.status.toLowerCase()}
+                    {v.offRoad?.length ? t('fleet.papers.offRoad') : v.verified ? t('fleet.vehicles.verified') : t(VEHICLE_STANDING[v.status] ?? 'fleet.vehicles.standing.active')}
                   </Pill>
                 </span>
               </div>

@@ -3236,13 +3236,15 @@ export class DispatchService {
    * A BREAKDOWN'S QUESTION: the loads a driver has taken on and not delivered — in this vehicle now, or still to be
    * collected by it — and the shipper to tell about each, where that is somebody here and not the carrier's own office.
    */
-  loadsOnVehicle(driverDid: string, vehicleId: string): Array<{ freightId: string; code: string; state: 'aboard' | 'to_collect'; weightKg: number; shipperDid?: string }> {
+  loadsOnVehicle(driverDid: string, vehicleId: string): Array<{ freightId: string; code: string; state: 'aboard' | 'to_collect'; weightKg: number; volumeM3?: number; shipperDid?: string }> {
     const inIt = (f: Freight) => vehicleNow(f)?.vehicleId;
-    return [...this.freights.values()]
+    // 2026-12-30 — of this driver's loads alone, not of every load on the network: a fleet's office asks it of each driver on a shift.
+    return this.freightsOfClaimer
+      .of(driverDid)
       .filter((f) => f.claimedBy === driverDid && (f.status === 'claimed' || (f.status === 'in_transit' && (!inIt(f) || inIt(f) === vehicleId))))
       .map((f) => {
         const shipperDid = this.shipperToTell(f);
-        return { freightId: f.freightId, code: f.code, state: f.status === 'in_transit' ? ('aboard' as const) : ('to_collect' as const), weightKg: f.weightKg, ...(shipperDid ? { shipperDid } : {}) };
+        return { freightId: f.freightId, code: f.code, state: f.status === 'in_transit' ? ('aboard' as const) : ('to_collect' as const), weightKg: f.weightKg, ...(f.volumeM3 ? { volumeM3: f.volumeM3 } : {}), ...(shipperDid ? { shipperDid } : {}) };
       });
   }
 

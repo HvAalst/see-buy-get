@@ -46,6 +46,26 @@ export class ManifestItem {
 }
 
 /**
+ * 2026-12-30 — THE ROOM LEFT IN THE VEHICLE (the owner: "It should carry atleast what is aboard and the remaining empty space"): what it
+ * may carry, what is in it, what its driver still has to collect, and what is left after both — the same figure a new load is judged by.
+ * The load space in cubic metres only where it is on record, and what is free of it only where every thing aboard says its own: a volume
+ * nobody measured is counted, never guessed.
+ */
+export class ManifestRoom {
+  @ApiProperty({ description: 'What the vehicle may carry, its trailer included, in kg.' }) capacityKg: number;
+  @ApiProperty({ description: 'In the vehicle now, in kg.' }) aboardKg: number;
+  @ApiProperty({ description: 'Taken on and still to collect, in kg.' }) toCollectKg: number;
+  @ApiPropertyOptional({ description: 'Room kept for parcels the driver took on ahead, in kg.' }) promisedKg?: number;
+  @ApiProperty({ description: 'What may still be taken on, in kg; 0 when it is full.' }) freeKg: number;
+  @ApiPropertyOptional({ description: 'More than it may carry, by this many kg.' }) overKg?: number;
+  @ApiPropertyOptional({ description: 'How many bags of parcels it holds: only where it carries one, or its places are on record.' }) bagPlaces?: number;
+  @ApiPropertyOptional() freeBagPlaces?: number;
+  @ApiPropertyOptional({ description: 'Its load space in cubic metres, where it is on record.' }) spaceM3?: number;
+  @ApiPropertyOptional({ description: 'What is free of it: only where everything aboard or to collect says its volume.' }) freeM3?: number;
+  @ApiPropertyOptional({ description: 'How many things aboard or to collect do not say their volume.' }) noVolume?: number;
+}
+
+/**
  * 2026-11-24 — EVERYTHING ABOARD ONE VEHICLE (the owner's brief, feature 3: "a Master Manifest / Consolidated Run view grouping
  * all shipments assigned to a vehicle/driver"): its plates and driver, each thing aboard or still to collect, the totals, the
  * crossings passed, and what wants a look first.
@@ -62,6 +82,7 @@ export class VehicleManifest {
   @ApiProperty() shiftStartedAt: string;
   @ApiProperty({ type: [ManifestItem] }) items: ManifestItem[];
   @ApiProperty() totalWeightKg: number;
+  @ApiPropertyOptional({ type: ManifestRoom }) room?: ManifestRoom;
   @ApiProperty({ type: [ManifestAmount] }) totalValue: ManifestAmount[];
   /** The declared values together in lei, where every one has a rate; absent where any has none. */
   @ApiPropertyOptional() totalValueRon?: number;

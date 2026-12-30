@@ -33,6 +33,23 @@ export interface ManifestItemView {
   flags: ManifestFlag[];
 }
 
+/** 2026-12-30 — the room left in the vehicle (backend ManifestRoom): the figure a new load is judged by. */
+export interface ManifestRoomView {
+  capacityKg: number;
+  aboardKg: number;
+  toCollectKg: number;
+  /** Room kept for parcels the driver took on ahead. */
+  promisedKg?: number;
+  freeKg: number;
+  overKg?: number;
+  bagPlaces?: number;
+  freeBagPlaces?: number;
+  /** Its load space, where it is on record; what is free of it, only where everything aboard says its own. */
+  spaceM3?: number;
+  freeM3?: number;
+  noVolume?: number;
+}
+
 /** 2026-11-24 — everything aboard one vehicle on a shift, as the server sends it (the owner's brief, feature 3). */
 export interface ManifestView {
   manifestId: string;
@@ -44,6 +61,7 @@ export interface ManifestView {
   shiftStartedAt: string;
   items: ManifestItemView[];
   totalWeightKg: number;
+  room?: ManifestRoomView;
   totalValue: Array<{ amount: number; currency: string }>;
   totalValueRon?: number;
   flagged: number;
@@ -125,7 +143,7 @@ export function ManifestBody({ m }: { m: ManifestView }) {
         <b>{m.trailerPlate ? t('common.aboard.platesWithTrailer', { truck: m.truckPlate, trailer: m.trailerPlate }) : m.truckPlate}</b>
       </p>
       <p class="card__note">{t('common.aboard.driver', { name: m.driverName ?? m.driverDid, since: when(m.shiftStartedAt) })}</p>
-      <p class="card__note">{t('common.aboard.totals', { count: m.items.length, kg: m.totalWeightKg })}</p>
+      <RoomLeft m={m} />
       {m.totalValue.length ? <p class="card__note">{t('common.aboard.value', { list: m.totalValue.map((v) => `${v.currency} ${v.amount.toLocaleString(locale)}`).join(' + ') })}{m.totalValueRon !== undefined ? ` ${t('common.aboard.valueRon', { ron: m.totalValueRon.toLocaleString(locale) })}` : ''}</p> : null}
       {looks.map((i) => (
         <Note key={`look-${i.ref}`} tone={i.flags.includes('code_expired') || i.flags.includes('missing_code') ? 'danger' : 'warn'} icon="warning" title={i.label} detail={i.flags.map((f) => t(MANIFEST_FLAG_WORDS[f], fiscalFigures())).join(' · ')} />
@@ -139,7 +157,10 @@ export function ManifestBody({ m }: { m: ManifestView }) {
                 {t(ABOARD_KIND_WORDS[i.kind])} {i.label} {i.state === 'to_collect' ? <Pill tone="idle">{t('common.aboard.toCollect')}</Pill> : null}
               </span>
               {i.from || i.to ? <span class="row__s">{[i.from, i.to].filter(Boolean).join(' → ')}</span> : null}
-              <span class="row__s">{t('common.aboard.kg', { kg: i.weightKg })}</span>
+              <span class="row__s">
+                {t('common.aboard.kg', { kg: i.weightKg.toLocaleString(locale) })}
+                {i.parcels ? ` · ${t('common.aboard.parcels', { count: i.parcels })}` : ''}
+              </span>
               <FiscalCodeLines cards={i.fiscalCodes} />
             </span>
           </div>
@@ -158,5 +179,58 @@ export function ManifestBody({ m }: { m: ManifestView }) {
         </>
       ) : null}
     </>
+  );
+}
+
+/**
+ * 2026-12-30 — WHAT IS IN IT, WHAT IS STILL TO COLLECT, AND THE ROOM LEFT (the owner: "It should carry atleast what is aboard and the
+ * remaining empty space"). The room first: it is what the next load is judged by. The bar only repeats what the words under it say, each
+ * part with its own pattern, so nothing in it is told by its colour.
+ */
+export function RoomLeft({ m }: { m: Pick<ManifestView, 'items' | 'room'> }) {
+  const t = useT();
+  const locale = useLocale();
+  const n = (x: number) => x.toLocaleString(locale, { maximumFractionDigits: 1 });
+  const { room } = m;
+  const of = (state: ManifestItemView['state']) => m.items.filter((i) => i.state === state);
+  const kg = (items: ManifestItemView[]) => items.reduce((sum, i) => sum + i.weightKg, 0);
+  const aboard = of('aboard');
+  const collect = of('to_collect');
+  const whole = room ? Math.max(room.capacityKg, room.aboardKg + room.toCollectKg + (room.promisedKg ?? 0)) : 0;
+  const part = (x: number) => ({ width: `${whole ? (x / whole) * 100 : 0}%` });
+  return (
+    <div class="room" data-room>
+      {room ? (
+        <>
+          <p class={room.overKg ? 'room__free room__free--over' : 'room__free'}>{room.overKg ? t('common.aboard.over', { kg: n(room.overKg) }) : room.freeKg ? t('common.aboard.free', { kg: n(room.freeKg) }) : t('common.aboard.full')}</p>
+          <p class="card__note">{t('common.aboard.mayCarry', { kg: n(room.capacityKg) })}</p>
+          <div class="room__bar" aria-hidden="true">
+            <i class="room__in" style={part(room.aboardKg)} />
+            <i class="room__ahead" style={part(room.toCollectKg)} />
+            {room.promisedKg ? <i class="room__kept" style={part(room.promisedKg)} /> : null}
+          </div>
+        </>
+      ) : null}
+      <ul class="room__key">
+        <li>
+          {room ? <i class="room__in" aria-hidden="true" /> : null}
+          {t('common.aboard.nowAboard', { count: aboard.length, kg: n(kg(aboard)) })}
+        </li>
+        {collect.length ? (
+          <li>
+            {room ? <i class="room__ahead" aria-hidden="true" /> : null}
+            {t('common.aboard.nowCollect', { count: collect.length, kg: n(kg(collect)) })}
+          </li>
+        ) : null}
+        {room?.promisedKg ? (
+          <li>
+            <i class="room__kept" aria-hidden="true" />
+            {t('common.aboard.promised', { kg: n(room.promisedKg) })}
+          </li>
+        ) : null}
+      </ul>
+      {room?.bagPlaces !== undefined ? <p class="card__note">{t('common.aboard.bagPlaces', { free: room.freeBagPlaces ?? 0, places: room.bagPlaces })}</p> : null}
+      {room?.spaceM3 !== undefined ? <p class="card__note">{room.freeM3 !== undefined ? t('common.aboard.space', { free: n(room.freeM3), space: n(room.spaceM3) }) : t('common.aboard.spaceUnknown', { space: n(room.spaceM3), count: room.noVolume ?? 0 })}</p> : null}
+    </div>
   );
 }

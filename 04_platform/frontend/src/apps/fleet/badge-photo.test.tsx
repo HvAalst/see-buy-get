@@ -6,6 +6,7 @@ import { formatDate, t } from '../../shared/i18n';
 import { enHelpApp } from '../../shared/i18n/catalogs/en.help-app';
 import './english';
 import { BadgePhotoSheet, NoBadgePhotoCard, badgePhotoLine, stoppedLine, withoutBadgePhoto } from './screens/BadgePhotoSheet';
+import { DriverPill } from './screens/DriverNow';
 import type { DriverRow } from './types';
 import type { FleetActions, FleetState } from './useFleetApp';
 
@@ -147,11 +148,16 @@ describe('a driver stopped by SeeBuyGet staff', () => {
     expect(stoppedLine(amos(), t)).toBeNull();
   });
 
-  it('Drivers shows the line, and the chip says “Stopped by SeeBuyGet” before anything else (read from the screen’s source)', () => {
+  it('Drivers shows the line, and the chip says “Stopped by SeeBuyGet” before anything else', () => {
     const src = readFileSync(join(__dirname, 'screens', 'DriversScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
     expect(src).toContain('const stopped = stoppedLine(d, t);');
-    expect(src).toContain("tone={d.stoppedByStaff || d.offRoad?.length ? 'danger' : statusTone(d.status)}");
-    expect(src).toMatch(/\{d\.stoppedByStaff\s*\? t\('fleet\.drivers\.stoppedPill'\)\s*: d\.offRoad\?\.length/);
+    expect(src).toContain('<DriverPill d={d} doing={doing} clock={clock} />');
+    // Before a paper that lapsed, and before what they are doing now.
+    const pill = renderToString(<DriverPill d={amos({ stoppedByStaff: STOP, offRoad: ['licence'] })} doing={{ state: 'working' }} clock={Date.now()} />);
+    expect(pill).toContain('pill--danger');
+    expect(pill).toContain(t('fleet.drivers.stoppedPill'));
+    expect(pill).not.toContain(t('fleet.papers.offRoad'));
+    expect(pill).not.toContain(t('fleet.now.working'));
   });
 
   it('the help says so in every language, naming the chip as it shows', async () => {

@@ -11,6 +11,7 @@ import type { DepartureBookingRow, DepartureRow, WaitingRow } from './types';
 import { t as sayNow, type MessageKey, type Translate } from '../../shared/i18n';
 // The words for what a driver reports on a road live with the driver app, which is where they are reported.
 import { roadValueLabel } from '../driver/logic';
+import { hoursWords } from './orders';
 import {
   HEAVY_CLASSES,
   type AssignmentRow,
@@ -502,8 +503,9 @@ export function overShiftLimit(startedAt: string, limit: number | undefined, now
   return shiftHours(startedAt, now) > (limit ?? 13);
 }
 
+/** 2026-12-30 — "4 h 32", as a working day is said: it read "4.53h". */
 export function hoursLabel(h: number | undefined): string {
-  return `${h ?? 0}h`;
+  return hoursWords((h ?? 0) * 60);
 }
 
 export function dashboardSummary(d: { drivers: { onShift?: number; total?: number }; cargo: { count?: number; totalKg?: number } }, t: Translate): string {

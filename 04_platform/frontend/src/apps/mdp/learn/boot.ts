@@ -28,5 +28,5 @@ export function seedHub(local: Storage, session: Storage): void {
 export const practice = startPractice({
   lessons: HUB_LESSONS,
   seed: seedHub,
-  world: (lesson, asked) => import('./world').then((m) => m.hubLesson(lesson, asked)),
+  world: (lesson, asked) => import('./world').then((m) => m.wordsFirst().then(() => m.hubLesson(lesson, asked))),
 });

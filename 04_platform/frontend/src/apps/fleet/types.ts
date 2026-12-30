@@ -25,6 +25,7 @@ export interface ManagerView {
 export type { PaperKind, PaperState, PaperView } from '../../shared/papers';
 import type { BoardBlocker } from '../../shared/board';
 import type { LineReach } from '../../shared/lineZones';
+import type { ManifestRoomView } from '../../shared/ui/ManifestSheet';
 import type { PackingView } from '../../shared/packageLines';
 import type { PaperKind, PaperView } from '../../shared/papers';
 
@@ -165,6 +166,8 @@ export interface DriverRow {
    */
   leftAboard?: LeftAboardPattern;
   managerDid?: string;
+  /** 2026-12-30 — what they are doing now, as the server worked it out from their own app (driver-now.ts): on a shift, on a break, resting, off. */
+  now?: DriverNow;
   /**
    * What this driver's VEHICLE RATE is costing them in work, today.
    *
@@ -179,6 +182,21 @@ export interface DriverRow {
   /** FP4 — the licence's state today, and why no shift can start when it has lapsed. */
   papers?: PaperView[];
   offRoad?: string[];
+}
+
+/** 2026-12-30 — what a driver is doing now (the server's DriverNow). `nothing_new`: on a shift, and they asked for nothing new until `until`. */
+export type DriverNowState = 'working' | 'break' | 'nothing_new' | 'resting' | 'off';
+export interface DriverNow {
+  state: DriverNowState;
+  until?: string;
+  vehicleId?: string;
+  startedAt?: string;
+  /** When this working day began: the shift's start, or the end of the last rest taken on it. */
+  dayFrom?: string;
+  /** The most hours in one shift, where they work. */
+  limit?: number;
+  over?: boolean;
+  carrying?: { aboard: number; toCollect: number; room: ManifestRoomView };
 }
 
 export interface AssignmentRow {
@@ -250,6 +268,7 @@ export interface SessionRow {
 
 export interface CargoRow {
   ref: string;
+  /** `freight` · `tote` (a bag) · `parcels` (handed over loose, together) · `booking` (on a run that has left). */
   kind: string;
   weightKg: number;
   destLabel: string;

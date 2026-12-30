@@ -5463,3 +5463,67 @@ html.practice-on .sheet:not(.sheet--full) {
   line-height: 1.5;
   color: var(--tx2);
 }
+
+/* 2026-12-30 — THE ROOM LEFT IN A VEHICLE (ManifestSheet.tsx): the figure large, a bar that repeats the words under it. Each part has a pattern of its
+   own — filled, striped, dotted — and the same pattern stands before its words, so none is told by its colour. */
+.room {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--bd-soft);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+}
+.room__free {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--navy);
+}
+.room__free--over {
+  color: var(--dang);
+}
+.room .card__note {
+  margin-top: 4px;
+}
+.room__bar {
+  display: flex;
+  height: 16px;
+  margin-top: 10px;
+  overflow: hidden;
+  border: 1.5px solid var(--navy);
+  border-radius: 8px;
+  background: var(--card);
+}
+.room__in {
+  background: var(--navy);
+}
+.room__ahead {
+  background: repeating-linear-gradient(135deg, var(--navy) 0 2px, var(--card) 2px 6px);
+}
+.room__kept {
+  background: radial-gradient(circle, var(--navy) 1.2px, transparent 1.4px) 0 0 / 6px 6px var(--card);
+}
+.room__key {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--tx2);
+}
+.room__key li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.room__key i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  align-self: center;
+  border: 1.5px solid var(--navy);
+  border-radius: 3px;
+}

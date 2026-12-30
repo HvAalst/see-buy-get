@@ -237,6 +237,10 @@
   background-position: right 14px center;
   background-size: 22px 22px;
 }
+/* 2026-12-30 — read from right to left, the arrow stands at the other end: it lay over the first letters of what was chosen. */
+[dir='rtl'] .select {
+  background-position: left 14px center;
+}
 
 .hint {
   font-size: 15px;

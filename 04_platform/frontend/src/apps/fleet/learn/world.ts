@@ -1,4 +1,5 @@
 import { formatDate, t } from '../../../shared/i18n';
+export { wordsFirst } from '../../../shared/learn/practice-words';
 import type { PracticeAnswer, PracticeCall, PracticeLesson } from '../../../shared/learn/practice-boot';
 import { exampleAt, exampleDay, examplePicture, examplePlace, practiceCountry, practiceCurrency } from '../../../shared/learn/practice-examples';
 import { haversineKm, type GeoPoint } from '../../../shared/geo';
@@ -6,8 +7,8 @@ import { PRACTICE_FLEET } from './boot';
 
 /**
  * 2026-12-15 — THE EXAMPLE WORLD OF THE FLEET APP'S PRACTICE ROUND: what SeeBuyGet's server would have said, for an example fleet
- * office with three drivers and three vehicles: one driver on a shift, one off shift whose renewed licence card waits to be read,
- * one past the 13-hour limit; a vehicle whose insurance runs out within the week; a vehicle standing still; a load on the market;
+ * office with four drivers and three vehicles: one driver on a shift with a load and a bag aboard, one off shift whose renewed licence
+ * card waits to be read, one past the 13-hour limit, one resting after a working day; a vehicle whose insurance runs out within the week; a vehicle standing still; a load on the market;
  * and its earnings. It answers the real Fleet app (shared/learn/practice-boot.ts puts it in the server's place), so each answer
  * has the shape the server's own has. Nothing here is kept beyond the page, and nothing is sent anywhere.
  *
@@ -18,6 +19,7 @@ import { PRACTICE_FLEET } from './boot';
 export const DRIVER_ON = 'did:sbg:driver:practice-a';
 export const DRIVER_CARD = 'did:sbg:driver:practice-b';
 export const DRIVER_TIRED = 'did:sbg:driver:practice-c';
+export const DRIVER_RESTING = 'did:sbg:driver:practice-d';
 export const VEHICLE_ON = 'veh_practice_1';
 export const VEHICLE_DUE = 'veh_practice_2';
 export const VEHICLE_TIRED = 'veh_practice_3';
@@ -28,6 +30,10 @@ export const PLATE_TIRED = 'EX 303C';
 export const CARD = 'practice-card';
 export const LOAD = 'frt_practice_1';
 export const LOAD_CODE = 'EX-LD-1';
+/** 2026-12-30 — what is aboard already: Driver A's load and bag, Driver C's load. */
+const ABOARD_CODE = 'EX-LD-5';
+const BAG_CODE = 'EX-BAG-1';
+const TIRED_CODE = 'EX-LD-9';
 /** The case of the vehicle standing still. */
 export const STILL_CASE = 'still_practice_1';
 
@@ -50,7 +56,7 @@ const refuse = (status: number, code: string, detail: string): PracticeAnswer =>
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** The example driver with this letter, in the reader's words. */
-export const driverName = (letter: 'A' | 'B' | 'C'): string => t('fleet.practice.world.driver', { letter });
+export const driverName = (letter: 'A' | 'B' | 'C' | 'D'): string => t('fleet.practice.world.driver', { letter });
 
 /** The lesson's world, for the country and the money the address named. */
 export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
@@ -95,20 +101,56 @@ export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
   };
   const lines: Array<Record<string, unknown>> = [];
   const portrait = { photoRef: 'practice-portrait', addedAt: exampleAt(-90 * 24 * 60, opened), checkedAt: exampleAt(-89 * 24 * 60, opened) };
+  // 2026-12-30 — what is in each vehicle on a shift, still to collect, and the room left: every screen reads this one list.
+  type Aboard = { kind: 'freight' | 'bag'; code: string; label: string; aboard: boolean; kg: number; from: string; m3?: number; parcels?: number; next: { what: 'pickup' | 'drop'; label: string; location: GeoPoint } };
+  const onBoard = (did: string): Aboard[] => {
+    const dest = t('fleet.practice.world.dest');
+    const pickup = t('fleet.practice.world.pickup');
+    const drop = { what: 'drop' as const, label: dest, location: places.drop };
+    if (did === DRIVER_TIRED) return [{ kind: 'freight', code: TIRED_CODE, label: TIRED_CODE, aboard: true, kg: 6400, m3: 22, from: pickup, next: drop }];
+    if (did !== DRIVER_ON) return [];
+    return [
+      { kind: 'freight', code: ABOARD_CODE, label: ABOARD_CODE, aboard: true, kg: 2400, from: pickup, next: drop },
+      { kind: 'bag', code: BAG_CODE, label: BAG_CODE, aboard: true, kg: 24, parcels: 6, from: t('fleet.practice.world.shop', { n: 'A1' }), next: { what: 'drop', label: t('fleet.practice.world.hub'), location: { lat: towns[0].at.lat - 0.012, lng: towns[0].at.lng } } },
+      ...(loadOn ? [{ kind: 'freight' as const, code: LOAD_CODE, label: LOAD_CODE, aboard: false, kg: 1200, from: pickup, next: { what: 'pickup' as const, label: pickup, location: places.pickup } }] : []),
+    ];
+  };
+  const roomFor = (did: string) => {
+    const all = onBoard(did);
+    const kg = (of: Aboard[]) => of.reduce((n, x) => n + x.kg, 0);
+    const capacityKg = did === DRIVER_ON ? 10_000 : 12_000;
+    const bags = all.filter((x) => x.kind === 'bag').length;
+    const space = did === DRIVER_TIRED ? { spaceM3: 45, freeM3: 45 - all.reduce((n, x) => n + (x.m3 ?? 0), 0) } : {};
+    return { capacityKg, aboardKg: kg(all.filter((x) => x.aboard)), toCollectKg: kg(all.filter((x) => !x.aboard)), freeKg: capacityKg - kg(all), ...(bags ? { bagPlaces: 12, freeBagPlaces: 12 - bags } : {}), ...space };
+  };
+  const working = (did: string, shift: { vehicleId: string; startedAt: string }, over = false) => ({
+    now: {
+      state: 'working', vehicleId: shift.vehicleId, startedAt: shift.startedAt, dayFrom: shift.startedAt, limit: 13, ...(over ? { over: true } : {}),
+      carrying: { aboard: onBoard(did).filter((x) => x.aboard).length, toCollect: onBoard(did).filter((x) => !x.aboard).length, room: roomFor(did) },
+    },
+  });
+  const manifest = (did: string, letter: 'A' | 'C') => {
+    const shift = assignments.find((a) => a.driverDid === did)!;
+    const plate = did === DRIVER_ON ? PLATE_ON : PLATE_TIRED;
+    const items = onBoard(did).map((x) => ({ kind: x.kind, ref: x.code, label: x.label, state: x.aboard ? 'aboard' : 'to_collect', from: x.from, to: x.kind === 'freight' ? t('fleet.practice.world.dest') : x.next.label, weightKg: x.kg, ...(x.parcels ? { parcels: x.parcels } : {}), flags: [] }));
+    return { manifestId: `man_practice_${letter}`, vehicleId: shift.vehicleId, truckPlate: plate, driverDid: did, driverName: driverName(letter), shiftStartedAt: shift.startedAt, items, totalWeightKg: items.reduce((n, i) => n + i.weightKg, 0), room: roomFor(did), totalValue: [], flagged: 0, crossings: [], at: new Date().toISOString() };
+  };
   const drivers = () => [
-    { did: DRIVER_ON, displayName: driverName('A'), badgeId: 'DRV-TRYA', registry: 'heavy', status: 'ACTIVE', licence: { classes: ['C'], number: 'EX-LIC-1', expiresAt: exampleDay(700, opened) }, papers: [paper('licence', exampleDay(700, opened))], portrait },
+    { did: DRIVER_ON, displayName: driverName('A'), badgeId: 'DRV-TRYA', registry: 'heavy', status: 'ACTIVE', ...working(DRIVER_ON, assignments[0]), licence: { classes: ['truck'], number: 'EX-LIC-1', expiresAt: exampleDay(700, opened) }, papers: [paper('licence', exampleDay(700, opened))], portrait },
     {
       did: DRIVER_CARD,
       displayName: driverName('B'),
       badgeId: 'DRV-TRYB',
       registry: 'heavy',
       status: 'ACTIVE',
-      licence: { classes: ['C'], number: 'EX-LIC-2', ...licence },
+      now: { state: 'off' },
+      licence: { classes: ['van', 'truck'], number: 'EX-LIC-2', ...licence },
       papers: [paper('licence', licence.expiresAt)],
       ...(cardRead ? {} : { licenceRenewal: { copyRef: CARD, expiresAt: dates.theirs, number: 'EX-LIC-2', sentAt: exampleAt(-20 * 60, opened) } }),
       portrait,
     },
-    { did: DRIVER_TIRED, displayName: driverName('C'), badgeId: 'DRV-TRYC', registry: 'heavy', status: 'ACTIVE', licence: { classes: ['C'], number: 'EX-LIC-3', expiresAt: exampleDay(900, opened) }, papers: [paper('licence', exampleDay(900, opened))], portrait },
+    { did: DRIVER_TIRED, displayName: driverName('C'), badgeId: 'DRV-TRYC', registry: 'heavy', status: 'ACTIVE', ...working(DRIVER_TIRED, assignments[1], true), licence: { classes: ['truck'], number: 'EX-LIC-3', expiresAt: exampleDay(900, opened) }, papers: [paper('licence', exampleDay(900, opened))], portrait },
+    { did: DRIVER_RESTING, displayName: driverName('D'), badgeId: 'DRV-TRYD', registry: 'heavy', status: 'ACTIVE', now: { state: 'resting', until: exampleAt(6 * 60, opened) }, licence: { classes: ['van', 'truck'], number: 'EX-LIC-4', expiresAt: exampleDay(500, opened) }, papers: [paper('licence', exampleDay(500, opened))], portrait },
   ];
   const vehicle = (vehicleId: string, plate: string, vehicleClass: string, capacityKg: number, insuranceAt: string) => ({
     vehicleId,
@@ -151,10 +193,10 @@ export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
     canTake: true,
     blockers: [],
   });
-  const cargo = () => [
-    { ref: 'EX-LD-0', kind: 'freight', weightKg: 6400, destLabel: t('fleet.practice.world.dest'), driver: driverName('C'), driverDid: DRIVER_TIRED, status: 'in_transit', nextStop: { what: 'drop', label: t('fleet.practice.world.dest'), location: places.drop } },
-    ...(loadOn ? [{ ref: LOAD_CODE, kind: 'freight', weightKg: 1200, destLabel: t('fleet.practice.world.dest'), driver: driverName('A'), driverDid: DRIVER_ON, status: 'claimed', nextStop: { what: 'pickup', label: t('fleet.practice.world.pickup'), location: places.pickup } }] : []),
-  ];
+  const cargo = () =>
+    ([['A', DRIVER_ON], ['C', DRIVER_TIRED]] as const).flatMap(([letter, did]) =>
+      onBoard(did).map((x) => ({ ref: x.code, kind: x.kind === 'bag' ? 'tote' : 'freight', weightKg: x.kg, destLabel: x.next.label, driver: driverName(letter), driverDid: did, status: x.aboard ? 'in_transit' : 'claimed', ...(x.parcels ? { parcels: x.parcels } : {}), nextStop: x.next })),
+    );
   const papersReport = () => {
     const due = [
       ...(Date.parse(insurance) - opened < 30 * 86_400_000 ? [{ subject: 'vehicle', id: VEHICLE_DUE, label: PLATE_DUE, kind: 'insurance', state: 'due', expiresAt: insurance, daysLeft: 6, onShift: false }] : []),
@@ -181,7 +223,8 @@ export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
   const jobs = [
     { freightId: 'frt_done_1', code: 'EX-LD-7', description: t('fleet.practice.world.load'), destLabel: t('fleet.practice.world.dest'), status: 'delivered', cargoClass: 'general', weightKg: 900, earning: round2(70 * rate), currency, paid: true, deliveredAt: exampleAt(-3 * 24 * 60, opened), createdAt: exampleAt(-4 * 24 * 60, opened), driverDid: DRIVER_ON, driverName: driverName('A') },
     { freightId: 'frt_done_2', code: 'EX-LD-8', description: t('fleet.practice.world.load'), destLabel: t('fleet.practice.world.dest'), status: 'delivered', cargoClass: 'general', weightKg: 2100, earning: round2(110 * rate), currency, paid: true, deliveredAt: exampleAt(-24 * 60, opened), createdAt: exampleAt(-2 * 24 * 60, opened), driverDid: DRIVER_TIRED, driverName: driverName('C') },
-    { freightId: 'frt_done_3', code: 'EX-LD-9', description: t('fleet.practice.world.load'), destLabel: t('fleet.practice.world.dest'), status: 'in_transit', cargoClass: 'general', weightKg: 6400, earning: round2(150 * rate), currency, paid: false, createdAt: exampleAt(-14 * 60, opened), driverDid: DRIVER_TIRED, driverName: driverName('C') },
+    { freightId: 'frt_aboard_1', code: ABOARD_CODE, description: t('fleet.practice.world.load'), destLabel: t('fleet.practice.world.dest'), status: 'in_transit', cargoClass: 'general', weightKg: 2400, earning: round2(84 * rate), currency, paid: false, createdAt: exampleAt(-6 * 60, opened), driverDid: DRIVER_ON, driverName: driverName('A') },
+    { freightId: 'frt_done_3', code: TIRED_CODE, description: t('fleet.practice.world.load'), destLabel: t('fleet.practice.world.dest'), status: 'in_transit', cargoClass: 'general', weightKg: 6400, earning: round2(150 * rate), currency, paid: false, createdAt: exampleAt(-14 * 60, opened), driverDid: DRIVER_TIRED, driverName: driverName('C') },
   ];
 
   return (call: PracticeCall): PracticeAnswer | null => {
@@ -198,7 +241,7 @@ export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
         return {
           data: {
             vehicles: { total: 3, active: 3 },
-            drivers: { total: 3, onShift: 2, offShift: 1 },
+            drivers: { total: 4, onShift: 2, offShift: 2 },
             sessions: { active: list.length, todayHours: round2(list.reduce((s, x) => s + x.hoursOnDuty, 0)), list },
             hours: { limit: 13, rest: 9 },
             cargo: { count: cargo().length, totalKg: cargo().reduce((s, c) => s + c.weightKg, 0), items: cargo() },
@@ -231,9 +274,19 @@ export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
           },
         };
       }
+      // Its own record: the sign-in code card read "Reading…" for as long as the round was open.
+      if (path === officePath) return { data: { did: PRACTICE_FLEET, companyName: t('fleet.practice.world.office'), status: 'ACTIVE', loginCode: 'EXAMPLE', createdAt: exampleAt(-120 * 24 * 60, opened) } };
       if (path === '/v1/sbg/vehicles') return { data: vehicles() };
       if (path === '/v1/sbg/fleet/drivers') return { data: drivers() };
       if (path === '/v1/sbg/fleet/assignments') return { data: assignments };
+      // 2026-12-30 — what is aboard, and the room left (the owner: "it returns empty in the practice fleet").
+      const wanted = /\/vehicles\/([^/]+)\/manifest(\/export)?$/.exec(path);
+      if (wanted && path.startsWith(officePath)) {
+        const m = wanted[1] === VEHICLE_ON ? manifest(DRIVER_ON, 'A') : wanted[1] === VEHICLE_TIRED ? manifest(DRIVER_TIRED, 'C') : null;
+        if (!m) return refuse(404, 'NOT_FOUND', t('learn.practice.notPart'));
+        if (!wanted[2]) return { data: m };
+        return { raw: { type: 'text/csv', body: ['kind,reference,state,from,to,kg', ...m.items.map((i) => [i.kind, i.ref, i.state, i.from, i.to, i.weightKg].map((x) => `"${x}"`).join(','))].join('\r\n') } };
+      }
       if (path === '/v1/sbg/corridors') return { data: lines };
       if (path === '/v1/sbg/line-zones') return { data: lineZones };
       if (path === '/v1/sbg/line-zones/at') return { data: zoneAt({ lat: Number(call.query.get('lat')), lng: Number(call.query.get('lng')) }) };
@@ -251,7 +304,7 @@ export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
       if (path === `${officePath}/dispatch`) {
         const chosen = call.query.get('driver');
         const view = {
-          drivers: [{ did: DRIVER_ON, name: driverName('A'), vehicleId: VEHICLE_ON, plate: PLATE_ON, vehicleClass: 'truck', remainingKg: loadOn ? 8_800 : 10_000, location: places.a, lastLocatedAt: exampleAt(-2) }],
+          drivers: [{ did: DRIVER_ON, name: driverName('A'), vehicleId: VEHICLE_ON, plate: PLATE_ON, vehicleClass: 'truck', remainingKg: roomFor(DRIVER_ON).freeKg, location: places.a, lastLocatedAt: exampleAt(-2) }],
           driver: chosen || null,
           from: { ...places.a, source: 'driver' },
           rows: chosen && !loadOn ? [loadRow()] : [],

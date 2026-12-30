@@ -14,17 +14,22 @@ const bgLoad = { freightId: 'frt_2', code: 'FRT-2', pickupLabel: 'Utrecht', dest
 const deLoad = { freightId: 'frt_3', code: 'FRT-3', pickupLabel: 'Utrecht', destLabel: 'Köln', pickupCountry: 'NL', destCountry: 'DE', weightKg: 900, declaredValue: { amount: 50_000, currency: 'EUR' } };
 const oddLoad = { freightId: 'frt_4', code: 'FRT-4', pickupLabel: 'Utrecht', destLabel: 'Köln', pickupCountry: 'NL', destCountry: 'DE', weightKg: 10, declaredValue: { amount: 100, currency: 'XYZ' } };
 const freights: Record<string, unknown> = { frt_1: roLoad, frt_2: bgLoad, frt_3: deLoad, frt_4: oddLoad };
-function service(over: { onShift?: boolean; loads?: string[] } = {}) {
+function service(over: { onShift?: boolean; loads?: string[]; capacityKg?: number; volumeM3?: number; ahead?: number; volumes?: boolean } = {}) {
+  const capacityKg = over.capacityKg ?? 3_000;
   const dispatch = {
     loadsOnVehicle: () => (over.loads ? over.loads.map((id) => ({ freightId: id, code: (freights[id] as { code: string }).code, state: 'aboard', weightKg: (freights[id] as { weightKg: number }).weightKg })) : [{ freightId: 'frt_1', code: 'FRT-1', state: 'aboard', weightKg: 800 }, { freightId: 'frt_2', code: 'FRT-2', state: 'to_collect', weightKg: 120 }]),
     bagsWith: () => [{ code: 'BAG-7', status: 'in_transit', weightKg: 12.34 }],
+    // As the real one: what may be carried, less the claims and the parcels promised ahead; a run's bookings it does not know.
+    remainingCapacity: () => capacityKg - (over.loads ? over.loads.reduce((n, id) => n + (freights[id] as { weightKg: number }).weightKg, 0) : 920) - 12.34 - (over.ahead ?? 0),
+    toteCapacityOf: () => 12,
+    remainingTotes: () => 11,
     requireFreightPublic: (id: string) => freights[id],
     bagFacts: () => ({ fromLabel: 'Grachten Winkel', from: 'NL', toLabel: 'Sofia Central Hub', to: 'BG', parcels: 3, weightKg: 12.34 }),
   };
   const shift = { startedAt: '2026-11-24T06:00:00.000Z', vehicleId: 'veh_1', driverDid: 'did:drv' };
   const fleet = {
     activeForDriver: () => (over.onShift === false ? undefined : shift),
-    vehicleForDriver: () => ({ vehicleId: 'veh_1', plate: 'NL-12-AB', managerDid: 'did:fleet', towing: { plate: 'WT-99-ZZ' } }),
+    vehicleForDriver: () => ({ vehicleId: 'veh_1', plate: 'NL-12-AB', managerDid: 'did:fleet', capacityKg, ...(over.volumeM3 ? { volumeM3: over.volumeM3 } : {}), towing: { plate: 'WT-99-ZZ' } }),
     list: () => (over.onShift === false ? [] : [shift]),
   };
   const drivers = { get: () => ({ displayName: 'Piet', badgeId: 'badge_1' }) };
@@ -59,6 +64,28 @@ describe('the master manifest of a vehicle on a shift', () => {
     expect(m.totalValue).toEqual([{ amount: 3_000, currency: 'EUR' }]);
     expect(m.totalValueRon).toBe(15_000);
     expect(m.items[0]).toMatchObject({ declaredValue: { amount: 3_000, currency: 'EUR' }, valueRon: 15_000 });
+  });
+
+  it('says the room left: what may be carried, less what is in it, what is still to collect, and what its run sold', () => {
+    // 800 + 900 + 12.34 aboard, 120 to collect.
+    expect(service().forDriver('did:drv', NOW).room).toEqual({ capacityKg: 3_000, aboardKg: 1_712.3, toCollectKg: 120, freeKg: 1_167.7, bagPlaces: 12, freeBagPlaces: 11 });
+    // Parcels taken on ahead hold their room before anybody hands them over.
+    expect(service({ ahead: 100 }).forDriver('did:drv', NOW).room).toMatchObject({ promisedKg: 100, freeKg: 1_067.7 });
+    // More than it may carry: nothing is free, and by how much is said.
+    expect(service({ capacityKg: 1_500 }).forDriver('did:drv', NOW).room).toMatchObject({ freeKg: 0, overKg: 332.3 });
+  });
+
+  it('says the load space only where it is on record, and what is free of it only where everything says its volume', () => {
+    expect(service().forDriver('did:drv', NOW).room).not.toHaveProperty('spaceM3');
+    const room = service({ volumeM3: 20 }).forDriver('did:drv', NOW).room;
+    expect(room).toMatchObject({ spaceM3: 20, noVolume: 4 });
+    expect(room).not.toHaveProperty('freeM3');
+  });
+
+  it('counts for a list what the sheet shows, and names what a driver carries that is no claim of theirs', () => {
+    const svc = service();
+    expect(svc.carrying('did:drv')).toMatchObject({ aboard: 3, toCollect: 1, room: svc.forDriver('did:drv', NOW).room });
+    expect(svc.besideClaims('did:drv')).toEqual({ parcels: 0, parcelsKg: 0, bookings: [{ ref: 'bk_1', label: 'Tiles, 2 pallets', lineName: 'Venlo – Sofia', weightKg: 900 }] });
   });
 
   it('flags what wants a look: Romania’s 500 kg and RON 10,000, a code running out, a code missing', () => {

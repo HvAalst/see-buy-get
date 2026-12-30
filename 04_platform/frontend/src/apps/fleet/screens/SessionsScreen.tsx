@@ -1,12 +1,15 @@
 import { ManifestSheet } from '../../../shared/ui/ManifestSheet';
 import { useState } from 'preact/hooks';
-import { Button, Card, ErrorNote, Listing, Pill, ReadAloud } from '../../../shared/ui';
+import { Button, Card, ErrorNote, Listing, Note, Pill, ReadAloud } from '../../../shared/ui';
 import { formatDate, useT } from '../../../shared/i18n';
-import { corridorState, freeDrivers, freeVehicles, onBreakUntil, overShiftLimit, roadOf, shortDid, usableCorridors } from '../logic';
-import type { AssignmentRow, CorridorRow } from '../types';
+import { doingNow, doingWords, untilWords } from '../driverNow';
+import { corridorState, freeDrivers, freeVehicles, hoursLabel, roadOf, shiftHours, shortDid, usableCorridors } from '../logic';
+import type { AssignmentRow, CorridorRow, DriverNow, DriverRow } from '../types';
+import { vehicleWord } from '../../driver/vehicle-words';
 import type { FleetActions, FleetState } from '../useFleetApp';
 import type { SbgClient } from '../../../lib/sbg';
 import { CallDriver } from './CallDriver';
+import { AboardButton, Carries, DoingPill, DriverPill, useClock } from './DriverNow';
 
 export interface SessionsScreenProps {
   state: FleetState;
@@ -31,8 +34,20 @@ export function SessionsScreen({ state, actions, sbg = null }: SessionsScreenPro
   // 2026-11-24 — the vehicle whose manifest is open (corridor compliance, slice 2).
   const [aboardOf, setAboardOf] = useState<string | null>(null);
   const t = useT();
+  const clock = useClock();
   const f = state.cForm;
+  const limit = state.dashboard?.hours?.limit;
   const drivers = freeDrivers(state.drivers, state.assignments);
+  // 2026-12-30 — whoever is not on a shift, and what they are doing: resting until a time, or free to start. Chosen while resting: said, not refused.
+  const working = new Set(state.assignments.map((a) => a.driverDid));
+  const others = state.drivers.filter((d) => !working.has(d.did));
+  const resting = (d: DriverRow | undefined): DriverNow | null => {
+    const doing = d ? doingNow(d, undefined, clock) : null;
+    return doing?.state === 'resting' ? doing : null;
+  };
+  const chosen = drivers.find((d) => d.did === f.driverDid);
+  const chosenRests = resting(chosen);
+  const classesOf = (d: DriverRow) => (d.licence?.classes ?? []).map((c) => vehicleWord(c, t)).join(', ');
   const vehicles = freeVehicles(state.vehicles, state.assignments);
   // Only live corridors this fleet may run are offered: the network's, and our own published lines. A blocked
   // one is still shown on a shift already on it — that is a warning — but never something to newly choose,
@@ -53,10 +68,11 @@ export function SessionsScreen({ state, actions, sbg = null }: SessionsScreenPro
             <option value="">{t('fleet.sessions.pickDriver')}</option>
             {drivers.map((d) => (
               <option key={d.did} value={d.did}>
-                {`${d.displayName} (${(d.licence?.classes ?? []).join('/') || t('fleet.sessions.anyClass')})`}
+                {[`${d.displayName} (${classesOf(d) || t('fleet.sessions.anyClass')})`, ...(resting(d) ? [doingWords(resting(d)!, t, clock)] : [])].join(' — ')}
               </option>
             ))}
           </select>
+          {chosen && chosenRests?.until ? <Note tone="info" icon="clock" title={doingWords(chosenRests, t, clock)} detail={t('fleet.now.restHint', { name: chosen.displayName, time: untilWords(chosenRests.until, clock) })} /> : null}
         </div>
         <div class="field" style="margin-top:12px">
           <label class="field__label" for="c-vehicle">
@@ -66,7 +82,7 @@ export function SessionsScreen({ state, actions, sbg = null }: SessionsScreenPro
             <option value="">{t('fleet.sessions.pickVehicle')}</option>
             {vehicles.map((v) => (
               <option key={v.vehicleId} value={v.vehicleId}>
-                {`${v.plate} · ${v.vehicleClass} · ${v.capacityKg} kg`}
+                {`${v.plate} · ${vehicleWord(v.vehicleClass, t)} · ${v.capacityKg} kg`}
               </option>
             ))}
           </select>
@@ -87,7 +103,8 @@ export function SessionsScreen({ state, actions, sbg = null }: SessionsScreenPro
             words={(a) => {
               const d = state.drivers.find((x) => x.did === a.driverDid);
               const v = state.vehicles.find((x) => x.vehicleId === a.vehicleId);
-              return [d?.displayName, v?.plate, v?.vehicleClass];
+              const doing = doingNow(d, a, clock, limit);
+              return [d?.displayName, v?.plate, v ? vehicleWord(v.vehicleClass, t) : null, doing ? doingWords(doing, t, clock) : null];
             }}
           >
             {(shown) => (
@@ -95,18 +112,22 @@ export function SessionsScreen({ state, actions, sbg = null }: SessionsScreenPro
             {shown.map((a) => {
               const d = state.drivers.find((x) => x.did === a.driverDid);
               const v = state.vehicles.find((x) => x.vehicleId === a.vehicleId);
+              // 2026-12-30 — one answer on every screen (driverNow.ts): the hours are counted since the last rest taken on the shift, as the server does.
+              const doing = doingNow(d, a, clock, limit);
               return (
                 <div key={a.assignmentId} class="sess" role="listitem">
                   <div class="row row--static">
                     <span class="row__body">
                       <span class="row__t">{d?.displayName ?? shortDid(a.driverDid)}</span>
-                      <span class="row__s">{v ? `${v.plate} · ${v.vehicleClass}` : shortDid(a.vehicleId)}</span>
-                      <span class="row__meta">
-                        <CorridorTag assignment={a} corridors={state.corridors} />
+                      <span class="row__s">{v ? `${v.plate} · ${vehicleWord(v.vehicleClass, t)}` : shortDid(a.vehicleId)}</span>
+                      <span class="row__s">{t('fleet.now.since', { time: untilWords(a.startedAt, clock), hours: hoursLabel(shiftHours(doing?.dayFrom ?? a.startedAt, clock)) })}</span>
+                      <Carries doing={doing} />
+                      <span class="row__pills">
+                        {/* On shift, on a break and until when (nothing rings on their phone until it ends), or nothing new for now. */}
+                        {doing ? <DoingPill doing={doing} clock={clock} /> : null}
                         {/* FP8 — the office's own clock on the shift, against the server's limit. */}
-                        {overShiftLimit(a.startedAt, state.dashboard?.hours?.limit) ? <Pill tone="danger">{t('fleet.sessions.overLimit')}</Pill> : null}
-                        {/* 2026-12-18 — on a break, and until when (shift-breaks.ts): nothing rings on their phone until it ends. */}
-                        {onBreakUntil(a) ? <Pill tone="idle">{t('fleet.drivers.onBreak', { time: formatDate(onBreakUntil(a)!, { timeStyle: 'short' }) })}</Pill> : null}
+                        {doing?.over ? <Pill tone="danger">{t('fleet.sessions.overLimit')}</Pill> : null}
+                        <CorridorTag assignment={a} corridors={state.corridors} />
                         {/* 2026-12-22 — the road they said, or where they arrived and when (the Driver app's arrival card). */}
                         <RoadPill road={roadOf(a)} />
                       </span>
@@ -117,9 +138,7 @@ export function SessionsScreen({ state, actions, sbg = null }: SessionsScreenPro
                       <Button variant="link" icon="search" full={false} onClick={() => actions.openDispatch(a.driverDid)}>
                         {t('fleet.dispatch.findLoad')}
                       </Button>
-                      <Button variant="link" icon="box" full={false} onClick={() => setAboardOf(a.vehicleId)}>
-                        {t('common.aboard.open')}
-                      </Button>
+                      <AboardButton onOpen={() => setAboardOf(a.vehicleId)} />
                       <Button variant="link" icon="power" full={false} danger busy={state.busy === `uncouple:${a.driverDid}`} onClick={() => void actions.uncouple(a.driverDid)}>
                         {t('fleet.sessions.endSession')}
                       </Button>
@@ -135,6 +154,29 @@ export function SessionsScreen({ state, actions, sbg = null }: SessionsScreenPro
         )}
         {aboardOf ? <ManifestSheet open onClose={() => setAboardOf(null)} fetchManifest={() => actions.vehicleManifest(aboardOf)} fetchCsv={() => actions.vehicleManifestCsv(aboardOf)} /> : null}
       </Card>
+
+      {/* 2026-12-30 — whoever is not on a shift: a rest ends by itself, and an office planning tomorrow asks this first. */}
+      {others.length ? (
+        <Card title={t('fleet.now.offTitle', { count: others.length })}>
+          <Listing rows={others} words={(d) => [d.displayName, classesOf(d)]}>
+            {(shown) => (
+              <div class="rows" role="list">
+                {shown.map((d) => (
+                  <div key={d.did} class="row row--static" role="listitem">
+                    <span class="row__body">
+                      <span class="row__t">{d.displayName}</span>
+                      {classesOf(d) ? <span class="row__s">{classesOf(d)}</span> : null}
+                    </span>
+                    <span class="row__end">
+                      <DriverPill d={d} doing={doingNow(d, undefined, clock)} clock={clock} />
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Listing>
+        </Card>
+      ) : null}
 
       <div class="scr__foot">
         <ReadAloud

@@ -30,5 +30,5 @@ export function seedPartner(_local: Storage, session: Storage): void {
 export const practice = startPractice({
   lessons: PARTNER_LESSONS,
   seed: seedPartner,
-  world: (lesson, asked) => import('./world').then((m) => m.partnerLesson(lesson, asked)),
+  world: (lesson, asked) => import('./world').then((m) => m.wordsFirst().then(() => m.partnerLesson(lesson, asked))),
 });

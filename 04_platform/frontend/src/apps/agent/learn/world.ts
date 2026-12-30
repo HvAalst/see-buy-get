@@ -1,4 +1,5 @@
 import { t } from '../../../shared/i18n';
+export { wordsFirst } from '../../../shared/learn/practice-words';
 import type { PracticeAnswer, PracticeCall, PracticeLesson } from '../../../shared/learn/practice-boot';
 import { PRACTICE_SHOP } from './boot';
 

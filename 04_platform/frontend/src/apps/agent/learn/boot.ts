@@ -26,5 +26,5 @@ export function seedShop(local: Storage, session: Storage): void {
 export const practice = startPractice({
   lessons: SHOP_LESSONS,
   seed: seedShop,
-  world: (lesson, asked) => import('./world').then((m) => m.shopLesson(lesson, asked)),
+  world: (lesson, asked) => import('./world').then((m) => m.wordsFirst().then(() => m.shopLesson(lesson, asked))),
 });

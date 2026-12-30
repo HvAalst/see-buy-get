@@ -15,6 +15,9 @@ import { StandstillCard } from './StandstillCard';
 import { CallDriver } from './CallDriver';
 import { NoBadgePhotoCard } from './BadgePhotoSheet';
 import { ageWords, signalState, dashboardSummary, hoursLabel, paperDay, paperKindLabel, paperLine, paperLineClass, papersAloud } from '../logic';
+import { cargoKey, cargoWords, doingNow } from '../driverNow';
+import { Carries, DoingPill, useClock } from './DriverNow';
+import { vehicleWord } from '../../driver/vehicle-words';
 import type { PapersReport } from '../types';
 import { OpensSoonNote } from '../../../shared/opening/OpensSoonNote';
 import type { FleetActions, FleetState, OwnPaperKind, OwnPapers } from '../useFleetApp';
@@ -50,6 +53,7 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null, noPin =
   const d = state.dashboard;
   const sessions = d?.sessions.list ?? [];
   const cargo = d?.cargo.items ?? [];
+  const clock = useClock();
 
   return (
     <div class="scr">
@@ -68,7 +72,7 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null, noPin =
         <Tile value={`${d?.vehicles.active ?? 0}/${d?.vehicles.total ?? 0}`} label={t('fleet.dash.tileVehicles')} />
         <Tile value={`${d?.drivers.onShift ?? 0}/${d?.drivers.total ?? 0}`} label={t('fleet.dash.tileOnShift')} />
         <Tile value={String(d?.sessions.active ?? 0)} label={t('fleet.dash.tileSessions')} />
-        <Tile value={`${d?.cargo.count ?? 0}·${d?.cargo.totalKg ?? 0}kg`} label={t('fleet.dash.tileCargo')} />
+        <Tile value={String(d?.cargo.count ?? 0)} label={`${t('fleet.dash.tileCargo')} · ${(d?.cargo.totalKg ?? 0).toLocaleString(readerLocale(), { maximumFractionDigits: 0 })} kg`} />
         <Tile value={hoursLabel(d?.sessions.todayHours)} label={t('fleet.dash.tileHours')} />
       </div>
 
@@ -121,17 +125,27 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null, noPin =
         {sessions.length === 0 ? (
           <p class="hint">{t('fleet.dash.noDrivers')}</p>
         ) : (
-          <Listing rows={sessions} words={(s) => [s.driverName, s.plate, s.vehicleClass]}>
+          <Listing rows={sessions} words={(s) => [s.driverName, s.plate, vehicleWord(s.vehicleClass, t)]}>
             {(shown) => (
               <div class="rows" role="list">
-                {shown.map((s) => (
+                {shown.map((s) => {
+                  // 2026-12-30 — what they are doing now, as on Shifts and Drivers (driverNow.ts).
+                  const doing = doingNow(state.drivers.find((x) => x.did === s.driverDid), state.assignments.find((a) => a.driverDid === s.driverDid), clock, s.limit ?? d?.hours?.limit);
+                  return (
                   <div key={`${s.plate}:${s.driverName}`} class="row row--static" role="listitem">
                     <span class="row__ic">
                       <Icon name="person" size={24} />
                     </span>
                     <span class="row__body">
                       <span class="row__t">{s.driverName}</span>
-                      <span class="row__s">{t('fleet.dash.onDutyRow', { plate: s.plate, cls: s.vehicleClass, hours: hoursLabel(s.hoursOnDuty) })}</span>
+                      <span class="row__s">{t('fleet.dash.onDutyRow', { plate: s.plate, cls: vehicleWord(s.vehicleClass, t), hours: hoursLabel(s.hoursOnDuty) })}</span>
+                      <Carries doing={doing} />
+                      {/* Plainly at work is what this card is about; a break, or nothing new for now, is said. */}
+                      {doing && (doing.state === 'break' || doing.state === 'nothing_new') ? (
+                        <span class="row__pills">
+                          <DoingPill doing={doing} clock={clock} />
+                        </span>
+                      ) : null}
                       {/* FP8 — over the limit: they finish what is aboard; the office puts nothing more on them. */}
                       {s.overLimit ? <span class="row__s row__s--danger">{t('fleet.dash.overLimit', { limit: s.limit ?? d?.hours?.limit ?? 13 })}</span> : null}
                       <CallDriver sbg={sbg ?? null} did={s.driverDid} name={s.driverName} />
@@ -150,7 +164,8 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null, noPin =
                       })()}
                     </span>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </Listing>
@@ -161,14 +176,14 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null, noPin =
         {cargo.length === 0 ? (
           <p class="hint">{t('fleet.dash.noCargo')}</p>
         ) : (
-          <Listing rows={cargo} words={(c) => [c.ref, c.destLabel, c.driver]}>
+          <Listing rows={cargo} words={(c) => [c.ref, c.destLabel, c.driver, cargoWords(c, t).where]}>
             {(shown) => (
               <div>
-                {shown.map((c) => (
-                  <div key={c.ref} class="kv">
+                {shown.map((c, i) => (
+                  <div key={cargoKey(c, i)} class="kv">
                     <span>
-                      <span class="mono">{c.ref}</span>
-                      {` · ${c.weightKg} kg → ${c.destLabel}`}
+                      <span class={c.kind === 'freight' || c.kind === 'tote' ? 'mono' : undefined}>{cargoWords(c, t).what}</span>
+                      {` · ${c.weightKg.toLocaleString(readerLocale())} kg, ${cargoWords(c, t).where}`}
                     </span>
                     <b>{c.driver}</b>
                   </div>

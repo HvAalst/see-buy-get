@@ -39,9 +39,9 @@ export interface PracticeAnswer {
   refuse?: { status: number; code: string; detail: string; params?: Record<string, unknown> };
   /**
    * 2026-12-15 — a file in place of JSON: an example picture (a driver's licence card, drawn, that says it is an example), read
-   * by the app as it reads the server's bytes. Only a picture: nothing that runs.
+   * by the app as it reads the server's bytes. Only a picture, or a table as text (2026-12-30): nothing that runs.
    */
-  raw?: { type: 'image/svg+xml'; body: string };
+  raw?: { type: 'image/svg+xml' | 'text/csv'; body: string };
 }
 
 /** A lesson's example world: what the server would have said. Nothing for a call it does not know. */

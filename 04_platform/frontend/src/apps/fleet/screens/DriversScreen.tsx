@@ -4,7 +4,9 @@ import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
 import type { DuplicateField } from '../../../shared/duplicate';
 import { KeptNote } from '../../../shared/ui/KeptNote';
-import { EMPTY_DRIVER, cardsFirst, cardsToRead, driverAction, driverMissing, isHeavySelection, leftAboardPatternLine, licenceSource, recordHeldLine, onBreakUntil, paperDay, paperLine, paperLineClass, papersToShow, readingDiffers, shortDid, statusTone, toggleClass } from '../logic';
+import { EMPTY_DRIVER, cardsFirst, cardsToRead, driverAction, driverMissing, isHeavySelection, leftAboardPatternLine, licenceSource, recordHeldLine, paperDay, paperLine, paperLineClass, papersToShow, readingDiffers, shortDid, toggleClass } from '../logic';
+import { doingNow, doingWords, onShift } from '../driverNow';
+import { vehicleWord } from '../../driver/vehicle-words';
 import { renewalBlocker } from '../../../shared/papers';
 import { VEHICLE_CLASSES, type DriverRow } from '../types';
 import type { FleetActions, FleetOfferRow, FleetState, RemovalReason } from '../useFleetApp';
@@ -19,6 +21,8 @@ import { criminalRecordAsked, recordStaffTicks } from '../../../shared/criminalR
 import { useFiscalAsked } from '../../../shared/fiscalAsked';
 import { RecordCheckCard } from './RecordCheckCard';
 import { CallDriver } from './CallDriver';
+import { AboardButton, Carries, DriverPill, useClock } from './DriverNow';
+import { ManifestSheet } from '../../../shared/ui/ManifestSheet';
 import { recordRowId, useBringIntoSight, useSoughtRecord } from '../../../shared/soughtBox';
 
 export interface DriversScreenProps {
@@ -75,6 +79,10 @@ export function DriversScreen({ state, actions, back = false, sbg = null }: Driv
   useBringIntoSight(soughtDid ? recordRowId(soughtDid) : undefined, sought?.seq, Boolean(soughtDid));
   const pool = cardsFirst(state.drivers);
   const poolRows = soughtDid ? [...pool.filter((d) => d.did === soughtDid), ...pool.filter((d) => d.did !== soughtDid)] : pool;
+  // 2026-12-30 — what each is doing now, against a clock that moves; and whose vehicle's list is open.
+  const clock = useClock();
+  const [aboardOf, setAboardOf] = useState<string | null>(null);
+  const doingOf = (d: DriverRow) => doingNow(d, state.assignments.find((a) => a.driverDid === d.did), clock, state.dashboard?.hours?.limit);
   // Who is being taken off the fleet.
   const [removing, setRemoving] = useState<DriverRow | null>(null);
   // 2026-12-05 — whose badge photo is open: held by id and read off the list, so a photo sent or decided shows at once.
@@ -207,7 +215,7 @@ export function DriversScreen({ state, actions, back = false, sbg = null }: Driv
               const on = f.classes.includes(c);
               return (
                 <button key={c} type="button" class={`chip chip--tap${on ? ' chip--on' : ''}`} aria-pressed={on} onClick={() => actions.setDForm({ classes: toggleClass(f.classes, c) })}>
-                  {c}
+                  {vehicleWord(c, t)}
                 </button>
               );
             })}
@@ -313,11 +321,14 @@ export function DriversScreen({ state, actions, back = false, sbg = null }: Driv
         {state.drivers.length === 0 ? (
           <p class="hint">{t('fleet.drivers.empty')}</p>
         ) : (
-          <Listing rows={poolRows} words={(d) => [d.displayName, d.badgeId, shortDid(d.did), d.registry, d.status, ...(d.licence?.classes ?? [])]}>
+          <Listing rows={poolRows} words={(d) => [d.displayName, d.badgeId, shortDid(d.did), doingOf(d) ? doingWords(doingOf(d)!, t, clock) : null, ...(d.licence?.classes ?? []).map((c) => vehicleWord(c, t))]}>
             {(shown) => (
           <div class="rows" role="list">
             {shown.map((d) => {
               const action = driverAction(d);
+              const doing = doingOf(d);
+              const out = doing && onShift(doing.state) ? doing : null;
+              const plate = out ? state.vehicles.find((v) => v.vehicleId === out.vehicleId)?.plate : undefined;
               return (
                 <div key={d.did} id={d.did === soughtDid ? recordRowId(d.did) : undefined} tabIndex={d.did === soughtDid ? -1 : undefined} class={d.did === soughtDid ? 'row row--static row--sought' : 'row row--static'} role="listitem" aria-current={d.did === soughtDid ? 'true' : undefined}>
                   <span class="row__body">
@@ -334,7 +345,7 @@ export function DriversScreen({ state, actions, back = false, sbg = null }: Driv
                       <Icon name="chevronRight" size={18} />
                     </span>
                     <span class="row__s">
-                      {`${d.badgeId ?? shortDid(d.did)} · ${d.registry} · ${(d.licence?.classes ?? []).join(', ') || '—'}`}
+                      {[d.badgeId ?? shortDid(d.did), (d.licence?.classes ?? []).map((c) => vehicleWord(c, t)).join(', ')].filter(Boolean).join(' · ')}
                     </span>
                     {/* The work this driver's RATE is turning away — said here because this is where the
                         lever is. Only once enough loads have been refused to mean something, and never as
@@ -347,15 +358,11 @@ export function DriversScreen({ state, actions, back = false, sbg = null }: Driv
                     ))}
                     {d.licenceRenewal ? <span class="row__s row__s--warn">{t('fleet.card.sentRow', { date: formatDate(d.licenceRenewal.sentAt) })}</span> : null}
                     </button>
-                    {/* 2026-12-18 — on a break, and until when (shift-breaks.ts). */}
-                    {(() => {
-                      const until = onBreakUntil(state.assignments.find((a) => a.driverDid === d.did));
-                      return until ? (
-                        <span class="row__s" data-on-break>
-                          {t('fleet.drivers.onBreak', { time: formatDate(until, { timeStyle: 'short' }) })}
-                        </span>
-                      ) : null;
-                    })()}
+                    {/* 2026-12-30 — on a shift: in which vehicle, what is aboard and the room left. What they are doing is the pill's to say, unless
+                        a paper or a stop says something more pressing there. */}
+                    {out ? <span class="row__s">{[plate, ...(d.stoppedByStaff || d.offRoad?.length ? [doingWords(out, t, clock)] : [])].filter(Boolean).join(' · ')}</span> : null}
+                    <Carries doing={out} />
+                    {out?.over ? <span class="row__s row__s--danger">{t('fleet.dash.overLimit', { limit: out.limit ?? state.dashboard?.hours?.limit ?? 13 })}</span> : null}
                     {d.recordMissing ? <span class="row__s row__s--warn">{t('fleet.record.row')}</span> : null}
                     {/* 2026-12-18 (L95) — kept off the road until the record is ticked, and by whom. */}
                     {(() => {
@@ -389,16 +396,9 @@ export function DriversScreen({ state, actions, back = false, sbg = null }: Driv
                     ) : null}
                   </span>
                   <span class="row__end">
-                    <Pill tone={d.stoppedByStaff || d.offRoad?.length ? 'danger' : statusTone(d.status)} dot>
-                      {d.stoppedByStaff
-                        ? t('fleet.drivers.stoppedPill')
-                        : d.offRoad?.length
-                          ? t('fleet.papers.offRoad')
-                          : d.status === 'KYC_PENDING'
-                            ? t('fleet.drivers.beingChecked')
-                            : d.status.replace(/_/g, ' ').toLowerCase()}
-                    </Pill>
+                    <DriverPill d={d} doing={doing} clock={clock} />
                     <CallDriver sbg={sbg} did={d.did} name={d.displayName} />
+                    {out?.vehicleId ? <AboardButton onOpen={() => setAboardOf(out.vehicleId!)} /> : null}
                     <Button variant="link" icon={d.licenceRenewal ? 'scan' : 'badge'} full={false} onClick={() => setLicenceDid(d.did)}>
                       {t(d.licenceRenewal ? 'fleet.card.readBtn' : 'fleet.drivers.licenceBtn')}
                     </Button>
@@ -427,6 +427,8 @@ export function DriversScreen({ state, actions, back = false, sbg = null }: Driv
           </Listing>
         )}
       </Card>
+
+      {aboardOf ? <ManifestSheet open onClose={() => setAboardOf(null)} fetchManifest={() => actions.vehicleManifest(aboardOf)} fetchCsv={() => actions.vehicleManifestCsv(aboardOf)} /> : null}
 
       {/* THE PAPERS THEMSELVES.
 

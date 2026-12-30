@@ -231,7 +231,7 @@ function ScreenRouter({ screen, state, actions, formsBack, archive, destination,
       return <DispatchScreen state={state} actions={actions} />;
     // 2026-12-26 — where every vehicle on a shift is now. Reached from the top of the dashboard, never a tab of its own.
     case 'live':
-      return <LiveMapScreen sbg={sbg} did={state.manager?.did} dashboard={state.dashboard} hazards={state.hazards} stream={state.stream} onVehicles={() => actions.go('vehicles')} />;
+      return <LiveMapScreen sbg={sbg} did={state.manager?.did} dashboard={state.dashboard} hazards={state.hazards} stream={state.stream} onVehicles={() => actions.go('vehicles')} drivers={state.drivers} assignments={state.assignments} manifest={actions} />;
     // Round 11 — its own transport system, told of its work. Reached from the dashboard, never a tab of its own.
     case 'system':
       return <SystemScreen sbg={sbg} managerDid={state.manager?.did} />;

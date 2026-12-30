@@ -34,5 +34,5 @@ export function seedBusiness(local: Storage, session: Storage): void {
 export const practice = startPractice({
   lessons: BUSINESS_LESSONS,
   seed: seedBusiness,
-  world: (lesson, asked) => import('./world').then((m) => m.businessLesson(lesson, asked)),
+  world: (lesson, asked) => import('./world').then((m) => m.wordsFirst().then(() => m.businessLesson(lesson, asked))),
 });

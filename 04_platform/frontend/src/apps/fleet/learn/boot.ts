@@ -28,5 +28,5 @@ export function seedFleet(local: Storage, session: Storage): void {
 export const practice = startPractice({
   lessons: FLEET_LESSONS,
   seed: seedFleet,
-  world: (lesson, asked) => import('./world').then((m) => m.fleetLesson(lesson, asked)),
+  world: (lesson, asked) => import('./world').then((m) => m.wordsFirst().then(() => m.fleetLesson(lesson, asked))),
 });

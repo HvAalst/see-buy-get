@@ -5,7 +5,10 @@ import { stepAfter } from '../../../shared/learn/PracticeCoach';
 import '../english';
 import { PRACTICE_FLEET } from './boot';
 import { managerSteps } from './coach';
-import { CARD, DRIVER_CARD, DRIVER_ON, DRIVER_TIRED, LOAD, STILL_CASE, VEHICLE_DUE, fleetDates, fleetWorld } from './world';
+import { doingNow } from '../driverNow';
+import type { DashboardView, DispatchView, DriverRow } from '../types';
+import type { ManifestView } from '../../../shared/ui/ManifestSheet';
+import { CARD, DRIVER_CARD, DRIVER_ON, DRIVER_RESTING, DRIVER_TIRED, LOAD, LOAD_CODE, STILL_CASE, VEHICLE_DUE, VEHICLE_ON, VEHICLE_TIRED, fleetDates, fleetWorld } from './world';
 
 /*
  * 2026-12-15 — THE EXAMPLE FLEET OF THE FLEET APP'S PRACTICE ROUND: what it answers the real app, in the shapes the server's own
@@ -36,6 +39,43 @@ describe('the example fleet', () => {
     expect(world(call('POST', `${OFFICE}/dispatch`, { freightId: LOAD, driverDid: DRIVER_ON }))?.status).toBe(201);
     expect(world(call('POST', `${OFFICE}/dispatch`, { freightId: LOAD, driverDid: DRIVER_ON }))?.refuse).toMatchObject({ status: 409, detail: t('fleet.practice.world.loadGone') });
     expect(data<{ rows: unknown[] }>(world(call('GET', `${OFFICE}/dispatch`, undefined, `driver=${DRIVER_ON}`))).rows).toEqual([]);
+  });
+
+  /* 2026-12-30 — the owner: "What is aboard, it returns empty in the practice fleet. It should carry atleast what is aboard and the remaining empty space". */
+  it('says what is aboard each vehicle on a shift and the room left, the same on every screen, and a load put on the driver takes its room', () => {
+    const world = fleetWorld(new URLSearchParams('country=KE&currency=KES'));
+    const aboard = (vehicleId: string) => data<ManifestView>(world(call('GET', `${OFFICE}/vehicles/${vehicleId}/manifest`)));
+    const driver = (did: string) => data<DriverRow[]>(world(call('GET', '/v1/sbg/fleet/drivers'))).find((d) => d.did === did)!;
+    const office = () => data<DispatchView>(world(call('GET', `${OFFICE}/dispatch`))).drivers[0].remainingKg;
+    const moving = () => data<DashboardView>(world(call('GET', '/v1/sbg/fleet/dashboard'))).cargo;
+
+    const before = aboard(VEHICLE_ON);
+    expect(before.items.map((i) => [i.kind, i.state])).toEqual([['freight', 'aboard'], ['bag', 'aboard']]);
+    expect(before.room).toMatchObject({ capacityKg: 10_000, aboardKg: 2_424, toCollectKg: 0, freeKg: 7_576, bagPlaces: 12, freeBagPlaces: 11 });
+    expect(aboard(VEHICLE_TIRED).room).toMatchObject({ freeKg: 5_600, spaceM3: 45, freeM3: 23 });
+    // No shift, nothing aboard: only a vehicle on a shift has a list.
+    expect(world(call('GET', `${OFFICE}/vehicles/${VEHICLE_DUE}/manifest`))?.refuse?.status).toBe(404);
+
+    world(call('POST', `${OFFICE}/dispatch`, { freightId: LOAD, driverDid: DRIVER_ON }));
+    const after = aboard(VEHICLE_ON);
+    expect(after.items[after.items.length - 1]).toMatchObject({ ref: LOAD_CODE, state: 'to_collect' });
+    expect(after.room).toMatchObject({ toCollectKg: 1_200, freeKg: 6_376 });
+    expect(driver(DRIVER_ON).now?.carrying).toMatchObject({ aboard: 2, toCollect: 1, room: after.room });
+    expect(office()).toBe(6_376);
+    expect(moving()).toMatchObject({ count: 4, totalKg: 2_424 + 1_200 + 6_400 });
+
+    const csv = world(call('GET', `${OFFICE}/vehicles/${VEHICLE_ON}/manifest/export`))?.raw;
+    expect(csv?.type).toBe('text/csv');
+    expect(csv?.body.split('\r\n')).toHaveLength(4);
+  });
+
+  it('shows a driver at work, one past the hours, one off duty and one resting', () => {
+    const list = data<DriverRow[]>(fleetWorld(new URLSearchParams(''))(call('GET', '/v1/sbg/fleet/drivers')));
+    const doing = (did: string) => doingNow(list.find((d) => d.did === did), undefined);
+    expect(doing(DRIVER_ON)).toMatchObject({ state: 'working', over: false });
+    expect(doing(DRIVER_TIRED)).toMatchObject({ state: 'working', over: true });
+    expect(doing(DRIVER_CARD)).toMatchObject({ state: 'off' });
+    expect(doing(DRIVER_RESTING)).toMatchObject({ state: 'resting' });
   });
 
   it('draws the renewed card as an example with its date, records a date only as a date, and keeps the answer to a vehicle standing still', () => {

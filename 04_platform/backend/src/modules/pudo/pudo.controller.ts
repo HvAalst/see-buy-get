@@ -11,6 +11,7 @@ import { countryNear } from './geo-gazetteer';
 import { cityAt } from './fact-days';
 import { FactDaysService } from './fact-days.service';
 import { HubTransferService } from './hub-transfer.service';
+import { driversNow } from './driver-now';
 import { VehicleManifestService } from './vehicle-manifest.service';
 import { CarriageContractService } from './carriage-contract.service';
 import { driverPapers, lapsedOf, offRoadLineSaid } from './papers';
@@ -9306,8 +9307,10 @@ export class SbgController {
     if (actor?.role !== 'operator' && !(actor?.role === 'fleet_manager' && actingTenant(actor))) {
       throw refused('FORBIDDEN', said('refuse.controller.theDriverListBelongsToA'));
     }
-    return this.drivers
-      .list({ managerDid: actingTenant(actor) })
+    const listed = this.drivers.list({ managerDid: actingTenant(actor) });
+    // 2026-12-30 — and what each is doing now (driver-now.ts), for their own office: on a shift, on a break, resting, and what they carry.
+    const doing = actor?.role === 'operator' ? undefined : driversNow(this.fleet, this.manifestsSvc, listed.map((d) => d.did));
+    return listed
       // 2026-12-16 (E12) — a fleet's driver whose record check their country now asks and nobody ticked: the office's to tick, here.
       // 2026-12-17 (round 5, E13) — and the shifts of the last 30 days that ended with bags aboard, by reason: a count beside the driver
       // for the office to read, no score and nothing done by itself. Left out where there were none.
@@ -9317,7 +9320,7 @@ export class SbgController {
         // off the road until it is ticked, where the country turned off driving meanwhile — `office` or `staff`, by who ticks it.
         const recordMissing = this.drivers.officeTicks(d) && this.drivers.recordMissing(d);
         const recordHolds = this.drivers.recordHeld(d) ? (this.drivers.officeTicks(d) ? 'office' : 'staff') : undefined;
-        return { ...this.driverFor(d, actor), rateReach: this.dispatch.rateReachFor(d.did), papers: driverPapers(d), offRoad: this.paperLinesOf(d, req), ...(recordMissing ? { recordMissing: true } : {}), ...(recordHolds ? { recordHolds } : {}), ...(leftAboard?.shifts ? { leftAboard } : {}) };
+        return { ...this.driverFor(d, actor), rateReach: this.dispatch.rateReachFor(d.did), papers: driverPapers(d), offRoad: this.paperLinesOf(d, req), ...(recordMissing ? { recordMissing: true } : {}), ...(recordHolds ? { recordHolds } : {}), ...(leftAboard?.shifts ? { leftAboard } : {}), ...(doing?.has(d.did) ? { now: doing.get(d.did) } : {}) };
       });
   }
 
@@ -12103,7 +12106,17 @@ export class SbgController {
     const overview = hidden ? { ...whole, positions: [], sessions: { ...whole.sessions, list: whole.sessions.list.map((s) => ({ ...s, location: undefined, lastLocatedAt: undefined })) } } : whole;
     const driverDids = managerDid ? new Set(this.drivers.list().filter((d) => d.managerDid === managerDid).map((d) => d.did)) : undefined;
     const cargo = this.dispatch.activeCargo(driverDids);
-    const items = cargo.items.map((c) => ({ ...c, driver: this.driverNameOf(c.driverDid) }));
+    // 2026-12-30 — and what a driver carries that is no claim of theirs: parcels counters handed them loose, and what a run of the fleet sold.
+    const beside = managerDid
+      ? whole.sessions.list.flatMap((s) => {
+          const b = this.manifestsSvc?.besideClaims(s.driverDid);
+          return [
+            ...(b?.parcels ? [{ kind: 'parcels' as const, ref: '', weightKg: b.parcelsKg, destLabel: '', status: 'in_transit', driverDid: s.driverDid, parcels: b.parcels }] : []),
+            ...(b?.bookings ?? []).map((x) => ({ kind: 'booking' as const, ref: x.label, weightKg: x.weightKg, destLabel: x.lineName ?? '', status: 'in_transit', driverDid: s.driverDid })),
+          ];
+        })
+      : [];
+    const items = [...cargo.items, ...beside].map((c) => ({ ...c, driver: this.driverNameOf(c.driverDid) }));
     // FP4 — what is off the road and what is running out, read live from the same rules the sweep enforces.
     const papers = managerDid && this.papers ? this.papers.reportFor(managerDid) : null;
     // The money the fleet's vehicles are priced in and its drivers' work is paid in: the company's that settles it
@@ -12121,7 +12134,7 @@ export class SbgController {
     } catch {
       country = undefined;
     }
-    return { managerDid: managerDid ?? null, ...overview, cargo: { ...cargo, items }, papers, ...(currency ? { currency } : {}), ...(country ? { country } : {}), ...(stopped ? { stopped } : {}) };
+    return { managerDid: managerDid ?? null, ...overview, cargo: { items, count: items.length, totalKg: Math.round(items.reduce((n, i) => n + i.weightKg, 0) * 100) / 100 }, papers, ...(currency ? { currency } : {}), ...(country ? { country } : {}), ...(stopped ? { stopped } : {}) };
   }
 
   private driverNameOf(did: string): string {

@@ -601,7 +601,9 @@ export function handOnLine(what: 'offer' | 'release', r: HandOnResult, t: Transl
 export function hoursWords(minutes: number): string {
   const m = Math.max(0, Math.round(minutes));
   const h = Math.floor(m / 60);
-  return h === 0 ? `${m} min` : m % 60 === 0 ? `${h} h` : `${h} h ${String(m % 60).padStart(2, '0')}`;
+  const said = h === 0 ? `${m} min` : m % 60 === 0 ? `${h} h` : `${h} h ${String(m % 60).padStart(2, '0')}`;
+  // 2026-12-30 — kept in its own order in a line read from right to left: "4 h 30" was read "30 h 4".
+  return readerLocale()?.startsWith('ar') ? `\u2066${said}\u2069` : said;
 }
 
 /**

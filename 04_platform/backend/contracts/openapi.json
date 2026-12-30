@@ -121441,6 +121441,60 @@
           "flags"
         ]
       },
+      "ManifestRoom": {
+        "type": "object",
+        "properties": {
+          "capacityKg": {
+            "type": "number",
+            "description": "What the vehicle may carry, its trailer included, in kg."
+          },
+          "aboardKg": {
+            "type": "number",
+            "description": "In the vehicle now, in kg."
+          },
+          "toCollectKg": {
+            "type": "number",
+            "description": "Taken on and still to collect, in kg."
+          },
+          "promisedKg": {
+            "type": "number",
+            "description": "Room kept for parcels the driver took on ahead, in kg."
+          },
+          "freeKg": {
+            "type": "number",
+            "description": "What may still be taken on, in kg; 0 when it is full."
+          },
+          "overKg": {
+            "type": "number",
+            "description": "More than it may carry, by this many kg."
+          },
+          "bagPlaces": {
+            "type": "number",
+            "description": "How many bags of parcels it holds: only where it carries one, or its places are on record."
+          },
+          "freeBagPlaces": {
+            "type": "number"
+          },
+          "spaceM3": {
+            "type": "number",
+            "description": "Its load space in cubic metres, where it is on record."
+          },
+          "freeM3": {
+            "type": "number",
+            "description": "What is free of it: only where everything aboard or to collect says its volume."
+          },
+          "noVolume": {
+            "type": "number",
+            "description": "How many things aboard or to collect do not say their volume."
+          }
+        },
+        "required": [
+          "capacityKg",
+          "aboardKg",
+          "toCollectKg",
+          "freeKg"
+        ]
+      },
       "ManifestCrossing": {
         "type": "object",
         "properties": {
@@ -121506,6 +121560,9 @@
           },
           "totalWeightKg": {
             "type": "number"
+          },
+          "room": {
+            "$ref": "#/components/schemas/ManifestRoom"
           },
           "totalValue": {
             "type": "array",
