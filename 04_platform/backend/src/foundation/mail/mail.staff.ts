@@ -69,6 +69,11 @@ export interface StaffMailParams {
   /** 2026-12-25 — a member of staff tapped "Forgot your password?": the link to choose a new one, to their own address. */
   'staff-password-link': { name: string; email: string; link: string; minutes: number };
   'staff-two-step': { name: string; what: SayValue; next: SayValue; when: string };
+  /**
+   * 2026-12-30 — to a legal adviser (legal.service.ts): the link to the questions shared with them, or that something was written there.
+   * Never what: the questions are read behind the code. `questions`: their numbers, where there is something to name.
+   */
+  'legal-advice': { why: 'invited' | 'wrote' | 'decided' | 'added'; name: string; questions: string; count: number; link: string; until: string };
   /** Who is on staff changed, or somebody asked for it to: said to members of staff. */
   'staff-account-news': { what: SayValue; next: SayValue; when: string };
   /** 2026-11-30 — a national rule of a country changed state, or one of its numbers did: said to that country's administrators. */
@@ -90,6 +95,35 @@ export interface StaffMailParams {
 }
 
 export const STAFF_MAILS: MailTemplates<keyof StaffMailParams> = {
+  'legal-advice': {
+    title: 'Legal questions, to an adviser',
+    sentWhen: 'Staff email an adviser the link to the legal questions shared with them; or, once until they come back, we wrote to them, decided about their proposed answer, or shared more questions.',
+    wired: true,
+    sendLater: 48,
+    sample: { why: 'invited', name: 'Achieng Odhiambo', questions: '', count: 6, link: 'https://www.seebuyget.example/legal-advice/#ABCDE-FGHJK', until: '2027-01-29T10:00:00.000Z' },
+    also: [
+      { key: 'wrote', label: 'We wrote to them about a question', sample: { why: 'wrote', name: 'Achieng Odhiambo', questions: 'L16', count: 6, link: 'https://www.seebuyget.example/legal-advice/#ABCDE-FGHJK', until: '2027-01-29T10:00:00.000Z' } },
+      { key: 'decided', label: 'We decided about an answer they proposed', sample: { why: 'decided', name: 'Achieng Odhiambo', questions: 'L16', count: 6, link: 'https://www.seebuyget.example/legal-advice/#ABCDE-FGHJK', until: '2027-01-29T10:00:00.000Z' } },
+      { key: 'added', label: 'More questions were shared with them', sample: { why: 'added', name: 'Achieng Odhiambo', questions: 'L19, L21', count: 8, link: 'https://www.seebuyget.example/legal-advice/#ABCDE-FGHJK', until: '2027-01-29T10:00:00.000Z' } },
+    ],
+    phrased: true,
+    build: (p, w) => {
+      const SUBJECT = { invited: 'mail.legal-advice.subject.invited', wrote: 'mail.legal-advice.subject.wrote', decided: 'mail.legal-advice.subject.decided', added: 'mail.legal-advice.subject.added' } as const;
+      const LEAD = { invited: 'mail.legal-advice.lead.invited', wrote: 'mail.legal-advice.lead.wrote', decided: 'mail.legal-advice.lead.decided', added: 'mail.legal-advice.lead.added' } as const;
+      return {
+        subject: w.say(SUBJECT[p.why], { questions: p.questions }),
+        preheader: w.say(LEAD[p.why], { name: p.name, questions: p.questions }),
+        blocks: [
+          { kind: 'heading', text: w.say(SUBJECT[p.why], { questions: p.questions }) },
+          { kind: 'paragraph', text: w.say(LEAD[p.why], { name: p.name, questions: p.questions }) },
+          { kind: 'facts', rows: [[w.say('mail.legal-advice.count'), String(p.count)], [w.say('mail.legal-advice.until'), w.date(p.until)]] },
+          { kind: 'button', label: w.say('mail.legal-advice.button'), href: p.link },
+          { kind: 'warning', title: w.say('mail.legal-advice.warnTitle'), text: w.say('mail.legal-advice.warnText') },
+        ],
+        reason: w.say('mail.legal-advice.reason'),
+      };
+    },
+  },
   'company-admin-added': {
     title: 'Company administrator added',
     sentWhen: 'Somebody creates an administrator login for a company in the operator console.',

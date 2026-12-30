@@ -5,6 +5,7 @@ import { INACTIVE_MONTHS } from './account-closing.service';
 import { ASK_KEPT_DAYS } from './ask.service';
 import { BEGUN_KEEP_MS } from './begun-form.service';
 import { DEFAULT_RETURN_WINDOW_DAYS, RETURN_ANSWER_DAYS } from './buyer-return.service';
+import { LEGAL_ADDRESS_KEPT_DAYS, LEGAL_SESSION_DAYS } from './legal.types';
 import { CARRIER_INVITE_KEPT_ENDED_DAYS, CARRIER_INVITE_KEPT_USED_DAYS } from './carrier-invite.service';
 import { CARRIER_STOP_AFTER_DAYS } from './carrier-settle.service';
 import { PHONE_KEPT_MS } from './counter-pay.service';
@@ -119,6 +120,8 @@ describe('the figures in the terms of use and in "Your data"', () => {
     expect(privacy).toContain(`within ${RO_REACH_KM} kilometres of it are all kept`);
     expect(privacy).toContain(`A closure is deleted ${CLOSURE_KEPT_DAYS} days after it ended`);
     expect(privacy).toContain(`is kept by SeeBuyGet for ${BEGUN_KEEP_MS / DAY} days after it was last changed`);
+    expect(privacy).toContain(`deleted ${LEGAL_ADDRESS_KEPT_DAYS} days after the link has ended`);
+    expect(DOCUMENT_SEEDS.cookies.body).toContain(`that you typed the code from your email, for ${LEGAL_SESSION_DAYS} days`);
     expect(privacy).toContain(`${CARRIER_INVITE_KEPT_ENDED_DAYS} days after the link ended, or ${CARRIER_INVITE_KEPT_USED_DAYS} days after a fleet used it`);
     expect(privacy).toContain(`The phone number asked is kept for ${PHONE_KEPT_MS / DAY} days`);
     expect(privacy).toContain(`deleted ${ASK_KEPT_DAYS} days after it was last asked`);

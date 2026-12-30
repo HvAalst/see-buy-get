@@ -62,6 +62,8 @@ export const AR_MAIL_ACCOUNT: Record<keyof typeof EN_MAIL_ACCOUNT, string> = {
   'mail.email-code.why.device.lead': 'يريد شخص ما تسجيل الدخول إلى حسابك على SeeBuyGet من هاتف أو متصفح لم يُستخدم له من قبل. إن كنت أنت، فهذا هو رمزك.',
   'mail.email-code.why.password.heading': 'اختيار كلمة مرور جديدة',
   'mail.email-code.why.password.lead': 'طلب شخص ما كلمة مرور جديدة لحساب SeeBuyGet الذي يستخدم هذا العنوان. إن كنت أنت، فهذا هو رمزك.',
+  'mail.email-code.why.legal.heading': 'افتح أسئلتنا القانونية',
+  'mail.email-code.why.legal.lead': 'فتح شخص ما رابطًا إلى أسئلة قانونية شاركتها SeeBuyGet مع هذا العنوان. إن كنت أنت، فهذا هو رمزك.',
   'mail.email-code.codeLabel': 'رمزك',
   'mail.email-code.codeNote': 'يعمل مرة واحدة فقط، ولمدة {minutes} دقيقة.',
   'mail.email-code.warnTitle': 'لم تطلب ذلك؟',

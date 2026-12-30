@@ -1,4 +1,5 @@
 import { enTowerBusiness } from './en.tower-business';
+import { enTowerLegal } from './en.tower-legal';
 /**
  * The OPERATOR CONSOLE's strings — the `tower.*` namespace.
  *
@@ -6945,4 +6946,4 @@ export const enTowerPrices = {
 };
 
 /** Every one of the console's own words — registered by the console when it starts (apps/tower/english.ts), and by the tests. */
-export const enTowerAll = { ...enTowerBusiness, ...enTower, ...enTowerCompanies, ...enTowerQueues, ...enTowerNetwork, ...enTowerMoney, ...enTowerSupport, ...enTowerBusinesses, ...enTowerMessages, ...enTowerZones, ...enTowerPrices };
+export const enTowerAll = { ...enTowerBusiness, ...enTower, ...enTowerCompanies, ...enTowerQueues, ...enTowerNetwork, ...enTowerMoney, ...enTowerSupport, ...enTowerBusinesses, ...enTowerMessages, ...enTowerZones, ...enTowerPrices, ...enTowerLegal };

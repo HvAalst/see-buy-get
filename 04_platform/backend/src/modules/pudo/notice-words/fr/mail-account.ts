@@ -62,6 +62,8 @@ export const FR_MAIL_ACCOUNT: Record<keyof typeof EN_MAIL_ACCOUNT, string> = {
   'mail.email-code.why.device.lead': 'Quelqu’un veut se connecter à votre compte SeeBuyGet sur un téléphone ou un navigateur qui n’a encore jamais servi pour ce compte. Si c’est vous, voici votre code.',
   'mail.email-code.why.password.heading': 'Choisir un nouveau mot de passe',
   'mail.email-code.why.password.lead': 'Quelqu’un a demandé un nouveau mot de passe pour le compte SeeBuyGet qui utilise cette adresse. Si c’est vous, voici votre code.',
+  'mail.email-code.why.legal.heading': 'Ouvrir nos questions juridiques',
+  'mail.email-code.why.legal.lead': 'Quelqu’un a ouvert un lien vers des questions juridiques que SeeBuyGet a partagées avec cette adresse. Si c’est vous, voici votre code.',
   'mail.email-code.codeLabel': 'Votre code',
   'mail.email-code.codeNote': 'Il ne fonctionne qu’une fois, pendant {minutes} minutes.',
   'mail.email-code.warnTitle': 'Vous n’avez rien demandé ?',

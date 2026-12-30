@@ -1,13 +1,13 @@
-// Builds go-live.html (repo root): the checklist before the first real people. Lawyer questions from legal.html, the
+// Builds go-live.html (repo root): the checklist before the first real people. Lawyer questions from the book the
+// console reads (04_platform/backend/assets/legal/questions.json; what staff answered there is not known here), the
 // walk-through steps from progress.html, the rest written here. Item ids are stable: the page keeps ticks by id, so
 // never rename one. Run from anywhere: node 05_engineering/go-live/build.cjs
 const fs = require('fs');
 const path = require('path');
 const G = path.join(__dirname, '..', '..') + path.sep;
-const legal = fs.readFileSync(G + 'legal.html', 'utf8');
-const legalData = JSON.parse(legal.match(/<script[^>]*id="data"[^>]*>([\s\S]*?)<\/script>/)[1]);
+const legalData = JSON.parse(fs.readFileSync(G + '04_platform/backend/assets/legal/questions.json', 'utf8'));
 /** The lawyer's questions marked “before the first test” and still open. */
-const law = (Array.isArray(legalData) ? legalData : legalData.questions).filter((q) => q.when === 'before-test' && q.status === 'open');
+const law = legalData.questions.filter((q) => q.when === 'before-test' && q.status === 'open');
 const progress = fs.readFileSync(G + 'progress.html', 'utf8');
 
 /** The numbered steps of a progress.html entry, between “Your steps” and “Checked”. */
@@ -57,6 +57,7 @@ const SHORT = {
   L116: 'The terms of use of 28 December 2026, where they are new',
   L117: 'Clearing work put out for clearing agents: are we a broker, and what binds an agent',
   L118: 'A locked copy every night, kept 30 days, also of what somebody had deleted',
+  L119: 'A carrier that sells the trip pays its shops and drivers within days, or sells no new trips',
 };
 const FIRST = new Set(['L01', 'L02', 'L16', 'L19', 'L21']);
 // A question newly marked “before the first test” needs its short title here first.
@@ -128,7 +129,7 @@ const groups = [
   },
   {
     id: 'law', kind: 'law', short: 'The lawyer', title: 'The lawyer: before the first test',
-    lede: 'The ' + law.length + ' questions legal.html marks “before the first test” and still open. Tap the box to move each one from Not sent, to Sent, to Answered; once answered, mark it in legal.html too. Each says what the product does meanwhile. Send these five first, because every sign-up touches them: L01, L02, L16, L19 and L21.',
+    lede: 'The ' + law.length + ' questions marked “Before the first test” and still open. In the console, Setup › Legal, share them with your lawyer by a link; the answers come back there. Tap the box to move each one from Not sent, to Sent, to Answered; once answered, record the answer in the console. Each says what the product does meanwhile. Send these five first, because every sign-up touches them: L01, L02, L16, L19 and L21.',
     items: law.map((q) => ({ id: q.id, need: 'needed', title: SHORT[q.id], area: q.area, nations: q.nations, q: q.q, moment: q.moment, case: q.case, meanwhile: q.meanwhile, first: FIRST.has(q.id) }))
       .sort((a, b) => Number(b.first) - Number(a.first) || a.id.localeCompare(b.id)),
   },

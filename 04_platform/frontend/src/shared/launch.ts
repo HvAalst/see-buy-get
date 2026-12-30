@@ -103,7 +103,7 @@ export interface LaunchIntent {
   /**
    * 2026-12-17 (round 5, V1/V2) — THE LINE OF A RECORD CHECK A NOTICE IS ABOUT (`?record=<id>`, beside the screen's own `?go=`): in the Fleet
    * app a driver whose check is overdue (`?go=drivers&record=<driver>`), in the console a fleet office's line of missing declarations on
-   * Approvals (`?go=approvals&record=<office>`). As a box: the screen opens as its `go` says, the line is brought into sight and marked
+   * Approvals (`?go=approvals&record=<office>`), and one of our legal questions (`?go=legal&record=L01`, 12-30). As a box: the screen opens as its `go` says, the line is brought into sight and marked
    * "This one". Never alone: a line is always on a screen. (Not `driver`: the Driver app's sign-in hand-over reads that one.)
    */
   record?: string;

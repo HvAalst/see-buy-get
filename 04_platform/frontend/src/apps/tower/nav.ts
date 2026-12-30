@@ -60,7 +60,7 @@ export const NAV_GROUPS: NavGroup[] = [
   // Setup's twenty screens split in three: what we charge and where; who we are and what we hold to; the
   // staff's own tools. 2026-12-25 — what ONE company charges, and its zones, left for that company's own view.
   { key: 'places', labelKey: 'tower.group.places', icon: 'pin', screens: ['corridors', 'borders', 'abroad', 'presence'] },
-  { key: 'setup', labelKey: 'tower.group.setup', icon: 'edit', screens: ['settings', 'companies', 'documents', 'rules', 'codes', 'files'] },
+  { key: 'setup', labelKey: 'tower.group.setup', icon: 'edit', screens: ['settings', 'companies', 'documents', 'legal', 'rules', 'codes', 'files'] },
   { key: 'tools', labelKey: 'tower.group.tools', icon: 'person', screens: ['staff', 'languages', 'pictures', 'connections', 'training', 'staffreads'] },
 ];
 
@@ -170,6 +170,8 @@ export const SCREEN_META: Record<Screen, { labelKey: MessageKey; icon: IconName 
   fxrates: { labelKey: 'tower.nav.fxrates', icon: 'repeat' },
   // 2026-12-26 — how a parcel is paid for in each country, what it costs, and what was chosen (CountryPaymentsScreen.tsx).
   payways: { labelKey: 'tower.nav.payways', icon: 'scan' },
+  // 2026-12-30 — the questions we need a lawyer for, and the advisers they are shared with (LegalScreen.tsx).
+  legal: { labelKey: 'tower.nav.legal', icon: 'scale' },
   companies: { labelKey: 'tower.nav.companies', icon: 'grid' },
   company: { labelKey: 'tower.nav.company', icon: 'badge' },
   settings: { labelKey: 'tower.nav.settings', icon: 'edit' },

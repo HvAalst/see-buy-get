@@ -14,6 +14,7 @@ import { ExportService } from './export.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { IdDisputeService } from './id-dispute.service';
 import { ImportService } from './import.service';
+import { LegalService } from './legal.service';
 import { MdpService } from './mdp.service';
 import { ParcelService } from './parcel.service';
 import type { Parcel } from './pudo.types';
@@ -75,6 +76,7 @@ export class StaffCountryResolvers implements OnModuleInit {
     @Optional() private readonly asks?: AskService,
     @Optional() private readonly applications?: PartnerApplicationService,
     @Optional() private readonly support?: SupportService,
+    @Optional() private readonly legal?: LegalService,
   ) {}
 
   onModuleInit(): void {
@@ -110,6 +112,10 @@ export class StaffCountryResolvers implements OnModuleInit {
     r.register('partner-application', (reference) => this.applications?.countriesOf(reference) ?? null);
     // 2026-12-29 — a message to us: the country whose address it came to.
     r.register('support-message', (reference) => this.support?.countriesOf(reference) ?? null);
+    // 2026-12-30 — the legal questions, the advisers they are shared with, and what was written about one.
+    r.register('legal-question', (id) => this.legal?.countriesOf(id) ?? null);
+    r.register('legal-adviser', (id) => this.legal?.countriesOfAdviser(id) ?? null);
+    r.register('legal-entry', (id) => this.legal?.countriesOfEntry(id) ?? null);
     // 2026-12-24 — a currency: the countries whose money it is.
     r.register('currency', (code) => {
       const paying = countriesPaying(code);

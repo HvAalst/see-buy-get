@@ -14,6 +14,8 @@ export const RU_MAIL_ACCOUNT: Partial<Record<keyof typeof EN_MAIL_ACCOUNT, strin
   'mail.email-code.why.device.lead': 'Кто-то хочет войти в ваш аккаунт SeeBuyGet с телефона или браузера, которые раньше не использовались. Если это вы, вот ваш код.',
   'mail.email-code.why.password.heading': 'Выберите новый пароль',
   'mail.email-code.why.password.lead': 'Кто-то попросил новый пароль для аккаунта SeeBuyGet, который использует этот адрес. Если это вы, вот ваш код.',
+  'mail.email-code.why.legal.heading': 'Откройте наши юридические вопросы',
+  'mail.email-code.why.legal.lead': 'Кто-то открыл ссылку на юридические вопросы, которыми SeeBuyGet поделился с этим адресом. Если это вы, вот ваш код.',
   'mail.email-code.codeLabel': 'Ваш код',
   'mail.email-code.codeNote': 'Он работает один раз, {minutes} мин.',
   'mail.email-code.warnTitle': 'Вы этого не просили?',

@@ -80,6 +80,8 @@ export const SENT_FROM: Readonly<Record<MailTemplateId, MailSentFrom>> = {
   'staff-two-step': 'ours',
   'staff-account-news': 'ours',
   'staff-waiting': 'ours',
+  // a legal adviser
+  'legal-advice': 'ours',
   'national-rule-news': 'ours',
   'payout-run-waiting': 'ours',
   'country-mail-test': 'ours',

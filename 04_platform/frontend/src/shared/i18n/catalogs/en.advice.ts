@@ -1,0 +1,105 @@
+/**
+ * 2026-12-30 — THE PAGE OF A LEGAL ADVISER (apps/home/screens/AdviceScreen.tsx, at /legal-advice/): a lawyer outside SeeBuyGet, written to
+ * politely, who opens the questions shared with them by a link and a code from their email. The questions themselves are in English, as they
+ * were written; everything around them is in the reader's language. What our own staff read is en.tower-legal.ts; the subjects
+ * (`advice.area.*`) are read by both.
+ */
+export const enAdvice = {
+  'advice.metaTitle': 'Legal questions shared with you | SeeBuyGet',
+  'advice.metaDescription': 'Opens the legal questions SeeBuyGet shared with one adviser. It asks for a code that is sent to their own email address.',
+
+  // Before the code.
+  'advice.title': 'Questions for our legal adviser',
+  'advice.reading': 'One moment, we are looking up your link.',
+  'advice.lede': 'Paste the link that SeeBuyGet sent you, or type its code.',
+  'advice.link': 'The link, or its code',
+  'advice.open': 'Open',
+  'advice.for': 'For {name}',
+  'advice.asks': '{n, plural, one {SeeBuyGet asks for your advice on # legal question.} other {SeeBuyGet asks for your advice on # legal questions.}}',
+  'advice.why': 'To be sure that it is you, we send a code of six digits to {email}.',
+  'advice.sendCode': 'Email me the code',
+  'advice.sent': 'The code is on its way to {email}. Nothing after a minute? Look among your unwanted mail.',
+  'advice.code': 'The code from the email',
+  'advice.sandbox': 'Test mode: your code is {code}',
+  'advice.enter': 'Open the questions',
+  'advice.again': 'Send a new code',
+  'advice.confidential': 'Confidential',
+  'advice.confidentialNote': 'These questions are for you, and for whoever helps you with them in your firm. Please do not pass them on.',
+  'advice.until': 'The link works until {date}.',
+  'advice.ended': 'This link ended on {date}.',
+  'advice.withdrawn': 'This link was withdrawn.',
+  'advice.overNote': 'Ask whoever sent it to you for a new one. What you wrote to us is kept.',
+
+  // The questions.
+  'advice.may.view': 'You can read the questions.',
+  'advice.may.comment': 'You can read the questions and write to us about them.',
+  'advice.may.collaborate': 'You can read the questions, write to us about them, and propose an answer. We decide whether we go by it, and you read here what we decided.',
+  'advice.english': 'The questions themselves are in English.',
+  'advice.which': 'Which questions',
+  'advice.todo': 'Not answered yet ({n})',
+  'advice.done': 'Answered ({n})',
+  'advice.watch': 'We keep an eye on ({n})',
+  'advice.none': 'There is nothing here.',
+  'advice.new': 'We wrote something',
+  'advice.unopened': 'Not opened yet',
+  'advice.wrote': 'You wrote about it',
+  'advice.leave': 'Close them on this device',
+  'advice.leaveNote': 'On a computer that you share with others. The link opens them again, with a new code.',
+
+  // One question.
+  'advice.back': 'All questions',
+  'advice.about': 'About',
+  'advice.countries': 'Countries',
+  'advice.everyCountry': 'Every country',
+  'advice.when': 'When we need it',
+  'advice.when.before-test': 'Before our first test with real people',
+  'advice.when.before-country': 'Before a country opens',
+  'advice.when.later': 'Later',
+  'advice.moment': 'When it comes up',
+  'advice.case': 'An example',
+  'advice.meanwhile': 'What we do until then',
+  'advice.answer': 'The answer we go by now',
+  'advice.noAnswer': 'There is no answer yet.',
+  'advice.part': 'It answers some of the points only.',
+  'advice.thread': 'What we wrote to each other',
+  'advice.mine': 'You, {at}',
+  'advice.ours': 'SeeBuyGet, {at}',
+  'advice.proposed': 'The answer you proposed',
+  'advice.forCountries': 'For: {countries}',
+  'advice.undecided': 'We have not decided about it yet.',
+  'advice.taken': 'We go by this answer.',
+  'advice.declined': 'We do not go by this answer: {why}',
+  'advice.saveFile': 'Save your document ({name})',
+  'advice.fileFailed': 'The document could not be read. Try again.',
+
+  // Writing.
+  'advice.write': 'Write to us',
+  'advice.kind': 'What would you like to write?',
+  'advice.remark': 'A remark or a question',
+  'advice.proposal': 'An answer',
+  'advice.remarkWords': 'Your remark or question',
+  'advice.proposalWords': 'Your answer',
+  'advice.proposalHint': 'Say which law or decision it rests on, and what we should do. For a question with numbers, say which number you answer.',
+  'advice.proposalFor': 'For which countries is this answer?',
+  'advice.addFile': 'Add a document',
+  'advice.dropFile': 'Leave the document out',
+  'advice.sendRemark': 'Send',
+  'advice.sendProposal': 'Send this answer',
+  'advice.sentRemark': 'Sent. We read it, and answer you here.',
+  'advice.sentProposal': 'Sent. You read here what we decide.',
+  'advice.viewOnly': 'With this link you can read, not write. Would you like to write to us about it? Ask whoever sent you the link.',
+
+  // What we keep.
+  'advice.keep': 'What we keep about you',
+  'advice.keepMany': 'Your name, your firm and what you write here, for as long as we go by your advice. We delete your email address {days} days after the link has ended. This browser remembers for {week} days that you typed the code.',
+
+  // What a question is about: read by our staff in the console as well.
+  'advice.area.carriage': 'Who answers for the goods',
+  'advice.area.papers': 'What we say about other people’s papers',
+  'advice.area.licences': 'Licences a carrier may need, or we',
+  'advice.area.title': 'Electronic documents and who owns the goods',
+  'advice.area.data': 'People’s data',
+  'advice.area.terms': 'Terms, consumers and goods left behind',
+  'advice.area.money': 'Money and tax',
+  'advice.area.emissions': 'Counting emissions',
+};

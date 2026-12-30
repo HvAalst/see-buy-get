@@ -1,0 +1,317 @@
+/* The page of a legal adviser (AdviceScreen.tsx): the public pages' look (pages.css, public.css), set for reading. A state is always words,
+   with a sign beside them where there is one. */
+
+.pub .adv {
+  max-width: 46rem;
+}
+
+.pub .adv .land__title,
+.adv__q {
+  overflow-wrap: anywhere;
+}
+
+.pub .adv .land__title:focus,
+.adv__q:focus {
+  outline: none;
+}
+
+/* An icon keeps its size beside words that run to a second line. */
+.adv svg {
+  flex: none;
+}
+
+.adv__who {
+  margin: 0 0 0.6rem;
+  font-weight: 700;
+  color: var(--p-ink);
+}
+
+/* That it is confidential; and what became of a link or a code: each in a frame of its own, said in words. */
+.adv__box,
+.adv__said {
+  margin: 1rem 0;
+  padding: 0.8rem 0.9rem;
+  background: var(--p-paper);
+  border: 2px solid var(--p-ink);
+  border-radius: 4px;
+  color: var(--p-ink);
+}
+
+.adv__box {
+  display: flex;
+  gap: 0.7rem;
+  border-color: var(--p-rule);
+}
+
+.adv__form {
+  margin-top: 1.4rem;
+  max-width: 34rem;
+}
+
+.adv__code {
+  font-family: var(--p-mono);
+}
+
+.adv__label {
+  margin-top: 1.1rem;
+}
+
+.adv__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.4rem;
+  margin-top: 1.1rem;
+}
+
+/* A quiet act: a link's look, on a button or on the words beside a file's own box. */
+.pub .adv .adv__quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--p-link);
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+
+.pub .adv .adv__quiet:hover {
+  text-decoration: underline;
+}
+
+.pub .adv .adv__quiet:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pub .adv .adv__list li {
+  color: var(--p-ink);
+}
+
+/* The question above two choices reads as the one above any box here. */
+.pub .adv .field__label {
+  font-size: 14px;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--p-ink);
+}
+
+.adv__shows {
+  margin: 1.4rem 0 0.6rem;
+}
+
+/* The questions: a row each, its number first. */
+.pub .adv .adv__list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.adv__row {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.4rem;
+  padding: 0.8rem 0.9rem;
+  background: var(--p-paper);
+  border: 2px solid var(--p-rule);
+  border-radius: 4px;
+  color: var(--p-ink);
+  text-decoration: none;
+}
+
+.adv__row:hover,
+.adv__row:focus-visible {
+  border-color: var(--p-ink);
+}
+
+.adv__n {
+  font-family: var(--p-mono);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.adv__rowt {
+  display: grid;
+  gap: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.adv__sub {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--p-muted);
+}
+
+.adv__sub b {
+  color: var(--p-ink);
+}
+
+.adv__back {
+  margin: 0;
+}
+
+.pub .adv .adv__back .land__link {
+  margin-top: 0;
+}
+
+/* One question: the words as they were written, each numbered point on its own. */
+.adv__q {
+  margin: 0;
+  font-family: var(--p-body);
+  font-size: clamp(1.1rem, 2.6vw, 1.3rem);
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--p-ink);
+}
+
+.pub .adv .adv__points {
+  list-style: none;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.pub .adv .adv__points li {
+  color: var(--p-ink);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.adv__facts {
+  margin: 1.6rem 0 0;
+}
+
+.adv__facts > div {
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--p-rule);
+}
+
+.adv__facts dt {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--p-ink);
+}
+
+.adv__facts dd {
+  margin: 0.15rem 0 0;
+  line-height: 1.5;
+  color: var(--p-ink);
+  overflow-wrap: anywhere;
+}
+
+/* What was written: an entry each, theirs with a heavier edge at its start. Who wrote it is said in words. */
+.adv__entry {
+  margin: 0.8rem 0 0;
+  padding: 0.8rem 0.9rem;
+  background: var(--p-paper);
+  border: 2px solid var(--p-rule);
+  border-radius: 4px;
+}
+
+.adv__entry--mine {
+  border-inline-start: 6px solid var(--p-ink);
+}
+
+.adv__words {
+  margin: 0.4rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  color: var(--p-ink);
+}
+
+.adv__became {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.7rem 0 0;
+  font-weight: 700;
+  color: var(--p-ink);
+}
+
+.adv__area {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.adv__for {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.4rem;
+  margin: 1.1rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.adv__for legend {
+  padding: 0;
+}
+
+.adv__tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  color: var(--p-ink);
+  cursor: pointer;
+}
+
+.adv__tick input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--p-ink);
+}
+
+.adv__file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.9rem;
+  margin: 0.9rem 0 0;
+  color: var(--p-ink);
+  overflow-wrap: anywhere;
+}
+
+.adv__file .land__fine {
+  margin: 0;
+}
+
+/* The file's own box is there for a keyboard and a screen reader; the words beside it are what is seen and tapped. */
+.adv__file label {
+  position: relative;
+}
+
+.adv__pick {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.adv__file label:focus-within {
+  outline: 3px solid var(--p-ink);
+  outline-offset: 2px;
+}
+
+@media (min-width: 720px) {
+  .adv__facts > div {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .adv__facts dd {
+    margin: 0;
+  }
+}

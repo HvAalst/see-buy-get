@@ -70,6 +70,8 @@ export const BG_MAIL_ACCOUNT: Record<keyof typeof EN_MAIL_ACCOUNT, string> = {
   'mail.email-code.why.device.lead': 'Някой иска да влезе в профила Ви в SeeBuyGet от телефон или браузър, който не е ползван досега за него. Ако сте Вие, ето Вашия код.',
   'mail.email-code.why.password.heading': 'Изберете нова парола',
   'mail.email-code.why.password.lead': 'Някой поиска нова парола за профила в SeeBuyGet, който ползва този адрес. Ако сте Вие, ето Вашия код.',
+  'mail.email-code.why.legal.heading': 'Отворете нашите правни въпроси',
+  'mail.email-code.why.legal.lead': 'Някой отвори връзка към правни въпроси, които SeeBuyGet сподели с този адрес. Ако сте Вие, ето Вашия код.',
   'mail.email-code.codeLabel': 'Вашият код',
   'mail.email-code.codeNote': 'Важи веднъж, за {minutes} минути.',
   'mail.email-code.warnTitle': 'Не сте искали това?',

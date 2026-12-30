@@ -50,6 +50,15 @@ describe('a counted word', () => {
     setLocale('en');
   });
 
+  it('in Arabic a date in the console’s notation and an email address keep their own order, and nothing else is marked', () => {
+    // 2026-12-30 — behind an Arabic word 2027-01-29 was drawn as 29-01-2027, and w…@example.org in two loose parts.
+    expect(interpolate('حتى {day}', { day: '2027-01-29' }, 'ar')).toBe('حتى \u20662027-01-29\u2069');
+    expect(interpolate('{at}', { at: '2027-01-29 10:05' }, 'ar')).toBe('\u20662027-01-29 10:05\u2069');
+    expect(interpolate('إلى {email}', { email: 'w…@example.org' }, 'ar')).toBe('إلى \u2066w…@example.org\u2069');
+    expect(interpolate('{name} {n}', { name: 'Wanjiru @ Kamau', n: 5 }, 'ar')).toBe('Wanjiru @ Kamau 5');
+    expect(interpolate('until {day}', { day: '2027-01-29' }, 'en')).toBe('until 2027-01-29');
+  });
+
   it('falls back to `other` for a form a translator did not write, and leaves a plural with no number as it was', () => {
     expect(interpolate('{n, plural, other {# items}}', { n: 1 })).toBe('1 items');
     expect(interpolate(parcels, {})).toBe(parcels);

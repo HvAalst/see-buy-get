@@ -39,7 +39,8 @@ import type { StaffArea } from '../../foundation/auth/staff-areas.table';
 // no file for two weeks; again each week it lasts. As the two above it.
 // 2026-12-29 — `partnermail`: an email to the address of a country, not answered in time by the partner they look after, who answers there:
 // once, opening it under Messages, and only to those of its contacts who may answer it. The others in support find it among their messages.
-export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'apphealth', 'copies', 'partneryours', 'partnerstuck', 'partnerlines', 'partnermail'] as const;
+// 2026-12-30 — `legal`: a legal adviser wrote a remark or proposed an answer (legal.service.ts). Hourly with the rest, to administration.
+export const STAFF_NOTICE_GROUPS = ['held', 'safety', 'notme', 'untaken', 'second', 'cases', 'claims', 'disposal', 'joining', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'messages', 'hazards', 'risks', 'hubstops', 'countryrules', 'takeouts', 'detailsasked', 'detailslast', 'rates', 'apphealth', 'copies', 'partneryours', 'partnerstuck', 'partnerlines', 'partnermail', 'legal'] as const;
 export type StaffNoticeGroup = (typeof STAFF_NOTICE_GROUPS)[number];
 
 /** Told at once, in this order. */
@@ -50,7 +51,7 @@ export const URGENT_GROUPS: ReadonlySet<StaffNoticeGroup> = new Set<StaffNoticeG
  * The console screens a notice opens, in the order the console's menu lists them (apps/tower/nav.ts): a notice's lines
  * are said in the same order, each by the screen's own name.
  */
-export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'risks', 'network', 'money', 'fxrates', 'apphealth', 'presence', 'companies', 'documents', 'files', 'connections'] as const;
+export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'risks', 'network', 'money', 'fxrates', 'apphealth', 'presence', 'companies', 'documents', 'legal', 'files', 'connections'] as const;
 export type NoticeScreen = (typeof NOTICE_SCREENS)[number];
 
 /** An urgent thing nobody has opened this long after it was first told is told to everybody it is for, and emailed. */

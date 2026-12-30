@@ -67,6 +67,8 @@ export const SCREEN_ROLES: Partial<Record<Screen, readonly StaffRole[]>> = {
   payways: ['money', 'admin'],
   // 2026-12-20 — the console's figures: read by every working role (counts, never people); proposing and approving is money's (the server says).
   figures: ['support', 'vetting', 'money', 'admin'],
+  // 2026-12-30 — the legal questions: read by every working role in its countries; sharing and answering is administration's (the server says).
+  legal: ['support', 'vetting', 'money', 'admin'],
   // 2026-12-28 — the visits to our site: counts as well.
   visitors: ['support', 'vetting', 'money', 'admin'],
   // 2026-12-27 — where people stop in our apps: counts as well, read by every working role.

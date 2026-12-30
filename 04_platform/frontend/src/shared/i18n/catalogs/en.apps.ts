@@ -29,6 +29,7 @@ import { enPrivacy } from './en.privacy';
 import { enAbbr } from './en.abbr';
 import { enRefusal } from './en.refusal';
 import { enAnotherWay } from './en.another-way';
+import { enAdvice } from './en.advice';
 import { enDirectory } from './en.directory';
 import { enSiteTools } from './en.site-tools';
 import { enNowWith } from './en.now-with';
@@ -68,6 +69,8 @@ export const enApps = {
   ...enRefusal,
   ...enAnotherWay,
   ...enDirectory,
+  // 2026-12-30 — a legal adviser's page on the public site; the console reads the subjects of a question from it.
+  ...enAdvice,
   // 2026-11-15 — who has it now (plan R1), said by the Send, Business and Shop apps alike.
   ...enNowWith,
   // 2026-12-14 — the words around a lesson (shared/learn), said by every app that has lessons.

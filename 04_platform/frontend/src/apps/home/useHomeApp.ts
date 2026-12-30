@@ -43,7 +43,7 @@ import {
   type VendorRegisteredView,
 } from './api';
 import { currentPath, townSlugFromPath } from './prerendered';
-import { INVITATION_PAGE, splitLocale } from './sitePaths';
+import { ADVICE_PAGE, INVITATION_PAGE, splitLocale } from './sitePaths';
 import { helpPageOf, type HelpPage } from './help';
 import { infoPageOf, type InfoPage } from './pages';
 import { directoryPageOf, type DirectoryPage } from './directory';
@@ -61,7 +61,7 @@ import { readEmailLink } from './emailLink';
 import { takeCarry, type Carried, enrollPerson, openWithPin, mySignups, sendPapersAgain, sendShopPapers as sendShopPapersApi, signUpDriver, signUpFleet, uploadPaper, uploadCompanyPaper, type FleetSignupView, type PersonSession } from './api';
 import { refusalSentence } from '../../shared/ui/ErrorNote';
 
-export type Screen = 'welcome' | 'roles' | 'join' | 'signin' | 'market' | 'store' | 'profile' | 'agents' | 'verify' | 'document' | 'report' | 'link' | 'town' | 'help' | 'info' | 'directory' | 'zones' | 'invitation';
+export type Screen = 'welcome' | 'roles' | 'join' | 'signin' | 'market' | 'store' | 'profile' | 'agents' | 'verify' | 'document' | 'report' | 'link' | 'town' | 'help' | 'info' | 'directory' | 'zones' | 'invitation' | 'advice';
 
 /** FB3b — how far the visitor cares to look. `null` IS a choice: the whole market. */
 export type MarketReach = number | null;
@@ -272,6 +272,7 @@ export function useHomeApp() {
     const directoryPage = directoryPageOf(path);
     if (directoryPage) return { ...INITIAL, screen: 'directory', directoryPage };
     if (INVITATION_PAGE.test(path)) return { ...INITIAL, screen: 'invitation' };
+    if (ADVICE_PAGE.test(path)) return { ...INITIAL, screen: 'advice' };
     const infoPage = infoPageOf(path);
     return infoPage ? { ...INITIAL, screen: 'info', infoPage } : INITIAL;
   });

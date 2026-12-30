@@ -166,7 +166,7 @@ taken on a card, and never a provider added because it was at hand.
   05_engineering/payments/build.cjs` writes the page `financial-progress.html` and the server's
   `country-payment.facts.ts` from them; neither is edited by hand. What staff correct or choose in the console
   (*Money › Payments per country*) is kept by the server beside the facts and never overwrites them.
-- **A new country**: write its json, add it to `progress.json`, build, add the lawyer's question to `legal.html`.
+- **A new country**: write its json, add it to `progress.json`, build, add the lawyer's question to `04_platform/backend/assets/legal/questions.json` (it is then in the console, *Setup › Legal*).
 
 ## 9. Winding a country down
 

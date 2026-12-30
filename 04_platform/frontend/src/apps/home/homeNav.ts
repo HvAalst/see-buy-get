@@ -13,12 +13,12 @@ import type { HomeActions, HomeState, MarketReach, Screen } from './useHomeApp';
  * one step at a time (shared/ui/BackStep.tsx) before it is left. A shared address (`/?go=agents&country=KE`, `/?join=driver`,
  * `/?store=…`) opens its screen with the front page under it: Back from there is the front page, not off the site.
  *
- * Five screens are pages with addresses of their own — a town, the help, an about page, the directory, an invitation — reached by a link
+ * Six screens are pages with addresses of their own — a town, the help, an about page, the directory, an invitation, a legal adviser's — reached by a link
  * like any page of a website: the browser's own Back is theirs, and nothing is stacked on them.
  */
 
 /** The screens that are pages at their own address: opened on one, the history is the browser's. */
-export const ADDRESS_PAGES: readonly Screen[] = ['town', 'help', 'info', 'directory', 'invitation'];
+export const ADDRESS_PAGES: readonly Screen[] = ['town', 'help', 'info', 'directory', 'invitation', 'advice'];
 
 /** The screens a shortcut on the installed front page's icon opens (vite.config.ts, the home app's shortcuts). */
 export const LAUNCH: readonly Screen[] = ['signin', 'market', 'agents', 'roles'];

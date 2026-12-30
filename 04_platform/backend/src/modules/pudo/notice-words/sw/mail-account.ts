@@ -70,6 +70,8 @@ export const SW_MAIL_ACCOUNT: Record<keyof typeof EN_MAIL_ACCOUNT, string> = {
   'mail.email-code.why.device.lead': 'Mtu anataka kuingia kwenye akaunti yako ya SeeBuyGet kwa simu au kivinjari ambacho hakijawahi kutumika hapo. Ikiwa ni wewe, huu hapa msimbo wako.',
   'mail.email-code.why.password.heading': 'Chagua nenosiri jipya',
   'mail.email-code.why.password.lead': 'Mtu aliomba nenosiri jipya kwa akaunti ya SeeBuyGet inayotumia anwani hii. Ikiwa ni wewe, huu hapa msimbo wako.',
+  'mail.email-code.why.legal.heading': 'Fungua maswali yetu ya kisheria',
+  'mail.email-code.why.legal.lead': 'Mtu amefungua kiungo cha maswali ya kisheria ambayo SeeBuyGet imeshirikisha anwani hii. Ikiwa ni wewe, huu hapa msimbo wako.',
   'mail.email-code.codeLabel': 'Msimbo wako',
   'mail.email-code.codeNote': 'Unatumika mara moja, kwa dakika {minutes}.',
   'mail.email-code.warnTitle': 'Hukuomba hili?',

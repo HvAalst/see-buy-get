@@ -18,7 +18,7 @@ export interface AccountMailParams {
    * A code to an address: to confirm it is theirs, to get back into the account, to undo a number change — or, 2026-12-23, to sign
    * in with it on a new phone or browser, or to choose a new password.
    */
-  'email-code': { code: string; minutes: number; why: 'confirm' | 'recover' | 'undo' | 'device' | 'password' };
+  'email-code': { code: string; minutes: number; why: 'confirm' | 'recover' | 'undo' | 'device' | 'password' | /** 2026-12-30 — a legal adviser opens the questions shared with them. */ 'legal' };
   /** Something happened to the way somebody signs in. Always sent; cannot be turned off. */
   'account-safety': {
     /** 2026-11-27 — phrases (the bell's own, notice-words/), so the email is written in the reader's language too. */
@@ -203,6 +203,7 @@ export const ACCOUNT_MAILS: MailTemplates<keyof AccountMailParams> = {
         undo: { heading: 'mail.email-code.why.undo.heading', lead: 'mail.email-code.why.undo.lead' },
         device: { heading: 'mail.email-code.why.device.heading', lead: 'mail.email-code.why.device.lead' },
         password: { heading: 'mail.email-code.why.password.heading', lead: 'mail.email-code.why.password.lead' },
+        legal: { heading: 'mail.email-code.why.legal.heading', lead: 'mail.email-code.why.legal.lead' },
       };
       const why = WHY[p.why];
       return {

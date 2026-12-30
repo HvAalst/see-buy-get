@@ -114,6 +114,23 @@ export async function loadInvitationPage(): Promise<void> {
 }
 
 /*
+ * 2026-12-30 — A LEGAL ADVISER'S PAGE (AdviceScreen.tsx): the same way. Hardly anybody opens it, so nobody else ever downloads it.
+ */
+let advice: typeof import('./screens/AdviceScreen').AdviceScreen | null = null;
+
+/** The adviser's page, once it is here. */
+export function adviceScreen(): typeof advice {
+  return advice;
+}
+
+/** Bring the adviser's page and its words in, once. */
+export async function loadAdvicePage(): Promise<void> {
+  if (advice) return;
+  const [m] = await Promise.all([import('./screens/AdviceScreen'), englishFirst()]);
+  advice = m.AdviceScreen;
+}
+
+/*
  * THE HELP: a page of its own, finished HTML at build time — so its code and its words (the biggest catalog there is)
  * are brought in BEFORE it is drawn (main.tsx, prerender.tsx), never in the middle of taking over its markup.
  */

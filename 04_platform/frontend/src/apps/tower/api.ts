@@ -325,7 +325,7 @@ export function stopStaffRemoval(client: TowerClient, operatorId: string): Promi
  * 2026-12-05 — THE SCREENS A STAFF NOTICE OPENS (the server's NOTICE_SCREENS, staff-notice.types.ts): opening one of them is
  * seeing what is urgent there, so nobody is told of it again for having waited.
  */
-export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'risks', 'network', 'money', 'fxrates', 'apphealth', 'presence', 'companies', 'documents', 'files', 'connections'] as const;
+export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'risks', 'network', 'money', 'fxrates', 'apphealth', 'presence', 'companies', 'documents', 'legal', 'files', 'connections'] as const;
 export type NoticeScreen = (typeof NOTICE_SCREENS)[number];
 
 export function isNoticeScreen(screen: string): screen is NoticeScreen {

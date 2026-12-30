@@ -70,6 +70,8 @@ export const NL_MAIL_ACCOUNT: Record<keyof typeof EN_MAIL_ACCOUNT, string> = {
   'mail.email-code.why.device.lead': 'Iemand wil inloggen op je SeeBuyGet-account op een telefoon of browser die daar nog niet eerder voor is gebruikt. Ben jij dat, dan is hier je code.',
   'mail.email-code.why.password.heading': 'Kies een nieuw wachtwoord',
   'mail.email-code.why.password.lead': 'Iemand heeft een nieuw wachtwoord gevraagd voor het SeeBuyGet-account dat dit adres gebruikt. Ben jij dat, dan is hier je code.',
+  'mail.email-code.why.legal.heading': 'Open onze juridische vragen',
+  'mail.email-code.why.legal.lead': 'Iemand heeft een link geopend naar juridische vragen die SeeBuyGet met dit adres heeft gedeeld. Ben jij dat, dan is hier je code.',
   'mail.email-code.codeLabel': 'Je code',
   'mail.email-code.codeNote': 'Hij werkt één keer, {minutes} minuten lang.',
   'mail.email-code.warnTitle': 'Heb je hier niet om gevraagd?',

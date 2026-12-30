@@ -1560,7 +1560,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     title: "Whether a shop’s counter takes cash",
     summary: "A counter always offers a payment by phone or QR code first. Each country decides whether cash is still taken as the second choice; two members of staff set it.",
     steps: [
-      "Read first what the lawyer says about refusing cash in that country (L111 in legal.html): in some countries a shop may not refuse it.",
+      "Open Setup, then Legal, and read question L111 first: in some countries a shop may not refuse cash.",
       "Open Where we operate, then the country’s Change, then its tick list.",
       "Under “A shop’s counter takes cash”, tick or untick “Let shops take cash at the counter”. Write why, and send it.",
       "A second, different member of staff confirms it. Shops then take no more cash from their next parcel on."
@@ -1628,6 +1628,30 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "A code never opens an account by itself: the tester’s own PIN is still asked, and a new PIN in place of a forgotten one also needs the code sent to their email. The tester is told that their PIN now works on another phone.",
       "“New code” replaces the one before. Taking the tester off the list ends their code too.",
       "Only numbers on the test list can be given a code, so the country stays closed to everybody else. Who made each code is kept in the list’s changes; the code itself is never kept or shown again."
+    ]
+  },
+  // 2026-12-30 — the legal questions and the advisers they are shared with (backend legal.types.ts; apps/tower LegalScreen.tsx).
+  {
+    id: "legal-questions",
+    apps: [
+      "console"
+    ],
+    title: "Ask a lawyer, and record the answer",
+    summary: "Every question about the law stands in one list. Share the ones you choose with an adviser outside by a link, read what they write, and record the answer we go by.",
+    steps: [
+      "Open Setup, then Legal. The list opens with what advisers wrote, or else with the questions that need an answer. Open a question to read all of it.",
+      "To ask an adviser, tick the questions and press “Share questions”. Write their name and their email address, and choose what they may do: “Read”, “Read and write remarks” or “Propose answers”. Choose for how long, and press “Make the link”.",
+      "Press “Copy the link” and send it yourself, or tick “Email the link to them now” before you make it. The adviser opens it, and types a code that we send to the email address you wrote. They see only the questions you ticked.",
+      "What an adviser writes stands with the question, under “What advisers wrote”. Press “Take this answer over” to make it the answer we go by: you can change the words first. Or press “Decline” and say why; the adviser reads your reason.",
+      "An answer from elsewhere, such as a letter from an authority: open the question and press “Record an answer”. Say for which countries it is and on whose word.",
+      "Under “Advisers” you see who has which questions and when they were last there. There you give a link more days, change its questions, or press “Withdraw the link”: it stops at once."
+    ],
+    notes: [
+      "Everybody on our staff reads the questions of the countries they work in. Only administration shares questions and records answers.",
+      "An answer changes no rule by itself. Each country turns its own rules on and off, under Regulations.",
+      "An adviser never sees another adviser, our own notes, or which of us wrote to them.",
+      "An answer that turns out wrong is taken back with a reason, and is kept under “Answers taken back”.",
+      "The adviser’s email address is deleted 90 days after the link has ended. Their name and what they advised stay."
     ]
   },
   {

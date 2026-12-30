@@ -107,6 +107,8 @@ export interface NoticeReads {
   idDisputes?: { staffWaiting(now?: number): Array<{ disputeId: string; second: boolean; first?: First }> };
   /** 2026-12-27 — a driver's low rating to decide on, and an objection to a pause: that one for somebody else than whoever paused. */
   ratingReviews?: { staffWaiting(now?: number): Array<{ did: string; reviewId: string; objection?: true; first?: First }> };
+  /** 2026-12-30 — what a legal adviser wrote that none of us dealt with (legal.service.ts). */
+  legal?: { staffWaiting(): Array<{ entryId: string; questionId: string; countries: string[] }> };
   paperReports?: { staffWaiting(): Array<{ caseId: string; entityId: string; first?: First }> };
   papers?: {
     networkReport(now?: number): {
@@ -523,6 +525,19 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'lowratings',
       screen: 'lowratings',
       read: (now) => reviews.staffWaiting(now).map((w) => (w.objection ? { id: `rating:${w.reviewId}:objection`, recordId: w.did, group: 'second' as const, notFor: not(w.first) } : { id: `rating:${w.reviewId}`, recordId: w.did })),
+    });
+  }
+  // 2026-12-30 — a legal adviser wrote a remark or proposed an answer: read by every working role, dealt with by administration.
+  if (r.legal) {
+    const legal = r.legal;
+    add({
+      key: 'legal',
+      route: 'GET sbg/legal',
+      at: 'questions',
+      decidedAt: 'POST sbg/legal/questions/:questionId/answers',
+      group: 'legal',
+      screen: 'legal',
+      read: () => legal.staffWaiting().map((w) => ({ id: `legal:${w.entryId}`, country: w.countries })),
     });
   }
   if (r.paperReports) {

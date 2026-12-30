@@ -70,6 +70,8 @@ export const AM_MAIL_ACCOUNT: Record<keyof typeof EN_MAIL_ACCOUNT, string> = {
   'mail.email-code.why.device.lead': 'አንድ ሰው ከዚህ በፊት ጥቅም ላይ ባልዋለ ስልክ ወይም አሳሽ ወደ SeeBuyGet መለያዎ ለመግባት ይፈልጋል። እርስዎ ከሆኑ፣ ኮድዎ ይኸውና።',
   'mail.email-code.why.password.heading': 'አዲስ የይለፍ ቃል ይምረጡ',
   'mail.email-code.why.password.lead': 'አንድ ሰው ይህን አድራሻ ለሚጠቀመው የ SeeBuyGet መለያ አዲስ የይለፍ ቃል ጠይቋል። እርስዎ ከሆኑ፣ ኮድዎ ይኸውና።',
+  'mail.email-code.why.legal.heading': 'የሕግ ጥያቄዎቻችንን ይክፈቱ',
+  'mail.email-code.why.legal.lead': 'አንድ ሰው SeeBuyGet ለዚህ አድራሻ ያጋራቸውን የሕግ ጥያቄዎች የሚከፍት ሊንክ ከፍቷል። እርስዎ ከሆኑ፣ ኮድዎ ይኸውና።',
   'mail.email-code.codeLabel': 'ኮድዎ',
   'mail.email-code.codeNote': 'አንድ ጊዜ ብቻ፣ ለ{minutes} ደቂቃ ይሠራል።',
   'mail.email-code.warnTitle': 'እርስዎ አልጠየቁም?',

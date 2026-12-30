@@ -72,6 +72,8 @@ export const EN_MAIL_ACCOUNT = {
   'mail.email-code.why.device.lead': 'Somebody wants to sign in to your SeeBuyGet account on a phone or browser it has not used before. If that is you, here is your code.',
   'mail.email-code.why.password.heading': 'Choose a new password',
   'mail.email-code.why.password.lead': 'Somebody asked for a new password for the SeeBuyGet account that uses this address. If that is you, here is your code.',
+  'mail.email-code.why.legal.heading': 'Open our legal questions',
+  'mail.email-code.why.legal.lead': 'Somebody opened a link to legal questions that SeeBuyGet shared with this address. If that is you, here is your code.',
   'mail.email-code.codeLabel': 'Your code',
   'mail.email-code.codeNote': 'It works once, for {minutes} minutes.',
   'mail.email-code.warnTitle': 'Did not ask for this?',

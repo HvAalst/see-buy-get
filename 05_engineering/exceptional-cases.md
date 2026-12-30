@@ -2,7 +2,7 @@
 
 These cases came up while writing the lessons and fixing what the writing found (14 December 2026). Each one needs the owner's word: it depends on money, policy or law, and the networks we compare ourselves with differ on it. Nothing below is built until it is decided. What the system does today is said first, so each case can be read on its own.
 
-Legal questions go to the lawyer through `legal.html`. Where a case also has a legal side, its L number is given.
+Legal questions go to the lawyer from the console (*Setup › Legal*). Where a case also has a legal side, its L number is given.
 
 ---
 
@@ -129,7 +129,7 @@ To decide now:
 - The rule per country: how long it is kept after notice, what notice is given, and what is done with it.
 - What the shop does with the box once staff close it: hand it to a driver for the hub, keep it until staff collect it, or something else. Once decided, the shop's notice, its help and the "returns" lesson say so.
 
-**Why common practice does not settle it.** Unclaimed-goods law differs per country. L20 in `legal.html` asks it and is still open.
+**Why common practice does not settle it.** Unclaimed-goods law differs per country. L20 (*Setup › Legal* in the console) asks it and is still open.
 
 **Recommendation.** Until a country's rule is known, staff close nothing physically: the box stays on the shelf or goes to the hub, and is kept. Once known, the shop hands a closed box to the next driver for the hub, scanned as any hand-over, so custody stays unbroken.
 

@@ -36,7 +36,7 @@ export function splitLocale(path: string): { locale: PageLocale; rest: string } 
  * The paths whose pages the build makes as finished HTML of their own: each language's, and the pages kept in every one.
  * The front page's service worker leaves a visit to them to the network (vite.config.ts) — the front page's shell is not them.
  */
-export const OWN_PAGE_DIRS: readonly string[] = [...PAGE_LOCALES, 'help', 'towns', 'directory', 'for', 'about', 'invitation', 'terms', 'privacy', 'cookies', 'conduct'];
+export const OWN_PAGE_DIRS: readonly string[] = [...PAGE_LOCALES, 'help', 'towns', 'directory', 'for', 'about', 'invitation', 'legal-advice', 'terms', 'privacy', 'cookies', 'conduct'];
 export const OWN_PAGE = new RegExp(`^/(${OWN_PAGE_DIRS.join('|')})(/|$)`);
 
 /**
@@ -51,8 +51,10 @@ export function ownPageVisit(): (at: { request: Request; url: URL }) => boolean 
 
 /** 2026-12-28 — the page a link asking for a contract opens on (InvitationScreen.tsx). Not in the sitemap: it is for whoever was sent it. */
 export const INVITATION_PAGE = /^\/invitation\/?$/;
+/** 2026-12-30 — the page a legal adviser opens our questions on (AdviceScreen.tsx). Not in the sitemap either. */
+export const ADVICE_PAGE = /^\/legal-advice\/?$/;
 
-const IN_EVERY_LANGUAGE = [/^\/$/, /^\/about\/?$/, INVITATION_PAGE, /^\/for\/[a-z]+\/?$/, /^\/help\/?$/, /^\/help\/[a-z0-9-]+\/?$/, /^\/towns\/[^/]+\/?$/, /^\/directory\/?$/, /^\/directory\/[a-z]{2}\/?$/i];
+const IN_EVERY_LANGUAGE = [/^\/$/, /^\/about\/?$/, INVITATION_PAGE, ADVICE_PAGE, /^\/for\/[a-z]+\/?$/, /^\/help\/?$/, /^\/help\/[a-z0-9-]+\/?$/, /^\/towns\/[^/]+\/?$/, /^\/directory\/?$/, /^\/directory\/[a-z]{2}\/?$/i];
 
 /** Whether a page (its path without a language) is built in every language. */
 export function hasLanguages(rest: string): boolean {

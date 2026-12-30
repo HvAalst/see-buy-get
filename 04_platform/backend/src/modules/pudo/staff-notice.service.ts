@@ -38,6 +38,7 @@ import { FleetManagerService } from './fleet-manager.service';
 import { Gs1DisputeService } from './gs1-dispute.service';
 import { IdDisputeService } from './id-dispute.service';
 import { LiveService } from './live.service';
+import { LegalService } from './legal.service';
 import { MdpService } from './mdp.service';
 import { andList, countryName, listOf, noticeOf, said, type NoticeLang, type Said } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
@@ -108,6 +109,7 @@ const SCREEN_WORDS: Record<NoticeScreen, NoticeKey> = {
   accountmoves: 'staffNotice.screen.accountmoves',
   iddisputes: 'staffNotice.screen.iddisputes',
   lowratings: 'staffNotice.screen.lowratings',
+  legal: 'staffNotice.screen.legal',
   paperreports: 'staffNotice.screen.paperreports',
   papers: 'staffNotice.screen.papers',
   risks: 'staffNotice.screen.risks',
@@ -288,6 +290,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() health?: UseHealthService,
     // 2026-12-27 — drivers whose low rating waits for a decision, and those who object to a pause.
     @Optional() ratingReviews?: RatingReviewService,
+    // 2026-12-30 — what a legal adviser wrote.
+    @Optional() legal?: LegalService,
     // 2026-12-28 — clearing work no agent heard of.
     @Optional() clearingJobs?: ClearingJobService,
     // 2026-12-29 — a night with no copy of the records.
@@ -354,6 +358,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       moves,
       idDisputes,
       ratingReviews,
+      legal,
       paperReports,
       papers,
       support,

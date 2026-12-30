@@ -4578,6 +4578,741 @@
         ]
       }
     },
+    "/v1/sbg/legal": {
+      "get": {
+        "operationId": "Legal.board",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalBoardView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Legal"
+        ]
+      }
+    },
+    "/v1/sbg/legal/questions/{questionId}": {
+      "get": {
+        "operationId": "Legal.question",
+        "parameters": [
+          {
+            "name": "questionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalQuestionView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Legal"
+        ]
+      },
+      "put": {
+        "operationId": "Legal.change",
+        "parameters": [
+          {
+            "name": "questionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegalQuestionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalQuestionView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Legal"
+        ]
+      }
+    },
+    "/v1/sbg/legal/questions": {
+      "post": {
+        "operationId": "Legal.add",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegalQuestionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalQuestionView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Legal"
+        ]
+      }
+    },
+    "/v1/sbg/legal/questions/{questionId}/words": {
+      "post": {
+        "operationId": "Legal.say",
+        "parameters": [
+          {
+            "name": "questionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegalSayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalQuestionView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A note our staff alone read, or a word to one adviser.",
+        "tags": [
+          "Legal"
+        ]
+      }
+    },
+    "/v1/sbg/legal/questions/{questionId}/read/{adviserId}": {
+      "post": {
+        "operationId": "Legal.read",
+        "parameters": [
+          {
+            "name": "questionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "adviserId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegalReadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalQuestionView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What this adviser remarked needs nothing more of us.",
+        "tags": [
+          "Legal"
+        ]
+      }
+    },
+    "/v1/sbg/legal/questions/{questionId}/answers": {
+      "post": {
+        "operationId": "Legal.answer",
+        "parameters": [
+          {
+            "name": "questionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegalAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalQuestionView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What we go by, for these countries: on somebody's word, or an adviser's proposal taken over.",
+        "tags": [
+          "Legal"
+        ]
+      }
+    },
+    "/v1/sbg/legal/questions/{questionId}/answers/{answerId}/take-back": {
+      "post": {
+        "operationId": "Legal.takeBack",
+        "parameters": [
+          {
+            "name": "questionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "answerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegalWhyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalQuestionView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Legal"
+        ]
+      }
+    },
+    "/v1/sbg/legal/questions/{questionId}/proposals/{proposalId}/decline": {
+      "post": {
+        "operationId": "Legal.decline",
+        "parameters": [
+          {
+            "name": "questionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "proposalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegalWhyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalQuestionView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Legal"
+        ]
+      }
+    },
+    "/v1/sbg/legal/files/{entryId}": {
+      "get": {
+        "operationId": "Legal.file",
+        "parameters": [
+          {
+            "name": "entryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "A document an adviser sent with a proposed answer.",
+        "tags": [
+          "Legal"
+        ]
+      }
+    },
+    "/v1/sbg/legal/advisers": {
+      "post": {
+        "operationId": "Legal.share",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegalShareDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalAdviserView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Give an adviser a link to these questions.",
+        "tags": [
+          "Legal"
+        ]
+      }
+    },
+    "/v1/sbg/legal/advisers/{adviserId}": {
+      "put": {
+        "operationId": "Legal.changeShare",
+        "parameters": [
+          {
+            "name": "adviserId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegalShareChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalAdviserView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Legal"
+        ]
+      }
+    },
+    "/v1/sbg/legal/advisers/{adviserId}/withdraw": {
+      "post": {
+        "operationId": "Legal.withdraw",
+        "parameters": [
+          {
+            "name": "adviserId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegalReadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalAdviserView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Legal"
+        ]
+      }
+    },
+    "/v1/sbg/legal/advisers/{adviserId}/mail": {
+      "post": {
+        "operationId": "Legal.mail",
+        "parameters": [
+          {
+            "name": "adviserId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegalReadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalAdviserView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Legal"
+        ]
+      }
+    },
+    "/v1/sbg/legal-advice/look": {
+      "post": {
+        "operationId": "LegalAdvice.look",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdviceLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdviceLinkView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Who the link is for, before the code: never a question. Few tries: a code is not for guessing.",
+        "tags": [
+          "LegalAdvice"
+        ]
+      }
+    },
+    "/v1/sbg/legal-advice/code": {
+      "post": {
+        "operationId": "LegalAdvice.code",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdviceLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdviceCodeSent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LegalAdvice"
+        ]
+      }
+    },
+    "/v1/sbg/legal-advice/enter": {
+      "post": {
+        "operationId": "LegalAdvice.enter",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdviceEnterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdviceSession"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LegalAdvice"
+        ]
+      }
+    },
+    "/v1/sbg/legal-advice/read": {
+      "post": {
+        "operationId": "LegalAdvice.read",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdviceSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdviceView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LegalAdvice"
+        ]
+      }
+    },
+    "/v1/sbg/legal-advice/opened": {
+      "post": {
+        "operationId": "LegalAdvice.opened",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdviceQuestionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdviceQuestionView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LegalAdvice"
+        ]
+      }
+    },
+    "/v1/sbg/legal-advice/say": {
+      "post": {
+        "operationId": "LegalAdvice.say",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdviceSayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdviceQuestionView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A remark, or a proposed answer with a document.",
+        "tags": [
+          "LegalAdvice"
+        ]
+      }
+    },
+    "/v1/sbg/legal-advice/file": {
+      "post": {
+        "operationId": "LegalAdvice.file",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdviceFileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "LegalAdvice"
+        ]
+      }
+    },
     "/v1/sbg/rating-review/me": {
       "get": {
         "operationId": "RatingReview.mine",
@@ -68583,6 +69318,1189 @@
           "vehicleType",
           "schedule",
           "status"
+        ]
+      },
+      "LegalAreaView": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "lede": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "lede"
+        ]
+      },
+      "LegalQuestionRow": {
+        "type": "object",
+        "properties": {
+          "when": {
+            "enum": [
+              "before-test",
+              "before-country",
+              "later"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "partly",
+              "answered",
+              "watch",
+              "dropped"
+            ],
+            "type": "string"
+          },
+          "own": {
+            "type": "boolean",
+            "description": "Written in the console, not in the book."
+          },
+          "lastAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "nations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "answeredFor": {
+            "description": "For which of its countries there is an answer to all of it.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "q": {
+            "type": "string"
+          },
+          "advisers": {
+            "description": "Which advisers have it now.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "waiting": {
+            "type": "number",
+            "description": "What advisers wrote that nobody of ours dealt with yet."
+          }
+        },
+        "required": [
+          "when",
+          "state",
+          "id",
+          "area",
+          "nations",
+          "countries",
+          "answeredFor",
+          "q",
+          "advisers",
+          "waiting"
+        ]
+      },
+      "LegalChangeView": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          },
+          "act": {
+            "enum": [
+              "made",
+              "opened",
+              "level",
+              "questions",
+              "until",
+              "withdrawn",
+              "mailed"
+            ],
+            "type": "string"
+          },
+          "now": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "act",
+          "at"
+        ]
+      },
+      "LegalAdviserView": {
+        "type": "object",
+        "properties": {
+          "firm": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "description": "Deleted some months after the link ended."
+          },
+          "level": {
+            "enum": [
+              "view",
+              "comment",
+              "collaborate"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "ended",
+              "withdrawn"
+            ],
+            "type": "string"
+          },
+          "link": {
+            "type": "string",
+            "description": "The address to send. Only while it opens something, and only to those who may give it out."
+          },
+          "openedAt": {
+            "type": "string"
+          },
+          "seenAt": {
+            "type": "string"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalChangeView"
+            }
+          },
+          "adviserId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "questionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "until": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "read": {
+            "description": "Which of its questions they opened.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "waiting": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "level",
+          "state",
+          "changes",
+          "adviserId",
+          "name",
+          "questionIds",
+          "nations",
+          "countries",
+          "until",
+          "createdAt",
+          "createdBy",
+          "read",
+          "waiting"
+        ]
+      },
+      "LegalBoardView": {
+        "type": "object",
+        "properties": {
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalAreaView"
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalQuestionRow"
+            }
+          },
+          "advisers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalAdviserView"
+            }
+          },
+          "mails": {
+            "type": "boolean",
+            "description": "Whether an email can leave this server: without it a code reaches nobody, and the link is still theirs to send."
+          }
+        },
+        "required": [
+          "areas",
+          "questions",
+          "advisers",
+          "mails"
+        ]
+      },
+      "LegalFileView": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "contentType",
+          "bytes"
+        ]
+      },
+      "LegalDoneView": {
+        "type": "object",
+        "properties": {
+          "as": {
+            "enum": [
+              "read",
+              "taken",
+              "declined"
+            ],
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "as",
+          "at",
+          "by"
+        ]
+      },
+      "LegalEntryView": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "note",
+              "message",
+              "proposal",
+              "answer"
+            ],
+            "type": "string"
+          },
+          "side": {
+            "enum": [
+              "staff",
+              "adviser"
+            ],
+            "type": "string"
+          },
+          "adviserId": {
+            "type": "string"
+          },
+          "nations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "from": {
+            "type": "string"
+          },
+          "part": {
+            "type": "boolean",
+            "description": "An answer to some of its points only."
+          },
+          "file": {
+            "$ref": "#/components/schemas/LegalFileView"
+          },
+          "done": {
+            "$ref": "#/components/schemas/LegalDoneView"
+          },
+          "backAt": {
+            "type": "string",
+            "description": "An answer taken back: when, by whom and why."
+          },
+          "backBy": {
+            "type": "string"
+          },
+          "backWhy": {
+            "type": "string"
+          },
+          "entryId": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "words": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "side",
+          "entryId",
+          "at",
+          "by",
+          "words"
+        ]
+      },
+      "LegalQuestionView": {
+        "type": "object",
+        "properties": {
+          "when": {
+            "enum": [
+              "before-test",
+              "before-country",
+              "later"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "partly",
+              "answered",
+              "watch",
+              "dropped"
+            ],
+            "type": "string"
+          },
+          "own": {
+            "type": "boolean",
+            "description": "Written in the console, not in the book."
+          },
+          "lastAt": {
+            "type": "string"
+          },
+          "case": {
+            "type": "string"
+          },
+          "meanwhile": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "mark": {
+            "enum": [
+              "asked",
+              "watch",
+              "dropped"
+            ],
+            "type": "string"
+          },
+          "entries": {
+            "description": "The whole conversation, the oldest first: our notes, each adviser's thread, and the answers.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalEntryView"
+            }
+          },
+          "changedAt": {
+            "type": "string"
+          },
+          "changedBy": {
+            "type": "string"
+          },
+          "moment": {
+            "type": "string"
+          },
+          "choices": {
+            "description": "The countries an answer to it can be for.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "nations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "answeredFor": {
+            "description": "For which of its countries there is an answer to all of it.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "q": {
+            "type": "string"
+          },
+          "advisers": {
+            "description": "Which advisers have it now.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "waiting": {
+            "type": "number",
+            "description": "What advisers wrote that nobody of ours dealt with yet."
+          }
+        },
+        "required": [
+          "when",
+          "state",
+          "mark",
+          "entries",
+          "moment",
+          "choices",
+          "id",
+          "area",
+          "nations",
+          "countries",
+          "answeredFor",
+          "q",
+          "advisers",
+          "waiting"
+        ]
+      },
+      "LegalQuestionDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "Who is at the keyboard, where the sign-in cannot say (a laptop's shared key).",
+            "maxLength": 80
+          },
+          "area": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "when": {
+            "enum": [
+              "before-test",
+              "before-country",
+              "later"
+            ],
+            "type": "string"
+          },
+          "mark": {
+            "enum": [
+              "asked",
+              "watch",
+              "dropped"
+            ],
+            "type": "string"
+          },
+          "nations": {
+            "maxItems": 60,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 6000
+          },
+          "moment": {
+            "type": "string",
+            "maxLength": 6000
+          },
+          "case": {
+            "type": "string",
+            "maxLength": 6000
+          },
+          "meanwhile": {
+            "type": "string",
+            "maxLength": 6000
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 6000
+          }
+        }
+      },
+      "LegalSayDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "Who is at the keyboard, where the sign-in cannot say (a laptop's shared key).",
+            "maxLength": 80
+          },
+          "adviserId": {
+            "type": "string",
+            "description": "To this adviser, who reads it; without one it is a note our staff alone read.",
+            "maxLength": 60
+          },
+          "words": {
+            "type": "string",
+            "maxLength": 6000
+          }
+        },
+        "required": [
+          "words"
+        ]
+      },
+      "LegalReadDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "Who is at the keyboard, where the sign-in cannot say (a laptop's shared key).",
+            "maxLength": 80
+          }
+        }
+      },
+      "LegalAnswerDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "Who is at the keyboard, where the sign-in cannot say (a laptop's shared key).",
+            "maxLength": 80
+          },
+          "nations": {
+            "maxItems": 60,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "from": {
+            "type": "string",
+            "description": "On whose word, where no adviser wrote it here: a letter, a ministry, a decision of our own.",
+            "maxLength": 200
+          },
+          "part": {
+            "type": "boolean",
+            "description": "It answers some of the points only; the question stays open for the rest."
+          },
+          "proposalId": {
+            "type": "string",
+            "description": "The adviser's proposal it is made of: that one is then taken over.",
+            "maxLength": 60
+          },
+          "words": {
+            "type": "string",
+            "maxLength": 6000
+          }
+        },
+        "required": [
+          "nations",
+          "words"
+        ]
+      },
+      "LegalWhyDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "Who is at the keyboard, where the sign-in cannot say (a laptop's shared key).",
+            "maxLength": 80
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "why"
+        ]
+      },
+      "LegalShareDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "Who is at the keyboard, where the sign-in cannot say (a laptop's shared key).",
+            "maxLength": 80
+          },
+          "firm": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "level": {
+            "enum": [
+              "view",
+              "comment",
+              "collaborate"
+            ],
+            "type": "string"
+          },
+          "days": {
+            "enum": [
+              14,
+              30,
+              90,
+              180
+            ],
+            "type": "number"
+          },
+          "questionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nations": {
+            "maxItems": 60,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mail": {
+            "type": "boolean",
+            "description": "Email the link to them now. Left out, staff send it themselves."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "level",
+          "days",
+          "questionIds",
+          "name",
+          "email"
+        ]
+      },
+      "LegalShareChangeDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "Who is at the keyboard, where the sign-in cannot say (a laptop's shared key).",
+            "maxLength": 80
+          },
+          "level": {
+            "enum": [
+              "view",
+              "comment",
+              "collaborate"
+            ],
+            "type": "string"
+          },
+          "days": {
+            "description": "From today. A link that ended works again.",
+            "enum": [
+              14,
+              30,
+              90,
+              180
+            ],
+            "type": "number"
+          },
+          "questionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AdviceLinkDto": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "AdviceLinkView": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "open",
+              "ended",
+              "withdrawn"
+            ],
+            "type": "string"
+          },
+          "firm": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "view",
+              "comment",
+              "collaborate"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "questions": {
+            "type": "number"
+          },
+          "until": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "description": "Enough of the address to know which inbox it is."
+          },
+          "inside": {
+            "type": "boolean",
+            "description": "Whether this browser typed a code already that still holds."
+          }
+        },
+        "required": [
+          "state",
+          "level",
+          "name",
+          "questions",
+          "until",
+          "email",
+          "inside"
+        ]
+      },
+      "AdviceCodeSent": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "On a developer's machine only: the code itself."
+          },
+          "sent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sent"
+        ]
+      },
+      "AdviceEnterDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "otp": {
+            "type": "string",
+            "maxLength": 12
+          }
+        },
+        "required": [
+          "code",
+          "otp"
+        ]
+      },
+      "AdviceSession": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "session",
+          "until"
+        ]
+      },
+      "AdviceSessionDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "session": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "code",
+          "session"
+        ]
+      },
+      "AdviceAnswerView": {
+        "type": "object",
+        "properties": {
+          "part": {
+            "type": "boolean",
+            "description": "To some of its points only."
+          },
+          "at": {
+            "type": "string"
+          },
+          "nations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "words": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nations",
+          "words"
+        ]
+      },
+      "AdviceEntryView": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "note",
+              "message",
+              "proposal",
+              "answer"
+            ],
+            "type": "string"
+          },
+          "nations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "file": {
+            "$ref": "#/components/schemas/LegalFileView"
+          },
+          "became": {
+            "description": "What became of their proposal.",
+            "enum": [
+              "taken",
+              "declined"
+            ],
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "entryId": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "Theirs, or ours: never which of our staff."
+          },
+          "words": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "entryId",
+          "at",
+          "mine",
+          "words"
+        ]
+      },
+      "AdviceQuestionView": {
+        "type": "object",
+        "properties": {
+          "when": {
+            "enum": [
+              "before-test",
+              "before-country",
+              "later"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "partly",
+              "answered",
+              "watch",
+              "dropped"
+            ],
+            "type": "string"
+          },
+          "case": {
+            "type": "string"
+          },
+          "meanwhile": {
+            "type": "string"
+          },
+          "answers": {
+            "description": "What we go by today, for which countries. Never on whose word: another adviser's name is not theirs to read.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdviceAnswerView"
+            }
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdviceEntryView"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "nations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "q": {
+            "type": "string"
+          },
+          "moment": {
+            "type": "string"
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "read": {
+            "type": "boolean",
+            "description": "Opened by them before."
+          },
+          "fresh": {
+            "type": "boolean",
+            "description": "Something of ours was written since they opened it last."
+          }
+        },
+        "required": [
+          "when",
+          "state",
+          "answers",
+          "entries",
+          "id",
+          "area",
+          "nations",
+          "q",
+          "moment",
+          "choices",
+          "read",
+          "fresh"
+        ]
+      },
+      "AdviceView": {
+        "type": "object",
+        "properties": {
+          "firm": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "view",
+              "comment",
+              "collaborate"
+            ],
+            "type": "string"
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegalAreaView"
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdviceQuestionView"
+            }
+          },
+          "name": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string"
+          },
+          "nations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "level",
+          "areas",
+          "questions",
+          "name",
+          "until",
+          "nations"
+        ]
+      },
+      "AdviceQuestionDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "session": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "questionId": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "code",
+          "session",
+          "questionId"
+        ]
+      },
+      "AdviceSayDto": {
+        "type": "object",
+        "properties": {
+          "nations": {
+            "description": "Asked as an answer: for these countries. Without them it is a remark.",
+            "maxItems": 60,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "file": {
+            "type": "string",
+            "description": "A PDF or a photo of a page, as a data URL, with the name it has on their computer."
+          },
+          "fileName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "words": {
+            "type": "string",
+            "maxLength": 6000
+          },
+          "questionId": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "session": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "words",
+          "questionId",
+          "code",
+          "session"
+        ]
+      },
+      "AdviceFileDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "session": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "entryId": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "code",
+          "session",
+          "entryId"
         ]
       },
       "MyRatingLine": {
@@ -147865,6 +149783,7 @@
               "presence",
               "companies",
               "documents",
+              "legal",
               "files",
               "connections"
             ]

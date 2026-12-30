@@ -55,7 +55,7 @@ article:
 
 Nothing goes out until this is done. Everything else already works.
 
-1. **The agreement first.** Sign the data processing agreement of the company that runs the model (`legal.html`, L100 and L103).
+1. **The agreement first.** Sign the data processing agreement of the company that runs the model (L100 and L103, in the console under *Setup › Legal*).
    Decided 2026-12-21: DeepSeek's open model at a host in the EU, with Claude as the fallback.
 2. **Name that company** on the "Your data" page, where the line about AI answers says "the company that runs that AI".
 3. **The settings**, in the server's own `.env` and nowhere else, never in a chat or in the repository:

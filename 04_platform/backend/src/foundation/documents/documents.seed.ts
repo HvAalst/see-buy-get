@@ -169,9 +169,9 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Your data at SeeBuyGet',
     changeNote: 'The first version, inserted with the system: what SeeBuyGet keeps and does on 28 December 2026, grouped by what you do with SeeBuyGet.',
     news: {
-      of: 'c21795c258c4',
+      of: 'c31c5bbe6e4e',
       changeNote:
-        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts made with a link, clearing work, how to reach a company, who of SeeBuyGet looks after a partner, the bank account a partner keeps for SeeBuyGet money, the emails a partner answers for SeeBuyGet, which phone numbers staff may look up when something is late, that a fleet’s office can call its drivers from the app and invite new ones to it, how the use of the apps and the website is counted, the locked copy that goes to a second place every night and is deleted after 30 days, and every other company that handles data. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
+        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts made with a link, clearing work, how to reach a company, who of SeeBuyGet looks after a partner, the bank account a partner keeps for SeeBuyGet money, the emails a partner answers for SeeBuyGet, which phone numbers staff may look up when something is late, that a fleet’s office can call its drivers from the app and invite new ones to it, lawyers who advise SeeBuyGet, how the use of the apps and the website is counted, the locked copy made every night and deleted after 30 days, and every other company that handles data. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
       askAgain: false,
     },
     body: [
@@ -191,6 +191,8 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '- **Inviting somebody.** SeeBuyGet keeps a code for each invitation and which new account came through it, never the name or the number of the person you invited. What is kept when a business invites its carrier to a contract is said under “If you run a fleet, a store or a business”.',
       // 2026-12-29 — the second half: country-mail.service.ts, partner-mail.service.ts.
       '- **Writing to SeeBuyGet.** Your email address and your message are kept, to answer you. Some countries have email addresses of SeeBuyGet of their own. Where a partner stands in for SeeBuyGet there, its people read what you write to those addresses, with your name and a part of your email address, and answer you; SeeBuyGet staff read it too, with the whole address. A file you send with it is not kept, only its name. Where you ask to be told when SeeBuyGet opens in a country, your email address and what you wrote are kept until you ask to have them removed.',
+      // 2026-12-30 — legal.types.ts: LEGAL_ADDRESS_KEPT_DAYS.
+      '- **Advising SeeBuyGet on the law.** Where SeeBuyGet asks a lawyer for advice, it keeps their name and firm, which questions they opened and when, and what they wrote, for as long as it goes by that advice. Their email address is used to send them the link, a code and word of an answer, and is deleted 90 days after the link has ended. SeeBuyGet staff in the countries a question is about read it; no other adviser does.',
       '',
       '## If you send or receive a parcel',
       '',
@@ -363,9 +365,9 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Cookies',
     changeNote: 'The first version, inserted with the system: what SeeBuyGet keeps in a browser on 28 December 2026.',
     news: {
-      of: '0ce314cfdeb1',
+      of: 'f0ecc0dd96c8',
       changeNote:
-        'Still no cookies. New: the steps of a sign-up are counted and, where a country turned it on, how the apps and this website are used; you can turn that off for your browser. The list of what SeeBuyGet keeps in your browser is complete again, and grouped: a form you had not sent yet, “Finish later” in a sign-up, a computer you connected with your phone, the papers a driver needs without signal, a fleet’s invitation to its driver, a screen, and your choices.',
+        'Still no cookies. New: the steps of a sign-up are counted and, where a country turned it on, how the apps and this website are used; you can turn that off for your browser. The list of what SeeBuyGet keeps in your browser is complete again, and grouped: a form you had not sent yet, “Finish later” in a sign-up, a computer you connected with your phone, the papers a driver needs without signal, a fleet’s invitation to its driver, the page of a lawyer who advises SeeBuyGet, a screen, and your choices.',
       askAgain: false,
     },
     body: [
@@ -395,6 +397,8 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '- On a computer you connected with your phone: a key like the phone’s, only where you said the computer is your own. On any other computer only the sign-in is kept, with which account it is, and no copy of what the app showed you. It ends when the tab is closed, when you disconnect the computer from your phone, or after ten hours.',
       '- The address or number a code was sent to, for 15 minutes, so that a page you left goes on where it was.',
       '- Where somebody invited you: the code of that invitation, for 30 days. From the office of a fleet to its driver: the code and the language it chose, until you signed in, for 14 days at most, and then a note until the first steps in the app were shown.',
+      // 2026-12-30 — legal.types.ts LEGAL_SESSION_DAYS; frontend apps/home/advice.ts.
+      '- Where SeeBuyGet asked you for legal advice: that you typed the code from your email, for 7 days, and what you are writing and have not sent yet, until you close the window.',
       '- A random number for this browser, sent when a shop signs up, so SeeBuyGet knows the shop’s own phone.',
       '',
       '### While you sign up',

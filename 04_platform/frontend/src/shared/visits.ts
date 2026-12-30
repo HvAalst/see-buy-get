@@ -80,6 +80,8 @@ export function cameFrom(at: { search: string; referrer: string; installed: bool
  * store's record: whoever holds it came for that, and is no visitor of the site.
  */
 export function landedOn(path: string, search = '', hash = ''): VisitLanded | null {
+  // 2026-12-30 — a legal adviser opening our questions is no visitor, and the code after the # is nobody's to count.
+  if (/^\/legal-advice(\/|$)/.test(path)) return null;
   const q = new URLSearchParams(search);
   if (/^#(doc|report|link|handover|carry)=/.test(hash) || q.has('note') || q.has('store')) return null;
   if (path === '/' || path === '') return q.has('join') ? 'join' : q.has('go') ? 'other' : 'front';

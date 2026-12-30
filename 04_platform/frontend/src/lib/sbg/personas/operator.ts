@@ -1467,6 +1467,29 @@ export function createOperatorApi(sbg: SbgClient) {
     // 2026-12-14 (slice 2) — more time for one member of staff and one lesson asked of them, with why (never to oneself).
     trainingGiveTime: (operatorId: string, body: { moduleId: string; days: number; why: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/training/staff/{operatorId}/time', { params: { path: { operatorId } }, body })),
+    /**
+     * THE LEGAL QUESTIONS (2026-12-30) — what we need a lawyer for, the advisers outside who were given a link to some of them, and the
+     * answers we go by. Every working role reads those of its countries; administration writes. Each write gives the question, or the
+     * adviser, as it stands after it.
+     */
+    legalBoard: () => sbg.request((c) => c.GET('/v1/sbg/legal', {})),
+    legalQuestion: (questionId: string) => sbg.request((c) => c.GET('/v1/sbg/legal/questions/{questionId}', { params: { path: { questionId } } })),
+    addLegalQuestion: (body: components['schemas']['LegalQuestionDto']) => sbg.request((c) => c.POST('/v1/sbg/legal/questions', { body })),
+    changeLegalQuestion: (questionId: string, body: components['schemas']['LegalQuestionDto']) => sbg.request((c) => c.PUT('/v1/sbg/legal/questions/{questionId}', { params: { path: { questionId } }, body })),
+    /** To one adviser, who reads it; without one, a note for our own staff. */
+    sayLegal: (questionId: string, body: components['schemas']['LegalSayDto']) => sbg.request((c) => c.POST('/v1/sbg/legal/questions/{questionId}/words', { params: { path: { questionId } }, body })),
+    readLegal: (questionId: string, adviserId: string, body: components['schemas']['LegalReadDto']) =>
+      sbg.request((c) => c.POST('/v1/sbg/legal/questions/{questionId}/read/{adviserId}', { params: { path: { questionId, adviserId } }, body })),
+    answerLegal: (questionId: string, body: components['schemas']['LegalAnswerDto']) => sbg.request((c) => c.POST('/v1/sbg/legal/questions/{questionId}/answers', { params: { path: { questionId } }, body })),
+    takeBackLegalAnswer: (questionId: string, answerId: string, body: components['schemas']['LegalWhyDto']) =>
+      sbg.request((c) => c.POST('/v1/sbg/legal/questions/{questionId}/answers/{answerId}/take-back', { params: { path: { questionId, answerId } }, body })),
+    declineLegalProposal: (questionId: string, proposalId: string, body: components['schemas']['LegalWhyDto']) =>
+      sbg.request((c) => c.POST('/v1/sbg/legal/questions/{questionId}/proposals/{proposalId}/decline', { params: { path: { questionId, proposalId } }, body })),
+    legalFile: (entryId: string) => sbg.request<Blob>((c) => c.GET('/v1/sbg/legal/files/{entryId}', { params: { path: { entryId } }, parseAs: 'blob' } as never)),
+    shareLegal: (body: components['schemas']['LegalShareDto']) => sbg.request((c) => c.POST('/v1/sbg/legal/advisers', { body })),
+    changeLegalShare: (adviserId: string, body: components['schemas']['LegalShareChangeDto']) => sbg.request((c) => c.PUT('/v1/sbg/legal/advisers/{adviserId}', { params: { path: { adviserId } }, body })),
+    withdrawLegalShare: (adviserId: string, body: components['schemas']['LegalReadDto']) => sbg.request((c) => c.POST('/v1/sbg/legal/advisers/{adviserId}/withdraw', { params: { path: { adviserId } }, body })),
+    mailLegalShare: (adviserId: string, body: components['schemas']['LegalReadDto']) => sbg.request((c) => c.POST('/v1/sbg/legal/advisers/{adviserId}/mail', { params: { path: { adviserId } }, body })),
     fileShelves: () => sbg.request((c) => c.GET('/v1/sbg/staff-files/shelves', {})),
     staffFiles: (ask: { country: string; folder?: string; subfolderId?: string; q?: string; language?: string; kind?: string; show?: string; offset?: number; limit?: number }) =>
       sbg.request((c) => c.GET('/v1/sbg/staff-files', { params: { query: ask } } as never)),

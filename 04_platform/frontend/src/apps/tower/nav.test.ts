@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { COMPANY_GROUPS, COMPANY_SCREENS, NAV_GROUPS, SCREEN_META, activeGroupKey, companyGroupsFor, companyLanding, companyPagesOf, firstScreen, groupBadge, groupOf, groupsFor, inCompany, offersCompanies, opensSheet } from './nav';
 import type { Screen } from './useTowerApp';
 
-const ALL: Screen[] = ['staff', 'figures', 'visitors', 'stops', 'apphealth', 'fxrates', 'payways', 'network','pilot', 'stores', 'market', 'movers', 'depots', 'messages', 'questions', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'risks', 'imports', 'reports', 'support', 'money', 'companies', 'company', 'rates', 'corridors', 'borders', 'presence', 'pictures', 'settings', 'connections', 'staffreads', 'documents', 'languages', 'zones', 'zoneprices', 'hubdensity', 'codes', 'rules', 'abroad', 'files', 'training', 'ledger', 'cohappening', 'copeople', 'corules'];
+const ALL: Screen[] = ['staff', 'figures', 'visitors', 'stops', 'apphealth', 'fxrates', 'payways', 'network','pilot', 'stores', 'market', 'movers', 'depots', 'messages', 'questions', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'risks', 'imports', 'reports', 'support', 'money', 'companies', 'company', 'rates', 'corridors', 'borders', 'presence', 'pictures', 'settings', 'connections', 'staffreads', 'documents', 'languages', 'zones', 'zoneprices', 'hubdensity', 'codes', 'rules', 'abroad', 'legal', 'files', 'training', 'ledger', 'cohappening', 'copeople', 'corules'];
 
 /**
  * The console's navigation.

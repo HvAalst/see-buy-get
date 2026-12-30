@@ -307,6 +307,13 @@
   gap: 8px;
 }
 
+/* Several things to tick in a row: far enough apart that each word clearly belongs to the box before it. */
+.twr-ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+
 .twr-evidence {
   margin-bottom: 14px;
 }
@@ -1317,6 +1324,22 @@
   color: var(--tx);
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+/* 2026-12-30 — what somebody wrote at length (a legal question, a link): its own line ends kept, and never wider than its column. */
+.twr-words {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.twr-points {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.twr-points > p {
+  margin: 0;
 }
 
 .twr-asked--question {

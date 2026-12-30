@@ -230,14 +230,14 @@
   ],
   "lawyerFirst": ["BY", "IR", "KP"],
   "owner": [
-    "Send questions L109 (Russia) and L110 (showing a carrier’s code, and collecting for others, country by country) in legal.html to the lawyer.",
+    "Send questions L109 (Russia) and L110 (showing a carrier’s code, and collecting for others, country by country) to the lawyer, from the console: Setup, Legal.",
     "Put the Mollie test key on the server and pay one test parcel in the Netherlands: the steps are in 05_engineering/mollie_sandbox_setup.md.",
     "In the console, open Money, then Payments per country, and choose the way for each country you want next. Above 3% of a parcel it asks you why.",
     "With the first carrier in a country: ask it to open the Partner app, Prices, Where a sender pays you directly, and to scan its own payment code there."
   ],
   "log": [
     { "on": "2026-12-26", "said": "Page made. Eight countries researched with the same ten questions: the Netherlands, Kenya, Uganda, Tanzania, Ethiopia, South Africa, India and Russia. A carrier’s own payment code works in the Partner app and the Shop app, and the console has a card per country." },
-    { "on": "2026-12-27", "said": "The two lawyer questions, L109 and L110, are in legal.html. The console holds Russia, Belarus, Iran and North Korea until the lawyer’s answer is written down there." },
+    { "on": "2026-12-27", "said": "The two lawyer questions, L109 and L110, are written down. The console holds Russia, Belarus, Iran and North Korea until the lawyer’s answer is written down there." },
     { "on": "2026-12-27", "said": "At a shop’s counter a sender now pays our own company by phone (Kenya) or by QR code (the Netherlands) first, and in cash second. Each country can turn cash off. The European Union agreed in December 2026 on a law that makes shops accept cash, so L111 asks the lawyer first; L112 asks whose turnover the cash is." }
   ]
 }

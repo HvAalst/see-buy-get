@@ -89,7 +89,7 @@ code { font-size: 13.5px; }
 <details><summary>What each step means</summary><ul><li><strong>Researched:</strong> The ten questions answered from public pages, with the source and the day.</li><li><strong>Lawyer:</strong> The lawyer answered what the country’s payment law asks of us.</li><li><strong>Own code tried:</strong> A real carrier put its own number or payment code in the Partner app, and a sender paid it at a shop.</li><li><strong>Way chosen:</strong> The way we build or connect next, chosen in the console with who and why.</li><li><strong>Account and keys:</strong> The company’s account with the provider, and its keys on our server.</li><li><strong>“Paid” by itself:</strong> The provider tells our server when the money came. Nobody types it.</li><li><strong>Tested by a person:</strong> A real payment made, seen, and given back.</li><li><strong>Live:</strong> Senders pay this way.</li></ul></details>
 
 <h2>Your steps</h2>
-<ol><li>Send questions L109 (Russia) and L110 (showing a carrier’s code, and collecting for others, country by country) in legal.html to the lawyer.</li>
+<ol><li>Send questions L109 (Russia) and L110 (showing a carrier’s code, and collecting for others, country by country) to the lawyer, from the console: Setup, Legal.</li>
 <li>Put the Mollie test key on the server and pay one test parcel in the Netherlands: the steps are in 05_engineering/mollie_sandbox_setup.md.</li>
 <li>In the console, open Money, then Payments per country, and choose the way for each country you want next. Above 3% of a parcel it asks you why.</li>
 <li>With the first carrier in a country: ask it to open the Partner app, Prices, Where a sender pays you directly, and to scan its own payment code there.</li></ol>
@@ -410,7 +410,7 @@ code { font-size: 13.5px; }
 
 <h2>What changed</h2>
 <ul><li><strong>27 December 2026.</strong> At a shop’s counter a sender now pays our own company by phone (Kenya) or by QR code (the Netherlands) first, and in cash second. Each country can turn cash off. The European Union agreed in December 2026 on a law that makes shops accept cash, so L111 asks the lawyer first; L112 asks whose turnover the cash is.</li>
-<li><strong>27 December 2026.</strong> The two lawyer questions, L109 and L110, are in legal.html. The console holds Russia, Belarus, Iran and North Korea until the lawyer’s answer is written down there.</li>
+<li><strong>27 December 2026.</strong> The two lawyer questions, L109 and L110, are written down. The console holds Russia, Belarus, Iran and North Korea until the lawyer’s answer is written down there.</li>
 <li><strong>26 December 2026.</strong> Page made. Eight countries researched with the same ten questions: the Netherlands, Kenya, Uganda, Tanzania, Ethiopia, South Africa, India and Russia. A carrier’s own payment code works in the Partner app and the Shop app, and the console has a card per country.</li></ul>
 
 <p class="soft foot">Kept with the code. This page and the console’s cards are made from 05_engineering/payments: change progress.json or a file in countries, then run <code>node 05_engineering/payments/build.cjs</code>. What staff decide in the console stays in the console; the steps here are brought up to date by hand.</p>

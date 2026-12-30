@@ -53,6 +53,7 @@ import { EN_CLEARING_JOBS } from './en/clearing-jobs';
 import { EN_CARRIER_INVITES } from './en/carrier-invites';
 import { EN_CASE_REACH } from './en/case-reach';
 import { EN_PARTNER_CONTACT } from './en/partner-contact';
+import { EN_LEGAL } from './en/legal';
 import { EN_PARTNER_BANK } from './en/partner-bank';
 import { EN_PARTNER_MAIL } from './en/partner-mail';
 import { EN_PARTNERS } from './en/partners';
@@ -120,6 +121,7 @@ import { SW_CLEARING_JOBS } from './sw/clearing-jobs';
 import { SW_CARRIER_INVITES } from './sw/carrier-invites';
 import { SW_CASE_REACH } from './sw/case-reach';
 import { SW_PARTNER_CONTACT } from './sw/partner-contact';
+import { SW_LEGAL } from './sw/legal';
 import { SW_PARTNER_BANK } from './sw/partner-bank';
 import { SW_PARTNER_MAIL } from './sw/partner-mail';
 import { SW_PARTNERS } from './sw/partners';
@@ -187,6 +189,7 @@ import { NL_CLEARING_JOBS } from './nl/clearing-jobs';
 import { NL_CARRIER_INVITES } from './nl/carrier-invites';
 import { NL_CASE_REACH } from './nl/case-reach';
 import { NL_PARTNER_CONTACT } from './nl/partner-contact';
+import { NL_LEGAL } from './nl/legal';
 import { NL_PARTNER_BANK } from './nl/partner-bank';
 import { NL_PARTNER_MAIL } from './nl/partner-mail';
 import { NL_PARTNERS } from './nl/partners';
@@ -254,6 +257,7 @@ import { AM_CLEARING_JOBS } from './am/clearing-jobs';
 import { AM_CARRIER_INVITES } from './am/carrier-invites';
 import { AM_CASE_REACH } from './am/case-reach';
 import { AM_PARTNER_CONTACT } from './am/partner-contact';
+import { AM_LEGAL } from './am/legal';
 import { AM_PARTNER_BANK } from './am/partner-bank';
 import { AM_PARTNER_MAIL } from './am/partner-mail';
 import { AM_PARTNERS } from './am/partners';
@@ -321,6 +325,7 @@ import { BG_CLEARING_JOBS } from './bg/clearing-jobs';
 import { BG_CARRIER_INVITES } from './bg/carrier-invites';
 import { BG_CASE_REACH } from './bg/case-reach';
 import { BG_PARTNER_CONTACT } from './bg/partner-contact';
+import { BG_LEGAL } from './bg/legal';
 import { BG_PARTNER_BANK } from './bg/partner-bank';
 import { BG_PARTNER_MAIL } from './bg/partner-mail';
 import { BG_PARTNERS } from './bg/partners';
@@ -388,6 +393,7 @@ import { FR_CLEARING_JOBS } from './fr/clearing-jobs';
 import { FR_CARRIER_INVITES } from './fr/carrier-invites';
 import { FR_CASE_REACH } from './fr/case-reach';
 import { FR_PARTNER_CONTACT } from './fr/partner-contact';
+import { FR_LEGAL } from './fr/legal';
 import { FR_PARTNER_BANK } from './fr/partner-bank';
 import { FR_PARTNER_MAIL } from './fr/partner-mail';
 import { FR_PARTNERS } from './fr/partners';
@@ -455,6 +461,7 @@ import { AR_CLEARING_JOBS } from './ar/clearing-jobs';
 import { AR_CARRIER_INVITES } from './ar/carrier-invites';
 import { AR_CASE_REACH } from './ar/case-reach';
 import { AR_PARTNER_CONTACT } from './ar/partner-contact';
+import { AR_LEGAL } from './ar/legal';
 import { AR_PARTNER_BANK } from './ar/partner-bank';
 import { AR_PARTNER_MAIL } from './ar/partner-mail';
 import { AR_PARTNERS } from './ar/partners';
@@ -525,6 +532,7 @@ export const NOTICE_AREAS = {
   'carrier-invites': EN_CARRIER_INVITES,
   'case-reach': EN_CASE_REACH,
   'partner-contact': EN_PARTNER_CONTACT,
+  legal: EN_LEGAL,
   'partner-bank': EN_PARTNER_BANK,
   'partner-mail': EN_PARTNER_MAIL,
   partners: EN_PARTNERS,
@@ -595,6 +603,7 @@ export const NOTICE_EN = {
   ...EN_CARRIER_INVITES,
   ...EN_CASE_REACH,
   ...EN_PARTNER_CONTACT,
+  ...EN_LEGAL,
   ...EN_PARTNER_BANK,
   ...EN_PARTNER_MAIL,
   ...EN_PARTNERS,
@@ -669,6 +678,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'carrier-invites': SW_CARRIER_INVITES,
     'case-reach': SW_CASE_REACH,
     'partner-contact': SW_PARTNER_CONTACT,
+    legal: SW_LEGAL,
     'partner-bank': SW_PARTNER_BANK,
     'partner-mail': SW_PARTNER_MAIL,
     partners: SW_PARTNERS,
@@ -738,6 +748,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'carrier-invites': NL_CARRIER_INVITES,
     'case-reach': NL_CASE_REACH,
     'partner-contact': NL_PARTNER_CONTACT,
+    legal: NL_LEGAL,
     'partner-bank': NL_PARTNER_BANK,
     'partner-mail': NL_PARTNER_MAIL,
     partners: NL_PARTNERS,
@@ -807,6 +818,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'carrier-invites': AM_CARRIER_INVITES,
     'case-reach': AM_CASE_REACH,
     'partner-contact': AM_PARTNER_CONTACT,
+    legal: AM_LEGAL,
     'partner-bank': AM_PARTNER_BANK,
     'partner-mail': AM_PARTNER_MAIL,
     partners: AM_PARTNERS,
@@ -876,6 +888,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'carrier-invites': BG_CARRIER_INVITES,
     'case-reach': BG_CASE_REACH,
     'partner-contact': BG_PARTNER_CONTACT,
+    legal: BG_LEGAL,
     'partner-bank': BG_PARTNER_BANK,
     'partner-mail': BG_PARTNER_MAIL,
     partners: BG_PARTNERS,
@@ -945,6 +958,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'carrier-invites': FR_CARRIER_INVITES,
     'case-reach': FR_CASE_REACH,
     'partner-contact': FR_PARTNER_CONTACT,
+    legal: FR_LEGAL,
     'partner-bank': FR_PARTNER_BANK,
     'partner-mail': FR_PARTNER_MAIL,
     partners: FR_PARTNERS,
@@ -1014,6 +1028,7 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
     'carrier-invites': AR_CARRIER_INVITES,
     'case-reach': AR_CASE_REACH,
     'partner-contact': AR_PARTNER_CONTACT,
+    legal: AR_LEGAL,
     'partner-bank': AR_PARTNER_BANK,
     'partner-mail': AR_PARTNER_MAIL,
     partners: AR_PARTNERS,

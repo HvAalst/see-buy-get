@@ -68,6 +68,11 @@ export const RECORD_KINDS = [
   'partner-application',
   // 2026-12-29 — a message to us: the country whose address it came to; one written from an app names none.
   'support-message',
+  // 2026-12-30 — a legal question (the countries it is about: every one for a general question), an adviser (those of the questions shared
+  // with them), and what was written about a question (that question's).
+  'legal-question',
+  'legal-adviser',
+  'legal-entry',
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
@@ -304,6 +309,21 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'POST sbg/presence/proposals/:proposalId/decline': record('presence-proposal', 'proposalId'),
   'GET sbg/id-disputes': list({ at: '*', row: { of: 'id-dispute', id: 'disputeId' } }),
   'GET sbg/rating-reviews': list({ at: 'items', row: { of: 'driver', id: 'did' } }),
+  // 2026-12-30 — the legal questions: each to the staff of the countries it is about, one about every country to everybody.
+  'GET sbg/legal': list({ at: 'questions', row: { field: 'countries' } }, { at: 'advisers', row: { field: 'countries' } }),
+  'GET sbg/legal/questions/:questionId': record('legal-question', 'questionId'),
+  'GET sbg/legal/files/:entryId': record('legal-entry', 'entryId'),
+  'POST sbg/legal/questions': network('a new question: only for countries the writer works in (legal.service.ts mayWriteFor)'),
+  'PUT sbg/legal/questions/:questionId': record('legal-question', 'questionId'),
+  'POST sbg/legal/questions/:questionId/words': record('legal-question', 'questionId'),
+  'POST sbg/legal/questions/:questionId/read/:adviserId': record('legal-question', 'questionId'),
+  'POST sbg/legal/questions/:questionId/answers': record('legal-question', 'questionId'),
+  'POST sbg/legal/questions/:questionId/answers/:answerId/take-back': record('legal-question', 'questionId'),
+  'POST sbg/legal/questions/:questionId/proposals/:proposalId/decline': record('legal-question', 'questionId'),
+  'POST sbg/legal/advisers': network('a new link: only questions its maker may read (legal.service.ts shareable)'),
+  'PUT sbg/legal/advisers/:adviserId': record('legal-adviser', 'adviserId'),
+  'POST sbg/legal/advisers/:adviserId/withdraw': record('legal-adviser', 'adviserId'),
+  'POST sbg/legal/advisers/:adviserId/mail': record('legal-adviser', 'adviserId'),
   'GET sbg/account-moves': list({ at: '*', row: { of: 'account-move', id: 'moveId' } }),
 
   // parcels, loads and the papers of the road

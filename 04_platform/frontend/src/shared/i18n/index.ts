@@ -327,6 +327,13 @@ function pluralOf(name: string, body: string, params: Record<string, string | nu
 }
 
 /**
+ * 2026-12-30 — a date as the console writes it (2027-01-29 10:05) and an email address, whole or shortened, in an Arabic sentence: held left to
+ * right (U+2066 … U+2069, a <bdi> for plain text). Behind an Arabic word the date was drawn as 29-01-2027 and the address in two loose parts.
+ */
+const OWN_ORDER = /^(\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?|[^\s@]+@[^\s@]+)$/;
+const filled = (value: string | number, locale: string): string => (typeof value === 'string' && locale.startsWith('ar') && OWN_ORDER.test(value) ? `\u2066${value}\u2069` : String(value));
+
+/**
  * `{name}` becomes its value, and `{name, plural, …}` the form for its number (pluralOf). Anything else is left as written.
  * 2026-12-29 — one full stop where a value brings its own: a Bulgarian date ("26.12.2026 г.") or a name ("P.L.C.") at the end of a sentence.
  */
@@ -339,7 +346,7 @@ export function interpolate(msg: string, params: Record<string, string | number>
     out += msg.slice(at, open);
     const inner = msg.slice(open + 1, end);
     const plural = /^(\w+),\s*plural,([\s\S]*)$/.exec(inner);
-    out += plural ? pluralOf(plural[1], plural[2], params, locale) : /^\w+$/.test(inner) && inner in params ? String(params[inner]) : `{${inner}}`;
+    out += plural ? pluralOf(plural[1], plural[2], params, locale) : /^\w+$/.test(inner) && inner in params ? filled(params[inner]!, locale) : `{${inner}}`;
     at = end + 1;
     if (!plural && out.endsWith('.') && msg[at] === '.' && msg[at + 1] !== '.') at += 1;
   }
