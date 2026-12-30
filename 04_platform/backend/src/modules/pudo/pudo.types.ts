@@ -2790,6 +2790,9 @@ export class Corridor {
   name: string;
   originZone: string;
   destZone: string;
+  /** 2026-12-30 — where each end was put on the map, for a line drawn since there were pins (line-zones.types.ts). */
+  originPin?: GeoPoint;
+  destPin?: GeoPoint;
   vehicleType: 'bus' | 'truck';
   schedule: string; // e.g. 'North-South Express, 08:00'
   /**
@@ -2805,6 +2808,9 @@ export class Corridor {
   proposedAt?: string;
   publishedBy?: string;
   publishedAt?: string;
+  /** 2026-12-30 — an end put in another zone since: when, and who of staff did it (absent where its fleet did, while it waited). */
+  endsChangedAt?: string;
+  endsChangedBy?: string;
   /** Why the fleet wants it. Read by the operator deciding whether to publish. */
   note?: string;
 }

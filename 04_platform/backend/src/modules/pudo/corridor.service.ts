@@ -3,7 +3,7 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { randomBytes, randomInt } from 'crypto';
 import { freshStickerCode, SECRET_LENGTH } from './sticker-proof';
 import { BUS_MAX_KG } from './pudo.config';
-import { Corridor, Driver } from './pudo.types';
+import { Corridor, Driver, GeoPoint } from './pudo.types';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 import { corridorShown } from './load-shown';
@@ -32,12 +32,13 @@ export class CorridorService {
     return totalWeightKg < BUS_MAX_KG ? 'bus' : 'truck';
   }
 
-  addCorridor(input: { name: string; originZone: string; destZone: string; vehicleType?: 'bus' | 'truck'; schedule?: string }): Corridor {
+  addCorridor(input: { name: string; originZone: string; destZone: string; originPin?: GeoPoint; destPin?: GeoPoint; vehicleType?: 'bus' | 'truck'; schedule?: string }): Corridor {
     const corridor: Corridor = {
       corridorId: `cor_${randomBytes(6).toString('hex')}`,
       name: input.name,
       originZone: input.originZone,
       destZone: input.destZone,
+      ...pinned(input),
       vehicleType: input.vehicleType ?? 'bus',
       schedule: input.schedule ?? 'daily 08:00',
       status: 'active',
@@ -59,6 +60,8 @@ export class CorridorService {
     name?: string;
     originZone: string;
     destZone: string;
+    originPin?: GeoPoint;
+    destPin?: GeoPoint;
     vehicleType?: 'bus' | 'truck';
     schedule?: string;
     note?: string;
@@ -74,6 +77,7 @@ export class CorridorService {
       name: input.name?.trim() || `${origin} → ${dest}`,
       originZone: origin,
       destZone: dest,
+      ...pinned(input),
       vehicleType: input.vehicleType ?? 'bus',
       schedule: input.schedule?.trim() || 'daily 08:00',
       status: 'proposed',
@@ -102,6 +106,46 @@ export class CorridorService {
     corridor.publishedAt = new Date().toISOString();
     this.corridors.set(corridorId, corridor);
     return corridor;
+  }
+
+  /**
+   * 2026-12-30 — AN END PUT IN ANOTHER ZONE. A line whose zone was typed and is nobody's ("nakuru" beside "Nakuru Town") was published and
+   * never used, and could only be closed. Its end is put right while nothing can be on it: as long as the line waits to be published,
+   * or where no shop and no hub is in the zone it names. Anywhere else it would move parcels that are already on their way: closed and
+   * drawn anew. Refused before anything is written.
+   */
+  changeEnds(
+    corridorId: string,
+    input: { originZone?: string; destZone?: string; originPin?: GeoPoint; destPin?: GeoPoint },
+    how: { by?: string; held: (zone: string) => { shops: number; hubs: number } },
+  ): Corridor {
+    const line = this.requireCorridor(corridorId);
+    const origin = input.originZone?.trim() || line.originZone;
+    const dest = input.destZone?.trim() || line.destZone;
+    const moved = { origin: origin !== line.originZone, dest: dest !== line.destZone };
+    if (line.status !== 'proposed') {
+      for (const zone of [...(moved.origin ? [line.originZone] : []), ...(moved.dest ? [line.destZone] : [])]) {
+        const { shops, hubs } = how.held(zone);
+        if (shops || hubs) throw refused('INVALID_STATE', said('refuse.corridor.endInUse', { zone }));
+      }
+    }
+    if (origin === dest) throw refused('INVALID_INPUT', said('refuse.corridor.bothEndsAreTheSame'));
+    if ((moved.origin || moved.dest) && line.status !== 'blocked') this.refuseOccupied(origin, dest, corridorId);
+    const { originPin, destPin, endsChangedBy: _was, ...rest } = line;
+    // A pin belongs to the zone it was put in: an end moved without one has none, never the old place's.
+    const pins = { originPin: input.originPin ?? (moved.origin ? undefined : originPin), destPin: input.destPin ?? (moved.dest ? undefined : destPin) };
+    const next: Corridor = {
+      ...rest,
+      // A name nobody gave says the two zones, so it says the new ones.
+      name: line.name === `${line.originZone} → ${line.destZone}` ? `${origin} → ${dest}` : line.name,
+      originZone: origin,
+      destZone: dest,
+      ...pinned(pins),
+      endsChangedAt: new Date().toISOString(),
+      ...(how.by ? { endsChangedBy: how.by } : {}),
+    };
+    this.corridors.set(corridorId, next);
+    return next;
   }
 
   setStatus(corridorId: string, status: 'active' | 'blocked'): Corridor {
@@ -214,6 +258,12 @@ export class CorridorService {
       );
     }
   }
+}
+
+/** The pins given, and only a point: nothing else that came with one is kept. */
+function pinned(input: { originPin?: GeoPoint; destPin?: GeoPoint }): Pick<Corridor, 'originPin' | 'destPin'> {
+  const at = (p: GeoPoint) => ({ lat: p.lat, lng: p.lng });
+  return { ...(input.originPin ? { originPin: at(input.originPin) } : {}), ...(input.destPin ? { destPin: at(input.destPin) } : {}) };
 }
 
 /** 2026-12-13 — a bus driver's card: a six-digit code to type after the badge, and a secret its QR code carries after that. */

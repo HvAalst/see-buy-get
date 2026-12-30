@@ -137,6 +137,8 @@ import { AuthService } from '../../foundation/auth/auth.service';
 import { AgentService } from './agent.service';
 import { WalletGateService } from './wallet-gate.service';
 import { CorridorService } from './corridor.service';
+import { LineZonesService } from './line-zones.service';
+import { CorridorView } from './line-zones.types';
 import { operationalParcelView, parcelCurrency, ParcelService, planVsActual } from './parcel.service';
 import { MonitorService } from './monitor.service';
 import { RatingService, belowFloor } from './rating.service';
@@ -523,6 +525,7 @@ export class SbgController {
     // 2026-11-06 — a bag for a shop that is closed: the driver's pick, its buyers choosing (point 6).
     @Optional() private readonly shopChoices?: ShopChoiceService,
     @Optional() private readonly zones?: ZoneMapService,
+    @Optional() private readonly lineZones?: LineZonesService,
     @Optional() private readonly priceCards?: PriceCardService,
     // 2026-11-08 — what a counter keeps to price a walk-up with no signal (zone pricing, step 3b).
     @Optional() private readonly counterPrices?: CounterPriceService,
@@ -4776,9 +4779,12 @@ export class SbgController {
   @SignedIn()
   @Get('corridors')
   @AtTheCounter()
-  listCorridors(@Actor() actor: IntrospectionResult) {
+  listCorridors(@Actor() actor: IntrospectionResult): CorridorView[] {
     // A fleet's PROPOSED line is its plan, not yet geography: its own fleet and the operator see it.
-    return this.corridors.visibleTo(actingTenant(actor), actor?.role === 'operator');
+    const [managerDid, staff] = [actingTenant(actor), actor?.role === 'operator'];
+    const lines = this.corridors.visibleTo(managerDid, staff);
+    // 2026-12-30 — and what each end reaches, for the fleet whose line it is and for staff: a zone nobody of ours is in carries nothing.
+    return this.lineZones?.withReach(lines, { staff, managerDid }) ?? lines;
   }
 
   /** Blocking one stops every cross-zone take-in it was serving. Operator only, for that reason. */

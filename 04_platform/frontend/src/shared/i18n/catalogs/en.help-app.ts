@@ -1412,7 +1412,7 @@ export const enHelpApp = {
   'help.fleet-runs.note3': 'Per trip is the honest default for a scheduled line; per kilogram loses money on exactly the loads that fill a truck.',
   'help.fleet-lines.title': 'Propose a line',
   'help.fleet-lines.summary': 'A line is a route your own vehicles run between two zones. Once the network publishes it, shops in the first zone can hand your drivers parcels for it, and you can sell space on it as runs.',
-  'help.fleet-lines.step1': '“Lines › Propose a line”: the zone it runs from and to, a name if you like, whether a bus or a truck runs it, and its schedule.',
+  'help.fleet-lines.step1': '“Lines › Propose a line”: choose where it starts and where it ends, each with “Choose it on the map” or by tapping one of the zones under it. Then a name if you like, whether a bus or a truck runs it, and its schedule.',
   'help.fleet-lines.step2': 'Say why this line if you like: the network reads it when deciding. Tap “Propose it”.',
   'help.fleet-lines.step3': 'The line says “Waiting for the network”, then “Published” or “Closed by the network”.',
   'help.fleet-lines.note1': 'Both ends must be different zones. A pair that already has a line is refused: only the first is ever found.',
@@ -2305,4 +2305,5 @@ export const enHelpApp = {
   'help.whether-you-are-counted.note1': 'The choice is kept in this browser only. On another phone or computer you choose again.',
   'help.whether-you-are-counted.note2': 'Some browsers ask websites not to follow you. There it is off from the start, until you turn it on.',
   'help.whether-you-are-counted.note3': 'The counts show SeeBuyGet where an app is hard to use, on which kind of phone and in which language. No other company’s counter runs in the apps.',
+  'help.fleet-lines.note2': 'Our shops and hubs stand on the map: one mark for a zone, and closer in each of them. You can choose a town where nobody of ours is yet; the line then waits for the first one. A line in your list with such an end says so, and until it is published you can choose another zone for it.',
 };

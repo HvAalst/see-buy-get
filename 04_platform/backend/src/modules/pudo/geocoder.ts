@@ -158,6 +158,12 @@ export interface PinAddress {
   address: string;
   precision: 'street' | 'town';
 }
+/** The parts of a pin's address that name where it is, never a house or a street. */
+export interface PinParts {
+  country?: string;
+  postcode?: string;
+  town?: string;
+}
 /** A house further from the pin than this is a neighbour's: its number is left out, and the street stands. */
 const HOUSE_WITHIN_KM = 0.05;
 /** A street further than this is not where the pin is: the town alone is said. */
@@ -198,7 +204,7 @@ export class AddressSearchService {
   /** The country a pin was found in, by the pin to four places (about ten metres) — none where the service found none. */
   private readonly countries = new Map<string, { at: number; country?: string }>();
   /** The address a pin was found at, the same way — none where the service found none there. */
-  private readonly addresses = new Map<string, { at: number; found?: PinAddress }>();
+  private readonly addresses = new Map<string, { at: number; found?: PinAddress; parts?: PinParts }>();
   private nextAt = 0;
   private waiting = 0;
   /** The platform's fetch; a test puts its own here. */
@@ -265,6 +271,18 @@ export class AddressSearchService {
    * finds no address: the three words then stand alone.
    */
   async addressAt(at: { lat: number; lng: number }, now: number = Date.now()): Promise<PinAddress | undefined> {
+    return (await this.reverse(at, now))?.found;
+  }
+
+  /**
+   * 2026-12-30 — THE TOWN, THE POSTCODE AND THE COUNTRY A PIN IS IN, as the service names them: what a zone is called where nobody of
+   * ours is yet (line-zones.service.ts). Nothing where no service is set or none answers.
+   */
+  async partsAt(at: { lat: number; lng: number }, now: number = Date.now()): Promise<PinParts | undefined> {
+    return (await this.reverse(at, now))?.parts;
+  }
+
+  private async reverse(at: { lat: number; lng: number }, now: number): Promise<{ found?: PinAddress; parts?: PinParts } | undefined> {
     const pin = { lat: Number(at?.lat), lng: Number(at?.lng) };
     if (!Number.isFinite(pin.lat) || !Number.isFinite(pin.lng)) return undefined;
     const base = this.base();
@@ -272,14 +290,16 @@ export class AddressSearchService {
     // To five places, about a metre: the house next door is another address.
     const id = `${pin.lat.toFixed(5)},${pin.lng.toFixed(5)}`;
     const kept = this.addresses.get(id);
-    if (kept && now - kept.at < KEEP_MS) return kept.found;
+    if (kept && now - kept.at < KEEP_MS) return kept;
     if (this.waiting >= MOST_WAITING) return undefined;
     const hit = (await this.fetchJson(base, 'reverse', new URLSearchParams({ lat: String(pin.lat), lon: String(pin.lng), format: 'jsonv2', zoom: '18', addressdetails: '1' }))) as NominatimHit | undefined;
     if (hit === undefined) return undefined; // no answer: kept nowhere, asked again next time
     const found = pinAddressOf(hit, pin);
-    this.addresses.set(id, { at: now, ...(found ? { found } : {}) });
+    const parts = pinPartsOf(hit);
+    const answer = { at: now, ...(found ? { found } : {}), ...(parts ? { parts } : {}) };
+    this.addresses.set(id, answer);
     if (this.addresses.size > KEEP_MOST) this.addresses.delete(this.addresses.keys().next().value!);
-    return found;
+    return answer;
   }
 
   /** The gazetteer's answer when it is a real place — never its stand-in for a name it does not know. */
@@ -349,6 +369,17 @@ export class AddressSearchService {
       this.waiting--;
     }
   }
+}
+
+function pinPartsOf(hit: NominatimHit): PinParts | undefined {
+  const a = hit?.address;
+  if (!a) return undefined;
+  const said = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+  const country = said(a.country_code).toUpperCase();
+  const postcode = said(a.postcode);
+  const town = said(a.city) || said(a.town) || said(a.village) || said(a.municipality) || said(a.hamlet) || said(a.county);
+  if (!country && !postcode && !town) return undefined;
+  return { ...(country ? { country } : {}), ...(postcode ? { postcode } : {}), ...(town ? { town } : {}) };
 }
 
 /** What a reverse lookup found, as an address of this pin: how far the house or the street lies from it decides how much is said. */

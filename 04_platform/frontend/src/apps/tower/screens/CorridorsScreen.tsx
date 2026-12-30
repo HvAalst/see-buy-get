@@ -1,7 +1,8 @@
 import { Icon, Listing } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
 import { useT } from '../../../shared/i18n';
-import { corridorBlocker, corridorViews, zoneOptions } from '../corridors';
+import { LineEndField, LinePreview, LineReachTools, useLineZones } from '../../../shared/ui/LineEnds';
+import { corridorBlocker, corridorViews } from '../corridors';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { BusDriversPanel } from './BusDriversPanel';
 import { stampTime } from '../stamp';
@@ -20,7 +21,9 @@ import { stampTime } from '../stamp';
 export function CorridorsScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
   const t = useT();
   const rows = state.corridors ? corridorViews(state.corridors, state.couplings ?? []) : null;
-  const zones = zoneOptions(state.agents, state.hubs, state.corridors);
+  // 2026-12-30 — both ends are pinned on the map or taken from the zones we are in, never typed (shared/lineZones.ts).
+  const held = useLineZones(actions.lineZones, state.corridors !== null);
+  const countries = state.picked ? [state.picked] : (state.who?.countries ?? []).filter((c) => c !== '*');
   const form = state.corridorForm;
   const blocker = corridorBlocker(form, state.corridors ?? []);
 
@@ -98,7 +101,9 @@ export function CorridorsScreen({ state, actions }: { state: TowerState; actions
                       {row.note ? <div class="ctbl__sub">{row.note}</div> : null}
                       <div class="ctbl__mono">{row.corridorId}</div>
                     </td>
-                    <td><span class="ctbl__lbl">{t('tower.corridors.col.zones')}</span>{`${row.originZone} → ${row.destZone}`}</td>
+                    <td><span class="ctbl__lbl">{t('tower.corridors.col.zones')}</span>{`${row.originZone} → ${row.destZone}`}
+                      {row.reach ? <LineReachTools line={row} reach={row.reach} held={held} at={actions.lineZoneAt} countries={countries} onChange={actions.changeCorridorEnds} /> : null}
+                    </td>
                     <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.corridors.col.runs')}</span>
                       {t(row.vehicleType === 'truck' ? 'tower.corridors.truck' : 'tower.corridors.bus')}
                       {row.schedule ? ` · ${row.schedule}` : ''}
@@ -153,23 +158,37 @@ export function CorridorsScreen({ state, actions }: { state: TowerState; actions
           <span class="cons__panelt">{t('tower.corridors.newTitle')}</span>
         </div>
 
+        <div class="twr-corridorends">
+          <div class="cfield">
+            <span class="cfield__label">{t('tower.corridors.f.origin')}</span>
+            <LineEndField
+              side="origin"
+              label={t('tower.corridors.f.origin')}
+              value={{ zone: form.originZone, pin: form.originPin }}
+              onChange={(end) => actions.setCorridorForm({ originZone: end.zone, originPin: end.pin })}
+              other={form.destZone}
+              held={held}
+              at={actions.lineZoneAt}
+              countries={countries}
+            />
+          </div>
+          <div class="cfield">
+            <span class="cfield__label">{t('tower.corridors.f.dest')}</span>
+            <LineEndField
+              side="dest"
+              label={t('tower.corridors.f.dest')}
+              value={{ zone: form.destZone, pin: form.destPin }}
+              onChange={(end) => actions.setCorridorForm({ destZone: end.zone, destPin: end.pin })}
+              other={form.originZone}
+              held={held}
+              at={actions.lineZoneAt}
+              countries={countries}
+            />
+          </div>
+          <LinePreview origin={{ zone: form.originZone, pin: form.originPin }} dest={{ zone: form.destZone, pin: form.destPin }} />
+        </div>
+
         <div class="twr-corridorform">
-          {/* Suggestions, never a closed list: the first corridor into a new zone is drawn before any
-              shop is there, and this is the screen that plans that — so a zone not on the list is typed and taken. */}
-          <ConsolePick
-            label={t('tower.corridors.f.origin')}
-            value={form.originZone}
-            onChange={(v) => actions.setCorridorForm({ originZone: v })}
-            options={zones.map((z) => ({ value: z, label: z }))}
-            allowFree={(q) => q || null}
-          />
-          <ConsolePick
-            label={t('tower.corridors.f.dest')}
-            value={form.destZone}
-            onChange={(v) => actions.setCorridorForm({ destZone: v })}
-            options={zones.map((z) => ({ value: z, label: z }))}
-            allowFree={(q) => q || null}
-          />
           <label class="cfield">
             <span class="cfield__label">{t('tower.corridors.f.name')}</span>
             <input

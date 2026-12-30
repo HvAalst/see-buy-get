@@ -401,6 +401,9 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/conversations/reports': 'support',
   'GET sbg/conversations/shared': 'none',
   'GET sbg/corridors': 'any',
+  // 2026-12-30 — the map the two ends of a line are picked on: names, places and counts, as every sign-in reads them.
+  'GET sbg/line-zones': 'any',
+  'GET sbg/line-zones/at': 'any',
   'GET sbg/custody-cap': 'none',
   'GET sbg/damage-reports': 'support',
   // Exports to the port (2026-10-27): staff read them; the exporter alone writes.
@@ -1306,6 +1309,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/corridors': 'admin',
   'POST sbg/corridors/:id/publish': 'admin',
   'POST sbg/corridors/:id/status': 'admin',
+  'POST sbg/corridors/:id/zones': 'admin',
   'POST sbg/departures/:departureId/book': 'none',
   'POST sbg/departures/:departureId/bookings/:bookingId/arrived': 'none',
   'POST sbg/departures/:departureId/bookings/:bookingId/cancel': 'none',
@@ -1552,6 +1556,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/fleet/drivers/:did/vehicle-check': 'none',
   'POST sbg/fleet/drivers/:did/vehicle-for-today': 'support',
   'POST sbg/fleet/lines': 'none',
+  'POST sbg/fleet/lines/:id/zones': 'none',
   'POST sbg/fleet/managers': 'vetting',
   'POST sbg/fleet/managers/:did/bond': 'vetting',
   'POST sbg/fleet/managers/:did/care-settings': 'none',

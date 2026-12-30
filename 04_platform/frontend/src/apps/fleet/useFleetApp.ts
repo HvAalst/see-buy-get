@@ -12,7 +12,9 @@ import type { MediaKind } from '../../lib/sbg/personas/media';
 import type { MarketSeriesView } from '../../shared/market';
 import { t } from '../../shared/i18n';
 import { downscaleImage } from '../../shared/media';
-import { uploadFailureSentence } from '../../shared/ui/ErrorNote';
+import type { GeoPoint } from '../../shared/geo';
+import type { LineEndsBody, LineZoneAt, LineZones } from '../../shared/lineZones';
+import { refusalSentence, uploadFailureSentence } from '../../shared/ui/ErrorNote';
 import type { Uploaded } from '../../shared/upload';
 import { perKmText } from '../../shared/money';
 import type { IconName } from '../../shared/ui/Icon';
@@ -1359,6 +1361,8 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       const r = await client.api.proposeLine({
         originZone: f.originZone.trim(),
         destZone: f.destZone.trim(),
+        ...(f.originPin ? { originPin: f.originPin } : {}),
+        ...(f.destPin ? { destPin: f.destPin } : {}),
         vehicleType: f.vehicleType,
         ...(f.name.trim() ? { name: f.name.trim() } : {}),
         ...(f.schedule.trim() ? { schedule: f.schedule.trim() } : {}),
@@ -1370,6 +1374,31 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       await refresh();
     });
   }, [client, run, fail, pushToast, refresh]);
+
+  /** 2026-12-30 — our shops and hubs with their zones, and the zone of a tap: null where it could not be had. */
+  const lineZones = useCallback(async () => {
+    const r = await client?.api.lineZones();
+    return !r || r.error ? null : narrow<LineZones>(r.data);
+  }, [client]);
+  const lineZoneAt = useCallback(
+    async (point: GeoPoint) => {
+      const r = await client?.api.lineZoneAt(point);
+      return !r || r.error ? null : narrow<LineZoneAt>(r.data);
+    },
+    [client],
+  );
+  /** An end of one's own waiting line put elsewhere: null when it was, else what the server said. */
+  const changeLineEnds = useCallback(
+    async (corridorId: string, body: LineEndsBody): Promise<string | null> => {
+      const r = await client?.api.changeLineEnds(corridorId, body);
+      if (!r) return null;
+      if (r.error) return refusalSentence(r.error);
+      pushToast({ tone: 'ok', icon: 'route', title: t('fleet.toast.lineChanged') });
+      await refresh();
+      return null;
+    },
+    [client, pushToast, refresh],
+  );
 
   const setRForm = useCallback((p: Partial<RunForm>) => setState((s) => ({ ...s, rForm: { ...s.rForm, ...p } })), []);
 
@@ -1769,6 +1798,9 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       notifications: client?.notifications ?? null,
       setLForm,
       proposeLine,
+      lineZones,
+      lineZoneAt,
+      changeLineEnds,
       setRForm,
       declareRun,
       assignRunDriver,

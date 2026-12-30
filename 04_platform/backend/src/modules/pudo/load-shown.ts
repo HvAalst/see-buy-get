@@ -80,9 +80,10 @@ export function scanSaid(s: ParcelScan, say: SayWhy = inEnglish): Omit<ParcelSca
   return noteSaid ? { ...rest, note: say(noteSaid) } : rest;
 }
 
-/** A line as anybody but staff reads it: who published it is staff's alone (only staff publish one). */
+/** A line as anybody but staff reads it: who published it, and who of staff put an end of it elsewhere (2026-12-30), is staff's alone. */
 export function corridorShown(c: Corridor, reader: LoadReader): Corridor {
-  return reader === 'staff' || c.publishedBy === undefined ? c : (unnamed(c, 'publishedBy') as Corridor);
+  if (reader === 'staff' || (c.publishedBy === undefined && c.endsChangedBy === undefined)) return c;
+  return unnamed(unnamed(c, 'publishedBy'), 'endsChangedBy') as Corridor;
 }
 
 /** A partner's week as the partner reads it: paid, when and the transfer's reference — never who of staff marked it paid. */

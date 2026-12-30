@@ -3163,7 +3163,7 @@ export const words: Record<string, string> = {
   "tower.corridors.f.schedule": "Dienstregeling",
   "tower.corridors.f.schedulePlaceholder": "dagelijks 08:00",
   "tower.corridors.save": "Teken het",
-  "tower.corridors.needZones": "Een corridor loopt van de ene zone naar de andere — noem beide uiteinden.",
+  "tower.corridors.needZones": "Een corridor loopt van de ene zone naar de andere. Kies beide uiteinden.",
   "tower.corridors.sameZone": "Beide uiteinden zijn dezelfde zone. Een corridor wordt alleen geraadpleegd voor een pakket dat zones oversteekt, dus deze zou nooit worden gebruikt.",
   "tower.corridors.duplicate": "Voor dat paar is al een open corridor, en alleen de eerste zou ooit worden gevonden. Sluit die eerst, of teken de terugweg.",
   "tower.corridors.drawn": "Corridor getekend — winkels in die zone kunnen er nu pakketten voor aannemen.",
@@ -6617,4 +6617,5 @@ export const words: Record<string, string> = {
   "tower.cmail.onMeans": "Tot het aan staat, gaat elke e-mail over dit land van onze eigen afzender weg, zoals eerst.",
   "tower.cmail.offMeans": "Als het uit staat, gaan e-mails over dit land weer van onze eigen afzender weg, en wie naar deze adressen schrijft krijgt de e-mail terug. Wat er geschreven is blijft onder {messages} staan. Het kan weer aan zonder nieuwe test.",
   "tower.messages.openPartner": "{name} openen",
+  "tower.corridors.endsChanged": "Zone gewijzigd. De corridor loopt nu van {from} naar {to}.",
 };

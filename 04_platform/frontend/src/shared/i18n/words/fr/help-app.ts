@@ -1243,7 +1243,7 @@ export const words: Record<string, string> = {
   "help.fleet-runs.note3": "Au trajet est le choix honnête par défaut pour une ligne régulière ; au kilogramme fait perdre de l’argent précisément sur les chargements qui remplissent un camion.",
   "help.fleet-lines.title": "Proposer une ligne",
   "help.fleet-lines.summary": "Une ligne est un itinéraire que vos propres véhicules parcourent entre deux zones. Une fois que le réseau la publie, les points relais de la première zone peuvent remettre des colis à vos chauffeurs pour elle, et vous pouvez y vendre de la place sous forme de départs.",
-  "help.fleet-lines.step1": "“Lignes › Proposer une ligne” : la zone de départ et d’arrivée, un nom si vous voulez, si c’est un bus ou un camion qui l’assure, et son horaire.",
+  "help.fleet-lines.step1": "“Lignes › Proposer une ligne” : choisissez où elle commence et où elle finit, chaque fois avec “La choisir sur la carte” ou en touchant une des zones en dessous. Puis un nom si vous voulez, si c’est un bus ou un camion qui l’assure, et son horaire.",
   "help.fleet-lines.step2": "Dites pourquoi cette ligne si vous voulez : le réseau le lit pour décider. Touchez “La proposer”.",
   "help.fleet-lines.step3": "La ligne indique “En attente du réseau”, puis “Publiée” ou “Fermée par le réseau”.",
   "help.fleet-lines.note1": "Les deux extrémités doivent être des zones différentes. Une paire qui a déjà une ligne est refusée : seule la première est jamais trouvée.",
@@ -2222,4 +2222,5 @@ export const words: Record<string, string> = {
   "help.partner-messages.note3": "Vous pouvez aussi écrire en premier, à quelqu’un que vous payez : touchez « Écrire à quelqu’un que vous payez ». Ce que vous vous êtes écrit avant est à côté. Sa réponse revient ici.",
   "help.partner-messages.note4": "L’application montre un nom et une partie de l’adresse de la personne qui a écrit, jamais l’adresse entière. Les fichiers joints à un e-mail ne sont pas conservés : demandez ce qu’ils contenaient.",
   "help.partner-messages.note5": "Vous ne voyez pas « Messages » ? Alors les adresses de votre pays ne sont pas encore activées, et l’équipe SeeBuyGet répond.",
+  "help.fleet-lines.note2": "Nos points relais et nos hubs sont sur la carte : un repère par zone et, de plus près, chacun d’eux. Vous pouvez choisir une ville où nous n’avons encore personne ; la ligne attend alors le premier. Une ligne de votre liste avec une telle extrémité le dit et, tant qu’elle n’est pas publiée, vous pouvez lui choisir une autre zone.",
 };

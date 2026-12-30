@@ -1203,7 +1203,38 @@
 
 /* ------------------------------------------------------------- corridors -- */
 
-/* The draw-a-corridor form: five short fields, so they sit on one line at a desk and stack on a phone
+/* 2026-12-30 — its two ends, each from the map, beside each other at a desk; the line they make under both. */
+.twr-corridorends {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 14px 24px;
+  align-items: start;
+  padding: 14px 16px 0;
+}
+.twr-corridorends > .lineonmap {
+  grid-column: 1 / -1;
+}
+
+/* The console's own sizes: a button as wide as its words, and what is said in a row of the table a step smaller. */
+.twr-corridorends .btn--outline {
+  width: fit-content;
+  min-height: 40px;
+  padding-block: 8px;
+}
+.ctbl .linereach {
+  margin-top: 6px;
+  max-width: 60ch;
+}
+.ctbl .linereach .note {
+  padding: 8px 12px;
+  font-size: var(--c-fs-sm);
+}
+.ctbl .linereach .btn--link {
+  min-height: 36px;
+  font-size: var(--c-fs-sm);
+}
+
+/* The rest of the draw-a-corridor form: three short fields, so they sit on one line at a desk and stack on a phone
    rather than becoming a column of full-width boxes with three words in each. */
 .twr-corridornew {
   margin-top: 20px;

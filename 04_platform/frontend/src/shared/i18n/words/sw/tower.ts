@@ -3163,7 +3163,7 @@ export const words: Record<string, string> = {
   "tower.corridors.f.schedule": "Ratiba",
   "tower.corridors.f.schedulePlaceholder": "kila siku 08:00",
   "tower.corridors.save": "Uchore",
-  "tower.corridors.needZones": "Ukanda unaenda kutoka eneo moja hadi jingine — taja ncha zote mbili.",
+  "tower.corridors.needZones": "Ukanda unaenda kutoka eneo moja hadi jingine. Chagua ncha zote mbili.",
   "tower.corridors.sameZone": "Ncha zote mbili ni eneo moja. Ukanda unaangaliwa tu kwa kifurushi kinachovuka maeneo, kwa hiyo huu hautatumika kamwe.",
   "tower.corridors.duplicate": "Tayari kuna ukanda ulio wazi kwa jozi hiyo, na ni wa kwanza tu ungepatikana. Funga ule kwanza, au chora safari ya kurudi.",
   "tower.corridors.drawn": "Ukanda umechorwa — maduka katika eneo hilo yanaweza kupokea vifurushi kwa ajili yake sasa.",
@@ -6617,4 +6617,5 @@ export const words: Record<string, string> = {
   "tower.cmail.onMeans": "Hadi iwashwe, kila barua pepe kuhusu nchi hii hutoka kwa mtumaji wetu, kama awali.",
   "tower.cmail.offMeans": "Ikizimwa, barua pepe kuhusu nchi hii hutoka tena kwa mtumaji wetu, na anayeandikia anwani hizi hurudishiwa barua pepe yake. Kilichoandikwa hubaki chini ya {messages}. Inaweza kuwashwa tena bila jaribio jipya.",
   "tower.messages.openPartner": "Fungua {name}",
+  "tower.corridors.endsChanged": "Eneo limebadilishwa. Ukanda sasa unaenda kutoka {from} hadi {to}.",
 };

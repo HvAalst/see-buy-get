@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_LINE, lineBlocker, lineZones, ownLines, usableCorridors } from './logic';
+import { EMPTY_LINE, lineBlocker, ownLines, usableCorridors } from './logic';
 import type { CorridorRow } from './types';
 
 const row = (over: Partial<CorridorRow> = {}): CorridorRow => ({ corridorId: 'cor_1', name: 'A → B', originZone: 'Z-A', destZone: 'Z-B', status: 'active', ...over });
@@ -30,9 +30,5 @@ describe('F1 — a fleet’s own lines', () => {
     expect(lineBlocker({ ...EMPTY_LINE, originZone: 'Z-A', destZone: 'Z-B' }, [row({ status: 'proposed', owner: mine })])).toBe('fleet.lines.duplicate');
     // A closed corridor is not in the way — replacing it is the normal path.
     expect(lineBlocker({ ...EMPTY_LINE, originZone: 'Z-A', destZone: 'Z-B' }, [row({ status: 'blocked' })])).toBeNull();
-  });
-
-  it('suggests every zone it can see, once each', () => {
-    expect(lineZones([row(), row({ originZone: 'Z-B', destZone: 'Z-C' })])).toEqual(['Z-A', 'Z-B', 'Z-C']);
   });
 });

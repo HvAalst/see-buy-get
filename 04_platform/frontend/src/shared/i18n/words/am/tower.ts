@@ -3163,7 +3163,7 @@ export const words: Record<string, string> = {
   "tower.corridors.f.schedule": "የጊዜ ሰሌዳ",
   "tower.corridors.f.schedulePlaceholder": "በየቀኑ 08:00",
   "tower.corridors.save": "ይሳሉት",
-  "tower.corridors.needZones": "ኮሪደር ከአንድ ዞን ወደ ሌላ ይሄዳል — ሁለቱንም ጫፎች ይጥቀሱ።",
+  "tower.corridors.needZones": "ኮሪደር ከአንድ ዞን ወደ ሌላ ይሄዳል። ሁለቱንም ጫፎች ይምረጡ።",
   "tower.corridors.sameZone": "ሁለቱም ጫፎች አንድ ዞን ናቸው። ኮሪደር የሚጠየቀው ዞኖችን ለሚያቋርጥ ጥቅል ብቻ ነው፣ ስለዚህ ይህ በጭራሽ ጥቅም ላይ አይውልም።",
   "tower.corridors.duplicate": "ለዚያ ጥንድ አስቀድሞ ክፍት ኮሪደር አለ፣ የሚገኘውም የመጀመሪያው ብቻ ይሆናል። መጀመሪያ ያንን ይዝጉ፣ ወይም የመመለሻውን ክፍል ይሳሉ።",
   "tower.corridors.drawn": "ኮሪደር ተስሏል — በዚያ ዞን ያሉ ሱቆች አሁን ለእሱ ጥቅሎችን መቀበል ይችላሉ።",
@@ -6617,4 +6617,5 @@ export const words: Record<string, string> = {
   "tower.cmail.onMeans": "እስኪበራ ድረስ ስለዚህ አገር የሚላክ እያንዳንዱ ኢሜይል እንደ በፊቱ ከእኛ ላኪ ይወጣል።",
   "tower.cmail.offMeans": "ሲጠፋ ስለዚህ አገር የሚላኩ ኢሜይሎች እንደገና ከእኛ ላኪ ይወጣሉ፣ ወደ እነዚህ አድራሻዎች የሚጽፍም ኢሜይሉ ይመለስበታል። የተጻፈው በ“{messages}” ሥር ይቆያል። ያለ አዲስ ሙከራ እንደገና ሊበራ ይችላል።",
   "tower.messages.openPartner": "{name}ን ይክፈቱ",
+  "tower.corridors.endsChanged": "ዞኑ ተቀይሯል። ኮሪደሩ አሁን ከ{from} ወደ {to} ይሄዳል።",
 };

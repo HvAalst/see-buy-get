@@ -6,6 +6,7 @@
 
 import { energyMissing } from '../../shared/vehicleEnergy';
 import type { Equipment } from '../../shared/equipment';
+import type { GeoPoint } from '../../shared/geo';
 import type { DepartureBookingRow, DepartureRow, WaitingRow } from './types';
 import { t as sayNow, type MessageKey, type Translate } from '../../shared/i18n';
 // The words for what a driver reports on a road live with the driver app, which is where they are reported.
@@ -574,8 +575,11 @@ export function ownLines(corridors: CorridorRow[], managerDid: string | undefine
 
 export interface LineForm {
   name: string;
+  /** 2026-12-30 — both ends from the map or our own zones, never typed (shared/lineZones.ts), with where each pin stands. */
   originZone: string;
   destZone: string;
+  originPin?: GeoPoint;
+  destPin?: GeoPoint;
   vehicleType: 'bus' | 'truck';
   schedule: string;
   note: string;
@@ -594,11 +598,6 @@ export function lineBlocker(form: LineForm, corridors: CorridorRow[]): 'fleet.li
   if (origin === dest) return 'fleet.lines.sameZone';
   if (corridors.some((c) => c.status !== 'blocked' && c.originZone === origin && c.destZone === dest)) return 'fleet.lines.duplicate';
   return null;
-}
-
-/** Zones worth suggesting: every end of every corridor this fleet can see. Suggestions, never a closed list. */
-export function lineZones(corridors: CorridorRow[]): string[] {
-  return [...new Set(corridors.flatMap((c) => [c.originZone, c.destZone]).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
 
 export function corridorState(assignment: AssignmentRow, corridors: CorridorRow[]): CorridorState {

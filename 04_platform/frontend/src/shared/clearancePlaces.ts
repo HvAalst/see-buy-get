@@ -1,6 +1,7 @@
 import { makeConfig } from '../lib/sbg/config';
 import { publicRequest } from '../lib/sbg/appclient';
 import { haversineKm, type GeoPoint } from './geo';
+import { marksShown } from './mapMarks';
 import type { IconName } from './ui/Icon';
 import type { MapView } from './ui/PlaceMap';
 
@@ -125,46 +126,12 @@ export function nearestPlaces(all: readonly ClearancePlace[], point: GeoPoint, n
     .slice(0, n);
 }
 
-const mercator = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360));
-
-/** How much of the map a place takes: its badge, and its name beside it (mapsheet.css .pmap-badge). */
-const BADGE = 32;
-const nameWide = (p: ClearancePlace) => Math.min(150, p.name.length * 7.5 + 18);
-
 /**
- * WHICH OF THEM ARE DRAWN: those in view whose badge and name lie over no other's — the one picked before all, then one where something
- * happens, then a port before a border post before an airport. Closer in, the others appear, as on any map.
+ * WHICH OF THEM ARE DRAWN (mapMarks.ts): the one picked before all, then one where something happens, then a port before a border post
+ * before an airport.
  */
 export function placesShown(all: readonly ClearancePlace[], view: MapView, first: { picked?: ReadonlySet<string>; active?: ReadonlySet<string>; rtl?: boolean } = {}): ClearancePlace[] {
-  const top = mercator(view.north);
-  const bottom = mercator(view.south);
-  const wide = view.east - view.west;
-  if (!(wide > 0) || !(top > bottom)) return [];
-  const rank = (p: ClearancePlace) => (first.picked?.has(p.placeId) ? 0 : first.active?.has(p.placeId) ? 1 : 2 + KIND_ORDER[p.kind]);
-  const inView = all.flatMap((p) => {
-    // Around the date line a map says 190 where a place says -170.
-    const lng = p.point.lng < view.west ? p.point.lng + 360 : p.point.lng;
-    if (lng < view.west || lng > view.east || p.point.lat < view.south || p.point.lat > view.north) return [];
-    return [{ p, r: rank(p), x: ((lng - view.west) / wide) * view.width, y: ((top - mercator(p.point.lat)) / (top - bottom)) * view.height }];
-  });
-  const drawn: Array<{ left: number; right: number; y: number }> = [];
-  const out: ClearancePlace[] = [];
-  for (const { p, r, x, y } of inView.sort((a, b) => a.r - b.r)) {
-    const name = nameWide(p) + BADGE / 2;
-    const box = { left: x - (first.rtl ? name : BADGE / 2), right: x + (first.rtl ? BADGE / 2 : name), y };
-    if (r > 0 && drawn.some((d) => Math.abs(d.y - box.y) < BADGE && d.left < box.right && box.left < d.right)) continue;
-    drawn.push(box);
-    out.push(p);
-  }
-  return out;
+  return marksShown(all, view, (p) => (first.picked?.has(p.placeId) ? 0 : first.active?.has(p.placeId) ? 1 : 2 + KIND_ORDER[p.kind]), first.rtl);
 }
 
-/** Where to look so that all of these are seen: their middle, and how close. */
-export function lookAt(places: readonly ClearancePlace[]): { point: GeoPoint; zoom: number } | undefined {
-  if (!places.length) return undefined;
-  const lats = places.map((p) => p.point.lat);
-  const lngs = places.map((p) => p.point.lng);
-  const [south, north, west, east] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
-  const span = Math.max(east - west, (north - south) * 1.4, 0.5);
-  return { point: { lat: (south + north) / 2, lng: (west + east) / 2 }, zoom: Math.max(2, Math.min(9, Math.floor(Math.log2(360 / span)))) };
-}
+export { lookAt } from './mapMarks';

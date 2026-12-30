@@ -1,3 +1,5 @@
+import type { GeoPoint } from '../../../shared/geo';
+import type { LineEndsBody } from '../../../shared/lineZones';
 import type { SbgClient } from '../client';
 import type { components } from '../schema';
 
@@ -1253,8 +1255,14 @@ export function createOperatorApi(sbg: SbgClient) {
      */
     corridors: () => sbg.request((c) => c.GET('/v1/sbg/corridors', {})),
 
-    addCorridor: (body: { name: string; originZone: string; destZone: string; vehicleType?: 'bus' | 'truck'; schedule?: string }) =>
+    addCorridor: (body: { name: string; originZone: string; destZone: string; originPin?: GeoPoint; destPin?: GeoPoint; vehicleType?: 'bus' | 'truck'; schedule?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/corridors', { body: body as never })),
+
+    /** 2026-12-30 — our shops and hubs with their zones, the zone of a tap on the map, and an end put right where it reaches nobody. */
+    lineZones: () => sbg.request((c) => c.GET('/v1/sbg/line-zones', {})),
+    lineZoneAt: (point: GeoPoint) => sbg.request((c) => c.GET('/v1/sbg/line-zones/at', { params: { query: { lat: String(point.lat), lng: String(point.lng) } } })),
+    changeCorridorEnds: (corridorId: string, body: LineEndsBody) =>
+      sbg.request((c) => c.POST('/v1/sbg/corridors/{id}/zones', { params: { path: { id: corridorId } }, body: body as never })),
 
     /** Close a corridor, or reopen it. Closing stops every cross-zone take-in it was serving. */
     setCorridorStatus: (corridorId: string, status: 'active' | 'blocked') =>

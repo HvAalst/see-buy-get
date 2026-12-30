@@ -4437,6 +4437,147 @@
         ]
       }
     },
+    "/v1/sbg/line-zones": {
+      "get": {
+        "operationId": "LineZones.all",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineZonesView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LineZones"
+        ]
+      }
+    },
+    "/v1/sbg/line-zones/at": {
+      "get": {
+        "operationId": "LineZones.at",
+        "parameters": [
+          {
+            "name": "lat",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lng",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineZoneAtView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "LineZones"
+        ]
+      }
+    },
+    "/v1/sbg/corridors/{id}/zones": {
+      "post": {
+        "operationId": "LineZones.changeAny",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineEndsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorridorView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Staff: an end of any line, while the line waits or where that end reaches nobody.",
+        "tags": [
+          "LineZones"
+        ]
+      }
+    },
+    "/v1/sbg/fleet/lines/{id}/zones": {
+      "post": {
+        "operationId": "LineZones.changeOwn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineEndsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorridorView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A fleet: its own line, while it waits to be published.",
+        "tags": [
+          "LineZones"
+        ]
+      }
+    },
     "/v1/sbg/rating-review/me": {
       "get": {
         "operationId": "RatingReview.mine",
@@ -27487,7 +27628,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/Corridor"
+                    "$ref": "#/components/schemas/CorridorView"
                   }
                 }
               }
@@ -67896,6 +68037,371 @@
           "action"
         ]
       },
+      "GeoPoint": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number"
+          },
+          "lng": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "LineZoneView": {
+        "type": "object",
+        "properties": {
+          "zone": {
+            "type": "string",
+            "description": "The zone's name, exactly as its shops wrote it: what a parcel's zone is compared with."
+          },
+          "country": {
+            "type": "string"
+          },
+          "near": {
+            "type": "string",
+            "description": "The nearest town we know, where the zone's own name does not say it (\"1012\" is in Amsterdam)."
+          },
+          "centre": {
+            "description": "The middle of its shops and hubs.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPoint"
+              }
+            ]
+          },
+          "shops": {
+            "type": "number"
+          },
+          "hubs": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "zone",
+          "centre",
+          "shops",
+          "hubs"
+        ]
+      },
+      "LinePlaceView": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "shop",
+              "hub"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/components/schemas/GeoPoint"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "zone",
+          "location"
+        ]
+      },
+      "LineZonesView": {
+        "type": "object",
+        "properties": {
+          "zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineZoneView"
+            }
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinePlaceView"
+            }
+          }
+        },
+        "required": [
+          "zones",
+          "places"
+        ]
+      },
+      "NearLineZoneView": {
+        "type": "object",
+        "properties": {
+          "zone": {
+            "type": "string",
+            "description": "The zone's name, exactly as its shops wrote it: what a parcel's zone is compared with."
+          },
+          "country": {
+            "type": "string"
+          },
+          "near": {
+            "type": "string",
+            "description": "The nearest town we know, where the zone's own name does not say it (\"1012\" is in Amsterdam)."
+          },
+          "centre": {
+            "description": "The middle of its shops and hubs.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPoint"
+              }
+            ]
+          },
+          "shops": {
+            "type": "number"
+          },
+          "hubs": {
+            "type": "number"
+          },
+          "km": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "zone",
+          "centre",
+          "shops",
+          "hubs",
+          "km"
+        ]
+      },
+      "LineZoneAtView": {
+        "type": "object",
+        "properties": {
+          "zone": {
+            "type": "string",
+            "description": "Absent where no name was found for the place: the one case in which somebody types it."
+          },
+          "country": {
+            "type": "string"
+          },
+          "near": {
+            "type": "string"
+          },
+          "shops": {
+            "type": "number",
+            "description": "Shops and hubs of ours in that zone now. None: the line can be drawn, and no parcel goes on it until there is one."
+          },
+          "hubs": {
+            "type": "number"
+          },
+          "km": {
+            "type": "number",
+            "description": "How far the pin is from the nearest of them."
+          },
+          "others": {
+            "description": "The nearest other zones we have, nearest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NearLineZoneView"
+            }
+          }
+        },
+        "required": [
+          "shops",
+          "hubs",
+          "others"
+        ]
+      },
+      "GatePinDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "LineEndsDto": {
+        "type": "object",
+        "properties": {
+          "originZone": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "destZone": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "originPin": {
+            "$ref": "#/components/schemas/GatePinDto"
+          },
+          "destPin": {
+            "$ref": "#/components/schemas/GatePinDto"
+          }
+        }
+      },
+      "LineEndView": {
+        "type": "object",
+        "properties": {
+          "shops": {
+            "type": "number"
+          },
+          "hubs": {
+            "type": "number"
+          },
+          "point": {
+            "description": "Where it is: its own pin, or — for a line drawn before there were pins — the middle of the zone.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPoint"
+              }
+            ]
+          },
+          "near": {
+            "type": "string"
+          },
+          "mayChange": {
+            "type": "boolean",
+            "description": "Whether whoever reads this may put this end somewhere else now."
+          }
+        },
+        "required": [
+          "shops",
+          "hubs",
+          "mayChange"
+        ]
+      },
+      "LineReachView": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "$ref": "#/components/schemas/LineEndView"
+          },
+          "dest": {
+            "$ref": "#/components/schemas/LineEndView"
+          },
+          "km": {
+            "type": "number",
+            "description": "From one end to the other as the crow flies, in whole kilometres: never the road."
+          }
+        },
+        "required": [
+          "origin",
+          "dest"
+        ]
+      },
+      "CorridorView": {
+        "type": "object",
+        "properties": {
+          "reach": {
+            "$ref": "#/components/schemas/LineReachView"
+          },
+          "corridorId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "originZone": {
+            "type": "string"
+          },
+          "destZone": {
+            "type": "string"
+          },
+          "originPin": {
+            "description": "2026-12-30 — where each end was put on the map, for a line drawn since there were pins (line-zones.types.ts).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPoint"
+              }
+            ]
+          },
+          "destPin": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "vehicleType": {
+            "enum": [
+              "bus",
+              "truck"
+            ],
+            "type": "string"
+          },
+          "schedule": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "active",
+              "blocked"
+            ],
+            "type": "string"
+          },
+          "owner": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "managerDid": {
+                "type": "string"
+              },
+              "company": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "managerDid",
+              "company"
+            ]
+          },
+          "proposedBy": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string"
+          },
+          "publishedBy": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": "string"
+          },
+          "endsChangedAt": {
+            "type": "string",
+            "description": "2026-12-30 — an end put in another zone since: when, and who of staff did it (absent where its fleet did, while it waited)."
+          },
+          "endsChangedBy": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "Why the fleet wants it. Read by the operator deciding whether to publish."
+          }
+        },
+        "required": [
+          "corridorId",
+          "name",
+          "originZone",
+          "destZone",
+          "vehicleType",
+          "schedule",
+          "status"
+        ]
+      },
       "MyRatingLine": {
         "type": "object",
         "properties": {
@@ -83235,21 +83741,6 @@
           }
         }
       },
-      "GeoPoint": {
-        "type": "object",
-        "properties": {
-          "lat": {
-            "type": "number"
-          },
-          "lng": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "lat",
-          "lng"
-        ]
-      },
       "DayHours": {
         "type": "object",
         "properties": {
@@ -96602,25 +97093,6 @@
           "stance"
         ]
       },
-      "GatePinDto": {
-        "type": "object",
-        "properties": {
-          "lat": {
-            "type": "number",
-            "minimum": -90,
-            "maximum": 90
-          },
-          "lng": {
-            "type": "number",
-            "minimum": -180,
-            "maximum": 180
-          }
-        },
-        "required": [
-          "lat",
-          "lng"
-        ]
-      },
       "ContactCardDto": {
         "type": "object",
         "properties": {
@@ -103284,6 +103756,17 @@
           "destZone": {
             "type": "string"
           },
+          "originPin": {
+            "description": "2026-12-30 — where each end was put on the map.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GatePinDto"
+              }
+            ]
+          },
+          "destPin": {
+            "$ref": "#/components/schemas/GatePinDto"
+          },
           "vehicleType": {
             "enum": [
               "bus",
@@ -103315,6 +103798,17 @@
           },
           "destZone": {
             "type": "string"
+          },
+          "originPin": {
+            "description": "2026-12-30 — where each end was put on the map, for a line drawn since there were pins (line-zones.types.ts).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GeoPoint"
+              }
+            ]
+          },
+          "destPin": {
+            "$ref": "#/components/schemas/GeoPoint"
           },
           "vehicleType": {
             "enum": [
@@ -103365,6 +103859,13 @@
           "publishedAt": {
             "type": "string"
           },
+          "endsChangedAt": {
+            "type": "string",
+            "description": "2026-12-30 — an end put in another zone since: when, and who of staff did it (absent where its fleet did, while it waited)."
+          },
+          "endsChangedBy": {
+            "type": "string"
+          },
           "note": {
             "type": "string",
             "description": "Why the fleet wants it. Read by the operator deciding whether to publish."
@@ -103406,6 +103907,17 @@
           },
           "destZone": {
             "type": "string"
+          },
+          "originPin": {
+            "description": "2026-12-30 — where each end was put on the map.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GatePinDto"
+              }
+            ]
+          },
+          "destPin": {
+            "$ref": "#/components/schemas/GatePinDto"
           },
           "vehicleType": {
             "enum": [

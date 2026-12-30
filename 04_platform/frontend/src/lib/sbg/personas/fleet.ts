@@ -1,3 +1,5 @@
+import type { GeoPoint } from '../../../shared/geo';
+import type { LineEndsBody } from '../../../shared/lineZones';
 import type { SbgClient } from '../client';
 import type { components } from '../schema';
 import { createMediaApi } from './media';
@@ -200,8 +202,14 @@ export function createFleetApi(sbg: SbgClient) {
      * F1 — propose a line this fleet's own vehicles will run. It lands PROPOSED: nothing routes on it until
      * the network publishes it, and once published only this fleet's drivers may be put on it.
      */
-    proposeLine: (body: { originZone: string; destZone: string; name?: string; vehicleType?: 'bus' | 'truck'; schedule?: string; note?: string }) =>
+    proposeLine: (body: { originZone: string; destZone: string; originPin?: GeoPoint; destPin?: GeoPoint; name?: string; vehicleType?: 'bus' | 'truck'; schedule?: string; note?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/lines', { body: body as never })),
+
+    /** 2026-12-30 — our shops and hubs with their zones, the zone of a tap on the map, and an end of one's own waiting line put elsewhere. */
+    lineZones: () => sbg.request((c) => c.GET('/v1/sbg/line-zones', {})),
+    lineZoneAt: (point: GeoPoint) => sbg.request((c) => c.GET('/v1/sbg/line-zones/at', { params: { query: { lat: String(point.lat), lng: String(point.lng) } } })),
+    changeLineEnds: (corridorId: string, body: LineEndsBody) =>
+      sbg.request((c) => c.POST('/v1/sbg/fleet/lines/{id}/zones', { params: { path: { id: corridorId } }, body: body as never })),
 
     /* ------------------------------------------------- F3: selling the space on a run -------- */
 

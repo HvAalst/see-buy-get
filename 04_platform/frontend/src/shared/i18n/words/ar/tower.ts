@@ -3163,7 +3163,7 @@ export const words: Record<string, string> = {
   "tower.corridors.f.schedule": "الجدول",
   "tower.corridors.f.schedulePlaceholder": "يوميًا 08:00",
   "tower.corridors.save": "رسمه",
-  "tower.corridors.needZones": "يمتد الممر من منطقة إلى أخرى — سمِّ الطرفين.",
+  "tower.corridors.needZones": "يمتد الممر من منطقة إلى أخرى. اختر الطرفين.",
   "tower.corridors.sameZone": "الطرفان المنطقة نفسها. لا يُرجع إلى الممر إلا لطرد يعبر المناطق، لذا لن يُستخدم هذا الممر أبدًا.",
   "tower.corridors.duplicate": "يوجد بالفعل ممر مفتوح لهذا الزوج، ولن يُعثر إلا على الأول. أغلق ذلك أولًا، أو ارسم ممر العودة.",
   "tower.corridors.drawn": "رُسم الممر — تستطيع المحلات في تلك المنطقة الآن قبول الطرود له.",
@@ -6617,4 +6617,5 @@ export const words: Record<string, string> = {
   "tower.cmail.onMeans": "إلى أن يُشغَّل، تخرج كل رسالة عن هذا البلد من مرسلنا كما في السابق.",
   "tower.cmail.offMeans": "عند الإيقاف تخرج رسائل هذا البلد مجددًا من مرسلنا، ومن يكتب إلى هذين العنوانين تعود إليه رسالته. ويبقى ما كُتب ضمن «{messages}». ويمكن تشغيله مجددًا دون اختبار جديد.",
   "tower.messages.openPartner": "افتح {name}",
+  "tower.corridors.endsChanged": "غُيّرت المنطقة. يمتد الممر الآن من {from} إلى {to}.",
 };

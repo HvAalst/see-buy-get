@@ -1,11 +1,11 @@
-import { render } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { compassPoint, framedPoints, HERE_ZOOM, tilesCannotShow, WORLD_VIEW, type PlaceMapPin, type PlaceMapProps } from './PlaceMap';
 import { PALETTE } from '../palette';
 import { useT } from '../i18n';
-import { Icon, type IconName } from './Icon';
+import { iconElement } from './iconElement';
+import type { IconName } from './Icon';
 
 /**
  * The real OpenStreetMap tile map — the online half of PlaceMap (G3a). Loaded LAZILY (PlaceMap imports
@@ -249,15 +249,8 @@ function dotIcon(kind: DotKind, text: string, way?: number, icon?: IconName): L.
   if (icon) {
     // A badge with what it is drawn in it, from the app's own set of signs.
     const badge = document.createElement('div');
-    render(
-      <>
-        <span class={`pmap-badge${kind === 'on' ? ' pmap-badge--on' : ''}`}>
-          <Icon name={icon} size={16} />
-        </span>
-        <span class="pmap-badge__lbl">{text}</span>
-      </>,
-      badge,
-    );
+    badge.innerHTML = `<span class="pmap-badge${kind === 'on' ? ' pmap-badge--on' : ''}"></span><span class="pmap-badge__lbl">${escapeHtml(text)}</span>`;
+    badge.firstElementChild!.append(iconElement(icon, 16));
     return L.divIcon({ className: 'pmap-marker', html: badge, iconSize: [28, 28], iconAnchor: [14, 14] });
   }
   return L.divIcon({

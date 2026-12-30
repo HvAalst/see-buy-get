@@ -1,6 +1,7 @@
 import { formatDate, t } from '../../../shared/i18n';
 import type { PracticeAnswer, PracticeCall, PracticeLesson } from '../../../shared/learn/practice-boot';
 import { exampleAt, exampleDay, examplePicture, examplePlace, practiceCountry, practiceCurrency } from '../../../shared/learn/practice-examples';
+import { haversineKm, type GeoPoint } from '../../../shared/geo';
 import { PRACTICE_FLEET } from './boot';
 
 /**
@@ -72,6 +73,27 @@ export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
     const daysLeft = Math.round((Date.parse(`${expiresAt}T12:00:00Z`) - opened) / 86_400_000);
     return { kind, state: daysLeft < 0 ? 'lapsed' : daysLeft <= 30 ? 'due' : 'ok', expiresAt, daysLeft };
   };
+  // 2026-12-30 — the example shops and hub a line is drawn between, and the lines proposed in the round (shared/lineZones.ts).
+  const towns = [
+    { letter: 'A', at: examplePlace(country, 0, 0), shops: 3, hubs: 1 },
+    { letter: 'B', at: examplePlace(country, 70, 30), shops: 2, hubs: 0 },
+    { letter: 'C', at: examplePlace(country, -60, 45), shops: 1, hubs: 0 },
+  ];
+  const townName = (letter: string) => t('fleet.practice.world.town', { letter });
+  const lineZones = {
+    zones: towns.map((x) => ({ zone: townName(x.letter), country, centre: x.at, shops: x.shops, hubs: x.hubs })),
+    places: towns.flatMap((x) => [
+      ...Array.from({ length: x.shops }, (_, i) => ({ kind: 'shop' as const, name: t('fleet.practice.world.shop', { n: `${x.letter}${i + 1}` }), zone: townName(x.letter), location: { lat: x.at.lat + 0.01 * i, lng: x.at.lng + 0.012 * i } })),
+      ...(x.hubs ? [{ kind: 'hub' as const, name: t('fleet.practice.world.hub'), zone: townName(x.letter), location: { lat: x.at.lat - 0.012, lng: x.at.lng } }] : []),
+    ]),
+  };
+  const zoneAt = (point: GeoPoint) => {
+    const near = lineZones.zones.map((z) => ({ ...z, km: Math.round(haversineKm(point, z.centre) * 10) / 10 })).sort((a, b) => a.km - b.km);
+    const mine = near[0].km <= 10 ? near[0] : undefined;
+    const others = near.filter((z) => z !== mine && z.km <= 60);
+    return mine ? { ...mine, others } : { country, shops: 0, hubs: 0, others };
+  };
+  const lines: Array<Record<string, unknown>> = [];
   const portrait = { photoRef: 'practice-portrait', addedAt: exampleAt(-90 * 24 * 60, opened), checkedAt: exampleAt(-89 * 24 * 60, opened) };
   const drivers = () => [
     { did: DRIVER_ON, displayName: driverName('A'), badgeId: 'DRV-TRYA', registry: 'heavy', status: 'ACTIVE', licence: { classes: ['C'], number: 'EX-LIC-1', expiresAt: exampleDay(700, opened) }, papers: [paper('licence', exampleDay(700, opened))], portrait },
@@ -212,7 +234,10 @@ export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
       if (path === '/v1/sbg/vehicles') return { data: vehicles() };
       if (path === '/v1/sbg/fleet/drivers') return { data: drivers() };
       if (path === '/v1/sbg/fleet/assignments') return { data: assignments };
-      if (path === '/v1/sbg/corridors' || path === '/v1/sbg/vehicles/truck-subtypes' || path === `${officePath}/offers`) return { data: [] };
+      if (path === '/v1/sbg/corridors') return { data: lines };
+      if (path === '/v1/sbg/line-zones') return { data: lineZones };
+      if (path === '/v1/sbg/line-zones/at') return { data: zoneAt({ lat: Number(call.query.get('lat')), lng: Number(call.query.get('lng')) }) };
+      if (path === '/v1/sbg/vehicles/truck-subtypes' || path === `${officePath}/offers`) return { data: [] };
       if (path === `${officePath}/departures`) return { data: { items: [], currency } };
       if (path === '/v1/sbg/route-constraints') return { data: { items: [] } };
       if (path === `${officePath}/standstill`) {
@@ -305,6 +330,24 @@ export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
         stillAnswer = { outcome, ...(typeof body.note === 'string' && body.note ? { note: body.note } : {}) };
         answeredAt = exampleAt(0);
         return { status: 201, data: stillCase() };
+      }
+
+      if (path === '/v1/sbg/fleet/lines') {
+        // Proposed, and waiting: nobody of SeeBuyGet publishes it in a round.
+        const held = (zone: unknown) => lineZones.zones.find((z) => z.zone === zone);
+        const end = (zone: unknown, pin: unknown) => ({ shops: held(zone)?.shops ?? 0, hubs: held(zone)?.hubs ?? 0, point: pin ?? held(zone)?.centre, mayChange: false });
+        const line = {
+          corridorId: `line_practice_${lines.length + 1}`,
+          name: String(body.name || `${body.originZone} → ${body.destZone}`),
+          originZone: String(body.originZone),
+          destZone: String(body.destZone),
+          status: 'proposed',
+          owner: { kind: 'fleet', managerDid: PRACTICE_FLEET, company: t('fleet.practice.world.office') },
+          ...(body.schedule ? { schedule: String(body.schedule) } : {}),
+          reach: { origin: end(body.originZone, body.originPin), dest: end(body.destZone, body.destPin) },
+        };
+        lines.push(line);
+        return { status: 201, data: line };
       }
 
       if (path.endsWith('/ping')) return { data: {} };

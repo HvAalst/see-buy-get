@@ -1243,7 +1243,7 @@ export const words: Record<string, string> = {
   "help.fleet-runs.note3": "Kwa safari ndiyo chaguo-msingi la haki kwa njia ya ratiba; kwa kilo hupoteza pesa hasa kwenye mizigo inayojaza lori.",
   "help.fleet-lines.title": "Pendekeza njia",
   "help.fleet-lines.summary": "Njia ni mwelekeo ambao magari yako mwenyewe yanaendesha kati ya kanda mbili. Mtandao ukiichapisha, maduka kwenye kanda ya kwanza yanaweza kuwakabidhi madereva wako vifurushi vyake, na unaweza kuuza nafasi juu yake kama safari.",
-  "help.fleet-lines.step1": "“Njia za kudumu › Pendekeza njia ya kudumu”: kanda inakotoka na inakoenda, jina ukipenda, kama basi au lori linaiendesha, na ratiba yake.",
+  "help.fleet-lines.step1": "“Njia za kudumu › Pendekeza njia ya kudumu”: chagua inakoanzia na inakoishia, kila moja kwa “Ichague kwenye ramani” au kwa kugusa mojawapo ya kanda zilizo chini yake. Kisha jina ukipenda, kama basi au lori linaiendesha, na ratiba yake.",
   "help.fleet-lines.step2": "Sema kwa nini njia hii ukipenda: mtandao unaisoma unapoamua. Gusa “Ipendekeze”.",
   "help.fleet-lines.step3": "Njia inasema “Inasubiri mtandao”, kisha “Imechapishwa” au “Imefungwa na mtandao”.",
   "help.fleet-lines.note1": "Ncha zote mbili lazima ziwe kanda tofauti. Jozi ambayo tayari ina njia inakataliwa: ya kwanza tu ndiyo inayopatikana.",
@@ -2222,4 +2222,5 @@ export const words: Record<string, string> = {
   "help.partner-messages.note3": "Unaweza pia kuandika wewe kwanza, kwa mtu unayemlipa: gusa “Mwandikie mtu unayemlipa”. Mliyoandikiana awali yako kando yake. Jibu lake linarudi hapa.",
   "help.partner-messages.note4": "Programu inaonyesha jina na sehemu ya anwani ya aliyeandika, kamwe si anwani nzima. Faili zilizotumwa na barua pepe hazihifadhiwi: uliza kilichokuwamo.",
   "help.partner-messages.note5": "Huoni “Ujumbe”? Basi anwani za nchi yako hazijawashwa bado, na wafanyakazi wa SeeBuyGet wanajibu.",
+  "help.fleet-lines.note2": "Maduka na hub zetu ziko kwenye ramani: alama moja kwa kanda, na ukisogeza karibu kila moja. Unaweza kuchagua mji ambako bado hatuna mtu; njia itasubiri wa kwanza. Njia kwenye orodha yako yenye ncha kama hiyo inasema hivyo, na hadi ichapishwe unaweza kuichagulia kanda nyingine.",
 };

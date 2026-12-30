@@ -513,7 +513,7 @@ export const COUNTRY_RULES: ReadonlyArray<readonly [RegExp, CountrySource]> = [
   [/^[A-Z]+ sbg\/staff-files\/:country(\/|$)/, { country: 'param', name: 'country' }],
   // families not yet split by country
   [
-    /^[A-Z]+ sbg\/(ops|market|pricing|corridors|consignment-notes|conversations|documents|field-observations|fiscal-invoices|flag-cases|paper-reports|gs1-disputes|totes|departures|consignments|media|carriers|route-constraints|risk-register|routing|directory|scan|evidence|flags|declarations|boxes)(\/|$)/,
+    /^[A-Z]+ sbg\/(ops|market|pricing|corridors|line-zones|consignment-notes|conversations|documents|field-observations|fiscal-invoices|flag-cases|paper-reports|gs1-disputes|totes|departures|consignments|media|carriers|route-constraints|risk-register|routing|directory|scan|evidence|flags|declarations|boxes)(\/|$)/,
     every(NOT_YET),
   ],
   [/^[A-Z]+ sbg\/dispatch\/(board|posted|find-load|offers|proposals|publish-ready)(\/|$)/, every(NOT_YET)],

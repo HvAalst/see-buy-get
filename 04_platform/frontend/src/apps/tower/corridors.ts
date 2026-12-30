@@ -1,4 +1,6 @@
+import type { GeoPoint } from '../../shared/geo';
 import type { MessageKey } from '../../shared/i18n';
+import type { LineReach } from '../../shared/lineZones';
 
 /**
  * THE CORRIDORS — the routes the network runs buses on, and the only place they can be drawn.
@@ -28,6 +30,8 @@ export interface CorridorRow {
   /** Absent for the network's own. A fleet's line names the fleet that proposed it and runs it. */
   owner?: { kind: 'fleet'; managerDid: string; company: string };
   note?: string;
+  /** 2026-12-30 — how many shops and hubs of ours each end reaches, and whether it may be put elsewhere. */
+  reach?: LineReach;
 }
 
 /** A driver↔vehicle coupling, which is what a shift IS. Only its corridor matters here. */
@@ -67,33 +71,13 @@ export function corridorViews(corridors: CorridorRow[], couplings: CouplingRow[]
     );
 }
 
-/**
- * Every zone this deployment actually knows about — from the shops, the hubs, and the corridors already
- * drawn.
- *
- * Offered as suggestions and never as a closed list: a zone is a string this network invents as it
- * grows, and the first corridor into a new zone is drawn before any shop is there. A picker that refused
- * an unknown zone would make the network unable to expand from the screen that plans its expansion.
- */
-export function zoneOptions(
-  agents: { zone?: string }[] | null,
-  hubs: { zones?: string[] }[] | null,
-  corridors: CorridorRow[] | null,
-): string[] {
-  const zones = new Set<string>();
-  for (const a of agents ?? []) if (a.zone) zones.add(a.zone);
-  for (const h of hubs ?? []) for (const z of h.zones ?? []) zones.add(z);
-  for (const c of corridors ?? []) {
-    if (c.originZone) zones.add(c.originZone);
-    if (c.destZone) zones.add(c.destZone);
-  }
-  return [...zones].sort((a, b) => a.localeCompare(b));
-}
-
 export interface CorridorForm {
   name: string;
+  /** 2026-12-30 — both ends from the map or our own zones, never typed (shared/lineZones.ts), with where each pin stands. */
   originZone: string;
   destZone: string;
+  originPin?: GeoPoint;
+  destPin?: GeoPoint;
   vehicleType: 'bus' | 'truck';
   schedule: string;
 }

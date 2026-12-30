@@ -5430,7 +5430,11 @@ a.btn {
 html.practice-on {
   --sa-t: var(--practice-h, 0px);
 }
+/* 2026-12-30 — it starts under the strip as well: it began at the top of the screen, so the strip lay over a third of a map
+   and the screen behind showed under its foot. Inside it the top inset is nought, for the strip is already above it. */
 html.practice-on .sheet--full {
+  --sa-t: 0px;
+  top: calc(var(--vvt, 0px) + var(--practice-h, 0px));
   height: calc(var(--vvh, 100dvh) - var(--practice-h, 0px));
 }
 /* A tall sheet stops below the practice strip, so the strip never covers what the sheet says first. */

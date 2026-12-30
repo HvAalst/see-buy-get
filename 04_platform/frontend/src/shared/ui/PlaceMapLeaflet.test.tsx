@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
@@ -29,7 +31,8 @@ const lib = vi.hoisted(() => {
     return x;
   };
   const marker = (p: unknown, o: { icon: { html: string } }) => {
-    const name = /lbl">([^<]*)/.exec(o.icon.html)![1];
+    // A mark with a sign in it is an element, a dot is words.
+    const name = /lbl">([^<]*)/.exec((o.icon.html as unknown as Element).outerHTML ?? o.icon.html)![1];
     log.push(`draw ${name}`);
     const m = {
       icon: o.icon.html,
@@ -69,6 +72,20 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => render(null, host));
   document.body.innerHTML = '';
+});
+
+describe('a mark with a sign in it', () => {
+  it('is the app’s own sign, with its name as it is written', async () => {
+    await draw({ pins: [pin('Shop <b>', 1, { icon: 'home' })] });
+    const drawn = lib.markers.get('Shop &lt;b&gt;')!.icon as unknown as Element;
+    expect(drawn.querySelector('.pmap-badge > svg')?.getAttribute('viewBox')).toBe('0 0 24 24');
+    expect(drawn.querySelectorAll('.pmap-badge > svg path').length).toBeGreaterThan(0);
+    expect(drawn.querySelector('b')).toBeNull();
+  });
+
+  it('is made without a second renderer: one inside the map’s effect took the app down on a developer’s machine (iconElement.ts)', () => {
+    expect(readFileSync(join(__dirname, 'PlaceMapLeaflet.tsx'), 'utf8')).not.toMatch(/\brender\(|from 'preact';/);
+  });
 });
 
 describe('a map somebody watches', () => {

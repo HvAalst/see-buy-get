@@ -61,6 +61,12 @@ class GeoDto {
   @IsNumber() lng!: number;
 }
 
+/** A pin on the map: a point that exists on the globe, and nothing else. */
+export class GatePinDto {
+  @IsNumber() @Min(-90) @Max(90) lat!: number;
+  @IsNumber() @Min(-180) @Max(180) lng!: number;
+}
+
 /**
  * 2026-12-22 — CMR box 1 for a PERSON's load: the sender's name and address as they confirmed them for this load (the owner: "It
  * could read from there and ask for confirmation if it is the right sender address or edit it specific for the form").
@@ -336,6 +342,9 @@ export class CorridorDto {
   @IsString() name!: string;
   @IsString() originZone!: string;
   @IsString() destZone!: string;
+  /** 2026-12-30 — where each end was put on the map. */
+  @IsOptional() @ValidateNested() @Type(() => GatePinDto) originPin?: GatePinDto;
+  @IsOptional() @ValidateNested() @Type(() => GatePinDto) destPin?: GatePinDto;
   @IsOptional() @IsIn(['bus', 'truck']) vehicleType?: 'bus' | 'truck';
   @IsOptional() @IsString() schedule?: string;
 }
@@ -1054,12 +1063,6 @@ export class ByDto {
   @IsOptional() @IsString() by?: string;
 }
 
-/** A pin on the map: a point that exists on the globe, and nothing else. */
-export class GatePinDto {
-  @IsNumber() @Min(-90) @Max(90) lat!: number;
-  @IsNumber() @Min(-180) @Max(180) lng!: number;
-}
-
 /**
  * A company's own entry — how to reach them. Every field optional, because a yard with a telephone number
  * and nothing else is a yard a haulier can reach.
@@ -1243,10 +1246,21 @@ export class ProposeLineDto {
   @IsOptional() @IsString() name?: string;
   @IsString() originZone!: string;
   @IsString() destZone!: string;
+  /** 2026-12-30 — where each end was put on the map. */
+  @IsOptional() @ValidateNested() @Type(() => GatePinDto) originPin?: GatePinDto;
+  @IsOptional() @ValidateNested() @Type(() => GatePinDto) destPin?: GatePinDto;
   @IsOptional() @IsIn(['bus', 'truck']) vehicleType?: 'bus' | 'truck';
   @IsOptional() @IsString() schedule?: string;
   /** Why this line — read by the operator deciding whether to publish it. */
   @IsOptional() @IsString() note?: string;
+}
+
+/** 2026-12-30 — an end of a line put in another zone, with its pin: only the end that is named moves. */
+export class LineEndsDto {
+  @IsOptional() @IsString() @MaxLength(80) originZone?: string;
+  @IsOptional() @IsString() @MaxLength(80) destZone?: string;
+  @IsOptional() @ValidateNested() @Type(() => GatePinDto) originPin?: GatePinDto;
+  @IsOptional() @ValidateNested() @Type(() => GatePinDto) destPin?: GatePinDto;
 }
 
 export class PingDto {

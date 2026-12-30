@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_CORRIDOR_FORM, corridorBlocker, corridorName, corridorViews, zoneOptions, type CorridorRow } from './corridors';
+import { EMPTY_CORRIDOR_FORM, corridorBlocker, corridorName, corridorViews, type CorridorRow } from './corridors';
 
 /**
  * The corridors screen.
@@ -67,18 +67,6 @@ describe('the table', () => {
       [],
     );
     expect(rows.map((r) => r.corridorId)).toEqual(['cor_y', 'cor_x']);
-  });
-});
-
-describe('the zones offered', () => {
-  it('gathers what this deployment actually knows about, once each, in order', () => {
-    expect(
-      zoneOptions([{ zone: 'Z-B' }, { zone: 'Z-A' }, { zone: 'Z-A' }, {}], [{ zones: ['Z-C', 'Z-A'] }], [corridor({ destZone: 'Z-D' })]),
-    ).toEqual(['Z-A', 'Z-B', 'Z-C', 'Z-D']);
-  });
-
-  it('is empty rather than invented when nothing has been read', () => {
-    expect(zoneOptions(null, null, null)).toEqual([]);
   });
 });
 

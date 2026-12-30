@@ -1243,7 +1243,7 @@ export const words: Record<string, string> = {
   "help.fleet-runs.note3": "Per rit is de eerlijke standaard voor een lijn met dienstregeling; per kilogram verlies je geld juist op de ladingen die een vrachtwagen vullen.",
   "help.fleet-lines.title": "Stel een lijn voor",
   "help.fleet-lines.summary": "Een lijn is een route die je eigen voertuigen rijden tussen twee zones. Zodra het netwerk hem publiceert, kunnen winkels in de eerste zone je chauffeurs pakketten ervoor meegeven, en kun je er ruimte op verkopen als ritten.",
-  "help.fleet-lines.step1": "“Lijnen › Stel een lijn voor”: de zone waarvan en waarnaartoe hij rijdt, desgewenst een naam, of een bus of een vrachtwagen hem rijdt, en zijn dienstregeling.",
+  "help.fleet-lines.step1": "“Lijnen › Stel een lijn voor”: kies waar hij begint en waar hij eindigt, elk met “Kies hem op de kaart” of door op een van de zones eronder te tikken. Daarna desgewenst een naam, of een bus of een vrachtwagen hem rijdt, en zijn dienstregeling.",
   "help.fleet-lines.step2": "Zeg desgewenst waarom deze lijn: het netwerk leest het bij zijn beslissing. Tik op “Stel hem voor”.",
   "help.fleet-lines.step3": "De lijn zegt “Wacht op het netwerk”, daarna “Gepubliceerd” of “Gesloten door het netwerk”.",
   "help.fleet-lines.note1": "Beide uiteinden moeten verschillende zones zijn. Een paar dat al een lijn heeft, wordt geweigerd: alleen de eerste wordt ooit gevonden.",
@@ -2222,4 +2222,5 @@ export const words: Record<string, string> = {
   "help.partner-messages.note3": "Je kunt ook zelf als eerste schrijven, aan iemand die je betaalt: tik op “Schrijf iemand die je betaalt”. Wat jullie eerder schreven staat ernaast. Het antwoord komt hier terug.",
   "help.partner-messages.note4": "De app toont een naam en een deel van het adres van wie schreef, nooit het hele adres. Bestanden bij een e-mail worden niet bewaard: vraag wat erin stond.",
   "help.partner-messages.note5": "Zie je “Berichten” niet? Dan staan de adressen van je land nog niet aan, en antwoorden medewerkers van SeeBuyGet.",
+  "help.fleet-lines.note2": "Onze winkels en hubs staan op de kaart: één teken voor een zone, en van dichterbij elk van hen. Je kunt een plaats kiezen waar nog niemand van ons is; de lijn wacht dan op de eerste. Een lijn in je lijst met zo’n uiteinde zegt dat, en tot hij is gepubliceerd kun je er een andere zone voor kiezen.",
 };

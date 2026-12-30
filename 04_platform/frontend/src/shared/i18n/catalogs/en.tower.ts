@@ -3715,7 +3715,7 @@ export const enTowerQueues = {
   'tower.corridors.f.schedule': 'Schedule',
   'tower.corridors.f.schedulePlaceholder': 'daily 08:00',
   'tower.corridors.save': 'Draw it',
-  'tower.corridors.needZones': 'A corridor runs from one zone to another — name both ends.',
+  'tower.corridors.needZones': 'A corridor runs from one zone to another. Choose both ends.',
   'tower.corridors.sameZone': 'Both ends are the same zone. A corridor is only ever consulted for a parcel crossing zones, so this one would never be used.',
   'tower.corridors.duplicate': 'There is already an open corridor for that pair, and only the first would ever be found. Close that one first, or draw the return leg.',
   'tower.corridors.drawn': 'Corridor drawn — shops in that zone can take parcels for it now.',
@@ -3726,6 +3726,7 @@ export const enTowerQueues = {
   'tower.corridors.proposed': 'Proposed',
   'tower.corridors.publish': 'Publish',
   'tower.corridors.published': 'Line published — shops in that zone can take parcels for it now, and only that fleet’s drivers run it.',
+  'tower.corridors.endsChanged': 'Zone changed. The corridor now runs from {from} to {to}.',
 
   // ---- and the shops that started and stopped: a chase list, not a queue ----
   'tower.stalled.title': 'Started signing up and stopped',

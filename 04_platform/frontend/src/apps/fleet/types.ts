@@ -24,6 +24,7 @@ export interface ManagerView {
 
 export type { PaperKind, PaperState, PaperView } from '../../shared/papers';
 import type { BoardBlocker } from '../../shared/board';
+import type { LineReach } from '../../shared/lineZones';
 import type { PackingView } from '../../shared/packageLines';
 import type { PaperKind, PaperView } from '../../shared/papers';
 
@@ -206,6 +207,8 @@ export interface CorridorRow {
   vehicleType?: 'bus' | 'truck';
   schedule?: string;
   note?: string;
+  /** 2026-12-30 — how many of ours each end reaches, on this fleet's own lines. */
+  reach?: LineReach;
 }
 
 export interface SubtypeRow {

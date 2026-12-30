@@ -3,6 +3,8 @@ import type { ParcelWay } from './parcelWay';
 import type { CaseAct, CaseBoard, CaseKindCount, CaseListName, CaseNumber, CasePartyKind, FlagCaseRow } from './cases';
 import type { LostParcelRow } from './lost';
 import type { TamperUnit } from '../../shared/tamper';
+import type { GeoPoint } from '../../shared/geo';
+import type { LineEndsBody, LineZoneAt, LineZones } from '../../shared/lineZones';
 import type { MoveRow } from './accountMoves';
 import type { PaperCase } from './paperReports';
 import type { DisputeRow } from './idDisputes';
@@ -452,6 +454,11 @@ export interface TowerActions {
   declineProposal(proposalId: string, reason: string): Promise<void>;
   setCorridorForm(patch: Partial<CorridorForm>): void;
   saveCorridor(): Promise<void>;
+  /** 2026-12-30 — our shops and hubs with their zones, and the zone of a tap on the map: null where it could not be had. */
+  lineZones(): Promise<LineZones | null>;
+  lineZoneAt(point: GeoPoint): Promise<LineZoneAt | null>;
+  /** An end of a route put elsewhere: null when it was, else what the server said. */
+  changeCorridorEnds(corridorId: string, body: LineEndsBody): Promise<string | null>;
   setCorridorStatus(corridorId: string, status: 'active' | 'blocked'): Promise<void>;
   /** F2 — make a fleet's proposed line real. */
   publishCorridor(corridorId: string): Promise<void>;
@@ -1216,22 +1223,13 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
 
   const loadCorridors = useCallback(async (client: TowerClient) => {
     setState((s) => ({ ...s, loading: true }));
-    const [corridors, couplings, agents, hubs, busDrivers] = await Promise.all([
-      client.api.corridors(),
-      client.api.couplings(),
-      client.api.agents(),
-      client.api.hubs(),
-      client.api.busDrivers(),
-    ]);
+    // The shops and hubs a route's ends are picked from are read by the screen itself (shared/ui/LineEnds.tsx).
+    const [corridors, couplings, busDrivers] = await Promise.all([client.api.corridors(), client.api.couplings(), client.api.busDrivers()]);
     setState((s) => ({
       ...s,
       loading: false,
       corridors: corridors.error ? null : (narrow<CorridorRow[]>(corridors.data) ?? []),
       couplings: couplings.error ? s.couplings : (narrow<CouplingRow[]>(couplings.data) ?? []),
-      // The zone suggestions are a convenience: a failed read leaves what was known rather than
-      // emptying a list somebody is typing beside.
-      agents: agents.error ? s.agents : (narrow<AgentRow[]>(agents.data) ?? []),
-      hubs: hubs.error ? s.hubs : (narrow<HubRow[]>(hubs.data) ?? []),
       // 2026-12-13 — the bus drivers are vetting's: a member of staff who may see the routes but not who drives them is shown
       // the routes, without the panel; a list that could not be read says so in its own panel, not over the routes.
       busDrivers: busDrivers.error ? s.busDrivers : (narrow<BusDriverRow[]>(busDrivers.data) ?? []),
@@ -2007,6 +2005,8 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
           name: corridorName(form),
           originZone: form.originZone.trim(),
           destZone: form.destZone.trim(),
+          ...(form.originPin ? { originPin: form.originPin } : {}),
+          ...(form.destPin ? { destPin: form.destPin } : {}),
           vehicleType: form.vehicleType,
           ...(form.schedule.trim() ? { schedule: form.schedule.trim() } : {}),
         });
@@ -2016,6 +2016,24 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         }
         setState((s) => ({ ...s, busyId: null, corridorForm: { ...EMPTY_CORRIDOR_FORM }, done: t('tower.corridors.drawn') }));
         await loadCorridors(client);
+      },
+      lineZones: async () => {
+        const r = await clientRef.current?.api.lineZones();
+        return !r || r.error ? null : narrow<LineZones>(r.data);
+      },
+      lineZoneAt: async (point: GeoPoint) => {
+        const r = await clientRef.current?.api.lineZoneAt(point);
+        return !r || r.error ? null : narrow<LineZoneAt>(r.data);
+      },
+      changeCorridorEnds: async (corridorId: string, body: LineEndsBody) => {
+        const client = clientRef.current;
+        if (!client) return null;
+        const r = await client.api.changeCorridorEnds(corridorId, body);
+        if (r.error) return refusalSentence(r.error);
+        const now = narrow<CorridorRow>(r.data);
+        setState((s) => ({ ...s, done: now ? t('tower.corridors.endsChanged', { from: now.originZone, to: now.destZone }) : null }));
+        await loadCorridors(client);
+        return null;
       },
       setBusDriverForm: (patch: Partial<BusDriverForm>) => setState((s) => ({ ...s, busDriverForm: { ...s.busDriverForm, ...patch }, queueError: null })),
       /** 2026-12-13 — a bus driver on a route's list: their card is made with them, to print from the list. */
