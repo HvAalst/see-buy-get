@@ -248,7 +248,7 @@ export const enHelp = {
   'help.driver-sign-in.summary': 'Use the phone number you signed up with, or the one your fleet registered for you, and your 5-digit PIN. Your driver ID alone does not sign you in.',
   'help.driver-sign-in.step1': 'Type your phone number and PIN, and tap Sign in.',
   'help.driver-sign-in.step2': 'A phone or browser you have not signed in on before, or have not used for 90 days, asks for a code first: we send it to your number, you type it once, and from then on your PIN works there. Your PIN is not changed by it.',
-  'help.driver-sign-in.step3': 'Forgot your PIN, or have none yet? Tap “Forgot your PIN?”. We send a code to your phone; type it, then choose a PIN. The first time, you also add a recovery email.',
+  'help.driver-sign-in.step3': 'Forgot your PIN, or have none yet? Tap “Forgot your PIN?”. We send a code to your phone; type it, then choose a PIN. The first time, you also add a recovery email. Did a fleet add you as its driver? Then no email is asked.',
   'help.driver-sign-in.step4': 'The app says “This phone is not registered to a driver”? Your PIN is fine. Check the number you signed up with, or ask your fleet manager which number they registered. Not signed up yet? Tap “New here? Sign up”.',
   'help.driver-sign-in.note1': 'Five wrong PINs lock the PIN. Only a code sent to your phone opens it again, and you are told when it happens.',
   'help.driver-sign-in.note2': 'Signing in on another phone signs this one out. If you are signed out and it was not you, choose a new PIN.',
@@ -266,7 +266,7 @@ export const enHelp = {
   'help.account-recovery.step4': 'Lost your number and forgot your PIN: on the sign-in screen tap “Help › I no longer have my number”. A code goes to your recovery email. Type your new number and choose a new PIN.',
   'help.account-recovery.step5': 'Somebody changed your number and it was not you: within 24 hours, on the sign-in screen, tap “Help › Undo a number change”. Use the old number with the PIN as it was, or a code to your email.',
   'help.account-recovery.note1': 'Lost only the handset? Nothing is lost. Put your number in the new phone and sign in with the same number and PIN: the new phone asks for a code to your number once, and then your PIN works on it.',
-  'help.account-recovery.note2': 'A first PIN cannot be chosen without a recovery email. We write to it when your PIN is locked and when your phone number changes.',
+  'help.account-recovery.note2': 'A first PIN is chosen with a recovery email, except by a driver whose fleet added them: they can add one later, and their fleet’s office can let them in again. We write to it when your PIN is locked and when your phone number changes.',
   'help.account-recovery.note3': 'Drivers and shops are also asked for the national ID number they registered with when they get back in by email.',
   'help.account-recovery.note4': 'After a number change the old number is kept for you for 24 hours. After that it is free for a new person.',
   'help.account-recovery.note5': 'Undoing a number change locks the PIN. Use the forgot-PIN link on the sign-in screen to choose a new one.',
@@ -532,4 +532,5 @@ export const enHelp = {
   'help.ask-a-question.note1': 'Where AI wrote the answer, the screen says so. It is written from our pages alone: when they do not hold the answer, the screen says that instead of guessing.',
   'help.ask-a-question.note2': 'Leave out names, phone numbers, addresses and codes. The help cannot see your account or your parcels: open those in the app itself.',
   'help.ask-a-question.note3': 'A question our pages do not answer, or whose answer did not help, is kept without your name or number, so our staff can add the answer. It is deleted 180 days after it was last asked.',
+  'help.driver-sign-in.note8': 'Did your fleet’s office invite you? Scan its square code with the camera of your phone, or tap its link. Choose your language, type the six digits we send to your number, and choose five digits of your own. You type no phone number and no email address. Lost your PIN on a new phone? Ask your office for a new invitation: it lets you choose a new PIN.',
 };

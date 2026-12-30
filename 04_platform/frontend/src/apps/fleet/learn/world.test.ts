@@ -109,11 +109,11 @@ describe('the example fleet', () => {
 describe('the steps of the round', () => {
   it('pass by themselves only once the app asked what each is about; reading is the reader’s tap', () => {
     const steps = managerSteps();
-    expect(steps.map((s) => s.id)).toEqual(['still', 'papers', 'card', 'cardWhy', 'shift', 'tired', 'dispatch', 'money', 'moneyRead']);
+    expect(steps.map((s) => s.id)).toEqual(['still', 'papers', 'card', 'cardWhy', 'invite', 'shift', 'tired', 'dispatch', 'money', 'moneyRead']);
     expect(steps.filter((s) => !s.done).map((s) => s.id)).toEqual(['cardWhy', 'tired', 'moneyRead']);
     expect(stepAfter(steps, 0, [])).toBe(0);
     expect(stepAfter(steps, 0, [call('POST', `${OFFICE}/standstill/${STILL_CASE}/answer`, { outcome: 'all_well' })])).toBe(1);
-    expect(stepAfter(steps, 6, [call('POST', `${OFFICE}/dispatch`, { freightId: LOAD, driverDid: DRIVER_ON })])).toBe(7);
+    expect(stepAfter(steps, 7, [call('POST', `${OFFICE}/dispatch`, { freightId: LOAD, driverDid: DRIVER_ON })])).toBe(8);
     for (const s of steps) expect(s.say(t)).not.toMatch(/^fleet\.practice\./);
   });
 });

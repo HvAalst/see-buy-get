@@ -214,6 +214,11 @@ function writeStored(l: Locale): void {
   }
 }
 
+/** Whether somebody chose a language on this phone or browser before: a guess of the device's is no choice. */
+export function localeChosen(): boolean {
+  return readStored() !== null;
+}
+
 /** Best-guess locale: an explicit saved choice wins; else the device language if we speak it; else English. */
 export function detectLocale(): Locale {
   const saved = readStored();
@@ -325,6 +330,16 @@ export function t(key: MessageKey, params?: Record<string, string | number>): st
 export function tEnglish(key: MessageKey, params?: Record<string, string | number>): string {
   const msg = english[key] ?? (key as string);
   return params ? interpolate(msg, params, 'en') : msg;
+}
+
+/**
+ * 2026-12-30 — A KEY IN A LANGUAGE NAMED HERE, whatever the reader's own is: a message somebody sends to a person who reads another one (an
+ * office to its driver, shared/driverInvite.ts). Its words must have come first (`wordsReady(l)`); what is not translated is said in English.
+ */
+export function tIn(l: Locale, key: MessageKey, params?: Record<string, string | number>): string {
+  const own = REVIEWED[l]?.[key] ?? CATALOGS[l]?.[key];
+  const msg = own ?? english[key] ?? (key as string);
+  return params ? interpolate(msg, params, own !== undefined ? l : 'en') : msg;
 }
 
 /** The signature of `t`, for threading into pure logic functions (they take it as a trailing param). */

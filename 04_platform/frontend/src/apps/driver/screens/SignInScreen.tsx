@@ -6,7 +6,7 @@ import { SignedOutBar } from '../../../shared/ui/SignedOutBar';
 import { useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { Button, Card, Checklist, CodeBoxes, ErrorNote, Icon, NeedsSignalNote, Note, RefusalNote, PhoneField } from '../../../shared/ui';
-import { useT } from '../../../shared/i18n';
+import { useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import { EmailStep } from '../../../shared/account/EmailStep';
 import { NewDeviceSheet } from '../../../shared/account/NewDeviceSheet';
@@ -27,9 +27,14 @@ export interface SignInScreenProps {
   /** 2026-11-17 — the number confirmed by Truecaller instead of a code: the PIN is then chosen without one. */
   onPhoneConfirmed?: (phone: string) => void;
   error: SbgError | null;
+  /** 2026-12-30 — an office's invitation was opened that lets nobody in (any more), and why. */
+  inviteOver?: 'used' | 'ended' | 'unknown' | null;
 }
 
 type Step = 'pin' | 'phone' | 'code' | 'email';
+
+/** A new PIN on a phone this one never worked on: their fleet's office lets them in, with an invitation. The server says so. */
+const asksTheFleet = (error: SbgError): boolean => (error.params as { why?: unknown } | undefined)?.why === 'ask-fleet';
 
 // Built once: the doors a person uses before they are signed in.
 const recovery = recoveryApi(driverConfig());
@@ -41,7 +46,7 @@ const recovery = recoveryApi(driverConfig());
  * that person, and the app minted itself a token for it. The phone and PIN are the credential now. A driver who
  * has never chosen a PIN (or forgot it, or locked it) proves the phone with a one-time code and chooses one.
  */
-export function SignInScreen({ onSignIn, onSendCode, onSetPin, onPhoneConfirmed, error }: SignInScreenProps) {
+export function SignInScreen({ onSignIn, onSendCode, onSetPin, onPhoneConfirmed, error, inviteOver }: SignInScreenProps) {
   const t = useT();
   const [step, setStep] = useState<Step>('pin');
   const [phone, setPhone] = useState('');
@@ -149,6 +154,7 @@ export function SignInScreen({ onSignIn, onSendCode, onSetPin, onPhoneConfirmed,
       <h1 class="scr__title">{step === 'pin' ? t('driver.signin.title') : step === 'email' ? t(reset ? 'account.safety.resetTitle' : 'account.safety.signupTitle') : t('driver.signin.codeTitle')}</h1>
       <p class="scr__lede">{step === 'pin' ? t('driver.signin.lede') : step === 'email' ? t(reset ? 'account.safety.resetLede' : 'account.safety.signupLede') : t('driver.signin.codeLede')}</p>
 
+      {inviteOver && step === 'pin' && !error ? <Note tone="info" icon="info" title={t(`driver.welcome.over.${inviteOver}` as MessageKey)} detail={t(inviteOver === 'used' ? 'driver.welcome.over.usedDetail' : 'driver.welcome.over.detail')} /> : null}
       <NeedsSignalNote title={t('common.needsSignal.signInTitle')} detail={t('common.needsSignal.signInDetail')} />
       {/* The PIN was right but this phone drives for nobody: the generic "you cannot open that" would send a driver
           looking for a problem with their PIN, when the fix is the number their fleet registered. */}
@@ -160,7 +166,8 @@ export function SignInScreen({ onSignIn, onSendCode, onSetPin, onPhoneConfirmed,
         <Note tone="warn" icon="lock" title={t('driver.signin.signedOutTitle')} detail={t('driver.signin.signedOutNote')} />
       ) : error && !confirming ? (
         /* On the email step the server's own sentence is the message: "that is not the recovery email on this account". */
-        step === 'email' ? <RefusalNote error={error} /> : (
+        /* …and so it is where only their fleet's office can let them in again (2026-12-30). */
+        step === 'email' || asksTheFleet(error) ? <RefusalNote error={error} /> : (
           <>
             <ErrorNote error={error} />
             <TestingAsk error={error} kind="carrier" config={driverConfig()} />

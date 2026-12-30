@@ -30,6 +30,11 @@ export interface PracticeCall {
   query: URLSearchParams;
   /** A JSON body, read; anything else is left out. */
   body: unknown;
+  /**
+   * 2026-12-30 — the round refused it, in words: it was asked, and nothing was done. A step about doing something leaves these out (a shift
+   * the driver tried to end before the load was delivered passed the last step); a step whose lesson is the refusal counts them.
+   */
+  refused?: boolean;
 }
 
 export interface PracticeAnswer {
@@ -161,6 +166,7 @@ export function practiceFetch(run: PracticeRun, world: Promise<PracticeLesson | 
     // The lesson itself did not arrive (no signal as the round opened): nothing is answered, and nothing is sent.
     if (!lesson) return refusal(503, 'INTERNAL', '');
     const answer = lesson.answer(call);
+    if (answer ? answer.refuse : method !== 'GET') call.refused = true;
     run.calls.push(call);
     queueMicrotask(() => told.forEach((fn) => fn()));
     if (answer?.refuse) return refusal(answer.refuse.status, answer.refuse.code, answer.refuse.detail, answer.refuse.params);

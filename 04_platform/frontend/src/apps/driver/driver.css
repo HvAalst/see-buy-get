@@ -1267,3 +1267,91 @@
 .passage-strip--held {
   border-inline-start: 4px solid var(--dang);
 }
+
+/* 2026-12-30 — THE WELCOME of a driver their fleet invited (screens/WelcomeScreen.tsx): one thing on a screen, a picture beside every sentence,
+   and a language to tap that fills a thumb. Nothing here is told by colour: each of the four has its number and its picture. */
+.welcome__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.welcome__lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--tx);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.welcome__lang svg {
+  flex: none;
+}
+.welcome__langs {
+  display: grid;
+  gap: 12px;
+}
+.welcome__langbtn {
+  min-height: 64px;
+  padding: 8px 20px;
+  border: 2px solid var(--navy);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--tx);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+.welcome__steps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.welcome__step {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: center;
+  gap: 14px;
+}
+.welcome__pic {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+}
+.welcome__pic--one {
+  width: 168px;
+  margin-inline: auto;
+}
+.welcome__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.welcome__say {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 8px;
+  font-size: 17px;
+  line-height: 1.35;
+}
+.welcome__n {
+  font-weight: 800;
+}
+/* The one button stays in sight under the four pictures, on the smallest phone too. */
+.welcome__cta {
+  position: sticky;
+  bottom: 0;
+  padding-block: 10px;
+  background: var(--appbg);
+}

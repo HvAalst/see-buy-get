@@ -28,6 +28,8 @@ export interface DriverRecord {
   badgeId?: string;
   status: DriverStatus;
   assignedVehicleId?: string;
+  /** 2026-12-30 — when they first signed in to this app, and first started a shift: what a new driver is shown stops there. */
+  appStart?: { signedInAt?: string; shiftAt?: string };
   homeZone?: string;
   licence?: { classes?: string[]; number?: string; expiresAt?: string; /** 2026-11-13 — what it covers for towing. */ towing?: string[] };
   // REP4 — the driver's own rating, and whether SeeBuyGet staff paused their new loads because of it (2026-12-27: never the

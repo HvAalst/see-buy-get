@@ -5417,6 +5417,17 @@ a.btn {
   text-decoration: underline;
   cursor: pointer;
 }
+.practice__stop svg {
+  flex: none;
+}
+.practice__words {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.practice__words .practice__say {
+  flex: 1 1 auto;
+}
 .practice__say {
   margin: 0;
   font-size: 16px;

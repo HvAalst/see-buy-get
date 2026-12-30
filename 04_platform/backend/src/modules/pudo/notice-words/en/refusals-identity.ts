@@ -60,4 +60,9 @@ export const EN_REFUSALS_IDENTITY = {
   'refuse.accountMove.sayWhy': 'Say why — it is what the person who asked will read',
   'refuse.accountMove.pinUsed': 'This account’s PIN was used after the request was made — and the person asking said they had lost it. The request has been stopped. If it really is them, they can sign in and move the number themselves.',
   'refuse.accountMove.noSuchRequest': 'No such request',
+  'refuse.identity.askYourFleet': 'This phone is new to your account. Ask the office of {fleet} for a new invitation: with it you choose a new PIN here',
+  'refuse.identity.emailBeforeCompany': 'Add your email address first, in the Driver app under Settings. Whoever works in a company needs a way of their own back into their account',
+  'refuse.driverInvite.cannotInvite': '{name} cannot be invited: they drive for no fleet now, or we hold no phone number of theirs',
+  'refuse.driverInvite.over': 'This invitation is over. Ask your office for a new one',
+  'refuse.driverInvite.unknown': 'We do not know this invitation. Ask your office to send it again',
 } as const;

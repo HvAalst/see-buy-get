@@ -154,6 +154,8 @@ export interface FleetState {
   market: MarketSeriesView | null;
   /** 2026-12-30 — the vehicle or the driver whose papers were tapped on the dashboard, until its own screen has opened them. */
   papersAsk: { subject: 'vehicle' | 'driver'; id: string } | null;
+  /** 2026-12-30 — a driver just added: their invitation to the Driver app opens by itself on Drivers. */
+  inviteAsk: string | null;
   /** The driver being dispatched for ('' = let the server's first driver on shift stand in). */
   dispatchDriver: string;
   /** Reach in km from where they are; 0 = the whole market. */
@@ -186,6 +188,7 @@ const INITIAL: FleetState = {
   dispatch: null,
   market: null,
   papersAsk: null,
+  inviteAsk: null,
   dispatchDriver: '',
   dispatchRadius: 50,
   dispatchState: 'idle',
@@ -793,6 +796,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
     go(subject === 'vehicle' ? 'vehicles' : 'drivers');
   }, [go]);
   const papersShown = useCallback(() => setState((s) => ({ ...s, papersAsk: null })), []);
+  const inviteShown = useCallback(() => setState((s) => ({ ...s, inviteAsk: null })), []);
 
   const setVForm = useCallback((p: Partial<VehicleForm>) => {
     setState((s) => ({ ...s, vForm: { ...s.vForm, ...p } }));
@@ -962,7 +966,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       }
       const d = narrow<DriverRow>(r.data);
       pathDone('add-driver');
-      setState((s) => ({ ...s, dForm: { ...EMPTY_DRIVER }, driverDuplicate: null }));
+      setState((s) => ({ ...s, dForm: { ...EMPTY_DRIVER }, driverDuplicate: null, inviteAsk: d?.did ?? null }));
       pushToast({
         tone: 'ok',
         icon: 'person',
@@ -1820,6 +1824,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       openDispatch,
       openPapers,
       papersShown,
+      inviteShown,
       setDispatchDriver,
       setDispatchRadius,
       assignLoad,

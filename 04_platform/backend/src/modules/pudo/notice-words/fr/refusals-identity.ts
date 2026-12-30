@@ -54,4 +54,9 @@ export const FR_REFUSALS_IDENTITY: Record<keyof typeof EN_REFUSALS_IDENTITY, str
   'refuse.accountMove.sayWhy': 'Dites pourquoi — c’est ce que lira la personne qui a fait la demande',
   'refuse.accountMove.pinUsed': 'Le code PIN de ce compte a été utilisé après la demande — et la personne qui l’a faite disait l’avoir perdu. La demande a été arrêtée. Si c’est bien elle, elle peut se connecter et déplacer le numéro elle-même.',
   'refuse.accountMove.noSuchRequest': 'Cette demande n’existe pas',
+  'refuse.identity.askYourFleet': 'Ce téléphone est nouveau pour votre compte. Demandez une nouvelle invitation au bureau de {fleet} : avec elle, vous choisissez ici un nouveau code PIN',
+  'refuse.identity.emailBeforeCompany': 'Ajoutez d’abord votre adresse e-mail, dans l’application Driver, sous Paramètres. Qui travaille dans une entreprise doit pouvoir revenir seul dans son compte',
+  'refuse.driverInvite.cannotInvite': '{name} ne peut pas être invité(e) : cette personne ne conduit pour aucun transporteur en ce moment, ou nous n’avons pas son numéro de téléphone',
+  'refuse.driverInvite.over': 'Cette invitation n’est plus valable. Demandez-en une nouvelle à votre bureau',
+  'refuse.driverInvite.unknown': 'Nous ne connaissons pas cette invitation. Demandez à votre bureau de la renvoyer',
 };

@@ -1,7 +1,7 @@
 import { render } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useT, type Translate } from '../i18n';
-import { Button, Icon } from '../ui';
+import { Button, Icon, ReadAloud } from '../ui';
 import { lessonHref } from './learn';
 import { onOutside, type PracticeCall, type PracticeRun } from './practice-boot';
 
@@ -95,6 +95,8 @@ export function PracticeCoach({ run, steps }: { run: PracticeRun; steps: readonl
     setTimeout(() => globalThis.location?.assign(globalThis.location.pathname), CLOSE_WAIT_MS);
   };
 
+  const says = step ? step.say(t) : t(moduleId ? 'learn.practice.done' : 'learn.practice.doneAlone');
+
   return (
     <div class="practice" ref={strip} role="region" aria-label={t('learn.practice.tag')}>
       <div class="practice__head">
@@ -105,10 +107,14 @@ export function PracticeCoach({ run, steps }: { run: PracticeRun; steps: readonl
           <span>{t('learn.practice.stop')}</span>
         </button>
       </div>
-      <p class="practice__say" aria-live="polite">
-        {/* 2026-12-30 — with no lesson behind the round there are no situations next (a fleet that waits, a partner's example). */}
-        {step ? step.say(t) : t(moduleId ? 'learn.practice.done' : 'learn.practice.doneAlone')}
-      </p>
+      {/* 2026-12-30 — read out as well, for whoever reads little: a new driver practises their first day with it. */}
+      <div class="practice__words">
+        <p class="practice__say" aria-live="polite">
+          {/* 2026-12-30 — with no lesson behind the round there are no situations next (a fleet that waits, a partner's example). */}
+          {says}
+        </p>
+        <ReadAloud compact text={() => says} />
+      </div>
       {outside ? (
         <p class="practice__note" role="status">
           {t('learn.practice.outside')}

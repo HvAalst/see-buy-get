@@ -304,6 +304,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "An account that only sends and collects parcels has no ID on record and no name we can see. There is little to check against, so ask what they sent or collected lately, and from where.",
       "After a move the holder can undo it for 24 hours with the old number and the PIN as it was, or with a code to their email. The old number is kept for them until then.",
       "A request nobody decides lapses after two weeks. The person can ask again.",
+      "A driver of a fleet who still has their number needs no move. Their office opens Drivers in the Fleet app and presses “New phone, or PIN lost? Let them in again”. The driver scans the code or taps the link, types the six digits sent to their number and chooses a new PIN, without a recovery email. This does not work for a driver who also runs a shop, a hub, a store, a fleet or a company.",
       "Outside a sandbox this needs a named sign-in for each member of staff. The shared operator key cannot say who is at the keyboard, so it is refused."
     ]
   },

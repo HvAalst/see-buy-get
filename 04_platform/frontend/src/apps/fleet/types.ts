@@ -109,6 +109,11 @@ export type LeftAboardKept = 'vehicle_guarded' | 'vehicle_home' | 'indoors' | 'o
 
 export interface DriverRow {
   did: string;
+  /**
+   * 2026-12-30 — how far a new driver is with the Driver app, until their first shift: nothing for whoever drove, unless an invitation this
+   * office sent since is still open. For the fleet's own office alone.
+   */
+  start?: { state: 'none' | 'sent' | 'opened' | 'ended' | 'signed_in'; at?: string; until?: string };
   displayName: string;
   badgeId?: string;
   registry: 'light' | 'heavy';

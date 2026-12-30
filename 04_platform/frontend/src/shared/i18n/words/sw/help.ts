@@ -226,7 +226,7 @@ export const words: Record<string, string> = {
   "help.driver-sign-in.summary": "Tumia nambari ya simu uliyojisajili nayo, au ile ambayo kampuni yako ya magari ilikusajilia, na PIN yako ya tarakimu 5. ID yako ya dereva peke yake haikuingizi.",
   "help.driver-sign-in.step1": "Andika nambari yako ya simu na PIN, na uguse Ingia.",
   "help.driver-sign-in.step2": "Simu au kivinjari ambacho hujawahi kuingia nacho, au ambacho hujakitumia kwa siku 90, huuliza msimbo kwanza: tunautuma kwenye nambari yako, unauandika mara moja, na kuanzia hapo PIN yako hufanya kazi hapo. PIN yako haibadilishwi na hilo.",
-  "help.driver-sign-in.step3": "Umesahau PIN yako, au bado huna? Gusa “Umesahau PIN yako?”. Tunatuma msimbo kwenye simu yako; uandike, kisha uchague PIN. Mara ya kwanza, unaongeza pia barua pepe ya kurejesha akaunti.",
+  "help.driver-sign-in.step3": "Umesahau PIN yako, au bado huna? Gusa “Umesahau PIN yako?”. Tunatuma msimbo kwenye simu yako; uandike, kisha uchague PIN. Mara ya kwanza, unaongeza pia barua pepe ya kurejesha akaunti. Je, kampuni ya magari imekuongeza kama dereva wake? Basi barua pepe haiulizwi.",
   "help.driver-sign-in.step4": "Programu inasema “Simu hii haijasajiliwa kwa dereva yeyote”? PIN yako iko sawa. Kagua nambari uliyojisajili nayo, au muulize msimamizi wa kampuni yako ya magari ni nambari ipi walisajili. Bado hujajisajili? Gusa “Mgeni hapa? Jisajili”.",
   "help.driver-sign-in.note1": "PIN tano zisizo sahihi hufunga PIN. Ni msimbo unaotumwa kwenye simu yako pekee unaoifungua tena, na unaarifiwa hilo linapotokea.",
   "help.driver-sign-in.note2": "Kuingia kwenye simu nyingine hutoa simu hii. Ukitolewa na haikuwa wewe, chagua PIN mpya.",
@@ -243,7 +243,7 @@ export const words: Record<string, string> = {
   "help.account-recovery.step4": "Umepoteza nambari yako na umesahau PIN yako: kwenye skrini ya kuingia gusa “Msaada › Sina nambari yangu tena”. Msimbo huenda kwenye barua pepe yako ya kurejesha akaunti. Andika nambari yako mpya na uchague PIN mpya.",
   "help.account-recovery.step5": "Mtu amebadilisha nambari yako na haikuwa wewe: ndani ya saa 24, kwenye skrini ya kuingia, gusa “Msaada › Tendua mabadiliko ya nambari”. Tumia nambari ya zamani pamoja na PIN kama ilivyokuwa, au msimbo kwenye barua pepe yako.",
   "help.account-recovery.note1": "Umepoteza simu yenyewe tu? Hakuna kilichopotea. Weka nambari yako kwenye simu mpya na uingie kwa nambari ileile na PIN ileile: simu mpya huuliza msimbo kwenye nambari yako mara moja, na kisha PIN yako hufanya kazi juu yake.",
-  "help.account-recovery.note2": "PIN ya kwanza haiwezi kuchaguliwa bila barua pepe ya kurejesha akaunti. Tunaiandikia PIN yako inapofungwa na nambari yako ya simu inapobadilika.",
+  "help.account-recovery.note2": "PIN ya kwanza huchaguliwa pamoja na barua pepe ya kurejesha akaunti, isipokuwa kwa dereva aliyeongezwa na kampuni yake ya magari: anaweza kuiongeza baadaye, na ofisi ya kampuni yake inaweza kumruhusu kuingia tena. Tunaiandikia PIN yako inapofungwa na nambari yako ya simu inapobadilika.",
   "help.account-recovery.note3": "Madereva na maduka pia huulizwa nambari ya ID ya taifa waliyojisajili nayo wanaporudi kwenye akaunti kwa barua pepe.",
   "help.account-recovery.note4": "Baada ya kubadilisha nambari, nambari ya zamani huhifadhiwa kwa ajili yako kwa saa 24. Baada ya hapo iko huru kwa mtu mpya.",
   "help.account-recovery.note5": "Kutendua mabadiliko ya nambari hufunga PIN. Tumia kiungo cha kusahau PIN kwenye skrini ya kuingia ili kuchagua mpya.",
@@ -492,4 +492,5 @@ export const words: Record<string, string> = {
   "help.invited-to-a-contract.note1": "Wafanyakazi wa SeeBuyGet hukagua kampuni kabla haijaweza kutuma mwaliko. Bei inabaki kwenye mkataba kati yenu wawili: SeeBuyGet haiiulizi. Hakuna kati yenu anayeona hati, mizigo mingine, bei wala watu wa mwenzake.",
   "help.invited-to-a-contract.note2": "Hakuna mtu wa SeeBuyGet atakayekuuliza PIN yako, au msimbo tuliokutumia. Anayefanya hivyo pamoja na mwaliko si wa SeeBuyGet.",
   "help.invited-to-a-contract.note3": "Mwaliko ni wa kampuni moja, hufanya kazi mara moja na huisha baada ya siku 30. Je, unasoma “Hatuutambui msimbo huu.”, au kwamba umetumika au umeisha? Mwombe aliyeutuma kiungo kipya.",
+  "help.driver-sign-in.note8": "Je, ofisi ya kampuni yako ya magari imekualika? Skani msimbo wake wa mraba kwa kamera ya simu yako, au gusa kiungo chake. Chagua lugha yako, andika tarakimu sita tunazotuma kwenye nambari yako, na uchague tarakimu tano zako mwenyewe. Huandiki nambari ya simu wala barua pepe. Umepoteza PIN kwenye simu mpya? Omba ofisi yako mwaliko mpya: unakuruhusu kuchagua PIN mpya.",
 };

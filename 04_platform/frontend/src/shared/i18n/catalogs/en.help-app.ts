@@ -59,7 +59,7 @@ export const enHelpApp = {
   // fleet-roster
   'help.fleet-roster.title': 'Take a driver on or off your fleet',
   'help.fleet-roster.summary': 'You add a new driver yourself. A driver who is already on SeeBuyGet joins only when you offer them a place and they say yes.',
-  'help.fleet-roster.step1': 'New to SeeBuyGet: “Drivers › Onboard a driver”. Type their details and the phone number they will sign in with.',
+  'help.fleet-roster.step1': 'New to SeeBuyGet: “Drivers › Onboard a driver”. Type their details and the phone number they will sign in with. Their invitation to the Driver app then opens by itself.',
   'help.fleet-roster.step2': 'Already on SeeBuyGet: “Drivers › Offer a place to a driver already on SeeBuyGet”. Type the phone number they sign in with and tap Offer a place.',
   'help.fleet-roster.step3': 'They see the offer in their driver app and say yes or no. Until they say yes, you see only the number you typed.',
   'help.fleet-roster.step4': 'To take a driver off: “Drivers › Take off fleet” beside their name. Choose why; they are shown your reason.',
@@ -2306,4 +2306,16 @@ export const enHelpApp = {
   'help.whether-you-are-counted.note2': 'Some browsers ask websites not to follow you. There it is off from the start, until you turn it on.',
   'help.whether-you-are-counted.note3': 'The counts show SeeBuyGet where an app is hard to use, on which kind of phone and in which language. No other company’s counter runs in the apps.',
   'help.fleet-lines.note2': 'Our shops and hubs stand on the map: one mark for a zone, and closer in each of them. You can choose a town where nobody of ours is yet; the line then waits for the first one. A line in your list with such an end says so, and until it is published you can choose another zone for it.',
+  // 2026-12-30 — the office invites its driver to the Driver app (apps/fleet/screens/InviteDriver.tsx).
+  'help.fleet-invite-driver.title': 'Invite a driver to the Driver app',
+  'help.fleet-invite-driver.summary': 'One tap makes the invitation. The driver scans a square code or taps your link, and the Driver app shows them everything, one thing on a screen, with pictures and a speaker that reads it out.',
+  'help.fleet-invite-driver.step1': 'It opens by itself when you have added a driver. Later: “Drivers”, and “Invite to the app” beside their name.',
+  'help.fleet-invite-driver.step2': 'Choose the language the driver reads, if you know it. If not, leave it: the app asks for it first, each language in its own letters.',
+  'help.fleet-invite-driver.step3': 'Is the driver beside you? They scan the square code with the camera of their phone. Somewhere else? Send the link with the app you talk to each other in.',
+  'help.fleet-invite-driver.step4': 'The app sends six digits to the number you registered, and the driver chooses five digits of their own, their PIN. They type no phone number and no email address. Then the app shows how to put it on the phone, and offers a whole day to practise with examples.',
+  'help.fleet-invite-driver.step5': 'Under their name on “Drivers” you read how far they are: not invited, invited, opened, signed in. After their first shift the line is gone.',
+  'help.fleet-invite-driver.note1': 'New phone, or PIN lost: under “Drivers” tap the driver’s name, then “New phone, or PIN lost? Let them in again”. They get six digits on their own number and choose a new PIN. No email address is needed.',
+  'help.fleet-invite-driver.note2': 'An invitation is good for 14 days and lets one driver in, once. Open it again and it is good for 14 days more; the link you sent keeps working. We send the driver no message ourselves, apart from the six digits.',
+  'help.fleet-invite-driver.note3': 'The code your company signs in with stays in the office. A driver never needs it, and nobody should give it to them.',
+  'help.fleet-invite-driver.note4': 'A driver who also runs a shop, a hub, a store, a fleet or a company with SeeBuyGet still needs the recovery email of their own account to replace a lost PIN on a new phone: others depend on that account, and your office cannot vouch for it.',
 };

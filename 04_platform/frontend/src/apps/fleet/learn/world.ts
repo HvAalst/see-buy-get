@@ -7,7 +7,7 @@ import { PRACTICE_FLEET } from './boot';
 
 /**
  * 2026-12-15 — THE EXAMPLE WORLD OF THE FLEET APP'S PRACTICE ROUND: what SeeBuyGet's server would have said, for an example fleet
- * office with four drivers and three vehicles: one driver on a shift with a load and a bag aboard, one off shift whose renewed licence
+ * office with five drivers and three vehicles: one driver on a shift with a load and a bag aboard, one off shift whose renewed licence
  * card waits to be read, one past the 13-hour limit, one resting after a working day; a vehicle whose insurance runs out within the week; a vehicle standing still; a load on the market;
  * and its earnings. It answers the real Fleet app (shared/learn/practice-boot.ts puts it in the server's place), so each answer
  * has the shape the server's own has. Nothing here is kept beyond the page, and nothing is sent anywhere.
@@ -20,6 +20,9 @@ export const DRIVER_ON = 'did:sbg:driver:practice-a';
 export const DRIVER_CARD = 'did:sbg:driver:practice-b';
 export const DRIVER_TIRED = 'did:sbg:driver:practice-c';
 export const DRIVER_RESTING = 'did:sbg:driver:practice-d';
+/** 2026-12-30 — added by the office, and not in the Driver app yet: the one the round invites. */
+export const DRIVER_NEW = 'did:sbg:driver:practice-e';
+export const INVITE_CODE = 'EXAMP-LEFGH';
 export const VEHICLE_ON = 'veh_practice_1';
 export const VEHICLE_DUE = 'veh_practice_2';
 export const VEHICLE_TIRED = 'veh_practice_3';
@@ -56,7 +59,7 @@ const refuse = (status: number, code: string, detail: string): PracticeAnswer =>
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** The example driver with this letter, in the reader's words. */
-export const driverName = (letter: 'A' | 'B' | 'C' | 'D'): string => t('fleet.practice.world.driver', { letter });
+export const driverName = (letter: 'A' | 'B' | 'C' | 'D' | 'E'): string => t('fleet.practice.world.driver', { letter });
 
 /** The lesson's world, for the country and the money the address named. */
 export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
@@ -100,6 +103,7 @@ export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
     return mine ? { ...mine, others } : { country, shops: 0, hubs: 0, others };
   };
   const lines: Array<Record<string, unknown>> = [];
+  let invited: { until: string; lang?: string } | null = null;
   const portrait = { photoRef: 'practice-portrait', addedAt: exampleAt(-90 * 24 * 60, opened), checkedAt: exampleAt(-89 * 24 * 60, opened) };
   // 2026-12-30 — what is in each vehicle on a shift, still to collect, and the room left: every screen reads this one list.
   type Aboard = { kind: 'freight' | 'bag'; code: string; label: string; aboard: boolean; kg: number; from: string; m3?: number; parcels?: number; next: { what: 'pickup' | 'drop'; label: string; location: GeoPoint } };
@@ -151,6 +155,7 @@ export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
     },
     { did: DRIVER_TIRED, displayName: driverName('C'), badgeId: 'DRV-TRYC', registry: 'heavy', status: 'ACTIVE', ...working(DRIVER_TIRED, assignments[1], true), licence: { classes: ['truck'], number: 'EX-LIC-3', expiresAt: exampleDay(900, opened) }, papers: [paper('licence', exampleDay(900, opened))], portrait },
     { did: DRIVER_RESTING, displayName: driverName('D'), badgeId: 'DRV-TRYD', registry: 'heavy', status: 'ACTIVE', now: { state: 'resting', until: exampleAt(6 * 60, opened) }, licence: { classes: ['van', 'truck'], number: 'EX-LIC-4', expiresAt: exampleDay(500, opened) }, papers: [paper('licence', exampleDay(500, opened))], portrait },
+    { did: DRIVER_NEW, displayName: driverName('E'), badgeId: 'DRV-TRYE', registry: 'heavy', status: 'ACTIVE', now: { state: 'off' }, start: invited ? { state: 'sent', until: invited.until } : { state: 'none' }, licence: { classes: ['van', 'truck'], number: 'EX-LIC-5', expiresAt: exampleDay(800, opened) }, papers: [paper('licence', exampleDay(800, opened))], portrait },
   ];
   const vehicle = (vehicleId: string, plate: string, vehicleClass: string, capacityKg: number, insuranceAt: string) => ({
     vehicleId,
@@ -241,7 +246,7 @@ export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
         return {
           data: {
             vehicles: { total: 3, active: 3 },
-            drivers: { total: 4, onShift: 2, offShift: 2 },
+            drivers: { total: 5, onShift: 2, offShift: 3 },
             sessions: { active: list.length, todayHours: round2(list.reduce((s, x) => s + x.hoursOnDuty, 0)), list },
             hours: { limit: 13, rest: 9 },
             cargo: { count: cargo().length, totalKg: cargo().reduce((s, c) => s + c.weightKg, 0), items: cargo() },
@@ -363,6 +368,15 @@ export function fleetWorld(asked: URLSearchParams): PracticeLesson['answer'] {
         licence = { expiresAt: at, recordedAt: exampleAt(0), copyRef: CARD };
         cardRead = true;
         return { status: 201, data: drivers()[1] };
+      }
+
+      const asksIn = /^\/v1\/sbg\/fleet\/drivers\/([^/]+)\/invite$/.exec(path)?.[1];
+      if (asksIn && drivers().some((d) => d.did === asksIn)) {
+        // The code opens nothing: in a round the square code leads to the Driver app's own practice round (screens/InviteDriver.tsx).
+        const lang = typeof body.lang === 'string' ? body.lang : invited?.lang;
+        const until = exampleAt(14 * 24 * 60);
+        if (asksIn === DRIVER_NEW) invited = { until, ...(lang ? { lang } : {}) };
+        return { status: 201, data: { code: INVITE_CODE, ...(lang ? { lang } : {}), until, phoneEnding: '000', again: asksIn !== DRIVER_NEW } };
       }
 
       if (/^\/v1\/sbg\/fleet\/drivers\/[^/]+\/vehicle-for-today$/.test(path)) {

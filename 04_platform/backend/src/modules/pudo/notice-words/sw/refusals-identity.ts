@@ -58,4 +58,9 @@ export const SW_REFUSALS_IDENTITY: Record<keyof typeof EN_REFUSALS_IDENTITY, str
   'refuse.accountMove.sayWhy': 'Sema kwa nini — ndicho atakachosoma aliyeomba',
   'refuse.accountMove.pinUsed': 'PIN ya akaunti hii ilitumika baada ya ombi kutolewa — na aliyeomba alisema aliipoteza. Ombi limesimamishwa. Ikiwa ni yeye kweli, anaweza kuingia na kuhamisha nambari mwenyewe.',
   'refuse.accountMove.noSuchRequest': 'Hakuna ombi kama hilo',
+  'refuse.identity.askYourFleet': 'Simu hii ni mpya kwa akaunti yako. Iombe ofisi ya {fleet} mwaliko mpya: kwa mwaliko huo utachagua PIN mpya hapa',
+  'refuse.identity.emailBeforeCompany': 'Ongeza kwanza barua pepe yako, kwenye programu ya Driver chini ya Mipangilio. Anayefanya kazi katika kampuni anahitaji njia yake mwenyewe ya kurudi kwenye akaunti yake',
+  'refuse.driverInvite.cannotInvite': '{name} hawezi kualikwa: kwa sasa haendeshi kwa kundi lolote la magari, au hatuna nambari yake ya simu',
+  'refuse.driverInvite.over': 'Mwaliko huu umeisha. Omba ofisi yako mwaliko mpya',
+  'refuse.driverInvite.unknown': 'Hatuujui mwaliko huu. Omba ofisi yako iutume tena',
 };

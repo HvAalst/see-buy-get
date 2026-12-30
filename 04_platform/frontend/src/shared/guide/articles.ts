@@ -116,6 +116,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'form-kept', apps: ['send', 'business', 'vendor', 'agent', 'driver', 'fleet'], group: 'daily', site: true, steps: 3, notes: ['note', 'careful', 'note'] },
   // 2026-12-09 — and a code SeeBuyGet staff replaced: told with why, the code the fleet's alone (w2-fleet 2).
   { id: 'fleet-code', apps: ['fleet', 'console'], group: 'start', steps: 3, notes: ['note', 'note', 'note'] },
+  // 2026-12-30 — a new driver invited to the Driver app, and one who lost the PIN let in again (the owner: "keep the onboarding friction low").
+  { id: 'fleet-invite-driver', apps: ['fleet'], group: 'start', steps: 5, notes: ['note', 'note', 'careful', 'rare'] },
   { id: 'fleet-roster', apps: ['fleet'], group: 'start', steps: 4, notes: ['note', 'note', 'why', 'note', 'note', 'note', 'note', 'note', 'note'] },
   // 2026-12-17 (round 6, Z2) — a driver's record check, the office's to tick (E12): where a country asks it, how, the reminder, and staff.
   { id: 'fleet-record-check', apps: ['fleet'], group: 'daily', steps: 5, notes: ['note', 'why'] },
@@ -125,7 +127,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'fleet-stopped', apps: ['fleet', 'driver', 'console'], group: 'daily', steps: 3, notes: ['note', 'note'] },
   // 2026-12-09 — one vehicle SeeBuyGet staff took out of service: what stops, what goes on, and the way back (w2-fleet 1).
   { id: 'vehicle-out-of-service', apps: ['fleet', 'driver', 'console'], group: 'daily', steps: 3, notes: ['note'] },
-  { id: 'driver-sign-in', apps: ['driver'], group: 'start', site: true, steps: 4, notes: ['careful', 'careful', 'why', 'why', 'rare', 'rare', 'note'] },
+  { id: 'driver-sign-in', apps: ['driver'], group: 'start', site: true, steps: 4, notes: ['careful', 'careful', 'why', 'why', 'rare', 'rare', 'note', 'note'] },
   { id: 'driver-fleet', apps: ['driver'], group: 'start', steps: 3, notes: ['note', 'why', 'note', 'note', 'note', 'note', 'note'] },
   // 2026-12-26 — the office's live map, as the driver reads of it: what is seen, and the trip given from Google Maps.
   { id: 'office-sees-you', apps: ['driver'], group: 'daily', steps: 4, notes: ['note', 'note', 'rare'] },

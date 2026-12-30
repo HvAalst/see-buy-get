@@ -61,6 +61,8 @@ import { DriverCoverCard } from './DriverCoverCard';
 import { LearnCard } from '../../../shared/learn/LearnCard';
 import { addPictureGroup } from '../../../shared/learn/pictures';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
+import { practiceRun } from '../../../shared/learn/practice-boot';
+import { firstDayHref } from './FirstDaySheet';
 import type { SbgClient } from '../../../lib/sbg';
 import type { DriverActions, DriverState } from '../useDriverApp';
 
@@ -79,6 +81,8 @@ export interface HomeScreenProps {
   /** 2026-12-04 — when "Show my badge" was asked for by its notice (`?go=badge`), and how the ask is let go once answered. */
   badgeAsk?: number | null;
   onBadgeShown?: () => void;
+  /** 2026-12-30 — their account has no recovery email yet: known, and none. */
+  noEmail?: boolean;
 }
 
 /** 2026-12-04 — an ask for the badge older than this (it waited through a sign-in, or came off shift) opens nothing. */
@@ -86,8 +90,8 @@ export const BADGE_ASK_MS = 2 * 60 * 1000;
 /** While "Show my badge" is open, the pass in force is asked again this often: a counter's wrong codes may replace it. */
 export const BADGE_FRESH_MS = 25 * 1000;
 
-export function HomeScreen({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBadgeShown }: HomeScreenProps) {
-  return state.session.active && state.vehicle ? <OnShift state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} badgeAsk={badgeAsk} onBadgeShown={onBadgeShown} /> : <OffShift state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} />;
+export function HomeScreen({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBadgeShown, noEmail }: HomeScreenProps) {
+  return state.session.active && state.vehicle ? <OnShift state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} badgeAsk={badgeAsk} onBadgeShown={onBadgeShown} /> : <OffShift state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} noEmail={noEmail} />;
 }
 
 /**
@@ -174,7 +178,35 @@ function FleetStoppedNote({ driver }: { driver: HomeScreenProps['state']['driver
   return line ? <Note tone="danger" icon="block" title={t('driver.home.notTakingTitle')} detail={`${line} ${t('driver.home.notTakingDeliver')}`} /> : null;
 }
 
-function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
+/**
+ * 2026-12-30 — WHAT A FLEET'S NEW DRIVER IS SHOWN, ONE AT A TIME: until their first shift, that a first day can be practised with examples; and
+ * after it, that an email address is a second way back in — it is no longer asked before they may start (the invitation of their office
+ * stands in for it). Each is put away with a tap, and stays away.
+ */
+export function FirstDays({ state, noEmail }: { state: DriverState; noEmail?: boolean }) {
+  const t = useT();
+  const d = state.driver;
+  if (!d?.managerDid || !d.appStart?.signedInAt || practiceRun()) return null;
+  if (!d.appStart.shiftAt)
+    return (
+      <ExplainerBlock who={d.did} id="driver.practice.first">
+        <p class="t-body">{t('driver.firstDay.practiseBody')}</p>
+        <Button variant="outline" chevron={false} onClick={() => globalThis.location?.assign(firstDayHref(state))}>
+          {t('driver.firstDay.practise')}
+        </Button>
+      </ExplainerBlock>
+    );
+  return noEmail ? (
+    <ExplainerBlock who={d.did} id="driver.email.later">
+      <p class="t-body">{t('driver.firstDay.email')}</p>
+      <Button variant="outline" chevron={false} onClick={() => void followLink('/?settings=email')}>
+        {t('driver.firstDay.emailAdd')}
+      </Button>
+    </ExplainerBlock>
+  ) : null;
+}
+
+function OffShift({ state, actions, onOpenFleet, sbg, noEmail }: HomeScreenProps) {
   const t = useT();
   const notice = driverStatusNotice(state.driver?.status, t, Boolean(state.driver?.managerDid));
   // FP4 — a lapsed licence stops the shift before the walk to the yard, in the server's own words (the same
@@ -264,6 +296,8 @@ function OffShift({ state, actions, onOpenFleet, sbg }: HomeScreenProps) {
       </Button>
       {ready ? null : <p class="hint" data-start-blocked>{t('driver.shiftSheet.blocked')}</p>}
       <Explainer who={state.driver?.did} id="driver.shift.how" text={t('driver.home.startLede', { place: stickerPlace(namedClass, t) })} />
+
+      <FirstDays state={state} noEmail={noEmail} />
 
       <FleetOfferNote state={state} onOpenFleet={onOpenFleet} />
       {/* 2026-12-09 (w4-console round 3) — loads the office moved off their shift: whose badge to read when they meet, one tap to

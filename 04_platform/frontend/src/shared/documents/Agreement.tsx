@@ -239,7 +239,7 @@ export function AgreementCheck({
 /** How often an app brought back to the front asks again whether something new must be agreed to. */
 const RECHECK_MS = 5 * 60_000;
 
-export function AgreementGate({ sbg, onSignOut }: { sbg: SbgClient | null; onSignOut?: () => void }) {
+export function AgreementGate({ sbg, onSignOut, onSettled }: { sbg: SbgClient | null; onSignOut?: () => void; /** 2026-12-30 — nothing waits to be agreed to (any more): what else opens by itself may. */ onSettled?: () => void }) {
   const t = useT();
   const locale = useLocale();
   const [mine, setMine] = useState<MyAgreement | null>(null);
@@ -275,6 +275,12 @@ export function AgreementGate({ sbg, onSignOut }: { sbg: SbgClient | null; onSig
       globalThis.document?.removeEventListener('visibilitychange', back);
     };
   }, [sbg]);
+
+  const settled = Boolean(sbg && mine && !mine.needed);
+  useEffect(() => {
+    if (settled) onSettled?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settled]);
 
   if (!sbg || !mine?.needed) return null;
   const changed = changedSince(mine.documents, mine.agreed);

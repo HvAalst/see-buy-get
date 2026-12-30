@@ -60044,6 +60044,189 @@
         ]
       }
     },
+    "/v1/sbg/fleet/drivers/{did}/invite": {
+      "post": {
+        "operationId": "DriverInvite.invite",
+        "parameters": [
+          {
+            "name": "did",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteDriverDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverInviteView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "DriverInvite"
+        ]
+      }
+    },
+    "/v1/sbg/driver-invites/{code}": {
+      "get": {
+        "operationId": "DriverInvite.read",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverInvitationView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Few tries: a code is not for guessing.",
+        "tags": [
+          "DriverInvite"
+        ]
+      }
+    },
+    "/v1/sbg/driver-invites/{code}/ways": {
+      "get": {
+        "operationId": "DriverInvite.ways",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeWays"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The apps a code may come by, in the country of their number (as `auth/phone/ways`).",
+        "tags": [
+          "DriverInvite"
+        ]
+      }
+    },
+    "/v1/sbg/driver-invites/{code}/code": {
+      "post": {
+        "operationId": "DriverInvite.send",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriverInvitationCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The code, to the number their fleet registered: nobody types a number, and nobody is shown one.",
+        "tags": [
+          "DriverInvite"
+        ]
+      }
+    },
+    "/v1/sbg/driver-invites/{code}/confirm": {
+      "post": {
+        "operationId": "DriverInvite.confirm",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriverInvitationConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverInvitationPhone"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "DriverInvite"
+        ]
+      }
+    },
     "/v1/sbg/fleet/managers/{did}/roster": {
       "get": {
         "operationId": "FleetRoster.dayRoster",
@@ -114540,6 +114723,18 @@
           "removedFrom": {
             "$ref": "#/components/schemas/FleetRemoval"
           },
+          "appStart": {
+            "type": "object",
+            "properties": {
+              "signedInAt": {
+                "type": "string"
+              },
+              "shiftAt": {
+                "type": "string"
+              }
+            },
+            "required": []
+          },
           "courierAskRefusal": {
             "type": "object",
             "properties": {
@@ -121904,6 +122099,11 @@
           "inviteToken": {
             "type": "string",
             "description": "S24: if the person arrived via an invite link, credit the inviter on first join."
+          },
+          "driverInvite": {
+            "type": "string",
+            "description": "2026-12-30 — the code of the invitation their fleet's office sent a driver: it stands in for a recovery email (driver-invite.service.ts).",
+            "maxLength": 40
           }
         },
         "required": [
@@ -140247,6 +140447,160 @@
             "maxLength": 40
           }
         }
+      },
+      "InviteDriverDto": {
+        "type": "object",
+        "properties": {
+          "lang": {
+            "type": "string",
+            "description": "The language they read, where the office knows it.",
+            "enum": [
+              "en",
+              "sw",
+              "nl",
+              "am",
+              "bg",
+              "fr",
+              "ar"
+            ]
+          }
+        }
+      },
+      "DriverInviteView": {
+        "type": "object",
+        "properties": {
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "sw",
+              "nl",
+              "am",
+              "bg",
+              "fr",
+              "ar"
+            ]
+          },
+          "openedAt": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "In two halves, as every code of a link is said: ABCDE-FGHJK."
+          },
+          "until": {
+            "type": "string"
+          },
+          "phoneEnding": {
+            "type": "string"
+          },
+          "again": {
+            "type": "boolean",
+            "description": "Whether they signed in before: then this is how they choose new digits on another phone."
+          }
+        },
+        "required": [
+          "code",
+          "until",
+          "phoneEnding",
+          "again"
+        ]
+      },
+      "DriverInvitationView": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "enum": [
+              "open",
+              "used",
+              "ended"
+            ],
+            "type": "string"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "sw",
+              "nl",
+              "am",
+              "bg",
+              "fr",
+              "ar"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "What their fleet calls them."
+          },
+          "fleet": {
+            "type": "string"
+          },
+          "phoneEnding": {
+            "type": "string"
+          },
+          "again": {
+            "type": "boolean",
+            "description": "They signed in before: the link is then how they choose new digits, on a new phone or after losing them."
+          },
+          "until": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "name",
+          "fleet",
+          "phoneEnding",
+          "again",
+          "until"
+        ]
+      },
+      "DriverInvitationCodeDto": {
+        "type": "object",
+        "properties": {
+          "via": {
+            "enum": [
+              "sms",
+              "whatsapp",
+              "telegram"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "DriverInvitationConfirmDto": {
+        "type": "object",
+        "properties": {
+          "otp": {
+            "type": "string",
+            "maxLength": 12
+          }
+        },
+        "required": [
+          "otp"
+        ]
+      },
+      "DriverInvitationPhone": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "hasPin": {
+            "type": "boolean",
+            "description": "They have five digits with SeeBuyGet already, from another app of ours."
+          },
+          "again": {
+            "type": "boolean",
+            "description": "…and the office sent this because they lost them, or their phone."
+          }
+        },
+        "required": [
+          "phone",
+          "hasPin",
+          "again"
+        ]
       },
       "RosterDriverView": {
         "type": "object",

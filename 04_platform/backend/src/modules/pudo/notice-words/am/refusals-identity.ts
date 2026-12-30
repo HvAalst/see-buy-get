@@ -58,4 +58,9 @@ export const AM_REFUSALS_IDENTITY: Record<keyof typeof EN_REFUSALS_IDENTITY, str
   'refuse.accountMove.sayWhy': 'ለምን እንደሆነ ይግለጹ — የጠየቀው ሰው የሚያነበው ይህንን ነው',
   'refuse.accountMove.pinUsed': 'የዚህ መለያ PIN ጥያቄው ከቀረበ በኋላ ጥቅም ላይ ውሏል — ጠያቂውም እንደጠፋበት ተናግሯል። ጥያቄው ቆሟል። በእርግጥ እሱ ከሆነ፣ ገብቶ ቁጥሩን ራሱ ማዛወር ይችላል።',
   'refuse.accountMove.noSuchRequest': 'እንዲህ ያለ ጥያቄ የለም',
+  'refuse.identity.askYourFleet': 'ይህ ስልክ ለመለያዎ አዲስ ነው። የ{fleet} ቢሮን አዲስ ግብዣ ይጠይቁ፦ በእሱ እዚህ አዲስ PIN ይመርጣሉ',
+  'refuse.identity.emailBeforeCompany': 'መጀመሪያ የኢሜይል አድራሻዎን በDriver መተግበሪያ ውስጥ በቅንብሮች ሥር ያክሉ። በኩባንያ ውስጥ የሚሠራ ሰው ወደ መለያው የሚመለስበት የራሱ መንገድ ያስፈልገዋል',
+  'refuse.driverInvite.cannotInvite': '{name} መጋበዝ አይቻልም፦ አሁን ለማንኛውም የተሽከርካሪ ቡድን አያሽከረክሩም፣ ወይም የስልክ ቁጥራቸው የለንም',
+  'refuse.driverInvite.over': 'ይህ ግብዣ አብቅቷል። ቢሮዎን አዲስ ይጠይቁ',
+  'refuse.driverInvite.unknown': 'ይህን ግብዣ አናውቀውም። ቢሮዎ እንደገና እንዲልከው ይጠይቁ',
 };

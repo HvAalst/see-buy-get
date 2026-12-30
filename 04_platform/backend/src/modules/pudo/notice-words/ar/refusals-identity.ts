@@ -54,4 +54,9 @@ export const AR_REFUSALS_IDENTITY: Record<keyof typeof EN_REFUSALS_IDENTITY, str
   'refuse.accountMove.sayWhy': 'اذكر السبب: فهو ما سيقرؤه صاحب الطلب',
   'refuse.accountMove.pinUsed': 'استُخدم رمز PIN لهذا الحساب بعد تقديم الطلب، وكان صاحب الطلب قد قال إنه فقده. تم إيقاف الطلب. إذا كان هو فعلًا، فيمكنه تسجيل الدخول ونقل الرقم بنفسه.',
   'refuse.accountMove.noSuchRequest': 'لا يوجد طلب بهذا الرقم',
+  'refuse.identity.askYourFleet': 'هذا الهاتف جديد على حسابك. اطلب من مكتب {fleet} دعوة جديدة: بها تختار رمز PIN جديدًا هنا',
+  'refuse.identity.emailBeforeCompany': 'أضف بريدك الإلكتروني أولًا، في تطبيق Driver تحت الإعدادات. من يعمل في شركة يحتاج إلى طريقة خاصة به للعودة إلى حسابه',
+  'refuse.driverInvite.cannotInvite': 'لا يمكن دعوة {name}: لا يقود الآن لأي شركة نقل، أو ليس لدينا رقم هاتفه',
+  'refuse.driverInvite.over': 'انتهت هذه الدعوة. اطلب من مكتبك دعوة جديدة',
+  'refuse.driverInvite.unknown': 'لا نعرف هذه الدعوة. اطلب من مكتبك إرسالها مرة أخرى',
 };

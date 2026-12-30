@@ -85,6 +85,8 @@ export function firstView(api: AccountApi, mollieBack: MollieBack | null | undef
   // 2026-12-07 — the ID case, where this account has one (a held driver's home screen asks for it).
   if (startAt === 'id' && api.account?.idDispute) return 'id';
   if (startAt === 'computer' && computers) return 'computer';
+  // 2026-12-30 — a recovery email added later: a fleet's driver signs in the first time without one.
+  if (startAt === 'email' && api.account) return 'email';
   return 'list';
 }
 

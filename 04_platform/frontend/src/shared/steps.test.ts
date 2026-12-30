@@ -147,10 +147,10 @@ describe('how far people get, added up in the app', () => {
     stepSeen(path, one);
     pathDone(path);
     expect(await counted()).toEqual({});
-    for (const app of ['agent', 'mdp', 'fleet', 'business']) expect(readFileSync(`src/apps/${app}/main.tsx`, 'utf8'), app).toMatch(/if \(!practice\) countSteps\(/);
+    for (const app of ['agent', 'mdp', 'fleet', 'business', 'driver']) expect(readFileSync(`src/apps/${app}/main.tsx`, 'utf8'), app).toMatch(/if \(!practice\) countSteps\(/);
     // 2026-12-29 — nor one of our staff looking along in a partner's app.
     expect(readFileSync('src/apps/partner/main.tsx', 'utf8')).toMatch(/^if \(!practice && !looksHere\(\)\) countSteps\(/m);
-    for (const app of ['driver', 'vendor', 'genesis', 'home']) expect(readFileSync(`src/apps/${app}/main.tsx`, 'utf8'), app).toMatch(/^countSteps\(/m);
+    for (const app of ['vendor', 'genesis', 'home']) expect(readFileSync(`src/apps/${app}/main.tsx`, 'utf8'), app).toMatch(/^countSteps\(/m);
   });
 });
 

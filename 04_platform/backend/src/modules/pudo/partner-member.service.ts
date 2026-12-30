@@ -17,6 +17,7 @@ import { PersistentMap } from '../../foundation/store/persistent-map';
 import { isFor, waitsAt, type Addressed } from './addressed-to';
 import { PartnerLedgerView } from './partner-ledger.service';
 import { PersonService } from './person.service';
+import { drivesWithoutEmail } from './person.types';
 import { noticeOf, said, type Said } from './notice-words/say';
 import { ReaderLanguageService, addresseeOf } from './reader-language.service';
 import { refused } from './notice-words/refuse';
@@ -447,6 +448,7 @@ export class PartnerMemberService {
   /** Say yes — as the person whose number it was addressed to, signed in with their own PIN. */
   accept(personDid: string, memberId: string, now: number = Date.now()): PartnerMembershipView {
     const member = this.invitationFor(personDid, memberId);
+    if (drivesWithoutEmail(this.persons.requireByDid(personDid))) throw refused('FIELD_REQUIRED', said('refuse.identity.emailBeforeCompany'), { field: 'email' });
     this.refuseOurOwn(this.persons.findByDid(personDid));
     member.personDid = personDid;
     member.joinedAt = new Date(now).toISOString();

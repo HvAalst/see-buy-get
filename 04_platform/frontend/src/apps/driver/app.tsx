@@ -15,6 +15,12 @@ import { NotHeard } from './screens/NotHeard';
 import { OffersScreen } from './screens/OffersScreen';
 import { RouteScreen } from './screens/RouteScreen';
 import { SignInScreen } from './screens/SignInScreen';
+import { FirstDaySheet } from './screens/FirstDaySheet';
+import { InviteElsewhere } from './screens/InviteElsewhere';
+import { WelcomeScreen, type InviteOver } from './screens/WelcomeScreen';
+import { firstDayWaits, setFirstDay } from './firstDay';
+import { dropDriverInvite, heldDriverInvite } from '../../shared/driverInvite';
+import { practiceRun } from '../../shared/learn/practice-boot';
 import { FleetSheet } from './screens/FleetSheet';
 import { EndShiftSheet } from './screens/EndShiftSheet';
 import { ArrivalCard } from './screens/ArrivalCard';
@@ -61,6 +67,13 @@ export function App() {
   const account = useAccount(sbg, state.phase === 'ready', { mollie: true });
   const sw = useRegisterSW();
   const [needRefresh] = sw.needRefresh;
+  // 2026-12-30 — opened from their office's invitation: the welcome, one thing on a screen, in place of the sign-in (WelcomeScreen.tsx); why
+  // it opens nothing where it does not; and, once in, what comes on a first day.
+  const [invited, setInvited] = useState(() => (practiceRun() ? null : heldDriverInvite()));
+  const [inviteOver, setInviteOver] = useState<InviteOver | null>(null);
+  const [firstDay, setFirstDayOpen] = useState(() => !practiceRun() && firstDayWaits());
+  // The agreement is asked first; until it is known that none waits, nothing is laid over it.
+  const [agreed, setAgreed] = useState(false);
   // Who they drive for belongs to the person, so it is a row in the account menu; a fleet's offer is answered in a sheet.
   const [fleetOpen, setFleetOpen] = useState(false);
   // 2026-12-21 — a place shared from Google Maps: read from its link, then the routes' sheet with it as where to or from.
@@ -145,9 +158,31 @@ export function App() {
       <div class="app app--sections">
         <TopBar title={t('driver.appTitle')} subtitle={t('driver.signinSubtitle')} />
         <main class="app__scroll app__scroll--nonav">
-          {/* 2026-11-02 — what every installed app has: the call to install, what is shared to it, its gestures. */}
-          <AppLayer app="driver" chats={null} />
-          <SignInScreen onSignIn={actions.signIn} onSendCode={actions.sendPinCode} onSetPin={actions.setPinAndSignIn} onPhoneConfirmed={actions.phoneConfirmed} error={state.error} />
+          {/* 2026-11-02 — what every installed app has. 2026-12-30 — not over an invitation: there the app goes on the phone after the sign-in (FirstDaySheet.tsx). */}
+          {invited ? null : <AppLayer app="driver" chats={null} />}
+          {invited ? (
+            <WelcomeScreen
+              invite={invited}
+              onSignIn={actions.signIn}
+              onSetPin={actions.setPinAndSignIn}
+              onPhoneConfirmed={actions.phoneConfirmed}
+              onDone={() => {
+                dropDriverInvite();
+                setInvited(null);
+                setFirstDay(true);
+                setFirstDayOpen(true);
+              }}
+              onLeave={(why) => {
+                // One that opens nothing is let go; passed over by choice, it is kept: it still lets them choose a new PIN here.
+                if (why) dropDriverInvite();
+                setInviteOver(why ?? null);
+                setInvited(null);
+              }}
+              error={state.error}
+            />
+          ) : (
+            <SignInScreen onSignIn={actions.signIn} onSendCode={actions.sendPinCode} onSetPin={actions.setPinAndSignIn} onPhoneConfirmed={actions.phoneConfirmed} error={state.error} inviteOver={inviteOver} />
+          )}
         </main>
         <Toasts state={state} actions={actions} noNav />
       </div>
@@ -232,6 +267,10 @@ export function App() {
       <main class="app__scroll">
         {/* 2026-11-02 — what every installed app has: the call to install, what is shared to it, its gestures. */}
         <AppLayer app="driver" chats={actions.chatApi} onRefresh={actions.refresh} onPlace={takePlace} onTrip={state.session.officeSees ? takeTrip : undefined} />
+        {practiceRun() ? null : <InviteElsewhere name={state.driver?.displayName} onSignOut={() => {
+          setInvited(heldDriverInvite());
+          actions.signOut();
+        }} />}
         {tripError ? <ErrorNote error={tripError.error} asSaid onRetry={() => takeTrip(tripError.shared)} /> : null}
         {linkPlace ? (
           <PlaceFromLinkSheet
@@ -289,7 +328,7 @@ export function App() {
         {/* 2026-12-29 — loads with them and notifications off: said where loads are taken and carried, never on Home or Earnings. */}
         {LOAD_SCREENS.includes(state.screen) ? <NotHeard key={state.screen} api={notifications} loads={state.claims.length} /> : null}
         <NavScreen nav={nav}>
-          <ScreenRouter screen={state.screen} state={state} actions={actions} onOpenFleet={() => setFleetOpen(true)} sbg={sbg} onEndShift={() => setEndOpen(true)} badgeAsk={badgeAsk} onBadgeShown={() => setBadgeAsk(null)} />
+          <ScreenRouter screen={state.screen} state={state} actions={actions} onOpenFleet={() => setFleetOpen(true)} sbg={sbg} onEndShift={() => setEndOpen(true)} badgeAsk={badgeAsk} onBadgeShown={() => setBadgeAsk(null)} noEmail={Boolean(account.account && !account.account.email)} />
         </NavScreen>
       </main>
 
@@ -310,19 +349,28 @@ export function App() {
       {handOverOpen ? <HandOverSheet open actions={actions} onClose={() => setHandOverOpen(false)} badge={badgeToShow(state.session, state.driver?.badgeId)} /> : null}
       <Toasts state={state} actions={actions} />
       {/* What they agreed to, asked again when a version since asks it, or first when somebody else signed them up (2026-10-25). */}
-      <AgreementGate sbg={state.phase === 'ready' ? sbg : null} onSignOut={actions.signOut} />
+      <AgreementGate sbg={state.phase === 'ready' ? sbg : null} onSignOut={actions.signOut} onSettled={() => setAgreed(true)} />
+      {firstDay && agreed && state.driver ? (
+        <FirstDaySheet
+          state={state}
+          onClose={() => {
+            setFirstDay(false);
+            setFirstDayOpen(false);
+          }}
+        />
+      ) : null}
       <FeedbackFlash />
     </div>
     </LoadFinderContext.Provider>
   );
 }
 
-function ScreenRouter({ screen, state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBadgeShown }: { screen: Screen; state: DriverState; actions: DriverActions; onOpenFleet: () => void; sbg: SbgClient | null; onEndShift: () => void; badgeAsk: number | null; onBadgeShown: () => void }) {
+function ScreenRouter({ screen, state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBadgeShown, noEmail }: { screen: Screen; state: DriverState; actions: DriverActions; onOpenFleet: () => void; sbg: SbgClient | null; onEndShift: () => void; badgeAsk: number | null; onBadgeShown: () => void; noEmail: boolean }) {
   // A stale tab (or a restored PWA) can be pointing at an on-shift screen after the shift
   // ended — the legacy page rendered those against a null vehicle. Re-check every time.
   // Earnings is exempt: a driver reviews their jobs + pay whether or not they're on shift. So is the market
   // board — shopping for work, and deciding what to buy next, is exactly what happens off shift.
-  if (!state.session.active && screen !== 'home' && screen !== 'earnings' && screen !== 'board') return <HomeScreen state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} badgeAsk={badgeAsk} onBadgeShown={onBadgeShown} />;
+  if (!state.session.active && screen !== 'home' && screen !== 'earnings' && screen !== 'board') return <HomeScreen state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} badgeAsk={badgeAsk} onBadgeShown={onBadgeShown} noEmail={noEmail} />;
 
   switch (screen) {
     case 'route':
@@ -336,7 +384,7 @@ function ScreenRouter({ screen, state, actions, onOpenFleet, sbg, onEndShift, ba
     case 'earnings':
       return <EarningsScreen state={state} actions={actions} sbg={sbg} />;
     default:
-      return <HomeScreen state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} badgeAsk={badgeAsk} onBadgeShown={onBadgeShown} />;
+      return <HomeScreen state={state} actions={actions} onOpenFleet={onOpenFleet} sbg={sbg} onEndShift={onEndShift} badgeAsk={badgeAsk} onBadgeShown={onBadgeShown} noEmail={noEmail} />;
   }
 }
 

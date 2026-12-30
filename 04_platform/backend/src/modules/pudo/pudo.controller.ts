@@ -12,10 +12,10 @@ import { cityAt } from './fact-days';
 import { FactDaysService } from './fact-days.service';
 import { HubTransferService } from './hub-transfer.service';
 import { driversNow } from './driver-now';
+import { DriverInviteService } from './driver-invite.service';
 import { VehicleManifestService } from './vehicle-manifest.service';
 import { CarriageContractService } from './carriage-contract.service';
 import { driverPapers, lapsedOf, offRoadLineSaid } from './papers';
-import { standInCode } from '../../foundation/runtime/standin-code';
 import { PapersWatchService } from './papers-watch.service';
 import { RailCheckDto, RailNoteDto, type RailNoteCheckView, type RailwayList } from './rail-note.types';
 import { railwayRows } from './rail-note';
@@ -48,11 +48,10 @@ import { SiteService, SITE_BASIS, type Site } from './site.service';
 import { TransitAuthorityService, TRANSIT_BASIS } from './transit-authority.service';
 import { FieldObservationService, OBSERVATION_BASIS } from './field-observation.service';
 import { MailService } from '../../foundation/mail/mail.service';
-import { SmsService, notSentSaid } from '../../foundation/sms/sms.service';
+import { SmsService } from '../../foundation/sms/sms.service';
 import { CodeRouteService } from '../../foundation/sms/code-route.service';
-import { CodeWay, CodeWays, TruecallerStart, TruecallerStatus } from '../../foundation/sms/code-routes.types';
+import { CodeWays, TruecallerStart, TruecallerStatus } from '../../foundation/sms/code-routes.types';
 import { TruecallerService } from './truecaller.service';
-import { SmsSendError } from '../../foundation/sms/sms.types';
 import { appUrl } from '../../foundation/mail/mail.templates';
 import { InterestService } from '../../foundation/interest/interest.service';
 import { DepartureService } from './departure.service';
@@ -65,7 +64,6 @@ import { ParcelInvoiceService } from './parcel-invoice.service';
 import { VehicleStandstillService } from './vehicle-standstill.service';
 import { boardDocId } from './note-archive.types';
 import { isSandbox } from '../../foundation/runtime/sandbox';
-import { reviewCodeOn } from '../../foundation/runtime/review-code';
 import { Body, Controller, Delete, Get, Header, Headers, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res, StreamableFile, Optional, UseGuards, UseInterceptors } from '@nestjs/common';
 import { staffNetworkAllows } from '../../foundation/auth/staff-network';
 import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
@@ -200,7 +198,8 @@ import { FleetManagerService } from './fleet-manager.service';
 import { AccountService } from './account.service';
 import { PasskeyService } from './passkey.service';
 import { AccountUnlockDto, AccountUnlockOptionsDto } from './passkey.dto';
-import { OTP_TTL_MINUTES, OtpService } from './otp.service';
+import { OtpService } from './otp.service';
+import { sendPhoneCode, type PhoneCodeSent } from './phone-code';
 import { PersonService } from './person.service';
 import { TRUCK_SUBTYPE_CATALOG } from './fleet.config';
 import { AcceptParcelDto, CounterPaymentDto, BookFreightDto, OpenConsignmentDto, ConsignmentDepositDto, ArriveDto, AssignCorridorDto, AssignNodeDto, AssignToteDto, AvailabilityDto, CheckoutDto, ClassifyDto, CollectDto, CorridorDto, CorridorStatusDto,
@@ -598,6 +597,8 @@ export class SbgController {
     @Optional() private readonly carrierInvites?: CarrierInviteService,
     // 2026-12-29 — a partner's contact at SeeBuyGet, who never verifies its papers.
     @Optional() private readonly partnerContacts?: PartnerContactService,
+    // 2026-12-30 — how far each driver of a fleet is with the app, and the invitation that brings them there.
+    @Optional() private readonly driverInvites?: DriverInviteService,
   ) {}
 
   /** 2026-12-11 (part 6) — where a company stands with the code of conduct; nothing where it cannot be read. */
@@ -705,58 +706,8 @@ export class SbgController {
   @UseGuards(RateLimitGuard)
   @RateLimit(120, 15 * 60)
   @Post('auth/phone/request')
-  async phoneRequest(@Body() dto: PhoneRequestDto) {
-    const to = this.otp.phoneFor(dto.phone);
-    // 2026-11-13 — TEST MODE: a number of a country being tested, not on its list, is sent no code — not even a stand-in.
-    const testing = this.presence.testingWithout(to);
-    if (testing) this.presence.requireTester(testing, to, said('refuse.presence.what.signingInWithACode'));
-    // 2026-12-20 — A TESTER'S CODE MADE IN THE CONSOLE (foundation/presence/tester-code.ts): staff sent it to the tester themselves,
-    // so nothing is texted and the answer is the one a delivered text gives. A code made before the number had its account is done
-    // with once the account is there; one made for the account (2026-12-23) confirms this phone or browser, and no more.
-    const testerCode = this.presence.testerCodeFor(to);
-    if (testerCode) {
-      if (!testerCode.forAccount && this.persons.findByPhone(to)) this.presence.dropTesterCode(to);
-      else {
-        this.otp.request(dto.phone, { tester: testerCode });
-        return { sent: true };
-      }
-    }
-    const texts = this.sms?.sends() ?? false;
-    // THE OWNER'S STAND-IN CODE: a number named on the server takes its own code while no text can leave — as if Twilio had
-    // delivered it. Nothing is sent, nothing shown: the answer is the one a delivered text gives.
-    const standIn = standInCode(to, texts);
-    if (standIn) {
-      this.otp.request(dto.phone, { standIn });
-      return { sent: true };
-    }
-    if (!texts && !isSandbox()) {
-      // 2026-12-23 — trying again later was the advice, and no text was coming: the ways on that work today are said instead, the
-      // same to every number, so nothing here says who has an account.
-      if (!reviewCodeOn()) throw refused('SMS_NOT_SENT', said('refuse.controller.codesNotTexted'), { reason: 'no_texts' });
-      /*
-       * THE REVIEW CODE (foundation/runtime/review-code.ts): nothing can be texted, so a number nobody holds is confirmed
-       * with 000000, shown on the screen that asked. A number that already has an account gets none: a code to a number
-       * is how its person signs in, and a code everybody knows would sign anybody in as them.
-       */
-      if (this.persons.findByPhone(to)) throw refused('SMS_NOT_SENT', said('refuse.controller.reviewCodeHeld'));
-      const issued = this.otp.request(dto.phone, { review: true });
-      return { sent: false, review: true, code: issued.code };
-    }
-    if (texts && !this.sms?.mayGoTo(to)) throw refused('PHONE_NOT_SERVED', said('refuse.controller.weCannotSendACodeTo'), { field: 'phone' });
-    const issued = this.otp.request(dto.phone);
-    // 2026-11-16 — the way it went, said back: a code that went by an app the person chose before is looked for there.
-    let via: CodeWay = 'sms';
-    try {
-      // In a sandbox with nothing wired in this is the outbox, which keeps it: the same steps run either way.
-      // 2026-11-16 — by the way the person chose, where it is offered in their country; by text otherwise (the plan, D2 and D3).
-      via = (await this.sms?.sendCode(to, issued.code, OTP_TTL_MINUTES, Date.now(), dto.via)) ?? 'sms';
-    } catch (err) {
-      this.otp.notSent(dto.phone);
-      // The one failure that is the person's: the provider cannot text that number. Everything else is ours.
-      if (err instanceof SmsSendError && err.kind === 'rejected') throw refused('PHONE_INVALID', said('refuse.controller.weCannotSendATextTo'), { field: 'phone' });
-      throw refused('SMS_NOT_SENT', notSentSaid(err, said('refuse.check.codeNotSent')), err instanceof SmsSendError && err.kind === 'paused' ? { reason: 'paused' } : undefined);
-    }
-    return isSandbox() ? { ...issued, via } : { sent: issued.sent, via };
+  phoneRequest(@Body() dto: PhoneRequestDto): Promise<PhoneCodeSent> {
+    return sendPhoneCode({ otp: this.otp, presence: this.presence, persons: this.persons, sms: this.sms }, dto);
   }
 
   /**
@@ -9124,6 +9075,7 @@ export class SbgController {
     if (!held.length) throw refused('ROLE_NOT_HELD', said('refuse.controller.thisPhoneIsNotRegisteredTo'));
     const { link, driver } = held[held.length - 1]; // the most recent registration, when a phone drove for several
     this.auth.revokeAll(driver.did); // one phone at a time: every earlier session of this driver ends here
+    this.driverInvites?.signedIn(driver.did); // 2026-12-30 — their fleet's invitation did its work
     const computer = this.persons.computerHere(person.personDid, dto.device);
     const token = this.auth.mintActorToken({ role: 'driver', did: driver.did, tenant: link.tenant, revocationKey: person.personDid, personDid: person.personDid, ...(computer ? { computer } : {}) });
     return { did: driver.did, displayName: driver.displayName, status: driver.status, person: this.persons.view(person), token };
@@ -9310,6 +9262,8 @@ export class SbgController {
     const listed = this.drivers.list({ managerDid: actingTenant(actor) });
     // 2026-12-30 — and what each is doing now (driver-now.ts), for their own office: on a shift, on a break, resting, and what they carry.
     const doing = actor?.role === 'operator' ? undefined : driversNow(this.fleet, this.manifestsSvc, listed.map((d) => d.did));
+    // 2026-12-30 — and how far each is with the app before a first shift (driver-invite.service.ts), for their own office too.
+    const starting = actor?.role === 'operator' ? undefined : this.driverInvites?.startsOf(listed, new Set(this.fleet.list().map((a) => a.driverDid)));
     return listed
       // 2026-12-16 (E12) — a fleet's driver whose record check their country now asks and nobody ticked: the office's to tick, here.
       // 2026-12-17 (round 5, E13) — and the shifts of the last 30 days that ended with bags aboard, by reason: a count beside the driver
@@ -9320,7 +9274,7 @@ export class SbgController {
         // off the road until it is ticked, where the country turned off driving meanwhile — `office` or `staff`, by who ticks it.
         const recordMissing = this.drivers.officeTicks(d) && this.drivers.recordMissing(d);
         const recordHolds = this.drivers.recordHeld(d) ? (this.drivers.officeTicks(d) ? 'office' : 'staff') : undefined;
-        return { ...this.driverFor(d, actor), rateReach: this.dispatch.rateReachFor(d.did), papers: driverPapers(d), offRoad: this.paperLinesOf(d, req), ...(recordMissing ? { recordMissing: true } : {}), ...(recordHolds ? { recordHolds } : {}), ...(leftAboard?.shifts ? { leftAboard } : {}), ...(doing?.has(d.did) ? { now: doing.get(d.did) } : {}) };
+        return { ...this.driverFor(d, actor), rateReach: this.dispatch.rateReachFor(d.did), papers: driverPapers(d), offRoad: this.paperLinesOf(d, req), ...(recordMissing ? { recordMissing: true } : {}), ...(recordHolds ? { recordHolds } : {}), ...(leftAboard?.shifts ? { leftAboard } : {}), ...(doing?.has(d.did) ? { now: doing.get(d.did) } : {}), ...(starting?.has(d.did) ? { start: starting.get(d.did) } : {}) };
       });
   }
 
@@ -10555,6 +10509,7 @@ export class SbgController {
     if (dto.odometerKm !== undefined && vehicleId && this.care) this.care.checkReading(vehicleId, dto.odometerKm);
     const shift = dto.vehicleId?.trim() ? this.fleet.couple(did, dto.vehicleId.trim(), undefined, dto.leg) : this.fleet.startSession(did, dto.vehicleQr!, dto.leg, dto.check);
     if (dto.odometerKm !== undefined && this.care) this.care.recordReading(shift.vehicleId, dto.odometerKm, { by: this.drivers.get(did).displayName, byDid: did, source: 'shift_start' });
+    this.drivers.noteAppStart(did, 'shiftAt'); // 2026-12-30 — the first one only: their office saw how far they were until now
     return shift;
   }
 

@@ -34,6 +34,10 @@ export type TipId =
   | 'driver.shift.how'
   /** Off shift — the three things scanning one actually does. The tallest teaching block in the app. */
   | 'driver.shift.what'
+  /** Off shift, before a first shift (2026-12-30) — that a first day can be practised with examples. */
+  | 'driver.practice.first'
+  /** Off shift, after a first shift (2026-12-30) — that an email address is a second way back in: a fleet's driver starts without one. */
+  | 'driver.email.later'
   /** My loads — that the two gate taps ARE the record, so nobody has to remember a time afterwards. */
   | 'driver.run.what'
   /* THE SHOP'S COUNTER. Four screens a shopkeeper works every day, each opening with the same sentence

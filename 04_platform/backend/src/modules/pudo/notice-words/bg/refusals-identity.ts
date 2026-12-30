@@ -58,4 +58,9 @@ export const BG_REFUSALS_IDENTITY: Record<keyof typeof EN_REFUSALS_IDENTITY, str
   'refuse.accountMove.sayWhy': 'Кажете защо — това ще прочете човекът, който е питал',
   'refuse.accountMove.pinUsed': 'ПИН на този профил е използван, след като заявката е направена — а питащият каза, че го е загубил. Заявката е спряна. Ако наистина е той, може да влезе и да премести номера сам.',
   'refuse.accountMove.noSuchRequest': 'Няма такава заявка',
+  'refuse.identity.askYourFleet': 'Този телефон е нов за профила Ви. Поискайте нова покана от офиса на {fleet}: с нея избирате нов ПИН тук',
+  'refuse.identity.emailBeforeCompany': 'Първо добавете имейл адреса си в приложението Driver, в „Настройки“. Който работи във фирма, трябва сам да може да се върне в профила си',
+  'refuse.driverInvite.cannotInvite': '{name} не може да бъде поканен(а): сега не кара за никой автопарк или нямаме телефонен номер',
+  'refuse.driverInvite.over': 'Тази покана вече не важи. Поискайте нова от офиса си',
+  'refuse.driverInvite.unknown': 'Не познаваме тази покана. Помолете офиса си да я изпрати отново',
 };

@@ -884,6 +884,8 @@ export class FleetDriver {
    * until a fleet offers them a place and they take it. Cleared the moment they join one.
    */
   removedFrom?: FleetRemoval;
+  /** 2026-12-30 — the first time they signed in to the Driver app, and the first shift they started: how far a new driver is, for their office. */
+  appStart?: { signedInAt?: string; shiftAt?: string };
   /**
    * IN NO FLEET, AND ASKING TO RIDE FOR THEMSELVES on a van, a truck or anything heavier than a motorcycle — which a
    * courier does only once network staff have read their ID and licence and checked their record. Waits in the queue

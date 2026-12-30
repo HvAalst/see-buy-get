@@ -169,9 +169,9 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Your data at SeeBuyGet',
     changeNote: 'The first version, inserted with the system: what SeeBuyGet keeps and does on 28 December 2026, grouped by what you do with SeeBuyGet.',
     news: {
-      of: '435a7e603ad4',
+      of: 'c21795c258c4',
       changeNote:
-        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts made with a link, clearing work, how to reach a company, who of SeeBuyGet looks after a partner, the bank account a partner keeps for SeeBuyGet money, the emails a partner answers for SeeBuyGet, which phone numbers staff may look up when something is late, that a fleet’s office can call its drivers from the app, how the use of the apps and the website is counted, the locked copy that goes to a second place every night and is deleted after 30 days, and every other company that handles data. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
+        'This page is now grouped by what you do with SeeBuyGet, and brought up to date with everything that came since October: the position, shifts and breaks of a driver, badges at a counter, ratings, invoices and payments, papers for other countries, contracts made with a link, clearing work, how to reach a company, who of SeeBuyGet looks after a partner, the bank account a partner keeps for SeeBuyGet money, the emails a partner answers for SeeBuyGet, which phone numbers staff may look up when something is late, that a fleet’s office can call its drivers from the app and invite new ones to it, how the use of the apps and the website is counted, the locked copy that goes to a second place every night and is deleted after 30 days, and every other company that handles data. Said more exactly: near Romania the positions of a driver on a run across a border are kept until 90 days after it, and photos of a parcel or a load are kept until 180 days after a problem with it was reported.',
       askAgain: false,
     },
     body: [
@@ -218,6 +218,8 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '- **Standing still.** A vehicle on a shift that stands still or is not heard from for longer than its fleet allows is noted, with the place and the time, and its fleet’s managers are told.',
       // 2026-12-30 — POST sbg/fleet/drivers/:did/number (pudo.controller.ts), and the receipt the vault keeps of it.
       '- **When your fleet’s office calls you.** The managers of the fleet you drive for can call you from the Fleet app. It gives them your phone number on a tap, and SeeBuyGet keeps who asked for it and when. A fleet you no longer drive for cannot ask for it.',
+      // 2026-12-30 — driver-invite.service.ts: DRIVER_INVITE_DAYS and DRIVER_INVITE_KEPT_DAYS; appStart on the driver's record.
+      '- **When your fleet’s office invites you to the Driver app.** SeeBuyGet keeps that it did, the language it chose, when you opened the invitation, and when you first signed in and first started a shift. Your fleet’s office reads it until your first shift. The link holds no name and no phone number; whoever opens it reads your name, your fleet’s name and the last three digits of your phone number. An invitation is good for 14 days and is deleted 30 days after it was used or ended. A driver whose fleet added them starts without an email address; one who lost their PIN and has a new phone is let in again by an invitation of that office, with a code sent to their own number.',
       '- **Your shifts and breaks.** SeeBuyGet keeps when a shift started and ended, how it ended, the vehicle, its breaks — when each started, was planned to end and ended — and why bags stayed aboard. You, your fleet office and SeeBuyGet staff see it. Senders and receivers are never told of a break; only the time they wait for moves on. A shift left running past its limit, with nothing aboard and no sign of work for two hours, is ended by SeeBuyGet at the last sign of work, and you and your fleet office are told. A shift is deleted 12 months after it ended, unless something about it is still open: a report of damage or loss, a dispute, or bags still aboard. The vehicle then keeps only the day it was last used, never by whom. You can download your own shifts in the Driver app’s Settings, and a fleet office those its drivers drove for it: keeping working-time records is the duty of whoever you work for, where the law asks it.',
       '- **Bags still aboard at the end of a shift.** SeeBuyGet keeps why, as you chose it, and when, on the steps of each of those parcels, where the sender, the receiver and the shops and hubs on its way read it. Words of your own are read only by SeeBuyGet staff. Where a country has it on, you also say where the bags are kept overnight; that is read by SeeBuyGet staff and your fleet office only. How many of your shifts of the last 30 days ended so, and why, is counted and shown to them; nothing is decided by it.',
       '- **At a counter.** A shop or a sort hub that reads your badge is shown your name, the plate of the vehicle of your shift and, where one was added, your badge photo, so that it sees who it hands to. Nothing of it is kept on its phone. A driver who takes over your loads after a breakdown, and you, see the same of each other.',
@@ -361,9 +363,9 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
     title: 'Cookies',
     changeNote: 'The first version, inserted with the system: what SeeBuyGet keeps in a browser on 28 December 2026.',
     news: {
-      of: 'd1fc3f44cc01',
+      of: '0ce314cfdeb1',
       changeNote:
-        'Still no cookies. New: the steps of a sign-up are counted and, where a country turned it on, how the apps and this website are used; you can turn that off for your browser. The list of what SeeBuyGet keeps in your browser is complete again, and grouped: a form you had not sent yet, “Finish later” in a sign-up, a computer you connected with your phone, the papers a driver needs without signal, a screen, and your choices.',
+        'Still no cookies. New: the steps of a sign-up are counted and, where a country turned it on, how the apps and this website are used; you can turn that off for your browser. The list of what SeeBuyGet keeps in your browser is complete again, and grouped: a form you had not sent yet, “Finish later” in a sign-up, a computer you connected with your phone, the papers a driver needs without signal, a fleet’s invitation to its driver, a screen, and your choices.',
       askAgain: false,
     },
     body: [
@@ -392,7 +394,7 @@ export const DOCUMENT_SEEDS: Record<DocumentKind, DocumentSeed> = {
       '- Where you turned on unlocking with fingerprint or face: a note of it, with the id of this phone’s passkey — never the fingerprint or face.',
       '- On a computer you connected with your phone: a key like the phone’s, only where you said the computer is your own. On any other computer only the sign-in is kept, with which account it is, and no copy of what the app showed you. It ends when the tab is closed, when you disconnect the computer from your phone, or after ten hours.',
       '- The address or number a code was sent to, for 15 minutes, so that a page you left goes on where it was.',
-      '- Where somebody invited you: the code of that invitation, for 30 days.',
+      '- Where somebody invited you: the code of that invitation, for 30 days. From the office of a fleet to its driver: the code and the language it chose, until you signed in, for 14 days at most, and then a note until the first steps in the app were shown.',
       '- A random number for this browser, sent when a shop signs up, so SeeBuyGet knows the shop’s own phone.',
       '',
       '### While you sign up',

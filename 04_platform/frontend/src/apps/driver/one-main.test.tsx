@@ -31,6 +31,7 @@ const FILLED: Record<string, string> = {
   'screens/OffersScreen.tsx OffersScreen': 'claim the offer; with none, try another road',
   'screens/RatingSheet.tsx RatingSheet': 'inside its sheet: say something before staff decide, or object to a pause, never both',
   'screens/SignInScreen.tsx SignInScreen': 'go on signing in',
+  'screens/WelcomeScreen.tsx WelcomeScreen': 'the one way on of each step; try again with no signal; a new code where the number has to be confirmed again, in its place',
 };
 
 /** Every `<Button>` that can be filled and stands in no sheet, by the component that draws it. */
@@ -100,7 +101,7 @@ describe('one filled button a screen, in the Driver app', () => {
     expect(Object.keys(FILLED).filter((f) => !found.includes(f))).toEqual([]);
     // Two on one screen only where one takes the other's place: an offer to claim, or none; a load to take on, to check, or to read the seal of.
     const twice = found.filter((f, i) => found.indexOf(f) !== i);
-    expect(twice).toEqual(['screens/MyLoad.tsx LoadSheet', 'screens/MyLoad.tsx LoadSheet', 'screens/OffersScreen.tsx OffersScreen']);
+    expect(twice).toEqual(['screens/MyLoad.tsx LoadSheet', 'screens/MyLoad.tsx LoadSheet', 'screens/OffersScreen.tsx OffersScreen', 'screens/WelcomeScreen.tsx WelcomeScreen', 'screens/WelcomeScreen.tsx WelcomeScreen']);
   });
 
   it('My loads: none with a load on it, “Find more work” with none', () => {

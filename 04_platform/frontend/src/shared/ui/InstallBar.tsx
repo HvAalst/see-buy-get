@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { useT, type MessageKey } from '../i18n';
 import { useInstall, type InstallPlatform, type InstallState } from '../install';
+import { practiceRun } from '../learn/practice-boot';
 import { onLaunch } from '../launch';
 import { Button } from './Button';
 import { Icon } from './Icon';
@@ -33,7 +34,8 @@ export function InstallBar({ app: key, onDismiss, signedOut = false }: { app: In
   // 2026-12-30 — THE GUIDE ASKED FOR BY A LINK (`?guide=1`) BEFORE ANYBODY IS SIGNED IN: the end of a sign-up sends somebody here to put
   // the app on their phone, and the steps open by themselves. Signed in, the account's menu opens it (AccountMenu.tsx), as before.
   useEffect(() => (signedOut ? onLaunch('guide', () => setOpen(true)) : undefined), [signedOut]);
-  if (!install.offer && !open) return null;
+  // In a practice round the screen is the lesson's: the app is put on the phone outside it.
+  if ((!install.offer || practiceRun()) && !open) return null;
   const inside = (
     <>
       <span class="installbar__ic" aria-hidden="true">

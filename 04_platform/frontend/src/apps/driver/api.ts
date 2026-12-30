@@ -1,4 +1,5 @@
-import type { CodeWay } from '../../shared/account/CodeWays';
+import { offeredWaysOf, type CodeWay, type OfferedWay } from '../../shared/account/CodeWays';
+import { heldDriverInvite, type DriverInvitationView } from '../../shared/driverInvite';
 import { dropInvite, inviteBody } from '../../shared/invite';
 import { readDeviceKey, saveDeviceKey } from '../../shared/account/pin';
 import { secretBody } from '../../shared/account/unlock';
@@ -111,15 +112,43 @@ export function requestPhoneCode(phone: string, via?: CodeWay): Promise<Result<{
   return publicRequest(driverConfig(), '/v1/sbg/auth/phone/request', { body: { phone, ...(via ? { via } : {}) } });
 }
 
+/* 2026-12-30 — the doors of the office's invitation (shared/driverInvite.ts): its code stands in for the number, which nobody types. */
+const inviteDoor = (code: string, rest = ''): string => `/v1/sbg/driver-invites/${encodeURIComponent(code)}${rest}`;
+
+export function readDriverInvite(code: string): Promise<Result<DriverInvitationView>> {
+  return publicRequest(driverConfig(), inviteDoor(code), { method: 'GET' });
+}
+
+/** The apps a code may come by, for the number their office registered. */
+export async function inviteWays(code: string): Promise<OfferedWay[]> {
+  const r = await publicRequest<{ ways?: OfferedWay[] }>(driverConfig(), inviteDoor(code, '/ways'), { method: 'GET' });
+  return r.error ? [] : offeredWaysOf(r.data?.ways);
+}
+
+export function sendInviteCode(code: string, via?: CodeWay): Promise<Result<{ sent: boolean; code?: string; via?: CodeWay }>> {
+  return publicRequest(driverConfig(), inviteDoor(code, '/code'), { body: via ? { via } : {} });
+}
+
+/** The code was right: the number, for the doors after this one, and whether they have a PIN already. */
+export function confirmInvite(code: string, otp: string): Promise<Result<{ phone: string; hasPin: boolean; again: boolean }>> {
+  return publicRequest(driverConfig(), inviteDoor(code, '/confirm'), { body: { otp } });
+}
+
 export function verifyPhoneCode(phone: string, code: string): Promise<Result<{ verified: boolean }>> {
   return publicRequest(driverConfig(), '/v1/sbg/auth/phone/verify', { body: { phone, code } });
 }
+
+/** 2026-12-30 — the office's invitation this phone holds: with it, a lost PIN is replaced on a new phone without an email address. */
+const officeInvite = (): { driverInvite?: string } => {
+  const held = heldDriverInvite();
+  return held ? { driverInvite: held.code } : {};
+};
 
 /** Choose (or replace) the PIN for a phone that has just been verified by code. */
 export async function choosePin(phone: string, pin: string, recovery?: { email: string; code: string }): Promise<Result<unknown>> {
   // A first PIN needs a confirmed recovery email behind it; somebody replacing a forgotten PIN already has one.
   // 2026-11-01 — with the invite a shared link carried (only a first sign-up is counted to its sharer).
-  const r = await publicRequest<{ device?: string }>(driverConfig(), '/v1/sbg/identity/enroll', { body: { phone, pin, device: readDeviceKey(phone), ...inviteBody(), ...(recovery ? { email: recovery.email, emailCode: recovery.code } : {}) } });
+  const r = await publicRequest<{ device?: string }>(driverConfig(), '/v1/sbg/identity/enroll', { body: { phone, pin, device: readDeviceKey(phone), ...inviteBody(), ...officeInvite(), ...(recovery ? { email: recovery.email, emailCode: recovery.code } : {}) } });
   if (r.data) dropInvite();
   // The code was typed on this phone: it is handed the key the PIN is asked with from now on.
   saveDeviceKey(phone, r.data?.device);

@@ -27,6 +27,7 @@ import { PersonService } from './person.service';
 import { FleetManagerService } from './fleet-manager.service';
 import { ConfirmDeviceDto } from './pudo.dto';
 import { OtpService } from './otp.service';
+import { DriverInviteService } from './driver-invite.service';
 import { ParcelService, parcelCurrency } from './parcel.service';
 import { DispatchService } from './dispatch.service';
 import { CargoService } from './cargo.service';
@@ -86,6 +87,8 @@ export class IdentityController {
     @Optional() private readonly returns?: ReturnService,
     // 2026-12-22 — a receipt names the company paid, with its country office's address.
     @Optional() private readonly contacts?: ContactCardService,
+    // 2026-12-30 — a fleet vouches for its own driver, where everybody else has a recovery email.
+    @Optional() private readonly driverInvites?: DriverInviteService,
   ) {}
 
   /**
@@ -142,9 +145,23 @@ export class IdentityController {
      * from them, so that is the moment the second channel has to exist: confirmed by a code, because an address
      * nobody proved they read is a way into somebody else's inbox. Checked BEFORE anything is created or the
      * phone's verification is spent, so a refusal costs the person nothing. Not asked again once one is on record.
+     *
+     * 2026-12-30 — EXCEPT A DRIVER THEIR FLEET ADDED (the owner, of drivers who read little: "build as recommended"): the email and its
+     * code were the step they stopped at. Their office vouches for them instead (driver-invite.service.ts fleetOf). Losing the PIN is where
+     * that counts: on a phone it never worked on, a code to the number is not enough, and the email that would be asked of anybody else
+     * is the invitation their office sends. An address typed there and then would prove nothing about whose account it is.
      */
     const known = verified && dto.pin !== undefined ? this.persons.findByPhone(dto.phone) : undefined;
-    const needsEmail = verified && dto.pin !== undefined && !known?.emailVerifiedAt;
+    const vouching = known && !known.emailVerifiedAt ? this.driverInvites?.fleetOf(known) : undefined;
+    const needsEmail = verified && dto.pin !== undefined && !known?.emailVerifiedAt && !vouching;
+    if (vouching && known?.pinHash && dto.pin !== undefined && !this.persons.knowsDevice(known.personDid, dto.device) && !this.driverInvites?.vouches(dto.driverInvite, known)) {
+      // The PIN they have, typed again, is a sign-in on this phone and no new PIN. Counted as every try is, so this is no way to guess it.
+      try {
+        this.persons.confirmPin(known.personDid, dto.pin);
+      } catch {
+        throw refused('FORBIDDEN', said('refuse.identity.askYourFleet', { fleet: vouching.name }), { field: 'pin', why: 'ask-fleet' });
+      }
+    }
     if (needsEmail) {
       if (!dto.email?.trim()) throw refused('FIELD_REQUIRED', said('refuse.identity.giveEmail'), { field: 'email' });
       this.persons.assertEmailFree(dto.email, known?.personDid);

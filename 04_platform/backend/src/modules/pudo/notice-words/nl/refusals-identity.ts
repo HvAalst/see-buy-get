@@ -58,4 +58,9 @@ export const NL_REFUSALS_IDENTITY: Record<keyof typeof EN_REFUSALS_IDENTITY, str
   'refuse.accountMove.sayWhy': 'Zeg waarom — dat is wat de persoon die het vroeg leest',
   'refuse.accountMove.pinUsed': 'De PIN van dit account is gebruikt nadat het verzoek was gedaan — en de aanvrager zei dat hij hem kwijt was. Het verzoek is stopgezet. Als hij het echt is, kan hij inloggen en het nummer zelf verplaatsen.',
   'refuse.accountMove.noSuchRequest': 'Dat verzoek bestaat niet',
+  'refuse.identity.askYourFleet': 'Deze telefoon is nieuw voor je account. Vraag het kantoor van {fleet} om een nieuwe uitnodiging: daarmee kies je hier een nieuwe PIN',
+  'refuse.identity.emailBeforeCompany': 'Voeg eerst je e-mailadres toe, in de Driver-app onder Instellingen. Wie bij een bedrijf werkt, moet zelf weer in zijn account kunnen komen',
+  'refuse.driverInvite.cannotInvite': '{name} kan niet worden uitgenodigd: deze chauffeur rijdt nu voor geen wagenpark, of wij hebben geen telefoonnummer',
+  'refuse.driverInvite.over': 'Deze uitnodiging geldt niet meer. Vraag uw kantoor om een nieuwe',
+  'refuse.driverInvite.unknown': 'Wij kennen deze uitnodiging niet. Vraag uw kantoor om haar opnieuw te sturen',
 };

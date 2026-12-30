@@ -78,7 +78,9 @@ describe('the call to install, in every app that installs', () => {
     for (const app of apps) {
       const src = readFileSync(join('src', 'apps', app, 'app.tsx'), 'utf8');
       const mains = (src.match(/<main class=/g) ?? []).length;
-      const bars = (src.match(/<main class=[^\n]*\n[^\n]*\n\s*<AppLayer app="(agent|mdp|driver|fleet|vendor|send)"/g) ?? []).length;
+      // 2026-12-30 — over a driver's invitation it waits: the app goes on the phone in a step of its own, after the sign-in.
+      const bars = (src.match(/<main class=[^\n]*\n[^\n]*\n\s*(\{invited \? null : )?<AppLayer app="(agent|mdp|driver|fleet|vendor|send)"/g) ?? []).length;
+      expect(src.includes('{invited ? null : <AppLayer'), app).toBe(app === 'driver');
       expect({ app, mains, bars }).toEqual({ app, mains, bars: mains });
     }
   });

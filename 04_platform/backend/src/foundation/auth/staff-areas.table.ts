@@ -1510,6 +1510,8 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/fleet/drivers/:did/leg/done': 'support',
   'POST sbg/fleet/drivers/:did/licence': 'vetting',
   'POST sbg/fleet/drivers/:did/number': 'none',
+  // 2026-12-30 — a fleet's own office invites its driver to the app; staff make no invitation in its name.
+  'POST sbg/fleet/drivers/:did/invite': 'none',
   'POST sbg/fleet/drivers/:did/passport': 'vetting',
   'POST sbg/fleet/drivers/:did/licence-renewal': 'none',
   'POST sbg/fleet/drivers/:did/licence-renewal/refuse': 'vetting',

@@ -18,6 +18,14 @@ export type PersonRole = 'consumer' | 'driver' | 'agent' | 'mdp' | 'fleet_manage
 export type RoleStatus = 'active' | 'pending' | 'suspended';
 
 /**
+ * 2026-12-30 — A DRIVER OF A FLEET WHOSE ACCOUNT HAS NO RECOVERY EMAIL: they chose their PIN without one, because their office vouches for
+ * them (driver-invite.service.ts). Before they work in a company as well, they add it: nobody there could vouch for them.
+ */
+export function drivesWithoutEmail(person: Pick<Person, 'pinHash' | 'emailVerifiedAt' | 'roles'>): boolean {
+  return Boolean(person.pinHash) && !person.emailVerifiedAt && person.roles.some((r) => r.role === 'driver' && r.status === 'active' && Boolean(r.tenant));
+}
+
+/**
  * One role a person may act as. `entityDid` is the domain entity's own DID (the existing
  * agent/driver/mdp/vendor/manager records keep theirs); for the `consumer` role the entity IS the
  * person, so `entityDid === personDid`. `tenant` is the scope boundary (a fleet driver/manager's

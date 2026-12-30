@@ -10,7 +10,7 @@ import { standstillApi } from '../standstill';
 import { useFleetApp } from '../useFleetApp';
 import { FLEET_LESSONS, FLEET_TOKEN_PREFIX, PRACTICE_FLEET, seedFleet } from './boot';
 import { managerSteps } from './coach';
-import { DRIVER_CARD, DRIVER_ON, DRIVER_TIRED, LOAD, STILL_CASE, VEHICLE_DUE, fleetDates, fleetLesson } from './world';
+import { DRIVER_CARD, DRIVER_NEW, DRIVER_ON, DRIVER_TIRED, LOAD, STILL_CASE, VEHICLE_DUE, fleetDates, fleetLesson } from './world';
 
 /*
  * 2026-12-15 — THE FLEET APP ITSELF, RUN ON THE EXAMPLE FLEET (the owner: "build the practice round for hub and fleet"). The
@@ -100,21 +100,30 @@ describe('“Running the fleet office”, as the app runs it', () => {
     expect(refused).toBeNull();
     expect(stepAfter(steps, 2, run.calls)).toBe(3);
 
+    // A driver who is not in the app yet: invited, and their line says so.
+    const asksIn = await client.client.sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/invite', { params: { path: { did: DRIVER_NEW } }, body: { lang: 'sw' } }));
+    expect(asksIn.data).toMatchObject({ lang: 'sw', phoneEnding: '000', again: false });
+    expect(stepAfter(steps, 4, run.calls)).toBe(5);
+    await app.act((now) => now.actions.refresh());
+    expect(app.current.state.drivers.find((d) => d.did === DRIVER_NEW)?.start).toMatchObject({ state: 'sent' });
+
     await app.act((now) => now.actions.setCForm({ driverDid: DRIVER_CARD, vehicleId: VEHICLE_DUE }));
     await app.act((now) => now.actions.couple());
     expect(app.current.state.error).toBeNull();
-    expect(stepAfter(steps, 4, run.calls)).toBe(5);
+    expect(stepAfter(steps, 5, run.calls)).toBe(6);
 
     // A load on the driver over the hours limit is refused; on the one on a shift, with hours left, it goes.
     await app.act((now) => now.actions.assignLoad(LOAD, DRIVER_TIRED, 'EX-LD-1', 'C'));
     expect(app.current.state.error).toMatchObject({ status: 409, detail: t('fleet.practice.world.notThisDriver') });
+    // Refused is not done: the step waits for the driver who may take it.
+    expect(stepAfter(steps, 7, run.calls)).toBe(7);
     await app.act((now) => now.actions.assignLoad(LOAD, DRIVER_ON, 'EX-LD-1', 'A'));
     expect(app.current.state.error).toBeNull();
-    expect(stepAfter(steps, 6, run.calls)).toBe(7);
+    expect(stepAfter(steps, 7, run.calls)).toBe(8);
 
     const money = await client.api.earningsSummary(PRACTICE_FLEET, {});
     expect(money.error).toBeFalsy();
-    expect(stepAfter(steps, 7, run.calls)).toBe(8);
+    expect(stepAfter(steps, 8, run.calls)).toBe(9);
 
     // Something the lesson is not about (ending a driver's shift): refused in words.
     expect((await client.api.uncouple(DRIVER_ON)).error).toMatchObject({ status: 409, detail: t('learn.practice.notPart') });

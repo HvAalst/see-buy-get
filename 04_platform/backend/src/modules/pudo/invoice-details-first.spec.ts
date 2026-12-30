@@ -38,7 +38,7 @@ function aDoor() {
     persons: { confirmPin: () => undefined },
     vehicles: { byQr: () => undefined },
     fleet: { assertOnOwnList: () => undefined, assertMayDrive: () => undefined, couple: (d: string) => (did.push(`shift:${d}`), { vehicleId: 'veh_1' }) },
-    drivers: { get: (d: string) => ({ did: d, badgeId: 'badge_1' }) },
+    drivers: { get: (d: string) => ({ did: d, badgeId: 'badge_1' }), noteAppStart: () => undefined },
     dispatch: { claimsFor: () => Array.from({ length: state.claims }) },
     parcels: { inHandsOf: (who: string[]) => state.inHands && who.includes('badge_1') },
   });

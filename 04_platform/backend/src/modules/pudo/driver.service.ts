@@ -1839,6 +1839,14 @@ export class DriverService {
     return typeof phone === 'string' && phone.trim() ? phone.trim() : undefined;
   }
 
+  /** 2026-12-30 — the first time only: they signed in to the Driver app, or started a shift. */
+  noteAppStart(did: string, step: 'signedInAt' | 'shiftAt', now: number = Date.now()): void {
+    const driver = this.drivers.get(did);
+    if (!driver || driver.appStart?.[step]) return;
+    driver.appStart = { ...driver.appStart, [step]: new Date(now).toISOString() };
+    this.drivers.set(did, driver);
+  }
+
   /** The driver with this DID, or nothing: a read of what waits must not stop at a driver who is gone. */
   find(did: string): FleetDriver | undefined {
     return this.drivers.get(did);

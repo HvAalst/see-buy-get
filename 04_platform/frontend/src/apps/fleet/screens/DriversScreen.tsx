@@ -21,6 +21,7 @@ import { criminalRecordAsked, recordStaffTicks } from '../../../shared/criminalR
 import { useFiscalAsked } from '../../../shared/fiscalAsked';
 import { RecordCheckCard } from './RecordCheckCard';
 import { CallDriver } from './CallDriver';
+import { InviteButton, InviteDriverSheet, startLine } from './InviteDriver';
 import { AboardButton, Carries, DriverPill, useClock } from './DriverNow';
 import { ManifestSheet } from '../../../shared/ui/ManifestSheet';
 import { recordRowId, useBringIntoSight, useSoughtRecord } from '../../../shared/soughtBox';
@@ -67,6 +68,14 @@ export function DriversScreen({ state, actions, back = false, sbg = null }: Driv
     setLicenceDid(papersAsk.id);
     actions.papersShown();
   }, [papersAsk, state.drivers]);
+  // 2026-12-30 — whose invitation to the Driver app is open: a driver just added comes here by themselves.
+  const [inviteDid, setInviteDid] = useState<string | null>(null);
+  const { inviteAsk } = state;
+  useEffect(() => {
+    if (!inviteAsk || !state.drivers.some((d) => d.did === inviteAsk)) return;
+    setInviteDid(inviteAsk);
+    actions.inviteShown();
+  }, [inviteAsk, state.drivers]);
   // 2026-11-10 — whose passport is being recorded (a fleet in Kenya or Ethiopia: for a load across the Moyale border).
   const [passportDid, setPassportDid] = useState<string | null>(null);
   const moyale = MOYALE_COUNTRIES.includes(state.dashboard?.country ?? '');
@@ -358,6 +367,8 @@ export function DriversScreen({ state, actions, back = false, sbg = null }: Driv
                     ))}
                     {d.licenceRenewal ? <span class="row__s row__s--warn">{t('fleet.card.sentRow', { date: formatDate(d.licenceRenewal.sentAt) })}</span> : null}
                     </button>
+                    {/* 2026-12-30 — how far a new driver is with the Driver app, until their first shift. */}
+                    {startLine(d, t) ? <span class={d.start?.state === 'none' || d.start?.state === 'ended' ? 'row__s row__s--warn' : 'row__s'} data-driver-start={d.start?.state}>{startLine(d, t)}</span> : null}
                     {/* 2026-12-30 — on a shift: in which vehicle, what is aboard and the room left. What they are doing is the pill's to say, unless
                         a paper or a stop says something more pressing there. */}
                     {out ? <span class="row__s">{[plate, ...(d.stoppedByStaff || d.offRoad?.length ? [doingWords(out, t, clock)] : [])].filter(Boolean).join(' · ')}</span> : null}
@@ -397,6 +408,7 @@ export function DriversScreen({ state, actions, back = false, sbg = null }: Driv
                   </span>
                   <span class="row__end">
                     <DriverPill d={d} doing={doing} clock={clock} />
+                    <InviteButton d={d} onOpen={() => setInviteDid(d.did)} />
                     <CallDriver sbg={sbg} did={d.did} name={d.displayName} />
                     {out?.vehicleId ? <AboardButton onOpen={() => setAboardOf(out.vehicleId!)} /> : null}
                     <Button variant="link" icon={d.licenceRenewal ? 'scan' : 'badge'} full={false} onClick={() => setLicenceDid(d.did)}>
@@ -481,7 +493,24 @@ export function DriversScreen({ state, actions, back = false, sbg = null }: Driv
         </Button>
       </Sheet>
 
-      <LicenceSheet driver={licenceFor} onClose={() => setLicenceDid(null)} state={state} actions={actions} />
+      <InviteDriverSheet
+        sbg={sbg}
+        driver={state.drivers.find((x) => x.did === inviteDid) ?? null}
+        fleet={state.manager?.company ?? ''}
+        country={state.dashboard?.country}
+        onClose={() => setInviteDid(null)}
+        onInvited={() => void actions.refresh()}
+      />
+      <LicenceSheet
+        driver={licenceFor}
+        onClose={() => setLicenceDid(null)}
+        state={state}
+        actions={actions}
+        onLetIn={(did) => {
+          setLicenceDid(null);
+          setInviteDid(did);
+        }}
+      />
       <PassportSheet driver={state.drivers.find((x) => x.did === passportDid) ?? null} onClose={() => setPassportDid(null)} state={state} actions={actions} />
       <RemoveSheet driver={removing} onClose={() => setRemoving(null)} state={state} actions={actions} />
       <BadgePhotoSheet driver={state.drivers.find((x) => x.did === badgeDid) ?? null} onClose={() => setBadgeDid(null)} state={state} actions={actions} />
@@ -656,7 +685,7 @@ function PassportSheet({ driver, onClose, state, actions }: { driver: DriverRow 
   );
 }
 
-function LicenceSheet({ driver, onClose, state, actions }: { driver: DriverRow | null; onClose: () => void; state: FleetState; actions: FleetActions }) {
+function LicenceSheet({ driver, onClose, state, actions, onLetIn }: { driver: DriverRow | null; onClose: () => void; state: FleetState; actions: FleetActions; /** Their new phone, or a lost PIN. */ onLetIn: (did: string) => void }) {
   const t = useT();
   const [number, setNumber] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState('');
@@ -773,6 +802,12 @@ function LicenceSheet({ driver, onClose, state, actions }: { driver: DriverRow |
           {card ? (
             <Button variant="link" icon="close" danger onClick={() => setRefusing(true)}>
               {t('fleet.card.refuse')}
+            </Button>
+          ) : null}
+          {/* 2026-12-30 — the driver opened by their name: the way back in when their phone or their PIN is gone. */}
+          {driver ? (
+            <Button variant="link" icon="phone" onClick={() => onLetIn(driver.did)}>
+              {t('fleet.invite.lost')}
             </Button>
           ) : null}
           <Button variant="link" icon="close" onClick={close}>

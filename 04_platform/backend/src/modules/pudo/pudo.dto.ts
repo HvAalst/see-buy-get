@@ -3135,6 +3135,8 @@ export class EnrollDto {
   @IsOptional() @IsString() @MaxLength(12) emailCode?: string;
   /** S24: if the person arrived via an invite link, credit the inviter on first join. */
   @IsOptional() @IsString() inviteToken?: string;
+  /** 2026-12-30 — the code of the invitation their fleet's office sent a driver: it stands in for a recovery email (driver-invite.service.ts). */
+  @IsOptional() @IsString() @MaxLength(40) driverInvite?: string;
 }
 
 /** Create (or return) the person's reusable invite link (S24) — channels = how it was shared. No phone:

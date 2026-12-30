@@ -13,6 +13,7 @@ import { HandleService } from '../../foundation/handle/handle.service';
 import { MailService } from '../../foundation/mail/mail.service';
 import { hashPhone, isPlausiblePhone, normalizePhone } from '../../foundation/identity/phone';
 import { PersonService } from './person.service';
+import { drivesWithoutEmail } from './person.types';
 import { ShipperCodesService } from './shipper-codes.service';
 import { NotificationService } from './notification.service';
 import { isFor, waitsAt, type Addressed } from './addressed-to';
@@ -337,6 +338,7 @@ export class BusinessService {
   /** Say yes to an invitation — as the person whose phone it was sent to, signed in with their own PIN. */
   accept(personDid: string, memberId: string): BusinessMembershipView {
     const member = this.invitationFor(personDid, memberId);
+    if (drivesWithoutEmail(this.persons.requireByDid(personDid))) throw refused('FIELD_REQUIRED', said('refuse.identity.emailBeforeCompany'), { field: 'email' });
     member.personDid = personDid;
     member.joinedAt = new Date().toISOString();
     this.members.set(member.memberId, member);
