@@ -1,0 +1,4 @@
+{
+ "fleet.invite.message": "Здравствуйте, {name}. {fleet} приглашает вас в приложение Driver от SeeBuyGet. Нажмите на ссылку. Она покажет, что делать, по шагам.",
+ "fleet.invite.messageAgain": "Здравствуйте, {name}. По этой ссылке от {fleet} вы снова войдёте в приложение Driver от SeeBuyGet и выберете новый PIN."
+}

@@ -1,0 +1,10 @@
+{
+ "refuse.parcel.noCarrierSellsHere": "No carrier sells trips in {country} yet, so no parcel can be taken in at the counter. SeeBuyGet must give a carrier permission first.",
+ "refuse.parcel.thatCarrierSellsNoMore": "That carrier takes no new parcels now: choose another one",
+ "refuse.parcel.sayWhichCarrier": "Choose the carrier that takes this parcel",
+ "refuse.parcel.aCarrierSellsWithinItsCountry": "{carrier} carries parcels inside {country} only: choose a shop there",
+ "refuse.parcel.thatCarrierTakesCash": "{carrier} gave no number to pay to: take the money in cash",
+ "refuse.parcel.giveThePaymentReference": "Give the reference of the payment to {carrier}: it is in the message the sender got",
+ "refuse.parcel.cashLimitReached": "You hold {amount} in cash for {carrier}: that is as much as it allows. Hand it over first, or let the sender pay {carrier} directly.",
+ "refuse.parcel.cashOverdue": "You hold {amount} in cash for {carrier} and the day to hand it over has passed. Hand it over first, or let the sender pay {carrier} directly."
+}

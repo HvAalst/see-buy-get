@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { CODE_WAYS, type CodeWay } from '../../foundation/sms/code-routes.types';
-import { NOTICE_LANGS } from './notice-words/say';
+import { READER_LANGS } from './notice-words/say';
 
 /**
  * 2026-12-30 — A DRIVER INVITED BY THEIR OWN FLEET (the owner: "A driver invited from within a fleet should get a thorough instruction with
@@ -32,7 +32,7 @@ export interface DriverInvite {
 export class DriverInviteView {
   /** In two halves, as every code of a link is said: ABCDE-FGHJK. */
   code: string;
-  @ApiPropertyOptional({ enum: NOTICE_LANGS }) lang?: string;
+  @ApiPropertyOptional({ enum: READER_LANGS }) lang?: string;
   until: string;
   phoneEnding: string;
   /** Whether they signed in before: then this is how they choose new digits on another phone. */
@@ -52,7 +52,7 @@ export class DriverInvitationView {
   phoneEnding: string;
   /** They signed in before: the link is then how they choose new digits, on a new phone or after losing them. */
   again: boolean;
-  @ApiPropertyOptional({ enum: NOTICE_LANGS }) lang?: string;
+  @ApiPropertyOptional({ enum: READER_LANGS }) lang?: string;
   until: string;
 }
 
@@ -81,7 +81,7 @@ export interface DriverStart {
 
 export class InviteDriverDto {
   /** The language they read, where the office knows it. */
-  @ApiPropertyOptional({ enum: NOTICE_LANGS }) @IsOptional() @IsIn(NOTICE_LANGS) lang?: string;
+  @ApiPropertyOptional({ enum: READER_LANGS }) @IsOptional() @IsIn(READER_LANGS) lang?: string;
 }
 
 export class DriverInvitationCodeDto {

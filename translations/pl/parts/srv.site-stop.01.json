@@ -1,0 +1,4 @@
+{
+ "refuse.breakdown.officeNamedAnother": "The office handed your loads to {name}: that badge is {other}’s. Hand nothing over",
+ "refuse.breakdown.noSuchOfficeHandOver": "The office made no hand-over at that time on this breakdown"
+}

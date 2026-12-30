@@ -1,5 +1,7 @@
 import '../../shared/i18n/base';
-import { addEnglish, helpWordsAlso, wordsOf, helpWordsOf } from '../../shared/i18n';
+import { addEnglish, helpWordsAlso, speaksAlso, wordsOf, helpWordsOf } from '../../shared/i18n';
+import { pl } from '../../shared/i18n/catalogs/pl';
+import { ru } from '../../shared/i18n/catalogs/ru';
 import { enLearn } from '../../shared/i18n/catalogs/en.learn';
 import { enDriver } from '../../shared/i18n/catalogs/en.driver';
 import { enAbbr } from '../../shared/i18n/catalogs/en.abbr';
@@ -19,3 +21,5 @@ helpWordsAlso(() => import('../../shared/i18n/catalogs/en.help-app').then((m) =>
 // 2026-11-03 — the same catalogues in the other languages, fetched only when one is chosen (shared/i18n/index.ts).
 wordsOf('driver', 'vehicles', 'energy', 'equipment', 'trailers', 'abbr', 'learn', 'site-hours', 'computer', 'numbers');
 helpWordsOf('help-app');
+// 2026-12-30 — and in two languages no other app is in: Polish and Russian, for whoever drives (shared/i18n/locales.ts, DRIVER_LOCALES).
+speaksAlso({ pl, ru });

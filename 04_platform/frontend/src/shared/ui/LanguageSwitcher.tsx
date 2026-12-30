@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { LOCALE_ENDONYMS, getLocale, localesOfCountry, localesWithWords, setLocale, t, useLocale, type Locale } from '../i18n';
+import { LOCALE_ENDONYMS, getLocale, localesNear, localesWithWords, setLocale, t, useLocale, type Locale } from '../i18n';
 import { firstGuess } from '../phone/dial';
 import { Choice } from './Choice';
 import { Icon } from './Icon';
@@ -16,7 +16,7 @@ export function LanguageSwitcher({ named = false }: { /** 2026-12-23 — what it
   const [all, setAll] = useState(false);
   const current = getLocale();
   const written = localesWithWords();
-  const here = localesOfCountry(firstGuess());
+  const here = localesNear(firstGuess());
   const near = written.filter((l) => here.includes(l) || l === current);
   const far = written.filter((l) => !near.includes(l));
   const offered = all ? written : near;

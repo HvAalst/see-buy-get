@@ -1,0 +1,15 @@
+{
+ "vehicle.offRoad.outOfService": "Out of service — SeeBuyGet staff: “{reason}”",
+ "refuse.vehicle.outOfServiceRetired": "{plate} is retired: there is nothing to take out of service",
+ "refuse.vehicle.alreadyOutOfService": "{plate} is out of service already",
+ "refuse.vehicle.outOfServiceNeedsWhy": "Say why this vehicle is out of service: its fleet and its driver are shown your words",
+ "refuse.vehicle.notOutOfService": "{plate} is not out of service: there is nothing to lift",
+ "refuse.vehicle.outOfServiceAgainSince": "{plate} was taken out of service again since you read it, for a reason you have not seen: read it again before you put it back in service",
+ "refuse.vehicle.backInServiceNeedsWhy": "Say why this vehicle may be used again: its fleet and its driver are shown your words",
+ "refuse.driver.offRoad.vehicleOutOfService": "the vehicle of this shift, {plate}, is out of service by SeeBuyGet staff’s order — what is aboard is still delivered; nothing new is taken on in it",
+ "refuse.vehicleCare.outOfServiceByStaff": "SeeBuyGet staff took {plate} out of service. They wrote: “{reason}” Only SeeBuyGet staff put it back in service: to answer, write to SeeBuyGet from the help.",
+ "vehicleOrder.out.title": "SeeBuyGet staff took {plate} out of service",
+ "vehicleOrder.out.body": "Staff wrote: “{reason}” What is aboard {plate} is still delivered. It starts no new shift, takes on no new work and is put on no new run until staff put it back in service. To answer, write to SeeBuyGet from the help.",
+ "vehicleOrder.back.title": "{plate} is back in service",
+ "vehicleOrder.back.body": "SeeBuyGet staff put {plate} back in service. They wrote: “{reason}”"
+}

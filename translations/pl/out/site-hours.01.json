@@ -1,0 +1,8 @@
+{
+ "fleet.sites.dayRun": "{from}–{to}",
+ "fleet.sites.openRun": "{days} {hours}",
+ "fleet.sites.closedRun": "{days} zamknięte",
+ "fleet.sites.receives": "Przyjmuje towar: {hours}",
+ "fleet.sites.closedDays": "Zamknięte w {days}",
+ "fleet.sites.closedDaysMore": "Zamknięte w {days} i {n, plural, one {# dzień więcej} few {# dni więcej} many {# dni więcej} other {# dnia więcej}}"
+}

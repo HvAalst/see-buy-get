@@ -23,7 +23,8 @@ import type { StaffRole } from '../../foundation/auth/staff-roles';
  *   own people are its own record.
  */
 
-export const TRAINING_LANGS = ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'] as const;
+/** 2026-12-30 — Polish and Russian for the lesson of whoever drives, and no other: a lesson not written in the reader's language is read in English. */
+export const TRAINING_LANGS = ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar', 'pl', 'ru'] as const;
 export type TrainingLang = (typeof TRAINING_LANGS)[number];
 
 /** Whose module it is: the app it is taken in. 2026-12-25 — and the Business app (the owner: "We need training for business like how it is integrated in hubs"). */

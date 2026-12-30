@@ -105,7 +105,7 @@ describe('the training modules as written', () => {
   // 2026-12-24 — the Arabic shop and hub lessons named 200 buttons in English, while the apps said them in Arabic.
   it('a button is named as the app names it in that language, never by its English name', () => {
     each((mod) => {
-      for (const lang of mod.def.langs.filter((l) => l === 'ar' || l === 'am' || l === 'bg')) {
+      for (const lang of mod.def.langs.filter((l) => l === 'ar' || l === 'am' || l === 'bg' || l === 'ru')) {
         const inEnglish = texts(mod.words[lang]!).flatMap(([where, text]) => [...text.matchAll(/[“„]([^”“]+)[”“]/g)].filter((m) => /[a-z]{2}/.test(m[1]) && !/[\u0400-\u04FF\u0600-\u06FF\u1200-\u137F]/.test(m[1])).map((m) => `${mod.def.id} ${lang} ${where}: ${m[1]}`));
         expect(inEnglish).toEqual([]);
       }
@@ -120,7 +120,8 @@ describe('the training modules as written', () => {
         expect(def.staffRole).toBeDefined();
         expect(def.practice?.app ?? 'tower').toBe('tower');
       } else {
-        expect([...def.langs].sort()).toEqual([...TRAINING_LANGS].sort());
+        // Polish and Russian for the lesson of whoever drives, and for no other: the other apps are not in them.
+        expect([...def.langs].sort()).toEqual(TRAINING_LANGS.filter((l) => def.audience === 'driver' || (l !== 'pl' && l !== 'ru')).sort());
         expect(def.secondsEach).toBeUndefined();
         expect(def.staffRole).toBeUndefined();
       }

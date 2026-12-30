@@ -1,0 +1,26 @@
+// Polski — version 1, written in for en.equipment.ts (2026-12-30). Fetched only when the language is chosen
+// (shared/i18n/index.ts); a country's own review is laid over it, and this stays as written. Generated: edit the review, not this.
+export const words: Record<string, string> = {
+  "equipment.htr": "Taczka / wózek do worków",
+  "equipment.plt": "Wózek paletowy",
+  "equipment.tlt": "Winda załadowcza (hydrauliczna)",
+  "equipment.flt": "Wózek widłowy",
+  "equipment.crn": "Dźwig / Hiab",
+  "equipment.rmp": "Rampa załadunkowa",
+  "equipment.str": "Zawiesia / pasy",
+  "equipment.htrWhy": "Dwukołowa taczka do przenoszenia pudeł i worków z pokładu. Minimum dla ładunku, który może przechylić jedna osoba.",
+  "equipment.pltWhy": "Ręczny podnośnik, który wsuwa się pod paletę i unosi ją tuż nad podłogę. Przesuwa palety po równym terenie — nie wciągnie ich na pokład.",
+  "equipment.tltWhy": "Hydrauliczna platforma z tyłu, która opuszcza się na ziemię i wraca w górę. Zamienia każdą zamkniętą zabudowę w taką, która może załadować paletę bez wózka widłowego na miejscu.",
+  "equipment.fltWhy": "Wózek widłowy wożony z ciężarówką (zamontowany \"kooiaap\") albo dostępny na obu końcach. Pozwala zabrać palety, beczki i zbiorniki IBC tam, gdzie na miejscu nic nie ma.",
+  "equipment.crnWhy": "Ramię dźwigu na ciężarówce. Podnosi i zdejmuje ciężkie albo trudne pojedyncze sztuki z góry, bez żadnego sprzętu na placu.",
+  "equipment.rmpWhy": "Rampy, po których wjeżdża się lub wtacza ładunek na pokład. Dla wszystkiego, co ma koła — pojazdów, maszyn, beczek.",
+  "equipment.strWhy": "Zawiesia, pasy i łańcuchy do zabezpieczania ładunku. Wymagane przy ciężkim frachcie. Widać je na zdjęciu zabezpieczenia.",
+  "equipment.rol": "Podłoga z rolkami (palety lotnicze)",
+  "equipment.rolWhy": "Rolki w podłodze przyjmują palety lotnicze i kontenery w całości, na pokład i z niego, w magazynie spedytora i na rampie terminala cargo. Montowane w furgonie, samochodzie firankowym albo chłodni.",
+  "equipment.title": "Sprzęt do załadunku na pokładzie",
+  "equipment.body": "Co wiezie do załadunku i rozładunku, poza rękami. Ładunki wymagające sprzętu są proponowane tylko pojazdowi, który go ma.",
+  "equipment.none": "Ładowany ręcznie",
+  "equipment.line": "Sprzęt: {list}",
+  "equipment.noneFits": "Pojazd typu {vehicle} jest ładowany ręcznie: nie ma żadnego sprzętu do załadunku.",
+  "equipment.fleetSets": "Twój przewoźnik określa, jaki sprzęt do załadunku ma.",
+};

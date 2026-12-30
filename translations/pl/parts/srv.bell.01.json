@@ -1,0 +1,14 @@
+{
+ "bell.twoParts": "{what} {next}",
+ "bell.test.title": "Notifications are on",
+ "bell.test.body": "This is a test from SeeBuyGet — this is where we will tell you when something needs you.",
+ "bell.button.take": "Take it",
+ "bell.button.notNow": "Not now",
+ "welcome.tap": "Tap one and it opens where you act on it.",
+ "welcome.driver.title": "Your notices arrive here",
+ "welcome.driver.body": "Loads put on you, offers near you, messages, your shift and your vehicle: each is told here. {tap}",
+ "payout.bankChanged.title": "Your payout bank account was changed",
+ "payout.bankChanged.what": "Payouts now go to the account {account}. Nothing is paid to it before {until}.",
+ "payout.bankChanged.nextPin": "If it was not you, change your PIN straight away, then set your own account again in Settings.",
+ "payout.bankChanged.nextPassword": "If it was not you, change the password straight away, then set your own account again in Settings."
+}

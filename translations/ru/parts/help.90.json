@@ -1,0 +1,13 @@
+{
+ "help.ui.ask.data.countries": "Countries where SeeBuyGet works",
+ "help.ui.ask.data.countriesAbout": "Where SeeBuyGet is open, being tested, or open for signing up.",
+ "help.ui.ask.data.open": "Open to everyone: {countries}.",
+ "help.ui.ask.data.testing": "Being tested, only for people who were invited: {countries}.",
+ "help.ui.ask.data.coming": "Open for signing up, while the work there starts later: {countries}.",
+ "help.ui.ask.data.nowhere": "SeeBuyGet is not open to everyone in any country yet.",
+ "help.ui.ask.data.elsewhere": "In every other country SeeBuyGet is not open yet. There you can ask to be told the day it opens.",
+ "help.ui.ask.data.firms": "Logistics firms in {country}",
+ "help.ui.ask.data.firmsAbout": "Firms in the directory whose papers our staff checked, in alphabetical order.",
+ "help.ui.ask.data.places": "Works at: {places}",
+ "help.ui.ask.data.clears": "Clears through customs: {what}"
+}

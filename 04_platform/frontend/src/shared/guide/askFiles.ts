@@ -1,4 +1,5 @@
 import type { Translate } from '../i18n';
+import { DRIVER_LOCALES } from '../i18n/locales';
 import { enHelp } from '../i18n/catalogs/en.help';
 import { enHelpApp } from '../i18n/catalogs/en.help-app';
 import { enDirectoryCard } from '../i18n/catalogs/en.directory-card';
@@ -14,9 +15,9 @@ const FILES = ['help', 'help-app', 'directory-card', 'specialisms'] as const;
 const others = import.meta.glob<{ words: Record<string, string> }>('../i18n/words/*/{help,help-app,directory-card,specialisms}.ts');
 export const ASK_LANGS = ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'] as const;
 
-async function wordsOf(lang: string): Promise<Record<string, string>> {
+async function wordsOf(lang: string, under: Record<string, string> = ENGLISH): Promise<Record<string, string>> {
   if (lang === 'en') return ENGLISH;
-  const all: Record<string, string> = { ...ENGLISH };
+  const all: Record<string, string> = { ...under };
   for (const f of FILES) {
     const load = others[`../i18n/words/${lang}/${f}.ts`];
     if (!load) throw new Error(`no ${f} words in ${lang}`);
@@ -39,6 +40,11 @@ export async function askFiles(): Promise<Record<string, string>> {
   for (const lang of ASK_LANGS) {
     const raw = rawOf(await wordsOf(lang), lang);
     out[`${lang}.json`] = askFile(askPages(raw as unknown as Translate), askSay(raw, does));
+  }
+  // A language for whoever drives has the driver's own articles, and no English under them: a word it lacks stops the script.
+  for (const lang of DRIVER_LOCALES) {
+    const raw = rawOf(await wordsOf(lang, {}), lang);
+    out[`${lang}.json`] = askFile(askPages(raw as unknown as Translate, 'driver'), askSay(raw, does));
   }
   out['staff.json'] = askFile(askStaffPages(rawOf(ENGLISH, 'en') as unknown as Translate));
   return out;

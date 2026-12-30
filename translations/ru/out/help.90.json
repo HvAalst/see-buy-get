@@ -1,0 +1,13 @@
+{
+ "help.ui.ask.data.countries": "Страны, где работает SeeBuyGet",
+ "help.ui.ask.data.countriesAbout": "Где SeeBuyGet открыт, где идёт проверка и где уже можно зарегистрироваться.",
+ "help.ui.ask.data.open": "Открыто для всех: {countries}.",
+ "help.ui.ask.data.testing": "Идёт проверка, только для приглашённых: {countries}.",
+ "help.ui.ask.data.coming": "Уже можно зарегистрироваться, а работа там начнётся позже: {countries}.",
+ "help.ui.ask.data.nowhere": "SeeBuyGet пока ни в одной стране не открыт для всех.",
+ "help.ui.ask.data.elsewhere": "Во всех других странах SeeBuyGet ещё не открыт. Там можно попросить сообщить вам в день открытия.",
+ "help.ui.ask.data.firms": "Логистические фирмы, страна: {country}",
+ "help.ui.ask.data.firmsAbout": "Фирмы из каталога, документы которых проверили наши сотрудники, по алфавиту.",
+ "help.ui.ask.data.places": "Где работает: {places}",
+ "help.ui.ask.data.clears": "Проводит через таможню: {what}"
+}

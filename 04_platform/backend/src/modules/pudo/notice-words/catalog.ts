@@ -2,6 +2,8 @@
  * 2026-11-26 — THE NOTICE CATALOGUE: every phrase a notice is said in (say.ts), English and each language beside it, one file
  * for each part of the system in each language. A phrase is in every language in the same commit (notice-words.spec.ts).
  */
+import { PL_AREAS } from './pl';
+import { RU_AREAS } from './ru';
 import { EN_BELL } from './en/bell';
 import { EN_DISPATCHER_A } from './en/dispatcher-a';
 import { EN_DISPATCHER_B } from './en/dispatcher-b';
@@ -1033,12 +1035,17 @@ export const NOTICE_TRANSLATION_AREAS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' |
   },
 };
 
-/** Each language's phrases. */
-export const NOTICE_TRANSLATIONS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' | 'ar', Partial<Record<NoticeKey, string>>> = {
+/** 2026-12-30 — what a driver reads, in the two languages written for whoever drives (driver-phrases.ts). */
+export const DRIVER_TRANSLATION_AREAS = { pl: PL_AREAS, ru: RU_AREAS };
+
+/** Each language's phrases: every one of them, and in Polish and Russian a driver's. */
+export const NOTICE_TRANSLATIONS: Record<'sw' | 'nl' | 'am' | 'bg' | 'fr' | 'ar' | 'pl' | 'ru', Partial<Record<NoticeKey, string>>> = {
   sw: Object.assign({}, ...Object.values(NOTICE_TRANSLATION_AREAS.sw)) as Partial<Record<NoticeKey, string>>,
   nl: Object.assign({}, ...Object.values(NOTICE_TRANSLATION_AREAS.nl)) as Partial<Record<NoticeKey, string>>,
   am: Object.assign({}, ...Object.values(NOTICE_TRANSLATION_AREAS.am)) as Partial<Record<NoticeKey, string>>,
   bg: Object.assign({}, ...Object.values(NOTICE_TRANSLATION_AREAS.bg)) as Partial<Record<NoticeKey, string>>,
   fr: Object.assign({}, ...Object.values(NOTICE_TRANSLATION_AREAS.fr)) as Partial<Record<NoticeKey, string>>,
   ar: Object.assign({}, ...Object.values(NOTICE_TRANSLATION_AREAS.ar)) as Partial<Record<NoticeKey, string>>,
+  pl: Object.assign({}, ...Object.values(PL_AREAS)) as Partial<Record<NoticeKey, string>>,
+  ru: Object.assign({}, ...Object.values(RU_AREAS)) as Partial<Record<NoticeKey, string>>,
 };

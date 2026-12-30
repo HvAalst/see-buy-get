@@ -193,6 +193,15 @@
   color-scheme: only light;
 }
 
+/* 2026-12-30 — POLISH IN THE PHONE'S OWN FACE. Inter and the display face above are here in their Latin letters only, and ą ć ę ł ń ś ź ż are not
+   among them: "zmianę" was drawn in Inter with one letter of another face at its end, heavier than the rest. The file that has them weighs
+   35 KB for each of four weights, on a phone that pays for its data; the phone's own face has every letter and weighs nothing. The
+   languages in another script (Bulgarian, Russian, Amharic, Arabic) are drawn in it already. */
+:root:lang(pl) {
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: var(--font);
+}
+
 /* A host/browser theme toggle stamps data-theme on the root. Both directions are
    pinned back to the light palette — dark must not win, ever. */
 :root[data-theme='dark'],

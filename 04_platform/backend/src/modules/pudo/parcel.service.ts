@@ -685,7 +685,7 @@ import { CARRIER_NEAR_KM, type CarrierAtIntake, type CarrierChoice, type Carrier
 import { gs1_128SvgGroup, gs1_128Width, ssccHumanReadable, ssccSpaced } from '../../foundation/gs1/gs1';
 import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
-import { noticeLangOf, said, sayEnglish, day as dayShown, at as momentShown, clock as clockShown, money as moneyShown, sumOfMoney, countryName as countryShown, number as numberShown, listOf as listOfShown, type Said, type SayValue } from './notice-words/say';
+import { wholeLangOf, said, sayEnglish, day as dayShown, at as momentShown, clock as clockShown, money as moneyShown, sumOfMoney, countryName as countryShown, number as numberShown, listOf as listOfShown, type Said, type SayValue } from './notice-words/say';
 import type { NoticeKey } from './notice-words/catalog';
 import { uncoveredMs } from './shop-closure';
 import { factDayOf } from './fact-days';
@@ -3289,7 +3289,7 @@ export class ParcelService implements OnApplicationBootstrap {
       receiverPhoneHash: hashPhone(input.buyerMobile) || undefined,
       ...testMark,
       buyerEmail: input.buyerEmail,
-      ...(input.buyerEmail && noticeLangOf(input.buyerLang) ? { buyerLang: noticeLangOf(input.buyerLang) } : {}),
+      ...(input.buyerEmail && wholeLangOf(input.buyerLang) ? { buyerLang: wholeLangOf(input.buyerLang) } : {}),
       ...(input.receiverName?.trim() ? { receiverName: input.receiverName.trim().slice(0, 80) } : {}),
       ...(input.emailCode !== undefined ? { emailCode: input.emailCode } : {}),
       paymentMode: 'prepaid',

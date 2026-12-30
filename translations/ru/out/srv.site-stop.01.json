@@ -1,0 +1,4 @@
+{
+ "refuse.breakdown.officeNamedAnother": "Офис передал ваши грузы {name}: этот пропуск принадлежит {other}. Ничего не передавайте",
+ "refuse.breakdown.noSuchOfficeHandOver": "Офис в это время не сделал передачи при этой поломке"
+}

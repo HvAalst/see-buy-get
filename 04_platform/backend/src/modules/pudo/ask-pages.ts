@@ -88,6 +88,8 @@ const ASKED_WITH: Readonly<Record<AskLang, string>> = {
   bg: 'аз ако бе беше бъде в във да до е един една за и или им има имам искам как каква какво кога кое които кой къде ли ме ми мога може можете моя моят моята моето моите на не ни но от по при с са се си след съм със така там те ти това той трябва тя че ще защо',
   fr: 'a ai au aux avec c ce ces cette comment d dans de des du elle en est et être faire faut il ils j je l la le les leur ma mais me mes moi mon n ne nous on ou où par pas peut peux pour pourquoi puis qu quand que quel quelle qui quoi s sa se ses si son sont sur t ta te tu un une vos votre vous y',
   ar: 'في من على الى إلى عن مع هل ما ماذا كيف متى اين أين لماذا هو هي هذا هذه ذلك التي الذي ان أن إن لا لم لن قد كان يكون انا أنا لي او أو ثم كل اذا إذا يمكن يمكنني اريد أريد',
+  pl: 'a aby ale bez bo by być co czy dla do gdy gdzie go i ich ile im ja jak jaka jaki jakie je jego jej jest jestem jeśli już kiedy kto która które który ma mam mi mnie mną moja moje moją mogę mój może można muszę na nad nie niż o od on ona oni po pod potrzebuję przed przez przy są się ta tak tam te tego ten to tu tutaj tym w więc wszystko z za zamiast ze zrobić żeby',
+  ru: 'а без бы был была было в вам вас вот вы где да для до его ее если есть еще же за и из или им их к как какая какие какой когда кому которая которые который кто куда ли мне меня мной могу мое моей мой моя мы на надо нам нас не нет ни но нужно о об он она они от по под почему при с сколько со так там то тогда только тут у уже хочу чего чем что чтобы это этот эту я',
   am: 'እንዴት ምን ማን የት መቼ ለምን ነው ናቸው እና ወይም ግን ከ ወደ ላይ ውስጥ ስለ ይህ ያ እኔ የእኔ አለ የለም እችላለሁ ይቻላል እፈልጋለሁ ነኝ',
 };
 const askedWith = Object.fromEntries(Object.entries(ASKED_WITH).map(([lang, words]) => [lang, new Set(words.split(' ').map(fold))])) as Record<AskLang, Set<string>>;
@@ -100,7 +102,8 @@ const ASKING = new Set(Object.values(askedWith).flatMap((words) => [...words]));
 export function askedIn(question: string, reader: AskLang): AskLang {
   if (/\p{Script=Ethiopic}/u.test(question)) return 'am';
   if (/\p{Script=Arabic}/u.test(question)) return 'ar';
-  if (/\p{Script=Cyrillic}/u.test(question)) return 'bg';
+  // Two languages share the letters: it is Russian where the reader chose it, or typed letters Bulgarian does not have.
+  if (/\p{Script=Cyrillic}/u.test(question)) return reader === 'ru' || /[ыэё]/i.test(question) ? 'ru' : 'bg';
   const words = fold(question).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const small = (lang: AskLang): number => words.filter((w) => askedWith[lang].has(w)).length;
   let best = reader;

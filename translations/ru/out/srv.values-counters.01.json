@@ -1,0 +1,14 @@
+{
+ "refuse.mdp.capability.hazmat": "опасные грузы",
+ "refuse.mdp.capability.coldChain": "холодовая цепь",
+ "refuse.mdp.capability.carriesBulk": "насыпной груз",
+ "refuse.mdp.capability.allowsFragile": "перевозка хрупкого груза",
+ "refuse.parcel.customsOutcome.held": "задержано",
+ "refuse.parcel.customsOutcome.released": "выпущено",
+ "refuse.parcel.anEarlierDay": "более ранний день",
+ "refuse.parcel.customsWhy.held": "задержано таможней до оплаты {amount} {currency} (номер таможни {reference})",
+ "refuse.parcel.customsWhy.undecided": "таможня ещё не решила",
+ "refuse.parcel.shopFullNear": "В пункте {shopName} сейчас нет места для новой посылки. Пункты рядом со свободными местами: {shops}.",
+ "refuse.parcel.shopFullNone": "В пункте {shopName} сейчас нет места для новой посылки. Ни один пункт рядом тоже сейчас не имеет места: попробуйте позже.",
+ "refuse.parcel.shopFullNearOne": "{shopName} ({km} км)"
+}

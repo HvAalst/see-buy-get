@@ -1,4 +1,4 @@
-import { NOTICE_LANGS } from './notice-words/say';
+import { READER_LANGS } from './notice-words/say';
 import { USE_APPS, USE_CUTS, USE_LEAST, type UseApp, type UseCut, type UseDevice, type UsePart, type UseReason } from './use-days.types';
 
 /*
@@ -48,7 +48,7 @@ export function useDeviceOf(userAgent: string | undefined): UseDevice {
 /** A language of ours, or nothing. */
 export function useLangOf(raw: string | undefined): string | undefined {
   const lang = String(raw ?? '').trim().toLowerCase().slice(0, 2);
-  return (NOTICE_LANGS as readonly string[]).includes(lang) ? lang : undefined;
+  return (READER_LANGS as readonly string[]).includes(lang) ? lang : undefined;
 }
 
 /** `POST /v1/sbg/parcels/:id/pickup` as the route is written: with the names of its parts and never what stood in them. */

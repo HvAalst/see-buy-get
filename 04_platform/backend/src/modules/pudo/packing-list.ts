@@ -3,7 +3,7 @@ import { qrSvgGroup } from '../../foundation/label/qr';
 import { escapeHtml } from '../../foundation/mail/mail.blocks';
 import type { NoteParty } from './consignment-note.types';
 import type { NoticeKey } from './notice-words/catalog';
-import { NOTICE_LANGS, said, sayIn, type NoticeLang } from './notice-words/say';
+import { NOTICE_LANGS, said, sayIn, type WholeLang } from './notice-words/say';
 import { KIND_ENGLISH, kindKey, loadingMetresOf, sizeInWords, type Marking, type PackageLine } from './packing';
 
 /**
@@ -41,7 +41,7 @@ export function packingListPage(p: PackingListInput): string {
   const e = escapeHtml;
   const kg = (n: number) => `${n.toLocaleString('en', { maximumFractionDigits: 2 })} kg`;
   const spoken = p.countries.flatMap((c) => COUNTRY_CATALOGUE.find((x) => x.code === c)?.languages ?? []);
-  const others = [...new Set(spoken)].filter((l): l is Exclude<NoticeLang, 'en'> => l !== 'en' && (NOTICE_LANGS as readonly string[]).includes(l)).slice(0, BESIDE);
+  const others = [...new Set(spoken)].filter((l): l is Exclude<WholeLang, 'en'> => l !== 'en' && (NOTICE_LANGS as readonly string[]).includes(l)).slice(0, BESIDE);
   /** A word in English, and under it in the other languages. */
   const word = (key: NoticeKey) => `${e(sayIn('en', said(key)) ?? '')}${others.map((l) => `<span class="also" lang="${l}">${e(sayIn(l, said(key)) ?? '')}</span>`).join('')}`;
   const loadingMetres = loadingMetresOf(p.lines);

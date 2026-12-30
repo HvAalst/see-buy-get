@@ -18,6 +18,13 @@
  *
  *   node scripts/check-words-source.mjs              # every app
  *   node scripts/check-words-source.mjs agent mdp    # some
+ *   node scripts/check-words-source.mjs driver --list # the words the Driver app can show, as JSON (translations/tools)
+ *
+ * TWO MORE QUESTIONS, ASKED OF THE OTHER LANGUAGES (2026-12-30).
+ *   - Every word an app shows is in a words file that app fetches (wordsOf, helpWordsOf). A driver's own vehicle's upkeep was read in
+ *     English in every language: its screen brought its English in and never named its catalogue.
+ *   - Polish and Russian are written for whoever drives, and only for them (locales.ts DRIVER_LOCALES): they are held here to every word
+ *     the Driver app can show, its help, and the message a fleet sends its driver.
  *
  * A key named with a variable end (`agent.status.${s}`, or a prefix handed to a function) is satisfied by any entry under
  * it. A tip's id (src/shared/tips.ts) looks like a key and is not one.
@@ -34,7 +41,33 @@ const CATALOGS = join(SRC, 'shared/i18n/catalogs');
 const discovered = readdirSync(join(SRC, 'apps'), { withFileTypes: true })
   .filter((e) => e.isDirectory() && existsSync(join(SRC, 'apps', e.name, 'index.html')))
   .map((e) => e.name);
-const apps = process.argv.slice(2).length ? process.argv.slice(2) : discovered;
+const listing = process.argv.includes('--list');
+const asked4 = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const apps = asked4.length ? asked4 : discovered;
+
+/** The words of one language, by words file: { base: Set, driver: Set, … }. */
+const WORDS = join(SRC, 'shared/i18n/words');
+const wordFiles = (lang) =>
+  Object.fromEntries(
+    (existsSync(join(WORDS, lang)) ? readdirSync(join(WORDS, lang)) : [])
+      .filter((f) => f.endsWith('.ts'))
+      .map((f) => [f.slice(0, -3), new Set([...readFileSync(join(WORDS, lang, f), 'utf8').matchAll(/^\s*("(?:[^"\\]|\\.)*"):/gm)].map((m) => JSON.parse(m[1])))]),
+  );
+/** A language that is written whole says which file each word is in. */
+const WHOLE = wordFiles('nl');
+const DRIVER_LOCALES = /DRIVER_LOCALES = \[([^\]]*)\]/.exec(readFileSync(join(SRC, 'shared/i18n/locales.ts'), 'utf8'))?.[1].match(/'([a-z]{2,3})'/g)?.map((s) => s.slice(1, -1)) ?? [];
+/**
+ * Said to a driver without the Driver app naming it: the message a fleet sends with its invitation (fleet/screens/InviteDriver.tsx, tIn), and
+ * what the server's answers about countries and firms are made of (shared/guide/askPages.ts, askSay).
+ */
+const SAID_TO_A_DRIVER = ['fleet.invite.message', 'fleet.invite.messageAgain', ...sayWords()];
+function sayWords() {
+  return ['help', 'directory-card', 'specialisms'].flatMap((f) =>
+    [...readFileSync(join(CATALOGS, `en.${f}.ts`), 'utf8').matchAll(/^\s*'((?:help\.ui\.ask\.data|directory\.kind|home\.agents\.spec)\.[^']+)':/gm)].map((m) => m[1]),
+  );
+}
+/** The help a driver reads: each article of the Driver app (shared/guide/articles.ts). */
+const driverArticles = [...readFileSync(join(SRC, 'shared/guide/articles.ts'), 'utf8').matchAll(/\{\s*id: '([^']+)',\s*apps: \[([^\]]*)\]/g)].filter((m) => m[2].includes("'driver'")).map((m) => m[1]);
 
 const namespaces = new Set();
 for (const f of readdirSync(CATALOGS).filter((f) => /^en.*\.ts$/.test(f) && !f.includes('.test.'))) {
@@ -257,6 +290,45 @@ for (const app of apps) {
     if (k.endsWith('.')) return !under(k);
     return !under(`${k}.`);
   });
+
+  // Every word it can show: those it names, and those under a name with a variable end.
+  const shown = new Set();
+  const helpStem = (k) => k.startsWith('help.');
+  for (const k of named.keys()) {
+    if (carried.has(k)) shown.add(k);
+    else if (!tips.has(k)) for (const c of keys) if (!helpStem(k) && c.startsWith(k.endsWith('${') ? k.slice(0, -2) : k.endsWith('.') ? k : `${k}.`)) shown.add(c);
+  }
+  // In a words file it fetches: its own list, the common one, the help's.
+  const fetches = new Set(['base', 'help']);
+  for (const f of loaded) for (const m of readFileSync(f, 'utf8').matchAll(/^\s*(?:void )?(?:helpW|w)ordsOf\(([^)]*)\)/gm)) for (const n of m[1].matchAll(/'([^']+)'/g)) fetches.add(n[1]);
+  const unfetched = [...shown].filter((k) => Object.values(WHOLE).some((w) => w.has(k)) && ![...fetches].some((f) => WHOLE[f]?.has(k)));
+  if (unfetched.length) {
+    failed = true;
+    console.error(`\ncheck-words-source: the ${app} app shows ${unfetched.length} word(s) whose translation it never fetches — they stay English in every language:`);
+    for (const k of unfetched.slice(0, 20)) console.error(`  ${k}   (words/<language>/${Object.keys(WHOLE).filter((f) => WHOLE[f].has(k)).join(', ')}.ts)`);
+    console.error('  Name that catalogue with wordsOf(…), in the app’s english.ts or where its English is added.');
+  }
+  if (app === 'driver') {
+    const all = new Set([...shown, ...SAID_TO_A_DRIVER]);
+    for (const w of Object.values(WHOLE)) for (const k of w) if (driverArticles.some((id) => k.startsWith(`help.${id}.`))) all.add(k);
+    if (all.size < 4000 || driverArticles.length < 50) {
+      console.error(`check-words-source: the Driver app shows ${all.size} words and has ${driverArticles.length} help articles; was it read?`);
+      failed = true;
+    }
+    if (listing) {
+      console.log(JSON.stringify([...all]));
+      process.exit(0);
+    }
+    for (const lang of DRIVER_LOCALES) {
+      const files = wordFiles(lang);
+      const none = [...all].filter((k) => !Object.keys(WHOLE).some((f) => WHOLE[f].has(k) && files[f]?.has(k)));
+      if (none.length) {
+        failed = true;
+        console.error(`\ncheck-words-source: ${lang} is written for whoever drives, and ${none.length} word(s) of the Driver app are not in it:`);
+        for (const k of none.slice(0, 30)) console.error(`  ${k}   (words/${lang}/${Object.keys(WHOLE).filter((f) => WHOLE[f].has(k)).join(', ')}.ts)`);
+      } else console.log(`check-words-source: ${lang} has all ${all.size} words a driver reads`);
+    }
+  }
   if (missing.length) {
     failed = true;
     console.error(`\ncheck-words-source: the ${app} app names ${missing.length} word(s) it does not carry — it would show their keys:`);

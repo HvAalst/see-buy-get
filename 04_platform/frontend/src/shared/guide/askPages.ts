@@ -1,5 +1,5 @@
 import type { MessageKey, Translate } from '../i18n';
-import { ARTICLE_EXTRAS, ARTICLE_SPECS, articleOf, type GuideArticle } from './articles';
+import { ARTICLE_EXTRAS, ARTICLE_SPECS, articleOf, type GuideApp, type GuideArticle } from './articles';
 import { consoleArticles } from './staff-articles';
 
 /**
@@ -26,9 +26,9 @@ const pageOf = (a: GuideArticle, more: string[], site: boolean): AskPageOut => (
   lines: [a.summary, ...(a.steps ?? []), ...(a.notes ?? []), ...more],
 });
 
-/** Every article outside our staff's own, in one language. */
-export function askPages(t: Translate): AskPageOut[] {
-  return ARTICLE_SPECS.filter((s) => s.apps.some((x) => x !== 'console')).map((s) =>
+/** Every article outside our staff's own, in one language; or one app's alone, for a language only that app speaks (locales.ts, DRIVER_LOCALES). */
+export function askPages(t: Translate, app?: GuideApp): AskPageOut[] {
+  return ARTICLE_SPECS.filter((s) => (app ? s.apps.includes(app) : s.apps.some((x) => x !== 'console'))).map((s) =>
     pageOf(articleOf(s, t), (ARTICLE_EXTRAS[s.id] ?? []).filter((part) => !isExample(part)).map((part) => t(`help.${s.id}.${part}` as MessageKey)), Boolean(s.site)),
   );
 }

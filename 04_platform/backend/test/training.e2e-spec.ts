@@ -116,11 +116,11 @@ describe('training, over the wire', () => {
     expect(list[0]).toMatchObject({ langs: ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], practice: { app: 'agent', lesson: 'take-in' } });
     // The staff lessons are written in English and in nothing else.
     expect(list.slice(1, 7).map((m) => m.langs)).toEqual(list.slice(1, 7).map(() => ['en']));
-    // The Hub, Driver and Fleet lessons are in the seven languages of the apps (French and Arabic since 2026-12-22). The Hub's and the Fleet's are practised on their app's
+    // The lessons are in the seven languages of the apps (French and Arabic since 2026-12-22), the Driver's in Polish and Russian too (2026-12-30). The Hub's and the Fleet's are practised on their app's
     // own screens (2026-12-15); the Driver's is not (it would need a made-up position of the phone), nor, yet, the Shop's later two.
     expect(list.slice(7).map((m) => [m.id, m.langs, m.practice])).toEqual([
       ['hub.floor', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], { app: 'mdp', lesson: 'floor' }],
-      ['driver.handover', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], undefined],
+      ['driver.handover', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar', 'pl', 'ru'], undefined],
       ['fleet.manager', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], { app: 'fleet', lesson: 'manager' }],
       ['hub.fees', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], { app: 'mdp', lesson: 'fees' }],
       ['shop.returns', ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'], undefined],

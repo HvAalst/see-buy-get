@@ -1,0 +1,6 @@
+{
+ "vehicle.offRoad.grounded": "Grounded",
+ "vehicle.offRoad.groundedLower": "grounded",
+ "vehicle.offRoad.markedGrounded": "Marked grounded",
+ "vehicle.offRoad.markedRetired": "Marked retired"
+}

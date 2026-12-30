@@ -1,0 +1,14 @@
+{
+ "refuse.mdp.capability.hazmat": "towary niebezpieczne",
+ "refuse.mdp.capability.coldChain": "łańcuch chłodniczy",
+ "refuse.mdp.capability.carriesBulk": "luźny towar masowy",
+ "refuse.mdp.capability.allowsFragile": "przewóz towarów kruchych",
+ "refuse.parcel.customsOutcome.held": "wstrzymana",
+ "refuse.parcel.customsOutcome.released": "odprawiona",
+ "refuse.parcel.anEarlierDay": "wcześniejszego dnia",
+ "refuse.parcel.customsWhy.held": "wstrzymana przez celników, dopóki nie zapłacono {amount} {currency} (numer referencyjny celny: {reference})",
+ "refuse.parcel.customsWhy.undecided": "celnicy jeszcze o niej nie zdecydowali",
+ "refuse.parcel.shopFullNear": "{shopName} nie ma teraz miejsca na nową paczkę. Punkty w pobliżu z miejscem: {shops}.",
+ "refuse.parcel.shopFullNone": "{shopName} nie ma teraz miejsca na nową paczkę. Również żaden punkt w pobliżu nie ma teraz miejsca — spróbuj później.",
+ "refuse.parcel.shopFullNearOne": "{shopName} ({km} km)"
+}

@@ -7,7 +7,7 @@ import { PinGuessHint } from '../../../shared/account/PinGuessHint';
 import { PIN_LENGTH, pinGuessable } from '../../../shared/account/pin';
 import { recoveryApi } from '../../../shared/account/recovery';
 import type { DriverInvitationView, HeldInvite } from '../../../shared/driverInvite';
-import { LOCALE_ENDONYMS, localeChosen, localesOfCountry, localesWithWords, setLocale, useLocale, useT } from '../../../shared/i18n';
+import { LOCALE_ENDONYMS, localeChosen, localesNear, localesWithWords, setLocale, useLocale, useT } from '../../../shared/i18n';
 import { firstGuess } from '../../../shared/phone/dial';
 import { useStep } from '../../../shared/steps';
 import { Button, CodeBoxes, ErrorNote, Icon, NeedsSignalNote, ReadAloud, RefusalNote } from '../../../shared/ui';
@@ -173,7 +173,7 @@ export function WelcomeScreen({ invite, onPhoneConfirmed, onSetPin, onSignIn, on
 
   if (step === 'lang') {
     const written = localesWithWords();
-    const here = localesOfCountry(firstGuess());
+    const here = localesNear(firstGuess());
     const near = written.filter((l) => here.includes(l) || l === locale);
     const offered = allLangs || near.length < 2 ? written : near;
     return (

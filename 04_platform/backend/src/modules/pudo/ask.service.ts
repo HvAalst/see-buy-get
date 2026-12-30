@@ -39,7 +39,7 @@ const WAIT_MS = 40_000;
 const FIRMS_A_PAGE = 30;
 const DAY_MS = 86_400_000;
 
-const LANGUAGE: Record<AskLang, string> = { en: 'English', nl: 'Dutch', sw: 'Swahili', am: 'Amharic', bg: 'Bulgarian', fr: 'French', ar: 'Arabic' };
+const LANGUAGE: Record<AskLang, string> = { en: 'English', nl: 'Dutch', sw: 'Swahili', am: 'Amharic', bg: 'Bulgarian', fr: 'French', ar: 'Arabic', pl: 'Polish', ru: 'Russian' };
 const WHERE: Record<string, string> = {
   home: 'the public website',
   send: 'the Send app, for people who send and collect parcels',

@@ -18,7 +18,17 @@ import { NOTICE_EN, NOTICE_TRANSLATIONS, type NoticeKey } from './catalog';
 
 /** The languages a notice can be said in: English, and every language its phrases are written in. */
 export const NOTICE_LANGS = ['en', 'sw', 'nl', 'am', 'bg', 'fr', 'ar'] as const;
-export type NoticeLang = (typeof NOTICE_LANGS)[number];
+/** A language every phrase is written in: what a paper, an email to a receiver and a page of ours can be in. */
+export type WholeLang = (typeof NOTICE_LANGS)[number];
+/**
+ * 2026-12-30 — AND TWO WRITTEN FOR WHOEVER DRIVES: only what a driver reads is written in them (driver-phrases.ts), as the Driver app alone
+ * is (frontend shared/i18n/locales.ts, DRIVER_LOCALES). A notice made of anything else is said in English, whole, as it always was where
+ * a phrase is not written.
+ */
+export const DRIVER_LANGS = ['pl', 'ru'] as const;
+/** Every language somebody can read their app in. */
+export const READER_LANGS = [...NOTICE_LANGS, ...DRIVER_LANGS] as const;
+export type NoticeLang = (typeof READER_LANGS)[number];
 
 /** A phrase of the catalogue, and what goes into its places. */
 export interface Said {
@@ -215,7 +225,13 @@ export function noticeLangOf(asked: unknown): NoticeLang | undefined {
   const tag = (Array.isArray(asked) ? asked[0] : asked) as unknown;
   if (typeof tag !== 'string') return undefined;
   const lang = tag.trim().slice(0, 2).toLowerCase();
-  return (NOTICE_LANGS as readonly string[]).includes(lang) ? (lang as NoticeLang) : undefined;
+  return (READER_LANGS as readonly string[]).includes(lang) ? (lang as NoticeLang) : undefined;
+}
+
+/** The same, for a language an email to somebody with no account of ours is written in: one that is written whole. */
+export function wholeLangOf(asked: unknown): WholeLang | undefined {
+  const lang = noticeLangOf(asked);
+  return lang && (NOTICE_LANGS as readonly string[]).includes(lang) ? (lang as WholeLang) : undefined;
 }
 
 /*

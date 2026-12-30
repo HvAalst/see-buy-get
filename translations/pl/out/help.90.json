@@ -1,0 +1,13 @@
+{
+ "help.ui.ask.data.countries": "Kraje, w których działa SeeBuyGet",
+ "help.ui.ask.data.countriesAbout": "Gdzie SeeBuyGet jest otwarte, gdzie trwają testy i gdzie można się już zarejestrować.",
+ "help.ui.ask.data.open": "Otwarte dla wszystkich: {countries}.",
+ "help.ui.ask.data.testing": "W trakcie testów, tylko dla zaproszonych osób: {countries}.",
+ "help.ui.ask.data.coming": "Można się już zarejestrować, a praca zacznie się tam później: {countries}.",
+ "help.ui.ask.data.nowhere": "SeeBuyGet nie jest jeszcze otwarte dla wszystkich w żadnym kraju.",
+ "help.ui.ask.data.elsewhere": "W każdym innym kraju SeeBuyGet nie jest jeszcze otwarte. Możesz tam poprosić o wiadomość w dniu otwarcia.",
+ "help.ui.ask.data.firms": "Firmy logistyczne, kraj: {country}",
+ "help.ui.ask.data.firmsAbout": "Firmy z katalogu, których dokumenty sprawdzili nasi pracownicy, w kolejności alfabetycznej.",
+ "help.ui.ask.data.places": "Miejsca pracy: {places}",
+ "help.ui.ask.data.clears": "Odprawia celnie: {what}"
+}

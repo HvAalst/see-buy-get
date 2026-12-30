@@ -946,7 +946,7 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
         <div class="parts" data-vehicle-sheet>
           <p class="plate">{v.plate}</p>
           <p class="veh__class">
-            {v.vehicleClass}
+            {vehicleWord(v.vehicleClass, t)}
             {v.truckSubtype ? ` · ${v.truckSubtype.replace(/_/g, ' ')}` : ''}
             {t('driver.home.carriesUpTo', { kg: v.capacityKg })}
           </p>

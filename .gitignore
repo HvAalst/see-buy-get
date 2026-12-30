@@ -34,3 +34,6 @@ Thumbs.db
 .run/
 # translation tool cache (rebuilt by translations/tools/extract.cjs)
 translations/tools/.bundles/
+# a second reader's working files, and the parts written out by number for one language only
+translations/*/review/
+translations/*/parts/*.txt

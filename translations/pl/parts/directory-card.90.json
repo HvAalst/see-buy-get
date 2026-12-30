@@ -1,0 +1,6 @@
+{
+ "directory.kind.forwarder": "Freight forwarder",
+ "directory.kind.clearing_agent": "Clearing agent",
+ "directory.kind.depot": "Container depot",
+ "directory.kind.haulier": "Haulier"
+}

@@ -92,4 +92,21 @@ function trnSources() {
     });
 }
 
-module.exports = { ROOT, FE, BE, appSources, srvSources, trnSources, leaves };
+/**
+ * 2026-12-30 — WHAT A DRIVER READS, for a language written only for whoever drives (Polish, Russian: frontend shared/i18n/locales.ts,
+ * DRIVER_LOCALES). The apps' part is every word the Driver app can show, its help and the message that invites a driver
+ * (frontend/scripts/check-words-source.mjs driver --list); the server's is the families of notice-words/driver-phrases.ts; and the lesson
+ * for drivers. The same two lists the guards hold those languages to.
+ */
+const DRIVER_LANGS = ['pl', 'ru'];
+const DRIVER_LESSONS = ['driver-handover'];
+function driverPart() {
+  const list = require('child_process').execFileSync(process.execPath, [path.join(FE, 'scripts/check-words-source.mjs'), 'driver', '--list'], { cwd: FE, maxBuffer: 1 << 26 });
+  const app = new Set(JSON.parse(String(list)));
+  const { driverReads } = load(BE + '/notice-words/driver-phrases.ts');
+  const only = (sources, keep) =>
+    sources.map((s) => ({ ...s, english: Object.fromEntries(Object.entries(s.english).filter(([k]) => keep(k))) })).filter((s) => Object.keys(s.english).length);
+  return { app: only(appSources(), (k) => app.has(k)), srv: only(srvSources(), driverReads), trn: trnSources().filter((s) => DRIVER_LESSONS.includes(s.lesson)) };
+}
+
+module.exports = { DRIVER_LANGS, driverPart, ROOT, FE, BE, appSources, srvSources, trnSources, leaves };

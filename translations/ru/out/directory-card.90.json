@@ -1,0 +1,6 @@
+{
+ "directory.kind.forwarder": "Экспедитор",
+ "directory.kind.clearing_agent": "Таможенный представитель",
+ "directory.kind.depot": "Контейнерный терминал",
+ "directory.kind.haulier": "Перевозчик"
+}

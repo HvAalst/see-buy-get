@@ -1,0 +1,15 @@
+{
+ "mail.footer.write": "Please do not reply to this email: nobody reads this address. Write to {address} instead.",
+ "mail.footer.reply": "You can reply to this email: SeeBuyGet in {country} answers you.",
+ "mail.footer.replyTo": "You can reply to this email: {company} answers you for SeeBuyGet in {country}, and SeeBuyGet reads along.",
+ "mail.footer.company": "SeeBuyGet in {country}: {company}.",
+ "mail.footer.companyNumber": "SeeBuyGet in {country}: {company}, registration number {number}.",
+ "mail.support-received.byMail.preheader": "We answer you by email, within one working day.",
+ "mail.support-received.byMail.lede": "We read it and answer you at this address, within one working day. Is there something to add? Reply to this email, and it joins your message.",
+ "mail.support-first.heading": "A message from SeeBuyGet",
+ "mail.support-first.reason": "You are getting this email because you work with SeeBuyGet.",
+ "refuse.support.answerOrPassOn": "Nobody answered this message yet: answer it, or pass it on to SeeBuyGet",
+ "refuse.support.sayWhyPassedOn": "Say in a few words why this is for SeeBuyGet",
+ "refuse.support.addressNotOn": "The email addresses of your country are not switched on yet",
+ "refuse.support.weAnswerThisOne": "SeeBuyGet answers this message. You can read what is written."
+}

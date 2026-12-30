@@ -19,7 +19,7 @@ const page = (id: string, title: string, lines: string[], more: Partial<AskPage>
 const reply = (r: Partial<AskReply>): AskReply => ({ outcome: 'answer', answer: '', pages: [], proof: [], gist: '', ...r });
 
 describe('the search', () => {
-  const index = new Map(['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'].map((l) => [l, new AskIndex(askBook(l as 'en').pages)]));
+  const index = new Map(['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar', 'pl', 'ru'].map((l) => [l, new AskIndex(askBook(l as 'en').pages)]));
   const first = (lang: string, app: string, q: string, most = 4) => index.get(lang)!.search(q, { own: app, most }).map((x) => x.page.id);
 
   it.each([
@@ -33,6 +33,11 @@ describe('the search', () => {
     ['ar', 'agent', 'كيف أغلق المتجر في العطلة', 'shop-closures'],
     ['am', 'send', 'ፒን ረሳሁ', 'change-pin'],
     ['bg', 'send', 'забравих си ПИН кода', 'change-pin'],
+    // Two languages only drivers have: the driver's own articles, in them.
+    ['pl', 'driver', 'nie pamiętam PIN-u', 'change-pin'],
+    ['pl', 'driver', 'mój pojazd się zepsuł', 'vehicle-breakdown'],
+    ['ru', 'driver', 'забыл пин-код', 'change-pin'],
+    ['ru', 'driver', 'машина сломалась в дороге', 'vehicle-breakdown'],
   ])('in %s, a question from the %s app finds its page: %s', (lang, app, q, id) => {
     expect(first(lang, app, q)[0]).toBe(id);
   });
@@ -61,6 +66,12 @@ describe('the search', () => {
     expect(askedIn('أين طردي', 'en')).toBe('ar');
     expect(askedIn('ጥቅሌ የት ነው', 'en')).toBe('am');
     expect(askedIn('refund', 'bg')).toBe('bg');
+    // Russian and Bulgarian share an alphabet: the letters only Russian has say it, or the reader's own choice does.
+    expect(askedIn('где мой груз', 'ru')).toBe('ru');
+    expect(askedIn('где мой груз', 'en')).toBe('bg');
+    expect(askedIn('как мы это сделаем', 'en')).toBe('ru');
+    expect(askedIn('gdzie jest mój ładunek', 'pl')).toBe('pl');
+    expect(askedIn('where is my load', 'pl')).toBe('en');
   });
 
   it('every language has the same pages, and none of them is our staff’s', () => {

@@ -3,7 +3,7 @@ import type { SbgClient, SbgError } from '../../../lib/sbg';
 import { ShareLink } from '../../../shared/account/ShareLink';
 import { channelsFor } from '../../../shared/device';
 import { DRIVER_APP_PATH, driverInviteUrl, messageLocale, type DriverInviteView } from '../../../shared/driverInvite';
-import { LOCALE_ENDONYMS, formatDate, isLocale, localesOfCountry, localesWithWords, tIn, useT, wordsReady, type Locale, type MessageKey } from '../../../shared/i18n';
+import { LOCALE_ENDONYMS, driverLocalesOf, formatDate, isLocale, localesOfDrivers, tIn, useT, wordsReady, type Locale, type MessageKey } from '../../../shared/i18n';
 import { practiceHref } from '../../../shared/learn/learn';
 import { practiceRun } from '../../../shared/learn/practice-boot';
 import { Button, RefusalNote, Sheet } from '../../../shared/ui';
@@ -54,8 +54,9 @@ export function InviteDriverSheet({ sbg, driver, fleet, country, onClose, onInvi
 
   if (!driver) return null;
   const name = driver.displayName;
-  const written = localesWithWords();
-  const here = localesOfCountry(country);
+  // The languages of the Driver app, not of this one: a driver may read Polish or Russian where the office does not.
+  const written = localesOfDrivers();
+  const here = driverLocalesOf(country);
   const near = written.filter((l) => here.includes(l) || l === lang);
   const offered = all ? written : near;
   const practice = practiceRun();

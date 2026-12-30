@@ -1,0 +1,8 @@
+{
+ "fleet.sites.dayRun": "{from}–{to}",
+ "fleet.sites.openRun": "{days} {hours}",
+ "fleet.sites.closedRun": "{days}: закрыто",
+ "fleet.sites.receives": "Принимает груз: {hours}",
+ "fleet.sites.closedDays": "Закрыто в {days}",
+ "fleet.sites.closedDaysMore": "Закрыто в {days} и ещё {n, plural, one {# день} few {# дня} many {# дней} other {# дня}}"
+}

@@ -1,0 +1,32 @@
+import type { EN_REFUSALS_PAYMENTS } from '../en/refusals-payments';
+
+/** Русский — version 1 of en/refusals-payments.ts (2026-12-30), what a driver reads of it (driver-phrases.ts). Generated from translations/ru: edit there, not here. */
+export const RU_REFUSALS_PAYMENTS: Partial<Record<keyof typeof EN_REFUSALS_PAYMENTS, string>> = {
+  'refuse.mollie.notSetUp': 'Mollie на этом сервере пока не настроен',
+  'refuse.mollie.euOnly': 'Платежи у стойки идут только на счёт Mollie в Европейском союзе',
+  'refuse.mollie.whoConnects': 'Укажите, кто его подключает: записывается по имени',
+  'refuse.mollie.noneConnected': 'Счёт Mollie не подключён: сначала подключите его в Настройках',
+  'refuse.mollie.testKeyGone': 'Тестовый ключ Mollie на этом сервере больше не настроен',
+  'refuse.mollie.tookBackAccess': 'Доступ к этому счёту в Mollie отозван: подключите его снова в Настройках',
+  'refuse.mollie.connectAgain': 'Подключите Mollie снова в Настройках',
+  'refuse.mollie.didNotAnswer': 'От Mollie нет ответа: попробуйте через минуту',
+  'refuse.mollie.netherlandsOnly': 'Платежи через Mollie — для перевозчиков в Нидерландах',
+  'refuse.loadPay.notYours': 'Этот груз не ваш',
+  'refuse.loadPay.payDriverDirectly': 'Водителю этого груза вы платите напрямую: вместо этого примите цену',
+  'refuse.loadPay.loadIs': 'Груз в статусе {status}',
+  'refuse.loadPay.alreadyWaiting': 'Платёж за этот груз уже ждёт: оплатите его или дождитесь, пока истечёт срок',
+  'refuse.loadPay.priceNotOpen': 'Эта цена больше не открыта',
+  'refuse.loadPay.givePhone': 'Укажите номер телефона, с которого вы платите, с кодом страны',
+  'refuse.loadPay.noneWaiting': 'Для этого человека нет платежа за груз, который ждал бы оплаты',
+  'refuse.directPay.notDirect': 'SeeBuyGet платит перевозчику за этот груз: грузоотправителю здесь платить нечего',
+  'refuse.directPay.paid': 'Этот груз уже оплачен',
+  'refuse.directPay.noPrice': 'Цена за этот груз ещё не согласована',
+  'refuse.directPay.notEur': 'Mollie принимает здесь платежи в евро, а цена этого груза не в евро',
+  'refuse.directPay.notConnected': 'Сначала подключите Mollie в Настройках',
+  'refuse.directPay.officeConnects': 'Компания, на которую вы работаете, сначала подключает Mollie',
+  'refuse.directPay.noPaymentGiven': 'Платёж от Mollie не вернулся',
+  'refuse.directPay.noDriverYet': 'Ни один водитель ещё не взял этот груз',
+  'refuse.directPay.notOnYou': 'Этот груз не на вас',
+  'refuse.directPay.mollieRefusedAccount': 'Этот аккаунт Mollie отклонён: подключите Mollie снова в Настройках',
+  'refuse.directPay.mollieDidNotTake': 'Платёж не принят Mollie: {why}',
+};

@@ -6,19 +6,24 @@ import { CAR_LANGS, CAR_WORDS, asName, carLangOf, carLineOf, carWordsFor } from 
 /*
  * 2026-11-02 — WHAT THE CAR READS ALOUD IS WHAT THE CHAT SHOWS (the owner: "we start with 2"; the plan: "a quick reply
  * said in the driver's own language as the chat renders it"). The server's words for the car are read here against the
- * Driver app's own catalogs, every language of them: where the two part, this fails.
+ * Driver app's own words, every language of them: where the two part, this fails.
+ *
+ * 2026-12-30 — read from the files the words stand in now (words/<lang>/base.ts). They had moved out of the catalogs, this
+ * guard found nothing there and took English for right, and the car read every quick reply in English.
  */
-const CATALOGS = join(__dirname, '..', '..', '..', '..', 'frontend', 'src', 'shared', 'i18n', 'catalogs');
+const I18N = join(__dirname, '..', '..', '..', '..', 'frontend', 'src', 'shared', 'i18n');
 
-/** One catalog's words, read as text: `'key': 'words',` — every line of it that is one. */
+/** The words of one file, read as text: `'key': 'words',` or `"key": "words",` — every line of it that is one. */
 function catalog(file: string): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const m of readFileSync(join(CATALOGS, file), 'utf8').matchAll(/^\s*'([^']+)':\s*'((?:[^'\\]|\\.)*)',?\s*$/gm)) out[m[1]] = m[2].replace(/\\'/g, "'");
+  const text = readFileSync(join(I18N, file), 'utf8');
+  for (const m of text.matchAll(/^\s*'([^']+)':\s*'((?:[^'\\]|\\.)*)',?\s*$/gm)) out[m[1]] = m[2].replace(/\\'/g, "'");
+  for (const m of text.matchAll(/^\s*("[^"]+"):\s*("(?:[^"\\]|\\.)*"),?\s*$/gm)) out[JSON.parse(m[1]) as string] = JSON.parse(m[2]) as string;
   return out;
 }
 
 describe('what the car reads aloud', () => {
-  const en = catalog('en.ts');
+  const en = catalog('catalogs/en.ts');
 
   it('read the Driver app’s English, and the words it shows in a chat', () => {
     // A guard that matched nothing proves nothing.
@@ -33,17 +38,18 @@ describe('what the car reads aloud', () => {
     expect(CAR_WORDS.en.closedByMe).toBe(en['common.chat.blockedByMe']);
   });
 
-  it('…and in every other language the app has: where it translates a word, the car says that translation', () => {
-    const files = readdirSync(CATALOGS).filter((f) => /^[a-z]{2}\.ts$/.test(f) && f !== 'en.ts');
-    expect(files.map((f) => f.slice(0, 2)).sort()).toEqual(CAR_LANGS.filter((l) => l !== 'en').sort());
-    for (const file of files) {
-      const lang = file.slice(0, 2);
-      const theirs = catalog(file);
-      expect(Object.keys(theirs).length).toBeGreaterThan(5);
+  it('…and in every other language the Driver app has the car says the app’s own translation, and its own sentences too', () => {
+    const others = readdirSync(join(I18N, 'words')).filter((f) => /^[a-z]{2}$/.test(f)).sort();
+    expect(others).toEqual(CAR_LANGS.filter((l) => l !== 'en').sort());
+    for (const lang of others) {
+      const theirs = catalog(`words/${lang}/base.ts`);
       const words = carWordsFor(lang);
-      for (const q of QUICK_REPLIES) expect([lang, q, words.quick[q]]).toEqual([lang, q, theirs[`common.chat.quick.${q}`] ?? en[`common.chat.quick.${q}`]]);
-      expect([lang, words.poster]).toEqual([lang, theirs['common.chat.poster'] ?? en['common.chat.poster']]);
-      expect([lang, words.closed]).toEqual([lang, theirs['common.chat.blocked'] ?? en['common.chat.blocked']]);
+      // No falling back to English here: a word that is not found is a guard that reads the wrong file.
+      for (const q of QUICK_REPLIES) expect([lang, q, words.quick[q]]).toEqual([lang, q, theirs[`common.chat.quick.${q}`]]);
+      expect([lang, words.poster]).toEqual([lang, theirs['common.chat.poster']]);
+      expect([lang, words.closed]).toEqual([lang, theirs['common.chat.blocked']]);
+      expect([lang, words.closedByMe]).toEqual([lang, theirs['common.chat.blockedByMe']]);
+      for (const own of ['voice', 'photo', 'price', 'settlement', 'report', 'other'] as const) expect([lang, own, words[own] === CAR_WORDS.en[own]]).toEqual([lang, own, false]);
     }
   });
 

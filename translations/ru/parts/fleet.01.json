@@ -1,0 +1,4 @@
+{
+ "fleet.invite.message": "Hello {name}. {fleet} invites you to the Driver app of SeeBuyGet. Tap the link. It shows you what to do, step by step.",
+ "fleet.invite.messageAgain": "Hello {name}. With this link from {fleet} you get back into the Driver app of SeeBuyGet and choose a new PIN."
+}

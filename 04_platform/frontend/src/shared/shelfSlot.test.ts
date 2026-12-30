@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from './i18n';
+import { DRIVER_LOCALES } from './i18n/locales';
 import { SHELF_COLORS, colourName, columnLetter, slotName } from './shelfSlot';
 
 /*
@@ -31,6 +32,8 @@ describe('a place on a shelf, as a person reads it', () => {
     const files = import.meta.glob<{ words: Record<string, string> }>('./i18n/words/*/base.ts', { eager: true });
     expect(Object.keys(files).length).toBeGreaterThanOrEqual(4);
     for (const [path, file] of Object.entries(files)) {
+      // Polish and Russian hold what a driver reads, and no driver is shown a place on a shop's shelf.
+      if (DRIVER_LOCALES.some((l) => path.includes(`/words/${l}/`))) continue;
       const names = SHELF_COLORS.map((c) => file.words[`common.shelf.colour.${c.toLowerCase()}`]);
       expect(names.every(Boolean), path).toBe(true);
       expect(new Set(names).size, path).toBe(SHELF_COLORS.length);

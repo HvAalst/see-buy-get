@@ -11,6 +11,8 @@ import { fr as driverHandoverFr } from './driver-handover.fr';
 import { ar as driverHandoverAr } from './driver-handover.ar';
 import { en as driverHandoverEn } from './driver-handover.en';
 import { nl as driverHandoverNl } from './driver-handover.nl';
+import { pl as driverHandoverPl } from './driver-handover.pl';
+import { ru as driverHandoverRu } from './driver-handover.ru';
 import { sw as driverHandoverSw } from './driver-handover.sw';
 import { am as fleetManagerAm } from './fleet-manager.am';
 import { bg as fleetManagerBg } from './fleet-manager.bg';
@@ -129,9 +131,9 @@ export const APP_MODULES: readonly TrainingModule[] = [
       ],
       draw: 8,
       passPercent: 80,
-      langs: ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar'],
+      langs: ['en', 'nl', 'sw', 'am', 'bg', 'fr', 'ar', 'pl', 'ru'],
     },
-    words: { en: driverHandoverEn, nl: driverHandoverNl, sw: driverHandoverSw, am: driverHandoverAm, bg: driverHandoverBg, fr: driverHandoverFr, ar: driverHandoverAr },
+    words: { en: driverHandoverEn, nl: driverHandoverNl, sw: driverHandoverSw, am: driverHandoverAm, bg: driverHandoverBg, fr: driverHandoverFr, ar: driverHandoverAr, pl: driverHandoverPl, ru: driverHandoverRu },
   },
   {
     def: {

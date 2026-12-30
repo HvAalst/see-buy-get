@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DRIVER_LOCALES } from '../i18n/locales';
 import { articles } from './articles';
 import { ASK_LANGS, askFiles } from './askFiles';
 
@@ -27,8 +28,12 @@ describe('the server’s copy of the help', () => {
       expect(pages.map((p) => p.id).sort(), l).toEqual(ids);
       expect(pages.some((p) => p.apps.includes('console')), l).toBe(false);
     }
+    // Polish and Russian: the articles of the Driver app, each of them, and no other app's.
+    const driver = articles().filter((a) => a.apps.includes('driver')).map((a) => a.id).sort();
+    expect(driver.length).toBeGreaterThan(50);
+    for (const l of DRIVER_LOCALES) expect(read(`${l}.json`).pages.map((p) => p.id).sort(), l).toEqual(driver);
     // Words, never their keys: the help's words load on their own, and a script that runs before them would write "help.trail.title".
-    for (const l of [...ASK_LANGS, 'staff']) expect(readFileSync(join(OUT, `${l}.json`), 'utf8'), l).not.toMatch(/"help\.[a-z-]+\./);
+    for (const l of [...ASK_LANGS, ...DRIVER_LOCALES, 'staff']) expect(readFileSync(join(OUT, `${l}.json`), 'utf8'), l).not.toMatch(/"help\.[a-z-]+\./);
     const staff = read('staff.json').pages.map((p) => p.id);
     expect(staff).toContain('console-questions');
     expect(ids).not.toContain('console-questions');

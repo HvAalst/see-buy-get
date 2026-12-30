@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LOCALES, LOCALE_ENDONYMS, localesOfCountry } from './locales';
+import { DRIVER_LOCALES, LOCALES, LOCALE_ENDONYMS, driverLocalesOf, localesOfCountry } from './locales';
 
 /*
  * 2026-11-09 — A COMPANY'S LANGUAGE, WIRED IN (the owner: "when we draft a company; the language should be wired in"). The
@@ -14,7 +14,9 @@ describe('the languages the apps are written in', () => {
     const listed = /APP_WORD_LANGUAGES = \[([^\]]+)\]/.exec(server)?.[1].match(/'([a-z]{2,3})'/g)?.map((s) => s.slice(1, -1)) ?? [];
     expect(listed.length).toBeGreaterThan(1); // read the real list
     const written = readdirSync('src/shared/i18n/words', { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
-    expect(listed.sort()).toEqual(['en', ...written].sort());
+    // 2026-12-30 — Polish and Russian are the Driver app's alone: a country that reads one of them does not have its apps in it yet.
+    expect([...listed, ...DRIVER_LOCALES].sort()).toEqual(['en', ...written].sort());
+    for (const l of DRIVER_LOCALES) expect(listed).not.toContain(l);
     // Each is a language the apps offer, named in itself.
     for (const l of listed) expect(LOCALES as readonly string[]).toContain(l);
   });
@@ -48,5 +50,14 @@ describe('the languages the apps are written in', () => {
     expect(config).toContain("'**/words-*.js'");
     expect(config).toContain('`assets/words-${m[1]}-${m[2]}-[hash].js`');
     expect(config).toMatch(/cacheName: 'sbg-words'/);
+  });
+
+  it('to whoever drives, Polish and Russian are offered at once in the countries of Europe’s road freight, and further on elsewhere', () => {
+    expect(driverLocalesOf('NL')).toEqual(['en', 'nl', 'pl', 'ru']);
+    expect(driverLocalesOf('bg')).toEqual(['en', 'bg', 'pl', 'ru']);
+    expect(driverLocalesOf('PL')).toEqual(['en', 'pl', 'ru']);
+    expect(driverLocalesOf('KE')).toEqual(['en', 'sw']);
+    expect(driverLocalesOf(undefined)).toEqual(['en']);
+    expect([LOCALE_ENDONYMS.pl, LOCALE_ENDONYMS.ru]).toEqual(['Polski', 'Русский']);
   });
 });

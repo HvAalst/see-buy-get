@@ -1,0 +1,14 @@
+{
+ "dispatch2.finalSettlement.title": "{company}: twoje ostateczne rozliczenie jest w drodze",
+ "dispatch2.finalSettlement.body": "Kwota {amount}, którą SeeBuyGet jeszcze miało wypłacić twojemu przewoźnikowi, jest wypłacana (odbiorca: {to}). Od zamknięcia twojego konta wypłata jest jednorazowa, ręcznie.",
+ "dispatch2.finalSettlement.bodyNoTo": "Kwota {amount}, którą SeeBuyGet jeszcze miało wypłacić twojemu przewoźnikowi, jest wypłacana. Od zamknięcia twojego konta wypłata jest jednorazowa, ręcznie.",
+ "dispatch2.tellReceiver.ready.title": "Paczka jest w punkcie: powiedz swojemu odbiorcy",
+ "dispatch2.tellReceiver.ready.body": "Jest w: {where}. Nie możemy dotrzeć do twojego odbiorcy w aplikacji. Wyślij mu miejsce i kod odbioru jednym dotknięciem.",
+ "dispatch2.tellReceiver.ready.bodyCost": "Jest w: {where}. Nie możemy dotrzeć do twojego odbiorcy w aplikacji. Wyślij mu miejsce i kod odbioru jednym dotknięciem. {days, plural, one {Pierwszy dzień jest bezpłatny} few {Pierwsze # dni są bezpłatne} many {Pierwszych # dni jest bezpłatnych} other {Pierwszych # dni jest bezpłatnych}}; potem kosztuje {rate} za dobę.",
+ "dispatch2.tellReceiver.waiting.title": "Twoja paczka nadal czeka: powiedz swojemu odbiorcy",
+ "dispatch2.tellReceiver.waiting.body": "Jest w: {where}. Nie możemy dotrzeć do twojego odbiorcy w aplikacji: wyślij mu miejsce i kod odbioru.",
+ "dispatch2.tellReceiver.waiting.bodyCost": "Jest w: {where}. Jej bezpłatny czas kończy się dnia {day}; potem kosztuje {rate} za dobę, płatne przy ladzie. Nie możemy dotrzeć do twojego odbiorcy w aplikacji: wyślij mu miejsce i kod odbioru.",
+ "dispatch2.tellReceiver.unclaimed.title": "Nikt jeszcze nie odebrał twojej paczki",
+ "dispatch2.tellReceiver.unclaimed.body": "Nadal jest w: {where}. Nie możemy dotrzeć do twojego odbiorcy w aplikacji: zadzwoń do niego albo wyślij mu miejsce i kod odbioru.",
+ "dispatch2.tellReceiver.unclaimed.bodyCost": "Nadal jest w: {where}, a czekanie kosztuje teraz {rate} za dobę, płatne przy ladzie. Nie możemy dotrzeć do twojego odbiorcy w aplikacji: zadzwoń do niego albo wyślij mu miejsce i kod odbioru."
+}

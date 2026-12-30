@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
-import { DEFAULT_LOCALE, LOCALES as LOCALES_ALL, isLocale, isRTL, type Locale } from './locales';
+import { DEFAULT_LOCALE, DRIVER_LOCALES, LOCALES as LOCALES_ALL, driverLocalesOf, isDriverLocale, isLocale, isRTL, localesOfCountry, type DriverLocale, type Locale } from './locales';
 import { resolveBaseUrl } from '../../lib/sbg/config';
 import { firstGuess } from '../phone/dial';
 import type { MessageKey, Messages } from './catalogs/en';
@@ -25,7 +25,22 @@ export function addEnglish(more: Partial<Messages>): void {
   Object.assign(english, more);
 }
 
-const CATALOGS: Record<Locale, Partial<Messages>> = { en: english, sw, am, nl, bg, fr, ar };
+const CATALOGS: Record<Locale, Partial<Messages>> = { en: english, sw, am, nl, bg, fr, ar, pl: {}, ru: {} };
+
+/*
+ * 2026-12-30 — THE LANGUAGES ONLY THE DRIVER APP SPEAKS (locales.ts, DRIVER_LOCALES): it says so in its english.ts, with their first
+ * words; every other app carries nothing of them and offers none of them.
+ */
+const also = new Set<Locale>();
+export function speaksAlso(starters: Partial<Record<DriverLocale, Partial<Messages>>>): void {
+  for (const l of DRIVER_LOCALES) {
+    if (!starters[l]) continue;
+    also.add(l);
+    Object.assign(CATALOGS[l], { ...starters[l], ...CATALOGS[l] });
+  }
+}
+/** Whether this app speaks a language: a choice made in the Driver app may stand on the phone, and mean nothing here. */
+const speaksHere = (l: Locale): boolean => !isDriverLocale(l) || also.has(l);
 
 /*
  * 2026-12-21 — THE REST OF THE ENGLISH, STRAIGHT AFTER THE FIRST SCREEN (the front door; the user, 2026-10-23: "the loading time
@@ -79,19 +94,33 @@ const REVIEWED: Partial<Record<Locale, Record<string, string>>> = {};
 /** The catalogues this app speaks besides the common ones (`agent` for en.agent.ts): called from its english.ts. */
 export function wordsOf(...names: string[]): void {
   names.forEach((n) => speaks.add(n));
+  // Named by a screen that came later (a driver's own vehicle's upkeep, the directory): the language chosen at the start is asked for them now.
+  if (started) void fetchWords(current, names);
 }
+let started = false;
 /** The help's catalogues this app adds (`help-app`), fetched with the help. */
 export function helpWordsOf(...names: string[]): void {
   names.forEach((n) => helpSpeaks.add(n));
 }
-/** The languages there are words for: English, and every language with a translation written in. */
+/** The languages this app can be read in: English, and every language with a translation written in — those of the Driver app only there. */
 export function localesWithWords(): Locale[] {
-  const have = new Set(Object.keys(TRANSLATIONS).map((path) => path.split('/')[2]));
-  return LOCALES_ALL.filter((l) => l === 'en' || have.has(l));
+  return [...wholeLocales(), ...DRIVER_LOCALES.filter((l) => also.has(l) && haveWords().has(l))];
 }
-/** 2026-12-10 — the languages with a translation written in, English left out: what a check of a translation goes through, never a typed list. */
+const haveWords = (): Set<string> => new Set(Object.keys(TRANSLATIONS).map((path) => path.split('/')[2]));
+const wholeLocales = (): Locale[] => LOCALES_ALL.filter((l) => l === 'en' || haveWords().has(l));
+
+/** The languages a driver can be invited in: every one the Driver app can be read in, whichever app is asking (a fleet's office). */
+export function localesOfDrivers(): Locale[] {
+  return [...wholeLocales(), ...DRIVER_LOCALES.filter((l) => haveWords().has(l))];
+}
+
+/** Of the languages this app speaks, those offered at once in a country: its own — and in the Driver app those many drivers there read. */
+export function localesNear(country: string | undefined): Locale[] {
+  return also.size ? driverLocalesOf(country) : localesOfCountry(country);
+}
+/** 2026-12-10 — the languages every app is written in, English left out: what a check of a translation goes through, never a typed list. */
 export function translatedLocales(): Locale[] {
-  return localesWithWords().filter((l) => l !== DEFAULT_LOCALE);
+  return wholeLocales().filter((l) => l !== DEFAULT_LOCALE);
 }
 
 /**
@@ -136,7 +165,8 @@ function fetchFor(l: Locale): Promise<void> {
  */
 const reviewedAsked = new Set<string>();
 async function fetchReviewed(l: Locale): Promise<void> {
-  if (l === 'en' || typeof fetch !== 'function' || typeof window === 'undefined') return;
+  // A country's company reviews the languages every app is in; those of the Driver app are nobody's country's yet.
+  if (l === 'en' || isDriverLocale(l) || typeof fetch !== 'function' || typeof window === 'undefined') return;
   const country = firstGuess();
   const ask = `${l}|${country}`;
   if (reviewedAsked.has(ask)) return;
@@ -201,7 +231,7 @@ const subscribers = new Set<() => void>(); // mounted useLocale() hooks, re-rend
 function readStored(): Locale | null {
   try {
     const v = globalThis.localStorage?.getItem(STORAGE_KEY);
-    return isLocale(v) ? v : null;
+    return isLocale(v) && speaksHere(v) ? v : null;
   } catch {
     return null;
   }
@@ -224,7 +254,7 @@ export function detectLocale(): Locale {
   const saved = readStored();
   if (saved) return saved;
   const nav = (typeof navigator !== 'undefined' ? navigator.language : '').slice(0, 2).toLowerCase();
-  return isLocale(nav) ? nav : DEFAULT_LOCALE;
+  return isLocale(nav) && speaksHere(nav) ? nav : DEFAULT_LOCALE;
 }
 
 /** Stamp the document so CSS + the ReadAloud TTS voice + native text flow follow the language. */
@@ -240,7 +270,7 @@ export function getLocale(): Locale {
 
 /** Switch language: persist it, flip the document lang/dir, and re-render every mounted useLocale(). */
 export function setLocale(l: Locale): void {
-  if (!isLocale(l)) return;
+  if (!isLocale(l) || !speaksHere(l)) return;
   const changed = l !== current;
   current = l;
   writeStored(l);
@@ -251,6 +281,7 @@ export function setLocale(l: Locale): void {
 
 /** Call ONCE at app start, before render: adopt the detected locale + stamp the document. */
 export function initI18n(): void {
+  started = true;
   current = detectLocale();
   applyToDocument(current);
   void fetchFor(current);

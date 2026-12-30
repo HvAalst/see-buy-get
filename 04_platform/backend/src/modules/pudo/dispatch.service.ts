@@ -73,7 +73,7 @@ import { Vehicle } from './fleet.types';
 import { bringsOf, cannotDoSaid, cleanWork, extrasOf, marksOf, workViewOf } from './load-work';
 import { HOLD_DECIDE_HOURS, HOLD_HELP_PATH, HOLD_HOURS, HOLD_OUTCOMES, HOLD_REMIND_HOURS, STEP_WORDS, readProtocol, type HeldPay, type HoldDecision, type HoldOutcome, type ProtocolReading } from './pay-hold.types';
 import type { HoldQueueRow } from './pay-hold-queue.types';
-import { at as atShown, countryName, day as dayShown, dayOfMoment, money as moneyShown, noticeLangOf, noticeOf, number as numberShown, said, sayEnglish, type Said, type SayValue } from './notice-words/say';
+import { at as atShown, countryName, day as dayShown, dayOfMoment, money as moneyShown, wholeLangOf, noticeOf, number as numberShown, said, sayEnglish, type Said, type SayValue } from './notice-words/say';
 import { inEnglish, refused, whyOf, type SayWhy } from './notice-words/refuse';
 import { codeSaid } from './notice-words/codes';
 import { declarationRefusalSaid } from './security-declaration.service';
@@ -964,7 +964,7 @@ export class DispatchService {
       // 2026-11-15 — who receives it, where named (plan R2): their code reaches them in the Send app, or by this email.
       ...(input.receiverEmail?.trim() ? { receiverEmail: input.receiverEmail.trim().toLowerCase() } : {}),
       // 2026-11-27 — and the language they read, where the sender chose it: the emails to them are written in it.
-      ...(input.receiverEmail?.trim() && noticeLangOf(input.receiverLanguage) ? { receiverLang: noticeLangOf(input.receiverLanguage) } : {}),
+      ...(input.receiverEmail?.trim() && wholeLangOf(input.receiverLanguage) ? { receiverLang: wholeLangOf(input.receiverLanguage) } : {}),
       ...(input.receiverName?.trim() ? { receiverName: input.receiverName.trim().slice(0, 80) } : {}),
       ...(input.codeForReceiver ? { codeForReceiver: true } : {}),
       ...(input.codeByEmailOnly ? { codeByEmailOnly: true } : {}),

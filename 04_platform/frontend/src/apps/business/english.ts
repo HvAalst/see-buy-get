@@ -27,5 +27,5 @@ addEnglish({ ...enBusiness, ...enGoods, ...enSiteHours, ...enSpecialisms, ...enT
 helpWordsAlso(() => import('../../shared/i18n/catalogs/en.help-app').then((m) => m.enHelpApp));
 
 // 2026-11-03 — the same catalogues in the other languages, fetched only when one is chosen (shared/i18n/index.ts).
-wordsOf('business', 'abbr', 'goods', 'site-hours', 'specialisms', 'tower-business', 'refusal', 'directory-card', 'another-way', 'now-with', 'screens', 'learn', 'computer');
+wordsOf('business', 'abbr', 'goods', 'site-hours', 'specialisms', 'tower-business', 'tower-shared', 'refusal', 'directory-card', 'another-way', 'now-with', 'screens', 'learn', 'computer');
 helpWordsOf('help-app');

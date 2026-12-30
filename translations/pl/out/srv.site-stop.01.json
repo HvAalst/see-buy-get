@@ -1,0 +1,4 @@
+{
+ "refuse.breakdown.officeNamedAnother": "Biuro przekazało twoje ładunki kierowcy {name}: ten identyfikator należy do kierowcy {other}. Nic nie przekazuj.",
+ "refuse.breakdown.noSuchOfficeHandOver": "Biuro nie dokonało przekazania o tym czasie w tej awarii"
+}

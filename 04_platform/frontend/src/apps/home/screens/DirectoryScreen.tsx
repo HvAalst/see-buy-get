@@ -33,7 +33,7 @@ import '../directory.css';
 // The directory's words come with its code, never in the front page's first download.
 addEnglish(enDirectory);
 // 2026-11-18 — and in the reader's language: they were never asked for, so a directory read in Kiswahili stayed English.
-wordsOf('directory');
+wordsOf('directory', 'directory-card');
 
 /**
  * THE LOGISTICS DIRECTORY (the user, 2026-10-30: "a directory much similar to that of fiata.org but in our own style";

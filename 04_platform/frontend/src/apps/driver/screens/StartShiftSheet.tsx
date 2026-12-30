@@ -10,7 +10,7 @@ import { stickerProof, stickerScanned } from '../../../shared/sticker';
 import { equipmentWords } from '../../../shared/equipment';
 import { InvoiceDetailsFirst, useDetailsFirst } from '../../../shared/InvoiceDetailsFirst';
 import { outOfServiceSince } from '../../../shared/upkeep/OutOfServiceNote';
-import { isRidden, namedVehicleClass, stickerPlace } from '../vehicle-words';
+import { isRidden, namedVehicleClass, stickerPlace, vehicleWord } from '../vehicle-words';
 import { odometerOf } from '../logic';
 import { VehicleCheckSheet } from './VehicleCheck';
 import { RouteSheet } from './Routes';
@@ -147,7 +147,7 @@ export function StartShiftSheet({ open, onClose, state, actions, sbg }: StartShi
                       <span class="row__body">
                         <span class="row__t">{v.plate}</span>
                         <span class="row__s">
-                          {v.vehicleClass}
+                          {vehicleWord(v.vehicleClass, t)}
                           {v.truckSubtype ? ` · ${v.truckSubtype.replace(/_/g, ' ')}` : ''}
                           {t('driver.home.carriesUpTo', { kg: v.capacityKg })}
                         </span>

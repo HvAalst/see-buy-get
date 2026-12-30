@@ -1,0 +1,6 @@
+{
+ "directory.kind.forwarder": "Spedytor",
+ "directory.kind.clearing_agent": "Agencja celna",
+ "directory.kind.depot": "Depot kontenerowe",
+ "directory.kind.haulier": "Przewoźnik"
+}

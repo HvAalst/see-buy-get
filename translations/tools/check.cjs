@@ -42,7 +42,16 @@ const pluralForms = (msg) => [...msg.matchAll(/\{\s*\w+\s*,\s*plural\s*,([\s\S]*
 const quotes = (s) => (s.match(/“/g) || []).length;
 // Words that stay as they are in any language: names, codes and units.
 const KEEP = /^(SeeBuyGet|M-Pesa|Mollie|iDEAL|telebirr|Chapa|WhatsApp|Telegram|Google|OK|PIN|QR|GS1|GLN|SSCC|GTIN|CMR|e-CMR|ADR|IATA|VAT|ID|SMS|API|URL|PDF|CSV|ZPL|NFC|GPS|HS|km|kg|m³|cm|EUR|KES|ETB|USD|\W|\d|\s)+$/i;
-const SCRIPT = { ar: /[\u0600-\u06FF]/, fr: /[A-Za-zÀ-ÿ]/ };
+const SCRIPT = { ar: /[\u0600-\u06FF]/, fr: /[A-Za-zÀ-ÿ]/, pl: /[A-Za-zĄąĆćĘęŁłŃńÓóŚśŹźŻż]/, ru: /[А-Яа-яЁё]/ };
+// 2026-12-30 — two languages that count in four forms: a counted phrase has all four, or a count of five reads as a count of one and a half.
+const EVERY_FORM = { pl: ['one', 'few', 'many', 'other'], ru: ['one', 'few', 'many', 'other'] };
+// Letters that do not belong: a Latin letter inside a Cyrillic word (they look alike and are not found by a search), a letter of another
+// Cyrillic language, a Cyrillic letter in Polish, the sign of a lost letter.
+const STRAY = {
+  ru: [/[А-Яа-яЁё][A-Za-z]|[A-Za-z][А-Яа-яЁё]/, /[ІіЇїЄєҐґЎў]/, /\uFFFD/],
+  pl: [/[\u0400-\u04FF]/, /\uFFFD/, /[„«»]/],
+};
+const numbersOf = (s) => (s.replace(/\{[^}]*\}/g, ' ').match(/\d+/g) || []).sort().join(' ');
 
 const [lang, ...ids] = process.argv.slice(2);
 if (!/^[a-z]{2}$/.test(lang || '') || !ids.length) { console.error('usage: node check.cjs <lang> <part id> …'); process.exit(2); }
@@ -55,6 +64,18 @@ for (const id of ids) {
   if (!fs.existsSync(outPath)) { console.log(`FAIL ${id}: out/${id}.json is missing`); failed += 1; continue; }
   let tr;
   try { tr = JSON.parse(fs.readFileSync(outPath, 'utf8')); } catch (e) { console.log(`FAIL ${id}: not valid JSON — ${e.message}`); failed += 1; continue; }
+  // Answered by number (extract --driver): the keys are given back, in the English's order, and the file is written again with them.
+  const byNumber = Object.keys(tr).length && Object.keys(tr).every((k) => /^\d+$/.test(k));
+  if (byNumber) {
+    const keys = Object.keys(en);
+    const named = {};
+    const odd = Object.keys(tr).filter((n) => !keys[Number(n) - 1]);
+    const none = keys.map((_, i) => String(i + 1)).filter((n) => !(n in tr));
+    if (odd.length || none.length) { console.log(`FAIL ${id}: ${none.length ? `numbers not there: ${none.slice(0, 40).join(' ')}` : ''} ${odd.length ? `numbers the English does not have: ${odd.slice(0, 40).join(' ')}` : ''}`); failed += 1; continue; }
+    keys.forEach((k, i) => { named[k] = tr[String(i + 1)]; });
+    tr = named;
+  }
+  const at = new Map(Object.keys(en).map((k, i) => [k, i + 1]));
   const problems = [];
   const warnings = [];
   for (const k of Object.keys(en)) if (!(k in tr)) problems.push(`missing ${k}`);
@@ -66,6 +87,12 @@ for (const id of ids) {
     if (placeholdersOf(base) !== placeholdersOf(text)) problems.push(`${k} has {${placeholdersOf(text)}}, English {${placeholdersOf(base)}}`);
     for (const f of pluralForms(text)) if (!f.startsWith('=') && !forms.has(f)) problems.push(`${k} counts in "${f}", which ${lang} does not have (${[...forms].join(', ')})`);
     if (pluralForms(text).length && !pluralForms(text).includes('other')) problems.push(`${k} counts without "other"`);
+    if (EVERY_FORM[lang] && pluralForms(base).length) {
+      const lacks = EVERY_FORM[lang].filter((f) => !pluralForms(text).includes(f));
+      if (lacks.length) problems.push(`${k} counts without ${lacks.join(', ')}: ${lang} needs one, few, many and other`);
+    }
+    for (const re of STRAY[lang] ?? []) if (re.test(text.replace(/\{[^}]*\}/g, ' '))) problems.push(`${k} has a letter or sign that does not belong (${re.exec(text.replace(/\{[^}]*\}/g, ' '))?.[0]})`);
+    if (EVERY_FORM[lang] && !pluralForms(base).length && numbersOf(base) !== numbersOf(text)) warnings.push(`numbers ${numbersOf(text) || 'none'} ≠ English ${numbersOf(base) || 'none'}: ${k}`);
     const plain = base.replace(/\{[^}]*\}/g, '');
     if (!KEEP.test(plain) && /[A-Za-z]{3,}/.test(plain)) {
       if (text === base) warnings.push(`left as its English: ${k}`);
@@ -73,13 +100,15 @@ for (const id of ids) {
     }
     if (quotes(base) !== quotes(text)) warnings.push(`quoted labels ${quotes(text)} ≠ English ${quotes(base)}: ${k}`);
   }
+  const numbered = (p) => p.replace(/[a-zA-Z][\w-]*(?:\.[\w-]+)+/, (k) => (at.has(k) ? `${at.get(k)} (${k})` : k));
+  if (byNumber && !problems.length) fs.writeFileSync(outPath, JSON.stringify(tr, null, 1));
   if (problems.length) {
     failed += 1;
     console.log(`FAIL ${id}: ${problems.length} problem(s)`);
-    for (const p of problems.slice(0, 40)) console.log('  ' + p);
+    for (const p of problems.slice(0, 40)) console.log('  ' + (byNumber ? numbered(p) : p));
   } else {
     console.log(`PASS ${id}: ${Object.keys(tr).length} phrases${warnings.length ? `, ${warnings.length} warning(s)` : ''}`);
   }
-  for (const w of warnings.slice(0, 20)) console.log('  warn ' + w);
+  for (const w of warnings.slice(0, 20)) console.log('  warn ' + (byNumber ? numbered(w) : w));
 }
 process.exit(failed ? 1 : 0);

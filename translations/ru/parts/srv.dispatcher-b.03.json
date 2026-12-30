@@ -1,0 +1,14 @@
+{
+ "dispatch2.finalSettlement.title": "{company}: your final settlement is on its way",
+ "dispatch2.finalSettlement.body": "{amount} that SeeBuyGet still owed your fleet is being paid to {to}. Since your account closed, it is paid once, by hand.",
+ "dispatch2.finalSettlement.bodyNoTo": "{amount} that SeeBuyGet still owed your fleet is being paid. Since your account closed, it is paid once, by hand.",
+ "dispatch2.tellReceiver.ready.title": "Your parcel is at the shop: tell your receiver",
+ "dispatch2.tellReceiver.ready.body": "It is at {where}. We cannot reach your receiver in the app. Send them the place and the pickup code with one tap.",
+ "dispatch2.tellReceiver.ready.bodyCost": "It is at {where}. We cannot reach your receiver in the app. Send them the place and the pickup code with one tap. {days, plural, one {The first day is free} other {The first # days are free}}; after that it costs {rate} a day.",
+ "dispatch2.tellReceiver.waiting.title": "Your parcel still waits: tell your receiver",
+ "dispatch2.tellReceiver.waiting.body": "It is at {where}. We cannot reach your receiver in the app: send them the place and the pickup code.",
+ "dispatch2.tellReceiver.waiting.bodyCost": "It is at {where}. Its free time ends on {day}; after that it costs {rate} a day, paid at the counter. We cannot reach your receiver in the app: send them the place and the pickup code.",
+ "dispatch2.tellReceiver.unclaimed.title": "Nobody has collected your parcel yet",
+ "dispatch2.tellReceiver.unclaimed.body": "It is still at {where}. We cannot reach your receiver in the app: call them, or send them the place and the pickup code.",
+ "dispatch2.tellReceiver.unclaimed.bodyCost": "It is still at {where}, and waiting costs {rate} a day now, paid at the counter. We cannot reach your receiver in the app: call them, or send them the place and the pickup code."
+}

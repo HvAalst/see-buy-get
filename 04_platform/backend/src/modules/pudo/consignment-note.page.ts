@@ -6,7 +6,7 @@ import { ConsignmentNote, NoteConfirmation, NoteParty } from './consignment-note
 import { COPY_CHECK_CAPTION, copyCheckLink, copyCheckQr, fingerprintInFours } from './copy-check';
 import { noteFingerprint } from './note-archive.types';
 import type { NoticeKey } from './notice-words/catalog';
-import { NOTICE_LANGS, said, sayIn, type NoticeLang, type NoticeWords } from './notice-words/say';
+import { NOTICE_LANGS, said, sayIn, type NoticeWords, type WholeLang } from './notice-words/say';
 import { retentionFor, retentionWords } from './retention';
 
 /**
@@ -89,9 +89,9 @@ function secondPage(n: ConsignmentNote, sha: string, boxes: Boxes, more: More[])
 
 /* ------------------------------------------------------------------ its labels, in each language -- */
 
-type OtherLang = Exclude<NoticeLang, 'en'>;
+type OtherLang = Exclude<WholeLang, 'en'>;
 /** A label: its English, and every other language's word for it. */
-type Label = Record<NoticeLang, string>;
+type Label = Record<WholeLang, string>;
 
 /** A language by its own name for itself, as its reader looks for it. */
 const LANGUAGE_ITSELF: Record<OtherLang, string> = { sw: 'Kiswahili', nl: 'Nederlands', am: 'አማርኛ', bg: 'Български', fr: 'Français', ar: 'العربية' };
@@ -110,7 +110,7 @@ function languagesFor(n: ConsignmentNote): OtherLang[] {
  * A country's own words for these labels, where its staff put a phrase in better words on the Languages screen. Handed in by
  * the service that keeps them (ReaderLanguageService), as the refusals' are: this page is drawn where nothing is injected.
  */
-let countryWords: (lang: NoticeLang, country: string) => NoticeWords | undefined = () => undefined;
+let countryWords: (lang: WholeLang, country: string) => NoticeWords | undefined = () => undefined;
 export function useNoteWords(words: typeof countryWords): void {
   countryWords = words;
 }

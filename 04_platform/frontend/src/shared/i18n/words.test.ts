@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { placeholdersOf, reviewedWords, setLocale, t, wordsOf, wordsReady, type MessageKey } from './index';
+import { DRIVER_LOCALES, isDriverLocale, placeholdersOf, reviewedWords, setLocale, t, wordsOf, wordsReady, type MessageKey } from './index';
 
 /*
  * 2026-11-03 — THE OTHER LANGUAGES, WRITTEN IN (the owner: "write the translation in and write a separate review sheet …
@@ -49,14 +49,18 @@ describe('the word files', () => {
    * to its translations. A phrase written in English alone was shown in English inside a Swahili or Amharic screen, and
    * no test, build or reader of the code saw it. Every language was complete on the day this was written, so the
    * standard is the plain one: a new English phrase has its word in every language, in the same commit.
+   * 2026-12-30 — Polish and Russian are written for whoever drives and only for them: what the Driver app can show is held to them in the
+   * same words by scripts/check-words-source.mjs (`npm run words`), which knows what that app shows.
    */
   it('every English phrase has its word in every language: none is left to fall back to English unseen', () => {
     const byLocale = new Map<string, Record<string, string>>();
     for (const [path, file] of Object.entries(files)) {
       const locale = path.split('/')[2];
-      byLocale.set(locale, Object.assign(byLocale.get(locale) ?? {}, file.words));
+      if (!isDriverLocale(locale)) byLocale.set(locale, Object.assign(byLocale.get(locale) ?? {}, file.words));
     }
     expect([...byLocale.keys()].sort()).toEqual(['am', 'ar', 'bg', 'fr', 'nl', 'sw']);
+    // The driver's two are there, and hold what the Driver app shows.
+    for (const l of DRIVER_LOCALES) expect(Object.keys(files).filter((p) => p.startsWith(`./words/${l}/`)).length).toBeGreaterThanOrEqual(12);
     const problems: string[] = [];
     for (const [locale, words] of byLocale) {
       for (const key of Object.keys(english)) {
@@ -121,6 +125,8 @@ describe('the word files', () => {
         'type', 'urgent', 'version', 'versions', 'via', 'violet', 'volume', 'voyage', 'zone', 'zones',
       ],
       ar: [],
+      pl: ['diesel', 'hub', 'ok', 'spam', 'status', 'test', 'tuk-tuk'],
+      ru: [],
     };
     const wordsIn = (text: string) =>
       (

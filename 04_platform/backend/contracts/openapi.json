@@ -68277,8 +68277,8 @@
           "kind": {
             "type": "string",
             "enum": [
-              "shop",
-              "hub"
+              "hub",
+              "shop"
             ]
           },
           "name": {
@@ -74967,7 +74967,9 @@
               "am",
               "bg",
               "fr",
-              "ar"
+              "ar",
+              "pl",
+              "ru"
             ],
             "type": "string"
           },
@@ -75770,7 +75772,9 @@
               "am",
               "bg",
               "fr",
-              "ar"
+              "ar",
+              "pl",
+              "ru"
             ],
             "type": "string"
           },
@@ -86594,9 +86598,9 @@
             "type": "string",
             "description": "Waiting for a driver, taken by one on the way to it, or aboard.",
             "enum": [
+              "available",
               "claimed",
-              "in_transit",
-              "available"
+              "in_transit"
             ]
           },
           "parcels": {
@@ -91883,8 +91887,8 @@
           },
           "openState": {
             "enum": [
-              "closed",
-              "open"
+              "open",
+              "closed"
             ],
             "type": "string"
           },
@@ -103443,8 +103447,8 @@
           },
           "openState": {
             "enum": [
-              "closed",
-              "open"
+              "open",
+              "closed"
             ],
             "type": "string"
           },
@@ -104809,13 +104813,13 @@
             "type": "string",
             "description": "The status the parcel held when the dispute was raised, restored when the case closes. Stored\n rather than inferred: a rejected counter dispute must leave the parcel collectable again, and\n guessing that from the origin would be one assumption away from stranding somebody's goods.",
             "enum": [
-              "Delivered",
               "Created",
               "At_PUDO",
               "On_Bus",
               "At_MDP",
               "Ready_For_Pickup",
               "Unclaimed",
+              "Delivered",
               "Disputed",
               "Voided",
               "Returned",
@@ -104835,8 +104839,8 @@
           "decision": {
             "type": "string",
             "enum": [
-              "upheld",
               "rejected",
+              "upheld",
               "partly_upheld",
               "report_only"
             ]
@@ -104918,13 +104922,13 @@
             "type": "string",
             "description": "The status it held, restored when it is found: the next ordinary step then works as it would have.",
             "enum": [
-              "Delivered",
               "Created",
               "At_PUDO",
               "On_Bus",
               "At_MDP",
               "Ready_For_Pickup",
               "Unclaimed",
+              "Delivered",
               "Disputed",
               "Voided",
               "Returned",
@@ -104990,10 +104994,10 @@
           "holderKind": {
             "type": "string",
             "enum": [
-              "customs",
               "driver",
-              "shop",
               "hub",
+              "customs",
+              "shop",
               "sender",
               "receiver",
               "carrier"
@@ -105285,13 +105289,13 @@
           "status": {
             "type": "string",
             "enum": [
-              "Delivered",
               "Created",
               "At_PUDO",
               "On_Bus",
               "At_MDP",
               "Ready_For_Pickup",
               "Unclaimed",
+              "Delivered",
               "Disputed",
               "Voided",
               "Returned",
@@ -105476,13 +105480,13 @@
           },
           "status": {
             "enum": [
-              "Delivered",
               "Created",
               "At_PUDO",
               "On_Bus",
               "At_MDP",
               "Ready_For_Pickup",
               "Unclaimed",
+              "Delivered",
               "Disputed",
               "Voided",
               "Returned",
@@ -108066,11 +108070,11 @@
           },
           "status": {
             "enum": [
-              "free",
-              "filling",
+              "available",
               "claimed",
               "in_transit",
-              "available"
+              "free",
+              "filling"
             ],
             "type": "string"
           },
@@ -122009,8 +122013,8 @@
           },
           "status": {
             "enum": [
-              "claimed",
               "expired",
+              "claimed",
               "pending",
               "ignored"
             ],
@@ -129491,13 +129495,13 @@
           },
           "status": {
             "enum": [
-              "Delivered",
               "Created",
               "At_PUDO",
               "On_Bus",
               "At_MDP",
               "Ready_For_Pickup",
               "Unclaimed",
+              "Delivered",
               "Disputed",
               "Voided",
               "Returned",
@@ -140461,7 +140465,9 @@
               "am",
               "bg",
               "fr",
-              "ar"
+              "ar",
+              "pl",
+              "ru"
             ]
           }
         }
@@ -140478,7 +140484,9 @@
               "am",
               "bg",
               "fr",
-              "ar"
+              "ar",
+              "pl",
+              "ru"
             ]
           },
           "openedAt": {
@@ -140526,7 +140534,9 @@
               "am",
               "bg",
               "fr",
-              "ar"
+              "ar",
+              "pl",
+              "ru"
             ]
           },
           "name": {
@@ -142666,8 +142676,8 @@
           },
           "state": {
             "enum": [
-              "sold",
               "lapsed",
+              "sold",
               "released",
               "left",
               "kept",

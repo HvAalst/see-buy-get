@@ -9,12 +9,14 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { FE, BE, srvSources, trnSources } = require('./sources.cjs');
+const { FE, BE, DRIVER_LANGS, srvSources, trnSources } = require('./sources.cjs');
 
 const lang = process.argv[2];
 if (!/^[a-z]{2}$/.test(lang || '')) { console.error('usage: node build.cjs <lang> [--status]'); process.exit(2); }
 const HERE = path.join(__dirname, '..', lang);
-const NAME = { fr: 'Français', ar: 'العربية' }[lang] ?? lang;
+const NAME = { fr: 'Français', ar: 'العربية', pl: 'Polski', ru: 'Русский' }[lang] ?? lang;
+/** 2026-12-30 — a language written only for whoever drives (extract --driver): its files hold part of the English, and it has a list of them. */
+const DRIVER = DRIVER_LANGS.includes(lang);
 const TODAY = new Date().toISOString().slice(0, 10);
 const manifest = JSON.parse(fs.readFileSync(path.join(HERE, 'manifest.json'), 'utf8'));
 const has = (p) => fs.existsSync(path.join(HERE, 'out', p.id + '.json'));
@@ -62,11 +64,21 @@ fs.mkdirSync(SRV, { recursive: true });
 const srv = byTarget('srv');
 for (const s of srvSources()) {
   const pairs = srv[s.file];
+  if (!pairs && DRIVER) continue;
   if (!pairs) throw new Error(`no server part for ${s.file}`);
   const own = s.constName.replace(/^EN_/, `${lang.toUpperCase()}_`);
   fs.writeFileSync(
     path.join(SRV, s.file + '.ts'),
-    `import type { ${s.constName} } from '../en/${s.file}';\n\n/** ${NAME} — version 1 of en/${s.file}.ts (${TODAY}), key for key. Generated from translations/${lang}: edit there, not here. */\nexport const ${own}: Record<keyof typeof ${s.constName}, string> = {\n${pairs.map(([k, v]) => `  ${sq(k)}: ${sq(v)},`).join('\n')}\n};\n`,
+    `import type { ${s.constName} } from '../en/${s.file}';\n\n/** ${NAME} — version 1 of en/${s.file}.ts (${TODAY}), ${DRIVER ? 'what a driver reads of it (driver-phrases.ts)' : 'key for key'}. Generated from translations/${lang}: edit there, not here. */\nexport const ${own}: ${DRIVER ? `Partial<Record<keyof typeof ${s.constName}, string>>` : `Record<keyof typeof ${s.constName}, string>`} = {\n${pairs.map(([k, v]) => `  ${sq(k)}: ${sq(v)},`).join('\n')}\n};\n`,
+  );
+}
+
+if (DRIVER) {
+  const mine = srvSources().filter((s) => srv[s.file]);
+  const own = (s) => s.constName.replace(/^EN_/, `${lang.toUpperCase()}_`);
+  fs.writeFileSync(
+    path.join(SRV, 'index.ts'),
+    `${mine.map((s) => `import { ${own(s)} } from './${s.file}';`).join('\n')}\n\n/** ${NAME}: what a driver reads (driver-phrases.ts), by the file its English is in. Generated from translations/${lang}. */\nexport const ${lang.toUpperCase()}_AREAS = {\n${mine.map((s) => `  '${s.file}': ${own(s)},`).join('\n')}\n};\n`,
   );
 }
 

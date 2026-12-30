@@ -1,5 +1,5 @@
 import type { MessageKey } from '../../shared/i18n';
-import { LOCALE_ENDONYMS, isLocale, type Locale } from '../../shared/i18n/locales';
+import { LOCALES, LOCALE_ENDONYMS, type Locale } from '../../shared/i18n/locales';
 import { countryNameIn } from '../../shared/documents/documents';
 import type { CtagTone } from '../../shared/ui/ctag';
 
@@ -376,9 +376,11 @@ export function offeredFrom(fileName: string): { title: string; language: FileLa
   // What a computer or the library puts after the name: a version, the number of a copy.
   while (words.length > 1 && /^(v\d+|\(\d+\))$/i.test(words[words.length - 1])) words.pop();
   const last = words[words.length - 1]?.toLowerCase();
-  if (words.length < 2 || !isLocale(last)) return { title: said, language: '' };
+  // The console’s own languages: a poster is not made in one that only the Driver app speaks (locales.ts, DRIVER_LOCALES).
+  const language = LOCALES.find((l) => l === last);
+  if (words.length < 2 || !language) return { title: said, language: '' };
   const title = words.slice(0, -1).join(' ').slice(0, FILE_TITLE_MAX);
-  return { title: title.length < 3 ? said : title, language: last };
+  return { title: title.length < 3 ? said : title, language };
 }
 
 export interface AddDraft {
