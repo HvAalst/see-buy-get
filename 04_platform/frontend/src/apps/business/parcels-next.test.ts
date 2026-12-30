@@ -29,7 +29,8 @@ describe('the languages offered in a country', () => {
     expect(localesOfCountry('ET')).toEqual(['en', 'am']);
     expect(localesOfCountry(undefined)).toEqual(['en']);
     const picker = readFileSync('src/shared/ui/LanguageSwitcher.tsx', 'utf8');
-    expect(picker).toMatch(/localesOfCountry\(firstGuess\(\)\)/);
+    // 2026-12-30 — in the Driver app those many drivers there read as well (shared/i18n/driver-languages.test.ts); in every other app, these.
+    expect(picker).toMatch(/localesNear\(firstGuess\(\)\)/);
     expect(picker).toMatch(/common\.otherLanguages/);
     expect(en['common.otherLanguages']).toBe('Other languages');
   });

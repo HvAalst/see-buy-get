@@ -1,5 +1,6 @@
 import { cleanLines, figuresOf, KIND_ENGLISH, linesInWords, loadingMetresOf, PACKAGE_KINDS, packagesOneByOne, packingView, sizeInWords, withPacking, type PackageLine } from './packing';
-import { NOTICE_EN, NOTICE_TRANSLATIONS, type NoticeKey } from './notice-words/catalog';
+import { NOTICE_EN, type NoticeKey } from './notice-words/catalog';
+import { NOTICE_LANGS, said, sayIn } from './notice-words/say';
 
 /** 2026-12-24 — one consignment, several packages of different kinds: the lines, and every figure worked out from them. */
 describe('what a load is made of', () => {
@@ -96,7 +97,8 @@ describe('what a load is made of', () => {
     for (const kind of PACKAGE_KINDS) {
       const key = `packing.kind.${kind}` as NoticeKey;
       expect(NOTICE_EN[key]).toBe(KIND_ENGLISH[kind]);
-      for (const words of Object.values(NOTICE_TRANSLATIONS)) expect((words as Record<string, string>)[key]).toBeTruthy();
+      // The languages everybody reads: the packing list is printed, and no driver is told its kinds by a notice (driver-phrases.ts).
+      for (const lang of NOTICE_LANGS) expect(`${lang} ${Boolean(sayIn(lang, said(key)))}`).toBe(`${lang} true`);
     }
   });
 });
