@@ -134,6 +134,19 @@ describe('the strip over a practice round', () => {
     expect(went).toEqual([window.location.pathname]);
   });
 
+  it('with no lesson behind it (a fleet that waits): the end speaks of no situations, and leads back to the app', async () => {
+    const { run, did } = round('practice=take-in');
+    await draw(run);
+    await act(async () => did('GET', '/v1/look'));
+    await act(async () => tap(button(t('learn.practice.didIt'))!));
+    await act(async () => did('POST', '/v1/take'));
+    expect(text()).toContain(t('learn.practice.doneAlone'));
+    expect(text()).not.toContain(t('learn.practice.done'));
+    expect(button(t('learn.practice.goOn'))).toBeUndefined();
+    await act(async () => tap(button(t('learn.practice.back'))!));
+    expect(went).toEqual([window.location.pathname]);
+  });
+
   it('closes its own tab when it was opened from the console’s check, and opens the plain app where a tab cannot be closed', async () => {
     const closed = vi.spyOn(window, 'close').mockImplementation(() => undefined);
     const { run, did } = round('practice=take-in&of=shop.take-in&from=console');

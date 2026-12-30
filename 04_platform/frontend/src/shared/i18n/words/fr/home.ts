@@ -917,4 +917,9 @@ export const words: Record<string, string> = {
   "home.fleet.done.invited": "{from} lit que vous vous êtes inscrit",
   "home.fleet.done.invitedNext": "Dès que votre flotte peut travailler, vous enregistrez le contrat dans l’application Fleet, sous Commandes : le nom est rempli. Votre cloche vous dit quand.",
   "home.fleet.done.invitedLater": "Envoyez d’abord vos documents. Dès que votre flotte peut travailler, vous enregistrez le contrat dans l’application Fleet, sous Commandes : le nom est rempli.",
+  "home.getApp.title": "L’application {app} sur votre téléphone",
+  "home.getApp.button": "L’installer sur ce téléphone",
+  "home.getApp.scan": "Visez ce code avec l’appareil photo de votre téléphone. L’application s’y ouvre et montre comment la mettre sur votre écran d’accueil.",
+  "home.getApp.qr": "Code carré qui ouvre l’application {app} sur votre téléphone",
+  "home.getApp.address": "Ouvrez cette adresse dans le navigateur de votre téléphone, Chrome ou Safari : {address}. L’application y montre comment la mettre sur votre écran d’accueil.",
 };

@@ -86,4 +86,5 @@ export const words: Record<string, string> = {
   "learn.practice.cannot": "L’exercice ne peut pas s’ouvrir dans ce navigateur. Rien n’a été modifié.",
   "learn.practice.back": "Retour à l’application",
   "learn.practice.outside": "Cela mène hors de l’exercice, donc cela n’en fait pas partie. Poursuivez avec l’étape.",
+  "learn.practice.doneAlone": "L’exercice est terminé. Vous pouvez le recommencer quand vous voulez.",
 };

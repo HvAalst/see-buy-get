@@ -25,11 +25,12 @@ const watchers = new Set<() => void>();
 const tell = () => watchers.forEach((w) => w());
 
 /** This app's own mark: each app installs on its own (the Shop app installed is not the Driver app installed). */
-const markKey = (): string => `sbg.installed:${import.meta.env.BASE_URL ?? '/'}`;
+const markKey = (base: string = import.meta.env.BASE_URL ?? '/'): string => `sbg.installed:${base}`;
 
-export function markedInstalled(): boolean {
+/** 2026-12-30 — or another app's, by its address ('/fleet/'): the end of a sign-up asks whether the app it leads to is here already. */
+export function markedInstalled(base?: string): boolean {
   try {
-    return globalThis.localStorage?.getItem(markKey()) === '1';
+    return globalThis.localStorage?.getItem(markKey(base)) === '1';
   } catch {
     return false;
   }

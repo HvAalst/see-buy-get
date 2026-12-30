@@ -146316,6 +146316,13 @@
           "papersBy": {
             "type": "string",
             "description": "2026-12-25 — while its papers are still to come: the day the sign-up is removed unless they do (FleetPapersDueService)."
+          },
+          "country": {
+            "type": "string",
+            "description": "2026-12-30 — its country and that country's money: what the examples are in while it waits (the Fleet app's practice round)."
+          },
+          "currency": {
+            "type": "string"
           }
         },
         "required": [

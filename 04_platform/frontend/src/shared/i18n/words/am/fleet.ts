@@ -1607,4 +1607,6 @@ export const words: Record<string, string> = {
   "fleet.contracts.linkTitle": "ለ{shipper} ያለዎት ውል",
   "fleet.contracts.linkLede": "ይህን ለ{shipper} ይላኩ። የንግዱ ባለቤት ይከፍተዋል፣ ስምዎንና እንዴት እንደሚሠራ ያነባል፣ ይቀበላልም። ሊንኩ የሚታየው አሁን ብቻ ነው፦ ከጠፋ አዲስ ያዘጋጁ።",
   "fleet.contracts.linkText": "እኛ {fleet} ጭነቶችዎ ወዲያውኑ እንዲደርሱን ከ{shipper} ጋር ያለንን ውል በSeeBuyGet ላይ አስቀምጠናል። እንዴት እንደሚሠራ ያንብቡና ይቀበሉት፦",
+  "fleet.signin.stands.papers": "ተመዝግቧል — ሰነዶቹ ገና አልተላኩም",
+  "fleet.signin.sendPapers": "ሰነዶቹን ይላኩ",
 };

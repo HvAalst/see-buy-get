@@ -37,6 +37,10 @@ describe('the front page', () => {
     expect(readDeepLink('?join=mdp&row=k7qw3m')).toEqual({ join: 'mdp', invite: 'K7QW3M' });
     expect(readDeepLink('?join=mdp&row=%3Cscript%3E')).toEqual({ join: 'mdp' });
     expect(readDeepLink('?join=mdp&near=javascript:1')).toEqual({ join: 'mdp' });
+    // 2026-12-30 — back from the Fleet app to send a fleet's papers: its country and the email address as the way in, and only for a fleet.
+    expect(readDeepLink('?join=fleet&country=ke&by=email')).toEqual({ join: 'fleet', country: 'KE', byEmail: true });
+    expect(readDeepLink('?join=fleet&country=Kenya&by=pigeon')).toEqual({ join: 'fleet' });
+    expect(readDeepLink('?join=driver&by=email')).toEqual({ join: 'driver' });
     expect(readDeepLink('?go=market')).toEqual({ go: 'market' });
     // 2026-11-08 — which price zone a place is in (zone pricing): a real address too.
     expect(readDeepLink('?go=zones')).toEqual({ go: 'zones' });

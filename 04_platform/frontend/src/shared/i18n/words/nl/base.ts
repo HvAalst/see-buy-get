@@ -2509,4 +2509,7 @@ export const words: Record<string, string> = {
   "upload.hint.bank": "Het bestand dat je bank CSV, Excel, CAMT.053 of MT940 noemt, tot {limit}. Een PDF is niet te lezen.",
   "upload.tooBig.bank": "Dit bestand is {size}; het meeste is {limit}. Download minder dagen bij je bank en stuur het in delen.",
   "upload.wrongType.bank": "Dat is geen bestand van een bank. Kies CSV, Excel, CAMT.053 of MT940.",
+  "waiting.title": "Terwijl je wacht",
+  "waiting.fleet.says": "Probeer de Fleet-app alvast: de echte schermen, gevuld met voorbeelden. Een strook bovenaan zegt stap voor stap wat je doet. Niets wat je daar doet wordt bewaard of verstuurd.",
+  "waiting.fleet.open": "Probeer de Fleet-app met voorbeelden",
 };

@@ -105,7 +105,7 @@ export function App() {
         />
         <main class="app__scroll app__scroll--nonav">
           {/* What every installed app has first: the call to install. No chats: a developer has none of the store's. */}
-          <AppLayer app="vendor" chats={null} />
+          <AppLayer app="vendor" chats={null} signedOut={false} />
           <ConnectScreen state={state} actions={actions} developer />
         </main>
         <Toasts state={state} actions={actions} noNav />

@@ -12,6 +12,8 @@ export const NL_MAIL_COMPANIES: Record<keyof typeof EN_MAIL_COMPANIES, string> =
   'mail.fleet-signup.received.heading': 'Je vervoerder is aangemeld',
   'mail.fleet-signup.received.lede': 'Medewerkers van SeeBuyGet controleren nu de papieren en nummers die je voor {company} hebt gestuurd. We schrijven naar dit adres zodra ze klaar zijn: goedgekeurd, of wat je moet verbeteren.',
   'mail.fleet-signup.received.next': 'Na de papieren wordt de terugbetaalbare bedrijfsborg vastgelegd, en daarna gaat de Fleet-app open voor je vervoerder. Je logt erin in met het telefoonnummer en de pincode waarmee je je hebt aangemeld.',
+  'mail.fleet-signup.received.meanwhile': 'Terwijl je wacht kun je de Fleet-app al proberen: de echte schermen, gevuld met voorbeelden. Niets wat je daar doet wordt bewaard of verstuurd.',
+  'mail.fleet-signup.received.button': 'Probeer de Fleet-app met voorbeelden',
   'mail.fleet-signup.approved.subject': 'De papieren van {company} zijn goedgekeurd',
   'mail.fleet-signup.approved.preheader': 'Volgende stap: de bedrijfsborg. Daarna gaat de Fleet-app open.',
   'mail.fleet-signup.approved.heading': 'Je papieren zijn goedgekeurd',

@@ -607,6 +607,14 @@
   transform: translateY(-100%);
 }
 
+/* 2026-12-30 — the square code that puts the app on a phone, at the end of a sign-up made on a computer (screens/GetApp.tsx). */
+.getapp {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
 /* 2026-12-25 — WHAT IS PINNED UNDER THE BAR GOES UP WITH IT (the owner’s screenshot of the sign-up: the page was read through
    the gap the bar left above the steps). The sign-up’s step bar and the call to install hold the top of the screen while the
    bar is away, and come back down with it. */

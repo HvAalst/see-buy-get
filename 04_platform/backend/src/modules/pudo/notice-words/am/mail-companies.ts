@@ -12,6 +12,8 @@ export const AM_MAIL_COMPANIES: Record<keyof typeof EN_MAIL_COMPANIES, string> =
   'mail.fleet-signup.received.heading': 'የተሽከርካሪ ድርጅትዎ ተመዝግቧል',
   'mail.fleet-signup.received.lede': 'የ SeeBuyGet ሠራተኞች አሁን ለ{company} የላኳቸውን ሰነዶችና ቁጥሮች እየፈተሹ ነው። ሲጨርሱ ወደዚህ አድራሻ እንጽፋለን፦ መጽደቁን ወይም ምን ማስተካከል እንዳለብዎ።',
   'mail.fleet-signup.received.next': 'ከሰነዶቹ በኋላ ተመላሽ የሚሆነው የሥራ ዋስትና ተመዝግቦ ይያዛል፤ ከዚያም የ Fleet መተግበሪያ ለድርጅትዎ ይከፈታል። ለመመዝገብ በተጠቀሙበት የስልክ ቁጥርና PIN ይገባሉ።',
+  'mail.fleet-signup.received.meanwhile': 'እየጠበቁ ሳለ የ Fleet መተግበሪያን መሞከር ይችላሉ፦ የራሱ ስክሪኖች፣ በምሳሌዎች ተሞልተው። እዚያ የሚያደርጉት ምንም ነገር አይቀመጥም፣ አይላክምም።',
+  'mail.fleet-signup.received.button': 'የ Fleet መተግበሪያን በምሳሌዎች ይሞክሩ',
   'mail.fleet-signup.approved.subject': 'የ{company} ሰነዶች ጸድቀዋል',
   'mail.fleet-signup.approved.preheader': 'ቀጥሎ፦ የሥራ ዋስትናው። ከዚያ የ Fleet መተግበሪያ ይከፈታል።',
   'mail.fleet-signup.approved.heading': 'ሰነዶችዎ ጸድቀዋል',

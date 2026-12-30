@@ -1,7 +1,8 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { useT, type MessageKey } from '../i18n';
 import { useInstall, type InstallPlatform, type InstallState } from '../install';
+import { onLaunch } from '../launch';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
@@ -24,11 +25,14 @@ const nameOf = (t: (k: MessageKey) => string, app: InstallApp) => t(`install.app
 /** Whether an app sends notices: the steps that let them through are shown only for one that does. */
 const sendsNotices = (app: InstallApp): boolean => app !== 'home';
 
-export function InstallBar({ app: key, onDismiss }: { app: InstallApp; onDismiss?: () => void }) {
+export function InstallBar({ app: key, onDismiss, signedOut = false }: { app: InstallApp; onDismiss?: () => void; signedOut?: boolean }) {
   const t = useT();
   const app = nameOf(t, key);
   const install = useInstall();
   const [open, setOpen] = useState(false);
+  // 2026-12-30 — THE GUIDE ASKED FOR BY A LINK (`?guide=1`) BEFORE ANYBODY IS SIGNED IN: the end of a sign-up sends somebody here to put
+  // the app on their phone, and the steps open by themselves. Signed in, the account's menu opens it (AccountMenu.tsx), as before.
+  useEffect(() => (signedOut ? onLaunch('guide', () => setOpen(true)) : undefined), [signedOut]);
   if (!install.offer && !open) return null;
   const inside = (
     <>

@@ -598,7 +598,7 @@ export function useHomeApp() {
     joinKeptRef.current = true;
     const search = globalThis.location?.search ?? '';
     const link = readDeepLink(search);
-    const again = link && 'join' in link && !link.near && !link.place && !link.invite && !readCarry(globalThis.location?.hash) ? link.join : null;
+    const again = link && 'join' in link && !link.near && !link.place && !link.invite && !link.country && !link.byEmail && !readCarry(globalThis.location?.hash) ? link.join : null;
     if ((link && !again) || new URLSearchParams(search).get('store') || stateRef.current.screen !== 'welcome') return;
     // This tab's own copy; or, an app the phone closed and started afresh, the phone's — not for a tab opened from a page of ours,
     // which may stand beside the sign-up itself.
@@ -709,6 +709,7 @@ export function useHomeApp() {
       url.searchParams.delete('near');
       url.searchParams.delete('place');
       url.searchParams.delete('row');
+      if ('join' in link) ['country', 'by'].forEach((k) => url.searchParams.delete(k));
       if ('go' in link) SCREEN_WORDS.forEach((k) => url.searchParams.delete(k));
       history.replaceState(null, '', url.toString());
     } catch {
@@ -718,6 +719,8 @@ export function useHomeApp() {
       if (!putBackRef.current) startJoin(link.join);
       // 2026-11-12 — the place a hub is wanted, from an invitation: its pin, and its town as the area (the joiner can change both).
       if (link.near || link.place || link.invite) setState((s) => ({ ...s, form: { ...s.form, ...(link.near ? { location: link.near } : {}), ...(link.place ? { zone: link.place } : {}), ...(link.invite ? { inviteCode: link.invite } : {}) } }));
+      // 2026-12-30 — and what the Fleet app knows of a fleet whose papers are still to come: not chosen twice.
+      if (link.country || link.byEmail) setState((s) => ({ ...s, form: { ...s.form, ...(link.country ? { country: link.country } : {}), ...(link.byEmail ? { byEmail: true } : {}) } }));
     } else if (link.go === 'agents' && (link.country || link.specialism || link.where)) {
       // 2026-12-09 — opened on a country: the finder starts there (one tap on "Any country" widens it).
       // 2026-12-10 — and on what needs clearing and where, as its address kept them (a reload, a link passed on).

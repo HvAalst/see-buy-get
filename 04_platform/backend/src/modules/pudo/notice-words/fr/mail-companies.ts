@@ -12,6 +12,8 @@ export const FR_MAIL_COMPANIES: Record<keyof typeof EN_MAIL_COMPANIES, string> =
   'mail.fleet-signup.received.heading': 'Votre transporteur est inscrit',
   'mail.fleet-signup.received.lede': 'L’équipe SeeBuyGet vérifie maintenant les documents et les numéros que vous avez envoyés pour {company}. Nous écrivons à cette adresse dès que c’est fait : approuvé, ou ce qu’il faut corriger.',
   'mail.fleet-signup.received.next': 'Après les documents, la caution d’exploitation remboursable est enregistrée, puis l’application Fleet s’ouvre pour votre transporteur. Vous vous y connectez avec le numéro de téléphone et le code PIN utilisés à l’inscription.',
+  'mail.fleet-signup.received.meanwhile': 'En attendant, vous pouvez essayer l’application Fleet : ses vrais écrans, remplis d’exemples. Rien de ce que vous y faites n’est enregistré ni envoyé.',
+  'mail.fleet-signup.received.button': 'Essayer l’application Fleet avec des exemples',
   'mail.fleet-signup.approved.subject': 'Les documents de {company} sont approuvés',
   'mail.fleet-signup.approved.preheader': 'Ensuite : la caution d’exploitation. Puis l’application Fleet s’ouvre.',
   'mail.fleet-signup.approved.heading': 'Vos documents sont approuvés',

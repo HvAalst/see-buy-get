@@ -67,9 +67,20 @@ function signInBody(who: string, secret: string): Record<string, unknown> {
   return isEmailAddress(who) ? { email: who, password: secret, device } : { phone: who, ...secretBody(secret.trim()), device };
 }
 
+/** One of the fleets a person manages, as they read it before signing in to it. */
+export interface FleetChoice {
+  did: string;
+  companyName: string;
+  status: string;
+  /** 2026-12-30 — while it waits: papers it sends itself, sent back or still to come; and what its examples are in. */
+  papers?: 'sent_back' | 'to_come';
+  country?: string;
+  currency?: string;
+}
+
 /** Forgot the fleet code: phone + PIN, or email + password, name the fleets this person manages. Mints nothing. */
-export async function managerChoices(who: string, pin: string): Promise<Result<{ fleets: Array<{ did: string; companyName: string; status: string }> }>> {
-  const r = await publicRequest<{ fleets: Array<{ did: string; companyName: string; status: string }>; unlock?: string }>(fleetConfig(), '/v1/sbg/fleet/managers/mine', { body: signInBody(who, pin) });
+export async function managerChoices(who: string, pin: string): Promise<Result<{ fleets: FleetChoice[] }>> {
+  const r = await publicRequest<{ fleets: FleetChoice[]; unlock?: string }>(fleetConfig(), '/v1/sbg/fleet/managers/mine', { body: signInBody(who, pin) });
   // Opened by a fingerprint or face, this door spent the ticket and minted nothing: the fresh one it hands back is what
   // the sign-in to the chosen fleet sends, while the screen goes on holding the first where it would hold the PIN.
   relayUnlock(pin, r.data?.unlock);

@@ -137,9 +137,9 @@ export interface PracticeFacts {
   currency?: string;
 }
 
-/** The app's own address, opened as a practice round of one lesson. */
-export function practiceHref(lesson: string, moduleId: string, facts: PracticeFacts = {}, pathname: string = globalThis.location?.pathname ?? '/'): string {
-  const q = new URLSearchParams({ practice: lesson, of: moduleId });
+/** The app's own address, opened as a practice round of one lesson — or, 2026-12-30, of none: a round on its own, for a fleet that waits. */
+export function practiceHref(lesson: string, moduleId: string | null, facts: PracticeFacts = {}, pathname: string = globalThis.location?.pathname ?? '/'): string {
+  const q = new URLSearchParams({ practice: lesson, ...(moduleId ? { of: moduleId } : {}) });
   if (facts.country && /^[A-Z]{2}$/.test(facts.country)) q.set('country', facts.country);
   if (facts.currency && /^[A-Z]{3}$/.test(facts.currency)) q.set('currency', facts.currency);
   return `${pathname}?${q.toString()}`;

@@ -917,4 +917,9 @@ export const words: Record<string, string> = {
   "home.fleet.done.invited": "{from} መመዝገብዎን ያነባል",
   "home.fleet.done.invitedNext": "ድርጅትዎ መሥራት ሲችል ውሉን በFleet መተግበሪያው በትዕዛዞች ስር ይመዘግባሉ፦ ስሙ ተሞልቷል። መቼ እንደሆነ ደወልዎ ይነግርዎታል።",
   "home.fleet.done.invitedLater": "መጀመሪያ ሰነዶችዎን ይላኩ። ድርጅትዎ መሥራት ሲችል ውሉን በFleet መተግበሪያው በትዕዛዞች ስር ይመዘግባሉ፦ ስሙ ተሞልቷል።",
+  "home.getApp.title": "የ{app} መተግበሪያ በስልክዎ ላይ",
+  "home.getApp.button": "በዚህ ስልክ ላይ ያስቀምጡት",
+  "home.getApp.scan": "የስልክዎን ካሜራ ወደዚህ ኮድ ያዙሩ። መተግበሪያው እዚያ ተከፍቶ በመነሻ ስክሪንዎ ላይ እንዴት እንደሚያስቀምጡት ያሳያል።",
+  "home.getApp.qr": "በስልክዎ ላይ የ{app} መተግበሪያን የሚከፍት ካሬ ኮድ",
+  "home.getApp.address": "ይህን አድራሻ በስልክዎ አሳሽ፣ በChrome ወይም በSafari ይክፈቱ፦ {address}። እዚያ መተግበሪያው በመነሻ ስክሪንዎ ላይ እንዴት እንደሚያስቀምጡት ያሳያል።",
 };

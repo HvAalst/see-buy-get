@@ -917,4 +917,9 @@ export const words: Record<string, string> = {
   "home.fleet.done.invited": "تقرأ {from} أنك سجّلت",
   "home.fleet.done.invitedNext": "حين يُسمح لشركتك بالعمل تسجّل العقد في تطبيق Fleet ضمن الطلبات: الاسم مكتوب. وسيخبرك الجرس متى.",
   "home.fleet.done.invitedLater": "أرسل أوراقك أولًا. وحين يُسمح لشركتك بالعمل تسجّل العقد في تطبيق Fleet ضمن الطلبات: الاسم مكتوب.",
+  "home.getApp.title": "تطبيق {app} على هاتفك",
+  "home.getApp.button": "تثبيته على هذا الهاتف",
+  "home.getApp.scan": "وجّه كاميرا هاتفك إلى هذا الرمز. يُفتح التطبيق هناك ويوضّح كيف تضعه على شاشتك الرئيسية.",
+  "home.getApp.qr": "رمز مربّع يفتح تطبيق {app} على هاتفك",
+  "home.getApp.address": "افتح هذا العنوان في متصفح هاتفك، Chrome أو Safari: {address}. هناك يوضّح التطبيق كيف تضعه على شاشتك الرئيسية.",
 };

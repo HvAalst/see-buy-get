@@ -74,7 +74,7 @@ describe('the call to install, in every app that installs', () => {
     expect(readFileSync(join('src', 'apps', 'tower', 'app.tsx'), 'utf8')).not.toMatch(/InstallBar|AppLayer/);
     expect(/\n {2}business: \{([\s\S]*?)\n {2}\},/.exec(vite)?.[1]).not.toMatch(/installable: false/);
     // The call lives in the app layer (shared/ui/AppLayer.tsx), first in each scroll area.
-    expect(readFileSync(join('src', 'shared', 'ui', 'AppLayer.tsx'), 'utf8')).toMatch(/<InstallBar app=\{app\} \/>/);
+    expect(readFileSync(join('src', 'shared', 'ui', 'AppLayer.tsx'), 'utf8')).toMatch(/<InstallBar app=\{app\} signedOut=\{signedOut\} \/>/);
     for (const app of apps) {
       const src = readFileSync(join('src', 'apps', app, 'app.tsx'), 'utf8');
       const mains = (src.match(/<main class=/g) ?? []).length;

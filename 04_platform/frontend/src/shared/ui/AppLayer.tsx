@@ -21,6 +21,11 @@ export interface AppLayerProps {
    * has no chats and passes nothing.
    */
   chats?: ConversationsApi | null;
+  /**
+   * 2026-12-30 — nobody is signed in: the guide to installing, asked for by a link, opens here (InstallBar.tsx). Read off `chats` where an
+   * app has them; said by the hub, which has none, and by the store's developer, who is signed in and has none either.
+   */
+  signedOut?: boolean;
   /** The Send app signs in from inside it: the way there, offered beside what waits for the sign-in. */
   onSignIn?: () => void;
   /** 2026-11-02 — what pulling down at the top of a screen fetches again: the app's own refresh, once signed in. */
@@ -34,10 +39,10 @@ export interface AppLayerProps {
   onTrip?: (shared: SharedIn) => void;
 }
 
-export function AppLayer({ app, chats, onSignIn, onRefresh, onPlace, onTrip }: AppLayerProps) {
+export function AppLayer({ app, chats, signedOut = chats === null, onSignIn, onRefresh, onPlace, onTrip }: AppLayerProps) {
   return (
     <>
-      <InstallBar app={app} />
+      <InstallBar app={app} signedOut={signedOut} />
       {receivesShares(app) ? <SharedInLayer app={app} chats={chats} onSignIn={onSignIn} onPlace={onPlace} onTrip={onTrip} /> : null}
       {/* 2026-11-02 — the chat a message notice points at: a tapped notification, or Reply under it in the bell. Once
           signed in; a link that came first waits for it. */}

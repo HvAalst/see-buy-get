@@ -889,6 +889,9 @@ export const enFleet = {
   // A fleet that signed itself up is on this list before it is active (the user, 2026-10-23). Only an active one opens.
   'fleet.signin.stands.active': 'Active',
   'fleet.signin.stands.draft': 'Signed up — its papers came back: send them again from the sign-up',
+  // 2026-12-30 — papers it sends itself, still to come: said as that, with the way to the sign-up.
+  'fleet.signin.stands.papers': 'Signed up — its papers are still to come',
+  'fleet.signin.sendPapers': 'Send its papers',
   'fleet.signin.stands.pending': 'Signed up — its papers are with SeeBuyGet',
   'fleet.signin.stands.approved': 'Papers approved — the bond is recorded next',
   'fleet.signin.stands.suspended': 'Suspended',

@@ -1607,4 +1607,6 @@ export const words: Record<string, string> = {
   "fleet.contracts.linkTitle": "Mkataba wako kwa {shipper}",
   "fleet.contracts.linkLede": "Mtumie {shipper} hii. Mmiliki wa biashara anaifungua, anasoma jina lako na inavyofanya kazi, na kukubali. Kiungo kinaonyeshwa mara hii tu: tengeneza kipya kikipotea.",
   "fleet.contracts.linkText": "Sisi wa {fleet} tumeweka mkataba wetu na {shipper} kwenye SeeBuyGet, ili mizigo yenu itufikie mara moja. Soma inavyofanya kazi, na uukubali:",
+  "fleet.signin.stands.papers": "Imesajiliwa — hati zake bado hazijatumwa",
+  "fleet.signin.sendPapers": "Tuma hati zake",
 };

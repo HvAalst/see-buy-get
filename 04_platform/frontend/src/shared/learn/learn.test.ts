@@ -126,6 +126,8 @@ describe('a lesson', () => {
   it('opens a practice round at the app’s own address, with the country and the money and never a name', () => {
     expect(practiceHref('take-in', 'shop.take-in', { country: 'KE', currency: 'KES' }, '/agent/')).toBe('/agent/?practice=take-in&of=shop.take-in&country=KE&currency=KES');
     expect(practiceHref('take-in', 'shop.take-in', {}, '/agent/')).toBe('/agent/?practice=take-in&of=shop.take-in');
+    // 2026-12-30 — a round on its own, with no lesson behind it.
+    expect(practiceHref('manager', null, { country: 'UG', currency: 'UGX' }, '/fleet/')).toBe('/fleet/?practice=manager&country=UG&currency=UGX');
     // Anything that is not a country's or a money's code is left out.
     expect(practiceHref('take-in', 'shop.take-in', { country: 'Kenya', currency: 'kes' }, '/agent/')).toBe('/agent/?practice=take-in&of=shop.take-in');
   });

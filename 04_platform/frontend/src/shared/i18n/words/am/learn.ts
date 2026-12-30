@@ -86,4 +86,5 @@ export const words: Record<string, string> = {
   "learn.practice.cannot": "የልምምድ ዙሩ በዚህ አሳሽ ሊከፈት አይችልም። ምንም አልተቀየረም።",
   "learn.practice.back": "ወደ መተግበሪያው ይመለሱ",
   "learn.practice.outside": "ያ ከልምምዱ ዙር ያስወጣል፤ ስለዚህ የልምምዱ አካል አይደለም። በደረጃው ይቀጥሉ።",
+  "learn.practice.doneAlone": "ልምምዱ ተጠናቋል። በማንኛውም ጊዜ እንደገና መጀመር ይችላሉ።",
 };

@@ -1,4 +1,4 @@
-import { CURRENCY_BY_JURISDICTION, FALLBACK_CURRENCY, currencyForJurisdiction } from './currency';
+import { CURRENCY_BY_JURISDICTION, FALLBACK_CURRENCY, countryAndMoney, currencyForJurisdiction } from './currency';
 import { NETWORK_CURRENCY } from '../../modules/pudo/pudo.config';
 
 describe('currency', () => {
@@ -19,6 +19,12 @@ describe('currency', () => {
     expect(currencyForJurisdiction('ZZ')).toBe(FALLBACK_CURRENCY);
     expect(currencyForJurisdiction(undefined)).toBe(FALLBACK_CURRENCY);
     expect(currencyForJurisdiction('')).toBe(FALLBACK_CURRENCY);
+  });
+
+  it('names a country and its money for examples, and never another country’s where it has none (2026-12-30)', () => {
+    expect(countryAndMoney('ug')).toEqual({ country: 'UG', currency: 'UGX' });
+    expect(countryAndMoney('ZZ')).toEqual({ country: 'ZZ' });
+    expect(countryAndMoney(undefined)).toEqual({});
   });
 
   it('gives this deployment a network currency of KES', () => {

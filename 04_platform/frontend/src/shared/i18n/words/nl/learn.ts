@@ -86,4 +86,5 @@ export const words: Record<string, string> = {
   "learn.practice.cannot": "De oefenronde kan in deze browser niet worden geopend. Er is niets veranderd.",
   "learn.practice.back": "Terug naar de app",
   "learn.practice.outside": "Dat leidt uit de oefenronde, dus het hoort niet bij de oefening. Ga verder met de stap.",
+  "learn.practice.doneAlone": "De oefenronde is klaar. Je kunt hem zo vaak opnieuw doen als je wilt.",
 };

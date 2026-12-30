@@ -260,6 +260,9 @@ export interface FleetSignupView {
   refused?: { reason: string; at: string };
   /** 2026-12-25 — while its papers are still to come: the day the sign-up is removed unless they do. */
   papersBy?: string;
+  /** 2026-12-30 — what the Fleet app's examples are in while it waits. */
+  country?: string;
+  currency?: string;
 }
 
 /** A driver, made under the person's own sign-in: the same profile the email door took. */

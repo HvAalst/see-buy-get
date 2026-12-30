@@ -917,4 +917,9 @@ export const words: Record<string, string> = {
   "home.fleet.done.invited": "{from} inasoma kwamba umejisajili",
   "home.fleet.done.invitedNext": "Kampuni yako ikiruhusiwa kufanya kazi, unarekodi mkataba kwenye programu ya Fleet, chini ya Oda: jina limejazwa. Kengele yako itakuambia lini.",
   "home.fleet.done.invitedLater": "Tuma hati zako kwanza. Kampuni yako ikiruhusiwa kufanya kazi, unarekodi mkataba kwenye programu ya Fleet, chini ya Oda: jina limejazwa.",
+  "home.getApp.title": "Programu ya {app} kwenye simu yako",
+  "home.getApp.button": "Iweke kwenye simu hii",
+  "home.getApp.scan": "Elekeza kamera ya simu yako kwenye msimbo huu. Programu inafunguka huko na kuonyesha jinsi ya kuiweka kwenye skrini yako ya mwanzo.",
+  "home.getApp.qr": "Msimbo wa mraba unaofungua programu ya {app} kwenye simu yako",
+  "home.getApp.address": "Fungua anwani hii kwenye kivinjari cha simu yako, Chrome au Safari: {address}. Hapo programu inaonyesha jinsi ya kuiweka kwenye skrini yako ya mwanzo.",
 };

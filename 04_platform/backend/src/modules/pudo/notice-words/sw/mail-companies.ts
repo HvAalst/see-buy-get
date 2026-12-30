@@ -12,6 +12,8 @@ export const SW_MAIL_COMPANIES: Record<keyof typeof EN_MAIL_COMPANIES, string> =
   'mail.fleet-signup.received.heading': 'Kampuni yako ya magari imesajiliwa',
   'mail.fleet-signup.received.lede': 'Wafanyakazi wa SeeBuyGet sasa wanakagua hati na nambari ulizotuma kwa ajili ya {company}. Tutaandika kwa anwani hii watakapomaliza: imeidhinishwa, au cha kurekebisha.',
   'mail.fleet-signup.received.next': 'Baada ya hati, dhamana ya uendeshaji inayorudishwa inarekodiwa, kisha programu ya Fleet inafunguliwa kwa kampuni yako. Unaingia ndani yake kwa nambari ya simu na PIN ulizojisajili nazo.',
+  'mail.fleet-signup.received.meanwhile': 'Wakati unasubiri unaweza kujaribu programu ya Fleet: skrini zake halisi, zenye mifano. Hakuna unachofanya humo kinachohifadhiwa wala kutumwa.',
+  'mail.fleet-signup.received.button': 'Jaribu programu ya Fleet kwa mifano',
   'mail.fleet-signup.approved.subject': 'Hati za {company} zimeidhinishwa',
   'mail.fleet-signup.approved.preheader': 'Inayofuata: dhamana ya uendeshaji. Kisha programu ya Fleet inafunguliwa.',
   'mail.fleet-signup.approved.heading': 'Hati zako zimeidhinishwa',

@@ -255,7 +255,7 @@ export function App({ onWallScreen }: { onWallScreen?: () => void } = {}) {
         <TopBar title={t('mdp.appTitle')} subtitle={t('mdp.appSubtitleSignin')} />
         <main class="app__scroll app__scroll--nonav">
           {/* 2026-11-02 — what every installed app has: the call to install, what is shared to it, its gestures. */}
-          <AppLayer app="mdp" />
+          <AppLayer app="mdp" signedOut />
           <SignInScreen actions={actions} error={state.error} busy={state.busy === 'signin'} deviceAsk={state.deviceAsk} />
           {/* 2026-12-09 — a screen for the floor's wall: nobody signs in on it; seebuyget.com/tv shows the code that connects it. */}
           {onWallScreen ? (

@@ -97,6 +97,49 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+describe('a fleet that waits, on the list of fleets (2026-12-30)', () => {
+  const listed = async (fleets: unknown[]) => {
+    answers['/fleet/managers/mine'] = () => ({ body: { fleets } });
+    await press(t('account.byEmail.link'));
+    await type('mgr-email', EMAIL);
+    await type('mgr-password', PASSWORD);
+    await send();
+  };
+  const rows = () => [...host.querySelectorAll<HTMLButtonElement>('.rows .row')].map((r) => [r.querySelector('.row__s')?.textContent, r.disabled]);
+  const examples = () => host.querySelector('[data-while-waiting]')?.getAttribute('href') ?? null;
+
+  it('papers with SeeBuyGet: closed, and the app on examples in its own country’s money meanwhile', async () => {
+    await listed([{ did: 'did:glos:w', companyName: 'Baobab', status: 'KYC_PENDING', country: 'UG', currency: 'UGX' }]);
+    expect(rows()).toEqual([[t('fleet.signin.stands.pending'), true]]);
+    expect(examples()).toBe('/fleet/?practice=manager&country=UG&currency=UGX');
+    expect(host.querySelector('[data-send-papers]')).toBeNull();
+    expect(opened).toEqual([]);
+  });
+
+  it('papers that came back and papers still to come are not the same, and both have the way to send them', async () => {
+    await listed([
+      { did: 'did:glos:a', companyName: 'A', status: 'DRAFT', papers: 'sent_back', country: 'KE', currency: 'KES' },
+      { did: 'did:glos:b', companyName: 'B', status: 'DRAFT', papers: 'to_come' },
+      { did: 'did:glos:c', companyName: 'C', status: 'DRAFT' },
+    ]);
+    // The third was set up by staff: its papers are not its own to send from the sign-up.
+    expect(rows().map(([said]) => said)).toEqual([t('fleet.signin.stands.draft'), t('fleet.signin.stands.papers'), t('fleet.signin.stands.other')]);
+    expect(host.querySelector('[data-send-papers]')?.getAttribute('href')).toMatch(/\?join=fleet&country=KE&by=email$/);
+  });
+
+  it('several that are open, or one SeeBuyGet stopped: nobody waits, and no examples are offered', async () => {
+    await listed([
+      { did: 'did:glos:a', companyName: 'A', status: 'ACTIVE' },
+      { did: 'did:glos:b', companyName: 'B', status: 'SUSPENDED' },
+    ]);
+    expect(rows()).toEqual([
+      [t('fleet.signin.stands.active'), false],
+      [t('fleet.signin.stands.suspended'), true],
+    ]);
+    expect(examples()).toBeNull();
+  });
+});
+
 describe('signing in to the Fleet app with an email address', () => {
   it('the number and the PIN first; the email address one tap away, each way with its own sign', async () => {
     expect([Boolean(document.getElementById('mgr-phone')), document.getElementById('mgr-email')]).toEqual([true, null]);

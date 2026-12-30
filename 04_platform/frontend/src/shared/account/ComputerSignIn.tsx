@@ -5,6 +5,7 @@ import { Button, Card, Note } from '../ui';
 import { QrBlock } from '../ui/QrBlock';
 import { tvCodeSaid } from '../tv/tvCode';
 import { noteBorrowed } from '../borrowed';
+import { useIsComputer } from '../isComputer';
 import { askComputerCode, collectComputer, computerLink, type ComputerApp, type ComputerSignedIn } from './computers';
 import './computer.css';
 
@@ -16,21 +17,8 @@ export const RETRY_MOST_MS = 60_000;
 /** A code lives five minutes. After this many with nobody there it stops asking, and offers a new one. */
 export const CODES_MOST = 2;
 
-/** A computer: a mouse, and room for a square code beside the form. A phone is what scans it, and is not shown one. */
-const COMPUTER = '(hover: hover) and (pointer: fine) and (min-width: 700px)';
-export function useIsComputer(): boolean {
-  const read = () => typeof globalThis.matchMedia === 'function' && globalThis.matchMedia(COMPUTER).matches;
-  const [is, setIs] = useState(read);
-  useEffect(() => {
-    if (typeof globalThis.matchMedia !== 'function') return;
-    const mq = globalThis.matchMedia(COMPUTER);
-    const on = () => setIs(mq.matches);
-    on();
-    mq.addEventListener?.('change', on);
-    return () => mq.removeEventListener?.('change', on);
-  }, []);
-  return is;
-}
+// Whether this is a computer: shared/isComputer.ts (kept importable from here, where it was).
+export { useIsComputer };
 
 type Shows = { at: 'asking' } | { at: 'code'; code: string } | { at: 'paused' } | { at: 'opening' };
 

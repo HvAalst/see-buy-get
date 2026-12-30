@@ -12,6 +12,8 @@ export const AR_MAIL_COMPANIES: Record<keyof typeof EN_MAIL_COMPANIES, string> =
   'mail.fleet-signup.received.heading': 'تم تسجيل شركة النقل',
   'mail.fleet-signup.received.lede': 'يراجع فريق SeeBuyGet الآن الوثائق والأرقام التي أرسلتها عن {company}. سنراسل هذا العنوان عند انتهائهم: بالموافقة، أو بما يلزم تصحيحه.',
   'mail.fleet-signup.received.next': 'بعد الوثائق تُسجَّل وديعة التشغيل القابلة للاسترداد، ثم يُفتح تطبيق Fleet لشركتك. تسجّل الدخول إليه برقم الهاتف ورمز PIN اللذين أنشأت بهما الحساب.',
+  'mail.fleet-signup.received.meanwhile': 'أثناء انتظارك يمكنك تجربة تطبيق Fleet: شاشاته نفسها، مليئة بأمثلة. لا يُحفظ شيء مما تفعله هناك ولا يُرسل.',
+  'mail.fleet-signup.received.button': 'تجربة تطبيق Fleet بأمثلة',
   'mail.fleet-signup.approved.subject': 'تمت الموافقة على وثائق {company}',
   'mail.fleet-signup.approved.preheader': 'الخطوة التالية: وديعة التشغيل. ثم يُفتح تطبيق Fleet.',
   'mail.fleet-signup.approved.heading': 'تمت الموافقة على وثائقك',

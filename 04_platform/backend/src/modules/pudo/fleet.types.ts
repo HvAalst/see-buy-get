@@ -252,6 +252,9 @@ export class FleetSignupView {
   refused?: { reason: string; at: string };
   /** 2026-12-25 — while its papers are still to come: the day the sign-up is removed unless they do (FleetPapersDueService). */
   papersBy?: string;
+  /** 2026-12-30 — its country and that country's money: what the examples are in while it waits (the Fleet app's practice round). */
+  country?: string;
+  currency?: string;
 }
 
 export class FleetManager {

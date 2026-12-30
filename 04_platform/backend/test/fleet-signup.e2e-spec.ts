@@ -99,7 +99,7 @@ describe('a fleet signs itself up, and staff check it, over the wire', () => {
     const signed = (await signUp(owner.auth, body).expect(201)).body;
     // 2026-12-09 (round 3) — the address is the fleet's own: it typed it. A sign-in code may be emailed there; never one staff typed.
     expect(app.get(FleetManagerService).get(signed.did).contactEmailSetBy).toBe('fleet');
-    expect(signed).toEqual({ did: expect.any(String), companyName: body.companyName, status: 'KYC_PENDING', createdAt: expect.any(String), papersSentAt: expect.any(String) });
+    expect(signed).toEqual({ did: expect.any(String), companyName: body.companyName, status: 'KYC_PENDING', createdAt: expect.any(String), papersSentAt: expect.any(String), country: 'KE', currency: 'KES' });
     expect(await mine(owner.auth)).toEqual([signed]);
     expect(await mine(stranger.auth)).toEqual([]);
     expect((await mails(contactEmail)).map((m) => m.subject)).toEqual([`We have the papers for ${body.companyName}`]);
@@ -117,7 +117,10 @@ describe('a fleet signs itself up, and staff check it, over the wire', () => {
 
     // The Fleet app names it to its person, and does not open it yet.
     const listed = (await http().post('/v1/sbg/fleet/managers/mine').send({ phone: owner.phone, pin: '48261', device: owner.device }).expect(201)).body.fleets;
-    expect(listed).toEqual([{ did: signed.did, companyName: body.companyName, status: 'KYC_PENDING' }]);
+    expect(listed).toEqual([{ did: signed.did, companyName: body.companyName, status: 'KYC_PENDING', country: 'KE', currency: 'KES' }]);
+    // 2026-12-30 — and what it can do meanwhile: the app on examples, in its own country's money, by the email and by the sign-up's answer.
+    expect(signed).toMatchObject({ country: 'KE', currency: 'KES' });
+    expect((await mails(contactEmail))[0].text).toMatch(/\/fleet\/\?practice=manager&country=KE&currency=KES/);
     expect((await http().post('/v1/sbg/fleet/managers/session').send({ did: signed.did, phone: owner.phone, pin: '48261', device: owner.device })).body.code).toBe('AUTH_NOT_ACTIVE');
     // Nor by the other door: switching roles from the person's own sign-in handed out a manager's token here.
     const switchToFleet = () => http().post('/v1/sbg/identity/switch').set(owner.auth).send({ role: 'fleet_manager' });
@@ -131,7 +134,9 @@ describe('a fleet signs itself up, and staff check it, over the wire', () => {
     const decide = (b: Record<string, unknown>) => http().post(`/v1/sbg/fleet/managers/${signed.did}/kyc-decision`).set(operator).send(b);
     await decide({ approve: false, reason: 'The operator’s licence in the photo ran out in March' }).expect(201);
     const sentBack = await mine(owner.auth);
-    expect(sentBack).toEqual([{ did: signed.did, companyName: body.companyName, status: 'DRAFT', createdAt: signed.createdAt, refused: { reason: 'The operator’s licence in the photo ran out in March', at: expect.any(String) }, papersBy: expect.any(String) }]);
+    expect(sentBack).toEqual([{ did: signed.did, companyName: body.companyName, status: 'DRAFT', createdAt: signed.createdAt, refused: { reason: 'The operator’s licence in the photo ran out in March', at: expect.any(String) }, papersBy: expect.any(String), country: 'KE', currency: 'KES' }]);
+    // 2026-12-30 — and the Fleet app's own list says that they came back, not that they are still to come.
+    expect((await http().post('/v1/sbg/fleet/managers/mine').send({ phone: owner.phone, pin: '48261', device: owner.device }).expect(201)).body.fleets).toMatchObject([{ status: 'DRAFT', papers: 'sent_back' }]);
     // 2026-12-25 — papers that came back are awaited again, and the day is said: 30 days from the day they came back.
     expect(Date.parse(sentBack[0].papersBy as string) - Date.parse((sentBack[0].refused as { at: string }).at)).toBe(30 * 86_400_000);
     const refusedMail = (await mails(contactEmail)).find((m) => m.subject.startsWith('Something to put right'));

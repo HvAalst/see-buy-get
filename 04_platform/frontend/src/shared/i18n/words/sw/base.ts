@@ -2509,4 +2509,7 @@ export const words: Record<string, string> = {
   "upload.hint.bank": "Faili ambayo benki yako huiita CSV, Excel, CAMT.053 au MT940, hadi {limit}. PDF haiwezi kusomwa.",
   "upload.tooBig.bank": "Faili hii ni {size}; kiwango cha juu ni {limit}. Pakua siku chache kutoka benki yako, na uitume kwa sehemu.",
   "upload.wrongType.bank": "Hiyo si faili ya benki. Chagua CSV, Excel, CAMT.053 au MT940.",
+  "waiting.title": "Wakati unasubiri",
+  "waiting.fleet.says": "Jaribu programu ya Fleet sasa: skrini zake halisi, zenye mifano. Ukanda ulio juu unakuambia la kufanya, hatua kwa hatua. Hakuna unachofanya humo kinachohifadhiwa wala kutumwa.",
+  "waiting.fleet.open": "Jaribu programu ya Fleet kwa mifano",
 };

@@ -747,6 +747,12 @@ export const enHome = {
   // 2026-11-03 — one email, several kinds of account: the sign-up's last step, and the page the email's button opens.
   'home.join.done.linkTitle': 'One more step: your email',
   'home.join.done.linkSays': '{email} signs in to another SeeBuyGet account already. We sent it an email: tap “Yes, it is me” in it, then sign in to the {app} app.',
+  // 2026-12-30 — the app itself at the end of a sign-up (screens/GetApp.tsx).
+  'home.getApp.title': 'The {app} app on your phone',
+  'home.getApp.button': 'Put it on this phone',
+  'home.getApp.scan': 'Point your phone’s camera at this code. The app opens there and shows how to put it on your home screen.',
+  'home.getApp.qr': 'Square code that opens the {app} app on your phone',
+  'home.getApp.address': 'Open this address in your phone’s own browser, Chrome or Safari: {address}. There the app shows how to put it on your home screen.',
   'home.link.title': 'Is this you?',
   'home.link.lede': 'A SeeBuyGet account was just signed up with your email, which signs in to another SeeBuyGet account already. If it was you, say so: both then sign in with this email.',
   'home.link.yes': 'Yes, it is me',

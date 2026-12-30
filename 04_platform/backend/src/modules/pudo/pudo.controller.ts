@@ -1,5 +1,6 @@
 ﻿import { TerminalSlotChangeDto } from './air-terminal.types';
 import { inCountry } from '../../foundation/mail/mail.desks';
+import { countryAndMoney } from '../../foundation/money/currency';
 import { ClearingMandateService } from './clearing-mandate.service';
 import { ClearingLicenceService } from './clearing-licence.service';
 import { ClearingConductService } from './clearing-conduct.service';
@@ -8455,7 +8456,8 @@ export class SbgController {
       .flatMap((r) => {
         try {
           const m = this.managers.get(r.entityDid);
-          return [{ did: m.did, companyName: m.companyName, status: m.status }];
+          // 2026-12-30 — one that is not open yet: whether its papers came back or are still to come, and what its examples are in.
+          return [{ did: m.did, companyName: m.companyName, status: m.status, ...(m.status === 'ACTIVE' ? {} : { ...(m.status === 'DRAFT' && m.signedUpAt ? { papers: m.kycRejection ? 'sent_back' : 'to_come' } : {}), ...countryAndMoney(m.jurisdiction) }) }];
         } catch {
           return [];
         }

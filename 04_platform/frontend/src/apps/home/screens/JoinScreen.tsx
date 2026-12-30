@@ -37,6 +37,8 @@ import { SignedOutBar } from '../../../shared/ui/SignedOutBar';
 import { InvitationNote } from '../../../shared/account/InvitationNote';
 import { readInvitation } from '../../../shared/invitation';
 import { JoinHelp } from './JoinHelp';
+import { GetApp, useGetApp } from './GetApp';
+import { WhileWaiting } from '../../../shared/learn/WhileWaiting';
 
 import { addressCountry, fromAddressForNow, placedFromAddressMay, readyLine, stepName, driverSendsPapers, emailKnownHere, ANDROID_CHOICES, DRIVER_CLASSES, FLEET_PAPERS, fleetSignupWords, joinSpoken, joiningCountry, fixVerdict, joinPins, needsLicence, numberKnownHere, pickedClasses, pickedVehicle, roleMeta, stepBlocker, stepsFor, vehicleClassFor, type FleetPaper } from '../logic';
 import { INTEREST_KINDS, MAX_INTEREST_MESSAGE, leaveInterest, type OperatingCountry } from '../api';
@@ -707,6 +709,7 @@ function PinStep({ state, actions }: JoinScreenProps) {
 function FleetSignups({ state, actions }: JoinScreenProps) {
   const t = useT();
   const items = state.fleetSignups ?? [];
+  const waiting = items.find((s) => s.status === 'DRAFT' || s.status === 'KYC_PENDING' || s.status === 'APPROVED');
   return (
     <>
       <h1 class="scr__title">{t('home.fleet.mine.title')}</h1>
@@ -742,6 +745,8 @@ function FleetSignups({ state, actions }: JoinScreenProps) {
           </>
         )}
       </Listing>
+      {/* 2026-12-30 — one of them waits: the Fleet app on examples meanwhile, once under the list. */}
+      {waiting ? <WhileWaiting country={waiting.country} currency={waiting.currency} /> : null}
       <Button variant="link" icon="plus" onClick={actions.signUpAnother}>
         {t('home.fleet.mine.another')}
       </Button>
@@ -996,6 +1001,7 @@ function InvitedBy({ code, later }: { code: string; later: boolean }) {
 function FleetDone({ state, actions }: JoinScreenProps) {
   const t = useT();
   const done = state.fleetSignup;
+  const way = useGetApp(state.role!);
   const name = done?.companyName ?? state.form.displayName;
   // 2026-12-25 — signed up without its papers: kept, and waiting for them. Said as what it is, never as "being checked".
   const later = done?.status === 'DRAFT';
@@ -1024,6 +1030,9 @@ function FleetDone({ state, actions }: JoinScreenProps) {
           {t('home.fleet.papersBy', { date: formatDate(done.papersBy) })}
         </p>
       ) : null}
+      {/* 2026-12-30 — the app itself, and something to do in it while the papers are checked (GetApp.tsx, WhileWaiting.tsx). */}
+      <GetApp role={state.role!} way={way} />
+      <WhileWaiting country={done?.country ?? state.form.country} currency={done?.currency} />
       <p class="card__note">{t(state.form.byEmail ? 'home.fleet.done.comeBackEmail' : 'home.fleet.done.comeBack')}</p>
       <Button variant="link" icon="chevronLeft" onClick={actions.restart}>
         {t('home.join.done.restart')}
@@ -1657,6 +1666,7 @@ function DoneStep({ state, actions }: JoinScreenProps) {
   const role = state.role!;
   const acc = state.account;
   const store = state.store;
+  const way = useGetApp(role);
 
   return (
     <>
@@ -1696,8 +1706,11 @@ function DoneStep({ state, actions }: JoinScreenProps) {
         </Card>
       ) : null}
 
+      {/* 2026-12-30 — the app on the phone first: from then on it opens from there, and tells them (GetApp.tsx). */}
+      <GetApp role={role} way={way} />
+
       <div class="scr__cta">
-        <a class="btn btn--primary btn--full" href={role.app}>
+        <a class={`btn ${way === 'here' ? 'btn--outline' : 'btn--primary'} btn--full`} href={role.app}>
           {t('home.join.done.openApp', { name: roleMeta(role, t).appNoun })}
           <Icon name="chevronRight" size={20} class="btn__chev" />
         </a>

@@ -1607,4 +1607,6 @@ export const words: Record<string, string> = {
   "fleet.contracts.linkTitle": "عقدك مع {shipper}",
   "fleet.contracts.linkLede": "أرسل هذا إلى {shipper}. يفتحه أحد مالكي النشاط، ويقرأ اسمك وكيف يسير الأمر، ثم يقبل. لا يظهر الرابط إلا هذه المرة: أنشئ رابطًا جديدًا إذا ضاع.",
   "fleet.contracts.linkText": "نحن في {fleet} وضعنا عقدنا مع {shipper} على SeeBuyGet لتصلنا حمولاتكم فورًا. اقرأ كيف يسير الأمر، ثم اقبله:",
+  "fleet.signin.stands.papers": "سُجّلت — لم تُرسل أوراقها بعد",
+  "fleet.signin.sendPapers": "إرسال أوراقها",
 };

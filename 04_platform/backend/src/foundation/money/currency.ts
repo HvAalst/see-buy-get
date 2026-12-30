@@ -38,6 +38,20 @@ export function currencyForJurisdiction(jurisdiction?: string): CurrencyCode {
 }
 
 /**
+ * 2026-12-30 — a country and its money, for examples shown to somebody who cannot open their app yet (a practice round's address): what is
+ * known of both, and nothing where the country has no money on record. Never another country's.
+ */
+export function countryAndMoney(jurisdiction?: string): { country?: string; currency?: string } {
+  if (!jurisdiction) return {};
+  const country = jurisdiction.toUpperCase();
+  try {
+    return { country, currency: requireCurrencyFor(country) };
+  } catch {
+    return { country };
+  }
+}
+
+/**
  * The currency a jurisdiction settles in — or a refusal that names the country.
  *
  * For every path that PRICES somewhere with no sister behind it (user, 2026-09-13: "refuse until mapped").

@@ -86,4 +86,5 @@ export const words: Record<string, string> = {
   "learn.practice.cannot": "Kipindi cha mazoezi hakiwezi kufunguliwa kwenye kivinjari hiki. Hakuna kilichobadilishwa.",
   "learn.practice.back": "Rudi kwenye programu",
   "learn.practice.outside": "Hilo linatoka nje ya zoezi, kwa hiyo si sehemu ya mazoezi. Endelea na hatua.",
+  "learn.practice.doneAlone": "Mazoezi yamekamilika. Unaweza kuyaanza tena wakati wowote.",
 };

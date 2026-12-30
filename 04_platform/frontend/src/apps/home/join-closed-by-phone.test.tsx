@@ -171,6 +171,16 @@ describe('coming back by a link to the sign-up', () => {
     await openAt('/?join=mdp&place=Thika');
     expect([app!.state.role?.id, app!.state.step, app!.state.form.zone, app!.state.form.displayName]).toEqual(['mdp', 'phone', 'Thika', '']);
   });
+
+  it('to send the papers of a fleet that is signed up already: its country and the email address are chosen, and another half-filled one stays out of it', async () => {
+    phone(true);
+    serve();
+    kept('fleet', 'papers');
+    cameFrom(`${location.origin}/fleet/`);
+    await openAt('/?join=fleet&country=KE&by=email');
+    expect([app!.state.step, app!.state.form.country, app!.state.form.byEmail, app!.state.form.displayName]).toEqual(['phone', 'KE', true, '']);
+    expect(location.search).toBe('');
+  });
 });
 
 describe('where they go on', () => {

@@ -86,6 +86,8 @@ export const enLearn = {
   'learn.practice.didIt': 'I have done this',
   'learn.practice.done': 'The practice is done. Next: what would you do when something goes wrong?',
   'learn.practice.goOn': 'Go on to the situations',
+  // 2026-12-30 — a round with no lesson behind it: a fleet that waits, a partner’s example.
+  'learn.practice.doneAlone': 'The practice is done. You can start it again at any time.',
   // Opened from the console's check, in a tab of its own.
   'learn.practice.closeTab': 'Close this tab',
   'learn.practice.notPart': 'This is not part of the practice round. Nothing was saved.',

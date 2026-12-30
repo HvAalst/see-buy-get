@@ -12,6 +12,8 @@ export const BG_MAIL_COMPANIES: Record<keyof typeof EN_MAIL_COMPANIES, string> =
   'mail.fleet-signup.received.heading': 'Вашият превозвач е регистриран',
   'mail.fleet-signup.received.lede': 'Служители на SeeBuyGet проверяват документите и данните, които изпратихте за {company}. Ще пишем на този адрес, когато приключат: одобрено или какво да се поправи.',
   'mail.fleet-signup.received.next': 'След документите се записва възстановимата гаранция за дейност и тогава приложението Fleet се отваря за Вашия превозвач. Влизате в него с телефонния номер и ПИН, с които сте се регистрирали.',
+  'mail.fleet-signup.received.meanwhile': 'Докато чакате, можете да изпробвате приложението Fleet: истинските му екрани, пълни с примери. Нищо от направеното там не се запазва и не се изпраща.',
+  'mail.fleet-signup.received.button': 'Изпробвайте приложението Fleet с примери',
   'mail.fleet-signup.approved.subject': 'Документите на {company} са одобрени',
   'mail.fleet-signup.approved.preheader': 'Следва: гаранцията за дейност. После се отваря приложението Fleet.',
   'mail.fleet-signup.approved.heading': 'Документите Ви са одобрени',

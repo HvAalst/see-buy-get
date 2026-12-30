@@ -2509,4 +2509,7 @@ export const words: Record<string, string> = {
   "upload.hint.bank": "ባንክዎ CSV፣ Excel፣ CAMT.053 ወይም MT940 የሚለው ፋይል፣ እስከ {limit}። PDF ሊነበብ አይችልም።",
   "upload.tooBig.bank": "ይህ ፋይል {size} ነው፤ ከፍተኛው {limit} ነው። ከባንክዎ ጥቂት ቀናት ያውርዱና በክፍሎች ይላኩት።",
   "upload.wrongType.bank": "ያ የባንክ ፋይል አይደለም። CSV፣ Excel፣ CAMT.053 ወይም MT940 ይምረጡ።",
+  "waiting.title": "እየጠበቁ ሳለ",
+  "waiting.fleet.says": "የFleet መተግበሪያን ከአሁኑ ይሞክሩ፦ የራሱ ስክሪኖች፣ በምሳሌዎች ተሞልተው። ከላይ ያለው ማሳያ ምን ማድረግ እንዳለብዎ ደረጃ በደረጃ ይነግርዎታል። እዚያ የሚያደርጉት ምንም ነገር አይቀመጥም፣ አይላክምም።",
+  "waiting.fleet.open": "የFleet መተግበሪያን በምሳሌዎች ይሞክሩ",
 };

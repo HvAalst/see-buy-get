@@ -4,7 +4,7 @@ import { SignedOutBar } from '../../../shared/ui/SignedOutBar';
 import { InvitationNote } from '../../../shared/account/InvitationNote';
 import { useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
-import { Button, Card, Checklist, CodeBoxes, ErrorNote, PhoneField } from '../../../shared/ui';
+import { Button, Card, Checklist, CodeBoxes, ErrorNote, Icon, PhoneField } from '../../../shared/ui';
 import { useT, type MessageKey } from '../../../shared/i18n';
 import type { SbgError } from '../../../lib/sbg';
 import type { FleetActions } from '../useFleetApp';
@@ -14,7 +14,9 @@ import { ChoosePinSheet } from '../../../shared/account/ChoosePinSheet';
 import { PIN_LENGTH, isNewDevice, pinReady } from '../../../shared/account/pin';
 import { looksLikeEmail, recoveryApi } from '../../../shared/account/recovery';
 import { UnlockFirst, useUnlockFirst } from '../../../shared/account/UnlockFirst';
-import { fleetConfig } from '../api';
+import { fleetConfig, type FleetChoice } from '../api';
+import { frontDoorLink } from '../../../shared/frontDoor';
+import { WhileWaiting } from '../../../shared/learn/WhileWaiting';
 import { ComputerSignIn } from '../../../shared/account/ComputerSignIn';
 
 // Built once: the doors a person uses before they are signed in.
@@ -23,11 +25,16 @@ const recovery = recoveryApi(fleetConfig());
 /** Where a fleet stands, in words, on the list a phone and PIN find — only an active one opens. */
 const FLEET_STANDS: Record<string, MessageKey> = {
   ACTIVE: 'fleet.signin.stands.active',
-  DRAFT: 'fleet.signin.stands.draft',
   KYC_PENDING: 'fleet.signin.stands.pending',
   APPROVED: 'fleet.signin.stands.approved',
   SUSPENDED: 'fleet.signin.stands.suspended',
 };
+
+/** What the list says of a fleet: one that sends its own papers reads whether they came back or are still to come (2026-12-30). */
+const standsKey = (f: FleetChoice): MessageKey => (f.status === 'DRAFT' ? (f.papers === 'sent_back' ? 'fleet.signin.stands.draft' : f.papers === 'to_come' ? 'fleet.signin.stands.papers' : 'fleet.signin.stands.other') : (FLEET_STANDS[f.status] ?? 'fleet.signin.stands.other'));
+
+/** The first of them that waits to be opened: signed up, its papers or its bond still to come. */
+const waitingOf = (fleets: readonly FleetChoice[] | null): FleetChoice | undefined => fleets?.find((f) => ['DRAFT', 'KYC_PENDING', 'APPROVED'].includes(f.status));
 
 export interface SignInScreenProps {
   actions: FleetActions;
@@ -72,7 +79,9 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
   const [password, setPassword] = useState('');
   const [resetting, setResetting] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  const [fleets, setFleets] = useState<Array<{ did: string; companyName: string; status: string }> | null>(null);
+  const [fleets, setFleets] = useState<FleetChoice[] | null>(null);
+  const waiting = waitingOf(fleets);
+  const unsent = fleets?.find((f) => f.papers);
   // A PIN typed on a phone or browser no code was ever typed on: not an error, a step — the code, once. What was
   // being done when the server said so is done again afterwards, with the PIN that is still typed.
   const [closedFor, setClosedFor] = useState<unknown>(null);
@@ -268,13 +277,21 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
                 <button key={f.did} type="button" class="row" disabled={busy || f.status !== 'ACTIVE'} onClick={() => attempt(() => void actions.signInToFleet(f.did, who, secret))}>
                   <span class="row__body">
                     <span class="row__t">{f.companyName}</span>
-                    <span class="row__s">{t(FLEET_STANDS[f.status] ?? 'fleet.signin.stands.other')}</span>
+                    <span class="row__s">{t(standsKey(f))}</span>
                   </span>
                 </button>
               ))}
             </div>
+            {/* 2026-12-30 — its papers are its own to send, from the sign-up: the list said so and led nowhere. */}
+            {unsent ? (
+              <a class="btn btn--link" {...frontDoorLink()} href={`${frontDoorLink().href}?join=fleet${unsent.country ? `&country=${unsent.country}` : ''}${byEmail ? '&by=email' : ''}`} data-send-papers>
+                <Icon name="camera" size={20} class="btn__ic" />
+                <span>{t('fleet.signin.sendPapers')}</span>
+              </a>
+            ) : null}
           </Card>
         )}
+        {waiting ? <WhileWaiting country={waiting.country} currency={waiting.currency} /> : null}
 
         {fleets === null && (byEmail || !unlock.offered) ? (
           <div class="scr__cta">

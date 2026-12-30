@@ -176,7 +176,7 @@ describe('a fleet signs up and in with an email address and a password, over the
     // The Fleet app by email: its fleet named, not open yet.
     const who = { email: owner.email, password: PASSWORD, device: owner.device };
     const mine = async (b: Record<string, unknown>) => (await http().post('/v1/sbg/fleet/managers/mine').send(b)).body as { fleets?: Array<{ did: string }>; code?: string };
-    expect((await mine(who)).fleets).toEqual([{ did: signed.did, companyName: body.companyName, status: 'KYC_PENDING' }]);
+    expect((await mine(who)).fleets).toEqual([{ did: signed.did, companyName: body.companyName, status: 'KYC_PENDING', country: 'KE', currency: 'KES' }]);
     expect((await http().post('/v1/sbg/fleet/managers/session').send({ ...who, did: signed.did })).body.code).toBe('AUTH_NOT_ACTIVE');
 
     await http().post(`/v1/sbg/fleet/managers/${signed.did}/kyc-decision`).set(operator).send({ approve: true }).expect(201);

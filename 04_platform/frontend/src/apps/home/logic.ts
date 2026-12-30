@@ -1030,7 +1030,7 @@ export function formatDuration(minutes: number, t: Translate): string {
  * it can be shared, bookmarked, opened in a new tab and followed by a search engine; the app reads it once and
  * takes the visitor to the screen it names.
  */
-export type DeepLink = { join: RoleSpec['id']; near?: { lat: number; lng: number }; place?: string; invite?: string } | { go: 'market' | 'agents' | 'verify' | 'signin' | 'roles' | 'zones'; country?: string; specialism?: ClearanceSpecialism; where?: string; spot?: string; at?: { lat: number; lng: number }; reach?: MarketReachKm; view?: 'series' } | null;
+export type DeepLink = { join: RoleSpec['id']; near?: { lat: number; lng: number }; place?: string; invite?: string; country?: string; byEmail?: true } | { go: 'market' | 'agents' | 'verify' | 'signin' | 'roles' | 'zones'; country?: string; specialism?: ClearanceSpecialism; where?: string; spot?: string; at?: { lat: number; lng: number }; reach?: MarketReachKm; view?: 'series' } | null;
 
 /** 2026-12-09 — the countries a list of clearing agents is registered in, each once: listed first in the finder's country sheet. */
 export function countriesOf(agents: ReadonlyArray<{ country?: string }>): string[] {
@@ -1047,7 +1047,17 @@ export function readDeepLink(search: string): DeepLink {
     const place = (q.get('place') ?? '').trim().slice(0, 80);
     // …and the hub-list row's own code (the owner's D2): the hub signing up with it makes that row joined.
     const invite = (q.get('row') ?? '').trim().toUpperCase();
-    return { join: join as RoleSpec['id'], ...(near ? { near } : {}), ...(place ? { place } : {}), ...(/^[A-Z0-9]{6,16}$/.test(invite) ? { invite } : {}) };
+    // 2026-12-30 — somebody coming back from the Fleet app to send their fleet's papers: its country, and the email address they sign in
+    // with instead of a number, chosen already. Never the address itself: a link is passed on.
+    const at = (q.get('country') ?? '').trim().toUpperCase();
+    return {
+      join: join as RoleSpec['id'],
+      ...(near ? { near } : {}),
+      ...(place ? { place } : {}),
+      ...(/^[A-Z0-9]{6,16}$/.test(invite) ? { invite } : {}),
+      ...(/^[A-Z]{2}$/.test(at) ? { country: at } : {}),
+      ...(join === 'fleet' && q.get('by') === 'email' ? { byEmail: true as const } : {}),
+    };
   }
   const go = q.get('go');
   // 2026-12-09 — the finder opened on a country (`/?go=agents&country=KE`): two letters only, as it came in a link anybody could change.

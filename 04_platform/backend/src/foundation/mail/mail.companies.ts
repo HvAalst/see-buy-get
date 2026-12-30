@@ -8,7 +8,8 @@ import { money, type SayValue } from '../../modules/pudo/notice-words/say';
 
 export interface CompanyMailParams {
   /** A fleet that signed itself up on the front page: its papers were received, approved, sent back with the reason, or it is active. */
-  'fleet-signup': { company: string; stage: 'received' | 'approved' | 'refused' | 'active'; reason?: string; when: string };
+  /** `country` and `currency` (2026-12-30): what the examples are in, in the Fleet app's practice round the first of them opens. */
+  'fleet-signup': { company: string; stage: 'received' | 'approved' | 'refused' | 'active'; reason?: string; when: string; country?: string; currency?: string };
   /**
    * 2026-12-25 — a fleet signed up without its papers (FleetPapersDueService): the reminder after 3 days, the last one after 10 with
    * the day its sign-up is removed, and the email that says it was. `since`: when the papers were first awaited; `by`: that day.
@@ -58,6 +59,14 @@ export interface CompanyMailParams {
   'partner-hold': { company: string; on: boolean; reason?: string; when: string; office?: MailOffice };
   /** 2026-12-26 — a company applied to become a partner (partner-application.service.ts): received, gone on with, or not now with why. */
   'partner-application': { reference: string; company: string; country: SayValue; step: 'received' | 'taken_on' | 'not_now'; reason?: string };
+}
+
+/** 2026-12-30 — the Fleet app's practice round, in the country and the money of whoever reads the email: codes alone, never a name. */
+function fleetPractice(country?: string, currency?: string): string {
+  const q = new URLSearchParams({ practice: 'manager' });
+  if (country && /^[A-Z]{2}$/.test(country)) q.set('country', country);
+  if (currency && /^[A-Z]{3}$/.test(currency)) q.set('currency', currency);
+  return `${appUrl('fleet')}?${q.toString()}`;
 }
 
 export const COMPANIES_MAILS: MailTemplates<keyof CompanyMailParams> = {
@@ -200,6 +209,9 @@ export const COMPANIES_MAILS: MailTemplates<keyof CompanyMailParams> = {
             { kind: 'paragraph', text: w.say('mail.fleet-signup.received.lede', { company }) },
             { kind: 'facts', rows: [[w.say('mail.fleet-signup.label.fleet'), company], [w.say('mail.fleet-signup.label.sent'), w.when(p.when)]] },
             { kind: 'paragraph', text: w.say('mail.fleet-signup.received.next') },
+            // 2026-12-30 — the Fleet app is closed to it until then, its practice round is not: the same screens, on examples.
+            { kind: 'paragraph', text: w.say('mail.fleet-signup.received.meanwhile') },
+            { kind: 'button', label: w.say('mail.fleet-signup.received.button'), href: fleetPractice(p.country, p.currency) },
           ],
           reason,
         };

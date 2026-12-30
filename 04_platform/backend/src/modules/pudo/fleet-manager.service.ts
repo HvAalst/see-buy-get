@@ -2,6 +2,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { RestingAccounts } from '../../foundation/auth/resting-accounts';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { createHash, randomBytes } from 'crypto';
+import { countryAndMoney } from '../../foundation/money/currency';
 import { DidService } from '../../foundation/did/did.service';
 import { IdentityVault } from '../../foundation/data-firewall/identity-vault.service';
 import { OperationalStore } from '../../foundation/data-firewall/operational-store.service';
@@ -814,6 +815,7 @@ export class FleetManagerService {
         createdAt: m.createdAt,
         ...(m.kyc ? { papersSentAt: m.kyc.submittedAt } : {}),
         ...(m.kycRejection ? { refused: { reason: m.kycRejection.reason, at: m.kycRejection.at } } : {}),
+        ...countryAndMoney(m.jurisdiction),
       }));
   }
 

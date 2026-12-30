@@ -1607,4 +1607,6 @@ export const words: Record<string, string> = {
   "fleet.contracts.linkTitle": "Вашият договор за {shipper}",
   "fleet.contracts.linkLede": "Изпратете това на {shipper}. Собственик на бизнеса го отваря, чете името Ви и как става, и приема. Връзката се показва само този път: създайте нова, ако се изгуби.",
   "fleet.contracts.linkText": "Ние от {fleet} поставихме договора си с {shipper} в SeeBuyGet, за да стигат товарите Ви до нас веднага. Прочетете как става и го приемете:",
+  "fleet.signin.stands.papers": "Регистриран — документите му още не са изпратени",
+  "fleet.signin.sendPapers": "Изпратете документите му",
 };

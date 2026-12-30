@@ -1433,6 +1433,10 @@ export const en = {
   'install.result.unavailable': 'This browser cannot install it from here. Use its menu, as above.',
   'install.menu': 'Get the most out of the app',
   'install.menuSub': 'Home screen, notifications, battery',
+  // 2026-12-30 — a fleet whose papers are being checked: the Fleet app on examples meanwhile (shared/learn/WhileWaiting.tsx).
+  'waiting.title': 'While you wait',
+  'waiting.fleet.says': 'Try the Fleet app already: its own screens, filled with examples. A strip at the top says what to do, step by step. Nothing you do there is saved or sent.',
+  'waiting.fleet.open': 'Try the Fleet app with examples',
   // 2026-11-03 — a new phone linked by one the account already uses: a code shown on the new phone, scanned or typed on the other.
   'account.pair.show': 'No code? Link it with a phone the {party} already uses',
   'account.pair.title': 'Link this phone with a phone the {party} uses',

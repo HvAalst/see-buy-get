@@ -14,6 +14,8 @@ export const EN_MAIL_COMPANIES = {
   'mail.fleet-signup.received.heading': 'Your fleet is signed up',
   'mail.fleet-signup.received.lede': 'SeeBuyGet staff now check the papers and numbers you sent for {company}. We write to this address when they have: approved, or what to put right.',
   'mail.fleet-signup.received.next': 'After the papers, the refundable operating bond is recorded, and then the Fleet app opens for your fleet. You sign in to it with the phone number and PIN you signed up with.',
+  'mail.fleet-signup.received.meanwhile': 'While you wait you can try the Fleet app: its own screens, filled with examples. Nothing you do there is saved or sent.',
+  'mail.fleet-signup.received.button': 'Try the Fleet app with examples',
   'mail.fleet-signup.approved.subject': 'The papers for {company} are approved',
   'mail.fleet-signup.approved.preheader': 'Next: the operating bond. Then the Fleet app opens.',
   'mail.fleet-signup.approved.heading': 'Your papers are approved',

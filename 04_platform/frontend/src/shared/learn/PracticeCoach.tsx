@@ -106,7 +106,8 @@ export function PracticeCoach({ run, steps }: { run: PracticeRun; steps: readonl
         </button>
       </div>
       <p class="practice__say" aria-live="polite">
-        {step ? step.say(t) : t('learn.practice.done')}
+        {/* 2026-12-30 — with no lesson behind the round there are no situations next (a fleet that waits, a partner's example). */}
+        {step ? step.say(t) : t(moduleId ? 'learn.practice.done' : 'learn.practice.doneAlone')}
       </p>
       {outside ? (
         <p class="practice__note" role="status">
@@ -119,7 +120,7 @@ export function PracticeCoach({ run, steps }: { run: PracticeRun; steps: readonl
         </Button>
       ) : null}
       {/* Said as the round opens, and not again: the strip is kept short, the screen under it is the lesson. */}
-      {done ? <Button chevron={!ownTab} onClick={() => leave(true)}>{t(ownTab ? 'learn.practice.closeTab' : 'learn.practice.goOn')}</Button> : at === 0 ? <p class="practice__note">{t('learn.practice.nothingSaved')}</p> : null}
+      {done ? <Button chevron={!ownTab} onClick={() => leave(true)}>{t(ownTab ? 'learn.practice.closeTab' : moduleId ? 'learn.practice.goOn' : 'learn.practice.back')}</Button> : at === 0 ? <p class="practice__note">{t('learn.practice.nothingSaved')}</p> : null}
     </div>
   );
 }

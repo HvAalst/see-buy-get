@@ -86,4 +86,5 @@ export const words: Record<string, string> = {
   "learn.practice.cannot": "تعذّر فتح جولة التدريب في هذا المتصفح. لم يتغيّر شيء.",
   "learn.practice.back": "العودة إلى التطبيق",
   "learn.practice.outside": "هذا يخرج من جولة التدريب، فهو ليس جزءًا منها. تابع الخطوة.",
+  "learn.practice.doneAlone": "انتهى التدريب. يمكنك بدؤه من جديد في أي وقت.",
 };
