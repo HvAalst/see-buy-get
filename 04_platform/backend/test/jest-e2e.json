@@ -6,6 +6,6 @@
   "testTimeout": 30000,
   "setupFiles": ["<rootDir>/days-ahead.ts"],
   "transform": {
-    "^.+\\.(t|j)s$": "ts-jest"
+    "^.+\\.(t|j)s$": ["ts-jest", { "tsconfig": "<rootDir>/../tsconfig.spec.json" }]
   }
 }

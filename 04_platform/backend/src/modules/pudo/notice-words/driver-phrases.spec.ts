@@ -45,7 +45,7 @@ describe('the phrases a driver reads', () => {
       for (const k of theirs) {
         const en = NOTICE_EN[k] as string;
         if (NOTICE_TRANSLATIONS[lang][k] !== en) continue;
-        const words = en.replace(/\{\s*\w+\s*\}/g, ' ').match(/\p{L}[\p{L}\p{N}’'³-]*/gu) ?? [];
+        const words: string[] = en.replace(/\{\s*\w+\s*\}/g, ' ').match(/\p{L}[\p{L}\p{N}’'³-]*/gu) ?? [];
         if (words.some((w) => !SAME.has(w.toLowerCase()))) left.push(`${lang} ${k}: ${en}`);
       }
     }

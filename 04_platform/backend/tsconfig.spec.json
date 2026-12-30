@@ -1,0 +1,7 @@
+{
+  // For jest only. Each test file is translated by itself and its types are not checked there: every worker of jest checked the whole server
+  // for itself, stood at 3.5 GB of the 4.3 GB it may have, and on 2026-12-30 ended with no word of which test it was. The types of the
+  // server and its tests are checked once, together: `npx tsc --noEmit -p .` (.github/workflows/ci.yml, "Types, the tests included").
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "isolatedModules": true }
+}

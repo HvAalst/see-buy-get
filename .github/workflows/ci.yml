@@ -95,14 +95,28 @@ jobs:
       - name: The contract in the repository is the one this code makes
         run: git diff --exit-code -- contracts/openapi.json
 
+      # The build leaves the tests out, and jest checks each test file by itself, in an order that differs from run to run: a wrong type in one
+      # showed here only now and then (2026-12-30). This reads all of them at once, and says which line it is.
+      - name: Types, the tests included
+        run: npx tsc --noEmit -p .
+
       # A failing test is written on the run as a note (the github-actions reporter): readable by anyone, where the
-      # log itself is only for the repository's admins.
+      # log itself is only for the repository's admins. A test FILE that could not start has no test to name, so that
+      # reporter says nothing of it; test/failed-tests.mjs does.
       - name: Unit tests
-        run: npm test -- --reporters=default --reporters=github-actions
+        id: unit
+        run: npm test -- --reporters=default --reporters=github-actions --json --outputFile=unit.json
         env:
           GLOS_TEST_DATABASE_URL: postgres://glos:glos-test@localhost:5432/glos
+      - name: Which failed (unit)
+        if: ${{ failure() && steps.unit.outcome == 'failure' }}
+        run: node test/failed-tests.mjs unit.json 'Unit tests'
       - name: End-to-end tests
-        run: npm run test:e2e -- --reporters=default --reporters=github-actions
+        id: e2e
+        run: npm run test:e2e -- --reporters=default --reporters=github-actions --json --outputFile=e2e.json
+      - name: Which failed (end-to-end)
+        if: ${{ failure() && steps.e2e.outcome == 'failure' }}
+        run: node test/failed-tests.mjs e2e.json 'End-to-end tests'
 
   frontend:
     name: Frontend
