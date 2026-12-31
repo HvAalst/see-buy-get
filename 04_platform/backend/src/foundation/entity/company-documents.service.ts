@@ -109,9 +109,9 @@ export const PERSONAL_ID_PAPERS: ReadonlySet<string> = new Set(['representative_
 
 @Injectable()
 export class CompanyDocumentService {
-  private readonly documents = new PersistentMap<string, CompanyDocument>('entity-documents');
+  private readonly documents = new PersistentMap<string, CompanyDocument>('entity-documents', { sealed: true });
   /** The bytes, apart from the metadata, so listing a company's papers never carries a file. */
-  private readonly files = new PersistentMap<string, string>('entity-document-files');
+  private readonly files = new PersistentMap<string, string>('entity-document-files', { sealed: true });
   /** Which ACCOUNT put each on record. Beside the paper, not on it: a paper is read whole by the company and by staff. */
   private readonly uploaderKeys = new PersistentMap<string, string>('entity-document-uploader-keys');
 

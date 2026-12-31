@@ -144,7 +144,7 @@ export interface DeclareInput {
 
 @Injectable()
 export class CompanyDeclarationService {
-  private readonly declarations = new PersistentMap<string, CompanyDeclaration>('entity-declarations');
+  private readonly declarations = new PersistentMap<string, CompanyDeclaration>('entity-declarations', { sealed: true });
 
   constructor(
     private readonly entities: EntityService,

@@ -638,6 +638,26 @@ const DATA = {
             '(2) In the Hub app, signed in as the test hub’s owner, open Hub settings. Under “What you earned and were paid”, “Invoices we make for you” says there is no invoice yet. ' +
             '(3) Tap “Change what your invoices carry”, type the hub’s name, and tap “Save”. ' +
             '(4) On 1 January 2027, open it again: the December invoice is there, numbered TEST-NL-2026-SB00001 while payments are test money. Tap it to read it.' },
+          { state: 'shipped', t: 'If somebody steals our data: accounts and ID photos are locked, and there is a plan for that day (2026-12-31)', d: 'YOUR WORDS, 2026-12-31: “my worry is rather when we would be hacked and the data is on the street, do we keep these two together visible”, then “build the plan and 5 points and push to main.” ' +
+            'WHAT WAS WRONG. A name and the account it is paid on stood readable in one record. So did the name and the passport number of a driver, and the photo of an ID while it waited for us. Whoever got a copy of the database could read them. ' +
+            'LOCKED NOW (1). Where somebody is paid, passport and licence numbers, companies with their bank accounts and papers, border papers, orders from a chat link, and the ID photos that wait for staff. Somebody with only a copy of the database or the files reads nothing of it. Tried on a copy of this computer’s data: none of the 98 numbers looked for could be read any more, except seal numbers of loads, which are no secret. ' +
+            'SHOWN LESS (2). A seller sees the last four characters of their account. Our staff do not see it at all. The buyer and the shop still see it whole, only while the parcel waits to be paid. ' +
+            'KEPT SHORTER (3). The account of a seller is deleted after 90 days without an open link or order, and the seller is told. The account before a change goes after one day. ' +
+            'THE PIN (4). A seller types their PIN to change the account. ' +
+            'A STOPPED SELLER WHO COMES BACK (5). We keep a coded fingerprint of the account of a seller we stopped, for two years. When another seller is paid on the same account, staff see a line under “Joining the network”, with “They may go on” and “Stop their order links”. Nothing is stopped by itself: two people can share an account. ' +
+            'THE PLAN FOR THE DAY OF A LEAK. One page: 05_engineering/data-leak-plan.md. Who does what in the first hour and the first days, what a thief could read, how to close the hole, whom to tell in each country and by when. Our staff have a short version in the help of the console: “You think our data has leaked: what you do first”. ' +
+            'WHAT THIS DOES NOT SOLVE. The key stands on the same server. Somebody who takes over the whole server can read everything. The answer to that is a separate key service, before there are many real users. Parcels, messages and photos of parcels are not locked, as before. ' +
+            'TWO RELEASES. The first one can read what is locked. The second one starts to lock. That way we can always go back one release. ' +
+            'IMPORTANT. Without the settings file of the server nobody can open what is locked, also not we. Keep the newest one in your password manager. ' +
+            'STILL TO DO. The lawyer: question L124, in “Legal”. “Your data” has new sentences: publish it, as the publish row says. ' +
+            'Your steps, after the deploy: ' +
+            '(1) Copy the settings file of the server to your password manager again. ' +
+            '(2) Read 05_engineering/data-leak-plan.md, print it, and write three phone numbers on it: yours, the lawyer’s, and that of the person who takes over. ' +
+            '(3) In the console, open “Legal” and share L124 with the lawyer. ' +
+            '(4) In the console, open “Terms and notices” and publish “Your data”. A second person confirms it. ' +
+            '(5) In the Store app, as a seller, open “Where buyers pay you”. You see only the end of the account. ' +
+            '(6) Tap “Give another number”, type one, and type your PIN. ' +
+            '(7) In the console, stop that seller’s order links. Then sign up a second seller with the same account, and look under “Joining the network”. ' },
           { state: 'shipped', t: 'The Store app for somebody who sells in a chat: a link, look first, then pay the seller (2026-12-30)', d: 'YOUR WORDS, 2026-12-30: “I have an idea to make it accessible for social sellers”, then “build the store app as recommended. Also put in the learning curve.” ' +
             'WHAT WAS WRONG. The Store app was made for web shops with their own software and a prepaid balance. Somebody who sells on Telegram, TikTok, Instagram or WhatsApp could not use it. ' +
             'WHAT IS NEW, FOR THE SELLER. They sign up with their phone number and a PIN. They make an order link: a photo, a name, a price, a size chosen from pictures, and the shop where they hand it in. They paste the link in their chat. Each order comes in their app with a code for the counter. When the parcel is at the buyer’s shop, the app gives them a message to paste in the chat. When the buyer says they paid, they look in their own account and press “The money is here”. ' +

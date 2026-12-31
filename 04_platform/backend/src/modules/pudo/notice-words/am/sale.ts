@@ -7,6 +7,8 @@ export const AM_SALE: Record<keyof typeof EN_SALE, string> = {
   'sale.id.no.body': '{reason}። በStore መተግበሪያ፣ በእኔ መደብር ስር አዲስ ፎቶ ይላኩ።',
   'sale.payWay.title': 'ገዢዎች የሚከፍሉልዎት ቁጥር ተቀይሯል',
   'sale.payWay.body': 'ገዢዎችዎ አዲሱን ከ{when} ጀምሮ ያያሉ። ይህን እርስዎ አላደረጉትም? በStore መተግበሪያ መልሰው ይቀይሩት፤ ወዲያው ይቆጠራል።',
+  'sale.payWayGone.title': 'ገዢዎችዎ የሚከፍሉበትን ሂሳብ ሰርዘናል',
+  'sale.payWayGone.body': 'ለ{days} ቀናት ክፍት ሊንክም ሆነ ትእዛዝ አልነበረዎትም፣ ስለዚህ ሂሳብዎን ከዚህ በላይ አናስቀምጥም። ከሚቀጥለው ሊንክዎ በፊት በStore መተግበሪያ ውስጥ እንደገና ያስገቡት።',
   'sale.stopped.title': 'ሊንኮችዎ አሁን ትዕዛዝ አይወስዱም',
   'sale.stopped.body': 'የSeeBuyGet ሠራተኞች አቁመዋቸዋል። ምክንያት፦ {reason}። አስቀድሞ የታዘዘው ይቀጥላል። አይስማሙም? በእርዳታ በኩል ይጻፉልን።',
   'sale.goOn.title': 'ሊንኮችዎ እንደገና ትዕዛዝ ይወስዳሉ',

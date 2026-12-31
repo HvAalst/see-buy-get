@@ -31,7 +31,7 @@ export type SaleLinkView = S['SaleLinkView'];
 export type SaleOrderView = S['SaleOrderView'];
 export type SellerSales = S['SellerSales'];
 export type SaleLinkInput = S['SaleLinkDto'];
-export type SellerPayWay = S['SellerPayWay'];
+export type SellerPayWay = S['SellerPayWaySet'];
 
 /* --------------------------------------------------------------- before a token -- */
 
@@ -73,7 +73,8 @@ export interface SellerApi {
   sales(): Promise<Result<SellerSales>>;
   /** The photo of their ID, and the name they sell under where they changed it: our staff look at both. */
   sendIdPhoto(photoRef: string, name?: string): Promise<Result<SellerView>>;
-  setPayWay(body: { payTo?: string; code?: string }): Promise<Result<SellerView>>;
+  /** `pin` where there was one before: the server asks it for a change. */
+  setPayWay(body: { payTo?: string; code?: string; pin?: string }): Promise<Result<SellerView>>;
   makeLink(body: SaleLinkInput): Promise<Result<SaleLinkView>>;
   closeLink(linkId: string): Promise<Result<SaleLinkView>>;
   /** On their page for everybody, or only for who gets the link. */

@@ -42,8 +42,13 @@ export const SALE_REMIND_MIN = 10;
 export const SALE_STAFF_MIN = 30;
 /** A buyer stays inside on the phone they ordered with, this long. */
 export const SALE_SESSION_DAYS = 30;
-/** What names a buyer (their number, their name) and the picture of the goods go this long after the order, or the link, ended. */
+/**
+ * What names a buyer (their number, their name) and the picture of the goods go this long after the order, or the link, ended. The account a
+ * seller is paid on goes when nothing of theirs was open for as long.
+ */
 export const SALE_KEPT_DAYS = 90;
+/** The print of a stopped seller's account, by which it is known when somebody else is paid on it, goes this long after the stop. */
+export const SALE_PRINT_DAYS = 730;
 /** Where a country set no figure of its own, the most one order may cost: about this many US dollars, said in its own money. */
 export const SALE_MOST_USD = 200;
 
@@ -75,7 +80,17 @@ export interface SellerRecord {
   idRefused?: { at: string; by: string; reason: string };
   /** Our staff stopped them, with why: no link of theirs takes orders until one of us lets them go on. What is ordered goes on. */
   stopped?: SellerStopped;
-  payWay?: SalePayTo & { setAt: string; pausedUntil?: string; before?: string; beforePayee?: string; beforeGone?: true };
+  payWay?: SalePayTo & {
+    setAt: string;
+    pausedUntil?: string;
+    before?: string;
+    beforePayee?: string;
+    beforeGone?: true;
+    /** A stopped seller was paid on this account too, and one of us let them go on with it. */
+    twinOk?: { at: string; by: string };
+  };
+  /** Nothing of theirs was open for SALE_KEPT_DAYS, so we deleted where they are paid. The next one asks their PIN all the same. */
+  payWayGoneAt?: string;
   /** The shop they handed the last one in at, offered first for the next. */
   dropOffDid?: string;
 }
@@ -164,6 +179,43 @@ export class SellerCheck {
   at?: string;
 }
 
+/**
+ * A seller stopped by our staff, whose account is the same as this seller's: known by a keyed print, never by the number. Their name and why
+ * are said to staff of the same country only.
+ */
+export class SellerTwin {
+  at: string;
+  country: string;
+  name?: string;
+  reason?: string;
+}
+
+/** Whose account is known by its print after they were stopped (seller-account.ts). Not the account, and no name: that is read from the store. */
+export interface StoppedAccount {
+  vendorId: string;
+  country: string;
+  prints: string[];
+  at: string;
+  reason: string;
+}
+
+/**
+ * Where their buyers pay them, as the seller reads it back: its last four characters. The whole number, the name on it and the QR code are
+ * shown to the buyer who has to pay, and to the counter, while the parcel waits for it (SellerPayWay), and to nobody else.
+ */
+export class SellerPayWaySet {
+  ends?: string;
+  /** There is a QR code. */
+  byCode?: boolean;
+  setAt?: string;
+  /** Changed a moment ago: buyers see the one before it until then, or none when that one was taken away. */
+  pausedUntil?: string;
+  /** There was one before: a change asks their PIN. */
+  asksPin?: boolean;
+  /** Nothing of theirs was open for SALE_KEPT_DAYS, so we deleted it. */
+  deletedAt?: string;
+}
+
 export class SellerPayWay {
   payTo?: string;
   code?: string;
@@ -181,7 +233,7 @@ export class SellerView {
   /** Selling in a chat is on in this country, and it is open for parcels. */
   on: boolean;
   check: SellerCheck;
-  payWay: SellerPayWay;
+  payWay: SellerPayWaySet;
   /** The most one order may cost here, in `currency`. */
   most?: number;
   /** Open orders now, and the most they may have open until some went well. Absent once they have. */
@@ -414,10 +466,12 @@ export class SellerToCheck {
   country: string;
   since: string;
   sentAt: string;
-  photoRef: string;
+  /** Absent where their ID was looked at, and only their account is asked about (`twin`). */
+  photoRef?: string;
+  /** Buyers pay them on the account of a seller we stopped. */
+  twin?: SellerTwin;
 }
 
-/** An order as our staff read it, from its case. */
 /** A seller as our staff see them: who, how it goes, and whether one of us stopped them. No number, and nothing of their buyers. */
 export class SellerForStaff {
   vendorId: string;
@@ -429,8 +483,11 @@ export class SellerForStaff {
   openOrders: number;
   wentWell: number;
   stopped?: SellerStopped;
+  /** Buyers pay them on the account of a seller we stopped. */
+  twin?: SellerTwin;
 }
 
+/** An order as our staff read it, from its case. */
 export class SaleForStaff {
   orderId: string;
   vendorId: string;
@@ -472,6 +529,8 @@ export class SellerSignedUp {
 export class SellerPayWayDto {
   @IsOptional() @IsString() @MaxLength(120) payTo?: string;
   @IsOptional() @IsString() @MaxLength(500) code?: string;
+  /** Asked where there was an account before: whoever holds an open phone does not send the money of the buyers elsewhere. */
+  @IsOptional() @IsString() @MaxLength(128) pin?: string;
 }
 
 export class SellerPhotoDto {
@@ -561,6 +620,12 @@ export class CounterUnwantedDto {
 export class SellerDecisionDto {
   /** The photo that was looked at: the seller may have sent another one meanwhile, and that one nobody saw. */
   @IsString() @Length(4, 200) photoRef: string;
+  @IsBoolean() ok: boolean;
+  @IsOptional() @IsString() @MaxLength(300) reason?: string;
+}
+
+/** Their account is the one of a seller we stopped: they may go on with it, or they are stopped too, with why. */
+export class SellerAccountDecisionDto {
   @IsBoolean() ok: boolean;
   @IsOptional() @IsString() @MaxLength(300) reason?: string;
 }

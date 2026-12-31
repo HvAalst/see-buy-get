@@ -2090,6 +2090,27 @@
    "case": "Hana sells dresses on TikTok in Addis Ababa. Sara orders one through Hana’s link, looks at it in a shop in Bole, and pays 1,500 birr to Hana’s Telebirr number. Hana says that nothing arrived. Our staff see the payment on Sara’s phone and let the shop hand the dress over. A week later Sara finds a fault, Hana does not answer, and Sara asks us for her money.",
    "meanwhile": "A seller confirms their phone number and sends a photo of their ID before a link takes orders. A new seller has at most 5 open orders at the same time until 3 went well, and one order costs at most about 200 US dollars in the country’s own money. The buyer reads before they order whether they may look first, that they pay the seller and not us, and to pay nothing before the parcel is at the shop. The seller ticks for each link that nothing forbidden is in it. We never say that we hold the money.",
    "source": "The owner, 30 December 2026: “I have an idea to make it accessible for social sellers” and “build the store app as recommended”; Ethiopia: Electronic Transaction Proclamation 1205/2020; Regulation (EU) 2022/2065, articles 30 to 32; Directive (EU) 2021/514; Directive 2011/83/EU, articles 6, 9 and 16; Directive (EU) 2015/2366, article 4."
+  },
+  {
+   "id": "L124",
+   "area": "data",
+   "when": "before-test",
+   "status": "open",
+   "nations": [
+    "all",
+    "KE",
+    "ET",
+    "UG",
+    "TZ",
+    "NL",
+    "BG",
+    "RO"
+   ],
+   "q": "We wrote a one-page plan for the day our data leaks. Please check it for each country. (1) Whom do we tell, by when and in which form: Kenya (Data Protection Act 2019, section 43), Ethiopia (Proclamation 1321/2024), Uganda (Data Protection and Privacy Act 2019, section 23), Tanzania (Personal Data Protection Act, section 27) and the European Union (GDPR, article 33)? In the European Union, is that one authority or each country’s own, when the company that answers for the data is ours in one of them? (2) When must the people themselves be told, and is it enough to tell them in the app and by email? (3) Does it end that duty that the data was locked and the key is safe, in each of these countries? What if the key stood on the same server, but there is no sign that it was taken? (4) A partner company stands in for us in some countries. Who tells the authority there, they or we, and how fast must each tell the other? (5) What must we write down of a leak that nobody had to be told of, and for how long do we keep it? (6) We recognise a seller we stopped for cheating by a coded fingerprint of the account they were paid on, kept for two years. A member of staff is warned and decides. May we do that, for how long, and must the seller be told of it beforehand?",
+   "moment": "Before real people sign up. On the day itself there is no time to look it up.",
+   "case": "Somebody copies our database in the night of a Friday. In it are parcels to 2,000 people in Kenya and the Netherlands with their phone numbers, and the locked accounts of 40 sellers. We see it on Saturday at 9:00.",
+   "meanwhile": "We count 72 hours from the moment one of us knows, in every country, and tell Uganda’s office at once. Where somebody is paid, passport and licence numbers, ID photos and company papers are kept locked; parcels, messages and photos of parcels are not. The key stands in the server’s settings. We count everything as read as long as nobody can say that the settings were not taken. The fingerprint of a stopped seller stops nobody by itself, and “Your data” says that it is kept and for how long.",
+   "source": "The owner, 31 December 2026: “my worry is rather when we would be hacked and the data is on the street”. The plan: 05_engineering/data-leak-plan.md. GDPR, articles 33 and 34."
   }
  ]
 }

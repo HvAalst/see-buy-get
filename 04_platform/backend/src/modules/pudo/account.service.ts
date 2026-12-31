@@ -143,7 +143,7 @@ export class AccountService implements OnApplicationBootstrap {
   private readonly logger = new Logger(AccountService.name);
   // Durable: these are real login credentials (scrypt salt + hash). A restart wiping them logs every
   // participant out permanently. Keyed by lower-cased email.
-  private readonly accounts = new PersistentMap<string, Account>('pudo-accounts');
+  private readonly accounts = new PersistentMap<string, Account>('pudo-accounts', { sealed: true });
   /** Wrong passwords, counted against the address that was typed. One count for every door these accounts have. */
   private readonly tries = new PasswordTries(PASSWORD_WORDS, keptLocks('accounts'));
   /** The phones and browsers each bound account confirmed, by the hash of their key. Durable, as a person's are. */

@@ -404,7 +404,20 @@ export interface SellerIdRow {
   country: string;
   since: string;
   sentAt: string;
-  photoRef: string;
+  /** Absent: their ID was looked at before, and the row is about the account they are paid on (`twin`). */
+  photoRef?: string;
+  twin?: SellerTwin;
+}
+
+/**
+ * 2026-12-31 — PAID ON THE ACCOUNT OF A SELLER WE STOPPED (SellerTwin on the server), known by a coded print and never by the number. The name and
+ * the reason only where that seller was in the same country.
+ */
+export interface SellerTwin {
+  at: string;
+  country: string;
+  name?: string;
+  reason?: string;
 }
 
 /* -------------------------------------------------------------- badge photos -- */

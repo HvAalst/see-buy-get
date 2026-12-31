@@ -328,6 +328,7 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'GET sbg/sellers/to-check': list({ at: 'items', row: { of: 'vendor', id: 'vendorId' } }),
   'GET sbg/sellers/:vendorId/id-photo': record('vendor', 'vendorId'),
   'POST sbg/sellers/:vendorId/id-photo-decision': record('vendor', 'vendorId'),
+  'POST sbg/sellers/:vendorId/account-decision': record('vendor', 'vendorId'),
   'GET sbg/sellers/:vendorId': record('vendor', 'vendorId'),
   'POST sbg/sellers/:vendorId/stop': record('vendor', 'vendorId'),
   'GET sbg/sales/:parcelId': record('parcel', 'parcelId'),

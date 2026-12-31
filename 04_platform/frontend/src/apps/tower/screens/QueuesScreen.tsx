@@ -5,6 +5,7 @@ import { pickedCountry } from '../../../lib/sbg/pickedCountry';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, Listing, LISTING_PAGE, Pager, useKept, useKeptStore, type Kept, refusalSentence } from '../../../shared/ui';
 import { DocumentStrip } from './DocumentStrip';
+import { TwinNote } from './SellerPanel';
 import { saveFile } from '../fileOut';
 import { SiteStopLine } from './SiteStopStaff';
 import { PlacedFromAddressLine } from './PlacedFromAddress';
@@ -1063,6 +1064,9 @@ export function SellerIdRowView({ row, state, actions, kept }: { row: SellerIdRo
   useFiscalAsked();
   const busy = state.busyId === row.vendorId;
   const [why, setWhy] = useKept<string | null>(kept, `why:${row.vendorId}:${row.sentAt}`, null);
+  // Without a photo it is not about their ID: they are paid on the account of a seller we stopped, and may go on or are stopped too.
+  const { photoRef } = row;
+  const decide = (ok: boolean, ...reason: [] | [string]) => void (photoRef ? actions.decideSellerId(row.vendorId, photoRef, ok, ...reason) : actions.decideSellerAccount(row.vendorId, ok, ...reason));
   return (
     <>
       <tr>
@@ -1073,41 +1077,49 @@ export function SellerIdRowView({ row, state, actions, kept }: { row: SellerIdRo
         <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.sellerIds.col.sent')}</span>{stamp(row.sentAt)}</td>
         <td>
           <span class="twr-clear__act">
-            <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => void actions.decideSellerId(row.vendorId, row.photoRef, true)}>
-              {t('tower.sellerIds.yes')}
+            <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => decide(true)}>
+              {t(photoRef ? 'tower.sellerIds.yes' : 'tower.twin.ok')}
             </button>
             <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} aria-expanded={why != null} onClick={() => setWhy(why == null ? '' : null)}>
-              {t('tower.sellerIds.no')}
+              {t(photoRef ? 'tower.sellerIds.no' : 'tower.seller.stop')}
             </button>
           </span>
         </td>
       </tr>
       <tr class="ctbl__editor">
         <td colSpan={3}>
-          <DocumentStrip refs={[row.photoRef]} state={state} actions={actions} load={throughDoor(actions, (api) => api.sellerIdPhotoBlob(row.vendorId))} emptyKey="tower.riderIds.nothingToSee" titleKey="tower.riderIds.whatTheySent" />
-          <span class="cfield__label">{t('tower.sellerIds.look')}</span>
-          <ul class="chint" data-seller-look>
-            <li>{t('tower.sellerIds.look.id')}</li>
-            <li>{t('tower.sellerIds.look.read')}</li>
-            <li>{t('tower.sellerIds.look.date')}</li>
-            <li>{t('tower.sellerIds.look.theirs')}</li>
-            <li data-seller-page>{t('tower.sellerIds.look.name', { page: `@${pageNameFor(row.name, row.country) || pageNameFor('seller', row.country)}` })}</li>
-            {noBsnIn(row.country) ? (
-              <li data-seller-bsn>
-                <Abbreviated text={t('tower.sellerIds.look.bsn')} />
-              </li>
-            ) : null}
-          </ul>
-          <p class="chint" data-seller-deleted>{t('tower.sellerIds.deleted')}</p>
+          {row.twin ? <TwinNote twin={row.twin} /> : null}
+          {photoRef ? (
+            <>
+              <DocumentStrip refs={[photoRef]} state={state} actions={actions} load={throughDoor(actions, (api) => api.sellerIdPhotoBlob(row.vendorId))} emptyKey="tower.riderIds.nothingToSee" titleKey="tower.riderIds.whatTheySent" />
+              <span class="cfield__label">{t('tower.sellerIds.look')}</span>
+              <ul class="chint" data-seller-look>
+                <li>{t('tower.sellerIds.look.id')}</li>
+                <li>{t('tower.sellerIds.look.read')}</li>
+                <li>{t('tower.sellerIds.look.date')}</li>
+                <li>{t('tower.sellerIds.look.theirs')}</li>
+                <li data-seller-page>{t('tower.sellerIds.look.name', { page: `@${pageNameFor(row.name, row.country) || pageNameFor('seller', row.country)}` })}</li>
+                {noBsnIn(row.country) ? (
+                  <li data-seller-bsn>
+                    <Abbreviated text={t('tower.sellerIds.look.bsn')} />
+                  </li>
+                ) : null}
+              </ul>
+              <p class="chint" data-seller-deleted>{t('tower.sellerIds.deleted')}</p>
+            </>
+          ) : (
+            <p class="chint">{t('tower.twin.about')}</p>
+          )}
           {why != null ? (
             <>
               <label class="cfield">
-                <span class="cfield__label">{t('tower.sellerIds.whyLabel')}</span>
+                <span class="cfield__label">{t(photoRef ? 'tower.sellerIds.whyLabel' : 'tower.seller.why')}</span>
                 <textarea class="ctextarea" rows={2} maxLength={300} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
+                {photoRef ? null : <span class="chint">{t('tower.seller.whyHint')}</span>}
               </label>
               <span class="twr-clear__act">
-                <button type="button" class="cbtn cbtn--danger cbtn--sm" disabled={busy || !why.trim()} onClick={() => void actions.decideSellerId(row.vendorId, row.photoRef, false, why.trim())}>
-                  {t('tower.sellerIds.sendBack')}
+                <button type="button" class="cbtn cbtn--danger cbtn--sm" disabled={busy || why.trim().length < (photoRef ? 1 : 3)} onClick={() => decide(false, why.trim())}>
+                  {t(photoRef ? 'tower.sellerIds.sendBack' : 'tower.seller.stop')}
                 </button>
               </span>
             </>

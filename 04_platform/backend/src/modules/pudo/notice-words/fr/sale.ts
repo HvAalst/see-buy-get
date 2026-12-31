@@ -7,6 +7,8 @@ export const FR_SALE: Record<keyof typeof EN_SALE, string> = {
   'sale.id.no.body': '{reason}. Envoyez une nouvelle photo dans l’application Store, sous Ma boutique en ligne.',
   'sale.payWay.title': 'Le numéro où vos acheteurs vous paient a été changé',
   'sale.payWay.body': 'Vos acheteurs voient le nouveau à partir du {when}. Ce n’était pas vous ? Remettez l’ancien dans l’application Store, et cela compte tout de suite.',
+  'sale.payWayGone.title': 'Nous avons supprimé le compte sur lequel vos acheteurs vous paient',
+  'sale.payWayGone.body': 'Vous n’aviez aucun lien ni commande en cours depuis {days} jours : nous ne gardons donc plus votre compte. Ajoutez-le de nouveau dans l’application Store avant votre prochain lien.',
   'sale.stopped.title': 'Vos liens de commande n’acceptent plus de commandes',
   'sale.stopped.body': 'L’équipe de SeeBuyGet les a arrêtés. Pourquoi : {reason}. Ce qui est déjà commandé continue. Vous n’êtes pas d’accord ? Écrivez-nous par Aide.',
   'sale.goOn.title': 'Vos liens de commande acceptent de nouveau des commandes',

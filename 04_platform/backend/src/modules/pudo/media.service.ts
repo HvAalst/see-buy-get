@@ -10,6 +10,7 @@ const PDF_TILE = Buffer.from(
 );
 import { UPLOAD_LIMITS } from '../../foundation/media/upload-limits';
 import { PersistentMap } from '../../foundation/store/persistent-map';
+import { areSealedBytes, openBytes, sealBytes, sealing } from '../../foundation/store/record-seal';
 import { refused } from './notice-words/refuse';
 import { said } from './notice-words/say';
 import {
@@ -54,6 +55,7 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
 
   onApplicationBootstrap(): void {
     this.sweep(); // clear anything already past its window on boot
+    for (const ref of this.refs.values()) this.lockIdPhoto(ref); // one that stood on the disk readable from before
     this.sweeper = setInterval(() => this.sweep(), SWEEP_MS);
     this.sweeper.unref?.(); // never hold the process open for the sweep
   }
@@ -76,8 +78,10 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
     const thumb = input.thumbDataUrl ? this.decode(input.thumbDataUrl, { maxBytes: UPLOAD_LIMITS.photoThumb }) : undefined;
 
     const mediaId = `med_${randomBytes(12).toString('hex')}`;
-    this.blobs.put(mediaId, bytes);
-    if (thumb) this.blobs.put(`${mediaId}.thumb`, thumb.bytes);
+    const locked = sealing() && MediaService.isIdDocument(input);
+    const keep = (key: string, plain: Buffer): void => this.blobs.put(key, locked ? sealBytes(key, plain) : plain);
+    keep(mediaId, bytes);
+    if (thumb) keep(`${mediaId}.thumb`, thumb.bytes);
 
     const ref: MediaRef = {
       mediaId,
@@ -168,7 +172,19 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
     const key = variant === 'thumb' && ref.hasThumb ? `${mediaId}.thumb` : mediaId;
     const bytes = this.blobs.get(key);
     if (!bytes) throw refused('NOT_FOUND', said('refuse.media.mediaBytesAreUnavailable'));
-    return { bytes, contentType: ref.contentType };
+    return { bytes: openBytes(key, bytes), contentType: ref.contentType };
+  }
+
+  /**
+   * 2026-12-31 — A PHOTO OF AN ID IS NOT READABLE ON THE DISK while it waits for our staff: a face, a name and a number in one picture.
+   * Locked as it is uploaded; one that only turns out to be an ID when it is sent (a licence filed as a driver's own) is locked then.
+   */
+  private lockIdPhoto(ref: MediaRef): void {
+    if (!sealing() || ref.status !== 'active' || !MediaService.isIdDocument(ref)) return;
+    for (const key of [ref.mediaId, ...(ref.hasThumb ? [`${ref.mediaId}.thumb`] : [])]) {
+      const bytes = this.blobs.get(key);
+      if (bytes && !areSealedBytes(bytes)) this.blobs.put(key, sealBytes(key, bytes));
+    }
   }
 
   /** The active media a given actor owns — the media-library (S27) source. PII-free projection. */
@@ -220,6 +236,7 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
     if (kind) {
       ref.kind = kind;
       ref.retentionClass = KIND_RETENTION[kind];
+      this.lockIdPhoto(ref);
     }
     this.refs.set(mediaId, ref);
   }
@@ -238,6 +255,7 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
     ref.link = link;
     ref.kind = kind;
     ref.retentionClass = KIND_RETENTION[kind];
+    this.lockIdPhoto(ref);
     this.refs.set(mediaId, ref);
     // TRUE means this media is now ours to serve. A caller that RECORDS a photo reference — a hazard
     // account, say — needs to know, or it writes down a citation to a photograph nobody can produce,
@@ -436,6 +454,7 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
     if (ref.link && !(ref.link.type === 'driver' && ref.link.id === driverDid)) return;
     ref.kind = 'driving_licence';
     ref.retentionClass = KIND_RETENTION.driving_licence;
+    this.lockIdPhoto(ref);
     this.refs.set(mediaId, ref);
   }
 

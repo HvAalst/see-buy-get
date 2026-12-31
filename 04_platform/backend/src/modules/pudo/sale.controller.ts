@@ -23,6 +23,7 @@ import {
   SaleMoneyDto,
   SaleOrderView,
   SalePageDto,
+  SellerAccountDecisionDto,
   SellerDecisionDto,
   SellerStopDto,
   SellerPayWayDto,
@@ -189,6 +190,15 @@ export class SaleController {
   @HttpCode(200)
   decideId(@Param('vendorId') vendorId: string, @Body() dto: SellerDecisionDto, @Actor() actor: IntrospectionResult): { items: SellerToCheck[] } {
     this.sellers.decideId(vendorId, dto.photoRef, dto.ok, auditActor(actor), dto.reason);
+    return this.toCheck();
+  }
+
+  /** Paid on the account of a seller we stopped: they may go on with it, or they are stopped too, with why. */
+  @Roles('operator')
+  @Post('sellers/:vendorId/account-decision')
+  @HttpCode(200)
+  decideAccount(@Param('vendorId') vendorId: string, @Body() dto: SellerAccountDecisionDto, @Actor() actor: IntrospectionResult): { items: SellerToCheck[] } {
+    this.sellers.decideAccount(vendorId, dto.ok, auditActor(actor), dto.reason);
     return this.toCheck();
   }
 

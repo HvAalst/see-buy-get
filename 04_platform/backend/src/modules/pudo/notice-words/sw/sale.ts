@@ -7,6 +7,8 @@ export const SW_SALE: Record<keyof typeof EN_SALE, string> = {
   'sale.id.no.body': '{reason}. Tuma picha mpya kwenye programu ya Store, chini ya Duka langu.',
   'sale.payWay.title': 'Nambari ambayo wanunuzi wako wanakulipia imebadilishwa',
   'sale.payWay.body': 'Wanunuzi wako wataona mpya kuanzia {when}. Si wewe uliyefanya hivi? Irudishe ilivyokuwa kwenye programu ya Store, nayo inaanza mara moja.',
+  'sale.payWayGone.title': 'Tumefuta akaunti ambayo wanunuzi wako wanakulipa',
+  'sale.payWayGone.body': 'Hukuwa na kiungo wala agizo lililo wazi kwa siku {days}, kwa hiyo hatuhifadhi tena akaunti yako. Iweke tena kwenye programu ya Store kabla ya kiungo chako kinachofuata.',
   'sale.stopped.title': 'Viungo vyako vya oda havipokei oda sasa',
   'sale.stopped.body': 'Wafanyakazi wa SeeBuyGet wamevisimamisha. Kwa nini: {reason}. Oda zilizoagizwa tayari zinaendelea. Hukubaliani? Tuandikie kupitia Msaada.',
   'sale.goOn.title': 'Viungo vyako vya oda vinapokea oda tena',

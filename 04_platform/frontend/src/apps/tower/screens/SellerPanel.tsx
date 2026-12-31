@@ -6,9 +6,28 @@ import { Icon, Sheet } from '../../../shared/ui';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { Facts } from '../Queue';
 import { stamp, stampDay } from '../stamp';
+import { countryNameOf } from '../presence';
+import type { SellerTwin } from '../queues';
 import type { TowerActions } from '../useTowerApp';
 
 type Seller = components['schemas']['SellerForStaff'];
+
+/** 2026-12-31 — that buyers pay them on the account of a seller we stopped: whose, when and why, and that a person decides. */
+export function TwinNote({ twin }: { twin: SellerTwin }) {
+  const t = useT();
+  const date = stampDay(twin.at);
+  const { name, reason = '' } = twin;
+  return (
+    <div data-twin>
+      <p class="cons__caveat">
+        <Icon name="warning" size={16} />
+        <span dir="auto">{!twin.reason ? t('tower.twin.abroad', { date, country: countryNameOf(twin.country, null) }) : name ? t('tower.twin.same', { name, date, reason }) : t('tower.twin.left', { date, reason })}</span>
+      </p>
+      <p class="chint">{t('tower.twin.look')}</p>
+    </div>
+  );
+}
+
 /** The shortest reason the server takes (seller.service.ts), and the longest. */
 const REASON = { least: 3, most: 300 } as const;
 
@@ -79,6 +98,7 @@ export function SellerPanel({ vendorId, actions }: { vendorId: string; actions: 
               seller.stopped ? [t('tower.sale.why'), <bdi>{seller.stopped.reason}</bdi>] : null,
             ]}
           />
+          {seller.twin ? <TwinNote twin={seller.twin} /> : null}
           <div class="twr-panelend">
             {seller.stopped ? (
               <button type="button" class="cbtn cbtn--ghost cbtn--sm" disabled={busy} onClick={() => void act(false)}>

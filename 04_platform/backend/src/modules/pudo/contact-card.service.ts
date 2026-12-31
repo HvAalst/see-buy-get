@@ -189,7 +189,7 @@ export { PHONE as CONTACT_PHONE, EMAIL as CONTACT_EMAIL };
 
 @Injectable()
 export class ContactCardService {
-  private readonly cards = new PersistentMap<string, ContactCard>('contact-cards');
+  private readonly cards = new PersistentMap<string, ContactCard>('contact-cards', { sealed: true });
 
   constructor(
     private readonly entities: EntityService,

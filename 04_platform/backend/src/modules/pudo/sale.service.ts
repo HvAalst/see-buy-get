@@ -93,7 +93,7 @@ function measured(size: SaleSize): { dims: { l: number; w: number; h: number }; 
 export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(SaleService.name);
   private readonly links = new PersistentMap<string, SaleLink>('pudo-sale-links');
-  private readonly orders = new PersistentMap<string, SaleOrder>('pudo-sale-orders');
+  private readonly orders = new PersistentMap<string, SaleOrder>('pudo-sale-orders', { sealed: true });
   private readonly linkByCode = this.links.indexBy('code', (l) => l.code);
   private readonly linksOf = this.links.indexBy('vendor', (l) => l.vendorId);
   private readonly ordersOn = this.orders.indexBy('link', (o) => o.linkId);
@@ -468,6 +468,7 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
     if (!seller || !this.vendors.has(vendorId)) throw refused('NOT_FOUND', said('refuse.sale.noSuchSeller'));
     const v = this.vendors.get(vendorId);
     const { open, wentWell } = this.standing(vendorId);
+    const twin = this.sellers.twinOf(seller);
     return {
       vendorId,
       name: v.name,
@@ -478,6 +479,7 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       openOrders: open,
       wentWell,
       ...(seller.stopped ? { stopped: seller.stopped } : {}),
+      ...(twin ? { twin } : {}),
     };
   }
 
@@ -547,6 +549,22 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       this.media.dropGoods(l.photoRef);
       this.links.set(l.linkId, { ...l, photoRef: '' });
     }
+    this.sellers.tidyPayWays((vendorId) => this.lastOpen(vendorId, now), now);
+  }
+
+  /** When the last link or order of a seller ended; 0 where there never was one; undefined while one is open. */
+  private lastOpen(vendorId: string, now: number): number | undefined {
+    let last = 0;
+    for (const l of this.linksOf.of(vendorId)) {
+      const end = Date.parse(l.closedAt ?? l.until);
+      if (end > now) return undefined;
+      last = Math.max(last, end);
+    }
+    for (const o of this.ordersOf.of(vendorId)) {
+      if (!o.endedAt) return undefined;
+      last = Math.max(last, Date.parse(o.endedAt));
+    }
+    return last;
   }
 
   private lookAfter(o: SaleOrder, now: number): void {

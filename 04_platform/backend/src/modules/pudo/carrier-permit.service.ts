@@ -41,7 +41,7 @@ const round2 = (n: number): number => Math.round(n * 100) / 100;
 export class CarrierPermitService {
   private readonly permits = new PersistentMap<string, CarrierPermit>('carrier-permits');
   private readonly priceLists = new PersistentMap<string, CarrierPrices>('carrier-prices');
-  private readonly payWays = new PersistentMap<string, CarrierPayWay>('carrier-pay-ways');
+  private readonly payWays = new PersistentMap<string, CarrierPayWay>('carrier-pay-ways', { sealed: true });
   /** Whether its hands are left unpaid too long, or say its payments never came: said by CarrierSettleService, which counts. */
   private money: (entityId: string, now: number) => Array<'denied' | 'unpaid'> = () => [];
 

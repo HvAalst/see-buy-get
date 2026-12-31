@@ -119,7 +119,7 @@ export interface Reporter {
 export class CompanyPaperReportService {
   private readonly cases = new PersistentMap<string, PaperCase>('entity-paper-cases');
   /** What a reporter or the company attached, apart from the case, so listing cases never carries a file. */
-  private readonly evidence = new PersistentMap<string, { caseId: string; contentType: string; fingerprint: string; base64: string }>('entity-paper-evidence');
+  private readonly evidence = new PersistentMap<string, { caseId: string; contentType: string; fingerprint: string; base64: string }>('entity-paper-evidence', { sealed: true });
 
   constructor(
     private readonly entities: EntityService,

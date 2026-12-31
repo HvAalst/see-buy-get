@@ -87,7 +87,7 @@ const LOOK_EVERY_MS = 60 * 60_000;
 export class PartnerBankService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger('PartnerBank');
   private readonly files = new PersistentMap<string, KeptFile>('partner-bank-files');
-  private readonly lines = new PersistentMap<string, KeptLine>('partner-bank-lines');
+  private readonly lines = new PersistentMap<string, KeptLine>('partner-bank-lines', { sealed: true });
   /** Which column is which in a bank's table, once somebody said it: by the partner and the headings. */
   private readonly columns = new PersistentMap<string, BankColumns>('partner-bank-columns');
   /** When a partner was last asked for its file. */

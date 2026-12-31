@@ -177,7 +177,7 @@ export class VendorService {
    * HMAC secret, issued exactly once) and money (the prepaid balance) — a restart must not
    * delete either.
    */
-  private readonly vendors = new PersistentMap<string, Vendor>('pudo-vendors');
+  private readonly vendors = new PersistentMap<string, Vendor>('pudo-vendors', { sealed: true });
   /** Durable too: a pending handoff is a BUYER'S ORDER that has not shipped yet. */
   private readonly checkouts = new PersistentMap<string, CheckoutHandoff>('pudo-vendor-checkouts');
   /**

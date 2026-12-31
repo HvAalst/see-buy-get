@@ -59,7 +59,7 @@ interface Payee {
 @Injectable()
 export class PayoutNumberService implements OnModuleInit {
   private readonly logger = new Logger(PayoutNumberService.name);
-  private readonly numbers = new PersistentMap<string, PayoutNumberRecord>('payout-numbers');
+  private readonly numbers = new PersistentMap<string, PayoutNumberRecord>('payout-numbers', { sealed: true });
   /** Route plan part 4 — each payee's own bank account, where its partner pays to bank accounts: sealed. */
   private readonly banks = new PersistentMap<string, PayoutBankRecord>('payout-banks');
   /** 2026-12-29 — when each payee was last asked where its money goes, per company that owes it: `payee|company`. */

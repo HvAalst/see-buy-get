@@ -5136,6 +5136,40 @@
         ]
       }
     },
+    "/v1/sbg/sellers/{vendorId}/account-decision": {
+      "post": {
+        "operationId": "Sale.decideAccount",
+        "parameters": [
+          {
+            "name": "vendorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerAccountDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Paid on the account of a seller we stopped: they may go on with it, or they are stopped too, with why.",
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
     "/v1/sbg/sellers/{vendorId}": {
       "get": {
         "operationId": "Sale.seller",
@@ -70366,17 +70400,15 @@
           "state"
         ]
       },
-      "SellerPayWay": {
+      "SellerPayWaySet": {
         "type": "object",
         "properties": {
-          "payTo": {
+          "ends": {
             "type": "string"
           },
-          "code": {
-            "type": "string"
-          },
-          "payee": {
-            "type": "string"
+          "byCode": {
+            "type": "boolean",
+            "description": "There is a QR code."
           },
           "setAt": {
             "type": "string"
@@ -70384,6 +70416,14 @@
           "pausedUntil": {
             "type": "string",
             "description": "Changed a moment ago: buyers see the one before it until then, or none when that one was taken away."
+          },
+          "asksPin": {
+            "type": "boolean",
+            "description": "There was one before: a change asks their PIN."
+          },
+          "deletedAt": {
+            "type": "string",
+            "description": "Nothing of theirs was open for SALE_KEPT_DAYS, so we deleted it."
           }
         }
       },
@@ -70410,7 +70450,7 @@
             "$ref": "#/components/schemas/SellerCheck"
           },
           "payWay": {
-            "$ref": "#/components/schemas/SellerPayWay"
+            "$ref": "#/components/schemas/SellerPayWaySet"
           },
           "most": {
             "type": "number",
@@ -70485,6 +70525,11 @@
           "code": {
             "type": "string",
             "maxLength": 500
+          },
+          "pin": {
+            "type": "string",
+            "description": "Asked where there was an account before: whoever holds an open phone does not send the money of the buyers elsewhere.",
+            "maxLength": 128
           }
         }
       },
@@ -70917,6 +70962,27 @@
           "way"
         ]
       },
+      "SellerPayWay": {
+        "type": "object",
+        "properties": {
+          "payTo": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "payee": {
+            "type": "string"
+          },
+          "setAt": {
+            "type": "string"
+          },
+          "pausedUntil": {
+            "type": "string",
+            "description": "Changed a moment ago: buyers see the one before it until then, or none when that one was taken away."
+          }
+        }
+      },
       "SaleAtCounter": {
         "type": "object",
         "properties": {
@@ -71046,6 +71112,21 @@
           "ok"
         ]
       },
+      "SellerAccountDecisionDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
       "SellerStopped": {
         "type": "object",
         "properties": {
@@ -71063,6 +71144,27 @@
           "at",
           "by",
           "reason"
+        ]
+      },
+      "SellerTwin": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "country"
         ]
       },
       "SellerForStaff": {
@@ -71094,6 +71196,14 @@
           },
           "stopped": {
             "$ref": "#/components/schemas/SellerStopped"
+          },
+          "twin": {
+            "description": "Buyers pay them on the account of a seller we stopped.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SellerTwin"
+              }
+            ]
           }
         },
         "required": [

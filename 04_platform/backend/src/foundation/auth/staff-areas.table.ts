@@ -1436,6 +1436,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/sellers/to-check': 'vetting',
   'GET sbg/sellers/:vendorId/id-photo': 'vetting',
   'POST sbg/sellers/:vendorId/id-photo-decision': 'vetting',
+  'POST sbg/sellers/:vendorId/account-decision': 'vetting',
   'GET sbg/sellers/:vendorId': 'support',
   'POST sbg/sellers/:vendorId/stop': 'support',
   'GET sbg/sales/:parcelId': 'support',

@@ -60,7 +60,7 @@ export function manifestFingerprint(doc: ManifestDocument): string {
 @Injectable()
 export class BorderManifestService {
   private readonly refs = new PersistentMap<string, ManifestReferences>('pudo-manifest-refs');
-  private readonly versions = new PersistentMap<string, StoredVersion[]>('pudo-manifest-versions');
+  private readonly versions = new PersistentMap<string, StoredVersion[]>('pudo-manifest-versions', { sealed: true });
   private readonly proofs = new PersistentMap<string, { freightId: string; number: string; seq: number; at: string; reason: string }>('pudo-manifest-proofs');
   private facts?: (freightId: string) => { freight: Freight; facts: ManifestFacts } | undefined;
 

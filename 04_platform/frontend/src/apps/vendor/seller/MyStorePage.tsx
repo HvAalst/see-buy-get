@@ -5,17 +5,19 @@ import { codeInPicture } from '../../../shared/codePicture';
 import { EXAMPLE_PAGE } from '../../../shared/exampleSeller';
 import { frontDoorUrl } from '../../../shared/frontDoor';
 import { pageNameFor } from '../../../shared/handle';
-import { formatDate, useT } from '../../../shared/i18n';
+import { formatDate, useT, type Translate } from '../../../shared/i18n';
 import { LearnCard } from '../../../shared/learn/LearnCard';
 import type { LessonAsk } from '../../../shared/learn/LearnPlayer';
 import { addPictureGroup } from '../../../shared/learn/pictures';
 import { practiceRun } from '../../../shared/learn/practice-boot';
-import { IBAN_LENGTH } from '../../../shared/payTo';
+import { PIN_LENGTH, pinReady } from '../../../shared/account/pin';
+import { IBAN_LENGTH, payeeIn } from '../../../shared/payTo';
 import { Button, Card, ErrorNote, Icon, Note, OpensRow, PhotoField, QrBlock, Sheet } from '../../../shared/ui';
+import { CodeBoxes } from '../../../shared/ui/CodeBoxes';
 import { Scanner } from '../../../shared/ui/Scanner';
 import { money } from '../logic';
 import type { SellerPayWay, SellerView } from './api';
-import { addressSaid, hasPayWay, payChange, payToKept, payToOf } from './logic';
+import { PAY_KEPT_DAYS, addressSaid, hasPayWay, payChange, payToOf } from './logic';
 import { PictureChoice, StoppedNote } from './parts';
 import { QrGuide } from './QrGuide';
 import type { SellerActions, SellerState } from './useSellerApp';
@@ -43,7 +45,7 @@ export function MyStorePage({ state, actions, sbg = null, lessonAsk = null }: { 
       <section class="sect" aria-labelledby="seller-needs">
         <h2 class="sect__title" id="seller-needs">{t('seller.store.needs')}</h2>
         <div class="rows">
-          <OpensRow icon="wallet" title={t('seller.pay.title')} sub={me.payWay.payTo ? <bdi dir="ltr">{me.payWay.payTo}</bdi> : t(me.payWay.code ? 'seller.pay.byCode' : 'seller.pay.none')} asks={!hasPayWay(me.payWay)} onOpen={() => actions.openNeeds('pay')} />
+          <OpensRow icon="wallet" title={t('seller.pay.title')} sub={payWaySaid(me.payWay, t)} asks={!hasPayWay(me.payWay)} onOpen={() => actions.openNeeds('pay')} />
           <OpensRow icon="badge" title={t('seller.id.title')} sub={t(`seller.id.${id}`)} asks={id === 'none' || id === 'refused'} onOpen={() => actions.openNeeds('id')} />
         </div>
       </section>
@@ -58,6 +60,13 @@ export function MyStorePage({ state, actions, sbg = null, lessonAsk = null }: { 
       {needs === 'id' ? <IdSheet me={me} state={state} actions={actions} onClose={close} /> : null}
     </div>
   );
+}
+
+/** Where they are paid, in a few words: the end of the number, that there is a code, or that it was deleted or never added. */
+function payWaySaid(w: SellerPayWay, t: Translate): string {
+  if (w.ends) return t('seller.pay.ends', { ends: w.ends });
+  if (w.byCode) return t('seller.pay.byCode');
+  return w.deletedAt ? t('seller.pay.gone', { days: PAY_KEPT_DAYS }) : t('seller.pay.none');
 }
 
 /** Their page for everybody, /@name: its address to put in a profile; before their ID is looked at, what it will be. */
@@ -99,28 +108,45 @@ function PagePart({ me }: { me: SellerView }) {
   );
 }
 
-/** Where buyers pay them: a number, a QR code of their own bank or wallet, or both. A change is shown to buyers a day later, and that is said first. */
+/**
+ * Where buyers pay them: a number, a QR code of their own bank or wallet, or both. A change is shown to buyers a day later, and that is said first.
+ * 2026-12-31 — what is kept is said by its last four, and a change asks their PIN: a phone left open shows nobody an account with a name, and
+ * sends nobody's money elsewhere.
+ */
 export function PayWaySheet({ me, state, actions, onClose }: { me: SellerView; state: SellerState; actions: SellerActions; onClose: () => void }) {
   const t = useT();
   const kept: SellerPayWay = me.payWay;
-  const first = payToKept(kept.payTo);
-  const [typed, setTyped] = useState(first.typed);
-  const [name, setName] = useState(first.name);
-  const [code, setCode] = useState(kept.code ?? '');
+  // The number: the one that is kept, another one being typed, or taken off. The code: undefined is the one that is kept, '' taken off.
+  const [number, setNumber] = useState<'kept' | 'new' | 'off'>(kept.ends ? 'kept' : 'new');
+  const [typed, setTyped] = useState('');
+  const [name, setName] = useState('');
+  const [code, setCode] = useState<string | undefined>(undefined);
+  const [pin, setPin] = useState('');
   const [scanning, setScanning] = useState(false);
   const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [guide, setGuide] = useState(false);
   const to = payToOf(typed, name);
-  // What stands there as it was kept is no change, however the spaces in it fall.
-  const same = typed === first.typed && to.name === first.name;
-  const change = to.iban === 'wrong' ? null : payChange(kept, { payTo: same ? (kept.payTo ?? '') : to.payTo, code });
+  const change = to.iban === 'wrong' ? null : payChange(kept, { payTo: number === 'new' ? to.payTo : '', off: number === 'off', code });
+  const asksPin = Boolean(change && kept.asksPin);
+  const payee = code ? payeeIn(code) : undefined;
   const had = hasPayWay(kept);
   const busy = state.busy === 'pay' || reading;
   const edit = (fn: () => void) => {
     setProblem(null);
     actions.clearError();
     fn();
+  };
+  const another = (to: 'kept' | 'new' | 'off') =>
+    edit(() => {
+      setNumber(to);
+      setTyped('');
+      setName('');
+    });
+  const save = async () => {
+    if (await actions.setPayWay({ ...change!, ...(asksPin ? { pin } : {}) })) onClose();
+    // A PIN that was not right is typed again from the start.
+    else setPin('');
   };
   const picture = async (file: File) => {
     setReading(true);
@@ -149,24 +175,59 @@ export function PayWaySheet({ me, state, actions, onClose }: { me: SellerView; s
     <Sheet open onClose={onClose} title={t('seller.pay.title')}>
       <p class="t-body">{t('seller.pay.lede')}</p>
       {kept.pausedUntil ? <Note tone="warn" icon="clock" title={t('seller.pay.waits', { when: formatDate(kept.pausedUntil, { dateStyle: 'medium', timeStyle: 'short' }) })} /> : null}
-      <div class="field">
-        <label class="field__label" for="seller-payto">
-          {t('seller.pay.number')}
-        </label>
-        <input id="seller-payto" class="input" maxLength={120} autocomplete="off" value={typed} aria-describedby="seller-payto-said" onInput={(e) => { const v = e.currentTarget.value; edit(() => setTyped(v)); }} />
-        <p class="card__note" id="seller-payto-said">{t(IBAN_LENGTH[me.country] ? 'seller.pay.numberHintIban' : 'seller.pay.numberHint')}</p>
-        <div role="status">
-          {to.iban === 'ok' ? (
-            <p class="salesaid">
-              <Icon name="check" size={20} /> <span>{t('seller.pay.ibanOk')}</span>
-            </p>
-          ) : to.iban === 'wrong' ? (
-            <p class="salesaid">
-              <Icon name="warning" size={20} /> <span>{t('seller.pay.ibanWrong')}</span>
-            </p>
+      {kept.deletedAt ? <Note tone="info" icon="clock" title={t('seller.pay.gone', { days: PAY_KEPT_DAYS })} /> : null}
+      {number === 'new' ? null : (
+        <div class="field">
+          <p class="field__label">{t('seller.pay.number')}</p>
+          <p class="salesaid" data-kept>
+            <Icon name={number === 'off' ? 'close' : 'check'} size={20} /> <span>{t('seller.pay.ends', { ends: kept.ends ?? '' })}</span>
+          </p>
+          <p class="card__note">{t(number === 'off' ? 'seller.pay.goes' : 'seller.pay.onlyBuyer')}</p>
+          <div class="linkcol">
+            {number === 'off' ? (
+              <Button variant="link" icon="repeat" full={false} disabled={busy} onClick={() => another('kept')}>
+                {t('seller.pay.keep')}
+              </Button>
+            ) : (
+              <>
+                <Button variant="link" icon="edit" full={false} disabled={busy} onClick={() => another('new')}>
+                  {t('seller.pay.another')}
+                </Button>
+                <Button variant="link" icon="close" full={false} disabled={busy} onClick={() => another('off')}>
+                  {t('seller.pay.numberOff')}
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+      {number === 'new' ? (
+        <div class="field">
+          <label class="field__label" for="seller-payto">
+            {t('seller.pay.number')}
+          </label>
+          <input id="seller-payto" class="input" maxLength={120} autocomplete="off" value={typed} aria-describedby="seller-payto-said" onInput={(e) => { const v = e.currentTarget.value; edit(() => setTyped(v)); }} />
+          <p class="card__note" id="seller-payto-said">{t(IBAN_LENGTH[me.country] ? 'seller.pay.numberHintIban' : 'seller.pay.numberHint')}</p>
+          <div role="status">
+            {to.iban === 'ok' ? (
+              <p class="salesaid">
+                <Icon name="check" size={20} /> <span>{t('seller.pay.ibanOk')}</span>
+              </p>
+            ) : to.iban === 'wrong' ? (
+              <p class="salesaid">
+                <Icon name="warning" size={20} /> <span>{t('seller.pay.ibanWrong')}</span>
+              </p>
+            ) : null}
+          </div>
+          {kept.ends ? (
+            <div class="linkcol">
+              <Button variant="link" icon="repeat" full={false} disabled={busy} onClick={() => another('kept')}>
+                {t('seller.pay.keep')}
+              </Button>
+            </div>
           ) : null}
         </div>
-      </div>
+      ) : null}
       {to.iban === 'ok' ? (
         <div class="field">
           <label class="field__label" for="seller-payname">
@@ -180,10 +241,11 @@ export function PayWaySheet({ me, state, actions, onClose }: { me: SellerView; s
       {code ? (
         <div class="saleqr">
           <QrBlock value={code} size={180} ecc="M" label={t('seller.pay.codeLabel')} />
-          <p class="card__note">{code === kept.code && kept.payee ? t('seller.pay.payee', { name: kept.payee }) : t('seller.pay.tryIt')}</p>
+          {payee ? <p class="t-body">{t('seller.pay.payee', { name: payee })}</p> : null}
+          <p class="card__note">{t('seller.pay.tryIt')}</p>
         </div>
       ) : (
-        <p class="card__note">{t('seller.pay.codeHint')}</p>
+        <p class="card__note" data-code>{t(!kept.byCode ? 'seller.pay.codeHint' : code === '' ? 'seller.pay.goes' : 'seller.pay.codeKept')}</p>
       )}
       <div class="linkcol">
         <Button variant="link" icon="camera" full={false} disabled={busy} onClick={() => setScanning(true)}>
@@ -193,17 +255,28 @@ export function PayWaySheet({ me, state, actions, onClose }: { me: SellerView; s
         <Button variant="link" icon="info" full={false} onClick={() => setGuide(true)}>
           {t('seller.qr.more')}
         </Button>
-        {code ? (
-          <Button variant="link" icon="close" full={false} disabled={busy} onClick={() => edit(() => setCode(''))}>
+        {code !== undefined && kept.byCode ? (
+          <Button variant="link" icon="repeat" full={false} disabled={busy} onClick={() => edit(() => setCode(undefined))}>
+            {t('seller.pay.keep')}
+          </Button>
+        ) : code || kept.byCode ? (
+          <Button variant="link" icon="close" full={false} disabled={busy} onClick={() => edit(() => setCode(kept.byCode ? '' : undefined))}>
             {t('seller.pay.takeOff')}
           </Button>
         ) : null}
       </div>
       {problem ? <Note tone="warn" icon="warning" title={problem} /> : null}
-      {state.error ? <ErrorNote error={state.error} showDetail /> : null}
       <p class="hint">{t('seller.pay.never')}</p>
       {change && had ? <p class="hint">{t('seller.pay.dayLater')}</p> : null}
-      <Button chevron={false} icon="check" busy={state.busy === 'pay'} disabled={busy || !change} onClick={() => void actions.setPayWay(change!).then((ok) => ok && onClose())}>
+      {asksPin ? (
+        <div class="field">
+          <span class="field__label">{t('seller.pay.pin')}</span>
+          <CodeBoxes id="seller-pay-pin" label={t('seller.pay.pin')} length={PIN_LENGTH} value={pin} onInput={(v) => edit(() => setPin(v))} disabled={busy} mask />
+          <p class="card__note">{t('seller.pay.pinWhy')}</p>
+        </div>
+      ) : null}
+      {state.error ? <ErrorNote error={state.error} showDetail /> : null}
+      <Button chevron={false} icon="check" busy={state.busy === 'pay'} disabled={busy || !change || (asksPin && !pinReady(pin))} onClick={() => void save()}>
         {t('seller.pay.save')}
       </Button>
       <Button variant="link" icon="chevronLeft" onClick={onClose}>

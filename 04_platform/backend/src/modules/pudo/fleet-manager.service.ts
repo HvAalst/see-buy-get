@@ -63,7 +63,7 @@ const STAFF_STEPS_KEPT = 50;
 @Injectable()
 export class FleetManagerService {
   // Durable: onboarded fleet managers (KYC state, bond, the tenant boundary S3 authorizes against).
-  private readonly managers = new PersistentMap<string, FleetManager>('pudo-fleet-managers'); // keyed by DID
+  private readonly managers = new PersistentMap<string, FleetManager>('pudo-fleet-managers', { sealed: true }); // keyed by DID
   /**
    * WHOSE ACCOUNT put a fleet's papers on record — kept BESIDE the fleet, never on it: the record is the fleet's own
    * to read, and it has no business holding a member of staff's account. Asked when somebody approves.

@@ -17,20 +17,22 @@ export const STAFF_ARTICLES: GuideArticle[] = [
     apps: [
       "console"
     ],
-    title: "Sellers in a chat: their ID photo, and the switch for a country",
+    title: "Sellers in a chat: their ID photo, their account, and the switch for a country",
     summary: "Somebody who sells on Telegram, TikTok or Instagram makes an order link in the Store app. Their links take no orders until one of us has looked at a photo of their ID.",
     steps: [
-      "Open Joining the network. Under “ID photos of sellers in a chat” stands each seller who waits. Open the photo and go through “What to look at”.",
+      "Open Joining the network. Under “Sellers in a chat: their ID and their account” stands each seller who waits. Open the photo and go through “What to look at”.",
       "Is it right? Press “It is their ID”. Can it not be read, has it expired, or is it not theirs? Press “Ask for another photo” and write why: the seller reads your words.",
       "Look at the name as well. With your yes they get a page of their own, with the name you see under “What to look at”, and that name stays for good. Is it the name of a shop or a brand that is not theirs? Press “Ask for another photo”, and write that they choose another name: they can change it when they send the photo.",
       "Look before you answer: yes or no, the photo is deleted at once.",
+      "A line can also say that buyers pay a seller on the account of somebody we stopped. It can be the same person under another name, or two people who share one account, so read why we stopped the first one. Nothing wrong? Press “They may go on”. The same person again? Press “Stop their order links” and write why. Nothing is stopped by itself.",
       "Does somebody cheat their buyers? Open Stores, choose the seller, and press “Stop their order links”. Write why: the seller reads it. What is ordered already goes on, and “Let them sell again” undoes it.",
       "To turn selling in a chat off in a country, or to set the most one order may cost there: open Where we operate, choose the country, and find “Selling in a chat with an order link” in its tick list. A second member of staff confirms it."
     ],
     notes: [
       "In the Netherlands the citizen service number (BSN) must be covered. Can you read it? Ask for another photo, and write nothing of the number down.",
       "As long as a country has not said otherwise it is on, and one order may cost about 200 US dollars in the country’s own money.",
-      "A new seller has at most 5 open orders at the same time. After 3 that went well, that limit ends."
+      "A new seller has at most 5 open orders at the same time. After 3 that went well, that limit ends.",
+      "You never see the account a seller is paid on. It is kept locked, and of a stopped seller’s account only a coded fingerprint stays, for two years: enough to recognise it, not to read it."
     ]
   },
   {
@@ -51,6 +53,28 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "We never pay for goods and never give money for goods back: it went from the buyer to the seller. A buyer who wants it back asks the seller.",
       "A picture that somebody sends you proves little. The payment in the payment app itself, with its number, says more.",
       "Under the order stands the seller: since when they sell and how many orders went well. If they cheat, you can stop their order links there."
+    ]
+  },
+  // 2026-12-31 — the first hour of a leak, as staff meet it (05_engineering/data-leak-plan.md has the whole of it).
+  {
+    id: "data-leaked",
+    apps: [
+      "console"
+    ],
+    title: "You think our data has leaked: what you do first",
+    summary: "Somebody else used a sign-in, a file or a link with people’s data went to the wrong person, or a phone or computer with an open sign-in is gone. Tell it at once: in most countries we have 72 hours to tell the authority, and they start when one of us knows.",
+    steps: [
+      "Call the owner, day or night. Do not wait until you are sure.",
+      "Write down what you saw, when, and who told you. Delete nothing, also not what looks wrong.",
+      "Is it a colleague’s sign-in? Open Network staff, and press “Take away” at their name: their open sessions end at once. They get a new account later.",
+      "Is it somebody of a shop, a fleet or another partner? Ask them to change their PIN or password under Settings: it signs them out everywhere, on the lost phone too.",
+      "Look under “What staff opened”: which records were opened with that sign-in, and when. Give that list to the owner.",
+      "The owner decides who is told, and when. Somebody asks you? Say that we are looking into it, and that they hear from us."
+    ],
+    notes: [
+      "Tell it as well when you made the mistake yourself. A mistake told at once is easy to put right; one told late is what costs us.",
+      "Where somebody is paid, numbers of passports and driving licences, ID photos and the papers of a company are kept locked. Parcels, messages and photos of parcels are not.",
+      "Never write to anybody that their data is safe as long as we do not know it."
     ]
   },
   // 2026-12-28 — clearing work traders put out for clearing agents to offer on.

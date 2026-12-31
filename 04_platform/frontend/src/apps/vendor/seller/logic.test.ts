@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { SaleOrderView, SellerView } from './api';
-import { LINK_DAYS, PIECES_MOST, SIZES, STATE, addressSaid, asksOf, blankDraft, goodsStop, isOver, linkInput, payChange, payToKept, payToOf, priceOf, rowSaid, sorted, startsWith, statusAddress, wayStop, type SaleState } from './logic';
+import { LINK_DAYS, PAY_KEPT_DAYS, PIECES_MOST, SIZES, STATE, addressSaid, asksOf, blankDraft, goodsStop, isOver, linkInput, payChange, payToOf, priceOf, rowSaid, sorted, startsWith, statusAddress, wayStop, type SaleState } from './logic';
 
 /* 2026-12-30 — what the Store app works out for somebody who sells in a chat (./logic.ts). */
 
@@ -74,15 +74,20 @@ describe('a new link', () => {
     const types = src('sale.types.ts');
     expect(/SALE_LINK_DAYS = \[([^\]]*)\]/.exec(types)![1].split(',').map(Number)).toEqual([...LINK_DAYS]);
     expect(Number(/SALE_PIECES_MOST = (\d+)/.exec(types)![1])).toBe(PIECES_MOST);
+    expect(Number(/SALE_KEPT_DAYS = (\d+)/.exec(types)![1])).toBe(PAY_KEPT_DAYS);
   });
 });
 
 describe('where buyers pay', () => {
   it('sends only what changed, and empty where it is taken off', () => {
-    expect(payChange({ payTo: '0911', code: 'X' }, { payTo: '0911 ', code: 'X' })).toBeNull();
-    expect(payChange({ payTo: '0911', code: 'X' }, { payTo: '0922', code: 'X' })).toEqual({ payTo: '0922' });
-    expect(payChange({ payTo: '0911', code: 'X' }, { payTo: '0911', code: '' })).toEqual({ code: '' });
-    expect(payChange({}, { payTo: '', code: '' })).toBeNull();
+    const kept = { ends: '0911', byCode: true };
+    // What is kept is known by its end alone, so an empty box is no change to it.
+    expect(payChange(kept, { payTo: ' ' })).toBeNull();
+    expect(payChange(kept, { payTo: '0922 ' })).toEqual({ payTo: '0922' });
+    expect(payChange(kept, { payTo: '', off: true })).toEqual({ payTo: '' });
+    expect(payChange(kept, { payTo: '', code: '' })).toEqual({ code: '' });
+    expect(payChange(kept, { payTo: '', code: 'Y' })).toEqual({ code: 'Y' });
+    expect(payChange({}, { payTo: '', off: true, code: '' })).toBeNull();
   });
   it('an IBAN is read with the name on the account beside it, in the one box they are kept in', () => {
     const iban = 'NL91 ABNA 0417 1643 00';
@@ -92,8 +97,6 @@ describe('where buyers pay', () => {
     expect(payToOf(`${iban} Hana Tesfaye`, '')).toMatchObject({ payTo: `${iban}, Hana Tesfaye`, name: 'Hana Tesfaye' });
     expect(payToOf('NL92 ABNA 0417 1643 00', '')).toMatchObject({ iban: 'wrong' });
     expect(payToOf(' Telebirr 0911 234 567 ', 'left over')).toEqual({ payTo: 'Telebirr 0911 234 567', name: '' });
-    expect(payToKept(`${iban}, Hana Tesfaye`)).toEqual({ typed: iban, name: 'Hana Tesfaye' });
-    expect([payToKept('Telebirr 0911 234 567'), payToKept(undefined)]).toEqual([{ typed: 'Telebirr 0911 234 567', name: '' }, { typed: '', name: '' }]);
   });
 });
 
@@ -110,7 +113,7 @@ describe('the address said on a screen, and on the picture for a status', () => 
 });
 
 describe('what is left before the first sale', () => {
-  const me = (check: SellerView['check']['state'], payTo?: string): SellerView => ({ vendorId: 'v', name: 'n', country: 'ET', currency: 'ETB', on: true, check: { state: check }, payWay: payTo ? { payTo } : {}, open: 0, wentWell: 0 });
+  const me = (check: SellerView['check']['state'], payTo?: string): SellerView => ({ vendorId: 'v', name: 'n', country: 'ET', currency: 'ETB', on: true, check: { state: check }, payWay: payTo ? { ends: payTo } : {}, open: 0, wentWell: 0 });
   it('is over only once the ID is checked, a number is there and a link is made', () => {
     expect(startsWith(me('waiting', '09'), 1)).toEqual({ id: true, pay: true, link: true, all: false });
     expect(startsWith(me('ok', '09'), 1).all).toBe(true);

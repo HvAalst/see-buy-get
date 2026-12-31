@@ -58,6 +58,7 @@ const SHORT = {
   L117: 'Clearing work put out for clearing agents: are we a broker, and what binds an agent',
   L118: 'A locked copy every night, kept 30 days, also of what somebody had deleted',
   L119: 'A carrier that sells the trip pays its shops and drivers within days, or sells no new trips',
+  L124: 'The day our data leaks: whom we tell, by when, and what locked data changes',
 };
 const FIRST = new Set(['L01', 'L02', 'L16', 'L19', 'L21']);
 // A question newly marked “before the first test” needs its short title here first.
@@ -102,6 +103,9 @@ const groups = [
       { id: 'y-privacy', need: 'needed', where: 'the console · Terms and notices', title: 'The privacy page’s facts, and its new sentences published',
         why: 'Real people’s data comes in with the first sign-up (GDPR, and Kenya’s Data Protection Act). Goes with the lawyer’s L16, L19 and L53.',
         steps: ['Send me the legal company responsible for the data: its name, address, and a contact for data questions. With those I write the rest.', 'Console › Terms and notices: each document that says “Differs from the system’s text” → “Start a new version from it”.', 'A different member of staff publishes it.'] },
+      { id: 'y-leak', need: 'needed', where: '05_engineering/data-leak-plan.md · an hour', title: 'The plan for the day our data leaks: printed, filled in, practised once',
+        why: 'Most countries give 72 hours to tell the authority, counted from the moment one of us knows. That day there is no time to look anything up, and the site may be off.',
+        steps: ['Print the plan. Write on it by hand: your phone number, the lawyer’s, and that of one person who takes over when you cannot be reached.', 'Give a copy to every member of staff, and have them read “You think our data has leaked” in the console’s help.', 'Send L124 to the lawyer: Console › Setup › Legal.', 'Practise it once with an invented leak: “a partner’s laptop with an open sign-in was stolen in Nairobi”. Fill in who does what, up to the notice to the authority.', 'Check that the settings file in your password manager is the newest: since 31 December 2026 more of the stored data opens only with its GLOS_VAULT_KEY.'] },
       { id: 'y-lock', need: 'recommended', where: 'GO-LIVE.md, step 10 · about ten minutes', title: 'Lock the server down',
         steps: ['DigitalOcean › Networking › Firewalls, on the Droplet: port 22 from everywhere; ports 80 and 443 only from Cloudflare’s ranges (cloudflare.com/ips); everything outbound.', 'Cloudflare Zero Trust › Access › Applications: a self-hosted application for ops.seebuyget.com, with a policy listing the staff’s email addresses (free up to 50 people).', 'An uptime check on `https://seebuyget.com/v1/health` (DigitalOcean Monitoring or Cloudflare).'] },
       { id: 'y-dns', need: 'recommended', where: 'Cloudflare · MijnDomein', title: 'DNSSEC, CAA records and a security contact',

@@ -1683,6 +1683,9 @@ export function createOperatorApi(sbg: SbgClient) {
     sellerIdPhotoBlob: (vendorId: string) => sbg.request((c) => c.GET('/v1/sbg/sellers/{vendorId}/id-photo', { params: { path: { vendorId } }, parseAs: 'blob' } as never)),
     decideSellerId: (vendorId: string, body: { photoRef: string; ok: boolean; reason?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/sellers/{vendorId}/id-photo-decision', { params: { path: { vendorId } }, body })),
+    /** 2026-12-31 — paid on the account of a seller we stopped: they may go on with it, or they are stopped too, with why. */
+    decideSellerAccount: (vendorId: string, body: { ok: boolean; reason?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/sellers/{vendorId}/account-decision', { params: { path: { vendorId } }, body })),
     /**
      * 2026-12-05 — badge photos sent after the papers, waiting to be compared with the driver's ID; and the decision:
      * accepted with the number read on the ID (the one the driver signed up with), or sent back with the reason.

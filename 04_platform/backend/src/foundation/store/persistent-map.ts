@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'fs';
 import { dirname, join } from 'path';
 import { SyncPostgres, type SqlStatement } from './sync-postgres';
+import { SealError, isSealedText, openText, sealText, sealing } from './record-seal';
 
 /**
  * PersistentMap<K, V> — a Map that survives a process restart.
@@ -55,6 +56,8 @@ export function storeEngine(): 'postgres' | 'files' {
 export interface PersistentMapOptions {
   /** Absolute path override for the snapshot file. Defaults to `<DATA_DIR>/<name>.json`. */
   file?: string;
+  /** 2026-12-31 — each record is kept locked as a whole (record-seal.ts): what names a person with their account or their papers. */
+  sealed?: boolean;
   /** Disable persistence entirely for this instance regardless of the global flag (used by unit tests). */
   ephemeral?: boolean;
   /** A Postgres connection string for this instance instead of DATABASE_URL (used by the store's own tests). */
@@ -951,6 +954,9 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
   /** Summaries of the archived part, by tag ('' for the whole archive) and name: forgotten when that part changes. */
   private readonly folds = new Map<string, Map<string, unknown>>();
   private archiveRunning = false;
+  /** 2026-12-31 — this map's records are kept locked; and those found readable when it started, to be locked on the next turn. */
+  private readonly sealed: boolean;
+  private readonly readable = new Set<K>();
 
   /** @param name stable identifier → the snapshot filename, and the rows' collection. Changing it orphans the old ones. */
   constructor(
@@ -960,6 +966,7 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
     this.file = options.file || join(DATA_DIR, `${name}.json`);
     this.persist = persistenceEnabled() && !options.ephemeral;
     this.joins = !options.ephemeral;
+    this.sealed = options.sealed === true;
     const given = options.shelf ?? SHELF_FOR_TESTS?.(name);
     if (given) this.useShelf(given);
     if (this.persist) {
@@ -970,7 +977,9 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
         this.loadRows();
       } else {
         this.load();
-        this.lastSerialized = this.serialize(); // loaded state is already on disk — don't rewrite it
+        // Loaded state is already on disk: not written again — but where some of it stood there readable and is to be locked.
+        if (!this.readable.size) this.lastSerialized = this.serialize();
+        this.readable.clear();
       }
       // Backstop for in-place mutations. unref() so this timer never holds the process open.
       this.timer = setInterval(() => {
@@ -1170,6 +1179,8 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
    * an archived record is found again under what the indexes filed it under on the day it was archived.
    */
   archiveWhen(doneAt: (record: V) => number | undefined | null): this {
+    // An archived record's text is written and read by the shelf, which knows no lock.
+    if (this.sealed) throw new Error(`"${this.name}" is kept locked, and a locked map is not archived`);
     this.doneAt = doneAt;
     if (archivingEagerly()) {
       if (!this.shelf) this.useShelf(new MemoryShelf());
@@ -1451,7 +1462,7 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
     const statements: SqlStatement[] = [
       ...(gone.length ? [{ sql: REMOVE_MANY, params: [this.name, gone] }] : []),
       ...(back.length ? [{ sql: UNARCHIVE, params: [this.name, back] }] : []),
-      ...writes.map(([k, text]) => ({ sql: UPSERT, params: [this.name, k, text] })),
+      ...writes.map(([k, text]) => ({ sql: UPSERT, params: [this.name, k, this.kept(k, text)] })),
     ];
     return { statements, gone, writes };
   }
@@ -1459,7 +1470,10 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
   /** Kept: each record's text as written is what the backstop compares with from now on. */
   private keptBlock(plan: BlockPlan): void {
     for (const k of plan.gone) this.written.delete(k as K);
-    for (const [k, text] of plan.writes) this.written.set(k as K, text);
+    for (const [k, text] of plan.writes) {
+      this.written.set(k as K, text);
+      this.readable.delete(k as K);
+    }
     if (this.indexes.length) for (const [k] of plan.writes) for (const index of this.indexes) index.note(k as K, this.cache.get(k as K) as V);
   }
 
@@ -1514,7 +1528,7 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
     try {
       mkdirSync(dirname(this.file), { recursive: true });
       const tmp = `${this.file}.tmp`;
-      writeFileSync(tmp, serialized, 'utf8');
+      writeFileSync(tmp, this.sealed && sealing() ? this.serializeLocked() : serialized, 'utf8');
       renameSync(tmp, this.file); // atomic on a single filesystem — never a half-written file
       this.lastSerialized = serialized;
     } catch (err) {
@@ -1531,9 +1545,18 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
       const raw = readFileSync(this.file, 'utf8');
       if (!raw.trim()) return;
       const entries = JSON.parse(raw) as Array<[K, V]>;
-      for (const [k, v] of entries) this.put(k, v);
+      for (const [k, v] of entries) {
+        const stored = v && typeof v === 'object' && 'sealed' in v ? JSON.stringify(v) : '';
+        if (isSealedText(stored)) this.put(k, JSON.parse(openText(this.name, k, stored)) as V);
+        else {
+          this.put(k, v);
+          if (this.sealed && sealing()) this.readable.add(k);
+        }
+      }
       this.logger.log(`Loaded ${this.cache.size} record(s) for "${this.name}" from ${this.file}`);
     } catch (err) {
+      // Locked with another key is not a broken file: started empty, the next write would put an empty one over it.
+      if (err instanceof SealError) throw err;
       // A corrupt snapshot must not crash boot. Log loudly and start empty — the operator decides.
       this.logger.error(`Could not read ${this.file} for "${this.name}"; starting empty. ${(err as Error).message}`);
     }
@@ -1543,14 +1566,27 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
     return JSON.stringify([...this.cache.entries()]);
   }
 
+  /** The same, each record locked: what stands in the file of a map that is kept so. */
+  private serializeLocked(): string {
+    return `[${[...this.cache].filter(([, v]) => v !== undefined).map(([k, v]) => `[${JSON.stringify(k)},${sealText(this.name, k, JSON.stringify(v))}]`).join(',')}]`;
+  }
+
+  /** A record's text as this map keeps it: locked, or as it is. */
+  private kept(key: string, text: string): string {
+    return this.sealed && sealing() ? sealText(this.name, key, text) : text;
+  }
+
   // --- Postgres ---
 
   private loadRows(): void {
     const rows = this.db!.query<{ key: K; value: string }>(`SELECT key, value::text AS value FROM glos_store WHERE collection = $1${this.shelf instanceof PostgresShelf ? ' AND archived_at IS NULL' : ''} ORDER BY seq`, [this.name]);
     for (const r of rows) {
-      this.put(r.key, JSON.parse(r.value) as V);
-      this.written.set(r.key, r.value);
+      const text = openText(this.name, r.key, r.value);
+      this.put(r.key, JSON.parse(text) as V);
+      this.written.set(r.key, text);
+      if (this.sealed && sealing() && text === r.value) this.readable.add(r.key);
     }
+    if (this.readable.size) this.logger.log(`${this.readable.size} record(s) of "${this.name}" stand readable in Postgres: locked on the next turn`);
     if (rows.length || this.archived.size) this.logger.log(`Loaded ${rows.length} record(s) for "${this.name}" from Postgres${this.archived.size ? `; ${this.archived.size} archived` : ''}`);
     else this.moveFileIn();
   }
@@ -1581,13 +1617,16 @@ export class PersistentMap<K extends string, V> implements Map<K, V> {
       return;
     }
     const texts = changed.filter((k) => this.cache.has(k)).map((k) => [k, JSON.stringify(this.cache.get(k))] as const);
-    const writes = all ? texts : texts.filter(([k, text]) => this.written.get(k) !== text);
+    const writes = all ? texts : texts.filter(([k, text]) => this.written.get(k) !== text || this.readable.has(k));
     const gone = removed.filter((k) => this.written.has(k));
     if (!writes.length && !gone.length) return;
     try {
-      this.db.transaction([...gone.map((k) => ({ sql: REMOVE, params: [this.name, k] })), ...writes.map(([k, text]) => ({ sql: UPSERT, params: [this.name, k, text] }))]);
+      this.db.transaction([...gone.map((k) => ({ sql: REMOVE, params: [this.name, k] })), ...writes.map(([k, text]) => ({ sql: UPSERT, params: [this.name, k, this.kept(k, text)] }))]);
       for (const k of gone) this.written.delete(k);
-      for (const [k, text] of writes) this.written.set(k, text);
+      for (const [k, text] of writes) {
+        this.written.set(k, text);
+        this.readable.delete(k);
+      }
       // A record the backstop found changed in place is filed again under what it says now.
       if (this.indexes.length) for (const [k] of writes) for (const index of this.indexes) index.note(k, this.cache.get(k) as V);
     } catch (err) {

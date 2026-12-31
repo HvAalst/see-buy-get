@@ -506,6 +506,8 @@ export interface TowerActions {
   /** 2026-12-30 — the ID of somebody who sells in a chat: theirs (their links take orders from now), or not, with the reason they read. */
   /** `photoRef` is the photo that was on screen: another one sent meanwhile is not decided on. */
   decideSellerId(vendorId: string, photoRef: string, ok: boolean, reason?: string): Promise<void>;
+  /** 2026-12-31 — paid on the account of a seller we stopped: they go on with it, or are stopped too, with why. */
+  decideSellerAccount(vendorId: string, ok: boolean, reason?: string): Promise<void>;
   /**
    * 2026-12-05 — a badge photo compared with the driver's ID: accepted with the number read off the ID (counters show it from
    * now), or sent back with the reason whoever sent it is shown.
@@ -2351,6 +2353,14 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const { error } = await client.api.decideSellerId(vendorId, { photoRef, ok, ...(reason ? { reason } : {}) });
         setState((s) => ({ ...s, busyId: null, ...(error ? { queueError: refusalSentence(error) } : { queueError: null, done: t(ok ? 'tower.sellerIds.said' : 'tower.sellerIds.sentBack') }) }));
         // Also after a refusal: a colleague may have looked at it first, and then its photo is gone.
+        await loadQueues(client);
+      },
+      decideSellerAccount: async (vendorId: string, ok: boolean, reason?: string) => {
+        const client = clientRef.current;
+        if (!client) return;
+        setState((s) => ({ ...s, busyId: vendorId, queueError: null }));
+        const { error } = await client.api.decideSellerAccount(vendorId, { ok, ...(reason ? { reason } : {}) });
+        setState((s) => ({ ...s, busyId: null, ...(error ? { queueError: refusalSentence(error) } : { queueError: null, done: t(ok ? 'tower.twin.saidOk' : 'tower.twin.saidStop') }) }));
         await loadQueues(client);
       },
       decideBadgePhoto: async (did: string, decision: { accepted: true; idNumber: string; foreignDocument?: boolean } | { accepted: false; reason: string }): Promise<SbgError | null> => {

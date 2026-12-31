@@ -26,7 +26,7 @@ function glnOf(raw: string | undefined): string | undefined {
 
 @Injectable()
 export class BusinessClientService {
-  private readonly clients = new PersistentMap<string, BusinessClient>('business-clients');
+  private readonly clients = new PersistentMap<string, BusinessClient>('business-clients', { sealed: true });
 
   list(entityId: string, opts: { archived?: boolean } = {}): BusinessClient[] {
     return [...this.clients.values()]

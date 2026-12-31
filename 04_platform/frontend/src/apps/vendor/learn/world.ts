@@ -5,6 +5,7 @@ import { DRAWING, PALETTE } from '../../../shared/palette';
 import { EXAMPLE_PAGE, EXAMPLE_SELLER, exampleLinkPath } from '../../../shared/exampleSeller';
 import { frontDoorUrl } from '../../../shared/frontDoor';
 import { exampleAt, examplePlace, practiceCountry, practiceCurrency } from '../../../shared/learn/practice-examples';
+import { ibanIn } from '../../../shared/payTo';
 import { qrMatrix, qrPath } from '../../../shared/qr';
 import type { SaleLinkInput, SaleLinkView, SaleOrderView, SellerView } from '../seller/api';
 import type { NetworkPoint } from '../types';
@@ -66,6 +67,8 @@ export function sellerWorld(asked: URLSearchParams): PracticeLesson['answer'] {
   /** The reader's own photos, for as long as the page is open: shown back to them where the app shows the goods. */
   const photos = new Map<string, Blob>();
   let payWay: SellerView['payWay'] = {};
+  /** What the reader typed, as the server keeps it: read back as its last four (backend seller-account.ts). Any PIN is right here. */
+  let paid: { payTo?: string; code?: string } = {};
   let check: SellerView['check'] = { state: 'none' };
   let name = EXAMPLE_SELLER;
   let dropOffDid: string | undefined;
@@ -189,9 +192,12 @@ export function sellerWorld(asked: URLSearchParams): PracticeLesson['answer'] {
       return { status: 201, data: { mediaId } };
     }
     if (path === '/v1/sbg/seller/me/pay-way' && method === 'PUT') {
-      const payTo = body.payTo === undefined ? payWay.payTo : String(body.payTo).trim() || undefined;
-      const code = body.code === undefined ? payWay.code : String(body.code).trim() || undefined;
-      payWay = { ...(payTo ? { payTo } : {}), ...(code ? { code } : {}), setAt: at(0) };
+      const payTo = body.payTo === undefined ? paid.payTo : String(body.payTo).trim() || undefined;
+      const code = body.code === undefined ? paid.code : String(body.code).trim() || undefined;
+      paid = { payTo, code };
+      const iban = ibanIn(payTo ?? '');
+      const plain = iban && iban !== 'wrong' ? iban.iban : (payTo ?? '').replace(/\D/g, '') || (payTo ?? '');
+      payWay = { ...(payTo ? { ends: plain.slice(-4) } : {}), ...(code ? { byCode: true } : {}), setAt: at(0), asksPin: true };
       return { data: me() };
     }
     if (path === '/v1/sbg/seller/me/id-photo' && method === 'POST') {

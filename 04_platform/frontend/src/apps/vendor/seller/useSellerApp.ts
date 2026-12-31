@@ -131,7 +131,7 @@ export interface SellerActions {
   money: (orderId: string, here: boolean) => Promise<boolean>;
   cancel: (orderId: string) => Promise<boolean>;
   back: (orderId: string, way: 'home' | 'here') => Promise<boolean>;
-  setPayWay: (body: { payTo?: string; code?: string }) => Promise<boolean>;
+  setPayWay: (body: { payTo?: string; code?: string; pin?: string }) => Promise<boolean>;
   uploadGoods: (file: File) => Promise<Uploaded>;
   uploadId: (file: File) => Promise<Uploaded>;
   sendId: (photoRef: string, name?: string) => Promise<boolean>;

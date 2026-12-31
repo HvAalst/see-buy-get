@@ -10,6 +10,8 @@ export const EN_SALE = {
   'sale.id.no.body': '{reason}. Send a new photo in the Store app, under My store.',
   'sale.payWay.title': 'The number your buyers pay you on was changed',
   'sale.payWay.body': 'Your buyers see the new one from {when}. Was this not you? Change it back in the Store app, and it counts at once.',
+  'sale.payWayGone.title': 'We deleted where your buyers pay you',
+  'sale.payWayGone.body': 'You had no open link or order for {days} days, so we do not keep your account any longer. Add it again in the Store app before your next link.',
   // Stopped by our staff, and let go on.
   'sale.stopped.title': 'Your order links take no orders now',
   'sale.stopped.body': 'SeeBuyGet staff stopped them. Why: {reason}. What is ordered already goes on. Do you not agree? Write to us through Help.',

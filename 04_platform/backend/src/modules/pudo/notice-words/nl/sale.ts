@@ -7,6 +7,8 @@ export const NL_SALE: Record<keyof typeof EN_SALE, string> = {
   'sale.id.no.body': '{reason}. Stuur een nieuwe foto in de Store-app, onder Mijn webwinkel.',
   'sale.payWay.title': 'Het nummer waarop kopers je betalen is veranderd',
   'sale.payWay.body': 'Je kopers zien het nieuwe vanaf {when}. Was jij dat niet? Zet het terug in de Store-app, dan geldt het meteen.',
+  'sale.payWayGone.title': 'We hebben verwijderd waar je kopers je betalen',
+  'sale.payWayGone.body': 'Je had {days} dagen geen open link of bestelling, dus we bewaren je rekening niet langer. Zet hem weer in de Store-app voor je volgende link.',
   'sale.stopped.title': 'Je bestellinks nemen nu geen bestellingen meer aan',
   'sale.stopped.body': 'Medewerkers van SeeBuyGet hebben ze stopgezet. Waarom: {reason}. Wat al besteld is, gaat door. Ben je het er niet mee eens? Schrijf ons via Hulp.',
   'sale.goOn.title': 'Je bestellinks nemen weer bestellingen aan',

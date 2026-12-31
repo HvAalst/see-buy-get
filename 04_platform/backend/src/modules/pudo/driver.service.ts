@@ -168,7 +168,7 @@ function dayOfShown(iso: string) {
 export class DriverService {
   // Durable: onboarded drivers + their badge index (badgeId → DID). If drivers reload but the badge
   // index does not, handover badge resolution breaks after a restart — so both persist.
-  private readonly drivers = new PersistentMap<string, FleetDriver>('pudo-drivers'); // keyed by DID
+  private readonly drivers = new PersistentMap<string, FleetDriver>('pudo-drivers', { sealed: true }); // keyed by DID
   private readonly badges = new PersistentMap<string, string>('pudo-driver-badges'); // badgeId → DID
   /**
    * 2026-12-27 — WHICH FLEET A DRIVER WAS IN, AND WHEN (work-days.service.ts): a fleet's numbers count what its drivers did for it, and a

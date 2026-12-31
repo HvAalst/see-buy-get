@@ -140,7 +140,7 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   { id: 'account-recovery', apps: ['fleet', 'driver', 'send'], group: 'account', site: true, steps: 5, notes: ['note', 'why', 'note', 'note', 'careful', 'rare', 'rare', 'rare', 'careful', 'rare', 'rare', 'rare', 'rare', 'rare', 'note', 'why', 'note', 'rare', 'why', 'note', 'careful', 'rare', 'note'] },
   { id: 'store-sign-in', apps: ['vendor'], group: 'start', site: true, steps: 10, notes: ['note', 'note'] },
   // 2026-12-30 — selling in a chat with an order link (apps/vendor/seller), and the buyer's page of it (/order/, apps/home).
-  { id: 'sell-in-a-chat', apps: ['vendor', 'home'], group: 'start', site: true, steps: 6, notes: ['careful', 'note', 'note', 'why', 'note', 'rare', 'note', 'note', 'note'] },
+  { id: 'sell-in-a-chat', apps: ['vendor', 'home'], group: 'start', site: true, steps: 6, notes: ['careful', 'note', 'note', 'why', 'note', 'rare', 'note', 'note', 'note', 'why'] },
   { id: 'buy-with-an-order-link', apps: ['home', 'send'], group: 'start', site: true, steps: 6, notes: ['careful', 'note', 'why', 'note'] },
   { id: 'store-secret', apps: ['vendor'], group: 'account', steps: 4, notes: ['note', 'note', 'careful'] },
   { id: 'api-keys', apps: ['vendor'], group: 'account', steps: 3, notes: ['note'] },

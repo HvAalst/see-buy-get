@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { IBAN_LENGTH, ibanIn, inFours, payToSaid, withName } from './payTo';
+import { IBAN_LENGTH, ibanIn, inFours, payeeIn, payToSaid, withName } from './payTo';
 
 /** Where a seller is paid, read from one box: the server refuses the same mistyped IBAN (backend/src/foundation/payouts/iban.spec.ts, the same cases). */
 describe('where a seller is paid', () => {
@@ -31,5 +31,12 @@ describe('where a seller is paid', () => {
     expect(payToSaid('Paybill 247247, account 0712345678').copy).toBe('Paybill 247247, account 0712345678');
     expect(withName(iban, ' H. Tadesse ')).toBe('NL91 ABNA 0417 1643 00, H. Tadesse');
     expect(ibanIn(withName(iban, 'H. Tadesse'))).toEqual({ iban, rest: 'H. Tadesse' });
+  });
+
+  it('reads whom a payment code pays, where the code says it', () => {
+    expect(payeeIn('00020101021126170013et.gov.nbe.QR5204000053032305802ET5912HANA FASHION6005ADDIS63041234')).toBe('HANA FASHION');
+    expect(payeeIn(['BCD', '002', '1', 'SCT', '', 'H.  Tadesse', iban, ''].join('\n'))).toBe('H. Tadesse');
+    expect(payeeIn('upi://pay?pa=hana@bank&pn=Hana%20Fashion')).toBe('Hana Fashion');
+    for (const none of ['', 'https://pay.example/abc', '000201', '0002015912HA', 'SOME WALLET CODE 123']) expect([none, payeeIn(none)]).toEqual([none, undefined]);
   });
 });

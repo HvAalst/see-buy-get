@@ -64,9 +64,9 @@ const SISTER_SEEDS: Array<{ entityId: string; name: string; jurisdiction: string
 @Injectable()
 export class EntityService implements OnApplicationBootstrap {
   // Durable: an entity's DID is referenced by records that outlive a restart, so it must not be reminted.
-  private readonly entities = new PersistentMap<string, Entity>('entities');
+  private readonly entities = new PersistentMap<string, Entity>('entities', { sealed: true });
   /** Per company, in the order they happened. See `changes()`. */
-  private readonly changeLog = new PersistentMap<string, EntityChange[]>('entity-changes');
+  private readonly changeLog = new PersistentMap<string, EntityChange[]>('entity-changes', { sealed: true });
 
   constructor(private readonly dids: DidService) {}
 

@@ -261,10 +261,10 @@ export const enTower = {
   'tower.riderIds.sentBack': 'Sent back. They have been told why, and send another.',
 
   // 2026-12-30 — somebody who sells in a chat with an order link: a photo of their ID, looked at once and deleted.
-  'tower.sellerIds.title': 'ID photos of sellers in a chat',
+  'tower.sellerIds.title': 'Sellers in a chat: their ID and their account',
   'tower.sellerIds.count': '{n, plural, one {# waiting} other {# waiting}}',
-  'tower.sellerIds.lede': 'Somebody who sells in a chat with an order link sends a photo of their ID once. Their links take no orders until one of us has looked at it.',
-  'tower.sellerIds.none': 'No seller’s ID photo is waiting.',
+  'tower.sellerIds.lede': 'Somebody who sells in a chat with an order link sends a photo of their ID once. Their links take no orders until one of us has looked at it. A seller who is paid on the account of somebody we stopped stands here too.',
+  'tower.sellerIds.none': 'No seller waits for us.',
   'tower.sellerIds.col.seller': 'Seller',
   'tower.sellerIds.col.sent': 'Sent',
   'tower.sellerIds.look': 'What to look at',
@@ -281,6 +281,14 @@ export const enTower = {
   'tower.sellerIds.sendBack': 'Delete it and ask again',
   'tower.sellerIds.said': 'Their ID is checked and the photo is deleted. They have been told, and their links take orders now.',
   'tower.sellerIds.sentBack': 'The photo is deleted. The seller reads why, and can send another one.',
+  'tower.twin.same': 'Buyers pay this seller on the account of {name}, whom we stopped on {date}. Why: {reason}',
+  'tower.twin.left': 'Buyers pay this seller on the account of a seller whom we stopped on {date} and who has left since. Why: {reason}',
+  'tower.twin.abroad': 'Buyers pay this seller on the account of a seller whom we stopped on {date} in another country: {country}.',
+  'tower.twin.look': 'It can be the same person under another name, or two people who share one account. You decide: nothing is stopped by itself.',
+  'tower.twin.about': 'Their ID was looked at before. What is asked now is whether they may go on with this account.',
+  'tower.twin.ok': 'They may go on',
+  'tower.twin.saidOk': 'Noted: they go on with this account.',
+  'tower.twin.saidStop': 'Their links take no orders any more. The seller reads why.',
 
   // 2026-12-05 — a badge photo sent after the papers, compared with the driver's ID before any counter shows it.
   'tower.badgePhotos.title': 'Badge photos',

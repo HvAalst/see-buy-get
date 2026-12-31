@@ -7,7 +7,7 @@ import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { SellerIdsPanel } from './screens/QueuesScreen';
-import { stamp, standardStamps } from './stamp';
+import { stamp, stampDay, standardStamps } from './stamp';
 import type { SellerIdRow } from './queues';
 import type { TowerActions, TowerState } from './useTowerApp';
 
@@ -20,6 +20,7 @@ const row = (over: Partial<SellerIdRow> = {}): SellerIdRow => ({ vendorId: 'vnd_
 describe('a seller’s ID in staff’s queue', () => {
   let host: HTMLElement;
   let decide: ReturnType<typeof vi.fn>;
+  let account: ReturnType<typeof vi.fn>;
   let photo: ReturnType<typeof vi.fn>;
   let general: ReturnType<typeof vi.fn>;
   beforeEach(() => {
@@ -30,6 +31,7 @@ describe('a seller’s ID in staff’s queue', () => {
     host = document.createElement('div');
     document.body.appendChild(host);
     decide = vi.fn(async () => undefined);
+    account = vi.fn(async () => undefined);
     photo = vi.fn(async () => ({ data: new Blob(['png'], { type: 'image/png' }), error: undefined }));
     general = vi.fn(async () => ({ data: null, error: { status: 404 } }));
   });
@@ -42,7 +44,7 @@ describe('a seller’s ID in staff’s queue', () => {
   const show = async (rows: SellerIdRow[] | null, busyId: string | null = null) => {
     const state = { sellerIds: rows, busyId, catalogue: null, who: { name: 'Amina Otieno' } } as unknown as TowerState;
     const client = { api: { sellerIdPhotoBlob: photo, mediaBlob: general } };
-    const actions = { client: () => client, decideSellerId: decide } as unknown as TowerActions;
+    const actions = { client: () => client, decideSellerId: decide, decideSellerAccount: account } as unknown as TowerActions;
     await act(async () => render(<SellerIdsPanel state={state} actions={actions} />, host));
     await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
   };
@@ -105,6 +107,39 @@ describe('a seller’s ID in staff’s queue', () => {
     await show([row({ sentAt: '2026-12-30T09:00:00.000Z', photoRef: 'med_card2' })]);
     expect(why()).toBeUndefined();
     expect(photo).toHaveBeenCalledTimes(2);
+  });
+
+  it('says beside the ID that they are paid on the account of a seller we stopped, and asks about that alone once the ID was looked at', async () => {
+    const twin = { at: '2026-12-20T08:00:00.000Z', country: 'KE', name: 'Bags of A.', reason: 'Took money and sent nothing' };
+    const said = t('tower.twin.same', { name: 'Bags of A.', date: stampDay(twin.at), reason: twin.reason });
+    await show([row({ twin })]);
+    expect(text()).toContain(said);
+    expect(text()).toContain(t('tower.twin.look'));
+    await tap(button('tower.sellerIds.yes'));
+    expect(decide).toHaveBeenCalledTimes(1);
+
+    await show([row({ twin, photoRef: undefined, sentAt: '2026-12-31T08:00:00.000Z' })]);
+    expect(text()).toContain(said);
+    expect(text()).toContain(t('tower.twin.about'));
+    expect(host.querySelector('[data-seller-look]')).toBeNull();
+    expect(button('tower.sellerIds.yes')).toBeUndefined();
+    await tap(button('tower.twin.ok'));
+    expect(account.mock.calls).toEqual([['vnd_1', true]]);
+    await tap(button('tower.seller.stop'));
+    const el = withText(host, '.cfield__label', t('tower.seller.why'))!.closest('label')!.querySelector('textarea')!;
+    await act(async () => {
+      el.value = 'The same person again';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await tap([...host.querySelectorAll('button')].filter((b) => b.textContent?.includes(t('tower.seller.stop'))).pop());
+    expect(account.mock.calls[1]).toEqual(['vnd_1', false, 'The same person again']);
+    expect(decide).toHaveBeenCalledTimes(1);
+
+    // Left since, and stopped in another country: only what may be said.
+    await show([row({ twin: { ...twin, name: undefined }, photoRef: undefined })]);
+    expect(text()).toContain(t('tower.twin.left', { date: stampDay(twin.at), reason: twin.reason }));
+    await show([row({ twin: { at: twin.at, country: 'UG' }, photoRef: undefined })]);
+    expect(text()).toContain(t('tower.twin.abroad', { date: stampDay(twin.at), country: 'Uganda' }));
   });
 
   it('presses nothing while the row is being answered; none waiting and not read yet are two sentences', async () => {

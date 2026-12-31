@@ -46,7 +46,7 @@ interface Record_ {
 @Injectable()
 export class IdempotencyService {
   // Durable: the whole promise is that it survives whatever made the caller retry — including us restarting.
-  private readonly records = new PersistentMap<string, Record_>('idempotency');
+  private readonly records = new PersistentMap<string, Record_>('idempotency', { sealed: true });
 
   /** A stable fingerprint of a request body. Key order must not change the answer. */
   static fingerprint(body: unknown): string {

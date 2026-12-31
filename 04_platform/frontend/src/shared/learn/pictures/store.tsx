@@ -13,8 +13,7 @@ import { Screen, type PictureSet } from '../pictures';
 addEnglish(enSeller);
 wordsOf('seller');
 
-/** Example data, as the app shows it: a number to be paid on, a link and a code. Never words. */
-const PAY_TO = '0911 000 000';
+/** Example data, as the app shows it: a link and a code. Never words. */
 const LINK = `seebuyget.com/@${EXAMPLE_PAGE}/ABCDE-FGHJK`;
 const PARCEL = 'SBG-4K7Q2M';
 /** Example sums, in an example seller's money. */
@@ -31,7 +30,7 @@ export const PICTURES: PictureSet = {
     <Screen>
       <p class="scr__title">{EXAMPLE_SELLER}</p>
       <div class="rows">
-        <OpensRow icon="wallet" title={t('seller.pay.title')} sub={<bdi dir="ltr">{PAY_TO}</bdi>} onOpen={nothing} />
+        <OpensRow icon="wallet" title={t('seller.pay.title')} sub={t('seller.pay.ends', { ends: '0118' })} onOpen={nothing} />
         <OpensRow icon="badge" title={t('seller.id.title')} sub={t('seller.id.waiting')} onOpen={nothing} />
       </div>
     </Screen>

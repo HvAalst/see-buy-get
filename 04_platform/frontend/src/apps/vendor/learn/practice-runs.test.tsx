@@ -144,7 +144,8 @@ describe('“Your first sale”, as the app runs it', () => {
     await type('#seller-payto', EXAMPLE_NUMBER);
     await press(t('seller.pay.save'));
     stands('id');
-    expect(page()).toContain(EXAMPLE_NUMBER);
+    // Kept as a seller reads it back: its end alone.
+    expect(page()).toContain(t('seller.pay.ends', { ends: EXAMPLE_NUMBER.replace(/\D/g, '').slice(-4) }));
 
     await tap(row(t('seller.id.title')));
     await settle();

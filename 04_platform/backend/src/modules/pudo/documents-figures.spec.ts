@@ -9,6 +9,7 @@ import { LEGAL_ADDRESS_KEPT_DAYS, LEGAL_SESSION_DAYS } from './legal.types';
 import { CARRIER_INVITE_KEPT_ENDED_DAYS, CARRIER_INVITE_KEPT_USED_DAYS } from './carrier-invite.service';
 import { CARRIER_STOP_AFTER_DAYS } from './carrier-settle.service';
 import { PHONE_KEPT_MS } from './counter-pay.service';
+import { PAY_WAY_PAUSE_MS } from './carrier.types';
 import { CARRIER_SALES_DEFAULT } from './country-checklist';
 import { FREIGHT_CLAIM_WINDOW_DAYS } from './dispatch.service';
 import { REFUSAL_DECIDE_H } from './dispatch.types';
@@ -41,7 +42,7 @@ import {
 } from './pudo.config';
 import { ANSWER_DAYS, KEEP_MONTHS, OBJECTION_DAYS, PAUSE_DAYS } from './rating-review.types';
 import { MIN_PUBLIC_RATINGS, RATING_FLOOR } from './rating.service';
-import { SALE_HAND_IN_DAYS, SALE_KEPT_DAYS, SALE_OPEN_AT_FIRST, SALE_PROVEN_AFTER, SALE_SESSION_DAYS, SALE_STAFF_MIN } from './sale.types';
+import { SALE_HAND_IN_DAYS, SALE_KEPT_DAYS, SALE_OPEN_AT_FIRST, SALE_PRINT_DAYS, SALE_PROVEN_AFTER, SALE_SESSION_DAYS, SALE_STAFF_MIN } from './sale.types';
 import { SHIFT_KEPT_MONTHS } from './shift-keeping.service';
 import { LICENCE_GRACE_DAYS } from './shop-licence';
 import { RO_REACH_KM } from './telemetry.types';
@@ -83,6 +84,11 @@ describe('the figures in the terms of use and in "Your data"', () => {
     expect(terms).toContain(`not handed in within ${SALE_HAND_IN_DAYS} days ends by itself`);
     expect(privacy).toContain(`taken off the order ${SALE_KEPT_DAYS} days after it ended`);
     expect(privacy).toContain(`deleted ${SALE_KEPT_DAYS} days after the link and its last order have ended`);
+    expect(privacy).toContain(`no open link or order for ${SALE_KEPT_DAYS} days`);
+    expect(PAY_WAY_PAUSE_MS).toBe(86_400_000);
+    expect(privacy).toContain('for one day after a change the one before it');
+    expect(SALE_PRINT_DAYS).toBe(2 * 365);
+    expect(privacy).toContain('for two years a coded fingerprint of where your buyers paid you');
     expect(DOCUMENT_SEEDS.cookies.body).toContain(`how the order stood when the page last read it, for ${SALE_SESSION_DAYS} days`);
   });
 

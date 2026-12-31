@@ -234,11 +234,44 @@ describe('selling in a chat, over the wire', () => {
     expect(JSON.stringify(stopped)).not.toContain('A copy of a brand');
   });
 
-  it('a number with a mistyped letter in an IBAN is not kept', async () => {
+  it('where buyers pay is read back as its last four, and a change asks the PIN; a mistyped IBAN is not kept', async () => {
     const s = await aSeller();
-    const put = (payTo: string) => http().put('/v1/sbg/seller/me/pay-way').set(s.auth).send({ payTo });
-    expect((await put('NL91 ABNA 0417 1643 01').expect(400)).body.detail).toMatch(/IBAN/);
-    expect((await put('NL91 ABNA 0417 1643 00, H. Tadesse').expect(200)).body.payWay.payTo).toBe('NL91 ABNA 0417 1643 00, H. Tadesse');
+    const put = (body: Record<string, unknown>) => http().put('/v1/sbg/seller/me/pay-way').set(s.auth).send(body);
+    expect((await put({ payTo: 'NL91 ABNA 0417 1643 01' }).expect(400)).body.detail).toMatch(/IBAN/);
+    const first = await put({ payTo: 'NL91 ABNA 0417 1643 00, H. Tadesse' }).expect(200);
+    expect(first.body.payWay).toEqual({ ends: '4300', setAt: expect.any(String), asksPin: true });
+    expect(JSON.stringify((await http().get('/v1/sbg/seller/me').set(s.auth).expect(200)).body)).not.toMatch(/0417|Tadesse/);
+    // Somebody holding the open phone: no PIN, a wrong one, and then the seller themselves.
+    expect((await put({ payTo: 'NL02 ABNA 0123 4567 89' }).expect(400)).body).toMatchObject({ code: 'FIELD_REQUIRED', params: { field: 'pin' } });
+    expect((await put({ payTo: 'NL02 ABNA 0123 4567 89', pin: '99999' }).expect(403)).body.code).toBe('PIN_WRONG');
+    expect((await put({ payTo: 'NL02 ABNA 0123 4567 89', pin: '48261' }).expect(200)).body.payWay).toMatchObject({ ends: '6789', pausedUntil: expect.any(String) });
+  });
+
+  it('a seller paid on the account of one we stopped is shown to staff, who decide', async () => {
+    const [a, b] = [await ready(), await aSeller()];
+    const pay = (auth: Record<string, string>, body: Record<string, unknown>) => http().put('/v1/sbg/seller/me/pay-way').set(auth).send(body).expect(200);
+    await http().post(`/v1/sbg/sellers/${a.vendorId}/stop`).set(staff).send({ stop: true, reason: 'Took money, sent nothing' }).expect(200);
+    const mine = async () => ((await http().get('/v1/sbg/sellers/to-check').set(staff).expect(200)).body.items as Array<{ vendorId: string; photoRef?: string; twin?: Record<string, string> }>).find((x) => x.vendorId === b.vendorId);
+    // The same number, typed another way: beside the ID while that waits, and on its own once it was looked at.
+    await pay(b.auth, { payTo: `M-Pesa ${a.phone.replace('+254', '0')}` });
+    expect(await mine()).toBeUndefined();
+    await http().post('/v1/sbg/seller/me/id-photo').set(b.auth).send({ photoRef: await photo(b.auth, 'kyc_id') }).expect(200);
+    const waiting = (await mine())!;
+    expect(waiting.twin).toMatchObject({ name: a.name, country: 'KE', reason: 'Took money, sent nothing' });
+    await http().post(`/v1/sbg/sellers/${b.vendorId}/id-photo-decision`).set(staff).send({ photoRef: waiting.photoRef, ok: true }).expect(200);
+    expect(await mine()).toMatchObject({ twin: { name: a.name } });
+    expect((await mine())!.photoRef).toBeUndefined();
+    expect(JSON.stringify(await mine())).not.toContain(a.phone.slice(4));
+    // The seller is not told, and nobody but staff decides.
+    expect(JSON.stringify((await http().get('/v1/sbg/seller/me').set(b.auth).expect(200)).body)).not.toContain('twin');
+    const decide = (body: Record<string, unknown>, who = staff) => http().post(`/v1/sbg/sellers/${b.vendorId}/account-decision`).set(who).send(body);
+    await decide({ ok: true }, b.auth).expect(403);
+    await decide({ ok: true }).expect(200);
+    expect(await mine()).toBeUndefined();
+    expect((await http().get(`/v1/sbg/sellers/${b.vendorId}`).set(staff).expect(200)).body.twin).toMatchObject({ name: a.name });
+    expect((await decide({ ok: false })).body.code).toBe('REASON_REQUIRED');
+    await decide({ ok: false, reason: 'The same person again' }).expect(200);
+    expect((await http().get('/v1/sbg/seller/me').set(b.auth).expect(200)).body.stoppedWhy).toBe('The same person again');
   });
 
   it('the buyer looks, pays the seller, the seller says the money is there, and only then it is handed over', async () => {

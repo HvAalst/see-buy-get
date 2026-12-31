@@ -47,6 +47,26 @@ export function ibanIn(typed: string): { iban: string; rest: string } | 'wrong' 
 /** In fours: `NL91 ABNA 0417 1643 00`. */
 export const inFours = (iban: string): string => iban.replace(/(.{4})(?=.)/g, '$1 ');
 
+/**
+ * 2026-12-31 — THE NAME IN A PAYMENT CODE, where it carries one: the bank card schemes' own layout (field 59), the euro banks' (line 6) and
+ * India's link (pn). Read on the phone the code was scanned with, so the seller sees whom it pays before it is saved: the server gives a kept
+ * code back to nobody but the buyer who has to pay. The server reads it the same way (backend pay-code.ts).
+ */
+export function payeeIn(code: string): string | undefined {
+  let name: string | null | undefined;
+  if (/^BCD\r?\n/.test(code)) name = code.split(/\r?\n/)[5];
+  else if (/^upi:/i.test(code)) name = new URLSearchParams(code.slice(code.indexOf('?') + 1)).get('pn');
+  else if (/^0002\d\d/.test(code)) {
+    for (let i = 0; i < code.length && !name; ) {
+      const size = Number(code.slice(i + 2, i + 4));
+      if (!/^\d{4}$/.test(code.slice(i, i + 4))) break;
+      if (code.slice(i, i + 2) === '59' && code.length >= i + 4 + size) name = code.slice(i + 4, i + 4 + size);
+      i += 4 + size;
+    }
+  }
+  return name?.replace(/\s+/g, ' ').trim().slice(0, 80) || undefined;
+}
+
 export interface PayToSaid {
   /** What is shown large. */
   shown: string;

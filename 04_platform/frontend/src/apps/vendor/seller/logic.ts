@@ -1,6 +1,6 @@
 import type { MessageKey } from '../../../shared/i18n';
 import type { IconName } from '../../../shared/ui/Icon';
-import { ibanIn, inFours, withName } from '../../../shared/payTo';
+import { ibanIn, withName } from '../../../shared/payTo';
 import type { SaleLinkInput, SaleLinkView, SaleOrderView, SellerPayWay, SellerView } from './api';
 
 /** 2026-12-30 — what the Store app works out for a seller, apart from the screens so that a test can ask it. */
@@ -136,7 +136,9 @@ export const SIZES: ReadonlyArray<{ size: SaleSize; cm: [number, number, number]
 
 /* ----------------------------------------------------------------------- the store -- */
 
-export const hasPayWay = (w: SellerPayWay | undefined): boolean => Boolean(w?.payTo || w?.code);
+export const hasPayWay = (w: SellerPayWay | undefined): boolean => Boolean(w?.ends || w?.byCode);
+/** The days after which the server deletes where a seller is paid, with nothing of theirs open (its SALE_KEPT_DAYS). */
+export const PAY_KEPT_DAYS = 90;
 /** What a seller still has to do before their links take orders, in the order it is asked. */
 export function startsWith(me: SellerView, links: number): { id: boolean; pay: boolean; link: boolean; all: boolean } {
   const id = me.check.state === 'ok' || me.check.state === 'waiting';
@@ -156,11 +158,6 @@ export function payToOf(typed: string, name: string): { payTo: string; iban?: 'o
   const said = name || found.rest;
   return { payTo: withName(found.iban, said), iban: 'ok', name: said };
 }
-/** What was kept, back in the two boxes. */
-export function payToKept(kept: string | undefined): { typed: string; name: string } {
-  const found = ibanIn(kept ?? '');
-  return found && found !== 'wrong' ? { typed: inFours(found.iban), name: found.rest } : { typed: kept ?? '', name: '' };
-}
 
 /** An address as it is said on a screen or a picture: `seebuyget.com/@name`, without what a browser puts before and behind it. */
 export const addressSaid = (url: string): string => url.replace(/^https?:\/\/(www\.)?/, '').replace(/[?#].*$/, '');
@@ -171,10 +168,13 @@ export function statusAddress(l: Pick<SaleLinkView, 'url' | 'onPage'>, me: Pick<
   return `${parts[0]}/order/${parts[parts.length - 1]}`;
 }
 
-/** The change of where buyers pay, each only where it changed, empty where it is taken off; null where nothing did. */
-export function payChange(kept: SellerPayWay, f: { payTo: string; code: string }): { payTo?: string; code?: string } | null {
+/**
+ * The change of where buyers pay, each only where it was given anew, and empty where it is taken off; null where nothing changes. What is kept
+ * comes back as its last four alone, so a box left empty is no change: `off`, or a code of '', says that it goes.
+ */
+export function payChange(kept: SellerPayWay, f: { payTo: string; off?: boolean; code?: string }): { payTo?: string; code?: string } | null {
   const payTo = f.payTo.trim();
-  const out = { ...(payTo !== (kept.payTo ?? '') ? { payTo } : {}), ...(f.code !== (kept.code ?? '') ? { code: f.code } : {}) };
+  const out = { ...(payTo ? { payTo } : f.off && kept.ends ? { payTo: '' } : {}), ...(f.code ? { code: f.code } : f.code === '' && kept.byCode ? { code: '' } : {}) };
   return Object.keys(out).length ? out : null;
 }
 

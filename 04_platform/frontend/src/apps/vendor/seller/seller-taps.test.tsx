@@ -17,7 +17,7 @@ import { readSeller, readSellerPhone } from './api';
 vi.mock('virtual:pwa-register/preact', () => ({ useRegisterSW: () => ({ needRefresh: [false, () => undefined], offlineReady: [false, () => undefined], updateServiceWorker: async () => undefined }) }));
 
 const ORDER = { orderId: 'SO-1', linkId: 'l1', state: 'said_paid', what: 'Red dress', photoRef: 'm1', size: 'M', price: 1500, delivery: 260, deliveryBy: 'buyer', total: 1760, currency: 'ETB', lookFirst: true, buyer: 'Hana', tail: '118', at: '2026-12-30T10:00:00Z', dropOffDid: 'a', collectDid: 'b', parcelId: 'SBG-1' };
-const ME = { vendorId: 'ven_1', name: 'Hana’s dresses', country: 'ET', currency: 'ETB', on: true, check: { state: 'ok' }, payWay: { payTo: '0911' }, open: 1, wentWell: 4 };
+const ME = { vendorId: 'ven_1', name: 'Hana’s dresses', country: 'ET', currency: 'ETB', on: true, check: { state: 'ok' }, payWay: { ends: '0911', asksPin: true }, open: 1, wentWell: 4 };
 
 let host: HTMLElement;
 let calls: Array<{ method: string; path: string; body: unknown; auth: string | null }>;
@@ -153,10 +153,53 @@ describe('where buyers pay', () => {
     await type('#seller-payto', 'nl91abna0417164300');
     expect(text()).toContain(t('seller.pay.ibanOk'));
     await type('#seller-payname', 'Hana Tesfaye');
-    says['PUT /v1/sbg/seller/me/pay-way'] = { body: { ...ME, payWay: { payTo: 'NL91 ABNA 0417 1643 00, Hana Tesfaye' } } };
+    says['PUT /v1/sbg/seller/me/pay-way'] = { body: { ...ME, payWay: { ends: '4300', asksPin: true } } };
     await tap(button(t('seller.pay.save')));
     await settle();
     expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ payTo: 'NL91 ABNA 0417 1643 00, Hana Tesfaye' });
+    // Kept: from now on they read its end, and neither the number nor the name.
+    expect(text()).toContain(t('seller.pay.ends', { ends: '4300' }));
+    expect(text()).not.toMatch(/0417|Tesfaye/);
+  });
+
+  it('one that is kept is known by its end; another one, or none, is saved with their PIN, asked again after a wrong one', async () => {
+    await inside({ payWay: { ends: '4567', byCode: true, asksPin: true } });
+    await store(t('seller.pay.title'));
+    expect(document.querySelector('#seller-payto')).toBeNull();
+    expect(document.querySelector('[data-code]')!.textContent).toBe(t('seller.pay.codeKept'));
+    expect(document.querySelector('#seller-pay-pin')).toBeNull();
+    expect(button(t('seller.pay.save'))!.disabled).toBe(true);
+    // Taken off, and kept after all: nothing is left to save.
+    await tap(button(t('seller.pay.numberOff')));
+    expect(document.querySelector('#seller-pay-pin')).not.toBeNull();
+    await tap(button(t('seller.pay.keep')));
+    expect(document.querySelector('#seller-pay-pin')).toBeNull();
+
+    await tap(button(t('seller.pay.another')));
+    await type('#seller-payto', 'Telebirr 0922 000 111');
+    expect(text()).toContain(t('seller.pay.dayLater'));
+    expect(button(t('seller.pay.save'))!.disabled).toBe(true);
+    await type('#seller-pay-pin', '11111');
+    says['PUT /v1/sbg/seller/me/pay-way'] = { status: 403, body: { type: 'about:blank', title: 'x', status: 403, code: 'PIN_WRONG', detail: 'That is not your PIN', retryable: false } };
+    await tap(button(t('seller.pay.save')));
+    await settle();
+    expect((document.querySelector('#seller-pay-pin') as HTMLInputElement).value).toBe('');
+    expect((document.querySelector('#seller-payto') as HTMLInputElement).value).toBe('Telebirr 0922 000 111');
+    await type('#seller-pay-pin', '86420');
+    says['PUT /v1/sbg/seller/me/pay-way'] = { body: { ...ME, payWay: { ends: '0111', byCode: true, asksPin: true } } };
+    await tap(button(t('seller.pay.save')));
+    await settle();
+    expect(calls.filter((c) => c.method === 'PUT').map((c) => c.body)).toEqual([{ payTo: 'Telebirr 0922 000 111', pin: '11111' }, { payTo: 'Telebirr 0922 000 111', pin: '86420' }]);
+    expect(text()).toContain(t('seller.pay.ends', { ends: '0111' }));
+  });
+
+  it('deleted because nothing was sold for a while: said on the row and where it is added again', async () => {
+    await inside({ payWay: { asksPin: true, deletedAt: '2026-12-30T10:00:00Z' } });
+    await store(t('seller.pay.title'));
+    const gone = t('seller.pay.gone', { days: 90 });
+    expect([...document.querySelectorAll('button.row')].some((b) => b.textContent?.includes(gone))).toBe(true);
+    expect(document.querySelector('.sheet')!.textContent).toContain(gone);
+    expect(document.querySelector('#seller-payto')).not.toBeNull();
   });
 
   it('outside those countries the box says that an IBAN works too, and a wallet’s number is sent as it was typed', async () => {
