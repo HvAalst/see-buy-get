@@ -379,6 +379,8 @@ describe('the people at a shop’s counter, over the wire', () => {
         'POST sbg/parcels/phone-payment', 'GET sbg/parcels/phone-payment/:paymentId',
         // 2026-12-27 — …and given back there before the parcel is taken in
         'POST sbg/parcels/phone-payment/:paymentId/give-back',
+        // 2026-12-30 — an order made with a link in a chat: shown, looked at, paid to the seller or left; each only for a parcel on this shop's shelf
+        'GET sbg/sales/at/:parcelId', 'POST sbg/sales/at/:parcelId/code', 'POST sbg/sales/at/:parcelId/paid', 'POST sbg/sales/at/:parcelId/unwanted',
         // 2026-11-18 — where this counter can send a parcel abroad (parcels across a border, step 2b)
         'GET sbg/agents/:did/abroad',
         'POST sbg/agents/:did/ping', 'POST sbg/agents/:did/availability',

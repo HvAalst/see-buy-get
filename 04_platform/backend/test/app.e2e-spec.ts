@@ -1618,7 +1618,9 @@ describe('GLOS backend (e2e)', () => {
     const staff = { Authorization: `Bearer ${(await request(http).post('/v1/auth/token').send({ role: 'operator', type: 'client_credentials' }).expect(201)).body.access_token}` };
     const KE = '/v1/sbg/entities/sbg-ke';
     const rowOf = async (key: string) => ((await request(http).get(`${KE}/pricing`).set(staff).expect(200)).body.amounts as Array<{ key: string }>).find((r) => r.key === key)!;
-    const before = Object.fromEntries(await Promise.all(AMOUNT_KEYS.map(async (key) => [key, await rowOf(key)] as const)));
+    // One after the other: asked all at once, a request was cut off now and then (ECONNRESET, 2026-12-31), as each opens the server and shuts it.
+    const before: Record<string, Awaited<ReturnType<typeof rowOf>>> = {};
+    for (const key of AMOUNT_KEYS) before[key] = await rowOf(key);
     try {
       for (const key of AMOUNT_KEYS) {
         await request(http).post(`${KE}/amounts`).set(staff).send({ [key]: 3.25 }).expect(201);

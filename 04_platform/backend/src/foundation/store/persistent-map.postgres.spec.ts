@@ -54,6 +54,34 @@ maybe('PersistentMap on Postgres', () => {
     second.stop();
   });
 
+  // 2026-12-31 — a record that names a person beside their account (record-seal.ts), on the real column and not a stand-in for it.
+  it('a locked map: nothing of it is readable in the table, one that stood readable is locked by itself, and both read back exactly', async () => {
+    const was = process.env.GLOS_SEAL_RECORDS;
+    const name = fresh('locked');
+    const hana = { name: 'Hana', payTo: 'NL91ABNA0417164300', z: 1, a: [0.1 + 0.2] };
+    const sealed = () => new PersistentMap<string, typeof hana>(name, { database: URL, file: join(dir, `${name}.json`), sealed: true });
+    try {
+      process.env.GLOS_SEAL_RECORDS = 'off';
+      const before = sealed();
+      before.set('v1', hana);
+      expect(rowsOf(name)[0].value).toContain('ABNA');
+      before.stop();
+      process.env.GLOS_SEAL_RECORDS = 'on';
+      const first = sealed();
+      first.set('v2', { ...hana, name: 'Abel' });
+      for (let i = 0; i < 100 && /Hana|Abel|ABNA/.test(JSON.stringify(rowsOf(name))); i++) await new Promise((r) => setTimeout(r, 100));
+      expect(JSON.stringify(rowsOf(name))).not.toMatch(/Hana|Abel|ABNA/);
+      first.stop();
+      process.env.GLOS_SEAL_RECORDS = 'off'; // the release before this one reads them as well
+      const again = sealed();
+      expect(JSON.stringify([...again.entries()])).toBe(JSON.stringify([['v1', hana], ['v2', { ...hana, name: 'Abel' }]]));
+      again.stop();
+    } finally {
+      if (was === undefined) delete process.env.GLOS_SEAL_RECORDS;
+      else process.env.GLOS_SEAL_RECORDS = was;
+    }
+  }, 20_000);
+
   it('reads back in the order a Map keeps: first written first, a re-set keeps its place, a deleted one comes back last', () => {
     const name = fresh('ledger');
     const m = open<number>(name);
