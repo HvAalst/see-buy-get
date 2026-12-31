@@ -10,6 +10,7 @@ import { AgentService } from './agent.service';
 import { chatSalesOf } from './country-checklist';
 import { requireNothingForbidden } from './forbidden-goods';
 import { haversineKm } from './geo';
+import { openNowAndNext, shopWeekOf } from './hours';
 import { formatLinkCode, newLinkCode, normaliseLinkCode } from './link-code';
 import { MediaService } from './media.service';
 import { NotificationService } from './notification.service';
@@ -45,6 +46,7 @@ import {
   type OrderLinkView,
   type OrderPlaced,
   type OrderPriceView,
+  type OrderShopView,
   type SaleAtCounter,
   type SaleBackView,
   type SaleCancelledBy,
@@ -69,6 +71,7 @@ import {
   type SellerView,
 } from './sale.types';
 import { SellerService } from './seller.service';
+import { closedDaysOf } from './shop-closure';
 import type { Vendor } from './pudo.types';
 import { VendorService } from './vendor.service';
 
@@ -331,6 +334,36 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
     this.requireTaking(link, now);
     const { quote: _quote, carrierId: _id, ...view } = this.priceTo(link, shopDid, now);
     return view;
+  }
+
+  /**
+   * 2026-12-31 — THE SHOPS A BUYER CHOOSES FROM: those of the seller's country, for whoever holds the link. The public map says nothing of a
+   * country that is open to testers only, so there the buyer was shown no shop at all; a link of one tester, sent to another, is how they come
+   * to be here, and whoever is not on the list still cannot order (NOT_A_TESTER as the code is asked).
+   */
+  shopsFor(rawCode: string, now: number = Date.now()): OrderShopView[] {
+    const { country } = this.linkOf(rawCode);
+    return this.agents
+      .list()
+      .filter((a) => this.agents.countryOf(a) === country && !this.agents.isResting(a.did) && !this.agents.notOpenYet(a))
+      .map((a) => {
+        const { week, clock } = shopWeekOf(a, country, now, false);
+        const closures = closedDaysOf(a.closures, now, this.agents.clockOf(a, now));
+        return {
+          did: a.did,
+          shopName: a.shopName,
+          zone: a.zone,
+          country,
+          ...(a.landmark ? { landmark: a.landmark } : {}),
+          ...(a.location ? { location: a.location } : {}),
+          openState: a.openState,
+          openNow: openNowAndNext(a, country, now).openNow,
+          takesNew: this.agents.takesNew(a, now),
+          ...(week ? { week } : {}),
+          ...(clock ? { clock } : {}),
+          ...(closures.length ? { closures } : {}),
+        };
+      });
   }
 
   /** The picture of a link by itself, for a chat's preview and the seller's page: whoever holds the code sees it on the link's page too. */

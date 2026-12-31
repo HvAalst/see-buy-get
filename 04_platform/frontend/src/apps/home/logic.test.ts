@@ -215,6 +215,14 @@ describe('stepBlocker', () => {
     expect(stepBlocker(role('mdp'), 'about', { ...filled(), fullName: '', nationalId: '' }, t)).toBeNull();
   });
 
+  it('a hub in the Netherlands, asked its address and not its area, sends the area its postcode names, and its town (2026-12-31)', () => {
+    const body = (f: ReturnType<typeof filled>) => (signupBody(role('mdp'), f, 'x') as { profile: { mdp: Record<string, unknown> } }).profile.mdp;
+    const address = { ...filled().address, street: 'Leusderweg', number: '30', postcode: '3817 EF', town: 'Amersfoort' };
+    expect(body(filled({ zone: '', address, country: 'NL' } as Partial<JoinForm>))).toMatchObject({ zones: ['3817'], town: 'Amersfoort' });
+    // Where the area is asked, it is what they typed.
+    expect(body(filled({ zone: ' Westlands ' }))).toMatchObject({ zones: ['Westlands'] });
+  });
+
   it('a hub owner declares a clean record only where the law of the hub’s country asks it of a hub (E5)', () => {
     const hub = role('mdp');
     const body = (f: ReturnType<typeof filled>) => (signupBody(hub, f, 'x') as { profile: { mdp: Record<string, unknown> } }).profile.mdp;

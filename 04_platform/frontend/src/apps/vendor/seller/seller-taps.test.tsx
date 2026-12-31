@@ -49,7 +49,7 @@ beforeEach(() => {
   says = {
     'GET /v1/sbg/seller/me': { body: ME },
     'GET /v1/sbg/seller/me/sales': { body: { links: [], orders: [ORDER] } },
-    'GET /v1/sbg/network/points': { body: [] },
+    'GET /v1/sbg/network/points/mine': { body: [] },
   };
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = input instanceof Request ? input : null;

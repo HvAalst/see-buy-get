@@ -16,6 +16,7 @@ import {
 import { createMediaApi } from '../../../lib/sbg/personas/media';
 import type { components } from '../../../lib/sbg/schema';
 import { vendorConfig } from '../api';
+import type { NetworkPoint } from '../types';
 
 /**
  * 2026-12-30 — THE STORE APP FOR SOMEBODY WHO SELLS IN A CHAT (backend sale.types.ts says what that is). They are a person with a phone
@@ -69,6 +70,8 @@ export function openStore(personToken: string): Promise<Result<{ entityDid: stri
 /* ------------------------------------------------------------------- signed in -- */
 
 export interface SellerApi {
+  /** The shops of the map as this seller sees them: in a country open to testers only, the public map has none (2026-12-31). */
+  points(): Promise<Result<NetworkPoint[]>>;
   me(): Promise<Result<SellerView>>;
   sales(): Promise<Result<SellerSales>>;
   /** The photo of their ID, and the name they sell under where they changed it: our staff look at both. */
@@ -103,6 +106,7 @@ export function createSellerClient(did: string): SellerClient {
     client,
     notifications: createNotificationsApi(sbg),
     api: {
+      points: () => typed(sbg.request((c) => c.GET('/v1/sbg/network/points/mine'))),
       me: () => typed(sbg.request((c) => c.GET('/v1/sbg/seller/me', {}))),
       sales: () => typed(sbg.request((c) => c.GET('/v1/sbg/seller/me/sales', {}))),
       sendIdPhoto: (photoRef, name) => typed(sbg.request((c) => c.POST('/v1/sbg/seller/me/id-photo', { body: { photoRef, ...(name ? { name } : {}) } }))),

@@ -509,7 +509,10 @@ export class MdpService {
    * from its papers before it works. Asked of every caller, so that no new way in can skip it by leaving it out.
    */
   register(input: { name: string; zones: string[]; town?: string; country?: string; location?: { lat: number; lng: number }; contactPhone?: string; address?: string; pricePerParcel?: number; bagPlaces?: number; sortPerDay?: number; inviteCode?: string; criminalRecordClear?: boolean }, vouched: { approvedBy: string } | 'joining', placed: PlacedFrom = {}): Mdp {
-    if (!input.zones?.length) throw refused('ZONES_REQUIRED', said('refuse.mdp.zonesRequired'));
+    // 2026-12-31 — an area with nothing in it is no area: a hub in the Netherlands, whose form asks its address and not its area, was
+    // kept as serving "", so no parcel ever went through it (the rehearsal of the mystery box).
+    const zones = (Array.isArray(input.zones) ? input.zones : []).map((z) => String(z ?? '').trim()).filter(Boolean);
+    if (!zones.length) throw refused('ZONES_REQUIRED', said('refuse.mdp.zonesRequired'));
     // 2026-12-09 (w6-hub round 2) — WHERE IT STANDS: its own pin, or — a hub signing itself up with no map or no position — where its
     // typed address places it, as the address search at the door found it (`placed`; never a stand-in point). An address no search
     // found is refused before anything is written; its approval then waits for its own pin (decidePapers), as a shop's does.
@@ -543,16 +546,16 @@ export class MdpService {
     // on the domain record only).
     const did = this.dids.generate(`mdp:${input.name}`, { role: 'pudo-mdp' }).id;
     const now = new Date().toISOString();
-    this.core.upsert({ did, tier: 2, status: vouched === 'joining' ? 'pending' : 'active', capabilities: ['pudo-mdp'], metadata: { zones: input.zones } });
+    this.core.upsert({ did, tier: 2, status: vouched === 'joining' ? 'pending' : 'active', capabilities: ['pudo-mdp'], metadata: { zones } });
     // 2026-12-13 — the town it stands in: as it said, else the town or area it gave first (the sign-up form's one place word).
-    const town = townWord(input.town) ?? townWord(input.zones[0]);
+    const town = townWord(input.town) ?? townWord(zones[0]);
     const mdp: Mdp = {
       mdpId: `mdp_${randomBytes(5).toString('hex')}`,
       did,
       name: input.name,
       country, // where the hub stands — a leg into a hub in another country is a border crossing
       ...(entity ? { entityId: entity.entityId } : {}), // the sister that contracts this hub, where one exists
-      zones: input.zones,
+      zones,
       ...(town ? { town } : {}),
       location: { lat: location.lat, lng: location.lng },
       locatedBy: input.location ? 'pin' : 'address',

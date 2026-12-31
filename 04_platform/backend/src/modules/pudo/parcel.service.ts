@@ -736,6 +736,18 @@ function dueField(p: Parcel): { due?: 'late' | 'on_time' } {
   return due ? { due } : {};
 }
 
+/**
+ * 2026-12-31 — A BOOKED PARCEL AS THE SHOP THAT TOOK IT IN IS ANSWERED: its record without the code that opens it and without anybody's
+ * number. The whole record went out, with the four digits (or the store order's collection code) the receiver shows at the end. No
+ * screen drew them, but whoever read the answer on the counter's device had them, and at a shop a parcel is both handed in at and
+ * collected from that is everything needed to hand it to nobody (the rehearsal of the mystery box).
+ * A walk-up's code is still answered at the counter: its sender has no other way.
+ */
+export function takenInView(p: Parcel): Parcel {
+  const { otp: _otp, otpAttempts: _tries, otpLockedAt: _locked, collectionCode: _code, collectProxy: _proxy, senderMobile: _from, receiverMobile: _to, senderPhoneHash: _fromHash, receiverPhoneHash: _toHash, ...shown } = p;
+  return shown as Parcel;
+}
+
 /** PG2 — the OPERATIONAL projection of a parcel for the shared agent/hub list surface: everything the
  *  counter, handover and sort screens work with, NOTHING personal — no phones or hashes, no handover
  *  secrets (collection code / OTP), no label or scan bodies, no dispute material. The raw record leaves

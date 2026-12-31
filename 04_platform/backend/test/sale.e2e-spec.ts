@@ -195,6 +195,19 @@ describe('selling in a chat, over the wire', () => {
     expect((await links('place', { code: made.code, phone: s.phone, otp: '123456', name: 'Me', shopDid: to.did })).body.detail).toMatch(/number of the seller/);
   });
 
+  it('2026-12-31 — the buyer is given the shops of the seller’s country by the link, with where they are and when they are open, and nothing else', async () => {
+    const { code } = (await link(await ready(), shopIn('Duka', -1.28).did)).body;
+    const abroad = shopIn('Dukawalla', 0.31);
+    abroad.country = 'UG';
+    const shops = (await links('shops', { code }).expect(200)).body as Array<Record<string, unknown>>;
+    const everywhere = (await http().get('/v1/sbg/network/points').expect(200)).body as Array<{ did: string; country: string }>;
+    expect(shops.map((s) => s.did).sort()).toEqual(everywhere.filter((s) => s.country === 'KE').map((s) => s.did).sort());
+    expect(everywhere.find((s) => s.did === abroad.did)).toMatchObject({ country: 'UG' });
+    const known = ['did', 'shopName', 'zone', 'country', 'landmark', 'location', 'openState', 'openNow', 'takesNew', 'week', 'clock', 'closures'];
+    for (const s of shops) expect(Object.keys(s).filter((k) => !known.includes(k))).toEqual([]);
+    await links('shops', { code: 'ZZZZZZZZZZ' }).expect(404);
+  });
+
   it('a chat shows the photo, the name and the price of a link, and the seller has a page of what they sell', async () => {
     const from = shopIn('Duka', -1.28);
     const s = await aSeller(`Hana <b>${digits()}`);

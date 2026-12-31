@@ -17,7 +17,7 @@ import { leaveDevice } from '../../../shared/push';
 import { pathDone } from '../../../shared/steps';
 import { uploadFailureSentence } from '../../../shared/ui/ErrorNote';
 import type { Uploaded } from '../../../shared/upload';
-import { fetchPlace, fetchPoints, vendorConfig } from '../api';
+import { fetchPlace, vendorConfig } from '../api';
 import type { NetworkPoint, PlaceFound } from '../types';
 import {
   createSellerClient,
@@ -190,8 +190,8 @@ export function useSellerApp(make: (did: string) => SellerClient = createSellerC
     if (how === 'out' && clientRef.current === at) toSignIn();
   }, []);
 
-  const points = async () => {
-    const r = await fetchPoints();
+  const points = async (at: SellerClient) => {
+    const r = await at.api.points();
     if (r.data) patch({ points: r.data });
   };
 
@@ -218,7 +218,7 @@ export function useSellerApp(make: (did: string) => SellerClient = createSellerC
       if (how === 'out') return toSignIn();
       // No signal as the app opens: the sign-in stays, and the reading goes on by itself.
       if (how === 'kept') patch({ phase: 'ready', stale: true });
-      void points();
+      void points(at);
     })();
   }, []);
 
@@ -245,7 +245,7 @@ export function useSellerApp(make: (did: string) => SellerClient = createSellerC
     clientRef.current = at;
     patch({ pin: '', code: '', devCode: '', emailCode: '', error: null, noStore: false });
     await read(at);
-    void points();
+    void points(at);
   };
 
   const computerConnected = async (c: ComputerSignedIn) => {

@@ -31,13 +31,13 @@ interface HarnessOpts {
   // agents: did → { shopName?, location? } (used by rule 1 shop name, rule 2 pickup geo, rule 3 dest check)
   agents?: Record<string, { shopName?: string; location?: Geo }>;
   // rule 2
-  totes?: Record<string, { code: string; locationId: string; destinationLabel?: string }>;
+  totes?: Record<string, { code: string; locationId: string; destinationLabel?: string; toHubId?: string }>;
   activeDrivers?: Array<{ driverDid: string; location?: Geo; lastLocatedAt?: string }>;
   /** FP8 — drivers past the 13-hour shift limit, who may not be offered anything. */
   overHours?: string[];
   /** 2026-12-07 — drivers kept off the road (an ID hold, a staff stop, a lapsed paper), who take on nothing new. */
   offRoad?: string[];
-  mdps?: Record<string, { location: Geo }>;
+  mdps?: Record<string, { location: Geo; did?: string; coming?: Array<Record<string, unknown>> }>;
   // rule 5 — which drivers' vehicles can carry the posted freight (default: all)
   canCarry?: (driverDid: string) => boolean;
   // rules 2 + 5 — whose DECLARED WORK (a road, or a radius) covers the pickup (default: all, as no
@@ -121,6 +121,8 @@ function harness(opts: HarnessOpts) {
       if (!m) throw new Error('no such mdp');
       return m;
     },
+    find: (id: string) => opts.mdps?.[id],
+    comingTo: (id: string) => ({ mdpId: id, items: opts.mdps?.[id]?.coming ?? [] }),
   } as unknown as MdpService;
   const dispatch = {
     freightCarryableByDriver: (_freightId: string, driverDid: string) => (opts.canCarry ? opts.canCarry(driverDid) : true),
@@ -134,7 +136,11 @@ function harness(opts: HarnessOpts) {
       return mdp ? { loc: mdp.location, label: id } : null;
     },
     offerNear: () => (opts.offerNear ? opts.offerNear() : null),
-    offerBagTo: (driverDid: string, code: string) => (opts.offerBagTo ? opts.offerBagTo(driverDid, code) : null),
+    // A bag offered to a driver near it, as it closes: this one unless a test says otherwise (null: it cannot be theirs).
+    offerBagTo: (driverDid: string, code: string) =>
+      opts.offerBagTo
+        ? opts.offerBagTo(driverDid, code)
+        : { offerId: `ofr-${driverDid}`, driverDid, kind: 'tote', ref: code, pickupLabel: 'The shop', destLabel: opts.totes?.[code]?.destinationLabel ?? 'the next stop', weightKg: 4, collectMin: 2, deliverMin: 6, minutesAway: 2, earn: 80 },
     roadBagFor: (driverDid: string, code: string) => (opts.roadBag ? opts.roadBag(driverDid, code) : { may: true }),
     // What scanning a bag aboard pays this driver, and in what money — their own company's.
     driverPayTerms: () => ({ bagLoadPay: 0.5, currency: 'KES' }),
@@ -287,8 +293,9 @@ describe('NotificationDispatcher — rule 2: driver "load near you" (N3)', () =>
 
     const near = notifications.inboxFor('d-near');
     expect(near).toHaveLength(1);
-    expect(near[0]).toMatchObject({ kind: 'load_nearby', title: 'A load is near you' });
-    expect(near[0].body).toBe('A bag heading to Kisumu is ready for pickup nearby.');
+    // 2026-12-31 — the notice is the offer: where to, what they earn, and that one card in one tap.
+    expect(near[0]).toMatchObject({ kind: 'load_nearby', title: 'Bag to Kisumu · you earn KES 80.00', link: '/?offer=ofr-d-near' });
+    expect(near[0].body).toBe('+2 min to collect · +6 min to drop\n4 kg · waiting at The shop');
     expect(notifications.inboxFor('d-far')).toHaveLength(0);
     expect(notifications.inboxFor('d-nogps')).toHaveLength(0);
   });
@@ -389,7 +396,22 @@ describe('NotificationDispatcher — rule 2: driver "load near you" (N3)', () =>
     });
     await events.publish(GlosEvent.Pudo.ToteAvailable, { code: 'BAG-2' });
     expect(notifications.inboxFor('d-near')).toHaveLength(1);
-    expect(notifications.inboxFor('d-near')[0].body).toBe('A bag is ready for pickup nearby.'); // no dest label
+    expect(notifications.inboxFor('d-near')[0].link).toBe('/?offer=ofr-d-near');
+  });
+
+  it('does not ping whoever could not take it: no room aboard, a pause, below what they asked to be woken for (2026-12-31)', async () => {
+    const { events, notifications } = harness({
+      totes: { 'BAG-8': { code: 'BAG-8', locationId: 'did:agent:pickup', destinationLabel: 'Kisumu' } },
+      agents: { 'did:agent:pickup': { location: at(0, 0) } },
+      activeDrivers: [D('d-room', at(0, 0.01)), D('d-full', at(0, 0.01))],
+      offerBagTo: (did, code) => (did === 'd-full' ? null : { offerId: 'ofr-1', kind: 'tote', ref: code, pickupLabel: 'The shop', destLabel: 'Kisumu', weightKg: 4, minutesAway: 2, earn: 80 }),
+      // The same bag, as the best load near them when they move on: they were asked about it already.
+      offerNear: () => ({ offerId: 'ofr-1', kind: 'tote', ref: 'BAG-8', pickupLabel: 'The shop', destLabel: 'Kisumu', weightKg: 4, minutesAway: 2, earn: 80 }),
+    });
+    await events.publish(GlosEvent.Pudo.ToteAvailable, { code: 'BAG-8' });
+    await events.publish(GlosEvent.Pudo.DriverMoved, { driverDid: 'd-room', location: at(0, 0.05) });
+    expect(notifications.inboxFor('d-room')).toHaveLength(1);
+    expect(notifications.inboxFor('d-full')).toHaveLength(0);
   });
 
   it('does nothing when the tote is unknown or its origin has no fixed geo', async () => {
@@ -522,11 +544,39 @@ describe('NotificationDispatcher — rule 3: PUDO agent "bus inbound" (N3)', () 
     expect(notifications.inboxFor('did:agent:dest')[0].body).toBe('A bus with 1 parcel is on its way to you.');
   });
 
-  it('does NOT notify when the bag is bound for an MDP hub (re-sort leg), or has no destination', async () => {
-    const toMdp = harness({ agents: {}, mdps: { 'mdp-1': { location: { lat: 0, lng: 0 } } } });
-    await toMdp.events.publish(GlosEvent.Pudo.BagLoaded, { destinationNodeId: 'mdp-1', parcels: 5 });
-    expect(toMdp.notifications.inboxFor('mdp-1')).toHaveLength(0);
+  it('tells a HUB that a bag is on its way: once for all of them while it is unread, and it is over when they are in (2026-12-31)', async () => {
+    const aboard = (code: string, more: Record<string, unknown> = {}) => ({ code, status: 'in_transit', parcels: 2, fromPlace: 'Bij Bakker', driver: 'Daan', ...more });
+    const hub = { did: 'did:hub:1', location: { lat: 0, lng: 0 }, coming: [aboard('BAG-1'), aboard('BAG-W', { status: 'available' }), aboard('BAG-N', { leftAboard: { why: 'x', at: 'y' } })] };
+    const { events, notifications, outbox } = harness({ agents: {}, mdps: { 'mdp-1': hub }, totes: { 'BAG-1': { code: 'BAG-1', locationId: 'bus:1' } } });
+    notifications.subscribe('did:hub:1', 'mdp', { endpoint: 'https://push.example/1', keys: { p256dh: 'p', auth: 'a' } } as never);
+    await events.publish(GlosEvent.Pudo.BagLoaded, { destinationNodeId: 'mdp-1', parcels: 2, code: 'BAG-1' });
+    expect(notifications.inboxFor('did:hub:1')).toEqual([expect.objectContaining({ kind: 'bus_inbound', title: 'A bag is on its way to you', body: 'Daan is bringing a bag from Bij Bakker, with 2 parcels. Scan it on “Drop a bag” when it is here.', link: '/?go=drop' })]);
+    expect(outbox.outboxFor()).toHaveLength(1);
+    // A zone's bag has no address of its own: the hub chosen for it is told. The notice counts on, and does not ring again.
+    hub.coming.push(aboard('BAG-2', { driver: undefined, parcels: 1 }));
+    await events.publish(GlosEvent.Pudo.BagLoaded, { destinationNodeId: 'mdp-1', parcels: 1, code: 'BAG-2' });
+    expect(notifications.inboxFor('did:hub:1').map((n) => [n.title, n.body])).toEqual([['2 bags are on their way to you', 'There is 1 parcel in it. Scan the bag on “Drop a bag” when it is here.']]);
+    expect(outbox.outboxFor()).toHaveLength(1);
+    // One in, one still coming: it stands. Both in: what it said is over, and the next bag rings.
+    hub.coming.shift();
+    await events.publish(GlosEvent.Pudo.BagArrivedAtMdp, { mdpId: 'mdp-1', code: 'BAG-1', emptied: 2 });
+    expect(notifications.unreadCount('did:hub:1')).toBe(1);
+    hub.coming.length = 0;
+    await events.publish(GlosEvent.Pudo.BagArrivedAtMdp, { mdpId: 'mdp-1', code: 'BAG-2', emptied: 1 });
+    expect(notifications.unreadCount('did:hub:1')).toBe(0);
+    hub.coming.push(aboard('BAG-3'));
+    await events.publish(GlosEvent.Pudo.BagLoaded, { destinationNodeId: 'mdp-1', parcels: 2, code: 'BAG-3' });
+    expect(outbox.outboxFor()).toHaveLength(2);
+  });
 
+  it('…and the hub chosen for a zone’s bag, which carries no address of its own', async () => {
+    const hub = { did: 'did:hub:1', location: { lat: 0, lng: 0 }, coming: [{ code: 'BAG-Z', status: 'in_transit', parcels: 4 }] };
+    const { events, notifications } = harness({ agents: {}, mdps: { 'mdp-1': hub }, totes: { 'BAG-Z': { code: 'BAG-Z', locationId: 'bus:1', toHubId: 'mdp-1' } } });
+    await events.publish(GlosEvent.Pudo.BagLoaded, { parcels: 4, code: 'BAG-Z' });
+    expect(notifications.inboxFor('did:hub:1')[0].body).toBe('There are 4 parcels in it. Scan the bag on “Drop a bag” when it is here.');
+  });
+
+  it('tells nobody where a bag has no destination', async () => {
     const noDest = harness({ agents: { 'did:agent:dest': {} } });
     await noDest.events.publish(GlosEvent.Pudo.BagLoaded, { parcels: 2 });
     expect(noDest.notifications.inboxFor('did:agent:dest')).toHaveLength(0);

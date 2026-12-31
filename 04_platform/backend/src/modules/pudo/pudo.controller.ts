@@ -138,7 +138,7 @@ import { WalletGateService } from './wallet-gate.service';
 import { CorridorService } from './corridor.service';
 import { LineZonesService } from './line-zones.service';
 import { CorridorView } from './line-zones.types';
-import { operationalParcelView, parcelCurrency, ParcelService, planVsActual } from './parcel.service';
+import { operationalParcelView, parcelCurrency, ParcelService, planVsActual, takenInView } from './parcel.service';
 import { MonitorService } from './monitor.service';
 import { RatingService, belowFloor } from './rating.service';
 import { RatingReviewService } from './rating-review.service';
@@ -7090,7 +7090,8 @@ export class SbgController {
     const parcel = this.parcels.get(id);
     const taken = parcel.direction === 'outbound' ? this.parcels.intakeConsumerSend(id, did, dto.dropoffPhotoRef, dto.observedAt, this.routing.weighedAtCounter(parcel, did, dto.weighedKg), { ...(dto.carrierPaid ? { carrierPaid: dto.carrierPaid } : {}), ...(dto.carrierReference ? { carrierReference: dto.carrierReference } : {}), ...(dto.paymentId ? { paymentId: dto.paymentId } : {}) }) : this.parcels.intakeInbound(id, did, dto.papersInPouch === true, dto.observedAt, { photoRef: dto.dropoffPhotoRef, weighedKg: dto.weighedKg });
     this.pilot?.noteTakeIn(id, did, dto.takeInSeconds, Date.now(), dto.entry);
-    return taken;
+    // Without the code that opens it, nor anybody's number (takenInView); staff read them on the parcel's own page.
+    return takenInView(taken);
   }
 
   /** PG2 — what the counter must know about a scanned parcel BEFORE confirming intake: what it is, what

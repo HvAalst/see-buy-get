@@ -738,9 +738,13 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
     if (r.error) return; // the offer lapsed, or we are offline: the app opens where it normally would
     const offers = narrow<OfferView[]>(r.data) ?? [];
     const index = offers.findIndex((o) => o.offerId === offerId);
-    if (index < 0) return; // someone else took it, or it expired while the phone was in a pocket
+    if (index < 0) {
+      // Someone else took it, or it expired while the phone was in a pocket: said, and where they look for another is open (2026-12-31).
+      setState((s) => (s.session.active ? { ...s, screen: 'route' } : s));
+      return pushToast({ tone: 'warn', icon: 'truck', title: t('driver.offers.gone') });
+    }
     setState((s) => ({ ...s, offers, offerIndex: index, screen: 'offers' }));
-  }, [client, did]);
+  }, [client, did, pushToast]);
   // However the link came — the address the app opened at, or Open in the bell — it is held, and opened now if the app
   // is ready; on a cold start the boot below opens it once the driver is signed in and the app has loaded.
   const openOfferRef = useRef(openOfferFromLink);

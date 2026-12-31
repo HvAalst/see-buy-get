@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { t } from '../../shared/i18n';
+import { followLink } from '../../shared/launch';
 import { later, onShift, runDriverApp, settle, standInPhone, standInServer, type Reply } from './hookHarness';
 import { markNearPending, nearPending, saveRadius, saveRoute, savedNearEarn, savedRadius } from './storage';
 import type { SavedTrip } from './trips';
@@ -532,5 +533,37 @@ describe('“This is not me”, run', () => {
     expect(app.state.toasts.slice(before).map((x) => x.title)).not.toContain(t('driver.badgePhoto.notMeToast'));
     expect(server.called('me')).toEqual([]);
     expect(app.state.busy).toBeNull();
+  });
+});
+
+describe('an offer opened from its notice, run', () => {
+  const open = async (over: Record<string, unknown> = {}) => {
+    const server = standInServer(onShift({ activeOffers: { data: [offerAt(A), offerAt(FAR)] }, ...over }));
+    app = await runDriverApp(server);
+    return server;
+  };
+
+  it('opens the bag the notice is about, among whatever else waits for an answer', async () => {
+    await open();
+    await app!.act(() => void followLink(`/?offer=${offerAt(FAR).offerId}`));
+    await settle();
+    expect(app!.state.screen).toBe('offers');
+    expect(app!.state.offers[app!.state.offerIndex].offerId).toBe(offerAt(FAR).offerId);
+    expect(app!.state.toasts.map((x) => x.title)).not.toContain(t('driver.offers.gone'));
+  });
+
+  it('says it has gone when somebody else took it, and opens where work is looked for', async () => {
+    await open({ activeOffers: { data: [] } });
+    await app!.act(() => void followLink('/?offer=offer_taken'));
+    await settle();
+    expect(app!.state.screen).toBe('route');
+    expect(app!.state.toasts.map((x) => x.title)).toContain(t('driver.offers.gone'));
+  });
+
+  it('says nothing is gone when it could not ask: no signal is not an answer', async () => {
+    await open({ activeOffers: OFFLINE });
+    await app!.act(() => void followLink('/?offer=offer_taken'));
+    await settle();
+    expect(app!.state.toasts.map((x) => x.title)).not.toContain(t('driver.offers.gone'));
   });
 });

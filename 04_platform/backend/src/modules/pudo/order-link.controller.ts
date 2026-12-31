@@ -10,7 +10,7 @@ import { said } from './notice-words/say';
 import { OtpService } from './otp.service';
 import { PersonService } from './person.service';
 import { sendPhoneCode, type PhoneCodeSent } from './phone-code';
-import { BuyerOrderView, ForSaleView, OrderCodeDto, OrderCodeSent, OrderLinkDto, OrderLinkView, OrderPaidDto, OrderPlaceDto, OrderPlaced, OrderPriceDto, OrderPriceView, OrderSessionDto, OrderUnwantedDto, SaleReportDto, SaleReported } from './sale.types';
+import { BuyerOrderView, ForSaleView, OrderCodeDto, OrderCodeSent, OrderLinkDto, OrderLinkView, OrderPaidDto, OrderPlaceDto, OrderPlaced, OrderPriceDto, OrderPriceView, OrderSessionDto, OrderShopsDto, OrderShopView, OrderUnwantedDto, SaleReportDto, SaleReported } from './sale.types';
 import { SaleService } from './sale.service';
 
 /**
@@ -106,6 +106,15 @@ export class OrderLinkController {
   @Post('price')
   price(@Body() dto: OrderPriceDto): OrderPriceView {
     return this.sales.price(dto.code, dto.shopDid);
+  }
+
+  /** The shops of the seller's country, to choose from: where the country is open to testers only, the public map has none of them. */
+  @RateLimit(300, 15 * 60)
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @Post('shops')
+  shops(@Body() dto: OrderShopsDto): OrderShopView[] {
+    return this.sales.shopsFor(dto.code);
   }
 
   /** The digits to their number: the one text an order costs. Counted by address, which many phones of one mobile network share; a number has limits of its own (OtpService). */

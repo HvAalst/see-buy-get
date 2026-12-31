@@ -177,7 +177,7 @@ export function sellerWorld(asked: URLSearchParams): PracticeLesson['answer'] {
     if (method === 'GET') {
       if (path === '/v1/sbg/seller/me') return { data: me() };
       if (path === '/v1/sbg/seller/me/sales') return { data: { links, orders } };
-      if (path === '/v1/sbg/network/points') return { data: shops() };
+      if (path === '/v1/sbg/network/points' || path === '/v1/sbg/network/points/mine') return { data: shops() };
       if (path === '/v1/sbg/visitor') return { data: { country } };
       if (path === '/v1/sbg/geocode') return { data: { location: examplePlace(country), confidence: 'approx', matched: call.query.get('q') ?? '' } };
       if (path === '/v1/sbg/notifications/inbox') return { data: { items: [], unread: 0, total: 0 } };

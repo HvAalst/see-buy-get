@@ -6,7 +6,7 @@ import { BusinessDoorService } from './business-door.service';
 import type { DriverRostered } from './fleet-roster.service';
 import { ITEM_WORDS, type VehicleDefectDecided, type VehicleDefectReported, type VehicleServiceDue } from './vehicle-care.service';
 import { CAUSE_WORDS, type HandoverClosedUnconfirmed, type HandoverConfirmedByPhone,type HandoverUnconfirmed,type VehicleBreakdownResolved, type VehicleBrokeDown, type VehicleLoadsHandedOver } from './vehicle-breakdown.service';
-import type { DeliveryTiming, PlanLeftWhy, ReceivingExceptionKind } from './dispatch.types';
+import type { DeliveryTiming, Offer, PlanLeftWhy, ReceivingExceptionKind } from './dispatch.types';
 import { exceptionsInWords } from './receiving';
 import { NO_ANSWER_AFTER_DAYS, NO_ANSWER_WARN_H, UNCOLLECTED_H } from './pudo.config';
 import { runningLate } from './parcel.service';
@@ -765,6 +765,9 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     this.events.subscribe<{ destinationNodeId?: string; parcels?: number; code?: string; fromId?: string }>(GlosEvent.Pudo.BagLoaded, (e) =>
       this.onBagLoaded(e.payload),
     );
+    // 2026-12-31 — …or bound for a HUB: told too, and what its notice said is over once nothing is on its way there any more.
+    this.events.subscribe<{ mdpId?: string }>(GlosEvent.Pudo.BagArrivedAtMdp, (e) => this.settleBagsComing(e.payload.mdpId));
+    this.events.subscribe<{ mdpId?: string }>(GlosEvent.Pudo.BagPassedOn, (e) => this.settleBagsComing(e.payload.mdpId));
     // Rule 4 (PUDO agent, at GENESIS) — a parcel was minted + PAID; tell its DROP-OFF PUDO to expect it.
     // ParcelPaid fires exactly ONCE per vendor parcel (at a paid mint, OR at a settle after a top-up), so
     // this catches both without double-recording; a person's peer-send fires ParcelMinted (cash at the
@@ -4081,6 +4084,11 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
    * tote code (no geo), so we read the tote for where it sits, resolve that node's coordinates, and ping
    * the ACTIVE drivers whose LIVE position is within range — the honest "near you", matched on the
    * driver's real GPS, not a declared route. Capped and distance-sorted so one tote never pings a city.
+   *
+   * 2026-12-31 — THE NOTICE IS THE OFFER (the rehearsal of the mystery box; "fewer taps for drivers"): it said "a load is near you" and
+   * opened the search, where the rider looked for it again. Now each is offered it at their own rate, and the notice says where to and
+   * what they earn and opens that one card, as the notice on the road does. Whoever could not take it (no room, a pause, below what they
+   * asked to be woken for) is not told: what refuses a load must not advertise it. A bag on a road route opens the route's whole load.
    */
   private async onToteAvailable(payload: { code: string; destination?: string }): Promise<void> {
     try {
@@ -4092,7 +4100,21 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       // 2026-11-23 — a bag on a road route: told only to the drivers of the route's fleet, and opened where its whole load is (step 3c).
       const nearby = this.nearbyActiveDrivers(pickup).filter((d) => this.dispatch.roadBagFor(d.driverDid, tote.code).may);
       if (nearby.length === 0) return;
-      const road = this.dispatch.roadBagFor(nearby[0].driverDid, tote.code).to;
+      const now = Date.now();
+      if (!this.dispatch.roadBagFor(nearby[0].driverDid, tote.code).to) {
+        await Promise.all(
+          nearby.map(async (d) => {
+            const offer = this.dispatch.offerBagTo(d.driverDid, tote.code, now);
+            if (!offer) return;
+            // Asked once: passing it later on the road does not ask again (onDriverMoved, rule 4).
+            const seen = this.nudges.get(d.driverDid) ?? { told: new Set<string>() };
+            seen.told.add(offer.ref);
+            this.nudges.set(d.driverDid, seen);
+            await this.tellOffer(d.driverDid, offer, now);
+          }),
+        );
+        return;
+      }
 
       const where = tote.destinationLabel ?? payload.destination;
       await Promise.all(
@@ -4100,7 +4122,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
           this.notifications.notify(d.driverDid, {
             kind: 'load_nearby',
             ...noticeOf(said('dispatch2.loadNearYou.title'), where ? said('dispatch2.toteNearby.body', { where }) : said('dispatch2.toteNearby.bodyNoPlace')),
-            link: road ? '/?go=home' : '/?go=route',
+            link: '/?go=home',
             // One notification per tote per driver — a re-publish collapses onto the same one.
             tag: `load:${tote.code}`,
             data: { code: tote.code },
@@ -4146,45 +4168,49 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
       if (seen.told.has(offer.ref)) return; // 4. asked once, answered or not
       seen.told.add(offer.ref);
       seen.lastPushAt = now;
-
-      // Everything needed to decide, in the two lines a lock screen will actually show: what and where to,
-      // how far off the road, what it pays, and where to collect it.
-      // The offer's OWN figure for both kinds. This used to fall back to the flat loading fee for a bag,
-      // which was true while that was all a bag paid — and became an understatement the moment a bag
-      // started earning for the road as well. A lock screen is where somebody agrees to a job; the number
-      // on it has to be the number they get.
-      // In the money of the company that settles this driver; and where the offer carries no figure at all, the
-      // one thing certain: what scanning a bag aboard pays there.
-      const terms = this.dispatch.driverPayTerms(driverDid);
-      const earned = offer.earn ?? offer.price?.total ?? terms.bagLoadPay;
-      const earn = money(`${terms.currency} ${earned.toFixed(2)}`, earned, terms.currency);
-      const what = offer.kind === 'tote' ? said('dispatch2.offer.bag') : said('dispatch2.offer.load');
-      // What it costs, in the unit a driver spends. Kilometres are an abstraction at the wheel — and a
-      // driver carrying passengers cannot justify eight kilometres to a bus, while "six minutes" is a
-      // sentence everybody aboard understands. Two figures because they are two different commitments: the
-      // detour to go and get it, and the time that carrying it then costs on top.
-      const cost =
-        offer.collectMin == null
-          ? said('dispatch2.offer.minAway', { minutes: offer.minutesAway }) // an offer minted before the time figures existed
-          : offer.deliverMin != null
-            ? said('dispatch2.offer.collectDrop', { collect: offer.collectMin, drop: offer.deliverMin })
-            : said('dispatch2.offer.collect', { collect: offer.collectMin }); // a destination we could not place — say less, not more
-      await this.notifications.notify(driverDid, {
-        kind: 'load_nearby',
-        // Two buttons is what a phone gives us, and two is what the decision has. "Not now" carries a
-        // one-shot capability so the service worker can free the load without holding the driver's session.
-        // 2026-11-26 — the buttons in the phone's language too.
-        ...noticeOf(said('dispatch2.offer.title', { what, destination: offer.destLabel, earn }), said('dispatch2.offer.body', { cost, weight: offer.weightKg, pickup: offer.pickupLabel }), [
-          { action: 'take', title: said('bell.button.take') },
-          { action: 'no', title: said('bell.button.notNow') },
-        ]),
-        link: `/?offer=${offer.offerId}`, // one tap → that one card, with the claim button on it
-        tag: `load:${offer.ref}`,
-        data: { offerId: offer.offerId, ref: offer.ref, declineToken: this.dispatch.mintDeclineToken(offer.offerId, now) },
-      });
+      await this.tellOffer(driverDid, offer, now);
     } catch (err) {
       this.logger.warn(`driver-moved notify failed for ${driverDid}: ${(err as Error).message}`);
     }
+  }
+
+  /** One load offered to one driver, said so that it can be decided on a lock screen, and opened in one tap. */
+  private async tellOffer(driverDid: string, offer: Offer, now: number): Promise<void> {
+    // Everything needed to decide, in the two lines a lock screen will actually show: what and where to,
+    // how far off the road, what it pays, and where to collect it.
+    // The offer's OWN figure for both kinds. This used to fall back to the flat loading fee for a bag,
+    // which was true while that was all a bag paid — and became an understatement the moment a bag
+    // started earning for the road as well. A lock screen is where somebody agrees to a job; the number
+    // on it has to be the number they get.
+    // In the money of the company that settles this driver; and where the offer carries no figure at all, the
+    // one thing certain: what scanning a bag aboard pays there.
+    const terms = this.dispatch.driverPayTerms(driverDid);
+    const earned = offer.earn ?? offer.price?.total ?? terms.bagLoadPay;
+    const earn = money(`${terms.currency} ${earned.toFixed(2)}`, earned, terms.currency);
+    const what = offer.kind === 'tote' ? said('dispatch2.offer.bag') : said('dispatch2.offer.load');
+    // What it costs, in the unit a driver spends. Kilometres are an abstraction at the wheel — and a
+    // driver carrying passengers cannot justify eight kilometres to a bus, while "six minutes" is a
+    // sentence everybody aboard understands. Two figures because they are two different commitments: the
+    // detour to go and get it, and the time that carrying it then costs on top.
+    const cost =
+      offer.collectMin == null
+        ? said('dispatch2.offer.minAway', { minutes: offer.minutesAway }) // an offer minted before the time figures existed
+        : offer.deliverMin != null
+          ? said('dispatch2.offer.collectDrop', { collect: offer.collectMin, drop: offer.deliverMin })
+          : said('dispatch2.offer.collect', { collect: offer.collectMin }); // a destination we could not place — say less, not more
+    await this.notifications.notify(driverDid, {
+      kind: 'load_nearby',
+      // Two buttons is what a phone gives us, and two is what the decision has. "Not now" carries a
+      // one-shot capability so the service worker can free the load without holding the driver's session.
+      // 2026-11-26 — the buttons in the phone's language too.
+      ...noticeOf(said('dispatch2.offer.title', { what, destination: offer.destLabel, earn }), said('dispatch2.offer.body', { cost, weight: offer.weightKg, pickup: offer.pickupLabel }), [
+        { action: 'take', title: said('bell.button.take') },
+        { action: 'no', title: said('bell.button.notNow') },
+      ]),
+      link: `/?offer=${offer.offerId}`, // one tap → that one card, with the claim button on it
+      tag: `load:${offer.ref}`,
+      data: { offerId: offer.offerId, ref: offer.ref, declineToken: this.dispatch.mintDeclineToken(offer.offerId, now) },
+    });
   }
 
   /**
@@ -4404,8 +4430,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
 
   /**
    * The PUDO-agent scenario: a bag went onto a bus committed to its next hop. If that hop is a PUDO
-   * AGENT (the final pickup point), tell the shop its parcels are inbound. A bag bound for an MDP hub is
-   * a re-sort leg, not "your parcels are coming", so agents.get throws for a non-agent node and we skip.
+   * AGENT (the final pickup point), tell the shop its parcels are inbound. A bag bound for a hub is a re-sort
+   * leg, not "your parcels are coming": the hub is told in words of its own (tellHubBagComing).
    */
   /** 2026-12-13 — the sender of a parcel that just left its first place, told once: the shop it left, else that it is on its way. */
   private async tellSenderItLeft(parcel: Parcel): Promise<void> {
@@ -4430,11 +4456,13 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     // 2026-12-13 — the shop it left told, for its own record of what went (a bag loaded at a hub tells no shop).
     await this.tellShopBagLeft(payload);
     try {
-      const dest = payload.destinationNodeId;
+      const bag = payload.code ? this.totes.byCodeMaybe(payload.code) : undefined;
+      const dest = bag?.toHubId ?? payload.destinationNodeId;
       if (!dest) return;
       try {
         this.agents.get(dest); // verify the destination is a PUDO agent (throws for an MDP / unknown node)
       } catch {
+        await this.tellHubBagComing(dest, payload.code);
         return;
       }
       const n = payload.parcels ?? 0;
@@ -4451,6 +4479,46 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
   }
 
   /**
+   * 2026-12-31 — THE HUB IS TOLD A BAG IS ON ITS WAY (the rehearsal of the mystery box: a home that plays hub heard nothing until the
+   * driver stood at the door, while its bell's welcome says "Bags coming in: told here"). ONE NOTICE FOR ALL OF THEM: it rings for the
+   * first, and while it stands unread the next bag only changes what it says, so a hub with fifty bags a day is not rung fifty times.
+   */
+  private async tellHubBagComing(mdpId: string, code?: string): Promise<void> {
+    const hub = this.mdps.find(mdpId);
+    if (!hub?.did || !code) return;
+    const coming = this.bagsAboardFor(mdpId);
+    const bag = coming.find((b) => b.code === code);
+    if (!bag) return;
+    const tag = bagsComingTag(mdpId);
+    const rings = !this.notifications.hasUnread(hub.did, tag);
+    const parcels = bag.parcels;
+    await this.notifications.notify(
+      hub.did,
+      {
+        kind: 'bus_inbound',
+        ...noticeOf(
+          said('dispatch2.hubBag.title', { count: coming.length }),
+          bag.driver && bag.fromPlace ? said('dispatch2.hubBag.body', { driver: bag.driver, from: bag.fromPlace, n: parcels }) : said('dispatch2.hubBag.bodyPlain', { n: parcels }),
+        ),
+        link: '/?go=drop',
+        tag,
+        data: { code },
+      },
+      { replaces: true, push: rings },
+    );
+  }
+
+  /** The bags on a vehicle now for this hub; one kept aboard overnight is told of as that (E13), not as on its way. */
+  private bagsAboardFor(mdpId: string) {
+    return this.mdps.comingTo(mdpId).items.filter((b) => b.status === 'in_transit' && !b.leftAboard);
+  }
+
+  private settleBagsComing(mdpId?: string): void {
+    const did = mdpId ? this.mdps.find(mdpId)?.did : undefined;
+    if (did && !this.bagsAboardFor(mdpId!).length) this.notifications.settleTag(did, bagsComingTag(mdpId!));
+  }
+
+  /**
    * Where a bag is standing. Asks DISPATCH rather than resolving it here: a load's location can be a shop, a
    * hub or a vendor's dock, and two copies of that question would drift the day a fourth kind appears.
    */
@@ -4464,6 +4532,8 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
 }
 
 /* 2026-11-26 — the pieces of the notices above that are said in words of their own (notice-words/en/dispatcher-b.ts). */
+
+const bagsComingTag = (mdpId: string): string => `bags-coming:${mdpId}`;
 
 /** The calendar day (UTC) of a moment, as YYYY-MM-DD; empty where it is not a moment. */
 function ymdOf(iso: string): string {

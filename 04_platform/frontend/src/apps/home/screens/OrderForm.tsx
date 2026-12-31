@@ -226,7 +226,7 @@ export function OrderForm({ doors, code, link, onPlaced, onMoved }: { doors: Ord
 
   const readShops = async () => {
     setFailed(false);
-    const r = await doors.shops();
+    const r = await doors.shops(code);
     if (r.error || !Array.isArray(r.data)) return setFailed(true);
     setShops(r.data);
     const before = first.shopDid && shopsOf(r.data, link.country).find((s) => s.did === first.shopDid);

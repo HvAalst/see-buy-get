@@ -1,7 +1,9 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsEmail, IsIn, IsInt, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { AgreementDto } from '../../foundation/documents/documents.types';
 import { CODE_WAYS, type CodeWay } from '../../foundation/sms/code-routes.types';
+import { GeoPoint, type OpenState } from './pudo.types';
 
 /*
  * 2026-12-30 — SELLING IN A CHAT (the owner: "I have an idea to make it accessible for social sellers", then "build the store app as
@@ -521,6 +523,32 @@ export class SaleShopView {
   lng?: number;
 }
 
+/** Days a shop planned to be closed, first and last (YYYY-MM-DD), never why. */
+export class OrderShopClosed {
+  from: string;
+  to: string;
+}
+
+/** 2026-12-31 — a shop the buyer may choose, as the public map has it: where it stands and when it is open. */
+export class OrderShopView {
+  did: string;
+  shopName: string;
+  zone: string;
+  country: string;
+  landmark?: string;
+  location?: GeoPoint;
+  /** Its own switch: open, or closed for now. */
+  openState: OpenState;
+  openNow: boolean;
+  /** False: no new parcel may name it. */
+  takesNew: boolean;
+  @ApiPropertyOptional({ description: 'Sunday first; each day its spans [open, close], HH:MM on the shop’s clock', type: 'array', items: { type: 'array', items: { type: 'array', items: { type: 'string' } } } })
+  week?: string[][][];
+  clock?: string;
+  @ApiPropertyOptional({ type: [OrderShopClosed] })
+  closures?: OrderShopClosed[];
+}
+
 export class BuyerOrderView {
   orderId: string;
   state: SaleState;
@@ -715,6 +743,10 @@ export class OrderLinkDto {
   @IsOptional() @IsString() @MaxLength(80) session?: string;
   /** The picture with it: asked for once, as the page opens, and not at every look after. */
   @IsOptional() @IsBoolean() photo?: boolean;
+}
+
+export class OrderShopsDto {
+  @IsString() @Length(4, 40) code: string;
 }
 
 export class OrderPriceDto {

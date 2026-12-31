@@ -86,7 +86,7 @@ class Fake {
     place: (code, body) => this.answer('place', [code, body], () => ({ session: 'ses', order: (this.mine ??= { ...ORDER, name: body.name!, shopDid: body.shopDid! }) })),
     paid: (code, session, reference) => this.answer('paid', [code, session, reference], () => this.move({ state: 'said_paid', saidPaidAt: new Date().toISOString(), ...(reference ? { reference } : {}) })),
     unwanted: (code, session, why) => this.answer('unwanted', [code, session, why], () => this.move(this.mine!.state === 'placed' ? { state: 'cancelled', cancelledBy: 'buyer' } : { state: 'unwanted' })),
-    shops: () => this.answer('shops', [], () => SHOPS),
+    shops: (code) => this.answer('shops', [code], () => SHOPS),
     findPlace: (typed) => Promise.resolve(typed === 'Nyali' ? { lat: -4.03, lng: 39.7 } : null),
     whereAmI: () => Promise.resolve({ lat: -4.05, lng: 39.66 }),
     report: (body) => this.answer('report', [body], () => ({ got: true })),

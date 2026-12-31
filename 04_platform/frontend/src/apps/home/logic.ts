@@ -791,7 +791,10 @@ export function signupBody(role: RoleSpec, f: JoinForm, deviceMarker: string): R
     profile: {
       mdp: {
         name: f.displayName.trim(),
-        zones: [f.zone.trim()],
+        // 2026-12-31 — where the address is asked and the area is not (the Netherlands), the area its postcode names, as a shop's.
+        zones: [f.zone.trim() || zoneFromAddress(f.address)],
+        // …and the town of that address, which is what whoever follows a parcel reads of where the hub is, never its postcode.
+        ...(f.address.town?.trim() ? { town: f.address.town.trim() } : {}),
         country: f.country.trim().toUpperCase(), // a hub may serve zones across a border; it stands in one country
         // 2026-12-09 (w6-hub round 2) — its own pin where it dropped one; none where the map or the phone could not give one, and the
         // server places it from its typed address (never a hand-set point) until it drops its own from the Hub app.

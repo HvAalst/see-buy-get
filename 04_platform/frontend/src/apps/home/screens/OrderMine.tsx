@@ -229,10 +229,10 @@ export function OrderMine({
   const [error, setError] = useState<string | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
 
-  // The shop is on the public map, with its hours. Where that does not load, or no longer has it: as it was chosen here, or as the order says it.
+  // The shop is among those of the link, with its hours. Where that does not load, or no longer has it: as it was chosen here, or as the order says it.
   useEffect(() => {
     let live = true;
-    void doors.shops().then((r) => {
+    void doors.shops(code).then((r) => {
       if (!live || !Array.isArray(r.data)) return;
       const found = r.data.find((s) => s.did === o.shopDid);
       if (found) setShop(found);
@@ -240,7 +240,7 @@ export function OrderMine({
     return () => {
       live = false;
     };
-  }, [o.shopDid]);
+  }, [code, o.shopDid]);
 
   // Somewhere new in its journey: from the top, where the title says so. Read out as it changes.
   const was = useRef<OrderState | null>(null);

@@ -254,7 +254,7 @@ export interface OrderDoors {
   place(code: string, body: PlaceBody): Promise<Result<OrderPlaced>>;
   paid(code: string, session: string, reference?: string): Promise<Result<Order>>;
   unwanted(code: string, session: string, why?: UnwantedWhy): Promise<Result<Order>>;
-  shops(): Promise<Result<OrderShop[]>>;
+  shops(code: string): Promise<Result<OrderShop[]>>;
   findPlace(typed: string, country: string): Promise<GeoPoint | null>;
   whereAmI(): Promise<GeoPoint | null>;
   /** Not in the example: nobody looks at what is made up. */
@@ -286,7 +286,8 @@ export const liveDoors: OrderDoors = {
   paid: (code, session, reference) => post<Order>('paid', { code, session, ...(reference ? { reference } : {}) }),
   unwanted: (code, session, why) => post<Order>('unwanted', { code, session, ...(why ? { why } : {}) }),
   report: reportThing,
-  shops: () => publicRequest<OrderShop[]>(homeConfig(), '/v1/sbg/network/points'),
+  // By the link, not from the public map: that has no shop of a country that is open to testers only (2026-12-31).
+  shops: (code) => post<OrderShop[]>('shops', { code }),
   findPlace: async (typed, country) => {
     const r = await geocode(typed, [country]);
     // A guess at the middle of the country is no place of theirs.

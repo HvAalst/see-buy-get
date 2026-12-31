@@ -561,7 +561,7 @@ export const words: Record<string, string> = {
   "help.find-work.step6": "Ładunek, którego nadawca chce uzgodnić cenę: naciśnij “Podaj swoją cenę”, wpisz “Twoja cena” i powód, a potem “Wyślij moją cenę”. Nic nie blokuje. Jeśli zleceniodawca odpowie swoją, naciśnij “Przyjmij …” albo “Podaj inną cenę”.",
   "help.find-work.note1": "“Zrób przerwę” na ekranie zmiany daje 15, 30 albo 45 minut bez nowych ofert, albo “Bez nowych ofert, aż wrócę do pracy”, gdy jedziesz dalej. To, co już wieziesz, nie zmienia się.",
   "help.find-work.note2": "Podanie ceny wymaga twojej pozycji: cena liczy się od pustego przejazdu do ładunku.",
-  "help.find-work.note3": "Oferta trwa dziesięć minut. Oferta, której nie widać bez zasięgu, trafia do kogoś innego i nie jest liczona przeciwko tobie.",
+  "help.find-work.note3": "Oferta trwa dziesięć minut. Oferta, której nie widać bez zasięgu, trafia do kogoś innego i nie jest liczona przeciwko tobie. Powiadomienie o worku w pobliżu otwiera tę ofertę razem z tym, ile zarobisz. Jeśli wygasła albo wziął ją ktoś inny, zamiast niej otwiera się “Znajdź pracę”.",
   "help.find-work.note4": "Cena jest w walucie kraju, w którym ładunek się odbiera. Tam, gdzie SeeBuyGet płaci tobie, a konto jest w innej walucie, dostajesz tę samą wartość w swojej, po kursie z chwili, gdy ładunek stał się twój. Gdy już jest twój, ładunek mówi, ile zarabiasz, w twojej walucie.",
   "help.at-pickup.title": "Odbiór ładunku: kontrole przy odbiorze",
   "help.at-pickup.summary": "Przy odbiorze aplikacja pyta o to, czego potrzebuje list przewozowy, zanim towar stanie się twój: kontrolę bezpieczeństwa ładunku i zdjęcie zabezpieczonego ładunku, a tam, gdzie dotyczy, przegląd, plomby i liczenie.",

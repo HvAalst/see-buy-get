@@ -12174,6 +12174,17 @@ describe('PUDO Light', () => {
   });
 
   describe('credentials anybody can change — and a fleet code that is nobody else’s business', () => {
+    it('a hub that signs itself up is kept with the number it verified, whatever its form names, and with a real area (2026-12-31)', () => {
+      const signs = (phone: string, mdp: Record<string, unknown>) => {
+        otp.verify(phone, otp.request(phone).code);
+        return accounts.signup({ role: 'mdp', email: 'number-hub@sbg.test', password: 'first-pass', phone, profile: { mdp: { name: 'Number Hub', country: 'KE', location: { lat: -1.2, lng: 36.8 }, ...mdp } } });
+      };
+      // An area with nothing in it was kept as an area: no parcel ever went through that hub.
+      expect(() => signs('+254700111333', { zones: [' '] })).toThrow(/zone/i);
+      const hub = signs('+254700111334', { zones: [' NZ '], contactPhone: '+254799999999' });
+      expect(mdps.list().find((m) => m.did === hub.did)).toMatchObject({ zones: ['NZ'], contactPhone: '+254700111334' });
+    });
+
     it('changes a hub password only with the current one, and signs out every session holding the old one', async () => {
       const email = 'rotate-hub@sbg.test';
       otp.verify('+254700111222', otp.request('+254700111222').code); // sign-up asks for a verified phone, as a person would

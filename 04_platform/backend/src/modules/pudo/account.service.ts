@@ -269,7 +269,11 @@ export class AccountService implements OnApplicationBootstrap {
 
     let provisioned: { did: string; entityStatus?: string; tenant?: string };
     try {
-      provisioned = this.provision(input.role, input.profile, opts);
+      // 2026-12-31 — A HUB IS CALLED ON THE NUMBER IT VERIFIED HERE. Its form sends none, so its record had none: our staff could not call
+      // it, and in a country open to testers only no hub could sign up at all, a listed one neither (the rehearsal of the mystery box).
+      // The verified number always, never one the form names: whoever is on the test list is who typed the code.
+      const profile = input.role === 'mdp' ? { ...input.profile, mdp: { ...((input.profile?.mdp ?? {}) as object), contactPhone: input.phone.trim() } } : input.profile;
+      provisioned = this.provision(input.role, profile, opts);
     } catch (err) {
       if (err instanceof GlosError && err.code === 'DUPLICATE') this.otp.noteRefusal(input.phone);
       throw err;
