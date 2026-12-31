@@ -75,7 +75,10 @@ describe('a box notice’s link', () => {
     expect(service).toContain("link: boxLink('/?go=loads', [p.parcelId]),");
     expect(service).toContain("link: boxLink('/?go=drop', mine.map((p) => p.parcelId)),");
     // 2026-12-17 (round 5, V2) — and a fleet office's line on Approvals (`record`).
-    expect(read('../backend/src/modules/pudo/staff-notice.types.ts')).toContain("{ messages: 'message', presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company' }");
+    expect(read('../backend/src/modules/pudo/staff-notice.types.ts')).toContain("{ messages: 'message', presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company', zoneprices: 'steps' }");
+    // 2026-12-31 — and a company's zones and prices, step by step (`steps`): a price card that waits for a second person.
+    expect(intentOf('/?go=zoneprices&steps=sbg-ke')).toEqual({ go: 'zoneprices', steps: 'sbg-ke' });
+    expect(intentOf('/?go=zoneprices&steps=<script>')).toEqual({ go: 'zoneprices' });
     // 2026-12-29 — and a partner's page, for its contact (`company`).
     expect(intentOf('/?go=companies&company=nile')).toEqual({ go: 'companies', company: 'nile' });
     // 2026-12-29 — and one message, for whoever answers for it (`message`).
