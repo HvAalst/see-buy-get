@@ -19,8 +19,11 @@ export const COMPUTER_CODE_MS = 5 * 60_000;
 /** Computers waiting at once: past it the one waiting longest is let go, and shows a new code by itself. */
 export const COMPUTER_MOST_WAITING = 5_000;
 
-/** Whose sign-in a computer gets: a person's, a fleet's by a person of its office, or a shop's, hub's or store's own account. */
-type Holder = { kind: 'person'; personDid: string; openAt?: string } | { kind: 'fleet'; personDid: string; fleetDid: string } | { kind: 'account'; did: string };
+/**
+ * Whose sign-in a computer gets: a person's, a fleet's by a person of its office, or a shop's, hub's or store's own account. 2026-12-31 — or the
+ * store of somebody who sells in a chat, who has no account but their own: their phone's key and their PIN connect it, and it opens their store.
+ */
+type Holder = { kind: 'person'; personDid: string; openAt?: string } | { kind: 'fleet'; personDid: string; fleetDid: string } | { kind: 'account'; did: string } | { kind: 'seller'; personDid: string; storeDid: string };
 
 interface ComputerAsk {
   code: string;
@@ -83,7 +86,7 @@ export class ComputerLinkService {
   look(actor: IntrospectionResult | undefined, typed: string, keys: string[] | undefined, now: number = Date.now()): ComputerLookView {
     this.aHolder(actor);
     const ask = this.showing(typed, now);
-    const holder = holderOf(actor, ask.app);
+    const holder = this.holderOf(actor, ask.app);
     return { app: ask.app, name: ask.name, fits: Boolean(holder), which: this.whichKey(actor, keys) };
   }
 
@@ -91,7 +94,7 @@ export class ComputerLinkService {
   connect(actor: IntrospectionResult | undefined, input: { code: string; devices?: string[]; secret?: string; unlock?: string; keep?: boolean; who?: string }, now: number = Date.now()): ComputerConnectView {
     this.aHolder(actor);
     const ask = this.showing(input.code, now);
-    const holder = holderOf(actor, ask.app);
+    const holder = this.holderOf(actor, ask.app);
     if (!holder) throw refused('INVALID_STATE', said('refuse.computer.otherApp'), { app: ask.app });
     const which = this.whichKey(actor, input.devices);
     if (which < 0) throw refused('DEVICE_NOT_KNOWN', said('refuse.computer.phoneNotKnown'));
@@ -123,6 +126,11 @@ export class ComputerLinkService {
     if (fleet && !this.persons.requireByDid(holder.personDid).roles.some((r) => r.role === 'fleet_manager' && r.entityDid === fleet.did && r.status === 'active')) {
       throw refused('AUTH_FAILED', said('refuse.controller.thatAccountCannotManageThisFleet'));
     }
+    // …and a seller's store likewise: closed or at rest since, it is not opened.
+    const store = holder.kind === 'seller' ? this.vendors.byDid(holder.storeDid) : undefined;
+    if (holder.kind === 'seller' && !this.persons.requireByDid(holder.personDid).roles.some((r) => r.role === 'vendor' && r.entityDid === store?.did && r.status === 'active')) {
+      throw refused('AUTH_FAILED', said('refuse.computer.notYours'));
+    }
     const { person, token, device } = this.persons.signInComputer(holder.personDid, computer, now);
     const opens = { ...(keep ? { device, ...(who ? { who } : {}) } : {}) };
     if (fleet) {
@@ -131,12 +139,16 @@ export class ComputerLinkService {
       const office = this.auth.mintActorToken({ role: 'fleet_manager', did: fleet.did, tenant: fleet.did, revocationKey: person.personDid, personDid: person.personDid, computer: computer.id, ...(name ? { actorName: name } : {}) });
       return { state: 'connected', signIn: { ...fleetShown(fleet), person: view, token: office } as unknown as Record<string, unknown>, ...opens };
     }
+    if (store) {
+      const { token: theirs } = this.persons.mintForRole(person, 'vendor', computer.id);
+      return { state: 'connected', signIn: { vendorId: store.vendorId, did: store.did, name: store.name, seller: true, token: theirs } as unknown as Record<string, unknown>, ...opens };
+    }
     return { state: 'connected', signIn: { ...this.persons.view(person), token } as unknown as Record<string, unknown>, ...opens, ...(holder.kind === 'person' && holder.openAt ? { openAt: holder.openAt } : {}) };
   }
 
   /** One computer disconnected, from any phone or computer signed in: its sign-in ends now, and what it was remembered by is forgotten. */
   disconnect(actor: IntrospectionResult | undefined, id: string): { disconnected: boolean } {
-    const mine = actor?.role && Object.values(ACCOUNT_APPS).includes(actor.role) ? this.accounts.forgetComputer(actor.did ?? '', id) : this.persons.forgetComputer(this.personOf(actor), id);
+    const mine = this.isAccount(actor) ? this.accounts.forgetComputer(actor?.did ?? '', id) : this.persons.forgetComputer(this.personOf(actor), id);
     if (mine) this.auth.endComputer(id);
     return { disconnected: mine };
   }
@@ -156,13 +168,27 @@ export class ComputerLinkService {
 
   /** Which of the phone's keys is this sign-in's own: the account's, or the person's. */
   private whichKey(actor: IntrospectionResult | undefined, keys: string[] | undefined): number {
-    if (actor?.role && Object.values(ACCOUNT_APPS).includes(actor.role)) return (keys ?? []).findIndex((key) => this.accounts.knowsPhone(actor.did ?? '', key));
+    if (this.isAccount(actor)) return (keys ?? []).findIndex((key) => this.accounts.knowsPhone(actor?.did ?? '', key));
     return actor?.personDid ? this.persons.whichDevice(actor.personDid, keys) : -1;
   }
 
   private personOf(actor: IntrospectionResult | undefined): string {
-    if (!actor?.personDid || !PERSON_ROLES.has(actor.role)) throw refused('FORBIDDEN', said('refuse.computer.notYours'));
+    if (!actor?.personDid || !(PERSON_ROLES.has(actor.role) || this.isSeller(actor))) throw refused('FORBIDDEN', said('refuse.computer.notYours'));
     return actor.personDid;
+  }
+
+  /** The store of somebody who sells in a chat, opened by themselves: a store's sign-in with no email and password of its own. */
+  private isSeller(actor: IntrospectionResult | undefined): boolean {
+    return Boolean(actor?.role === ACCOUNT_APPS.vendor && actor?.personDid && this.vendors.byDid(actor.did ?? '')?.seller);
+  }
+
+  /** A shop's, hub's or store's own account, which knows its phones by its own keys. */
+  private isAccount(actor: IntrospectionResult | undefined): boolean {
+    return Object.values(ACCOUNT_APPS).includes(actor?.role ?? '') && !this.isSeller(actor);
+  }
+
+  private holderOf(actor: IntrospectionResult | undefined, app: ComputerApp): Holder | undefined {
+    return app === 'vendor' && this.isSeller(actor) ? { kind: 'seller', personDid: actor!.personDid!, storeDid: actor!.did! } : holderOf(actor, app);
   }
 
   /** An account's holder is told in its bell; a person is told by PersonService, in the bell and by email. */

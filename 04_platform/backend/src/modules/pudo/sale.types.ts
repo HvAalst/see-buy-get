@@ -47,6 +47,10 @@ export const SALE_SESSION_DAYS = 30;
  * seller is paid on goes when nothing of theirs was open for as long.
  */
 export const SALE_KEPT_DAYS = 90;
+/** 2026-12-31 — what our own page for sellers is given at once, how many of one seller, and what is near: about an hour by bus. */
+export const FOR_SALE_MOST = 40;
+export const FOR_SALE_EACH = 3;
+export const FOR_SALE_NEAR_KM = 50;
 /** The print of a stopped seller's account, by which it is known when somebody else is paid on it, goes this long after the stop. */
 export const SALE_PRINT_DAYS = 730;
 /** Where a country set no figure of its own, the most one order may cost: about this many US dollars, said in its own money. */
@@ -369,6 +373,26 @@ export class SellerPageView {
   /** Their links take orders now: false where our staff stopped them, or the country turned it off. Never why. */
   takes: boolean;
   links: SellerPageLink[];
+}
+
+/** 2026-12-31 — one thing for sale on our own page for sellers (/store): what a stranger may read of it, and whose it is. Never where it is handed in. */
+export class ForSaleItem {
+  code: string;
+  what: string;
+  price: number;
+  currency: string;
+  size: SaleSize;
+  deliveryBy: SaleDeliveryBy;
+  seller: string;
+  /** The seller's page name. */
+  page?: string;
+}
+
+export class ForSaleView {
+  /** By chance, a new order each time it is asked: first one thing of each seller, then a second, then a third. */
+  items: ForSaleItem[];
+  /** From sellers near the place that was asked for; false: none are near, and these are from the whole country. */
+  near: boolean;
 }
 
 export class OrderPriceView {

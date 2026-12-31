@@ -37,7 +37,7 @@ export function splitLocale(path: string): { locale: PageLocale; rest: string } 
  * The front page's service worker leaves a visit to them to the network (vite.config.ts) — the front page's shell is not them.
  * 2026-12-30 — nor is it somebody's own page (/@name), or a link of theirs under it: their first moment is the frame alone (WAIT_PAGE).
  */
-export const OWN_PAGE_DIRS: readonly string[] = [...PAGE_LOCALES, 'help', 'towns', 'directory', 'for', 'about', 'invitation', 'legal-advice', 'order', 'page', 'terms', 'privacy', 'cookies', 'conduct'];
+export const OWN_PAGE_DIRS: readonly string[] = [...PAGE_LOCALES, 'help', 'towns', 'directory', 'for', 'about', 'invitation', 'legal-advice', 'order', 'store', 'page', 'terms', 'privacy', 'cookies', 'conduct'];
 export const OWN_PAGE = new RegExp(`^/(?:(?:${OWN_PAGE_DIRS.join('|')})(?:/|$)|@)`);
 
 /**
@@ -59,6 +59,8 @@ export const ADVICE_PAGE = /^\/legal-advice\/?$/;
  * address, under the seller's own page where they have one: /@hana-fashion/ABCDE-FGHJK, or /order/ABCDE-FGHJK (order.ts reads it).
  */
 export const ORDER_PAGE = /^\/(?:order(?:\/[^/]*)?|@[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})\/?$/;
+/** 2026-12-31 — our page about selling (SellingScreen.tsx): in the sitemap, as it is for everybody. */
+export const SELLING_PAGE = /^\/store\/?$/;
 /**
  * 2026-12-30 — THE FRAME OF THE SITE WITH NOTHING IN IT YET: built once per language, and what the web server answers at somebody's page (/@name)
  * until their page is read. Before it, whoever opened a seller's page met our front page first, for as long as a thin connection took.
@@ -66,7 +68,7 @@ export const ORDER_PAGE = /^\/(?:order(?:\/[^/]*)?|@[A-Za-z0-9][A-Za-z0-9-]*\/[A
 export const WAIT_PATH = '/page/';
 export const WAIT_PAGE = /^\/page\/?$/;
 
-const IN_EVERY_LANGUAGE = [/^\/$/, /^\/about\/?$/, INVITATION_PAGE, ADVICE_PAGE, ORDER_PAGE, /^\/for\/[a-z]+\/?$/, /^\/help\/?$/, /^\/help\/[a-z0-9-]+\/?$/, /^\/towns\/[^/]+\/?$/, /^\/directory\/?$/, /^\/directory\/[a-z]{2}\/?$/i];
+const IN_EVERY_LANGUAGE = [/^\/$/, /^\/about\/?$/, INVITATION_PAGE, ADVICE_PAGE, ORDER_PAGE, SELLING_PAGE, /^\/for\/[a-z]+\/?$/, /^\/help\/?$/, /^\/help\/[a-z0-9-]+\/?$/, /^\/towns\/[^/]+\/?$/, /^\/directory\/?$/, /^\/directory\/[a-z]{2}\/?$/i];
 
 /** Whether a page (its path without a language) is built in every language. */
 export function hasLanguages(rest: string): boolean {

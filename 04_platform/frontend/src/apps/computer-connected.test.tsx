@@ -72,6 +72,8 @@ describe('a computer connected from the phone', () => {
     const screen: Partial<Record<ComputerApp, string>> = { genesis: 'AuthScreen' };
     for (const app of COMPUTER_APPS) {
       const source = readFileSync(`src/apps/${app}/screens/${screen[app] ?? 'SignInScreen'}.tsx`, 'utf8');
+      // The Store app has two halves, and each shows it (2026-12-31).
+      if (app === 'vendor') expect(readFileSync('src/apps/vendor/seller/SellerSignIn.tsx', 'utf8')).toMatch(/<ComputerSignIn [^>]*app="vendor" onConnected=\{actions\.computerConnected\}/);
       expect([app, new RegExp(`<ComputerSignIn [^>]*app="${app}" onConnected=\\{actions\\.computerConnected\\}`).test(source)]).toEqual([app, true]);
     }
   });

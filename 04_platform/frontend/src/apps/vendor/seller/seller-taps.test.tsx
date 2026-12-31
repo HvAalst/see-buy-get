@@ -8,6 +8,8 @@ import { tap } from '../../../shared/taps';
 import '../english';
 import { App } from '../app';
 import { readSeller, readSellerPhone } from './api';
+import { POLL_MS } from '../../../shared/account/ComputerSignIn';
+import { leaveStoreSignIn } from '../../../shared/account/storeSignIn';
 
 /*
  * 2026-12-30 — THE TWO DOORS OF THE STORE APP, and a seller's own: a phone that somebody sells from opens on their number and PIN, one tap
@@ -56,7 +58,8 @@ beforeEach(() => {
     const raw = typeof init?.body === 'string' ? init.body : req ? await req.clone().text() : '';
     const headers = new Headers(init?.headers ?? req?.headers);
     calls.push({ method, path: url.pathname, body: raw ? JSON.parse(raw) : undefined, auth: headers.get('authorization') });
-    const a = says[`${method} ${url.pathname}`];
+    // A web shop's own pages read lists: empty ones.
+    const a = says[`${method} ${url.pathname}`] ?? (url.pathname.startsWith('/v1/sbg/vendors/ven_web') ? { body: { items: [] } } : undefined);
     const status = a?.status ?? 200;
     return new Response(JSON.stringify(a?.body ?? null), { status, headers: { 'content-type': status >= 400 ? 'application/problem+json' : 'application/json' } });
   });
@@ -336,4 +339,57 @@ describe('a notice about an order', () => {
     expect(text()).toContain('This order is over.');
     expect(calls.filter((c) => c.path.endsWith('/me/sales')).length).toBeGreaterThan(before);
   });
+});
+
+describe('2026-12-31 — a computer connected from the phone', () => {
+  const HANA = { state: 'connected', signIn: { vendorId: 'ven_1', did: 'did:hana', name: 'Hana', seller: true, token: { access_token: 'tok_computer', expires_in: 3600 } }, device: 'dvc_computer', who: '+251912345678' };
+  /** A mouse and a wide window: the code is shown. */
+  const onComputer = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: /hover: hover/.test(q), addEventListener: () => undefined, removeEventListener: () => undefined }));
+  const scanned = (answer: Record<string, unknown>) => {
+    onComputer();
+    says['POST /v1/sbg/computers/ask'] = { body: { code: 'K7M2P9QX', secret: 's'.repeat(30), seconds: 300 } };
+    says['POST /v1/sbg/computers/collect'] = { body: answer };
+  };
+  const afterAPoll = async () => {
+    await act(async () => void (await new Promise((done) => setTimeout(done, POLL_MS + 50))));
+    await settle();
+  };
+
+  it('a seller’s phone opens their store, from the code on either half of the app, and their number is there the next time', async () => {
+    for (const half of ['email', 'phone']) {
+      history.replaceState(null, '', `/vendor/?signin=${half}`);
+      scanned(HANA);
+      await open();
+      // Said once in the address, and out of it.
+      expect(location.search).toBe('');
+      expect([half, Boolean(document.querySelector('#seller-phone')), Boolean(document.querySelector('#vemail'))]).toEqual([half, half === 'phone', half === 'email']);
+      expect(text()).toContain('K7M2-P9QX');
+      await afterAPoll();
+      expect(calls.filter((c) => c.path === '/v1/sbg/seller/me').slice(-1)[0]?.auth).toBe('Bearer tok_computer');
+      expect([readSeller(), readSellerPhone(), localStorage.getItem('sbg-device:912345678') ?? localStorage.getItem('sbg-device:251912345678')]).toEqual(['did:hana', '+251912345678', 'dvc_computer']);
+      expect(text()).toContain('Red dress');
+      await act(async () => render(null, host));
+      localStorage.clear();
+      sessionStorage.clear();
+    }
+  }, 20_000);
+
+  it('for one time only: they are in, and neither a key nor their number stays on the computer', async () => {
+    const { device: _d, who: _w, ...once } = HANA;
+    leaveStoreSignIn(once as never);
+    await open();
+    expect(text()).toContain('Red dress');
+    expect(readSellerPhone()).toBeFalsy();
+    expect(Object.keys(localStorage).filter((k) => /device/.test(k))).toEqual([]);
+  });
+
+  it('a web shop’s phone opens the web shop, though somebody who sells in a chat used this computer last', async () => {
+    localStorage.setItem('glos-seller-phone', '+251912345678');
+    scanned({ state: 'connected', signIn: { vendorId: 'ven_web', did: 'did:web', role: 'vendor', email: 'orders@shop.example', hasAccount: true, token: { access_token: 'tok_web', expires_in: 3600 } } });
+    await open();
+    expect(document.querySelector('#seller-phone, .signedas')).not.toBeNull();
+    await afterAPoll();
+    expect(calls.some((c) => c.auth === 'Bearer tok_web')).toBe(true);
+    expect([localStorage.getItem('glos-vendor-id'), readSellerPhone()]).toEqual(['ven_web', null]);
+  }, 10_000);
 });

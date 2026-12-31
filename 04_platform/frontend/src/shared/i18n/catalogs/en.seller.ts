@@ -179,7 +179,7 @@ export const enSeller = {
   'seller.way.daysMany': '{n} days',
   'seller.way.page': 'Who may see it?',
   'seller.way.pageAll': 'Everybody, on my page',
-  'seller.way.pageAllSub': 'It stands on your page beside the other things you sell.',
+  'seller.way.pageAllSub': 'It stands on your page beside the other things you sell, and can show on seebuyget.com/store.',
   'seller.way.pageOne': 'Only who gets the link',
   'seller.way.pageOneSub': 'For what you agreed with one buyer. It is not on your page.',
   'seller.way.make': 'Make my link',

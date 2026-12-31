@@ -4,6 +4,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AccountClosingService } from '../src/modules/pudo/account-closing.service';
 import { AgentService } from '../src/modules/pudo/agent.service';
+import { CountryChecklistService } from '../src/modules/pudo/country-checklist.service';
 import { DropOffMoveService } from '../src/modules/pudo/drop-off-move.service';
 import { MonitorService } from '../src/modules/pudo/monitor.service';
 import { OtpService } from '../src/modules/pudo/otp.service';
@@ -12,7 +13,7 @@ import { PersonService } from '../src/modules/pudo/person.service';
 import { SaleService } from '../src/modules/pudo/sale.service';
 import { SellerService } from '../src/modules/pudo/seller.service';
 import { TrainingService } from '../src/modules/pudo/training.service';
-import { SALE_HAND_IN_DAYS, SALE_OPEN_AT_FIRST, SALE_REMIND_MIN, SALE_STAFF_MIN } from '../src/modules/pudo/sale.types';
+import { FOR_SALE_EACH, SALE_HAND_IN_DAYS, SALE_OPEN_AT_FIRST, SALE_REMIND_MIN, SALE_STAFF_MIN } from '../src/modules/pudo/sale.types';
 import { WalletGateService } from '../src/modules/pudo/wallet-gate.service';
 import { AGREED } from './agreed';
 
@@ -75,7 +76,7 @@ describe('selling in a chat, over the wire', () => {
     // The same phone and PIN open the Store app: signed in as themselves, then as the store they are.
     const back = (await http().post('/v1/sbg/identity/login').send({ phone, pin: '48261', device: person.device }).expect(201)).body;
     const store = (await http().post('/v1/sbg/identity/switch').set(bearer(back.token.access_token)).send({ role: 'vendor' }).expect(201)).body;
-    return { phone, name, personDid: app.get(PersonService).findByPhone(phone)!.personDid, person: bearer(back.token.access_token), auth: bearer((store.token ?? store).access_token), ...made };
+    return { phone, name, device: person.device as string, personDid: app.get(PersonService).findByPhone(phone)!.personDid, person: bearer(back.token.access_token), auth: bearer((store.token ?? store).access_token), ...made };
   }
   type Seller = Awaited<ReturnType<typeof aSeller>>;
   const photo = async (auth: Record<string, string>, kind: string) => (await http().post('/v1/sbg/media').set(auth).send({ kind, dataUrl: PNG }).expect(201)).body.mediaId as string;
@@ -232,6 +233,54 @@ describe('selling in a chat, over the wire', () => {
     const stopped = await page();
     expect(stopped.sale).toMatchObject({ takes: false, links: [] });
     expect(JSON.stringify(stopped)).not.toContain('A copy of a brand');
+  });
+
+  it('2026-12-31 — our own page for sellers shows what they sell for everybody, near a place or in the whole country, by chance, and never where they hand it in', async () => {
+    // By the coast, far from the other shops of this file.
+    const coast = shopIn('Pwani', -4.05);
+    const [hana, sela] = [await ready(), await ready()];
+    const mine: string[] = [];
+    for (let i = 0; i < FOR_SALE_EACH + 1; i += 1) mine.push((await link(hana, coast.did, { what: `Dress ${i}` }).then((r) => r.body)).code);
+    const lamp = (await link(sela, coast.did, { what: 'Lamp', size: 'M', deliveryBy: 'seller' })).body;
+    const quiet = (await link(sela, coast.did, { what: 'Agreed with one buyer', onPage: false })).body;
+    const notYet = await aSeller();
+    await http().put('/v1/sbg/seller/me/pay-way').set(notYet.auth).send({ payTo: notYet.phone }).expect(200);
+    const unseen = (await link(notYet, coast.did, { what: 'Not looked at yet' })).body;
+    type Shown = { near: boolean; items: Array<{ code: string; seller: string; page?: string }> };
+    const forSale = async (query: Record<string, unknown>) => (await http().get('/v1/sbg/order-links/for-sale').query(query).expect(200).expect('cache-control', 'no-store')).body as Shown;
+    const near = await forSale({ country: 'ke', lat: -4.1, lng: 36.8 });
+    expect(near.near).toBe(true);
+    // Each seller once before anybody comes twice, and no more than a few of one.
+    expect(new Set(near.items.slice(0, 2).map((x) => x.seller))).toEqual(new Set([hana.name, sela.name]));
+    expect(near.items.filter((x) => mine.includes(x.code))).toHaveLength(FOR_SALE_EACH);
+    expect(near.items).toHaveLength(FOR_SALE_EACH + 1);
+    expect(near.items.find((x) => x.code === lamp.code)).toEqual({ code: lamp.code, what: 'Lamp', price: 1500, currency: 'KES', size: 'M', deliveryBy: 'seller', seller: sela.name, page: expect.stringMatching(/^hana-/) });
+    // What was agreed with one buyer, and a seller whose ID nobody looked at yet, are shown to nobody. Nor where anything is handed in, or a number.
+    const said = JSON.stringify(near);
+    for (const never of [quiet.code, unseen.code, coast.did, coast.shopName, hana.phone.slice(4), '"lat"']) expect(said).not.toContain(never);
+    // Nothing near: the whole country's, and that is said. Another country, or none: nothing.
+    const far = await forSale({ country: 'KE', lat: 3.9, lng: 41.8 });
+    expect([far.near, far.items.length > 0]).toEqual([false, true]);
+    expect((await forSale({ country: 'KE' })).near).toBe(false);
+    for (const query of [{ country: 'ZZ' }, {}, { country: 'KE', lat: 'x', lng: 'y' }]) expect((await forSale(query)).near).toBe(false);
+    expect((await forSale({ country: 'ZZ' })).items).toEqual([]);
+    // Taken off the page, or its seller stopped: gone at once, though the country is read once a minute.
+    await http().post(`/v1/sbg/seller/me/links/${lamp.linkId}/page`).set(sela.auth).send({ onPage: false }).expect(200);
+    app.get(SellerService).stop(hana.vendorId, true, 'Amina Otieno', 'A copy of a brand');
+    expect((await forSale({ country: 'KE', lat: -4.1, lng: 36.8 })).items.map((x) => x.seller)).not.toEqual(expect.arrayContaining([hana.name]));
+    app.get(SellerService).stop(hana.vendorId, false, 'Amina Otieno');
+    expect((await forSale({ country: 'KE', lat: -4.1, lng: 36.8 })).items.length).toBe(FOR_SALE_EACH);
+    // Two of a country's staff keep it off our page: selling with a link goes on there.
+    const tick = (shown: boolean) => {
+      const list = app.get(CountryChecklistService);
+      list.tick('KE', 'chat_sales', { value: { on: true, shown }, source: 'The authority asked for it' }, { name: 'Amina Otieno', key: 'operator:1' });
+      list.confirm('KE', 'chat_sales', { name: 'Boris Mwangi', key: 'operator:2' });
+    };
+    tick(false);
+    expect(await forSale({ country: 'KE' })).toEqual({ items: [], near: false });
+    expect((await links('look', { code: mine[0] }).expect(200)).body.state).toBe('open');
+    tick(true);
+    expect((await forSale({ country: 'KE' })).items.length).toBeGreaterThan(0);
   });
 
   it('where buyers pay is read back as its last four, and a change asks the PIN; a mistyped IBAN is not kept', async () => {
@@ -398,6 +447,24 @@ describe('selling in a chat, over the wire', () => {
     // The shop it goes to: on its list as sold in a chat; and to its buyer as that shop says where it is.
     expect(operationalParcelView(app.get(ParcelService).get(a.parcelId))).toMatchObject({ sale: { orderId: a.orderId, paid: false } });
     expect((await links('mine', { code: made.code, session: a.session }).expect(200)).body.shop).toMatchObject({ shopName: to.shopName, landmark: 'by the market', lat: -1.3 });
+  });
+
+  it('2026-12-31 — a seller’s own phone and PIN sign a computer in to their store, and out again', async () => {
+    const s = await aSeller();
+    const device = (await http().post('/v1/sbg/computers/ask').send({ app: 'vendor' }).expect(201)).body as { code: string; secret: string };
+    // Their phone's key is the one they signed up with.
+    const keys = { code: device.code, devices: ['dvc_x', s.device] };
+    expect((await http().post('/v1/sbg/computers/look').set(s.auth).send(keys).expect(200)).body).toMatchObject({ app: 'vendor', fits: true, which: 1 });
+    expect((await http().post('/v1/sbg/computers/connect').set(s.auth).send({ ...keys, secret: '11223' }).expect(403)).body.code).toBe('PIN_WRONG');
+    await http().post('/v1/sbg/computers/connect').set(s.auth).send({ ...keys, secret: '48261', keep: true, who: s.phone }).expect(200);
+    const got = (await http().post('/v1/sbg/computers/collect').send({ secret: device.secret }).expect(200)).body;
+    expect(got).toMatchObject({ state: 'connected', who: s.phone, device: expect.stringMatching(/^dvc_/), signIn: { vendorId: s.vendorId, did: s.did, seller: true } });
+    const onComputer = bearer(got.signIn.token.access_token);
+    expect((await http().get('/v1/sbg/seller/me').set(onComputer).expect(200)).body.vendorId).toBe(s.vendorId);
+    const list = (await http().post('/v1/sbg/account/pin-devices').set(s.auth).send({ devices: [s.device] }).expect(201)).body.devices as Array<{ computer?: { id: string } }>;
+    expect((await http().post('/v1/sbg/computers/disconnect').set(s.auth).send({ id: list.find((d) => d.computer)!.computer!.id }).expect(200)).body).toEqual({ disconnected: true });
+    await http().get('/v1/sbg/seller/me').set(onComputer).expect(401);
+    await http().get('/v1/sbg/seller/me').set(s.auth).expect(200);
   });
 
   it('a seller who muted their account takes no orders; one who closed it is forgotten, with the number their buyers paid on', async () => {

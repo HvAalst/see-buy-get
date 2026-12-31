@@ -259,13 +259,20 @@ describe('a country’s switches on the record and on bags overnight, under Wher
     await typeInto(inputOf(chat(), 'tower.checklist.chat.most'), '150');
     await tap(withText(chat(), 'button', t('tower.checklist.send')));
     await settle();
-    expect(ticked).toEqual([['NL', 'chat_sales', expect.objectContaining({ value: { on: true, most: 150 } })]]);
+    expect(ticked).toEqual([['NL', 'chat_sales', expect.objectContaining({ value: { on: true, most: 150, shown: true } })]]);
     // Turned off, with no figure of its own.
     await tap(withText(chat(), 'button', t('tower.checklist.tick')));
     await check(chat(), 'tower.checklist.chat.on');
     await typeInto(inputOf(chat(), 'tower.checklist.f.why'), 'The law here is not checked yet');
     await tap(withText(chat(), 'button', t('tower.checklist.send')));
     await settle();
-    expect(ticked[1]).toEqual(['NL', 'chat_sales', expect.objectContaining({ value: { on: false, most: 0 } })]);
+    expect(ticked[1]).toEqual(['NL', 'chat_sales', expect.objectContaining({ value: { on: false, most: 0, shown: true } })]);
+    // 2026-12-31 — only our own page for sellers turned off: selling goes on.
+    await tap(withText(chat(), 'button', t('tower.checklist.tick')));
+    await check(chat(), 'tower.checklist.chat.shown');
+    await typeInto(inputOf(chat(), 'tower.checklist.f.why'), 'The authority asked for it');
+    await tap(withText(chat(), 'button', t('tower.checklist.send')));
+    await settle();
+    expect(ticked[2]).toEqual(['NL', 'chat_sales', expect.objectContaining({ value: { on: true, most: 0, shown: false } })]);
   });
 });

@@ -1,0 +1,579 @@
+/* Our page about selling, at /store/ (SellingScreen.tsx): the public site's look (public.css). Four bands across the page, each ruled off from the
+   next. Who has the dress is said by the shape of the line under the pictures: dotted while it is talked about, whole once it is with us. */
+
+.sell p,
+.sell ol,
+.sell ul,
+.sell dl,
+.sell dd {
+  margin: 0;
+  padding: 0;
+}
+
+.sell ol,
+.sell ul {
+  list-style: none;
+}
+
+.sell svg {
+  flex: none;
+}
+
+.sell__h1,
+.sell__h2,
+.sell__h3 {
+  margin: 0;
+  font-family: var(--p-display);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.sell__h1 {
+  max-width: 15em;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+}
+
+.sell__h2 {
+  font-size: clamp(1.65rem, 3.6vw, 2.1rem);
+}
+
+.sell__h2--small {
+  font-size: 1.3rem;
+}
+
+.sell__h3 {
+  font-size: 1.1rem;
+}
+
+.pub .sell__lede {
+  margin-top: 0.6rem;
+  max-width: 46em;
+  color: var(--p-muted);
+  text-wrap: pretty;
+}
+
+.pub .sell__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.2rem;
+}
+
+.pub .sell__fine {
+  margin-top: 0.3rem;
+  font-size: 0.92rem;
+  color: var(--p-muted);
+}
+
+/* ---------------------------------------------------------------------------------------------------------- the way in -- */
+
+.sell__topin {
+  display: grid;
+  gap: 1.5rem;
+  padding-block: 1.75rem 2rem;
+}
+
+/* The place of the square code is kept while it is asked for, so nothing jumps. A phone is what scans it, and is not shown one. */
+.sell__door {
+  display: none;
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: center;
+  padding: 1.1rem;
+  border: 2px solid var(--p-ink);
+  border-radius: 4px;
+  background: var(--p-paper);
+}
+
+.sell__code {
+  display: grid;
+  gap: 0.4rem;
+  align-content: center;
+  justify-items: center;
+  min-height: 13rem;
+  text-align: center;
+  font-size: 0.95rem;
+}
+
+.pub .sell__letters {
+  font: 600 1.05rem var(--p-mono);
+  letter-spacing: 0.06em;
+}
+
+.pub .sell__doorp {
+  margin-top: 0.4rem;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.pub .sell__or {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: start;
+  margin-top: 0.6rem;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.sell__or a,
+.sell__sellers a {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 700px) {
+  .sell__door {
+    display: grid;
+  }
+
+  .sell__onphone {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .sell__topin {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: center;
+    padding-block: 2.1rem 2.25rem;
+  }
+}
+
+/* -------------------------------------------------------------------------------------------------------- how it works -- */
+
+.sell__how {
+  padding-block: 1.9rem 2.1rem;
+  border-top: 2px solid var(--p-ink);
+  background: var(--p-paper);
+}
+
+.sell__pick {
+  display: flex;
+  margin-top: 1.1rem;
+}
+
+.sell__pick button {
+  min-height: 48px;
+  padding: 0.5rem clamp(0.5rem, 2.4vw, 1.1rem);
+  border: 2px solid var(--p-ink);
+  background: var(--p-paper);
+  color: var(--p-ink);
+  font: 600 1rem var(--p-body);
+  cursor: pointer;
+}
+
+.sell__pick button:first-child {
+  border-start-start-radius: 4px;
+  border-end-start-radius: 4px;
+}
+
+.sell__pick button:last-child {
+  margin-inline-start: -2px;
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
+}
+
+.sell__pick button[aria-pressed='true'] {
+  background: var(--p-ink);
+  color: var(--p-paper);
+}
+
+.sell__pick button[aria-pressed='true']::before {
+  content: '✓ ';
+}
+
+.pub .sell__story {
+  display: grid;
+  margin-top: 1.4rem;
+}
+
+.sell__step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 14px;
+  padding-bottom: 1.6rem;
+}
+
+.sell__pic {
+  grid-column: 2;
+  display: grid;
+  place-items: center;
+  height: 200px;
+  overflow: hidden;
+  padding: 12px;
+  border: 2px solid var(--p-ink);
+  border-radius: 4px;
+  background: var(--p-bg);
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+.sell__node {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  position: relative;
+}
+
+.sell__node::before {
+  content: '';
+  position: absolute;
+  inset-block: 0 -1.6rem;
+  inset-inline-start: 11px;
+  border-inline-start: 4px dotted var(--p-ink);
+}
+
+.sell__node--ours::before {
+  border-inline-start-style: solid;
+}
+
+.sell__node span {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--p-ink);
+  border-radius: 50%;
+  background: var(--p-paper);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.sell__node--ours span {
+  background: var(--p-orange);
+}
+
+.sell__step:last-child .sell__node::before {
+  display: none;
+}
+
+.sell__said {
+  grid-column: 2;
+  padding-top: 0.6rem;
+}
+
+.sell__said p {
+  margin-top: 0.2rem;
+  font-size: 1rem;
+  line-height: 1.42;
+}
+
+.pub .sell__when {
+  margin: 0 0 0.15rem;
+  font: 400 0.85rem var(--p-mono);
+  color: var(--p-muted);
+}
+
+.pub .sell__money {
+  margin-top: 0.5rem;
+  font-weight: 700;
+}
+
+.sell__sum {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.3rem 0.9rem;
+  align-items: baseline;
+  padding-top: 1rem;
+  border-top: 2px solid var(--p-ink);
+}
+
+.sell__sum p {
+  display: contents;
+}
+
+.sell__sum b {
+  font: 800 1.55rem var(--p-display);
+}
+
+@media (min-width: 760px) {
+  .sell__sum {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 2rem;
+  }
+
+  .sell__sum p {
+    display: flex;
+    gap: 0.9rem;
+    align-items: baseline;
+  }
+}
+
+/* Beside each other, with the line running under them, where there is room for five. */
+@media (min-width: 1000px) {
+  .sell__story {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .sell__step {
+    display: block;
+    padding: 0;
+  }
+
+  .sell__pic {
+    height: 210px;
+    margin-inline-end: 14px;
+  }
+
+  .sell__step:last-child .sell__pic {
+    margin-inline-end: 0;
+  }
+
+  .sell__node {
+    height: 26px;
+    margin-top: 1rem;
+  }
+
+  .sell__node::before {
+    inset-block: 11px auto;
+    inset-inline: 0;
+    border-inline-start: 0;
+    border-top: 4px dotted var(--p-ink);
+  }
+
+  .sell__node--ours::before {
+    border-top-style: solid;
+  }
+
+  .sell__said {
+    padding-inline-end: 1.1rem;
+    padding-bottom: 1.4rem;
+  }
+}
+
+/* The pictures: the site's own line, three thick; and small screens and a label drawn with real words in them. */
+.sell__art {
+  width: auto;
+  max-width: 100%;
+  height: 160px;
+  fill: none;
+  stroke: var(--p-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* It rides the way the story is read. */
+[dir='rtl'] .sell__art--goes {
+  transform: scaleX(-1);
+}
+
+.sell__floor {
+  stroke: var(--p-rule);
+}
+
+.sell__wheel {
+  fill: var(--p-rule);
+}
+
+.sell__paper {
+  fill: var(--p-paper);
+}
+
+.sell__sand {
+  fill: var(--p-sand);
+}
+
+.sell__box {
+  fill: var(--p-orange);
+}
+
+.sell__chat {
+  display: grid;
+  gap: 7px;
+  align-content: center;
+  width: 100%;
+  max-width: 250px;
+}
+
+.sell__say {
+  justify-self: start;
+  padding: 5px 10px;
+  border: 1.5px solid var(--p-ink);
+  border-radius: 10px;
+  border-end-start-radius: 2px;
+  background: var(--p-paper);
+}
+
+.sell__say--me {
+  justify-self: end;
+  border-end-start-radius: 10px;
+  border-end-end-radius: 2px;
+  background: var(--p-sand);
+}
+
+.sell__say--link {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  width: min(200px, 100%);
+  padding: 6px;
+}
+
+.sell__say--link img {
+  width: 46px;
+  height: 44px;
+  object-fit: contain;
+  border-radius: 5px;
+  background: var(--p-paper);
+}
+
+.sell__say--link b {
+  display: block;
+}
+
+.sell__screen {
+  display: grid;
+  gap: 6px;
+  align-content: center;
+  width: 100%;
+  max-width: 226px;
+}
+
+.sell__screen b {
+  font-size: 0.95rem;
+  text-wrap: balance;
+}
+
+.sell__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 1.5px solid var(--p-rule);
+  border-radius: 4px;
+  background: var(--p-paper);
+}
+
+.sell__row--on {
+  border: 2px solid var(--p-ink);
+  font-weight: 700;
+}
+
+.sell__label {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  width: 150px;
+  padding: 9px;
+  border: 2px solid var(--p-ink);
+  background: var(--p-paper);
+  font: 400 0.8rem var(--p-mono);
+}
+
+.sell__label svg {
+  width: 76px;
+  height: 76px;
+  fill: var(--p-ink);
+}
+
+/* ------------------------------------------------------------------------------------------------------------ for sale -- */
+
+/* Kept low on purpose: it is a page about how it works. */
+.sell__near,
+.sell__ask {
+  padding-block: 1.6rem 1.8rem;
+  border-top: 2px solid var(--p-ink);
+}
+
+.pub .sell__goods {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.pub .sell__good {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 0.7rem;
+  align-items: center;
+  height: 100%;
+  padding: 0.5rem;
+  border: 1.5px solid var(--p-ink);
+  border-radius: 4px;
+  background: var(--p-paper);
+  text-decoration: none;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.pub .sell__good:hover {
+  box-shadow: inset 0 0 0 1px var(--p-ink);
+}
+
+.sell__goodpic {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+
+.sell__goodb {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.sell__goodb > span {
+  color: var(--p-muted);
+}
+
+.sell__goodb > b {
+  font-size: 1rem;
+}
+
+.sell__goodb > .sell__goodp {
+  color: var(--p-ink);
+  font-weight: 600;
+}
+
+.pub .sell__note:not(:empty) {
+  margin-top: 0.7rem;
+}
+
+.sell__sellers {
+  margin-top: 1.1rem;
+}
+
+.sell__sellers ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.4rem;
+}
+
+.sell__sellers a {
+  font-weight: 600;
+}
+
+/* -------------------------------------------------------------------------------------------------------- good to know -- */
+
+.sell__ask dl {
+  display: grid;
+  gap: 1rem 2.2rem;
+  margin-top: 0.9rem;
+}
+
+.sell__ask dt {
+  font-weight: 700;
+}
+
+.sell__ask dd {
+  margin-top: 0.1rem;
+  color: var(--p-muted);
+}
+
+@media (min-width: 700px) {
+  .sell__ask dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

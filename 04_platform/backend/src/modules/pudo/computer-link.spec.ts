@@ -24,9 +24,9 @@ const NJERI = 'did:glos:njeri';
 const PHONE = 'dvc_njeris-phone';
 
 /** The service over people and accounts that write down what was asked of them. */
-function desk(over: { officeStill?: boolean } = {}) {
+function desk(over: { officeStill?: boolean; storeStill?: boolean } = {}) {
   const did: string[] = [];
-  const person = { personDid: NJERI, roles: [{ role: 'fleet_manager', entityDid: 'did:fleet', status: over.officeStill === false ? 'ended' : 'active' }] };
+  const person = { personDid: NJERI, roles: [{ role: 'fleet_manager', entityDid: 'did:fleet', status: over.officeStill === false ? 'ended' : 'active' }, { role: 'vendor', entityDid: 'did:hana', status: over.storeStill === false ? 'ended' : 'active' }] };
   const persons = {
     whichDevice: (_: string, keys?: string[]) => (keys ?? []).indexOf(PHONE),
     confirmPin: (_: string, pin: string) => {
@@ -40,6 +40,7 @@ function desk(over: { officeStill?: boolean } = {}) {
     requireByDid: () => person,
     view: () => ({ personDid: NJERI, displayName: 'Njeri' }),
     forgetComputer: (_: string, id: string) => id === 'cmp_hers',
+    mintForRole: (_: unknown, role: string, computer?: string) => ({ role, entityDid: 'did:hana', token: { access_token: `t-${role}-${computer}` } }),
   };
   const accounts = {
     knowsPhone: (_: string, key: string) => key === 'dvc_shop',
@@ -52,7 +53,7 @@ function desk(over: { officeStill?: boolean } = {}) {
   const ended: string[] = [];
   const auth = { mintActorToken: (claims: Record<string, unknown>) => ({ access_token: JSON.stringify(claims) }), endComputer: (id: string) => ended.push(id) };
   const fleets = { requireSignInByDid: (f: string) => ({ did: f, companyName: 'Baobab' }) };
-  const service = new ComputerLinkService(persons as never, accounts as never, fleets as never, { byDid: () => undefined } as never, auth as never);
+  const service = new ComputerLinkService(persons as never, accounts as never, fleets as never, { byDid: (did: string) => (did === 'did:hana' ? { vendorId: 'ven_hana', did, name: 'Hana Fashion', secret: 'never', seller: { personDid: NJERI, since: '' } } : undefined) } as never, auth as never);
   return { service, did, ended };
 }
 
@@ -61,6 +62,8 @@ const inBusiness = { active: true, role: 'business', did: 'did:biz', tenant: 'en
 const office = { active: true, role: 'fleet_manager', did: 'did:fleet', tenant: 'did:fleet', personDid: NJERI } as IntrospectionResult;
 const shop = { active: true, role: 'agent', did: 'did:shop', personDid: NJERI } as IntrospectionResult;
 const store = { active: true, role: 'genesis', did: 'did:store' } as IntrospectionResult;
+/** The store of somebody who sells in a chat: opened by their own phone and PIN, with no account of its own. */
+const seller = { active: true, role: 'genesis', did: 'did:hana', personDid: NJERI } as IntrospectionResult;
 const staff = { active: true, role: 'operator', did: 'did:ops', personDid: 'did:ops' } as unknown as IntrospectionResult;
 
 describe('the code a computer shows', () => {
@@ -100,6 +103,7 @@ describe('who can say yes', () => {
     expect(fits(office)).toEqual(['business', 'genesis', 'partner', 'fleet']);
     expect(fits(shop)).toEqual(['agent']);
     expect(fits(store)).toEqual(['vendor']);
+    expect(fits(seller)).toEqual(['vendor']);
     // Staff's own sign-in is not one that has computers: refused before anything is said of the computer.
     const shows = service.ask('business', '', NOW);
     expect([codeOf(() => service.look(staff, shows.code, [PHONE], NOW)), codeOf(() => service.connect(staff, { code: shows.code, devices: [PHONE], secret: '48261' }, NOW))]).toEqual(['FORBIDDEN', 'FORBIDDEN']);
@@ -159,6 +163,27 @@ describe('what the computer is handed', () => {
     const said = once.service.collect(once.ask.secret, NOW);
     expect(said).toMatchObject({ state: 'connected', signIn: { did: 'did:shop' } });
     expect(JSON.stringify(said)).not.toContain('dvc_');
+  });
+
+  it('2026-12-31 — the store of somebody who sells in a chat, by their own phone and PIN: marked with the computer, and none once it is theirs no more', () => {
+    const go = (over = {}) => {
+      const d = desk(over);
+      const ask = d.service.ask('vendor', 'Edge, Windows', NOW);
+      // Their phone's key is their own as a person: no account's.
+      expect(d.service.look(seller, ask.code, ['dvc_other', PHONE], NOW)).toEqual({ app: 'vendor', name: 'Edge, Windows', fits: true, which: 1 });
+      expect(codeOf(() => d.service.connect(seller, { code: ask.code, devices: ['dvc_shop'], secret: '48261' }, NOW))).toBe('DEVICE_NOT_KNOWN');
+      expect(codeOf(() => d.service.connect(seller, { code: ask.code, devices: [PHONE], secret: 'duka' }, NOW))).toBe('PIN_WRONG');
+      d.service.connect(seller, { code: ask.code, devices: [PHONE], secret: '48261', keep: true, who: '+254712345678' }, NOW);
+      return { ...d, ask };
+    };
+    const d = go();
+    const said = d.service.collect(d.ask.secret, NOW);
+    expect(said).toMatchObject({ state: 'connected', device: 'dvc_the-computers', who: '+254712345678', signIn: { vendorId: 'ven_hana', did: 'did:hana', name: 'Hana Fashion', seller: true, token: { access_token: expect.stringMatching(/^t-vendor-cmp_/) } } });
+    expect(JSON.stringify(said)).not.toContain('never');
+    const left = go({ storeStill: false });
+    expect(codeOf(() => left.service.collect(left.ask.secret, NOW))).toBe('AUTH_FAILED');
+    expect(left.did).toEqual(['pin']);
+    expect([d.service.disconnect(seller, 'cmp_hers'), d.ended]).toEqual([{ disconnected: true }, ['cmp_hers']]);
   });
 
   it('is ended by whose it is, and by nobody else', () => {

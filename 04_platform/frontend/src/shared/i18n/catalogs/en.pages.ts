@@ -143,6 +143,7 @@ export const enPages = {
   'pages.for.stores.q4': 'Can I sell with SeeBuyGet without a web shop?',
   'pages.for.stores.a4': 'Yes. Whoever sells on Telegram, TikTok, Instagram or WhatsApp makes a SeeBuyGet order link and pastes it in the chat. The buyer needs no app: they choose a shop, look at the goods there and pay the seller directly. What they sell now also stands on a page of their own.',
   'pages.for.stores.cta': 'Sign up your store',
+  'pages.for.stores.how': 'See one sale, step by step',
 
   // Businesses (/for/business/).
   'pages.for.business.metaTitle': 'Freight for shippers, importers and agents — SeeBuyGet',

@@ -25,10 +25,13 @@ const folderOf = (app: ComputerApp): string => (app === 'genesis' ? 'send' : app
 /** An app on the phone, opened at the code: where the computer shows another app than the one it was scanned in. */
 export const appAtComputer = (site: string, app: ComputerApp, code: string): string => `${site}${folderOf(app)}/?computer=${code}`;
 
+/** The names people know an app by, where its folder has another: the web server takes these to the app, and /store/ is our page about selling, with its code. */
+const TYPED: Record<string, string> = { '/agent': '/shop', '/mdp': '/hub', '/vendor': '/store' };
 /** The address to type on the computer, as short as it is: "seebuyget.com/business". */
 export function computerAddress(at: { host: string; pathname: string } | undefined = typeof location === 'undefined' ? undefined : location): string {
   if (!at?.host) return 'seebuyget.com';
-  return `${at.host.replace(/^www\./, '')}${at.pathname.replace(/\/+$/, '')}`;
+  const path = at.pathname.replace(/\/+$/, '');
+  return `${at.host.replace(/^www\./, '')}${TYPED[path] ?? path}`;
 }
 
 /* ------------------------------------------------------------------------------------------ on the computer -- */

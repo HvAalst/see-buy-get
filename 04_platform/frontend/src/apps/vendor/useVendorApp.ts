@@ -7,6 +7,7 @@ import { deviceAskOf, saveShopDeviceKey, shopDeviceKey, shopDevicesApi, type Dev
 import { myAppsApi, readHandOver, takeHandOverFromAddress } from '../../shared/account/myApps';
 import type { Paired } from '../../shared/account/pairing';
 import type { ComputerSignedIn } from '../../shared/account/computers';
+import { takeStoreSignIn } from '../../shared/account/storeSignIn';
 import { t } from '../../shared/i18n'; // plain t(): toasts/notes are built at action time in the store's active locale
 import { onLaunch } from '../../shared/launch';
 import { openLinkedLoad } from '../../shared/linkedLoad';
@@ -664,6 +665,12 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
     },
     [enter],
   );
+
+  /** 2026-12-31 — connected on our page about selling, or on the other half of this app: its sign-in was left in this tab (shared/account/storeSignIn.ts). */
+  useEffect(() => {
+    const left = takeStoreSignIn('store');
+    if (left) void computerConnected(left);
+  }, [computerConnected]);
 
   /** 2026-11-03 — opened from "Your SeeBuyGet apps" in another app on this phone: its one-time hand-over signs the store in. */
   useEffect(() => {

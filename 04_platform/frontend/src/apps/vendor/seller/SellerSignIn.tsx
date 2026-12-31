@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { CodeWayChoice, OtherWays, rememberedWay, type CodeWay } from '../../../shared/account/CodeWays';
+import { ComputerSignIn } from '../../../shared/account/ComputerSignIn';
 import { EmailStep } from '../../../shared/account/EmailStep';
 import { NewDeviceSheet } from '../../../shared/account/NewDeviceSheet';
 import { PIN_LENGTH, isNewDevice, pinGuessable } from '../../../shared/account/pin';
@@ -146,6 +147,9 @@ export function SellerSignIn({ state, actions, onWebStore }: { state: SellerStat
           </Button>
         </div>
       ) : null}
+
+      {/* 2026-12-31 — on a computer: the code their phone scans, as at every other sign-in (shared/account/ComputerSignIn.tsx). */}
+      {step === 'login' ? <ComputerSignIn config={vendorConfig()} app="vendor" onConnected={actions.computerConnected} /> : null}
 
       <SignedOutBar onBack={back} backKey={step} help={{ app: 'vendor', api: recovery }} aloud={() => `${title}. ${lede}`} />
       <NewDeviceSheet

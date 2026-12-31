@@ -112,3 +112,20 @@ export function rankedFrom(here: GeoPoint, shops: readonly NearShop[]): Array<Ne
     .sort((a, b) => (a.km ?? Number.POSITIVE_INFINITY) - (b.km ?? Number.POSITIVE_INFINITY));
 }
 
+
+/** The phone's position, asked once, when the visitor taps for it: none where it cannot or will not say. Never a stand-in. */
+export function askPhone(): Promise<GeoPoint | null> {
+  const geo = globalThis.navigator?.geolocation;
+  if (!geo) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      geo.getCurrentPosition(
+        (pos) => resolve(Number.isFinite(pos.coords.latitude) && Number.isFinite(pos.coords.longitude) ? { lat: pos.coords.latitude, lng: pos.coords.longitude } : null),
+        () => resolve(null),
+        { enableHighAccuracy: false, timeout: 15_000, maximumAge: 300_000 },
+      );
+    } catch {
+      resolve(null);
+    }
+  });
+}

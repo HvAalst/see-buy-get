@@ -1,12 +1,14 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
-import { createHash, randomBytes, timingSafeEqual } from 'crypto';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'crypto';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { hashPhone, isPlausiblePhone } from '../../foundation/identity/phone';
 import { appUrl } from '../../foundation/mail/mail.kit';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
+import { chatSalesOf } from './country-checklist';
 import { requireNothingForbidden } from './forbidden-goods';
+import { haversineKm } from './geo';
 import { formatLinkCode, newLinkCode, normaliseLinkCode } from './link-code';
 import { MediaService } from './media.service';
 import { NotificationService } from './notification.service';
@@ -22,6 +24,9 @@ import { isCollectable, type Parcel } from './pudo.types';
 import { ReturnService } from './return.service';
 import { RoutingService, type ShipmentQuote } from './routing.service';
 import {
+  FOR_SALE_EACH,
+  FOR_SALE_MOST,
+  FOR_SALE_NEAR_KM,
   SALE_HAND_IN_DAYS,
   SALE_KEPT_DAYS,
   SALE_OPEN_AT_FIRST,
@@ -29,6 +34,7 @@ import {
   SALE_REMIND_MIN,
   SALE_SESSION_DAYS,
   type BuyerOrderView,
+  type ForSaleView,
   type OrderLinkView,
   type OrderPlaced,
   type OrderPriceView,
@@ -66,6 +72,13 @@ const hashOf = (token: string): string => createHash('sha256').update(token).dig
 const ENDED: ReadonlySet<SaleState> = new Set<SaleState>(['done', 'back_done', 'cancelled', 'lost']);
 /** The most a seller's page shows: the newest. */
 const PAGE_MOST = 60;
+/** Our own page for sellers reads a country's links this often; whether each may still be sold is asked again every time. */
+const FOR_SALE_READ_MS = MINUTE;
+/**
+ * A place as our own page for sellers uses it, on both sides of the comparison: about ten kilometres. Asked from many places in turn, a finer one
+ * would tell at which shop a seller hands in, which is near where they live.
+ */
+const roughly = (p: { lat: number; lng: number }): { lat: number; lng: number } => ({ lat: Math.round(p.lat * 10) / 10, lng: Math.round(p.lng * 10) / 10 });
 const home = (): string => appUrl('home').replace(/\/+$/, '');
 /** A seller's page. */
 export const pageUrl = (handle: string): string => `${home()}/@${handle}`;
@@ -100,6 +113,8 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
   private readonly ordersOf = this.orders.indexBy('vendor', (o) => o.vendorId);
   /** A number confirmed for an order a moment ago, by its mark and the digits: in memory, minutes. */
   private readonly proved = new Map<string, number>();
+  /** A country's links that stand on our own page for sellers, read once a minute. */
+  private readonly forSaleIn = new Map<string, { at: number; links: { linkId: string; near: { lat: number; lng: number } }[] }>();
   private timer?: ReturnType<typeof setInterval>;
 
   constructor(
@@ -345,6 +360,20 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       takes: !seller.stopped && !this.vendors.isResting(vendor.vendorId) && this.sellers.onIn(vendor.country) && Boolean(this.sellers.payToNow(seller, now)),
       links: this.onPageOf(vendor.vendorId, now).map((l) => ({ code: l.code, what: l.what, price: l.price, currency: l.currency, left: this.leftOf(l), until: l.until })),
     };
+  }
+
+  /**
+   * 2026-12-31 — WHAT IS FOR SALE NOW, FOR OUR OWN PAGE FOR SELLERS (/store; the owner: "an overview of chat sellers near the user, with just a few
+   * featured products and they should be random"). Only what its seller lets everybody see and what can be ordered this minute, in a country that
+   * did not turn it off. BY CHANCE, and nobody can pay to stand higher: every seller comes once before any of them comes twice.
+   */
+  forSale(rawCountry: string, place?: { lat: number; lng: number }, now: number = Date.now()): ForSaleView {
+    const country = rawCountry.trim().toUpperCase();
+    if (!this.sellers.onIn(country) || chatSalesOf(country).shown === false) return { items: [], near: false };
+    const all = this.linksForAll(country, now);
+    const around = place ? all.filter((l) => haversineKm(l.near, roughly(place)) <= FOR_SALE_NEAR_KM) : [];
+    const items = this.byChance(around, now);
+    return items.length ? { items, near: true } : { items: this.byChance(all, now), near: false };
   }
 
   /** The number a code goes to, asked before one is sent: never for a link that takes no orders, unless they ordered on it before. */
@@ -619,6 +648,46 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       .filter((l) => !l.offPage && ['open', 'busy'].includes(this.linkState(l, now)))
       .sort((a, b) => b.at.localeCompare(a.at))
       .slice(0, PAGE_MOST);
+  }
+
+  /** A country's links that anybody may see, by a shop that takes parcels in and stands on the public map. */
+  private linksForAll(country: string, now: number): { linkId: string; near: { lat: number; lng: number } }[] {
+    const had = this.forSaleIn.get(country);
+    if (had && now >= had.at && now - had.at < FOR_SALE_READ_MS) return had.links;
+    const links: { linkId: string; near: { lat: number; lng: number } }[] = [];
+    for (const l of this.links.values()) {
+      if (l.country !== country || l.offPage || this.linkState(l, now) !== 'open') continue;
+      const shop = this.agents.find(l.dropOffDid);
+      if (shop && !this.agents.publicHidden(shop) && this.agents.takesNew(shop, now)) links.push({ linkId: l.linkId, near: roughly(shop.location) });
+    }
+    this.forSaleIn.set(country, { at: now, links });
+    return links;
+  }
+
+  private byChance(from: readonly { linkId: string }[], now: number): ForSaleView['items'] {
+    const mixed = [...from];
+    for (let i = mixed.length - 1; i > 0; i--) {
+      const j = randomInt(i + 1);
+      [mixed[i], mixed[j]] = [mixed[j], mixed[i]];
+    }
+    const rounds: SaleLink[][] = Array.from({ length: FOR_SALE_EACH }, () => []);
+    const has = new Map<string, number>();
+    for (const { linkId } of mixed) {
+      if (rounds[0].length >= FOR_SALE_MOST) break;
+      const link = this.links.get(linkId);
+      const n = link ? (has.get(link.vendorId) ?? 0) : 0;
+      // Read up to a minute ago: sold, ended, taken off the page or its seller stopped since, it is not shown.
+      if (!link || n >= FOR_SALE_EACH || link.offPage || this.linkState(link, now) !== 'open') continue;
+      has.set(link.vendorId, n + 1);
+      rounds[n].push(link);
+    }
+    return rounds
+      .flat()
+      .slice(0, FOR_SALE_MOST)
+      .map((l) => {
+        const page = this.sellers.handleOf(l.vendorId);
+        return { code: l.code, what: l.what, price: l.price, currency: l.currency, size: l.size, deliveryBy: l.deliveryBy, seller: this.vendors.get(l.vendorId).name, ...(page ? { page } : {}) };
+      });
   }
 
   private langOf(link: SaleLink): WholeLang {

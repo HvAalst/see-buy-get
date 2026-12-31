@@ -31,6 +31,7 @@ import { enRefusal } from './en.refusal';
 import { enAnotherWay } from './en.another-way';
 import { enAdvice } from './en.advice';
 import { enOrder } from './en.order';
+import { enSelling } from './en.selling';
 import { enDirectory } from './en.directory';
 import { enSiteTools } from './en.site-tools';
 import { enNowWith } from './en.now-with';
@@ -77,6 +78,8 @@ export const enApps = {
   ...enAdvice,
   // 2026-12-30 — the page of an order link, on the public site.
   ...enOrder,
+  // 2026-12-31 — our page about selling (/store/).
+  ...enSelling,
   // 2026-11-15 — who has it now (plan R1), said by the Send, Business and Shop apps alike.
   ...enNowWith,
   // 2026-12-14 — the words around a lesson (shared/learn), said by every app that has lessons.

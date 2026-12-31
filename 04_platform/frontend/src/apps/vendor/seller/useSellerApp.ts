@@ -3,9 +3,11 @@ import { isSignInRequired, type SbgError, type SbgClient } from '../../../lib/sb
 import type { NotificationsApi } from '../../../lib/sbg/personas/notifications';
 import { rememberWay, type CodeWay } from '../../../shared/account/CodeWays';
 import { carriedEntry, takeCarryFromAddress } from '../../../shared/account/carry';
+import { numberOf, type ComputerSignedIn } from '../../../shared/account/computers';
 import { offerPasskeyAfterCode } from '../../../shared/account/PasskeyOffer';
-import { isNewDevice } from '../../../shared/account/pin';
+import { isNewDevice, saveDeviceKey } from '../../../shared/account/pin';
 import { isPinReset } from '../../../shared/account/recovery';
+import { takeStoreSignIn } from '../../../shared/account/storeSignIn';
 import type { Agreement } from '../../../shared/documents/documents';
 import { forgetForms, formsHere, useKeptForm } from '../../../shared/keptForm';
 import { onLaunch } from '../../../shared/launch';
@@ -116,6 +118,8 @@ export interface SellerActions {
   truecallerConfirmed: () => void;
   submitCode: () => Promise<void>;
   submitPin: () => Promise<void>;
+  /** 2026-12-31 — connected from their phone: this computer is in, and remembered where they said it is theirs. */
+  computerConnected: (c: ComputerSignedIn) => Promise<void>;
   signOut: () => void;
   go: (screen: SellerScreen) => void;
   openOrder: (orderId: string | null) => void;
@@ -197,6 +201,11 @@ export function useSellerApp(make: (did: string) => SellerClient = createSellerC
       patch({ phone: entry.phone, phoneKnown: entry.start === 'signin' });
     });
     void (async () => {
+      const left = takeStoreSignIn('seller');
+      if (left) {
+        toSignIn();
+        return computerConnected(left);
+      }
       const did = readSeller();
       if (!did) return toSignIn();
       const at = make(did);
@@ -217,10 +226,14 @@ export function useSellerApp(make: (did: string) => SellerClient = createSellerC
       const none = store.error?.code === 'ROLE_NOT_HELD';
       return patch({ busy: null, pin: '', step: 'login', noStore: none, error: none ? null : store.error });
     }
-    const did = store.data.entityDid;
+    await openAs(store.data.entityDid, store.data.token, phone);
+  };
+
+  /** Their store's own sign-in, from their PIN or from their phone's yes on a computer. */
+  const openAs = async (did: string, token: { access_token: string; expires_in?: number }, phone: string) => {
     purgeSellerTokens(did);
     const at = make(did);
-    await at.client.seed({ access_token: store.data.token.access_token, expires_in: store.data.token.expires_in ?? 3600 });
+    await at.client.seed({ access_token: token.access_token, expires_in: token.expires_in ?? 3600 });
     const me = await at.api.me();
     if (me.error || !me.data) return patch({ busy: null, pin: '', step: 'login', error: me.error });
     pathDone('sign-in');
@@ -230,6 +243,15 @@ export function useSellerApp(make: (did: string) => SellerClient = createSellerC
     patch({ pin: '', code: '', devCode: '', emailCode: '', error: null, noStore: false });
     await read(at);
     void points();
+  };
+
+  const computerConnected = async (c: ComputerSignedIn) => {
+    const { did, token } = c.signIn as { did?: string; token?: { access_token: string; expires_in?: number } };
+    if (!did || !token) return;
+    if (c.who) saveDeviceKey(c.who, c.device);
+    patch({ busy: 'signin', error: null, noStore: false });
+    // The number to fill in next time, only on a computer that is theirs.
+    await openAs(did, token, c.device ? numberOf(c.who) : '');
   };
 
   /* -------------------------------------------------------------------- kept up to date -- */
@@ -351,6 +373,7 @@ export function useSellerApp(make: (did: string) => SellerClient = createSellerC
       await enter(r.data, phone);
     },
 
+    computerConnected,
     signOut: () => {
       const at = clientRef.current;
       if (at) void leaveDevice(at.notifications);

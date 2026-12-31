@@ -176,6 +176,13 @@ http://127.0.0.1:9180 {
 		@bare path_regexp ^/(driver|agent|send|fleet|mdp|vendor|business|partner|tv)$
 		redir @bare {path}/ 308
 
+		# 2026-12-31 — the Shop and Hub apps under the names people know them by (their folders are agent and mdp). /store is no app's: it is our page
+		# about selling, with the way in to the Store app on it.
+		redir /shop /agent/ 308
+		redir /shop/ /agent/ 308
+		redir /hub /mdp/ 308
+		redir /hub/ /mdp/ 308
+
 		# 2026-12-24 — the address a television is opened with (seebuyget.com/tv), typed with a remote: in capitals it is the same.
 		@tvTyped path_regexp ^/(TV|Tv|tV)/?$
 		redir @tvTyped /tv/ 308

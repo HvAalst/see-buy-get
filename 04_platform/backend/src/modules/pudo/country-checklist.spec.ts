@@ -182,7 +182,7 @@ describe('a country’s tick list', () => {
     expect(chatSalesOf('KE')).toEqual({ on: true });
     expect(chatSalesOf(undefined)).toEqual({ on: true });
     // Refused before anything is written: a yes or a no, and a whole number within its bounds.
-    for (const bad of [{ most: 100 }, { on: 'yes' }, { on: true, most: -1 }, { on: true, most: 1.5 }, { on: true, most: 1_000_000_001 }, { on: true, most: 'a lot' }]) {
+    for (const bad of [{ most: 100 }, { on: 'yes' }, { on: true, most: -1 }, { on: true, most: 1.5 }, { on: true, most: 1_000_000_001 }, { on: true, most: 'a lot' }, { on: true, shown: 'no' }]) {
       expect(() => list.tick('KE', 'chat_sales', { value: bad, ...why }, amina, NOW)).toThrow();
     }
     expect(chatSalesOf('KE')).toEqual({ on: true });
@@ -196,6 +196,13 @@ describe('a country’s tick list', () => {
     set({ on: false }, NOW + 5000);
     expect(chatSalesOf('KE')).toEqual({ on: false, most: 25_000 });
     const none = set({ on: true, most: 0 }, NOW + 10_000);
+    expect(chatSalesOf('KE')).toEqual({ on: true });
+    // 2026-12-31 — kept off our own page for sellers: said once, it stays with whatever else changes, until it is said again.
+    set({ on: true, shown: false }, NOW + 20_000);
+    expect(chatSalesOf('KE')).toEqual({ on: true, shown: false });
+    set({ on: true, most: 300 }, NOW + 30_000);
+    expect(chatSalesOf('KE')).toEqual({ on: true, most: 300, shown: false });
+    set({ on: true, most: 0, shown: true }, NOW + 40_000);
     expect(chatSalesOf('KE')).toEqual({ on: true });
     // A setting of its own: never a line of the law's tick list.
     expect(none).toMatchObject({ done: 0, total: 2, complete: false });

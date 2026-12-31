@@ -330,7 +330,7 @@ export const enHelp = {
   'help.sell-in-a-chat.note6': 'You change where buyers pay you with your PIN, and they see the new number one day later. If somebody else changed it, you have that day to put it right.',
   'help.sell-in-a-chat.note7': 'Selling in a chat is not open in every country. The Store app says so, and you can prepare your store before it opens.',
   'help.sell-in-a-chat.note8': 'For a WhatsApp status, tap “Make a picture for my status” under your link. The picture fills the screen, and has your photo, the price and the address on it.',
-  'help.sell-in-a-chat.note9': 'After we looked at your ID you have a page of your own, with everything you sell now. Its address is in “My store”: put it in your profile. For something you agreed with one buyer, choose “Only who gets the link”: then it is not on your page.',
+  'help.sell-in-a-chat.note9': 'After we looked at your ID you have a page of your own, with everything you sell now. Its address is in “My store”: put it in your profile. For something you agreed with one buyer, choose “Only who gets the link”: then it is not on your page. What everybody may see can show on seebuyget.com/store too: chosen by chance, and nobody pays for it.',
   'help.sell-in-a-chat.note10': 'Your number is safe with us: it is kept locked, and in the app you read only the end of it. We delete it when you had no open link or order for 90 days. We tell you, and you add it again before your next link.',
 
   'help.buy-with-an-order-link.title': 'Buy with an order link from a chat',

@@ -164,7 +164,7 @@ export const words: Record<string, string> = {
   "seller.way.daysMany": "{n} ቀናት",
   "seller.way.page": "ማን ማየት ይችላል?",
   "seller.way.pageAll": "ሁሉም ሰው፣ በገጼ ላይ",
-  "seller.way.pageAllSub": "ከሚሸጧቸው ሌሎች ነገሮች ጎን በገጽዎ ላይ ይቆማል።",
+  "seller.way.pageAllSub": "ከሚሸጧቸው ሌሎች ነገሮች ጎን በገጽዎ ላይ ይቆማል፣ በseebuyget.com/store ላይም ሊታይ ይችላል።",
   "seller.way.pageOne": "ሊንኩን የሚያገኝ ብቻ",
   "seller.way.pageOneSub": "ከአንድ ገዢ ጋር ለተስማሙበት። በገጽዎ ላይ የለም።",
   "seller.way.make": "ሊንኩን ይስሩ",

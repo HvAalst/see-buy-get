@@ -321,6 +321,13 @@ function ForPage({ who }: { who: Audience }) {
           ))}
         </div>
         <p class="pg__links">
+          {/* 2026-12-31 — our page about selling: one sale of a web shop, and one of somebody who sells in a chat. */}
+          {who === 'stores' ? (
+            <a class="land__link" href="/store/">
+              {t('pages.for.stores.how')}
+              <Icon name="chevronRight" size={18} />
+            </a>
+          ) : null}
           <a class="land__link" href={`${HELP_PATH}?for=${spec.help}`}>
             {t('pages.help')}
             <Icon name="chevronRight" size={18} />

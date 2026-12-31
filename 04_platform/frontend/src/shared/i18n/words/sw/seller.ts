@@ -164,7 +164,7 @@ export const words: Record<string, string> = {
   "seller.way.daysMany": "siku {n}",
   "seller.way.page": "Nani anaweza kukiona?",
   "seller.way.pageAll": "Kila mtu, kwenye ukurasa wangu",
-  "seller.way.pageAllSub": "Kinakaa kwenye ukurasa wako pamoja na vitu vingine unavyouza.",
+  "seller.way.pageAllSub": "Kinakaa kwenye ukurasa wako pamoja na vitu vingine unavyouza, na kinaweza kuonekana kwenye seebuyget.com/store.",
   "seller.way.pageOne": "Anayepata kiungo pekee",
   "seller.way.pageOneSub": "Kwa ulichokubaliana na mnunuzi mmoja. Hakipo kwenye ukurasa wako.",
   "seller.way.make": "Tengeneza kiungo changu",

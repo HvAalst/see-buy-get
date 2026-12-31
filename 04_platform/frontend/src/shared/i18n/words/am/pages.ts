@@ -125,6 +125,7 @@ export const words: Record<string, string> = {
   "pages.for.stores.q4": "የኦንላይን መደብር ሳይኖረኝ በSeeBuyGet መሸጥ እችላለሁ?",
   "pages.for.stores.a4": "አዎ። በTelegram፣ TikTok፣ Instagram ወይም WhatsApp የሚሸጥ ሰው የSeeBuyGet የትዕዛዝ ሊንክ ሰርቶ በቻቱ ይለጥፋል። ገዢው ምንም መተግበሪያ አያስፈልገውም፦ ሱቅ ይመርጣል፣ ዕቃውን እዚያ ይመለከታል፣ ለሻጩ በቀጥታ ይከፍላል። አሁን የሚሸጠውም በራሱ ገጽ ላይ ይታያል።",
   "pages.for.stores.cta": "የኦንላይን መደብርዎን ያስመዝግቡ",
+  "pages.for.stores.how": "አንድ ሽያጭ ደረጃ በደረጃ ይመልከቱ",
   "pages.for.business.metaTitle": "ጭነት ለጭነት ላኪዎች፣ ለአስመጪዎችና ለወኪሎች — SeeBuyGet",
   "pages.for.business.metaDescription": "የSeeBuyGet Business መተግበሪያ ለጭነት ላኪዎች፣ ለአስመጪዎች፣ ለጭነት ጉዳይ አስፈጻሚዎች፣ ለጉምሩክ አስተላላፊዎችና ለኮንቴይነር ማቆያ ቦታዎች ነው፦ ጭነቶችን ይለጥፉ፣ በውል መሠረት ያዝዙ፣ እያንዳንዱን የጭነት ሰነድ ያስቀምጡ።",
   "pages.for.business.title": "ጭነት ለጭነት ላኪዎች፣ ለአስመጪዎችና ለወኪሎች",

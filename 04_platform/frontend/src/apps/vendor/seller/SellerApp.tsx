@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useRegisterSW } from 'virtual:pwa-register/preact';
 import { AccountMenu } from '../../../shared/account/AccountMenu';
+import type { ComputerSignedIn } from '../../../shared/account/computers';
 import { PasskeyOffer } from '../../../shared/account/PasskeyOffer';
+import { isSellerSignIn, leaveStoreSignIn } from '../../../shared/account/storeSignIn';
 import { useAccount } from '../../../shared/account/useAccount';
 import { AgreementGate } from '../../../shared/documents/Agreement';
 import { useT } from '../../../shared/i18n';
@@ -53,12 +55,20 @@ export function SellerApp({ onWebStore }: { onWebStore: () => void }) {
 
   if (state.phase === 'boot') return <BootScreen text={t('vendor.boot')} />;
   if (state.phase === 'signin') {
+    // 2026-12-31 — the code on this computer was scanned by a store with an email and a password: its half takes it from here.
+    const signInActions = {
+      ...actions,
+      computerConnected: async (c: ComputerSignedIn) => {
+        if (isSellerSignIn(c)) return actions.computerConnected(c);
+        if (leaveStoreSignIn(c)) onWebStore();
+      },
+    };
     return (
       <div class="app app--sections">
         <TopBar title={t('vendor.appTitle')} subtitle={t('vendor.signInSubtitle')} />
         <main class="app__scroll app__scroll--nonav">
           <AppLayer app="vendor" chats={null} />
-          <SellerSignIn state={state} actions={actions} onWebStore={onWebStore} />
+          <SellerSignIn state={state} actions={signInActions} onWebStore={onWebStore} />
         </main>
       </div>
     );

@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Header, HttpCode, Optional, Param, Post, Query, StreamableFile, UseGuards } from '@nestjs/common';
-import { ApiExcludeEndpoint } from '@nestjs/swagger';
+import { ApiExcludeEndpoint, ApiQuery } from '@nestjs/swagger';
 import { Public } from '../../foundation/auth/public.decorator';
 import { HandleService } from '../../foundation/handle/handle.service';
 import { RateLimit, RateLimitGuard } from '../../foundation/http/rate-limit.guard';
@@ -10,7 +10,7 @@ import { said } from './notice-words/say';
 import { OtpService } from './otp.service';
 import { PersonService } from './person.service';
 import { sendPhoneCode, type PhoneCodeSent } from './phone-code';
-import { BuyerOrderView, OrderCodeDto, OrderCodeSent, OrderLinkDto, OrderLinkView, OrderPaidDto, OrderPlaceDto, OrderPlaced, OrderPriceDto, OrderPriceView, OrderSessionDto, OrderUnwantedDto } from './sale.types';
+import { BuyerOrderView, ForSaleView, OrderCodeDto, OrderCodeSent, OrderLinkDto, OrderLinkView, OrderPaidDto, OrderPlaceDto, OrderPlaced, OrderPriceDto, OrderPriceView, OrderSessionDto, OrderUnwantedDto } from './sale.types';
 import { SaleService } from './sale.service';
 
 /**
@@ -63,6 +63,22 @@ export class OrderLinkController {
     const card = held?.kind === 'seller' ? this.sales.pageCardOf(held.id, held.handle) : undefined;
     if (!card) throw refused('NOT_FOUND', said('refuse.controller.noSuchProfile'));
     return card;
+  }
+
+  /**
+   * 2026-12-31 — what is for sale now in a country, for our own page for sellers (/store): near a place where the visitor gave one, which is rounded
+   * by the page and again here, serves this answer and is kept nowhere. In another order each time, so nobody keeps the answer.
+   */
+  @RateLimit(300, 15 * 60)
+  @Header('Cache-Control', 'no-store')
+  @ApiQuery({ name: 'country', description: 'Two letters' })
+  @ApiQuery({ name: 'lat', required: false, description: 'With lng: what is sold near this point (one decimal is enough)' })
+  @ApiQuery({ name: 'lng', required: false })
+  @Get('for-sale')
+  forSale(@Query('country') country?: string, @Query('lat') lat?: string, @Query('lng') lng?: string): ForSaleView {
+    const place = { lat: Number(lat), lng: Number(lng) };
+    const said = Boolean(lat && lng) && Math.abs(place.lat) <= 90 && Math.abs(place.lng) <= 180;
+    return this.sales.forSale(String(country ?? '').slice(0, 2), said ? place : undefined);
   }
 
   /** What is sold, and the order this phone holds. The page asks it again while the buyer stands at the counter. */

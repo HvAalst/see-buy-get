@@ -125,6 +125,7 @@ export const words: Record<string, string> = {
   "pages.for.stores.q4": "Kan ik met SeeBuyGet verkopen zonder webwinkel?",
   "pages.for.stores.a4": "Ja. Wie verkoopt op Telegram, TikTok, Instagram of WhatsApp, maakt een SeeBuyGet-bestellink en plakt die in de chat. De koper heeft geen app nodig: die kiest een winkel, kijkt daar naar de spullen en betaalt de verkoper rechtstreeks. Wat ze nu verkopen staat ook op een eigen pagina.",
   "pages.for.stores.cta": "Meld je webwinkel aan",
+  "pages.for.stores.how": "Bekijk één verkoop, stap voor stap",
   "pages.for.business.metaTitle": "Vracht voor verladers, importeurs en agenten — SeeBuyGet",
   "pages.for.business.metaDescription": "De SeeBuyGet Business-app is voor verladers, importeurs, expediteurs, douane-expediteurs en containerdepots: plaats ladingen, bestel binnen contracten, bewaar elke vrachtbrief.",
   "pages.for.business.title": "Vracht voor verladers, importeurs en agenten",

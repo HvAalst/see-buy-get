@@ -52,7 +52,8 @@ describe('a computer’s code', () => {
 
   it('says the address to type as short as it is', () => {
     expect(computerAddress({ host: 'seebuyget.com', pathname: '/business/' })).toBe('seebuyget.com/business');
-    expect(computerAddress({ host: 'www.seebuyget.com', pathname: '/agent/' })).toBe('seebuyget.com/agent');
+    expect(computerAddress({ host: 'www.seebuyget.com', pathname: '/agent/' })).toBe('seebuyget.com/shop');
+    expect([computerAddress({ host: 'seebuyget.com', pathname: '/mdp/' }), computerAddress({ host: 'seebuyget.com', pathname: '/vendor/' })]).toEqual(['seebuyget.com/hub', 'seebuyget.com/store']);
   });
 });
 

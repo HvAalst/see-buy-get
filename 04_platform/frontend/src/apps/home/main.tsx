@@ -5,9 +5,9 @@ import { App } from './app';
 import { Safe } from '../../shared/ui/Safe';
 import { homeConfig } from './api';
 import { countSteps } from '../../lib/sbg';
-import { loadAdvicePage, loadDirectoryPage, loadHelpPage, loadInvitationPage, loadOrderPage } from './lazyScreens';
+import { loadAdvicePage, loadDirectoryPage, loadHelpPage, loadInvitationPage, loadOrderPage, loadSellingPage } from './lazyScreens';
 import { getLocale, initI18n, loadRestOfEnglish, setLocale, wordsReady } from '../../shared/i18n';
-import { ADVICE_PAGE, INVITATION_PAGE, ORDER_PAGE, splitLocale } from './sitePaths';
+import { ADVICE_PAGE, INVITATION_PAGE, ORDER_PAGE, SELLING_PAGE, splitLocale } from './sitePaths';
 import { startVisit } from '../../shared/visits';
 import { isInstalledApp } from '../../shared/frontDoor';
 import { signedInHere } from '../../shared/signedInHere';
@@ -61,6 +61,7 @@ if (host) {
   else if (/^\/directory(\/|$)/.test(page)) void loadDirectoryPage().then(() => start(host), () => start(host));
   else if (ADVICE_PAGE.test(page)) void loadAdvicePage().then(() => start(host), () => start(host));
   else if (ORDER_PAGE.test(page)) void loadOrderPage().then(() => start(host), () => start(host));
+  else if (SELLING_PAGE.test(page)) void loadSellingPage().then(() => start(host), () => start(host));
   else if (INVITATION_PAGE.test(page)) void loadInvitationPage().then(() => start(host), () => start(host));
   else start(host);
 }

@@ -526,17 +526,22 @@ export function partnerAccountOn(country: string | undefined): boolean {
  * recommended"). On from the start wherever we take parcels in: the money for the goods goes from the buyer to the seller and never to us. A
  * country whose law asks more of whoever brings the two together turns it off, and then no new order is taken there; what was ordered goes
  * on (legal question L123). `most`: the most one order may cost, in the country's own money; left out, about SALE_MOST_USD dollars in it.
+ *
+ * 2026-12-31 — `shown`: what a seller sells for everybody also stands on our own page for sellers, seebuyget.com/store, chosen by chance (the
+ * owner: on everywhere, the European Union too). Turned off by itself, sellers go on selling with their links and their own page (L125).
  */
 export interface ChatSalesRule {
   on: boolean;
   most?: number;
+  /** Kept only where it is off: `false`. */
+  shown?: boolean;
 }
 export const CHAT_SALES_DEFAULT: Readonly<ChatSalesRule> = Object.freeze({ on: true });
 export const CHAT_SALES_MOST_BOUNDS = Object.freeze({ least: 1, most: 1_000_000_000 });
 export function chatSalesOf(country: string | undefined): ChatSalesRule {
   const c = code(country);
   const set = c ? book?.answerOf(c, 'chat_sales') : undefined;
-  return { on: set?.on ?? CHAT_SALES_DEFAULT.on, ...(set?.most ? { most: set.most } : {}) };
+  return { on: set?.on ?? CHAT_SALES_DEFAULT.on, ...(set?.most ? { most: set.most } : {}), ...(set?.shown === false ? { shown: false } : {}) };
 }
 
 /**

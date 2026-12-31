@@ -16,7 +16,7 @@ import type { ExampleMove, Order, OrderDoors, OrderLink, OrderPrice, OrderShop, 
  */
 
 /** The money and the towns of an example: a country's own, as a price is never said in another one's. `?example=NL` names one. */
-const PLACES: Record<string, { currency: string; price: number; delivery: number; town: string; lat: number; lng: number; payTo: string }> = {
+export const PLACES: Record<string, { currency: string; price: number; delivery: number; town: string; lat: number; lng: number; payTo: string }> = {
   KE: { currency: 'KES', price: 1500, delivery: 150, town: 'Nairobi', lat: -1.2864, lng: 36.8172, payTo: '0700 000 000' },
   ET: { currency: 'ETB', price: 1800, delivery: 120, town: 'Addis Ababa', lat: 9.0108, lng: 38.7613, payTo: '0900 000 000' },
   NL: { currency: 'EUR', price: 35, delivery: 4.95, town: 'Utrecht', lat: 52.0907, lng: 5.1214, payTo: '06 00 00 00 00' },
@@ -32,7 +32,7 @@ export function exampleAsked(search: string): string | null {
   const named = (m[1] ?? '').toUpperCase();
   return PLACES[named] ? named : countryHere();
 }
-const countryHere = (): string => BY_LANGUAGE[getLocale().slice(0, 2)] ?? 'KE';
+export const countryHere = (): string => BY_LANGUAGE[getLocale().slice(0, 2)] ?? 'KE';
 
 /** What is on it: the price is this part of the dress's. */
 const GOODS: ReadonlyArray<{ what: MessageKey; part: number; photo: string }> = [
@@ -65,6 +65,9 @@ const DAY = 24 * HOUR;
 const iso = (ms: number) => new Date(ms).toISOString();
 const ok = <T>(data: T): Promise<Result<T>> => Promise.resolve({ data, error: null, status: 200 });
 
+/** The three things of the example's page, as things for sale: also on our page about selling (/store/), marked as an example there. */
+export const exampleGoods = (country: string) => GOODS.map((g, i) => ({ code: codeOf(country, i + 1), what: t(g.what), price: priceOf(country, i + 1), currency: PLACES[country]!.currency }));
+
 /** The example's page, as the server would say a seller's (ProfileView). It is asked for before the screen that brings the words, so it brings them. */
 export async function examplePage(search: string): Promise<ProfileView> {
   addEnglish(enOrder);
@@ -83,7 +86,7 @@ export async function examplePage(search: string): Promise<ProfileView> {
     sale: {
       idSeenAt: iso(now - 80 * DAY),
       takes: true,
-      links: GOODS.map((g, i) => ({ code: codeOf(country, i + 1), what: t(g.what), price: priceOf(country, i + 1), currency: PLACES[country]!.currency, left: i === 1 ? 1 : 3, until: iso(now + 30 * DAY) })),
+      links: exampleGoods(country).map((g, i) => ({ ...g, left: i === 1 ? 1 : 3, until: iso(now + 30 * DAY) })),
     },
   };
 }

@@ -5344,6 +5344,55 @@
         ]
       }
     },
+    "/v1/sbg/order-links/for-sale": {
+      "get": {
+        "operationId": "OrderLink.forSale",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "query",
+            "description": "Two letters",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lat",
+            "required": false,
+            "in": "query",
+            "description": "With lng: what is sold near this point (one decimal is enough)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lng",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForSaleView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-31 — what is for sale now in a country, for our own page for sellers (/store): near a place where the visitor gave one, which is rounded\nby the page and again here, serves this answer and is kept nowhere. In another order each time, so nobody keeps the answer.",
+        "tags": [
+          "OrderLink"
+        ]
+      }
+    },
     "/v1/sbg/order-links/look": {
       "post": {
         "operationId": "OrderLink.look",
@@ -71363,6 +71412,74 @@
         "required": [
           "paid",
           "reason"
+        ]
+      },
+      "ForSaleItem": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "L",
+              "S",
+              "M"
+            ]
+          },
+          "deliveryBy": {
+            "type": "string",
+            "enum": [
+              "seller",
+              "buyer"
+            ]
+          },
+          "seller": {
+            "type": "string"
+          },
+          "page": {
+            "type": "string",
+            "description": "The seller's page name."
+          }
+        },
+        "required": [
+          "code",
+          "what",
+          "price",
+          "currency",
+          "size",
+          "deliveryBy",
+          "seller"
+        ]
+      },
+      "ForSaleView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "By chance, a new order each time it is asked: first one thing of each seller, then a second, then a third.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForSaleItem"
+            }
+          },
+          "near": {
+            "type": "boolean",
+            "description": "From sellers near the place that was asked for; false: none are near, and these are from the whole country."
+          }
+        },
+        "required": [
+          "items",
+          "near"
         ]
       },
       "OrderLinkDto": {

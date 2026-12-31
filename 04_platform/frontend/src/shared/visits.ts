@@ -86,7 +86,7 @@ export function landedOn(path: string, search = '', hash = ''): VisitLanded | nu
   const q = new URLSearchParams(search);
   if (/^#(doc|report|link|handover|carry)=/.test(hash) || q.has('note') || q.has('store')) return null;
   if (path === '/' || path === '') return q.has('join') ? 'join' : q.has('go') ? 'other' : 'front';
-  const at = ([['help', /^\/help(\/|$)/], ['town', /^\/towns(\/|$)/], ['directory', /^\/directory(\/|$)/], ['about', /^\/(about|for|terms|privacy|cookies|conduct)(\/|$)/], ['profile', /^\/@/]] as const).find(([, is]) => is.test(path));
+  const at = ([['help', /^\/help(\/|$)/], ['town', /^\/towns(\/|$)/], ['directory', /^\/directory(\/|$)/], ['about', /^\/(about|for|store|terms|privacy|cookies|conduct)(\/|$)/], ['profile', /^\/@/]] as const).find(([, is]) => is.test(path));
   return at?.[0] ?? 'other';
 }
 

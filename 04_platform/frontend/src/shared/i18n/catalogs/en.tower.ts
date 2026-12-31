@@ -7033,9 +7033,12 @@ export const enTowerPrices = {
   'tower.checklist.chat.onHint': 'On: a seller makes a link in the Store app and shares it in a chat. The buyer collects at a shop and pays the seller directly: the money for the goods never comes to us. Off: nobody can make a new link here, and no link takes orders any more; what is ordered already goes on. Check first whether the law here asks a seller, or us, for more.',
   'tower.checklist.chat.most': 'The most one order may cost, in the country’s money',
   'tower.checklist.chat.mostHint': 'Leave it empty for about 200 US dollars.',
+  'tower.checklist.chat.shown': 'Show what sellers sell to everybody on our own page too',
+  'tower.checklist.chat.shownHint': 'On: what a seller put on their own page can also stand on seebuyget.com/store, for whoever looks there from this country. Chance decides what stands there, and nobody pays for a place. Off: sellers go on selling with their links and their own page. Check first whether the law here asks more of a page that shows goods of others.',
   'tower.checklist.chat.lineOn': 'People may sell in a chat with an order link here. One order may cost about 200 US dollars at most.',
   'tower.checklist.chat.lineOnMost': 'People may sell in a chat with an order link here. One order may cost {sum} at most, in the country’s money.',
   'tower.checklist.chat.lineOff': 'Nobody sells in a chat with an order link here.',
+  'tower.checklist.chat.lineHidden': 'Our own page for sellers does not show their goods here.',
   'tower.checklist.block.chatMost': 'The most one order may cost is a whole number, or leave it empty.',
 };
 

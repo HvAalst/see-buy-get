@@ -7,6 +7,8 @@ import { ConnectivityNote, BottomNav, Button, Checklist, Icon, NotificationBell,
 import { AccountMenu } from '../../shared/account/AccountMenu';
 import { ChangePasswordSheet } from '../../shared/account/ChangePasswordSheet';
 import { SettingsSheet } from '../../shared/account/SettingsSheet';
+import type { ComputerSignedIn } from '../../shared/account/computers';
+import { isSellerSignIn, leaveStoreSignIn, storeSignInFor } from '../../shared/account/storeSignIn';
 import { useAccount } from '../../shared/account/useAccount';
 import { useComputerAsked } from '../../shared/account/useComputerAsked';
 import type { SettingsPage } from '../../shared/launch';
@@ -43,10 +45,11 @@ const LAUNCH = screensOf<Screen>({ orders: true, mint: true, books: true, dock: 
 /**
  * 2026-12-30 — TWO KINDS OF STORE, ONE APP. A store with a web shop signs in with an email and a password and has its orders, its dock and
  * its books; somebody who sells in a chat signs in with their phone number and has three pages (seller/SellerApp.tsx). This phone opens on
- * the one that was used on it last, and either sign-in opens the other.
+ * the one that was used on it last, and either sign-in opens the other. 2026-12-31 — or on the one an address asks for (`?signin=phone`,
+ * `?signin=email`: our page about selling), and a computer on the one whose phone said yes, whichever half showed the code.
  */
 export function App() {
-  const [sells, setSells] = useState(sellsHere);
+  const [sells, setSells] = useState(opensOnSeller);
   if (sells) {
     return (
       <SellerApp
@@ -58,6 +61,22 @@ export function App() {
     );
   }
   return <StoreApp onSeller={() => setSells(true)} />;
+}
+
+function opensOnSeller(): boolean {
+  const asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('signin');
+  if (asked) {
+    // Said once: loaded again, the app opens as it was left.
+    try {
+      const url = new URL(location.href);
+      url.searchParams.delete('signin');
+      history.replaceState(history.state, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      /* a browser that refuses the rewrite opens the same half again */
+    }
+  }
+  const left = storeSignInFor();
+  return left ? left === 'seller' : asked === 'phone' || (asked !== 'email' && sellsHere());
 }
 
 function StoreApp({ onSeller }: { onSeller: () => void }) {
@@ -93,6 +112,14 @@ function StoreApp({ onSeller }: { onSeller: () => void }) {
     go: (to) => (to === 'mint' ? actions.resumeMint() : actions.go(to)),
     launch: LAUNCH,
   });
+  // 2026-12-31 — the code on this computer was scanned by somebody who sells in a chat: their half takes it from here.
+  const signInActions = {
+    ...actions,
+    computerConnected: async (c: ComputerSignedIn) => {
+      if (!isSellerSignIn(c)) return actions.computerConnected(c);
+      if (leaveStoreSignIn(c)) onSeller();
+    },
+  };
 
   if (state.phase === 'outdated') return <UpdateGate />;
   if (state.phase === 'boot') return <Boot />;
@@ -104,7 +131,7 @@ function StoreApp({ onSeller }: { onSeller: () => void }) {
         <main class="app__scroll app__scroll--nonav">
           {/* 2026-11-02 — what every installed app has: the call to install, what is shared to it, its gestures. */}
           <AppLayer app="vendor" chats={null} />
-          <SignInScreen state={state} actions={actions} error={state.error} onSeller={onSeller} />
+          <SignInScreen state={state} actions={signInActions} error={state.error} onSeller={onSeller} />
         </main>
         <Toasts state={state} actions={actions} noNav />
       </div>

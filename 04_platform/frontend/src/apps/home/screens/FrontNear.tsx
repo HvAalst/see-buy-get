@@ -7,7 +7,7 @@ import type { GeoPoint } from '../../../shared/geo';
 import type { TownPage } from '../api';
 import { countryNamer } from '../countryChoices';
 import { guessCountry } from '../quote';
-import { NEAR_KM, NEAR_SHOWN, TOWN_WEEK_MIN, busiestWeeks, fetchNear, placesByCountry, placesFromPages, rankedFrom, startTown, type NearShop, type PlaceCountry, type PlaceTown } from '../near';
+import { NEAR_KM, NEAR_SHOWN, TOWN_WEEK_MIN, askPhone, busiestWeeks, fetchNear, placesByCountry, placesFromPages, rankedFrom, startTown, type NearShop, type PlaceCountry, type PlaceTown } from '../near';
 import { keepLanguage } from '../sitePaths';
 import { townCalled } from '../../../shared/townSlug';
 import { clockTime, daySaid, weekDayName } from '../../../shared/shopWeek';
@@ -278,19 +278,3 @@ function NearRow({ shop: s }: { shop: NearShop & { km?: number } }) {
   );
 }
 
-/** The phone's position, asked once, when the visitor taps for it: none where it cannot or will not say. Never a stand-in. */
-function askPhone(): Promise<GeoPoint | null> {
-  const geo = globalThis.navigator?.geolocation;
-  if (!geo) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    try {
-      geo.getCurrentPosition(
-        (pos) => resolve(Number.isFinite(pos.coords.latitude) && Number.isFinite(pos.coords.longitude) ? { lat: pos.coords.latitude, lng: pos.coords.longitude } : null),
-        () => resolve(null),
-        { enableHighAccuracy: false, timeout: 15_000, maximumAge: 300_000 },
-      );
-    } catch {
-      resolve(null);
-    }
-  });
-}

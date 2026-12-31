@@ -269,6 +269,8 @@ export const CARRIER_PAY_DAYS_BOUNDS = { least: 1, most: 30 } as const;
 export interface ChatSalesRule {
   on: boolean;
   most?: number;
+  /** 2026-12-31 — whether it stands on our own page for sellers (/store) too: kept only where it does not. */
+  shown?: boolean;
 }
 export const CHAT_SALES_DEFAULT: Readonly<ChatSalesRule> = { on: true };
 export const CHAT_SALES_MOST_BOUNDS = { least: 1, most: 1_000_000_000 } as const;
@@ -460,7 +462,8 @@ export function answerLine(item: ChecklistItem, value: ChecklistAnswer['value'],
   if (item === 'chat_sales') {
     const v = { ...CHAT_SALES_DEFAULT, ...(value as Partial<ChatSalesRule>) };
     if (!v.on) return t('tower.checklist.chat.lineOff');
-    return v.most ? t('tower.checklist.chat.lineOnMost', { sum: formatNumber(v.most) }) : t('tower.checklist.chat.lineOn');
+    const line = v.most ? t('tower.checklist.chat.lineOnMost', { sum: formatNumber(v.most) }) : t('tower.checklist.chat.lineOn');
+    return v.shown === false ? `${line} ${t('tower.checklist.chat.lineHidden')}` : line;
   }
   if (item === 'bags_overnight') {
     // 2026-12-18 (L97) — both switches said, each time (a value leaving one out reads its default).
@@ -560,6 +563,8 @@ export interface ChecklistDraft {
   /** 2026-12-30 — selling in a chat with an order link, on or off, and the most one order may cost as typed; empty: none of the country's own. */
   chatSales: boolean;
   chatSalesMost: string;
+  /** 2026-12-31 — on our own page for sellers too. */
+  chatSalesShown: boolean;
   /** 2026-12-20 — the capital cities, as typed: always CAPITAL_CITIES_MOST boxes, the empty ones left out. */
   capitals: string[];
   /** 2026-12-20 — the town names merged, as typed: those set and TOWN_ROWS_SPARE empty pairs (more on a tap), up to TOWN_MERGES_MOST. */
@@ -604,6 +609,7 @@ export function draftOf(view: ChecklistItemView): ChecklistDraft {
     carrierPayDays: String(v.payDays ?? CARRIER_SALES_DEFAULT.payDays),
     chatSales: v.on ?? CHAT_SALES_DEFAULT.on,
     chatSalesMost: v.most ? String(v.most) : '',
+    chatSalesShown: v.shown !== false,
     capitals: Array.from({ length: CAPITAL_CITIES_MOST }, (_, i) => v.cities?.[i] ?? ''),
     towns: Array.from({ length: Math.min(TOWN_MERGES_MOST, (v.merges?.length ?? 0) + TOWN_ROWS_SPARE) }, (_, i) => ({ from: v.merges?.[i]?.from ?? '', to: v.merges?.[i]?.to ?? '' })),
     correctTowns: Array.from({ length: Math.min(TOWN_CORRECT_MOST, (v.correct?.length ?? 0) + TOWN_ROWS_SPARE) }, (_, i) => v.correct?.[i] ?? ''),
@@ -691,7 +697,7 @@ export function valueOf(item: ChecklistItem, d: ChecklistDraft): Record<string, 
   if (isOnItem(item)) return { on: d.on };
   if (item === 'carrier_sales') return { on: d.carrierSales, payDays: Number(d.carrierPayDays) };
   // An empty box is said as 0: left out, the server keeps the one in force.
-  if (item === 'chat_sales') return { on: d.chatSales, most: Number(d.chatSalesMost.trim() || 0) };
+  if (item === 'chat_sales') return { on: d.chatSales, most: Number(d.chatSalesMost.trim() || 0), shown: d.chatSalesShown };
   if (item === 'town_names') return { merges: pairsTyped(d.towns), correct: correctTyped(d.correctTowns) };
   if (item === 'capital_cities') return { cities: d.capitals.map((c) => c.trim().replace(/\s+/g, ' ')).filter(Boolean) };
   if (item === 'unclaimed_goods') return { keptDays: Number(d.keptDays), notice: d.notice, after: d.after, shopDoes: d.shopDoes, returnToSender: d.returnToSender, senderPaysHolding: d.senderPaysHolding };

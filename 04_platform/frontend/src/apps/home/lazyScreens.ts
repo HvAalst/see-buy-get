@@ -150,6 +150,23 @@ export async function loadOrderPage(): Promise<void> {
 }
 
 /*
+ * 2026-12-31 — OUR PAGE ABOUT SELLING (SellingScreen.tsx, at /store/): the same way.
+ */
+let selling: typeof import('./screens/SellingScreen').SellingScreen | null = null;
+
+/** The page about selling, once it is here. */
+export function sellingScreen(): typeof selling {
+  return selling;
+}
+
+/** Bring the page about selling and its words in, once. */
+export async function loadSellingPage(): Promise<void> {
+  if (selling) return;
+  const [m] = await Promise.all([import('./screens/SellingScreen'), englishFirst()]);
+  selling = m.SellingScreen;
+}
+
+/*
  * THE HELP: a page of its own, finished HTML at build time — so its code and its words (the biggest catalog there is)
  * are brought in BEFORE it is drawn (main.tsx, prerender.tsx), never in the middle of taking over its markup.
  */

@@ -10,7 +10,7 @@ import { LanguageButton } from './screens/BarButtons';
 import { welcomeSpoken } from './logic';
 import { lookAtDocumentLink, lookAtReportLink, takeDocumentLink, takeReportLink, verifyNote } from './api';
 // Not in the homepage's first download: each is fetched when it is opened (lazyScreens.ts).
-import { AgentsScreen, DamageReportLinkPage, DocumentLinkPage, HomeInstall, InstallAgain, JoinScreen, LaterBox, MarketScreen, ZonesScreen, NoteCheck, ProfileScreen, RolesScreen, SellerPage, SignInScreen, StoreScreen, TownLazy, townBuilt, YesItIsMeScreen, adviceScreen, directoryScreen, helpScreen, invitationScreen, loadAdvicePage, loadDirectoryPage, loadHelpPage, loadInvitationPage, loadOrderPage, orderScreen } from './lazyScreens';
+import { AgentsScreen, DamageReportLinkPage, DocumentLinkPage, HomeInstall, InstallAgain, JoinScreen, LaterBox, MarketScreen, ZonesScreen, NoteCheck, ProfileScreen, RolesScreen, SellerPage, SignInScreen, StoreScreen, TownLazy, townBuilt, YesItIsMeScreen, adviceScreen, directoryScreen, helpScreen, invitationScreen, loadAdvicePage, loadDirectoryPage, loadHelpPage, loadInvitationPage, loadOrderPage, loadSellingPage, orderScreen, sellingScreen } from './lazyScreens';
 import { roleMeta } from './logic';
 import { useHomeApp } from './useHomeApp';
 import { addressInLanguage, isHandlePath, useHomeNav } from './homeNav';
@@ -46,6 +46,7 @@ export function App() {
     if (state.screen === 'invitation' && !invitationScreen()) void loadInvitationPage().then(() => wordsReady()).then(() => helpArrived((n) => n + 1));
     if (state.screen === 'advice' && !adviceScreen()) void loadAdvicePage().then(() => wordsReady()).then(() => helpArrived((n) => n + 1));
     if (state.screen === 'order' && !orderScreen()) void loadOrderPage().then(() => wordsReady()).then(() => helpArrived((n) => n + 1));
+    if (state.screen === 'selling' && !sellingScreen()) void loadSellingPage().then(() => wordsReady()).then(() => helpArrived((n) => n + 1));
     if (state.screen === 'directory' && !directoryScreen()) void loadDirectoryPage().then(() => wordsReady()).then(() => helpArrived((n) => n + 1));
   }, [state.screen]);
   // 2026-11-18 — a page built in every language keeps its address in the language it is read in (/sw/about/ in Kiswahili),
@@ -175,6 +176,16 @@ export function App() {
     return (
       <PublicShell update={update} barAway={barAway} footEnd={footEnd}>
         {Order ? <Order /> : <div class="pg" aria-busy="true" />}
+      </PublicShell>
+    );
+  }
+
+  // 2026-12-31 — our page about selling, at /store/: the same frame (SellingScreen.tsx).
+  if (state.screen === 'selling') {
+    const Selling = sellingScreen();
+    return (
+      <PublicShell update={update} barAway={barAway} footEnd={footEnd}>
+        {Selling ? <Selling /> : <div class="pg" aria-busy="true" />}
       </PublicShell>
     );
   }

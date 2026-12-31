@@ -18,7 +18,7 @@ import type { HomeActions, HomeState, MarketReach, Screen } from './useHomeApp';
  */
 
 /** The screens that are pages at their own address: opened on one, the history is the browser's. */
-export const ADDRESS_PAGES: readonly Screen[] = ['town', 'help', 'info', 'directory', 'invitation', 'advice', 'order'];
+export const ADDRESS_PAGES: readonly Screen[] = ['town', 'help', 'info', 'directory', 'invitation', 'advice', 'order', 'selling'];
 
 /** The screens a shortcut on the installed front page's icon opens (vite.config.ts, the home app's shortcuts). */
 export const LAUNCH: readonly Screen[] = ['signin', 'market', 'agents', 'roles'];

@@ -184,7 +184,7 @@ describe('the front page’s screens, as a phone moves through them', () => {
   });
 
   it('a page at an address of its own (a town) stacks nothing: its Back is the browser’s', async () => {
-    expect(ADDRESS_PAGES).toEqual(['town', 'help', 'info', 'directory', 'invitation', 'advice', 'order']);
+    expect(ADDRESS_PAGES).toEqual(['town', 'help', 'info', 'directory', 'invitation', 'advice', 'order', 'selling']);
     page = await openFrontPage('/towns/nairobi/');
     expect(page.current.state.screen).toBe('town');
     expect([phone.at, page.current.nav.backTo]).toEqual([0, null]);

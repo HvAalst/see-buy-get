@@ -125,6 +125,7 @@ export const words: Record<string, string> = {
   "pages.for.stores.q4": "Naweza kuuza kwa SeeBuyGet bila duka la mtandaoni?",
   "pages.for.stores.a4": "Ndiyo. Yeyote anayeuza kwenye Telegram, TikTok, Instagram au WhatsApp anatengeneza kiungo cha oda cha SeeBuyGet na kukibandika kwenye chat. Mnunuzi hahitaji programu: anachagua duka, anaangalia bidhaa hapo, kisha anamlipa muuzaji moja kwa moja. Anachouza sasa kinaonekana pia kwenye ukurasa wake mwenyewe.",
   "pages.for.stores.cta": "Sajili duka lako la mtandaoni",
+  "pages.for.stores.how": "Tazama mauzo moja, hatua kwa hatua",
   "pages.for.business.metaTitle": "Mizigo kwa watumaji wa mizigo, waagizaji na mawakala — SeeBuyGet",
   "pages.for.business.metaDescription": "Programu ya SeeBuyGet Business ni kwa watumaji wa mizigo, waagizaji, mawakala wa watumaji wa mizigo, mawakala wa forodha na yadi za kontena: tangaza mizigo, agiza chini ya mikataba, hifadhi kila hati ya mzigo.",
   "pages.for.business.title": "Mizigo kwa watumaji wa mizigo, waagizaji na mawakala",

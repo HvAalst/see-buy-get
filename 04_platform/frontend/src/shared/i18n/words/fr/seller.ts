@@ -164,7 +164,7 @@ export const words: Record<string, string> = {
   "seller.way.daysMany": "{n} jours",
   "seller.way.page": "Qui peut le voir ?",
   "seller.way.pageAll": "Tout le monde, sur ma page",
-  "seller.way.pageAllSub": "Il est sur votre page à côté des autres choses que vous vendez.",
+  "seller.way.pageAllSub": "Il est sur votre page à côté des autres choses que vous vendez, et peut aussi être sur seebuyget.com/store.",
   "seller.way.pageOne": "Seulement qui reçoit le lien",
   "seller.way.pageOneSub": "Pour ce que vous avez convenu avec un seul acheteur. Il n’est pas sur votre page.",
   "seller.way.make": "Créer mon lien",
