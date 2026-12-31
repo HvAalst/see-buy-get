@@ -11,6 +11,7 @@ import { townPrice } from '../townPrice';
 import { OrderAgain, OrderForm } from './OrderForm';
 import { OrderMine } from './OrderMine';
 import { Said } from './OrderParts';
+import { ReportSheet } from './ReportSheet';
 import '../pages.css';
 import './order.css';
 
@@ -78,6 +79,8 @@ export function OrderScreen({ doors: given }: { /** The tests bring their own. *
   /** The number is asked again: they say they ordered here, or it was confirmed too long ago (`over`). */
   const [again, setAgain] = useState<'asked' | 'over' | null>(null);
   const [had, setHad] = useState(false);
+  /** "Is something wrong with this? Tell us" is open. */
+  const [telling, setTelling] = useState(false);
   const doors = useRef<OrderDoors>(given ?? liveDoors);
   const code = useRef<string | null>(null);
   // In memory as well as in the browser's storage, which may be blocked.
@@ -128,6 +131,7 @@ export function OrderScreen({ doors: given }: { /** The tests bring their own. *
       setPhoto(null);
       setAgain(null);
       setHad(false);
+      setTelling(false);
       shown.current = false;
       setPhase({ at: 'start' });
       void read();
@@ -245,6 +249,7 @@ export function OrderScreen({ doors: given }: { /** The tests bring their own. *
             code={key}
             session={session.current!}
             o={mine}
+            limit={link.limit}
             photo={picture}
             stale={phase.stale ? phase.read : undefined}
             had={had}
@@ -278,7 +283,14 @@ export function OrderScreen({ doors: given }: { /** The tests bring their own. *
                   {t('order.more', { seller: link.seller })}
                 </a>
               ) : null}
+              {/* What we took down, or stopped, needs no telling. */}
+              {doors.current.report && link.state !== 'off' ? (
+                <Button variant="link" icon="warning" full={false} onClick={() => setTelling(true)}>
+                  {t('order.report.link')}
+                </Button>
+              ) : null}
             </div>
+            {telling && doors.current.report ? <ReportSheet things={[{ code: key, what: link.what }]} report={doors.current.report} onClose={() => setTelling(false)} /> : null}
           </>
         )}
       </article>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { narrow } from '../../../lib/sbg';
-import { formatMoney, useT } from '../../../shared/i18n';
+import { useT } from '../../../shared/i18n';
 import { Icon, Sheet } from '../../../shared/ui';
 import { ctag } from '../../../shared/ui/ctag';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
@@ -9,6 +9,7 @@ import { Facts } from '../Queue';
 import { stamp } from '../stamp';
 import type { TowerActions } from '../useTowerApp';
 import { SellerPanel } from './SellerPanel';
+import { SaleFacts } from './SoldInChatPanel';
 
 /** The shortest reason the server takes (sale.service.ts), and the longest. */
 const REASON = { least: 3, most: 300 } as const;
@@ -62,23 +63,8 @@ export function SaleCasePanel({ row, actions, busy, onActed }: { row: FlagCaseRo
 
   const open = Boolean(sale.saidPaidAt) && !sale.paidAt;
   const byStaff = sale.paidBy === 'staff';
-  const sellerSays = sale.notSeenAt ? `${t('tower.sale.notSeen')} · ${stamp(sale.notSeenAt)}` : sale.paidAt && !byStaff ? `${t('tower.sale.seen')} · ${stamp(sale.paidAt)}` : sale.saidPaidAt ? t('tower.sale.noAnswer') : null;
   // The same facts beside the reason, which on a phone lies over the page.
-  const facts = (
-    <Facts
-      data-sale-facts
-      rows={[
-        [t('tower.sale.what'), <bdi>{sale.what}</bdi>],
-        [t('tower.sale.sum'), formatMoney(sale.total, sale.currency)],
-        [t('tower.sale.seller'), <bdi>{sale.seller}</bdi>],
-        [t('tower.sale.buyer'), sale.buyer ? <bdi>{sale.buyer}</bdi> : null],
-        [t('tower.sale.tail'), sale.tail ? <bdi class="ctbl__mono" dir="ltr">{sale.tail}</bdi> : null],
-        [t('tower.sale.saidPaid'), sale.saidPaidAt ? stamp(sale.saidPaidAt) : null],
-        [t('tower.sale.reference'), sale.reference ? <bdi class="ctbl__mono" dir="ltr">{sale.reference}</bdi> : sale.saidPaidAt ? t('tower.sale.noReference') : null],
-        [t('tower.sale.sellerSays'), sellerSays],
-      ]}
-    />
-  );
+  const facts = <SaleFacts sale={sale} data-sale-facts />;
   const answer = (which: 'yes' | 'no') => {
     setRefused(null);
     setSaying(which);

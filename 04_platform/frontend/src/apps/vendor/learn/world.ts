@@ -95,6 +95,7 @@ export function sellerWorld(asked: URLSearchParams): PracticeLesson['answer'] {
     code: id,
     url: `${door}${exampleLinkPath(country, item)}`,
     onPage: true,
+    ours: 'shown',
     what,
     photoRef,
     price: round2(price),
@@ -208,7 +209,7 @@ export function sellerWorld(asked: URLSearchParams): PracticeLesson['answer'] {
     if (path === '/v1/sbg/seller/me/links' && method === 'POST') {
       const f = body as unknown as SaleLinkInput;
       dropOffDid = f.dropOffDid;
-      const made: SaleLinkView = { ...linkOf(`mine${links.length + 1}`, 1, f.what, f.photoRef, f.price, f.pieces ?? 1, 0), size: f.size, pieces: f.pieces ?? 1, deliveryBy: f.deliveryBy ?? 'buyer', lookFirst: f.lookFirst ?? true, onPage: f.onPage ?? true, dropOffDid: f.dropOffDid, until: at(f.days ?? 7) };
+      const made: SaleLinkView = { ...linkOf(`mine${links.length + 1}`, 1, f.what, f.photoRef, f.price, f.pieces ?? 1, 0), size: f.size, pieces: f.pieces ?? 1, deliveryBy: f.deliveryBy ?? 'buyer', lookFirst: f.lookFirst ?? true, onPage: f.onPage ?? true, ours: (f.onPage ?? true) ? 'waits' : undefined, dropOffDid: f.dropOffDid, until: at(f.days ?? 7) };
       if (gone) links = [made, ...links];
       else goBy(made);
       return { status: 201, data: made };
@@ -225,7 +226,7 @@ export function sellerWorld(asked: URLSearchParams): PracticeLesson['answer'] {
     if (page && method === 'POST') {
       const l = links.find((x) => x.linkId === page[1]);
       if (!l) return refuse(404, 'NOT_FOUND', '');
-      const put = { ...l, onPage: body.onPage === true };
+      const put: SaleLinkView = { ...l, onPage: body.onPage === true, ours: body.onPage === true ? 'waits' : undefined };
       links = links.map((x) => (x.linkId === l.linkId ? put : x));
       return { status: 201, data: put };
     }

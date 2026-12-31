@@ -332,6 +332,8 @@ export const enHelp = {
   'help.sell-in-a-chat.note8': 'For a WhatsApp status, tap “Make a picture for my status” under your link. The picture fills the screen, and has your photo, the price and the address on it.',
   'help.sell-in-a-chat.note9': 'After we looked at your ID you have a page of your own, with everything you sell now. Its address is in “My store”: put it in your profile. For something you agreed with one buyer, choose “Only who gets the link”: then it is not on your page. What everybody may see can show on seebuyget.com/store too: chosen by chance, and nobody pays for it.',
   'help.sell-in-a-chat.note10': 'Your number is safe with us: it is kept locked, and in the app you read only the end of it. We delete it when you had no open link or order for 90 days. We tell you, and you add it again before your next link.',
+  'help.sell-in-a-chat.note11': 'Until 3 of your sales went well, we look at each photo before it can show on seebuyget.com/store. Your own link works at once. Did we take something down? It stands under “Links that have ended”: open it, and you read why.',
+  'help.sell-in-a-chat.note12': 'Your buyer does not come? After the free days at the shop you choose: you collect the parcel there, or have it brought back. A buyer who does not come for 2 parcels within 90 days cannot order for 90 days, with any seller.',
 
   'help.buy-with-an-order-link.title': 'Buy with an order link from a chat',
   'help.buy-with-an-order-link.summary': 'A seller sent you a SeeBuyGet link in a chat. You order on it without an app, collect the parcel at a shop near you, and pay the seller there.',
@@ -345,6 +347,8 @@ export const enHelp = {
   'help.buy-with-an-order-link.note2': 'You do not want it? Tap “I do not want it” and leave it at the shop. You pay nothing. Did you pay already? The money is with the seller: ask them in the chat to send it back.',
   'help.buy-with-an-order-link.note3': 'Your money goes straight to the seller. SeeBuyGet does not hold it, and cannot send it back. What we do: the parcel stays at the counter until the seller has your money, and our staff look at it when the two of you do not agree.',
   'help.buy-with-an-order-link.note4': 'The page does not know you any more? Open the link from the chat and tap “I ordered here already”. We send a code to the number you ordered with.',
+  'help.buy-with-an-order-link.note5': 'Order only what you will collect: the seller pays for bringing it. You can have 3 orders open at once. If you do not come for 2 parcels within 90 days, you cannot order for 90 days. Coming, looking and leaving it there does not count. Was it not your fault? Write to us, with the parcel number.',
+  'help.buy-with-an-order-link.note6': 'Is something wrong with what is sold, for example a copy of a brand? Tap “Is something wrong with this? Tell us” on the page of the link. One of us looks at it. The seller does not read who told us.',
 
   'help.follow-shop-order.title': 'Follow a parcel you bought from a shop',
   'help.follow-shop-order.summary': 'We do not text you about a parcel. Sign up with the phone number you gave the shop, and the parcel shows in your account.',

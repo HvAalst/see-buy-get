@@ -11,6 +11,7 @@ import { WithdrawBlock } from './Withdraw';
 import { BuyerReturnsPanel } from './BuyerReturnsPanel';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { stamp } from '../stamp';
+import { SoldInChatPanel } from './SoldInChatPanel';
 import { Facts } from '../Queue';
 
 /** A reference, in the face of a code; nothing when there is none (a fact with nothing is left out). */
@@ -226,6 +227,8 @@ export function SupportScreen({ state, actions, asked }: { state: TowerState; ac
               </table>
             )}
           </section>
+          {/* 2026-12-31 — sold with a link in a chat: between whom, and a buyer who cannot order let to order again. */}
+          {p.soldInChat ? <SoldInChatPanel parcelId={p.parcelId} actions={actions} /> : null}
           {/* 2026-11-06 — its way: its plan's stops, where it is, and every step it took off them, with why. */}
           {p.way ? <WayPanel way={p.way} /> : null}
           <TrailPanel unitRef={p.parcelId} actions={actions} />

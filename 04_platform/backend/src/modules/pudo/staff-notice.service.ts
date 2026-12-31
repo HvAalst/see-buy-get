@@ -11,6 +11,7 @@ import { sameSigner } from '../../foundation/entity/same-person';
 import { MailService } from '../../foundation/mail/mail.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
 import { CarrierPermitService } from './carrier-permit.service';
+import { SaleService } from './sale.service';
 import { SellerService } from './seller.service';
 import { CarrierSettleService } from './carrier-settle.service';
 import { PartnerApplicationService } from './partner-application.service';
@@ -283,6 +284,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() fxRates?: ExchangeRatesService,
     // 2026-12-30 — whoever sells in a chat, whose ID waits for one of us.
     @Optional() sellers?: SellerService,
+    // 2026-12-31 — what they sell, to be looked at.
+    @Optional() things?: SaleService,
     // 2026-12-26 — a carrier that asked to sell trips where we only match, or was put forward by one of us.
     @Optional() carriers?: CarrierPermitService,
     // 2026-12-26 — a carrier stopped over payments that never came, a partner long on hold, a company that applied to become one.
@@ -383,6 +386,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       presence,
       checklists: checklists ? { staffWaiting: () => checklists.staffWaiting() } : undefined,
       sellers,
+      things,
       carriers: carriers ? { staffWaiting: () => carriers.staffWaiting() } : undefined,
       carriersDenied: carrierWeeks ? { staffWaiting: (now?: number) => carrierWeeks.staffWaiting(now) } : undefined,
       partnerHolds: partnerHolds ? { staffWaiting: (now?: number) => partnerHolds.staffWaiting(now) } : undefined,

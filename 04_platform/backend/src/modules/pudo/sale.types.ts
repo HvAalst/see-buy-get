@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { IsBoolean, IsEmail, IsIn, IsInt, IsNumber, IsOptional, IsString, Length, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { AgreementDto } from '../../foundation/documents/documents.types';
 import { CODE_WAYS, type CodeWay } from '../../foundation/sms/code-routes.types';
 
@@ -53,11 +53,41 @@ export const FOR_SALE_EACH = 3;
 export const FOR_SALE_NEAR_KM = 50;
 /** The print of a stopped seller's account, by which it is known when somebody else is paid on it, goes this long after the stop. */
 export const SALE_PRINT_DAYS = 730;
+/**
+ * 2026-12-31 — A BUYER WHO NEVER COMES COSTS THE SELLER THE WAY THERE AND BACK (the owner: "build the buyer limit"). A number has at most this many
+ * orders open at once, over all sellers; and after so many parcels that nobody came for within these days, it takes no order for as long. Whoever
+ * comes, looks and says no is not counted: that is what looking first is for. A country turns it off (ChatSalesRule.limit).
+ */
+export const BUYER_OPEN_MOST = 3;
+export const BUYER_MISSED_MOST = 2;
+export const BUYER_MISSED_DAYS = 90;
+export const BUYER_PAUSE_DAYS = 90;
+/** Reports of one thing that wait for our staff: more than this say nothing new, and are not kept. */
+export const SALE_REPORTS_MOST = 20;
 /** Where a country set no figure of its own, the most one order may cost: about this many US dollars, said in its own money. */
 export const SALE_MOST_USD = 200;
 
 export const SALE_UNWANTED_WHY = ['not_as_shown', 'damaged', 'wrong_item', 'changed_mind'] as const;
 export type SaleUnwantedWhy = (typeof SALE_UNWANTED_WHY)[number];
+
+/** What somebody who saw a thing says is wrong with it. */
+export const SALE_REPORT_WHY = ['forbidden', 'fake', 'indecent', 'scam', 'other'] as const;
+export type SaleReportWhy = (typeof SALE_REPORT_WHY)[number];
+
+/**
+ * 2026-12-31 — WHAT ONE OF US SAID OF A THING, by its photo and its name (the owner: "build the photo check"). `ok`: it may stand on our own page
+ * for sellers. `off`: not there, and its link and the seller's page go on. `down`: taken down, so its link takes no orders and nobody sees the
+ * photo but a buyer who has ordered. A link's photo, name and price never change once it is made, so what was looked at is what stands there.
+ */
+export const SALE_LOOKS = ['ok', 'off', 'down'] as const;
+export type SaleLookSay = (typeof SALE_LOOKS)[number];
+export class SaleLook {
+  at: string;
+  by: string;
+  say: SaleLookSay;
+  /** Why, for the seller to read. Always there but for `ok`. */
+  reason?: string;
+}
 
 /* ------------------------------------------------------------------------------------------------------ what is kept -- */
 
@@ -120,6 +150,20 @@ export interface SaleLink {
   offPage?: true;
   /** The language the seller made it in: what a chat shows of the link is said in it. */
   lang?: string;
+  /** What one of our staff said of it. */
+  look?: SaleLook;
+}
+
+/** Somebody told us that a thing may not be sold here. Their email address goes once they have our answer; the report 90 days after that. */
+export interface SaleReport {
+  reportId: string;
+  linkId: string;
+  at: string;
+  why: SaleReportWhy;
+  words?: string;
+  email?: string;
+  lang?: string;
+  decidedAt?: string;
 }
 
 export interface SaleOrder {
@@ -158,6 +202,11 @@ export interface SaleOrder {
   cancelled?: { at: string; by: SaleCancelledBy };
   /** Nobody came for it in its free days, and the seller was told. */
   uncollectedToldAt?: string;
+  /**
+   * The buyer never came for it. `with`: the others they had not come for in the days before. `until`: with those it is as many as we allow, and
+   * their number takes no orders until then. `ok`: one of us let them order again. Coming after all undoes it (SaleService.wasMissed).
+   */
+  missed?: { at: string; with: string[]; until?: string; ok?: { at: string; by: string } };
   /** When it ended, in whichever way: from here the buyer's number is kept SALE_KEPT_DAYS. */
   endedAt?: string;
 }
@@ -253,6 +302,44 @@ export class SellerView {
   pageUrl?: string;
 }
 
+/** One thing for sale, as our staff look at it: the photo is asked for apart. */
+export class SaleThing {
+  linkId: string;
+  code: string;
+  vendorId: string;
+  seller: string;
+  country: string;
+  what: string;
+  price: number;
+  currency: string;
+  at: string;
+  until: string;
+  /** Takes orders now. */
+  open: boolean;
+  openOrders: number;
+  /** For everybody, on the seller's own page; no: only for whoever is sent the link. */
+  onPage: boolean;
+  ours?: 'shown' | 'waits' | 'no';
+  /** There is still a photo: it goes 90 days after the link ended. */
+  photo: boolean;
+  look?: SaleLook;
+  /** What people told us of it that nobody of us answered yet, the oldest first. */
+  reports: SaleReportSaid[];
+  /** How many sales of this seller went well, and how many of their things we took down in the last 90 days. */
+  wentWell: number;
+  downBefore: number;
+  /** Since when it waits for us: the first report, or since it could stand on our page. */
+  since: string;
+}
+
+export class SaleReportSaid {
+  at: string;
+  why: SaleReportWhy;
+  words?: string;
+  /** They left an email address, and hear what we decide. */
+  hears: boolean;
+}
+
 export class SaleLinkView {
   linkId: string;
   code: string;
@@ -273,6 +360,16 @@ export class SaleLinkView {
   open: boolean;
   /** On the seller's own page, for everybody who opens it. */
   onPage: boolean;
+  /** On our own page for sellers: `shown`, `waits` for one of our staff to look at it, or `no` with why (`said`). Absent where it is not for everybody. */
+  ours?: 'shown' | 'waits' | 'no';
+  /** What our staff said against it, as the seller reads it: never by whom. `down`: its link takes no orders. */
+  said?: SaleLinkSaid;
+}
+
+export class SaleLinkSaid {
+  down: boolean;
+  at: string;
+  why: string;
 }
 
 export class SaleBackView {
@@ -333,6 +430,15 @@ export class SellerSales {
   orders: SaleOrderView[];
 }
 
+export class BuyerLimit {
+  /** Orders open at once. */
+  open: number;
+  /** Parcels nobody came for within 90 days… */
+  missed: number;
+  /** …after which the number takes no orders for so many days. */
+  days: number;
+}
+
 /** A link as whoever holds it reads it: no number of the seller, and nothing about another buyer. */
 export class OrderLinkView {
   /** `open` takes orders; `waiting` our staff still check the seller; `busy` a new seller with as many open
@@ -350,6 +456,8 @@ export class OrderLinkView {
   left: number;
   /** The seller's page name, where they have one: what else they sell. */
   page?: string;
+  /** What a buyer may have open, and what it means not to come: absent where the country turned that off. */
+  limit?: BuyerLimit;
   /** The picture, whole, as a data URL: nobody signed in reads this page. */
   photo?: string;
   /** This phone ordered here already, and is still inside. */
@@ -449,6 +557,10 @@ export class BuyerOrderView {
   /** Our staff found that it arrived: why they say so. */
   staffYes?: string;
   cancelledBy?: SaleCancelledBy;
+  /** Nobody came for it, and that is counted. */
+  missed?: boolean;
+  /** This number takes no orders until then. */
+  pausedUntil?: string;
 }
 
 export class OrderPlaced {
@@ -509,6 +621,8 @@ export class SellerForStaff {
   stopped?: SellerStopped;
   /** Buyers pay them on the account of a seller we stopped. */
   twin?: SellerTwin;
+  /** What they sell now, and what we said something against: the newest first. */
+  things: SaleThing[];
 }
 
 /** An order as our staff read it, from its case. */
@@ -533,6 +647,10 @@ export class SaleForStaff {
   decidedBy?: string;
   reason?: string;
   staffNo?: { at: string; name: string; reason: string };
+  /** The buyer did not come for as many parcels as we allow: their number takes no orders until then, unless one of us lets them. */
+  buyerPausedUntil?: string;
+  /** How many of them that were, this one among them or not. */
+  buyerMissed?: number;
 }
 
 /* -------------------------------------------------------------------------------------------------------- what is sent -- */
@@ -659,6 +777,30 @@ export class SellerStopDto {
   @IsBoolean() stop: boolean;
   /** Why, for the seller to read. Asked for a stop. */
   @IsOptional() @IsString() @MaxLength(300) reason?: string;
+}
+
+/** What one of us says of a thing, by its photo and its name. Why is asked for `off` and `down`: the seller reads it. */
+export class SaleLookDto {
+  @IsIn(SALE_LOOKS as unknown as string[]) say: SaleLookSay;
+  @IsOptional() @IsString() @MaxLength(300) reason?: string;
+}
+
+/** One thing of a seller taken down, with why; or put back. */
+export class SaleDownDto {
+  @IsBoolean() down: boolean;
+  @IsOptional() @IsString() @MaxLength(300) reason?: string;
+}
+
+/** Anybody who sees a thing tells us what is wrong with it. An email address only for whoever wants to hear what we decide. */
+export class SaleReportDto {
+  @IsString() @Length(4, 40) code: string;
+  @IsIn(SALE_REPORT_WHY as unknown as string[]) why: SaleReportWhy;
+  @IsOptional() @IsString() @MaxLength(500) words?: string;
+  @IsOptional() @IsEmail() @MaxLength(200) email?: string;
+}
+
+export class SaleReported {
+  got: boolean;
 }
 
 export class SaleDecisionDto {

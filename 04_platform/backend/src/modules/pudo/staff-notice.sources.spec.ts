@@ -71,6 +71,8 @@ const EVERY: Required<NoticeReads> = {
   carriers: { staffWaiting: none },
   // 2026-12-30 — whoever sells in a chat, whose ID waits for one of us.
   sellers: { toCheck: none },
+  // 2026-12-31 — what they sell, before it stands on our own page.
+  things: { thingsToLook: none },
   // …one stopped over payments that never came, a partner long on hold, a company that applied to become one.
   carriersDenied: { staffWaiting: none },
   partnerHolds: { staffWaiting: none },

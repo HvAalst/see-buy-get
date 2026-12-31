@@ -533,6 +533,8 @@ export class MonitorService {
       ...(p.destAgentDid && p.originAgentDid === p.destAgentDid ? { sameShop: true } : {}),
       // 2026-12-30 — sold in a chat: the counter asks how its buyer pays its seller (`sales/at/:id`) before it hands it over.
       ...(p.sale && !p.sale.backAt ? { sale: { orderId: p.sale.orderId, paid: Boolean(p.sale.paidAt) } } : {}),
+      // 2026-12-31 — …and for staff that it was, also once its seller took it back: whoever helps its buyer reads the order beside it.
+      ...(opts.staff && p.sale ? { soldInChat: true } : {}),
       // A parcel held at a border: did the shop that took it in see its papers in the pouch, and when.
       ...(p.customs ? { crossesBorder: true, papersSeen: p.papersSeen } : {}),
       // What the counter takes in cash as it is handed over (2026-10-27): the way back of a person's goods turned round at a

@@ -1437,6 +1437,12 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'GET sbg/sellers/:vendorId/id-photo': 'vetting',
   'POST sbg/sellers/:vendorId/id-photo-decision': 'vetting',
   'POST sbg/sellers/:vendorId/account-decision': 'vetting',
+  // 2026-12-31 — what is sold, looked at: with who sells it, by whoever vets there; one thing taken down also by whoever helps a buyer.
+  'GET sbg/sellers/things': 'vetting',
+  'GET sbg/sellers/:vendorId/things/:linkId/photo': 'any',
+  'POST sbg/sellers/:vendorId/things/:linkId/look': 'vetting',
+  'POST sbg/sellers/:vendorId/things/:linkId/down': 'support',
+  'POST sbg/sales/:parcelId/buyer-orders-again': 'support',
   'GET sbg/sellers/:vendorId': 'support',
   'POST sbg/sellers/:vendorId/stop': 'support',
   'GET sbg/sales/:parcelId': 'support',

@@ -67,6 +67,18 @@
   color: var(--p-muted);
 }
 
+/* A sentence that opens a sheet: it looks like the links around it. */
+.pub .sell__tell {
+  padding: 0.6rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* ---------------------------------------------------------------------------------------------------------- the way in -- */
 
 .sell__topin {

@@ -281,6 +281,47 @@ describe('their page', () => {
     expect(button(t('seller.link.putOn'))).toBeTruthy();
   });
 
+  it('whether it can stand on our own page is said; not before our yes on their ID', async () => {
+    const see = async (link: Record<string, unknown>, me: Record<string, unknown> = {}) => {
+      says['GET /v1/sbg/seller/me/sales'] = { body: { links: [{ ...LINK, ...link }], orders: [] } };
+      await inside(me);
+      await tap([...document.querySelectorAll('button.row')].find((b) => b.textContent?.includes('Red dress')));
+      await settle();
+    };
+    await see({ ours: 'waits' });
+    expect(text()).toContain(t('seller.link.oursWaits'));
+    await act(async () => render(null, host));
+    await see({ ours: 'shown' });
+    expect(text()).toContain(t('seller.link.oursShown'));
+    await act(async () => render(null, host));
+    await see({ ours: 'waits' }, { check: { state: 'waiting' } });
+    expect(text()).not.toContain(t('seller.link.oursWaits'));
+  });
+
+  it('what one of us said against a thing: off our page while its link goes on, or taken down, each with why and how to answer', async () => {
+    const look = async (link: Record<string, unknown>) => {
+      says['GET /v1/sbg/seller/me/sales'] = { body: { links: [{ ...LINK, ...link }], orders: [] } };
+      await inside();
+    };
+    await look({ ours: 'no', said: { down: false, at: '2026-12-31T08:00:00Z', why: 'The photo is dark' } });
+    await tap([...document.querySelectorAll('button.row')].find((b) => b.textContent?.includes('Red dress')));
+    await settle();
+    for (const said of [t('seller.link.oursNo'), t('seller.link.saidWhy', { reason: 'The photo is dark' }), t('seller.link.oursNoNote'), t('seller.link.saidAnswer')]) expect(text()).toContain(said);
+    expect(button(t('seller.link.copy'))).toBeTruthy();
+    await act(async () => render(null, host));
+
+    await look({ open: false, ours: 'no', said: { down: true, at: '2026-12-31T08:00:00Z', why: 'This may not be sold' } });
+    await tap([...document.querySelectorAll('button')].find((b) => b.textContent?.includes(t('seller.links.over'))));
+    await settle();
+    const row = [...document.querySelectorAll('button.row')].find((b) => b.textContent?.includes('Red dress'));
+    expect(row!.textContent).toContain(t('seller.links.down'));
+    await tap(row);
+    await settle();
+    for (const said of [t('seller.link.down'), t('seller.link.saidWhy', { reason: 'This may not be sold' }), t('seller.link.downNote'), t('seller.link.saidAnswer')]) expect(text()).toContain(said);
+    expect(text()).not.toContain(t('seller.link.over'));
+    expect(button(t('seller.link.copy'))).toBeUndefined();
+  });
+
   it('a picture for a status: where this phone cannot draw one, the message with the link is what is left', async () => {
     says['GET /v1/sbg/seller/me/sales'] = { body: { links: [LINK], orders: [] } };
     await inside();

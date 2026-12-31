@@ -7,11 +7,10 @@ import { payToSaid } from '../../../shared/payTo';
 import { Button, CodeCard, Icon, QrBlock, Sheet, type IconName } from '../../../shared/ui';
 import { Choice } from '../../../shared/ui/Choice';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
-import { CONTACT_PATH } from '../help';
-import { REMIND_MIN, STAFF_MIN, UNWANTED_WHY, canSayNo, isOver, maySeePay, paidForNothing, shopTold, unreachable, type Order, type OrderDoors, type OrderShop, type OrderState, type UnwantedWhy } from '../order';
+import { REMIND_MIN, STAFF_MIN, UNWANTED_WHY, canSayNo, isOver, maySeePay, paidForNothing, shopTold, unreachable, type BuyerLimit, type Order, type OrderDoors, type OrderShop, type OrderState, type UnwantedWhy } from '../order';
 import { townPrice } from '../townPrice';
 import { PayCodeGuide } from './PayCodeGuide';
-import { Said, ShopCard, dayOf, momentOf, timeOf } from './OrderParts';
+import { Said, ShopCard, WriteToUs, dayOf, momentOf, timeOf } from './OrderParts';
 
 /*
  * 2026-12-30 — THE PAGE OF AN ORDER LINK AFTER THE ORDER: one title that says where it stands, and under it only what is to be done now. At
@@ -79,13 +78,26 @@ function linesOf(o: Order, t: Translate): string[] {
   }
 }
 
-function WriteToUs({ topic }: { topic: 'parcel' | 'money' }) {
+/**
+ * 2026-12-31 — THEY DID NOT COME, AND WHAT THAT DOES (the owner: "build the buyer limit"): said on the order itself while they can still come for
+ * it, and once their number is held back until when, with the way to one of us. Nothing of it is a surprise at the next order.
+ */
+function NotCome({ o, limit }: { o: Order; limit: BuyerLimit }) {
   const t = useT();
+  const { missed, days } = limit;
+  if (o.pausedUntil)
+    return (
+      <Said icon="warning" title={t('order.limit.paused', { date: dayOf(o.pausedUntil) })}>
+        <p>{t('order.limit.pausedNote', { missed })}</p>
+        <WriteToUs topic="parcel" />
+      </Said>
+    );
+  if (!o.missed) return null;
   return (
-    <a class="land__link" href={`${CONTACT_PATH}?topic=${topic}`}>
-      <Icon name="chat" size={20} />
-      {t('order.write')}
-    </a>
+    <Said icon="warning" title={t('order.limit.missed')}>
+      <p>{t('order.limit.missedNote', { missed, days })}</p>
+      {o.state === 'at_shop' ? <p>{t('order.limit.still')}</p> : null}
+    </Said>
   );
 }
 
@@ -174,6 +186,7 @@ export function OrderMine({
   code,
   session,
   o,
+  limit,
   photo,
   stale,
   had,
@@ -187,6 +200,8 @@ export function OrderMine({
   code: string;
   session: string;
   o: Order;
+  /** What not coming does; absent where the country asks nothing of the kind. */
+  limit?: BuyerLimit;
   photo?: string;
   /** The server cannot be reached: how it stood at this moment. */
   stale?: string;
@@ -290,6 +305,7 @@ export function OrderMine({
       </header>
       {stale ? <Said icon="offline" title={t('order.stale', { time: momentOf(stale) })} /> : null}
       {had ? <Said icon="info" title={t('order.again.had')} /> : null}
+      {limit ? <NotCome o={o} limit={limit} /> : null}
       {o.staffNo ? (
         <Said icon="warning" title={t('order.staffNo')}>
           <p>{t('order.staffNoWhy', { reason: o.staffNo })}</p>
@@ -314,6 +330,7 @@ export function OrderMine({
           <ol class="ord__steps">
             <Step n={++n} done={Boolean(o.shownAt)} title={t('order.step.go')}>
               {o.shownAt ? null : shopSaid}
+              {limit && o.lookFirst && o.state === 'at_shop' && !o.shownAt && !o.missed && !o.pausedUntil ? <p class="land__p">{t('order.limit.come', { missed: limit.missed, days: limit.days })}</p> : null}
             </Step>
             <Step n={++n} done={Boolean(o.shownAt)} title={t('order.step.digits')}>
               {digits ?? <p class="land__p">{t('order.step.locked')}</p>}
@@ -403,9 +420,14 @@ export function OrderMine({
         <div class="fieldform">
           {may === 'leave' ? <Choice id="ord-why" label={t('order.no.why')} as="chips" value={why} onChange={(v) => setWhy(v as UnwantedWhy)} options={UNWANTED_WHY.map((w) => ({ value: w, label: t(`order.no.${w}`) }))} /> : null}
           <p class="t-body">{t(may === 'cancel' ? 'order.no.cancelNote' : 'order.no.leaveNote', { seller })}</p>
+          {limit && may === 'leave' && !o.shownAt && !o.missed ? (
+            <p class="t-body ord__warn">
+              <Icon name="warning" size={20} /> <span>{t('order.limit.leave', { missed: limit.missed, days: limit.days })}</span>
+            </p>
+          ) : null}
           {error ? (
-            <p class="t-body" role="alert">
-              <Icon name="warning" size={20} /> {error}
+            <p class="t-body ord__warn" role="alert">
+              <Icon name="warning" size={20} /> <span>{error}</span>
             </p>
           ) : null}
           <Button chevron={false} busy={busy === 'no'} disabled={may === 'leave' && !why} onClick={unwanted}>

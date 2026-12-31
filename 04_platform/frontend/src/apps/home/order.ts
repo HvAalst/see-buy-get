@@ -21,6 +21,13 @@ type S = components['schemas'];
 export type OrderLink = S['OrderLinkView'];
 export type Order = S['BuyerOrderView'];
 export type OrderState = Order['state'];
+/** 2026-12-31 — how many orders a number may have open, and what not coming for one does; absent where the country asks nothing of the kind. */
+export type BuyerLimit = S['BuyerLimit'];
+export type ReportBody = S['SaleReportDto'];
+export type ReportWhy = ReportBody['why'];
+export const REPORT_WHY = ['forbidden', 'fake', 'indecent', 'scam', 'other'] as const satisfies readonly ReportWhy[];
+/** Tells us that something for sale is not right: the photo and the name go to one of us. */
+export type ReportDoor = (body: ReportBody) => Promise<Result<S['SaleReported']>>;
 export type OrderPrice = S['OrderPriceView'];
 export type OrderPlaced = S['OrderPlaced'];
 export type UnwantedWhy = NonNullable<S['OrderUnwantedDto']['why']>;
@@ -217,6 +224,8 @@ export const sessionOver = (e: SbgError): boolean => reason(e, 'reason') === 'se
 /** Nobody said no: the server could not be reached, or was too busy. What is on the screen stays. */
 export const unreachable = (e: SbgError): boolean => e.status === 0 || e.status >= 500 || e.status === 429;
 export const refusedField = (e: SbgError): string | undefined => reason(e, 'field');
+/** 2026-12-31 — this number takes no orders for now, as they did not come for the ones before: until when. */
+export const pausedUntil = (e: SbgError): string | undefined => reason(e, 'paused');
 
 /* --------------------------------------------------------------------------------------------------- the server's doors -- */
 
@@ -248,6 +257,8 @@ export interface OrderDoors {
   shops(): Promise<Result<OrderShop[]>>;
   findPlace(typed: string, country: string): Promise<GeoPoint | null>;
   whereAmI(): Promise<GeoPoint | null>;
+  /** Not in the example: nobody looks at what is made up. */
+  report?: ReportDoor;
   /** The example's own: the story, moved on by a button. */
   example?: OrderExample;
 }
@@ -265,6 +276,8 @@ export type ExampleMove = 'on_way' | 'at_shop' | 'shown' | 'paid' | 'done' | 'ag
 
 const post = <T>(what: string, body: unknown): Promise<Result<T>> => publicRequest<T>(homeConfig(), `/v1/sbg/order-links/${what}`, { body });
 
+export const reportThing: ReportDoor = (body) => post('report', body);
+
 export const liveDoors: OrderDoors = {
   look: (code, session, photo) => post<OrderLink>('look', { code, ...(session ? { session } : {}), ...(photo ? { photo: true } : {}) }),
   price: (code, shopDid) => post<OrderPrice>('price', { code, shopDid }),
@@ -272,6 +285,7 @@ export const liveDoors: OrderDoors = {
   place: (code, body) => post<OrderPlaced>('place', { code, ...body }),
   paid: (code, session, reference) => post<Order>('paid', { code, session, ...(reference ? { reference } : {}) }),
   unwanted: (code, session, why) => post<Order>('unwanted', { code, session, ...(why ? { why } : {}) }),
+  report: reportThing,
   shops: () => publicRequest<OrderShop[]>(homeConfig(), '/v1/sbg/network/points'),
   findPlace: async (typed, country) => {
     const r = await geocode(typed, [country]);

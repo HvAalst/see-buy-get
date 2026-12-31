@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, HttpCode, Optional, Param, Post, Query, StreamableFile, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Headers, HttpCode, Optional, Param, Post, Query, StreamableFile, UseGuards } from '@nestjs/common';
 import { ApiExcludeEndpoint, ApiQuery } from '@nestjs/swagger';
 import { Public } from '../../foundation/auth/public.decorator';
 import { HandleService } from '../../foundation/handle/handle.service';
@@ -10,7 +10,7 @@ import { said } from './notice-words/say';
 import { OtpService } from './otp.service';
 import { PersonService } from './person.service';
 import { sendPhoneCode, type PhoneCodeSent } from './phone-code';
-import { BuyerOrderView, ForSaleView, OrderCodeDto, OrderCodeSent, OrderLinkDto, OrderLinkView, OrderPaidDto, OrderPlaceDto, OrderPlaced, OrderPriceDto, OrderPriceView, OrderSessionDto, OrderUnwantedDto } from './sale.types';
+import { BuyerOrderView, ForSaleView, OrderCodeDto, OrderCodeSent, OrderLinkDto, OrderLinkView, OrderPaidDto, OrderPlaceDto, OrderPlaced, OrderPriceDto, OrderPriceView, OrderSessionDto, OrderUnwantedDto, SaleReportDto, SaleReported } from './sale.types';
 import { SaleService } from './sale.service';
 
 /**
@@ -79,6 +79,16 @@ export class OrderLinkController {
     const place = { lat: Number(lat), lng: Number(lng) };
     const said = Boolean(lat && lng) && Math.abs(place.lat) <= 90 && Math.abs(place.lng) <= 180;
     return this.sales.forSale(String(country ?? '').slice(0, 2), said ? place : undefined);
+  }
+
+  /** 2026-12-31 — whoever sees a thing tells us what is wrong with it: one of our staff looks at the photo and the name. */
+  @RateLimit(10, 15 * 60)
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @Post('report')
+  report(@Body() dto: SaleReportDto, @Headers('x-sbg-lang') lang?: string): SaleReported {
+    this.sales.report(dto, lang);
+    return { got: true };
   }
 
   /** What is sold, and the order this phone holds. The page asks it again while the buyer stands at the counter. */

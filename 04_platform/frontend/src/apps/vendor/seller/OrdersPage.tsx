@@ -124,7 +124,7 @@ const leftSaid = (l: SaleLinkView, t: Translate) => (l.left ? t(l.left === 1 ? '
 
 function LinkRow({ link: l, actions, onOpen }: { link: SaleLinkView; actions: SellerActions; onOpen: () => void }) {
   const t = useT();
-  const left = l.open ? leftSaid(l, t) : t('seller.links.ended');
+  const left = l.open ? leftSaid(l, t) : t(l.said?.down ? 'seller.links.down' : 'seller.links.ended');
   return <GoodsRow photo={<GoodsPhoto mediaId={l.photoRef} what={l.what} actions={actions} />} title={<bdi>{l.what}</bdi>} sub={<>{money(l.price, l.currency)} · {left}</>} onOpen={onOpen} />;
 }
 
@@ -155,6 +155,31 @@ export function LinkShare({ link: l, onStatus }: { link: SaleLinkView; /** Opens
   );
 }
 
+/**
+ * 2026-12-31 — WHAT ONE OF US SAID OF IT, AND WHY (the owner: "build the photo check"): taken down, or not on our own page while the link goes on;
+ * and before that whether it can stand there. The reason is the one our staff wrote, and the way to answer stands under it.
+ */
+function OursSaid({ link: l, me }: { link: SaleLinkView; me: SellerView }) {
+  const t = useT();
+  const { said } = l;
+  if (said)
+    return (
+      <div data-link-said={said.down ? 'down' : 'off'}>
+        <p class="salesaid">
+          <Icon name="warning" size={20} /> <b>{t(said.down ? 'seller.link.down' : 'seller.link.oursNo')}</b>
+        </p>
+        <p class="t-body">
+          <bdi>{t('seller.link.saidWhy', { reason: said.why })}</bdi>
+        </p>
+        <p class="hint">{t(said.down ? 'seller.link.downNote' : 'seller.link.oursNoNote')}</p>
+        <p class="hint">{t('seller.link.saidAnswer')}</p>
+      </div>
+    );
+  // Until their ID was looked at no link of theirs takes orders, and the page says that above.
+  if (!l.open || !l.ours || l.ours === 'no' || me.check.state !== 'ok') return null;
+  return <p class="hint">{t(l.ours === 'shown' ? 'seller.link.oursShown' : 'seller.link.oursWaits')}</p>;
+}
+
 function LinkSheet({ link: l, me, state, actions, onClose }: { link: SaleLinkView; me: SellerView; state: SellerState; actions: SellerActions; onClose: () => void }) {
   const t = useT();
   const [sure, setSure] = useState(false);
@@ -173,6 +198,7 @@ function LinkSheet({ link: l, me, state, actions, onClose }: { link: SaleLinkVie
           <LinkShare link={l} onStatus={() => setStatus(true)} />
           <p class="hint">{t('seller.link.until', { when: formatDate(l.until, { weekday: 'long', day: 'numeric', month: 'long' }) })}</p>
           <p class="hint">{t(l.onPage ? 'seller.link.onPage' : 'seller.link.offPage')}</p>
+          <OursSaid link={l} me={me} />
           <Button variant="link" icon={l.onPage ? 'lock' : 'globe'} busy={state.busy === l.linkId} onClick={() => void actions.linkOnPage(l.linkId, !l.onPage)}>
             {t(l.onPage ? 'seller.link.takeOff' : 'seller.link.putOn')}
           </Button>
@@ -189,6 +215,8 @@ function LinkSheet({ link: l, me, state, actions, onClose }: { link: SaleLinkVie
             </Button>
           )}
         </>
+      ) : l.said?.down ? (
+        <OursSaid link={l} me={me} />
       ) : (
         <p>{t('seller.link.over')}</p>
       )}

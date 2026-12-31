@@ -18,7 +18,7 @@ const CASE: FlagCaseRow = { caseId: 'case_7', kind: SALE_KIND, subject: 'SBG-TES
 const SALE: SaleForStaff = { orderId: 'SO-1', vendorId: 'vnd_7', parcelId: 'SBG-TEST7', state: 'said_paid', seller: 'Wanjiku’s bags', buyer: 'Otieno', tail: '482', what: 'A brown bag', total: 1500, currency: 'KES', at: at(7), shopDid: 'did:shop', saidPaidAt: at(9), reference: 'QX12AB' };
 const REACH: CaseReach = { parties: [{ party: 'seller', name: 'Wanjiku’s bags', held: true }, { party: 'buyer', name: 'Otieno', held: true }], opens: { kind: 'parcels', ref: 'SBG-TEST7' }, canAsk: false, canSay: false };
 
-const SELLER = { vendorId: 'vnd_7', name: 'Wanjiku’s bags', country: 'KE', since: at(1), check: { state: 'ok' }, openLinks: 2, openOrders: 1, wentWell: 4 };
+const SELLER = { vendorId: 'vnd_7', name: 'Wanjiku’s bags', country: 'KE', since: at(1), check: { state: 'ok' }, openLinks: 2, openOrders: 1, wentWell: 4, things: [] };
 
 let host: HTMLElement;
 let row: FlagCaseRow;

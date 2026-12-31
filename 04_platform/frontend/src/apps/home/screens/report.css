@@ -1,0 +1,42 @@
+/* "Tell us what is wrong" (ReportSheet.tsx): the public pages' look on the app's own slide-up sheet, the same on the page of an order link
+   and on the page for sellers. What the apps draw in their own colour is the site's ink here, as in order.css. */
+
+.tellus {
+  display: contents;
+  --blue: var(--p-ink);
+  --blue-dark: var(--p-ink);
+  --blue-light: var(--p-rule);
+  --blue-soft: var(--p-bg);
+  --bd: var(--p-ink);
+  --tx2: var(--p-ink);
+}
+
+.pub .tellus .field__label {
+  font-size: 1rem;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--p-ink);
+}
+
+.tellus__said {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.tellus__said svg {
+  flex: none;
+}
+
+.pub .tellus .chip--tap {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 1rem;
+}
+
+.pub .tellus .btn--primary {
+  background: var(--p-orange);
+  border-color: var(--p-orange);
+  color: var(--p-ink);
+  border-radius: 4px;
+}

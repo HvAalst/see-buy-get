@@ -9,10 +9,10 @@ import { Choice } from '../../../shared/ui/Choice';
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { PlaceMapPlot } from '../../../shared/ui/PlaceMapPlot';
 import { normalizePhone } from '../logic';
-import { KEPT_DAYS, heldDraft, keepDraft, nearestFirst, refusedField, shopWhere, shopsNamed, shopsOf, type OrderDoors, type OrderLink, type OrderPlaced, type OrderPrice, type OrderShop, type ShopNear } from '../order';
+import { KEPT_DAYS, heldDraft, keepDraft, nearestFirst, pausedUntil, refusedField, shopWhere, shopsNamed, shopsOf, type OrderDoors, type OrderLink, type OrderPlaced, type OrderPrice, type OrderShop, type ShopNear } from '../order';
 import { PRIVACY_PATH } from '../pages';
 import { townPrice } from '../townPrice';
-import { CodeBox, PhoneBox, Said, ShopCard, usePhoneCode } from './OrderParts';
+import { CodeBox, PhoneBox, Said, ShopCard, WriteToUs, usePhoneCode } from './OrderParts';
 
 /*
  * 2026-12-30 — THE PAGE OF AN ORDER LINK BEFORE THE ORDER: what is sold and by whom, whether they look first or pay first, the shop, the
@@ -38,6 +38,21 @@ function How({ link }: { link: OrderLink }) {
         <p>
           <b>{t('order.how.never')}</b>
         </p>
+      </div>
+    </div>
+  );
+}
+
+/** 2026-12-31 — what is asked of whoever orders, before they do: that they come for it, and what happens when they do not. */
+function ComeForIt({ limit }: { limit: NonNullable<OrderLink['limit']> }) {
+  const t = useT();
+  const { open, missed, days } = limit;
+  return (
+    <div class="ord__said" data-limit>
+      <Icon name="info" size={24} />
+      <div>
+        <p class="ord__saidt">{t('order.limit.title')}</p>
+        <p>{t('order.limit.note', { open, missed, days })}</p>
       </div>
     </div>
   );
@@ -205,6 +220,8 @@ export function OrderForm({ doors, code, link, onPlaced, onMoved }: { doors: Ord
   const [name, setName] = useState(first.name ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Their number is held back: whoever says it was not their fault writes to us. */
+  const [held, setHeld] = useState(false);
   const p = usePhoneCode(doors, code, first);
 
   const readShops = async () => {
@@ -250,11 +267,13 @@ export function OrderForm({ doors, code, link, onPlaced, onMoved }: { doors: Ord
       void readShops();
     }
     if ((e.params as Record<string, unknown> | undefined)?.link) onMoved();
+    setHeld(Boolean(pausedUntil(e)));
     setError(refusalSentence(e));
   };
   const send = async () => {
     if (need || p.sending) return;
     setError(null);
+    setHeld(false);
     const no = await p.send();
     if (no) refused(no);
   };
@@ -262,6 +281,7 @@ export function OrderForm({ doors, code, link, onPlaced, onMoved }: { doors: Ord
     if (need || busy || p.otp.length !== 6) return;
     setBusy(true);
     setError(null);
+    setHeld(false);
     const r = await doors.place(code, { phone: normalizePhone(p.phone), otp: p.otp, name: name.trim(), shopDid: shop!.did, total: price!.total });
     if (r.data) {
       keepDraft(code, null);
@@ -363,7 +383,12 @@ export function OrderForm({ doors, code, link, onPlaced, onMoved }: { doors: Ord
               <PhoneBox doors={doors} p={p} country={link.country} hint={t('order.you.phoneHint', { seller: link.seller })} />
             </>
           )}
-          {error ? <Said icon="warning" title={error} alert /> : null}
+          {error ? (
+            <Said icon="warning" title={error} alert>
+              {held ? <WriteToUs topic="parcel" /> : null}
+            </Said>
+          ) : null}
+          {link.limit && !held ? <ComeForIt limit={link.limit} /> : null}
           {p.sentAt ? (
             <Button type="submit" chevron={false} busy={busy} disabled={Boolean(need) || p.otp.length !== 6}>
               {price ? t('order.you.order', { sum: townPrice(price.total, price.currency) }) : t('order.price.reading')}

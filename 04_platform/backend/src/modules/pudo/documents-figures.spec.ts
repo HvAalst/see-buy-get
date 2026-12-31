@@ -42,7 +42,7 @@ import {
 } from './pudo.config';
 import { ANSWER_DAYS, KEEP_MONTHS, OBJECTION_DAYS, PAUSE_DAYS } from './rating-review.types';
 import { MIN_PUBLIC_RATINGS, RATING_FLOOR } from './rating.service';
-import { FOR_SALE_NEAR_KM, SALE_HAND_IN_DAYS, SALE_KEPT_DAYS, SALE_OPEN_AT_FIRST, SALE_PRINT_DAYS, SALE_PROVEN_AFTER, SALE_SESSION_DAYS, SALE_STAFF_MIN } from './sale.types';
+import { BUYER_MISSED_DAYS, BUYER_MISSED_MOST, BUYER_OPEN_MOST, BUYER_PAUSE_DAYS, FOR_SALE_NEAR_KM, SALE_HAND_IN_DAYS, SALE_KEPT_DAYS, SALE_OPEN_AT_FIRST, SALE_PRINT_DAYS, SALE_PROVEN_AFTER, SALE_SESSION_DAYS, SALE_STAFF_MIN } from './sale.types';
 import { SHIFT_KEPT_MONTHS } from './shift-keeping.service';
 import { LICENCE_GRACE_DAYS } from './shop-licence';
 import { RO_REACH_KM } from './telemetry.types';
@@ -86,6 +86,13 @@ describe('the figures in the terms of use and in "Your data"', () => {
     expect(privacy).toContain(`deleted ${SALE_KEPT_DAYS} days after the link and its last order have ended`);
     expect(privacy).toContain(`no open link or order for ${SALE_KEPT_DAYS} days`);
     expect(privacy).toContain(`you hand in within ${FOR_SALE_NEAR_KM} kilometres of them, and not where`);
+    // 2026-12-31 — a buyer who does not come, and what is looked at before it stands on our own page.
+    expect(terms).toContain(`can have ${BUYER_OPEN_MOST} orders open at the same time`);
+    expect(terms).toContain(`does not come for ${BUYER_MISSED_MOST} parcels within ${BUYER_MISSED_DAYS} days cannot order with that number for ${BUYER_PAUSE_DAYS} days`);
+    expect(terms).toContain(`Until ${SALE_PROVEN_AFTER} sales of a seller went well`);
+    expect(privacy).toContain(`with ${BUYER_MISSED_MOST} of them within ${BUYER_MISSED_DAYS} days your number takes no orders for ${BUYER_PAUSE_DAYS} days`);
+    expect(privacy).toContain(`until ${SALE_PROVEN_AFTER} of your sales went well`);
+    expect(privacy).toContain(`It is deleted ${SALE_KEPT_DAYS} days after the decision`);
     expect(PAY_WAY_PAUSE_MS).toBe(86_400_000);
     expect(privacy).toContain('for one day after a change the one before it');
     expect(SALE_PRINT_DAYS).toBe(2 * 365);

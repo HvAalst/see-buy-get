@@ -4,6 +4,7 @@ import { GlosEvent } from '../../foundation/events/glos-events';
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { hashPhone, isPlausiblePhone } from '../../foundation/identity/phone';
 import { appUrl } from '../../foundation/mail/mail.kit';
+import { MailService } from '../../foundation/mail/mail.service';
 import { PersistentMap } from '../../foundation/store/persistent-map';
 import { AgentService } from './agent.service';
 import { chatSalesOf } from './country-checklist';
@@ -13,7 +14,7 @@ import { formatLinkCode, newLinkCode, normaliseLinkCode } from './link-code';
 import { MediaService } from './media.service';
 import { NotificationService } from './notification.service';
 import { refused } from './notice-words/refuse';
-import { noticeOf, number, said, sumOfMoney, wholeLangOf, type Said, type WholeLang } from './notice-words/say';
+import { dayOfMoment, noticeOf, number, said, sayEnglish, sayIn, sumOfMoney, wholeLangOf, type Said, type WholeLang } from './notice-words/say';
 import type { NotificationPayload } from './notification.types';
 import { orderCard, sellerCard } from './order-card';
 import { OtpService } from './otp.service';
@@ -24,6 +25,10 @@ import { isCollectable, type Parcel } from './pudo.types';
 import { ReturnService } from './return.service';
 import { RoutingService, type ShipmentQuote } from './routing.service';
 import {
+  BUYER_MISSED_DAYS,
+  BUYER_MISSED_MOST,
+  BUYER_OPEN_MOST,
+  BUYER_PAUSE_DAYS,
   FOR_SALE_EACH,
   FOR_SALE_MOST,
   FOR_SALE_NEAR_KM,
@@ -32,7 +37,9 @@ import {
   SALE_OPEN_AT_FIRST,
   SALE_PROVEN_AFTER,
   SALE_REMIND_MIN,
+  SALE_REPORTS_MOST,
   SALE_SESSION_DAYS,
+  type BuyerLimit,
   type BuyerOrderView,
   type ForSaleView,
   type OrderLinkView,
@@ -47,11 +54,15 @@ import {
   type SaleLink,
   type SaleLinkDto,
   type SaleLinkView,
+  type SaleLookSay,
   type SaleOrder,
   type SaleOrderView,
+  type SaleReport,
+  type SaleReportDto,
   type SaleShopView,
   type SaleSize,
   type SaleState,
+  type SaleThing,
   type SaleUnwantedWhy,
   type SellerPayWay,
   type SellerSales,
@@ -70,6 +81,10 @@ const iso = (ms: number): string => new Date(ms).toISOString();
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 const hashOf = (token: string): string => createHash('sha256').update(token).digest('hex');
 const ENDED: ReadonlySet<SaleState> = new Set<SaleState>(['done', 'back_done', 'cancelled', 'lost']);
+/** Nothing is asked of the buyer any more, though the order is not over: it counts for none of what they may have open. */
+const OFF_THE_BUYER: ReadonlySet<SaleState> = new Set<SaleState>(['paid', 'unwanted', 'back']);
+/** What our staff see of one seller's things at once: the newest. */
+const THINGS_MOST = 60;
 /** The most a seller's page shows: the newest. */
 const PAGE_MOST = 60;
 /** Our own page for sellers reads a country's links this often; whether each may still be sold is asked again every time. */
@@ -107,10 +122,14 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
   private readonly logger = new Logger(SaleService.name);
   private readonly links = new PersistentMap<string, SaleLink>('pudo-sale-links');
   private readonly orders = new PersistentMap<string, SaleOrder>('pudo-sale-orders', { sealed: true });
+  /** Locked: an email address stands beside what somebody says of somebody else. */
+  private readonly reports = new PersistentMap<string, SaleReport>('pudo-sale-reports', { sealed: true });
   private readonly linkByCode = this.links.indexBy('code', (l) => l.code);
   private readonly linksOf = this.links.indexBy('vendor', (l) => l.vendorId);
   private readonly ordersOn = this.orders.indexBy('link', (o) => o.linkId);
   private readonly ordersOf = this.orders.indexBy('vendor', (o) => o.vendorId);
+  private readonly ordersBy = this.orders.indexBy('buyer', (o) => o.buyer.phoneHash || undefined);
+  private readonly reportsOn = this.reports.indexBy('link', (r) => r.linkId);
   /** A number confirmed for an order a moment ago, by its mark and the digits: in memory, minutes. */
   private readonly proved = new Map<string, number>();
   /** A country's links that stand on our own page for sellers, read once a minute. */
@@ -129,6 +148,7 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
     private readonly media: MediaService,
     private readonly events: EventBus,
     @Optional() private readonly notifications?: NotificationService,
+    @Optional() private readonly mail?: MailService,
   ) {}
 
   onModuleInit(): void {
@@ -300,7 +320,8 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       until: link.until,
       left: this.leftOf(link),
       ...(page ? { page } : {}),
-      ...(photo && (mine || !this.stopped(link)) ? this.picture(link.photoRef) : {}),
+      ...(this.limitIn(link.country) ? { limit: this.limitIn(link.country) } : {}),
+      ...(photo && (mine || !this.hidden(link)) ? this.picture(link.photoRef) : {}),
       ...(mine ? { mine: this.buyerView(mine, now) } : {}),
     };
   }
@@ -316,7 +337,7 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
   photoOf(rawCode: string, small: boolean): { bytes: Buffer; contentType: string } {
     const link = this.linkOf(rawCode);
     const { photoRef } = link;
-    if (!photoRef || this.stopped(link)) throw refused('NOT_FOUND', said('refuse.media.noSuchMedia'));
+    if (!photoRef || this.hidden(link)) throw refused('NOT_FOUND', said('refuse.media.noSuchMedia'));
     return this.media.blob(photoRef, small ? 'thumb' : 'full');
   }
 
@@ -331,9 +352,9 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       price: link.price,
       currency: link.currency,
       lookFirst: link.lookFirst,
-      over: state === 'over' || state === 'full' || this.stopped(link),
+      over: state === 'over' || state === 'full' || this.hidden(link),
       url: orderUrl(link.code, this.sellers.handleOf(link.vendorId)),
-      ...(link.photoRef && !this.stopped(link) ? { photo: `${home()}/v1/sbg/order-links/${link.code}/photo` } : {}),
+      ...(link.photoRef && !this.hidden(link) ? { photo: `${home()}/v1/sbg/order-links/${link.code}/photo` } : {}),
     });
   }
 
@@ -365,7 +386,8 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
   /**
    * 2026-12-31 — WHAT IS FOR SALE NOW, FOR OUR OWN PAGE FOR SELLERS (/store; the owner: "an overview of chat sellers near the user, with just a few
    * featured products and they should be random"). Only what its seller lets everybody see and what can be ordered this minute, in a country that
-   * did not turn it off. BY CHANCE, and nobody can pay to stand higher: every seller comes once before any of them comes twice.
+   * did not turn it off. BY CHANCE, and nobody can pay to stand higher: every seller comes once before any of them comes twice. Of a seller who is
+   * new, only what one of us looked at (`ours`).
    */
   forSale(rawCountry: string, place?: { lat: number; lng: number }, now: number = Date.now()): ForSaleView {
     const country = rawCountry.trim().toUpperCase();
@@ -374,6 +396,27 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
     const around = place ? all.filter((l) => haversineKm(l.near, roughly(place)) <= FOR_SALE_NEAR_KM) : [];
     const items = this.byChance(around, now);
     return items.length ? { items, near: true } : { items: this.byChance(all, now), near: false };
+  }
+
+  /**
+   * SOMEBODY SAYS THAT A THING MAY NOT BE SOLD HERE. Whoever sees it can: no name, no account. It waits for our staff under Joining the network,
+   * and until one of us looked, it does not stand on our own page. Nothing is taken down by a report alone: whoever wants a competitor gone
+   * would only have to send one.
+   */
+  report(dto: SaleReportDto, lang?: string, now: number = Date.now()): void {
+    const link = this.linkOf(dto.code);
+    if (this.openReports(link.linkId).length >= SALE_REPORTS_MOST) return;
+    const reportId = `SR-${randomBytes(4).toString('hex').toUpperCase()}`;
+    const words = dto.words?.trim().replace(/\s+/g, ' ');
+    const email = dto.email?.trim().toLowerCase();
+    this.reports.set(reportId, {
+      reportId,
+      linkId: link.linkId,
+      at: iso(now),
+      why: dto.why,
+      ...(words ? { words } : {}),
+      ...(email ? { email, ...(wholeLangOf(lang) ? { lang: wholeLangOf(lang) } : {}) } : {}),
+    });
   }
 
   /** The number a code goes to, asked before one is sent: never for a link that takes no orders, unless they ordered on it before. */
@@ -398,6 +441,8 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
     this.requireTaking(link, now);
     const { person } = this.behind(link);
     if (hash === person.phoneHash) throw refused('VALIDATION_FAILED', said('refuse.sale.ownNumber'), { field: 'phone' });
+    // Only now, with the digits right: asked before them, anybody could read of a number that is not theirs whether its owner comes.
+    this.requireComes(link.country, hash, now);
     const name = dto.name?.trim().replace(/\s+/g, ' ') ?? '';
     if (name.length < 2) throw refused('FIELD_REQUIRED', said('refuse.sale.yourName'), { field: 'name' });
     if (!dto.shopDid) throw refused('FIELD_REQUIRED', said('refuse.sale.shopFirst'), { field: 'shopDid' });
@@ -491,6 +536,55 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
 
   /* ---------------------------------------------------------------------------------------------------------- our staff -- */
 
+  /**
+   * WHAT WAITS FOR ONE OF US TO LOOK AT: what a new seller wants to have on our own page, and whatever somebody told us of. Reported first, then
+   * the longest waiting.
+   */
+  thingsToLook(now: number = Date.now()): SaleThing[] {
+    const rows: { thing: SaleThing; told: number }[] = [];
+    for (const l of this.links.values()) {
+      const told = this.openReports(l.linkId).length;
+      if ((!told && !this.asksALook(l, now)) || !this.vendors.has(l.vendorId)) continue;
+      rows.push({ thing: this.thingOf(l, now), told });
+    }
+    return rows.sort((a, b) => Number(b.told > 0) - Number(a.told > 0) || a.thing.since.localeCompare(b.thing.since)).map((r) => r.thing);
+  }
+
+  /** The photo of a thing for our staff, also of one that was taken down. */
+  thingPhoto(vendorId: string, linkId: string): { bytes: Buffer; contentType: string } {
+    const { photoRef } = this.thingOfSeller(vendorId, linkId);
+    if (!photoRef) throw refused('NOT_FOUND', said('refuse.media.noSuchMedia'));
+    return this.media.blob(photoRef, 'full');
+  }
+
+  /**
+   * ONE OF US LOOKED: it may stand on our page, or not there, or it is taken down. The seller reads why, and can answer through Help; whoever told
+   * us, and left an address, hears what we did. Said again otherwise at any time: a photo misjudged is put back in one act.
+   */
+  lookAt(vendorId: string, linkId: string, say: SaleLookSay, by: string, reason?: string, now: number = Date.now()): SaleThing {
+    const link = this.thingOfSeller(vendorId, linkId);
+    const why = reason?.trim() ?? '';
+    if (say !== 'ok' && why.length < 3) throw refused('REASON_REQUIRED', said('refuse.sale.stopReason'), { field: 'reason' });
+    const was = link.look?.say;
+    const next: SaleLink = { ...link, look: { at: iso(now), by, say, ...(why ? { reason: why } : {}) } };
+    this.links.set(linkId, next);
+    this.answerReports(next, now);
+    const { what } = link;
+    if (say === 'down' && was !== 'down') this.tellSeller(next, said('sale.down.title', { what }), said('sale.down.body', { reason: why }));
+    else if (say !== 'down' && was === 'down') this.tellSeller(next, said('sale.up.title', { what }), said('sale.up.body'));
+    else if (say === 'off' && was !== 'off') this.tellSeller(next, said('sale.offOurs.title', { what }), said('sale.offOurs.body', { reason: why }));
+    return this.thingOf(next, now);
+  }
+
+  /** Their number may order again, though they did not come: a hospital, a shop that was closed. It starts from nothing again. */
+  letBuyerOrder(parcelId: string, by: string, now: number = Date.now()): SaleForStaff {
+    const { phoneHash } = this.requireParcel(parcelId).buyer;
+    for (const o of phoneHash ? this.ordersBy.of(phoneHash) : []) {
+      if (this.wasMissed(o)) this.keep({ ...o, missed: { ...o.missed!, ok: { at: iso(now), by } } });
+    }
+    return this.forStaff(parcelId, now);
+  }
+
   /** One seller, for our staff: beside a case about an order of theirs, and on their store. */
   sellerForStaff(vendorId: string, now: number = Date.now()): SellerForStaff {
     const seller = this.sellers.find(vendorId);
@@ -509,11 +603,18 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       wentWell,
       ...(seller.stopped ? { stopped: seller.stopped } : {}),
       ...(twin ? { twin } : {}),
+      things: this.linksOf
+        .of(vendorId)
+        .filter((l) => (!l.closedAt && Date.parse(l.until) > now) || (l.photoRef && l.look && l.look.say !== 'ok') || this.openReports(l.linkId).length)
+        .sort((a, b) => b.at.localeCompare(a.at))
+        .slice(0, THINGS_MOST)
+        .map((l) => this.thingOf(l, now)),
     };
   }
 
-  forStaff(parcelId: string): SaleForStaff {
+  forStaff(parcelId: string, now: number = Date.now()): SaleForStaff {
     const o = this.requireParcel(parcelId);
+    const paused = this.pausedOf(o.country, o.buyer.phoneHash, now);
     return {
       orderId: o.orderId,
       vendorId: o.vendorId,
@@ -531,6 +632,7 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       ...(o.notSeen ? { notSeenAt: o.notSeen.at } : {}),
       ...(o.paid ? { paidAt: o.paid.at, paidBy: o.paid.by, ...(o.paid.by === 'staff' ? { decidedBy: o.paid.name, reason: o.paid.reason } : {}) } : {}),
       ...(o.staffNo ? { staffNo: o.staffNo } : {}),
+      ...(paused ? { buyerPausedUntil: paused.until, buyerMissed: paused.n } : {}),
     };
   }
 
@@ -578,6 +680,10 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       this.media.dropGoods(l.photoRef);
       this.links.set(l.linkId, { ...l, photoRef: '' });
     }
+    // A report goes 90 days after our answer, or with the photo it is about.
+    for (const r of [...this.reports.values()]) {
+      if (r.decidedAt ? now - Date.parse(r.decidedAt) > SALE_KEPT_DAYS * DAY : !this.links.get(r.linkId)?.photoRef) this.reports.delete(r.reportId);
+    }
     this.sellers.tidyPayWays((vendorId) => this.lastOpen(vendorId, now), now);
   }
 
@@ -613,7 +719,7 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       this.askMoney(next, true);
     }
     if (state === 'at_shop' && !o.uncollectedToldAt && this.parcels.get(o.parcelId).status === 'Unclaimed') {
-      this.keep({ ...o, uncollectedToldAt: iso(now) });
+      this.keep(this.missed({ ...o, uncollectedToldAt: iso(now) }, now));
       this.tell(o, 'sale_order', said('sale.uncollected.title', { what: o.what }), said('sale.uncollected.body', { name: o.buyer.name, shop: this.shopName(o.collectDid) }), 'back');
     }
   }
@@ -632,9 +738,15 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
     return !seller || Boolean(seller.stopped);
   }
 
+  /** …and so is what one of us took down by itself. */
+  private hidden(link: SaleLink): boolean {
+    return link.look?.say === 'down' || this.stopped(link);
+  }
+
   private linkState(link: SaleLink, now: number): OrderLinkView['state'] {
     const seller = this.sellers.find(link.vendorId);
     if (link.closedAt || Date.parse(link.until) <= now) return 'over';
+    if (link.look?.say === 'down') return 'off';
     if (!seller || seller.stopped || this.vendors.isResting(link.vendorId) || !this.sellers.onIn(link.country) || !this.sellers.payToNow(seller, now)) return 'off';
     if (!seller.idOk) return 'waiting';
     if (this.leftOf(link) <= 0) return 'full';
@@ -650,13 +762,137 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       .slice(0, PAGE_MOST);
   }
 
+  /* -- what stands on our own page, and what one of us has to look at first -- */
+
+  private openReports(linkId: string): SaleReport[] {
+    return this.reportsOn.of(linkId).filter((r) => !r.decidedAt);
+  }
+
+  private downOf(vendorId: string, now: number): number {
+    return this.linksOf.of(vendorId).filter((l) => l.look?.say === 'down' && now - Date.parse(l.look.at) < SALE_KEPT_DAYS * DAY).length;
+  }
+
+  /**
+   * WHETHER IT STANDS ON OUR OWN PAGE FOR SELLERS. A stranger sees there what we show, so of a seller who is new to us one of us looks at each
+   * photo first; from three sales that went well it stands there by itself, until something of theirs is taken down. What somebody told us of
+   * waits as well, unless one of us said before that it is fine: else one message a day would keep a competitor off it.
+   */
+  private ours(l: SaleLink, now: number): SaleLinkView['ours'] {
+    if (l.offPage || chatSalesOf(l.country).shown === false) return undefined;
+    if (l.look) return l.look.say === 'ok' ? 'shown' : 'no';
+    if (this.openReports(l.linkId).length) return 'waits';
+    return this.standing(l.vendorId).wentWell >= SALE_PROVEN_AFTER && !this.downOf(l.vendorId, now) ? 'shown' : 'waits';
+  }
+
+  /** The cheap questions first: this is asked of every link there is. */
+  private asksALook(l: SaleLink, now: number): boolean {
+    if (l.look || l.offPage || l.closedAt || Date.parse(l.until) <= now) return false;
+    return ['open', 'busy'].includes(this.linkState(l, now)) && this.ours(l, now) === 'waits';
+  }
+
+  private thingOfSeller(vendorId: string, linkId: string): SaleLink {
+    const link = this.links.get(linkId);
+    if (!link || link.vendorId !== vendorId || !this.vendors.has(vendorId)) throw refused('NOT_FOUND', said('refuse.sale.noSuchLink'));
+    return link;
+  }
+
+  private thingOf(l: SaleLink, now: number): SaleThing {
+    const reports = this.openReports(l.linkId).sort((a, b) => a.at.localeCompare(b.at));
+    const ours = this.ours(l, now);
+    const idOkAt = this.sellers.find(l.vendorId)?.idOk?.at ?? l.at;
+    return {
+      linkId: l.linkId,
+      code: l.code,
+      vendorId: l.vendorId,
+      seller: this.vendors.get(l.vendorId).name,
+      country: l.country,
+      what: l.what,
+      price: l.price,
+      currency: l.currency,
+      at: l.at,
+      until: l.closedAt ?? l.until,
+      open: this.linkState(l, now) === 'open',
+      openOrders: this.ordersOn.of(l.linkId).filter((o) => !ENDED.has(this.stateOf(o))).length,
+      onPage: !l.offPage,
+      ...(ours ? { ours } : {}),
+      photo: Boolean(l.photoRef),
+      ...(l.look ? { look: l.look } : {}),
+      reports: reports.map((r) => ({ at: r.at, why: r.why, ...(r.words ? { words: r.words } : {}), hears: Boolean(r.email) })),
+      wentWell: this.standing(l.vendorId).wentWell,
+      downBefore: this.downOf(l.vendorId, now),
+      since: reports[0]?.at ?? (idOkAt > l.at ? idOkAt : l.at),
+    };
+  }
+
+  /** Whoever told us hears what we did, in the language they wrote from; then their address goes. */
+  private answerReports(l: SaleLink, now: number): void {
+    const seller = this.vendors.get(l.vendorId).name;
+    const { say } = l.look!;
+    for (const r of this.openReports(l.linkId)) {
+      const { email, lang, ...rest } = r;
+      this.reports.set(r.reportId, { ...rest, decidedAt: iso(now) });
+      if (!email) continue;
+      const to = wholeLangOf(lang) ?? 'en';
+      const vars = { what: l.what, seller };
+      const answer = said(say === 'down' ? 'sale.report.down' : say === 'off' ? 'sale.report.off' : 'sale.report.ok', vars);
+      void this.mail?.send('support-answer', { address: email, lang: to, country: l.country }, { reference: r.reportId, asked: r.words ?? '', answer: sayIn(to, answer) ?? sayEnglish(answer) }, now).catch(() => undefined);
+    }
+  }
+
+  private tellSeller(l: SaleLink, title: Said, body: Said): void {
+    void this.notifications?.notify(this.vendors.get(l.vendorId).did, { kind: 'papers_checked', ...noticeOf(title, body), link: '/?go=orders', tag: `sale-look:${l.linkId}` }).catch(() => undefined);
+  }
+
+  /* -- a buyer who does not come -- */
+
+  private limitIn(country: string): BuyerLimit | undefined {
+    return chatSalesOf(country).limit === false ? undefined : { open: BUYER_OPEN_MOST, missed: BUYER_MISSED_MOST, days: BUYER_PAUSE_DAYS };
+  }
+
+  /** Nobody came for it, and it still counts: whoever came after all, looked or paid, or was let go on by one of us, has nothing standing. */
+  private wasMissed(o: SaleOrder | undefined): boolean {
+    return Boolean(o?.missed && !o.missed.ok && !o.shownAt && !o.saidPaid && !o.paid);
+  }
+
+  /** It stood at the shop and its buyer did not come: with the others of these 90 days that may be as many as we allow. */
+  private missed(o: SaleOrder, now: number): SaleOrder {
+    if (o.missed || o.shownAt || !o.buyer.phoneHash || !this.limitIn(o.country)) return o;
+    const before = this.ordersBy.of(o.buyer.phoneHash).filter((x) => x.orderId !== o.orderId && this.wasMissed(x) && now - Date.parse(x.missed!.at) < BUYER_MISSED_DAYS * DAY);
+    return { ...o, missed: { at: iso(now), with: before.map((x) => x.orderId), ...(before.length + 1 >= BUYER_MISSED_MOST ? { until: iso(now + BUYER_PAUSE_DAYS * DAY) } : {}) } };
+  }
+
+  /** Worked out from the orders each time, as where an order stands is: one of them collected after all, and there is nothing to wait for. */
+  private pausedOf(country: string, phoneHash: string, now: number): { until: string; n: number; parcelId: string } | undefined {
+    if (!phoneHash || !this.limitIn(country)) return undefined;
+    let last: { until: string; n: number; parcelId: string } | undefined;
+    for (const o of this.ordersBy.of(phoneHash)) {
+      const until = o.missed?.until;
+      if (!until || Date.parse(until) <= now || !this.wasMissed(o) || (last && last.until >= until)) continue;
+      const n = 1 + o.missed!.with.filter((id) => this.wasMissed(this.orders.get(id))).length;
+      if (n >= BUYER_MISSED_MOST) last = { until, n, parcelId: o.parcelId };
+    }
+    return last;
+  }
+
+  private requireComes(country: string, phoneHash: string, now: number): void {
+    const limit = this.limitIn(country);
+    if (!limit) return;
+    const paused = this.pausedOf(country, phoneHash, now);
+    if (paused) throw refused('FORBIDDEN', said('refuse.sale.buyerPaused', { n: paused.n, day: dayOfMoment(paused.until), parcel: paused.parcelId }), { paused: paused.until, parcelId: paused.parcelId });
+    const open = this.ordersBy.of(phoneHash).filter((o) => {
+      const s = this.stateOf(o);
+      return !ENDED.has(s) && !OFF_THE_BUYER.has(s);
+    }).length;
+    if (open >= limit.open) throw refused('INVALID_STATE', said('refuse.sale.buyerTooMany', { n: open }), { open });
+  }
+
   /** A country's links that anybody may see, by a shop that takes parcels in and stands on the public map. */
   private linksForAll(country: string, now: number): { linkId: string; near: { lat: number; lng: number } }[] {
     const had = this.forSaleIn.get(country);
     if (had && now >= had.at && now - had.at < FOR_SALE_READ_MS) return had.links;
     const links: { linkId: string; near: { lat: number; lng: number } }[] = [];
     for (const l of this.links.values()) {
-      if (l.country !== country || l.offPage || this.linkState(l, now) !== 'open') continue;
+      if (l.country !== country || l.offPage || this.linkState(l, now) !== 'open' || this.ours(l, now) !== 'shown') continue;
       const shop = this.agents.find(l.dropOffDid);
       if (shop && !this.agents.publicHidden(shop) && this.agents.takesNew(shop, now)) links.push({ linkId: l.linkId, near: roughly(shop.location) });
     }
@@ -676,8 +912,8 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       if (rounds[0].length >= FOR_SALE_MOST) break;
       const link = this.links.get(linkId);
       const n = link ? (has.get(link.vendorId) ?? 0) : 0;
-      // Read up to a minute ago: sold, ended, taken off the page or its seller stopped since, it is not shown.
-      if (!link || n >= FOR_SALE_EACH || link.offPage || this.linkState(link, now) !== 'open') continue;
+      // Read up to a minute ago: sold, ended, taken off the page or down, told us of, or its seller stopped since, it is not shown.
+      if (!link || n >= FOR_SALE_EACH || this.linkState(link, now) !== 'open' || this.ours(link, now) !== 'shown') continue;
       has.set(link.vendorId, n + 1);
       rounds[n].push(link);
     }
@@ -886,7 +1122,8 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
     if (o.paid || o.saidPaid) throw refused('INVALID_STATE', said('refuse.sale.paidTalkToSeller'));
     if (state !== 'at_shop') throw refused('INVALID_STATE', said('refuse.sale.notAtShopYet'));
     this.parcels.saleUnwanted(o.parcelId, now);
-    const next = this.keep({ ...o, unwanted: { at: iso(now), by, why } });
+    // Said from home about goods that stand at the shop, the seller pays the way back as if nobody had come: it is counted the same.
+    const next = this.keep(this.missed({ ...o, unwanted: { at: iso(now), by, why } }, now));
     this.tell(next, 'sale_order', said('sale.unwanted.title', { what: o.what }), said('sale.unwanted.body', { name: o.buyer.name, shop: this.shopName(o.collectDid) }), 'back');
     return next;
   }
@@ -952,6 +1189,7 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
   }
 
   private linkView(l: SaleLink, now: number): SaleLinkView {
+    const ours = this.ours(l, now);
     return {
       linkId: l.linkId,
       code: l.code,
@@ -968,8 +1206,10 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       dropOffDid: l.dropOffDid,
       at: l.at,
       until: l.closedAt ?? l.until,
-      open: !l.closedAt && Date.parse(l.until) > now && this.leftOf(l) > 0,
+      open: !l.closedAt && Date.parse(l.until) > now && this.leftOf(l) > 0 && l.look?.say !== 'down',
       onPage: !l.offPage,
+      ...(ours ? { ours } : {}),
+      ...(l.look && l.look.say !== 'ok' ? { said: { down: l.look.say === 'down', at: l.look.at, why: l.look.reason ?? '' } } : {}),
     };
   }
 
@@ -1031,6 +1271,7 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
     const state = this.stateOf(o, parcel);
     const there = parcel ? isCollectable(parcel.status) && !o.unwanted && !o.back : false;
     const expectedAt = parcel?.plan?.expectedAt ?? parcel?.plan?.pickupReadyAt;
+    const paused = this.wasMissed(o) ? this.pausedOf(o.country, o.buyer.phoneHash, now) : undefined;
     return {
       orderId: o.orderId,
       state,
@@ -1058,6 +1299,8 @@ export class SaleService implements OnModuleInit, OnApplicationBootstrap, OnModu
       ...(o.staffNo ? { staffNo: o.staffNo.reason } : {}),
       ...(o.paid ? { paidAt: o.paid.at, ...(o.paid.by === 'staff' && o.paid.reason ? { staffYes: o.paid.reason } : {}) } : {}),
       ...(state === 'cancelled' ? { cancelledBy: o.cancelled?.by ?? this.calledOffBy(parcel) } : {}),
+      ...(this.wasMissed(o) && this.limitIn(o.country) ? { missed: true } : {}),
+      ...(paused ? { pausedUntil: paused.until } : {}),
     };
   }
 

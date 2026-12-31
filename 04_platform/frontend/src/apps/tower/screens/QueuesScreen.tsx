@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Icon, Listing, LISTING_PAGE, Pager, useKept, useKeptStore, type Kept, refusalSentence } from '../../../shared/ui';
 import { DocumentStrip } from './DocumentStrip';
 import { TwinNote } from './SellerPanel';
+import { ThingsPanel } from './ThingsPanel';
 import { saveFile } from '../fileOut';
 import { SiteStopLine } from './SiteStopStaff';
 import { PlacedFromAddressLine } from './PlacedFromAddress';
@@ -756,6 +757,9 @@ export function ApprovalsScreen({ state, actions }: { state: TowerState; actions
       <AddressChangesPanel state={state} actions={actions} />
 
       <ShopHoursWatchPanel state={state} />
+
+      {/* 2026-12-31 — a photo and a name of a new seller, before they stand on our own page; and whatever somebody told us of. */}
+      <ThingsPanel state={state} actions={actions} />
 
       <SellerIdsPanel state={state} actions={actions} />
 

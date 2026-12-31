@@ -529,19 +529,24 @@ export function partnerAccountOn(country: string | undefined): boolean {
  *
  * 2026-12-31 — `shown`: what a seller sells for everybody also stands on our own page for sellers, seebuyget.com/store, chosen by chance (the
  * owner: on everywhere, the European Union too). Turned off by itself, sellers go on selling with their links and their own page (L125).
+ *
+ * 2026-12-31 — `limit`: a buyer has at most three orders open, and takes none for 90 days after two parcels they did not come for (sale.types.ts).
+ * Decided by the count and not by a person, so a country whose law asks more of that turns it off by itself (L126).
  */
 export interface ChatSalesRule {
   on: boolean;
   most?: number;
   /** Kept only where it is off: `false`. */
   shown?: boolean;
+  /** Kept only where it is off: `false`. */
+  limit?: boolean;
 }
 export const CHAT_SALES_DEFAULT: Readonly<ChatSalesRule> = Object.freeze({ on: true });
 export const CHAT_SALES_MOST_BOUNDS = Object.freeze({ least: 1, most: 1_000_000_000 });
 export function chatSalesOf(country: string | undefined): ChatSalesRule {
   const c = code(country);
   const set = c ? book?.answerOf(c, 'chat_sales') : undefined;
-  return { on: set?.on ?? CHAT_SALES_DEFAULT.on, ...(set?.most ? { most: set.most } : {}), ...(set?.shown === false ? { shown: false } : {}) };
+  return { on: set?.on ?? CHAT_SALES_DEFAULT.on, ...(set?.most ? { most: set.most } : {}), ...(set?.shown === false ? { shown: false } : {}), ...(set?.limit === false ? { limit: false } : {}) };
 }
 
 /**

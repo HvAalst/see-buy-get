@@ -259,20 +259,28 @@ describe('a country’s switches on the record and on bags overnight, under Wher
     await typeInto(inputOf(chat(), 'tower.checklist.chat.most'), '150');
     await tap(withText(chat(), 'button', t('tower.checklist.send')));
     await settle();
-    expect(ticked).toEqual([['NL', 'chat_sales', expect.objectContaining({ value: { on: true, most: 150, shown: true } })]]);
+    expect(ticked).toEqual([['NL', 'chat_sales', expect.objectContaining({ value: { on: true, most: 150, shown: true, limit: true } })]]);
     // Turned off, with no figure of its own.
     await tap(withText(chat(), 'button', t('tower.checklist.tick')));
     await check(chat(), 'tower.checklist.chat.on');
     await typeInto(inputOf(chat(), 'tower.checklist.f.why'), 'The law here is not checked yet');
     await tap(withText(chat(), 'button', t('tower.checklist.send')));
     await settle();
-    expect(ticked[1]).toEqual(['NL', 'chat_sales', expect.objectContaining({ value: { on: false, most: 0, shown: true } })]);
+    expect(ticked[1]).toEqual(['NL', 'chat_sales', expect.objectContaining({ value: { on: false, most: 0, shown: true, limit: true } })]);
     // 2026-12-31 — only our own page for sellers turned off: selling goes on.
     await tap(withText(chat(), 'button', t('tower.checklist.tick')));
     await check(chat(), 'tower.checklist.chat.shown');
     await typeInto(inputOf(chat(), 'tower.checklist.f.why'), 'The authority asked for it');
     await tap(withText(chat(), 'button', t('tower.checklist.send')));
     await settle();
-    expect(ticked[2]).toEqual(['NL', 'chat_sales', expect.objectContaining({ value: { on: true, most: 0, shown: false } })]);
+    expect(ticked[2]).toEqual(['NL', 'chat_sales', expect.objectContaining({ value: { on: true, most: 0, shown: false, limit: true } })]);
+    // 2026-12-31 — and only holding back buyers who do not come: selling and our own page go on.
+    await tap(withText(chat(), 'button', t('tower.checklist.tick')));
+    expect(chat().querySelector('[data-chat-sales]')!.textContent).toContain(t('tower.checklist.chat.limitHint'));
+    await check(chat(), 'tower.checklist.chat.limit');
+    await typeInto(inputOf(chat(), 'tower.checklist.f.why'), 'The authority asked for it');
+    await tap(withText(chat(), 'button', t('tower.checklist.send')));
+    await settle();
+    expect(ticked[3]).toEqual(['NL', 'chat_sales', expect.objectContaining({ value: { on: true, most: 0, shown: true, limit: false } })]);
   });
 });

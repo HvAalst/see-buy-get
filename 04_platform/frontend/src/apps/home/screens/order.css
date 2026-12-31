@@ -200,6 +200,13 @@
   color: var(--p-ink);
 }
 
+/* A warning inside a slide-up: its sign before the first of its words. */
+.ord__warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
 .ord__said {
   display: flex;
   align-items: flex-start;

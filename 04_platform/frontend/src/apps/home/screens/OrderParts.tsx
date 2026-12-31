@@ -7,6 +7,7 @@ import { Button, CodeBoxes, Icon, OpenInMaps, PhoneField, type IconName } from '
 import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { ShopWeek } from '../../../shared/ui/ShopWeek';
 import { homeConfig } from '../api';
+import { CONTACT_PATH } from '../help';
 import { normalizePhone, phoneLooksValid } from '../logic';
 import { shopWhere, type OrderDoors, type OrderShop } from '../order';
 
@@ -30,6 +31,17 @@ export function Said({ icon, title, alert, children }: { icon: IconName; title?:
         {children}
       </div>
     </div>
+  );
+}
+
+/** Our own form, with what it is about chosen. */
+export function WriteToUs({ topic }: { topic: 'parcel' | 'money' }) {
+  const t = useT();
+  return (
+    <a class="land__link" href={`${CONTACT_PATH}?topic=${topic}`}>
+      <Icon name="chat" size={20} />
+      {t('order.write')}
+    </a>
   );
 }
 

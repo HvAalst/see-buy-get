@@ -11,6 +11,7 @@ import {
   POLL_COUNTER_MS,
   POLL_MS,
   REMIND_MIN,
+  REPORT_WHY,
   SESSION_DAYS,
   STAFF_MIN,
   UNWANTED_WHY,
@@ -88,6 +89,7 @@ class Fake {
     shops: () => this.answer('shops', [], () => SHOPS),
     findPlace: (typed) => Promise.resolve(typed === 'Nyali' ? { lat: -4.03, lng: 39.7 } : null),
     whereAmI: () => Promise.resolve({ lat: -4.05, lng: 39.66 }),
+    report: (body) => this.answer('report', [body], () => ({ got: true })),
   };
   move(more: Partial<Order>): Order {
     return (this.mine = { ...this.mine!, ...more });
@@ -173,6 +175,7 @@ describe('what the address, the server’s answers and this browser hold', () =>
     const types = readFileSync('../backend/src/modules/pudo/sale.types.ts', 'utf8');
     for (const line of [`SALE_KEPT_DAYS = ${KEPT_DAYS};`, `SALE_SESSION_DAYS = ${SESSION_DAYS};`, `SALE_REMIND_MIN = ${REMIND_MIN};`, `SALE_STAFF_MIN = ${STAFF_MIN};`]) expect(types).toContain(line);
     expect(/SALE_UNWANTED_WHY = \[([^\]]*)\]/.exec(types)![1]!.match(/\w+/g)).toEqual([...UNWANTED_WHY]);
+    expect(/SALE_REPORT_WHY = \[([^\]]*)\]/.exec(types)![1]!.match(/\w+/g)).toEqual([...REPORT_WHY]);
   });
   it('only a shop of the seller’s country that takes parcels; the nearest first, one without a pin last', () => {
     const open = shopsOf(SHOPS, 'KE');
@@ -547,6 +550,111 @@ describe('what goes otherwise', () => {
   it('it never says that we hold or give back money', () => {
     const words = readFileSync('src/shared/i18n/catalogs/en.order.ts', 'utf8').replace(/\/\*\*[\s\S]*?\*\//, '');
     expect(words).not.toMatch(/escrow|deposit|guarantee|protected|safe payment|refund|please|!'/i);
+  });
+});
+
+/*
+ * 2026-12-31 — THE PHOTO CHECK AND THE BUYER LIMIT, as a buyer meets them: something wrong is told in a few taps with no name asked, and that not coming
+ * for an order has an end is said before it is placed, while they can still come, and once their number is held back.
+ */
+describe('something is wrong with it', () => {
+  const sheet = () => document.querySelector('[role="dialog"]') as HTMLElement;
+  const chip = (key: MessageKey) => [...sheet().querySelectorAll('[role="radio"]')].find((b) => b.textContent?.trim() === say(key));
+
+  it('is told with why alone; what they saw and an address only where they want', async () => {
+    await open();
+    await tap(button(say('order.report.link'), host));
+    expect(text(sheet())).toContain('Blue dress');
+    expect(text(sheet())).toContain(say('order.report.note'));
+    expect(button(say('order.report.send'), sheet())!.disabled).toBe(true);
+    await tap(chip('order.report.fake'));
+    await submit(sheet().querySelector('#report-words'));
+    expect(fake.last('report')).toEqual(['report', { code: CODE, why: 'fake' }]);
+    expect(text(sheet())).toContain(say('order.report.doneNote'));
+    await tap(button(say('common.close'), sheet().querySelector('[data-report-done]')!));
+    expect(sheet()).toBeNull();
+  });
+
+  it('half an address is said at once and not sent; a whole one is answered by email; a refusal keeps what was written', async () => {
+    fake.answers.report = [no({ code: 'RATE_LIMITED', status: 429, detail: 'Try again in a while.' })];
+    await open();
+    await tap(button(say('order.report.link'), host));
+    await tap(chip('order.report.other'));
+    await write(sheet().querySelector('#report-words'), ' The label is not right ');
+    await write(sheet().querySelector('#report-email'), 'sara@');
+    expect(text(sheet())).toContain(say('order.report.badEmail'));
+    expect(button(say('order.report.send'), sheet())!.disabled).toBe(true);
+    await write(sheet().querySelector('#report-email'), 'sara@example.com');
+    await submit(sheet().querySelector('#report-words'));
+    expect(sheet().querySelector('[role="alert"]')).not.toBeNull();
+    expect((sheet().querySelector('#report-words') as HTMLTextAreaElement).value).toContain('The label');
+    await submit(sheet().querySelector('#report-words'));
+    expect(fake.last('report')).toEqual(['report', { code: CODE, why: 'other', words: 'The label is not right', email: 'sara@example.com' }]);
+    expect(text(sheet())).toContain(say('order.report.doneMail'));
+  });
+
+  it('is not asked of what we took down, nor in the example', async () => {
+    fake.link = { ...LINK, state: 'off' };
+    await open();
+    expect(button(say('order.report.link'), host)).toBeUndefined();
+    await close();
+    await open(null, '/order/?example=KE');
+    expect(title()).toBeTruthy();
+    expect(button(say('order.report.link'), host)).toBeUndefined();
+  });
+});
+
+describe('a buyer who does not come', () => {
+  const LIMIT = { open: 3, missed: 2, days: 90 };
+  const HELD = '2027-03-31T10:00:00.000Z';
+
+  it('the limit is said before the order, with its figures; a country that asks nothing of the kind says nothing', async () => {
+    fake.link = { ...LINK, limit: LIMIT };
+    await open();
+    expect(text(host.querySelector('[data-limit]')!)).toContain(say('order.limit.note', LIMIT));
+    await close();
+    fake.link = { ...LINK };
+    await open();
+    expect(host.querySelector('[data-limit]')).toBeNull();
+  });
+
+  it('a number that is held back reads why, and has a way to write to us', async () => {
+    fake.link = { ...LINK, limit: LIMIT };
+    fake.answers.place = [no({ code: 'FORBIDDEN', status: 403, detail: 'You did not come for 2 parcels.', params: { paused: HELD, parcelId: 'PUDO-1' } })];
+    await toTheCode();
+    await write(host.querySelector('#ord-otp'), '123456');
+    await submit(host.querySelector('#ord-otp'));
+    expect(text(host.querySelector('[role="alert"]')!)).toContain('You did not come for 2 parcels.');
+    expect(host.querySelector('[role="alert"] a')!.getAttribute('href')).toBe('/help/contact/?topic=parcel');
+    expect(host.querySelector('[data-limit]')).toBeNull();
+  });
+
+  it('at the shop: coming is what counts, said before they come and before they leave it from home; not once they looked', async () => {
+    fake.link = { ...LINK, limit: LIMIT };
+    await inside(AT_SHOP);
+    const come = say('order.limit.come', { missed: 2, days: 90 });
+    const leave = say('order.limit.leave', { missed: 2, days: 90 });
+    expect(text()).toContain(come);
+    await tap(button(say('order.no'), host));
+    expect(text(document.querySelector('[role="dialog"]')!)).toContain(leave);
+    await close();
+    await inside({ ...AT_SHOP, shownAt: new Date().toISOString() });
+    expect(text()).not.toContain(come);
+    await tap(button(say('order.no'), host));
+    expect(text(document.querySelector('[role="dialog"]')!)).not.toContain(leave);
+  });
+
+  it('nobody came: said on the order while they still can; and until when the number is held back, with the way to us', async () => {
+    fake.link = { ...LINK, limit: LIMIT };
+    await inside({ ...AT_SHOP, missed: true });
+    expect(text()).toContain(say('order.limit.missed'));
+    expect(text()).toContain(say('order.limit.still'));
+    expect(text()).not.toContain(say('order.limit.come', { missed: 2, days: 90 }));
+    await close();
+    await inside({ state: 'back_done', missed: true, pausedUntil: HELD });
+    expect(text()).toContain(say('order.limit.pausedNote', { missed: 2 }));
+    expect(text()).not.toContain(say('order.limit.still'));
+    expect(host.querySelector('.ord__said a')!.getAttribute('href')).toBe('/help/contact/?topic=parcel');
   });
 });
 

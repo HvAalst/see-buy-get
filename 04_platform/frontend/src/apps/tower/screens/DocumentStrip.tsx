@@ -41,7 +41,8 @@ export function DocumentStrip({
   load,
 }: {
   refs: string[];
-  state: TowerState;
+  /** Only whether something is being done: a panel without the console's state passes its own. */
+  state: Pick<TowerState, 'busyId'>;
   actions: TowerActions;
   titleKey: MessageKey;
   emptyKey: MessageKey;

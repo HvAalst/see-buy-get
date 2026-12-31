@@ -160,12 +160,29 @@ describe('the page', () => {
     expect(said[2]).toContain(t('selling.goods.onTop'));
     expect(host.querySelector('a.sell__good')!.getAttribute('href')).toBe('/@seller-1/ABCDE-FGH01');
     expect(host.querySelectorAll('.sell__sellers a')).toHaveLength(9);
-    expect(link(t('selling.goods.tell'))).toBe('/help/contact/');
+    expect(withText(host, 'button', t('selling.goods.tell'))).toBeTruthy();
     await tap(withText(host, 'button', t('selling.goods.more')));
     expect(things()).toEqual(['Thing 5', 'Thing 6', 'Thing 7', 'Thing 8']);
     await act(async () => render(null, host));
     await open('/store/', pool);
     expect(things()).toEqual(['Thing 9', 'Thing 1', 'Thing 2', 'Thing 3']);
+  });
+
+  it('something here is not right: which of the things that stand there, why, and it is sent to us', async () => {
+    const told: unknown[] = [];
+    await open('/store/', [good(1), good(2)], { report: async (body) => (told.push(body), ok({ got: true })) });
+    await tap(withText(host, 'button', t('selling.goods.tell')));
+    const sheet = document.querySelector('[role="dialog"]')!;
+    const chips = () => [...sheet.querySelectorAll('[role="radio"]')];
+    expect(chips().slice(0, 2).map((c) => c.textContent)).toEqual(['Thing 1', 'Thing 2']);
+    const send = () => withText(sheet, 'button', t('order.report.send')) as HTMLButtonElement;
+    await tap(chips().find((c) => c.textContent === t('order.report.forbidden')));
+    expect(send().disabled).toBe(true);
+    await tap(chips()[1]);
+    await act(async () => void sheet.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    await later();
+    expect(told).toEqual([{ code: 'ABCDEFGH02', why: 'forbidden' }]);
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain(t('order.report.doneNote'));
   });
 
   it('with no more than fit, offers no others', async () => {

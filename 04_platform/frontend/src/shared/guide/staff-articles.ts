@@ -35,6 +35,31 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "You never see the account a seller is paid on. It is kept locked, and of a stopped seller’s account only a coded fingerprint stays, for two years: enough to recognise it, not to read it."
     ]
   },
+  // 2026-12-31 — what a seller shows on our own page, what somebody told us of, and a buyer who does not come (ThingsPanel.tsx, SoldInChatPanel.tsx).
+  {
+    id: "chat-things",
+    apps: [
+      "console"
+    ],
+    title: "Things sold in a chat: the photo check, what people tell us, and a buyer who cannot order",
+    summary: "Until three sales of a seller went well, one of us looks at each photo and name before it stands on seebuyget.com/store. Anybody can tell us that something for sale is not right. And a buyer who does not come for two parcels is held back for 90 days.",
+    steps: [
+      "Open Joining the network. “What sellers show on our own page” has each thing that waits. What somebody told us of stands there too, with what they saw.",
+      "Look at the photo, and go through “What to look at”. Is it all right? Press “It may stand on our page”, or “Nothing is wrong with it” where somebody told us of it.",
+      "Is only the photo bad, for example dark? Press “Not on our page” and write why. The seller goes on selling it with their own link.",
+      "May it not be sold, is it a copy of a brand, or is the photo indecent? Press “Take it down” and write why. Its link takes no orders from then on, and nobody sees the photo any more but a buyer who has ordered.",
+      "To take down a thing that does not wait, or to put one back: open Stores and choose the seller. Under “What they sell” each thing has “Take it down” or “Put it back”.",
+      "Does a buyer write to us that they cannot order, and that it was not their fault? Open Find a parcel and look up the one they name. Under it stands “Sold in a chat”, with until when they cannot order. Press “Let this buyer order again”: they start from nothing.",
+      "To turn the limit for buyers off in a country: open Where we operate, choose the country, and find “Selling in a chat with an order link” in its tick list. Untick “Hold back buyers who do not come”. A second member of staff confirms it."
+    ],
+    notes: [
+      "The seller reads your reason word for word. Say what is wrong and what would help, and never who told us.",
+      "Whoever told us and left an email address hears from us by itself what you decided. Then the address is deleted.",
+      "Told of a thing that nobody looked at yet, we take it off our own page at once, until one of us has looked. The seller’s own link goes on meanwhile.",
+      "Was something of a seller taken down in the last 90 days? Then their photos wait for one of us again, also after three good sales.",
+      "What counts for a buyer: nobody came before the free days at the shop were over, or they said from home that they do not want it while it stood there. Coming, looking and leaving it there does not count."
+    ]
+  },
   {
     id: "chat-sale-not-answered",
     apps: [

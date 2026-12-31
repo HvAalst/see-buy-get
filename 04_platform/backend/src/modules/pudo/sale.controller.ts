@@ -16,13 +16,16 @@ import {
   SaleAtCounter,
   SaleBackDto,
   SaleDecisionDto,
+  SaleDownDto,
   SaleForStaff,
   SellerForStaff,
   SaleLinkDto,
   SaleLinkView,
+  SaleLookDto,
   SaleMoneyDto,
   SaleOrderView,
   SalePageDto,
+  SaleThing,
   SellerAccountDecisionDto,
   SellerDecisionDto,
   SellerStopDto,
@@ -202,6 +205,41 @@ export class SaleController {
     return this.toCheck();
   }
 
+  /** 2026-12-31 — what a new seller wants on our own page, and whatever somebody told us of: one of us looks at the photo and the name. */
+  @Roles('operator')
+  @Get('sellers/things')
+  things(): { items: SaleThing[] } {
+    return { items: this.sales.thingsToLook() };
+  }
+
+  /** The photo of a thing, also of one that was taken down: nobody else sees that one. */
+  @Roles('operator')
+  @Get('sellers/:vendorId/things/:linkId/photo')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  thingPhoto(@Param('vendorId') vendorId: string, @Param('linkId') linkId: string): StreamableFile {
+    const { bytes, contentType } = this.sales.thingPhoto(vendorId, linkId);
+    return new StreamableFile(bytes, { type: contentType });
+  }
+
+  /** It may stand on our page, or not there, or it is taken down: with why, which the seller reads. */
+  @Roles('operator')
+  @Post('sellers/:vendorId/things/:linkId/look')
+  @HttpCode(200)
+  lookAt(@Param('vendorId') vendorId: string, @Param('linkId') linkId: string, @Body() dto: SaleLookDto, @Actor() actor: IntrospectionResult): { items: SaleThing[] } {
+    this.sales.lookAt(vendorId, linkId, dto.say, auditActor(actor), dto.reason);
+    return this.things();
+  }
+
+  /** The same act for whoever helps a seller or a buyer, from the seller's own page: one thing taken down, or put back. */
+  @Roles('operator')
+  @Post('sellers/:vendorId/things/:linkId/down')
+  @HttpCode(200)
+  takeDown(@Param('vendorId') vendorId: string, @Param('linkId') linkId: string, @Body() dto: SaleDownDto, @Actor() actor: IntrospectionResult): SellerForStaff {
+    this.sales.lookAt(vendorId, linkId, dto.down ? 'down' : 'ok', auditActor(actor), dto.reason);
+    return this.sales.sellerForStaff(vendorId);
+  }
+
   /** One seller: how it goes with them, and whether one of us stopped them. */
   @Roles('operator')
   @Get('sellers/:vendorId')
@@ -229,5 +267,13 @@ export class SaleController {
   @HttpCode(200)
   decide(@Param('parcelId') parcelId: string, @Body() dto: SaleDecisionDto, @Actor() actor: IntrospectionResult): SaleForStaff {
     return this.sales.decide(parcelId, dto.paid, dto.reason, auditActor(actor));
+  }
+
+  /** The buyer of this parcel did not come for two, and may order again all the same: their number starts from nothing. */
+  @Roles('operator')
+  @Post('sales/:parcelId/buyer-orders-again')
+  @HttpCode(200)
+  buyerAgain(@Param('parcelId') parcelId: string, @Actor() actor: IntrospectionResult): SaleForStaff {
+    return this.sales.letBuyerOrder(parcelId, auditActor(actor));
   }
 }

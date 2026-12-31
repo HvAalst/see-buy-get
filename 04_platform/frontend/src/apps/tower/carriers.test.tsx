@@ -53,7 +53,7 @@ describe('how a permission stands', () => {
     expect(carriersWaiting(null)).toBeNull();
     const counted = (carriers: CarrierRow[] | null) => joiningWaiting([], [], [], [], null, null, null, null, null, null, carriers);
     expect([counted(null), counted(carriersWaiting(rows))]).toEqual([0, 2]);
-    expect(readFileSync(join('src', 'apps/tower/app.tsx'), 'utf8').match(/joiningWaiting\([^\n]*carriersWaiting\(state\.carriers\), state\.sellerIds\)/g)).toHaveLength(2);
+    expect(readFileSync(join('src', 'apps/tower/app.tsx'), 'utf8').match(/joiningWaiting\([^\n]*carriersWaiting\(state\.carriers\), state\.sellerIds, state\.things\)/g)).toHaveLength(2);
     expect(carriersHint(rows, tt)).toBe([t('tower.sells.list.waits', { n: 2 }), t('tower.sells.list.late', { n: 1 }), t('tower.sells.list.sell', { n: 4 })].join(' · '));
   });
 

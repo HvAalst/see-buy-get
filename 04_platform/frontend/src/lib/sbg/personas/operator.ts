@@ -45,6 +45,12 @@ export function createOperatorApi(sbg: SbgClient) {
     /** One seller in a chat: how it goes with them; and stopped with why, or let go on. */
     sellerForStaff: (vendorId: string) => sbg.request((c) => c.GET('/v1/sbg/sellers/{vendorId}', { params: { path: { vendorId } } })),
     stopSeller: (vendorId: string, body: { stop: boolean; reason?: string }) => sbg.request((c) => c.POST('/v1/sbg/sellers/{vendorId}/stop', { params: { path: { vendorId } }, body })),
+    /** 2026-12-31 — one thing of theirs taken down with why, or put back; its photo, also of one that was; and a buyer who did not come, let to order again. */
+    takeThingDown: (vendorId: string, linkId: string, body: { down: boolean; reason?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/sellers/{vendorId}/things/{linkId}/down', { params: { path: { vendorId, linkId } }, body })),
+    thingPhotoBlob: (vendorId: string, linkId: string) =>
+      sbg.request((c) => c.GET('/v1/sbg/sellers/{vendorId}/things/{linkId}/photo', { params: { path: { vendorId, linkId } }, parseAs: 'blob' } as never)),
+    letBuyerOrder: (parcelId: string) => sbg.request((c) => c.POST('/v1/sbg/sales/{parcelId}/buyer-orders-again', { params: { path: { parcelId } } })),
     decideSale: (parcelId: string, body: { paid: boolean; reason: string }) => sbg.request((c) => c.POST('/v1/sbg/sales/{parcelId}/decision', { params: { path: { parcelId } }, body })),
     loadNotePage: (freightId: string) => sbg.request((c) => c.GET('/v1/sbg/dispatch/freight/{id}/consignment-note.html', { params: { path: { id: freightId } }, parseAs: 'text' })),
     /** Evidence that lasts: the fingerprints kept and whether their chain is whole; which server writes the store. */
@@ -1680,6 +1686,10 @@ export function createOperatorApi(sbg: SbgClient) {
      * so there is no smaller one of it); and the decision: it is their ID, or not and why.
      */
     sellersToCheck: () => sbg.request((c) => c.GET('/v1/sbg/sellers/to-check', {})),
+    /** 2026-12-31 — what a new seller wants on our own page, and whatever somebody told us of; and what one of us says of it. */
+    thingsToLook: () => sbg.request((c) => c.GET('/v1/sbg/sellers/things', {})),
+    lookAtThing: (vendorId: string, linkId: string, body: { say: 'ok' | 'off' | 'down'; reason?: string }) =>
+      sbg.request((c) => c.POST('/v1/sbg/sellers/{vendorId}/things/{linkId}/look', { params: { path: { vendorId, linkId } }, body })),
     sellerIdPhotoBlob: (vendorId: string) => sbg.request((c) => c.GET('/v1/sbg/sellers/{vendorId}/id-photo', { params: { path: { vendorId } }, parseAs: 'blob' } as never)),
     decideSellerId: (vendorId: string, body: { photoRef: string; ok: boolean; reason?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/sellers/{vendorId}/id-photo-decision', { params: { path: { vendorId } }, body })),

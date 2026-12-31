@@ -2,6 +2,8 @@ import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { OutboxMailSender } from '../src/foundation/mail/outbox-mail.sender';
+import { RateLimitGuard } from '../src/foundation/http/rate-limit.guard';
 import { AccountClosingService } from '../src/modules/pudo/account-closing.service';
 import { AgentService } from '../src/modules/pudo/agent.service';
 import { CountryChecklistService } from '../src/modules/pudo/country-checklist.service';
@@ -13,7 +15,7 @@ import { PersonService } from '../src/modules/pudo/person.service';
 import { SaleService } from '../src/modules/pudo/sale.service';
 import { SellerService } from '../src/modules/pudo/seller.service';
 import { TrainingService } from '../src/modules/pudo/training.service';
-import { FOR_SALE_EACH, SALE_HAND_IN_DAYS, SALE_OPEN_AT_FIRST, SALE_REMIND_MIN, SALE_STAFF_MIN } from '../src/modules/pudo/sale.types';
+import { BUYER_OPEN_MOST, BUYER_PAUSE_DAYS, FOR_SALE_EACH, SALE_HAND_IN_DAYS, SALE_KEPT_DAYS, SALE_OPEN_AT_FIRST, SALE_REMIND_MIN, SALE_STAFF_MIN } from '../src/modules/pudo/sale.types';
 import { WalletGateService } from '../src/modules/pudo/wallet-gate.service';
 import { AGREED } from './agreed';
 
@@ -65,6 +67,13 @@ describe('selling in a chat, over the wire', () => {
     await app?.close();
   });
 
+  /** Every test comes from an address of its own, as it were: what one asks is not counted for the next. And a number may ask its next code at once. */
+  const freshLimits = () => {
+    (app.get(RateLimitGuard) as unknown as { hits: Map<string, unknown> }).hits.clear();
+    (app.get(OtpService) as unknown as { rates: Map<string, unknown> }).rates.clear();
+  };
+  beforeEach(freshLimits);
+
   async function aSeller(name = `Hana ${digits()}`) {
     const phone = phoneNo();
     const asked = await http().post('/v1/sbg/auth/phone/request').send({ phone }).expect(201);
@@ -92,9 +101,13 @@ describe('selling in a chat, over the wire', () => {
       .set(s.auth)
       .send({ what: 'Blue dress, size M', photoRef: await photo(s.auth, 'goods'), price: 1500, size: 'S', pieces: 3, deliveryBy: 'buyer', lookFirst: true, dropOffDid: from, days: 7, nothingForbidden: true, ...over });
   const links = (path: string, body: Record<string, unknown>) => http().post(`/v1/sbg/order-links/${path}`).send(body);
+  /** What waits for one of us to look at, and their word on it. */
+  type Thing = { linkId: string; what: string; seller: string; ours?: string; photo: boolean; downBefore: number; reports: Array<Record<string, unknown>>; look?: Record<string, unknown> };
+  const toLook = async () => (await http().get('/v1/sbg/sellers/things').set(staff).expect(200)).body.items as Thing[];
+  const lookAt = (s: Seller, linkId: string, body: Record<string, unknown>) => http().post(`/v1/sbg/sellers/${s.vendorId}/things/${linkId}/look`).set(staff).send(body);
   /** The buyer orders: a code to their number, then the order. */
-  const order = async (code: string, shopDid: string, name = 'Sara') => {
-    const phone = phoneNo();
+  const order = async (code: string, shopDid: string, name = 'Sara', phone = phoneNo()) => {
+    freshLimits();
     const total = (await links('price', { code, shopDid }).expect(200)).body.total as number;
     const otp = (await links('code', { code, phone }).expect(200)).body.code as string;
     const placed = (await links('place', { code, phone, otp, name, shopDid, total }).expect(200)).body as { session: string; order: { orderId: string; parcelId: string; total: number } };
@@ -240,8 +253,13 @@ describe('selling in a chat, over the wire', () => {
     const coast = shopIn('Pwani', -4.05);
     const [hana, sela] = [await ready(), await ready()];
     const mine: string[] = [];
-    for (let i = 0; i < FOR_SALE_EACH + 1; i += 1) mine.push((await link(hana, coast.did, { what: `Dress ${i}` }).then((r) => r.body)).code);
+    for (let i = 0; i < FOR_SALE_EACH + 1; i += 1) {
+      const dress = (await link(hana, coast.did, { what: `Dress ${i}` })).body;
+      mine.push(dress.code);
+      await lookAt(hana, dress.linkId, { say: 'ok' }).expect(200);
+    }
     const lamp = (await link(sela, coast.did, { what: 'Lamp', size: 'M', deliveryBy: 'seller' })).body;
+    await lookAt(sela, lamp.linkId, { say: 'ok' }).expect(200);
     const quiet = (await link(sela, coast.did, { what: 'Agreed with one buyer', onPage: false })).body;
     const notYet = await aSeller();
     await http().put('/v1/sbg/seller/me/pay-way').set(notYet.auth).send({ payTo: notYet.phone }).expect(200);
@@ -281,6 +299,184 @@ describe('selling in a chat, over the wire', () => {
     expect((await links('look', { code: mine[0] }).expect(200)).body.state).toBe('open');
     tick(true);
     expect((await forSale({ country: 'KE' })).items.length).toBeGreaterThan(0);
+  });
+
+  it('2026-12-31 — of a new seller one of us looks at each photo before it stands on our own page; from three good sales it stands there by itself', async () => {
+    const shop = shopIn('Ziwa', -0.1);
+    const s = await ready();
+    const mine: string[] = [];
+    const forSale = async () => ((await http().get('/v1/sbg/order-links/for-sale').query({ country: 'KE', lat: -0.1, lng: 36.8 }).expect(200)).body.items as Array<{ code: string }>).map((x) => x.code).filter((c) => mine.includes(c));
+    const sales = async () => (await http().get('/v1/sbg/seller/me/sales').set(s.auth).expect(200)).body.links as Array<Record<string, unknown>>;
+    const [good, dull] = [(await link(s, shop.did, { what: 'Red shoes' })).body, (await link(s, shop.did, { what: 'Something dark' })).body];
+    const quiet = (await link(s, shop.did, { what: 'For one buyer', onPage: false })).body;
+    mine.push(good.code, dull.code, quiet.code);
+    expect([good.ours, dull.ours, quiet.ours]).toEqual(['waits', 'waits', undefined]);
+    // The seller waits for nobody: the link takes orders, and stands on their own page.
+    expect((await links('look', { code: good.code }).expect(200)).body.state).toBe('open');
+    expect(await forSale()).toEqual([]);
+    const waiting = (await toLook()).filter((t) => t.seller === s.name);
+    expect(waiting.map((t) => t.what).sort()).toEqual(['Red shoes', 'Something dark']);
+    expect(waiting[0]).toMatchObject({ ours: 'waits', photo: true, downBefore: 0, wentWell: 0, reports: [], country: 'KE', currency: 'KES' });
+    expect(JSON.stringify(waiting)).not.toContain(s.phone.slice(4));
+    await http().get(`/v1/sbg/sellers/${s.vendorId}/things/${good.linkId}/photo`).set(staff).expect(200).expect('content-type', /image/);
+    // Yes; and not on our page, with why, which its seller reads. Its link goes on.
+    expect(((await lookAt(s, good.linkId, { say: 'ok' }).expect(200)).body.items as Thing[]).some((t) => t.linkId === good.linkId)).toBe(false);
+    expect((await lookAt(s, dull.linkId, { say: 'off' })).body.code).toBe('REASON_REQUIRED');
+    await lookAt(s, dull.linkId, { say: 'off', reason: 'The photo is too dark to see what it is' }).expect(200);
+    // The page reads a country once a minute.
+    (app.get(SaleService) as unknown as { forSaleIn: Map<string, unknown> }).forSaleIn.clear();
+    expect((await toLook()).filter((t) => t.seller === s.name)).toEqual([]);
+    expect(await forSale()).toEqual([good.code]);
+    expect((await sales()).find((l) => l.linkId === dull.linkId)).toMatchObject({ open: true, ours: 'no', said: { down: false, why: 'The photo is too dark to see what it is' } });
+    expect((await links('look', { code: dull.code }).expect(200)).body.state).toBe('open');
+    // Nobody but our staff, and not on a thing of somebody else.
+    await http().get('/v1/sbg/sellers/things').set(s.auth).expect(403);
+    await http().post(`/v1/sbg/sellers/${(await ready()).vendorId}/things/${good.linkId}/look`).set(staff).send({ say: 'ok' }).expect(404);
+    // Three sales that went well: the next one stands there by itself.
+    const [to, more] = [shopIn('Kiosk', -1.3), (await link(s, shop.did, { what: 'Hat', pieces: 5, deliveryBy: 'seller' })).body];
+    expect(more.ours).toBe('waits');
+    for (let i = 0; i < 3; i += 1) {
+      const b = await order(more.code, to.did, `Buyer ${i}`);
+      const otp = arrives(b.parcelId);
+      app.get(SaleService).proveBuyer(to.did, b.parcelId, otp);
+      app.get(SaleService).saidPaidAtCounter(to.did, b.parcelId);
+      await http().post(`/v1/sbg/seller/me/orders/${b.orderId}/money`).set(s.auth).send({ here: true }).expect(200);
+      expect(await handsOver(await shopToken(to.did), to.did, b.parcelId, otp)).toBe('Delivered');
+    }
+    expect((await sales()).find((l) => l.linkId === more.linkId)).toMatchObject({ ours: 'shown' });
+    // …until something of theirs is taken down: from then on we look at each again.
+    await http().post(`/v1/sbg/sellers/${s.vendorId}/things/${good.linkId}/down`).set(staff).send({ down: true, reason: 'A copy of a brand' }).expect(200);
+    expect((await link(s, shop.did, { what: 'Belt' })).body.ours).toBe('waits');
+    expect((await toLook()).find((t) => t.what === 'Belt')).toMatchObject({ downBefore: 1 });
+  });
+
+  it('2026-12-31 — whoever sees a thing tells us, one of us takes that one thing down with why, and both sides hear it', async () => {
+    const from = shopIn('Duka', -0.4);
+    const to = shopIn('Kiosk', -1.3);
+    const s = await ready();
+    const [bag, scarf] = [(await link(s, from.did, { what: 'Brand bag' })).body, (await link(s, from.did, { what: 'Scarf' })).body];
+    await lookAt(s, scarf.linkId, { say: 'ok' }).expect(200);
+    const b = await order(bag.code, to.did);
+    const tell = (body: Record<string, unknown>, lang = 'nl') => http().post('/v1/sbg/order-links/report').set('x-sbg-lang', lang).send(body);
+    await tell({ code: bag.code, why: 'ugly' }).expect(400);
+    await tell({ code: 'ZZZZ-ZZZZ-ZZ', why: 'fake' }).expect(404);
+    const teller = `teller-${tag}@example.com`;
+    expect((await tell({ code: bag.code, why: 'fake', words: 'The logo is wrong', email: teller }).expect(200)).body).toEqual({ got: true });
+    await tell({ code: scarf.code, why: 'other' }).expect(200);
+    // Reported first, with what was said and never an address; what one of us had seen before stays on our page meanwhile.
+    const waiting = (await toLook()).filter((t) => t.seller === s.name);
+    expect(waiting.map((t) => [t.what, t.ours, t.reports.length])).toEqual([['Brand bag', 'waits', 1], ['Scarf', 'shown', 1]]);
+    expect(waiting[0].reports[0]).toEqual({ at: expect.any(String), why: 'fake', words: 'The logo is wrong', hears: true });
+    expect(JSON.stringify(waiting)).not.toContain(teller);
+    // Taken down: no order, no photo, not on their page. Whoever ordered goes on, and sees what they ordered.
+    const down = { down: true, reason: 'A copy of a brand' };
+    const seller = (await http().post(`/v1/sbg/sellers/${s.vendorId}/things/${bag.linkId}/down`).set(staff).send(down).expect(200)).body as { things: Thing[] };
+    expect(seller.things.find((t) => t.linkId === bag.linkId)).toMatchObject({ look: { say: 'down', reason: 'A copy of a brand', by: expect.any(String) }, open: false, openOrders: 1, reports: [] });
+    expect((await links('look', { code: bag.code, photo: true }).expect(200)).body).toMatchObject({ state: 'off' });
+    expect((await links('look', { code: bag.code, photo: true }).expect(200)).body.photo).toBeUndefined();
+    expect((await links('look', { code: bag.code, photo: true, session: b.session }).expect(200)).body).toMatchObject({ photo: expect.stringContaining('data:image'), mine: { state: 'placed' } });
+    await http().get(`/v1/sbg/order-links/${bag.code}/photo`).expect(404);
+    await http().get(`/v1/sbg/sellers/${s.vendorId}/things/${bag.linkId}/photo`).set(staff).expect(200);
+    expect((await links('code', { code: bag.code, phone: phoneNo() })).body.params).toEqual({ link: 'off' });
+    const read = (await http().get('/v1/sbg/seller/me/sales').set(s.auth).expect(200)).body.links.find((l: { linkId: string }) => l.linkId === bag.linkId);
+    expect(read).toMatchObject({ open: false, ours: 'no', said: { down: true, why: 'A copy of a brand' } });
+    expect(JSON.stringify(read)).not.toContain('operator');
+    const bell = (await http().get('/v1/sbg/notifications/inbox').set(s.auth).expect(200)).body;
+    expect(JSON.stringify(bell)).toMatch(/Brand bag was taken down.*Why: A copy of a brand/);
+    // Whoever told us hears it in the language they wrote from.
+    const mail = app.get(OutboxMailSender).recent(teller)[0];
+    expect(mail.text).toMatch(/Bedankt dat je ons over “Brand bag” van .* hebt verteld.*weggehaald/);
+    expect(mail.text).toContain('The logo is wrong');
+    // Put back, and it takes orders again.
+    await http().post(`/v1/sbg/sellers/${s.vendorId}/things/${bag.linkId}/down`).set(staff).send({ down: false }).expect(200);
+    expect((await links('look', { code: bag.code }).expect(200)).body.state).toBe('open');
+  });
+
+  it('2026-12-31 — a buyer who never comes: three orders open at most, and after two parcels nobody came for, none for ninety days', async () => {
+    const from = shopIn('Duka', -1.28);
+    const to = shopIn('Kiosk', -1.3);
+    const counter = await shopToken(to.did);
+    // Of two sellers: the count is the buyer's, whoever they buy from.
+    const [s, other] = [await ready(), await ready()];
+    const phone = phoneNo();
+    const made = [];
+    for (let i = 0; i < BUYER_OPEN_MOST + 2; i += 1) made.push((await link(i % 2 ? other : s, from.did, { what: `Dress ${i}` })).body);
+    const tries = async (code: string, who = phone) => {
+      freshLimits();
+      const otp = (await links('code', { code, phone: who }).expect(200)).body.code as string;
+      return links('place', { code, phone: who, otp, name: 'Sara', shopDid: to.did });
+    };
+    expect((await links('look', { code: made[0].code }).expect(200)).body.limit).toEqual({ open: 3, missed: 2, days: 90 });
+    const orders = [];
+    for (let i = 0; i < BUYER_OPEN_MOST; i += 1) orders.push(await order(made[i].code, to.did, 'Sara', phone));
+    const full = await tries(made[3].code);
+    expect([full.status, full.body.code, full.body.params]).toEqual([400, 'INVALID_STATE', { open: 3 }]);
+    expect(full.body.detail).toMatch(/3 orders open/);
+    // Asking for the code says nothing of it: whoever types a number that is not theirs reads nothing about its owner.
+    freshLimits();
+    await links('code', { code: made[4].code, phone }).expect(200);
+
+    // They come for the first, look, and say no: that is what looking is for, and it counts for nothing.
+    const otp = arrives(orders[0].parcelId);
+    await http().post(`/v1/sbg/sales/at/${orders[0].parcelId}/code`).set(counter).send({ otp }).expect(200);
+    await http().post(`/v1/sbg/sales/at/${orders[0].parcelId}/unwanted`).set(counter).send({ why: 'not_as_shown' }).expect(200);
+    // For the second nobody comes.
+    const nobodyComes = (parcelId: string) => {
+      arrives(parcelId);
+      app.get(ParcelService).get(parcelId).status = 'Unclaimed';
+      app.get(SaleService).sweep();
+    };
+    nobodyComes(orders[1].parcelId);
+    expect((await links('mine', { code: made[1].code, session: orders[1].session }).expect(200)).body).toMatchObject({ state: 'at_shop', missed: true });
+    expect((await links('mine', { code: made[1].code, session: orders[1].session }).expect(200)).body.pausedUntil).toBeUndefined();
+    const fourth = (await tries(made[3].code).then((r) => r.body)) as { session: string; order: { parcelId: string } };
+    // Of the third they say from home that they do not want it, when it stands at the shop: the second one.
+    arrives(orders[2].parcelId);
+    const said = (await links('unwanted', { code: made[2].code, session: orders[2].session }).expect(200)).body;
+    expect(said).toMatchObject({ state: 'unwanted', missed: true, pausedUntil: expect.any(String) });
+    expect(Date.parse(said.pausedUntil) - Date.now()).toBeGreaterThan((BUYER_PAUSE_DAYS - 1) * DAY);
+    const no = await tries(made[4].code);
+    expect([no.status, no.body.code, no.body.params]).toEqual([403, 'FORBIDDEN', { paused: said.pausedUntil, parcelId: orders[2].parcelId }]);
+    expect(no.body.detail).toMatch(/did not come for 2 parcels.*order again from .*with the number/);
+    // What they ordered already goes on, and nobody else is held back.
+    expect((await links('mine', { code: made[3].code, session: fourth.session }).expect(200)).body.state).toBe('placed');
+    expect((await tries(made[4].code, phoneNo())).status).toBe(200);
+
+    // They come for the second after all: one is left, and they may order.
+    const late = app.get(ParcelService).get(orders[1].parcelId).otp!;
+    await http().post(`/v1/sbg/sales/at/${orders[1].parcelId}/code`).set(counter).send({ otp: late }).expect(200);
+    await http().post(`/v1/sbg/sales/at/${orders[1].parcelId}/unwanted`).set(counter).send({ why: 'changed_mind' }).expect(200);
+    const again = await order(made[4].code, to.did, 'Sara', phone);
+    expect((await links('mine', { code: made[2].code, session: orders[2].session }).expect(200)).body.pausedUntil).toBeUndefined();
+    // Again nobody comes, and one of us lets them order: the shop was closed.
+    nobodyComes(again.parcelId);
+    const next = (await link(s, from.did, { what: 'Coat' })).body;
+    expect((await tries(next.code)).body.code).toBe('FORBIDDEN');
+    const seen = (await http().get(`/v1/sbg/sales/${again.parcelId}`).set(staff).expect(200)).body;
+    expect(seen).toMatchObject({ buyerPausedUntil: expect.any(String), buyerMissed: 2 });
+    // Whoever looks the parcel up in the console reads there that it was sold in a chat; a shop is not told so in as many words.
+    expect((await http().get(`/v1/sbg/parcels/${again.parcelId}`).set(staff).expect(200)).body.soldInChat).toBe(true);
+    expect((await http().get(`/v1/sbg/parcels/${again.parcelId}`).set(counter).expect(200)).body.soldInChat).toBeUndefined();
+    await http().post(`/v1/sbg/sales/${again.parcelId}/buyer-orders-again`).set(s.auth).expect(403);
+    expect((await http().post(`/v1/sbg/sales/${again.parcelId}/buyer-orders-again`).set(staff).expect(200)).body.buyerPausedUntil).toBeUndefined();
+    expect((await tries(next.code)).status).toBe(200);
+    expect(SALE_KEPT_DAYS).toBeGreaterThanOrEqual(BUYER_PAUSE_DAYS); // a number is known for as long as it is held back
+  });
+
+  it('2026-12-31 — a country turns the limit for buyers off by itself, and selling goes on', async () => {
+    const from = shopIn('Duka', -1.28);
+    const s = await ready();
+    const made = (await link(s, from.did)).body;
+    const tick = (limit: boolean) => {
+      const list = app.get(CountryChecklistService);
+      list.tick('KE', 'chat_sales', { value: { on: true, limit }, source: 'The authority asked for it' }, { name: 'Amina Otieno', key: 'operator:1' });
+      list.confirm('KE', 'chat_sales', { name: 'Boris Mwangi', key: 'operator:2' });
+    };
+    tick(false);
+    const seen = (await links('look', { code: made.code }).expect(200)).body;
+    expect([seen.state, seen.limit]).toEqual(['open', undefined]);
+    tick(true);
+    expect((await links('look', { code: made.code }).expect(200)).body.limit).toBeDefined();
   });
 
   it('where buyers pay is read back as its last four, and a change asks the PIN; a mistyped IBAN is not kept', async () => {
@@ -425,6 +621,8 @@ describe('selling in a chat, over the wire', () => {
     expect(row).toMatchObject({ state: 'unwanted', homePrice: expect.any(Number) });
     const home = (await http().post(`/v1/sbg/seller/me/orders/${b.orderId}/back`).set(s.auth).send({ way: 'home' }).expect(200)).body;
     expect(home).toMatchObject({ state: 'back', back: { way: 'home', shopDid: from.did } });
+    // Taken back by its seller, it is still found as sold in a chat by whoever helps its buyer.
+    expect((await http().get(`/v1/sbg/parcels/${b.parcelId}`).set(staff).expect(200)).body).toMatchObject({ soldInChat: true });
   });
 
   it('what is done with its parcel in the Send app is what the order says: called off there, or handed in at another shop', async () => {

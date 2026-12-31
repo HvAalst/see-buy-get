@@ -47,10 +47,30 @@ describe('selling in a chat, in the console, run', () => {
     await app.stop();
   });
 
+  it('a photo of theirs before it stands on our page: read with the queues, answered, the list read again, and another sentence where somebody told us', async () => {
+    const thing = { linkId: 'lnk_1', vendorId: 'vnd_1', what: 'A brown bag', reports: [] as unknown[], since: '2026-12-31T08:00:00.000Z' };
+    const server = standInServer({ thingsToLook: { data: { items: [thing] } }, lookAtThing: { data: { items: [] } } });
+    const app = await runTowerApp(server, { roles: ['vetting'] });
+    expect(app.state.things).toEqual([thing]);
+    server.answers.thingsToLook = { data: { items: [] } };
+    await app.act((a) => a.lookAtThing(thing as never, 'ok'));
+    expect(sent(server, 'lookAtThing')).toEqual([['vnd_1', 'lnk_1', { say: 'ok' }]]);
+    expect(app.state).toMatchObject({ things: [], busyId: null, queueError: null, done: t('tower.things.said.ok') });
+    await app.act((a) => a.lookAtThing({ ...thing, reports: [{}] } as never, 'ok'));
+    expect(app.state.done).toBe(t('tower.things.said.fine'));
+    await app.act((a) => a.lookAtThing(thing as never, 'down', 'This may not be sold'));
+    expect(sent(server, 'lookAtThing')[2]).toEqual(['vnd_1', 'lnk_1', { say: 'down', reason: 'This may not be sold' }]);
+    expect(app.state.done).toBe(t('tower.things.said.down'));
+    server.answers.lookAtThing = refusal('This link is not there');
+    await app.act((a) => a.lookAtThing(thing as never, 'ok'));
+    expect(app.state).toMatchObject({ busyId: null, queueError: 'This link is not there' });
+    await app.stop();
+  });
+
   it('nobody who works the claims alone is shown an ID photo: it is not asked for', async () => {
     const server = standInServer({ sellersToCheck: { data: { items: [seller] } } });
     const app = await runTowerApp(server, { roles: ['support'] });
-    expect(sent(server, 'sellersToCheck')).toEqual([]);
+    expect([...sent(server, 'sellersToCheck'), ...sent(server, 'thingsToLook')]).toEqual([]);
     expect(app.state.sellerIds ?? null).toBeNull();
     await app.stop();
   });

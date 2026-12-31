@@ -365,7 +365,10 @@ export class CountryChecklistService implements CountryRuleBook, OnModuleDestroy
       // 2026-12-31 — whether it stands on our own page for sellers too; left out, it stays as it is in force.
       const shown = v.shown === undefined ? chatSalesOf(country).shown !== false : v.shown;
       if (typeof shown !== 'boolean') throw bad('shown');
-      return { on: v.on, ...(most ? { most } : {}), ...(shown ? {} : { shown: false }) } as ChecklistValues[K];
+      // …and whether a buyer who does not come may go on ordering.
+      const limit = v.limit === undefined ? chatSalesOf(country).limit !== false : v.limit;
+      if (typeof limit !== 'boolean') throw bad('limit');
+      return { on: v.on, ...(most ? { most } : {}), ...(shown ? {} : { shown: false }), ...(limit ? {} : { limit: false }) } as ChecklistValues[K];
     }
     if (item === 'bags_overnight') {
       // 2026-12-18 (L97) — the two switches, each a yes or a no; one left out is the one in force (else the default).

@@ -1,3 +1,4 @@
+import type { components } from '../../lib/sbg';
 import type { MessageKey, Translate } from '../../shared/i18n';
 import { readerLocale } from '../../shared/i18n';
 import { fullDaysOf, SHOP_LEAST_DAYS, SHOP_LEAST_DAY_HOURS } from '../../shared/shopHours';
@@ -419,6 +420,9 @@ export interface SellerTwin {
   name?: string;
   reason?: string;
 }
+
+/** 2026-12-31 — one thing of a seller in a chat, as our staff look at it (GET sellers/things; SaleThing on the server). */
+export type SaleThing = components['schemas']['SaleThing'];
 
 /* -------------------------------------------------------------- badge photos -- */
 

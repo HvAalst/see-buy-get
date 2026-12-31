@@ -117,6 +117,7 @@ export function exampleDoors(country: string, item = 1): OrderDoors {
     lookFirst: true,
     until: iso(Date.now() + 30 * DAY),
     left: 3,
+    limit: { open: 3, missed: 2, days: 90 },
     photo: goods.photo,
     ...(order ? { mine: { ...order, what: t(goods.what) } } : {}),
   });

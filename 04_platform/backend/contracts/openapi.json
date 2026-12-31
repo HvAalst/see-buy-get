@@ -5170,6 +5170,144 @@
         ]
       }
     },
+    "/v1/sbg/sellers/things": {
+      "get": {
+        "operationId": "Sale.things",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "2026-12-31 — what a new seller wants on our own page, and whatever somebody told us of: one of us looks at the photo and the name.",
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/sellers/{vendorId}/things/{linkId}/photo": {
+      "get": {
+        "operationId": "Sale.thingPhoto",
+        "parameters": [
+          {
+            "name": "vendorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "The photo of a thing, also of one that was taken down: nobody else sees that one.",
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/sellers/{vendorId}/things/{linkId}/look": {
+      "post": {
+        "operationId": "Sale.lookAt",
+        "parameters": [
+          {
+            "name": "vendorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleLookDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "It may stand on our page, or not there, or it is taken down: with why, which the seller reads.",
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
+    "/v1/sbg/sellers/{vendorId}/things/{linkId}/down": {
+      "post": {
+        "operationId": "Sale.takeDown",
+        "parameters": [
+          {
+            "name": "vendorId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleDownDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerForStaff"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The same act for whoever helps a seller or a buyer, from the seller's own page: one thing taken down, or put back.",
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
     "/v1/sbg/sellers/{vendorId}": {
       "get": {
         "operationId": "Sale.seller",
@@ -5312,6 +5450,37 @@
         ]
       }
     },
+    "/v1/sbg/sales/{parcelId}/buyer-orders-again": {
+      "post": {
+        "operationId": "Sale.buyerAgain",
+        "parameters": [
+          {
+            "name": "parcelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleForStaff"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The buyer of this parcel did not come for two, and may order again all the same: their number starts from nothing.",
+        "tags": [
+          "Sale"
+        ]
+      }
+    },
     "/v1/sbg/order-links/{code}/photo": {
       "get": {
         "operationId": "OrderLink.photo",
@@ -5388,6 +5557,47 @@
           }
         },
         "summary": "2026-12-31 — what is for sale now in a country, for our own page for sellers (/store): near a place where the visitor gave one, which is rounded\nby the page and again here, serves this answer and is kept nowhere. In another order each time, so nobody keeps the answer.",
+        "tags": [
+          "OrderLink"
+        ]
+      }
+    },
+    "/v1/sbg/order-links/report": {
+      "post": {
+        "operationId": "OrderLink.report",
+        "parameters": [
+          {
+            "name": "x-sbg-lang",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaleReportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleReported"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-31 — whoever sees a thing tells us what is wrong with it: one of our staff looks at the photo and the name.",
         "tags": [
           "OrderLink"
         ]
@@ -70582,6 +70792,25 @@
           }
         }
       },
+      "SaleLinkSaid": {
+        "type": "object",
+        "properties": {
+          "down": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "down",
+          "at",
+          "why"
+        ]
+      },
       "SaleLinkView": {
         "type": "object",
         "properties": {
@@ -70646,6 +70875,23 @@
           "onPage": {
             "type": "boolean",
             "description": "On the seller's own page, for everybody who opens it."
+          },
+          "ours": {
+            "description": "On our own page for sellers: `shown`, `waits` for one of our staff to look at it, or `no` with why (`said`). Absent where it is not for everybody.",
+            "enum": [
+              "no",
+              "waits",
+              "shown"
+            ],
+            "type": "string"
+          },
+          "said": {
+            "description": "What our staff said against it, as the seller reads it: never by whom. `down`: its link takes no orders.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SaleLinkSaid"
+              }
+            ]
           }
         },
         "required": [
@@ -71176,6 +71422,41 @@
           "ok"
         ]
       },
+      "SaleLookDto": {
+        "type": "object",
+        "properties": {
+          "say": {
+            "enum": [
+              "ok",
+              "off",
+              "down"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "say"
+        ]
+      },
+      "SaleDownDto": {
+        "type": "object",
+        "properties": {
+          "down": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "down"
+        ]
+      },
       "SellerStopped": {
         "type": "object",
         "properties": {
@@ -71216,6 +71497,163 @@
           "country"
         ]
       },
+      "SaleLook": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "say": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "off",
+              "down"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why, for the seller to read. Always there but for `ok`."
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "say"
+        ]
+      },
+      "SaleReportSaid": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string",
+            "enum": [
+              "other",
+              "forbidden",
+              "fake",
+              "indecent",
+              "scam"
+            ]
+          },
+          "words": {
+            "type": "string"
+          },
+          "hears": {
+            "type": "boolean",
+            "description": "They left an email address, and hear what we decide."
+          }
+        },
+        "required": [
+          "at",
+          "why",
+          "hears"
+        ]
+      },
+      "SaleThing": {
+        "type": "object",
+        "properties": {
+          "linkId": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "vendorId": {
+            "type": "string"
+          },
+          "seller": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean",
+            "description": "Takes orders now."
+          },
+          "openOrders": {
+            "type": "number"
+          },
+          "onPage": {
+            "type": "boolean",
+            "description": "For everybody, on the seller's own page; no: only for whoever is sent the link."
+          },
+          "ours": {
+            "type": "string",
+            "enum": [
+              "no",
+              "waits",
+              "shown"
+            ]
+          },
+          "photo": {
+            "type": "boolean",
+            "description": "There is still a photo: it goes 90 days after the link ended."
+          },
+          "look": {
+            "$ref": "#/components/schemas/SaleLook"
+          },
+          "reports": {
+            "description": "What people told us of it that nobody of us answered yet, the oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleReportSaid"
+            }
+          },
+          "wentWell": {
+            "type": "number",
+            "description": "How many sales of this seller went well, and how many of their things we took down in the last 90 days."
+          },
+          "downBefore": {
+            "type": "number"
+          },
+          "since": {
+            "type": "string",
+            "description": "Since when it waits for us: the first report, or since it could stand on our page."
+          }
+        },
+        "required": [
+          "linkId",
+          "code",
+          "vendorId",
+          "seller",
+          "country",
+          "what",
+          "price",
+          "currency",
+          "at",
+          "until",
+          "open",
+          "openOrders",
+          "onPage",
+          "photo",
+          "reports",
+          "wentWell",
+          "downBefore",
+          "since"
+        ]
+      },
       "SellerForStaff": {
         "type": "object",
         "properties": {
@@ -71253,6 +71691,13 @@
                 "$ref": "#/components/schemas/SellerTwin"
               }
             ]
+          },
+          "things": {
+            "description": "What they sell now, and what we said something against: the newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleThing"
+            }
           }
         },
         "required": [
@@ -71263,7 +71708,8 @@
           "check",
           "openLinks",
           "openOrders",
-          "wentWell"
+          "wentWell",
+          "things"
         ]
       },
       "SellerStopDto": {
@@ -71379,6 +71825,14 @@
               "name",
               "reason"
             ]
+          },
+          "buyerPausedUntil": {
+            "type": "string",
+            "description": "The buyer did not come for as many parcels as we allow: their number takes no orders until then, unless one of us lets them."
+          },
+          "buyerMissed": {
+            "type": "number",
+            "description": "How many of them that were, this one among them or not."
           }
         },
         "required": [
@@ -71482,6 +71936,50 @@
           "near"
         ]
       },
+      "SaleReportDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 40
+          },
+          "why": {
+            "enum": [
+              "forbidden",
+              "fake",
+              "indecent",
+              "scam",
+              "other"
+            ],
+            "type": "string"
+          },
+          "words": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 200,
+            "format": "email"
+          }
+        },
+        "required": [
+          "code",
+          "why"
+        ]
+      },
+      "SaleReported": {
+        "type": "object",
+        "properties": {
+          "got": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "got"
+        ]
+      },
       "OrderLinkDto": {
         "type": "object",
         "properties": {
@@ -71501,6 +71999,28 @@
         },
         "required": [
           "code"
+        ]
+      },
+      "BuyerLimit": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "number",
+            "description": "Orders open at once."
+          },
+          "missed": {
+            "type": "number",
+            "description": "Parcels nobody came for within 90 days…"
+          },
+          "days": {
+            "type": "number",
+            "description": "…after which the number takes no orders for so many days."
+          }
+        },
+        "required": [
+          "open",
+          "missed",
+          "days"
         ]
       },
       "SaleShopView": {
@@ -71654,6 +72174,14 @@
               "time"
             ],
             "type": "string"
+          },
+          "missed": {
+            "type": "boolean",
+            "description": "Nobody came for it, and that is counted."
+          },
+          "pausedUntil": {
+            "type": "string",
+            "description": "This number takes no orders until then."
           }
         },
         "required": [
@@ -71730,6 +72258,14 @@
           "page": {
             "type": "string",
             "description": "The seller's page name, where they have one: what else they sell."
+          },
+          "limit": {
+            "description": "What a buyer may have open, and what it means not to come: absent where the country turned that off.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BuyerLimit"
+              }
+            ]
           },
           "photo": {
             "type": "string",

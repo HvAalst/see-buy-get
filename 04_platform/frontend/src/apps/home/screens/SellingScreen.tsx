@@ -17,9 +17,8 @@ import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { QrBlock } from '../../../shared/ui/QrBlock';
 import { fetchTownPrices, homeConfig, type TownPrices } from '../api';
 import { countryNamer } from '../countryChoices';
-import { CONTACT_PATH } from '../help';
 import { askPhone } from '../near';
-import { linkPhoto, orderPath } from '../order';
+import { linkPhoto, orderPath, reportThing } from '../order';
 import { PLACES, countryHere, exampleAsked, exampleGoods, examplePhoto } from '../orderExample';
 import { forPath } from '../pages';
 import { currentAddress } from '../prerendered';
@@ -27,6 +26,7 @@ import { guessCountry } from '../quote';
 import { fetchForSale, keepSeen, leastDelivery, pickGoods, seenGoods, sellersOf, wantsMore, SHOWN, type ForSale, type ForSaleView } from '../selling';
 import { pathIn, splitLocale } from '../sitePaths';
 import { townPrice } from '../townPrice';
+import { ReportSheet } from './ReportSheet';
 import './selling.css';
 
 addEnglish(enSelling);
@@ -41,6 +41,8 @@ export interface SellingProps {
   guess?: () => Promise<string | undefined>;
   /** The phone's position, asked only when the visitor taps for it. Never a pretend one. */
   locate?: () => Promise<GeoPoint | null>;
+  /** That something here is not right: the photo and the name go to one of us. */
+  report?: typeof reportThing;
 }
 
 /**
@@ -53,7 +55,7 @@ export interface SellingProps {
  *
  * WHERE NOBODY SELLS YET the example's three things stand there, and it says that they are an example: never a made-up seller as a real one.
  */
-export function SellingScreen({ forSale = fetchForSale, prices = fetchTownPrices, guess = guessCountry, locate = askPhone }: SellingProps) {
+export function SellingScreen({ forSale = fetchForSale, prices = fetchTownPrices, guess = guessCountry, locate = askPhone, report = reportThing }: SellingProps) {
   // The first frame is the built page's: by the language alone. Then the country the address asks for, or the visitor's.
   const [land, setLand] = useState(countryHere);
   const [found, setFound] = useState<{ country: string; view: ForSaleView } | null>(null);
@@ -78,7 +80,7 @@ export function SellingScreen({ forSale = fetchForSale, prices = fetchTownPrices
     <div class="sell">
       <Top />
       <How land={land} />
-      {found ? <Goods key={found.country} country={found.country} first={found.view} forSale={forSale} prices={prices} locate={locate} /> : <ExampleGoods land={land} />}
+      {found ? <Goods key={found.country} country={found.country} first={found.view} forSale={forSale} prices={prices} locate={locate} report={report} /> : <ExampleGoods land={land} />}
       <Asked />
     </div>
   );
@@ -373,8 +375,9 @@ function Label() {
 
 /* -------------------------------------------------------------------------------------------------------- for sale -- */
 
-function Goods({ country, first, forSale, prices, locate }: { country: string; first: ForSaleView; forSale: typeof fetchForSale; prices: typeof fetchTownPrices; locate: () => Promise<GeoPoint | null> }) {
+function Goods({ country, first, forSale, prices, locate, report }: { country: string; first: ForSaleView; forSale: typeof fetchForSale; prices: typeof fetchTownPrices; locate: () => Promise<GeoPoint | null>; report: typeof reportThing }) {
   const t = useT();
+  const [telling, setTelling] = useState(false);
   const [view, setView] = useState(first);
   const [shown, setShown] = useState<ForSale[]>([]);
   const [note, setNote] = useState<string | null>(null);
@@ -466,10 +469,11 @@ function Goods({ country, first, forSale, prices, locate }: { country: string; f
         </div>
       ) : null}
       <p class="sell__fine">
-        <a href={here(CONTACT_PATH)} data-tap="help">
+        <button type="button" class="sell__tell" onClick={() => setTelling(true)} data-tap="help">
           {t('selling.goods.tell')}
-        </a>
+        </button>
       </p>
+      {telling && shown.length ? <ReportSheet things={shown} report={report} onClose={() => setTelling(false)} /> : null}
     </Shelf>
   );
 }

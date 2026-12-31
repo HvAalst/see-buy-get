@@ -1418,6 +1418,12 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
             <span>{t('tower.checklist.chat.shown')}</span>
           </label>
           <p class="chint">{t('tower.checklist.chat.shownHint')}</p>
+          {/* 2026-12-31 — a buyer who does not come is held back (question L126 for the lawyer): a country can keep that off by itself. */}
+          <label class="docs__check">
+            <input type="checkbox" checked={draft.chatSalesLimit} onChange={(e) => set({ chatSalesLimit: e.currentTarget.checked })} />
+            <span>{t('tower.checklist.chat.limit')}</span>
+          </label>
+          <p class="chint">{t('tower.checklist.chat.limitHint')}</p>
         </div>
       ) : item === 'bags_overnight' ? (
         // 2026-12-18 (L97) — bags kept aboard overnight: two switches, each with one line saying what it does.
