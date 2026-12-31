@@ -68,6 +68,20 @@ fill() {
   mv .env.tmp .env
 }
 
+# An image from the registry, asked for again where it did not come: one dropped answer is no reason to stop a release
+# (2026-12-31: the API's image came and the web's, a second later, did not).
+fetch() { # image
+  local attempt
+  for attempt in 1 2 3; do
+    if docker pull --quiet "$1"; then return 0; fi
+    if [[ "$attempt" != 3 ]]; then
+      echo "$1 did not come: asked again in 15 seconds"
+      sleep 15
+    fi
+  done
+  return 1
+}
+
 # The data, taken while nothing is writing it: the records, from Postgres, and the files, from the volume.
 snapshot() { # label
   local stamp
@@ -229,8 +243,8 @@ unset SBG_PUBLIC_URL SBG_CONSOLE_URL SBG_REDIRECT_HOSTS CONSOLE_ALLOW_IPS
 
 # --- 2. The images ----------------------------------------------------------------------------------------------
 say "Fetching release $RELEASE"
-docker pull --quiet "$API:$RELEASE" || die "could not fetch $API:$RELEASE — was it built, and is this server signed in to the registry (docker login)?"
-docker pull --quiet "$WEB:$RELEASE" || die "could not fetch $WEB:$RELEASE"
+fetch "$API:$RELEASE" || die "could not fetch $API:$RELEASE — was it built, and is this server signed in to the registry (docker login)?"
+fetch "$WEB:$RELEASE" || die "could not fetch $WEB:$RELEASE"
 
 # THE APPS CARRY THE ADDRESS THEY CALL, built in. An image built for one address, put on a server that answers at
 # another, serves apps that talk to somewhere else — and looks exactly like a working site until somebody signs in.
@@ -287,12 +301,12 @@ for image in $images; do
   # built here: a server that has none is told how to make one, before anything is stopped.
   if [[ "$image" == "$IMAGE_REPO/roads:"* ]]; then
     say "Fetching this week's road map"
-    docker pull --quiet "$image" || [[ -n "$(image_id "$image")" ]] || die "COMPOSE_PROFILES in .env asks for the road map, and $image has not been made yet: run the 'Road maps' workflow on GitHub once (Actions), or take 'roads' out of COMPOSE_PROFILES (DEPLOY.md, 'Road distances')"
+    fetch "$image" || [[ -n "$(image_id "$image")" ]] || die "COMPOSE_PROFILES in .env asks for the road map, and $image has not been made yet: run the 'Road maps' workflow on GitHub once (Actions), or take 'roads' out of COMPOSE_PROFILES (DEPLOY.md, 'Road distances')"
     continue
   fi
   if [[ "$image" == "$API:"* || "$image" == "$WEB:"* || -n "$(image_id "$image")" ]]; then continue; fi
   say "Fetching $image, which runs beside the release"
-  docker pull --quiet "$image" || die "could not fetch $image, which the stack runs beside the release"
+  fetch "$image" || die "could not fetch $image, which the stack runs beside the release"
 done
 
 # --- 5. The change ----------------------------------------------------------------------------------------------

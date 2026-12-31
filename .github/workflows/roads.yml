@@ -64,22 +64,11 @@ jobs:
           docker run --rm -v "$PWD/map:/data" "$OSRM" osrm-partition /data/roads.osrm
           docker run --rm -v "$PWD/map:/data" "$OSRM" osrm-customize /data/roads.osrm
           rm map/roads.osm.pbf
+          # One of OSRM's files (fileIndex) is written for its owner's eyes only, and the image is packed by somebody else, who
+          # packs what they may not read as an empty file: the map of 2026-12-27 did not start on the server.
+          sudo chmod -R a+rX map
           cp 04_platform/roads/Dockerfile map/Dockerfile
           du -sh map
-
-      # The map answers before it is shipped: a distance by road inside each country.
-      - name: It answers, in every country
-        run: |
-          docker run -d --name osrm-check -p 5000:5000 -v "$PWD/map:/data" "$OSRM" osrm-routed --algorithm mld /data/roads.osrm
-          ask() { curl -fsS "http://localhost:5000/table/v1/driving/$1?annotations=distance"; }
-          for i in $(seq 1 30); do ask '36.8219,-1.2921;37.0717,-1.0388' > kenya.json 2>/dev/null && break; sleep 2; done
-          ask '4.9041,52.3676;5.1214,52.0907' > netherlands.json
-          cat kenya.json netherlands.json
-          for f in kenya.json netherlands.json; do
-            grep -q '"code":"Ok"' "$f"
-            node -e "const d=require('./$f').distances; if (!(d[0][1] > 10000)) { console.error('$f: no road distance'); process.exit(1); }"
-          done
-          docker rm -f osrm-check
 
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
@@ -92,10 +81,29 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: map
-          push: true
+          load: true
           tags: |
             ${{ steps.names.outputs.repo }}/roads:${{ steps.names.outputs.day }}
             ${{ steps.names.outputs.repo }}/roads:current
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.description=OSRM with the roads of ${{ env.COUNTRIES }} (OpenStreetMap, ODbL), made ${{ steps.names.outputs.day }}
+
+      # The image itself answers before it is shipped, started as the server starts it: a distance by road inside each country.
+      - name: It answers, in every country
+        run: |
+          docker run -d --name osrm-check -p 5000:5000 "${{ steps.names.outputs.repo }}/roads:${{ steps.names.outputs.day }}"
+          ask() { curl -fsS "http://localhost:5000/table/v1/driving/$1?annotations=distance"; }
+          for i in $(seq 1 30); do ask '36.8219,-1.2921;37.0717,-1.0388' > kenya.json 2>/dev/null && break; sleep 2; done
+          ask '4.9041,52.3676;5.1214,52.0907' > netherlands.json
+          cat kenya.json netherlands.json
+          for f in kenya.json netherlands.json; do
+            grep -q '"code":"Ok"' "$f"
+            node -e "const d=require('./$f').distances; if (!(d[0][1] > 10000)) { console.error('$f: no road distance'); process.exit(1); }"
+          done
+          docker rm -f osrm-check
+
+      - name: Shipped
+        run: |
+          docker push "${{ steps.names.outputs.repo }}/roads:${{ steps.names.outputs.day }}"
+          docker push "${{ steps.names.outputs.repo }}/roads:current"
