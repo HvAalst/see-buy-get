@@ -54,6 +54,15 @@
   margin-top: 0.4rem;
 }
 
+/* The way back to our Store page: the first thing on the page, above whose it is. */
+.pub .ord .ord__back {
+  margin: 0;
+}
+
+.pub .ord .ord__back .land__link {
+  margin-top: 0;
+}
+
 .pub .ord .btn--link {
   margin-top: 0.4rem;
   color: var(--p-link);

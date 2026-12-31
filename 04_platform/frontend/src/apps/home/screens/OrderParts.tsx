@@ -10,6 +10,7 @@ import { homeConfig } from '../api';
 import { CONTACT_PATH } from '../help';
 import { normalizePhone, phoneLooksValid } from '../logic';
 import { shopWhere, type OrderDoors, type OrderShop } from '../order';
+import { SELLING_PAGE, pathIn, splitLocale } from '../sitePaths';
 
 /*
  * 2026-12-30 — what the two halves of the page of an order link share (OrderForm.tsx before the order, OrderMine.tsx after it): a day and a
@@ -31,6 +32,36 @@ export function Said({ icon, title, alert, children }: { icon: IconName; title?:
         {children}
       </div>
     </div>
+  );
+}
+
+/** What the address carries from a page opened from our Store page to the next one: the way back stays. */
+export const FROM_STORE = 'from=store';
+/** Was this page opened from our Store page (/store/), by itself or by way of another of the seller's? */
+export function fromStorePage(): boolean {
+  if (new URLSearchParams(location.search).get('from') === 'store') return true;
+  try {
+    const before = new URL(document.referrer);
+    return before.origin === location.origin && SELLING_PAGE.test(splitLocale(before.pathname).rest);
+  } catch {
+    return false; // opened from nowhere we know: a chat, or an address typed
+  }
+}
+
+/**
+ * 2026-12-31 — THE WAY BACK TO OUR STORE PAGE (the owner: "from the example store of hana, there is no back button to the main sbg/store page").
+ * On the example always, and at a seller's for whoever came from there. A buyer who came from the seller's own chat is not led to other sellers.
+ */
+export function BackToStore({ example }: { example: boolean }) {
+  const t = useT();
+  if (!example && !fromStorePage()) return null;
+  return (
+    <p class="ord__back">
+      <a class="land__link" href={pathIn(splitLocale(location.pathname).locale, '/store/')}>
+        <Icon name="arrowLeft" size={20} />
+        {t('order.page.toStore')}
+      </a>
+    </p>
   );
 }
 

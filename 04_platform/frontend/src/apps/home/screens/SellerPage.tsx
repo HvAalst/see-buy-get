@@ -9,7 +9,7 @@ import { linkPhoto, orderPath } from '../order';
 import { examplePhoto } from '../orderExample';
 import { pathIn, splitLocale } from '../sitePaths';
 import { townPrice } from '../townPrice';
-import { Said } from './OrderParts';
+import { BackToStore, FROM_STORE, Said, fromStorePage } from './OrderParts';
 import '../pages.css';
 import './order.css';
 
@@ -32,6 +32,7 @@ export function SellerPage({ page: p }: { page: ProfileView }) {
   const example = p.handle === EXAMPLE_PAGE;
   return (
     <article class="land pg ord">
+      <BackToStore example={example} />
       {example ? <p class="ord__example">{t('order.page.example')}</p> : null}
       <header class="pg__head">
         <h1 class="land__title">
@@ -85,7 +86,7 @@ function Goods({ thing: l, page }: { thing: Thing; page: string }) {
   const [gone, setGone] = useState(false);
   return (
     <li>
-      <a class="ord__good" href={pathIn(splitLocale(location.pathname).locale, orderPath(l.code, page))}>
+      <a class="ord__good" href={`${pathIn(splitLocale(location.pathname).locale, orderPath(l.code, page))}${page !== EXAMPLE_PAGE && fromStorePage() ? `?${FROM_STORE}` : ''}`}>
         {gone ? (
           <span class="ord__goodpic" aria-hidden="true">
             <Icon name="bag" size={40} />

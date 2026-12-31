@@ -258,6 +258,7 @@ export const enOrder = {
   'order.page.how': 'How it goes',
   'order.page.how1': 'Choose what you want, and a shop near you where you collect it.',
   'order.page.example': 'This is the page of a made-up seller. Nothing here is for sale.',
+  'order.page.toStore': 'Back to the Store page',
   'order.report.link': 'Is something wrong with this? Tell us',
   'order.report.title': 'Tell us what is wrong',
   'order.report.which': 'What is it about?',

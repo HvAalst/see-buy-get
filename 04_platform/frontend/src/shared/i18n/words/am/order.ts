@@ -221,6 +221,7 @@ export const words: Record<string, string> = {
   "order.page.how": "እንዴት እንደሚሄድ",
   "order.page.how1": "የሚፈልጉትንና በአቅራቢያዎ የሚወስዱበትን ሱቅ ይምረጡ።",
   "order.page.example": "ይህ የምናባዊ ሻጭ ገጽ ነው። እዚህ የሚሸጥ ነገር የለም።",
+  "order.page.toStore": "ወደ Store ገጽ ይመለሱ",
   "order.report.link": "እዚህ የተሳሳተ ነገር አለ? ይንገሩን",
   "order.report.title": "ምን እንደተሳሳተ ይንገሩን",
   "order.report.which": "ስለ የትኛው ነው?",

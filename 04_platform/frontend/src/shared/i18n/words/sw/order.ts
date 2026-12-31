@@ -221,6 +221,7 @@ export const words: Record<string, string> = {
   "order.page.how": "Jinsi inavyokwenda",
   "order.page.how1": "Chagua unachotaka, na duka karibu nawe ambapo utakichukua.",
   "order.page.example": "Huu ni ukurasa wa muuzaji wa kubuni. Hakuna kinachouzwa hapa.",
+  "order.page.toStore": "Rudi kwenye ukurasa wa Store",
   "order.report.link": "Kuna kitu hakiko sawa hapa? Tuambie",
   "order.report.title": "Tuambie ni nini hakiko sawa",
   "order.report.which": "Inahusu nini?",

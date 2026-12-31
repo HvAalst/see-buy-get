@@ -221,6 +221,7 @@ export const words: Record<string, string> = {
   "order.page.how": "Zo gaat het",
   "order.page.how1": "Kies wat je wilt, en een winkel bij jou in de buurt waar je het ophaalt.",
   "order.page.example": "Dit is de pagina van een verzonnen verkoper. Hier is niets te koop.",
+  "order.page.toStore": "Terug naar de Store-pagina",
   "order.report.link": "Klopt hier iets niet? Vertel het ons",
   "order.report.title": "Vertel ons wat er niet klopt",
   "order.report.which": "Waar gaat het over?",

@@ -10,7 +10,7 @@ import { pathIn, splitLocale } from '../sitePaths';
 import { townPrice } from '../townPrice';
 import { OrderAgain, OrderForm } from './OrderForm';
 import { OrderMine } from './OrderMine';
-import { Said } from './OrderParts';
+import { BackToStore, FROM_STORE, Said, fromStorePage } from './OrderParts';
 import { ReportSheet } from './ReportSheet';
 import '../pages.css';
 import './order.css';
@@ -231,6 +231,7 @@ export function OrderScreen({ doors: given }: { /** The tests bring their own. *
     const story = doors.current.example;
     return (
       <article class="land pg ord">
+        <BackToStore example={Boolean(story)} />
         {story ? (
           <ExampleBar
             move={story.next()}
@@ -278,7 +279,7 @@ export function OrderScreen({ doors: given }: { /** The tests bring their own. *
                 </Button>
               )}
               {link.page ? (
-                <a class="land__link" href={`${pathIn(splitLocale(location.pathname).locale, `/@${link.page}`)}${story ? `?example=${link.country}` : ''}`}>
+                <a class="land__link" href={`${pathIn(splitLocale(location.pathname).locale, `/@${link.page}`)}${story ? `?example=${link.country}` : fromStorePage() ? `?${FROM_STORE}` : ''}`}>
                   <Icon name="bag" size={20} />
                   {t('order.more', { seller: link.seller })}
                 </a>
@@ -300,6 +301,7 @@ export function OrderScreen({ doors: given }: { /** The tests bring their own. *
   const pasted = orderCode(typed);
   return (
     <article class="land pg ord">
+      {phase.at === 'away' ? <BackToStore example={false} /> : null}
       <header class="pg__head">
         <h1 class="land__title">{t(phase.at === 'away' ? 'order.away' : 'order.title')}</h1>
         <p class="land__lede" role="status">

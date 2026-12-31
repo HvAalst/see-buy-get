@@ -68,11 +68,16 @@ const ok = <T>(data: T): Promise<Result<T>> => Promise.resolve({ data, error: nu
 /** The three things of the example's page, as things for sale: also on our page about selling (/store/), marked as an example there. */
 export const exampleGoods = (country: string) => GOODS.map((g, i) => ({ code: codeOf(country, i + 1), what: t(g.what), price: priceOf(country, i + 1), currency: PLACES[country]!.currency }));
 
-/** The example's page, as the server would say a seller's (ProfileView). It is asked for before the screen that brings the words, so it brings them. */
-export async function examplePage(search: string): Promise<ProfileView> {
+/** What the example says is said in words, so it waits for the reader's own: asked for too early, it stood on their page in English. */
+async function inWords(): Promise<void> {
   addEnglish(enOrder);
   wordsOf('order');
   await wordsReady().catch(() => undefined);
+}
+
+/** The example's page, as the server would say a seller's (ProfileView). It is asked for before the screen that brings the words, so it brings them. */
+export async function examplePage(search: string): Promise<ProfileView> {
+  await inWords();
   const country = exampleAsked(search) ?? countryHere();
   const now = Date.now();
   return {
@@ -150,7 +155,10 @@ export function exampleDoors(country: string, item = 1): OrderDoors {
   };
 
   return {
-    look: () => ok(link()),
+    look: async () => {
+      await inWords();
+      return ok(link());
+    },
     price: () => ok(price),
     sendCode: () => ok({ sent: true }),
     place: (_code, body) => {
