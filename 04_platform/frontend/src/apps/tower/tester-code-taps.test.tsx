@@ -4,7 +4,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
-import { EMPTY_COUNTRY_FORM, whatsAppLink, type PresenceRow, type PresenceTesterList } from './presence';
+import { LEVEL_DEFAULTS, whatsAppLink, type PresenceRow, type PresenceTesterList } from './presence';
 import { PresenceScreen } from './screens/PresenceScreen';
 import { stamp } from './stamp';
 import type { TowerActions, TowerState } from './useTowerApp';
@@ -24,6 +24,7 @@ describe('a tester’s sign-in code, on a country’s test list', () => {
   let made: boolean;
   let refuse: boolean;
   let hasPin: boolean;
+  let nobody: boolean;
   let logged: PresenceTesterList['log'];
   beforeEach(() => {
     host = document.createElement('div');
@@ -32,9 +33,10 @@ describe('a tester’s sign-in code, on a country’s test list', () => {
     made = false;
     refuse = false;
     hasPin = false;
+    nobody = false;
     logged = [];
     const list = (): PresenceTesterList => ({
-      testers: [{ phoneHash: 'h-1', ending: '567', name: 'Wanjiru', role: 'shop', addedBy: 'Amina', addedAt: '2026-12-20T09:00:00.000Z', ...(made ? { codeUntil: UNTIL } : {}) }],
+      testers: nobody ? [] : [{ phoneHash: 'h-1', ending: '567', name: 'Wanjiru', role: 'shop', addedBy: 'Amina', addedAt: '2026-12-20T09:00:00.000Z', ...(made ? { codeUntil: UNTIL } : {}) }],
       log: logged,
     });
     const answers: Record<string, unknown> = {
@@ -50,14 +52,14 @@ describe('a tester’s sign-in code, on a country’s test list', () => {
     };
     const api = new Proxy({}, { get: (_o, k) => answers[k as string] ?? (() => new Promise(() => undefined)) });
     const client = { api };
-    actions = { client: () => client, refresh: vi.fn(), open: vi.fn(), setPresenceForm: vi.fn(), setCountryForm: vi.fn() } as unknown as TowerActions;
+    actions = { client: () => client, refresh: vi.fn(), open: vi.fn(), setPresenceForm: vi.fn() } as unknown as TowerActions;
   });
   afterEach(async () => {
     await act(async () => render(null, host));
     host.remove();
   });
   const settle = (ms = 20) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
-  const state = { presence: [row], proposals: [], interest: [], catalogue: null, openId: 'KE', presenceForm: { level: '', note: '' }, countryForm: EMPTY_COUNTRY_FORM, who: { name: 'Amina Otieno' }, done: null, queueError: null, readAt: null, loading: false, busyId: null } as unknown as TowerState;
+  const state = { presence: [row], proposals: [], interest: [], catalogue: null, openId: 'KE', presenceForm: { level: '', note: '' }, who: { name: 'Amina Otieno' }, done: null, queueError: null, readAt: null, loading: false, busyId: null } as unknown as TowerState;
 
   it('shows the code once, with WhatsApp ready; the list then says a code waits, never which', async () => {
     await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
@@ -103,6 +105,23 @@ describe('a tester’s sign-in code, on a country’s test list', () => {
     const log = host.querySelector('details .twr-moments')!;
     expect(log.querySelector('.twr-moments__at')?.textContent).toBe(stamp('2026-12-20T09:00:00.000Z'));
     expect(log.querySelector('.twr-moments__what')?.textContent).toBe('Amina: added Wanjiru (shop)');
+  });
+
+  // 2026-12-31 — kept to its testers with nobody on the list, nobody at all could use the country: not saved before the first one is on it.
+  it('a country is not kept to its testers while nobody is on the list', async () => {
+    const ticked = (testers: number) => ({ ...state, presence: [{ ...row, testers, capabilities: { ...LEVEL_DEFAULTS.matched } }], presenceForm: { level: 'matched', note: '', testersOnly: true } }) as unknown as TowerState;
+    // The first is the country's own; the second puts a number on the list.
+    const save = () => host.querySelector<HTMLButtonElement>('.twr-presedit__act .cbtn--primary')!;
+    nobody = true;
+    await act(async () => render(<PresenceScreen key="none" state={ticked(0)} actions={actions} />, host));
+    await settle();
+    expect(host.textContent).toContain(t('tower.presence.needsTesters', { country: 'Kenya' }));
+    expect(save().disabled).toBe(true);
+    nobody = false;
+    await act(async () => render(<PresenceScreen key="one" state={ticked(1)} actions={actions} />, host));
+    await settle();
+    expect(host.textContent).not.toContain(t('tower.presence.needsTesters', { country: 'Kenya' }));
+    expect(save().disabled).toBe(false);
   });
 
   it('a refusal is said in words, and no code is shown', async () => {

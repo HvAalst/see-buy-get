@@ -104,6 +104,7 @@ import { AgentCard, AgentFinderResponse, ClearanceOffer, ClearanceRecordResponse
 import { CompanyReadinessService } from '../../foundation/entity/company-readiness.service';
 import type { Entity } from '../../foundation/entity/entity.types';
 import { COUNTRY_CATALOGUE, catalogueEntry, countryOfPhone } from '../../foundation/countries/catalogue';
+import { appsSpeak } from '../../foundation/countries/app-languages';
 import { checkAddress, formatAddress } from '../../foundation/countries/address-format';
 import { ApiHeader, ApiQuery } from '@nestjs/swagger';
 import { GlosError } from '../../foundation/http/glos-error';
@@ -1235,13 +1236,14 @@ export class SbgController {
   /**
    * CA1 — every country that exists, with what the network knows of it and where it stands. Public: it is the
    * atlas, not a decision. `priceable` says whether the rate book can convert its currency, which is what
-   * switching a country on requires.
+   * switching a country on requires; `spoken` (2026-12-31), whether the apps are written in its main language, the
+   * first of `languages`: a company of ours is not ready there before they are.
    */
   @Public()
   @Get('country-catalogue')
   countryCatalogue() {
     return {
-      items: COUNTRY_CATALOGUE.map((c) => ({ ...c, priceable: Boolean(this.fx.point(c.currency)), level: this.presence.resolve(c.code).level })),
+      items: COUNTRY_CATALOGUE.map((c) => ({ ...c, priceable: Boolean(this.fx.point(c.currency)), level: this.presence.resolve(c.code).level, spoken: appsSpeak(c.languages[0] ?? 'en') })),
     };
   }
 
@@ -1414,7 +1416,8 @@ export class SbgController {
     // A switch-on that will publish the country's terms naming its company says so, to the person about to approve it.
     const publishes = (p: { level: string; status: string; jurisdiction: string }) => {
       const terms = p.level === 'established' && p.status === 'pending' ? this.countryTerms?.waitingFor(p.jurisdiction) : undefined;
-      return terms ? { publishes: { title: terms.version.title, company: this.countryTerms!.nameOf(terms.company) } } : {};
+      // 2026-12-31 — and who wrote them: that person cannot approve it, and is told so with the way out before they press.
+      return terms ? { publishes: { title: terms.version.title, company: this.countryTerms!.nameOf(terms.company), writtenBy: terms.version.writtenBy, mine: Boolean(this.documents?.writtenByReader(terms.version.versionId, reader)) } } : {};
     };
     return { items: this.presence.listProposals().map((p) => ({ ...p, mine: this.presence.proposedByReader(p.proposalId, reader), ...publishes(p) })) };
   }
@@ -1624,8 +1627,10 @@ export class SbgController {
    */
   private requireReadyCompanyFor(jurisdiction: string, level: string): Entity | undefined {
     if (level !== 'established' && level !== 'partnered') return undefined;
-    const company = level === 'established' ? this.entities.sisterRecordFor(jurisdiction) : this.entities.partnerFor(jurisdiction, { includeDraft: true });
-    if (!company || company.status !== 'draft') return undefined;
+    const found = level === 'established' ? this.entities.sisterRecordFor(jurisdiction) : this.entities.partnerFor(jurisdiction, { includeDraft: true });
+    if (!found || found.status !== 'draft') return undefined;
+    // 2026-12-31 — several partners in draft there: the one that is ready, where the first on record held up a switch-on for the other.
+    const company = level === 'established' ? found : (this.entities.companies().find((e) => e.kind === 'partner' && e.jurisdiction === found.jurisdiction && e.status === 'draft' && this.readiness.readinessOf(e.entityId).ready) ?? found);
     const readiness = this.readiness.readinessOf(company.entityId);
     if (!readiness.ready) {
       const missing = readiness.items.filter((i) => !i.met).map((i) => i.label);

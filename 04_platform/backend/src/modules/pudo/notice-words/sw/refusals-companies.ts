@@ -216,6 +216,7 @@ export const SW_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.presence.level.partnered': 'mshirika wa hapa',
   'refuse.presence.level.established': 'imeanzishwa',
   'refuse.presence.testersOnlyIsForACountry': '“Wajaribu pekee” ni kwa nchi ambako bidhaa husafirishwa: ipandishe {name} hadi matched au zaidi kabla ya kuitumia',
+  'refuse.presence.noTestersYet': 'Orodha ya wajaribu ya {name} bado haina mtu. Ongeza mjaribu wa kwanza, kisha iachie nchi wajaribu pekee: orodha ikiwa tupu, hakuna mtu yeyote angeweza kutumia programu huko',
   'refuse.presence.hasOpenedAlreadyAndTaking': '{name} imeshafunguliwa, na kupokea usajili ni kwa nchi ambayo haijafunguliwa. Ili kuzuia kazi mpya huko, ishushe hadi observed.',
   'refuse.presence.isNotAnIncoterm': '{code} si Incoterm',
   'refuse.presence.putsTheImportClearanceAnd': '{code} inamwekea muuzaji uondoshaji wa forodha wa kuagiza na ushuru, na {country} bado haiwezi kukusanya kodi wala kulipa. Pandisha hivyo kwanza, au toa DAP au DPU badala yake.',

@@ -218,6 +218,7 @@ export const EN_REFUSALS_COMPANIES = {
   'refuse.presence.level.partnered': 'local partner',
   'refuse.presence.level.established': 'established',
   'refuse.presence.testersOnlyIsForACountry': 'Testers only is for a country where goods move: raise {name} to matched or above with it',
+  'refuse.presence.noTestersYet': '{name} has nobody on its test list yet. Put the first tester on it, then keep the country to its testers: with an empty list, nobody at all could use the apps there',
   'refuse.presence.hasOpenedAlreadyAndTaking': '{name} has opened already, and taking sign-ups is for a country that has not. To stop new work there, lower it to observed.',
   'refuse.presence.isNotAnIncoterm': '{code} is not an Incoterm',
   'refuse.presence.putsTheImportClearanceAnd': '{code} puts the import clearance and the duty on the seller, and {country} can neither collect tax nor pay out yet. Raise those first, or offer DAP or DPU instead.',

@@ -424,6 +424,10 @@ export function declarationBody(section: PaperBoundSection, was: string | undefi
   return { section, ...(was ? { was } : {}), item, paperDataUrl: paper.dataUrl, ...(paper.kind && paper.kind !== PAPER_KINDS_FOR[section][0] ? { paperKind: paper.kind } : {}) };
 }
 
+/** A licence or a policy by its kind, as it is said wherever one ran out or is about to. */
+export const paperKind = (source: string, kind: string, t: (key: MessageKey) => string): string =>
+  source === 'licence' ? t(LICENCE_LABEL[kind as keyof typeof LICENCE_LABEL] ?? 'tower.company.licence.other') : t(INSURANCE_LABEL[kind as keyof typeof INSURANCE_LABEL] ?? 'tower.company.insurance.other');
+
 /** One item of a paper-bound part, as two lines a reader recognises. */
 export function itemLine(section: PaperBoundSection, item: Record<string, unknown>, t: (key: MessageKey, vars?: Record<string, string | number>) => string): { title: string; detail: string } {
   const s = (key: string) => String(item[key] ?? '');

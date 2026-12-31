@@ -4,7 +4,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
-import { EMPTY_COUNTRY_FORM, LEVEL_DEFAULTS, type PresenceRow } from './presence';
+import { LEVEL_DEFAULTS, type PresenceRow } from './presence';
 import type { ChecklistSummary } from './checklist';
 import { PresenceScreen } from './screens/PresenceScreen';
 import type { TowerActions, TowerState } from './useTowerApp';
@@ -31,13 +31,13 @@ describe('Where we operate: a country taking parcels without its rule for goods 
     const api = new Proxy({} as Record<string, unknown>, {
       get: (_known, key: string) => (key === 'countryChecklists' ? async () => ({ data: { items: ticks } }) : () => new Promise(() => undefined)),
     });
-    actions = { client: () => ({ api }), refresh: vi.fn(), open, setPresenceForm: vi.fn(), setCountryForm: vi.fn() } as unknown as TowerActions;
+    actions = { client: () => ({ api }), refresh: vi.fn(), open, setPresenceForm: vi.fn() } as unknown as TowerActions;
   });
   afterEach(async () => {
     await act(async () => render(null, host));
     host.remove();
   });
-  const state = { presence: [takingGoods('KE'), takingGoods('UG'), comingOnly('ZM')], proposals: [], interest: [], catalogue: null, openId: null, presenceForm: { level: '', note: '' }, countryForm: EMPTY_COUNTRY_FORM, who: null, done: null, queueError: null, readAt: null, loading: false, busyId: null } as unknown as TowerState;
+  const state = { presence: [takingGoods('KE'), takingGoods('UG'), comingOnly('ZM')], proposals: [], interest: [], catalogue: null, openId: null, presenceForm: { level: '', note: '' }, who: null, done: null, queueError: null, readAt: null, loading: false, busyId: null } as unknown as TowerState;
   const draw = async () => {
     await act(async () => render(<PresenceScreen state={state} actions={actions} />, host));
     await act(async () => new Promise((r) => setTimeout(r, 0)));
@@ -57,14 +57,6 @@ describe('Where we operate: a country taking parcels without its rule for goods 
     expect(rowOf('ZM').textContent).not.toContain(t('tower.presence.noUnclaimedRule'));
     await tap(withText(rowOf('KE'), 'button', t('tower.presence.openTickList')));
     expect(open).toHaveBeenCalledWith('KE');
-  });
-
-  it('a new country starts at Coming, where nothing moves, and the form says why in one line', async () => {
-    expect(EMPTY_COUNTRY_FORM.level).toBe('coming');
-    await draw();
-    await tap(withText(host, 'button.cfold', t('tower.presence.newTitle')));
-    expect(host.textContent).toContain(t('tower.presence.newCountryRule'));
-    expect(host.textContent).toContain(t('tower.presence.level.coming'));
   });
 
   it('says nothing before the tick lists are read', async () => {

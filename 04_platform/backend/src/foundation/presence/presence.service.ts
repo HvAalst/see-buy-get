@@ -117,6 +117,9 @@ export class PresenceService implements OnApplicationBootstrap {
       // CL1 — always an answer, never undefined: "no terms are switched on here" is a fact, not a missing field.
       incoterms: { origin: record?.incoterms?.origin ?? [], destination: record?.incoterms?.destination ?? [] },
       lapses,
+      // 2026-12-31 — what somebody switched on or off against its level, apart from what a lapsed paper switched off: a change sent back keeps the
+      // first, and the second comes back by itself with a renewed paper.
+      ...(record?.overrides ? { overrides: record.overrides } : {}),
       hasEntity,
       recorded: Boolean(record),
       note: record?.note,
@@ -399,6 +402,7 @@ export class PresenceService implements OnApplicationBootstrap {
     const wasTesting = Boolean(this.presences.get(key)?.testersOnly);
     const willTest = input.testersOnly ?? wasTesting;
     const opensToPublic = wasTesting && !willTest && capabilitiesOf(input.level, input.overrides).takeIn;
+    if (willTest) this.requireTesters(key);
     if (!gains.length && !termGains.length && !opensToPublic) return { applied: this.set({ ...input, jurisdiction: key, by }) };
     if (this.lawyerFirst(key)) throw refused('INVALID_STATE', said('refuse.countryPay.notSwitchedOn', { country: countryName(catalogueEntry(key)!.name, key) }));
     const waiting = this.pendingFor(key, now);
@@ -460,7 +464,15 @@ export class PresenceService implements OnApplicationBootstrap {
     }
     // Put forward before the lawyer was asked, and asked since: it waits for the answer too.
     if (this.lawyerFirst(proposal.jurisdiction)) throw refused('INVALID_STATE', said('refuse.countryPay.notSwitchedOn', { country: countryName(catalogueEntry(proposal.jurisdiction)!.name, proposal.jurisdiction) }));
+    // Its last tester may have been taken off the list since it was asked for.
+    if (proposal.testersOnly) this.requireTesters(proposal.jurisdiction);
     return proposal;
+  }
+
+  /** 2026-12-31 — kept to its testers with nobody on the list, a country is open to nobody at all, and nothing said so. */
+  private requireTesters(key: string): void {
+    if (this.presences.get(key)?.testersOnly || this.testerLists.get(key)?.length) return;
+    throw refused('INVALID_STATE', said('refuse.presence.noTestersYet', { name: countryName(catalogueEntry(key)!.name, key) }));
   }
 
   /** Did this reader propose it? What a screen asks before it offers them "Approve". */

@@ -424,6 +424,7 @@ describe('presence', () => {
 
     it('switching it on is the safe direction — one person; lifting the list opens the country — two', () => {
       presence.set({ jurisdiction: 'ZM', level: 'matched' });
+      presence.addTester('ZM', { phone: TESTER, name: 'Chanda', role: 'shop' }, 'Amina');
       const on = presence.propose({ jurisdiction: 'ZM', level: 'matched', testersOnly: true, by: 'Amina' });
       expect(on.proposal).toBeUndefined();
       expect(on.applied?.testersOnly).toBe(true);
@@ -440,11 +441,33 @@ describe('presence', () => {
     });
 
     it('a raise that keeps testers only carries it through the second person', () => {
+      presence.addTester('ZM', { phone: TESTER, name: 'Chanda', role: 'shop' }, 'Amina');
       const { proposal } = presence.propose({ jurisdiction: 'ZM', level: 'matched', testersOnly: true, by: 'Amina' });
       expect(proposal).toMatchObject({ testersOnly: true, gains: ['takeIn', 'signUp'] });
       expect(proposal?.opensToPublic).toBeFalsy();
       presence.approve(proposal!.proposalId, 'Brian');
       expect(presence.resolve('ZM')).toMatchObject({ level: 'matched', testersOnly: true });
+    });
+
+    it('2026-12-31 — kept to its testers with nobody on the list is refused, in words: it would be open to nobody at all', () => {
+      expect(() => presence.propose({ jurisdiction: 'ZM', level: 'matched', testersOnly: true, by: 'Amina' })).toThrow(/Zambia has nobody on its test list yet/);
+      expect(presence.listProposals().some((p) => p.jurisdiction === 'ZM' && p.status === 'pending')).toBe(false);
+      // Nor is one approved whose last tester was taken off the list since it was asked for.
+      const added = presence.addTester('ZM', { phone: TESTER, name: 'Chanda', role: 'shop' }, 'Amina');
+      const { proposal } = presence.propose({ jurisdiction: 'ZM', level: 'matched', testersOnly: true, by: 'Amina' });
+      presence.removeTester('ZM', added.phoneHash, 'Amina');
+      expect(() => presence.approve(proposal!.proposalId, 'Brian')).toThrow(/Zambia has nobody on its test list yet/);
+      presence.decline(proposal!.proposalId, 'Brian', 'nobody to test');
+      // Testing already, a change that keeps it so is not held up by a list that was emptied since.
+      presence.set({ jurisdiction: 'ZM', level: 'matched', testersOnly: true });
+      expect(presence.propose({ jurisdiction: 'ZM', level: 'matched', note: 'just a note', by: 'Amina' }).applied?.testersOnly).toBe(true);
+    });
+
+    it('2026-12-31 — says what somebody switched off itself, so that a paper that lapsed is never taken for a decision', () => {
+      presence.set({ jurisdiction: 'ZM', level: 'matched', overrides: { signUp: false } });
+      expect(presence.resolve('ZM').overrides).toEqual({ signUp: false });
+      presence.set({ jurisdiction: 'ZM', level: 'matched' });
+      expect(presence.resolve('ZM').overrides).toBeUndefined();
     });
   });
 

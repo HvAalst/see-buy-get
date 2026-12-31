@@ -21,6 +21,7 @@ import { countryNameOf } from './presence';
 import { ctag } from '../../shared/ui/ctag';
 import { BordersScreen } from './screens/BordersScreen';
 import { CorridorsScreen } from './screens/CorridorsScreen';
+import { OpenCountrySteps } from './screens/OpenCountrySteps';
 import { PresenceScreen } from './screens/PresenceScreen';
 import { ConnectionsScreen } from './screens/ConnectionsScreen';
 import { CodeRoutesScreen } from './screens/CodeRoutesScreen';
@@ -155,6 +156,11 @@ export function App() {
     if (stepsShown.current && !stepsOpen) setStepsAt(null);
     stepsShown.current = stepsOpen;
   }, [stepsOpen]);
+  // 2026-12-31 — and the steps that open one country (OpenCountrySteps.tsx), in place of Where we operate until another page is opened.
+  const [opening, setOpening] = useState<string | null>(null);
+  useEffect(() => {
+    if (state.screen !== 'presence') setOpening(null);
+  }, [state.screen]);
   // Opened by the link a new member of staff was emailed: they choose their password before anything else is shown.
   const [welcome, setWelcome] = useState<string | null>(() => welcomeTokenFrom(typeof location === 'undefined' ? '' : location.hash));
   const [welcomed, setWelcomed] = useState<string | null>(null);
@@ -296,6 +302,7 @@ export function App() {
   // 2026-12-16 — and a notice about one country's tick list opens that country's row on Where we operate (openFromLink.ts).
   useOpenChecklistFromLink(available, actions.go, (country) => {
     actions.open(country);
+    setOpening(null);
     setAskedCountry(country);
   });
   // 2026-12-17 (y6) — and a notice about one company's take-outs brought in line opens Money at that company, marked (openFromLink.ts).
@@ -538,7 +545,11 @@ export function App() {
             // Round 38 — never a screen of refusals: a member of staff who lands outside their roles is told whose it is.
             <p class="cons__empty">{t('tower.roles.notYours')}</p>
           ) : state.screen === 'presence' ? (
-            <PresenceScreen state={state} actions={actions} askedCountry={askedCountry} onAskedCountrySeen={() => setAskedCountry(null)} />
+            opening ? (
+              <OpenCountrySteps key={opening} state={state} actions={actions} code={opening} onLeave={() => setOpening(null)} />
+            ) : (
+              <PresenceScreen state={state} actions={actions} askedCountry={askedCountry} onAskedCountrySeen={() => setAskedCountry(null)} onSteps={setOpening} />
+            )
           ) : state.screen === 'connections' ? (
             <ConnectionsScreen state={state} actions={actions} />
           ) : state.screen === 'codes' ? (

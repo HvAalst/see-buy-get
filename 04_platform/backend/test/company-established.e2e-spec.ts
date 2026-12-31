@@ -3,6 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { MAIL_SENDER, OutgoingMail } from '../src/foundation/mail/mail.types';
+import { CompanyReadinessService } from '../src/foundation/entity/company-readiness.service';
 import { pdfDataUrl } from '../src/foundation/entity/company.test-util';
 import { AGREED } from './agreed';
 
@@ -220,6 +221,15 @@ describe('a company of ours switched on where people already work', () => {
   });
 
   it('5 · two people switch it on: its terms are published with it, everybody there is told who they work with, and their records follow', async () => {
+    // 2026-12-31 — asked for by the other one, whoever wrote the terms reads that they did: they cannot approve it, and say no to it instead.
+    const waiting = async (token: string) => ((await must(http().get('/v1/sbg/presence/proposals').set(bearer(token)), 200)).items as Array<{ proposalId: string; jurisdiction: string; status: string; publishes?: unknown }>).find((p) => p.jurisdiction === 'ZM' && p.status === 'pending')!;
+    await must(http().post('/v1/sbg/presence/ZM').set(bearer(brian)).send({ level: 'established', note: 'Asked by the wrong one' }));
+    const publishes = { title: 'Terms of use — Zambia', company: 'SeeBuyGet Zambia Limited', writtenBy: `Amina ${tag}` };
+    const wrong = await waiting(amina);
+    expect(wrong.publishes).toEqual({ ...publishes, mine: true });
+    expect((await waiting(brian)).publishes).toEqual({ ...publishes, mine: false });
+    await must(http().post(`/v1/sbg/presence/proposals/${wrong.proposalId}/approve`).set(bearer(amina)).send({}), 403);
+    await must(http().post(`/v1/sbg/presence/proposals/${wrong.proposalId}/decline`).set(bearer(amina)).send({ reason: 'I wrote the terms: I ask for it myself' }));
     await raise('established');
     expect((await must(http().get('/v1/sbg/presence/ZM').set(bearer(amina)), 200)).level).toBe('established');
 
@@ -253,5 +263,37 @@ describe('a company of ours switched on where people already work', () => {
     expect((mine.documents as Array<{ key: string }>).map((d) => d.key)).toEqual(['terms', 'privacy', 'cookies', 'terms@ZM']);
     expect(await must(http().post('/v1/sbg/agreement/mine').set(bearer(shop)).send({ versions: { ...AGREED.agreement.versions, 'terms@ZM': 1 } }))).toMatchObject({ needed: false });
     expect(await must(http().get('/v1/sbg/agreement/mine').set(bearer(person)), 200)).toMatchObject({ needed: true, country: 'ZM' });
+  });
+
+  /*
+   * 2026-12-31 — opening a country step by step. Whether the apps are written in its main language is said before a company is made there; and of
+   * several partners being made ready in one country, the ready one is switched on, where the first on record held it up for the other.
+   */
+  it('6 · the catalogue says where the apps are not written yet; and of two partners in one country, the ready one goes on', async () => {
+    const list = (await must(http().get('/v1/sbg/country-catalogue'), 200)).items as Array<{ code: string; spoken: boolean }>;
+    expect(['ZM', 'BE', 'PT'].map((code) => list.find((c) => c.code === code)!.spoken)).toEqual([true, true, false]);
+
+    const law = { source: 'The law of the country, as the lawyer read it (rehearsal)' };
+    await must(http().post('/v1/sbg/fx/BWP/hand').set(bearer(amina)).send({ perBase: 13.6, reason: 'the rehearsal' }));
+    await must(http().post('/v1/sbg/fx/BWP/hand/approve').set(bearer(brian)).send({}));
+    await must(http().post('/v1/sbg/country-checklists/BW/unclaimed_goods/tick').set(bearer(amina)).send({ value: { keptDays: 30, notice: 'app', after: 'charity', shopDoes: 'to_hub' }, ...law }));
+    await must(http().post('/v1/sbg/country-checklists/BW/unclaimed_goods/confirm').set(bearer(brian)).send({}));
+    const make = async (name: string) => (await must(http().post('/v1/sbg/entities').set(bearer(amina)).send({ kind: 'partner', jurisdiction: 'BW', name }))).entityId as string;
+    const agent = await make(`Gaborone Customs Agents ${tag}`);
+    const carrier = await make(`Gaborone Parcels ${tag}`);
+    const ask = (status: number) => must(http().post('/v1/sbg/presence/BW').set(bearer(amina)).send({ level: 'partnered', note: 'Our partner there' }), status);
+    await ask(400);
+    // Its papers are in order: the readiness itself is tried in step 4.
+    const readiness = app.get(CompanyReadinessService);
+    const real = readiness.readinessOf.bind(readiness);
+    const spy = jest.spyOn(readiness, 'readinessOf').mockImplementation((id) => (id === carrier ? { ...real(id), ready: true, items: [] } : real(id)));
+    try {
+      const asked = await ask(201);
+      await must(http().post(`/v1/sbg/presence/proposals/${asked.proposal.proposalId}/approve`).set(bearer(brian)).send({}));
+    } finally {
+      spy.mockRestore();
+    }
+    const status = async (id: string) => (await must(http().get(`/v1/sbg/entities/${id}/record`).set(bearer(amina)), 200)).entity.status;
+    expect([await status(agent), await status(carrier)]).toEqual(['draft', 'active']);
   });
 });

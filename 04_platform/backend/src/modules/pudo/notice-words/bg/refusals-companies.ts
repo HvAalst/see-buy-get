@@ -216,6 +216,7 @@ export const BG_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.presence.level.partnered': 'местен партньор',
   'refuse.presence.level.established': 'установено',
   'refuse.presence.testersOnlyIsForACountry': '„Само тестери“ е за държава, в която стоките се движат: повишете {name} до matched или по-горе с него',
+  'refuse.presence.noTestersYet': 'В списъка с тестери за {name} още няма никого. Първо добавете тестер, после оставете държавата само за тестери: с празен списък там никой не би могъл да използва приложенията',
   'refuse.presence.hasOpenedAlreadyAndTaking': '{name} вече е отворена, а приемането на регистрации е за държава, която още не е. За да спрете новата работа там, понижете я до observed.',
   'refuse.presence.isNotAnIncoterm': '{code} не е Incoterm',
   'refuse.presence.putsTheImportClearanceAnd': '{code} поставя вносното митническо освобождаване и митото върху продавача, а {country} още не може нито да събира данък, нито да изплаща суми. Първо повишете тях или предложете DAP или DPU вместо това.',

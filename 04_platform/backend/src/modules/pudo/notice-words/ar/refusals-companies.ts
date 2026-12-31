@@ -216,6 +216,7 @@ export const AR_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.presence.level.partnered': 'شريك محلي',
   'refuse.presence.level.established': 'مؤسَّس',
   'refuse.presence.testersOnlyIsForACountry': 'وضع «للمختبِرين فقط» مخصص لبلد تنتقل فيه البضائع: ارفع {name} إلى مستوى المطابقة أو أعلى قبل استخدامه',
+  'refuse.presence.noTestersYet': 'لا يوجد أحد بعد في قائمة المختبِرين في {name}. أضف المختبِر الأول أولًا، ثم اقصر البلد على المختبِرين: فإذا كانت القائمة فارغة، لن يستطيع أحد استخدام التطبيقات هناك',
   'refuse.presence.hasOpenedAlreadyAndTaking': '{name} فُتحت بالفعل، وقبول التسجيل مخصص لبلد لم يُفتح. لإيقاف العمل الجديد هناك، اخفضها إلى «لا يعمل».',
   'refuse.presence.isNotAnIncoterm': '{code} ليس من قواعد Incoterms',
   'refuse.presence.putsTheImportClearanceAnd': 'يضع {code} التخليص الجمركي للاستيراد والرسوم الجمركية على البائع، و{country} لا تستطيع بعد تحصيل الضرائب ولا صرف المستحقات. ارفع هذين أولًا، أو اعرض DAP أو DPU بدلًا منه.',

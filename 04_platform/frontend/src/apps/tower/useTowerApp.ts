@@ -40,7 +40,7 @@ import { triggerDownloadBlob } from '../../shared/download';
 import { EMPTY_CORRIDOR_FORM, corridorName, type CorridorForm, type CorridorRow, type CouplingRow } from './corridors';
 import { EMPTY_BUS_DRIVER_FORM, type BusDriverForm, type BusDriverRow } from './busDrivers';
 import type { DisputeReportRow, ReportRow } from './reports';
-import { EMPTY_COUNTRY_FORM, newCountryCode, overridesOf, takesGoods, testersOnlyToSend, type CatalogueCountry, type InterestCountry, type NewCountryForm, type PresenceLevel, type PresenceProposalRow, type PresenceRow } from './presence';
+import { overridesOf, testersOnlyToSend, type CatalogueCountry, type InterestCountry, type PresenceLevel, type PresenceProposalRow, type PresenceRow } from './presence';
 import type { CountryMoney } from './countryMoney';
 import type { ExpiringItem } from './company';
 import type { AgentRow, CoverageCounts, FlagRow, HubRow, SiteStaffStep } from './network';
@@ -226,8 +226,6 @@ export interface TowerState {
   interest: InterestCountry[] | null;
   /** The row being changed. `level` empty means 'whatever that country already stands at'. */
   presenceForm: { level: PresenceLevel | ''; note: string; incoterms?: { origin: string[]; destination: string[] }; testersOnly?: boolean };
-  /** Recording a country that is not on the map yet — the only way the FIRST country we are not in gets one. */
-  countryForm: NewCountryForm;
   /** CA1 — every country that exists. Null while unread. */
   catalogue: CatalogueCountry[] | null;
   /** CA2 — changes waiting for a second person, and the ones decided. Null while unread. */
@@ -436,8 +434,6 @@ export interface TowerActions {
   /** Round 35 — release a held unit, with what was found and done. True when the server took it. */
   releaseHold(ref: string, reason: string): Promise<boolean>;
   setPresenceForm(patch: Partial<{ level: PresenceLevel; note: string; incoterms: { origin: string[]; destination: string[] }; testersOnly: boolean }>): void;
-  setCountryForm(patch: Partial<NewCountryForm>): void;
-  recordCountry(): Promise<void>;
   savePresence(jurisdiction: string): Promise<void>;
   /** CA3 — open one company's record. */
   openCompany(entityId: string): void;
@@ -453,7 +449,7 @@ export interface TowerActions {
   /** A company's record changed, or one of its papers was reported: re-read what the numbers in the menu are counted from. */
   recordChanged(): void;
   /** CA3/CA7 — create a draft company of ours or a partner; true when it was created. */
-  createCompany(kind: 'sister' | 'partner', jurisdiction: string, name: string): Promise<boolean>;
+  createCompany(kind: 'sister' | 'partner', jurisdiction: string, name: string): Promise<string | null>;
   /** The API client, for a screen that owns its own reads (the company record). Null before sign-in. */
   client(): TowerClient | null;
   /**
@@ -771,7 +767,6 @@ const INITIAL: TowerState = {
   presence: null,
   interest: null,
   presenceForm: { level: '', note: '' },
-  countryForm: { ...EMPTY_COUNTRY_FORM },
   catalogue: null,
   proposals: null,
   corridors: null,
@@ -1896,40 +1891,6 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         }));
         if (client && !same) await loadPricing(client, entityId);
       },
-      setCountryForm: (patch: Partial<NewCountryForm>) => setState((s) => ({ ...s, countryForm: { ...s.countryForm, ...patch }, queueError: null })),
-      /**
-       * Record a country the map does not list yet.
-       *
-       * Without this the map could only ever show countries that already had a company or a standing,
-       * which makes the first country we are NOT in unrecordable — the same gap the corridors had,
-       * where the only routes in existence were the ones a seed script happened to write.
-       */
-      recordCountry: async () => {
-        const client = clientRef.current;
-        if (!client) return;
-        const form = stateRef.current.countryForm;
-        const code = newCountryCode(form);
-        if (!code) return;
-        setState((s) => ({ ...s, busyId: 'country', queueError: null, done: null }));
-        const { data, error } = await client.api.setPresence(code, {
-          level: form.level,
-          ...(form.testersOnly && takesGoods(form.level) ? { testersOnly: true } : {}),
-          ...(stateRef.current.who?.name ? { by: stateRef.current.who.name } : {}),
-          ...(form.note.trim() ? { note: form.note.trim() } : {}),
-        });
-        if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
-          return;
-        }
-        const proposed = Boolean(narrow<{ proposal?: unknown }>(data)?.proposal);
-        setState((s) => ({
-          ...s,
-          busyId: null,
-          countryForm: { ...EMPTY_COUNTRY_FORM },
-          done: proposed ? t('tower.presence.proposed', { country: code }) : t('tower.presence.recorded', { country: code }),
-        }));
-        await loadPresence(client);
-      },
       setPresenceForm: (patch: Partial<{ level: PresenceLevel; note: string; testersOnly: boolean }>) =>
         setState((s) => ({ ...s, presenceForm: { ...s.presenceForm, ...patch }, queueError: null })),
       /**
@@ -2001,17 +1962,17 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       notices: noticesApi,
       createCompany: async (kind: 'sister' | 'partner', jurisdiction: string, name: string) => {
         const client = clientRef.current;
-        if (!client) return false;
+        if (!client) return null;
         setState((s) => ({ ...s, busyId: 'company', queueError: null, done: null }));
         const { data, error } = await client.api.createCompany({ kind, jurisdiction, name, ...(stateRef.current.who?.name ? { by: stateRef.current.who.name } : {}) });
         if (error) {
           setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
-          return false;
+          return null;
         }
         const created = narrow<{ entityId: string; name: string }>(data);
         setState((s) => ({ ...s, busyId: null, done: t('tower.companies.created', { name: created?.name ?? name }) }));
         await loadEntities(client);
-        return true;
+        return created?.entityId ?? null;
       },
       approveProposal: async (proposalId: string) => {
         const client = clientRef.current;

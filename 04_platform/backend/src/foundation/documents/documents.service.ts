@@ -158,6 +158,12 @@ export class DocumentsService implements OnApplicationBootstrap {
     return this.lineOf(kind, country).find((v) => v.status === 'proposed');
   }
 
+  /** 2026-12-31 — did this reader write it? Whoever did never publishes it, by an approval that would do so either. */
+  writtenByReader(versionId: string, reader: Signer): boolean {
+    const version = this.versions.get(versionId);
+    return Boolean(version) && sameSigner(reader, this.writerOf(version!));
+  }
+
   /**
    * THE SYSTEM'S OWN TEXT OF A GENERAL DOCUMENT, where the version in force no longer reads as it (2026-12-08, W2: a
    * release that changes documents.seed.ts changed nothing a running server showed, and nothing told staff). Compared as

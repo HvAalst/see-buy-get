@@ -20371,7 +20371,7 @@
             "description": ""
           }
         },
-        "summary": "CA1 — every country that exists, with what the network knows of it and where it stands. Public: it is the\natlas, not a decision. `priceable` says whether the rate book can convert its currency, which is what\nswitching a country on requires.",
+        "summary": "CA1 — every country that exists, with what the network knows of it and where it stands. Public: it is the\natlas, not a decision. `priceable` says whether the rate book can convert its currency, which is what\nswitching a country on requires; `spoken` (2026-12-31), whether the apps are written in its main language, the\nfirst of `languages`: a company of ours is not ready there before they are.",
         "tags": [
           "Sbg"
         ]
@@ -97939,6 +97939,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CapabilityLapse"
+            }
+          },
+          "overrides": {
+            "type": "object",
+            "description": "2026-12-31 — what somebody switched on or off against the level, as recorded; absent where nothing was. A lapse is never among them.",
+            "additionalProperties": {
+              "type": "boolean"
             }
           },
           "heldSince": {

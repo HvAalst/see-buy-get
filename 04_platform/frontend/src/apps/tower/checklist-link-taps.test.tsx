@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
-import { EMPTY_COUNTRY_FORM, type PresenceRow } from './presence';
+import { LEVEL_DEFAULTS, blankRow, type PresenceRow } from './presence';
 import { PresenceScreen } from './screens/PresenceScreen';
 import type { TowerActions, TowerState } from './useTowerApp';
 
@@ -26,14 +26,14 @@ describe('Where we operate, opened at one country from a notice', () => {
     document.body.appendChild(host);
     // Nothing the open row reads is answered: what is drawn here is the list's own.
     const api = new Proxy({}, { get: () => () => new Promise(() => undefined) });
-    actions = { client: () => ({ api }), refresh: vi.fn(), open: vi.fn(), setPresenceForm: vi.fn(), setCountryForm: vi.fn() } as unknown as TowerActions;
+    actions = { client: () => ({ api }), refresh: vi.fn(), open: vi.fn(), setPresenceForm: vi.fn() } as unknown as TowerActions;
   });
   afterEach(async () => {
     await act(async () => render(null, host));
     host.remove();
   });
   const stateWith = (openId: string | null) =>
-    ({ presence: CODES.map(row), proposals: [], interest: [], catalogue: null, openId, presenceForm: { level: '', note: '' }, countryForm: EMPTY_COUNTRY_FORM, who: null, done: null, queueError: null, readAt: null, loading: false, busyId: null }) as unknown as TowerState;
+    ({ presence: CODES.map(row), proposals: [], interest: [], catalogue: null, openId, presenceForm: { level: '', note: '' }, who: null, done: null, queueError: null, readAt: null, loading: false, busyId: null }) as unknown as TowerState;
   const search = () => host.querySelector<HTMLInputElement>('input.search__input');
   const listed = () => [...host.querySelectorAll('tr td .ctbl__sub')].map((n) => n.textContent);
   const draw = (state: TowerState, askedCountry: string | null, seen: () => void) =>
@@ -85,9 +85,40 @@ describe('Where we operate, opened at one country from a notice', () => {
     expect(seen).toHaveBeenCalledTimes(1);
   });
 
+  /*
+   * 2026-12-31 — the same link where the country is still being opened: its steps, at what waits (OpenCountrySteps.tsx), not a row with a form on
+   * it. A country that is open already, or a figure of its own that waits, is on its row as before.
+   */
+  it('a change that opens a country, or a rule its opening waits for, opens its steps; anything else is on its row', async () => {
+    const steps = vi.fn();
+    const seen = vi.fn();
+    const go = (state: TowerState, code: string) => act(async () => render(<PresenceScreen key={code} state={state} actions={actions} askedCountry={code} onAskedCountrySeen={seen} onSteps={steps} />, host));
+    const being = (code: string): PresenceRow => ({ ...blankRow(code), level: 'coming', capabilities: { ...LEVEL_DEFAULTS.coming }, recorded: true });
+    const asked = { proposalId: 'p', jurisdiction: 'PT', level: 'matched', gains: [], proposedBy: 'Brian Kamau', proposedAt: '2026-12-31T09:00:00Z', expiresAt: '2027-01-07T09:00:00Z', status: 'pending' };
+    let laws: unknown[] = [];
+    const api = new Proxy({}, { get: (_o, k) => (k === 'countryChecklist' ? async (country: string) => ({ data: { country, items: laws, settings: [{ item: 'waiting_limits', state: 'waiting', pending: { value: {}, source: 'Ours', by: 'Brian Kamau', at: '2026-12-31T09:00:00Z', mine: false }, changes: [] }] } }) : () => new Promise(() => undefined)) });
+    const client = { api };
+    (actions as unknown as { client: () => unknown }).client = () => client;
+    await go({ ...stateWith(null), presence: [being('PT')], proposals: [asked] } as unknown as TowerState, 'PT');
+    expect(steps).toHaveBeenLastCalledWith('PT');
+    // A country with no row of its own yet, whose first rule waits.
+    laws = [{ item: 'unclaimed_goods', state: 'waiting', pending: { value: {}, by: 'Brian Kamau' }, changes: [] }];
+    await go({ ...stateWith(null), presence: [being('PT')] } as unknown as TowerState, 'ES');
+    expect(steps).toHaveBeenLastCalledWith('ES');
+    expect(steps).toHaveBeenCalledTimes(2);
+    // Only one of its figures waits: its row.
+    laws = [];
+    await go({ ...stateWith('IE'), presence: [being('IE')] } as unknown as TowerState, 'IE');
+    // Open already: its row, whatever waits there.
+    laws = [{ item: 'unclaimed_goods', state: 'changing', pending: { value: {}, by: 'Brian Kamau' }, changes: [] }];
+    await go({ ...stateWith('NL'), presence: [row('NL')] } as unknown as TowerState, 'NL');
+    expect(steps).toHaveBeenCalledTimes(2);
+    expect(seen).toHaveBeenCalledTimes(4);
+  });
+
   it('is what the console hands the screen: the row opened, and the country asked of its list', () => {
     const app = readFileSync(join(__dirname, 'app.tsx'), 'utf8').replace(/\r\n/g, '\n');
-    expect(app).toMatch(/useOpenChecklistFromLink\(available, actions\.go, \(country\) => \{\s*actions\.open\(country\);\s*setAskedCountry\(country\);\s*\}\);/);
-    expect(app).toContain('<PresenceScreen state={state} actions={actions} askedCountry={askedCountry} onAskedCountrySeen={() => setAskedCountry(null)} />');
+    expect(app).toMatch(/useOpenChecklistFromLink\(available, actions\.go, \(country\) => \{\s*actions\.open\(country\);\s*setOpening\(null\);\s*setAskedCountry\(country\);\s*\}\);/);
+    expect(app).toContain('<PresenceScreen state={state} actions={actions} askedCountry={askedCountry} onAskedCountrySeen={() => setAskedCountry(null)} onSteps={setOpening} />');
   });
 });

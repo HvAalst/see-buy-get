@@ -143,10 +143,10 @@ export function WayStep({ zones, view, card, busy, run, goTo, api, entityId }: S
   return (
     <>
       <p>{t('tower.zp.way.lede')}</p>
-      <div class="twr-ways" role="radiogroup" aria-label={t('tower.zp.way')}>
+      <div class="twr-choices" role="radiogroup" aria-label={t('tower.zp.way')}>
         {WAYS.map(([k, is, when]) => (
-          <button key={k} type="button" role="radio" aria-checked={kind === k} class={`twr-way${kind === k ? ' twr-way--on' : ''}`} disabled={Boolean(card && card.status !== 'draft')} onClick={() => setKind(k)}>
-            <span class="twr-way__t">
+          <button key={k} type="button" role="radio" aria-checked={kind === k} class={`twr-choice${kind === k ? ' twr-choice--on' : ''}`} disabled={Boolean(card && card.status !== 'draft')} onClick={() => setKind(k)}>
+            <span class="twr-choice__t">
               {kind === k ? <Icon name="check" size={18} /> : null}
               {t(wayKey(k))}
             </span>

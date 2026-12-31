@@ -1,6 +1,6 @@
 import type { Translate } from '../../shared/i18n';
 import { openWarnings, LEGAL_FORM_LABEL, expiryTone, readinessCounts, documentBlocker, type CompanyRecord, type CompanyRecordView, type ExpiringItem, type ListSection } from './company';
-import { CAPABILITY_LABEL, countryNameOf, type CatalogueCountry, type PresenceProposalRow, type PresenceRow } from './presence';
+import { CAPABILITY_LABEL, countryNameOf, type CatalogueCountry, type PresenceProposalRow } from './presence';
 import { amountsFormOf, amountsInForce, counterParcelMath, type EntityPricing, type EntityRow } from './money';
 import type { MarketDay, PriceVsStack, TimeToClaim } from './market';
 import type { EntityAdminRow, RateImpactView } from './useTowerApp';
@@ -252,13 +252,6 @@ export function daysHint(days: Array<Pick<MarketDay, 'postedLoads' | 'claimedLoa
 }
 
 /* ------------------------------------------------------------ where we operate -- */
-
-/** Switch a country on: how many countries are not on the map — and it opens while a country is chosen in its form. */
-export function newCountryFold(form: { jurisdiction: string }, rows: Array<Pick<PresenceRow, 'jurisdiction'>>, catalogue: Array<Pick<CatalogueCountry, 'code'>>, t: Translate): Fold {
-  const listed = new Set(rows.map((r) => r.jurisdiction));
-  const notListed = catalogue.filter((c) => !listed.has(c.code)).length;
-  return { hint: catalogue.length ? t('tower.presence.fold.notListed', { n: notListed }) : '', open: Boolean(form.jurisdiction) };
-}
 
 /** Recently decided: the latest decision, said as the row under it says it. */
 export function decidedHint(decided: PresenceProposalRow[], catalogue: CatalogueCountry[] | null, t: Translate): string {

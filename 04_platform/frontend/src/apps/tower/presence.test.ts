@@ -12,7 +12,6 @@ import {
   levelBlocker,
   levelEffect,
   needsSecondPerson,
-  newCountryBlocker,
   overridesOf,
   pendingFor,
   presenceRows,
@@ -99,6 +98,19 @@ describe('what a country may do', () => {
     expect(overridesOf(row({ capabilities: { ...LEVEL_DEFAULTS.matched, payouts: true } }))).toEqual({ payouts: true });
     expect(overridesOf(row())).toEqual({});
   });
+
+  // 2026-12-31 — Malawi's claims were off through a lapsed policy, and any change saved there sent that back as a decision.
+  it('never sends back what a paper that ran out holds off as if somebody had decided it', () => {
+    const lapsed = row({
+      level: 'established',
+      capabilities: { ...LEVEL_DEFAULTS.established, claims: false },
+      lapses: [{ capability: 'claims', entityId: 'sbg-mw', source: 'insurance', kind: 'cargo', reference: 'P-1', expiredAt: '2026-12-01' }],
+    });
+    expect(capabilityStates(lapsed).find((s) => s.capability === 'claims')).toEqual({ capability: 'claims', on: false, overridden: false });
+    expect(overridesOf(lapsed)).toEqual({});
+    // What the server keeps as decided goes back as it is, whatever is lapsed on top of it.
+    expect(overridesOf({ ...lapsed, overrides: { claims: false, payouts: false } })).toEqual({ claims: false, payouts: false });
+  });
 });
 
 describe('moving a country', () => {
@@ -175,29 +187,8 @@ describe('the console-s own copy of the level defaults', () => {
 });
 
 describe('CA1 — a country comes from the catalogue', () => {
-  const form = (jurisdiction: string, level: PresenceRow['level'] = 'matched') => ({ jurisdiction, level, note: '' });
-
-  it('refuses two letters that are not a country', () => {
-    expect(newCountryBlocker(form(''), [], [catalogue()])).toBe('tower.presence.needCode');
-    expect(newCountryBlocker(form('ZZ'), [], [catalogue()])).toBe('tower.presence.badCode');
-    expect(newCountryBlocker(form('ZM'), [], [catalogue()])).toBeNull();
-  });
-
-  it('will not switch on a country the rate book cannot price in', () => {
-    expect(newCountryBlocker(form('ZM'), [], [catalogue({ priceable: false })])).toBe('tower.presence.needsRate');
-    // Recording it as merely observed switches nothing on, so no rate is needed.
-    expect(newCountryBlocker(form('ZM', 'observed'), [], [catalogue({ priceable: false })])).toBeNull();
-    // A country already taking goods in is not being switched on.
-    expect(newCountryBlocker(form('ZM', 'matched'), [row()], [catalogue({ priceable: false })])).toBeNull();
-    // …and Partnered still needs a partner, whatever the rate book holds (CA7).
-    expect(newCountryBlocker(form('ZM', 'partnered'), [row()], [catalogue({ priceable: false })])).toBe('tower.presence.needsPartner');
-  });
-
-  it('takes sign-ups (COMING) with no rate on the book: nothing is priced until the country is opened', () => {
-    expect(newCountryBlocker(form('ZM', 'coming'), [], [catalogue({ priceable: false })])).toBeNull();
-    // Opening it later is switching it on, and that needs the rate.
+  it('taking sign-ups (COMING) gives only that; opening the country later lets goods move', () => {
     const coming = row({ level: 'coming', capabilities: { ...LEVEL_DEFAULTS.coming } });
-    expect(newCountryBlocker(form('ZM', 'matched'), [coming], [catalogue({ priceable: false })])).toBe('tower.presence.needsRate');
     expect(levelEffect(row({ level: 'observed', capabilities: { ...LEVEL_DEFAULTS.observed } }), 'coming')).toEqual({ gained: ['signUp'], lost: [] });
     expect(levelEffect(coming, 'matched')).toEqual({ gained: ['takeIn'], lost: [] });
   });
@@ -206,7 +197,6 @@ describe('CA1 — a country comes from the catalogue', () => {
     expect(levelBlocker(row(), 'coming')).toBe('tower.presence.comingAfterOpen');
     expect(levelBlocker(row({ level: 'observed', capabilities: { ...LEVEL_DEFAULTS.observed }, openedAt: '2026-10-01T08:00:00Z' }), 'coming')).toBe('tower.presence.comingAfterOpen');
     expect(levelBlocker(row({ level: 'observed', capabilities: { ...LEVEL_DEFAULTS.observed } }), 'coming')).toBeNull();
-    expect(newCountryBlocker(form('ZM', 'coming'), [row()], [catalogue()])).toBe('tower.presence.comingAfterOpen');
   });
 
   // 2026-12-08 — in the reader's language (the second review of W1): never the catalogue's English to a reader of another.

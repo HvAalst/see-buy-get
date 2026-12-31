@@ -1,6 +1,6 @@
 import { useT } from '../../../shared/i18n';
 import { Listing } from '../../../shared/ui/Listing';
-import { expiryTone, INSURANCE_LABEL, LICENCE_LABEL, toldWords, type ExpiringItem } from '../company';
+import { expiryTone, paperKind, toldWords, type ExpiringItem } from '../company';
 import { CAPABILITY_LABEL } from '../presence';
 import { stampDay } from '../stamp';
 
@@ -14,8 +14,6 @@ import { stampDay } from '../stamp';
 export function LapsingPapers({ items, onOpen }: { items: ExpiringItem[]; onOpen?: (entityId: string) => void }) {
   const t = useT();
   const when = (iso: string) => stampDay(iso);
-  const kindLabel = (source: string, kind: string) =>
-    source === 'licence' ? t(LICENCE_LABEL[kind as keyof typeof LICENCE_LABEL] ?? 'tower.company.licence.other') : t(INSURANCE_LABEL[kind as keyof typeof INSURANCE_LABEL] ?? 'tower.company.insurance.other');
 
   return (
     <Listing rows={items} words={(item) => [item.name, item.reference, item.kind, item.source, item.expiresAt]}>
@@ -37,7 +35,7 @@ export function LapsingPapers({ items, onOpen }: { items: ExpiringItem[]; onOpen
           const tone = expiryTone(item);
           const caps = item.supports.map((c) => t(CAPABILITY_LABEL[c])).join(', ');
           const told = toldWords(item, t, when);
-          const paper = `${kindLabel(item.source, item.kind)} · ${item.reference}`;
+          const paper = `${paperKind(item.source, item.kind, t)} · ${item.reference}`;
           return (
             <tr key={`${item.entityId}:${item.source}:${item.reference}`}>
               <td>

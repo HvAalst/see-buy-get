@@ -25,6 +25,14 @@ export type PresenceLevel = (typeof PRESENCE_LEVELS)[number];
 export const PRESENCE_CAPABILITIES = ['takeIn', 'signUp', 'merchantOfRecord', 'holdFloat', 'cashOnDelivery', 'claims', 'tax', 'payouts', 'fieldEvidence'] as const;
 export type PresenceCapability = (typeof PRESENCE_CAPABILITIES)[number];
 
+export interface PresenceCompany {
+  entityId: string;
+  name: string;
+  kind: 'sister' | 'partner';
+  status: 'draft' | 'active';
+  ready: boolean;
+}
+
 export interface PresenceRow {
   jurisdiction: string;
   level: PresenceLevel;
@@ -41,7 +49,7 @@ export interface PresenceRow {
   /** When goods could first move here. A country that has opened is never "taking sign-ups" again. */
   openedAt?: string;
   /** CA3/CA7 — the companies standing (or being prepared) in this country, and whether each is ready. */
-  companies?: Array<{ entityId: string; name: string; kind: 'sister' | 'partner'; status: 'draft' | 'active'; ready: boolean }>;
+  companies?: PresenceCompany[];
   /** CL1 — the trade terms switched on here, per direction. Empty everywhere until somebody selects one. */
   incoterms?: { origin: string[]; destination: string[] };
   /** 2026-11-13 — TEST MODE: only the numbers on its test list use the apps here; and how many are on it. */
@@ -49,6 +57,13 @@ export interface PresenceRow {
   testers?: number;
   /** CA5 — capabilities switched off by a lapsed licence or policy. */
   lapses?: Array<{ capability: PresenceCapability; entityId: string; source: 'licence' | 'insurance'; kind: string; reference: string; expiredAt: string }>;
+  /** 2026-12-31 — what somebody switched on or off against its level, as the server keeps it. A lapse is never among them. */
+  overrides?: Partial<Record<PresenceCapability, boolean>>;
+}
+
+/** 2026-12-31 — a country nobody recorded anything of yet, as a row: nothing may be done there. */
+export function blankRow(jurisdiction: string): PresenceRow {
+  return { jurisdiction, level: 'observed', capabilities: { ...LEVEL_DEFAULTS.observed }, hasEntity: false, recorded: false };
 }
 
 /** What each level grants before anyone overrides anything — the same table the server derives from. */
@@ -104,17 +119,23 @@ export interface CapabilityState {
  *
  * Marking them matters: "this country cannot hold float" reads very differently from "this country
  * cannot hold float BECAUSE SOMEBODY TURNED IT OFF", and only one of those is worth asking about.
+ *
+ * 2026-12-31 — AND WHAT A PAPER THAT RAN OUT SWITCHED OFF IS NOBODY'S DECISION. Malawi's claims stood as "switched off here" from the day its
+ * insurance lapsed, and any change saved there sent that back as a decision: they would have stayed off after the policy was renewed.
  */
 export function capabilityStates(row: PresenceRow): CapabilityState[] {
+  const lapsed = new Set((row.lapses ?? []).map((l) => l.capability));
   return PRESENCE_CAPABILITIES.map((capability) => ({
     capability,
     on: row.capabilities[capability],
-    overridden: row.capabilities[capability] !== LEVEL_DEFAULTS[row.level][capability],
+    overridden: !lapsed.has(capability) && row.capabilities[capability] !== LEVEL_DEFAULTS[row.level][capability],
   }));
 }
 
 /** The capabilities deliberately moved off their level's default, as a patch to send back. */
 export function overridesOf(row: PresenceRow): Partial<Record<PresenceCapability, boolean>> {
+  // As the server keeps them, where it says so: a decision about something a lapsed paper holds off now is among them too.
+  if (row.overrides) return { ...row.overrides };
   const patch: Partial<Record<PresenceCapability, boolean>> = {};
   for (const state of capabilityStates(row)) if (state.overridden) patch[state.capability] = state.on;
   return patch;
@@ -178,21 +199,6 @@ export const PROMISE_LABEL: Record<'ours' | 'theirs' | 'none', MessageKey> = {
   none: 'tower.presence.promise.none',
 };
 
-export interface NewCountryForm {
-  jurisdiction: string;
-  level: PresenceLevel;
-  note: string;
-  /** 2026-11-13 — TEST MODE: switched on with only the numbers on its test list. */
-  testersOnly?: boolean;
-}
-
-/**
- * 2026-12-16 — a new country starts where nothing moves: taking sign-ups (Coming). No country is switched on for parcels before its
- * rule for goods nobody collects is in force, and that is ticked on its tick list once its row exists — so a higher level picked here
- * for a country without it is refused by the server, in its own words.
- */
-export const EMPTY_COUNTRY_FORM: NewCountryForm = { jurisdiction: '', level: 'coming', note: '' };
-
 /** CA1 — one country from the catalogue: what the network knows of it, and whether it can price in its money. */
 export interface CatalogueCountry {
   code: string;
@@ -206,6 +212,8 @@ export interface CatalogueCountry {
   /** Whether the rate book can convert its currency — switching a country on requires it. */
   priceable: boolean;
   level: PresenceLevel;
+  /** 2026-12-31 — whether the apps are written in its main language, the first of `languages`. Absent from a server that predates it. */
+  spoken?: boolean;
 }
 
 /** CA2 — a change that raises a country, waiting for (or decided by) a second person. */
@@ -229,29 +237,7 @@ export interface PresenceProposalRow {
   testersOnly?: boolean;
   opensToPublic?: boolean;
   /** A switch-on that publishes the country's terms naming its company (2026-10-25): which, and the company. */
-  publishes?: { title: string; company: string };
-}
-
-/**
- * What stops a country being recorded — said before the server has to say it.
- *
- * CA1: a country is CHOSEN from the catalogue, never typed, so ZM and ZMB can never become two countries that
- * never meet — and switching one on waits until the rate book can convert its money.
- */
-export function newCountryBlocker(form: NewCountryForm, rows: PresenceRow[], catalogue: CatalogueCountry[] = []): MessageKey | null {
-  const code = form.jurisdiction.trim().toUpperCase();
-  if (!code) return 'tower.presence.needCode';
-  const country = catalogue.find((c) => c.code === code);
-  if (!country) return 'tower.presence.badCode';
-  const listed = rows.find((r) => r.jurisdiction === code);
-  if (form.level === 'established' || form.level === 'partnered' || form.level === 'coming') {
-    const blocked = levelBlocker(listed ?? { jurisdiction: code, level: 'observed', capabilities: { ...LEVEL_DEFAULTS.observed }, hasEntity: false, recorded: false }, form.level);
-    if (blocked) return blocked;
-  }
-  // Switching ON is what lets goods move, and so what is priced. Taking sign-ups (COMING) prices nothing: no rate needed yet.
-  const switchingOn = LEVEL_DEFAULTS[form.level].takeIn && !listed?.capabilities.takeIn;
-  if (switchingOn && !country.priceable) return 'tower.presence.needsRate';
-  return null;
+  publishes?: { title: string; company: string; /** 2026-12-31 — who wrote them, and whether that is the reader: they cannot approve it. */ writtenBy?: string; mine?: boolean };
 }
 
 /** Two names are one person when they differ only in case and spacing — the same rule the server applies. */
@@ -279,6 +265,8 @@ export function approvalBlocker(proposal: PresenceProposalRow, who: string | und
   if (proposal.status !== 'pending') return 'tower.presence.alreadyDecided';
   if (!who?.trim()) return 'tower.presence.needName';
   if (ownOf(proposal.mine, named, who, proposal.proposedBy)) return 'tower.presence.ownProposal';
+  // 2026-12-31 — it publishes terms they wrote: a different person publishes those (the server refuses it too).
+  if (proposal.publishes?.mine) return 'tower.presence.ownTerms';
   return null;
 }
 
@@ -408,17 +396,6 @@ function regionIn(locale: string, code: string): string | null {
     // Not a region code at all ("K1"): the catalogue's name, or the code as it came.
     return null;
   }
-}
-
-/** The country this form would act on, normalised the way the server stores it. */
-export function newCountryCode(form: NewCountryForm): string {
-  return form.jurisdiction.trim().toUpperCase();
-}
-
-/** True where recording this would CHANGE a country already on the map rather than add one. */
-export function alreadyListed(form: NewCountryForm, rows: PresenceRow[]): boolean {
-  const code = newCountryCode(form);
-  return Boolean(code) && rows.some((r) => r.jurisdiction === code);
 }
 
 /* ------------------------------------------------------------------ CL1: the trade terms -- */

@@ -4,15 +4,16 @@ import { Icon, Listing, refusalSentence } from '../../../shared/ui';
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
 import { Moments, Queue } from '../Queue';
-import { decidedHint, newCountryFold } from '../folds';
+import { decidedHint } from '../folds';
 import { useT, readerLocale } from '../../../shared/i18n';
 import {
   CAPABILITY_LABEL,
+  LEVEL_DEFAULTS,
   LEVEL_LABEL,
   PRESENCE_LEVELS,
   PROMISE_LABEL,
-  alreadyListed,
   approvalBlocker,
+  blankRow,
   capabilityStates,
   countryNameOf,
   impactIsEmpty,
@@ -23,7 +24,6 @@ import {
   levelBlocker,
   levelEffect,
   needsSecondPerson,
-  newCountryBlocker,
   pendingFor,
   presenceRows,
   takeInPromise,
@@ -40,7 +40,8 @@ import {
   type TesterRole,
 } from '../presence';
 import type { MessageKey } from '../../../shared/i18n';
-import { readinessLine } from '../company';
+import { paperDayOf, paperKind, readinessLine } from '../company';
+import { doorOf, openToAll, openings, type OpeningLine } from '../countrySteps';
 import {
   AFTER_LABEL,
   ITEM_LABEL,
@@ -240,20 +241,45 @@ function WhoIsWaiting({ state }: { state: TowerState }) {
  * console. The list is paged, so it is searched for the country by its name — the row shown wherever it stood, the page scrolled to
  * it — then `onAskedCountrySeen` forgets it; the search stays in the box, for the person to clear.
  */
-export function PresenceScreen({ state, actions, askedCountry, onAskedCountrySeen }: { state: TowerState; actions: TowerActions; askedCountry?: string | null; onAskedCountrySeen?: () => void }) {
+export function PresenceScreen({ state, actions, askedCountry, onAskedCountrySeen, onSteps }: { state: TowerState; actions: TowerActions; askedCountry?: string | null; onAskedCountrySeen?: () => void; /** Opens the steps for one country. */ onSteps?: (code: string) => void }) {
   const t = useT();
   const rows = state.presence ? presenceRows(state.presence) : null;
   const listRef = useRef<HTMLElement>(null);
-  const loaded = rows !== null;
+  const loaded = rows !== null && state.proposals !== null;
+  const client = actions.client();
   useEffect(() => {
-    if (!askedCountry || !loaded) return;
-    setTimeout(() => listRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }), 0);
-    onAskedCountrySeen?.();
+    if (!askedCountry || !loaded) return undefined;
+    let live = true;
+    const show = () => {
+      setTimeout(() => listRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }), 0);
+      onAskedCountrySeen?.();
+    };
+    // 2026-12-31 — a change of a country that is being opened, or a rule its opening waits for: the steps, at what waits. Anything else
+    // (one of its own figures, a trade term, a country that is open) is on its row.
+    const row = state.presence?.find((r) => r.jurisdiction === askedCountry) ?? blankRow(askedCountry);
+    const steps = () => {
+      onAskedCountrySeen?.();
+      onSteps?.(askedCountry);
+    };
+    if (onSteps && doorOf(pendingFor(state.proposals, askedCountry), row)) steps();
+    else if (onSteps && client && !openToAll(row)) {
+      void client.api.countryChecklist(askedCountry).then(
+        (r) => {
+          if (!live) return;
+          const laws = r.error ? [] : ((r.data as unknown as CountryChecklist).items ?? []);
+          if (laws.some((l) => l.pending)) steps();
+          else show();
+        },
+        () => live && show(),
+      );
+    } else show();
+    return () => {
+      live = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askedCountry, loaded]);
   const decided = (state.proposals ?? []).filter((p) => p.status !== 'pending').slice(0, 5);
   // 2026-12-15 — how far each country's tick list is (E8), said beside the country; read again with the list.
-  const client = actions.client();
   const [ticks, setTicks] = useState<ChecklistSummary[]>([]);
   useEffect(() => {
     if (!client) return;
@@ -294,6 +320,7 @@ export function PresenceScreen({ state, actions, askedCountry, onAskedCountrySee
       ) : null}
 
       <Waiting state={state} actions={actions} />
+      {rows && onSteps ? <OpenACountry state={state} ticks={ticks} onSteps={onSteps} /> : null}
       <WhoIsWaiting state={state} />
 
       <section class="cons__panel" ref={listRef}>
@@ -339,8 +366,6 @@ export function PresenceScreen({ state, actions, askedCountry, onAskedCountrySee
           </Listing>
         )}
       </section>
-
-      <RecordCountry state={state} actions={actions} />
 
       {/* What was decided is a history, not work: folded into its latest. The changes waiting for a second person,
           and who is waiting for a country, stay open above — folding work hides it. */}
@@ -477,77 +502,66 @@ function ProposalView({ proposal, state, actions }: { proposal: PresenceProposal
 }
 
 /**
- * Switch a country on — chosen from the catalogue.
- *
- * The table can only show countries that already have a company or a standing, which would make the FIRST country
- * we are not established in impossible to record. CA1: it is picked from every country that exists, with its money
- * and whether the rate book can price in it, so nothing here can be a typo.
+ * 2026-12-31 — A COUNTRY IS OPENED STEP BY STEP (OpenCountrySteps.tsx), from here: the ones somebody began, each with where it stands, and any
+ * other, chosen from the catalogue. It stands where the form "Switch a country on" was: that gave a country a level and said nothing of the rest.
  */
-function RecordCountry({ state, actions }: { state: TowerState; actions: TowerActions }) {
+function OpenACountry({ state, ticks, onSteps }: { state: TowerState; ticks: ChecklistSummary[]; onSteps: (code: string) => void }) {
   const t = useT();
-  const form = state.countryForm;
-  const rows = state.presence ?? [];
-  const catalogue = state.catalogue ?? [];
-  const blocker = newCountryBlocker(form, rows, catalogue);
-  const listed = alreadyListed(form, rows);
-  const chosen = catalogue.find((c) => c.code === form.jurisdiction);
-  const listedRow = rows.find((r) => r.jurisdiction === form.jurisdiction);
-  const secondPerson = chosen && form.level !== 'observed' && (!listedRow || needsSecondPerson(listedRow, form.level));
-  // Shut, saying how many countries are not on the list yet — open while a country is chosen in it, since the form
-  // is kept for the whole console and a half-filled one should not be hidden behind its headline.
-  const fold = newCountryFold(form, rows, catalogue, t);
-
+  const [code, setCode] = useState('');
+  const lines = openings(state.presence ?? [], state.proposals, ticks, state.who?.name, Boolean(state.who?.named));
+  const begun = new Set(lines.map((l) => l.code));
+  const levels = new Map((state.presence ?? []).map((r) => [r.jurisdiction, r]));
   return (
-    <ConsoleFold title={t('tower.presence.newTitle')} hint={fold.hint} defaultOpen={fold.open}>
-      <div class="twr-corridorform">
+    <section class="cons__panel">
+      <div class="cons__panelhead">
+        <span class="cons__panelt">{t('tower.oc.title')}</span>
+      </div>
+      <p class="chint twr-oc__lede">{t('tower.oc.lede')}</p>
+      {lines.length ? (
+        <Queue
+          rows={lines}
+          rowKey={(l) => l.code}
+          cols={[
+            { head: t('tower.presence.col.country'), lead: true, cell: (l) => countryNameOf(l.code, state.catalogue) },
+            { head: t('tower.presence.col.standing'), words: true, cell: (l) => t(OPENING_WORDS[l.said], { n: l.n ?? 0, company: l.company ?? '' }) },
+            {
+              head: t('tower.col.act'),
+              num: true,
+              cell: (l) => (
+                <button type="button" class={`cbtn cbtn--sm ${l.said === 'yours' ? 'cbtn--primary' : 'cbtn--ghost'}`} aria-label={`${t('tower.zp.goOn')}: ${countryNameOf(l.code, state.catalogue)}`} onClick={() => onSteps(l.code)}>
+                  {t('tower.zp.goOn')}
+                </button>
+              ),
+            },
+          ]}
+        />
+      ) : null}
+      <div class="twr-oc__pick">
         <ConsolePick
           label={t('tower.presence.f.country')}
-          value={form.jurisdiction}
-          onChange={(v) => actions.setCountryForm({ jurisdiction: v })}
+          value={code}
+          onChange={setCode}
           placeholder={t('tower.presence.f.countryPlaceholder')}
-          options={catalogue.map((c) => ({ value: c.code, label: c.name, tag: c.code, ...(c.priceable ? {} : { sub: t('tower.presence.noRate') }) }))}
-          hint={
-            chosen
-              ? t('tower.presence.countryFacts', { currency: chosen.currency, dial: chosen.dialCode, side: t(chosen.drivingSide === 'left' ? 'tower.presence.side.left' : 'tower.presence.side.right') })
-              : undefined
-          }
+          options={(state.catalogue ?? []).map((c) => {
+            const row = levels.get(c.code);
+            return { value: c.code, label: countryNameOf(c.code, state.catalogue), tag: c.code, ...(row && row.level !== 'observed' ? { sub: t(LEVEL_LABEL[row.level]) } : {}) };
+          })}
         />
-        <ConsolePick
-          label={t('tower.presence.f.level')}
-          value={form.level}
-          onChange={(v) => actions.setCountryForm({ level: v as PresenceLevel })}
-          options={PRESENCE_LEVELS.map((option) => ({ value: option, label: t(LEVEL_LABEL[option]) }))}
-          hint={form.level === 'coming' ? t('tower.presence.comingHint') : undefined}
-        />
-        {/* 2026-12-16 — why it starts at Coming: no parcel moves before the country's rule for goods nobody collects is in force. */}
-        <p class="chint">{t('tower.presence.newCountryRule')}</p>
-        <label class="cfield">
-          <span class="cfield__label">{t('tower.presence.f.note')}</span>
-          <input class="cinput" value={form.note} onInput={(e) => actions.setCountryForm({ note: e.currentTarget.value })} />
-        </label>
-      </div>
-      {takesGoods(form.level) ? (
-        <label class="docs__check">
-          <input type="checkbox" checked={Boolean(form.testersOnly)} onChange={(e) => actions.setCountryForm({ testersOnly: e.currentTarget.checked })} />
-          <span>
-            <b>{t('tower.presence.testersOnly')}</b>
-            <span class="chint">{t('tower.presence.testersOnlyHint')}</span>
-          </span>
-        </label>
-      ) : null}
-
-      <div class="twr-corridorsave">
-        <button type="button" class="cbtn cbtn--primary" disabled={blocker !== null || state.busyId === 'country'} onClick={() => void actions.recordCountry()}>
-          {t(secondPerson ? 'tower.presence.propose' : 'tower.presence.record')}
+        <button type="button" class="cbtn cbtn--primary" disabled={!code} onClick={() => onSteps(code)}>
+          {t(begun.has(code) ? 'tower.zp.goOn' : 'tower.zp.begin')}
         </button>
-        {blocker ? <span class="chint">{t(blocker)}</span> : null}
-        {!blocker && secondPerson ? <span class="chint">{t('tower.presence.needsSecond')}</span> : null}
-        {/* Choosing a country already on the map is an EDIT, and saying so is cheaper than undoing one. */}
-        {!blocker && !secondPerson && listed ? <span class="chint">{t('tower.presence.wouldChange')}</span> : null}
       </div>
-    </ConsoleFold>
+    </section>
   );
 }
+const OPENING_WORDS: Record<OpeningLine['said'], MessageKey> = {
+  yours: 'tower.oc.line.yours',
+  waits: 'tower.oc.line.waits',
+  testing: 'tower.oc.line.testing',
+  signups: 'tower.oc.line.signups',
+  company: 'tower.oc.line.company',
+  rules: 'tower.oc.line.rules',
+};
 
 function PresenceRowView({ row, state, actions, tick }: { row: PresenceRow; state: TowerState; actions: TowerActions; tick?: ChecklistSummary }) {
   const t = useT();
@@ -556,6 +570,7 @@ function PresenceRowView({ row, state, actions, tick }: { row: PresenceRow; stat
   const granted = capabilityStates(row).filter((s) => s.on);
   const switchedOff = capabilityStates(row).filter((s) => !s.on && s.overridden);
   const waiting = pendingFor(state.proposals, row.jurisdiction);
+  const lapses = (row.lapses ?? []).filter((l) => LEVEL_DEFAULTS[row.level][l.capability]);
 
   return (
     <>
@@ -581,7 +596,9 @@ function PresenceRowView({ row, state, actions, tick }: { row: PresenceRow; stat
               says so in words, with its tick list one tap away. */}
           {tick && tick.unclaimed === false && row.capabilities.takeIn ? (
             <div class="chint" style="margin-top:4px">
-              <Icon name="warning" size={16} /> {t('tower.presence.noUnclaimedRule')}
+              <span class="twr-line">
+                <Icon name="warning" size={16} /> {t('tower.presence.noUnclaimedRule')}
+              </span>
               {open ? null : (
                 <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => actions.open(row.jurisdiction)}>
                   {t('tower.presence.openTickList')}
@@ -607,6 +624,12 @@ function PresenceRowView({ row, state, actions, tick }: { row: PresenceRow; stat
           {switchedOff.length ? (
             <div class="chint">{t('tower.presence.switchedOff', { list: switchedOff.map((s) => t(CAPABILITY_LABEL[s.capability])).join(', ') })}</div>
           ) : null}
+          {/* 2026-12-31 — and what a paper that ran out holds off: it comes back with the new paper, and nobody decided it. */}
+          {lapses.map((l) => (
+            <div key={`${l.capability}${l.reference}`} class="chint twr-line">
+              <Icon name="warning" size={16} /> {t('tower.company.lapse.line', { caps: t(CAPABILITY_LABEL[l.capability]), kind: paperKind(l.source, l.kind, t), reference: l.reference, date: paperDayOf(l.expiredAt) })}
+            </div>
+          ))}
         </td>
         <td class="ctbl__sub"><span class="ctbl__lbl">{t('tower.presence.col.decided')}</span>
           {row.setBy ? t('tower.presence.by', { who: row.setBy }) : '—'}
@@ -643,12 +666,13 @@ function PresenceEditor({ row, state, actions, unclaimedRule }: { row: PresenceR
   const t = useT();
   const form = state.presenceForm;
   const level = (form.level || row.level) as PresenceLevel;
-  const blocker = levelBlocker(row, level, unclaimedRule);
+  const [testers, setTesters] = useState(row.testers ?? 0);
   const { gained, lost } = levelEffect(row, level);
   const busy = state.busyId === row.jurisdiction;
   // 2026-11-13 — TEST MODE: the box as ticked (or as the country stands), and what saving would send for it.
   const testing = form.testersOnly ?? Boolean(row.testersOnly);
   const testChange = testersOnlyToSend(row, level, form.testersOnly);
+  const blocker = levelBlocker(row, level, unclaimedRule) ?? (testChange === true && !testers ? 'tower.presence.needsTesters' : null);
   const changed = level !== row.level || testChange !== undefined;
   const second = needsSecondPerson(row, level, form.testersOnly);
   const country = countryNameOf(row.jurisdiction, state.catalogue);
@@ -664,7 +688,7 @@ function PresenceEditor({ row, state, actions, unclaimedRule }: { row: PresenceR
           const why = levelBlocker(row, option, unclaimedRule);
           return { value: option, label: t(LEVEL_LABEL[option]), ...(why ? { disabled: true, sub: t(why) } : {}) };
         })}
-        hint={blocker ? t(blocker) : level === 'coming' && row.level !== 'coming' ? t('tower.presence.comingHint') : undefined}
+        hint={blocker && blocker !== 'tower.presence.needsTesters' ? t(blocker) : level === 'coming' && row.level !== 'coming' ? t('tower.presence.comingHint') : undefined}
       />
 
       <label class="cfield twr-presedit__note">
@@ -683,7 +707,7 @@ function PresenceEditor({ row, state, actions, unclaimedRule }: { row: PresenceR
       ) : null}
 
       <div class="twr-presedit__effect">
-        {testChange === true ? <p class="chint">{t('tower.presence.testersOnlyEffect', { country })}</p> : null}
+        {testChange === true ? <p class="chint">{t(testers ? 'tower.presence.testersOnlyEffect' : 'tower.presence.needsTesters', { country })}</p> : null}
         {testChange === false ? (
           <p class="chint">
             <b>{t('tower.presence.opensToAll', { country })}</b>
@@ -762,7 +786,7 @@ function PresenceEditor({ row, state, actions, unclaimedRule }: { row: PresenceR
 
       <CountryTickList row={row} state={state} actions={actions} />
 
-      <Testers jurisdiction={row.jurisdiction} state={state} actions={actions} />
+      <Testers jurisdiction={row.jurisdiction} state={state} actions={actions} onChanged={setTesters} />
     </div>
   );
 }
@@ -776,7 +800,8 @@ function PresenceEditor({ row, state, actions, unclaimedRule }: { row: PresenceR
  * console already knows sit beside it, read from the company's readiness, never kept twice. A country already switched on
  * shows its answers as they stand, and a change is ticked and confirmed the same way while the one in force stays.
  */
-function CountryTickList({ row, state, actions }: { row: PresenceRow; state: TowerState; actions: TowerActions }) {
+/** `only` (2026-12-31): the lines a step of opening the country asks for, without the rest; `onChanged`: told of every answer. */
+export function CountryTickList({ row, state, actions, only, onChanged }: { row: PresenceRow; state: TowerState; actions: TowerActions; only?: readonly ChecklistItem[]; onChanged?: () => void }) {
   const t = useT();
   const client = actions.client();
   const country = countryNameOf(row.jurisdiction, state.catalogue);
@@ -811,6 +836,7 @@ function CountryTickList({ row, state, actions }: { row: PresenceRow; state: Tow
     }
     setFailed(null);
     setList((was) => ({ ...(r.data as unknown as CountryChecklist), ...(was?.facts ? { facts: was.facts } : {}) }));
+    onChanged?.();
     return true;
   };
   const send = async () => {
@@ -830,17 +856,21 @@ function CountryTickList({ row, state, actions }: { row: PresenceRow; state: Tow
     setBusy(true);
     if (answered(await client.api.declineChecklist(row.jurisdiction, declining.item, { reason: declining.reason.trim(), ...by }))) setDeclining(null);
   };
-  const facts = list?.facts;
+  const facts = only ? undefined : list?.facts;
   const shownFacts = (facts?.company?.items ?? []).filter((i) => !i.key.startsWith('checklist:'));
 
   return (
     <div class="twr-presedit__effect">
-      <span class="cfield__label">{t('tower.checklist.title', { done: list?.done ?? 0, total: list?.total ?? 2 })}</span>
-      <p class="chint">{t(on ? 'tower.checklist.hintOn' : 'tower.checklist.hint', { country })}</p>
+      {only ? null : (
+        <>
+          <span class="cfield__label">{t('tower.checklist.title', { done: list?.done ?? 0, total: list?.total ?? 2 })}</span>
+          <p class="chint">{t(on ? 'tower.checklist.hintOn' : 'tower.checklist.hint', { country })}</p>
+        </>
+      )}
       {list === null ? (
         failed ? null : <p class="chint">{t('tower.queues.loading')}</p>
       ) : (
-        [list.items, list.settings ?? []].map((views, at) =>
+        (only ? [list.items.filter((v) => only.includes(v.item))] : [list.items, list.settings ?? []]).map((views, at) =>
           views.length === 0 ? null : (
             <div key={at}>
               {/* 2026-12-17 (round 4) — the country's own figures: under their own heading, never counted in the tick list's total. */}
@@ -1523,7 +1553,7 @@ function TickForm({ item, draft, set }: { item: ChecklistItem; draft: ChecklistD
  * the country to them — and changed by one person, since a tester only gets the apps; every change is kept with a name. The
  * numbers are never shown back: their last three digits, as staff recognise them.
  */
-function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state: TowerState; actions: TowerActions }) {
+export function Testers({ jurisdiction, state, actions, onChanged }: { jurisdiction: string; state: TowerState; actions: TowerActions; /** 2026-12-31 — how many are on it, once one was added or taken off. */ onChanged?: (n: number) => void }) {
   const t = useT();
   const client = actions.client();
   const [list, setList] = useState<PresenceTesterList | null>(null);
@@ -1534,11 +1564,13 @@ function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state
   const [shown, setShown] = useState<TesterCodeShown | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const load = async () => {
+  const load = async (changed = false) => {
     if (!client) return;
     const r = await client.api.presenceTesters(jurisdiction);
-    if (r.error) setFailed(refusalSentence(r.error));
-    else setList(r.data as unknown as PresenceTesterList);
+    if (r.error) return setFailed(refusalSentence(r.error));
+    const now = r.data as unknown as PresenceTesterList;
+    setList(now);
+    if (changed) onChanged?.(now.testers.length);
   };
   useEffect(() => {
     setList(null);
@@ -1555,7 +1587,7 @@ function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state
     setBusy(false);
     if (r.error) return setFailed(refusalSentence(r.error));
     setForm({ phone: '', name: '', role: form.role });
-    await load();
+    await load(true);
   };
   const makeCode = async (phoneHash: string, name: string) => {
     if (!client) return;
@@ -1586,7 +1618,9 @@ function Testers({ jurisdiction, state, actions }: { jurisdiction: string; state
     const r = await client.api.removePresenceTester(jurisdiction, phoneHash);
     setBusy(false);
     if (r.error) return setFailed(refusalSentence(r.error));
-    setList(r.data as unknown as PresenceTesterList);
+    const now = r.data as unknown as PresenceTesterList;
+    setList(now);
+    onChanged?.(now.testers.length);
   };
 
   return (

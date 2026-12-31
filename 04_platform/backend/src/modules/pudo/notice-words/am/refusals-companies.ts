@@ -216,6 +216,7 @@ export const AM_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.presence.level.partnered': 'የአካባቢ አጋር',
   'refuse.presence.level.established': 'የተቋቋመ',
   'refuse.presence.testersOnlyIsForACountry': '“ሞካሪዎች ብቻ” ዕቃ ለሚንቀሳቀስበት አገር ነው፦ {name}ን ከእሱ ጋር ወደ “ማዛመድ ብቻ” ወይም ከዚያ በላይ ያሳድጉ',
+  'refuse.presence.noTestersYet': 'በ{name} የሞካሪዎች ዝርዝር ላይ እስካሁን ማንም የለም። መጀመሪያ አንድ ሞካሪ ያክሉ፣ ከዚያ አገሩን ለሞካሪዎች ብቻ ያድርጉ፦ ዝርዝሩ ባዶ ከሆነ ማንም ሰው እዚያ መተግበሪያዎቹን መጠቀም አይችልም',
   'refuse.presence.hasOpenedAlreadyAndTaking': '{name} አስቀድሞ ተከፍቷል፣ ምዝገባ መቀበልም ገና ላልተከፈተ አገር ነው። እዚያ አዲስ ሥራ ለማቆም ወደ “በክትትል ላይ” ዝቅ ያድርጉት።',
   'refuse.presence.isNotAnIncoterm': '{code} Incoterm አይደለም',
   'refuse.presence.putsTheImportClearanceAnd': '{code} የማስገቢያ ጉዳይ ማስፈጸሚያውን እና ቀረጡን በሻጩ ላይ ያደርጋል፣ {country} ደግሞ ግብር መሰብሰብም ሆነ ክፍያ መስጠት ገና አይችልም። እነዚያን መጀመሪያ ያሳድጉ፣ ወይም በምትኩ DAP ወይም DPU ያቅርቡ።',

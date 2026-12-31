@@ -216,6 +216,7 @@ export const FR_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.presence.level.partnered': 'partenaire local',
   'refuse.presence.level.established': 'établi',
   'refuse.presence.testersOnlyIsForACountry': '« Testeurs uniquement » est réservé à un pays où des marchandises circulent : faites passer {name} à « mise en relation uniquement » ou au-dessus avec cette option',
+  'refuse.presence.noTestersYet': 'La liste de test pour {name} est encore vide. Ajoutez d’abord un testeur, puis réservez le pays aux testeurs : avec une liste vide, personne ne pourrait y utiliser les applications',
   'refuse.presence.hasOpenedAlreadyAndTaking': '{name} est déjà ouvert, et l’accueil des inscriptions est réservé à un pays qui ne l’est pas. Pour y arrêter tout nouveau travail, abaissez-le à « pas d’activité ».',
   'refuse.presence.isNotAnIncoterm': '{code} n’est pas un Incoterm',
   'refuse.presence.putsTheImportClearanceAnd': '{code} met le dédouanement à l’importation et les droits à la charge du vendeur, et {country} ne peut encore ni collecter de taxe ni effectuer de versements. Activez d’abord ces points, ou proposez plutôt DAP ou DPU.',

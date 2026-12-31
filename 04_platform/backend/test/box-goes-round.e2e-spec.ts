@@ -143,6 +143,10 @@ describe('a box sold in a chat goes round, as live, in a country open to testers
     await must(http().post('/v1/sbg/documents/terms/versions').set(amina).send({ country: 'NL', title: draft.title, body: draft.body, changeNote: draft.changeNote, askAgain: true }));
     expect(await missing()).toEqual([]);
 
+    // Kept to its testers with nobody on the list is refused: nobody at all could use the apps there.
+    const nobody = await http().post('/v1/sbg/presence/NL').set(amina).send({ level: 'established', testersOnly: true, note: 'The mystery box' });
+    expect([nobody.status, nobody.body.code]).toEqual([400, 'INVALID_STATE']);
+    await must(http().post('/v1/sbg/presence/NL/testers').set(amina).send({ phone: '+31600000001', name: 'Amina', role: 'staff' }));
     await must(http().post('/v1/sbg/presence/NL').set(amina).send({ level: 'established', testersOnly: true, note: 'The mystery box' }));
     const proposal = ((await must(http().get('/v1/sbg/presence/proposals').set(brian), 200)).items as Array<{ proposalId: string; jurisdiction: string }>).find((p) => p.jurisdiction === 'NL')!;
     await must(http().post(`/v1/sbg/presence/proposals/${proposal.proposalId}/approve`).set(brian).send({}));

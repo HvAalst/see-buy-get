@@ -2266,14 +2266,14 @@
   margin: 0;
 }
 
-/* Two ways to choose from, each with what it is and when it fits. */
-.twr-ways {
+/* What there is to choose from, each with what it is and when it fits. */
+.twr-choices {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 12px;
 }
 
-.twr-way {
+.twr-choice {
   display: grid;
   align-content: start;
   gap: 6px;
@@ -2287,21 +2287,166 @@
   cursor: pointer;
 }
 
-.twr-way:disabled {
+.twr-choice:disabled {
   cursor: default;
 }
 
-.twr-way .chint {
+.twr-choice .chint {
   margin: 0;
 }
 
-.twr-way__t {
+.twr-choice__t {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: var(--c-fs-lg);
   font-weight: 700;
   color: var(--navy);
+}
+
+/* Something that is not in order yet, with the way to where it is put right (countryStepCtx.tsx). */
+.twr-notyet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--bd);
+  border-inline-start: 4px solid var(--warn-ink);
+  border-radius: var(--r-ctl);
+}
+
+.twr-notyet p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex: 1 1 32ch;
+  margin: 0;
+  max-width: 78ch;
+}
+
+/* A sign and the line it belongs to, on one line. */
+.twr-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.twr-notyet svg,
+.twr-line > svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+/* What is still to do before a company can be switched on: a row each, that opens the place it is done in. */
+.twr-oc__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-ctl);
+  overflow: hidden;
+}
+
+.twr-oc__list li + li {
+  border-top: 1px solid var(--bd-soft);
+}
+
+.twr-oc__line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--tx);
+  font: inherit;
+  text-align: start;
+}
+
+button.twr-oc__line {
+  cursor: pointer;
+}
+
+button.twr-oc__line:hover {
+  background: var(--panel);
+}
+
+.twr-oc__line > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.twr-oc__line .chint {
+  display: block;
+  margin: 0;
+}
+
+.twr-oc__line > svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--warn-ink);
+}
+
+.twr-oc__line > .twr-oc__go {
+  color: var(--tx3);
+}
+
+/* Opening a country (OpenCountrySteps.tsx): a part of a step with a name of its own, and the panel it is opened from. */
+.twr-oc__part,
+.twr-oc__lines {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.twr-oc__part {
+  padding-top: 14px;
+  border-top: 1px solid var(--bd-soft);
+}
+
+.twr-oc__part > *,
+.twr-oc__lines > * {
+  margin-block: 0;
+}
+
+.twr-oc__part > [data-part] + [data-part] {
+  padding-top: 10px;
+  border-top: 1px solid var(--bd-soft);
+}
+
+.twr-oc__terms {
+  max-height: 420px;
+  margin-top: 8px;
+  padding: 12px 16px;
+  overflow: auto;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-ctl);
+}
+
+.twr-oc__note {
+  max-width: 60ch;
+}
+
+.twr-oc__pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+  padding: 12px 16px 16px;
+}
+
+.twr-oc__pick > .cfield {
+  flex: 0 1 340px;
+  margin: 0;
+}
+
+.twr-oc__lede {
+  margin: 0;
+  padding: 12px 16px;
 }
 
 @media (max-width: 1100px) {

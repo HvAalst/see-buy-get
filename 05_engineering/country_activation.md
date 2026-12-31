@@ -62,6 +62,8 @@ A change that RAISES a country — a level up, or a capability lifted above its 
 Proposed, not decided: **lowering** takes one person, recorded. Refusing money is the safe direction, and an
 emergency (a lapsed licence, a regulator's letter) must not wait for a second signature.
 
+**2026-12-31 — step by step.** The console takes a country from nothing to open in seven steps (`tower/countrySteps.ts`, `screens/OpenCountrySteps.tsx`; the owner: “opening a country is next”): how we work there, sign-ups, its law, the company, its zones and prices, testers, everybody. They stand where the form “Switch a country on” was, and a notice that a country waits opens them at what waits. Nothing of them is kept on the computer: where the work stands is worked out from what the server has, so a colleague goes on with it. Three rules came with them. (a) A country is not kept to its testers while nobody is on its test list: the server refuses it when it is asked for and when it is approved (`requireTesters`). (b) A proposal says who wrote the terms it publishes, and whether that is the reader (`publishes.writtenBy`, `publishes.mine`): with two of us, the writer has to be the one who asks, and is told so before. (c) Of several draft partners in one country, the one that is ready is switched on, never simply the first on record.
+
 ## 5. The company record — entered on activation
 
 What a company of ours must carry before it may stand at Established:

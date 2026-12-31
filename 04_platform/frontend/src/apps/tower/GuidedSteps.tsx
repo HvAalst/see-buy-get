@@ -131,6 +131,10 @@ export const LOOKUPS = {
   notice: ['tower.look.notice', 'tower.look.notice.1', 'tower.look.notice.2'],
   regulator: ['tower.look.regulator', 'tower.look.regulator.1', 'tower.look.regulator.2'],
   second: ['tower.look.second', 'tower.look.second.1', 'tower.look.second.2'],
+  ways: ['tower.look.ways', 'tower.look.ways.1', 'tower.look.ways.2', 'tower.look.ways.3'],
+  unclaimed: ['tower.look.unclaimed', 'tower.look.unclaimed.1', 'tower.look.unclaimed.2'],
+  testers: ['tower.look.testers', 'tower.look.testers.1', 'tower.look.testers.2'],
+  secondCountry: ['tower.look.secondCountry', 'tower.look.secondCountry.1', 'tower.look.secondCountry.2'],
 } as const satisfies Record<string, readonly MessageKey[]>;
 export type LookupKey = keyof typeof LOOKUPS;
 

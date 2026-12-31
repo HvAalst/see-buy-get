@@ -5,7 +5,7 @@ import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import { impactFigures, impactLines, type ChecklistItemView, type CountryChecklist } from './checklist';
-import { EMPTY_COUNTRY_FORM, type PresenceRow } from './presence';
+import type { PresenceRow } from './presence';
 import { PresenceScreen } from './screens/PresenceScreen';
 import type { TowerActions, TowerState } from './useTowerApp';
 
@@ -44,7 +44,7 @@ describe('what new waiting figures would raise at once', () => {
     };
     const api = new Proxy({}, { get: (_o, k) => answers[k as string] ?? (() => new Promise(() => undefined)) });
     const client = { api };
-    actions = { client: () => client, refresh: vi.fn(), open: vi.fn(), setPresenceForm: vi.fn(), setCountryForm: vi.fn() } as unknown as TowerActions;
+    actions = { client: () => client, refresh: vi.fn(), open: vi.fn(), setPresenceForm: vi.fn() } as unknown as TowerActions;
   });
   afterEach(async () => {
     await act(async () => render(null, host));
@@ -55,7 +55,7 @@ describe('what new waiting figures would raise at once', () => {
   const until = async (holds: () => boolean) => {
     for (let i = 0; i < 60 && !holds(); i += 1) await settle(50);
   };
-  const state = { presence: [row], proposals: [], interest: [], catalogue: null, openId: 'KE', presenceForm: { level: '', note: '' }, countryForm: EMPTY_COUNTRY_FORM, who: { name: 'Brian Ochieng' }, done: null, queueError: null, readAt: null, loading: false, busyId: null } as unknown as TowerState;
+  const state = { presence: [row], proposals: [], interest: [], catalogue: null, openId: 'KE', presenceForm: { level: '', note: '' }, who: { name: 'Brian Ochieng' }, done: null, queueError: null, readAt: null, loading: false, busyId: null } as unknown as TowerState;
   const limitsRow = () => [...host.querySelectorAll('tr')].find((tr) => tr.querySelector('.ctbl__strong')?.textContent === t('tower.checklist.item.waiting_limits'))!;
   const inputOf = (scope: Element, key: Parameters<typeof t>[0]) => withText(scope, '.cfield__label', t(key))?.closest('label')?.querySelector('input') as HTMLInputElement;
 

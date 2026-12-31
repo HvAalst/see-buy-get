@@ -20,7 +20,6 @@ import {
   lapsesFold,
   legalHint,
   listHint,
-  newCountryFold,
   obligationsHint,
   partOfItem,
   partsStillToDo,
@@ -324,11 +323,6 @@ describe('the market — each figure on its own headline', () => {
 
 describe('where we operate', () => {
   const catalogue = [{ code: 'KE', name: 'Kenya' }, { code: 'UG', name: 'Uganda' }, { code: 'TZ', name: 'Tanzania' }] as CatalogueCountry[];
-
-  it('switch a country on: how many are not on the list — open while one is chosen in the form', () => {
-    expect(newCountryFold({ jurisdiction: '' }, [{ jurisdiction: 'KE' }], catalogue, t)).toEqual({ hint: '2 countries not on the list yet', open: false });
-    expect(newCountryFold({ jurisdiction: 'UG' }, [{ jurisdiction: 'KE' }, { jurisdiction: 'UG' }], catalogue, t)).toEqual({ hint: '1 country not on the list yet', open: true });
-  });
 
   it('recently decided: the latest decision, said as its row says it', () => {
     const p = (over: Partial<PresenceProposalRow>): PresenceProposalRow => ({ proposalId: 'p', jurisdiction: 'KE', level: 'partnered', gains: [], proposedBy: 'A', proposedAt: '', expiresAt: '2026-10-01', status: 'approved', ...over }) as PresenceProposalRow;

@@ -232,7 +232,7 @@ describe('zones and prices, step by step', () => {
   it('by distance needs zones: said with the way to them, and no card is started without', async () => {
     await open();
     await press(t('tower.zp.zones.later'));
-    await tap(host.querySelectorAll('.twr-way')[1]);
+    await tap(host.querySelectorAll('.twr-choice')[1]);
     expect(text()).toContain(t('tower.zp.way.zonesNone'));
     expect((withText(host, 'button', t('tower.zp.way.start', { version: 0 })) as HTMLButtonElement).disabled).toBe(true);
   });

@@ -216,6 +216,7 @@ export const NL_REFUSALS_COMPANIES: Record<keyof typeof EN_REFUSALS_COMPANIES, s
   'refuse.presence.level.partnered': 'lokale partner',
   'refuse.presence.level.established': 'gevestigd',
   'refuse.presence.testersOnlyIsForACountry': '‘Alleen testers’ is voor een land waar goederen worden vervoerd: zet {name} daarvoor op ‘alleen koppelen’ of hoger',
+  'refuse.presence.noTestersYet': 'Op de testlijst van {name} staat nog niemand. Zet er eerst een tester op en houd het land daarna bij de testers: met een lege lijst kan daar helemaal niemand de apps gebruiken',
   'refuse.presence.hasOpenedAlreadyAndTaking': '{name} is al geopend, en aanmeldingen aannemen is voor een land waar dat nog niet is gebeurd. Zet het terug naar ‘niet actief’ om daar nieuw werk te stoppen.',
   'refuse.presence.isNotAnIncoterm': '{code} is geen Incoterm',
   'refuse.presence.putsTheImportClearanceAnd': '{code} legt de invoeraangifte en het invoerrecht bij de verkoper, en {country} kan nog geen belasting innen en nog niet uitbetalen. Zet die eerst aan, of bied in plaats daarvan DAP of DPU aan.',

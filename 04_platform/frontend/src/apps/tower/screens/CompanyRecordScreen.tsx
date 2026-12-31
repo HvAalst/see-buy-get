@@ -17,10 +17,8 @@ import { quoteWho } from '../../../shared/quote';
 import {
   DOCUMENT_KINDS,
   DOCUMENT_LABEL,
-  INSURANCE_LABEL,
   LEGAL_FORMS,
   LEGAL_FORM_LABEL,
-  LICENCE_LABEL,
   PAPER_KINDS_FOR,
   PRESENCE_CAPABILITIES,
   REFERENCE_FIELD,
@@ -40,6 +38,7 @@ import {
   readinessLine,
   openWarnings,
   paperDayOf,
+  paperKind,
   recordHands,
   recordLede,
   relatesToChoices,
@@ -56,7 +55,7 @@ import {
   type ListSection,
   type PaperBoundSection,
 } from '../company';
-import { CAPABILITY_LABEL, type PresenceCapability } from '../presence';
+import { CAPABILITY_LABEL, countryNameOf, type PresenceCapability } from '../presence';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { holds } from '../staffRoles';
 import { addressesHint, changesHint, documentsFold, lapsesFold, legalHint, listHint, obligationsHint, partsStillToDo, readinessFold, runningOutFold, type RecordPart } from '../folds';
@@ -73,10 +72,28 @@ import { stamp, stampDay } from '../stamp';
  * and insurance, what its country requires — and the papers behind all of it, fingerprinted and verified by a
  * second person. The checklist at the top is the server's, so the screen can never call a company ready that is not.
  */
-export function CompanyRecordScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
+/** `within` (2026-12-31): the record inside a step of opening its country (CountryCompanyStep.tsx), which says what is still to do itself, opens
+ *  the part that is next (`opened`: how often each was) and is told of every change; what a company that works needs is on its own page. */
+export interface RecordWithin {
+  entityId: string;
+  onView: (view: CompanyRecordView) => void;
+  opened: Partial<Record<RecordPart, number>>;
+}
+/** A part of the record: a place a step can bring into sight, and drawn anew when it opens it. */
+function Part({ part, within, children }: { part: RecordPart; within?: RecordWithin; children: ComponentChildren }) {
+  return within ? (
+    <div key={within.opened[part] ?? 0} data-part={part}>
+      {children}
+    </div>
+  ) : (
+    <>{children}</>
+  );
+}
+
+export function CompanyRecordScreen({ state, actions, within }: { state: TowerState; actions: TowerActions; within?: RecordWithin }) {
   const t = useT();
   const client = actions.client();
-  const entityId = state.companyId;
+  const entityId = within?.entityId ?? state.companyId;
   const who = state.who?.name;
   // WHOSE HANDS THE RECORD IS IN (the user, 2026-10-09): staff's until the company is switched on, the company's own
   // from then — and the server refuses the other every change. So the screen offers a change only to whoever keeps
@@ -100,7 +117,10 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
       setError(refusalSentence(r.error));
       return;
     }
-    setView(r.data as unknown as CompanyRecordView);
+    const now = r.data as unknown as CompanyRecordView;
+    setView(now);
+    within?.onView(now);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client, entityId]);
 
   useEffect(() => {
@@ -133,15 +153,17 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
 
   // Which sections open themselves: those with an item of the switch-on checklist still to do. One clock for the screen.
   const today = new Date().toISOString().slice(0, 10);
-  const toDo: Set<RecordPart> = view ? partsStillToDo(view, today) : new Set();
+  const toDo: Set<RecordPart> = within ? new Set(Object.keys(within.opened) as RecordPart[]) : view ? partsStillToDo(view, today) : new Set();
   const locked = !hands.mine;
 
   return (
     <>
-      <header class="cons__head">
-        <h1 class="cons__title">{view ? view.entity.name : t('tower.company.title')}</h1>
-        {view || reader === 'operator' ? <p class="cons__lede">{t(view ? recordLede(hands, reader) : 'tower.company.lede')}</p> : null}
-      </header>
+      {within ? null : (
+        <header class="cons__head">
+          <h1 class="cons__title">{view ? view.entity.name : t('tower.company.title')}</h1>
+          {view || reader === 'operator' ? <p class="cons__lede">{t(view ? recordLede(hands, reader) : 'tower.company.lede')}</p> : null}
+        </header>
+      )}
 
       {/* 2026-12-25 — no chooser: the company is the one that is open, named in its own sidebar. Its money and its people each have a page. */}
       {done ? (
@@ -160,10 +182,10 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
         <p class="cons__empty">{t('tower.company.groupNoRecord')}</p>
       ) : (
         <>
-          <Readiness view={view} />
+          {within ? null : <Readiness view={view} />}
           <RunningOut view={view} hint={runningOutHint(hands, reader)} />
           {/* 2026-12-26 — any local partner, put on hold by one of our staff, and let go on. */}
-          {view.entity.kind === 'partner' && reader === 'operator' && client ? (
+          {!within && view.entity.kind === 'partner' && reader === 'operator' && client ? (
             <PartnerHoldFold
               entity={view.entity}
               api={client.api}
@@ -176,7 +198,7 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
             />
           ) : null}
           {/* 2026-12-26 — a local partner that may sell trips where we only match: our staff's permission, given by two of them. */}
-          {view.entity.kind === 'partner' && reader === 'operator' && client && entityId ? (
+          {!within && view.entity.kind === 'partner' && reader === 'operator' && client && entityId ? (
             <CarrierPermitFold
               entityId={entityId}
               api={client.api}
@@ -190,7 +212,7 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
             />
           ) : null}
           {/* 2026-12-22 — who sends this country's invoices: the trade name and the VAT number on them (the owner: "an input field per country"). */}
-          {view.entity.kind === 'sister' && client && entityId ? (
+          {!within && view.entity.kind === 'sister' && client && entityId ? (
             <InvoicingFold
               entityId={entityId}
               load={(id) => client.api.invoicing(id)}
@@ -204,14 +226,18 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
           {/* Each section disabled for whoever does not keep it — every field inside reads, and tower.css takes the
               buttons away. Inside each fold, not around them all: a disabled fieldset disables every button in it,
               and the fold's own headline is the button that opens it. */}
-          <LegalSection view={view} locked={locked} open={toDo.has('legal')} busy={busy === 'legal'} onSave={(patch) => saveRecord('legal', patch)} />
-          <AddressSection view={view} locked={locked} open={toDo.has('addresses')} busy={busy === 'addresses'} onSave={(patch) => saveRecord('addresses', patch)} />
-          {(['representatives', 'beneficialOwners', 'taxRegistrations', ...(view.entity.kind === 'sister' ? (['bankAccounts'] as ListSection[]) : []), 'licences', 'insurance'] as ListSection[]).map((section) =>
+          <Part part="legal" within={within}>
+            <LegalSection view={view} locked={locked} open={toDo.has('legal')} busy={busy === 'legal'} onSave={(patch) => saveRecord('legal', patch)} />
+          </Part>
+          <Part part="addresses" within={within}>
+            <AddressSection view={view} locked={locked} open={toDo.has('addresses')} busy={busy === 'addresses'} onSave={(patch) => saveRecord('addresses', patch)} />
+          </Part>
+          {(['representatives', 'beneficialOwners', 'taxRegistrations', ...(view.entity.kind === 'sister' ? (['bankAccounts'] as ListSection[]) : []), 'licences', 'insurance'] as ListSection[]).map((section) => (
             // In the company's own hands, the parts that switch something have no list to save: each item changes
             // by itself, with its paper.
-            hands.keeper === 'company' && hands.mine && isPaperBound(section) ? (
+            <Part key={section} part={section} within={within}>
+            {hands.keeper === 'company' && hands.mine && isPaperBound(section) ? (
               <PaperBoundEditor
-                key={section}
                 section={section}
                 view={view}
                 hint={listHint(section, view.record, today, t)}
@@ -221,7 +247,6 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
               />
             ) : (
               <ListEditor
-                key={section}
                 section={section}
                 view={view}
                 locked={locked}
@@ -230,9 +255,13 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
                 busy={busy === section}
                 onSave={(rows) => saveRecord(section, { [section]: rows })}
               />
-            ),
-          )}
-          <ObligationsSection view={view} locked={locked} open={toDo.has('obligations')} busy={busy === 'obligations'} onSave={(rows) => saveRecord('obligations', { obligations: rows })} />
+            )}
+            </Part>
+          ))}
+          <Part part="obligations" within={within}>
+            <ObligationsSection view={view} locked={locked} open={toDo.has('obligations')} busy={busy === 'obligations'} onSave={(rows) => saveRecord('obligations', { obligations: rows })} />
+          </Part>
+          <Part part="documents" within={within}>
           <Documents
             view={view}
             toDo={toDo}
@@ -260,6 +289,7 @@ export function CompanyRecordScreen({ state, actions }: { state: TowerState; act
               }
             }}
           />
+          </Part>
           <Lapses view={view} />
           <Changes view={view} />
         </>
@@ -753,7 +783,7 @@ function ObligationsSection({ view, locked, open, busy, onSave }: { view: Compan
     .map((o) => ({ key: o.key, reference: values[o.key].reference.trim(), ...(values[o.key].registeredAt ? { registeredAt: values[o.key].registeredAt } : {}) }));
 
   return (
-    <ConsoleFold title={t('tower.company.s.obligations', { country: view.entity.jurisdiction ?? '' })} hint={obligationsHint(view, t)} defaultOpen={open}>
+    <ConsoleFold title={t('tower.company.s.obligations', { country: countryNameOf(view.entity.jurisdiction ?? '', null) })} hint={obligationsHint(view, t)} defaultOpen={open}>
       <Locked locked={locked}>
         {view.obligations.map((o) => (
           <div key={o.key} style="margin:8px 0">
@@ -1204,15 +1234,13 @@ function SayForm({ kind, busy, onSend, onCancel }: { kind: 'report' | 'answer'; 
 function Lapses({ view }: { view: CompanyRecordView }) {
   const t = useT();
   if (!view.lapses.length) return null;
-  const kindLabel = (source: string, kind: string) =>
-    source === 'licence' ? t(LICENCE_LABEL[kind as keyof typeof LICENCE_LABEL] ?? 'tower.company.licence.other') : t(INSURANCE_LABEL[kind as keyof typeof INSURANCE_LABEL] ?? 'tower.company.insurance.other');
   const fold = lapsesFold(view, t);
   return (
     <ConsoleFold title={t('tower.company.s.lapses')} hint={fold.hint} defaultOpen={fold.open}>
       <ul class="twr-checklist" style="margin:12px 0">
         {view.lapses.map((l, i) => (
           <li key={i} class="is-missing">
-            <Icon name="warning" size={14} /> {t('tower.company.lapse.line', { caps: t(CAPABILITY_LABEL[l.capability]), kind: kindLabel(l.source, l.kind), reference: l.reference, date: paperDayOf(l.expiredAt) })}
+            <Icon name="warning" size={14} /> {t('tower.company.lapse.line', { caps: t(CAPABILITY_LABEL[l.capability]), kind: paperKind(l.source, l.kind, t), reference: l.reference, date: paperDayOf(l.expiredAt) })}
           </li>
         ))}
       </ul>

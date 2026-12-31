@@ -610,7 +610,8 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
   }
   if (r.presence) {
     const presence = r.presence;
-    add({ key: 'presence', route: 'GET sbg/presence/proposals', at: '*', group: 'second', screen: 'presence', read: (now) => presence.staffWaiting(now).map((p) => ({ id: `presence:${p.proposalId}`, country: p.jurisdiction, notFor: not(p.first) })) });
+    // 2026-12-31 — opening that country in one tap: its steps at the approval, or its row (the console says which, PresenceScreen).
+    add({ key: 'presence', route: 'GET sbg/presence/proposals', at: '*', group: 'second', screen: 'presence', read: (now) => presence.staffWaiting(now).map((p) => ({ id: `presence:${p.proposalId}`, country: p.jurisdiction, opens: p.jurisdiction, notFor: not(p.first) })) });
   }
   // 2026-12-30 — somebody who sells in a chat waits for their ID to be looked at: until then their links take no orders.
   if (r.sellers) {

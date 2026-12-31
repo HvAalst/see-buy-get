@@ -243,6 +243,8 @@ export class ResolvedPresence {
   @ApiProperty() hasEntity: boolean;
   /** CA5 — capabilities switched off because a licence or policy lapsed, each naming the paper that did it. */
   @ApiProperty({ type: [CapabilityLapse] }) lapses: CapabilityLapse[];
+  /** 2026-12-31 — what somebody switched on or off against the level, as recorded; absent where nothing was. A lapse is never among them. */
+  @ApiPropertyOptional({ type: 'object', additionalProperties: { type: 'boolean' } }) overrides?: Partial<PresenceCapabilities>;
   /** 2026-12-26 — the partner that stands in for us here is on hold since then (PartnerHoldService): nothing new is taken in until it is lifted. */
   @ApiPropertyOptional() heldSince?: string;
   /** Whether this country was ever recorded, or is simply unknown — which resolves to `observed`. */

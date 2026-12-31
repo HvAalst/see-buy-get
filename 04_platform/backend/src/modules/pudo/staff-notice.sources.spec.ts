@@ -236,6 +236,8 @@ describe('staff notice sources', () => {
     expect(rows.map((r) => r.key).sort()).toEqual(['account-moves', 'badge-photos', 'businesses', 'fleets', 'gs1', 'holds', 'id-disputes', 'licences', 'low-ratings', 'paper-reports', 'presence', 'staff']);
     for (const r of rows) expect(`${r.key}: ${r.group} ${JSON.stringify(r.notFor?.[0])}`).toBe(`${r.key}: second ${JSON.stringify(first)}`);
     expect(rows.find((r) => r.key === 'staff')!.notFor).toEqual([first, zara]);
+    // 2026-12-31 — a change of a country opens that country, in one tap.
+    expect(rows.find((r) => r.key === 'presence')).toMatchObject({ country: 'KE', opens: 'KE' });
     // A first part kept under a name alone (an older record) still keeps the second part from that person.
     const byName = staffNoticeSources({ moves: { staffWaiting: () => [{ moveId: 'm2', state: 'checked', first: { name: first.name } }] } })[0].read(Date.UTC(2026, 11, 5));
     expect(byName[0].notFor).toEqual([{ name: first.name }]);

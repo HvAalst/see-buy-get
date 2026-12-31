@@ -5,7 +5,7 @@ import { act } from 'preact/test-utils';
 import { t } from '../../shared/i18n';
 import { tap, withText } from '../../shared/taps';
 import type { CountryChecklist } from './checklist';
-import { EMPTY_COUNTRY_FORM, type PresenceRow } from './presence';
+import type { PresenceRow } from './presence';
 import { PresenceScreen } from './screens/PresenceScreen';
 import type { TowerActions, TowerState } from './useTowerApp';
 
@@ -37,14 +37,14 @@ describe('a country’s capital cities, under Where we operate', () => {
     };
     const api = new Proxy({}, { get: (_o, k) => answers[k as string] ?? (() => new Promise(() => undefined)) });
     const client = { api };
-    actions = { client: () => client, refresh: vi.fn(), open: vi.fn(), setPresenceForm: vi.fn(), setCountryForm: vi.fn() } as unknown as TowerActions;
+    actions = { client: () => client, refresh: vi.fn(), open: vi.fn(), setPresenceForm: vi.fn() } as unknown as TowerActions;
   });
   afterEach(async () => {
     await act(async () => render(null, host));
     host.remove();
   });
   const settle = (ms = 20) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
-  const state = { presence: [row], proposals: [], interest: [], catalogue: null, openId: 'KE', presenceForm: { level: '', note: '' }, countryForm: EMPTY_COUNTRY_FORM, who: { name: 'Amina Otieno' }, done: null, queueError: null, readAt: null, loading: false, busyId: null } as unknown as TowerState;
+  const state = { presence: [row], proposals: [], interest: [], catalogue: null, openId: 'KE', presenceForm: { level: '', note: '' }, who: { name: 'Amina Otieno' }, done: null, queueError: null, readAt: null, loading: false, busyId: null } as unknown as TowerState;
   const rowOf = (key: Parameters<typeof t>[0]) => [...host.querySelectorAll('tr')].find((tr) => tr.querySelector('.ctbl__strong')?.textContent === t(key))!;
   const inputByLabel = (scope: Element, label: string) => withText(scope, '.cfield__label', label)?.closest('label')?.querySelector('input') as HTMLInputElement;
   const typeInto = async (el: HTMLInputElement, value: string) => {
