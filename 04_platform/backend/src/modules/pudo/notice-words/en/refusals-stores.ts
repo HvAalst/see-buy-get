@@ -291,6 +291,9 @@ export const EN_REFUSALS_STORES = {
   'refuse.priceCard.onlyAReadyCardIsApproved': 'Only a ready card is approved',
   'refuse.priceCard.aCardInForceIs': 'A card in force is replaced by a new one, not withdrawn',
   'refuse.priceCard.onlyACardOnItsWay': 'Only a card on its way is withdrawn',
+  // 2026-12-31 — a ready card given back to be changed.
+  'refuse.priceCard.onlyAReadyCardGoesBack': 'Only a ready card goes back to be changed',
+  'refuse.priceCard.sayWhatToChange': 'Say in a few words what to change',
   'refuse.priceCard.problem.zoneMapNotPublished': 'Zone map {version} is not published',
   'refuse.priceCard.problem.needsAPriceForEvery': '{band} needs a price for every weight',
   'refuse.priceCard.problem.hasAWeightWithNo': '{band} has a weight with no price',

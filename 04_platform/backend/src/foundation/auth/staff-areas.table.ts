@@ -1488,6 +1488,7 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/entities/:entityId/price-cards/:version/filed': 'admin',
   'POST sbg/entities/:entityId/price-cards/:version/cleared': 'admin',
   'POST sbg/entities/:entityId/price-cards/:version/approve': 'admin',
+  'POST sbg/entities/:entityId/price-cards/:version/back': 'admin',
   'POST sbg/entities/:entityId/price-cards/:version/withdraw': 'admin',
   'POST sbg/entities/:entityId/sites': 'none',
   'POST sbg/entities/:entityId/sites/:siteId/loading': 'none',

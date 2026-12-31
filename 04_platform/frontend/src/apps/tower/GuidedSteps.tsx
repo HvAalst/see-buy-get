@@ -1,0 +1,163 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
+import { Icon } from '../../shared/ui';
+import { Info } from '../../shared/ui/Info';
+import { useT, type MessageKey } from '../../shared/i18n';
+
+/**
+ * 2026-12-31 — WORK DONE STEP BY STEP, IN THE CONSOLE (the owner: "The training explains some things but it is not a guarantee that steps are
+ * taken right. What we did for connecting a tv screen in a couple of steps is very helpful"). For work that is done seldom, takes several
+ * acts in one order and costs money when one is forgotten: each step IS the act, not a text about it. Three pieces, the same for every task:
+ * the steps themselves (this frame), what an act changes before it is pressed (BeforeItHappens), and a quick look where a word or a choice
+ * may be in doubt (Lookup). Daily work gets the quick look alone.
+ */
+export type StepState = 'done' | 'now' | 'todo' | 'waits' | 'skip';
+
+export interface GuidedStep<K extends string> {
+  key: K;
+  name: string;
+  state: StepState;
+  /** Whether it can be opened: a step whose own needs are not there yet cannot. */
+  open: boolean;
+}
+
+/** Each state in words, for whoever hears the page or does not go by its look: a tick, a filled mark, an outline, a clock; `skip`: not needed. */
+export const STATE_WORDS: Record<StepState, MessageKey> = { done: 'tower.steps.st.done', now: 'tower.steps.st.now', todo: 'tower.steps.st.todo', waits: 'tower.steps.st.waits', skip: 'tower.steps.st.skip' };
+
+export function GuidedSteps<K extends string>({ title, steps, at, onAt, onLeave, lookup, children }: { title: string; steps: ReadonlyArray<GuidedStep<K>>; at: K; onAt: (key: K) => void; onLeave: () => void; lookup?: ComponentChildren; children: ComponentChildren }) {
+  const t = useT();
+  const place = steps.findIndex((s) => s.key === at);
+  const head = useRef<HTMLHeadingElement>(null);
+  // A step opened is read from its top: its name is brought into sight and is what a screen reader goes to. Not on arriving.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    head.current?.focus?.({ preventScroll: true });
+    head.current?.scrollIntoView?.({ block: 'center' });
+  }, [at]);
+  return (
+    <div class="twr-steps">
+      <header class="cons__head">
+        <h1 class="cons__title">{title}</h1>
+        <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={onLeave}>
+          <Icon name="arrowLeft" size={16} />
+          {t('tower.steps.leave')}
+        </button>
+      </header>
+      <ol class="twr-steps__list">
+        {steps.map((s, i) => (
+          <li key={s.key}>
+            <button type="button" class={`twr-steps__item twr-steps__item--${s.state}${s.key === at ? ' twr-steps__item--here' : ''}`} aria-current={s.key === at ? 'step' : undefined} disabled={!s.open && s.key !== at} onClick={() => onAt(s.key)}>
+              <span class="twr-steps__mark" aria-hidden="true">
+                {s.state === 'done' ? <Icon name="check" size={16} /> : s.state === 'waits' ? <Icon name="clock" size={16} /> : i + 1}
+              </span>
+              <span class="twr-steps__words">
+                <span class="twr-steps__name">{s.name}</span>
+                <span class="twr-steps__state">{t(STATE_WORDS[s.state])}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <section class="twr-steps__body">
+        <p class="twr-steps__of">{t('tower.steps.of', { at: place + 1, total: steps.length })}</p>
+        <div class="twr-steps__head">
+          <h2 class="cons__panelt" ref={head} tabIndex={-1}>
+            {steps[place]?.name}
+          </h2>
+          {lookup}
+        </div>
+        {children}
+      </section>
+    </div>
+  );
+}
+
+/** The foot of a step: back at its start, and the one thing to press at its end. */
+export function StepFoot({ onBack, children }: { onBack?: () => void; children?: ComponentChildren }) {
+  const t = useT();
+  return (
+    <div class="twr-steps__foot">
+      {onBack ? (
+        <button type="button" class="cbtn cbtn--ghost" onClick={onBack}>
+          {t('common.back')}
+        </button>
+      ) : (
+        <span />
+      )}
+      <span class="twr-steps__go">{children}</span>
+    </div>
+  );
+}
+
+/** What an act changes, said before it is pressed: always the same five questions, in the same order. */
+export type BeforeKey = 'what' | 'who' | 'when' | 'told' | 'undo';
+const BEFORE_WORDS: Record<BeforeKey, MessageKey> = { what: 'tower.steps.b.what', who: 'tower.steps.b.who', when: 'tower.steps.b.when', told: 'tower.steps.b.told', undo: 'tower.steps.b.undo' };
+
+export function BeforeItHappens({ said, children }: { said: Record<BeforeKey, ComponentChildren>; children: ComponentChildren }) {
+  const t = useT();
+  return (
+    <div class="twr-before">
+      <p class="twr-clear__t">{t('tower.steps.before')}</p>
+      <dl class="cons__facts">
+        {(Object.keys(BEFORE_WORDS) as BeforeKey[]).map((key) => (
+          <div key={key} class="cons__fact">
+            <dt class="cons__factk">{t(BEFORE_WORDS[key])}</dt>
+            <dd class="cons__factv">{said[key]}</dd>
+          </div>
+        ))}
+      </dl>
+      <div class="twr-before__act">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * A QUICK LOOK (the owner: "there are instances that need a quick lookup to be sure"): the little (i), always right behind the word it is
+ * about, that says it in two or three sentences and closes again. One set of texts for the steps and the full pages, so a word is explained
+ * the same wherever it stands.
+ */
+export const LOOKUPS = {
+  zones: ['tower.look.zones', 'tower.look.zones.1', 'tower.look.zones.2'],
+  groups: ['tower.look.groups', 'tower.look.groups.1', 'tower.look.groups.2'],
+  publish: ['tower.look.publish', 'tower.look.publish.1', 'tower.look.publish.2'],
+  way: ['tower.look.way', 'tower.look.way.1', 'tower.look.way.2', 'tower.look.way.3'],
+  cost: ['tower.look.cost', 'tower.look.cost.1', 'tower.look.cost.2', 'tower.look.cost.3'],
+  perKm: ['tower.look.perKm', 'tower.look.perKm.1', 'tower.look.perKm.2'],
+  weigh: ['tower.look.weigh', 'tower.look.weigh.1', 'tower.look.weigh.2'],
+  notice: ['tower.look.notice', 'tower.look.notice.1', 'tower.look.notice.2'],
+  regulator: ['tower.look.regulator', 'tower.look.regulator.1', 'tower.look.regulator.2'],
+  second: ['tower.look.second', 'tower.look.second.1', 'tower.look.second.2'],
+} as const satisfies Record<string, readonly MessageKey[]>;
+export type LookupKey = keyof typeof LOOKUPS;
+
+export function Lookup({ of }: { of: LookupKey }) {
+  const t = useT();
+  const [title, ...lines] = LOOKUPS[of];
+  return (
+    <Info title={t(title)} aloud={lines.map((l) => t(l)).join(' ')}>
+      {lines.map((l) => (
+        <p key={l}>{t(l)}</p>
+      ))}
+    </Info>
+  );
+}
+
+/** The way into the steps, at the top of the page they are about: where the work stands, and the button that goes on there. */
+export function StepsPanel({ title, said, go, primary, onGo }: { title: string; said: string; go: string; primary: boolean; onGo: () => void }) {
+  return (
+    <section class="cons__panel twr-stepspanel">
+      <div>
+        <p class="cons__panelt">{title}</p>
+        <p class="chint">{said}</p>
+      </div>
+      <button type="button" class={`cbtn ${primary ? 'cbtn--primary' : 'cbtn--ghost'}`} onClick={onGo}>
+        {go}
+        <Icon name="chevronRight" size={16} />
+      </button>
+    </section>
+  );
+}

@@ -27369,6 +27369,55 @@
         ]
       }
     },
+    "/v1/sbg/entities/{entityId}/price-cards/{version}/back": {
+      "post": {
+        "operationId": "Sbg.giveBackEntityPriceCard",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceCardBackDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceCardsView"
+                }
+              }
+            }
+          }
+        },
+        "summary": "2026-12-31 — a ready card given back to be changed: a draft again, its prices kept, with what to change.",
+        "tags": [
+          "Sbg"
+        ]
+      }
+    },
     "/v1/sbg/entities/{entityId}/price-cards/{version}/withdraw": {
       "post": {
         "operationId": "Sbg.withdrawEntityPriceCard",
@@ -98784,6 +98833,13 @@
             ],
             "type": "string"
           },
+          "pricingModeNext": {
+            "description": "2026-12-31 — FROM WHEN ANOTHER WAY OF PRICING TAKES OVER: a price card approved for a date to come that is of the other kind\nbrings its way of pricing with it on that day, so nobody has to remember a switch. Read through EntityService.pricingModeFor().",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
           "custodyCaps": {
             "type": "object",
             "properties": {
@@ -106946,6 +107002,29 @@
           "totals"
         ]
       },
+      "PricingModeNextView": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "enum": [
+              "fixed",
+              "factors"
+            ],
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "card": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "mode",
+          "from",
+          "card"
+        ]
+      },
       "PriceBand": {
         "type": "object",
         "properties": {
@@ -107137,6 +107216,16 @@
           "readyBy": {
             "type": "string"
           },
+          "backBy": {
+            "type": "string",
+            "description": "2026-12-31 — given back to be changed: by whom, when, and what they asked for."
+          },
+          "backAt": {
+            "type": "string"
+          },
+          "backWhy": {
+            "type": "string"
+          },
           "distances": {
             "description": "How it measures the km between two zones: by road, estimated, or still being measured.",
             "enum": [
@@ -107244,13 +107333,18 @@
           },
           "cost": {
             "type": "number"
+          },
+          "alone": {
+            "type": "number",
+            "description": "2026-12-31 — the same parcel alone in its bag: it carries the whole loading pay of every leg, where `cost` shares a full bag's."
           }
         },
         "required": [
           "band",
           "stepKg",
           "price",
-          "cost"
+          "cost",
+          "alone"
         ]
       },
       "PriceCardSettingsView": {
@@ -107285,6 +107379,14 @@
               "factors"
             ],
             "type": "string"
+          },
+          "modeNext": {
+            "description": "2026-12-31 — another way of pricing that takes over on a day to come, with the card that brings it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PricingModeNextView"
+              }
+            ]
           },
           "inForce": {
             "description": "The card that prices parcels now: the one in force of the kind the mode names.",
@@ -107321,6 +107423,18 @@
               "$ref": "#/components/schemas/PriceCostCell"
             }
           },
+          "startFigures": {
+            "type": "array",
+            "description": "2026-12-31 — of the figures the costs are worked out from (the rate per km, a hub's sorting fee, a bag's loading pay), the ones this\ncompany never typed itself: they are the figures every company starts with. Empty: the costs are its own.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "freightPerKm",
+                "mdpSortFee",
+                "toteLoadFee"
+              ]
+            }
+          },
           "entityId": {
             "type": "string"
           },
@@ -107337,6 +107451,7 @@
           "pending",
           "history",
           "costs",
+          "startFigures",
           "entityId",
           "currency",
           "settings"
@@ -107781,8 +107896,24 @@
           "from": {
             "type": "string",
             "description": "From when it is in force; absent means as soon as the country's notice allows."
+          },
+          "takesOver": {
+            "type": "boolean",
+            "description": "2026-12-31 — a card of the kind the country does not price by yet: from that day it prices by this kind. Absent: such a card prices nothing."
           }
         }
+      },
+      "PriceCardBackDto": {
+        "type": "object",
+        "properties": {
+          "why": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "why"
+        ]
       },
       "ZonePriceLine": {
         "type": "object",
@@ -153165,6 +153296,7 @@
               "network",
               "money",
               "fxrates",
+              "zoneprices",
               "apphealth",
               "presence",
               "companies",

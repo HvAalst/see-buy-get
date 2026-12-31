@@ -191,6 +191,8 @@ export interface NoticeReads {
     staffWaiting(): Array<{ currency: string; at: string; first: First }>;
     toLookAt(now: number): Array<{ currency: string; why: 'held' | 'old' | 'drifted' }>;
   };
+  /** 2026-12-31 — a country's price card made ready, waiting for a second person (price-card.service.ts). */
+  priceCards?: { staffWaiting(): Array<{ entityId: string; country: string; version: number; at: string; first?: First }> };
 }
 
 /** The sources, from what this server has. */
@@ -775,6 +777,19 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       key: 'fxRates',
       group: 'rates',
       read: (now) => rates.toLookAt(now).map((w) => ({ id: `fxrate:${w.currency}:${w.why}`, currency: w.currency, opens: w.currency })),
+    });
+  }
+  // 2026-12-31 — A PRICE CARD MADE READY, WAITING FOR A SECOND PERSON: nobody was told of one before. Told at once to the administrators of
+  // that country, never to whoever made it ready, opening that country's prices at the approval in one tap.
+  if (r.priceCards) {
+    const cards = r.priceCards;
+    add({
+      key: 'priceCards',
+      route: 'GET sbg/entities',
+      decidedAt: 'POST sbg/entities/:entityId/price-cards/:version/approve',
+      group: 'second',
+      screen: 'zoneprices',
+      read: () => cards.staffWaiting().map((c) => ({ id: `pricecard:${c.entityId}:${c.version}:${c.at}`, country: c.country, opens: c.entityId, notFor: not(c.first) })),
     });
   }
   // 2026-12-16 — A COUNTRY TAKING PARCELS WITH NO RULE FOR GOODS NOBODY COLLECTS (E8; grandfathered: it keeps running, and no country is

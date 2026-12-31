@@ -8,7 +8,7 @@ import { ZoneMapService } from './zone-map.service';
 import { haversineKm } from './geo';
 import { OsrmRoadMatrix } from './road-matrix';
 import { CompanyReadinessService } from '../../foundation/entity/company-readiness.service';
-import { FIXED_BAND, type PriceCardKind } from './price-card.types';
+import { COST_FIGURES, FIXED_BAND, type PriceCardKind } from './price-card.types';
 import { refused } from './notice-words/refuse';
 import { said, sayEnglish, type Said } from './notice-words/say';
 import type {
@@ -56,6 +56,7 @@ export const DEFAULT_STEPS = [1, 2, 5, 10, 20, 30];
 /** 2026-11-12 — a fixed card starts with one weight for each size: small, medium, large, and heavy up to the most (D3). */
 export const FIXED_STEPS = [1, 5, 15, 30];
 const kindOf = (c: { kind?: PriceCardKind }): PriceCardKind => c.kind ?? 'zones';
+const kindOfMode = (mode: 'fixed' | 'factors'): PriceCardKind => (mode === 'factors' ? 'zones' : 'fixed');
 const DEFAULT_SETTINGS: PriceCardSettings = { filingRequired: false, noticeDays: 30 };
 /** How far ahead a card may be approved: a year, so a mistyped decade is refused. */
 const MAX_AHEAD_DAYS = 366;
@@ -88,7 +89,11 @@ export class PriceCardService {
   ) {
     readiness?.alsoWarn((entity) => {
       if (entity.kind !== 'sister' || !entity.jurisdiction) return [];
-      const fixed = this.kindFor(entity.entityId) === 'fixed';
+      // 2026-12-31 — or, where nothing is in force and a card of the other kind takes over on its day, that kind.
+      const next = this.entities.nextPricingMode(entity.entityId);
+      const now = this.kindFor(entity.entityId);
+      const kind = next && !this.cardsOfCompany(entity.entityId).some((c) => kindOf(c) === now) ? kindOfMode(next.mode) : now;
+      const fixed = kind === 'fixed';
       // In force, or approved to start on a date to come: either way staff have done it. The company's own cards, read by
       // its id: a company still in draft prepares its prices before the switch-on (the owner, 2026-11-12: "the zones card for
       // the earlier draft companies is not working"), and the country lookup finds no draft.
@@ -115,9 +120,10 @@ export class PriceCardService {
   overview(entityId: string, now: number = Date.now()): PriceCardsView {
     const company = this.company(entityId);
     const s = this.stored(company);
-    const mode = this.entities.pricingModeFor(entityId);
-    const inForce = this.inForceOf(s, now, this.kindFor(entityId));
-    const other = this.inForceOf(s, now, this.kindFor(entityId) === 'fixed' ? 'zones' : 'fixed');
+    const mode = this.entities.pricingModeFor(entityId, now);
+    const next = this.entities.nextPricingMode(entityId, now);
+    const inForce = this.inForceOf(s, now, this.kindFor(entityId, now));
+    const other = this.inForceOf(s, now, this.kindFor(entityId, now) === 'fixed' ? 'zones' : 'fixed');
     const views = s.cards.map((c) => this.view(company, s, c, now));
     const pending = views.filter((v) => ['draft', 'ready', 'filed', 'cleared', 'scheduled'].includes(v.status));
     const working = s.cards.find((c) => ['draft', 'ready', 'filed', 'cleared'].includes(c.status));
@@ -127,11 +133,13 @@ export class PriceCardService {
       settings: { ...s.settings },
       zoneMaps: this.zones.setup(entityId, now).versions.map((v) => v.version),
       mode,
+      ...(next ? { modeNext: { ...next } } : {}),
       ...(inForce ? { inForce: this.view(company, s, inForce, now) } : {}),
       ...(other ? { inForceOther: this.view(company, s, other, now) } : {}),
       pending,
       history: views.filter((v) => ['past', 'withdrawn'].includes(v.status)).sort((a, b) => b.version - a.version),
       costs: working ? this.costs(entityId, working) : [],
+      startFigures: COST_FIGURES.filter((key) => typeof company.amounts?.[key] !== 'number'),
     };
   }
 
@@ -141,7 +149,7 @@ export class PriceCardService {
     if (!company) return undefined;
     const s = this.store.get(company.entityId);
     // 2026-11-12 — the card of the kind the country prices by (the owner's D3); a card of the other kind prices nothing.
-    const card = s ? this.inForceOf(s, at, this.kindFor(company.entityId)) : undefined;
+    const card = s ? this.inForceOf(s, at, this.kindFor(company.entityId, at)) : undefined;
     return card ? { entityId: company.entityId, card } : undefined;
   }
 
@@ -177,16 +185,16 @@ export class PriceCardService {
     };
   }
 
-  /** The kind of card a company's country prices by: its mode — a fixed card, or by factors (the zones card). */
-  kindFor(entityId: string): PriceCardKind {
-    return this.entities.pricingModeFor(entityId) === 'factors' ? 'zones' : 'fixed';
+  /** The kind of card a company's country prices by at a moment: its mode — a fixed card, or by factors (the zones card). */
+  kindFor(entityId: string, at: number = Date.now()): PriceCardKind {
+    return kindOfMode(this.entities.pricingModeFor(entityId, at));
   }
 
   /** A price from one of the company's cards (its version, else the one in force, else the newest being worked on). */
   price(entityId: string, ask: PriceAsk, version?: number, now: number = Date.now()): ZonePrice {
     const company = this.company(entityId);
     const s = this.stored(company);
-    const card = version != null ? s.cards.find((c) => c.version === version) : (this.inForceOf(s, now, this.kindFor(entityId)) ?? this.working(s));
+    const card = version != null ? s.cards.find((c) => c.version === version) : (this.inForceOf(s, now, this.kindFor(entityId, now)) ?? this.working(s));
     if (!card) throw refused('NOT_FOUND', version != null ? said('refuse.priceCard.hasNoPriceCard', { name: company.name, version }) : said('refuse.priceCard.hasNoPriceCardAtAll', { name: company.name }));
     return this.priceOn(entityId, card, ask);
   }
@@ -348,16 +356,16 @@ export class PriceCardService {
   }
 
   /**
-   * One company's cards of the kind it prices by: the one in force, then every approved one to come, oldest first. By its
+   * One company's cards of the kind it prices by: the one in force, then every approved one to come, oldest first — 2026-12-31: of the
+   * kind it prices by on the day that card starts, so a card that brings its own way of pricing is among them. By its
    * id, so a company still in draft — preparing its prices — has them too; nothing prices from a draft's cards, since the
    * country lookups that price (`inForceFor`, `cardsFrom`) never find one.
    */
   cardsOfCompany(entityId: string, now: number = Date.now()): StoredPriceCard[] {
     const s = this.store.get(entityId);
     if (!s) return [];
-    const kind = this.kindFor(entityId);
-    const inForce = this.inForceOf(s, now, kind);
-    const later = s.cards.filter((c) => kindOf(c) === kind && c.status === 'approved' && Date.parse(c.effectiveFrom!) > now).sort((a, b) => Date.parse(a.effectiveFrom!) - Date.parse(b.effectiveFrom!) || a.version - b.version);
+    const inForce = this.inForceOf(s, now, this.kindFor(entityId, now));
+    const later = s.cards.filter((c) => c.status === 'approved' && Date.parse(c.effectiveFrom!) > now && kindOf(c) === this.kindFor(entityId, Date.parse(c.effectiveFrom!))).sort((a, b) => Date.parse(a.effectiveFrom!) - Date.parse(b.effectiveFrom!) || a.version - b.version);
     return [...(inForce ? [inForce] : []), ...later];
   }
 
@@ -445,6 +453,9 @@ export class PriceCardService {
     const problems = problemsSaid.map(sayEnglish);
     if (problems.length) throw refused('INVALID_STATE', said('refuse.priceCard.itCannotBeMadeReady', { problem: problemsSaid[0] }), { problems });
     const byRoad = kindOf(draft) === 'zones' && Boolean(this.roads?.configured());
+    delete draft.backAt;
+    delete draft.backBy;
+    delete draft.backWhy;
     Object.assign(draft, { status: 'ready', readyAt: new Date(now).toISOString(), readyBy: by.name, readyById: by.id, ...(kindOf(draft) === 'zones' ? { distances: byRoad ? 'measuring' : 'estimate' } : {}) });
     this.save(s);
     if (byRoad) {
@@ -453,6 +464,23 @@ export class PriceCardService {
       this.measuring.set(key, job);
     }
     this.note(entityId, by, `price card ${draft.version} (draft)`, `price card ${draft.version}: ready${s.settings.filingRequired ? ', to be filed with the regulator' : ', for a second person to approve'}`);
+    return this.overview(entityId, now);
+  }
+
+  /**
+   * 2026-12-31 — GIVEN BACK TO BE CHANGED, by whoever looks at it before it is approved: a draft again with every price as typed, and what
+   * they asked for beside it. Withdrawing it threw the typed prices away with one wrong figure among them.
+   */
+  back(entityId: string, version: number, why: string, by: Doer, now: number = Date.now()): PriceCardsView {
+    const { s, card } = this.cardOf(entityId, version);
+    if (card.status !== 'ready') throw refused('INVALID_STATE', said('refuse.priceCard.onlyAReadyCardGoesBack'));
+    if (card.distances === 'measuring') throw refused('INVALID_STATE', said('refuse.priceCard.theRoadDistancesBetweenIts'));
+    const words = (why ?? '').trim().slice(0, 300);
+    if (words.length < 3) throw refused('FIELD_REQUIRED', said('refuse.priceCard.sayWhatToChange'), { field: 'why' });
+    Object.assign(card, { status: 'draft', backAt: new Date(now).toISOString(), backBy: by.name, backWhy: words });
+    for (const key of ['readyAt', 'readyBy', 'readyById', 'distances', 'distancesWhy'] as const) delete card[key];
+    this.save(s);
+    this.note(entityId, by, `price card ${version}: ready`, `price card ${version}: given back to be changed (${words})`);
     return this.overview(entityId, now);
   }
 
@@ -483,9 +511,10 @@ export class PriceCardService {
 
   /**
    * Approved by a second person — never the one who made it ready — from a date at least the country's notice days ahead.
-   * From that date it is the country's price card; the one before stays until then.
+   * From that date it is the country's price card; the one before stays until then. 2026-12-31 — `takesOver`: a card of the kind the
+   * country does not price by brings its way of pricing with it on that day; without it such a card prices nothing.
    */
-  approve(entityId: string, version: number, from: string | undefined, by: Doer, now: number = Date.now()): PriceCardsView {
+  approve(entityId: string, version: number, from: string | undefined, by: Doer, now: number = Date.now(), takesOver = false): PriceCardsView {
     const { s, card } = this.cardOf(entityId, version);
     const waiting = s.settings.filingRequired ? 'cleared' : 'ready';
     if (card.status !== waiting) throw refused('INVALID_STATE', s.settings.filingRequired ? said('refuse.priceCard.aCardIsApprovedOnce') : said('refuse.priceCard.onlyAReadyCardIsApproved'));
@@ -502,6 +531,7 @@ export class PriceCardService {
     Object.assign(card, { status: 'approved', approvedAt: new Date(now).toISOString(), approvedBy: by.name, effectiveFrom: new Date(Math.max(at, now)).toISOString() });
     this.save(s);
     this.note(entityId, by, this.inForceLine(s, now, card.version, kindOf(card)), `price card ${version} from ${card.effectiveFrom!.slice(0, 16).replace('T', ' ')} UTC`);
+    if (takesOver) this.entities.takeOverPricingMode(entityId, { mode: kindOf(card) === 'zones' ? 'factors' : 'fixed', from: card.effectiveFrom!, card: version }, { name: by.name, ...(by.byStaff ? { byStaff: true } : {}) });
     return this.overview(entityId, now);
   }
 
@@ -513,8 +543,22 @@ export class PriceCardService {
     const before = card.status;
     Object.assign(card, { status: 'withdrawn', withdrawnAt: new Date(now).toISOString(), withdrawnBy: by.name });
     this.save(s);
+    this.entities.dropPricingModeOf(entityId, version);
     this.note(entityId, by, `price card ${version}: ${before}`, `price card ${version}: withdrawn`);
     return this.overview(entityId, now);
+  }
+
+  /**
+   * 2026-12-31 — THE CARDS THAT WAIT FOR A SECOND PERSON (staff-notice.sources.ts): made ready — and cleared, where the regulator sees it
+   * first — each with whoever made it ready, who is not told: they cannot approve it.
+   */
+  staffWaiting(): Array<{ entityId: string; country: string; version: number; at: string; first?: { name: string; key: string } }> {
+    return [...this.store.values()].flatMap((s) => {
+      const card = this.working(s);
+      if (!card || card.status !== (s.settings.filingRequired ? 'cleared' : 'ready')) return [];
+      const country = this.entities.get(s.entityId)?.jurisdiction;
+      return country ? [{ entityId: s.entityId, country, version: card.version, at: card.clearedAt ?? card.readyAt ?? card.createdAt, ...(card.readyBy ? { first: { name: card.readyBy, key: card.readyById ?? '' } } : {}) }] : [];
+    });
   }
 
   /* ------------------------------------------------------------- checking -- */
@@ -613,8 +657,10 @@ export class PriceCardService {
       const hubs = fixed ? 2 : i === 0 ? 1 : 2;
       card.steps.forEach((kg, j) => {
         const units = Math.min(BAG_CAPACITY_UNITS, kg / MEDIUM_KG);
-        const cost = km * a.freightPerKm * units + hubs * a.mdpSortFee + (hubs + 1) * a.toteLoadFee * (units / BAG_CAPACITY_UNITS);
-        out.push({ band: b.key, stepKg: kg, price: r2(card.table[b.key]?.[j] ?? 0), cost: r2(cost) });
+        const way = km * a.freightPerKm * units + hubs * a.mdpSortFee;
+        const loading = (hubs + 1) * a.toteLoadFee;
+        // 2026-12-31 — and alone in its bag: a country that has just opened loads bags with one parcel in them.
+        out.push({ band: b.key, stepKg: kg, price: r2(card.table[b.key]?.[j] ?? 0), cost: r2(way + loading * (units / BAG_CAPACITY_UNITS)), alone: r2(way + loading) });
       });
     });
     return out;
@@ -721,6 +767,7 @@ export class PriceCardService {
       createdAt: c.createdAt,
       createdBy: c.createdBy,
       ...(c.readyBy ? { readyBy: c.readyBy } : {}),
+      ...(c.backBy ? { backBy: c.backBy, backAt: c.backAt, backWhy: c.backWhy } : {}),
       ...(c.distances ? { distances: c.distances } : {}),
       ...(c.distancesWhy ? { distancesWhy: c.distancesWhy } : {}),
       ...(c.filedRef ? { filedRef: c.filedRef, filedBy: c.filedBy } : {}),

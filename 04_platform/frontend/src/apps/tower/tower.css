@@ -1026,6 +1026,10 @@
   align-items: flex-end;
   gap: 8px 12px;
 }
+/* The quick look stands beside its box, in the middle of it, not on the line under it. */
+.twr-zonepublish > .info {
+  margin-bottom: 7px;
+}
 .twr-zonepublish .chint {
   flex-basis: 100%;
   margin: 0;
@@ -1033,6 +1037,9 @@
 .twr-zonechosen {
   display: grid;
   gap: 10px;
+}
+.twr-zonechosen > .cbtn {
+  justify-self: start;
 }
 .twr-zonegroups {
   border: 0;
@@ -1086,6 +1093,9 @@
 }
 .twr-pricein {
   max-width: 110px;
+}
+.twr-pricegrid td .cbtn {
+  margin-inline-start: 10px;
 }
 .twr-pricecost {
   display: block;
@@ -2031,4 +2041,302 @@
 }
 .twr-standing > .cbtn {
   justify-self: start;
+}
+
+/*
+ * 2026-12-31 — WORK DONE STEP BY STEP (GuidedSteps.tsx): the steps down the side with the one open beside them; on a narrow screen a row
+ * of marks over it, the name of the open one in its own heading. The state of a step is its mark — a tick, a filled number, a number in an
+ * outline, a clock — and the word under its name; never a colour alone.
+ */
+.twr-steps {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 0 24px;
+  align-items: start;
+}
+
+.twr-steps > .cons__head {
+  grid-column: 1 / -1;
+  max-width: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.twr-steps__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.twr-steps__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--tx);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.twr-steps__item:disabled {
+  cursor: default;
+}
+
+.twr-steps__item:not(:disabled):hover {
+  border-color: var(--bd);
+}
+
+.twr-steps__mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--bd);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--tx2);
+  font-weight: 700;
+}
+
+.twr-steps__item--done .twr-steps__mark {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.twr-steps__item--now .twr-steps__mark {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--bg);
+}
+
+.twr-steps__item--waits .twr-steps__mark {
+  border-color: var(--navy);
+  border-style: dashed;
+  color: var(--navy);
+}
+
+.twr-steps__words {
+  display: grid;
+  min-width: 0;
+}
+
+.twr-steps__name {
+  font-size: var(--c-fs);
+  overflow-wrap: anywhere;
+}
+
+.twr-steps__item--here .twr-steps__name {
+  font-weight: 700;
+}
+
+.twr-steps__state {
+  color: var(--tx3);
+  font-size: var(--c-fs-sm);
+}
+
+.twr-steps__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-card);
+  background: var(--bg);
+}
+
+.twr-steps__body > * {
+  margin-block: 0;
+}
+
+.twr-steps__body > p,
+.twr-steps__body > .twr-steps__checks {
+  max-width: 78ch;
+}
+
+.twr-steps__body .twr-done,
+.twr-steps__body .cfield {
+  margin: 0;
+}
+
+.twr-steps__of {
+  color: var(--tx3);
+  font-size: var(--c-fs-sm);
+}
+
+/* A name with its quick look right behind it. */
+.twr-steps__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.twr-steps__head > * {
+  margin: 0;
+}
+
+.twr-steps__head > .cons__panelt:focus {
+  outline: none;
+}
+
+.twr-steps__checks {
+  margin: 0;
+  padding-inline-start: 22px;
+  list-style: decimal;
+  display: grid;
+  gap: 6px;
+}
+
+.twr-steps__date {
+  max-width: 240px;
+}
+
+.twr-steps__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--bd-soft);
+}
+
+.twr-steps__go {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* What an act changes, with the act itself at its end. */
+.twr-before {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-ctl);
+  background: var(--panel);
+}
+
+.twr-before > * {
+  margin-block: 0;
+}
+
+.twr-before > .cbtn {
+  justify-self: start;
+}
+
+.twr-before .cons__facts {
+  background: var(--bg);
+}
+
+.twr-before__act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.twr-before--wide {
+  flex-basis: 100%;
+}
+
+/* The way into the steps, on top of the page they are about. */
+.twr-stepspanel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.twr-stepspanel p {
+  margin: 0;
+}
+
+/* Two ways to choose from, each with what it is and when it fits. */
+.twr-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.twr-way {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-ctl);
+  background: var(--bg);
+  color: var(--tx);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.twr-way:disabled {
+  cursor: default;
+}
+
+.twr-way .chint {
+  margin: 0;
+}
+
+.twr-way__t {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--c-fs-lg);
+  font-weight: 700;
+  color: var(--navy);
+}
+
+@media (max-width: 1100px) {
+  .twr-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .twr-steps > .cons__head {
+    margin-bottom: 0;
+  }
+
+  .twr-steps__list {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(44px, 1fr);
+    gap: 2px;
+  }
+
+  .twr-steps__item {
+    justify-content: center;
+    min-height: 48px;
+    padding: 6px 2px;
+  }
+
+  /* The name and the state stay for whoever hears the page; the open one's name is the heading under this row. */
+  .twr-steps__words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .twr-steps__body {
+    padding: 14px;
+  }
 }

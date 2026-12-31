@@ -289,6 +289,9 @@ export const NL_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.priceCard.onlyAReadyCardIsApproved': 'Alleen een gereed gemaakte kaart wordt goedgekeurd',
   'refuse.priceCard.aCardInForceIs': 'Een kaart die geldt wordt vervangen door een nieuwe, niet ingetrokken',
   'refuse.priceCard.onlyACardOnItsWay': 'Alleen een kaart die op komst is wordt ingetrokken',
+  // 2026-12-31 — a ready card given back to be changed.
+  'refuse.priceCard.onlyAReadyCardGoesBack': 'Alleen een gereed gemaakte kaart gaat terug om te veranderen',
+  'refuse.priceCard.sayWhatToChange': 'Zeg in een paar woorden wat er moet veranderen',
   'refuse.priceCard.problem.zoneMapNotPublished': 'Zonekaart {version} is niet gepubliceerd',
   'refuse.priceCard.problem.needsAPriceForEvery': '{band} heeft een prijs voor elk gewicht nodig',
   'refuse.priceCard.problem.hasAWeightWithNo': '{band} heeft een gewicht zonder prijs',

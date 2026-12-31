@@ -51,7 +51,7 @@ export const URGENT_GROUPS: ReadonlySet<StaffNoticeGroup> = new Set<StaffNoticeG
  * The console screens a notice opens, in the order the console's menu lists them (apps/tower/nav.ts): a notice's lines
  * are said in the same order, each by the screen's own name.
  */
-export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'risks', 'network', 'money', 'fxrates', 'apphealth', 'presence', 'companies', 'documents', 'legal', 'files', 'connections'] as const;
+export const NOTICE_SCREENS = ['messages', 'cases', 'hazards', 'claims', 'disposal', 'approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'risks', 'network', 'money', 'fxrates', 'zoneprices', 'apphealth', 'presence', 'companies', 'documents', 'legal', 'files', 'connections'] as const;
 export type NoticeScreen = (typeof NOTICE_SCREENS)[number];
 
 /** An urgent thing nobody has opened this long after it was first told is told to everybody it is for, and emailed. */
@@ -120,9 +120,10 @@ export interface WaitingItem {
 // 2026-12-17 (round 5, V2) — and a fleet office's line of missing declarations on Approvals (`record`, `?go=approvals&record=<office>`).
 // 2026-12-17 (y6) — and a company's take-outs on Money, where a night's look brought some in line (`takeouts`, `?go=money&takeouts=<company>`).
 // 2026-12-24 — and one currency on Exchange rates (`rate`, `?go=fxrates&rate=KES`).
+// 2026-12-31 — and a company's prices, step by step (`steps`, `?go=zoneprices&steps=<company>`): a price card that waits for a second person.
 // 2026-12-29 — and one message (`message`, `?go=messages&message=<reference>`).
 // 2026-12-29 — and a company's own page (`company`, `?go=companies&company=<company>`): a partner its contact is told of.
-export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record' | 'takeouts' | 'rate' | 'company' | 'message'>> = { messages: 'message', presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company' };
+export const OPENS_PARAM: Partial<Record<NoticeScreen, 'checklist' | 'box' | 'record' | 'takeouts' | 'rate' | 'company' | 'message' | 'steps'>> = { messages: 'message', presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company', zoneprices: 'steps' };
 
 /** 2026-12-23 — a group whose row is not its screen's usual one: a company's missing invoice details on Money (`?go=money&invoices=<company>`). */
 export const OPENS_PARAM_OF_GROUP: Partial<Record<StaffNoticeGroup, 'invoices'>> = { detailsasked: 'invoices', detailslast: 'invoices' };

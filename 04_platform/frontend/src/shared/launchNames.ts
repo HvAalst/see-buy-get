@@ -42,6 +42,8 @@ export const LAUNCH_QUERY: Readonly<Record<keyof LaunchKinds, readonly string[]>
   company: ['company'],
   // 2026-12-29 — one message on the console's Messages screen.
   message: ['message'],
+  // 2026-12-31 — the steps for one company's zones and prices, in the console.
+  steps: ['steps'],
   // 2026-12-23 — the invoices we make for whoever we pay: in its own app, what on them; in the console, the company that makes them.
   invoices: ['invoices'],
   // 2026-12-24 — one currency's exchange rate, in the console.

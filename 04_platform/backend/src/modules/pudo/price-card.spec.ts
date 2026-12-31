@@ -151,6 +151,95 @@ describe('a country’s price card (zone pricing, step 2)', () => {
     expect(warned.cardsFrom('NL', now + 1000)).toBeUndefined();
   });
 
+  it('a card of the other kind takes over on its day when it is approved to: nobody has to remember a switch (2026-12-31)', () => {
+    publishRow();
+    const now = Date.now();
+    const day = (n: number) => now + n * DAY;
+    // Kenya prices by a fixed card, in force.
+    entities.setPricingMode('sbg-ke', 'fixed', 'Njeri W.');
+    cards.setSettings('sbg-ke', { noticeDays: 0 }, NJERI);
+    const fixed = cards.startDraft('sbg-ke', undefined, NJERI, now, 'fixed').pending[0].version;
+    cards.saveDraft('sbg-ke', { ...draftTerms(), table: { all: [100, 150, 250, 400] } }, NJERI, now);
+    cards.ready('sbg-ke', NJERI, now);
+    cards.approve('sbg-ke', fixed, undefined, OTIENO, now, true);
+    // The kind the country prices by already: nothing takes over.
+    expect(entities.get('sbg-ke').pricingModeNext).toBeUndefined();
+    // A zones card, with 30 days' notice: until that day the fixed card prices, from that day the zones card does.
+    cards.setSettings('sbg-ke', { noticeDays: 30 }, NJERI);
+    const make = () => {
+      const v = cards.startDraft('sbg-ke', undefined, NJERI, now).pending.find((c) => c.status === 'draft')!.version;
+      cards.saveDraft('sbg-ke', filled(cards.overview('sbg-ke', now).pending.find((c) => c.version === v) as unknown as PriceCardTerms), NJERI, now);
+      cards.ready('sbg-ke', NJERI, now);
+      return v;
+    };
+    const zonesCard = make();
+    expect(cards.staffWaiting()).toEqual([expect.objectContaining({ entityId: 'sbg-ke', country: 'KE', version: zonesCard, first: { name: NJERI.name, key: NJERI.id } })]);
+    cards.approve('sbg-ke', zonesCard, undefined, OTIENO, now, true);
+    expect(cards.staffWaiting()).toEqual([]);
+    expect(cards.overview('sbg-ke', now)).toMatchObject({ mode: 'fixed', modeNext: { mode: 'factors', card: zonesCard }, inForce: { version: fixed } });
+    expect(entities.changes('sbg-ke').find((c) => c.what === 'pricingMode' && /with price card/.test(c.to))).toMatchObject({ from: 'a fixed card', by: OTIENO.name });
+    expect(cards.inForceFor('KE', day(29))?.card.version).toBe(fixed);
+    expect(cards.inForceFor('KE', day(31))?.card.version).toBe(zonesCard);
+    expect(entities.pricingModeFor('sbg-ke', day(31))).toBe('factors');
+    // A counter with no signal keeps both: the one now, and the one that takes over.
+    expect(cards.cardsFrom('KE', now + 1000)?.cards.map((c) => c.version)).toEqual([fixed, zonesCard]);
+    expect(cards.overview('sbg-ke', day(31))).toMatchObject({ mode: 'factors', inForce: { version: zonesCard }, inForceOther: { version: fixed } });
+    // Taken back before its day: its way of pricing does not take over either.
+    cards.withdraw('sbg-ke', zonesCard, OTIENO, now);
+    expect(cards.overview('sbg-ke', now).modeNext).toBeUndefined();
+    expect(cards.inForceFor('KE', day(31))?.card.version).toBe(fixed);
+    // Not asked to take over: approved, and pricing nothing, as before.
+    const idle = make();
+    cards.approve('sbg-ke', idle, undefined, OTIENO, now);
+    expect(cards.inForceFor('KE', day(31))?.card.version).toBe(fixed);
+    expect(cards.cardsFrom('KE', now + 1000)?.cards.map((c) => c.version)).toEqual([fixed]);
+  });
+
+  it('is given back to be changed with its prices kept and what to change beside them, instead of thrown away with one wrong figure (2026-12-31)', () => {
+    publishRow();
+    const version = cards.startDraft('sbg-ke', undefined, NJERI).pending[0].version;
+    cards.saveDraft('sbg-ke', filled(draftTerms()), NJERI);
+    expect(() => cards.back('sbg-ke', version, 'The last price', OTIENO)).toThrow(/Only a ready card/);
+    cards.ready('sbg-ke', NJERI);
+    expect(() => cards.back('sbg-ke', version, ' ', OTIENO)).toThrow(/what to change/);
+    const given = cards.back('sbg-ke', version, 'National 30 kg misses a zero', OTIENO).pending[0];
+    expect(given).toMatchObject({ version, status: 'draft', backBy: OTIENO.name, backWhy: 'National 30 kg misses a zero', table: { local: [70, 80, 100, 140, 220, 300] } });
+    expect(given.readyBy).toBeUndefined();
+    expect(cards.staffWaiting()).toEqual([]);
+    // Changed and made ready again: the word is gone, and it waits for a second person again — whoever makes it ready is not that person.
+    const again = cards.ready('sbg-ke', OTIENO).pending[0];
+    expect(again).toMatchObject({ status: 'ready', readyBy: OTIENO.name });
+    expect(again.backWhy).toBeUndefined();
+    expect(() => cards.approve('sbg-ke', version, undefined, OTIENO)).toThrow(/second person/);
+  });
+
+  it('a choice made by hand settles what took over by itself; what is still to come stays (2026-12-31)', () => {
+    entities.setPricingMode('sbg-ke', 'fixed', 'Njeri W.');
+    const ago = new Date(Date.now() - DAY).toISOString();
+    const later = new Date(Date.now() + DAY).toISOString();
+    entities.takeOverPricingMode('sbg-ke', { mode: 'factors', from: ago, card: 7 }, 'Otieno K.');
+    expect(entities.pricingModeFor('sbg-ke')).toBe('factors');
+    entities.setPricingMode('sbg-ke', 'fixed', 'Njeri W.');
+    expect(entities.pricingModeFor('sbg-ke')).toBe('fixed');
+    entities.takeOverPricingMode('sbg-ke', { mode: 'factors', from: later, card: 8 }, 'Otieno K.');
+    entities.setPricingMode('sbg-ke', 'fixed', 'Njeri W.');
+    expect(entities.nextPricingMode('sbg-ke')).toMatchObject({ card: 8 });
+  });
+
+  it('says what a parcel costs alone in its bag, and which of the figures under the costs are only what every company starts with (2026-12-31)', () => {
+    publishRow();
+    cards.startDraft('sbg-ke', undefined, NJERI);
+    const v = cards.overview('sbg-ke');
+    expect(v.startFigures).toEqual(['freightPerKm', 'mdpSortFee', 'toteLoadFee']);
+    // One loading's pay for each leg, whole: never less than its share of a full bag.
+    const a = entities.amountsFor('sbg-ke');
+    const [local, near] = ['local', 'near'].map((b) => v.costs.find((c) => c.band === b && c.stepKg === 1)!);
+    expect(local.alone).toBeGreaterThan(local.cost);
+    expect(near.alone - near.cost).toBeCloseTo(3 * a.toteLoadFee * (1 - 1 / 5 / 10), 1);
+    entities.setAmounts('sbg-ke', { toteLoadFee: 30 }, 'Njeri W.');
+    expect(cards.overview('sbg-ke').startFigures).toEqual(['freightPerKm', 'mdpSortFee']);
+  });
+
   it('a zones card starts from the newest zones card, never from a fixed one; a fixed card from the newest fixed one', () => {
     publishRow();
     const now = Date.now();

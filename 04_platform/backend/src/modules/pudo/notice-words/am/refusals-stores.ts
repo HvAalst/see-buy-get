@@ -289,6 +289,9 @@ export const AM_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.priceCard.onlyAReadyCardIsApproved': 'የሚጸድቀው ዝግጁ ካርድ ብቻ ነው',
   'refuse.priceCard.aCardInForceIs': 'ሥራ ላይ ያለ ካርድ በአዲስ ይተካል እንጂ አይነሳም',
   'refuse.priceCard.onlyACardOnItsWay': 'የሚነሳው ወደ ሥራ በመግባት ላይ ያለ ካርድ ብቻ ነው',
+  // 2026-12-31 — a ready card given back to be changed.
+  'refuse.priceCard.onlyAReadyCardGoesBack': 'ለመቀየር የሚመለሰው ዝግጁ ካርድ ብቻ ነው',
+  'refuse.priceCard.sayWhatToChange': 'ምን መቀየር እንዳለበት በጥቂት ቃላት ይናገሩ',
   'refuse.priceCard.problem.zoneMapNotPublished': 'የዞን ካርታ {version} አልታተመም',
   'refuse.priceCard.problem.needsAPriceForEvery': '{band} ለእያንዳንዱ ክብደት ዋጋ ያስፈልገዋል',
   'refuse.priceCard.problem.hasAWeightWithNo': '{band} ዋጋ የሌለው ክብደት አለው',

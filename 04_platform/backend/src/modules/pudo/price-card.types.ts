@@ -108,6 +108,10 @@ export interface StoredPriceCard extends PriceCardTerms {
   readyBy?: string;
   /** The account that made it ready: who may not approve it. Never a name — two people are told apart by their accounts. */
   readyById?: string;
+  /** 2026-12-31 — given back to be changed by whoever was to approve it, and what they asked for. Gone once it is made ready again. */
+  backAt?: string;
+  backBy?: string;
+  backWhy?: string;
   filedAt?: string;
   filedBy?: string;
   filedRef?: string;
@@ -188,6 +192,10 @@ export class PriceCardView {
   createdAt: string;
   createdBy: string;
   @ApiPropertyOptional() readyBy?: string;
+  /** 2026-12-31 — given back to be changed: by whom, when, and what they asked for. */
+  @ApiPropertyOptional() backBy?: string;
+  @ApiPropertyOptional() backAt?: string;
+  @ApiPropertyOptional() backWhy?: string;
   /** How it measures the km between two zones: by road, estimated, or still being measured. */
   @ApiPropertyOptional({ enum: ['estimate', 'roads', 'measuring'] }) distances?: 'estimate' | 'roads' | 'measuring';
   @ApiPropertyOptional() distancesWhy?: string;
@@ -204,12 +212,25 @@ export class PriceCardView {
   problems: string[];
 }
 
+/** The figures a card's costs are worked out from (a company's amounts on Rates & tax). */
+export const COST_FIGURES = ['freightPerKm', 'mdpSortFee', 'toteLoadFee'] as const;
+export type CostFigure = (typeof COST_FIGURES)[number];
+
 /** One cell's estimated cost beside its price — at the country's own starting figures, said as an estimate. */
 export class PriceCostCell {
   band: string;
   stepKg: number;
   price: number;
   cost: number;
+  /** 2026-12-31 — the same parcel alone in its bag: it carries the whole loading pay of every leg, where `cost` shares a full bag's. */
+  alone: number;
+}
+
+/** 2026-12-31 — the way of pricing that takes over next, and the card that brings it. */
+export class PricingModeNextView {
+  @ApiProperty({ enum: PRICING_MODES }) mode: PricingMode;
+  from: string;
+  card: number;
 }
 
 export class PriceCardsView {
@@ -221,6 +242,8 @@ export class PriceCardsView {
   zoneMaps: number[];
   /** 2026-11-12 — the owner's D3: how parcels are priced here — a fixed card, or by factors (the zones card). */
   @ApiProperty({ enum: PRICING_MODES }) mode: PricingMode;
+  /** 2026-12-31 — another way of pricing that takes over on a day to come, with the card that brings it. */
+  @ApiPropertyOptional({ type: PricingModeNextView }) modeNext?: PricingModeNextView;
   /** The card that prices parcels now: the one in force of the kind the mode names. */
   @ApiPropertyOptional({ type: PriceCardView })
   inForce?: PriceCardView;
@@ -234,6 +257,12 @@ export class PriceCardsView {
   /** The card being worked on, ready or on its way: its estimated cost per cell. */
   @ApiProperty({ type: [PriceCostCell] })
   costs: PriceCostCell[];
+  /**
+   * 2026-12-31 — of the figures the costs are worked out from (the rate per km, a hub's sorting fee, a bag's loading pay), the ones this
+   * company never typed itself: they are the figures every company starts with. Empty: the costs are its own.
+   */
+  @ApiProperty({ enum: COST_FIGURES, isArray: true })
+  startFigures: CostFigure[];
 }
 
 /** A price worked out from a card, line by line — the console's "try a price", and what a parcel will keep. */

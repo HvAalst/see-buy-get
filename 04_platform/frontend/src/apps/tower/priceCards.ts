@@ -82,6 +82,10 @@ export interface PriceCardView extends PriceCardTerms {
   approvedAt?: string;
   effectiveFrom?: string;
   withdrawnBy?: string;
+  /** 2026-12-31 — given back to be changed, its prices kept: by whom, when, and what to change. */
+  backBy?: string;
+  backAt?: string;
+  backWhy?: string;
   problems: string[];
 }
 export interface PriceCostCell {
@@ -89,7 +93,11 @@ export interface PriceCostCell {
   stepKg: number;
   price: number;
   cost: number;
+  /** 2026-12-31 — the same parcel alone in its bag: what the first ones cost, before a line runs full. */
+  alone: number;
 }
+/** The figures under the costs a company may still be keeping at what every company starts with. */
+export type CostFigure = 'freightPerKm' | 'mdpSortFee' | 'toteLoadFee';
 export interface PriceCardsView {
   entityId: string;
   currency: string;
@@ -97,12 +105,16 @@ export interface PriceCardsView {
   zoneMaps: number[];
   /** 2026-11-12 — how parcels are priced here (the owner's D3): the card that prices is the one in force of the mode's kind. */
   mode: 'fixed' | 'factors';
+  /** 2026-12-31 — how they will be priced, from when, and by the card that brings it: approved, and not started yet. */
+  modeNext?: { mode: 'fixed' | 'factors'; from: string; card: number };
   inForce?: PriceCardView;
   /** A card of the other kind in force too: it prices nothing. */
   inForceOther?: PriceCardView;
   pending: PriceCardView[];
   history: PriceCardView[];
   costs: PriceCostCell[];
+  /** 2026-12-31 — the figures under those costs that this company never set itself. */
+  startFigures: CostFigure[];
 }
 export interface ZonePriceLine {
   key: string;

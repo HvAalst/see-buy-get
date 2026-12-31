@@ -2571,9 +2571,16 @@ export class PriceCardRefDto {
   @IsString() @MaxLength(120) reference!: string;
 }
 
+/** 2026-12-31 — a ready card given back to be changed: what to change, in a few words. */
+export class PriceCardBackDto {
+  @IsString() @MaxLength(300) why!: string;
+}
+
 export class PriceCardApproveDto {
   /** From when it is in force; absent means as soon as the country's notice allows. */
   @IsOptional() @IsDateString() from?: string;
+  /** 2026-12-31 — a card of the kind the country does not price by yet: from that day it prices by this kind. Absent: such a card prices nothing. */
+  @IsOptional() @IsBoolean() takesOver?: boolean;
 }
 
 export class CarrierPapersDto {

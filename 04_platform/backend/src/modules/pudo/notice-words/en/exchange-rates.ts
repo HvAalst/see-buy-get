@@ -4,6 +4,8 @@
  */
 export const EN_EXCHANGE_RATES = {
   'staffNotice.screen.fxrates': 'Exchange rates',
+  // 2026-12-31 — a price card waiting for a second person (../../price-card.service.ts).
+  'staffNotice.screen.zoneprices': 'Prices',
   // 2026-12-27 — app health (../../use-health.service.ts): the screen's name, and the notice to a country's administrators.
   'staffNotice.screen.apphealth': 'App health',
   'staffNotice.appHealth.title': 'Our apps go less well than they did: {count}',

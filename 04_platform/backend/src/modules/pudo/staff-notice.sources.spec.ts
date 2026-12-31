@@ -67,6 +67,8 @@ const EVERY: Required<NoticeReads> = {
   partnerLines: { contactWaiting: none },
   // 2026-12-24 — an exchange rate waiting for a second person, or to look at.
   fxRates: { staffWaiting: none, toLookAt: none },
+  // 2026-12-31 — a country's price card waiting for a second person.
+  priceCards: { staffWaiting: none },
   // 2026-12-26 — a carrier that asked to sell trips where we only match, or waits for a second member of staff.
   carriers: { staffWaiting: none },
   // 2026-12-30 — whoever sells in a chat, whose ID waits for one of us.
@@ -150,6 +152,16 @@ describe('staff notice sources', () => {
     expect(second.read(0)).toEqual([{ id: 'fxrate:KES:2026-12-24T08:00:00.000Z', currency: 'KES', opens: 'KES', notFor: [first] }]);
     expect([look.group, look.screen]).toEqual(['rates', 'fxrates']);
     expect(look.read(0)).toEqual([{ id: 'fxrate:EUR:held', currency: 'EUR', opens: 'EUR' }]);
+  });
+
+  it('a price card made ready: told at once to the administrators of its country, never to whoever made it ready, opening the steps at the approval', () => {
+    const first = { name: 'Hana T.', key: 'operator:hana' };
+    const source = staffNoticeSources({ priceCards: { staffWaiting: () => [{ entityId: 'sbg-nl', country: 'NL', version: 2, at: '2026-12-31T08:00:00.000Z', first }] } }).find((x) => x.key === 'priceCards')!;
+    expect([source.route, source.at, source.decidedAt, source.group, source.screen]).toEqual(['GET sbg/entities', undefined, 'POST sbg/entities/:entityId/price-cards/:version/approve', 'second', 'zoneprices']);
+    expect(source.read(0)).toEqual([{ id: 'pricecard:sbg-nl:2:2026-12-31T08:00:00.000Z', country: 'NL', opens: 'sbg-nl', notFor: [first] }]);
+    // The approval is split by country: an administrator of the Netherlands is told, not only those who work in every country.
+    expect(STAFF_AREAS[source.decidedAt!]).toBe('admin');
+    expect('every' in countrySourceOf(source.decidedAt!)!).toBe(false);
   });
 
   it('a carrier that asked to sell trips: told to whoever may give it; put forward, to a second person and never to the first', () => {

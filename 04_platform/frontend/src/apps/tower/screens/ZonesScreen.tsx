@@ -6,18 +6,20 @@ import { UPLOAD_LIMITS, limitWords, sizeWords, uploadHint } from '../../../share
 import { ConsolePick } from '../ConsolePick';
 import { ConsoleFold } from '../ConsoleFold';
 import { Queue } from '../Queue';
-import { MAP_FILL } from '../../../shared/palette';
 import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { NoCompanyOpen } from './NoCompanyOpen';
 import { ZoneAreaMap } from './ZoneAreaMap';
+import { ZonesDrawn } from './ZonesDrawn';
+import { ZonesAndPricesPanel } from './ZonesAndPricesSteps';
+import { Lookup } from '../GuidedSteps';
+import type { PriceCardsView } from '../priceCards';
 import { MapKey } from './MapKey';
 import type { MapLine, MapPin } from './ZoneAreaMapLeaflet';
 import type { components, SbgError } from '../../../lib/sbg';
 import {
   EMPTY_AREA_FORM,
   areaFormProblem,
-  groupColour,
   groupName,
   groupsProblem,
   publishFrom,
@@ -46,7 +48,7 @@ type Write = () => Promise<{ error?: SbgError | null } | { error?: unknown; data
  * Its own reads, as the company record's: the map's shapes are large and change only when areas move between zones, so a
  * rename or a new group re-reads the zones and not the shapes.
  */
-export function ZonesScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
+export function ZonesScreen({ state, actions, onSteps }: { state: TowerState; actions: TowerActions; onSteps?: () => void }) {
   const t = useT();
   const client = actions.client();
   // 2026-11-24 — a partner running a country keeps its zones too (route plan part 9): Bulgaria's map, for the road route's ends.
@@ -58,6 +60,21 @@ export function ZonesScreen({ state, actions }: { state: TowerState; actions: To
 
   const [setup, setSetup] = useState<ZoneSetup | null>(null);
   const [shapes, setShapes] = useState<ZoneShapes | null>(null);
+  // 2026-12-31 — its price cards too, for the line that leads into the steps for zones and prices: where that work stands. Our own
+  // companies' alone: a partner that runs a country keeps zones for its route and prices nothing by a card.
+  const [prices, setPrices] = useState<PriceCardsView | null>(null);
+  const ownCards = Boolean(onSteps && writer && sisters.find((s) => s.entityId === entityId)?.kind === 'sister');
+  useEffect(() => {
+    setPrices(null);
+    if (!client || !entityId || !ownCards) return undefined;
+    let live = true;
+    void client.api.priceCards(entityId).then((r) => {
+      if (live && !r.error) setPrices(r.data as unknown as PriceCardsView);
+    });
+    return () => {
+      live = false;
+    };
+  }, [client, entityId, ownCards]);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -118,15 +135,6 @@ export function ZonesScreen({ state, actions }: { state: TowerState; actions: To
   const map = workingMap(setup);
   const editable = writer && Boolean(setup?.draft);
   const groups = setup?.groups ?? [];
-  const zoneByCode = useMemo(() => new Map((map?.zones ?? []).map((z) => [z.code, z])), [map]);
-  const fillOf = useCallback((a: ZoneAreaShape) => groupColour(groups, zoneByCode.get(a.zone)?.group ?? ''), [groups, zoneByCode]);
-  const labelOf = useCallback(
-    (a: ZoneAreaShape) => {
-      const z = zoneByCode.get(a.zone);
-      return t('tower.zones.map.area', { area: a.name, zone: z?.name ?? a.zone, group: z ? groupName(groups, z.group) : '' });
-    },
-    [zoneByCode, groups, t],
-  );
   const toggleArea = (id: string) =>
     setChosenAreas((s) => {
       const next = new Set(s);
@@ -160,6 +168,7 @@ export function ZonesScreen({ state, actions }: { state: TowerState; actions: To
         <p class="cons__empty">{t('tower.zones.loading')}</p>
       ) : (
         <>
+          {ownCards && prices ? <ZonesAndPricesPanel zones={setup} view={prices} me={state.who?.name} onGo={() => onSteps?.()} /> : null}
           <GroupsFold setup={setup} writer={writer} busy={busy === 'groups'} onSave={(rows) => client && run('groups', () => client.api.setZoneGroups(entityId, rows), t('tower.zones.groups.saved'))} />
 
           <ConsoleFold title={t('tower.zones.map.title')} hint={zonesHint(setup, t)} defaultOpen>
@@ -188,24 +197,7 @@ export function ZonesScreen({ state, actions }: { state: TowerState; actions: To
               </div>
             ) : null}
 
-            {map && shapes ? (
-              <div class="twr-zonemap">
-                <ZoneAreaMap areas={shapes.areas} setId={shapes.setId} fillOf={fillOf} labelOf={labelOf} chosen={chosenAreas} focusZone={focus} onPick={editable ? toggleArea : undefined} />
-                <p class="chint">
-                  {t('tower.zones.map.legend')}{' '}
-                  {groups.map((g) => (
-                    <span key={g.key} class="twr-zonekey">
-                      <span class="twr-zonekey__swatch" aria-hidden="true">
-                        <i style={{ background: groupColour(groups, g.key), opacity: MAP_FILL.rest }} />
-                      </span>
-                      {g.name}
-                    </span>
-                  ))}
-                </p>
-                <p class="chint">{t('tower.zones.map.credit', { credit: map.areas.attribution, licence: map.areas.licence })}</p>
-                {editable ? <p class="chint">{t('tower.zones.map.tip')}</p> : null}
-              </div>
-            ) : null}
+            {map && shapes ? <ZonesDrawn setup={setup} map={map} shapes={shapes} chosen={chosenAreas} focus={focus} onPick={editable ? toggleArea : undefined} /> : null}
 
             {editable && chosenAreas.size && map ? (
               <ChosenAreas
@@ -280,7 +272,9 @@ function GroupsFold({ setup, writer, busy, onSave }: { setup: ZoneSetup; writer:
   const changed = JSON.stringify(rows.map((r) => ({ key: r.key, name: r.name.trim() }))) !== JSON.stringify(setup.groups.map((g) => ({ key: g.key, name: g.name })));
   return (
     <ConsoleFold title={t('tower.zones.groups.title')} hint={setup.groups.map((g) => g.name).join(' · ')}>
-      <p class="chint">{t('tower.zones.groups.lede')}</p>
+      <p class="chint">
+        {t('tower.zones.groups.lede')} <Lookup of="groups" />
+      </p>
       <fieldset class="twr-zonegroups" disabled={!writer}>
         {rows.map((r, i) => (
           <div key={r.key ?? `new-${i}`} class="twr-zonegroups__row">
@@ -326,7 +320,9 @@ function PublishForm({ busy, onPublish }: { busy: boolean; onPublish: (from?: st
       <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy} onClick={() => onPublish(publishFrom(day, today))}>
         {t('tower.zones.draft.publish')}
       </button>
-      <p class="chint">{t('tower.zones.draft.fromHint')}</p>
+      <p class="chint">
+        {t('tower.zones.draft.fromHint')} <Lookup of="publish" />
+      </p>
     </div>
   );
 }

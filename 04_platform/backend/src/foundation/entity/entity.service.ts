@@ -19,6 +19,7 @@ import {
   type ChangeHand,
   InsuranceRule,
   LanePricing,
+  type PricingModeNext,
   RateOrigin,
   RateOrigins,
   RateStack,
@@ -47,6 +48,9 @@ import {
  * jurisdiction with no sister cannot be transacted in at all — which is the honest answer, rather than
  * quietly settling a Dutch vendor's parcels through Nairobi.
  */
+
+/** A way of pricing, as a company's own record of changes says it. */
+const PRICING_MODE_WORDS = { fixed: 'a fixed card', factors: 'by factors (zones and distance)' } as const;
 
 const GROUP_SEED = { entityId: 'sbg', name: 'SeeBuyGet Group' };
 
@@ -694,10 +698,39 @@ export class EntityService implements OnApplicationBootstrap {
     return entity;
   }
 
-  /** 2026-11-12 — the owner's D3: how parcels are priced in this company's country; absent = a fixed card. */
-  pricingModeFor(entityId?: string): 'fixed' | 'factors' {
+  /**
+   * 2026-11-12 — the owner's D3: how parcels are priced in this company's country; absent = a fixed card. 2026-12-31 — at a moment:
+   * from the day a card approved to take over is in force, the way of pricing that card brought (pricingModeNext).
+   */
+  pricingModeFor(entityId?: string, at: number = Date.now()): 'fixed' | 'factors' {
     const entity = entityId ? this.entities.get(entityId) : undefined;
-    return entity?.pricingMode === 'factors' ? 'factors' : 'fixed';
+    const taken = (entity?.pricingModeNext ?? []).filter((n) => Date.parse(n.from) <= at).sort((a, b) => Date.parse(b.from) - Date.parse(a.from) || b.card - a.card)[0];
+    return (taken?.mode ?? entity?.pricingMode) === 'factors' ? 'factors' : 'fixed';
+  }
+
+  /** 2026-12-31 — the way of pricing that takes over next, where one is on its way. */
+  nextPricingMode(entityId: string, at: number = Date.now()): PricingModeNext | undefined {
+    return (this.entities.get(entityId)?.pricingModeNext ?? []).filter((n) => Date.parse(n.from) > at).sort((a, b) => Date.parse(a.from) - Date.parse(b.from))[0];
+  }
+
+  /** 2026-12-31 — a card approved to take over: from that moment the country prices by its kind. Logged, with the card. */
+  takeOverPricingMode(entityId: string, next: PricingModeNext, by?: ChangeHand): void {
+    const entity = this.requireOursToPrepare(entityId);
+    const before = this.pricingModeFor(entityId, Date.parse(next.from));
+    if (before === next.mode) return;
+    entity.pricingModeNext = [...(entity.pricingModeNext ?? []).filter((n) => n.card !== next.card), next];
+    this.entities.set(entity.entityId, entity);
+    this.record(entity.entityId, { at: new Date().toISOString(), by: by ?? 'unknown', what: 'pricingMode', from: PRICING_MODE_WORDS[before], to: `${PRICING_MODE_WORDS[next.mode]}, from ${next.from.slice(0, 16).replace('T', ' ')} UTC, with price card ${next.card}` });
+  }
+
+  /** 2026-12-31 — the card is taken back before its day: its way of pricing does not take over either. */
+  dropPricingModeOf(entityId: string, card: number): void {
+    const entity = this.entities.get(entityId);
+    if (!entity?.pricingModeNext?.some((n) => n.card === card)) return;
+    const left = entity.pricingModeNext.filter((n) => n.card !== card);
+    if (left.length) entity.pricingModeNext = left;
+    else delete entity.pricingModeNext;
+    this.entities.set(entity.entityId, entity);
   }
 
   setPricingMode(entityId: string, mode: 'fixed' | 'factors', by?: ChangeHand): Entity {
@@ -706,9 +739,12 @@ export class EntityService implements OnApplicationBootstrap {
     if (before === mode) return entity;
     if (mode === 'factors') entity.pricingMode = 'factors';
     else delete entity.pricingMode;
+    // 2026-12-31 — what took over by itself before now is settled by this choice; what is still to come stays.
+    const toCome = (entity.pricingModeNext ?? []).filter((n) => Date.parse(n.from) > Date.now());
+    if (toCome.length) entity.pricingModeNext = toCome;
+    else delete entity.pricingModeNext;
     this.entities.set(entity.entityId, entity);
-    const words = (m: 'fixed' | 'factors') => (m === 'fixed' ? 'a fixed card' : 'by factors (zones and distance)');
-    this.record(entity.entityId, { at: new Date().toISOString(), by: by ?? 'unknown', what: 'pricingMode', from: words(before), to: words(mode) });
+    this.record(entity.entityId, { at: new Date().toISOString(), by: by ?? 'unknown', what: 'pricingMode', from: PRICING_MODE_WORDS[before], to: PRICING_MODE_WORDS[mode] });
     return entity;
   }
 

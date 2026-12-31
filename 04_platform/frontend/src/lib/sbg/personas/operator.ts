@@ -281,14 +281,18 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/price-cards/{version}/filed', { params: { path: { entityId, version: String(version) } }, body: { reference } })),
     clearPriceCard: (entityId: string, version: number, reference: string) =>
       sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/price-cards/{version}/cleared', { params: { path: { entityId, version: String(version) } }, body: { reference } })),
-    approvePriceCard: (entityId: string, version: number, from?: string) =>
-      sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/price-cards/{version}/approve', { params: { path: { entityId, version: String(version) } }, body: from ? { from } : {} })),
+    /** 2026-12-31 — `takesOver`: a card of the other kind brings its way of pricing with it on the day it starts. */
+    approvePriceCard: (entityId: string, version: number, from?: string, takesOver?: boolean) =>
+      sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/price-cards/{version}/approve', { params: { path: { entityId, version: String(version) } }, body: { ...(from ? { from } : {}), ...(takesOver ? { takesOver } : {}) } })),
+    /** 2026-12-31 — a ready card given back to be changed, its prices kept, with what to change. */
+    giveBackPriceCard: (entityId: string, version: number, why: string) =>
+      sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/price-cards/{version}/back', { params: { path: { entityId, version: String(version) } }, body: { why } })),
     withdrawPriceCard: (entityId: string, version: number) =>
       sbg.request((c) => c.POST('/v1/sbg/entities/{entityId}/price-cards/{version}/withdraw', { params: { path: { entityId, version: String(version) } } })),
-    tryZonePrice: (entityId: string, q: { from: string; to: string; kg?: string; l?: string; w?: string; h?: string; door?: boolean; fragile?: boolean }) =>
+    tryZonePrice: (entityId: string, q: { from: string; to: string; version?: number; kg?: string; l?: string; w?: string; h?: string; door?: boolean; fragile?: boolean }) =>
       sbg.request((c) =>
         c.GET('/v1/sbg/entities/{entityId}/price-cards/price', {
-          params: { path: { entityId }, query: { from: q.from, to: q.to, ...(q.kg ? { kg: q.kg } : {}), ...(q.l ? { l: q.l } : {}), ...(q.w ? { w: q.w } : {}), ...(q.h ? { h: q.h } : {}), ...(q.door ? { door: 'true' } : {}), ...(q.fragile ? { fragile: 'true' } : {}) } },
+          params: { path: { entityId }, query: { from: q.from, to: q.to, ...(q.version ? { version: String(q.version) } : {}), ...(q.kg ? { kg: q.kg } : {}), ...(q.l ? { l: q.l } : {}), ...(q.w ? { w: q.w } : {}), ...(q.h ? { h: q.h } : {}), ...(q.door ? { door: 'true' } : {}), ...(q.fragile ? { fragile: 'true' } : {}) } },
         }),
       ),
     setCarrierPapers: (entityId: string, enforce: Array<'operator_licence' | 'carrier_insurance'>) =>

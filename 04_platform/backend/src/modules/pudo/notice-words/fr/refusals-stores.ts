@@ -290,6 +290,9 @@ export const FR_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.priceCard.onlyAReadyCardIsApproved': 'Seule une grille prête est approuvée',
   'refuse.priceCard.aCardInForceIs': 'Une grille en vigueur est remplacée par une nouvelle, pas retirée',
   'refuse.priceCard.onlyACardOnItsWay': 'Seule une grille en cours de route est retirée',
+  // 2026-12-31 — a ready card given back to be changed.
+  'refuse.priceCard.onlyAReadyCardGoesBack': 'Seule une grille prête est rendue pour être modifiée',
+  'refuse.priceCard.sayWhatToChange': 'Dites en quelques mots ce qu’il faut changer',
   'refuse.priceCard.problem.zoneMapNotPublished': 'La carte des zones {version} n’est pas publiée',
   'refuse.priceCard.problem.needsAPriceForEvery': '{band} a besoin d’un prix pour chaque poids',
   'refuse.priceCard.problem.hasAWeightWithNo': '{band} a un poids sans prix',

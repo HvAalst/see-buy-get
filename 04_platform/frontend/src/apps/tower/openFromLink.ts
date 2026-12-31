@@ -109,6 +109,21 @@ export function useOpenMessageFromLink<S extends string>(offered: readonly S[], 
 }
 
 /**
+ * 2026-12-31 — A NOTICE THAT A PRICE CARD WAITS OPENS THE STEPS AT IT (somebody made it ready, and somebody else approves it): the link
+ * `?go=zoneprices&steps=<company>` opens that company's Prices page with the steps for zones and prices open. Only for somebody offered
+ * the prices; anybody else is left where they are.
+ */
+export function useOpenStepsFromLink<S extends string>(offered: readonly S[], open: (entityId: string) => void): void {
+  const latest = useRef(open);
+  latest.current = open;
+  const reaches = offered.includes('zoneprices' as S);
+  useEffect(() => {
+    if (!reaches) return undefined;
+    return onLaunch('steps', (entityId) => latest.current(entityId));
+  }, [reaches]);
+}
+
+/**
  * 2026-12-24 — A NOTICE ABOUT ONE CURRENCY'S RATE OPENS IT: the link `?go=fxrates&rate=KES` opens Exchange rates with that currency brought
  * into sight and marked. Only for somebody offered that screen; anybody else is left where they are.
  */

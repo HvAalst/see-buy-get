@@ -543,6 +543,13 @@ export class EntityChange {
  * 2026-12-08 — WHO MADE A CHANGE (the staff-names sweep, family D): a name, or a name with whether SeeBuyGet staff made it,
  * from the sign-in (`auditHand`). Every writer of a company's change log takes one; a plain name is the company's own person.
  */
+/** 2026-12-31 — a way of pricing that takes over at a moment, with the price card that brings it. */
+export interface PricingModeNext {
+  mode: 'fixed' | 'factors';
+  from: string;
+  card: number;
+}
+
 export type ChangeHand = string | { name: string; byStaff?: boolean };
 
 /** The name in a hand, as given. */
@@ -802,6 +809,11 @@ export class Entity {
    * (the zone card: distance, size, the ends). Absent = fixed: "Every country starts on a fixed card".
    */
   pricingMode?: 'fixed' | 'factors';
+  /**
+   * 2026-12-31 — FROM WHEN ANOTHER WAY OF PRICING TAKES OVER: a price card approved for a date to come that is of the other kind
+   * brings its way of pricing with it on that day, so nobody has to remember a switch. Read through EntityService.pricingModeFor().
+   */
+  pricingModeNext?: PricingModeNext[];
   /** Round 38 — the custody cap for new shops and new independent riders. Read it through EntityService.custodyCapsFor(). */
   custodyCaps?: { shop?: CustodyCap; rider?: CustodyCap };
   /** Sisters point at the group they belong to. */

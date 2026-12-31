@@ -2,6 +2,8 @@ import type { EN_EXCHANGE_RATES } from '../en/exchange-rates';
 
 export const FR_EXCHANGE_RATES: Record<keyof typeof EN_EXCHANGE_RATES, string> = {
   'staffNotice.screen.fxrates': 'Taux de change',
+  // 2026-12-31 — a price card waiting for a second person (../../price-card.service.ts).
+  'staffNotice.screen.zoneprices': 'Prix',
   // 2026-12-27 — app health (../../use-health.service.ts): the screen's name, and the notice to a country's administrators.
   'staffNotice.screen.apphealth': 'Santé des applications',
   'staffNotice.appHealth.title': 'Nos applications marchent moins bien qu’avant : {count}',

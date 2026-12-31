@@ -10,29 +10,14 @@ import { holds } from '../staffRoles';
 import type { TowerActions, TowerState } from '../useTowerApp';
 import { NoCompanyOpen } from './NoCompanyOpen';
 import type { ZoneSetup } from '../zones';
-import {
-  addStep,
-  approveFrom,
-  belowCost,
-  cellCost,
-  earliestDay,
-  figure,
-  marginOf,
-  removeStep,
-  setCell,
-  sizeOfStep,
-  statusKey,
-  termsOf,
-  weekShift,
-  workingCard,
-  type PriceCardTerms,
-  type PriceReportView,
-  type PriceCardView,
-  type PriceCardsView,
-  type ZonePrice,
-} from '../priceCards';
+import { approveFrom, earliestDay, marginOf, statusKey, termsOf, weekShift, workingCard, type PriceCardTerms, type PriceReportView, type PriceCardView, type PriceCardsView } from '../priceCards';
 import type { SbgError } from '../../../lib/sbg';
-import { stamp } from '../stamp';
+import { stamp, stampDay } from '../stamp';
+import { Lookup } from '../GuidedSteps';
+import { BandsPart, EndsPart, PairsPart, SurchargesPart, TablePart, WeighingPart } from './PriceCardParts';
+import { CardSettingsForm } from './CardSettingsForm';
+import { TryPrice } from './TryPrice';
+import { ZonesAndPricesPanel } from './ZonesAndPricesSteps';
 
 type Write = () => Promise<{ error?: SbgError | null } | { error?: unknown; data?: unknown }>;
 
@@ -40,10 +25,12 @@ type Write = () => Promise<{ error?: SbgError | null } | { error?: unknown; data
  * A COUNTRY'S PRICES BY ZONE (2026-11-08 — zone pricing, step 2). Its company drafts a price card on its published zones —
  * bands, a table of prices by weight, a charge for each group's ends, surcharges, the size rules — makes it ready, files it
  * with its regulator where its regulator requires that, and a second person approves it from a date at least the
- * country's notice ahead. The shops' own fees, our fee and the tax are added to the card's price, as today. Nothing is
- * charged from a card until the country's prices switch to it (step 3).
+ * country's notice ahead. The shops' own fees, our fee and the tax are added to the card's price, as today.
+ *
+ * 2026-12-31 — the whole card on one page, for whoever changes one thing; the line on top leads into the steps that make one from the
+ * start (`onSteps`, ZonesAndPricesSteps.tsx). An approved card is what prices from its day, whichever kind it is.
  */
-export function ZonePricesScreen({ state, actions }: { state: TowerState; actions: TowerActions }) {
+export function ZonePricesScreen({ state, actions, onSteps }: { state: TowerState; actions: TowerActions; onSteps?: () => void }) {
   const t = useT();
   const client = actions.client();
   const sisters = (state.entities ?? []).filter((e) => e.kind === 'sister');
@@ -125,6 +112,7 @@ export function ZonePricesScreen({ state, actions }: { state: TowerState; action
         <p class="cons__empty">{t('tower.prices.loading')}</p>
       ) : (
         <>
+          {writer && zones && onSteps ? <ZonesAndPricesPanel zones={zones} view={view} me={state.who?.name} onGo={onSteps} /> : null}
           <BusinessRatesFold entityId={entityId} actions={actions} />
           <ModeFold view={view} writer={writer} busy={busy === 'mode'} onSave={(mode) => client && run('mode', () => client.api.setPricingMode(entityId, mode), t(mode === 'fixed' ? 'tower.prices.mode.savedFixed' : 'tower.prices.mode.savedFactors'))} />
           <section class="cons__panel twr-zonestatus">
@@ -148,7 +136,9 @@ export function ZonePricesScreen({ state, actions }: { state: TowerState; action
               ))}
           </section>
 
-          <SettingsFold view={view} writer={writer} busy={busy === 'settings'} onSave={(s) => client && run('settings', () => client.api.setPriceCardSettings(entityId, s), t('tower.prices.settings.saved'))} />
+          <ConsoleFold title={t('tower.prices.settings.title')} hint={t(view.settings.filingRequired ? 'tower.prices.settings.hintFiled' : 'tower.prices.settings.hint', { days: view.settings.noticeDays })}>
+            <CardSettingsForm view={view} writer={writer} busy={busy === 'settings'} onSave={(s) => client && run('settings', () => client.api.setPriceCardSettings(entityId, s), t('tower.prices.settings.saved'))} />
+          </ConsoleFold>
 
           {!card ? (
             writer ? (
@@ -184,7 +174,7 @@ export function ZonePricesScreen({ state, actions }: { state: TowerState; action
                   onDiscard={() => client && run('discard', () => client.api.discardPriceCard(entityId), t('tower.prices.discarded'))}
                   onFiled={(ref) => client && run('filed', () => client.api.filePriceCard(entityId, card.version, ref), t('tower.prices.filedDone'))}
                   onCleared={(ref) => client && run('cleared', () => client.api.clearPriceCard(entityId, card.version, ref), t('tower.prices.clearedDone'))}
-                  onApprove={(from) => client && run('approve', () => client.api.approvePriceCard(entityId, card.version, from), t('tower.prices.approved'))}
+                  onApprove={(from) => client && run('approve', () => client.api.approvePriceCard(entityId, card.version, from, true), t('tower.prices.approved'))}
                   onWithdraw={() => client && run('withdraw', () => client.api.withdrawPriceCard(entityId, card.version), t('tower.prices.withdrawn'))}
                 />
               ) : null}
@@ -336,41 +326,6 @@ function PriceReport({ entityId, actions }: { entityId: string; actions: TowerAc
   );
 }
 
-function SettingsFold({ view, writer, busy, onSave }: { view: PriceCardsView; writer: boolean; busy: boolean; onSave: (s: { filingRequired: boolean; noticeDays: number }) => void }) {
-  const t = useT();
-  const [filing, setFiling] = useState(view.settings.filingRequired);
-  const [days, setDays] = useState(String(view.settings.noticeDays));
-  useEffect(() => {
-    setFiling(view.settings.filingRequired);
-    setDays(String(view.settings.noticeDays));
-  }, [view.settings.filingRequired, view.settings.noticeDays]);
-  const n = Number(days);
-  const valid = Number.isInteger(n) && n >= 0 && n <= 180;
-  const changed = filing !== view.settings.filingRequired || n !== view.settings.noticeDays;
-  return (
-    <ConsoleFold title={t('tower.prices.settings.title')} hint={t(view.settings.filingRequired ? 'tower.prices.settings.hintFiled' : 'tower.prices.settings.hint', { days: view.settings.noticeDays })}>
-      <fieldset class="twr-zonegroups" disabled={!writer}>
-        <p class="chint">{t('tower.prices.settings.lede')}</p>
-        <div class="twr-zonepublish">
-          <button type="button" class="cbtn cbtn--ghost cbtn--sm" aria-pressed={filing} onClick={() => setFiling(!filing)}>
-            {t(filing ? 'tower.prices.settings.filingOn' : 'tower.prices.settings.filingOff')}
-          </button>
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.prices.settings.notice')}</span>
-            <input id="price-notice-days" class="cinput" inputMode="numeric" value={days} onInput={(e) => setDays((e.target as HTMLInputElement).value)} />
-          </label>
-          {writer ? (
-            <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy || !changed || !valid} onClick={() => onSave({ filingRequired: filing, noticeDays: n })}>
-              {t('tower.prices.settings.save')}
-            </button>
-          ) : null}
-        </div>
-        {!valid ? <p class="cerr">{t('tower.prices.settings.noticeBad')}</p> : null}
-      </fieldset>
-    </ConsoleFold>
-  );
-}
-
 function StartCard({ view, busy, onStart }: { view: PriceCardsView; busy: boolean; onStart: (kind: 'zones' | 'fixed', zoneMapVersion?: number) => void }) {
   const t = useT();
   const [map, setMap] = useState(String(view.zoneMaps[0] ?? ''));
@@ -414,7 +369,10 @@ function ModeFold({ view, writer, busy, onSave }: { view: PriceCardsView; writer
   return (
     <ConsoleFold title={t('tower.prices.mode.title')} hint={t(view.mode === 'factors' ? 'tower.prices.mode.factors' : 'tower.prices.mode.fixed')}>
       <div class="twr-knobs">
-        <p class="chint">{t('tower.prices.mode.about')}</p>
+        <p class="chint">
+          {t('tower.prices.mode.about')} <Lookup of="way" />
+        </p>
+        {view.modeNext ? <p class="cnote">{t('tower.prices.mode.next', { date: stampDay(view.modeNext.from), way: t(view.modeNext.mode === 'fixed' ? 'tower.prices.mode.fixed' : 'tower.prices.mode.factors'), version: view.modeNext.card })}</p> : null}
         <div style="display:flex;flex-wrap:wrap;gap:8px">
           {MODES.map((m) => (
             <button key={m} type="button" class={`cbtn cbtn--sm ${draft === m ? 'cbtn--primary' : 'cbtn--ghost'}`} aria-pressed={draft === m} disabled={!writer || busy} onClick={() => setDraft(m)}>
@@ -432,10 +390,6 @@ function ModeFold({ view, writer, busy, onSave }: { view: PriceCardsView; writer
       </div>
     </ConsoleFold>
   );
-}
-
-function Money({ id, value, editable, onChange, label }: { id: string; value: number; editable: boolean; onChange: (n: number) => void; label: string }) {
-  return editable ? <input id={id} class="cinput twr-pricein" inputMode="decimal" aria-label={label} value={String(value)} onInput={(e) => onChange(figure((e.target as HTMLInputElement).value))} /> : <span class="ctbl__num">{value.toLocaleString(readerLocale())}</span>;
 }
 
 function CardTerms({
@@ -458,292 +412,22 @@ function CardTerms({
   onChange: (t: PriceCardTerms) => void;
 }) {
   const t = useT();
-  const [newStep, setNewStep] = useState('');
-  const [zonePick, setZonePick] = useState('');
-  const [pairA, setPairA] = useState('');
-  const [pairB, setPairB] = useState('');
-  const [pairBand, setPairBand] = useState('');
-  const set = (patch: Partial<PriceCardTerms>) => onChange({ ...terms, ...patch });
-  const zoneOptions = zoneList.map((z) => ({ value: z.code, label: z.name, tag: z.code }));
-  // 2026-11-12 — a fixed card (the owner's D3): one price for each size, near or far — its weights said as the sizes.
+  // 2026-11-12 — a fixed card (the owner's D3): one price for each size, near or far — no bands, no ends, no pairs.
   const fixed = card.kind === 'fixed';
-  const stepLabel = (kg: number, i: number) => {
-    const size = fixed ? sizeOfStep(kg, i === terms.steps.length - 1) : null;
-    return size ? t('tower.prices.kgSize', { kg, size: t(`tower.prices.size.${size}` as never) }) : t('tower.prices.kg', { kg });
-  };
+  const part = { terms, card, editable, onChange };
+  const zoned = { ...part, groups, zoneList, zoneName };
   return (
     <div class="twr-card">
-      {fixed ? null : (
-      <>
-      <p class="twr-clear__t">{t('tower.prices.bands')}</p>
-      <p class="chint">{t('tower.prices.bandsLede')}</p>
-      <table class="ctbl ctbl--stack">
-        <thead>
-          <tr>
-            <th>{t('tower.prices.col.band')}</th>
-            <th>{t('tower.prices.col.zones')}</th>
-            <th>{t('tower.prices.col.km')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {terms.bands.map((b, i) => {
-            const last = i === terms.bands.length - 1;
-            const patch = (p: Partial<typeof b>) => set({ bands: terms.bands.map((x, j) => (j === i ? { ...x, ...p } : x)) });
-            return (
-              <tr key={b.key}>
-                <td class="ctbl__strong">{editable ? <input id={`band-name-${b.key}`} class="cinput" value={b.name} maxLength={40} aria-label={t('tower.prices.col.band')} onInput={(e) => patch({ name: (e.target as HTMLInputElement).value })} /> : b.name}</td>
-                <td>
-                  <span class="ctbl__lbl">{t('tower.prices.col.zones')}</span>
-                  {last ? t('tower.prices.further') : <Money id={`band-zones-${b.key}`} value={b.maxZones ?? 0} editable={editable} label={t('tower.prices.col.zones')} onChange={(n) => patch({ maxZones: Math.round(n) })} />}
-                </td>
-                <td>
-                  <span class="ctbl__lbl">{t('tower.prices.col.km')}</span>
-                  {last ? t('tower.prices.further') : <Money id={`band-km-${b.key}`} value={b.maxKm ?? 0} editable={editable} label={t('tower.prices.col.km')} onChange={(n) => patch({ maxKm: n })} />}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      </>
-      )}
-
-      <p class="twr-clear__t">{fixed ? t('tower.prices.fixedTable', { currency: card.currency }) : t('tower.prices.table', { currency: card.currency })}</p>
-      <p class="chint">{fixed ? t('tower.prices.fixedTableLede') : t('tower.prices.tableLede')}</p>
-      <div class="twr-pricegrid">
-        <table class="ctbl ctbl--stack">
-          <thead>
-            <tr>
-              <th>{t('tower.prices.col.upTo')}</th>
-              {terms.bands.map((b) => (
-                <th key={b.key}>{fixed ? t('tower.prices.fixedCol') : b.name}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {terms.steps.map((kg, i) => (
-              <tr key={kg}>
-                <td class="ctbl__strong">
-                  {stepLabel(kg, i)}
-                  {editable && terms.steps.length > 1 ? (
-                    <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => onChange(removeStep(terms, i))}>
-                      {t('tower.prices.removeStep')}
-                    </button>
-                  ) : null}
-                </td>
-                {terms.bands.map((b) => {
-                  const price = terms.table[b.key]?.[i] ?? 0;
-                  const cost = cellCost(costs, b.key, kg);
-                  return (
-                    <td key={b.key}>
-                      <span class="ctbl__lbl">{b.name}</span>
-                      <Money id={`cell-${b.key}-${kg}`} value={price} editable={editable} label={`${b.name} ${kg}`} onChange={(n) => onChange(setCell(terms, b.key, i, n))} />
-                      {cost ? <span class={belowCost(price, cost.cost) ? 'cerr twr-pricecost' : 'chint twr-pricecost'}>{t(belowCost(price, cost.cost) ? 'tower.prices.belowCost' : 'tower.prices.cost', { cost: cost.cost.toLocaleString(readerLocale()) })}</span> : null}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-            <tr>
-              <td class="ctbl__strong">{t('tower.prices.perExtraKg')}</td>
-              {terms.bands.map((b) => (
-                <td key={b.key}>
-                  <span class="ctbl__lbl">{b.name}</span>
-                  <Money id={`extra-${b.key}`} value={terms.perExtraKg[b.key] ?? 0} editable={editable} label={`${b.name} ${t('tower.prices.perExtraKg')}`} onChange={(n) => set({ perExtraKg: { ...terms.perExtraKg, [b.key]: n } })} />
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      {editable ? (
-        <div class="twr-zonechosen__row">
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.prices.addStep')}</span>
-            <input id="price-new-step" class="cinput" inputMode="decimal" value={newStep} onInput={(e) => setNewStep((e.target as HTMLInputElement).value)} />
-          </label>
-          <button
-            type="button"
-            class="cbtn cbtn--ghost cbtn--sm"
-            disabled={!(figure(newStep) > 0)}
-            onClick={() => {
-              onChange(addStep(terms, figure(newStep)));
-              setNewStep('');
-            }}
-          >
-            {t('tower.prices.addStepGo')}
-          </button>
-        </div>
-      ) : null}
-      <p class="chint">{t('tower.prices.costNote')}</p>
-
-      {fixed ? null : (
-      <>
-      <p class="twr-clear__t">{t('tower.prices.ends')}</p>
-      <p class="chint">{t('tower.prices.endsLede')}</p>
-      <table class="ctbl ctbl--stack">
-        <thead>
-          <tr>
-            <th>{t('tower.prices.col.group')}</th>
-            <th>{t('tower.prices.col.perParcel')}</th>
-            <th>{t('tower.prices.col.perKg')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {groups.map((g) => {
-            const c = terms.groupCharges[g.key] ?? { perParcel: 0, perKg: 0 };
-            const patch = (p: Partial<typeof c>) => set({ groupCharges: { ...terms.groupCharges, [g.key]: { ...c, ...p } } });
-            return (
-              <tr key={g.key}>
-                <td class="ctbl__strong">{g.name}</td>
-                <td>
-                  <span class="ctbl__lbl">{t('tower.prices.col.perParcel')}</span>
-                  <Money id={`group-parcel-${g.key}`} value={c.perParcel} editable={editable} label={`${g.name} ${t('tower.prices.col.perParcel')}`} onChange={(n) => patch({ perParcel: n })} />
-                </td>
-                <td>
-                  <span class="ctbl__lbl">{t('tower.prices.col.perKg')}</span>
-                  <Money id={`group-kg-${g.key}`} value={c.perKg} editable={editable} label={`${g.name} ${t('tower.prices.col.perKg')}`} onChange={(n) => patch({ perKg: n })} />
-                </td>
-              </tr>
-            );
-          })}
-          {Object.entries(terms.zoneCharges).map(([code, c]) => (
-            <tr key={code}>
-              <td class="ctbl__strong">
-                {t('tower.prices.ownPrice', { zone: zoneName(code) })}
-                {editable ? (
-                  <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => set({ zoneCharges: Object.fromEntries(Object.entries(terms.zoneCharges).filter(([k]) => k !== code)) })}>
-                    {t('tower.prices.remove')}
-                  </button>
-                ) : null}
-              </td>
-              <td>
-                <span class="ctbl__lbl">{t('tower.prices.col.perParcel')}</span>
-                <Money id={`zone-parcel-${code}`} value={c.perParcel} editable={editable} label={t('tower.prices.col.perParcel')} onChange={(n) => set({ zoneCharges: { ...terms.zoneCharges, [code]: { ...c, perParcel: n } } })} />
-              </td>
-              <td>
-                <span class="ctbl__lbl">{t('tower.prices.col.perKg')}</span>
-                <Money id={`zone-kg-${code}`} value={c.perKg} editable={editable} label={t('tower.prices.col.perKg')} onChange={(n) => set({ zoneCharges: { ...terms.zoneCharges, [code]: { ...c, perKg: n } } })} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {editable && zoneOptions.length ? (
-        <div class="twr-zonechosen__row">
-          <ConsolePick label={t('tower.prices.ownPriceFor')} value={zonePick} onChange={setZonePick} small options={zoneOptions.filter((o) => !terms.zoneCharges[o.value])} />
-          <button
-            type="button"
-            class="cbtn cbtn--ghost cbtn--sm"
-            disabled={!zonePick}
-            onClick={() => {
-              set({ zoneCharges: { ...terms.zoneCharges, [zonePick]: { perParcel: 0, perKg: 0 } } });
-              setZonePick('');
-            }}
-          >
-            {t('tower.prices.ownPriceAdd')}
-          </button>
-        </div>
-      ) : null}
-
-      <p class="twr-clear__t">{t('tower.prices.pairs')}</p>
-      <p class="chint">{t('tower.prices.pairsLede')}</p>
-      {terms.pairs.length ? (
-        <Queue
-          rows={terms.pairs}
-          rowKey={(p) => `${p.a}-${p.b}`}
-          cols={[
-            { head: t('tower.prices.pairA'), lead: true, cell: (p) => zoneName(p.a) },
-            { head: t('tower.prices.pairB'), cell: (p) => zoneName(p.b) },
-            { head: t('tower.prices.col.band'), cell: (p) => terms.bands.find((b) => b.key === p.band)?.name ?? p.band },
-            editable && {
-              head: t('tower.col.act'),
-              cell: (p) => (
-                <button type="button" class="cbtn cbtn--ghost cbtn--sm" onClick={() => set({ pairs: terms.pairs.filter((_, j) => j !== terms.pairs.indexOf(p)) })}>
-                  {t('tower.prices.remove')}
-                </button>
-              ),
-            },
-          ]}
-        />
-      ) : (
-        <p class="cons__empty">{t('tower.prices.pairsNone')}</p>
-      )}
-      {editable && zoneOptions.length ? (
-        <div class="twr-zonechosen__row">
-          <ConsolePick label={t('tower.prices.pairA')} value={pairA} onChange={setPairA} small options={zoneOptions} />
-          <ConsolePick label={t('tower.prices.pairB')} value={pairB} onChange={setPairB} small options={zoneOptions.filter((o) => o.value !== pairA)} />
-          <ConsolePick label={t('tower.prices.col.band')} value={pairBand} onChange={setPairBand} small options={terms.bands.map((b) => ({ value: b.key, label: b.name }))} />
-          <button
-            type="button"
-            class="cbtn cbtn--ghost cbtn--sm"
-            disabled={!pairA || !pairB || !pairBand || pairA === pairB}
-            onClick={() => {
-              set({ pairs: [...terms.pairs.filter((p) => !((p.a === pairA && p.b === pairB) || (p.a === pairB && p.b === pairA))), { a: pairA, b: pairB, band: pairBand }] });
-              setPairA('');
-              setPairB('');
-              setPairBand('');
-            }}
-          >
-            {t('tower.prices.pairAdd')}
-          </button>
-        </div>
-      ) : null}
-      </>
-      )}
-
-      <p class="twr-clear__t">{t('tower.prices.rules')}</p>
+      {fixed ? null : <BandsPart {...part} />}
+      <TablePart {...part} costs={costs} look={<Lookup of="cost" />} />
+      {fixed ? null : <EndsPart {...zoned} />}
+      {fixed ? null : <PairsPart {...zoned} />}
+      <p class="twr-clear__t">
+        {t('tower.prices.rules')} <Lookup of="weigh" />
+      </p>
       <div class="twr-knobs">
-        <div class="twr-knobs__row">
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.prices.divisorShop')}</span>
-            <Money id="divisor-shop" value={terms.weight.divisorShop} editable={editable} label={t('tower.prices.divisorShop')} onChange={(n) => set({ weight: { ...terms.weight, divisorShop: n } })} />
-          </label>
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.prices.divisorDoor')}</span>
-            <Money id="divisor-door" value={terms.weight.divisorDoor} editable={editable} label={t('tower.prices.divisorDoor')} onChange={(n) => set({ weight: { ...terms.weight, divisorDoor: n } })} />
-          </label>
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.prices.stepKg')}</span>
-            <Money id="step-kg" value={terms.weight.stepKg} editable={editable} label={t('tower.prices.stepKg')} onChange={(n) => set({ weight: { ...terms.weight, stepKg: n } })} />
-          </label>
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.prices.maxKg')}</span>
-            <Money id="max-kg" value={terms.weight.maxKg} editable={editable} label={t('tower.prices.maxKg')} onChange={(n) => set({ weight: { ...terms.weight, maxKg: n } })} />
-          </label>
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.prices.volumeFrom')}</span>
-            <Money id="volume-from" value={terms.weight.volumeFromKg} editable={editable} label={t('tower.prices.volumeFrom')} onChange={(n) => set({ weight: { ...terms.weight, volumeFromKg: n } })} />
-          </label>
-        </div>
-        <p class="chint">{t('tower.prices.rulesLede')}</p>
-        <div class="twr-knobs__row">
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.prices.door')}</span>
-            <Money id="surcharge-door" value={terms.surcharges.door} editable={editable} label={t('tower.prices.door')} onChange={(n) => set({ surcharges: { ...terms.surcharges, door: n } })} />
-          </label>
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.prices.oversize', { cm: terms.surcharges.oversizeCm })}</span>
-            <Money id="surcharge-oversize" value={terms.surcharges.oversize} editable={editable} label={t('tower.prices.oversize', { cm: terms.surcharges.oversizeCm })} onChange={(n) => set({ surcharges: { ...terms.surcharges, oversize: n } })} />
-          </label>
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.prices.oversizeCm')}</span>
-            <Money id="surcharge-oversize-cm" value={terms.surcharges.oversizeCm} editable={editable} label={t('tower.prices.oversizeCm')} onChange={(n) => set({ surcharges: { ...terms.surcharges, oversizeCm: n } })} />
-          </label>
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.prices.fragile')}</span>
-            <Money id="surcharge-fragile" value={terms.surcharges.fragile} editable={editable} label={t('tower.prices.fragile')} onChange={(n) => set({ surcharges: { ...terms.surcharges, fragile: n } })} />
-          </label>
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.prices.minimum')}</span>
-            <Money id="price-minimum" value={terms.minimum} editable={editable} label={t('tower.prices.minimum')} onChange={(n) => set({ minimum: n })} />
-          </label>
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.prices.cashStep')}</span>
-            <Money id="price-cash-step" value={terms.cashStep} editable={editable} label={t('tower.prices.cashStep')} onChange={(n) => set({ cashStep: n })} />
-          </label>
-        </div>
-        <p class="chint">{t('tower.prices.cashStepLede')}</p>
+        <WeighingPart {...part} />
+        <SurchargesPart {...part} />
       </div>
     </div>
   );
@@ -814,7 +498,10 @@ function CardActions({
           <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={busy !== null} onClick={() => onApprove(approveFrom(day, earliest))}>
             {t('tower.prices.approve')}
           </button>
-          <p class="chint">{t('tower.prices.approveHint', { days: view.settings.noticeDays, who: card.readyBy ?? '' })}</p>
+          <p class="chint">
+            {t('tower.prices.approveHint', { days: view.settings.noticeDays, who: card.readyBy ?? '' })} <Lookup of="second" />
+          </p>
+          {(card.kind === 'fixed') !== (view.mode === 'fixed') ? <p class="cnote">{t('tower.prices.approveTakesOver', { way: t(card.kind === 'fixed' ? 'tower.prices.mode.fixed' : 'tower.prices.mode.factors') })}</p> : null}
         </>
       ) : null}
       {['ready', 'filed', 'cleared'].includes(card.status) ? (
@@ -823,83 +510,5 @@ function CardActions({
         </button>
       ) : null}
     </div>
-  );
-}
-
-function TryPrice({ entityId, actions, zoneList, fixed }: { entityId: string; actions: TowerActions; zoneList: Array<{ code: string; name: string }>; fixed?: boolean }) {
-  const t = useT();
-  const client = actions.client();
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [kg, setKg] = useState('1');
-  const [dims, setDims] = useState({ l: '', w: '', h: '' });
-  const [door, setDoor] = useState(false);
-  const [fragile, setFragile] = useState(false);
-  const [answer, setAnswer] = useState<ZonePrice | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const options = zoneList.map((z) => ({ value: z.code, label: z.name, tag: z.code }));
-  const ask = async () => {
-    if (!client || (!fixed && (!from || !to))) return;
-    setErr(null);
-    const r = await client.api.tryZonePrice(entityId, { from: fixed ? '' : from, to: fixed ? '' : to, kg, l: dims.l, w: dims.w, h: dims.h, door, fragile });
-    if (r.error) {
-      setErr(refusalSentence(r.error));
-      setAnswer(null);
-      return;
-    }
-    setAnswer(r.data as unknown as ZonePrice);
-  };
-  return (
-    <ConsoleFold title={t('tower.prices.try')} hint={t('tower.prices.tryHint')}>
-      <div class="twr-zonechosen">
-        {fixed ? null : (
-          <div class="twr-zonechosen__row">
-            <ConsolePick label={t('tower.prices.tryFrom')} value={from} onChange={setFrom} small options={options} />
-            <ConsolePick label={t('tower.prices.tryTo')} value={to} onChange={setTo} small options={options} />
-          </div>
-        )}
-        <div class="twr-zonechosen__row">
-          <label class="cfield">
-            <span class="cfield__label">{t('tower.prices.tryKg')}</span>
-            <input id="try-kg" class="cinput" inputMode="decimal" value={kg} onInput={(e) => setKg((e.target as HTMLInputElement).value)} />
-          </label>
-          {(['l', 'w', 'h'] as const).map((k) => (
-            <label key={k} class="cfield">
-              <span class="cfield__label">{t(`tower.prices.try.${k}` as never)}</span>
-              <input id={`try-${k}`} class="cinput" inputMode="decimal" value={dims[k]} onInput={(e) => setDims({ ...dims, [k]: (e.target as HTMLInputElement).value })} />
-            </label>
-          ))}
-          <button type="button" class="cbtn cbtn--ghost cbtn--sm" aria-pressed={door} onClick={() => setDoor(!door)}>
-            {t('tower.prices.tryDoor')}
-          </button>
-          <button type="button" class="cbtn cbtn--ghost cbtn--sm" aria-pressed={fragile} onClick={() => setFragile(!fragile)}>
-            {t('tower.prices.tryFragile')}
-          </button>
-          <button type="button" class="cbtn cbtn--primary cbtn--sm" disabled={!fixed && (!from || !to)} onClick={() => void ask()}>
-            {t('tower.prices.tryGo')}
-          </button>
-        </div>
-        {err ? (
-          <p class="cerr">
-            <Abbreviated text={err} />
-          </p>
-        ) : null}
-        {answer ? (
-          <div class="cons__panel">
-            <p class="twr-clear__t">{fixed ? t('tower.prices.tryAnswerFixed', { kg: answer.billableKg }) : t('tower.prices.tryAnswer', { from: answer.fromName, to: answer.toName, band: answer.bandName, zones: answer.zonesCrossed, km: Math.round(answer.km).toLocaleString(readerLocale()), kg: answer.billableKg })}</p>
-            <Queue
-              rows={answer.lines}
-              rowKey={(l) => l.key}
-              cols={[
-                { head: t('tower.col.what'), lead: true, cell: (l) => l.label },
-                { head: t('tower.col.amount'), num: true, cell: (l) => `${answer.currency} ${l.amount.toLocaleString(readerLocale())}` },
-              ]}
-            />
-            <p class="ctbl__strong">{t('tower.prices.tryTotal', { amount: `${answer.currency} ${answer.amount.toLocaleString(readerLocale())}` })}</p>
-            <p class="chint">{t('tower.prices.tryNote')}</p>
-          </div>
-        ) : null}
-      </div>
-    </ConsoleFold>
   );
 }

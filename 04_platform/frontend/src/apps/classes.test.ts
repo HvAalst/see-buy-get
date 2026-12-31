@@ -17,6 +17,7 @@ import type { AdviserTurn, tripLoadingLines, windowLine } from './fleet/orders';
 import type { statusPresentation } from './genesis/logic';
 import type { PartnerMailPart } from './partner/mail';
 import type { ParcelWay } from './tower/parcelWay';
+import type { StepState } from './tower/GuidedSteps';
 
 /*
  * 2026-12-03 — A CLASS WITH NO LOOK (the owner, of "Loads near me": "It doesn't look like an actionable km in/decreaser").
@@ -99,6 +100,8 @@ const FAMILIES: Record<string, { from: string; values: Record<string, Look> }> =
   'steps__seg--': { from: 'a step’s piece of the bar', values: { done: 'look', now: 'look', next: 'plain' } },
   'swatch--': { from: 'a bag’s colour for where it goes', values: { 0: 'look', 1: 'look', 2: 'look', 3: 'look', 4: 'look', 5: 'look', 6: 'look', 7: 'look' } },
   'live__ic--': { from: 'how a vehicle is known on the Fleet app’s live map (LIVE_TONE)', values: { ok: 'look', warn: 'look', idle: 'look' } satisfies Record<(typeof LIVE_TONE)[keyof typeof LIVE_TONE], Look> },
+  // 2026-12-31 — a step of work done step by step in the console (apps/tower/GuidedSteps.tsx): its state is said in words beside its mark.
+  'twr-steps__item--': { from: 'a step of work done step by step, in the console', values: { done: 'around', now: 'around', waits: 'around', todo: 'plain', skip: 'plain' } satisfies Record<StepState, Look> },
   'twr-way__stop--': { from: 'a stop on a parcel’s way, in the console', values: { passed: 'around', here: 'around', next: 'plain', later: 'plain' } satisfies Record<ParcelWay['stops'][number]['state'], Look> },
 };
 

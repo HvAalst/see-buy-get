@@ -286,6 +286,9 @@ export const SW_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.priceCard.aCardIsApprovedOnce': 'Kadi huidhinishwa baada ya mdhibiti kuiruhusu',
   'refuse.priceCard.aCardInForceIs': 'Kadi inayotumika hubadilishwa na mpya, haiondolewi',
   'refuse.priceCard.onlyACardOnItsWay': 'Ni kadi iliyo njiani pekee huondolewa',
+  // 2026-12-31 — a ready card given back to be changed.
+  'refuse.priceCard.onlyAReadyCardGoesBack': 'Kadi iliyo tayari pekee ndiyo hurudishwa ili ibadilishwe',
+  'refuse.priceCard.sayWhatToChange': 'Sema kwa maneno machache nini kibadilishwe',
   'refuse.priceCard.problem.zoneMapNotPublished': 'ramani ya kanda {version} haijachapishwa',
   'refuse.priceCard.problem.needsAPriceForEvery': 'kundi la {band} linahitaji bei kwa kila uzito',
   'refuse.priceCard.problem.hasAWeightWithNo': 'kundi la {band} lina uzito usio na bei',

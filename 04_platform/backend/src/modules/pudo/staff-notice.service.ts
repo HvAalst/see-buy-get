@@ -34,6 +34,7 @@ import { CorridorService } from './corridor.service';
 import { DispatchService } from './dispatch.service';
 import { DriverService } from './driver.service';
 import { ExchangeRatesService } from './exchange-rates.service';
+import { PriceCardService } from './price-card.service';
 import { FlagCaseService } from './flag-case.service';
 import { ESCALATE_AFTER_H } from './flag-case.types';
 import { FleetManagerService } from './fleet-manager.service';
@@ -118,6 +119,7 @@ const SCREEN_WORDS: Record<NoticeScreen, NoticeKey> = {
   network: 'staffNotice.screen.network',
   money: 'staffNotice.screen.money',
   fxrates: 'staffNotice.screen.fxrates',
+  zoneprices: 'staffNotice.screen.zoneprices',
   apphealth: 'staffNotice.screen.apphealth',
   presence: 'staffNotice.screen.presence',
   // 2026-12-26 — a partner stopped, long on hold, or applying: on The companies, which administration, vetting and money all reach.
@@ -308,6 +310,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     // 2026-12-29 — a partner's account that waits for one of us, or for a second; and what stands open on it.
     @Optional() partnerAccounts?: PartnerAccountService,
     @Optional() partnerBank?: PartnerBankService,
+    // 2026-12-31 — a country's price card waiting for a second person.
+    @Optional() priceCards?: PriceCardService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -356,6 +360,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       appHealth: health ? { toTell: (now: number) => health.toTell(now) } : undefined,
       invoiceDetails: selfBilling ? { detailsNotices: (now: number) => selfBilling.detailsNotices(now) } : undefined,
       fxRates: fxRates ? { staffWaiting: () => fxRates.staffWaiting(), toLookAt: (now: number) => fxRates.toLookAt(now) } : undefined,
+      priceCards: priceCards ? { staffWaiting: () => priceCards.staffWaiting() } : undefined,
       businesses,
       licences,
       paymentReports,

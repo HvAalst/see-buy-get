@@ -1047,6 +1047,7 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "Press “Publish” with a date under “From”. Today means now; on a later date the map in force stays until then."
     ],
     notes: [
+      "“Zones and prices, step by step”, at the top of the page, does the same in order: it opens the proposed map, says what to look at before you publish it, and goes on to the prices.",
       "Not served: no new parcel to or from it. No door delivery: parcels there are collected at its shops. Island: said beside its name. Each takes effect when the map is published.",
       "With a map in force, “Which hubs serve each zone” lists each zone’s hubs: every approved hub serves the zone it stands in, a hub may add neighbouring zones from its own app, and you add a hub to a zone or take one away.",
       "“Road map of hubs”: which hubs are stops on the road, which are local only, and which stops are neighbours. Press “Make the proposal”, change it, then “Confirm the road map”. Until it is confirmed, parcels go as they always have.",
@@ -1059,18 +1060,22 @@ export const STAFF_ARTICLES: GuideArticle[] = [
       "console"
     ],
     title: "Prices: a country’s price card",
-    summary: "Each country chooses how parcels are priced: a fixed card, one price for each size anywhere, or by factors, a zones card. A card is drafted, made ready, and approved by a second person from a date at least the country’s notice ahead.",
+    summary: "Each country chooses how parcels are priced: one price for each size anywhere, or by distance, on the country’s zones. Six steps make the card in the right order, and a second person approves it. The steps can be left at any point and gone on with by a colleague.",
     steps: [
       "Open The companies, under Setup, open the country’s company, then Prices. Only staff who hold administration see it.",
-      "Under “How parcels are priced here”, choose “A fixed card” or “By factors”, and press “Save”.",
-      "Press “Start a fixed card” or “Start a zones card”. A zones card needs the country’s zones published first.",
-      "Fill in the prices: for a fixed card, a price for each size; for a zones card, the bands, the prices by band and weight, “Charges for each end”, and “Weight, surcharges and rounding”. Press “Save the card”. “Try a price” shows what a parcel would cost on it.",
-      "Press “Make it ready”: it is no longer changed. Where your regulator must clear it first, record that it was filed and that it was cleared.",
-      "A different member of staff sets “In force from” and presses “Approve”."
+      "Beside “Zones and prices, step by step”, press “Start”, or “Go on” where somebody began already. The zones come first: only prices by distance need them.",
+      "Choose how parcels are priced, and press “Start the card”.",
+      "Under “First: your own figures”, write what a carrier, a hub and a driver are paid in your money, and press “Save these figures”. Then “Fill in the prices” puts a price on every size, from what it costs with a part on top. Change each one you want different, and press “Save and go on”.",
+      "Look at what a small, a medium and a large parcel leave, in a full bag and alone in one. Go back and raise a price that loses money in a full bag.",
+      "Under “From when”, look at the days of notice. A country’s first card can start right away: “Set the notice to 0 days”. Press “Ask for approval”.",
+      "A different member of staff gets a notice that opens the card, and approves it there, or presses “Give it back to be changed” and says what has to change. Every price is kept."
     ],
     notes: [
+      "A card prices parcels from the day it starts, whichever way the country priced before. A parcel booked before keeps its price.",
+      "Everything can be done on the Prices page itself too: “How parcels are priced here”, “Start a fixed card” or “Start a zones card”, “Save the card”, “Make it ready” and “Approve”. One zone or one pair of zones with a price of its own is set there.",
+      "Where your regulator must clear a card first, the last step asks for the reference of the filing and of the answer.",
       "With no card in force, parcels are priced by distance on the direct route until one is approved.",
-      "Under each price, about what it may cost us at your own starting figures; one below that says so.",
+      "Under each price stands about what that parcel costs us in a full bag; a price below that says so.",
       "“How a card goes live”: whether your regulator must clear every card first, and how many days’ notice a new card needs.",
       "“Price and cost per pair of zones”, week by week: what the card priced each pair at, against what carrying it was planned to cost. A card in force is withdrawn with “Withdraw it”."
     ]

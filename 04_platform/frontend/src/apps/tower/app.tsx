@@ -1,7 +1,7 @@
 import { HelpLink } from '../../shared/guide/HelpLink';
 import { consoleArticles } from '../../shared/guide/staff-articles';
-import { useEffect, useState } from 'preact/hooks';
-import { useOpenChecklistFromLink, useOpenCompanyFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenMessageFromLink, useOpenRateFromLink, useOpenTakeOutsFromLink } from './openFromLink';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { useOpenChecklistFromLink, useOpenCompanyFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenMessageFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenTakeOutsFromLink } from './openFromLink';
 import { BrandMark, ErrorNote, NotificationBell } from '../../shared/ui';
 import { asksToSignIn } from '../../shared/ui/ErrorNote';
 import { useT } from '../../shared/i18n';
@@ -36,6 +36,7 @@ import { DocumentsScreen } from './screens/DocumentsScreen';
 import { LanguagesScreen } from './screens/LanguagesScreen';
 import { ZonesScreen } from './screens/ZonesScreen';
 import { ZonePricesScreen } from './screens/ZonePricesScreen';
+import { ZonesAndPricesSteps } from './screens/ZonesAndPricesSteps';
 import { HubDensityScreen } from './screens/HubDensityScreen';
 import { MessagesScreen } from './screens/MessagesScreen';
 import { messagesWaiting } from './messages';
@@ -145,6 +146,15 @@ export function App() {
   const [askedCase, setAskedCase] = useState<{ id: string; seq: number } | null>(null);
   const [askedBusiness, setAskedBusiness] = useState<{ id: string; seq: number } | null>(null);
   const [askedFigure, setAskedFigure] = useState<FigureAsked | null>(null);
+  // 2026-12-31 — the steps for zones and prices, open in place of the page they were opened from (ZonesAndPricesSteps.tsx), and closed once
+  // another page or another company is opened: coming back to the page shows the page.
+  const [stepsAt, setStepsAt] = useState<{ entityId: string; on: Screen } | null>(null);
+  const stepsOpen = Boolean(stepsAt && stepsAt.on === state.screen && stepsAt.entityId === state.entityId);
+  const stepsShown = useRef(false);
+  useEffect(() => {
+    if (stepsShown.current && !stepsOpen) setStepsAt(null);
+    stepsShown.current = stepsOpen;
+  }, [stepsOpen]);
   // Opened by the link a new member of staff was emailed: they choose their password before anything else is shown.
   const [welcome, setWelcome] = useState<string | null>(() => welcomeTokenFrom(typeof location === 'undefined' ? '' : location.hash));
   const [welcomed, setWelcomed] = useState<string | null>(null);
@@ -302,6 +312,11 @@ export function App() {
   useOpenRateFromLink(available, actions.go, (currency) => setAskedRate((was) => ({ currency, seq: (was?.seq ?? 0) + 1 })));
   // 2026-12-29 — and a notice about one company, a partner of theirs, opens that company's first page (openFromLink.ts).
   useOpenCompanyFromLink(available, (entityId) => void actions.enterCompany(entityId));
+  // 2026-12-31 — and a notice that a price card waits opens that company's steps for zones and prices, at the approval (openFromLink.ts).
+  useOpenStepsFromLink(available, (entityId) => {
+    setStepsAt({ entityId, on: 'zoneprices' });
+    void actions.enterCompany(entityId, 'zoneprices');
+  });
   // 2026-12-29 — and a notice about one message opens it on Messages (openFromLink.ts).
   useOpenMessageFromLink(available, actions.go, (reference) => {
     if (state.supportStatus !== 'open') void actions.readSupport('open');
@@ -544,10 +559,12 @@ export function App() {
             <DocumentsScreen state={state} actions={actions} />
           ) : state.screen === 'languages' ? (
             <LanguagesScreen state={state} actions={actions} />
+          ) : stepsOpen ? (
+            <ZonesAndPricesSteps key={stepsAt!.entityId} state={state} actions={actions} entityId={stepsAt!.entityId} onLeave={() => setStepsAt(null)} />
           ) : state.screen === 'zones' ? (
-            <ZonesScreen state={state} actions={actions} />
+            <ZonesScreen state={state} actions={actions} onSteps={() => state.entityId && setStepsAt({ entityId: state.entityId, on: 'zones' })} />
           ) : state.screen === 'zoneprices' ? (
-            <ZonePricesScreen state={state} actions={actions} />
+            <ZonePricesScreen state={state} actions={actions} onSteps={() => state.entityId && setStepsAt({ entityId: state.entityId, on: 'zoneprices' })} />
           ) : state.screen === 'hubdensity' ? (
             <HubDensityScreen state={state} actions={actions} />
           ) : state.screen === 'corridors' ? (

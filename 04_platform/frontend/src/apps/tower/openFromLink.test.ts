@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { useState } from 'preact/hooks';
 import { runHook } from '../../shared/hookHarness';
 import { followLink, linkLeadsTo, onLaunch, resetLaunchForTests, withoutIntent } from '../../shared/launch';
-import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenRateFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenRateFromLink, useOpenStepsFromLink } from './openFromLink';
 
 /*
  * 2026-12-05 — A STAFF NOTICE OPENS THE CONSOLE AT ITS SCREEN (the owner: "We need notification of staff when they do not
@@ -148,6 +148,30 @@ describe('a staff notice’s link', () => {
     const app = readFileSync(join(__dirname, 'app.tsx'), 'utf8');
     expect(app).toMatch(/\n {2}useOpenInvoiceDetailsFromLink\(available, actions\.go, /);
     expect(app).toContain('askedDetails={askedDetails}');
+  });
+
+  // 2026-12-31 — a notice that a price card waits for a second person opens the steps at that country's card, in one tap.
+  it('a notice that a price card waits opens the steps for that country — only for somebody offered the prices', async () => {
+    const go = vi.fn();
+    const open = vi.fn();
+    const run = await runHook(() => {
+      useOpenFromLink(['network', 'zoneprices'], go);
+      useOpenStepsFromLink(['network', 'zoneprices'], open);
+    });
+    expect(linkLeadsTo('/?go=zoneprices&steps=sbg-ke')).toBe('steps');
+    expect(followLink('/?go=zoneprices&steps=sbg-ke')).toBe(true);
+    expect(open.mock.calls).toEqual([['sbg-ke']]);
+    await run.stop();
+    const go2 = vi.fn();
+    const open2 = vi.fn();
+    const run2 = await runHook(() => {
+      useOpenFromLink(['cases'], go2);
+      useOpenStepsFromLink(['cases'], open2);
+    });
+    followLink('/?go=zoneprices&steps=sbg-ke');
+    expect(go2).not.toHaveBeenCalled();
+    expect(open2).not.toHaveBeenCalled();
+    await run2.stop();
   });
 
   // 2026-12-24 — a notice about an exchange rate that waits for a second person, or that somebody should look at, opens it, in one tap.

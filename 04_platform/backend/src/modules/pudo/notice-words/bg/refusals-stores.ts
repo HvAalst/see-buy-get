@@ -289,6 +289,9 @@ export const BG_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.priceCard.onlyAReadyCardIsApproved': 'Одобрява се само готова карта',
   'refuse.priceCard.aCardInForceIs': 'Действащата карта се заменя с нова, а не се оттегля',
   'refuse.priceCard.onlyACardOnItsWay': 'Оттегля се само карта, която предстои да влезе в сила',
+  // 2026-12-31 — a ready card given back to be changed.
+  'refuse.priceCard.onlyAReadyCardGoesBack': 'Само готова карта се връща за промяна',
+  'refuse.priceCard.sayWhatToChange': 'Кажете с няколко думи какво да се промени',
   'refuse.priceCard.problem.zoneMapNotPublished': 'Картата на зоните {version} не е публикувана',
   'refuse.priceCard.problem.needsAPriceForEvery': '{band} изисква цена за всяко тегло',
   'refuse.priceCard.problem.hasAWeightWithNo': '{band} има тегло без цена',

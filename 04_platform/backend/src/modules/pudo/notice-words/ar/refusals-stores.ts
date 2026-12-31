@@ -290,6 +290,9 @@ export const AR_REFUSALS_STORES: Record<keyof typeof EN_REFUSALS_STORES, string>
   'refuse.priceCard.onlyAReadyCardIsApproved': 'لا تُعتمد إلا البطاقة الجاهزة',
   'refuse.priceCard.aCardInForceIs': 'البطاقة السارية تُستبدل ببطاقة جديدة ولا تُسحب',
   'refuse.priceCard.onlyACardOnItsWay': 'لا تُسحب إلا البطاقة التي لم تسرِ بعد',
+  // 2026-12-31 — a ready card given back to be changed.
+  'refuse.priceCard.onlyAReadyCardGoesBack': 'لا تُعاد للتعديل إلا البطاقة الجاهزة',
+  'refuse.priceCard.sayWhatToChange': 'قل بكلمات قليلة ما الذي يجب تغييره',
   'refuse.priceCard.problem.zoneMapNotPublished': 'خريطة المناطق {version} غير منشورة',
   'refuse.priceCard.problem.needsAPriceForEvery': '{band} تحتاج إلى سعر لكل وزن',
   'refuse.priceCard.problem.hasAWeightWithNo': '{band} فيها وزن بلا سعر',

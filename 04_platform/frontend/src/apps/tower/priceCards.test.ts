@@ -48,7 +48,7 @@ describe('a country’s price card in the console (2026-11-08)', () => {
   });
 
   it('says where a price stands below its estimated cost', () => {
-    const costs = [{ band: 'local', stepKg: 1, price: 70, cost: 90 }];
+    const costs = [{ band: 'local', stepKg: 1, price: 70, cost: 90, alone: 140 }];
     expect(cellCost(costs, 'local', 1)?.cost).toBe(90);
     expect(belowCost(70, 90)).toBe(true);
     expect(belowCost(100, 90)).toBe(false);

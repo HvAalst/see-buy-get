@@ -210,7 +210,9 @@
 
 /* …and the chosen ones tower.css draws. */
 .twr-pick__one--on,
-.twr-sister--on {
+.twr-sister--on,
+.twr-steps__item--here,
+.twr-way--on {
   background: var(--c-sel-bg);
   border-color: var(--c-sel-bar);
   box-shadow: inset 4px 0 0 var(--c-sel-bar);
