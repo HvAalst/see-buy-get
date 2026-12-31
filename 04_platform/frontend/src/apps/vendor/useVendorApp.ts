@@ -1,8 +1,9 @@
 import { pathDone } from '../../shared/steps';
+import { useSignInAgain } from '../../shared/signInAgain';
 import { forgetForms, formsHere, useKeptForm } from '../../shared/keptForm';
 import type { CodeWay } from '../../shared/account/CodeWays';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { isMintSourced, isSignInRequired, narrow, sbgConfirmDevice, sbgDevicePhone, type SbgError } from '../../lib/sbg';
+import { isMintSourced, isSignInRequired, narrow, sbgConfirmDevice, sbgDevicePhone, signInEnded, type SbgError } from '../../lib/sbg';
 import { deviceAskOf, saveShopDeviceKey, shopDeviceKey, shopDevicesApi, type DeviceAsk } from '../../shared/account/shopDevice';
 import { myAppsApi, readHandOver, takeHandOverFromAddress } from '../../shared/account/myApps';
 import type { Paired } from '../../shared/account/pairing';
@@ -417,6 +418,8 @@ export function useVendorApp(make: (vendorId: string) => VendorClient = createVe
       return { ...s, phase, error, stale: isOffline(error) ? true : s.stale, refreshing: false };
     });
   }, []);
+  // 2026-12-31 — a box that says "Please sign in again." goes there with one tap (shared/signInAgain.ts).
+  useSignInAgain(state.phase === 'ready', () => fail(signInEnded()));
 
   /* --------------------------------------------------------------- refresh */
 

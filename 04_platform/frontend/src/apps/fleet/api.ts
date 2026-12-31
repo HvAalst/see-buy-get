@@ -125,6 +125,11 @@ export function purgeFleetTokens(keepDid: string | null): void {
 
 const DID_KEY = 'glos-fleet-did';
 const COMPANY_KEY = 'glos-fleet-company';
+/** 2026-12-31 — who last signed in here, by the number or the address they used: signing in again is one PIN (as the Business app does). */
+const PHONE_KEY = 'glos-fleet-phone';
+const EMAIL_KEY = 'glos-fleet-email';
+/** …and the fleet they had open, for a manager of several whose sign-in ended. Gone once they sign out themselves: then they choose. */
+const LAST_KEY = 'glos-fleet-last';
 
 function get(key: string): string | null {
   try {
@@ -156,7 +161,16 @@ export const readManager = (): { did: string; company: string } | null => {
 export const saveManager = (did: string, company: string): void => {
   set(DID_KEY, did);
   set(COMPANY_KEY, company);
+  set(LAST_KEY, did);
 };
+export const readLastFleet = (): string | null => get(LAST_KEY);
+export const forgetLastFleet = (): void => drop(LAST_KEY);
+export const rememberWho = (who: string): void => {
+  const byEmail = isEmailAddress(who);
+  set(byEmail ? EMAIL_KEY : PHONE_KEY, who);
+  drop(byEmail ? PHONE_KEY : EMAIL_KEY);
+};
+export const readWho = (): { phone: string; email: string } => ({ phone: get(PHONE_KEY) ?? '', email: get(EMAIL_KEY) ?? '' });
 export const clearManager = (): void => {
   drop(DID_KEY);
   drop(COMPANY_KEY);

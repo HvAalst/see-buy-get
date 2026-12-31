@@ -1,4 +1,5 @@
 import { pathDone } from '../../shared/steps';
+import { useSignInAgain } from '../../shared/signInAgain';
 import { visitBegan, visitFinished } from '../../shared/visits';
 import { offerPasskeyAfterCode } from '../../shared/account/PasskeyOffer';
 import { captureInvite } from '../../shared/invite';
@@ -377,6 +378,10 @@ export function useBusinessApp(): { state: BusinessState; actions: BusinessActio
 
     businessClient: () => (businessOpen ? biz.current : null),
   };
+
+  // 2026-12-31 — a box that says "Please sign in again." goes there with one tap (shared/signInAgain.ts): into the business again where the
+  // person's own sign-in still stands, and to their PIN where it does not.
+  useSignInAgain(state.phase === 'ready' || state.phase === 'choose', () => void (businessOpen ? actions.backToList() : toSignIn()));
 
   return { state, actions };
 }

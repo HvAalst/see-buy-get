@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { isSignInRequired, type SbgError, type SbgClient } from '../../../lib/sbg';
+import { isSignInRequired, signInEnded, type SbgError, type SbgClient } from '../../../lib/sbg';
+import { useSignInAgain } from '../../../shared/signInAgain';
 import type { NotificationsApi } from '../../../lib/sbg/personas/notifications';
 import { rememberWay, type CodeWay } from '../../../shared/account/CodeWays';
 import { carriedEntry, takeCarryFromAddress } from '../../../shared/account/carry';
@@ -158,6 +159,8 @@ export function useSellerApp(make: (did: string) => SellerClient = createSellerC
     setClient(null);
     setState({ ...INITIAL, phase: 'signin', step: 'login', phone, phoneKnown: Boolean(phone), error });
   };
+  // 2026-12-31 — a box that says "Please sign in again." goes there with one tap (shared/signInAgain.ts).
+  useSignInAgain(state.phase === 'ready', () => toSignIn(signInEnded()));
 
   /** Everything a seller's screens read. A failed read keeps what is on the screen, and says so. */
   const read = async (at: SellerClient): Promise<'in' | 'out' | 'kept'> => {

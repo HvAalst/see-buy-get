@@ -2,7 +2,8 @@ import { HelpLink } from '../../shared/guide/HelpLink';
 import { consoleArticles } from '../../shared/guide/staff-articles';
 import { useEffect, useState } from 'preact/hooks';
 import { useOpenChecklistFromLink, useOpenCompanyFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenMessageFromLink, useOpenRateFromLink, useOpenTakeOutsFromLink } from './openFromLink';
-import { BrandMark, NotificationBell } from '../../shared/ui';
+import { BrandMark, ErrorNote, NotificationBell } from '../../shared/ui';
+import { asksToSignIn } from '../../shared/ui/ErrorNote';
 import { useT } from '../../shared/i18n';
 import { CountryPick } from './CountryPick';
 import { ConsoleBar } from './ConsoleBar';
@@ -499,6 +500,8 @@ export function App() {
         {wide ? <ConsoleRail groups={groups} screen={state.screen} counts={counts} onGo={actions.go} company={inCompanyNav} /> : null}
 
         <main class="cons__main">
+          {/* 2026-12-31 — the sign-in ended while they worked: one tap to the sign-in, above whatever each screen says of its own read. */}
+          {state.error && asksToSignIn(state.error) ? <ErrorNote error={state.error} /> : null}
           {/* Off in a sandbox until somebody sets it up; required everywhere else, where nobody gets this far without it. */}
           {state.creds?.mode === 'staff' && state.staffTwoStep === false && state.screen !== 'settings' ? (
             <p class="cnote twr-nudge">

@@ -113,6 +113,14 @@ export function isSignInRequired(error: SbgError | null | undefined): boolean {
   return error.code === 'UNAUTHORIZED' || error.code === 'AUTH_FAILED' || error.status === 401;
 }
 
+/**
+ * A sign-in that has ended on this phone or computer, as the app's own session says it. Also what an app is told when somebody taps
+ * "Please sign in again." (shared/signInAgain.ts): the same way back, whether the app saw it or the person did.
+ */
+export function signInEnded(): SbgError {
+  return fromMint({ code: 'UNAUTHORIZED', status: 401, title: 'Please sign in again', detail: 'Your sign-in has ended on this phone.', retryable: false });
+}
+
 /** An error the library's `normalize()` will classify as TIMEOUT rather than NETWORK. */
 function abortError(detail: string): Error {
   const e = new Error(detail);
@@ -317,14 +325,7 @@ export function createSeededClient(config: SbgConfig, storageKey: string, opts?:
       pending = null;
       return t;
     }
-    const failure: SbgError = {
-      code: 'UNAUTHORIZED',
-      status: 401,
-      title: 'Please sign in again',
-      detail: 'Your sign-in has ended on this phone.',
-      retryable: false,
-    };
-    mintFailure = fromMint(failure);
+    mintFailure = signInEnded();
     throw abortError('sign-in required');
   });
 

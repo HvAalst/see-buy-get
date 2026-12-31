@@ -1768,6 +1768,29 @@ button.chip--on::before,
   margin-top: 4px;
 }
 
+/* 2026-12-31 — "Please sign in again.": the whole box is the button that goes there (ErrorNote.tsx). The arrow at its end says so. */
+.note--go {
+  width: 100%;
+  min-height: var(--tap);
+  align-items: center;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.note--go:active {
+  background: var(--blue-soft);
+}
+
+.note--go .note__body {
+  flex: 1;
+}
+
+.note__go {
+  flex: none;
+  color: var(--navy);
+}
+
 /* ------------------------------------------------------------ band scale -- */
 
 /* "You against the market": grey range track, soft-blue typical band, navy median

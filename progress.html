@@ -638,6 +638,15 @@ const DATA = {
             '(2) In the Hub app, signed in as the test hub’s owner, open Hub settings. Under “What you earned and were paid”, “Invoices we make for you” says there is no invoice yet. ' +
             '(3) Tap “Change what your invoices carry”, type the hub’s name, and tap “Save”. ' +
             '(4) On 1 January 2027, open it again: the December invoice is there, numbered TEST-NL-2026-SB00001 while payments are test money. Tap it to read it.' },
+          { state: 'shipped', t: '“Please sign in again.” opens the sign-in with one tap, and the Fleet app goes there by itself (2026-12-31)', d: 'YOUR WORDS, 2026-12-31: “It’s asking me to login again, that box by itself should on click open the sign in page be it even a slide up. Now it’s a bit of a process if you don’t know where to navigate.” ' +
+            'WHAT WAS WRONG. A sign-in ends when the phone closes the app, or after some time. The other apps then open their sign-in page. The Fleet app did not: it stayed on a dashboard full of zeros, with a box that said “Please sign in again.” and led nowhere. ' +
+            'THE BOX. In every app, and in the console, that box is now one button with an arrow at its end. One tap opens the sign-in page. ' +
+            'THE FLEET APP. It goes to its sign-in page by itself, as it opens or while it stands open. The phone number or email address of whoever signed in last is filled in, so only the PIN or the password is left to type. Whoever runs several fleets is back in the one they had open. Whoever signs out themselves chooses a fleet again. A form somebody had begun is still there afterwards. ' +
+            'THE CONSOLE. It does not leave the screen by itself, because staff could be typing something. The box stands at the top of the page instead. ' +
+            'Your steps, after the deploy: ' +
+            '(1) Open the Fleet app on your phone and sign in. ' +
+            '(2) Close the app completely, by swiping it away, and open it again. ' +
+            '(3) The sign-in page opens, with your number filled in. Type your PIN: your fleet opens. ' },
           { state: 'shipped', t: 'One of us looks at a photo before it stands on our own page, and a buyer who does not come is held back (2026-12-31)', d: 'YOUR WORDS, 2026-12-31: “build the photo check and buyer limit, push to main.” ' +
             'WHAT WAS WRONG. What a new seller shows to everybody could stand on seebuyget.com/store before any of us had seen it. Whoever saw something wrong there could only write a message to us, without the photo or the name. And a buyer who never came for a parcel cost the seller the way there and back, as often as they liked. ' +
             'THE PHOTO CHECK. Until 3 sales of a seller went well, one of us looks at each photo and name before it can stand on our page. The seller’s own link works at once. In the console, under “Joining the network”, “What sellers show on our own page” has each thing that waits, with its photo and a list of what to look at. Three answers: it may stand there, not on our page, or take it down. The seller reads the reason. ' +

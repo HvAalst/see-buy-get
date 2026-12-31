@@ -1,4 +1,5 @@
 import { pathDone } from '../../shared/steps';
+import { useSignInAgain } from '../../shared/signInAgain';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { offerPasskeyAfterCode } from '../../shared/account/PasskeyOffer';
 import { rememberWay, type CodeWay } from '../../shared/account/CodeWays';
@@ -494,6 +495,9 @@ export function usePartnerApp(): { state: PartnerState; actions: PartnerActions 
     connectMollie,
     disconnectMollie,
   };
+
+  // 2026-12-31 — a box that says "Please sign in again." goes there with one tap (shared/signInAgain.ts). Our staff's look only ends.
+  useSignInAgain(state.phase === 'ready' || state.phase === 'choose', () => void (looksHere() ? endLook() : partnerOpen ? backToListRef.current() : toSignIn()));
 
   return { state, actions };
 }

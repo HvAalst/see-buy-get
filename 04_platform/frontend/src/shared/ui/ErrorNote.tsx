@@ -6,6 +6,7 @@ import { Icon, type IconName } from './Icon';
 import { isUploadRefusal, refusalWords, type UploadKind } from '../upload';
 import { t, useT, type MessageKey } from '../i18n';
 import { bsnRefused } from '../idNumbers';
+import { useSignInDoor } from '../signInAgain';
 
 /**
  * The read-aloud keys a refusal can be said by, each a word in the reader’s language (catalogs/en.ts, `error.*`).
@@ -133,6 +134,23 @@ export function errorSentence(error: SbgError): string {
   return t(OVERRIDE[error.code] ?? (SAYS.has(say) ? (say as MessageKey) : 'error.generic'));
 }
 
+/** Does this refusal say "Please sign in again."? Then the box that says it takes the reader there (shared/signInAgain.ts). */
+export const asksToSignIn = (error: SbgError): boolean => presentationFor(error.code).say === 'error.sign_in';
+
+/** The box of a sign-in that ended: one tap, and the app's sign-in page is there. The alert stays an alert around the button. */
+function SignInAgain({ error, go }: { error: SbgError; go: () => void }) {
+  const p = presentationFor(error.code);
+  return (
+    <div role="alert">
+      <button type="button" class={`note note--${p.tone} note--go`} onClick={go}>
+        <Icon name={p.icon} size={22} class="note__ic" />
+        <span class="note__body note__t">{errorSentence(error)}</span>
+        <Icon name="chevronRight" size={20} class="note__go" />
+      </button>
+    </div>
+  );
+}
+
 export interface ErrorNoteProps {
   error: SbgError;
   /** Shown only when the error is retryable — otherwise retrying is theatre. */
@@ -151,6 +169,8 @@ export interface ErrorNoteProps {
 export function ErrorNote({ error, onRetry, retryLabel, showDetail = false, asSaid = false }: ErrorNoteProps) {
   // Drawn again in the reader's language when they choose another: its sentence and "Try again" are words (2026-12-08).
   useT();
+  const door = useSignInDoor();
+  if (door && asksToSignIn(error)) return <SignInAgain error={error} go={door} />;
   const p = presentationFor(error.code);
   const sentence = asSaid ? refusalSentence(error) : errorSentence(error);
   // 2026-12-08 — only a sentence the server wrote for the person: never the browser's "Failed to fetch", the app's English
@@ -223,6 +243,8 @@ export function uploadFailureSentence(error: unknown, kind: UploadKind = 'docume
 /** A by-name refusal, shown where the person acted — one sentence, the server's. See `refusalSentence`. */
 export function RefusalNote({ error }: { error: SbgError }) {
   useT();
+  const door = useSignInDoor();
+  if (door && asksToSignIn(error)) return <SignInAgain error={error} go={door} />;
   const p = presentationFor(error.code);
   return (
     <div class={`note note--${p.tone}`} role="alert">

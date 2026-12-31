@@ -3,6 +3,7 @@ import type { ParcelWay } from './parcelWay';
 import { SALE_KIND, type CaseAct, type CaseBoard, type CaseKindCount, type CaseListName, type CaseNumber, type CasePartyKind, type FlagCaseRow, type SaleForStaff } from './cases';
 import type { LostParcelRow } from './lost';
 import type { TamperUnit } from '../../shared/tamper';
+import { useSignInAgain } from '../../shared/signInAgain';
 import type { GeoPoint } from '../../shared/geo';
 import type { LineEndsBody, LineZoneAt, LineZones } from '../../shared/lineZones';
 import type { MoveRow } from './accountMoves';
@@ -1506,6 +1507,15 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     clientRef.current = null;
     setState({ ...INITIAL, phase: 'signin' });
   }, []);
+
+  // 2026-12-31 — a box that says "Please sign in again." goes there with one tap (shared/signInAgain.ts). Only then: a console that left by
+  // itself would take with it what somebody was typing.
+  useSignInAgain(state.phase === 'ready', () => {
+    noticesRef.current = null;
+    clearCreds();
+    clientRef.current = null;
+    setState({ ...INITIAL, phase: 'signin', signInNote: t('tower.signIn.ended') });
+  });
 
   const cancelStaffStep = useCallback(() => setState((s) => ({ ...s, staffStep: null, signInError: null })), []);
   const noteStaffTwoStep = useCallback((on: boolean) => setState((s) => ({ ...s, staffTwoStep: on })), []);

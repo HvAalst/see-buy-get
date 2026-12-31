@@ -1,4 +1,5 @@
 import { pathDone } from '../../shared/steps';
+import { useSignInAgain } from '../../shared/signInAgain';
 import { unsentPapersOf } from '../../shared/papers';
 import { forgetForms, formsHere, useKeptForm } from '../../shared/keptForm';
 import { slotName } from '../../shared/shelfSlot';
@@ -12,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import {
   isMintSourced,
   isSignInRequired,
+  signInEnded,
   narrow,
   sbgConfirmDevice,
   sbgForgot,
@@ -647,6 +649,8 @@ export function useAgentApp(makeClient: (did: string) => AgentClient = createAge
       return { ...s, phase, error, stale: isOffline(error) ? true : s.stale, refreshing: false };
     });
   }, []);
+  // 2026-12-31 — a box that says "Please sign in again." goes there with one tap (shared/signInAgain.ts).
+  useSignInAgain(state.phase === 'ready', () => fail(signInEnded()));
 
   /* --------------------------------------------------------------- refresh */
 

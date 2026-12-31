@@ -35,6 +35,7 @@ export {
   sbgConfirmDevice,
   sbgDevicePhone,
   sbgReset,
+  signInEnded,
   tokenKeyFor,
   type AppClient,
   type LoginView,

@@ -1,4 +1,5 @@
 import { pathDone } from '../../shared/steps';
+import { useSignInAgain } from '../../shared/signInAgain';
 import { visitBegan, visitBooked, visitFinished } from '../../shared/visits';
 import { countryOfNumber, deviceCountry } from '../../shared/phone/dial';
 import { offerPasskeyAfterCode } from '../../shared/account/PasskeyOffer';
@@ -11,7 +12,7 @@ import { forgetForms, formsHere, useKeptForm } from '../../shared/keptForm';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Agreement } from '../../shared/documents/documents';
 import { getLocale, t } from '../../shared/i18n'; // plain t(): toasts/outbound text are built at action time in the sender's active locale
-import { isSignInRequired, narrow, type SbgError } from '../../lib/sbg';
+import { isSignInRequired, narrow, signInEnded, type SbgError } from '../../lib/sbg';
 import { asksForEmail, isPinReset } from '../../shared/account/recovery';
 import { PIN_LENGTH, saveDeviceKey } from '../../shared/account/pin';
 import { numberOf, type ComputerSignedIn } from '../../shared/account/computers';
@@ -1569,6 +1570,13 @@ export function useSendApp(makeClient: (personDid: string) => ConsumerClient = c
     openParcelEpoch.current++;
     setState((s) => ({ ...s, screen, openParcelId: null, openParcelDetail: null, openParcelState: 'idle', openParcelError: null, accountError: null, accountNote: null }));
   }, []);
+
+  // 2026-12-31 — a box that says "Please sign in again." goes there with one tap (shared/signInAgain.ts). Send a parcel and Find a parcel are
+  // open to everybody, so from those it is My parcels that asks who they are.
+  useSignInAgain(Boolean(state.identity), () => {
+    signOutRef.current(signInEnded());
+    if (state.screen === 'send' || state.screen === 'track') go('parcels');
+  });
 
   return {
     state,

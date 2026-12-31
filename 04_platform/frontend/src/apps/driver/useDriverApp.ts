@@ -1,4 +1,5 @@
 import { pathDone } from '../../shared/steps';
+import { useSignInAgain } from '../../shared/signInAgain';
 import type { TelemetryView } from './screens/TelemetryStrip';
 import { offerPasskeyAfterCode } from '../../shared/account/PasskeyOffer';
 import { forgetForms } from '../../shared/keptForm';
@@ -12,7 +13,7 @@ import { onLaunch } from '../../shared/launch';
 import { holdPhoto, mayHold } from '../../shared/heldPhotos';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { asksForEmail, isPinReset } from '../../shared/account/recovery';
-import { readerHeaders, saidError, type SbgError } from '../../lib/sbg';
+import { readerHeaders, saidError, signInEnded, type SbgError } from '../../lib/sbg';
 import { stickerProof, stickerScanned } from '../../shared/sticker';
 import type { CheckResultView, CheckSheetView } from './screens/VehicleCheck';
 import type { BreakdownView, HandOverWaitingView, TakeOverView, TakenOverView } from './screens/Breakdown';
@@ -409,6 +410,8 @@ export function useDriverApp(makeClient: (did: string) => DriverClient = createD
       return { ...s, phase, error, stale: isOffline(error) ? true : s.stale, refreshing: false };
     });
   }, []);
+  // 2026-12-31 — a box that says "Please sign in again." goes there with one tap (shared/signInAgain.ts).
+  useSignInAgain(state.phase === 'ready', () => fail(signInEnded()));
 
   /* --------------------------------------------------------------- refresh */
 

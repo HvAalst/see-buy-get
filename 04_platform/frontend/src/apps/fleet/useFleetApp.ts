@@ -1,11 +1,12 @@
 import { pathDone } from '../../shared/steps';
+import { useSignInAgain } from '../../shared/signInAgain';
 import { energyWord } from '../../shared/vehicleEnergy';
 import { forgetForms, formsHere, useKeptForm } from '../../shared/keptForm';
 import { hereUntilThere } from '../../shared/begunForms';
 import { triggerDownload } from '../../shared/download';
 import { equipmentToSend, equipmentWords } from '../../shared/equipment';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { isUnknownIdentity, narrow, type SbgError } from '../../lib/sbg';
+import { isSignInRequired, isUnknownIdentity, narrow, signInEnded, type SbgError } from '../../lib/sbg';
 import type { SavedTrip } from '../driver/trips';
 import type { components } from '../../lib/sbg/schema';
 import type { MediaKind } from '../../lib/sbg/personas/media';
@@ -20,8 +21,8 @@ import { perKmText } from '../../shared/money';
 import type { IconName } from '../../shared/ui/Icon';
 import type { BadgePhotoNow } from '../../shared/ui/BadgePhotoShown';
 import { saveDeviceKey } from '../../shared/account/pin';
-import type { ComputerSignedIn } from '../../shared/account/computers';
-import { clearManager, createFleetClient, fleetConfig, managerLookup, managerSession, managerChoices, managerSessionByFleet, changeManagerPin, purgeFleetTokens, readManager, saveManager, type FleetClient } from './api';
+import { numberOf, type ComputerSignedIn } from '../../shared/account/computers';
+import { clearManager, createFleetClient, fleetConfig, managerLookup, managerSession, managerChoices, managerSessionByFleet, changeManagerPin, purgeFleetTokens, forgetLastFleet, readManager, rememberWho, saveManager, type FleetClient } from './api';
 import { LIVE_READ_GAP_MS, openLive, throttleReads, type LiveState } from '../../shared/live';
 import { tellScreens } from '../../shared/useLiveTick';
 import { EMPTY_DRIVER, EMPTY_LINE, EMPTY_RUN, EMPTY_VEHICLE, hazardArea, isHeavySelection, lineBlocker, runBlocker, type DriverForm, type LineForm, type RunForm, type VehicleForm } from './logic';
@@ -280,7 +281,9 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
   const fail = useCallback((error: SbgError) => {
     // The mint rejected the manager DID itself (400): the record is gone — sign out
     // rather than looping. A mint-sourced 404 (misrouted deploy) must NOT do this.
-    if (isUnknownIdentity(error)) {
+    // 2026-12-31 — and a sign-in that has ended goes to the sign-in, as in every other app (the owner, on a phone: an empty dashboard
+    // full of zeros that said "Please sign in again." and led nowhere). What they had begun stays for them until they are back.
+    if (isUnknownIdentity(error) || isSignInRequired(error)) {
       signOutRef.current();
       setState((s) => ({ ...INITIAL, phase: 'signin', error, toasts: s.toasts }));
       return;
@@ -291,6 +294,8 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       return { ...s, phase, error, stale: isOffline(error) ? true : s.stale, refreshing: false };
     });
   }, []);
+  // 2026-12-31 — a box that says "Please sign in again." goes there with one tap (shared/signInAgain.ts).
+  useSignInAgain(state.phase === 'ready', () => fail(signInEnded()));
 
   /* --------------------------------------------------------------- refresh */
 
@@ -322,7 +327,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
   const refreshMap = useCallback(async () => {
     if (!client || !managerDid) return;
     const dashR = await client.api.dashboard();
-    if (dashR.error) return;
+    if (dashR.error) return isSignInRequired(dashR.error) ? fail(dashR.error) : undefined;
     const dashboard = narrow<DashboardView>(dashR.data);
     // 2026-12-07 — a stop made or lifted since the last read (the review of W5): EVERYTHING is read again, so the dashboard,
     // runs and lines say one state. The map alone would clear the stop here while the runs still said it, inside the note on a
@@ -334,7 +339,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
     }
     const hazards = await readHazards(dashboard);
     setState((s) => ({ ...s, dashboard, hazards: hazards ?? s.hazards }));
-  }, [client, managerDid, readHazards]);
+  }, [client, managerDid, fail, readHazards]);
 
   /** One sweep loads the whole console; partial failures keep what arrived and say so. */
   const refresh = useCallback(async () => {
@@ -361,6 +366,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       // The runs too (2026-12-07, the third review of W5): what may be put on the board comes with them, and a read that lost
       // them leaves the old reasons standing — said, not kept quiet.
       const firstError = dashR.error ?? vehR.error ?? drvR.error ?? asgR.error ?? corR.error ?? subR.error ?? depR.error;
+      if (firstError && isSignInRequired(firstError)) return fail(firstError);
       const hazards = dashR.error ? null : await readHazards(narrow<DashboardView>(dashR.data));
       if (superseded()) return;
       if (!dashR.error && !depR.error) stopReadWhole.current = { stopped: narrow<DashboardView>(dashR.data)?.stopped };
@@ -531,6 +537,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       setState((s) => ({ ...s, busy: null, error: r.error }));
       return;
     }
+    rememberWho(who.trim());
     const m = r.data!;
     purgeFleetTokens(null);
     saveManager(m.did, m.companyName);
@@ -544,6 +551,8 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
     // What the office's own sign-in answers with (`managerSession`).
     const m = c.signIn as unknown as NonNullable<Awaited<ReturnType<typeof managerSession>>['data']>;
     if (c.who) saveDeviceKey(c.who, c.device);
+    const who = numberOf(c.who) || (c.who?.includes('@') ? c.who : '');
+    if (who) rememberWho(who);
     purgeFleetTokens(null);
     saveManager(m.did, m.companyName);
     await createFleetClient(m.did).client.seed(m.token);
@@ -572,6 +581,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
       setState((s) => ({ ...s, busy: null, error: r.error }));
       return;
     }
+    rememberWho(who.trim());
     const m = r.data!;
     purgeFleetTokens(null);
     saveManager(m.did, m.companyName);
@@ -609,6 +619,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
 
   /** The sign-in is over here: ended by somebody, or run out. What they had begun stays for them until they are back (shared/keptForm.ts). */
   const leave = useCallback(() => {
+    refreshEpoch.current++; // a read still on its way does not open the office again
     client?.client.session.clear();
     purgeFleetTokens(null);
     clearManager();
@@ -621,6 +632,7 @@ export function useFleetApp(makeClient: (did: string) => FleetClient = createFle
   /** Their own sign-out: nothing they began stays on this phone. */
   const signOut = useCallback(() => {
     forgetForms('fleet');
+    forgetLastFleet();
     leave();
   }, [leave]);
 

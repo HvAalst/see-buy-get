@@ -14,7 +14,7 @@ import { ChoosePinSheet } from '../../../shared/account/ChoosePinSheet';
 import { PIN_LENGTH, isNewDevice, pinReady } from '../../../shared/account/pin';
 import { looksLikeEmail, recoveryApi } from '../../../shared/account/recovery';
 import { UnlockFirst, useUnlockFirst } from '../../../shared/account/UnlockFirst';
-import { fleetConfig, type FleetChoice } from '../api';
+import { fleetConfig, readLastFleet, readWho, type FleetChoice } from '../api';
 import { frontDoorLink } from '../../../shared/frontDoor';
 import { WhileWaiting } from '../../../shared/learn/WhileWaiting';
 import { ComputerSignIn } from '../../../shared/account/ComputerSignIn';
@@ -70,12 +70,14 @@ export interface SignInScreenProps {
  */
 export function SignInScreen({ actions, error, busy, company }: SignInScreenProps) {
   const t = useT();
+  // Who signed in here last (2026-12-31): the number or the address stands filled in, and only the PIN or the password is left to type.
+  const [known] = useState(readWho);
   // The person first, as every other app opens (the user, 2026-10-25); the fleet's code is the other way in.
-  const [mode, setMode] = useState<'code' | 'phone' | 'email'>('phone');
+  const [mode, setMode] = useState<'code' | 'phone' | 'email'>(known.email ? 'email' : 'phone');
   const [code, setCode] = useState('');
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(known.phone);
   const [pin, setPin] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(known.email);
   const [password, setPassword] = useState('');
   const [resetting, setResetting] = useState(false);
   const [choosing, setChoosing] = useState(false);
@@ -100,11 +102,13 @@ export function SignInScreen({ actions, error, busy, company }: SignInScreenProp
   const secret = byEmail ? password : ticket || pin;
   /**
    * Their fleets, found by phone and PIN. One fleet, and active: it opens at once, as every other app opens on a phone
-   * and PIN. Several, or one not active yet: they are listed, each with where it stands.
+   * and PIN. Several, or one not active yet: they are listed, each with where it stands. 2026-12-31 — of several, the one they had open when
+   * their sign-in ended opens again.
    */
   const open = (p: string, n: string) =>
     void actions.findMyFleets(p, n).then((found) => {
-      const only = found?.length === 1 ? found[0] : undefined;
+      const last = readLastFleet();
+      const only = found?.length === 1 ? found[0] : found?.find((f) => f.did === last);
       if (only && only.status === 'ACTIVE') void actions.signInToFleet(only.did, p, n);
       else setFleets(found);
     });

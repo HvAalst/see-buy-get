@@ -1,10 +1,11 @@
 import { pathDone } from '../../shared/steps';
+import { useSignInAgain } from '../../shared/signInAgain';
 import type { CodeWay } from '../../shared/account/CodeWays';
 import { unsentPapersOf } from '../../shared/papers';
 import { stickerProof, stickerScanned } from '../../shared/sticker';
 import { paperForUpload } from '../../shared/media';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { isSignInRequired, narrow, saidError, sbgConfirmDevice, sbgDevicePhone, sbgForgot, sbgLogin, sbgReset, type SbgError } from '../../lib/sbg';
+import { isSignInRequired, narrow, saidError, sbgConfirmDevice, sbgDevicePhone, sbgForgot, sbgLogin, sbgReset, signInEnded, type SbgError } from '../../lib/sbg';
 import { deviceAskOf, saveShopDeviceKey, shopDeviceKey, shopDevicesApi, type DeviceAsk } from '../../shared/account/shopDevice';
 import { myAppsApi, readHandOver, takeHandOverFromAddress } from '../../shared/account/myApps';
 import type { LoginView } from '../../lib/sbg/appclient';
@@ -245,6 +246,8 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
       return { ...s, phase, error, stale: isOffline(error) ? true : s.stale, refreshing: false };
     });
   }, []);
+  // 2026-12-31 — a box that says "Please sign in again." goes there with one tap (shared/signInAgain.ts).
+  useSignInAgain(state.phase === 'ready', () => fail(signInEnded()));
 
   /* --------------------------------------------------------------- refresh */
 
