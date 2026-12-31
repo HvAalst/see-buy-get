@@ -16,10 +16,10 @@ import { deploymentSecret } from '../runtime/secrets';
  * WHAT IT DOES NOT DO: whoever takes over the whole server has the key too, as it stands in the server's settings beside the data
  * (05_engineering/data-leak-plan.md says what is done then).
  *
- * TWO RELEASES. Reading what is locked came first, writing it a release later: a server that goes back to the release before this one
- * must still read what this one wrote (scripts/deploy.sh --rollback puts back the program, not the records).
+ * TWO RELEASES. Reading what is locked came first (4295fc9e8), writing it a release later: a server that goes back to the release
+ * before this one must still read what this one wrote (scripts/deploy.sh --rollback puts back the program, not the records).
  */
-const SEALS_BY_DEFAULT = 'off';
+const SEALS_BY_DEFAULT = 'on';
 
 /** Whether what is written now is locked. What is locked already is always read. */
 export function sealing(env: Record<string, string | undefined> = process.env): boolean {

@@ -179,7 +179,9 @@ describe('records kept locked (2026-12-31)', () => {
     expect(() => openBytes('med_2', kept)).toThrow(SealError);
   });
 
-  it('is on where the server says so, and off where it says so', () => {
+  it('is on unless the server says off', () => {
+    expect(sealing({})).toBe(true);
+    expect(sealing({ GLOS_SEAL_RECORDS: '' })).toBe(true); // a line left empty in the settings
     expect(sealing({ GLOS_SEAL_RECORDS: 'on' })).toBe(true);
     expect(sealing({ GLOS_SEAL_RECORDS: ' ON ' })).toBe(true);
     expect(sealing({ GLOS_SEAL_RECORDS: 'off' })).toBe(false);

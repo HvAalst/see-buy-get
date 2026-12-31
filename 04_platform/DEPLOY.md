@@ -301,7 +301,7 @@ chmod 600 .env
 Keep a copy of `.env` somewhere safe (a password manager). The vault key and the two peppers can never be
 changed or regenerated once real data exists: without them, what is stored cannot be read.
 
-**What stands locked in the database** (`GLOS_SEAL_RECORDS`, `on` or `off`; left out, the release decides): records that name a
+**What stands locked in the database** (`GLOS_SEAL_RECORDS`: `on`, also when left out, or `off`): records that name a
 person beside their account or papers, such as where somebody is paid, driving licences, companies and their papers, and the
 photos of an ID, are kept locked with a key made from `GLOS_VAULT_KEY`. A server started with another vault key does not open
 them and says which record it was. `off` stops locking what is written from then on; what is locked already is still read. What
