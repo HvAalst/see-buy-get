@@ -139,7 +139,8 @@ describe('the account', () => {
     expect(w.accounts.viewFor('nile').waiting).toMatchObject({ agreedBy: 'Noor Abdi Hassan', agreedAt: at, givenBy: 'Noor Abdi' });
     expect(w.accounts.viewFor('nile').waiting).not.toHaveProperty('agreedEnds');
     expect(w.accounts.staffView('nile', ADA).waiting).toMatchObject({ agreedBy: 'Noor Abdi Hassan', agreedAt: at, agreedEnds: '200' });
-    expect(JSON.stringify(w.accounts.staffView('nile', ADA))).not.toContain('712');
+    // A time may hold those three figures by chance.
+    expect(JSON.stringify(w.accounts.staffView('nile', ADA)).replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, '#')).not.toContain('712');
   });
 
   it('is right when one says so and a different one confirms, never the partner’s contact: only then the partner may start', () => {

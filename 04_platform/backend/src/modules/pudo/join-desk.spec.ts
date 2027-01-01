@@ -164,7 +164,8 @@ describe('letting somebody in', () => {
     expect(sheet.idPhoto).toBeTruthy();
     expect(sheet.licencePhoto).toBeTruthy();
     expect(sheet.placePhotos).toHaveLength(1);
-    expect(JSON.stringify(sheet)).not.toMatch(/193|27-45/);
+    // Ids and times are drawn by chance and may hold those signs: left out of what is looked through.
+    expect(JSON.stringify(sheet).replace(/[0-9a-f]{12,}|\d{4}-\d\d-\d\dT[\d:.]+Z/gi, '#')).not.toMatch(/193|27-45/);
     // Who else of us can be the second: one who checks papers, in that country, and not the one who reads.
     expect(sheet.seconds).toEqual(['Brian Kamau']);
     expect(desk.sheet(aDriver().who, BRIAN)).toMatchObject({ person: 'Juma Otieno', licence: { until: '2029-02-01', classes: ['van'] }, seconds: ['Amina Otieno'] });
