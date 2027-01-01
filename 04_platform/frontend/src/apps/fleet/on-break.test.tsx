@@ -99,7 +99,8 @@ describe('the office’s bell for a shift SeeBuyGet ended opens that driver’s 
       drivers: [driver('did:kilima', 'Kilima'), driver('did:amos', 'Amos')], assignments: [], fleetOffers: [], busy: null, error: null, dashboard: null, driverDuplicate: null,
       dForm: { ...EMPTY_DRIVER }, kyc: { for: null, idCopyRef: '', licenceCopyRef: '' },
     } as unknown as FleetState;
-    await act(async () => render(<DriversScreen state={state} actions={new Proxy({}, { get: (_o, k) => (k === 'then' ? undefined : k === 'chatApi' ? null : () => undefined) }) as unknown as FleetActions} />, host));
+    const draw = () => <DriversScreen state={state} actions={new Proxy({}, { get: (_o, k) => (k === 'then' ? undefined : k === 'chatApi' ? null : () => undefined) }) as unknown as FleetActions} />;
+    await act(async () => render(draw(), host));
     const rows = () => [...host.querySelectorAll('[role="listitem"]')] as HTMLElement[];
     expect(host.textContent).not.toContain(t('common.thisOne'));
     await act(async () => void followLink(`/?go=drivers&record=${encodeURIComponent('did:amos')}`));
@@ -111,6 +112,15 @@ describe('the office’s bell for a shift SeeBuyGet ended opens that driver’s 
     expect(marked[0].classList.contains('row--sought')).toBe(true);
     expect(rows()[0]).toBe(marked[0]);
     expect(scrolled).toContain(marked[0]);
+
+    // 2027-01-01 — and where the notice was opened on another screen, so that this one was drawn after the link came.
+    await act(async () => render(null, host));
+    scrolled.length = 0;
+    followLink(`/?go=drivers&record=${encodeURIComponent('did:kilima')}`);
+    await act(async () => render(draw(), host));
+    await act(async () => undefined);
+    expect(rows().filter((r) => r.getAttribute('aria-current') === 'true').map((r) => r.textContent)).toEqual([expect.stringContaining('Kilima')]);
+    expect(scrolled).toHaveLength(1);
     stop();
   });
 

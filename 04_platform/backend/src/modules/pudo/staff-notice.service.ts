@@ -82,6 +82,7 @@ import { UnclaimedService } from './unclaimed.service';
 import { UseHealthService } from './use-health.service';
 import { RecordCopyService } from '../../foundation/backup/record-copy.service';
 import { RatingReviewService } from './rating-review.service';
+import { StopDeskService } from './stop-desk.service';
 import { DocumentsService } from '../../foundation/documents/documents.service';
 import { documentKey } from '../../foundation/documents/documents.types';
 import { CountryTermsService } from './country-terms.service';
@@ -114,6 +115,7 @@ const SCREEN_WORDS: Record<NoticeScreen, NoticeKey> = {
   accountmoves: 'staffNotice.screen.accountmoves',
   iddisputes: 'staffNotice.screen.iddisputes',
   lowratings: 'staffNotice.screen.lowratings',
+  stopped: 'staffNotice.screen.stopped',
   legal: 'staffNotice.screen.legal',
   paperreports: 'staffNotice.screen.paperreports',
   papers: 'staffNotice.screen.papers',
@@ -334,6 +336,8 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
     @Optional() priceCards?: PriceCardService,
     // 2026-12-31 — a partner's payment key waiting to be switched on by a second person.
     @Optional() paymentHub?: PaymentHubService,
+    // 2027-01-01 — somebody we stopped who answered, or whose day to look again has come.
+    @Optional() stopDesk?: StopDeskService,
   ) {
     const reads: NoticeReads = {
       cases,
@@ -391,6 +395,7 @@ export class StaffNoticeService implements OnApplicationBootstrap, OnModuleDestr
       moves,
       idDisputes,
       ratingReviews,
+      stopDesk,
       legal,
       paperReports,
       papers,

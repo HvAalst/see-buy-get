@@ -9,6 +9,7 @@ import { refusalSentence } from '../../../shared/ui/ErrorNote';
 import { DRIVER_SAID, NOT_TAKEN, partyWord, saidWord, type CaseAct, type CaseFleet, type CaseLoad, type CaseNumber, type CaseOpens, type CaseParty, type CasePartyKind, type CaseReach, type FlagCaseRow } from '../cases';
 import { Facts, Queue } from '../Queue';
 import { stamp } from '../stamp';
+import type { StopPerson } from '../stopSteps';
 import type { TowerActions } from '../useTowerApp';
 
 /** Whether a driver is at work, before they are rung: on a shift, on a break in it, or off, with since when. */
@@ -43,7 +44,7 @@ function paysLine(load: CaseLoad, t: Translate): string {
  * 2026-12-29 — A LOAD NO DRIVER TAKES (the owner: "Build all three") has no driver to call: its case names the fleets that could carry it,
  * the nearest first, each with its number. What the load pays, its day and taking it back are its sender's to change, in their own app.
  */
-export function CaseReachPanel({ row, actions, busy, error, act, onActed, onOpen, canOpen }: { row: FlagCaseRow; actions: TowerActions; busy: boolean; error: string | null; act: (what: CaseAct, body?: Record<string, unknown>) => Promise<FlagCaseRow | null>; onActed: (r: FlagCaseRow) => void; onOpen?: (o: CaseOpens) => void; canOpen?: (o: CaseOpens) => boolean }) {
+export function CaseReachPanel({ row, actions, busy, error, act, onActed, onOpen, canOpen, onStop }: { row: FlagCaseRow; actions: TowerActions; busy: boolean; error: string | null; act: (what: CaseAct, body?: Record<string, unknown>) => Promise<FlagCaseRow | null>; onActed: (r: FlagCaseRow) => void; onOpen?: (o: CaseOpens) => void; canOpen?: (o: CaseOpens) => boolean; /** 2027-01-01 — the steps to stop one of them, for who may: this case is then where we know it from. */ onStop?: (people: StopPerson[], caseId: string) => void }) {
   const t = useT();
   const client = actions.client();
   const live = row.state === 'open' || row.state === 'taken';
@@ -110,6 +111,7 @@ export function CaseReachPanel({ row, actions, busy, error, act, onActed, onOpen
   const load = reach.load;
   const opens = (o: CaseOpens | undefined): o is CaseOpens => Boolean(o && onOpen && (canOpen?.(o) ?? true));
   const records = reach.parties.filter((p) => opens(p.opens));
+  const stoppable = reach.parties.flatMap((p) => (p.stop ? [{ who: p.stop, name: nameOf(p) }] : []));
   const untaken = row.kind === NOT_TAKEN;
   const fleets = reach.fleets ?? [];
   // One number on the screen, to read or to dial; before it is asked for, the button; and where there is none, that.
@@ -253,6 +255,12 @@ export function CaseReachPanel({ row, actions, busy, error, act, onActed, onOpen
             {t(p.party === 'driver' ? 'tower.reach.openDriver' : 'tower.reach.openPlace', { name: nameOf(p) })}
           </button>
         ))}
+        {live && onStop && stoppable.length ? (
+          <button type="button" class="cbtn cbtn--ghost cbtn--sm" data-reach-stop onClick={() => onStop(stoppable, row.caseId)}>
+            <Icon name="pause" size={14} />
+            {t('tower.st.title')}
+          </button>
+        ) : null}
       </div>
       {live && driver && reach.askAgainAt ? <p class="chint">{t('tower.reach.askedAgain', { when: stamp(reach.askAgainAt) })}</p> : null}
       {live && driver && reach.canAsk ? <p class="chint">{t(driver.takesNotices ? 'tower.reach.askHint' : 'tower.reach.askUnheard', { name: nameOf(driver) })}</p> : null}

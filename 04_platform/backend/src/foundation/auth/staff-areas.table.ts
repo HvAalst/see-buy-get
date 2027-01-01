@@ -720,6 +720,19 @@ export const STAFF_AREAS: Readonly<Record<string, StaffArea>> = {
   'POST sbg/rating-reviews/:did/pause': 'vetting',
   'POST sbg/rating-reviews/:did/uphold': 'vetting',
   'POST sbg/rating-reviews/:did/lift': 'vetting',
+  // 2027-01-01 — stopping a shop, a hub, a driver or a fleet (stop-desk.controller.ts); their own two doors are not staff's.
+  'GET sbg/stopped': 'vetting',
+  'GET sbg/stopped/find': 'vetting',
+  'GET sbg/stopped/mine': 'none',
+  'POST sbg/stopped/mine/answer': 'none',
+  'GET sbg/stopped/mine/photos/:mediaId': 'none',
+  'GET sbg/stopped/:who': 'vetting',
+  'GET sbg/stopped/:who/reach': 'vetting',
+  'GET sbg/stopped/:who/photos/:mediaId': 'vetting',
+  'POST sbg/stopped/:who/stop': 'vetting',
+  'POST sbg/stopped/:who/keep': 'vetting',
+  'POST sbg/stopped/:who/lift': 'vetting',
+  'POST sbg/stopped/:who/bring': 'vetting',
   // 2026-12-30 — the legal questions (legal.controller.ts): read by every working role; written, decided and shared with an adviser by
   // administration. The adviser's own doors (sbg/legal-advice) are nobody's on staff: a link and a code open them.
   'GET sbg/legal': 'any',

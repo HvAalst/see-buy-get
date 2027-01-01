@@ -151,6 +151,9 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
   return (
     <div class="scr">
       {state.error ? <ErrorNote error={state.error} onRetry={actions.refresh} /> : null}
+      {/* 2026-12-09 — stopped by SeeBuyGet staff (the owner's S3): since when and why, never who. 2027-01-01 — at the top: its notice opens this
+          screen, and the answer is the one thing to do. */}
+      <HubStoppedCard hub={hub} sbg={sbg ?? null} staff={Boolean(state.staff)} />
       {/* Signed up before its country opened (COMING, 2026-10-25): why the floor does nothing yet, and when it will. */}
       <OpensSoonNote country={hub?.country} detail={t('opening.hub')} ask={state.staff ? undefined : { kind: 'hub', config: mdpConfig() }} />
       {/* Round 39 — the security declaration, while it asks for their hand: at joining, and every year. */}
@@ -258,8 +261,6 @@ export function HomeScreen({ state, actions, sbg }: HomeScreenProps) {
       </>
       ) : null}
 
-      {/* 2026-12-09 — stopped by SeeBuyGet staff (the owner's S3): since when and why, never who. */}
-      <HubStoppedCard hub={hub} />
       {/* 2026-11-11 — a hub down (ISO 28000 gap 12): said here, and open again here. */}
       <HubDownCard sbg={sbg ?? null} hub={hub} staff={Boolean(state.staff)} onChanged={() => void actions.refresh()} />
       {/* 2026-11-24 — the bags handed over here from another country, by name on both sides (corridor compliance, slice 4). */}

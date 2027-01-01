@@ -33,6 +33,7 @@ import type { HubLoadOutView } from './outOnTime';
 import { clearStaff, readStaff, saveStaff, type StaffAtCounter, type StaffSession } from '../agent/staff';
 import { peopleApi } from '../agent/people';
 import { openLive, type LiveState } from '../../shared/live';
+import { forgetForms } from '../../shared/keptForm';
 import { tellScreens } from '../../shared/useLiveTick';
 import { forThisHub, gatherLive, readWhoAgain, roleNow, type HubMe } from './hubLive';
 import { comingFromTable, floorQueueOf, isKeptFloorStep, keepHubView, keepMoves, keepTable, moveOfDrop, moveOfSort, movesFromServer, readHubView, readMoves, readTable, receivedFromTable, sortFromTable, tableIsStale, withMove, type KeptMove, type SortTable } from './keptSort';
@@ -691,6 +692,7 @@ export function useMdpApp(makeClient: (did: string) => MdpClient = createMdpClie
     client?.client.session.clear();
     purgeMdpTokens(null);
     clearStaff(HUB_STAFF_KEY);
+    forgetForms('mdp');
     clearDid();
     setDid(null);
     setState(() => ({ ...INITIAL, phase: 'signin' }));

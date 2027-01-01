@@ -3,7 +3,7 @@ import type { TrainingWords } from '../training.types';
 /**
  * 2026-12-14 — STAFF, VETTING: LETTING PEOPLE IN, AND READING THEIR PAPERS. In English only. Required of whoever holds the
  * vetting role before its screens open. Its source is the console's own help (staff-articles.ts: Joining the network, Badge
- * photos, Account moves, ID disputes, ID numbers, Papers, Stopping a shop or a hub, Setting up a fleet, the help on a company's
+ * photos, Account moves, ID disputes, ID numbers, Papers, Stopping a shop, a hub, a driver or a fleet, Setting up a fleet, the help on a company's
  * papers) and the owner's standing rules (no BSN, ID numbers minimal, two people, a company keeps its own record). The names of
  * screens and buttons are the console's own words. A change of those screens changes this in the same commit.
  */
@@ -85,10 +85,10 @@ export const en: TrainingWords = {
     },
     stop: {
       title: 'Stopping a place: only new work is refused',
-      body: 'A shop or hub you stop stays approved: it takes no new work, and what it already holds goes on, so its shelf is still handed out and collected. The place reads your reason on its home screen and in the bell; your name is kept in its “History”, which only staff read. Drivers and the public read nothing of why.',
+      body: 'A shop or hub you stop stays approved: it takes no new work, and what it already holds goes on, so its shelf is still handed out and collected. The place reads your reason on its home screen, with the day we look again, and can answer there; your name is kept in its “History”, which only staff read. Drivers and the public read nothing of why.',
       steps: [
-        'On the shop’s row or the hub’s card, press “Stop this shop” or “Stop this hub”, write why, and press “Stop the shop” or “Stop the hub”.',
-        'To lift it, press “Let it work again”, write why, and press “Lift the stop”.',
+        'On the shop’s row or the hub’s card, press “Stop this shop” or “Stop this hub”. Go through the six steps: hear them first where you can, read what stands there now, and write why in words they can answer.',
+        'Under “Stopped by us” stands what waits for you: an answer, or the day we said we look again. Press “Let them work again” or “Keep the stop”, with why.',
         'A shop is told 30 days before its trading licence runs out; 14 days after it lapses, no new parcel can start there. When the renewed licence comes in, open it under “Papers”, type the last day under “Valid until”, and press “Record the date”.',
       ],
       remember: 'Stopping a place shuts the door to new work; everything already inside still goes out.',

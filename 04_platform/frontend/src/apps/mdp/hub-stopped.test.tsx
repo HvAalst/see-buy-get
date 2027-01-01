@@ -13,16 +13,16 @@ describe('a hub stopped by SeeBuyGet staff, on its home screen', () => {
   const hub = (over: Partial<MdpView> = {}) => ({ mdpId: 'mdp_ruiru', name: 'Ruiru hub', ...over }) as MdpView;
 
   it('says since when and why in their words — never who — and what goes on', () => {
-    const html = renderToString(<HubStoppedCard hub={hub({ stoppedByStaff: { reason: 'The floor flooded', at: AT } })} />);
+    const html = renderToString(<HubStoppedCard sbg={null} hub={hub({ stoppedByStaff: { reason: 'The floor flooded', at: AT } })} />);
     expect(html).toContain(t('mdp.stopped.title'));
-    expect(html).toContain(t('mdp.stopped.since', { since: formatDate(AT, { dateStyle: 'medium', timeStyle: 'short' }) }));
+    expect(html).toContain(formatDate(AT, { day: 'numeric', month: 'long', year: 'numeric' }));
     expect(html).toContain('The floor flooded');
     expect(html).toContain(t('mdp.stopped.goesOn'));
-    expect(html).toContain(t('mdp.stopped.answer'));
+    expect(html).toContain(t('common.stopped.answer'));
   });
 
   it('says nothing while the hub is not stopped, or before it is read', () => {
-    expect(renderToString(<HubStoppedCard hub={hub()} />)).toBe('');
-    expect(renderToString(<HubStoppedCard hub={null} />)).toBe('');
+    expect(renderToString(<HubStoppedCard sbg={null} hub={hub()} />)).toBe('');
+    expect(renderToString(<HubStoppedCard sbg={null} hub={null} />)).toBe('');
   });
 });

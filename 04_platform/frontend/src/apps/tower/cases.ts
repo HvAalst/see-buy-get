@@ -47,6 +47,8 @@ export interface CaseParty {
   opens?: CaseOpens;
   atWork?: { state: 'on' | 'break' | 'off'; since?: string };
   takesNotices?: boolean;
+  /** 2027-01-01 — how the desk of stops names them (`driver~<did>`): absent for a sender. */
+  stop?: string;
 }
 
 /** The load a case is about. From `offeredSince` on: one no driver takes, and what it is. `most` is all its sender pays, our fee in it. */

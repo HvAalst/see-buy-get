@@ -20,7 +20,7 @@ import { OperationalStore } from '../../foundation/data-firewall/operational-sto
 import { EventBus } from '../../foundation/events/event-bus.service';
 import { GlosEvent } from '../../foundation/events/glos-events';
 import { VEHICLE_SPEC, VehicleClass } from './fleet.config';
-import { CourierAsk, DriverKyc, DriverRegistry, FleetDriver, FleetRemoval, Vehicle, type FleetWorkBlock, type BadgePhotoStep, type IdMissCase, type IdMissCounterStep, type IdMissPlace } from './fleet.types';
+import { CourierAsk, DriverKyc, DriverRegistry, FleetDriver, FleetRemoval, Vehicle, type DriverStopTold, type FleetWorkBlock, type BadgePhotoStep, type IdMissCase, type IdMissCounterStep, type IdMissPlace } from './fleet.types';
 import { FleetManagerService } from './fleet-manager.service';
 import { EntityService } from '../../foundation/entity/entity.service';
 import { PresenceService } from '../../foundation/presence/presence.service';
@@ -761,20 +761,32 @@ export class DriverService {
    * that clear a case up. Now staff write why, from their own sign-in. No counter hands the driver anything and no shift starts
    * (`canOperate`) until staff let them drive again. The driver and their office are told why. Who did it is a step in the
    * badge photo history, staff's alone. The shift under way is ended by the controller, as a lapsed paper ends one.
+   * 2027-01-01 — `more`: what the stop desk knows of them as it is made (stop-desk.service.ts): whether they bring what is aboard first,
+   * how many things that is, and how many loads not fetched yet wait for their office to give to another driver. All of it is told.
    */
-  stopDriver(did: string, reason: string | undefined, by?: string, now: number = Date.now()): FleetDriver {
+  stopDriver(did: string, reason: string | undefined, by?: string, now: number = Date.now(), more: { bringsFirst?: boolean; aboard?: number; officeLoads?: number } = {}): FleetDriver {
     const driver = this.require(did);
     if (driver.status === 'SUSPENDED') throw refused('INVALID_STATE', said('refuse.driver.stopAccountClosed'));
     if (driver.stoppedByStaff) throw refused('INVALID_STATE', said('refuse.driver.alreadyStopped'));
     const why = reason?.trim();
     if (!why) throw refused('REASON_REQUIRED', said('refuse.driver.stopNeedsWhy'));
-    driver.stoppedByStaff = { reason: why, at: new Date(now).toISOString() };
+    driver.stoppedByStaff = { reason: why, at: new Date(now).toISOString(), ...(more.bringsFirst ? { bringsFirst: true } : {}) };
     this.drivers.set(did, driver);
     this.noteBadgePhoto(did, { act: 'stopped', who: 'staff', ...(by ? { by } : {}), reason: why }, now);
+    const told: DriverStopTold = { did, name: driver.displayName, reason: why, ...(driver.managerDid ? { managerDid: driver.managerDid } : {}), ...(more.bringsFirst ? { bringsFirst: true } : {}), aboard: more.aboard ?? 0, officeLoads: more.officeLoads ?? 0 };
     void this.events
-      .publish(GlosEvent.Pudo.DriverStopped, { did, name: driver.displayName, reason: why, ...(driver.managerDid ? { managerDid: driver.managerDid } : {}) }, { source: 'pudo' })
+      .publish(GlosEvent.Pudo.DriverStopped, told, { source: 'pudo' })
       .catch(() => undefined);
     return driver;
+  }
+
+  /** 2027-01-01 — whether this stopped driver brings what is aboard first, set or taken away by the stop desk. Nothing where no stop stands. */
+  setBringsFirst(did: string, on: boolean): void {
+    const driver = this.drivers.get(did);
+    if (!driver?.stoppedByStaff) return;
+    const { bringsFirst: _was, ...stop } = driver.stoppedByStaff;
+    driver.stoppedByStaff = on ? { ...stop, bringsFirst: true } : stop;
+    this.drivers.set(did, driver);
   }
 
   /**
@@ -851,12 +863,25 @@ export class DriverService {
    * another fleet offers them a place. Every way behind a wheel asks this — the coupling, a run, a load.
    */
   canOperate(did: string, now: number = Date.now()): boolean {
+    // 2026-12-06 — staff stopped them: nothing until staff let them drive again.
+    return !this.drivers.get(did)?.stoppedByStaff && this.clearedToDrive(did, now);
+  }
+
+  /**
+   * 2027-01-01 — MAY THIS STOPPED DRIVER BRING WHAT IS ABOARD: staff stopped them and let them bring it first, and nothing but that stop keeps
+   * them from driving: papers that ran out keep them off the road whatever staff chose. FleetService.couple asks it, and only while
+   * something is aboard.
+   */
+  bringsFirst(did: string, now: number = Date.now()): boolean {
+    return Boolean(this.drivers.get(did)?.stoppedByStaff?.bringsFirst) && this.clearedToDrive(did, now);
+  }
+
+  /** Everything a driver needs to be behind a wheel, a stop by staff aside. */
+  private clearedToDrive(did: string, now: number): boolean {
     const driver = this.drivers.get(did);
     if (!driver || driver.status !== 'ACTIVE') return false;
     // The ID they registered with went to somebody else: nothing new until an ID of their own is on record.
     if (driver.idHold) return false;
-    // 2026-12-06 — staff stopped them: nothing until staff let them drive again.
-    if (driver.stoppedByStaff) return false;
     if (betweenFleets(driver)) return false;
     if (this.notOpenYet(driver)) return false;
     // 2026-12-18 (L95 (7)) — their record check outstanding where the country turned off driving meanwhile.

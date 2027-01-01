@@ -109,6 +109,8 @@ export interface NoticeReads {
   idDisputes?: { staffWaiting(now?: number): Array<{ disputeId: string; second: boolean; first?: First }> };
   /** 2026-12-27 — a driver's low rating to decide on, and an objection to a pause: that one for somebody else than whoever paused. */
   ratingReviews?: { staffWaiting(now?: number): Array<{ did: string; reviewId: string; objection?: true; first?: First }> };
+  /** 2027-01-01 — somebody we stopped who answered (for somebody else than whoever stopped them), or whose day to look again has come. */
+  stopDesk?: { staffWaiting(now?: number): Array<{ who: string; stopId: string; what: 'answer' | 'look'; at: string; country?: string; first?: First }> };
   /** 2026-12-30 — what a legal adviser wrote that none of us dealt with (legal.service.ts). */
   legal?: { staffWaiting(): Array<{ entryId: string; questionId: string; countries: string[] }> };
   paperReports?: { staffWaiting(): Array<{ caseId: string; entityId: string; first?: First }> };
@@ -545,6 +547,26 @@ export function staffNoticeSources(r: NoticeReads): StaffNoticeSource[] {
       group: 'lowratings',
       screen: 'lowratings',
       read: (now) => reviews.staffWaiting(now).map((w) => (w.objection ? { id: `rating:${w.reviewId}:objection`, recordId: w.did, group: 'second' as const, notFor: not(w.first) } : { id: `rating:${w.reviewId}`, recordId: w.did })),
+    });
+  }
+  // 2027-01-01 — WHO WE STOPPED (stop-desk.service.ts): an answer is told at once, to somebody else than whoever stopped them, as only
+  // another may keep the stop; a day to look again with the rest, to whoever stopped them too, who may lift it. Each opens that stop.
+  if (r.stopDesk) {
+    const desk = r.stopDesk;
+    add({
+      key: 'stopped',
+      route: 'GET sbg/stopped',
+      at: 'items',
+      group: 'stopped',
+      screen: 'stopped',
+      read: (now) =>
+        desk.staffWaiting(now).map((w) => ({
+          id: `stopped:${w.stopId}:${w.what}:${w.at}`,
+          recordId: w.who,
+          ...(w.country ? { country: w.country } : {}),
+          opens: w.who,
+          ...(w.what === 'answer' ? { group: 'second' as const, notFor: not(w.first) } : {}),
+        })),
     });
   }
   // 2026-12-30 — a legal adviser wrote a remark or proposed an answer: read by every working role, dealt with by administration.

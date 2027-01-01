@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { useState } from 'preact/hooks';
 import { runHook } from '../../shared/hookHarness';
 import { followLink, linkLeadsTo, onLaunch, resetLaunchForTests, withoutIntent } from '../../shared/launch';
-import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenNewcomerFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink } from './openFromLink';
+import { useOpenChecklistFromLink, useOpenFromLink, useOpenHubFromLink, useOpenInvoiceDetailsFromLink, useOpenNewcomerFromLink, useOpenPartnerMoneyFromLink, useOpenRateFromLink, useOpenStepsFromLink, useOpenStopFromLink } from './openFromLink';
 
 /*
  * 2026-12-05 — A STAFF NOTICE OPENS THE CONSOLE AT ITS SCREEN (the owner: "We need notification of staff when they do not
@@ -204,6 +204,24 @@ describe('a staff notice’s link', () => {
       followLink(link);
       expect(open.mock.calls).toEqual(opens ? [['9f1c2d3e-0000-4000-8000-000000000001']] : []);
       expect(go.mock.calls).toEqual(opens ? [['staff']] : []);
+      await run.stop();
+    }
+  });
+
+  // 2027-01-01 — a notice of an answer to a stop, or of its day to look again, opens that stop, in one tap.
+  it('a notice of a stop opens it — only for somebody offered the page of stops', async () => {
+    const link = '/?go=stopped&stop=shop~did%3Asbg%3Aagent%3A1';
+    for (const [offered, opens] of [[['stopped'], true], [['cases'], false]] as Array<[string[], boolean]>) {
+      const go = vi.fn();
+      const open = vi.fn();
+      const run = await runHook(() => {
+        useOpenFromLink(offered, go);
+        useOpenStopFromLink(offered, go, open);
+      });
+      expect(linkLeadsTo(link) === 'stop').toBe(opens);
+      followLink(link);
+      expect(open.mock.calls).toEqual(opens ? [['shop~did:sbg:agent:1']] : []);
+      expect(go.mock.calls).toEqual(opens ? [['stopped']] : []);
       await run.stop();
     }
   });

@@ -1366,6 +1366,21 @@ export function createOperatorApi(sbg: SbgClient) {
       sbg.request((c) => c.POST('/v1/sbg/rating-reviews/{did}/uphold', { params: { path: { did } }, body: { reviewId, reason, ...(by ? { by } : {}) } })),
     endPause: (did: string, reviewId: string, reason: string, by?: string) =>
       sbg.request((c) => c.POST('/v1/sbg/rating-reviews/{did}/lift', { params: { path: { did } }, body: { reviewId, reason, ...(by ? { by } : {}) } })),
+    /**
+     * 2027-01-01 — THE STOP DESK (backend stop-desk.types.ts): who can be stopped, what stands there now, the number to call, the stop, and what
+     * is decided on it afterwards. `who` is `kind~id`. What they read is `reason`, word for word; the rest staff alone read.
+     */
+    stopped: () => sbg.request((c) => c.GET('/v1/sbg/stopped', {})),
+    findToStop: (q: string) => sbg.request((c) => c.GET('/v1/sbg/stopped/find', { params: { query: { q } } })),
+    whoToStop: (who: string) => sbg.request((c) => c.GET('/v1/sbg/stopped/{who}', { params: { path: { who } } })),
+    reachToStop: (who: string) => sbg.request((c) => c.GET('/v1/sbg/stopped/{who}/reach', { params: { path: { who } } })),
+    /** A photo somebody sent with their answer, through the stop it is about: for who checks people, in that one's country, every look noted. */
+    stopPhotoBlob: (who: string, mediaId: string, variant?: 'full' | 'thumb') =>
+      sbg.request((c) => c.GET('/v1/sbg/stopped/{who}/photos/{mediaId}', { params: { path: { who, mediaId }, query: variant ? { variant } : {} }, parseAs: 'blob' } as never)),
+    stopThem: (who: string, body: components['schemas']['StopThemDto']) => sbg.request((c) => c.POST('/v1/sbg/stopped/{who}/stop', { params: { path: { who } }, body })),
+    keepStopped: (who: string, body: components['schemas']['StopKeepDto']) => sbg.request((c) => c.POST('/v1/sbg/stopped/{who}/keep', { params: { path: { who } }, body })),
+    letThemWork: (who: string, body: components['schemas']['StopLiftDto']) => sbg.request((c) => c.POST('/v1/sbg/stopped/{who}/lift', { params: { path: { who } }, body })),
+    letThemBring: (who: string, body: components['schemas']['StopBringDto']) => sbg.request((c) => c.POST('/v1/sbg/stopped/{who}/bring', { params: { path: { who } }, body })),
     /** Round 18 — two businesses say one GS1 company prefix is theirs: one member of staff proposes whose, another approves. */
     gs1Disputes: () => sbg.request((c) => c.GET('/v1/sbg/gs1-disputes', {})),
     /** Round 19 — the load a package's SSCC, our label's QR or a load's code names. */
@@ -1613,25 +1628,8 @@ export function createOperatorApi(sbg: SbgClient) {
     decideFleetKyc: (did: string, body: { approve: boolean; by?: string; reason?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/kyc-decision', { params: { path: { did } }, body: body as never })),
     recordFleetBond: (did: string) => sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/bond', { params: { path: { did } } })),
-    /**
-     * 2026-12-07 — STAFF STOP A FLEET (W5): it takes on nothing new, finishes what it carries; its office is shown why, its drivers
-     * only that it is stopped. And the way back. Who did it is kept in the fleet's staff history.
-     */
-    stopFleet: (did: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/stop', { params: { path: { did } }, body })),
-    letFleetWorkAgain: (did: string, body: { reason: string; by?: string; stoppedAt?: string }) =>
-      sbg.request((c) => c.POST('/v1/sbg/fleet/managers/{did}/work-again', { params: { path: { did } }, body })),
     fleetStaffHistory: (did: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/managers/{did}/staff-history', { params: { path: { did } } })),
-    /**
-     * 2026-12-09 — STAFF STOP A SHOP OR A HUB (the owner's S3, the same stop as a fleet's): no new work, what it holds goes on; the
-     * place is shown why, drivers and the public nothing. And the way back. Who did it is kept in its staff history.
-     */
-    stopShop: (did: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/agents/{did}/stop', { params: { path: { did } }, body })),
-    letShopWorkAgain: (did: string, body: { reason: string; by?: string; stoppedAt?: string }) =>
-      sbg.request((c) => c.POST('/v1/sbg/agents/{did}/work-again', { params: { path: { did } }, body })),
     shopStaffHistory: (did: string) => sbg.request((c) => c.GET('/v1/sbg/agents/{did}/staff-history', { params: { path: { did } } })),
-    stopHub: (id: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/stop', { params: { path: { id } }, body })),
-    letHubWorkAgain: (id: string, body: { reason: string; by?: string; stoppedAt?: string }) =>
-      sbg.request((c) => c.POST('/v1/sbg/mdps/{id}/work-again', { params: { path: { id } }, body })),
     hubStaffHistory: (id: string) => sbg.request((c) => c.GET('/v1/sbg/mdps/{id}/staff-history', { params: { path: { id } } })),
     /** 2026-12-09 — a shop's or a hub's name refused (moderation), with why: back to its previous name; told why, never who. Vetting. */
     refuseShopName: (did: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/agents/{did}/name/refuse', { params: { path: { did } }, body })),
@@ -1758,15 +1756,6 @@ export function createOperatorApi(sbg: SbgClient) {
      */
     badgeNewCode: (did: string, body: { reason: string; by?: string }) =>
       sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/badge-pass/new-code', { params: { path: { did } }, body })),
-    /**
-     * 2026-12-06 — a driver stopped by one of us (the owner: "fix all as recommended", the first): a shift under way ends, and no
-     * shift starts and no counter hands them anything until somebody lets them drive again. Why is shown to the driver and
-     * their office; who is kept in the badge photo history.
-     */
-    stopDriver: (did: string, body: { reason: string; by?: string }) => sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/stop', { params: { path: { did } }, body })),
-    /** 2026-12-06 — …and let drive again, with why, which the driver and their office are shown. */
-    letDriverDriveAgain: (did: string, body: { reason: string; by?: string; stoppedAt?: string }) =>
-      sbg.request((c) => c.POST('/v1/sbg/fleet/drivers/{did}/drive-again', { params: { path: { did } }, body })),
     findBadgePhoto: (badge: string) => sbg.request((c) => c.GET('/v1/sbg/fleet/drivers/badge-photos/find', { params: { query: { badge } } })),
     /**
      * 2026-12-07 — shops and hubs found by part of their name (the owner: "Still many weaknesses, fix them as well", W1), to read

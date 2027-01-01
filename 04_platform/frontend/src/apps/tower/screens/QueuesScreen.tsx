@@ -9,6 +9,7 @@ import { TwinNote } from './SellerPanel';
 import { ThingsPanel } from './ThingsPanel';
 import { saveFile } from '../fileOut';
 import { SiteStopLine } from './SiteStopStaff';
+import { StopLink } from './StopDetail';
 import { PlacedFromAddressLine } from './PlacedFromAddress';
 import { TwoPlacesMap } from './TwoPlacesMap';
 import { placedFromAddress } from '../network';
@@ -1145,11 +1146,6 @@ export function BadgePhotosPanel({ state, actions }: { state: TowerState; action
   const t = useT();
   const rows = state.badgePhotos;
   const kept = useKeptStore();
-  // 2026-12-07 — every driver read as stopped, on whichever list and page: words written to stop them before are forgotten, so a
-  // stop and a lift made by others meanwhile never bring the form back open with them (the third review of W5).
-  useEffect(() => {
-    for (const row of state.badgeStopped ?? []) forgetStopWords(kept, row.did);
-  }, [state.badgeStopped, kept]);
   return (
     <section class="cons__panel">
       <div class="cons__panelhead">
@@ -1186,7 +1182,7 @@ export function BadgePhotosPanel({ state, actions }: { state: TowerState; action
       <BadgeIdMissCountersList state={state} actions={actions} kept={kept} />
       {/* 2026-12-07 — and any shop or hub found by part of its name, to read its history after it left that list (W1). */}
       <CounterFind state={state} actions={actions} kept={kept} />
-      <BadgeStoppedList state={state} actions={actions} kept={kept} />
+      <BadgeStoppedList state={state} actions={actions} />
       <BadgeTakeOff state={state} actions={actions} kept={kept} />
     </section>
   );
@@ -1299,7 +1295,7 @@ function BadgeIdMissRowView({ row, state, actions, kept }: { row: BadgeIdMissRow
           <BadgeCall row={row} actions={actions} plain />
           <BadgeHistory did={row.did} actions={actions} />
           {/* 2026-12-06 — the owner: "fix all as recommended", the first: a driver whose badge may be in the wrong hands is stopped. */}
-          <DriverStop row={row} where="idmiss" state={state} actions={actions} kept={kept} />
+          <DriverStop row={row} actions={actions} />
           {act === 'newCode' ? (
             <>
               <label class="cfield">
@@ -1892,7 +1888,7 @@ function CounterFoundRowView({ row, state, actions }: { row: CounterFoundRow; st
  * that stopped a driver may have left its own list since; here they are called, their history read, and let drive again.
  * Searched and paged as every list on staff's screens is, by why and by whom too.
  */
-function BadgeStoppedList({ state, actions, kept }: { state: TowerState; actions: TowerActions; kept: Kept }) {
+function BadgeStoppedList({ state, actions }: { state: TowerState; actions: TowerActions }) {
   const t = useT();
   const rows = state.badgeStopped;
   if (!rows?.length) return null;
@@ -1911,7 +1907,7 @@ function BadgeStoppedList({ state, actions, kept }: { state: TowerState; actions
             </thead>
             <tbody>
               {shown.map((row) => (
-                <BadgeStoppedRowView key={row.did} row={row} state={state} actions={actions} kept={kept} />
+                <BadgeStoppedRowView key={row.did} row={row} state={state} actions={actions} />
               ))}
             </tbody>
           </table>
@@ -1921,7 +1917,7 @@ function BadgeStoppedList({ state, actions, kept }: { state: TowerState; actions
   );
 }
 
-function BadgeStoppedRowView({ row, state, actions, kept }: { row: BadgeStoppedRow; state: TowerState; actions: TowerActions; kept: Kept }) {
+function BadgeStoppedRowView({ row, state, actions }: { row: BadgeStoppedRow; state: TowerState; actions: TowerActions }) {
   const t = useT();
   return (
     <>
@@ -1941,7 +1937,7 @@ function BadgeStoppedRowView({ row, state, actions, kept }: { row: BadgeStoppedR
           {/* Call, read what happened, then decide: why they may drive again is what the driver and their office are shown. */}
           <BadgeCall row={row} actions={actions} />
           <BadgeHistory did={row.did} actions={actions} />
-          <DriverStop row={row} where="stopped" state={state} actions={actions} kept={kept} />
+          <DriverStop row={row} actions={actions} />
         </td>
       </tr>
     </>
@@ -1956,103 +1952,19 @@ function BadgeStoppedRowView({ row, state, actions, kept }: { row: BadgeStoppedR
  * photo history, staff's alone. `where` keeps one list's words apart from another's for the same driver.
  */
 /** The lists a driver's stop form is on: what it types is kept apart for each. */
-const DRIVER_STOP_WHERE = ['dispute', 'idmiss', 'found', 'stopped'] as const;
-
-/**
- * 2026-12-07 — words written to stop a driver, forgotten once the driver is seen stopped — by anyone (the third review of W5). The
- * form is keyed 'stop' again after a lift, and would otherwise open with words written before a stop and a lift made by others
- * meanwhile, ready to stop the driver again for a case just cleared. Exported so it is tested.
- */
-export function forgetStopWords(kept: Kept, did: string): void {
-  for (const where of DRIVER_STOP_WHERE) {
-    kept.delete(`driver-stop-open:${where}:stop:${did}`);
-    kept.delete(`driver-stop-why:${where}:stop:${did}`);
-  }
-}
-
-function DriverStop({ row, where, state, actions, kept, after }: { row: { did: string; stopped?: DriverStopShown }; where: (typeof DRIVER_STOP_WHERE)[number]; state: TowerState; actions: TowerActions; kept: Kept; after?: () => void }) {
+function DriverStop({ row, actions }: { row: { did: string; stopped?: DriverStopShown }; actions: TowerActions }) {
   const t = useT();
   const stopped = row.stopped;
-  const when = (iso: string) => stamp(iso);
-  // The row shows a stop: its stop words go, here too — a driver found by their badge number is on no list read again.
-  const stoppedAt = stopped?.at;
-  useEffect(() => {
-    if (stoppedAt) forgetStopWords(kept, row.did);
-  }, [stoppedAt, row.did, kept]);
   return (
     <>
       {stopped ? (
         <p class="chint">
           {stopped.by
-            ? t('tower.badgePhotos.stop.stoppedBy', { when: when(stopped.at), name: stopped.by, reason: stopped.reason })
-            : t('tower.badgePhotos.stop.stoppedNoName', { when: when(stopped.at), reason: stopped.reason })}
+            ? t('tower.badgePhotos.stop.stoppedBy', { when: stamp(stopped.at), name: stopped.by, reason: stopped.reason })
+            : t('tower.badgePhotos.stop.stoppedNoName', { when: stamp(stopped.at), reason: stopped.reason })}
         </p>
       ) : null}
-      {/* Keyed by what it does, and by the stop it lifts: a stop made by somebody else meanwhile turns it into "Let them drive
-          again" with empty words, so words written to stop a driver are never sent as why they may drive again; and a stop made
-          again since empties it too, so words about the old one are never sent for the new one (the second review of W5). The
-          server is told which stop it lifts, and refuses another. */}
-      <DriverStopAct key={stopped ? `again:${stopped.at}` : 'stop'} again={Boolean(stopped)} stoppedAt={stopped?.at} did={row.did} where={where} state={state} actions={actions} kept={kept} after={after} />
-    </>
-  );
-}
-
-function DriverStopAct({ again, stoppedAt, did, where, state, actions, kept, after }: { again: boolean; stoppedAt?: string; did: string; where: string; state: TowerState; actions: TowerActions; kept: Kept; after?: () => void }) {
-  const t = useT();
-  const busy = state.busyId === did;
-  // What is kept for the form, by the stop it lifts too: words kept for an older stop are not shown for a newer one.
-  const mode = again ? `again:${stoppedAt ?? ''}` : 'stop';
-  const [open, setOpen] = useKept<boolean>(kept, `driver-stop-open:${where}:${mode}:${did}`, false);
-  const [why, setWhy] = useKept<string>(kept, `driver-stop-why:${where}:${mode}:${did}`, '');
-  const [refusal, setRefusal] = useState<SbgError | null>(null);
-  return (
-    <>
-      <span class="twr-clear__act">
-        <button
-          type="button"
-          class="cbtn cbtn--ghost cbtn--sm"
-          disabled={busy}
-          aria-expanded={open}
-          onClick={() => {
-            setRefusal(null);
-            setOpen(!open);
-          }}
-        >
-          {t(again ? 'tower.badgePhotos.stop.againAsk' : 'tower.badgePhotos.stop.ask')}
-        </button>
-      </span>
-      {open ? (
-        <>
-          <label class="cfield">
-            <span class="cfield__label">{t(again ? 'tower.badgePhotos.stop.againWhy' : 'tower.badgePhotos.stop.why')}</span>
-            <textarea class="ctextarea" rows={2} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
-          </label>
-          <p class="chint">{t(again ? 'tower.badgePhotos.stop.againNote' : 'tower.badgePhotos.stop.note')}</p>
-          {refusal ? (
-            <p class="chint" role="alert">
-              {refusalSentence(refusal)}
-            </p>
-          ) : null}
-          <span class="twr-clear__act">
-            <button
-              type="button"
-              class={again ? 'cbtn cbtn--primary cbtn--sm' : 'cbtn cbtn--danger cbtn--sm'}
-              disabled={busy || !why.trim()}
-              onClick={async () => {
-                const said = why.trim();
-                const r = again ? await actions.letDriverDriveAgain(did, said, stoppedAt) : await actions.stopDriver(did, said);
-                setRefusal(r);
-                if (r) return;
-                setOpen(false);
-                setWhy('');
-                after?.();
-              }}
-            >
-              {t(again ? 'tower.badgePhotos.stop.againDo' : 'tower.badgePhotos.stop.do')}
-            </button>
-          </span>
-        </>
-      ) : null}
+      <StopLink kind="driver" id={row.did} stopped={Boolean(stopped)} back="approvals" actions={actions} />
     </>
   );
 }
@@ -2134,7 +2046,7 @@ function BadgeDisputeRowView({ row, state, actions, kept }: { row: BadgeDisputeR
           {/* Look, call, then decide: the call is how one of us finds out whose face it is. */}
           <BadgeCall row={row} actions={actions} />
           <BadgeHistory did={row.did} actions={actions} />
-          <DriverStop row={row} where="dispute" state={state} actions={actions} kept={kept} />
+          <DriverStop row={row} actions={actions} />
           {act ? (
             <>
               <label class="cfield">
@@ -2447,8 +2359,7 @@ export function BadgeTakeOff({ state, actions, kept }: { state: TowerState; acti
           <BadgeHistory key={one.did} did={one.did} actions={actions} />
           {/* 2026-12-18 — the driver's shifts, as the driver downloads them, for a question about their hours or an end of shift. */}
           <DriverShiftsDownload key={`shifts:${one.did}`} did={one.did} actions={actions} />
-          {/* Stopped or let drive again from here too, then the badge read again: what the row says is what the server holds. */}
-          <DriverStop key={`stop:${one.did}`} row={one} where="found" state={state} actions={actions} kept={kept} after={() => void find()} />
+          <DriverStop row={one} actions={actions} />
           {one.portrait ? (
             <>
               <label class="cfield">

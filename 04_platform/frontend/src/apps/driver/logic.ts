@@ -392,13 +392,13 @@ export function fleetBlockLine(driver: { fleetStopped?: { company: string }; fle
 }
 
 /**
- * 2026-12-06 — STOPPED BY SEEBUYGET STAFF (the owner: "fix all as recommended", the first): when, staff's own words as written,
- * and who to ask. A fleet's driver asks their office, which was told; a courier writes to SeeBuyGet from the help. Who of staff
- * did it is never said: the server does not send it.
+ * 2026-12-06 — STOPPED BY SEEBUYGET STAFF (the owner: "fix all as recommended", the first): what they may still do, and whom a fleet's driver
+ * can ask besides. 2027-01-01 — when, why and their answer are the card's (shared/StoppedCard.tsx). With something aboard that is theirs to
+ * bring, a shift starts for that alone.
  */
-export function stoppedDetail(stop: { reason: string; at: string }, hasFleet: boolean, t: Translate): string {
-  const why = t('driver.home.stoppedWhy', { date: formatDate(stop.at, { day: 'numeric', month: 'short' }), reason: stop.reason });
-  return `${why} ${t(hasFleet ? 'driver.home.stoppedNext' : 'driver.home.stoppedNextOwn')}`;
+export function stoppedGoesOn(stop: { reason: string; at: string; bringsFirst?: boolean }, hasFleet: boolean, onShift: boolean, t: Translate): string {
+  const now = t(stop.bringsFirst ? (onShift ? 'driver.home.stoppedBring' : 'driver.home.stoppedStart') : 'driver.home.stoppedNext');
+  return hasFleet ? `${now} ${t('driver.home.stoppedOffice')}` : now;
 }
 
 /**

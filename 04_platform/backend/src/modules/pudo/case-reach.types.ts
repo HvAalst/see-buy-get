@@ -47,6 +47,8 @@ export class CaseParty {
   /** A driver's: whether they are on a shift, and whether their phone takes our notices — where it does not, asking in the app is not heard. */
   @ApiPropertyOptional({ type: CaseAtWork }) atWork?: CaseAtWork;
   @ApiPropertyOptional() takesNotices?: boolean;
+  /** 2027-01-01 — how the desk of stops names them (`kind~id`, stop-desk.types.ts), for staff who may stop somebody; absent for a sender. */
+  @ApiPropertyOptional() stop?: string;
 }
 
 /** The load a case is about, as staff need it before they call. */

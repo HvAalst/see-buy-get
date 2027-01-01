@@ -192,9 +192,27 @@ describe('a driver held for an ID, on the home screen', () => {
     expect(withText(host, 'button', t('account.id.own.openHeld'))).toBeFalsy();
   });
 
+  // 2027-01-01 — the line said "nothing new", and under it the same screen asked where they were going and offered "Find work".
+  it('on a shift with nothing new to come: no way to new work is offered, and a break and the shift itself still are', async () => {
+    for (const why of [{ idHold: HOLD }, { fleetStopped: { company: 'Kilima Logistics' } }, { stoppedByStaff: { reason: 'A bag did not arrive.', at: HOLD.at, bringsFirst: true } }]) {
+      await mount(onShift(why));
+      expect(withText(host, 'button', t('driver.home.findWork'))).toBeFalsy();
+      expect(withText(host, 'button', t('driver.home.minEarnSetCta'))).toBeFalsy();
+      expect(text()).not.toContain(t('driver.home.headingUnsetNote'));
+      expect(text()).not.toContain(t('driver.home.minEarnUnset'));
+      expect(withText(host, 'button', t('driver.home.snoozeNew'))).toBeTruthy();
+      expect(text()).toContain(t('driver.home.myLoadsSub'));
+      await act(async () => {
+        render(null, host);
+      });
+    }
+  });
+
   it('says nothing of it while they may take on new work', async () => {
     await mount(onShift());
     expect(text()).not.toContain(t('driver.home.notTakingTitle'));
+    expect(withText(host, 'button', t('driver.home.findWork'))).toBeTruthy();
+    expect(text()).toContain(t('driver.home.headingUnsetNote'));
     await act(async () => {
       render(null, host);
     });

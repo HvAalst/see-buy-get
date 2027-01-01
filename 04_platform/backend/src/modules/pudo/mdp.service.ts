@@ -3349,6 +3349,21 @@ export class MdpService {
   }
 
   /**
+   * 2027-01-01 — WHAT STANDS AT THIS HUB BEFORE IT IS STOPPED (the stop desk): the parcels on its floor; the bags offered for it, which a
+   * stop places again; the bags a driver has for it, still brought; and the areas no other hub takes now, whose bags would wait.
+   */
+  beforeStop(mdpId: string, now: number = Date.now()): { floor: number; offered: number; coming: number; onlyHubFor: string[] } {
+    const hub = this.require(mdpId);
+    const coming = this.totes.boundTo(mdpId).filter((t) => (t.destinationNodeId === mdpId || t.toHubId === mdpId) && t.locationId !== mdpId);
+    return {
+      floor: this.parcels.atHub(mdpId, 'At_MDP').length,
+      offered: coming.filter((t) => t.status === 'available' && !t.waitsForRoom).length,
+      coming: coming.filter((t) => t.status === 'claimed' || t.status === 'in_transit').length,
+      onlyHubFor: hub.zones.filter((z) => !this.hubsServing([z], now).some((h) => h.mdpId !== mdpId)),
+    };
+  }
+
+  /**
    * 2026-12-18 (L95) — A HUB HELD FOR ITS OWNER'S DECLARATION, its bags placed again as a stop's are: where its country turned off
    * working while a declaration is outstanding, a hub held takes no new bag (takesNew), and the bags offered to drivers for it and not
    * yet taken go elsewhere or wait — the same as stopHub. Asked by the declaration sweep and when a country confirms that switch; a bag

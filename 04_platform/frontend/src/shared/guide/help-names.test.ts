@@ -73,6 +73,8 @@ const NOT_A_SCREEN_NAME: Record<string, string> = {
   'staff-reads: the shared key': 'how the record itself names a sign-in that is nobody’s: it comes from the server, not from a catalog',
   'staff-older-parcels: Lists: search, pages and older records': 'the title of another help article, not a screen',
   'console-staff: A new colleague, step by step': 'the title of another help article, not a screen',
+  'console-fleet-setup: Stopping a shop, a hub, a driver or a fleet': 'the title of another help article, not a screen',
+  'console-badge-photos: Stopping a shop, a hub, a driver or a fleet': 'the title of another help article, not a screen',
   'staff-lists-search-pages: 21–40 of 143': 'an example of the line between the arrows, with its numbers filled in',
 };
 

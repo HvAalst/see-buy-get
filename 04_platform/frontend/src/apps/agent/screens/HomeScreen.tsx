@@ -11,7 +11,7 @@ import { formatDate, useT, type MessageKey } from '../../../shared/i18n';
 import { fromPlaceWords } from '../../../shared/placewords';
 import { MapSearchSheet } from '../../../shared/ui/MapSearchSheet';
 import { canLocate, currentPosition } from '../../../shared/position';
-import { canAccept, canAcceptPaid, gateNotice, openHoursLine, homeSummary, licenceNotice, licenceReady, money, papersReady, papersStep, papersWaitFor, setUpLeft, setUpOpens, MIN_SHELF_SLOTS, type SetUpItem } from '../logic';
+import { canAccept, canAcceptPaid, gateNotice, openHoursLine, homeSummary, licenceNotice, licenceReady, money, moneyShuts, papersReady, papersStep, papersWaitFor, setUpLeft, setUpOpens, MIN_SHELF_SLOTS, type SetUpItem } from '../logic';
 import { PhotoField } from './PhotoField';
 // 2026-11-03 — the shop's ID and trading licence: a photo, or a photo or PDF from the phone (the shared field).
 import { PhotoField as PaperField } from '../../../shared/ui/PhotoField';
@@ -30,6 +30,7 @@ import { useConnectivity } from '../../../shared/connectivity';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
 import { InvoiceDetailsFirst, useDetailsFirst } from '../../../shared/InvoiceDetailsFirst';
 import { RecordDeclarationCard } from '../../../shared/RecordDeclarationCard';
+import { StoppedCard } from '../../../shared/StoppedCard';
 import type { SbgClient } from '../../../lib/sbg';
 import { longerLine, OpenLonger } from '../../../shared/OpenLonger';
 import { ComingInCard } from './ComingInCard';
@@ -272,6 +273,10 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
         <ShopOpenActions agent={agent} busy={state.busy} onCloseAsk={() => setSheet('close')} actions={actions} />
       </Card>
 
+      {/* 2026-12-09 — stopped by SeeBuyGet staff (the owner's S3). 2027-01-01 — in the card all four apps share, above everything but the shop's
+          own name: its notice opens this screen, and the answer is the one thing to do. */}
+      <StoppedCard sbg={sbg ?? null} app="agent" owner={agent?.did} stop={agent?.stoppedByStaff} title={t('agent.logic.gateStoppedTitle')} goesOn={t('agent.logic.gateStoppedGoesOn')} staff={Boolean(staff)} />
+
       <ShopMoney agent={agent} staff={staff} onTopUp={() => setSheet('topup')} />
       {/* 2026-12-15 (E2) — take money out of the balance, where the shop's company lets it: one tap from the balance. */}
       <TakeOutRow view={state.takeOut} staff={staff} onOpen={() => setSheet('takeout')} />
@@ -346,7 +351,10 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
         {JOBS.filter((j) => !(staff && j.owner)).map((j) => {
           // 2026-12-27 — the balance too low for cash: open all the same, for a parcel paid by phone or QR code.
           const paidOnly = Boolean(j.gated) && canAcceptPaid(state.gate);
-          const disabled = j.gated ? !canAccept(state.gate) && !paidOnly : false;
+          // 2027-01-01 — stopped by staff: what was booked here before is still taken in, so the counter stays open for that.
+          const bookedOnly = Boolean(j.gated) && state.gate?.code === 'SHOP_STOPPED';
+          const disabled = j.gated ? !canAccept(state.gate) && !paidOnly && !bookedOnly : false;
+          const shut = awaitingApproval ? 'agent.home.approvalFirst' : moneyShuts(state.gate) ? 'agent.home.topUpFirst' : 'agent.home.shutNow';
           return (
             <button key={j.screen} type="button" class="row" disabled={disabled} onClick={() => actions.go(j.screen)}>
               <span class="row__ic">
@@ -354,7 +362,7 @@ export function HomeScreen({ state, actions, sbg, peopleAsk, onPeopleShown, name
               </span>
               <span class="row__body">
                 <span class="row__t">{t(j.titleKey)}</span>
-                <span class="row__s">{disabled ? t(awaitingApproval ? 'agent.home.approvalFirst' : 'agent.home.topUpFirst') : t(paidOnly ? 'agent.counterPay.homeSub' : j.subKey)}</span>
+                <span class="row__s">{t(disabled ? shut : bookedOnly ? 'agent.home.bookedOnly' : paidOnly ? 'agent.counterPay.homeSub' : j.subKey)}</span>
               </span>
               <span class="row__end">
                 {j.screen === 'handover' && state.shopParcels.length ? <span class="row__count">{state.shopParcels.length}</span> : null}

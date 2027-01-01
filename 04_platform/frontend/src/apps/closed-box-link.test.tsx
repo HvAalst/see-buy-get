@@ -75,13 +75,17 @@ describe('a box notice’s link', () => {
     expect(service).toContain("link: boxLink('/?go=loads', [p.parcelId]),");
     expect(service).toContain("link: boxLink('/?go=drop', mine.map((p) => p.parcelId)),");
     // 2026-12-17 (round 5, V2) — and a fleet office's line on Approvals (`record`).
-    expect(read('../backend/src/modules/pudo/staff-notice.types.ts')).toContain("{ documents: 'doc', staff: 'newcomer', messages: 'message', presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company', zoneprices: 'steps' }");
+    expect(read('../backend/src/modules/pudo/staff-notice.types.ts')).toContain("{ stopped: 'stop', documents: 'doc', staff: 'newcomer', messages: 'message', presence: 'checklist', disposal: 'box', approvals: 'record', money: 'takeouts', fxrates: 'rate', companies: 'company', zoneprices: 'steps' }");
     // 2026-12-31 — and a company's zones and prices, step by step (`steps`): a price card that waits for a second person.
     expect(intentOf('/?go=zoneprices&steps=sbg-ke')).toEqual({ go: 'zoneprices', steps: 'sbg-ke' });
     expect(intentOf('/?go=zoneprices&steps=<script>')).toEqual({ go: 'zoneprices' });
     // 2027-01-01 — and one text under Terms and notices (`doc`): the general one, or a country’s own.
     expect(intentOf('/?go=documents&doc=terms%40KE')).toEqual({ go: 'documents', doc: 'terms@KE' });
     expect(intentOf('/?go=documents&doc=<script>')).toEqual({ go: 'documents' });
+    // 2027-01-01 — and one stop under Stopped by us (`stop`): a kind and an id, as the server writes them, and nothing else.
+    expect(intentOf('/?go=stopped&stop=driver~did%3Asbg%3Adriver%3A1')).toEqual({ go: 'stopped', stop: 'driver~did:sbg:driver:1' });
+    expect(intentOf('/?go=stopped&stop=parcel~1')).toEqual({ go: 'stopped' });
+    expect(intentOf('/?go=stopped&stop=<script>')).toEqual({ go: 'stopped' });
     expect(intentOf('/?go=documents&doc=terms@KENYA')).toEqual({ go: 'documents' });
     // 2026-12-29 — and a partner's page, for its contact (`company`).
     expect(intentOf('/?go=companies&company=nile')).toEqual({ go: 'companies', company: 'nile' });

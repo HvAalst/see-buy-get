@@ -134,6 +134,8 @@ describe('the console search', () => {
     expect(svc.search('0712 345 678', staff(['vetting'], ['NL'])).drivers).toEqual([]);
     // Somebody who works in every country: every country's reading, the Kenyan one among them.
     expect(svc.search('0712345678', staff(['vetting'], null)).drivers.map((h) => h.id)).toEqual(['did:drv:1']);
+    // 2027-01-01 — every country as an account says it: nobody who held it found a number written at home.
+    expect(svc.search('0712345678', staff(['vetting'], ['*'])).drivers.map((h) => h.id)).toEqual(['did:drv:1']);
     // Written with its code, it is read as written whoever reads it.
     expect(svc.search('+254712345678', staff(['vetting'], ['NL'])).drivers.map((h) => h.id)).toEqual(['did:drv:1']);
   });

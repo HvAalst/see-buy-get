@@ -1307,6 +1307,12 @@ export class AgentService {
     return typeof pii.fullName === 'string' && pii.fullName.trim() ? pii.fullName.trim() : undefined;
   }
 
+  /** 2027-01-01 — is there a number to call at all: asked before a call button is shown, without opening the record. */
+  hasPhone(did: string): boolean {
+    const agent = this.find(did);
+    return Boolean(agent?.vaultRef && this.vault.exists(agent.vaultRef));
+  }
+
   /**
    * 2026-12-06 — THE SHOP'S NUMBER, FOR ONE MEMBER OF STAFF TO CALL IT (the owner: "fix all as recommended", the second): the
    * mobile it signed up with, revealed from the vault with a receipt naming who asked and why. Only the console's call button

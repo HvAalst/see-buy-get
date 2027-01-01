@@ -75,7 +75,8 @@ export const TRAINING_MODULES: readonly TrainingModule[] = [
       id: 'staff.everyone',
       audience: 'staff',
       staffRole: 'everyone',
-      version: 2,
+      // 2027-01-01 — version 3: stopping a fleet goes in six steps, and is looked at again on a day; nobody who passed is asked again.
+      version: 3,
       asksAgainFrom: 1,
       // Data protection is passed again every year.
       validDays: 365,

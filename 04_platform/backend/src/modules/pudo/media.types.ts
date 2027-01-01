@@ -85,6 +85,8 @@ export const MEDIA_KINDS = [
   'packing_list',
   /** 2026-12-30 — what somebody sells in a chat, on their order link (sale.service.ts): seen by whoever holds the link. */
   'goods',
+  /** 2027-01-01 — what somebody stopped by staff sends with their answer (stop-desk.service.ts): the goods, the place, a paper. Opened through the stop. */
+  'stop_answer',
 ] as const;
 
 export type MediaKind = (typeof MEDIA_KINDS)[number];
@@ -102,7 +104,7 @@ export type MediaStatus = 'active' | 'expired';
 /** What a media item is attached to — drives who may see it and when its retention clock starts. */
 export interface MediaLink {
   /** `fleet` — a fleet OPERATOR's own papers (its transport licence, its cover), sent from the fleet app. */
-  type: 'parcel' | 'vehicle' | 'agent' | 'driver' | 'person' | 'freight' | 'constraint' | 'box' | 'fleet' | 'id-dispute' | 'gs1-dispute' | 'bag' | 'hub' | 'vendor';
+  type: 'parcel' | 'vehicle' | 'agent' | 'driver' | 'person' | 'freight' | 'constraint' | 'box' | 'fleet' | 'id-dispute' | 'gs1-dispute' | 'bag' | 'hub' | 'vendor' | 'stop';
   id: string;
 }
 
@@ -204,6 +206,7 @@ export const KIND_RETENTION: Record<MediaKind, RetentionClass> = {
   defect: 'vehicle-record',
   job_card: 'vehicle-record',
   gs1_licence: 'dispute-evidence',
+  stop_answer: 'dispute-evidence', // 2027-01-01 — one side of a decision about somebody's work: kept while the stop runs, its clock from the day it is over
   tamper: 'shipment-proof', // round 35 — what was found under the tamper protocol, kept with the unit's other proof
   invoice: 'shipment-proof', // 2026-11-18 — the invoice a parcel abroad is declared from: kept with its other proof
   packing_list: 'shipment-proof', // 2026-12-24 — a paper that travelled with the load: kept with its photographs

@@ -310,6 +310,8 @@ export const ARTICLE_SPECS: ArticleSpec[] = [
   // 2026-12-09 — a shop or a hub stopped by SeeBuyGet staff (the owner's S3): what stops, what goes on, how it answers.
   { id: 'shop-stopped', apps: ['agent'], group: 'wrong', steps: 3, notes: ['note', 'careful'] },
   { id: 'hub-stopped', apps: ['mdp'], group: 'wrong', steps: 3, notes: ['note', 'careful'] },
+  // 2027-01-01 — and a driver: what is aboard, the day we look again, and how to answer.
+  { id: 'driver-stopped', apps: ['driver'], group: 'wrong', steps: 3, notes: ['note', 'note'] },
   // 2026-12-08 — the driver's side of a hub's load-out list: opened from the bell, counted, confirmed (a part 5 follow-up).
   { id: 'driver-load-out', apps: ['driver'], group: 'daily', steps: 4, notes: ['careful', 'note', 'note'] },
   { id: 'sort-or-hand-out', apps: ['mdp'], group: 'start', steps: 6, notes: ['note', 'note'] },

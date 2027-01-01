@@ -416,7 +416,7 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen, askedS
                       {row.toolsView ? <div class="ctbl__sub">{toolsSummary(row.toolsView, t, paperDay)}</div> : null}
                       {/* 2026-12-09 (w2-shop) — where it stands: from its address until it drops its own pin. */}
                       <PlacedFromAddressLine row={row} />
-                      <SiteStopStaff kind="shop" id={row.did} name={row.shopName ?? t('tower.network.unnamedShop')} stopped={row.stoppedByStaff} may={stops} actions={actions} onDone={shops.reload} />
+                      <SiteStopStaff kind="shop" id={row.did} stopped={row.stoppedByStaff} may={stops} actions={actions} />
                       {/* 2026-12-09 — a name offensive or misleading, refused with why (moderation): staff who vet places. */}
                       <SiteNameStaff kind="shop" id={row.did} refused={row.nameRefused} may={stops} actions={actions} onDone={shops.reload} />
                     </td>
@@ -541,7 +541,7 @@ export function NetworkScreen({ state, actions, askedHub, onAskedHubSeen, askedS
                 {hub.toolsView ? <p class="chint">{toolsSummary(hub.toolsView, t, paperDay)}</p> : null}
                 {/* 2026-12-09 — found by its former name for 90 days after a rename, its name now first (hubs as shops). */}
                 {hub.formerly ? <p class="chint">{t('shop.formerly', { name: hub.formerly })}</p> : null}
-                <SiteStopStaff kind="hub" id={hub.mdpId} name={hub.name ?? hub.mdpId} stopped={hub.stoppedByStaff} may={stops} actions={actions} onDone={hubs.reload} />
+                <SiteStopStaff kind="hub" id={hub.mdpId} stopped={hub.stoppedByStaff} may={stops} actions={actions} />
                 <SiteNameStaff kind="hub" id={hub.mdpId} refused={hub.nameRefused} may={stops} actions={actions} onDone={hubs.reload} />
                 <HubDownStaff hub={hub} actions={actions} />
                 {filling.length === 0 ? (

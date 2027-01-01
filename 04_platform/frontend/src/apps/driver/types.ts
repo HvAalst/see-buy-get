@@ -97,7 +97,7 @@ export interface DriverRecord {
    * 2026-12-06 — SeeBuyGet staff stopped them from driving, and why (the owner: "fix all as recommended", the first): no shift
    * starts and no counter hands them anything until staff let them drive again. Who of staff did it is never sent here.
    */
-  stoppedByStaff?: { reason: string; at: string };
+  stoppedByStaff?: { reason: string; at: string; /** 2027-01-01 — they bring what is aboard first: a shift starts for that alone, and ends by itself. */ bringsFirst?: boolean };
   /**
    * 2026-12-07 — the national ID on their registration went to somebody else: they finish what they carry and start nothing new
    * until the number of their own ID card is on record (the server refuses every new load and shift in its own words).

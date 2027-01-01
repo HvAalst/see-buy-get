@@ -315,6 +315,11 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
     this.anchorLink('gs1-dispute', disputeId, 'dispute-evidence', at);
   }
 
+  /** 2027-01-01 — a stop is over (stop-desk.service.ts): the pictures sent with an answer to it start the dispute clock. Idempotent. */
+  anchorStopOver(stopId: string, at: Date = new Date()): void {
+    this.anchorLink('stop', stopId, 'dispute-evidence', at);
+  }
+
   /**
    * A dispute was filed against a terminal parcel: put ALL its evidence — the delivery proof AND the
    * dispute photo — on ONE dispute-evidence clock, OVERRIDING any shorter shipment-proof window so the
@@ -422,6 +427,14 @@ export class MediaService implements OnApplicationBootstrap, OnModuleDestroy {
     const ref = this.refs.get(mediaId);
     if (!ref || ref.kind !== 'packing_list' || ref.link?.type !== 'freight' || ref.link.id !== freightId) return;
     this.purge(ref);
+  }
+
+  /** 2027-01-01 — whoever was stopped closed their account: what they sent with their answers goes with what was written. This kind only. */
+  dropStopAnswers(stopId: string): void {
+    for (const mediaId of this.linkedTo({ type: 'stop', id: stopId }, 'stop_answer')) {
+      const ref = this.refs.get(mediaId);
+      if (ref) this.purge(ref);
+    }
   }
 
   /** 2026-12-30 — the picture of goods sold in a chat, once its link and every order on it are long over (sale.service.ts). This kind only. */

@@ -101,6 +101,18 @@ describe('home', () => {
     expect([...host.querySelectorAll<HTMLButtonElement>('button.row')].some((r) => r.disabled && r.textContent?.includes(t('agent.home.topUpFirst')))).toBe(true);
   });
 
+  it('stopped by staff: open for what was booked here before, and the wallet is not what it waits for (2027-01-01)', async () => {
+    const tile = () => [...host.querySelectorAll<HTMLButtonElement>('button.row')].find((r) => r.textContent?.includes(t('agent.accept.title')));
+    await draw(<HomeScreen state={await base({ gate: { ok: false, code: 'SHOP_STOPPED', balance: 900 } as never })} actions={actions()} />);
+    expect(tile()?.disabled).toBe(false);
+    expect(tile()?.textContent).toContain(t('agent.home.bookedOnly'));
+    for (const code of ['ID_HELD', 'LICENCE_LAPSED']) {
+      await act(async () => render(null, host));
+      await draw(<HomeScreen state={await base({ gate: { ok: false, code, balance: 900 } as never })} actions={actions()} />);
+      expect({ code, shut: tile()?.disabled, said: tile()?.textContent?.includes(t('agent.home.shutNow')), topUp: tile()?.textContent?.includes(t('agent.home.topUpFirst')) }).toEqual({ code, shut: true, said: true, topUp: false });
+    }
+  });
+
   it('from the cash-up to the top-up in one tap, with the day’s own amount in it', async () => {
     const day = { day: '2026-12-27', today: '2026-12-27', clock: 'Europe/Amsterdam', currency: 'EUR', onlyYours: false, taken: 12, givenBack: 0, extraDays: 0, inTill: 12, count: 2, people: [], lines: [], topUp: { left: 9.25, toppedUp: 0, amount: 9.25 } };
     const cashUp = vi.fn(async () => ({ data: day, error: null, status: 200 }));

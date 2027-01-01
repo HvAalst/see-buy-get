@@ -78,29 +78,30 @@ function FileOutside() {
   );
 }
 
-/** "Hard choices, and stopping a fleet": the stop opened on an active fleet, why asked before it can go (FleetsPanel). */
+/** "Hard choices, and stopping a fleet": the words the fleet reads, and the day we look again, before it can go (StopSteps, 2027-01-01). */
 function FleetStop() {
   const t = useT();
   return (
     <Screen>
       <section class="cons__panel">
         <div class="cons__panelhead">
-          <span class="cons__panelt">{FLEET}</span>
+          <span class="cons__panelt">{t('tower.st.titleOf', { name: FLEET })}</span>
           <span class={ctag('ok')}>{t('tower.fleets.step.active')}</span>
         </div>
-        <div class="twr-panelend">
-          <button type="button" class="cbtn cbtn--ghost cbtn--sm" aria-expanded="true" onClick={nothing}>
-            {t('tower.fleets.stop.ask')}
-          </button>
-        </div>
+        <h3 class="cons__sub">{t('tower.st.words')}</h3>
         <label class="cfield">
-          <span class="cfield__label">{t('tower.fleets.stop.why')}</span>
+          <span class="cfield__label">{t('tower.st.reason')}</span>
           <textarea class="ctextarea" rows={2} readOnly />
         </label>
-        <p class="chint">{t('tower.fleets.stop.note')}</p>
+        <p class="chint">{t('tower.st.reason.hint')}</p>
+        <label class="cfield">
+          <span class="cfield__label">{t('tower.st.look')}</span>
+          <input class="cinput" value={t('tower.st.days', { n: 7, day: day('2027-01-08T12:00:00Z') })} readOnly />
+        </label>
+        <p class="cnote">{t('tower.st.wants.reason')}</p>
         <div class="twr-panelend">
           <button type="button" class="cbtn cbtn--danger cbtn--sm" disabled onClick={nothing}>
-            {t('tower.fleets.stop.do')}
+            {t('tower.st.do.fleet')}
           </button>
         </div>
       </section>

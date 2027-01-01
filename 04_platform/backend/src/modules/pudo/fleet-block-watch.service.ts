@@ -148,14 +148,9 @@ export class FleetBlockWatch implements OnApplicationBootstrap, OnModuleDestroy 
       ? noticeOf(said(STARTS[block].title, { company }), said(STARTS[block].body, { company }))
       : noticeOf(said('dispatch.fleetWorksAgain.driverTitle', { company }), said('dispatch.fleetBlock.ended.body'));
     const data = { fleetDid: did, stopped: Boolean(block), ...(block ? { blocked: block } : {}) };
-    let count = 0;
-    for (const d of this.drivers.list({ managerDid: did })) {
-      if (d.status !== 'ACTIVE') continue;
-      count += 1;
-      void this.notifications
-        ?.notify(d.did, { kind: 'fleet_stop', ...words, link: '/?go=home', tag: `fleet-block:${did}`, data })
-        .catch((err: Error) => this.logger.warn(`fleet_stop notify failed for ${d.did}: ${err.message}`));
-    }
-    return count;
+    // 2027-01-01 — fifty at a time, as a fleet's stop: a whole fleet told one by one keeps everybody else waiting.
+    const theirs = this.drivers.list({ managerDid: did }).filter((d) => d.status === 'ACTIVE');
+    void this.notifications?.notifyMany(theirs.map((d) => ({ ownerDid: d.did, payload: { kind: 'fleet_stop', ...words, link: '/?go=home', tag: `fleet-block:${did}`, data } })));
+    return theirs.length;
   }
 }

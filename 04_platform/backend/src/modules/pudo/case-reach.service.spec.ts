@@ -32,7 +32,7 @@ describe('who can be called about a case', () => {
       { freightByCode: (code: string) => FREIGHT[code], senderDidOf: (f: { postedByDid?: string }) => f.postedByDid ?? 'did:kilima', carrierOf: () => 'did:kilima' } as never,
       { get: (id: string) => PARCELS[id] ?? none() } as never,
       { requireById: (id: string) => TOTES[id] ?? none(), requireByCode: (code: string) => Object.values(TOTES).find((t) => (t as { code: string }).code === code) ?? none() } as never,
-      { find: (did: string) => SHOPS[did], list: () => Object.values(SHOPS), phoneForStaff: () => '+254711' } as never,
+      { find: (did: string) => SHOPS[did], list: () => Object.values(SHOPS), hasPhone: (did: string) => Boolean(SHOPS[did]?.vaultRef), phoneForStaff: () => '+254711' } as never,
       { find: (id: string) => (id === HUB.mdpId ? HUB : undefined), byDid: (did: string) => (did === HUB.did ? HUB : undefined), list: () => [HUB] } as never,
       { find: (did: string) => DRIVERS[did], byBadge: (b: string) => Object.values(DRIVERS).find((d) => d.badgeId === b), hasPhone: () => true, phoneForStaff: () => '+254722' } as never,
       { get: (did: string) => (did === 'did:kilima' ? { did, companyName: 'Kilima Haulage Ltd', tradingName: 'Kilima', contactPhone: '+254733' } : none()) } as never,

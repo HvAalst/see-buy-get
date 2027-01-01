@@ -6853,6 +6853,398 @@
         ]
       }
     },
+    "/v1/sbg/stopped/mine": {
+      "get": {
+        "operationId": "StopDesk.mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyStopView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StopDesk"
+        ]
+      }
+    },
+    "/v1/sbg/stopped/mine/answer": {
+      "post": {
+        "operationId": "StopDesk.answer",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyStopView"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StopDesk"
+        ]
+      }
+    },
+    "/v1/sbg/stopped/mine/photos/{mediaId}": {
+      "get": {
+        "operationId": "StopDesk.myPhoto",
+        "parameters": [
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "A picture they sent with an answer, shown back to them under their own words: also where a colleague of the office sent it.",
+        "tags": [
+          "StopDesk"
+        ]
+      }
+    },
+    "/v1/sbg/stopped": {
+      "get": {
+        "operationId": "StopDesk.list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StopList"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StopDesk"
+        ]
+      }
+    },
+    "/v1/sbg/stopped/find": {
+      "get": {
+        "operationId": "StopDesk.find",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StopFoundList"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StopDesk"
+        ]
+      }
+    },
+    "/v1/sbg/stopped/{who}": {
+      "get": {
+        "operationId": "StopDesk.subject",
+        "parameters": [
+          {
+            "name": "who",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StopSubject"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StopDesk"
+        ]
+      }
+    },
+    "/v1/sbg/stopped/{who}/photos/{mediaId}": {
+      "get": {
+        "operationId": "StopDesk.photo",
+        "parameters": [
+          {
+            "name": "who",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mediaId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "A picture somebody sent with their answer, for staff who decide on it, in that one's country: only the pictures of their stops, while we\nkeep them, and every look is in \"What staff opened\" (the same rules as staff-pictures.controller.ts).",
+        "tags": [
+          "StopDesk"
+        ]
+      }
+    },
+    "/v1/sbg/stopped/{who}/reach": {
+      "get": {
+        "operationId": "StopDesk.reach",
+        "parameters": [
+          {
+            "name": "who",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StopReach"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The number behind the console's call button, asked when it is pressed: dialled, never printed, and no cache keeps it.",
+        "tags": [
+          "StopDesk"
+        ]
+      }
+    },
+    "/v1/sbg/stopped/{who}/stop": {
+      "post": {
+        "operationId": "StopDesk.stop",
+        "parameters": [
+          {
+            "name": "who",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopThemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StopRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StopDesk"
+        ]
+      }
+    },
+    "/v1/sbg/stopped/{who}/keep": {
+      "post": {
+        "operationId": "StopDesk.keep",
+        "parameters": [
+          {
+            "name": "who",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopKeepDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StopRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StopDesk"
+        ]
+      }
+    },
+    "/v1/sbg/stopped/{who}/lift": {
+      "post": {
+        "operationId": "StopDesk.lift",
+        "parameters": [
+          {
+            "name": "who",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopLiftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StopRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StopDesk"
+        ]
+      }
+    },
+    "/v1/sbg/stopped/{who}/bring": {
+      "post": {
+        "operationId": "StopDesk.bring",
+        "parameters": [
+          {
+            "name": "who",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopBringDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StopRow"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "StopDesk"
+        ]
+      }
+    },
     "/v1/sbg/entities/{entityId}/hold": {
       "post": {
         "operationId": "PartnerStaff.hold",
@@ -74167,10 +74559,10 @@
               "why": {
                 "enum": [
                   "kept",
-                  "lifted",
-                  "time",
-                  "unanswered",
                   "recovered",
+                  "time",
+                  "lifted",
+                  "unanswered",
                   "switchedOff"
                 ],
                 "type": "string"
@@ -74514,10 +74906,10 @@
               "why": {
                 "enum": [
                   "kept",
-                  "lifted",
-                  "time",
-                  "unanswered",
                   "recovered",
+                  "time",
+                  "lifted",
+                  "unanswered",
                   "switchedOff"
                 ],
                 "type": "string"
@@ -74619,6 +75011,893 @@
           "days",
           "reviewId",
           "reason"
+        ]
+      },
+      "StopAnswer": {
+        "type": "object",
+        "properties": {
+          "photoRefs": {
+            "description": "The pictures sent with it that are still kept.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "words": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "answerBy": {
+            "type": "string",
+            "description": "Until when we answer."
+          }
+        },
+        "required": [
+          "words",
+          "at",
+          "answerBy"
+        ]
+      },
+      "StopAboard": {
+        "type": "object",
+        "properties": {
+          "what": {
+            "enum": [
+              "bag",
+              "load",
+              "parcel"
+            ],
+            "type": "string"
+          },
+          "parcels": {
+            "type": "number",
+            "description": "A bag's parcels, or how many without one go to that shop."
+          },
+          "to": {
+            "type": "string",
+            "description": "The hub, the shop or the address it goes to."
+          },
+          "code": {
+            "type": "string",
+            "description": "The bag's, the load's, or a parcel's that goes alone to its shop. Empty where a line is several parcels."
+          }
+        },
+        "required": [
+          "what",
+          "code"
+        ]
+      },
+      "MyStop": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "shop",
+              "hub",
+              "driver",
+              "fleet"
+            ],
+            "type": "string"
+          },
+          "keptAt": {
+            "type": "string",
+            "description": "Looked at again, and kept: when, and why."
+          },
+          "keptReason": {
+            "type": "string"
+          },
+          "keptAnswered": {
+            "type": "string",
+            "description": "What they had said, where that decision answered it."
+          },
+          "keptPhotoRefs": {
+            "description": "…and the pictures they had sent with it.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "answer": {
+            "$ref": "#/components/schemas/StopAnswer"
+          },
+          "aboard": {
+            "description": "A driver's: what is aboard, where it goes, and whether they bring it.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StopAboard"
+            }
+          },
+          "bringsFirst": {
+            "type": "boolean"
+          },
+          "stopId": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "lookAgainBy": {
+            "type": "string"
+          },
+          "mayAnswer": {
+            "type": "boolean",
+            "description": "They may say something now: nothing was said since the last decision."
+          }
+        },
+        "required": [
+          "kind",
+          "aboard",
+          "stopId",
+          "at",
+          "reason",
+          "lookAgainBy",
+          "mayAnswer"
+        ]
+      },
+      "MyStopView": {
+        "type": "object",
+        "properties": {
+          "stop": {
+            "$ref": "#/components/schemas/MyStop"
+          }
+        }
+      },
+      "StopAnswerDto": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "photoRefs": {
+            "description": "Pictures they uploaded themselves (POST sbg/media, kind `stop_answer`).",
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          "stopId": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "words",
+          "stopId"
+        ]
+      },
+      "StopSaidLine": {
+        "type": "object",
+        "properties": {
+          "photoRefs": {
+            "description": "The pictures sent with it that are still kept: half a year after the stop is over they are deleted.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "words": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "words",
+          "at"
+        ]
+      },
+      "StopKeptLine": {
+        "type": "object",
+        "properties": {
+          "answered": {
+            "description": "What they had said, where this decision answered it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StopSaidLine"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "by",
+          "at"
+        ]
+      },
+      "StopDone": {
+        "type": "object",
+        "properties": {
+          "redirected": {
+            "type": "number",
+            "description": "A hub's: bags offered for it that go to another hub, or straight to their shop."
+          },
+          "waiting": {
+            "type": "number",
+            "description": "A hub's: bags that wait where they stand, because no other hub takes them."
+          },
+          "released": {
+            "type": "number",
+            "description": "A driver's: bags and loads not fetched yet, offered to others."
+          },
+          "officeLoads": {
+            "type": "number",
+            "description": "A driver's: loads not fetched yet, for their office to give to another driver."
+          },
+          "aboard": {
+            "type": "number",
+            "description": "A driver's: what was aboard."
+          },
+          "shiftEnded": {
+            "type": "boolean",
+            "description": "A driver's: the shift ended with the stop."
+          },
+          "bringsFirst": {
+            "type": "boolean",
+            "description": "A driver's: they bring what is aboard first."
+          }
+        }
+      },
+      "StopEnded": {
+        "type": "object",
+        "properties": {
+          "why": {
+            "enum": [
+              "lifted",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "why",
+          "at"
+        ]
+      },
+      "StopRow": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "shop",
+              "hub",
+              "driver",
+              "fleet"
+            ],
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "cause": {
+            "enum": [
+              "goods",
+              "safety",
+              "identity",
+              "terms",
+              "money",
+              "authority",
+              "other"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "case",
+              "person",
+              "seen",
+              "authority",
+              "figures"
+            ],
+            "type": "string"
+          },
+          "sourceWords": {
+            "type": "string"
+          },
+          "caseId": {
+            "type": "string"
+          },
+          "heard": {
+            "enum": [
+              "spoke",
+              "noAnswer",
+              "notYet"
+            ],
+            "type": "string"
+          },
+          "heardWords": {
+            "type": "string"
+          },
+          "answer": {
+            "$ref": "#/components/schemas/StopAnswer"
+          },
+          "kept": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StopKeptLine"
+            }
+          },
+          "callWho": {
+            "description": "Whose number \"call them\" dials: their own, or their fleet's office.",
+            "enum": [
+              "own",
+              "office"
+            ],
+            "type": "string"
+          },
+          "done": {
+            "$ref": "#/components/schemas/StopDone"
+          },
+          "aboard": {
+            "description": "A driver's: what is on their vehicle now.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StopAboard"
+            }
+          },
+          "bringsFirst": {
+            "type": "boolean",
+            "description": "A driver's: they bring it, their shift open until it is done."
+          },
+          "bagsWaiting": {
+            "type": "number",
+            "description": "A hub's: bags that wait because of the stop."
+          },
+          "ended": {
+            "$ref": "#/components/schemas/StopEnded"
+          },
+          "stopId": {
+            "type": "string"
+          },
+          "who": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "lookAgainBy": {
+            "type": "string"
+          },
+          "due": {
+            "type": "boolean",
+            "description": "The day to look again is here, or past."
+          },
+          "yours": {
+            "type": "boolean",
+            "description": "The reader stopped them: somebody else decides whether the stop stays."
+          },
+          "callHeld": {
+            "type": "boolean",
+            "description": "Whether we hold that number."
+          }
+        },
+        "required": [
+          "kind",
+          "kept",
+          "callWho",
+          "aboard",
+          "stopId",
+          "who",
+          "name",
+          "at",
+          "reason",
+          "lookAgainBy",
+          "due",
+          "yours",
+          "callHeld"
+        ]
+      },
+      "StopList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StopRow"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "StopFound": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "shop",
+              "hub",
+              "driver",
+              "fleet"
+            ],
+            "type": "string"
+          },
+          "line": {
+            "type": "string",
+            "description": "Their town, their badge, their fleet: what tells two of one name apart."
+          },
+          "country": {
+            "type": "string"
+          },
+          "who": {
+            "type": "string",
+            "description": "`kind~id`: how every door of the desk names them."
+          },
+          "name": {
+            "type": "string"
+          },
+          "stopped": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "who",
+          "name",
+          "stopped"
+        ]
+      },
+      "StopFoundList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StopFound"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "StopShopNow": {
+        "type": "object",
+        "properties": {
+          "shelf": {
+            "type": "number",
+            "description": "On its shelf, to be collected or to be fetched by a driver."
+          },
+          "coming": {
+            "type": "number",
+            "description": "On their way to it."
+          },
+          "booked": {
+            "type": "number",
+            "description": "Booked to be handed in at its counter."
+          }
+        },
+        "required": [
+          "shelf",
+          "coming",
+          "booked"
+        ]
+      },
+      "StopHubNow": {
+        "type": "object",
+        "properties": {
+          "floor": {
+            "type": "number",
+            "description": "Parcels on its floor."
+          },
+          "offered": {
+            "type": "number",
+            "description": "Bags offered to drivers for it: placed again."
+          },
+          "coming": {
+            "type": "number",
+            "description": "Bags a driver has for it, or fetched already: still brought."
+          },
+          "onlyHubFor": {
+            "description": "The areas no other hub takes now.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "floor",
+          "offered",
+          "coming",
+          "onlyHubFor"
+        ]
+      },
+      "StopDriverNow": {
+        "type": "object",
+        "properties": {
+          "plate": {
+            "type": "string"
+          },
+          "fleet": {
+            "type": "string"
+          },
+          "aboard": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StopAboard"
+            }
+          },
+          "onShift": {
+            "type": "boolean"
+          },
+          "toFetch": {
+            "type": "number",
+            "description": "Claimed and not fetched: bags, and loads they took themselves. Offered to others with the stop."
+          },
+          "officeLoads": {
+            "type": "number",
+            "description": "…and loads their office gives to another driver."
+          }
+        },
+        "required": [
+          "aboard",
+          "onShift",
+          "toFetch",
+          "officeLoads"
+        ]
+      },
+      "StopFleetNow": {
+        "type": "object",
+        "properties": {
+          "drivers": {
+            "type": "number"
+          },
+          "onShift": {
+            "type": "number"
+          },
+          "loads": {
+            "type": "number",
+            "description": "Loads its drivers have aboard or are to fetch."
+          },
+          "bags": {
+            "type": "number"
+          },
+          "parcels": {
+            "type": "number",
+            "description": "Parcels a counter handed them without a bag."
+          }
+        },
+        "required": [
+          "drivers",
+          "onShift",
+          "loads",
+          "bags",
+          "parcels"
+        ]
+      },
+      "StopPast": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          },
+          "endedAt": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "reason"
+        ]
+      },
+      "StopCaseLine": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "openedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "caseId",
+          "kind",
+          "subject",
+          "openedAt"
+        ]
+      },
+      "StopSubject": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "shop",
+              "hub",
+              "driver",
+              "fleet"
+            ],
+            "type": "string"
+          },
+          "line": {
+            "type": "string",
+            "description": "Their town, their badge, their fleet: what tells two of one name apart."
+          },
+          "country": {
+            "type": "string"
+          },
+          "cannot": {
+            "description": "Why they cannot be stopped: the account is closed, or they take nothing new as it is (not approved yet, or locked over money).",
+            "enum": [
+              "closed",
+              "notWorking"
+            ],
+            "type": "string"
+          },
+          "callWho": {
+            "description": "Whether we hold a number to call, and whose: theirs, or their fleet's office.",
+            "enum": [
+              "own",
+              "office"
+            ],
+            "type": "string"
+          },
+          "shop": {
+            "$ref": "#/components/schemas/StopShopNow"
+          },
+          "hub": {
+            "$ref": "#/components/schemas/StopHubNow"
+          },
+          "driver": {
+            "$ref": "#/components/schemas/StopDriverNow"
+          },
+          "fleet": {
+            "$ref": "#/components/schemas/StopFleetNow"
+          },
+          "before": {
+            "description": "Stopped before, the newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StopPast"
+            }
+          },
+          "cases": {
+            "description": "Open cases that are about them.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StopCaseLine"
+            }
+          },
+          "callHeld": {
+            "type": "boolean"
+          },
+          "who": {
+            "type": "string",
+            "description": "`kind~id`: how every door of the desk names them."
+          },
+          "name": {
+            "type": "string"
+          },
+          "stopped": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "callWho",
+          "before",
+          "cases",
+          "callHeld",
+          "who",
+          "name",
+          "stopped"
+        ]
+      },
+      "StopReach": {
+        "type": "object",
+        "properties": {
+          "who": {
+            "enum": [
+              "own",
+              "office"
+            ],
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "held": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "who",
+          "held"
+        ]
+      },
+      "StopThemDto": {
+        "type": "object",
+        "properties": {
+          "cause": {
+            "enum": [
+              "goods",
+              "safety",
+              "identity",
+              "terms",
+              "money",
+              "authority",
+              "other"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "case",
+              "person",
+              "seen",
+              "authority",
+              "figures"
+            ],
+            "type": "string"
+          },
+          "sourceWords": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "caseId": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "heard": {
+            "enum": [
+              "spoke",
+              "noAnswer",
+              "notYet"
+            ],
+            "type": "string"
+          },
+          "heardWords": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "reason": {
+            "type": "string",
+            "description": "What they read.",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "lookInDays": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "when": {
+            "enum": [
+              "now",
+              "empty"
+            ],
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "cause",
+          "source",
+          "heard",
+          "reason",
+          "lookInDays"
+        ]
+      },
+      "StopKeepDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "lookInDays": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "stopId": {
+            "type": "string",
+            "description": "The stop they read: one made again since is not kept by words about the old one.",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "reason",
+          "lookInDays",
+          "stopId"
+        ]
+      },
+      "StopLiftDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "stopId": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "reason",
+          "stopId"
+        ]
+      },
+      "StopBringDto": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "stopId": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "stopId"
         ]
       },
       "PartnerHoldDto": {
@@ -120136,6 +121415,10 @@
       "DriverStop": {
         "type": "object",
         "properties": {
+          "bringsFirst": {
+            "type": "boolean",
+            "description": "2027-01-01 — THEY BRING WHAT IS ABOARD FIRST (the stop desk, stop-desk.types.ts): nothing new is given to them, and their shift stays\nopen, or may be started, until the last thing aboard is handed in. Gone once nothing is aboard. Absent: the shift ended with the stop."
+          },
           "reason": {
             "type": "string"
           },
@@ -130739,8 +132022,8 @@
               },
               "state": {
                 "enum": [
-                  "open",
                   "struck",
+                  "open",
                   "dismissed"
                 ],
                 "type": "string"
@@ -131035,7 +132318,8 @@
               "filed",
               "invoice",
               "packing_list",
-              "goods"
+              "goods",
+              "stop_answer"
             ],
             "type": "string"
           },
@@ -135051,6 +136335,10 @@
           },
           "takesNotices": {
             "type": "boolean"
+          },
+          "stop": {
+            "type": "string",
+            "description": "2027-01-01 — how the desk of stops names them (`kind~id`, stop-desk.types.ts), for staff who may stop somebody; absent for a sender."
           }
         },
         "required": [
@@ -153988,6 +155276,7 @@
               "accountmoves",
               "iddisputes",
               "lowratings",
+              "stopped",
               "paperreports",
               "papers",
               "risks",

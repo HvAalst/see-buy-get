@@ -49,7 +49,7 @@ describe('the network screen, for staff with and without vetting', () => {
     // Anything else the screen reads is never answered: what is drawn here is the screen's own.
     const api = new Proxy(known, { get: (o, k: string) => o[k] ?? (() => new Promise(() => undefined)) });
     const client = { api, client: { sbg: { request: () => new Promise(() => undefined) } } };
-    actions = { client: () => client, refresh: vi.fn(async () => undefined), go: vi.fn(), stopSite: vi.fn(), letSiteWorkAgain: vi.fn(), siteStaffHistory: vi.fn(async () => []) } as unknown as TowerActions;
+    actions = { client: () => client, refresh: vi.fn(async () => undefined), go: vi.fn(), siteStaffHistory: vi.fn(async () => []) } as unknown as TowerActions;
   });
   afterEach(async () => {
     await act(async () => render(null, host));
@@ -73,13 +73,13 @@ describe('the network screen, for staff with and without vetting', () => {
     expect(hubStops).toHaveBeenCalledTimes(1);
     await tap(fold('tower.network.hubsTitle'));
     await settle();
-    expect(buttons('tower.siteStop.hub.ask')).toHaveLength(hubs.length - 1);
-    expect(buttons('tower.fleets.stop.againAsk')).toHaveLength(1);
+    expect(buttons('tower.st.do.hub')).toHaveLength(hubs.length - 1);
+    expect(buttons('tower.st.see')).toHaveLength(1);
     expect(text()).toContain(t('tower.siteStop.bagsWaiting', { n: 2 }));
     await tap(fold('tower.network.shopsTitle'));
     await settle();
-    expect(buttons('tower.siteStop.shop.ask')).toHaveLength(1);
-    expect(buttons('tower.fleets.stop.againAsk')).toHaveLength(2);
+    expect(buttons('tower.st.do.shop')).toHaveLength(1);
+    expect(buttons('tower.st.see')).toHaveLength(2);
   });
 
   it('without vetting: the stop is read — tag, why, bags — and no way to make or lift one is offered, nor the list of hubs stopped', async () => {
@@ -93,9 +93,9 @@ describe('the network screen, for staff with and without vetting', () => {
     expect(text()).toContain(t('tower.siteStop.tag'));
     expect(text()).toContain('The floor flooded');
     expect(text()).toContain(t('tower.siteStop.bagsWaiting', { n: 2 }));
-    expect(buttons('tower.siteStop.hub.ask')).toHaveLength(0);
-    expect(buttons('tower.siteStop.shop.ask')).toHaveLength(0);
-    expect(buttons('tower.fleets.stop.againAsk')).toHaveLength(0);
+    expect(buttons('tower.st.do.hub')).toHaveLength(0);
+    expect(buttons('tower.st.do.shop')).toHaveLength(0);
+    expect(buttons('tower.st.see')).toHaveLength(0);
     expect(buttons('tower.fleets.history')).toHaveLength(0);
   });
 

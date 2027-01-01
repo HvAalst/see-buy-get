@@ -1555,6 +1555,13 @@ export class ParcelService implements OnApplicationBootstrap {
     return [...this.parcels.values()].filter((p) => p.status === 'On_Bus' && p.driverBadgeId === badgeId && !p.toteId);
   }
 
+  /** 2027-01-01 — and how many all these drivers hold together: one look through the parcels for a whole fleet, never one for each driver. */
+  onBusWithAny(badges: ReadonlySet<string>): number {
+    let n = 0;
+    for (const p of this.parcels.values()) if (p.status === 'On_Bus' && !p.toteId && p.driverBadgeId && badges.has(p.driverBadgeId)) n += 1;
+    return n;
+  }
+
   /**
    * TAKEN OVER ON THE ROAD (VehicleBreakdownService): the parcels a shop handed a driver, and those in the bags they
    * carried, go on with the driver who took them over at the broken-down vehicle. The chain of hands says so — a new

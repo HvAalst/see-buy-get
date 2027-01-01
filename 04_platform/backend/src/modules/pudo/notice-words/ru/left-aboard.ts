@@ -13,6 +13,7 @@ export const RU_LEFT_ABOARD: Partial<Record<keyof typeof EN_LEFT_ABOARD, string>
   'leftAboard.reason.system': 'смену закончили за водителя',
   'leftAboard.place.title': '{count, plural, one {Мешок для вас остаётся на своей машине} few {# мешка для вас остаются на своей машине} many {# мешков для вас остаются на своей машине} other {# мешка для вас остаются на своей машине}}',
   'leftAboard.place.body': 'Смена водителя {driver}: {bags} остаются в машине, причина: {reason}. Ждите {count, plural, one {его} few {их} many {их} other {их}} на одной из следующих смен.',
+  'leftAboard.place.staffBody': '{bags} {count, plural, one {находится} few {находятся} many {находятся} other {находятся}} в машине, которая сейчас дальше не едет. Сотрудники SeeBuyGet позаботятся, чтобы {count, plural, one {его} few {их} many {их} other {их}} привезли иначе.',
   'refuse.leftAboard.notAllowed': '{count, plural, one {# мешок ({bags}) всё ещё в машине.} few {# мешка ({bags}) всё ещё в машине.} many {# мешков ({bags}) всё ещё в машине.} other {# мешка ({bags}) всё ещё в машине.}} В этой стране мешки нельзя оставлять в машине на ночь: сдайте их в хаб или пункт, затем закончите смену.',
   'refuse.leftAboard.whereKept': 'Скажите, где мешки хранятся на ночь, прежде чем закончить смену',
 };

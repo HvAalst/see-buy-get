@@ -46,6 +46,7 @@ import { BUYER_MISSED_DAYS, BUYER_MISSED_MOST, BUYER_OPEN_MOST, BUYER_PAUSE_DAYS
 import { SHIFT_KEPT_MONTHS } from './shift-keeping.service';
 import { LICENCE_GRACE_DAYS } from './shop-licence';
 import { RO_REACH_KM } from './telemetry.types';
+import { ANSWER_WITHIN, LOOK_AGAIN_MOST, STOP_KEEP_MONTHS } from './stop-desk.types';
 import { STORE_SELLING } from './training-content/store-selling.def';
 import { USE_KEPT_DAYS } from './use-days.types';
 
@@ -132,6 +133,9 @@ describe('the figures in the terms of use and in "Your data"', () => {
     expect(PAUSE_DAYS).toEqual([7, 14, 28]);
     for (const text of [terms, privacy]) expect(text).toContain('one, two or four weeks');
     expect(terms).toContain(`takes longer than ${OBJECTION_DAYS} days, the pause ends`);
+    // 2027-01-01 — a stop: its day to look again, and who looks at an answer by when.
+    expect(terms).toContain(`has a day, at most ${LOOK_AGAIN_MOST} days ahead, on which SeeBuyGet staff look at it again`);
+    expect(terms).toContain(`than whoever stopped you looks at your answer within ${ANSWER_WITHIN} days`);
   });
 
   it('"Your data": how long things are kept', () => {
@@ -151,6 +155,7 @@ describe('the figures in the terms of use and in "Your data"', () => {
     expect(privacy).toContain('deleted 180 days after the vehicle is retired, its papers 30 days after');
     expect(privacy).toContain(`A shift is deleted ${SHIFT_KEPT_MONTHS} months after it ended`);
     expect(privacy).toContain(`kept for ${KEEP_MONTHS} months after it is over`);
+    expect(privacy).toContain(`**When staff stopped a shop, a sort hub, a driver or a fleet.** ${STOP_KEEP_MONTHS} months after the stop is over; photos sent with an answer ${RETENTION_DAYS['dispute-evidence']} days after it.`);
     expect(privacy).toContain(`within ${RO_REACH_KM} kilometres of it are all kept`);
     expect(privacy).toContain(`A closure is deleted ${CLOSURE_KEPT_DAYS} days after it ended`);
     expect(privacy).toContain(`is kept by SeeBuyGet for ${BEGUN_KEEP_MS / DAY} days after it was last changed`);

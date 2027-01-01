@@ -38,9 +38,9 @@ import { driverLoadLink, loadLink, runLink, type NotificationKind } from './noti
 import type { SiteNameRefusedTold, SitePinAskedTold, SiteStopTold } from './site-stop';
 import { clockPlaceOf, type HubClockLostTold } from './hub-clock';
 import type { VehicleServiceOrderTold } from './vehicle.service';
-import type { FleetCodeRotatedTold } from './fleet.types';
+import type { DriverStopTold, FleetCodeRotatedTold } from './fleet.types';
 import { officeSaid } from './office-said';
-import { at, countryName, day, money, noticeOf, number, said } from './notice-words/say';
+import { at, countryName, day, listOf, money, noticeOf, number, said } from './notice-words/say';
 import type { Said, SayValue } from './notice-words/say';
 import type { StillComing } from './load-overdue';
 import { type UnclaimedGoodsRule } from './country-checklist';
@@ -1116,20 +1116,30 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     // and their office are told at once, with staff's reason, never who did it. One tag for both, so the later replaces the earlier.
     // 2026-12-07 — each says which of the two it is (`stopped`), so the bell draws a lift with a tick, not the stop's lock, as a
     // fleet's stop and lift are (the third review of W5). The other badge notices carry no `stopped` and keep the lock.
-    this.events.subscribe<{ did: string; name: string; reason: string; managerDid?: string }>(GlosEvent.Pudo.DriverStopped, (e) => {
+    // 2027-01-01 — and what becomes of what is aboard, of what was not fetched yet, and that the driver may answer (the stop desk).
+    this.events.subscribe<DriverStopTold>(GlosEvent.Pudo.DriverStopped, (e) => {
       const p = e.payload;
+      const aboard = (p.aboard ?? 0) > 0;
+      const theirs = [said('dispatch.driverStopped.noShift'), ...(aboard ? [said(p.bringsFirst ? 'dispatch.driverStopped.bring' : 'dispatch.driverStopped.keep')] : []), ...(p.managerDid ? [said('dispatch.driverStopped.office')] : []), said('dispatch.driverStopped.answer')];
       void this.tell(p.did, {
         kind: 'driver_pass',
-        ...noticeOf(said('dispatch.driverStopped.title'), said(p.managerDid ? 'dispatch.driverStopped.driverBody' : 'dispatch.driverStopped.courierBody', { reason: p.reason })),
+        ...noticeOf(said('dispatch.driverStopped.title'), said('dispatch.driverStopped.body', { reason: p.reason, more: listOf(theirs, ' ') })),
         link: '/?go=home',
         tag: `driver-stop:${p.did}`,
         data: { driverDid: p.did, stopped: true },
       });
       if (p.managerDid) {
+        const offices = [
+          said('dispatch.driverStopped.officeNoShift', { name: p.name }),
+          ...(aboard ? [p.bringsFirst ? said('dispatch.driverStopped.officeBring') : said('dispatch.driverStopped.officeKeep', { name: p.name })] : []),
+          ...((p.officeLoads ?? 0) > 0 ? [said('dispatch.driverStopped.officeLoads', { count: p.officeLoads ?? 0 })] : []),
+          said('dispatch.driverStopped.officeAnswer', { name: p.name }),
+        ];
         void this.tell(p.managerDid, {
           kind: 'driver_pass',
-          ...noticeOf(said('dispatch.driverStopped.officeTitle', { name: p.name }), said('dispatch.driverStopped.officeBody', { reason: p.reason, name: p.name })),
-          link: '/?go=drivers',
+          ...noticeOf(said('dispatch.driverStopped.officeTitle', { name: p.name }), said('dispatch.driverStopped.body', { reason: p.reason, more: listOf(offices, ' ') })),
+          // At that driver's own line of the list, marked: a fleet of 69 opened it at the form for a new one.
+          link: `/?go=drivers&record=${encodeURIComponent(p.did)}`,
           tag: `driver-stop:${p.did}`,
           data: { driverDid: p.did, stopped: true },
         });
@@ -1148,7 +1158,7 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
         void this.tell(p.managerDid, {
           kind: 'driver_pass',
           ...noticeOf(said('dispatch.driveAgain.officeTitle', { name: p.name }), said('dispatch.driveAgain.officeBody', { reason: p.reason, name: p.name })),
-          link: '/?go=drivers',
+          link: `/?go=drivers&record=${encodeURIComponent(p.did)}`,
           tag: `driver-stop:${p.did}`,
           data: { driverDid: p.did, stopped: false },
         });
@@ -2710,9 +2720,9 @@ export class NotificationDispatcher implements OnModuleInit, OnApplicationBootst
     const driver = stopped
       ? noticeOf(said('dispatch.fleetStopped.driverTitle', { company: p.company }), said('dispatch.fleetStopped.driverBody', { company: p.company }))
       : noticeOf(said('dispatch.fleetWorksAgain.driverTitle', { company: p.company }), said('dispatch.fleetWorksAgain.driverBody'));
-    for (const d of this.drivers?.list({ managerDid: p.did }) ?? []) {
-      if (d.status === 'ACTIVE') void this.tell(d.did, { kind: 'fleet_stop', ...driver, link: '/?go=home', tag, data });
-    }
+    // 2027-01-01 — fifty at a time (notifyMany): told one by one, a fleet of 69 kept staff, and everybody else, waiting for 3.5 seconds.
+    const theirs = (this.drivers?.list({ managerDid: p.did }) ?? []).filter((d) => d.status === 'ACTIVE');
+    void this.notifications.notifyMany(theirs.map((d) => ({ ownerDid: d.did, payload: { kind: 'fleet_stop', ...driver, link: '/?go=home', tag, data } })));
   }
 
   /**

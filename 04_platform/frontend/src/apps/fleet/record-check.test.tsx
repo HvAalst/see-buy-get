@@ -6,6 +6,7 @@ import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { formatDate, t } from '../../shared/i18n';
 import { followLink, onLaunch, resetLaunchForTests } from '../../shared/launch';
+import { useSoughtRecord } from '../../shared/soughtBox';
 import { tap, withText } from '../../shared/taps';
 import './english';
 import { RecordCheckCard } from './screens/RecordCheckCard';
@@ -27,7 +28,7 @@ describe('a record check missing, in Drivers', () => {
   const mount = async (drivers: DriverRow[], check = vi.fn(async () => null)) => {
     host = document.createElement('div');
     document.body.appendChild(host);
-    await act(async () => render(<RecordCheckCard drivers={drivers} busy={null} check={check} />, host));
+    await act(async () => render(<RecordCheckCard drivers={drivers} sought={null} busy={null} check={check} />, host));
     return check;
   };
   const text = () => host.textContent ?? '';
@@ -66,7 +67,7 @@ describe('a record check missing, in Drivers', () => {
 
   it('the Drivers screen shows the card, and marks the driver in the pool, in words', () => {
     const src = readFileSync(join(__dirname, 'screens', 'DriversScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
-    expect(src).toContain('<RecordCheckCard drivers={state.drivers} busy={state.busy} check={actions.checkRecord} />');
+    expect(src).toContain('<RecordCheckCard drivers={state.drivers} sought={sought} busy={state.busy} check={actions.checkRecord} />');
     expect(src).toContain("{d.recordMissing ? <span class=\"row__s row__s--warn\">{t('fleet.record.row')}</span> : null}");
   });
 });
@@ -91,7 +92,8 @@ describe('a record check escalated to staff', () => {
     };
     host = document.createElement('div');
     document.body.appendChild(host);
-    await act(async () => render(<RecordCheckCard drivers={drivers} busy={null} check={vi.fn(async () => null)} />, host));
+    const Card = () => <RecordCheckCard drivers={drivers} sought={useSoughtRecord()} busy={null} check={vi.fn(async () => null)} />;
+    await act(async () => render(<Card />, host));
   };
 
   it('the notice opens the driver’s line, marked in words and brought into sight; the line says from when staff know', async () => {

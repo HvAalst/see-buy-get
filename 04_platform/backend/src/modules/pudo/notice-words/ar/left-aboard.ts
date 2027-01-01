@@ -14,6 +14,7 @@ export const AR_LEFT_ABOARD: Record<keyof typeof EN_LEFT_ABOARD, string> = {
   'scanNote.leftAboard': 'بقي على متن مركبته عند انتهاء الوردية: {reason}',
   'leftAboard.place.title': '{count, plural, one {كيس لك يبقى على مركبته} two {كيسان لك يبقيان على مركبتهما} few {# أكياس لك تبقى على مركبتها} many {# كيسًا لك تبقى على مركبتها} other {# كيس لك تبقى على مركبتها}}',
   'leftAboard.place.body': 'أنهى {driver} ورديته وما زال {bags} على متن المركبة: {reason}. توقّع {count, plural, one {وصوله} two {وصولهما} other {وصولها}} في وردية لاحقة.',
+  'leftAboard.place.staffBody': '{bags} على متن مركبة لا تواصل السير الآن. يرتّب فريق SeeBuyGet {count, plural, one {إيصاله} two {إيصالهما} other {إيصالها}} إليك بطريقة أخرى.',
   'refuse.leftAboard.notAllowed': '{count, plural, one {الكيس {bags} ما زال على متن المركبة.} two {الكيسان ({bags}) ما زالا على متن المركبة.} few {# أكياس ما زالت على متن المركبة ({bags}).} many {# كيسًا ما زالت على متن المركبة ({bags}).} other {# كيس ما زالت على متن المركبة ({bags}).}} في هذا البلد لا يجوز بقاء الأكياس على متن المركبة طوال الليل: سلّمها في مركز أو في محل، ثم أنهِ الوردية.',
   'refuse.leftAboard.whereKept': 'اذكر مكان حفظ الأكياس خلال الليل قبل إنهاء الوردية',
 };

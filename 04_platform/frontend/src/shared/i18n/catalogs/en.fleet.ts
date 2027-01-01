@@ -558,7 +558,7 @@ export const enFleet = {
   'fleet.runs.notOfferedTitle': 'Your runs are not being offered to shippers',
   'fleet.runs.notOffered': '{why}. Nobody can book new space with you until this is put right. Runs already under way carry on as normal — deliver them as usual. Send the renewed document from “Your company’s papers” on the dashboard.',
   'fleet.stopped.title': 'SeeBuyGet staff stopped your fleet from taking new work',
-  'fleet.stopped.detail': 'On {date}, staff wrote: “{reason}” Your drivers deliver what they carry, runs already sold leave with what was booked, and orders already placed are still yours to deliver. Nothing new is taken on until staff let your fleet work again. To answer, write to SeeBuyGet from the help.',
+  'fleet.stopped.goesOn': 'Your drivers deliver what they carry, runs already sold leave with what was booked, and orders already placed are still yours to deliver. Nothing new is taken on until staff let your fleet work again.',
   'fleet.runs.stoppedDetail': 'SeeBuyGet staff stopped your fleet from taking new work: nobody can book new space with you until they let it work again. Runs already under way carry on as normal — deliver them as usual. Why is at the top of the dashboard.',
   // 2026-12-07 — on Lines, above the form it cannot send while stopped (the review of W5). Under fleet.stopped.title, so it does
   // not say that again (the second review).
@@ -1274,7 +1274,8 @@ export const enFleet = {
   'fleet.drivers.empty': 'No drivers yet.',
   'fleet.drivers.beingChecked': 'Being checked',
   'fleet.drivers.stoppedPill': 'Stopped by SeeBuyGet',
-  'fleet.drivers.stoppedRow': 'SeeBuyGet staff stopped them from driving on {date}: “{reason}”. No shift starts until staff let them drive again; to answer, write to SeeBuyGet from the help.',
+  'fleet.drivers.stoppedRow': 'SeeBuyGet staff stopped them from driving on {date}: “{reason}” No shift starts until staff let them drive again. They can answer in the Driver app.',
+  'fleet.drivers.stoppedBring': 'SeeBuyGet staff stopped them from driving on {date}: “{reason}” What is aboard is brought first, and then the shift ends by itself. They can answer in the Driver app.',
   // The papers sheet. Every line here is doing one job: say what the photo is for, so a manager
   // photographing somebody else's documents can explain it to them.
   'fleet.kyc.title': 'Send this driver’s papers',

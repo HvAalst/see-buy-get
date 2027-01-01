@@ -13,6 +13,7 @@ export const PL_LEFT_ABOARD: Partial<Record<keyof typeof EN_LEFT_ABOARD, string>
   'leftAboard.reason.system': 'zmiana została zakończona za kierowcę',
   'leftAboard.place.title': '{count, plural, one {Worek dla ciebie zostaje na swoim pojeździe} few {# worki dla ciebie zostają na swoim pojeździe} many {# worków dla ciebie zostaje na swoim pojeździe} other {# worków dla ciebie zostaje na swoim pojeździe}}',
   'leftAboard.place.body': 'Zmiana kierowcy {driver} zakończona, a {bags} nadal jest na pojeździe: {reason}. Spodziewaj się {count, plural, one {go} few {ich} many {ich} other {ich}} na późniejszej zmianie.',
+  'leftAboard.place.staffBody': '{bags} {count, plural, one {jest} few {są} many {są} other {są}} na pojeździe, który teraz dalej nie jedzie. Pracownicy SeeBuyGet zadbają, żeby {count, plural, one {go} few {je} many {je} other {je}} dowieziono inaczej.',
   'refuse.leftAboard.notAllowed': '{count, plural, one {Worek {bags} jest nadal na pojeździe.} few {# worki ({bags}) są nadal na pojeździe.} many {# worków ({bags}) jest nadal na pojeździe.} other {# worków ({bags}) jest nadal na pojeździe.}} W tym kraju nie wolno zostawiać worków na pojeździe na noc: oddaj je w hubie albo w punkcie, a potem zakończ zmianę.',
   'refuse.leftAboard.whereKept': 'Powiedz, gdzie worki są trzymane na noc, zanim zakończysz zmianę',
 };

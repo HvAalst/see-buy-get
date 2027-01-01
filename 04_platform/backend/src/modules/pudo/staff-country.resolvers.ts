@@ -34,6 +34,7 @@ import { BuyerReturnService } from './buyer-return.service';
 import { AskService } from './ask.service';
 import { PartnerApplicationService } from './partner-application.service';
 import { SupportService } from './support.service';
+import { readWho } from './stop-desk.types';
 
 /**
  * 2026-11-01 — WHICH COUNTRIES EACH KIND OF RECORD TOUCHES, answered by the service that keeps it, for staff separated by
@@ -89,6 +90,14 @@ export class StaffCountryResolvers implements OnModuleInit {
     r.register('vendor', (id) => some(this.vendors.get(id).country));
     r.register('fleet', (did) => this.fleetCountries(did));
     r.register('driver', (did) => this.driverCountries(did));
+    // 2027-01-01 — somebody who can be stopped, by their kind and id (stop-desk.service.ts `who`): the country of that shop, hub, driver or fleet.
+    r.register('stop-subject', (who) => {
+      const ref = readWho(who);
+      if (!ref) return null;
+      if (ref.kind === 'driver') return this.driverCountries(ref.id);
+      if (ref.kind === 'fleet') return this.fleetCountries(ref.id);
+      return some(ref.kind === 'shop' ? this.agents.find(ref.id)?.country : this.mdps.find(ref.id)?.country);
+    });
     r.register('entity', (id) => some(this.entities.get(id).jurisdiction));
     r.register('parcel', (id, held) => this.parcelCountries(id, held as Parcel | undefined));
     r.register('freight', (id) => this.freightCountries(id));

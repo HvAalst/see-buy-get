@@ -10,6 +10,7 @@ import type { MoveRow } from './accountMoves';
 import type { PaperCase } from './paperReports';
 import type { DisputeRow } from './idDisputes';
 import type { LowRating } from './lowRatings';
+import type { StopRow } from './stopSteps';
 import type { Gs1DisputeRow } from './gs1Disputes';
 import type { BusinessRow } from './businesses';
 import type { CourierContact, PapersNetworkView } from './papers';
@@ -55,7 +56,7 @@ import { resolveBaseUrl } from '../../lib/sbg';
 import type { WithdrawnView, WithdrawView } from './withdraw';
 
 export type Phase = 'boot' | 'signin' | 'ready' | 'outdated';
-export type Screen = 'staff' | 'cohappening' | 'copeople' | 'corules' | 'ledger' | 'network' | 'pilot' | 'stores' | 'cases' | 'hazards' | 'claims' | 'disposal' | 'approvals' | 'businesses' | 'accountmoves' | 'iddisputes' | 'lowratings' | 'paperreports' | 'papers' | 'imports' | 'market' | 'movers' | 'reports' | 'support' | 'pictures' | 'money' | 'rates' | 'companies' | 'company' | 'corridors' | 'borders' | 'abroad' | 'presence' | 'depots' | 'settings' | 'connections' | 'staffreads' | 'risks' | 'messages' | 'documents' | 'languages' | 'zones' | 'zoneprices' | 'hubdensity' | 'codes' | 'rules' | 'legal' | 'files' | 'training' | 'figures' | 'fxrates' | 'payways' | 'questions' | 'stops' | 'visitors' | 'apphealth';
+export type Screen = 'staff' | 'cohappening' | 'copeople' | 'corules' | 'ledger' | 'network' | 'pilot' | 'stores' | 'cases' | 'hazards' | 'claims' | 'disposal' | 'approvals' | 'businesses' | 'accountmoves' | 'iddisputes' | 'lowratings' | 'stopped' | 'paperreports' | 'papers' | 'imports' | 'market' | 'movers' | 'reports' | 'support' | 'pictures' | 'money' | 'rates' | 'companies' | 'company' | 'corridors' | 'borders' | 'abroad' | 'presence' | 'depots' | 'settings' | 'connections' | 'staffreads' | 'risks' | 'messages' | 'documents' | 'languages' | 'zones' | 'zoneprices' | 'hubdensity' | 'codes' | 'rules' | 'legal' | 'files' | 'training' | 'figures' | 'fxrates' | 'payways' | 'questions' | 'stops' | 'visitors' | 'apphealth';
 
 export interface TowerState {
   phase: Phase;
@@ -149,6 +150,8 @@ export interface TowerState {
   idDisputes: DisputeRow[] | null;
   /** 2026-12-27 — drivers with a low rating, looked at by a person (lowRatings.ts). Null until read. */
   lowRatings: LowRating[] | null;
+  /** 2027-01-01 — the shops, hubs, drivers and fleets we stopped, and the newest of what is over (stopSteps.ts). Null until read. */
+  stopped: StopRow[] | null;
   /** Round 18 — a GS1 prefix two businesses say is theirs: read with the queues, counted on the Businesses badge. */
   gs1Disputes: Gs1DisputeRow[] | null;
   /** A company's paper somebody reported as not right. One of us dismisses; two strike. Null while unread. */
@@ -561,13 +564,6 @@ export interface TowerActions {
    * kept in their badge photo history. Done, it says so and reads the lists again; the refusal comes back to the row.
    */
   badgeNewCode(did: string, reason: string): Promise<SbgError | null>;
-  /**
-   * 2026-12-06 — a driver stopped by one of us, or let drive again, each with why, which the driver and their office are shown
-   * (the owner: "fix all as recommended", the first). Done, it says so and reads the lists again; the refusal comes back to the row.
-   */
-  stopDriver(did: string, reason: string): Promise<SbgError | null>;
-  /** 2026-12-07 — `stoppedAt`: the stop the row showed, so a stop made again since is refused, not lifted (the second review of W5). */
-  letDriverDriveAgain(did: string, reason: string, stoppedAt?: string): Promise<SbgError | null>;
   /** 2026-12-05 — a driver by their badge number, for taking a badge photo off: their row, none, or the refusal. */
   findBadgePhoto(badge: string): Promise<{ items: BadgeFoundRow[] } | SbgError>;
   /**
@@ -599,22 +595,8 @@ export interface TowerActions {
   putFleetPapers(did: string, pictures: Record<FleetPaperKey, string>): Promise<boolean>;
   decideFleet(did: string, approve: boolean, reason?: string): Promise<void>;
   recordFleetBond(did: string): Promise<void>;
-  /**
-   * 2026-12-07 — a fleet stopped by one of us, or let work again, each with why, which its office is shown (the owner: "Still many
-   * weaknesses, fix them as well", W5). Done, it says so and reads the lists again; the refusal comes back to the row.
-   */
-  stopFleet(did: string, reason: string, name: string): Promise<SbgError | null>;
-  /** 2026-12-07 — `stoppedAt`: the stop the row showed, so a stop made again since is refused, not lifted (the second review of W5). */
-  letFleetWorkAgain(did: string, reason: string, name: string, stoppedAt?: string): Promise<SbgError | null>;
   /** 2026-12-07 — a fleet's staff history, newest first, asked when its History is opened and held by that row (W5). */
   fleetStaffHistory(did: string): Promise<FleetStaffStep[] | SbgError | null>;
-  /**
-   * 2026-12-09 — a shop or a hub stopped by one of us, or let work again, each with why, which the place is shown (the owner's S3,
-   * the same stop as a fleet's). The refusal comes back to the row; done, the row's list is read again by the row's screen.
-   */
-  stopSite(kind: 'shop' | 'hub', id: string, reason: string): Promise<SbgError | null>;
-  /** 2026-12-09 — `stoppedAt`: the stop the row showed, so a stop made again since is refused, not lifted (as a fleet's). */
-  letSiteWorkAgain(kind: 'shop' | 'hub', id: string, reason: string, stoppedAt?: string): Promise<SbgError | null>;
   /** 2026-12-09 — a shop's or a hub's staff history, newest first, asked when its History is opened and held by that row (S3). */
   siteStaffHistory(kind: 'shop' | 'hub', id: string): Promise<SiteStaffStep[] | SbgError | null>;
   /**
@@ -742,6 +724,7 @@ const INITIAL: TowerState = {
   accountMoves: null,
   idDisputes: null,
   lowRatings: null,
+  stopped: null,
   gs1Disputes: null,
   paperReports: null,
   stalled: null,
@@ -1138,7 +1121,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     if (!support && !vetting) return;
     const ask = <T,>(mine: boolean, read: () => Promise<T>): Promise<T> => (mine ? read() : Promise.resolve(NOT_ASKED as T));
     setState((s) => ({ ...s, loading: true }));
-    const [claims, freightClaims, heldPays, disposal, approvals, stalled, driverApplications, businesses, accountMoves, idDisputes, paperReports, fleets, damageReports, gs1Disputes, hubApplications, riderIds, badgePhotos, addressChanges, shopHoursWatch, carriers, lowRatings, sellerIds, things] = await Promise.all([
+    const [claims, freightClaims, heldPays, disposal, approvals, stalled, driverApplications, businesses, accountMoves, idDisputes, paperReports, fleets, damageReports, gs1Disputes, hubApplications, riderIds, badgePhotos, addressChanges, shopHoursWatch, carriers, lowRatings, stopped, sellerIds, things] = await Promise.all([
       ask(support, () => client.api.disputes()),
       ask(support, () => client.api.freightClaims()),
       // 2026-11-15 — the money waits on these: a held pay, a problem reported, the protocol to apply.
@@ -1177,6 +1160,8 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       ask(vetting, () => client.api.carriers()),
       // 2026-12-27 — a driver rated below the limit: a person decides, and nothing stops by itself.
       ask(vetting, () => client.api.lowRatings()),
+      // 2027-01-01 — whoever we stopped: an answer of theirs, or the day to look again.
+      ask(vetting, () => client.api.stopped()),
       // 2026-12-30 — somebody who sells in a chat: their links take no orders until one of us has seen their ID.
       ask(vetting, () => client.api.sellersToCheck()),
       // 2026-12-31 — a photo of theirs, before it stands on our own page; and whatever somebody told us of.
@@ -1212,6 +1197,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
       accountMoves: accountMoves.error ? null : (narrow<{ items: MoveRow[] }>(accountMoves.data)?.items ?? []),
       idDisputes: idDisputes.error ? null : (narrow<{ items: DisputeRow[] }>(idDisputes.data)?.items ?? []),
       lowRatings: lowRatings.error ? null : (narrow<{ items: LowRating[] }>(lowRatings.data)?.items ?? []),
+      stopped: stopped.error ? null : (narrow<{ items: StopRow[] }>(stopped.data)?.items ?? []),
       gs1Disputes: gs1Disputes.error ? null : (narrow<{ items: Gs1DisputeRow[] }>(gs1Disputes.data)?.items ?? []),
       paperReports: paperReports.error ? null : (narrow<{ items: PaperCase[] }>(paperReports.data)?.items ?? []),
       fleets: fleets.error ? null : (narrow<{ items: FleetSetupRow[] }>(fleets.data)?.items ?? []),
@@ -1588,7 +1574,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
     else if (state.screen === 'presence') await loadPresence(client);
     else if (state.screen === 'companies') await loadEntities(client);
     else if (state.screen === 'papers') await loadPapers(client);
-    else if (state.screen === 'businesses' || state.screen === 'accountmoves' || state.screen === 'iddisputes' || state.screen === 'lowratings' || state.screen === 'paperreports') await loadQueues(client);
+    else if (state.screen === 'businesses' || state.screen === 'accountmoves' || state.screen === 'iddisputes' || state.screen === 'lowratings' || state.screen === 'stopped' || state.screen === 'paperreports') await loadQueues(client);
     else if (state.screen === 'movers') await loadMovers(client);
     else if (state.screen === 'cases') await loadCases(client);
     else if (state.screen === 'risks') await loadRisks(client);
@@ -1786,7 +1772,7 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         if (screen === 'companies' && client) void loadEntities(client);
         if (screen === 'papers' && client) void loadPapers(client);
         // B1 — fresh: a colleague may have just given the first approval, and the second is yours to give.
-        if ((screen === 'businesses' || screen === 'accountmoves' || screen === 'iddisputes' || screen === 'lowratings' || screen === 'paperreports') && client) void loadQueues(client);
+        if ((screen === 'businesses' || screen === 'accountmoves' || screen === 'iddisputes' || screen === 'lowratings' || screen === 'stopped' || screen === 'paperreports') && client) void loadQueues(client);
         // Read fresh every time: a hand-back that happened this morning is the reason somebody opened it.
         if (screen === 'movers' && client) void loadMovers(client);
         if (screen === 'cases' && client) void loadCases(client);
@@ -2479,34 +2465,6 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         await loadQueues(client);
         return null;
       },
-      stopDriver: async (did: string, reason: string): Promise<SbgError | null> => {
-        const client = clientRef.current;
-        if (!client) return null;
-        setState((s) => ({ ...s, busyId: did, queueError: null }));
-        const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
-        const { error } = await client.api.stopDriver(did, { reason, ...by });
-        if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
-          return error;
-        }
-        setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.stop.done') }));
-        await loadQueues(client);
-        return null;
-      },
-      letDriverDriveAgain: async (did: string, reason: string, stoppedAt?: string): Promise<SbgError | null> => {
-        const client = clientRef.current;
-        if (!client) return null;
-        setState((s) => ({ ...s, busyId: did, queueError: null }));
-        const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
-        const { error } = await client.api.letDriverDriveAgain(did, { reason, ...by, ...(stoppedAt ? { stoppedAt } : {}) });
-        if (error) {
-          setState((s) => ({ ...s, busyId: null, queueError: refusalSentence(error) }));
-          return error;
-        }
-        setState((s) => ({ ...s, busyId: null, queueError: null, done: t('tower.badgePhotos.stop.againDone') }));
-        await loadQueues(client);
-        return null;
-      },
       findBadgePhoto: async (badge: string): Promise<{ items: BadgeFoundRow[] } | SbgError> => {
         const client = clientRef.current;
         if (!client) return { items: [] };
@@ -2605,34 +2563,6 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'ok', text: t('tower.fleets.bondRecorded') } }));
         await loadQueues(client);
       },
-      stopFleet: async (did: string, reason: string, name: string): Promise<SbgError | null> => {
-        const client = clientRef.current;
-        if (!client) return null;
-        setState((s) => ({ ...s, busyId: did, fleetNote: null }));
-        const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
-        const { error } = await client.api.stopFleet(did, { reason, ...by });
-        if (error) {
-          setState((s) => ({ ...s, busyId: null }));
-          return error;
-        }
-        setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'ok', text: t('tower.fleets.stop.done', { name }) } }));
-        await loadQueues(client);
-        return null;
-      },
-      letFleetWorkAgain: async (did: string, reason: string, name: string, stoppedAt?: string): Promise<SbgError | null> => {
-        const client = clientRef.current;
-        if (!client) return null;
-        setState((s) => ({ ...s, busyId: did, fleetNote: null }));
-        const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
-        const { error } = await client.api.letFleetWorkAgain(did, { reason, ...by, ...(stoppedAt ? { stoppedAt } : {}) });
-        if (error) {
-          setState((s) => ({ ...s, busyId: null }));
-          return error;
-        }
-        setState((s) => ({ ...s, busyId: null, fleetNote: { tone: 'ok', text: t('tower.fleets.stop.againDone', { name }) } }));
-        await loadQueues(client);
-        return null;
-      },
       // 2026-12-07 — read for the row whose History is open, and handed to it: one fleet's, never a list kept for all (W5).
       fleetStaffHistory: async (did: string): Promise<FleetStaffStep[] | SbgError | null> => {
         const client = clientRef.current;
@@ -2640,20 +2570,6 @@ export function useTowerApp(makeClient: () => TowerClient = createTowerClient): 
         const { data, error } = await client.api.fleetStaffHistory(did);
         if (error) return error;
         return narrow<{ items?: FleetStaffStep[] }>(data)?.items ?? [];
-      },
-      stopSite: async (kind: 'shop' | 'hub', id: string, reason: string): Promise<SbgError | null> => {
-        const client = clientRef.current;
-        if (!client) return null;
-        const by = stateRef.current.who?.name ? { by: stateRef.current.who.name } : {};
-        const { error } = kind === 'shop' ? await client.api.stopShop(id, { reason, ...by }) : await client.api.stopHub(id, { reason, ...by });
-        return error ?? null;
-      },
-      letSiteWorkAgain: async (kind: 'shop' | 'hub', id: string, reason: string, stoppedAt?: string): Promise<SbgError | null> => {
-        const client = clientRef.current;
-        if (!client) return null;
-        const body = { reason, ...(stateRef.current.who?.name ? { by: stateRef.current.who.name } : {}), ...(stoppedAt ? { stoppedAt } : {}) };
-        const { error } = kind === 'shop' ? await client.api.letShopWorkAgain(id, body) : await client.api.letHubWorkAgain(id, body);
-        return error ?? null;
       },
       refuseSiteName: async (kind: 'shop' | 'hub', id: string, reason: string) => {
         const client = clientRef.current;

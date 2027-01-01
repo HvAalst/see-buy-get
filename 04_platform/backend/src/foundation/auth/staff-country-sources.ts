@@ -73,6 +73,8 @@ export const RECORD_KINDS = [
   'legal-question',
   'legal-adviser',
   'legal-entry',
+  // 2027-01-01 — a shop, a hub, a driver or a fleet, by its kind and id in one word (the stop desk).
+  'stop-subject',
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
@@ -220,6 +222,14 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'POST sbg/rating-reviews/:did/pause': record('driver', 'did'),
   'POST sbg/rating-reviews/:did/uphold': record('driver', 'did'),
   'POST sbg/rating-reviews/:did/lift': record('driver', 'did'),
+  // 2027-01-01 — the stop desk: whoever it is, in the country they work in.
+  'GET sbg/stopped/:who': record('stop-subject', 'who'),
+  'GET sbg/stopped/:who/reach': record('stop-subject', 'who'),
+  'GET sbg/stopped/:who/photos/:mediaId': record('stop-subject', 'who'),
+  'POST sbg/stopped/:who/stop': record('stop-subject', 'who'),
+  'POST sbg/stopped/:who/keep': record('stop-subject', 'who'),
+  'POST sbg/stopped/:who/lift': record('stop-subject', 'who'),
+  'POST sbg/stopped/:who/bring': record('stop-subject', 'who'),
   // 2026-12-09 — the closed fleets with money held: each in its own country; a final settlement is the fleet’s, by its DID.
   'GET sbg/closed-fleets/held': list({ at: 'items', row: { field: 'country' } }),
   'POST sbg/closed-fleets/:did/final-settlement': record('fleet', 'did'),
@@ -310,6 +320,8 @@ export const COUNTRY_SOURCES: Readonly<Record<string, CountrySource>> = {
   'POST sbg/presence/proposals/:proposalId/decline': record('presence-proposal', 'proposalId'),
   'GET sbg/id-disputes': list({ at: '*', row: { of: 'id-dispute', id: 'disputeId' } }),
   'GET sbg/rating-reviews': list({ at: 'items', row: { of: 'driver', id: 'did' } }),
+  'GET sbg/stopped': list({ at: 'items', row: { of: 'stop-subject', id: 'who' } }),
+  'GET sbg/stopped/find': list({ at: 'items', row: { of: 'stop-subject', id: 'who' } }),
   // 2026-12-30 — the legal questions: each to the staff of the countries it is about, one about every country to everybody.
   'GET sbg/legal': list({ at: 'questions', row: { field: 'countries' } }, { at: 'advisers', row: { field: 'countries' } }),
   'GET sbg/legal/questions/:questionId': record('legal-question', 'questionId'),

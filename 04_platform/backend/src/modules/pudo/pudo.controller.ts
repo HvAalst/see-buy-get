@@ -10437,6 +10437,9 @@ export class SbgController {
   @Post('fleet/drivers/:did/stop')
   stopDriver(@Param('did') did: string, @Body() dto: BadgePhotoReasonDto, @Actor() actor: IntrospectionResult) {
     const d = this.drivers.stopDriver(did, dto.reason, namedStaff(actor, dto.by, said('refuse.controller.badgePhotoNamed')));
+    // 2027-01-01 — the console goes through the stop desk now (stop-desk.controller.ts); a page open since before still comes here, and what
+    // this driver had claimed and not fetched is offered to others at once from here too.
+    this.dispatch.releaseClaimsOf(did);
     const onShift = Boolean(this.fleet.activeForDriver(did));
     if (onShift) {
       const shift = this.fleet.endSession(did, undefined, 'staffStop');

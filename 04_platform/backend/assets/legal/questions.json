@@ -2195,6 +2195,27 @@
    "case": "A member of staff with Support in Kenya looks up where a neighbour’s parcel was collected, and tells somebody else in the street. They signed the four lines in their first week. The neighbour complains to the data protection office in Nairobi.",
    "meanwhile": "Nobody new gets in without typing their name under the four lines. Who has not done it yet is shown under each name in the list of staff. Every record somebody opens is kept under “What staff opened”. Each person sees only the countries and the pages their work needs. We ask the lawyer, and do not wait.",
    "source": "The owner, 1 January 2027: “after that continue with new staff member”. Regulation (EU) 2016/679, articles 28, 29, 32 and chapter V; Kenya: Data Protection Act 2019; Uganda: Data Protection and Privacy Act 2019; Tanzania: Personal Data Protection Act 2022; Ethiopia: Personal Data Protection Proclamation 1321/2024."
+  },
+  {
+   "id": "L129",
+   "area": "terms",
+   "when": "before-test",
+   "status": "open",
+   "nations": [
+    "all",
+    "NL",
+    "BG",
+    "EU",
+    "KE",
+    "UG",
+    "TZ",
+    "ET"
+   ],
+   "q": "Stopping new work for a shop, a sort hub, a driver or a fleet. From 1 January 2027 a member of our staff does it in six steps. They choose what it is about (goods, safety, who somebody is, our terms, money, an authority that asks it), write down where we know it from, and say whether they spoke to the other side first. They write a reason, which the other side reads in its app at once. They choose a day, at most 30 days ahead, on which we look again. The other side can answer in its app, once for each decision, with up to three photos. Somebody else than whoever stopped them looks at that answer within 14 days, and lifts the stop or keeps it, with a reason of their own and a new day. What was already taken on goes on; a driver’s shift ends, or the driver brings what is aboard first. (1) Is this enough in the European Union: for a shop, a hub and a fleet, a reason in writing and a way to complain (Regulation (EU) 2019/1150, articles 4 and 11), and for a driver, also one who works for themselves, a person who decides, a written reason and a second look within two weeks (Directive (EU) 2024/2831, articles 10 and 11)? (2) When may we stop somebody at once, and when must we announce it, such as the 30 days of Regulation 2019/1150 for ending the whole service? Is a stop that staff keep again and again in truth an ending, and after how long? (3) The other side does not read what staff wrote about where we know it from, because it can name somebody who told us. Must we say it when they ask, and how much of it (Regulation (EU) 2016/679, article 15)? (4) A driver’s fleet office reads the reason too, because it plans their work. May it, also when the reason is about the driver as a person? (5) Is anything owed to somebody who was stopped and turns out to have done nothing wrong: the work they missed, or a shop’s fee? (6) We keep a stop, with what was said on both sides, for 13 months after it is over, and the photos that came with an answer for 180 days after it. Is that right? (7) Must we name somewhere outside SeeBuyGet to go to: a mediator, a court, an authority? (8) What do Kenya, Uganda, Tanzania and Ethiopia ask, where a driver or a shopkeeper lives from this work?",
+   "moment": "Before the first real shop, hub, driver or fleet is stopped. Answer (1), (2) and (4) first: they are about somebody’s income.",
+   "case": "Three parcels are missing at a shop in Nairobi in one week. A member of our staff calls twice, nobody answers, and they stop new parcels for the shop with a reason and a day a week ahead. The shopkeeper writes in the Shop app that a driver took the three parcels by mistake, with a photo of the list. A colleague reads it four days later, finds the parcels at the hub and lifts the stop. The shopkeeper asks who pays the week.",
+   "meanwhile": "Nobody is stopped without a reason, a day on which we look again, and a way to answer. The steps do not let a reason of a few words through, and point out one that holds a phone number, names a colleague or whoever told us, or calls somebody a thief or a liar. An answer waits on everybody of staff who may decide, never on whoever stopped them, and the console shows by which day it must be looked at. The system stops nobody by a number. The fleet office reads a driver’s reason. We pay nothing for the days of a stop. We ask the lawyer, and do not wait.",
+   "source": "The owner, 1 January 2027: “then continue with stopping a shop, hub or driver”. Regulation (EU) 2019/1150, articles 4 and 11; Directive (EU) 2024/2831, articles 10 and 11; Regulation (EU) 2016/679, articles 15 and 22."
   }
  ]
 }

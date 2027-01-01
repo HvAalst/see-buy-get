@@ -243,15 +243,17 @@ describe('a driver stopped by staff, and let drive again', () => {
     await settle();
     // Each says it is a stop (data.stopped), so the bell draws it as one and a lift apart (the third review of W5).
     expect(inbox(d.did)).toEqual([expect.objectContaining({ title: 'SeeBuyGet staff stopped you from driving', link: '/?go=home', data: { driverDid: d.did, stopped: true } })]);
-    expect(inbox(d.did)[0].body).toBe('The ID shown at Mawe Shop was somebody else’s. A shift that was running has ended. No shift starts and no counter hands you anything until staff let you drive again. Your fleet office has been told: ask them.');
-    expect(inbox(office)).toEqual([expect.objectContaining({ title: `SeeBuyGet staff stopped ${d.name} from driving`, link: '/?go=drivers', data: { driverDid: d.did, stopped: true } })]);
+    // 2027-01-01 — and what goes on, and where to answer (the stop desk).
+    expect(inbox(d.did)[0].body).toBe('Staff wrote: “The ID shown at Mawe Shop was somebody else’s.” You start no shift and nobody hands you anything new until staff let you drive again. Your fleet office has been told. You can answer in the app.');
+    expect(inbox(office)).toEqual([expect.objectContaining({ title: `SeeBuyGet staff stopped ${d.name} from driving`, link: `/?go=drivers&record=${encodeURIComponent(d.did)}`, data: { driverDid: d.did, stopped: true } })]);
     expect(inbox(office)[0].body).toContain('The ID shown at Mawe Shop was somebody else’s.');
     expect(JSON.stringify([...inbox(d.did), ...inbox(office)])).not.toContain('Brian');
     // A courier for themselves: no office, and the way to answer is ours.
     const own = aDriver();
     drivers.stopDriver(own.did, 'Not them at the hub.', 'Brian');
     await settle();
-    expect(inbox(own.did)[0].body).toContain('To answer, write to SeeBuyGet: Help in the menu, then “Write to us”.');
+    expect(inbox(own.did)[0].body).toContain('You can answer in the app.');
+    expect(inbox(own.did)[0].body).not.toContain('office');
 
     // Let drive again: a reason too; the stop lifted, a step in the history, both told.
     expect(refusal(() => drivers.letDriveAgain(d.did, ' ', 'Juma'))).toMatchObject({ code: 'REASON_REQUIRED', message: expect.stringMatching(/Say why the driver may drive again/) });

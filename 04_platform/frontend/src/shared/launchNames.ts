@@ -54,6 +54,8 @@ export const LAUNCH_QUERY: Readonly<Record<keyof LaunchKinds, readonly string[]>
   doc: ['doc'],
   // 2027-01-01 — the steps for one new colleague of ours, in the console.
   newcomer: ['newcomer'],
+  // 2027-01-01 — one shop, hub, driver or fleet we stopped, in the console.
+  stop: ['stop'],
   // 2026-12-24 — the code a television shows, opened on a phone: connected in the Hub or the Business app.
   screen: ['screen'],
   // 2026-12-26 — the code a computer shows beside a sign-in, opened on a phone: connected under Settings.

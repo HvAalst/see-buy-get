@@ -21,6 +21,7 @@ import { ReaderLanguageService, addresseeOf } from './reader-language.service';
 import { TrainingService } from './training.service';
 import { WorkDaysService } from './work-days.service';
 import { RatingReviewService } from './rating-review.service';
+import { StopDeskService } from './stop-desk.service';
 import { SellerService } from './seller.service';
 import { PayoutService } from '../../foundation/payouts/payout.service';
 import { refused } from './notice-words/refuse';
@@ -114,6 +115,8 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
     @Optional() private readonly ratingReviews?: RatingReviewService,
     // 2026-12-30 — a photo of their ID that still waits, and where their buyers paid them, for whoever sold in a chat.
     @Optional() private readonly sellers?: SellerService,
+    // 2027-01-01 — what was said and decided when one of us stopped it.
+    @Optional() private readonly stopDesk?: StopDeskService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -251,6 +254,9 @@ export class AccountClosingService implements OnApplicationBootstrap, OnModuleDe
       else if (role.role === 'fleet_manager') this.fleets.forgetOwner(did);
       else if (role.role === 'vendor') this.vendors.forgetOwner(did);
       if (role.role === 'driver') this.ratingReviews?.forget(did);
+      if (role.role === 'agent') this.stopDesk?.forget('shop', did);
+      else if (role.role === 'driver') this.stopDesk?.forget('driver', did);
+      else if (role.role === 'fleet_manager') this.stopDesk?.forget('fleet', did);
       if (storeId) this.sellers?.forget(storeId);
       this.payoutNumbers.forget(did);
       this.payouts?.forgetRunOutcomes(did);

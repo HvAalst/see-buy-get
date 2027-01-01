@@ -5001,6 +5001,22 @@ a.btn {
   object-fit: cover;
 }
 
+/* 2027-01-01 — the photos sent with the answer to a stop (shared/AnswerPhotos.tsx): small under its words, each a button that shows it large. */
+.sentphotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.sentphotos__one {
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--r-ctl);
+  cursor: pointer;
+}
+
 .photos__thumb--sm {
   width: 48px;
   height: 48px;

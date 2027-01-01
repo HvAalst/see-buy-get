@@ -196,7 +196,7 @@ describe('a fleet’s code replaced by staff (w2-fleet 2)', () => {
       codeRotatedAt: AT,
     };
     const state = { fleets: [row], busyId: null, fleetNote: null, catalogue: null, who: { name: 'Amina Otieno' } } as unknown as TowerState;
-    const actions = { client: () => null, stopFleet: vi.fn(), letFleetWorkAgain: vi.fn(), fleetStaffHistory: history, registerFleet: vi.fn(async () => true) } as unknown as TowerActions;
+    const actions = { client: () => null, fleetStaffHistory: history, registerFleet: vi.fn(async () => true) } as unknown as TowerActions;
     await act(async () => render(<FleetsPanel state={state} actions={actions} />, host));
     expect(text()).toContain(t('tower.fleets.codeTheirs', { when: shownAt(AT) }));
     expect(text()).not.toContain(t('tower.fleets.codeIs'));

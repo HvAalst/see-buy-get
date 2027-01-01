@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { SbgError } from '../../../lib/sbg';
 import { formatDate, useT } from '../../../shared/i18n';
-import { recordRowId, useBringIntoSight, useSoughtRecord } from '../../../shared/soughtBox';
+import { recordRowId, useBringIntoSight, type SoughtBoxes } from '../../../shared/soughtBox';
 import { Button, Card, RefusalNote } from '../../../shared/ui';
 import type { DriverRow } from '../types';
 
@@ -15,14 +15,14 @@ import type { DriverRow } from '../types';
  * on its bell, naming the driver (`?go=drivers&record=<driver>`): that driver's line is brought into sight here and marked "This one", in
  * words and by its edge, and says from when staff know — the common practice of an escalation: the party is told it was escalated.
  */
-export function RecordCheckCard({ drivers, busy, check }: { drivers: DriverRow[]; busy: string | null; check: (did: string, name: string) => Promise<SbgError | null> }) {
+export function RecordCheckCard({ drivers, sought, busy, check }: { drivers: DriverRow[]; sought: SoughtBoxes | null; busy: string | null; check: (did: string, name: string) => Promise<SbgError | null> }) {
   const t = useT();
   // Whose record is being ticked (asked once more first), and what the server said about it.
   const [asking, setAsking] = useState<string | null>(null);
   const [refused, setRefused] = useState<SbgError | null>(null);
   const due = drivers.filter((d) => d.recordMissing);
-  // The driver a notice named, once their line is drawn (asked before the early return: a hook is never conditional).
-  const sought = useSoughtRecord();
+  // The driver a notice named, once their line is drawn (asked before the early return: a hook is never conditional). 2027-01-01 — told by the
+  // screen, which listens for both lists: a link that came before the screen was drawn goes to one listener only, and this card took it.
   const soughtDid = sought?.ids.find((id) => due.some((d) => d.did === id));
   useBringIntoSight(soughtDid ? recordRowId(soughtDid) : undefined, sought?.seq, Boolean(soughtDid));
   if (!due.length) return null;

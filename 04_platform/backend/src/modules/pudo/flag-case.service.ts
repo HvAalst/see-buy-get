@@ -199,6 +199,11 @@ export class FlagCaseService implements OnApplicationBootstrap, OnModuleDestroy 
     return [...this.cases.values()].filter((c) => c.state === 'open');
   }
 
+  /** 2027-01-01 — the live cases about one of these names, taken or not: a place by its name or account, a driver by their pass (the stop desk). */
+  liveAbout(subjects: readonly string[]): FlagCase[] {
+    return [...this.cases.values()].filter((c) => (c.state === 'open' || c.state === 'taken') && subjects.includes(c.subject)).sort((a, b) => b.openedAt.localeCompare(a.openedAt));
+  }
+
   /** Take a case: it is now this person's, and everybody can see whose. */
   take(caseId: string, staff: Signer, now: number = Date.now()): FlagCase {
     const c = this.requireLive(caseId);

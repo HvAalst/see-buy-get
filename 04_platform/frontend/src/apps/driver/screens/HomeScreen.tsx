@@ -6,7 +6,7 @@ import { EnergyChoice } from '../../../shared/ui/EnergyChoice';
 import { DarkSpellNote } from './DarkSpellNote';
 import { TripForOffice } from './TripForOffice';
 import { useEffect, useState } from 'preact/hooks';
-import { Button, Card, Checklist, ErrorNote, Explainer, ExplainerBlock, GlanceNumber, Icon, Note, OpenInMaps, PhotoField, Pill, PushPrompt, QrBlock, ReadAloud, Sheet } from '../../../shared/ui';
+import { Button, Card, Checklist, ErrorNote, Explainer, ExplainerBlock, GlanceNumber, Icon, Listing, Note, OpenInMaps, PhotoField, Pill, PushPrompt, QrBlock, ReadAloud, Sheet } from '../../../shared/ui';
 import { formatDate, useT, readerLocale } from '../../../shared/i18n';
 import { paperDay } from '../../../shared/papers';
 import { qrPayload } from '../../../shared/qr';
@@ -32,7 +32,7 @@ import {
   usedPercent,
   litresOf,
   addsOwnVehicles,
-  stoppedDetail,
+  stoppedGoesOn,
   notTakingNew,
   fleetBlockLine,
 } from '../logic';
@@ -61,6 +61,7 @@ import { DriverCoverCard } from './DriverCoverCard';
 import { LearnCard } from '../../../shared/learn/LearnCard';
 import { addPictureGroup } from '../../../shared/learn/pictures';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
+import { StoppedCard } from '../../../shared/StoppedCard';
 import { practiceRun } from '../../../shared/learn/practice-boot';
 import { firstDayHref } from './FirstDaySheet';
 import type { SbgClient } from '../../../lib/sbg';
@@ -166,6 +167,50 @@ function HeldForId({ onShift = false }: { onShift?: boolean }) {
   );
 }
 
+const ABOARD_KIND = { bag: 'common.aboard.kind.bag', load: 'common.aboard.kind.freight', parcel: 'common.aboard.kind.parcel' } as const;
+
+/**
+ * 2026-12-06 — STOPPED BY SEEBUYGET STAFF. 2027-01-01 — in the card all four apps share, with their answer, and what is aboard: theirs to bring
+ * first, or to keep safe until it is fetched from them.
+ */
+function DriverStopped({ driver, sbg, onShift = false }: { driver: HomeScreenProps['state']['driver']; sbg: SbgClient | null; onShift?: boolean }) {
+  const t = useT();
+  const stop = driver?.stoppedByStaff;
+  if (!stop) return null;
+  return (
+    <StoppedCard
+      sbg={sbg}
+      app="driver"
+      owner={driver?.did}
+      stop={stop}
+      title={t('driver.home.stoppedTitle')}
+      goesOn={stoppedGoesOn(stop, Boolean(driver?.managerDid), onShift, t)}
+      more={(mine) =>
+        mine.aboard.length ? (
+          <>
+            <h3 class="t-label">{t('driver.loads.show.aboard', { n: mine.aboard.reduce((n, a) => n + (a.what === 'parcel' ? a.parcels ?? 1 : 1), 0) })}</h3>
+            {mine.bringsFirst ? null : <p class="t-body">{t('driver.home.stoppedKeep')}</p>}
+            <Listing rows={mine.aboard} words={(a) => [a.code, a.to]}>
+              {(shown) => (
+                <div class="rows" role="list">
+                  {shown.map((a) => (
+                    <div key={`${a.what}:${a.code}:${a.to ?? ''}`} class="row row--static" role="listitem">
+                      <span class="row__body">
+                        <span class="row__t">{a.code ? `${t(ABOARD_KIND[a.what])} ${a.code}` : t('common.aboard.parcels', { count: a.parcels ?? 0 })}</span>
+                        <span class="row__s">{[a.what === 'bag' && a.parcels ? t('common.aboard.parcels', { count: a.parcels }) : '', a.to ? t('driver.bar.heading', { place: a.to }) : ''].filter(Boolean).join(' · ')}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Listing>
+          </>
+        ) : null
+      }
+    />
+  );
+}
+
 /**
  * 2026-12-07 — THEIR FLEET IS STOPPED BY SEEBUYGET STAFF (W5): on a shift or off it, the same note. A shift still starts — what they
  * carry, and a load or bag they claimed before, is still theirs — and nothing new is taken. Why is their office's to tell: staff's
@@ -233,7 +278,8 @@ function OffShift({ state, actions, onOpenFleet, sbg, noEmail }: HomeScreenProps
   // 2026-12-07 — held for an ID: no shift until the number of their own ID card is on record, said before they walk to the yard,
   // with Settings' ID case one tap away (the server refuses the start too).
   const held = notTakingNew(state.driver) === 'held';
-  const ready = canStartShift(state.driver?.status) && offRoad.length === 0 && !removed && !notOpenIn && !held && !stopped;
+  // 2027-01-01 — …but for what is aboard, where it is theirs to bring: a shift starts for that alone.
+  const ready = canStartShift(state.driver?.status) && offRoad.length === 0 && !removed && !notOpenIn && !held && (!stopped || Boolean(stopped.bringsFirst));
   // 2026-12-21 — the start of a shift is one sheet, step by step (StartShiftSheet.tsx): the vehicle, where today, the daily
   // check and the PIN are kept there now, not down this screen.
   const [startOpen, setStartOpen] = useState(false);
@@ -295,6 +341,7 @@ function OffShift({ state, actions, onOpenFleet, sbg, noEmail }: HomeScreenProps
         {t('driver.home.startShift')}
       </Button>
       {ready ? null : <p class="hint" data-start-blocked>{t('driver.shiftSheet.blocked')}</p>}
+      <DriverStopped driver={state.driver} sbg={sbg ?? null} />
       <Explainer who={state.driver?.did} id="driver.shift.how" text={t('driver.home.startLede', { place: stickerPlace(namedClass, t) })} />
 
       <FirstDays state={state} noEmail={noEmail} />
@@ -309,7 +356,6 @@ function OffShift({ state, actions, onOpenFleet, sbg, noEmail }: HomeScreenProps
         <Note tone="warn" icon="truck" title={t('driver.home.betweenTitle')} detail={`${removedLine(removed, formatDate(removed.at, { day: 'numeric', month: 'short' }), t)} ${removalWords(removed, t, Boolean(state.rideAlone?.offered))}`} />
       ) : null}
       {notice ? <Note tone="warn" icon="clock" title={t('driver.home.notActivated')} detail={notice} /> : null}
-      {stopped ? <Note tone="danger" icon="block" title={t('driver.home.stoppedTitle')} detail={stoppedDetail(stopped, Boolean(state.driver?.managerDid), t)} /> : null}
       {held ? <HeldForId /> : null}
       {/* 2026-12-07 — their fleet stopped by SeeBuyGet staff (W5): a shift still starts, so it is said before it does, not instead. */}
       {!stopped && notTakingNew(state.driver) === 'fleet' ? <FleetStoppedNote driver={state.driver} /> : null}
@@ -633,7 +679,7 @@ function isoDay(d: Date): string {
  * screen. The duration is chosen at the moment of snoozing: it is the only moment anyone knows how long they
  * need, and picking it there is also what lets most snoozes end by themselves.
  */
-function WorkCard({ state, actions }: HomeScreenProps) {
+function WorkCard({ state, actions, nothingNew = false }: HomeScreenProps & { nothingNew?: boolean }) {
   const t = useT();
   const [ask, setAsk] = useState(false);
   const [askFloor, setAskFloor] = useState(false);
@@ -674,7 +720,8 @@ function WorkCard({ state, actions }: HomeScreenProps) {
   }
 
   return (
-    <Card label={t('driver.home.headingLabel')}>
+    // 2027-01-01 — to somebody who gets nothing new, only what is about the shift itself: no way they are going, no least pay, no offers.
+    <Card label={t(nothingNew ? 'driver.bar.onShift' : 'driver.home.headingLabel')}>
       {/* 2026-12-18 — a break due: a reminder with the button, never a block — the shift limit stays the one limit. */}
       {due ? (
         <>
@@ -689,41 +736,47 @@ function WorkCard({ state, actions }: HomeScreenProps) {
           </Button>
         </>
       ) : null}
-      <p class="t-body">
-        {work?.kind === 'area'
-          ? t('driver.home.workArea', { km: work.radiusKm })
-          : work
-            ? t('driver.home.legLine', { from: work.fromLabel, to: work.toLabel })
-            : t('driver.home.headingUnset')}
-      </p>
-      {/* Whose road this is. An inference shown as the driver's own decision is a lie about who chose, so a
-          road we worked out says so and carries its own way out — a switch, not a question, because taking
-          the load already answered the question and asking again in a moving vehicle spends an
-          interruption on something we know. */}
-      <p class="card__note">
-        {work?.kind === 'leg' && work.source === 'derived'
-          ? t('driver.home.headingDerivedNote')
-          : work
-            ? t('driver.home.headingNote')
-            : t('driver.home.headingUnsetNote')}
-      </p>
-      {work?.kind === 'leg' && work.source === 'derived' ? (
-        <Button variant="outline" chevron={false} full={false} busy={state.busy === 'derived-leg'} onClick={() => void actions.setDerivedLeg(false)}>
-          {t('driver.home.headingDerivedOff')}
-        </Button>
-      ) : null}
-      {/* The way back, for a driver who switched it off and changed their mind. Only shown once it IS off,
-          so it is never a control looking for a problem. */}
-      {state.session.assignment?.derivedLegOff ? (
-        <Button variant="link" icon="refresh" full={false} busy={state.busy === 'derived-leg'} onClick={() => void actions.setDerivedLeg(true)}>
-          {t('driver.home.headingDerivedOn')}
-        </Button>
-      ) : null}
+      {nothingNew ? null : (
+        <>
+          <p class="t-body">
+            {work?.kind === 'area'
+              ? t('driver.home.workArea', { km: work.radiusKm })
+              : work
+                ? t('driver.home.legLine', { from: work.fromLabel, to: work.toLabel })
+                : t('driver.home.headingUnset')}
+          </p>
+          {/* Whose road this is. An inference shown as the driver's own decision is a lie about who chose, so a
+              road we worked out says so and carries its own way out — a switch, not a question, because taking
+              the load already answered the question and asking again in a moving vehicle spends an
+              interruption on something we know. */}
+          <p class="card__note">
+            {work?.kind === 'leg' && work.source === 'derived'
+              ? t('driver.home.headingDerivedNote')
+              : work
+                ? t('driver.home.headingNote')
+                : t('driver.home.headingUnsetNote')}
+          </p>
+          {work?.kind === 'leg' && work.source === 'derived' ? (
+            <Button variant="outline" chevron={false} full={false} busy={state.busy === 'derived-leg'} onClick={() => void actions.setDerivedLeg(false)}>
+              {t('driver.home.headingDerivedOff')}
+            </Button>
+          ) : null}
+          {/* The way back, for a driver who switched it off and changed their mind. Only shown once it IS off,
+              so it is never a control looking for a problem. */}
+          {state.session.assignment?.derivedLegOff ? (
+            <Button variant="link" icon="refresh" full={false} busy={state.busy === 'derived-leg'} onClick={() => void actions.setDerivedLeg(true)}>
+              {t('driver.home.headingDerivedOn')}
+            </Button>
+          ) : null}
+        </>
+      )}
       {/* 2026-12-02 — the way there, in the phone's own maps app, the destination already in it (the owner). */}
       {saidRoute(state) ? <OpenInMaps point={saidRoute(state)!.to} label={t('driver.navigateTo', { label: saidRoute(state)!.toLabel })} /> : null}
-      <Button variant="link" icon="route" full={false} onClick={() => actions.go('route')}>
-        {work ? t('driver.home.headingChange') : t('driver.home.headingSet')}
-      </Button>
+      {nothingNew ? null : (
+        <Button variant="link" icon="route" full={false} onClick={() => actions.go('route')}>
+          {work ? t('driver.home.headingChange') : t('driver.home.headingSet')}
+        </Button>
+      )}
       {/* FP8 — the shift clock, where the shift is. A limit nobody can see coming is a refusal nobody understands. */}
       {state.session.hours ? <p class={state.session.hours.over || state.session.hours.week?.over ? 'card__note row__s--danger' : 'card__note'}>{hoursWords(state.session.hours, t)}</p> : null}
       {/* Round 11 — their fleet's own system is told where they are. The fleet's choice; said to the driver for as long as it applies. */}
@@ -739,37 +792,41 @@ function WorkCard({ state, actions }: HomeScreenProps) {
       {/* The standing floor, and — the half that makes it safe to be standing — what it kept quiet today.
           A silencer nobody can see working is how somebody hears nothing for a week and blames us, so the
           setting and its effect are one line, never a number buried in a settings screen. */}
-      <p class="card__note">
-        {quiet?.floor ? t('driver.home.minEarnSet', { amount: String(quiet.floor) }) : t('driver.home.minEarnUnset')}
-        {quiet?.floor && quiet.belowFloor > 0
-          ? ` ${quiet.belowFloor === 1 ? t('driver.home.minEarnQuietedOne') : t('driver.home.minEarnQuietedMany', { count: quiet.belowFloor })}`
-          : ''}
-      </p>
-      {/* The OTHER silence, and the one nobody was ever told about: priced above what shippers will pay.
-          Said as a consequence for THEM, never as a benchmark against anybody else — an average rate
-          pushed at independent operators is price signalling however kindly it is worded, and warning only
-          the dear ones would be the network leaning on prices in its own favour. Shown only once enough
-          loads have been refused for it to mean anything, and only to the driver who actually holds the
-          lever: a fleet driver's rate belongs to their manager. */}
-      {quiet?.rateLooksHigh && quiet.rateIsYours ? (
-        <Note
-          tone="warn"
-          icon="wallet"
-          title={t('driver.home.rateHighTitle', { count: quiet.overBudget })}
-          detail={quiet.ratePerKm ? t('driver.home.rateHighDetail', { rate: String(quiet.ratePerKm) }) : t('driver.home.rateHighDetailNoRate')}
-        />
-      ) : null}
-      <Button
-        variant="link"
-        icon="wallet"
-        full={false}
-        onClick={() => {
-          setFloorDraft(quiet?.floor ? String(quiet.floor) : '');
-          setAskFloor(true);
-        }}
-      >
-        {quiet?.floor ? t('driver.home.minEarnChange') : t('driver.home.minEarnSetCta')}
-      </Button>
+      {nothingNew ? null : (
+        <>
+          <p class="card__note">
+            {quiet?.floor ? t('driver.home.minEarnSet', { amount: String(quiet.floor) }) : t('driver.home.minEarnUnset')}
+            {quiet?.floor && quiet.belowFloor > 0
+              ? ` ${quiet.belowFloor === 1 ? t('driver.home.minEarnQuietedOne') : t('driver.home.minEarnQuietedMany', { count: quiet.belowFloor })}`
+              : ''}
+          </p>
+          {/* The OTHER silence, and the one nobody was ever told about: priced above what shippers will pay.
+              Said as a consequence for THEM, never as a benchmark against anybody else — an average rate
+              pushed at independent operators is price signalling however kindly it is worded, and warning only
+              the dear ones would be the network leaning on prices in its own favour. Shown only once enough
+              loads have been refused for it to mean anything, and only to the driver who actually holds the
+              lever: a fleet driver's rate belongs to their manager. */}
+          {quiet?.rateLooksHigh && quiet.rateIsYours ? (
+            <Note
+              tone="warn"
+              icon="wallet"
+              title={t('driver.home.rateHighTitle', { count: quiet.overBudget })}
+              detail={quiet.ratePerKm ? t('driver.home.rateHighDetail', { rate: String(quiet.ratePerKm) }) : t('driver.home.rateHighDetailNoRate')}
+            />
+          ) : null}
+          <Button
+            variant="link"
+            icon="wallet"
+            full={false}
+            onClick={() => {
+              setFloorDraft(quiet?.floor ? String(quiet.floor) : '');
+              setAskFloor(true);
+            }}
+          >
+            {quiet?.floor ? t('driver.home.minEarnChange') : t('driver.home.minEarnSetCta')}
+          </Button>
+        </>
+      )}
       <Button variant="link" icon="pause" full={false} onClick={() => setAsk(true)}>
         {t('driver.home.snoozeNew')}
       </Button>
@@ -880,6 +937,8 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
   }, [badgeOpen]);
   const v = state.vehicle!;
   const notTaking = notTakingNew(state.driver);
+  // 2027-01-01 — stopped by staff, or kept from new work for any other reason: the way to new work is not offered under the line that says so.
+  const nothingNew = Boolean(state.driver?.stoppedByStaff || notTaking);
   // Read from the vehicle as the driver's fleet sees it, or — a courier's own — from their list of vehicles.
   const shiftOrder = v.outOfService ?? state.vehicles.find((r) => r.vehicleId === v.vehicleId)?.outOfService;
   const band = rateBand(v.pricePerKm, state.rates?.benchmark, t, state.rates?.currency);
@@ -888,6 +947,8 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
   return (
     <div class="scr">
       {state.error ? <ErrorNote error={state.error} onRetry={actions.refresh} /> : null}
+      {/* 2027-01-01 — stopped, and bringing what is aboard first: on this shift nothing new comes. */}
+      <DriverStopped driver={state.driver} sbg={sbg ?? null} onShift />
       {/* Round 39 — on shift too: a load is refused without it, and the refusal says it is signed here. */}
       {state.driver && !state.driver.managerDid ? <DeclarationCard sbg={sbg ?? null} /> : null}
       <FleetOfferNote state={state} onOpenFleet={onOpenFleet} />
@@ -909,7 +970,7 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
       {notTaking === 'held' ? <HeldForId onShift /> : null}
       {notTaking === 'papers' ? <Note tone="danger" icon="block" title={t('driver.home.notTakingTitle')} detail={`${(state.driver?.offRoad ?? []).join('. ')}. ${t('driver.home.notTakingDeliver')}`} /> : null}
       {/* 2026-12-07 — their fleet stopped by SeeBuyGet staff (W5): the company, what is still theirs to do, and who knows why. */}
-      {notTaking === 'fleet' ? <FleetStoppedNote driver={state.driver} /> : null}
+      {notTaking === 'fleet' && !state.driver?.stoppedByStaff ? <FleetStoppedNote driver={state.driver} /> : null}
       {/* 2026-12-09 — the vehicle of this shift taken out of service by SeeBuyGet staff (w2-fleet 1): why, since when, what still happens. */}
       {shiftOrder ? <OutOfServiceNote order={shiftOrder} onShift /> : null}
       <RatingNote driver={state.driver} open />
@@ -1012,13 +1073,15 @@ function OnShift({ state, actions, onOpenFleet, sbg, onEndShift, badgeAsk, onBad
       {/* How this shift takes work — the thing that decides which loads are pushed at this driver. Shown
           because a stale declaration is worse than none: after turning round, or stopping for lunch, it must
           be easy to see and to change. */}
-      <WorkCard state={state} actions={actions} />
+      <WorkCard state={state} actions={actions} nothingNew={nothingNew} />
 
-      <div class="scr__cta">
-        <Button onClick={() => actions.go('route')}>{t('driver.home.findWork')}</Button>
-      </div>
+      {nothingNew ? null : (
+        <div class="scr__cta">
+          <Button onClick={() => actions.go('route')}>{t('driver.home.findWork')}</Button>
+        </div>
+      )}
 
-      {state.route ? (
+      {state.route && !nothingNew ? (
         <Button variant="outline" busy={state.busy === 'suggest'} onClick={() => void actions.repeatRoute()}>
           {t('driver.repeat', { from: state.route.fromLabel, to: state.route.toLabel })}
         </Button>

@@ -353,13 +353,20 @@ export class FleetService {
     risk?.registerCorridorOf((did) => this.activeForDriver(did)?.corridorId);
   }
 
+  /** 2027-01-01 — whether something is still on this driver's vehicle, bag, load or parcel: asked of the stop desk, which knows both (stop-desk.service.ts). */
+  private holdsAboard?: (driverDid: string) => boolean;
+  registerAboard(holds: (driverDid: string) => boolean): void {
+    this.holdsAboard = holds;
+  }
+
   /** Couple a driver to a vehicle (the flexible bond), optionally declaring the leg they are running. */
   couple(driverDid: string, vehicleId: string, corridorId?: string, leg?: LegInput): Assignment {
     const driver = this.drivers.get(driverDid);
     const vehicle = this.vehicles.get(vehicleId);
     // FP4 — a refusal names the paper: "off the road: Insurance lapsed 3 Sep 2026" is something a driver can act on
     // at six in the morning; "cannot be coupled" is not.
-    if (!this.drivers.canOperate(driverDid)) {
+    // 2027-01-01 — a driver staff stopped, who brings what is aboard first, starts a shift to do that (the stop desk): nothing new is given.
+    if (!this.drivers.canOperate(driverDid) && !(this.drivers.bringsFirst?.(driverDid) && this.holdsAboard?.(driverDid))) {
       const why = this.drivers.offRoadReasonsSaid?.(driverDid) ?? this.drivers.offRoadReasons(driverDid);
       throw refused('CANNOT_COUPLE', why.length ? said('refuse.fleet.driverCannotStart', { why: listOf(why, '; ') }) : said('refuse.fleet.driverStatusNotCoupled', { status: codeSaid('driver', driver.status) }));
     }

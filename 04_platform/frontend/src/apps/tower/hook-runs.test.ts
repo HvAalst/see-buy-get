@@ -164,41 +164,21 @@ describe('the console, run', () => {
     await app.stop();
   });
 
-  // 2026-12-07 — the owner: "Still many weaknesses, fix them as well", W5: a fleet stopped by one of us, and let work again.
-  it('a fleet stopped, and let work again: each with why and who; said; the fleets read again — a refusal back to the row; its history for the row that asks', async () => {
-    const ALREADY: SbgError = { code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: 'SeeBuyGet staff have stopped this fleet already', retryable: false };
+  // 2026-12-07 — W5. Stopping one, and letting it work again, goes through the desk of stops (stop-steps-taps.test.tsx).
+  it('a fleet’s staff history: for the row that asks, and a failed read is the error', async () => {
+    const REFUSED: SbgError = { code: 'FORBIDDEN', status: 403, title: 'FORBIDDEN', detail: 'Not yours to read', retryable: false };
     const STEPS = [{ act: 'stopped', at: SENT, by: 'Juma Mwangi', reason: 'Two parcels went missing' }];
     const server = standInServer({ fleetStaffHistory: { data: { did: 'did:glos:kilima', items: STEPS } } });
     const app = await runTowerApp(server, { roles: ['vetting'] });
     server.clear();
-    expect(await app.act((a) => a.stopFleet('did:glos:kilima', 'Two parcels went missing', 'Kilima Logistics'))).toBeNull();
-    expect(server.called('stopFleet')).toEqual([['did:glos:kilima', { reason: 'Two parcels went missing', by: STAFF.name }]]);
-    expect(server.called('letFleetWorkAgain')).toHaveLength(0);
-    expect(app.state.fleetNote).toEqual({ tone: 'ok', text: t('tower.fleets.stop.done', { name: 'Kilima Logistics' }) });
-    expect(app.state.busyId).toBeNull();
-    expect(server.called('fleetsSettingUp')).toHaveLength(1);
-    server.clear();
-    // With the stop it lifts, as the row showed it (the second review of W5).
-    expect(await app.act((a) => a.letFleetWorkAgain('did:glos:kilima', 'Both found at its depot', 'Kilima Logistics', SENT))).toBeNull();
-    expect(server.called('letFleetWorkAgain')).toEqual([['did:glos:kilima', { reason: 'Both found at its depot', by: STAFF.name, stoppedAt: SENT }]]);
-    expect(server.called('stopFleet')).toHaveLength(0);
-    expect(app.state.fleetNote).toEqual({ tone: 'ok', text: t('tower.fleets.stop.againDone', { name: 'Kilima Logistics' }) });
-    expect(server.called('fleetsSettingUp')).toHaveLength(1);
-    // Refused: handed back to the row that asked — nothing said as done, nothing read again.
-    server.answers.stopFleet = { error: ALREADY };
-    server.clear();
-    expect(await app.act((a) => a.stopFleet('did:glos:kilima', 'Again', 'Kilima Logistics'))).toEqual(ALREADY);
-    expect(app.state.fleetNote).toBeNull();
-    expect(app.state.busyId).toBeNull();
-    expect(server.called('fleetsSettingUp')).toHaveLength(0);
     // The history: one fleet's, asked when its row opens it, and handed to that row — a failed read is the error, never "none".
     let steps: unknown = null;
     await app.act(async (a) => void (steps = await a.fleetStaffHistory('did:glos:kilima')));
     expect(steps).toEqual(STEPS);
     expect(server.called('fleetStaffHistory')).toEqual([['did:glos:kilima']]);
-    server.answers.fleetStaffHistory = { error: ALREADY };
+    server.answers.fleetStaffHistory = { error: REFUSED };
     await app.act(async (a) => void (steps = await a.fleetStaffHistory('did:glos:kilima')));
-    expect(steps).toEqual(ALREADY);
+    expect(steps).toEqual(REFUSED);
     await app.stop();
   });
 });
@@ -375,37 +355,12 @@ describe('the console, a badge photo said not to be the driver, taken off, or a 
     await app.stop();
   });
 
-  // 2026-12-06 — the owner: "fix all as recommended", the first: a driver stopped by one of us, and let drive again.
-  it('a driver stopped, and let drive again: read in the badge photos’ own answer; each with why and who; said; the lists read again — a refusal back to the row', async () => {
+  // 2026-12-06 — the drivers stopped by us come in the badge photos’ own answer. Stopping one goes through the desk of stops.
+  it('the drivers stopped are read in the badge photos’ own answer: none is none, a failed read is unread', async () => {
     const STOPPED = { did: 'did:glos:baraka', displayName: 'Baraka Mwangi', stopped: { reason: 'Numbers not theirs', at: SENT, by: 'Juma Mwangi' }, reach: 'driver' };
-    const ALREADY: SbgError = { code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: 'SeeBuyGet staff have stopped this driver already', retryable: false };
-    const server = standInServer({ badgePhotoQueue: { data: { items: [], disputed: [], idMisses: [], stopped: [STOPPED] } } });
-    const app = await runTowerApp(server, { roles: ['vetting'] });
+    const ALREADY: SbgError = { code: 'INVALID_STATE', status: 400, title: 'INVALID_STATE', detail: 'Not now', retryable: false };
+    const app = await runTowerApp(standInServer({ badgePhotoQueue: { data: { items: [], disputed: [], idMisses: [], stopped: [STOPPED] } } }), { roles: ['vetting'] });
     expect(app.state.badgeStopped).toEqual([STOPPED]);
-    server.clear();
-    expect(await app.act((a) => a.stopDriver('did:glos:otieno', 'Three numbers at two shops were not theirs'))).toBeNull();
-    expect(server.called('stopDriver')).toEqual([['did:glos:otieno', { reason: 'Three numbers at two shops were not theirs', by: STAFF.name }]]);
-    expect(server.called('letDriverDriveAgain')).toHaveLength(0);
-    expect(app.state.done).toBe(t('tower.badgePhotos.stop.done'));
-    expect(app.state.busyId).toBeNull();
-    expect(server.called('badgePhotoQueue')).toHaveLength(1);
-    server.clear();
-    // With the stop it lifts, as the row showed it (the second review of W5).
-    expect(await app.act((a) => a.letDriverDriveAgain('did:glos:baraka', 'Their office showed the new card', SENT))).toBeNull();
-    expect(server.called('letDriverDriveAgain')).toEqual([['did:glos:baraka', { reason: 'Their office showed the new card', by: STAFF.name, stoppedAt: SENT }]]);
-    expect(server.called('stopDriver')).toHaveLength(0);
-    expect(app.state.done).toBe(t('tower.badgePhotos.stop.againDone'));
-    expect(server.called('badgePhotoQueue')).toHaveLength(1);
-    // Refused: back to the row; nothing said as done, nothing read again.
-    server.answers.stopDriver = { error: ALREADY };
-    server.clear();
-    await app.act(async () => undefined);
-    const before = app.state.done;
-    expect(await app.act((a) => a.stopDriver('did:glos:baraka', 'Again'))).toEqual(ALREADY);
-    expect(app.state.queueError).toBe(ALREADY.detail);
-    expect(app.state.busyId).toBeNull();
-    expect(app.state.done).toBe(before);
-    expect(server.called('badgePhotoQueue')).toHaveLength(0);
     await app.stop();
     // None stopped: said as none; a failed read: unread, never none.
     const none = await runTowerApp(standInServer({ badgePhotoQueue: { data: { items: [] } } }), { roles: ['vetting'] });

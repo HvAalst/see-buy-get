@@ -59,6 +59,11 @@ describe('the shop’s number, for one member of staff to call it (phoneForStaff
     expect(agents.phoneForStaff('did:agent:bare', STAFF, PURPOSE)).toBeUndefined();
     expect(agents.phoneForStaff('did:agent:gone', STAFF, PURPOSE)).toBeUndefined();
 
+    // And no call button is offered for any of them (2027-01-01): a pointer to a record that is gone is no number.
+    expect(['did:agent:nobody', 'did:agent:bare', 'did:agent:gone'].map((did) => agents.hasPhone(did))).toEqual([false, false, false]);
+    shop('did:agent:held', { phone: '+254700000003' });
+    expect(agents.hasPhone('did:agent:held')).toBe(true);
+
     // Nothing was read, so nothing is written against staff's account.
     expect(looks()).toHaveLength(before);
   });

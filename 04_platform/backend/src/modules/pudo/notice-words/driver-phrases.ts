@@ -18,7 +18,7 @@ export const DRIVER_PHRASES: readonly string[] = [
   'dispatch', 'dispatch2', 'dispatchService', 'board', 'vehicle', 'bag', 'code', 'declaration', 'pickupAhead', 'bagOffer', 'savedTrip', 'papersWatch',
   'personLoadPay.priceAccepted', 'personLoadPay.lapsedDriver', 'personLoadPay.why', 'personLoadPay.routed', 'mdp.checkInShortDriver', 'mdp.loadOut',
   'mdp.collectable', 'mdp.redirect', 'closedBox.driver', 'leftAboard', 'shiftBreak', 'shiftWeek', 'ratingReview', 'caseReach', 'conversation',
-  'recordDeclaration.driverHeldNow', 'recordDeclaration.driverHeld', 'takeOut', 'training', 'documentNotice', 'countryNotice', 'vehicleOrder',
+  'recordDeclaration.driverHeldNow', 'recordDeclaration.driverHeld', 'stopDesk', 'takeOut', 'training', 'documentNotice', 'countryNotice', 'vehicleOrder',
   // The account: who somebody is, and what keeps it theirs.
   'accountSafety', 'accountRecovery', 'accountClosing', 'idDispute',
   'mail.email-code', 'mail.yes-it-is-me', 'mail.account-may-close', 'mail.appointment-reminder', 'mail.support-received', 'mail.support-answer', 'mail.support-first',
@@ -34,7 +34,7 @@ export const DRIVER_PHRASES: readonly string[] = [
   'refuse.carMessages', 'refuse.roadMap', 'refuse.routing', 'refuse.fieldObservation', 'refuse.routeConstraint', 'refuse.sevenPoint', 'refuse.tamper', 'refuse.telemetry',
   'refuse.destination', 'refuse.parcel', 'refuse.mdp', 'refuse.tote', 'refuse.bagClosure', 'refuse.bagClosureDoor', 'refuse.bagOffer', 'refuse.pickupAhead', 'refuse.shopChoice',
   'refuse.closedBox', 'refuse.leftAboard', 'refuse.hubHours', 'refuse.caseReach', 'refuse.claimant', 'refuse.damageReport', 'refuse.conversation', 'refuse.conversationDoor',
-  'refuse.rating', 'refuse.ratingReview', 'refuse.training', 'refuse.payout', 'refuse.payoutNumber', 'refuse.payoutWhy', 'refuse.takeOut', 'refuse.walletGate',
+  'refuse.rating', 'refuse.ratingReview', 'refuse.stopDesk', 'refuse.training', 'refuse.payout', 'refuse.payoutNumber', 'refuse.payoutWhy', 'refuse.takeOut', 'refuse.walletGate',
   'refuse.selfBilling', 'refuse.upload', 'refuse.media', 'refuse.mediaDoor', 'refuse.filedPhoto', 'refuse.decodeImage', 'refuse.decodeAudio', 'refuse.decodeDocument',
   'refuse.notification', 'refuse.notificationsDoor', 'refuse.support', 'refuse.helpDoor', 'refuse.rateLimit', 'refuse.computer', 'refuse.begunForm', 'refuse.numbers',
   // What the doors themselves say (the controller): the ones a driver knocks on.

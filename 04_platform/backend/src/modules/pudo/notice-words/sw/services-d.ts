@@ -329,6 +329,7 @@ export const SW_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.screen.accountmoves': 'Uhamishaji wa akaunti',
   'staffNotice.screen.iddisputes': 'Mizozo ya ID',
   'staffNotice.screen.lowratings': 'Ukadiriaji wa chini',
+  'staffNotice.screen.stopped': 'Waliosimamishwa nasi',
   'staffNotice.screen.paperreports': 'Hati zilizoripotiwa',
   'staffNotice.screen.papers': 'Hati',
   'staffNotice.screen.risks': 'Rejista ya hatari',

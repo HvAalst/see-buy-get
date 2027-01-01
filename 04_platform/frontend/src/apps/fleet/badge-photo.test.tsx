@@ -144,6 +144,7 @@ describe('a driver stopped by SeeBuyGet staff', () => {
 
   it('the line under them: when, the words of staff, how to answer; nothing when not stopped', () => {
     expect(stoppedLine(amos({ stoppedByStaff: STOP }), t)).toBe(t('fleet.drivers.stoppedRow', { date: formatDate(SENT), reason: STOP.reason }));
+    expect(stoppedLine(amos({ stoppedByStaff: { ...STOP, bringsFirst: true } }), t)).toBe(t('fleet.drivers.stoppedBring', { date: formatDate(SENT), reason: STOP.reason }));
     expect(stoppedLine(amos({ stoppedByStaff: STOP }), t)).toContain(STOP.reason);
     expect(stoppedLine(amos(), t)).toBeNull();
   });

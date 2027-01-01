@@ -60,6 +60,7 @@ const SHORT = {
   L119: 'A carrier that sells the trip pays its shops and drivers within days, or sells no new trips',
   L124: 'The day our data leaks: whom we tell, by when, and what locked data changes',
   L128: 'The promise of our staff to keep what they see to themselves: is a typed name enough',
+  L129: 'Stopping a shop, a hub, a driver or a fleet: what we owe them, and for how long it may last',
 };
 const FIRST = new Set(['L01', 'L02', 'L16', 'L19', 'L21']);
 // A question newly marked “before the first test” needs its short title here first.

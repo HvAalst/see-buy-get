@@ -16,6 +16,7 @@ import { MdpService } from './mdp.service';
 import { ParcelService } from './parcel.service';
 import { PersonService } from './person.service';
 import { StaffReadService } from './staff-reads.service';
+import { holdsEvery } from '../../foundation/auth/staff-countries';
 import { StaffCountryRegistry } from '../../foundation/auth/staff-country.registry';
 import { ToteService } from './tote.service';
 import { VehicleService } from './vehicle.service';
@@ -129,7 +130,8 @@ export class ConsoleSearchService {
     // parcels the number sent or was sent. 2026-12-21 — a number written without its country's code is read in each of the reader's
     // countries (every country for somebody who works in all), never in Kenya alone.
     if (looksLikePhone(q)) {
-      const countries = actor && isStaffAccount(actor) && actor.staffCountries?.length ? actor.staffCountries : undefined;
+      // 2027-01-01 — every country is a grant of its own (`*`), and no code of a country: read as one, it reached nowhere.
+      const countries = actor && isStaffAccount(actor) && !holdsEvery(actor.staffCountries) ? actor.staffCountries : undefined;
       const found: string[] = [];
       let any = false;
       for (const hash of phoneHashesOf(q, countries)) {

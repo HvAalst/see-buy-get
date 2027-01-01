@@ -24,6 +24,7 @@ import { ParcelService } from './parcel.service';
 import { NETWORK_JURISDICTION } from './pudo.config';
 import type { Parcel, Tote } from './pudo.types';
 import { SaleService } from './sale.service';
+import { whoOf } from './stop-desk.types';
 import { ToteService } from './tote.service';
 import { VehicleService } from './vehicle.service';
 import { VendorService } from './vendor.service';
@@ -281,6 +282,7 @@ export class CaseReachService {
       ...(d.managerDid ? {} : { opens: { kind: 'drivers' as const, ref: did } }),
       ...(this.fleet ? { atWork: this.fleet.atWork(did) } : {}),
       takesNotices: this.notifications.subscriptionsFor(did).length > 0,
+      stop: whoOf('driver', did),
       phone: (requester) => this.drivers.phoneForStaff(did, requester, PURPOSE),
     };
     return [...some(driver), ...some(this.office(office ?? d?.managerDid))];
@@ -289,17 +291,17 @@ export class CaseReachService {
   /** A fleet's office. A courier who drives for themselves has none: their own identity is no fleet's. */
   private office(did: string | undefined): Reachable | undefined {
     const m = did ? tryGet(() => this.managers.get(did)) : undefined;
-    return m ? { party: 'office', name: m.tradingName || m.companyName, held: Boolean(m.contactPhone?.trim()), phone: () => m.contactPhone } : undefined;
+    return m ? { party: 'office', name: m.tradingName || m.companyName, held: Boolean(m.contactPhone?.trim()), stop: whoOf('fleet', m.did), phone: () => m.contactPhone } : undefined;
   }
 
   private shop(party: 'shop' | 'shop_from' | 'shop_to', did: string | undefined): Reachable | undefined {
     const a = did ? this.agents.find(did) : undefined;
-    return a ? { party, name: a.shopName, held: Boolean(a.vaultRef), opens: { kind: 'shops', ref: a.shopName }, phone: (requester) => this.agents.phoneForStaff(a.did, requester, PURPOSE) } : undefined;
+    return a ? { party, name: a.shopName, held: this.agents.hasPhone(a.did), opens: { kind: 'shops', ref: a.shopName }, stop: whoOf('shop', a.did), phone: (requester) => this.agents.phoneForStaff(a.did, requester, PURPOSE) } : undefined;
   }
 
   private hub(id: string | undefined): Reachable | undefined {
     const m = id ? (this.mdps.find(id) ?? this.mdps.byDid(id)) : undefined;
-    return m ? { party: 'hub', name: m.name, held: Boolean(m.contactPhone?.trim()), opens: { kind: 'hubs', ref: m.mdpId }, phone: () => m.contactPhone } : undefined;
+    return m ? { party: 'hub', name: m.name, held: Boolean(m.contactPhone?.trim()), opens: { kind: 'hubs', ref: m.mdpId }, stop: whoOf('hub', m.mdpId), phone: () => m.contactPhone } : undefined;
   }
 
   /**
@@ -310,7 +312,7 @@ export class CaseReachService {
   private sender(did: string | undefined, office?: string, name?: string): Reachable | undefined {
     if (!did || did === office) return name ? { party: 'sender', name, held: false, phone: () => undefined } : undefined;
     const shop = this.agents.find(did);
-    if (shop) return { party: 'sender', name: shop.shopName, held: Boolean(shop.vaultRef), opens: { kind: 'shops', ref: shop.shopName }, phone: (requester) => this.agents.phoneForStaff(did, requester, PURPOSE) };
+    if (shop) return { party: 'sender', name: shop.shopName, held: this.agents.hasPhone(shop.did), opens: { kind: 'shops', ref: shop.shopName }, phone: (requester) => this.agents.phoneForStaff(did, requester, PURPOSE) };
     const company = tryGet(() => this.entities.byDid(did));
     const store = this.vendors.byDid(did);
     const card = company ? this.cards.of(company.entityId) : undefined;

@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
-import { formatDate, t } from '../../shared/i18n';
+import { t } from '../../shared/i18n';
 import { HomeScreen } from './screens/HomeScreen';
-import { stoppedDetail } from './logic';
+import { stoppedGoesOn } from './logic';
 
 /*
  * 2026-12-06 — A DRIVER STOPPED BY SEEBUYGET STAFF (the owner: "fix all as recommended", the first): where they start a shift,
@@ -43,14 +43,11 @@ function actionsOf() {
 }
 
 describe('what a stop says to the driver', () => {
-  it('when, and staff’s own words; a fleet’s driver asks their office, a courier writes to SeeBuyGet', () => {
-    const day = formatDate(AT, { day: 'numeric', month: 'short' });
-    const fleet = stoppedDetail(STOP, true, t);
-    expect(fleet).toBe(`${t('driver.home.stoppedWhy', { date: day, reason: STOP.reason })} ${t('driver.home.stoppedNext')}`);
-    expect(fleet).toContain(STOP.reason);
-    const own = stoppedDetail(STOP, false, t);
-    expect(own).toBe(`${t('driver.home.stoppedWhy', { date: day, reason: STOP.reason })} ${t('driver.home.stoppedNextOwn')}`);
-    expect(own).not.toContain(t('driver.home.stoppedNext'));
+  it('no shift, and a fleet’s driver can ask their office; with something aboard to bring, a shift for that alone', () => {
+    expect(stoppedGoesOn(STOP, true, false, t)).toBe(`${t('driver.home.stoppedNext')} ${t('driver.home.stoppedOffice')}`);
+    expect(stoppedGoesOn(STOP, false, false, t)).toBe(t('driver.home.stoppedNext'));
+    expect(stoppedGoesOn({ ...STOP, bringsFirst: true }, false, false, t)).toBe(t('driver.home.stoppedStart'));
+    expect(stoppedGoesOn({ ...STOP, bringsFirst: true }, false, true, t)).toBe(t('driver.home.stoppedBring'));
   });
 });
 
@@ -75,12 +72,27 @@ describe('a stopped driver, where they start a shift', () => {
   it('says they are stopped, when and why, and who to ask — a fleet’s driver, then a courier', async () => {
     await mount(offShift({ managerDid: 'did:fleet:kilima', stoppedByStaff: STOP }));
     expect(text()).toContain(t('driver.home.stoppedTitle'));
-    expect(text()).toContain(stoppedDetail(STOP, true, t));
+    expect(text()).toContain(t('common.stopped.wrote', { reason: STOP.reason }));
+    expect(text()).toContain(t('driver.home.stoppedOffice'));
+    expect(text()).toContain(t('common.stopped.answer'));
     await act(async () => {
       render(null, host);
     });
     await mount(offShift({ stoppedByStaff: STOP }));
-    expect(text()).toContain(stoppedDetail(STOP, false, t));
+    expect(text()).toContain(t('driver.home.stoppedNext'));
+    expect(text()).not.toContain(t('driver.home.stoppedOffice'));
+  });
+
+  it('a shift starts for what is aboard, where it is theirs to bring', async () => {
+    const start = () => [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(t('driver.home.startShift')))!;
+    await mount(offShift({ stoppedByStaff: STOP }));
+    expect(start().disabled).toBe(true);
+    await act(async () => {
+      render(null, host);
+    });
+    await mount(offShift({ stoppedByStaff: { ...STOP, bringsFirst: true } }));
+    expect(start().disabled).toBe(false);
+    expect(text()).toContain(t('driver.home.stoppedStart'));
   });
 
   it('says nothing of a stop when there is none', async () => {
@@ -91,6 +103,6 @@ describe('a stopped driver, where they start a shift', () => {
   it('no shift starts from there while stopped', () => {
     const home = readFileSync('src/apps/driver/screens/HomeScreen.tsx', 'utf8');
     expect(home).toContain('const stopped = state.driver?.stoppedByStaff;');
-    expect(home).toMatch(/const ready = canStartShift\(state\.driver\?\.status\)[^;]*&& !stopped;/);
+    expect(home).toMatch(/const ready = canStartShift\(state\.driver\?\.status\)[^;]*&& \(!stopped \|\| Boolean\(stopped\.bringsFirst\)\);/);
   });
 });

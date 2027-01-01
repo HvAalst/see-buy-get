@@ -9,6 +9,7 @@ import { Facts, Moments, Queue } from '../Queue';
 import { ConsolePick } from '../ConsolePick';
 import { closedLine, doneBlocker, eventLine, HOLD_KIND, kindCountLine, kindWords, openFor, RECHECK_CHOICES, SALE_KIND, severityTone, type CaseAct, type CaseListName, type CaseOpens, type FlagCaseRow } from '../cases';
 import { CaseReachPanel } from './CaseReachPanel';
+import type { StopPerson } from '../stopSteps';
 import { TamperPanel } from './TamperPanel';
 import { BagsWaitingPanel } from './BagsWaitingPanel';
 import { LeftAboardPanel } from './LeftAboardPanel';
@@ -33,7 +34,7 @@ import type { TowerActions, TowerState } from '../useTowerApp';
  * fields as facts and what happened to it a moment a line. A time is written one way, on the reader's clock (stamp.ts).
  */
 /** 2026-12-21 — a record the console's bar asked a screen to open (ConsoleBar.tsx), by its id; `seq` asks again for the same one. */
-export function CasesScreen({ state, actions, asked, onOpen, canOpen }: { state: TowerState; actions: TowerActions; asked?: { id: string; seq: number } | null; /** 2026-12-28 — the parcel, load, driver or shop a case is about, opened where it lives; and whether this person is offered that screen. */ onOpen?: (o: CaseOpens) => void; canOpen?: (o: CaseOpens) => boolean }) {
+export function CasesScreen({ state, actions, asked, onOpen, canOpen, onStop }: { state: TowerState; actions: TowerActions; asked?: { id: string; seq: number } | null; /** 2026-12-28 — the parcel, load, driver or shop a case is about, opened where it lives; and whether this person is offered that screen. */ onOpen?: (o: CaseOpens) => void; canOpen?: (o: CaseOpens) => boolean; /** 2027-01-01 — the steps to stop somebody of a case, where this person may. */ onStop?: (people: StopPerson[], caseId: string) => void }) {
   const t = useT();
   const rows = state.cases;
   const closed = state.caseWhich === 'closed';
@@ -147,7 +148,7 @@ export function CasesScreen({ state, actions, asked, onOpen, canOpen }: { state:
 
       {state.lostParcels && state.lostParcels.length ? <LostPanel rows={state.lostParcels} state={state} actions={actions} /> : null}
 
-      {open ? <CaseDetail row={open} state={state} actions={actions} onActed={(r) => setHeld({ ...open, ...r })} onClose={() => setHeld(null)} onOpen={onOpen} canOpen={canOpen} /> : null}
+      {open ? <CaseDetail row={open} state={state} actions={actions} onActed={(r) => setHeld({ ...open, ...r })} onClose={() => setHeld(null)} onOpen={onOpen} canOpen={canOpen} onStop={onStop} /> : null}
     </>
   );
 }
@@ -245,7 +246,7 @@ function CaseOwner({ row }: { row: Pick<FlagCaseRow, 'state' | 'owner' | 'escala
  * 2026-12-28 — what can be done comes before what happened (the owner: "otherwise we observe only and we are powerless"): a history grows,
  * and the call button under it would be a longer way down with every line.
  */
-function CaseDetail({ row, state, actions, onActed, onClose, onOpen, canOpen }: { row: FlagCaseRow; state: TowerState; actions: TowerActions; onActed: (r: FlagCaseRow) => void; onClose: () => void; onOpen?: (o: CaseOpens) => void; canOpen?: (o: CaseOpens) => boolean }) {
+function CaseDetail({ row, state, actions, onActed, onClose, onOpen, canOpen, onStop }: { row: FlagCaseRow; state: TowerState; actions: TowerActions; onActed: (r: FlagCaseRow) => void; onClose: () => void; onOpen?: (o: CaseOpens) => void; canOpen?: (o: CaseOpens) => boolean; onStop?: (people: StopPerson[], caseId: string) => void }) {
   const t = useT();
   const [note, setNote] = useState('');
   const [reason, setReason] = useState('');
@@ -357,7 +358,7 @@ function CaseDetail({ row, state, actions, onActed, onClose, onOpen, canOpen }: 
         </section>
       ) : null}
 
-      <CaseReachPanel key={row.caseId} row={row} actions={actions} busy={busy} error={state.caseError} act={act} onActed={onActed} onOpen={onOpen} canOpen={canOpen} />
+      <CaseReachPanel key={row.caseId} row={row} actions={actions} busy={busy} error={state.caseError} act={act} onActed={onActed} onOpen={onOpen} canOpen={canOpen} onStop={onStop} />
 
       {/* 2026-12-30 — sold in a chat, and the seller does not answer: the order, and whether the money arrived; once closed, who decided and why. */}
       {row.kind === SALE_KIND ? <SaleCasePanel key={`sale:${row.caseId}`} row={row} actions={actions} busy={busy} onActed={onActed} /> : null}

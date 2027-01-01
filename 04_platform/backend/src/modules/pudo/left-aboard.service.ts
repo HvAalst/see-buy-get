@@ -393,8 +393,8 @@ export class LeftAboardService implements OnApplicationBootstrap {
     return this.shifts.has(assignmentId) || this.keptOfShift.one(assignmentId) !== undefined;
   }
 
-  /** The shop or hub the bag goes to next: the hub it is driven to, else the place it is addressed to. */
-  private nextOf(bag: Tote): LeftAboardPlace | undefined {
+  /** The shop or hub the bag goes to next: the hub it is driven to, else the place it is addressed to. 2027-01-01 — the stop desk says it too. */
+  nextOf(bag: Tote): LeftAboardPlace | undefined {
     const id = bag.toHubId ?? bag.destinationNodeId;
     if (!id) return undefined;
     const hub = this.mdps.find(id);
@@ -437,7 +437,10 @@ export class LeftAboardService implements OnApplicationBootstrap {
           kind: 'bag_left_aboard',
           ...noticeOf(
             said('leftAboard.place.title', { count: bags.length }),
-            said('leftAboard.place.body', { driver, count: bags.length, bags: andList(bags.map((b) => b.code)), reason: andList(why.map((w) => said(`leftAboard.reason.${w}` as NoticeKey))) }),
+            // 2027-01-01 — a driver staff stopped drives no later shift: it comes another way, and nobody but the driver is told of the stop.
+            why.every((w) => w === 'staff')
+              ? said('leftAboard.place.staffBody', { count: bags.length, bags: andList(bags.map((b) => b.code)) })
+              : said('leftAboard.place.body', { driver, count: bags.length, bags: andList(bags.map((b) => b.code)), reason: andList(why.map((w) => said(`leftAboard.reason.${w}` as NoticeKey))) }),
           ),
           // A hub: its start screen, where Coming in lists the bag kept aboard. A shop: Receive a bag, where it is scanned in when it comes.
           link: place.kind === 'hub' ? '/?go=home' : '/?go=receivebag',

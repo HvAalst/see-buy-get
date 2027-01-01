@@ -14,6 +14,7 @@ export const FR_LEFT_ABOARD: Record<keyof typeof EN_LEFT_ABOARD, string> = {
   'scanNote.leftAboard': 'gardé à bord de son véhicule à la fin du service : {reason}',
   'leftAboard.place.title': '{count, plural, one {Un sac pour vous reste dans son véhicule} other {# sacs pour vous restent dans leur véhicule}}',
   'leftAboard.place.body': '{driver} a terminé son service avec {bags} encore à bord : {reason}. Attendez-vous à {count, plural, one {le recevoir} other {les recevoir}} lors d’un service ultérieur.',
+  'leftAboard.place.staffBody': '{bags} {count, plural, one {est} other {sont}} dans un véhicule qui ne roule plus pour le moment. L’équipe SeeBuyGet {count, plural, one {vous le fait} other {vous les fait}} apporter autrement.',
   'refuse.leftAboard.notAllowed': '{count, plural, one {Le sac {bags} est encore à bord.} other {# sacs sont encore à bord ({bags}).}} Dans ce pays, les sacs ne peuvent pas rester à bord pendant la nuit : déposez-les dans un hub ou un point relais, puis terminez votre service.',
   'refuse.leftAboard.whereKept': 'Dites où les sacs sont gardés pendant la nuit avant de terminer votre service',
 };

@@ -29,6 +29,7 @@ const EVERY: Required<NoticeReads> = {
   moves: { staffWaiting: none },
   idDisputes: { staffWaiting: none },
   ratingReviews: { staffWaiting: none },
+  stopDesk: { staffWaiting: none },
   // 2026-12-30 — what a legal adviser wrote.
   legal: { staffWaiting: none },
   paperReports: { staffWaiting: none },

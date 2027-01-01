@@ -158,10 +158,10 @@ export function gateNotice(agent: Pick<AgentView, 'status' | 'kycRejection' | 's
   // stopped holds no stop of its own: it is told so, and the hub's own app says why.
   // 2026-12-09 (S12) — a hub's counter stopped with its hub: the hub's name and why, in the very sentence a walk-up here is refused
   // with (the server's `stopSaid`) — one message in both places. Only a server that predates it leaves the pointer to the hub's app.
+  // 2027-01-01 — the shop's own stop is said by the card at the top of its home screen, with its answer (shared/StoppedCard.tsx): not twice.
   if (gate.code === 'SHOP_STOPPED') {
-    const why = agent.stoppedByStaff?.reason;
-    const detail = why ? t('agent.logic.gateStoppedDetail', { reason: why }) : gate.stopSaid?.trim() || t('agent.logic.gateHubStoppedDetail');
-    return { tone: 'danger', title: t('agent.logic.gateStoppedTitle'), detail };
+    if (agent.stoppedByStaff) return null;
+    return { tone: 'danger', title: t('agent.logic.gateStoppedTitle'), detail: gate.stopSaid?.trim() || t('agent.logic.gateHubStoppedDetail') };
   }
   // NOT YET THROUGH THE DOOR IS NOT "LOCKED". A new shop was shown "Account locked — top up your wallet to start
   // accepting parcels AGAIN" under the request for its papers: money asked for before anybody had agreed to anything,
@@ -228,6 +228,12 @@ export function canAccept(gate: GateView | null): boolean {
 
 /** 2026-12-27 — …or a parcel paid by phone or QR code, which costs the shop's balance nothing (counterPay.ts): the take-in opens for that alone. */
 export const canAcceptPaid = (gate: GateView | null): boolean => Boolean(gate && !gate.ok && gate.paidOk);
+
+/**
+ * 2027-01-01 — SHUT OVER MONEY, and only then is the wallet what opens it. “Top up your wallet first” stood under “Take in a parcel” for every
+ * closed counter: a stop by staff, a held ID and a lapsed licence too, with money enough in the wallet.
+ */
+export const moneyShuts = (gate: GateView | null): boolean => !gate || !['COUNTRY_NOT_OPEN', 'ID_HELD', 'LICENCE_LAPSED', 'SHOP_STOPPED'].includes(gate.code ?? '');
 
 /**
  * WHERE A SHOP STANDS BEFORE IT CAN TAKE A PARCEL, AND WHOSE MOVE IT IS.

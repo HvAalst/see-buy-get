@@ -192,6 +192,23 @@ export function useOpenNewcomerFromLink<S extends string>(offered: readonly S[],
 }
 
 /**
+ * 2027-01-01 — A NOTICE ABOUT ONE STOP OPENS IT: somebody we stopped answered, or the day to look again has come. `?go=stopped&stop=shop~<did>`
+ * opens Stopped by us at that one. Only for somebody offered that screen; anybody else is left where they are.
+ */
+export function useOpenStopFromLink<S extends string>(offered: readonly S[], go: (screen: S) => void, open: (who: string) => void): void {
+  const latest = useRef({ go, open });
+  latest.current = { go, open };
+  const reaches = offered.includes('stopped' as S);
+  useEffect(() => {
+    if (!reaches) return undefined;
+    return onLaunch('stop', (who) => {
+      latest.current.open(who);
+      latest.current.go('stopped' as S);
+    });
+  }, [reaches]);
+}
+
+/**
  * 2026-12-23 — A NOTICE ABOUT THE INVOICE DETAILS OF THOSE WE PAY OPENS WHO THEY ARE: the link `?go=money&invoices=<company>` opens Money at
  * that company, its list brought into sight. Only for somebody offered Money; anybody else is left where they are.
  */

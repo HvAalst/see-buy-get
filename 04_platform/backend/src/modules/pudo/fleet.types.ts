@@ -660,6 +660,25 @@ export type BadgePhotoAct = 'withPapers' | 'sent' | 'accepted' | 'sentBack' | 'n
 export class DriverStop {
   reason: string;
   at: string;
+  /**
+   * 2027-01-01 — THEY BRING WHAT IS ABOARD FIRST (the stop desk, stop-desk.types.ts): nothing new is given to them, and their shift stays
+   * open, or may be started, until the last thing aboard is handed in. Gone once nothing is aboard. Absent: the shift ended with the stop.
+   */
+  @ApiPropertyOptional() bringsFirst?: boolean;
+}
+
+/** 2027-01-01 — what a stop publishes for the driver and their office to be told (NotificationDispatcher): never who of staff. */
+export interface DriverStopTold {
+  did: string;
+  name: string;
+  reason: string;
+  managerDid?: string;
+  /** They bring what is aboard first; else somebody else fetches it. */
+  bringsFirst?: boolean;
+  /** How many things are aboard as they are stopped: bags, loads, and parcels without a bag (one for each shop they go to). */
+  aboard?: number;
+  /** Loads the driver had not fetched yet, theirs by their office's hand: the office gives them to another driver. */
+  officeLoads?: number;
 }
 
 /**

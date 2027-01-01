@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { BadgePhotoShown, Button, Card, Note, PhotoField, RefusalNote, Sheet } from '../../../shared/ui';
 import type { SbgError } from '../../../lib/sbg';
 import { formatDate, useT, type Translate } from '../../../shared/i18n';
+import { typedWords } from '../../../shared/typedWords';
 import type { DriverRow } from '../types';
 import type { FleetActions, FleetState } from '../useFleetApp';
 import { BsnCoverNote } from '../../../shared/ui/IdNumberNote';
@@ -27,7 +28,8 @@ export function badgePhotoLine(d: DriverRow, t: Translate): { text: string; warn
  * sent to an office.
  */
 export function stoppedLine(d: DriverRow, t: Translate): string | null {
-  return d.stoppedByStaff ? t('fleet.drivers.stoppedRow', { date: formatDate(d.stoppedByStaff.at), reason: d.stoppedByStaff.reason }) : null;
+  // 2027-01-01 — or the shift goes on until what is aboard is brought.
+  return d.stoppedByStaff ? t(d.stoppedByStaff.bringsFirst ? 'fleet.drivers.stoppedBring' : 'fleet.drivers.stoppedRow', { date: formatDate(d.stoppedByStaff.at), reason: typedWords(d.stoppedByStaff.reason) }) : null;
 }
 
 /**

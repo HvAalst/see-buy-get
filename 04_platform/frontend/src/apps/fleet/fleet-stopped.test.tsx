@@ -29,17 +29,19 @@ const plain = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&#x27;|&#3
 
 describe('a fleet stopped by SeeBuyGet staff, in the Fleet app', () => {
   it('the dashboard note: since when and staff’s words in quotes, what goes on, how to answer — never who', () => {
-    const html = plain(renderToString(<FleetStoppedNote stop={STOP} />));
+    const html = plain(renderToString(<FleetStoppedNote stop={STOP} sbg={null} />));
     expect(html).toContain(t('fleet.stopped.title'));
-    expect(html).toContain(t('fleet.stopped.detail', { date: formatDate(AT, { day: 'numeric', month: 'short', year: 'numeric' }), reason: STOP.reason }));
-    expect(t('fleet.stopped.detail', { date: 'x', reason: STOP.reason })).toContain(`“${STOP.reason}”`);
+    expect(html).toContain(formatDate(AT, { day: 'numeric', month: 'long', year: 'numeric' }));
+    expect(html).toContain(`“${STOP.reason}”`);
+    expect(html).toContain(t('fleet.stopped.goesOn'));
+    expect(html).toContain(t('common.stopped.answer'));
   });
 
   it('it sits at the top of the dashboard while the server says so, and is not one to dismiss (read from the screen’s source)', () => {
     const src = readFileSync(join('src', 'apps', 'fleet', 'screens', 'DashboardScreen.tsx'), 'utf8');
-    expect(src).toContain('{d?.stopped ? <FleetStoppedNote stop={d.stopped} /> : null}');
+    expect(src).toContain('{d?.stopped ? <FleetStoppedNote stop={d.stopped} sbg={sbg ?? null} did={state.manager?.did} /> : null}');
     // Before the declaration and every tile: the first thing under the country note.
-    expect(src.indexOf('<FleetStoppedNote stop={d.stopped} />')).toBeLessThan(src.indexOf('<DeclarationCard'));
+    expect(src.indexOf('<FleetStoppedNote stop={d.stopped} ')).toBeLessThan(src.indexOf('<DeclarationCard'));
   });
 
   it('the runs screen: off the board because of the stop — not the way out of a lapsed paper', () => {
@@ -125,9 +127,8 @@ describe('a fleet stopped by SeeBuyGet staff, in the Fleet app', () => {
     expect(plain(runs({ dashboard: {} as never }))).toContain(t('fleet.runs.noLines'));
   });
 
-  it('the help says how to answer, as the note does, and that who of staff did it is not shown', () => {
-    expect(enHelpApp['help.fleet-stopped.note1']).toContain('To answer, write to SeeBuyGet from the help.');
-    expect(t('fleet.stopped.detail', { date: 'x', reason: 'y' })).toContain('To answer, write to SeeBuyGet from the help.');
+  it('the help says how to answer, by the button the card has, and that who of staff did it is not shown', () => {
+    expect(enHelpApp['help.fleet-stopped.note1']).toContain(`tap “${t('common.stopped.answer')}”`);
     expect(enHelpApp['help.fleet-stopped.note1']).toContain('is not shown');
     // After a lift: new work at once — and the orders taken back at the stop are not offered again by themselves (the third
     // review of W5; the server never puts them back).

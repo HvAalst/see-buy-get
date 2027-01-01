@@ -8,6 +8,7 @@ import { ConsoleFold } from '../ConsoleFold';
 import { BsnCoverNote, IdNumberNote } from '../../../shared/ui/IdNumberNote';
 import type { SbgError } from '../../../lib/sbg';
 import { CountrySelect } from './CountrySelect';
+import { StopLink } from './StopDetail';
 import { DocumentStrip } from './DocumentStrip';
 import { EMPTY_FLEET_FORM, FLEET_PAPERS, fleetCountries, fleetFormBlocker, fleetStep, fleetsInOrder, fleetsWaitingOnMe, papersOf, type FleetForm, type FleetPaperKey, type FleetSetupRow, type FleetStaffStep, type FleetStep } from '../fleets';
 import type { TowerActions, TowerState } from '../useTowerApp';
@@ -381,7 +382,7 @@ function FleetRow({ row, state, actions, marked = false, askedAt }: { row: Fleet
             <p class="chint">{t('tower.fleets.codeTheirs', { when: stamp(row.codeRotatedAt) })}</p>
           ) : null}
 
-          {step === 'active' || step === 'stopped' ? <FleetStop row={row} state={state} actions={actions} /> : null}
+          {step === 'active' || step === 'stopped' ? <FleetStop row={row} actions={actions} /> : null}
           {/* 2026-12-07 — a closed account keeps its staff history: who stopped it and why, before its owner closed it, is read
               here and nowhere else (the review of W5). Nothing to stop or lift on it. */}
           {step === 'suspended' ? <FleetStaffHistory did={row.did} actions={actions} /> : null}
@@ -395,9 +396,9 @@ function FleetRow({ row, state, actions, marked = false, askedAt }: { row: Fleet
  * 2026-12-07 — STOP A FLEET, OR LET IT WORK AGAIN (the owner: "Still many weaknesses, fix them as well", W5). It replaced a bare
  * "suspend" that took no reason, named nobody, told nobody and had no way back. Stopped, a fleet takes on nothing new and finishes
  * what it carries; its office is shown why, its drivers only that it is stopped. Who did it is kept in its staff history, which
- * only staff read.
+ * only staff read. 2027-01-01 — stopped in steps, and let work again on the stop itself (StopDetail.tsx), where one text box stood here.
  */
-function FleetStop({ row, state, actions }: { row: FleetSetupRow; state: TowerState; actions: TowerActions }) {
+function FleetStop({ row, actions }: { row: FleetSetupRow; actions: TowerActions }) {
   const t = useT();
   const stopped = row.stopped;
   const when = (iso: string) => stamp(iso);
@@ -413,68 +414,7 @@ function FleetStop({ row, state, actions }: { row: FleetSetupRow; state: TowerSt
       {/* Keyed by the stop (the review of W5): an open History closes when a stop is made or lifted, and is read again when
           next opened, so it never says "nobody has stopped this fleet" under the stop just made. */}
       <FleetStaffHistory key={stopped?.at ?? 'none'} did={row.did} actions={actions} />
-      {/* Keyed by what it does, and by the stop it lifts: a stop made by somebody else meanwhile turns it into "Let it work again"
-          with empty words, so words written to stop a fleet are never sent as why it may work again; and a stop made again since
-          empties it too, so words about the old one are never sent for the new one (the second review of W5). The server is told
-          which stop it lifts, and refuses another. */}
-      <FleetStopAct key={stopped ? `again:${stopped.at}` : 'stop'} again={Boolean(stopped)} stoppedAt={stopped?.at} row={row} state={state} actions={actions} />
-    </>
-  );
-}
-
-function FleetStopAct({ again, stoppedAt, row, state, actions }: { again: boolean; stoppedAt?: string; row: FleetSetupRow; state: TowerState; actions: TowerActions }) {
-  const t = useT();
-  const busy = state.busyId === row.did;
-  const [open, setOpen] = useState(false);
-  const [why, setWhy] = useState('');
-  const [refusal, setRefusal] = useState<SbgError | null>(null);
-  return (
-    <>
-      <span class="twr-clear__act">
-        <button
-          type="button"
-          class="cbtn cbtn--ghost cbtn--sm"
-          disabled={busy}
-          aria-expanded={open}
-          onClick={() => {
-            setRefusal(null);
-            setOpen(!open);
-          }}
-        >
-          {t(again ? 'tower.fleets.stop.againAsk' : 'tower.fleets.stop.ask')}
-        </button>
-      </span>
-      {open ? (
-        <>
-          <label class="cfield">
-            <span class="cfield__label">{t(again ? 'tower.fleets.stop.againWhy' : 'tower.fleets.stop.why')}</span>
-            <textarea class="ctextarea" rows={2} value={why} disabled={busy} onInput={(e) => setWhy((e.target as HTMLTextAreaElement).value)} />
-          </label>
-          <p class="chint">{t(again ? 'tower.fleets.stop.againNote' : 'tower.fleets.stop.note')}</p>
-          {refusal ? (
-            <p class="cerr" role="alert">
-              {refusalSentence(refusal)}
-            </p>
-          ) : null}
-          <span class="twr-clear__act">
-            <button
-              type="button"
-              class={again ? 'cbtn cbtn--primary cbtn--sm' : 'cbtn cbtn--danger cbtn--sm'}
-              disabled={busy || !why.trim()}
-              onClick={async () => {
-                const said = why.trim();
-                const r = again ? await actions.letFleetWorkAgain(row.did, said, row.companyName, stoppedAt) : await actions.stopFleet(row.did, said, row.companyName);
-                setRefusal(r);
-                if (r) return;
-                setOpen(false);
-                setWhy('');
-              }}
-            >
-              {t(again ? 'tower.fleets.stop.againDo' : 'tower.fleets.stop.do')}
-            </button>
-          </span>
-        </>
-      ) : null}
+      <StopLink kind="fleet" id={row.did} stopped={Boolean(stopped)} back="approvals" actions={actions} />
     </>
   );
 }

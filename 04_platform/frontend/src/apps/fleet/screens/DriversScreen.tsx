@@ -176,7 +176,7 @@ export function DriversScreen({ state, actions, back = false, sbg = null }: Driv
       {/* 2026-12-16 (E12, the owner: "as per recommendation") — WHERE THE COUNTRY'S LAW CAME TO ASK A DRIVER'S CRIMINAL RECORD AFTER THEY
           JOINED, this office checks its own drivers' and ticks each here, as it did at registration. The notice opens this screen; the
           drivers keep driving meanwhile. Nothing is here when nobody's check is missing. */}
-      <RecordCheckCard drivers={state.drivers} busy={state.busy} check={actions.checkRecord} />
+      <RecordCheckCard drivers={state.drivers} sought={sought} busy={state.busy} check={actions.checkRecord} />
 
       {/* CV3 — only what a driver CHOSE to share, and only while they drive for this fleet. Read, never write. */}
       {/* 2026-12-27 — read only, so nothing waits here: behind a link, asked of the server when it is opened (PastLink.tsx). */}

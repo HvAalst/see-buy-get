@@ -765,6 +765,55 @@ export class DispatchService {
   }
 
   /**
+   * 2027-01-01 — WHAT A STOPPED DRIVER CLAIMED AND HAS NOT FETCHED GOES BACK ON THE BOARD AT ONCE (the stop desk; common practice: a
+   * reservation nobody will come for is released, not left to run out — until today a bag stood with them for BAG_CLAIM_NOSHOW_H hours).
+   * Every bag, and every load they took for themselves. A load their office gave them, or that is their fleet's by contract, stays the
+   * fleet's: its office gives it to another driver, and is told how many wait for that. What is on the vehicle is not touched here.
+   */
+  releaseClaimsOf(driverDid: string, now: number = Date.now()): { bags: string[]; loads: string[]; officeLoads: string[] } {
+    const out = { bags: [] as string[], loads: [] as string[], officeLoads: [] as string[] };
+    for (const t of [...this.bagsHeldBy(driverDid)]) {
+      if (t.status !== 'claimed') continue;
+      this.totes.unclaim(t.code);
+      this.mdps.offerBag(t.code, 'driver_stopped', now);
+      out.bags.push(t.code);
+    }
+    const inFleet = Boolean(this.drivers.find(driverDid)?.managerDid);
+    for (const f of [...this.freightsOfClaimer.of(driverDid)]) {
+      if (f.claimedBy !== driverDid || f.status !== 'claimed' || f.pickedUpAt) continue;
+      if (inFleet || f.assignedBy || f.contract) {
+        out.officeLoads.push(f.code);
+        continue;
+      }
+      this.giveBackBill(f, 'load released: its driver was stopped by staff');
+      this.putBack(f, now);
+      f.untaken = { offeredAt: new Date(now).toISOString() }; // drivers get their time again before its sender is told that nobody took it
+      this.freights.set(f.freightId, f);
+      void this.events
+        .publish(GlosEvent.Pudo.FreightPosted, { freightId: f.freightId, code: f.code, pickupLocation: f.pickupLocation, destLabel: f.destLabel, weightKg: f.weightKg, cargoClass: f.cargoClass }, { source: 'pudo' })
+        .catch(() => undefined);
+      out.loads.push(f.code);
+    }
+    return out;
+  }
+
+  /** Loads on this driver's vehicle now: taken over and not delivered. Never the ones still to be fetched (loadsAboard counts both). */
+  loadsCarriedBy(driverDid: string): Freight[] {
+    return this.freightsOfClaimer.of(driverDid).filter((f) => f.claimedBy === driverDid && f.status === 'in_transit');
+  }
+
+  /** Loads this driver claimed and has not fetched. */
+  loadsToFetchBy(driverDid: string): Freight[] {
+    return this.freightsOfClaimer.of(driverDid).filter((f) => f.claimedBy === driverDid && f.status === 'claimed' && !f.pickedUpAt);
+  }
+
+  /** A load nobody holds any more, as if it was never claimed: waiting for its day where it was booked for later, else for anybody. */
+  private putBack(f: Freight, now: number): void {
+    f.status = f.scheduledPickupAt && new Date(f.scheduledPickupAt).getTime() > now ? 'scheduled' : 'available';
+    for (const k of ['claimedBy', 'carrierDid', 'claimedAt', 'lockedPrice', 'lockedCurrency', 'driverPay', 'priceBreakdown', 'priceOrigin', 'lockedAt', 'paidStatus', 'billed', 'assignedBy', 'carriedBy', 'driverPaid'] as const) delete (f as unknown as Record<string, unknown>)[k];
+  }
+
+  /**
    * 2026-12-09 — A CLAIM THAT LAPSED IS SAID (common practice: a reservation released is told to whoever held it): the driver who
    * claimed it, and their fleet's office, are told in the bell that it went back on the board. One notice per lapse — its claim's
    * moment is in the tag. Nobody's name but the driver's, and to their own office only.
@@ -5352,8 +5401,7 @@ export class DispatchService {
     const carrierDid = this.carrierOf(f);
     f.handBacks = [...(f.handBacks ?? []), { driverDid, ...(carrierDid ? { carrierDid } : {}), reason: why.slice(0, 500), at }];
     // Back on the market as if untouched: a booked-for-later load whose day has not come goes back to waiting for it.
-    f.status = f.scheduledPickupAt && new Date(f.scheduledPickupAt).getTime() > now ? 'scheduled' : 'available';
-    for (const k of ['claimedBy', 'carrierDid', 'claimedAt', 'lockedPrice', 'lockedCurrency', 'driverPay', 'priceBreakdown', 'priceOrigin', 'lockedAt', 'paidStatus', 'billed', 'assignedBy', 'carriedBy', 'driverPaid'] as const) delete (f as unknown as Record<string, unknown>)[k];
+    this.putBack(f, now);
     this.freights.set(f.freightId, f);
     void this.events
       .publish(GlosEvent.Pudo.FreightHandedBack, { freightId: f.freightId, code: f.code, driverDid, driverName: this.driverNameOf(driverDid), reason: why, posterDid: this.senderDidOf(f), managerDid: assignedBy?.managerDid, destLabel: f.destLabel }, { source: 'pudo' })

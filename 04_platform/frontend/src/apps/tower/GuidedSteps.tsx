@@ -169,6 +169,9 @@ export const LOOKUPS = {
   places: ['tower.look.places', 'tower.look.places.1', 'tower.look.places.2'],
   secondStaff: ['tower.look.secondStaff', 'tower.look.secondStaff.1', 'tower.look.secondStaff.2'],
   joinCode: ['tower.look.joinCode', 'tower.look.joinCode.1', 'tower.look.joinCode.2'],
+  stopRight: ['tower.look.stopRight', 'tower.look.stopRight.1', 'tower.look.stopRight.2'],
+  heardFirst: ['tower.look.heardFirst', 'tower.look.heardFirst.1', 'tower.look.heardFirst.2'],
+  stopWords: ['tower.look.stopWords', 'tower.look.stopWords.1', 'tower.look.stopWords.2'],
 } as const satisfies Record<string, readonly MessageKey[]>;
 export type LookupKey = keyof typeof LOOKUPS;
 

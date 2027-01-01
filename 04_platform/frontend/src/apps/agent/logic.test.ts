@@ -94,13 +94,10 @@ describe('gateNotice', () => {
     expect(n?.detail).not.toMatch(/top up/i);
   });
 
-  it('a shop stopped by SeeBuyGet staff is told why in their words — never who, never to top up; a hub’s counter is pointed to its hub', () => {
-    // 2026-12-09 — the owner's S3. Said even on a shop the float has locked as well: topping up would not lift a stop.
+  it('a shop stopped by SeeBuyGet staff is told so by its card, not twice, and never to top up; a hub’s counter is pointed to its hub', () => {
+    // 2026-12-09 — the owner's S3. 2027-01-01 — the card says it (shared/StoppedCard.tsx), also on a shop the float has locked as well.
     const n = gateNotice(agent({ status: 'LOCKED', stoppedByStaff: { reason: 'Codes were not checked', at: '2026-12-09T08:00:00.000Z' } }), gate({ ok: false, code: 'SHOP_STOPPED', balance: -3, shortfall: 8 }), t);
-    expect(n?.tone).toBe('danger');
-    expect(n?.title).toBe(t('agent.logic.gateStoppedTitle'));
-    expect(n?.detail).toBe(t('agent.logic.gateStoppedDetail', { reason: 'Codes were not checked' }));
-    expect(n?.detail).not.toMatch(/top up/i);
+    expect(n).toBeNull();
     const counter = gateNotice(agent(), gate({ ok: false, code: 'SHOP_STOPPED' }), t);
     expect(counter?.detail).toBe(t('agent.logic.gateHubStoppedDetail'));
     expect(counter?.detail).not.toMatch(/top up/i);
@@ -112,9 +109,9 @@ describe('gateNotice', () => {
     const counter = gateNotice(agent(), gate({ ok: false, code: 'SHOP_STOPPED', stopSaid: said, stoppedHub: 'Ruiru hub' }), t);
     expect(counter?.tone).toBe('danger');
     expect(counter?.detail).toBe(said);
-    // The shop's own stop keeps its own sentence, which names the reason staff gave.
+    // The shop's own stop is its card's to say.
     const own = gateNotice(agent({ stoppedByStaff: { reason: 'Codes were not checked', at: '2026-12-09T08:00:00.000Z' } }), gate({ ok: false, code: 'SHOP_STOPPED', stopSaid: said }), t);
-    expect(own?.detail).toBe(t('agent.logic.gateStoppedDetail', { reason: 'Codes were not checked' }));
+    expect(own).toBeNull();
     // A blank one falls back to pointing at the hub — never an empty notice.
     expect(gateNotice(agent(), gate({ ok: false, code: 'SHOP_STOPPED', stopSaid: '  ' }), t)?.detail).toBe(t('agent.logic.gateHubStoppedDetail'));
   });

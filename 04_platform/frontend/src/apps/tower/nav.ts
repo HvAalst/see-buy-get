@@ -53,7 +53,7 @@ export const NAV_GROUPS: NavGroup[] = [
     key: 'checks',
     labelKey: 'tower.group.checks',
     icon: 'badge',
-    screens: ['approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'paperreports', 'papers', 'risks', 'imports'],
+    screens: ['approvals', 'businesses', 'accountmoves', 'iddisputes', 'lowratings', 'stopped', 'paperreports', 'papers', 'risks', 'imports'],
   },
   // 2026-12-25 — one company's money is in that company's own view (COMPANY_GROUPS); here, what is no single company's.
   { key: 'money', labelKey: 'tower.group.money', icon: 'wallet', screens: ['ledger', 'payways', 'fxrates', 'figures', 'visitors', 'stops', 'apphealth'] },
@@ -139,6 +139,7 @@ export const SCREEN_META: Record<Screen, { labelKey: MessageKey; icon: IconName 
   accountmoves: { labelKey: 'tower.nav.accountmoves', icon: 'phone' },
   iddisputes: { labelKey: 'tower.nav.iddisputes', icon: 'lock' },
   lowratings: { labelKey: 'tower.nav.lowratings', icon: 'star' },
+  stopped: { labelKey: 'tower.nav.stopped', icon: 'pause' },
   paperreports: { labelKey: 'tower.nav.paperreports', icon: 'warning' },
   papers: { labelKey: 'tower.nav.papers', icon: 'truck' },
   // Round 39 — the risk register: what incidents proposed, and every corridor and hub rated per threat.

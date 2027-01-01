@@ -7,6 +7,7 @@ import { useState, useEffect } from 'preact/hooks';
 import { Button, Card, CodeBoxes, ErrorNote, Icon, Listing, Note, PhotoField, Pill, ReadAloud, Sheet, PhoneField } from '../../../shared/ui';
 import { formatDate, readerLocale, useT } from '../../../shared/i18n';
 import { DeclarationCard } from '../../../shared/DeclarationCard';
+import { StoppedCard } from '../../../shared/StoppedCard';
 import { FleetDetailsFirst } from '../../../shared/InvoiceDetailsFirst';
 import type { SbgClient, SbgError } from '../../../lib/sbg';
 import { systemApi, systemSummary, type SystemView } from '../system';
@@ -39,12 +40,12 @@ export interface DashboardScreenProps {
 }
 
 /**
- * 2026-12-07 — STOPPED BY SEEBUYGET STAFF (W5): since when, staff's words as written, what goes on and what does not, and how to
- * answer. Who of staff did it is never said here: the server does not send it.
+ * 2026-12-07 — STOPPED BY SEEBUYGET STAFF (W5): since when, staff's words as written, what goes on and what does not. 2027-01-01 — and its
+ * answer, in the card all four apps share. Who of staff did it is never said here: the server does not send it.
  */
-export function FleetStoppedNote({ stop }: { stop: { reason: string; at: string } }) {
+export function FleetStoppedNote({ stop, sbg, did }: { stop: { reason: string; at: string }; sbg: SbgClient | null; did?: string }) {
   const t = useT();
-  return <Note tone="danger" icon="block" title={t('fleet.stopped.title')} detail={t('fleet.stopped.detail', { date: formatDate(stop.at, { day: 'numeric', month: 'short', year: 'numeric' }), reason: stop.reason })} />;
+  return <StoppedCard sbg={sbg} app="fleet" owner={did} stop={stop} title={t('fleet.stopped.title')} goesOn={t('fleet.stopped.goesOn')} />;
 }
 
 /** The live fleet: counts, GPS positions, working hours and cargo in motion. */
@@ -62,7 +63,7 @@ export function DashboardScreen({ state, actions, sbg, lessonAsk = null, noPin =
       <OpensSoonNote country={d?.country} detail={t('opening.fleet')} ask={{ kind: 'carrier', config: fleetConfig() }} />
       {/* 2026-12-07 — stopped by SeeBuyGet staff (W5): since when and staff's words, at the top until they let the fleet work
           again. A live fact: it is not dismissed. */}
-      {d?.stopped ? <FleetStoppedNote stop={d.stopped} /> : null}
+      {d?.stopped ? <FleetStoppedNote stop={d.stopped} sbg={sbg ?? null} did={state.manager?.did} /> : null}
       {/* 2026-12-23 — its invoice details, before any driver of its starts a shift: a driver cannot fill them in. */}
       <FleetDetailsFirst sbg={sbg ?? null} did={state.manager?.did} />
       {/* Round 39 — the security declaration, while it asks for their hand: at joining, and every year. */}

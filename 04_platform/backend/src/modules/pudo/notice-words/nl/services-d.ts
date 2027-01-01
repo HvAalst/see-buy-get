@@ -329,6 +329,7 @@ export const NL_SERVICES_D: Record<keyof typeof EN_SERVICES_D, string> = {
   'staffNotice.screen.accountmoves': 'Accountverhuizingen',
   'staffNotice.screen.iddisputes': 'ID-geschillen',
   'staffNotice.screen.lowratings': 'Lage beoordelingen',
+  'staffNotice.screen.stopped': 'Stilgezet door ons',
   'staffNotice.screen.paperreports': 'Gemelde papieren',
   'staffNotice.screen.papers': 'Papieren',
   'staffNotice.screen.risks': 'Risicoregister',

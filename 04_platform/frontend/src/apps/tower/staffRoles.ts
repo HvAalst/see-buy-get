@@ -51,6 +51,8 @@ export const SCREEN_ROLES: Partial<Record<Screen, readonly StaffRole[]>> = {
   accountmoves: ['vetting'],
   iddisputes: ['vetting'],
   lowratings: ['vetting'],
+  // 2027-01-01 — a shop, a hub, a driver or a fleet stopped by us: who is, and the steps to stop one.
+  stopped: ['vetting'],
   paperreports: ['vetting'],
   // What people wrote from the help: support answers it.
   messages: ['support'],

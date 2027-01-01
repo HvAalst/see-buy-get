@@ -22,6 +22,8 @@ export interface PhotoFieldProps {
   document?: boolean;
   /** 2026-12-25 — what a paper may be and how large, said under it. Off for the second and later papers of one form: said once is enough. */
   hint?: boolean;
+  /** 2027-01-01 — a picture taken earlier serves as well: a way to the ones already on the phone, while there is none yet. */
+  earlier?: boolean;
 }
 
 /**
@@ -33,7 +35,7 @@ export interface PhotoFieldProps {
  * without a round-trip. Callback-parameterised (not app-bound) so any app can render it — S33 lifted it into
  * shared/ui for the driver securement photo, and since 2026-12-25 it is the Shop, Send and Store apps' too.
  */
-export function PhotoField({ value, onCapture, upload, label, id, disabled, document, hint = true }: PhotoFieldProps) {
+export function PhotoField({ value, onCapture, upload, label, id, disabled, document, hint = true, earlier }: PhotoFieldProps) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -121,6 +123,27 @@ export function PhotoField({ value, onCapture, upload, label, id, disabled, docu
             <Icon name="paper" size={18} class="btn__ic" />{t('photo.chooseFile')}
           </button>
           {hint ? <p class="card__note">{uploadHint('document')}</p> : null}
+        </>
+      ) : null}
+      {earlier && !document && !value ? (
+        <>
+          <input
+            ref={fileInput}
+            id={`${id}-earlier`}
+            class="photo__input"
+            type="file"
+            data-upload="photo"
+            accept="image/*"
+            disabled={disabled || busy}
+            onChange={(e) => {
+              const f = e.currentTarget.files?.[0];
+              e.currentTarget.value = '';
+              if (f) void pick(f);
+            }}
+          />
+          <button type="button" class="linkbtn" disabled={disabled || busy} onClick={() => fileInput.current?.click()}>
+            <Icon name="image" size={18} class="btn__ic" />{t('photo.chooseEarlier')}
+          </button>
         </>
       ) : null}
       {failed ? <Note tone="warn" icon="camera" title={failed} /> : null}

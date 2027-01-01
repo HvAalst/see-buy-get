@@ -82,11 +82,11 @@ export const en: TrainingWords = {
     },
     decide: {
       title: 'Hard choices, and stopping a fleet',
-      body: 'A choice that cannot be undone is made now, with its reason, or not at all: nothing is left pending for whoever opens the screen next. Stopping a fleet is such a choice. It takes why, under your name, and refuses only new work; what the fleet already took on is finished, and there is a way back.',
+      body: 'A choice that cannot be undone is made now, with its reason, or not at all: nothing is left pending for whoever opens the screen next. Stopping a fleet is such a choice. It takes why, under your name, and refuses only new work; what the fleet already took on is finished, it can answer, and there is a day on which we look again.',
       steps: [
-        'On the fleet, tap “Stop this fleet”, write “Why the fleet is stopped”, then tap “Stop the fleet”.',
-        'Its office is shown your words, its drivers are told, and your name is kept in its staff history.',
-        'To lift it: tap “Let it work again”, write “Why it may work again”, then tap “Lift the stop”.',
+        'On the fleet, tap “Stop this fleet”. Six steps do it with you: what it is about, whether they were heard, what stands there now, and the words they read.',
+        'Its office is shown your words and can answer, its drivers are told, and your name is kept in its staff history.',
+        'To undo it: tap “See the stop”, then “Let them work again”, with why. Somebody else of us reads what they answered.',
       ],
       remember: 'A decision carries its reason and your name, and is taken now or not at all.',
     },
